@@ -1654,6 +1654,20 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  teampilot_agent_claude:
+    dependency: transitive
+    description:
+      path: "packages/teampilot-agents/teampilot-agent-claude"
+      relative: true
+    source: path
+    version: "0.1.0"
+  teampilot_agents_bundle:
+    dependency: "direct main"
+    description:
+      path: "packages/teampilot-agents/teampilot-agents-bundle"
+      relative: true
+    source: path
+    version: "0.1.0"
   teampilot_common:
     dependency: "direct main"
     description:

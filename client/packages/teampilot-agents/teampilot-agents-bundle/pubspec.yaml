@@ -6,6 +6,14 @@ publish_to: none
 environment:
   sdk: ^3.8.1
 
+dependencies:
+  teampilot_agent_api:
+    path: ../../teampilot-agent-api
+  teampilot_common:
+    path: ../../teampilot-common
+  teampilot_agent_claude:
+    path: ../teampilot-agent-claude
+
 dev_dependencies:
   teampilot_agents_builder:
     path: ../teampilot-agents-builder

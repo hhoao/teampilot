@@ -8,13 +8,13 @@ import 'package:teampilot_common/teampilot_common.dart';
 Builder agentAggregator(BuilderOptions options) => _AgentAggregator();
 
 const _agentChecker = TypeChecker.fromUrl(
-  'package:teampilot_agent_api/teampilot_agent_api.dart#TeampilotAgent',
+  'package:teampilot_agent_api/src/annotation.dart#TeampilotAgent',
 );
 const _manifestChecker = TypeChecker.fromUrl(
-  'package:teampilot_agent_api/teampilot_agent_api.dart#AgentManifest',
+  'package:teampilot_agent_api/src/annotation.dart#AgentManifest',
 );
 const _definitionChecker = TypeChecker.fromUrl(
-  'package:teampilot_agent_api/teampilot_agent_api.dart#AgentDefinition',
+  'package:teampilot_agent_api/src/agent_definition.dart#AgentDefinition',
 );
 
 final class _AgentAggregator extends Builder {
