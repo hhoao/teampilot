@@ -126,6 +126,22 @@ jobs:
       - name: Analyze (errors only)
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
+      - name: Generate agent registry
+        working-directory: client/packages/teampilot-agents/teampilot-agents-bundle
+        run: |
+          flutter pub get
+          dart run build_runner build
+
+      - name: Check agent registry is up to date
+        run: git diff --exit-code -- packages/teampilot-agents/teampilot-agents-bundle/lib/register_all.g.dart
+
+      - name: Agent package tests
+        run: |
+          dart run tool/run_tests.dart --package packages/teampilot-common
+          dart run tool/run_tests.dart --package packages/teampilot-agent-api
+          dart run tool/run_tests.dart --package packages/teampilot-agents/teampilot-agent-claude
+          dart run tool/run_tests.dart --package packages/teampilot-agents/teampilot-agents-bundle
+
       - name: teampilot_search Rust tests
         working-directory: client/packages/teampilot_search
         run: cargo test --manifest-path rust/Cargo.toml

@@ -1,0 +1,82 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/register_all.g.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+
+void main() {
+  test('registerAllAgents registers claude without app-specific imports', () {
+    final registry = AgentRegistry();
+    registerAllAgents(registry, AgentContext(ports: _allPorts));
+
+    expect(registry.tryGet(const AgentId('claude')), isNotNull);
+    expect(registry.all.map((d) => d.id.value).toList(), ['claude']);
+    expect(registry.defaultId, const AgentId('claude'));
+    expect(registry.launchable.length, 1);
+  });
+
+  test('unknown agent ids do not silently fall back', () {
+    final registry = AgentRegistry();
+    registerAllAgents(registry, AgentContext(ports: _allPorts));
+
+    expect(
+      () => requireAgent(registry, const AgentId('ghost')),
+      throwsA(isA<UnknownAgentException>()),
+    );
+  });
+}
+
+final AgentPorts _allPorts = AgentPorts(
+  storage: _Stub(),
+  fileSystem: _Stub(),
+  processRunner: _Stub(),
+  modelCatalog: _Stub(),
+  acpRuntime: _Stub(),
+  hookRuntime: _Stub(),
+  localization: _Stub(),
+  logger: _Stub(),
+);
+
+final class _Stub implements
+    AgentStorage,
+    AgentFileSystem,
+    AgentProcessRunner,
+    AgentModelCatalog,
+    AgentAcpRuntime,
+    AgentHookRuntime,
+    AgentLocalization,
+    AgentLogger {
+  @override
+  String homeDirectory() => '/tmp';
+  @override
+  Map<String, Object?>? readJson(String path) => null;
+  @override
+  void writeJson(String path, Map<String, Object?> value) {}
+  @override
+  bool exists(String path) => false;
+  @override
+  String read(String path) => '';
+  @override
+  void write(String path, String contents) {}
+  @override
+  List<String> list(String directory) => const [];
+  @override
+  ({int exitCode, String stdout, String stderr}) run(
+    String executable,
+    List<String> arguments, {
+    Map<String, String>? environment,
+    String? workingDirectory,
+  }) =>
+      (exitCode: 0, stdout: '', stderr: '');
+  @override
+  List<Map<String, Object?>> providers(AgentId id) => const [];
+  @override
+  String? locateAdapter(AgentId id) => null;
+  @override
+  String renderGlueScript(String hookId, String event, String command) => '';
+  @override
+  String label(String key) => key;
+  @override
+  void info(String message) {}
+  @override
+  void warning(String message) {}
+}
