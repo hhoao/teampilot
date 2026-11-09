@@ -78,7 +78,7 @@ client/
 ### Task 1: Spike — 验证跨包注解发现与非 root 包生成
 
 **Files:**
-- Create（临时，仓库外）：`/tmp/teampilot-agent-spike/` 下 9 个文件
+- Create（临时，仓库外）：`/tmp/teampilot-agent-spike/` 下 12 个文件
 - Modify：`docs/superpowers/specs/2026-11-09-cli-agent-packages-design.md`（追加「Spike 结论」）
 
 **Interfaces:**
@@ -95,7 +95,7 @@ mkdir -p /tmp/teampilot-agent-spike/spike_host/bin \
          /tmp/teampilot-agent-spike/packages/spike_bundle/lib
 ```
 
-写入以下 9 个文件（全部内容）：
+写入以下 12 个文件（全部内容）：
 
 `/tmp/teampilot-agent-spike/spike_host/pubspec.yaml`
 ```yaml
