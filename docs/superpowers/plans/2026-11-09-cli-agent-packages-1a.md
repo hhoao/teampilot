@@ -2248,3 +2248,16 @@ Expected: 构建成功；`lib/register_all.g.dart` 内容与原 Step 2 期望完
 
 - builder 的 `build.yaml`（`auto_apply: none`、`build_to: source`、`build_extensions`）、`builder.dart` 全部逻辑、bundle 的 `build.yaml`、manifest 内容与 `@AgentManifest` 位置、生成物内容、契约测试、app 侧测试、`register_all.g.dart` 的提交要求 —— 全部不变。
 - Task 2/3/4/5/6 完全不受影响。
+
+# Amendment 2：去掉已废弃的 `--delete-conflicting-outputs`
+
+**覆盖 Amendment 1 与 Task 8/9/10 中所有含该 flag 的命令。**
+
+- 依据：Task 1 reviewer 的 Important/plan-mandated finding（报告输出不 pristine）；`build_runner 2.16.1` 把该选项列为 removed option 并打 warning（`build_runner.dart:115-120`）。controller 按用户授权裁决：去掉，不保留。
+- 安全性：`build_runner_command_line.dart:88` 默认 `OutputStrategy.overwrite`；`build_plan.dart:200-252` 对 writable 包里与声明输出冲突的已存在文件自动加入 `conflictingOutputs` 并在构建时删除，因此"生成物已提交、CI 重跑生成器"不会失败。
+- 所有规范命令统一为：`dart run build_runner build`（不带任何 flag）。具体替换：
+  - Amendment 1 的「Task 8 Step 2 的完整命令」与「Task 9 的 CI step」中的 `dart run build_runner build --delete-conflicting-outputs` → `dart run build_runner build`。
+  - Task 9 Step 3、Task 10 Step 1 同理。
+  - 原 Task 8 Step 2 / Task 9 / Task 10 文本里的 `build_runner build --delete-conflicting-outputs` 一律去掉 flag。
+- Task 1 的 spike 历史记录（spec §14.1/§14.3）是实测输出，保留原样，不改；仅在 §14.5 追加一句说明该 flag 已从下游规范命令移除。
+- 其余不变。
