@@ -491,6 +491,7 @@ Changed 3 dependencies!
 3. `client/packages/teampilot-agents/teampilot-agents-bundle/lib/register_all.g.dart` 已提交 git（`git ls-files` 可查）且 `git diff --exit-code` 稳定。
 4. CI 三个 step 已在 `.github/workflows/client-verify.yml` 生效：`Generate agent registry`（在 bundle 目录内 `build_runner build`）、`Check agent registry is up to date`、`Agent package tests`。
 - 全量 suite 的 4 个既有无关失败已按 §15.7 的 `SDD-1A-RULING-01` 限定豁免；1B 启动时须重新确认全量 suite。
+- Spec 2 前置：为 `teampilot-agents-builder` 加单测固定 3 个 `TypeChecker.fromUrl` URL 与静态校验分支（I3）；把 bundle 契约测试改为 alias-agnostic、不硬编码 `a0`/`'claude'`（M1）。二者须在第二个 agent 落地前完成。
 
 ### 15.6 说明
 
@@ -504,7 +505,7 @@ Changed 3 dependencies!
 - 冲突的 plan 文本：Task 10 Step 3「Expected: PASS。若失败，按 `docs/DEVELOPMENT.md` 的 test-loop 规则先修再重跑；**不要跳过**。」；Global Constraints「完成前：`cd client && flutter analyze --no-fatal-infos --no-fatal-warnings && dart run tool/run_tests.dart`」；Step 5 模板「全量 `dart run tool/run_tests.dart` 通过」。
 - 事实：全量 suite 退出码 1，4 个失败见 §15.3；12300 个用例通过、2 个跳过。
 - 裁决：对上述 **4 个具名、既有且与 1A 无关** 的失败，**限定豁免**「全量 suite 必须绿」这一条 invariant；不修、不重跑、不改任何产品代码。理由：
-  1. `git log a7adbe37d..HEAD -- <4 个测试文件>` 无输出，1A 的提交未改动这些文件；四者均不引用 `teampilot_agent*` / `teampilot_common` / `registerAllAgents`。
+  1. `git log a7adbe37d..HEAD -- client/test/pages/ssh_profiles/ssh_profiles_section_test.dart client/test/services/cli/registry/headless/other_headless_run_capabilities_test.dart client/test/services/storage/remote_target_migration_test.dart client/test/widgets/settings/settings_dialog_mobile_nav_test.dart` 无输出，1A 的提交未改动这些文件；四者均不引用 `teampilot_agent*` / `teampilot_common` / `registerAllAgents`。
   2. `other_headless_run_capabilities_test.dart` 单独运行 `+6: All tests passed!`，全量中的 `loading ...` 属并发/构建缓存抖动，非编译失败。
   3. `settings_dialog_mobile_nav_test.dart` 的 10 分钟 `TimeoutException` 属环境性超时，且该文件正由同一主机上的并行会话改动。
   4. 本 worktree 的 `client/pubspec.lock` 已由 `flutter pub get` 对齐到 main 的 Dart 3.13 依赖状态，依赖版本引起的失败属基线而非 1A 引入。
