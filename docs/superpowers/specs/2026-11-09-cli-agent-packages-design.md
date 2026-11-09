@@ -434,3 +434,4 @@ Changed 3 dependencies!
 - 机制决策：保留 **2-α**。注解 + `build_runner` 生成 `build_to: source` 产物；生成物留在 bundle 的 `lib/` 并提交 git；**`build_runner` 从 bundle 包目录内调用**，使 bundle 成为该次构建的 root/output package。不回退 2-γ，不采用方案 1。
 - 架构增量（相对原设计）：`teampilot_agents_builder` 与 `build_runner` 属于 `teampilot-agents-bundle` 的 `dev_dependencies`，**不属于** `client/pubspec.yaml`；`client` 只依赖 bundle 本身，是生成物的纯消费者。生成器固定 `analyzer: 14.3.0`（与 `build_runner 2.16.1` 兼容）。新增或改动 agent 后的重新生成命令为 `cd teampilot-agents-bundle && dart run build_runner build`。
 - 结论：四项验证全部通过，为 GO；无失败回退、无待定项。
+- 版本复核（Amendment 3）：spike 实测在 build_runner 2.16.1 / analyzer 14.3.0 上完成；controller 已核对当前工程 lock 解析到的 build_runner 2.17.1（`build_phase_creator.dart:295-314`）与 2.16.1 的 `_shouldApply()` 非 output 包限制逐字相同、`removedOptions` 仍含 `delete-conflicting-outputs`，故上述机制决策与「去掉废弃 flag」结论在 2.17.1 下继续成立。实际依赖版本以 `client/pubspec.lock` 为准，各包用 caret 约束。

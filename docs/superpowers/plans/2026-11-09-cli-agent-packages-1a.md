@@ -2261,3 +2261,37 @@ Expected: 构建成功；`lib/register_all.g.dart` 内容与原 Step 2 期望完
   - 原 Task 8 Step 2 / Task 9 / Task 10 文本里的 `build_runner build --delete-conflicting-outputs` 一律去掉 flag。
 - Task 1 的 spike 历史记录（spec §14.1/§14.3）是实测输出，保留原样，不改；仅在 §14.5 追加一句说明该 flag 已从下游规范命令移除。
 - 其余不变。
+
+# Amendment 3：版本基线对齐到实际 lock（覆盖所有旧版精确 pin）
+
+**覆盖 Tech Stack、Task 7/8 的精确版本、Amendment 1 的 `analyzer: 14.3.0` pin。**
+
+## 发现（来自 Task 2 的 DONE_WITH_CONCERNS）
+
+worktree 基于 `a7adbe37d`（lock 为 Dart 3.12.2 时代：build 4.0.11 / build_runner 2.16.1 / build_config 1.3.3 / source_gen 4.3.0 / analyzer 14.3.0）；main 的 lock 已由并行会话解析到当前 Flutter/Dart 3.13（build 5.0.0 / build_runner 2.17.1 / build_config 1.4.0 / source_gen 4.3.1 / analyzer 14.7.0）。Task 2 的 `flutter pub get` 把 worktree 的 lock 对齐到后者（653 行 diff，属合法重解析，与 main 一致），并新增 `teampilot_common` 条目。计划里写死的旧精确版本若照用会与 root lock 冲突（`build: 4.0.11` 与 `build_runner 2.17.1` 要求的 `build ^5.0.0` 不兼容）。
+
+## 机制复核（controller，依据 `~/.pub-cache/hosted/pub.flutter-io.cn/build_runner-2.17.1`）
+
+- `build_phase_creator.dart:295-314` 的 `_shouldApply()` 与 2.16.1 **逐字相同**：非 output 包仍在读取 `enabled` 前拒绝 `build_to: source`。→ Amendment 1（从 bundle 目录调用）继续必需。
+- `build_runner_command_line.dart:193` 的 `removedOptions` 仍含 `delete-conflicting-outputs`。→ Amendment 2（去掉该 flag）继续正确。
+- `source_gen 4.3.1` 的 `TypeChecker.fromUrl` / `firstAnnotationOf` / `LibraryReader.annotatedWith` 与 4.3.0 同系列；若 Task 7 遇到 API 差异，按编译错误就地适配并在报告里说明。
+- analyzer 14.7.0 与 build_runner 2.16.1 的不兼容问题在 2.17.1 下不存在（两者同在 main 的 lock 中），因此**不再需要** `analyzer: 14.3.0` 精确 pin。
+
+## 决策：改用 caret 约束（可扩展性优先，用户已授权）
+
+所有包**不写死小版本**，实际版本以 `client/pubspec.lock` 为准。精确替换：
+
+| 位置 | 原值 | 改为 |
+|------|------|------|
+| Plan `**Tech Stack**` 行 | `build_runner 2.16.1` / `build 4.0.11` / `source_gen 4.3.0` / `analyzer 14.3.0` | `build_runner ^2.17.1` / `build ^5.0.0` / `build_config ^1.4.0` / `source_gen ^4.3.1` / `analyzer ^14.7.0`（均为 `client/pubspec.lock` 现有解析值） |
+| Task 7 `teampilot-agents-builder/pubspec.yaml` 的 `dependencies` | `analyzer: 14.3.0`、`build: 4.0.11`、`source_gen: 4.3.0` | `analyzer: ^14.7.0`、`build: ^5.0.0`、`source_gen: ^4.3.1` |
+| Task 7 Step 1 bundle 最小 pubspec 与 Task 8 完整 pubspec 的 `dev_dependencies` | `build_runner: 2.16.1` | `build_runner: ^2.17.1` |
+| Amendment 1 的 `analyzer: 14.3.0` 固定要求 | 保留精确 pin | 作废（改用上表 caret） |
+| Amendment 1 表格里 `build_runner: 2.16.1` | 精确 | `build_runner: ^2.17.1` |
+
+## 不变
+
+- Amendment 1 的架构决策（build_runner 从 bundle 目录调用、builder+build_runner 属 bundle dev_deps、生成物仍在 bundle `lib/`）。
+- Amendment 2（所有规范命令不带 `--delete-conflicting-outputs`）。
+- spike spec §14 是实测历史记录，保留；仅追加一句：机制结论已按 build_runner 2.17.1 源码复核仍然成立。
+- Task 2 提交的 `client/pubspec.lock` 653 行重解析 diff 合法、保留。
