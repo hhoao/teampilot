@@ -435,3 +435,64 @@ Changed 3 dependencies!
 - 架构增量（相对原设计）：`teampilot_agents_builder` 与 `build_runner` 属于 `teampilot-agents-bundle` 的 `dev_dependencies`，**不属于** `client/pubspec.yaml`；`client` 只依赖 bundle 本身，是生成物的纯消费者。生成器固定 `analyzer: 14.3.0`（与 `build_runner 2.16.1` 兼容）。新增或改动 agent 后的重新生成命令为 `cd teampilot-agents-bundle && dart run build_runner build`。
 - 结论：四项验证全部通过，为 GO；无失败回退、无待定项。
 - 版本复核（Amendment 3）：spike 实测在 build_runner 2.16.1 / analyzer 14.3.0 上完成；controller 已核对当前工程 lock 解析到的 build_runner 2.17.1（`build_phase_creator.dart:295-314`）与 2.16.1 的 `_shouldApply()` 非 output 包限制逐字相同、`removedOptions` 仍含 `delete-conflicting-outputs`，故上述机制决策与「去掉废弃 flag」结论在 2.17.1 下继续成立。实际依赖版本以 `client/pubspec.lock` 为准，各包用 caret 约束。
+
+## 15. 1A 完成记录
+
+- 日期：2026-11-09
+- 验收范围：git worktree `cli-agent-packages-1a`（HEAD `1d2d0b056`，基线 `a7adbe37d`，含 16 个 1A 提交）。下列命令均在该 worktree 内、以 `client/` 为根执行；本任务不新增产品代码，仅记录验收结论。
+
+### 15.1 内层全量验证（Step 1）
+
+| 命令 | 退出码 | 关键输出 |
+|------|--------|----------|
+| `cd client && flutter pub get` | 0 | `Got dependencies!` |
+| `cd client/packages/teampilot-agents/teampilot-agents-bundle && flutter pub get && dart run build_runner build` | 0 | `Got dependencies!`；`Built with build_runner/aot in 0s; wrote 0 outputs`（`1 skipped`：输入未变，增量构建跳过，生成物稳定） |
+| `cd client && flutter analyze --no-fatal-infos --no-fatal-warnings` | 0 | `63 issues found. (ran in 10.2s)`，全部为既有 info/warning 基线，非致命，按约定不计为失败 |
+
+`build_runner` 从 bundle 目录内调用（Amendment 1），不带 `--delete-conflicting-outputs`（Amendment 2）。`register_all.g.dart` 在生成前后 sha256 均为 `e5777f2bf5034d08ca83b87aa785a58cae05670cafd07cb400b63735a634f985`，内容未发生变化。
+
+### 15.2 包级测试（Step 2，18 个）
+
+统一命令：`cd client && dart run tool/run_tests.dart --package <path>`。四个 suite 退出码均为 0，末行均为 `All tests passed!`：
+
+| 包路径 | 测试数 | 退出码 |
+|--------|--------|--------|
+| `packages/teampilot-common` | 6 | 0 |
+| `packages/teampilot-agent-api` | 9 | 0 |
+| `packages/teampilot-agents/teampilot-agent-claude` | 1 | 0 |
+| `packages/teampilot-agents/teampilot-agents-bundle` | 2 | 0 |
+
+合计 6 + 9 + 1 + 2 = 18 个测试全部通过。
+
+### 15.3 全量 suite（Step 3，只运行一次）
+
+命令：`cd client && dart run tool/run_tests.dart`。退出码 1（非零；`run_tests.dart` 透传 `flutter test` 的 `process.exitCode`），耗时 22m3s，末行 `+12300 ~2 -4: Some tests failed.`。4 个失败用例逐字列出：
+
+1. `client/test/pages/ssh_profiles/ssh_profiles_section_test.dart: Test does not mark Cubit connected`
+2. `client/test/services/cli/registry/headless/other_headless_run_capabilities_test.dart: loading .../other_headless_run_capabilities_test.dart`（加载失败）
+3. `client/test/services/storage/remote_target_migration_test.dart: relocates the legacy file so it is not parsed as server profiles`
+4. `client/test/widgets/settings/settings_dialog_mobile_nav_test.dart: wide: ListTile body does not warn about hidden ink`（`TimeoutException after 0:10:00.000000: Test timed out after 10 minutes.`）
+
+这 4 个失败均为 `client/test/` 下既有的 app 测试：不引用任何 1A 新增 agent 包，相对 HEAD 未改动，且最后修改它们的提交（`110b569bf`、`c2fb1f7ec`）不属于 1A 的 16 个提交，属于与本计划无关的既有失败，按验收约定不修复、不改代码。1A 新增的 app 侧测试 `client/test/services/cli/agent_registration_test.dart`（普通测试，未被 `--exclude-tags integration` 排除）以及全部 4 个包级 suite 均不在失败列表内。除这 4 个失败外，全量 suite 中 12300 个用例通过、2 个跳过。
+
+### 15.4 生成物确定性与目录结构（Step 4）
+
+| 命令 | 退出码 | 结论 |
+|------|--------|------|
+| `git diff --exit-code -- client/packages/teampilot-agents/teampilot-agents-bundle/lib/register_all.g.dart` | 0 | 生成物与已提交版本一致、可重复生成、无漂移 |
+| `test ! -f client/packages/teampilot-agents/pubspec.yaml` | 0 | 容器目录 `teampilot-agents/` 为纯目录，无 `pubspec.yaml` |
+
+输出：`1A OK: container is pure, generated registry is stable`
+
+### 15.5 1B 入口条件
+
+1. 本「1A 完成记录」已写入并提交。
+2. Spike 结论为 GO（§14 四项验证全部通过，机制结论已按 build_runner 2.17.1 源码复核成立）。
+3. `client/packages/teampilot-agents/teampilot-agents-bundle/lib/register_all.g.dart` 已提交 git（`git ls-files` 可查）且 `git diff --exit-code` 稳定。
+4. CI 三个 step 已在 `.github/workflows/client-verify.yml` 生效：`Generate agent registry`（在 bundle 目录内 `build_runner build`）、`Check agent registry is up to date`、`Agent package tests`。
+
+### 15.6 说明
+
+- 1A 不改动 `services/cli/` 下任何现有文件；50 文件迁移、63 个 app 内部依赖分类、8 组端口的 app 侧适配器、`app_shell.dart` 真实接线、能力接口 `Agent*` 重命名、arb 补键等全部留给 1B。
+- **1B 单独成计划**，不在本计划范围内。
+- 本次验收只追加本文档；`client/packages/**` 下的 `pubspec.lock`、`build/` 为前序任务遗留的未跟踪 housekeeping 产物，未提交、未删除、未修改。
