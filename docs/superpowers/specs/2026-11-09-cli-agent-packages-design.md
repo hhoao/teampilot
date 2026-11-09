@@ -333,25 +333,23 @@ app_shell.dart
 
 ## 14. Spike 结论（1A 第 0 步）
 
-- 日期：2026-11-09
-- 结果：不通过（No-Go）。实测命令为 brief 第 2 步的 `cd /tmp/teampilot-agent-spike/spike_host && dart pub get && dart run build_runner build --delete-conflicting-outputs && cat packages/spike_bundle/lib/register_all.g.dart && dart run spike_host:check`，退出码 1。build_runner 2.16.1 编译成功后写出 0 个输出，`spike_bundle/lib/register_all.g.dart` 未生成，后续 `cat` 报 `No such file or directory`，`dart run spike_host:check` 未执行。
-- 实测环境：Dart SDK 3.13.0；`build 4.0.11`、`build_runner 2.16.1`、`source_gen 4.3.0`、`analyzer 14.3.0`。`analyzer` 经 `spike_host/pubspec_overrides.yaml` 固定为控制器指定的缓存版本，因为网络默认解析到的 14.7.0 与 build_runner 2.16.1 不兼容，编译报 `AnalysisOptionsImpl.contextFeatures` 未定义；固定为 14.3.0 后 build_runner 本身可正常编译。12 个 throwaway 文件内容与 brief 完全一致；`spike_host/pubspec.yaml` 的 `path: packages/*` 与 `cat packages/*` 通过 `spike_host/packages -> ../packages` 符号链接满足（brief 的 mkdir 路径与其 pubspec 相对路径不一致，此处仅补齐目录结构，未改动 12 个文件的内容）。
+- 日期：2026-11-09（含一次修正轮）
+- 最终结论：**通过（GO）**。机制 **2-α 保留**：注解 + `build_runner` 生成 `build_to: source` 产物，生成物留在 bundle 的 `lib/` 并提交 git；**`build_runner` 从 bundle 包目录内调用**，使 bundle 成为该次构建的 root/output package。不回退 2-γ，不采用方案 1。
+- 实测环境：Dart SDK 3.13.0；`build 4.0.11`、`build_runner 2.16.1`、`source_gen 4.3.0`、`analyzer 14.3.0`（在 `spike_builder/pubspec.yaml` 的 `dependencies` 中固定；否则 `source_gen 4.3.0` 会解析到 14.7.0，与 `build_runner 2.16.1` 不兼容，编译报 `The setter 'contextFeatures' isn't defined for the type 'AnalysisOptionsImpl'`）。
+
+### 14.1 初始配置与失败（曾据此上报 BLOCKED）
+
+- 初始布局：`spike_builder` 与 `build_runner` 放在宿主 `spike_host` 的 `dev_dependencies`，build_runner 从 `spike_host` 目录运行，`spike_bundle` 只是宿主的 path 依赖（对该构建而言不是 root）。
+- 命令：`cd /tmp/teampilot-agent-spike/spike_host && dart pub get && dart run build_runner build --delete-conflicting-outputs && cat packages/spike_bundle/lib/register_all.g.dart && dart run spike_host:check`，退出码 1。
 - 关键输出：
 
   ```
-  Resolving dependencies...
-  ! analyzer 14.3.0 (overridden in ./pubspec_overrides.yaml) (14.7.0 available)
-    build 4.0.11 (5.0.0 available)
-    build_runner 2.16.1 (2.17.1 available)
-    source_gen 4.3.0 (4.3.1 available)
-    compiling builders/aot
-    39s compiling builders/aot
   W These options have been removed and were ignored: --delete-conflicting-outputs
     Built with build_runner/aot in 40s; wrote 0 outputs.
   cat: packages/spike_bundle/lib/register_all.g.dart: No such file or directory
   ```
 
-- 生成器确已被发现但被跳过：`.dart_tool/build/entrypoint/build.dart` 注册了 `'spike_builder:aggregator': [_i2.spikeAggregator]`，`.dart_tool/build/asset_graph.json` 含输入 `spike_bundle|lib/agent_manifest.dart`，但不含 `spike_bundle|lib/register_all.g.dart`。根因在 build_runner 2.16.1 的 `lib/src/build_plan/build_phase_creator.dart` 中 `_shouldApply()`：非 output（非 root）包只允许 `build_to: cache`（artifact tree）输出，`build_to: source` 的 builder 被静默返回 `false`，既无警告也无报错：
+- 根因（精确到文件与行）：build_runner 2.16.1 的 `lib/src/build_plan/build_phase_creator.dart:294` 起 `_shouldApply()` 中，对非 output（非 root）包先做如下判断，**在读取 `enabled: true` 之前** 直接返回 `false`：
 
   ```dart
   // If the package is not root, only artifact tree output is allowed. Return
@@ -361,11 +359,78 @@ app_shell.dart
     if (!builderDefinition.outputsToArtifactTree) return false;
   ```
 
-  其中 `outputsToArtifactTree = (buildTo == BuildTo.cache)`，见同包 `builder_definition.dart`。即：在 brief 给定的非 workspace 布局下 `spike_bundle` 不是 output package，显式 `enabled: true` 也无效，因为该检查位于 `enabled` 判断之前。
-- 四项验证：
-  1. `step.resolver.libraries` 能看到 path 依赖包里的 `@SpikeAgent` 标注类：未能验证（生成器被跳过，`build()` 从未执行，没有输出可判定）
-  2. `build_runner build` 能在非 root path 包生成 `build_to: source` 产物：不通过（实测 `wrote 0 outputs`，`spike_bundle/lib/register_all.g.dart` 未生成）
-  3. 生成物 import 依赖包 barrel 后可被宿主编译并注册：未能验证（无生成物，`cat` 报 No such file or directory，宿主 `dart run` 未执行）
-  4. `library;` 指令上的 `@SpikeManifest` 能被 `firstAnnotationOf` 读到并写入 `defaultId`：未能验证（生成器未运行，`libraryFor` 与 `firstAnnotationOf` 均未被调用）
-- 四项验证小结：第 2 项实测不通过；第 1、3、4 项因生成器未运行而未能验证。整体结论为不通过。
-- 失败时的机制回退选择与理由：无（按控制器决策 3，本任务不自行选择或实现回退机制，仅精确记录失败并上报 BLOCKED；后续机制选择由 controller 决定）。
+  `outputsToArtifactTree = (buildTo == BuildTo.cache)`（同包 `builder_definition.dart:152`）。`spike_bundle` 当时不是 output package，`build_to: source` 使该值为 `false`，builder 被静默跳过，既无警告也无报错，因此 `wrote 0 outputs`。
+- 佐证：`.dart_tool/build/entrypoint/build.dart` 已注册 `'spike_builder:aggregator': [_i2.spikeAggregator]`，`.dart_tool/build/asset_graph.json` 含输入 `spike_bundle|lib/agent_manifest.dart` 但不含 `spike_bundle|lib/register_all.g.dart`。失败来自 build_runner 的包角色策略，不是 builder 发现或注解可见性问题。
+
+### 14.2 修正配置（controller 决策：把构建移到 bundle 目录）
+
+只改动 3 个文件，其余 9 个文件逐字不变；`spike_bundle/build.yaml`（`targets.$default.builders.spike_builder|aggregator.enabled: true`）、builder 的 `build_extensions` 与 `build_to: source` 均保持不变：
+
+1. `packages/spike_bundle/pubspec.yaml`：保留 `dependencies: spike_api / spike_agent`，新增 `dev_dependencies: spike_builder: {path: ../spike_builder}, build_runner: 2.16.1`；不加 `resolution:`，不加 workspace 段。
+2. `packages/spike_builder/pubspec.yaml`：保留 `build: 4.0.11`、`source_gen: 4.3.0`，新增 `analyzer: 14.3.0` 到 `dependencies` 固定版本。
+3. `spike_host/pubspec.yaml`：删掉整个 `dev_dependencies`（`spike_builder` 与 `build_runner`），只保留 `dependencies: spike_api / spike_agent / spike_bundle`；宿主退化为生成物的纯消费者。
+
+修正后的命令（build_runner 在 bundle 目录内跑，随后宿主单独验证）：
+
+```bash
+cd /tmp/teampilot-agent-spike/packages/spike_bundle && \
+  dart pub get && \
+  dart run build_runner build --delete-conflicting-outputs && \
+  cat lib/register_all.g.dart
+cd /tmp/teampilot-agent-spike/spike_host && \
+  dart pub get && \
+  dart run spike_host:check
+```
+
+### 14.3 成功结果
+
+bundle 侧关键输出（退出码 0）：
+
+```
++ analyzer 14.3.0 (14.7.0 available)
++ build 4.0.11 (5.0.0 available)
++ build_runner 2.16.1 (2.17.1 available)
++ source_gen 4.3.0 (4.3.1 available)
++ spike_builder 0.0.0 from path ../spike_builder
+Changed 49 dependencies!
+  compiling builders/aot
+  36s compiling builders/aot
+W These options have been removed and were ignored: --delete-conflicting-outputs
+  0s spike_builder:aggregator on 1 input; lib/agent_manifest.dart
+  2s spike_builder:aggregator on 1 input: 1 output; spent 2s sdk
+  Built with build_runner/aot in 39s; wrote 1 output.
+// GENERATED CODE - DO NOT MODIFY BY HAND
+import 'package:spike_api/spike_api.dart' as api;
+import 'package:spike_agent/spike_agent.dart' as a0;
+
+void registerAllAgents(api.AgentRegistry registry, api.AgentContext context) {
+  registry.defaultId = 'demo';
+  registry.register(a0.DemoAgentDefinition(context));
+}
+```
+
+宿主侧输出（退出码 0）：
+
+```
+Resolving dependencies...
++ spike_agent 0.0.0 from path packages/spike_agent
++ spike_api 0.0.0 from path packages/spike_api
++ spike_bundle 0.0.0 from path packages/spike_bundle
+Changed 3 dependencies!
+[demo]
+```
+
+生成物落在 `packages/spike_bundle/lib/register_all.g.dart`，内容与 brief 期望逐字一致（含 `registry.defaultId = 'demo';` 与 `registry.register(a0.DemoAgentDefinition(context));`）。宿主 `dart pub get` 只解析 3 个包，说明 `spike_builder`、`build_runner`、`analyzer` 均未泄漏进宿主（客户端）依赖图。
+
+### 14.4 四项验证
+
+1. `step.resolver.libraries` 能看到 path 依赖包里的 `@SpikeAgent` 标注类：通过（生成物含 `import 'package:spike_agent/spike_agent.dart' as a0;` 并注册 `a0.DemoAgentDefinition(context)`，证明跨 path 依赖包的注解被发现）
+2. `build_runner build` 能在非 root path 包生成 `build_to: source` 产物：通过（build_runner 从 bundle 目录运行后，bundle 即为该构建的 root/output package，`build_to: source` 被允许；实测 `wrote 1 output`，文件落在 `spike_bundle/lib/register_all.g.dart`）
+3. 生成物 import 依赖包 barrel 后可被宿主编译并注册：通过（`dart run spike_host:check` 打印 `[demo]`，退出码 0）
+4. `library;` 指令上的 `@SpikeManifest` 能被 `firstAnnotationOf` 读到并写入 `defaultId`：通过（生成物含 `registry.defaultId = 'demo';`，且 builder 未抛 `missing @SpikeManifest` 异常）
+
+### 14.5 机制决策与架构增量
+
+- 机制决策：保留 **2-α**。注解 + `build_runner` 生成 `build_to: source` 产物；生成物留在 bundle 的 `lib/` 并提交 git；**`build_runner` 从 bundle 包目录内调用**，使 bundle 成为该次构建的 root/output package。不回退 2-γ，不采用方案 1。
+- 架构增量（相对原设计）：`teampilot_agents_builder` 与 `build_runner` 属于 `teampilot-agents-bundle` 的 `dev_dependencies`，**不属于** `client/pubspec.yaml`；`client` 只依赖 bundle 本身，是生成物的纯消费者。生成器固定 `analyzer: 14.3.0`（与 `build_runner 2.16.1` 兼容）。新增或改动 agent 后的重新生成命令为 `cd teampilot-agents-bundle && dart run build_runner build`。
+- 结论：四项验证全部通过，为 GO；无失败回退、无待定项。
