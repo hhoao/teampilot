@@ -147,32 +147,98 @@ String? pubSourceMismatchMessage({
       'lockfile, or set $allowPubSourceMismatchEnv=1 to proceed anyway.';
 }
 
+const packageOption = '--package';
+
+/// Removes `--package <path>` / `--package=<path>` from [args].
+/// Returns the path and the remaining arguments, or null when absent.
+({String path, List<String> rest})? extractPackageOption(List<String> args) {
+  for (var i = 0; i < args.length; i++) {
+    final arg = args[i];
+    if (arg == packageOption) {
+      if (i + 1 >= args.length) {
+        throw FormatException('$packageOption requires a path');
+      }
+      return (
+        path: args[i + 1],
+        rest: [...args.sublist(0, i), ...args.sublist(i + 2)],
+      );
+    }
+    if (arg.startsWith('$packageOption=')) {
+      return (
+        path: arg.substring(packageOption.length + 1),
+        rest: [...args.sublist(0, i), ...args.sublist(i + 1)],
+      );
+    }
+  }
+  return null;
+}
+
+/// Whether the package at [packageDir] declares a Flutter dependency.
+bool packageNeedsFlutter(String packageDir) {
+  final pubspec = File('$packageDir/pubspec.yaml');
+  if (!pubspec.existsSync()) {
+    throw StateError('No pubspec.yaml in $packageDir');
+  }
+  return RegExp(r'^\s+flutter:\s*$', multiLine: true)
+      .hasMatch(pubspec.readAsStringSync());
+}
+
 Future<void> main(List<String> args) async {
   final env = Platform.environment;
-  final lockFile = File('pubspec.lock');
-  final mismatch = pubSourceMismatchMessage(
-    lockedUrl: lockFile.existsSync()
-        ? firstHostedUrl(await lockFile.readAsString())
-        : null,
-    effectiveSource: env['PUB_HOSTED_URL'] ?? defaultHostedUrl,
-  );
-  if (mismatch != null) {
-    final allowed = env[allowPubSourceMismatchEnv] == '1';
-    stderr.writeln('${allowed ? 'warning' : 'error'}: $mismatch');
-    if (!allowed) {
-      exitCode = 1;
+  final package = extractPackageOption(args);
+  final effectiveArgs = package?.rest ?? args;
+
+  // The pub-source check targets the client lockfile; path packages have
+  // their own resolution and are checked by `pub get` in their own dir.
+  if (package == null) {
+    final lockFile = File('pubspec.lock');
+    final mismatch = pubSourceMismatchMessage(
+      lockedUrl: lockFile.existsSync()
+          ? firstHostedUrl(await lockFile.readAsString())
+          : null,
+      effectiveSource: env['PUB_HOSTED_URL'] ?? defaultHostedUrl,
+    );
+    if (mismatch != null) {
+      final allowed = env[allowPubSourceMismatchEnv] == '1';
+      stderr.writeln('${allowed ? 'warning' : 'error'}: $mismatch');
+      if (!allowed) {
+        exitCode = 1;
+        return;
+      }
+    }
+  }
+
+  final useFlutter = package == null || packageNeedsFlutter(package.path);
+  final executable = useFlutter
+      ? (Platform.isWindows ? 'flutter.bat' : 'flutter')
+      : (Platform.isWindows ? 'dart.bat' : 'dart');
+
+  // Path packages in this repo carry their own pubspec.lock; resolving in
+  // the package dir makes `dart test` / `flutter test` deterministic.
+  if (package != null) {
+    final pubGet = await Process.start(
+      executable,
+      ['pub', 'get'],
+      workingDirectory: package.path,
+      mode: ProcessStartMode.inheritStdio,
+    );
+    final pubGetCode = await pubGet.exitCode;
+    if (pubGetCode != 0) {
+      exitCode = pubGetCode;
       return;
     }
   }
+
   exitCode = await withTestSuiteLock(
     testSuiteLockPath,
     () async {
       final process = await Process.start(
-        Platform.isWindows ? 'flutter.bat' : 'flutter',
+        executable,
         buildFlutterTestArgs(
-          args,
+          effectiveArgs,
           concurrencyOverride: env[testConcurrencyEnv],
         ),
+        workingDirectory: package?.path,
         mode: ProcessStartMode.inheritStdio,
       );
       return process.exitCode;
