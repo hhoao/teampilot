@@ -2180,3 +2180,71 @@ cd /home/hhoa/git/hhoa/teampilot && \
 - **1B 的边界**：50 文件迁移、63 个 app 内部依赖分类、8 组端口的 app 侧适配器、`registry/` 接口 import 改写、过渡 facade 与 legacy adapter、`app_shell.dart` 真实接线、能力接口 `Agent*` 重命名、arb 补键，全部留给 1B 计划。本计划不改 `services/cli/` 下任何现有文件。
 - **占位符扫描**：无 TBD / TODO / "implement later" / "similar to Task N"；每个改动步骤都有完整代码或完整命令。
 - **类型一致性**：`AgentId` / `AgentContext` / `AgentPorts` / `AgentRegistry` / `registerAllAgents` / `ClaudeAgentDefinition` / builder key `teampilot_agents_builder|agent_aggregator` 在各任务中拼写与签名一致；生成物里 `api.AgentRegistry`、`api.AgentContext`、`common.AgentId`、`a0.ClaudeAgentDefinition(context)` 与 Task 4/6 定义一致。
+
+# Amendment 1（spike 之后）：build_runner 改从 bundle 目录调用
+
+**本修订覆盖下文所有冲突处。** 依据：`docs/superpowers/specs/2026-11-09-cli-agent-packages-design.md` 第 14 节（spike 实测记录）。
+
+## 发现
+
+build_runner 2.16.1 `build_phase_creator.dart:294` 的 `_shouldApply()` 对**非 output 包**在读取 `enabled: true` 之前就静默拒绝 `build_to: source`（返回 false 且无警告）。从 `client` 根跑 build_runner 时，所有 path 依赖包都不是 output 包，因此往 bundle 的 `lib/` 生成文件会 `wrote 0 outputs`。spike 已从 BLOCKED 修正为 GO。
+
+## 决策（保留 2-α，架构不变）
+
+- 生成物**仍**在 `client/packages/teampilot-agents/teampilot-agents-bundle/lib/register_all.g.dart`，提交 git。
+- **`build_runner` 从 `client/packages/teampilot-agents/teampilot-agents-bundle/` 目录内调用**，使 bundle 成为该次构建的 root/output 包；`build_to: source` 因而被允许。
+- `teampilot_agents_builder` 与 `build_runner` 属于 **bundle 的 `dev_dependencies`**，**不进 `client/pubspec.yaml`**。Global Constraints 里"builder 必须是 client 的 dev_dependencies"一句整体作废。
+- `analyzer: 14.3.0` 固定在 `teampilot-agents-builder/pubspec.yaml` 的 `dependencies`（否则 source_gen 4.3.0 解析到 14.7.0，与 build_runner 2.16.1 不兼容）。
+- `--delete-conflicting-outputs` 在 2.16.1 已废弃，命令里保留无害但会被忽略；不要依赖它。
+- client 仍只新增 3 个运行时依赖：`teampilot_common`、`teampilot_agent_api`、`teampilot_agents_bundle`。
+
+## 覆盖清单（精确替换）
+
+| Task | 原文本作废处 | 改为 |
+|------|--------------|------|
+| 1 | Step 2 在 `spike_host` 跑 build_runner；`spike_host` 有 `dev_dependencies` | `spike_host/pubspec.yaml` 删掉整个 `dev_dependencies`；`spike_bundle/pubspec.yaml` 加 `dev_dependencies: spike_builder: {path: ../spike_builder}, build_runner: 2.16.1`；`spike_builder/pubspec.yaml` 的 `dependencies` 加 `analyzer: 14.3.0`；命令改为 `cd /tmp/teampilot-agent-spike/packages/spike_bundle && dart pub get && dart run build_runner build --delete-conflicting-outputs && cat lib/register_all.g.dart` 然后 `cd /tmp/teampilot-agent-spike/spike_host && dart pub get && dart run spike_host:check`。其余 9 文件逐字不变。 |
+| 7 | "在 `client/pubspec.yaml` 的 `dev_dependencies:` 段加入 `teampilot_agents_builder`" | 该段**删除**；改为 Task 7 Step 1 的 bundle 最小 pubspec 里直接包含完整 dev_dependencies（见下）。`client/pubspec.yaml` 本任务不修改。Step 4 的 `git add` / `git commit` 不再包含 `client/pubspec.yaml`、`client/pubspec.lock`。 |
+| 8 | Step 2 `cd client && dart run build_runner build` | 改为 `cd client/packages/teampilot-agents/teampilot-agents-bundle && flutter pub get && dart run build_runner build --delete-conflicting-outputs`；bundle 的完整 pubspec 必须含下段 dev_dependencies。`client/pubspec.yaml` 仍要加 `teampilot_agents_bundle` 运行时依赖（不变）。 |
+| 9 | CI `Generate agent registry` step 在 `client` 根跑 | 该 step 改为（路径相对仓库根，与本 workflow 既有 `teampilot_search` step 同一约定）：见下 YAML。`Check agent registry is up to date` 的路径**不变**（生成物仍在 bundle）。 |
+| 10 | Step 1 `cd client && dart run build_runner build` | 同 Task 8 的 bundle 目录调用；`flutter analyze` 与全量 `run_tests.dart` 仍在 `client` 根跑。 |
+
+### bundle 的完整 `dev_dependencies`（Task 7 最小骨架与 Task 8 完整 pubspec 都要有）
+
+```yaml
+dev_dependencies:
+  teampilot_agents_builder:
+    path: ../teampilot-agents-builder
+  build_runner: 2.16.1
+  test: ^1.25.0
+```
+
+### Task 8 Step 2 的完整命令
+
+```bash
+cd /home/hhoa/git/hhoa/teampilot/.codebuddy/worktrees/cli-agent-packages-1a/client && flutter pub get
+cd /home/hhoa/git/hhoa/teampilot/.codebuddy/worktrees/cli-agent-packages-1a/client/packages/teampilot-agents/teampilot-agents-bundle && \
+  flutter pub get && \
+  dart run build_runner build --delete-conflicting-outputs
+```
+Expected: 构建成功；`lib/register_all.g.dart` 内容与原 Step 2 期望完全一致（路径不变）。
+
+### Task 9 的 CI `Generate agent registry` step（替换原三行）
+
+```yaml
+      - name: Generate agent registry
+        working-directory: client/packages/teampilot-agents/teampilot-agents-bundle
+        run: |
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+```
+
+### Task 9 Step 3 / Task 10 Step 1 的生成命令
+
+把其中 `dart run build_runner build --delete-conflicting-outputs` 之前加上
+`cd client/packages/teampilot-agents/teampilot-agents-bundle && flutter pub get &&`，
+并在生成物验证后 `cd` 回 `client` 根执行 `git diff --exit-code` 与 `flutter analyze`。
+
+## 不变的部分
+
+- builder 的 `build.yaml`（`auto_apply: none`、`build_to: source`、`build_extensions`）、`builder.dart` 全部逻辑、bundle 的 `build.yaml`、manifest 内容与 `@AgentManifest` 位置、生成物内容、契约测试、app 侧测试、`register_all.g.dart` 的提交要求 —— 全部不变。
+- Task 2/3/4/5/6 完全不受影响。
