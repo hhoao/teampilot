@@ -2295,3 +2295,33 @@ worktree 基于 `a7adbe37d`（lock 为 Dart 3.12.2 时代：build 4.0.11 / build
 - Amendment 2（所有规范命令不带 `--delete-conflicting-outputs`）。
 - spike spec §14 是实测历史记录，保留；仅追加一句：机制结论已按 build_runner 2.17.1 源码复核仍然成立。
 - Task 2 提交的 `client/pubspec.lock` 653 行重解析 diff 合法、保留。
+
+# Amendment 4：TypeChecker.fromUrl 必须指向类声明所在的 `src/` 库
+
+**覆盖 Task 7 的 `builder.dart` 三个 URL 常量；Task 8 授权一并修改并提交。**
+
+## 发现（Task 8 的 NEEDS_CONTEXT）
+
+`TypeChecker.fromUrl` 做的是**精确 URL 匹配**，不跟随 `export`。`teampilot_agent_api` 的 barrel `lib/teampilot_agent_api.dart` 只是 `export 'src/…';`，类实际声明在 `src/annotation.dart` / `src/agent_definition.dart`。Task 7 的三个 checker 指向 barrel，因此 `@AgentManifest` / `@TeampilotAgent` / `AgentDefinition` 全部匹配不到，`dart run build_runner build` 报 `missing @AgentManifest on the library directive` 且 `wrote 0 outputs`。spike 之所以通过，是因为 `spike_api.dart` 把类内联定义在 barrel 里；Task 7 从未端到端跑过生成器，故未暴露。
+
+## 决策（controller 授权）
+
+`teampilot-agents-builder/lib/builder.dart` 的三个常量改为指向类**声明所在**的库（api 包自有、路径稳定，source_gen 文档明确允许"own/control the package"时使用 `fromUrl`）：
+
+```dart
+const _agentChecker = TypeChecker.fromUrl(
+  'package:teampilot_agent_api/src/annotation.dart#TeampilotAgent',
+);
+const _manifestChecker = TypeChecker.fromUrl(
+  'package:teampilot_agent_api/src/annotation.dart#AgentManifest',
+);
+const _definitionChecker = TypeChecker.fromUrl(
+  'package:teampilot_agent_api/src/agent_definition.dart#AgentDefinition',
+);
+```
+
+其余全部不变。Task 8 的实现者已实测该 3 行修正可得到 `wrote 1 output`、生成物与 brief 逐字一致、契约测试 `+2: All tests passed!`、analyze exit 0。
+
+- 这是 Task 7 的潜在缺陷，在 Task 8 一并修复并提交；Task 8 的 review 覆盖该改动。
+- 备选（未采用，留作将来）：`TypeChecker.typeNamed(Type, inPackage: 'teampilot_agent_api')` 按名称匹配，对 api 内部文件重组更鲁棒，但未经端到端验证，本次不引入。
+- 若将来 api 把类搬出 `src/`，必须同步改这三个 URL；建议加一条 builder 单测固定它们（1B 或最终 review 处理）。
