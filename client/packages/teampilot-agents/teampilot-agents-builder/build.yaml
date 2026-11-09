@@ -1,0 +1,7 @@
+builders:
+  agent_aggregator:
+    import: "package:teampilot_agents_builder/builder.dart"
+    builder_factories: ["agentAggregator"]
+    build_extensions: {"lib/agent_manifest.dart": ["lib/register_all.g.dart"]}
+    auto_apply: none
+    build_to: source
