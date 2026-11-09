@@ -330,3 +330,42 @@ app_shell.dart
 - bundle 与 builder 合并为一个包。
 - builder 用 `dart:io` 读目录或 `package_config.json` 做发现。
 - 放宽 AGENTS.md 的 l10n 硬规则让包内自带翻译。
+
+## 14. Spike 结论（1A 第 0 步）
+
+- 日期：2026-11-09
+- 结果：不通过（No-Go）。实测命令为 brief 第 2 步的 `cd /tmp/teampilot-agent-spike/spike_host && dart pub get && dart run build_runner build --delete-conflicting-outputs && cat packages/spike_bundle/lib/register_all.g.dart && dart run spike_host:check`，退出码 1。build_runner 2.16.1 编译成功后写出 0 个输出，`spike_bundle/lib/register_all.g.dart` 未生成，后续 `cat` 报 `No such file or directory`，`dart run spike_host:check` 未执行。
+- 实测环境：Dart SDK 3.13.0；`build 4.0.11`、`build_runner 2.16.1`、`source_gen 4.3.0`、`analyzer 14.3.0`。`analyzer` 经 `spike_host/pubspec_overrides.yaml` 固定为控制器指定的缓存版本，因为网络默认解析到的 14.7.0 与 build_runner 2.16.1 不兼容，编译报 `AnalysisOptionsImpl.contextFeatures` 未定义；固定为 14.3.0 后 build_runner 本身可正常编译。12 个 throwaway 文件内容与 brief 完全一致；`spike_host/pubspec.yaml` 的 `path: packages/*` 与 `cat packages/*` 通过 `spike_host/packages -> ../packages` 符号链接满足（brief 的 mkdir 路径与其 pubspec 相对路径不一致，此处仅补齐目录结构，未改动 12 个文件的内容）。
+- 关键输出：
+
+  ```
+  Resolving dependencies...
+  ! analyzer 14.3.0 (overridden in ./pubspec_overrides.yaml) (14.7.0 available)
+    build 4.0.11 (5.0.0 available)
+    build_runner 2.16.1 (2.17.1 available)
+    source_gen 4.3.0 (4.3.1 available)
+    compiling builders/aot
+    39s compiling builders/aot
+  W These options have been removed and were ignored: --delete-conflicting-outputs
+    Built with build_runner/aot in 40s; wrote 0 outputs.
+  cat: packages/spike_bundle/lib/register_all.g.dart: No such file or directory
+  ```
+
+- 生成器确已被发现但被跳过：`.dart_tool/build/entrypoint/build.dart` 注册了 `'spike_builder:aggregator': [_i2.spikeAggregator]`，`.dart_tool/build/asset_graph.json` 含输入 `spike_bundle|lib/agent_manifest.dart`，但不含 `spike_bundle|lib/register_all.g.dart`。根因在 build_runner 2.16.1 的 `lib/src/build_plan/build_phase_creator.dart` 中 `_shouldApply()`：非 output（非 root）包只允许 `build_to: cache`（artifact tree）输出，`build_to: source` 的 builder 被静默返回 `false`，既无警告也无报错：
+
+  ```dart
+  // If the package is not root, only artifact tree output is allowed. Return
+  // `false` if the builder or any builder it applies does not output to the
+  // artifact tree.
+  if (!buildPackages[buildTarget.package]!.isOutput) {
+    if (!builderDefinition.outputsToArtifactTree) return false;
+  ```
+
+  其中 `outputsToArtifactTree = (buildTo == BuildTo.cache)`，见同包 `builder_definition.dart`。即：在 brief 给定的非 workspace 布局下 `spike_bundle` 不是 output package，显式 `enabled: true` 也无效，因为该检查位于 `enabled` 判断之前。
+- 四项验证：
+  1. `step.resolver.libraries` 能看到 path 依赖包里的 `@SpikeAgent` 标注类：未能验证（生成器被跳过，`build()` 从未执行，没有输出可判定）
+  2. `build_runner build` 能在非 root path 包生成 `build_to: source` 产物：不通过（实测 `wrote 0 outputs`，`spike_bundle/lib/register_all.g.dart` 未生成）
+  3. 生成物 import 依赖包 barrel 后可被宿主编译并注册：未能验证（无生成物，`cat` 报 No such file or directory，宿主 `dart run` 未执行）
+  4. `library;` 指令上的 `@SpikeManifest` 能被 `firstAnnotationOf` 读到并写入 `defaultId`：未能验证（生成器未运行，`libraryFor` 与 `firstAnnotationOf` 均未被调用）
+- 四项验证小结：第 2 项实测不通过；第 1、3、4 项因生成器未运行而未能验证。整体结论为不通过。
+- 失败时的机制回退选择与理由：无（按控制器决策 3，本任务不自行选择或实现回退机制，仅精确记录失败并上报 BLOCKED；后续机制选择由 controller 决定）。
