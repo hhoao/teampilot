@@ -1,0 +1,112 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+
+final class _NoopStorage implements AgentStorage {
+  @override
+  String homeDirectory() => '/tmp';
+  @override
+  Map<String, Object?>? readJson(String path) => null;
+  @override
+  void writeJson(String path, Map<String, Object?> value) {}
+}
+
+final class _NoopFileSystem implements AgentFileSystem {
+  @override
+  bool exists(String path) => false;
+  @override
+  String read(String path) => '';
+  @override
+  void write(String path, String contents) {}
+  @override
+  List<String> list(String directory) => const [];
+}
+
+final class _NoopProcessRunner implements AgentProcessRunner {
+  @override
+  ({int exitCode, String stdout, String stderr}) run(
+    String executable,
+    List<String> arguments, {
+    Map<String, String>? environment,
+    String? workingDirectory,
+  }) =>
+      (exitCode: 0, stdout: '', stderr: '');
+}
+
+final class _NoopModelCatalog implements AgentModelCatalog {
+  @override
+  List<Map<String, Object?>> providers(AgentId id) => const [];
+}
+
+final class _NoopAcpRuntime implements AgentAcpRuntime {
+  @override
+  String? locateAdapter(AgentId id) => null;
+}
+
+final class _NoopHookRuntime implements AgentHookRuntime {
+  @override
+  String renderGlueScript(String hookId, String event, String command) => '';
+}
+
+final class _NoopLocalization implements AgentLocalization {
+  @override
+  String label(String key) => key;
+}
+
+final class _NoopLogger implements AgentLogger {
+  @override
+  void info(String message) {}
+  @override
+  void warning(String message) {}
+}
+
+AgentPorts fullPorts() => AgentPorts(
+  storage: _NoopStorage(),
+  fileSystem: _NoopFileSystem(),
+  processRunner: _NoopProcessRunner(),
+  modelCatalog: _NoopModelCatalog(),
+  acpRuntime: _NoopAcpRuntime(),
+  hookRuntime: _NoopHookRuntime(),
+  localization: _NoopLocalization(),
+  logger: _NoopLogger(),
+);
+
+void main() {
+  test('missing() reports every absent port', () {
+    expect(
+      const AgentPorts().missing(),
+      containsAll(<String>[
+        'storage',
+        'fileSystem',
+        'processRunner',
+        'modelCatalog',
+        'acpRuntime',
+        'hookRuntime',
+        'localization',
+        'logger',
+      ]),
+    );
+  });
+
+  test('missing() is empty for a complete set', () {
+    expect(fullPorts().missing(), isEmpty);
+  });
+
+  test('AgentContext exposes the ports', () {
+    final ports = fullPorts();
+    expect(AgentContext(ports: ports).ports, same(ports));
+  });
+
+  test('AgentContext fails fast listing missing ports', () {
+    expect(
+      () => AgentContext(ports: const AgentPorts()),
+      throwsA(
+        isA<StateError>().having(
+          (e) => e.message,
+          'message',
+          contains('Missing agent ports: storage'),
+        ),
+      ),
+    );
+  });
+}
