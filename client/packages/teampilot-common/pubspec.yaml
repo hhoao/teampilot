@@ -1,0 +1,10 @@
+name: teampilot_common
+description: Pure-Dart shared types for TeamPilot agent packages.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.8.1
+
+dev_dependencies:
+  test: ^1.25.0
