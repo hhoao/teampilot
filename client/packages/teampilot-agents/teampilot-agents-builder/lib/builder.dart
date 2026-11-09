@@ -40,23 +40,36 @@ final class _AgentAggregator extends Builder {
       throw StateError('${step.inputId}: invalid defaultId "$defaultId"');
     }
 
+    final manifestSource = await step.readAsString(step.inputId);
+    final barrelByPackage = <String, String>{};
+    for (final match in RegExp(r"import\s+'package:([a-z0-9_]+)/([^']+)'")
+        .allMatches(manifestSource)) {
+      final package = match.group(1)!;
+      if (!package.startsWith('teampilot_agent_') ||
+          package == 'teampilot_agent_api') {
+        continue;
+      }
+      barrelByPackage[package] = 'package:$package/${match.group(2)}';
+    }
+
     final found = <_Found>[];
     final seenIds = <String>{};
     await for (final library in step.resolver.libraries) {
-      final importUri = _packageUri(library);
-      if (importUri == null) continue;
+      final declaringUri = _packageUri(library);
+      if (declaringUri == null) continue;
+      final declaringPackage = Uri.parse(declaringUri).pathSegments.first;
       for (final annotated
           in LibraryReader(library).annotatedWith(_agentChecker)) {
         final element = annotated.element;
         if (element is! ClassElement) {
           throw StateError(
-            '$importUri: @TeampilotAgent must annotate a class, '
+            '$declaringUri: @TeampilotAgent must annotate a class, '
             'got ${element.name}',
           );
         }
         if (!_definitionChecker.isAssignableFrom(element)) {
           throw StateError(
-            '$importUri: ${element.name} must implement AgentDefinition',
+            '$declaringUri: ${element.name} must implement AgentDefinition',
           );
         }
         final annotation = annotated.annotation;
@@ -64,20 +77,28 @@ final class _AgentAggregator extends Builder {
         final displayName = annotation.read('displayName').stringValue;
         final icon = annotation.read('icon').stringValue;
         if (!AgentId(id).isValid) {
-          throw StateError('$importUri: invalid AgentId "$id"');
+          throw StateError('$declaringUri: invalid AgentId "$id"');
         }
         if (!seenIds.add(id)) {
-          throw StateError('$importUri: duplicate AgentId "$id"');
+          throw StateError('$declaringUri: duplicate AgentId "$id"');
         }
         if (displayName.isEmpty || icon.isEmpty) {
           throw StateError(
-            '$importUri: @TeampilotAgent($id) needs displayName and icon',
+            '$declaringUri: @TeampilotAgent($id) needs displayName and icon',
+          );
+        }
+        final barrel = barrelByPackage[declaringPackage];
+        if (barrel == null) {
+          throw StateError(
+            '$declaringUri: @TeampilotAgent($id) is not exported by any '
+            'barrel imported in ${step.inputId}. Add its package barrel '
+            'to agent_manifest.dart.',
           );
         }
         found.add(_Found(
           id: id,
           className: element.name!,
-          importUri: importUri,
+          importUri: barrel,
         ));
       }
     }
@@ -88,12 +109,16 @@ final class _AgentAggregator extends Builder {
       );
     }
     found.sort((a, b) => a.id.compareTo(b.id));
+    final importUris = found.map((f) => f.importUri).toSet().toList()..sort();
+    final aliasByUri = <String, String>{
+      for (var i = 0; i < importUris.length; i++) importUris[i]: 'a$i',
+    };
 
     final buffer = StringBuffer('// GENERATED CODE - DO NOT MODIFY BY HAND\n')
       ..writeln("import 'package:teampilot_agent_api/teampilot_agent_api.dart' as api;")
       ..writeln("import 'package:teampilot_common/teampilot_common.dart' as common;");
-    for (var i = 0; i < found.length; i++) {
-      buffer.writeln("import '${found[i].importUri}' as a$i;");
+    for (final uri in importUris) {
+      buffer.writeln("import '$uri' as ${aliasByUri[uri]};");
     }
     buffer
       ..writeln(
@@ -101,8 +126,10 @@ final class _AgentAggregator extends Builder {
         'api.AgentContext context) {',
       )
       ..writeln("  registry.defaultId = const common.AgentId('$defaultId');");
-    for (var i = 0; i < found.length; i++) {
-      buffer.writeln('  registry.register(a$i.${found[i].className}(context));');
+    for (final f in found) {
+      buffer.writeln(
+        '  registry.register(${aliasByUri[f.importUri]}.${f.className}(context));',
+      );
     }
     buffer.writeln('}');
 
