@@ -37,6 +37,8 @@ dependencies:
   pinenacl: ^0.6.0
   teampilot_common:
     path: packages/teampilot-common
+  teampilot_agent_api:
+    path: packages/teampilot-agent-api
   ai_message_core:
     path: packages/ai_message_core
   ai_message_ui:

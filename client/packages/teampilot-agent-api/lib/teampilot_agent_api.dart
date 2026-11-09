@@ -1,0 +1,8 @@
+export 'package:flutter/widgets.dart' show BuildContext, Widget;
+
+export 'src/agent_capability.dart';
+export 'src/agent_definition.dart';
+export 'src/agent_metadata.dart';
+export 'src/agent_registry.dart';
+export 'src/agent_ui_factory.dart';
+export 'src/annotation.dart';
