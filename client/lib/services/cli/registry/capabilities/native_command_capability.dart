@@ -1,40 +1,6 @@
-import '../cli_capability.dart';
-
-enum NativeCommandDescription {
-  goal('durable objective long-running work'),
-  compact('compact active conversation context'),
-  plan('planning workflow session task'),
-  help('commands available CLI session');
-
-  const NativeCommandDescription(this.searchTerms);
-
-  /// Stable, locale-independent terms mirroring the localized description.
-  ///
-  /// Compose filtering stays outside Flutter l10n so the pure catalog remains
-  /// usable in service tests and non-widget callers.
-  final String searchTerms;
-}
-
-enum NativeCommandAvailability { stable, experimental }
-
-final class NativeCommand {
-  const NativeCommand({
-    required this.name,
-    required this.description,
-    this.argumentHint,
-    this.availability = NativeCommandAvailability.stable,
-  });
-
-  final String name;
-  final NativeCommandDescription description;
-  final String? argumentHint;
-  final NativeCommandAvailability availability;
-
-  bool get acceptsArgument => argumentHint != null;
-
-  String get insertText => acceptsArgument ? '/$name ' : '/$name';
-}
-
-abstract interface class NativeCommandCapability implements CliCapability {
-  List<NativeCommand> get commands;
-}
+/// Transitional facade (Spec 1/1B): the capability contract now lives in
+/// `teampilot-agent-api`. The 18 existing relative imports keep resolving.
+/// Spec 10 removes this facade when it rewrites app import sites.
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show NativeCommand, NativeCommandAvailability, NativeCommandCapability,
+        NativeCommandDescription;

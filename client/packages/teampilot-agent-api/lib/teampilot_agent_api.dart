@@ -8,3 +8,4 @@ export 'src/agent_ports.dart';
 export 'src/agent_registry.dart';
 export 'src/agent_ui_factory.dart';
 export 'src/annotation.dart';
+export 'src/capabilities/native_command_capability.dart';
