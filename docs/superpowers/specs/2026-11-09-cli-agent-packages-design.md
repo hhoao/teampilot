@@ -512,3 +512,21 @@ Changed 3 dependencies!
   5. 1A 自身交付物全部通过：`flutter analyze` 退出 0、4 个包级 suite 共 18/18、app 侧 `agent_registration_test.dart`、生成物确定性、纯容器检查。
 - 豁免范围：**仅**这 4 个具名失败；「全量 suite 必须绿」的 invariant 对 1B 及其后所有工作继续有效，1B 启动时须在当时的主干基准上重新确认全量 suite 状态。
 - **1A gate status：1A 验收通过（限定豁免 4 个既有无关失败，依据 `SDD-1A-RULING-01`）；1B 入口条件满足，但 1B 开始时必须重新确认全量 suite。**
+
+### 15.8 合并 main 后重确认全量 suite（1B 入口复核，2026-11-10）
+
+按 §15.5 / §15.7 要求「1B 启动时须在当时的主干基准上重新确认全量 suite」，在 1B 计划动工前把 main 合入本分支并重跑。
+
+- `git merge main`（提交 `332a837fb`）：main 自基点 `a7adbe37d` 领先 11 个提交，唯一交集文件 `client/pubspec.yaml` 双方改动在不同段落（`dependencies` 段 vs `flutter_launcher_icons` 段），自动合并无冲突；main 现为 HEAD 的祖先（`git rev-list --count HEAD..main == 0`）。合并后 `flutter pub get` 产生 230 行 patch 级 `client/pubspec.lock` 漂移（仅版本号/sha256，无包增删），系本地 pub-cache 重解析、与 1A 及合并内容无关，已 `git restore` 还原，工作树保持干净。
+- 关键：main 的提交 `d6c2c0ce2`（`fix: repair pre-existing dialog, migration and SSH test failures`）修复了 §15.3 / §15.7 中 4 个豁免失败里的 3 个（`ssh_profiles_section_test.dart`、`remote_target_migration_test.dart`、`settings_dialog_mobile_nav_test.dart`）。
+- 重跑命令：`cd client && dart run tool/run_tests.dart`（结果写入 `/tmp/1a-full-suite-after-merge.log`）。退出码 1，末行 `+12321 ~2 -1: Some tests failed.`。失败清单仅 1 项：
+  - `client/test/services/app/flashskyai_agent_catalog_service_test.dart: loading ...`（加载失败，非断言失败）。
+- 该失败为既有的并发加载抖动，与 1A 无关，证据：
+  1. 单独运行 `dart run tool/run_tests.dart test/services/app/flashskyai_agent_catalog_service_test.dart` → `+6: All tests passed!`；
+  2. 该文件只 import `package:teampilot/services/cli/flashskyai/agent_catalog_service.dart` 与 `flutter_test`，不引用 `teampilot_agent*` / `teampilot_common` / `registerAllAgents`；其中 `userAgentIds` / `isKnownAgentId` 是 flashskyai 自身概念，与 `AgentId` 无关；
+  3. 该文件在 main 上存在，`git log a7adbe37d..HEAD -- <file>` 无输出，1A 未改动；
+  4. 与 §15.7 证据 2 的 `other_headless_run_capabilities_test.dart` 同型（全量并发下偶发 `loading ...`，单跑即过）。
+- 结论：
+  - §15.3 的 4 个豁免失败已消失（3 个被 main 修复，第 4 个 `other_headless` 本次未复现），本次失败清单中 0 个；`SDD-1A-RULING-01` 的豁免对象已不复存在，该裁决就此收口，「全量 suite 必须绿」invariant 对 1B 起恢复正常适用（仅余并发加载抖动这一与本计划无关的环境噪声）。
+  - 除该加载抖动外本次 `+12321` 用例通过、`~2` 跳过；1A 全部交付物（生成物确定性、纯容器、18 个包级测试、app 侧注册测试、`flutter analyze` 退出 0）在合并后仍成立。
+  - **1B 入口复核通过**：主干基准已对齐、全量 suite 已重确认，可开始 1B 计划。1B 启动时若再遇同类 `loading ...` 抖动，以单跑确认取舍，不视为代码回归。
