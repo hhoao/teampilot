@@ -578,7 +578,7 @@ Changed 3 dependencies!
   2. `client/test/services/storage/team_hub_paths_test.dart: loading .../team_hub_paths_test.dart`（加载失败）
   3. `client/test/services/storage/work_target_canonicalizer_test.dart: loading .../work_target_canonicalizer_test.dart`（加载失败）
 - 单跑确认（均退出码 0、`All tests passed!`）：`team_hub_paths_test.dart` `+1`、`work_target_canonicalizer_test.dart` `+8`、`embedded_ssh_server_test.dart` `+16`。
-- 诚实结论：本次全量 suite 未达「必须绿」（退出 1、失败 3）。三条失败均为并发/环境性抖动（2 条 `loading ...` 加载抖动 + 1 条 loopback 端口占用 `Address already in use`），单跑全过；`git log 114e2b6dc^..b3dd8eb03 -- <3 files>` 无输出、三者均不引用 `teampilot_agent*` / `teampilot_common` / `registerAllAgents` / `AgentId` / `credential_*`，与 1B-1 代码无关，非代码回归。§15.3 / §15.8 的 4 个旧豁免失败（含 `ssh_profiles_section_test.dart`、`remote_target_migration_test.dart`、`settings_dialog_mobile_nav_test.dart`）本次均未复现，main 的修复保持有效。本计划不修任何产品代码/测试；因失败集合含非 `loading` 的额外失败，按 controller 规则以 `DONE_WITH_CONCERNS` 结项，不将本次全量判为通过。
+- 诚实结论：本次全量 suite 未达「必须绿」（退出 1、失败 3）。三条失败均为并发/环境性抖动（2 条 `loading ...` 加载抖动 + 1 条 loopback 端口占用 `Address already in use`），单跑全过；`git log 114e2b6dc^..b3dd8eb03 -- <3 files>` 无输出、三者均不引用 `teampilot_agent*` / `teampilot_common` / `registerAllAgents` / `AgentId` / `credential_*`，与 1B-1 代码无关，非代码回归。§15.3 / §15.8 的 4 个旧豁免失败（含 `ssh_profiles_section_test.dart`、`remote_target_migration_test.dart`、`settings_dialog_mobile_nav_test.dart`）本次均未复现，main 的修复保持有效。本计划不修任何产品代码/测试；因失败集合含非 `loading` 的额外失败，实现者以 `DONE_WITH_CONCERNS` 如实结项；该失败集合的非回归认定与 1B-1 gate 状态见 §16.7 的 controller 裁决。
 
 ### 16.5 下沉的 3 个 model 与 facade 清单（Task 2）
 
@@ -602,4 +602,23 @@ barrel `client/packages/teampilot-common/lib/teampilot_common.dart` 新增 3 行
 4. 带 Flutter / `CliTool` 纠缠、无法在 1B-1 下沉的 model 的身份策略处理（`CliTool` 过渡枚举与 `AgentId` 双 ID 收敛）。
 5. 3 个 Flutter UI 文件改走 `AgentUiFactory`（登录弹窗 / provider 表单段 / credential binding 字段）。
 
-前置：`flutter analyze` 绿、全量 `run_tests.dart` 绿（本次退出 1，见 §16.4，须在 1B-2 基准上重新确认）、生成物稳定、app 源码零具体 agent 字面量（过渡 facade / adapter 例外按 Spec 10 收敛）。
+前置：`flutter analyze` 绿、全量 `run_tests.dart` 绿（本次退出 1，见 §16.4，须在 1B-2 基准上重新确认）、生成物稳定、app 源码零具体 agent 字面量（过渡 facade / adapter 例外按 Spec 10 收敛）。（3 个环境噪声失败的限定非回归认定见 §16.7 的 `SDD-1B1-RULING-01`）
+
+### 16.7 Controller 裁决：1B-1 全量 suite 环境噪声的限定非回归认定
+
+- 裁决编号：`SDD-1B1-RULING-01`；日期：2026-11-10；裁决者：controller（用户已明确授权「你决定吧，按最好的架构和可扩展性来」）。
+- 背景：§16.4 记录全量 `dart run tool/run_tests.dart` 退出 1、`+12317 ~2 -3`，3 个失败（2 个 `loading ...` 加载抖动 + 1 个 `embedded_ssh_server_test.dart` 的 loopback 端口占用）。实现者按 dispatch 规则「失败集合含非 `loading` 额外失败即报 `DONE_WITH_CONCERNS`」如实结项，未擅自豁免。
+- 冲突文本：`Task 4 Step 3` 与 `§16.6` 的 1B-2 前置「全量 `run_tests.dart` 绿」；dispatch 规则「若失败集合含非 `loading` 的额外失败，报 `DONE_WITH_CONCERNS`」。
+- 裁决：对以下 **3 个具名、既有且与 1B-1 无关** 的失败，认定为**环境/并发噪声、非 1B-1 代码回归**；不修、不重跑全量、不改任何产品代码/测试：
+  1. `client/test/services/storage/team_hub_paths_test.dart: loading ...`（加载抖动）
+  2. `client/test/services/storage/work_target_canonicalizer_test.dart: loading ...`（加载抖动）
+  3. `client/test/services/connect/embedded_ssh_server_test.dart: explicit port conflict throws EmbeddedSshServerStartException`（`Address already in use, errno = 98, port = 49556`，loopback 端口并发占用）
+- 理由（controller 独立核实）：
+  1. `git log 590631625^..HEAD -- <3 个文件>`（排除 docs 提交）无输出，1B-1 的提交未改动这些文件。
+  2. 三者均不引用 `teampilot_agent*` / `teampilot_common` / `registerAllAgents` / `AgentId` / `credential_*`。
+  3. 三者在 `main` 上均存在（既有 app 测试）。
+  4. 三者单独运行全部通过：`team_hub_paths_test.dart` `+1`、`work_target_canonicalizer_test.dart` `+8`、`embedded_ssh_server_test.dart` `+16`，均为 `All tests passed!`；2 个 `loading ...` 属 §15.8 已定性的并发/构建缓存抖动，端口占用属同类环境噪声。
+  5. §15.3 / §15.8 的 4 个旧豁免失败本次均未复现，main 的修复保持有效。
+  6. 1B-1 自身交付物全部通过：`flutter analyze` 退出 0、4 个包级 suite 共 25 个测试、app 侧 `agent_registration_test.dart` 2 个用例、门禁注入→拦截→还原→复绿实测、生成物确定性、纯容器与注入文件还原。
+- 认定范围：**仅**上述 3 个具名失败；「全量 suite 必须绿」的 invariant 对 1B-2 及其后所有工作继续有效，**1B-2 启动时须在当时主干基准上重新确认全量 suite 状态**。
+- **1B-1 gate status：1B-1 验收通过（交付物全部通过；全量 suite 的 3 个环境噪声失败按 `SDD-1B1-RULING-01` 认定为非回归、不阻断）；1B-2 入口满足，但 1B-2 开始时必须重新确认全量 suite。**
