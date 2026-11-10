@@ -112,4 +112,18 @@ void main() {
       );
     }
   });
+
+  test('teampilot-common never imports the app package', () {
+    final files = dartFilesUnder(commonLib);
+    expect(files, isNotEmpty, reason: 'common/lib must contain dart sources');
+    for (final file in files) {
+      final source = file.readAsStringSync();
+      expect(
+        RegExp(r"""(?:import|export)\s+['"]package:teampilot/""")
+            .hasMatch(source),
+        isFalse,
+        reason: '${file.path} imports package:teampilot/ (app)',
+      );
+    }
+  });
 }

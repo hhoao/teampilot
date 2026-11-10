@@ -710,3 +710,89 @@ barrel `client/packages/teampilot-common/lib/teampilot_common.dart` 新增 3 行
   5. 1B-2 触及的全部文件（`cli_capability.dart`、`native_command_capability.dart`（api 与 app facade）、`ClaudeAgentDefinition` / `native_commands.dart`、以及 4 个新增/修改测试）在本次全量 suite 中 0 失败。
 - 认定范围：**仅**上述 1 个具名失败；「全量 suite 必须绿」的 invariant 对 1B-3 及其后所有工作继续有效，**1B-3 启动时须在当时主干基准上重新确认全量 suite 状态**。
 - **1B-2 gate status：1B-2 交付完成（交付物全部通过；全量 suite 的唯一 1 个具名失败按 `SDD-1B2-RULING-01` 认定为非回归、不阻断）；1B-3 入口满足，但 1B-3 开始时必须重新确认全量 suite。**
+
+## 18. 1B-3 完成记录（共享纯 Dart 契约批量下沉）
+
+**日期**：2026-11-10。**检查点**：1B-3「共享纯 Dart 契约批量下沉」。spec §17.7 把「1B-3 入口」定义为三件事（①其余纯 Dart capability 按 1B-2 模板批量迁移、②8 组端口按实际调用点 TDD 增量扩展、③app 侧在 `CliBootstrap` 构造 `AgentContext` 时注入 8 组端口实现）；本检查点经实测复核后把范围收敛为「共享纯 Dart 契约批量下沉」并正式修订 §17.7 的 ②③（裁决 `SDD-1B3-DEFERRAL-01`，见 §18.7；§17.7 原文保留不改以存历史）。本记录是 1B-4 入口的事实源。
+
+**环境口径**：本机 `PUB_HOSTED_URL=pub.dev`，而仓库提交的锁文件解析源为 `pub.flutter-io.cn`（既有 lockfile-host 条件）。所有 `dart run tool/run_tests.dart` 均以 `RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1` 前缀执行；`flutter pub get` / `dart run build_runner build` 会改写锁文件，验收过程中被临时改写的 `client/pubspec.lock` 与 4 个包级 `pubspec.lock` 均已 `git restore` 还原，未提交任何锁文件或 `build/`，且未改动 `client/pubspec.lock` 内容。
+
+### 18.1 实现提交（5 个）
+
+| # | 提交 | 标题 | 范围 |
+|---|------|------|------|
+| 1 | `e3f087a76` | `feat(agents): move CliTransportCapability contract into agent api` | `CliTransportCapability`（值对象 + `enum CliTransport`）迁入 `teampilot-agent-api` + barrel export + api 契约测试；app `registry/capabilities/cli_transport_capability.dart` 改 re-export facade |
+| 2 | `4a04a5f90` | `feat(agents): move TeamBehaviorCapability contract into agent api` | `TeamBehaviorCapability`（interface + `enum MemberAgentPresetStyle`）迁入 api + barrel export + api 契约测试；app `team_behavior_capability.dart` 改 re-export facade |
+| 3 | `6c671cf08` | `feat(common): move claude-family shared hook engines into common` | `GeneratedScript` 与 `mergeHooksInto` 迁入 `teampilot-common/src/claude_family/` + barrel 2 行 export + common 契约测试；app `hook_registry.dart` / `claude_family_hook_registry.dart` 改 re-export facade |
+| 4 | `601531194` | `feat(agents): register value-object CliTransportCapability on claude definition` | 值对象形态 `CliTransportCapability` 注册进 `ClaudeAgentDefinition.capabilities` + 端到端 `AgentRegistry.capability<T>` 查询测试（`agent_registration_test.dart` +1 用例） |
+
+本「§18 完成记录」提交（`docs: record 1B-3 shared-contract slice and 1B-4 entry`，含门禁测试 `agent_boundary_test.dart` +1 用例）为第 5 个提交。本任务不新增产品代码。
+
+### 18.2 Step 1 门禁增强（common 包不得 import app）
+
+`client/packages/teampilot-agents/teampilot-agents-bundle/test/agent_boundary_test.dart` 的 `main()` 追加第 6 个测试 `teampilot-common never imports the app package`：复用既有 `dartFilesUnder` 与 `commonLib`（`Directory('../../teampilot-common/lib')`），遍历 `common/lib` 下全部 dart 文件，断言无 `(?:import|export)\s+['"]package:teampilot/`（与 1B-2 的 api 门禁对称）。命令 `cd client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart --package packages/teampilot-agents/teampilot-agents-bundle` 退出 0，`+8: All tests passed!`（bundle 包既有 7 个用例 + 新增 1 = 8）。Task 3 新增的 common `src/claude_family/*.dart` 零 import、common 既有 `agent_id.dart` / `models/*.dart` 亦不 import app，门禁成立。该断言对后续所有 common 下沉持续生效。
+
+### 18.3 Step 2 内层全量验证（6 个命令，退出码均为 0）
+
+| 命令（均以 `cd client` 起，表中省略 `RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1` 前缀） | 退出码 | 关键输出 |
+|------|--------|----------|
+| `flutter pub get && flutter analyze --no-fatal-infos --no-fatal-warnings` | 0 / 0 | `pub get` 退出 0；`flutter analyze` 退出 0，`62 issues found. (ran in 18.6s)`：`error •` 计数 **0**，为既有 62 条非致命 info/warning 基线 |
+| `dart run tool/run_tests.dart --package packages/teampilot-common` | 0 | `+12: All tests passed!` |
+| `dart run tool/run_tests.dart --package packages/teampilot-agent-api` | 0 | `+18: All tests passed!` |
+| `dart run tool/run_tests.dart --package packages/teampilot-agents/teampilot-agent-claude` | 0 | `+2: All tests passed!` |
+| `dart run tool/run_tests.dart --package packages/teampilot-agents/teampilot-agents-bundle` | 0 | `+8: All tests passed!` |
+| `dart run tool/run_tests.dart test/services/cli/cli_capability_test.dart test/services/cli/agent_registration_test.dart` | 0 | `+5: All tests passed!`；单跑确认 `cli_capability_test.dart` `+1`、`agent_registration_test.dart` `+4` |
+
+4 包计数：**common 12 / api 18 / claude 2 / bundle 8**（合计 40）。app 两测试计数：**cli_capability 1、agent_registration 4**。相较 1B-2（common 9 / api 12 / claude 2 / bundle 7、app 1+3），增量来自 Task 1/2 各 +3 api 契约用例、Task 3 +3 common 契约用例、Task 4 +1 app 端到端用例、Task 5 +1 bundle 门禁用例；claude 2 不变（Task 4 在既有 test 内加断言、不增 test）。
+
+### 18.4 Step 3 生成物确定性
+
+`cd client/packages/teampilot-agents/teampilot-agents-bundle && flutter pub get && dart run build_runner build`（不带 `--delete-conflicting-outputs`）：`flutter pub get` 退出 0、`dart run build_runner build` 退出 0，输出 `Built with build_runner/aot in 51s; wrote 1 output.`。从 worktree 根 `git diff --exit-code -- client/packages/teampilot-agents/teampilot-agents-bundle/lib/register_all.g.dart` **退出 0**：`register_all.g.dart` 内容 unchanged，仍为 `import 'package:teampilot_common/teampilot_common.dart' as common;`、`registry.defaultId = const common.AgentId('claude');`、`registry.register(a0.ClaudeAgentDefinition(context));`。`ClaudeAgentDefinition` 的类名 / 单参构造 / 注解在 Task 4 未变，无生成物漂移。build_runner 临时改写的 bundle `pubspec.lock` 已 `git restore`。
+
+### 18.5 Step 4 全量 suite 结果（如实记录）
+
+命令 `cd client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart > /tmp/1b3-full-suite.log 2>&1; echo EXIT=$?`，后台运行至真实退出（进程 19m18s，runner 计时 `18:42`），日志 `/tmp/1b3-full-suite.log`。
+
+- **退出码 1**；末行 `18:42 +12328 ~2 -1: Some tests failed.`（**12328 通过、2 跳过、1 失败**）。
+- 唯一失败（逐字）：
+  - `12:49 +9948 ~2 -1: loading /home/hhoa/git/hhoa/teampilot/.codebuddy/worktrees/cli-agent-packages-1a/client/test/app/provider_vault_link_test.dart [E]`
+  - `  Failed to load "/home/hhoa/git/hhoa/teampilot/.codebuddy/worktrees/cli-agent-packages-1a/client/test/app/provider_vault_link_test.dart": Shell subprocess cleanly reported an error. Check the logs above for an error message.`
+  - 紧邻的 shell 日志：`Shell: [ERROR:flutter/shell/testing/tester_main.cc(622)] Unhandled exception` / `Shell: Exception: HttpException: Connection closed before full header was received, uri = http://127.0.0.1:35039` / `Shell: Stack trace: `。
+- 分类（**本检查点独立、新鲜的判定**，不沿用 §17.8 的 `SDD-1B2-RULING-01`）：该失败是单条 `loading ...` 加载期并发 / build-cache 抖动 —— Flutter test shell 子进程在加载阶段因本地回环 HTTP 连接被关闭而退出，属 §15.8 / §16.7 / §17.8 既定的「已知环境噪声」类别，并非断言失败。
+- 单跑确认（2 次，均指向该单文件 `test/app/provider_vault_link_test.dart`）：两次均退出 **0**、`00:00 +2: All tests passed!`。
+- 非回归证据：`git log fd6b64469..HEAD -- client/test/app/provider_vault_link_test.dart` 无输出（1B-3 的 4 个实现提交未改动该文件）；该文件对 `teampilot_agent*` / `registerAllAgents` / `CliTransportCapability` / `TeamBehaviorCapability` / `GeneratedScript` / `mergeHooksInto` / `ClaudeAgentDefinition` / `capability<` 的引用数为 **0**；全量 suite 中 `[E]` 标记共 **1** 处；1B-3 触及的全部测试文件（`cli_transport_capability_test.dart`、`team_behavior_capability_test.dart`、`claude_family_shared_test.dart`、`claude_agent_definition_test.dart`、`agent_registration_test.dart`、`agent_boundary_test.dart`）在该次 suite 中 **0 失败**。
+- 结论：该抖动按 §15.8 / §16.7 / §17.8 既定噪声规则以单跑确认如实记录为 **非 1B-3 代码回归**；不修任何产品代码 / 测试，不重跑全量 suite。本节**不授予任何全量 suite 失败豁免**：`SDD-1B2-RULING-01` 的豁免仅限其具名的 1 个 1B-2 失败、不在 1B-3 沿用；1B-3 未新增任何自己的 suite 失败裁决。1B-4 启动时须按 §16.7 / §17.8 在当时主干重新确认全量 suite 状态（见 §18.9）。
+
+### 18.6 设计裁决记录
+
+1. **4 个全纯契约按 §5.1 / §5.2 分流**：`cli_transport_capability`（`final class CliTransportCapability` 值对象 + `enum CliTransport`，10 个 CLI 各自 `const` 构造）与 `team_behavior_capability`（`abstract interface TeamBehaviorCapability` + `enum MemberAgentPresetStyle`）进 `teampilot-agent-api`；`hook_registry`（`GeneratedScript` 数据类）与 `claude_family_hook_registry`（`mergeHooksInto` 纯函数）按 §5.1 点名的「跨 CLI 共享实现下沉到 common 的 `claude_family/` 一类共享目录」进 `teampilot-common/src/claude_family/`。**实测排除**：`registry/capabilities/` 32 文件里「自身不 import app 类型」的 6 项中，`native_command_capability.dart` 已在 1B-2 迁完；`acp_settings_capability.dart` 传递闭包牵出 **11 个 app 依赖**（`AcpAdapterInstaller` → `installer_types.dart` → `ssh_profile.dart` 等）而排除；`plugin_manifest_paths.dart` 带 `package:flutter/foundation.dart`（归 §17.6⑤ / 1B-4）。剩余 **4 个传递闭包全纯、零 Flutter** 的契约即本检查点下沉对象。
+2. **逐形态注册条件（§17.7① 的「每能力 5 步模板」不能机械套）**：仅 `CliTransportCapability`（值对象形态、无独立实现类）可进 `ClaudeAgentDefinition.capabilities` 并被 `AgentRegistry.capability<T>` 查询（Task 4，与 1B-2 的 interface 形态能力并列，共同证明该查询对两种能力形态成立）；`TeamBehaviorCapability` 的实现（如 `ClaudeTeamBehavior`）同时 `implements CliLaunchArgProvider`、依赖 `CliLaunchContext` / `TeamMemberNaming` / `TeamMode` 等 app 类型，故接口 + enum 进 api、实现留 app、不注册 definition；两个共享引擎（`GeneratedScript` / `mergeHooksInto`）不是能力契约、不注册 definition。本检查点验证的是「**批量下沉 + facade 批量兼容 + 逐形态注册**」，而非 5 步模板的机械复制。
+3. **typedef 桥接（§17.6①）在批量下的验证**：4 个 re-export facade 使 10 个 CLI + `built_in_cli_tools.dart` / `cli_tool_registry.dart` / `pages/` 的全部引用零改动；api 内能力 `implements AgentCapability` 后经 `typedef CliCapability = AgentCapability` 仍满足 `Iterable<CliCapability>`，全仓调用点零改动编译。
+4. **app 侧 `services/cli/claude/` 下现有文件零改动、不引入 app → agent 依赖（§17.6③ 沿用）**：1B-3 的 16 个实现改动文件无一个位于 `services/cli/claude/`；`client/lib` 对 `package:teampilot_agent_claude/` 的 import 计数为 **0**。4 个 facade 只 `export 'package:teampilot_agent_api/...'` / `export 'package:teampilot_common/...'`（允许的 app → api/common 方向），既有 import 站点全部经 facade 命中，依赖方向 §4.2 保持单向。
+
+### 18.7 `SDD-1B3-DEFERRAL-01`：§17.7②③ 的正式 defer 裁决
+
+- 裁决编号：`SDD-1B3-DEFERRAL-01`；日期：2026-11-10；裁决者：controller（用户已授权「按最好的架构和可扩展性来」）。
+- 性质：**计划阶段的架构范围裁定**，明确 §17.7②「8 组端口按实际调用点 TDD 增量扩展」与 §17.7③「app 侧在 `CliBootstrap` 构造 `AgentContext` 时注入 8 组端口实现」**不在 1B-3 范围、非遗漏、defer（写实）到 1B-4**；1B-3 期间 `AgentPorts` **未新增 / 改动任何方法签名**（§17.6④ 沿用）。
+
+为何 ②③ 在本检查点无法确定 / 写实（实测证据，裁决正文逐字转录自本计划 Scope Check）：
+
+1. **端口是零消费占位 stub**：`AgentPorts` 的 8 组接口（`AgentStorage`/`AgentFileSystem`/`AgentProcessRunner`/`AgentModelCatalog`/`AgentAcpRuntime`/`AgentHookRuntime`/`AgentLocalization`/`AgentLogger`）是 1B-1 为让 `AgentContext._validate` 通过的占位。实测 `client/lib` 内 `implements Agent*`（这 8 个）为 **0**、`AgentContext(`/`AgentPorts(` 构造点为 **0**、`registerAllAgents` 在 app 生产代码调用点为 **0**（仅 `client/test/services/cli/agent_registration_test.dart` 与 claude 包测试调用）；`cli_bootstrap.dart` 不 import 任何 `Agent*`、不构造 `AgentContext`。app 运行时仍全走老 `CliToolRegistry`/`ClaudeCliTool`。→ 此刻写 8 组 app 侧端口实现并注入 = 无任何消费者的死代码，且 `CliBootstrap`/`built_in_cli_tools.dart`/`app_shell.dart` 是 1B-1/1B-2 明令禁改文件（§9 把 app_shell 接线归 1B-4）。
+2. **端口签名是 §5.3 开放设计，前置未完成**：1B-1（§16.7）、1B-2（§17.6④）两次裁决确立「不臆测签名、按实际调用点 TDD 增量」。「按调用点 TDD」的**前提是存在零耦合端口消费者**：实测消费宿主服务的 claude 能力接口（`mcp_capability`/`plugin_capability`/`cli_executable_capability`/`cli_session_capability`/`prompt_capability`…）全部 APP 耦合、且依赖带 `flutter/foundation.dart`/`CliTool` 纠缠的 model（`mcp_server_spec.dart` 等），后者由 §17.6⑤ 明确归 1B-4 下沉。前置未完成 → 本检查点写实不了端口 TDD。
+3. **占位签名与真实 app 服务不符，锁死即错**：`AgentFileSystem.read(String)` 同步返回 `String`，真实 `Filesystem.listDir(String)` 是 `Future<List<FsDirEntry>>`；`AgentLocalization.label(String key)` 与强类型 `AppLocalizations` getter 不同形。这正印证 1B-1「不臆测签名」裁决——若在 1B-3 定稿会把错误签名写进契约层。
+
+**本裁决不是「全量 suite 失败的非回归豁免」**：§18.5 的 Step 4 结果一律按 §15.8 / §16.7 / §17.8 规则如实记录（退出码、通过/跳过/失败计数、抖动与单跑确认），`SDD-1B3-DEFERRAL-01` 不授予、也不扩大为任何 suite 失败豁免；`SDD-1B2-RULING-01` 的豁免仅限其具名的 1 个 1B-2 失败、在 1B-3 不得沿用。若全量 suite 出现需 controller 单独裁决的失败，须 report `BLOCKED` 上报，执行者不得在 §18 自行授予任何 suite 失败豁免。
+
+### 18.8 1B-4 精确入口（写实、非占位）
+
+- (a) **前置**：带 `foundation` / `CliTool` 纠缠的 model 下沉（§17.6⑤，用 `package:meta` / `package:collection` 等价物剥离 Flutter、随 `CliTool → AgentId` 身份策略处理 `CliTool`），使 mcp / plugin / executable / session 等消费宿主服务的能力接口可纯 Dart 化。
+- (b) **逐文件读 claude 50 文件真实调用点**，先写失败测试再补 `AgentPorts` 方法，按 8 组分批 TDD 长出**真实**端口签名（替换 1B-1 的占位 stub）；不自上而下预设签名。
+- (c) **app 侧提供 8 组端口实现**，在 `CliBootstrap` / `app_shell.dart` 接线构造 `AgentContext` 并注入，打通生产 `registerAllAgents` 链路（当前 app 生产代码零调用）。
+- (d) **3 个 Flutter UI → `AgentUiFactory`**、`CliTool → AgentId` 身份策略、8 旧 CLI legacy adapter 进同一 `AgentRegistry`、过渡 facade 清理、arb 补键、全量测试。
+- (e) **1B-4 启动时按 §16.7 / §17.8 在当前主干重新确认全量 suite**；`SDD-1B2-RULING-01` 与任何 1B-3 裁决的豁免仅限其具名失败、不得沿用；新的 suite 失败须单独裁定。
+
+### 18.9 1B-3 gate status
+
+交付物（Step 1 门禁、Step 2 内层 6 命令、Step 3 生成物确定性）全部通过；Step 4 全量 suite 结果（退出码 1、12328 通过 / 2 跳过 / 1 失败、单条 `loading` 并发抖动经 2 次单跑确认为非回归、1B-3 触及文件 0 失败）已如实记录于 §18.5，未沿用 `SDD-1B2-RULING-01`、未自授任何 suite 失败豁免。
+
+**1B-3 交付完成，1B-4 入口满足；1B-4 开始时必须重新确认全量 suite。**
