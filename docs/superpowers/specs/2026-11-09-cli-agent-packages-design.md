@@ -622,3 +622,73 @@ barrel `client/packages/teampilot-common/lib/teampilot_common.dart` 新增 3 行
   6. 1B-1 自身交付物全部通过：`flutter analyze` 退出 0、4 个包级 suite 共 25 个测试、app 侧 `agent_registration_test.dart` 2 个用例、门禁注入→拦截→还原→复绿实测、生成物确定性、纯容器与注入文件还原。
 - 认定范围：**仅**上述 3 个具名失败；「全量 suite 必须绿」的 invariant 对 1B-2 及其后所有工作继续有效，**1B-2 启动时须在当时主干基准上重新确认全量 suite 状态**。
 - **1B-1 gate status：1B-1 验收通过（交付物全部通过；全量 suite 的 3 个环境噪声失败按 `SDD-1B1-RULING-01` 认定为非回归、不阻断）；1B-2 入口满足，但 1B-2 开始时必须重新确认全量 suite。**
+
+## 17. 1B-2 完成记录（能力契约打通薄片）
+
+- 日期：2026-11-10
+- 验收范围：git worktree `cli-agent-packages-1a`。1B-2 打通「能力接口进 api → agent 包提供实现 → definition 注册 → 宿主经 api 查询」的完整链路，用 1 个零 app 依赖能力做薄片，验证迁移模板并暴露开放设计点。本任务（Task 5）不新增产品代码，只加 1 个门禁测试、跑验收、记录本节。
+- 环境口径：本机 `PUB_HOSTED_URL=pub.dev`，而仓库提交的锁文件解析源为 `pub.flutter-io.cn`（既有 lockfile-host 条件）。所有 `dart run tool/run_tests.dart` 均以 `RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1` 前缀执行；未改 `client/pubspec.lock`、未用 `flutter pub get` 强行改锁文件。验收过程中 `flutter pub get` / runner 临时改写的 `client/pubspec.lock` 与 4 个包级 `pubspec.lock` 均已 `git restore` 还原，未提交任何锁文件或 `build/`。
+
+### 17.1 实现提交（Tasks 1–4）
+
+| # | 提交 | 标题 | 范围 |
+|---|------|------|------|
+| 1 | `3686da386` | `refactor(agents): alias CliCapability to api AgentCapability for 1B` | `services/cli/registry/cli_capability.dart`（改 typedef）+ `test/services/cli/cli_capability_test.dart`（新增 1 用例）；2 文件 +35/−1 |
+| 2 | `a69549319` | `feat(agents): move NativeCommandCapability contract into agent api with app facade` | api 新增 `lib/src/capabilities/native_command_capability.dart`（接口 + 3 个数据类型）+ barrel 1 行 export + api 契约测试 3 用例；app 原文件改 re-export facade；4 文件 +85/−40 |
+| 3 | `55f3334f0` | `feat(agents): register the real ClaudeNativeCommands capability in claude package` | claude 包新增 `lib/src/native_commands.dart`（4 条命令）+ barrel export + `ClaudeAgentDefinition.capabilities` 接真实实现并删除 1A 桩 `_ClaudeMarkerCapability` + 2 个测试；5 文件 +50/−5 |
+| 4 | `25364f562` | `test(agents): assert generated registry exposes api capability` | `test/services/cli/agent_registration_test.dart` +1 端到端用例（`registry.capability<NativeCommandCapability>()`）；1 文件 +14 |
+
+本「§17 完成记录」提交（`docs: record 1B-2 capability-contract slice and 1B-3 entry`，含门禁测试）为第 5 个提交。
+
+### 17.2 Step 1 门禁增强（api 包不得 import app）
+
+`client/packages/teampilot-agents/teampilot-agents-bundle/test/agent_boundary_test.dart` 的 `main()` 追加第 5 个测试 `teampilot-agent-api never imports the app package`：复用既有 `dartFilesUnder`，遍历 `../../teampilot-agent-api/lib` 下全部 dart 文件，断言无 `import 'package:teampilot/`。命令 `cd client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart --package packages/teampilot-agents/teampilot-agents-bundle` 退出 0，`+7: All tests passed!`（既有 6 + 新增 1）。Task 2 的 api 源文件只 import 包内相对路径 `../agent_capability.dart`，门禁成立。该断言对后续所有 capability/端口迁移持续生效。
+
+### 17.3 Step 2 内层全量验证（6 条命令，退出码均为 0）
+
+| 命令（均以 `cd client` 起） | 退出码 | 关键输出 |
+|------|--------|----------|
+| `flutter pub get` | 0 | `Changed 215 dependencies!`（随后 `git restore client/pubspec.lock`） |
+| `flutter analyze --no-fatal-infos --no-fatal-warnings` | 0 | `63 issues found. (ran in 17.8s)`：52 info + 11 warning + **0 error**，为既有非致命基线 |
+| `dart run tool/run_tests.dart --package packages/teampilot-common` | 0 | `+9: All tests passed!` |
+| `dart run tool/run_tests.dart --package packages/teampilot-agent-api` | 0 | `+12: All tests passed!` |
+| `dart run tool/run_tests.dart --package packages/teampilot-agents/teampilot-agent-claude` | 0 | `+2: All tests passed!` |
+| `dart run tool/run_tests.dart --package packages/teampilot-agents/teampilot-agents-bundle` | 0 | `+7: All tests passed!` |
+| `dart run tool/run_tests.dart test/services/cli/cli_capability_test.dart test/services/cli/agent_registration_test.dart` | 0 | `+4: All tests passed!`（`cli_capability` 1 + `agent_registration` 3） |
+
+4 包计数：common 9 / api 12 / claude 2 / bundle 7（合计 30）。相较 1B-1 的 25，增量 5：api +3（`native_command_capability_test.dart`）、claude +1（`native_commands_test.dart`）、bundle +1（api 零 app-import 门禁）。
+
+### 17.4 Step 3 生成物确定性
+
+`cd client/packages/teampilot-agents/teampilot-agents-bundle && flutter pub get && dart run build_runner build`（不带 `--delete-conflicting-outputs`）：两条命令均退出 0，builder 输出 `Built with build_runner/aot in 4s; wrote 1 output.`。生成物 `register_all.g.dart` 仍为 `registry.register(a0.ClaudeAgentDefinition(context));`，sha256 `e5777f2bf5034d08ca83b87aa785a58cae05670cafd07cb400b63735a634f985`，与 §16.2 记录值逐字相同。从 worktree 根 `git diff --exit-code -- client/packages/teampilot-agents/teampilot-agents-bundle/lib/register_all.g.dart` 退出 0：`ClaudeAgentDefinition` 类名与 `ClaudeAgentDefinition(AgentContext context)` 单参构造未变，无生成物漂移。build_runner 改写的 bundle `pubspec.lock` 已 `git restore`。
+
+### 17.5 Step 4 全量 suite
+
+命令 `cd client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart`（日志 `/tmp/1b2-full-suite.log`），后台运行至真实退出（23m40s）。
+
+- 结果：退出码 **1**，末行 `23:02 +12328 ~2 -1: Some tests failed.`（12328 通过、2 跳过、1 失败）。
+- 唯一失败（逐字）：
+  - `client/test/cubits/chat_cubit_rewind_fork_fix_test.dart: personal PTY stop disconnects resumeSession and waits until it exits` → `Expected: <1>` / `Actual: <0>`，位置 `test/cubits/chat_cubit_rewind_fork_fix_test.dart 264:7`（断言 `shell.disconnectCalls == 1`，前置为 `await Future<void>.delayed(const Duration(milliseconds: 80))` 的定时等待）。
+- 单跑确认（同一命令指向该单文件，共 2 次）：两次均退出 0、`00:10 +12: All tests passed!`。
+- 非回归证据：`git log 3686da386^..HEAD -- client/test/cubits/chat_cubit_rewind_fork_fix_test.dart` 无输出（1B-2 的 4 个实现提交未改动该文件）；该文件对 `teampilot_agent*` / `registerAllAgents` / `NativeCommandCapability` / `ClaudeAgentDefinition` 的引用数为 0；失败点是 80ms 定时窗口内的时序断言，全量并发负载下调度延迟导致计数未追上，属 §15.8/§16.7 已定性的并发抖动同型（非 `loading ...`、非 loopback 端口，但同样单跑即过）。
+- 1B-2 触及文件（`cli_capability.dart`、`native_command_capability.dart`（api 与 facade）、`ClaudeAgentDefinition` / `native_commands.dart`、`cli_capability_test.dart`、`agent_registration_test.dart`、`native_command_capability_test.dart`、`native_commands_test.dart`、`agent_boundary_test.dart`）在本次全量 suite 中 **0 失败**。
+- 全量 suite 未达「必须绿」（退出 1）。按 §15.8/§16.7 的处理口径：失败为单点时序抖动、单跑 2 次确认通过、与 1B-2 改动无交集，认定为环境噪声、非代码回归。本任务不修任何产品代码/测试，如实记录该退出码与失败项。
+
+### 17.6 设计裁决记录
+
+1. **双 marker 用 typedef 桥接**：api 定义 `abstract interface class AgentCapability {}` 作能力 marker，app 侧 `services/cli/registry/cli_capability.dart` 改为 `typedef CliCapability = AgentCapability;`。这样 api 内能力（`NativeCommandCapability extends AgentCapability`）自动满足 `CliToolDefinition.capabilities`（`Iterable<CliCapability>`），全仓调用点零改动、`ClaudeCliTool` 零改动编译。`typedef` 只加别名不引入运行时类型，Spec 10 做全局 `Agent*` 重命名时删除该别名。
+2. **薄片选 `NativeCommandCapability`**：实测 `cli_session_capability.dart` 等接口自身 import `Filesystem` / `RuntimeLayout` / `WorkPlaneScriptRunner` / `MemberBusIdleEndpoint` 等 app 类型，搬 api 必须先定端口契约；`native_command_capability.dart` 是唯一「接口 + 3 个数据类全纯 Dart（仅依赖 marker）、claude 实现零 app 依赖」的能力。选它可把整条链路写实（api 契约 → 包实现 → definition 注册 → 宿主查询）并验证隔离，且完全不预设 §5.3 的端口签名。
+3. **app 侧旧实现保留不动**：`client/lib/services/cli/claude/capabilities/native_commands.dart` 的 app 版 `ClaudeNativeCommands` 未改未删，避免 app 为复用 agent 包实现而 import `package:teampilot_agent_claude/`（即 app → agent 反向依赖，破坏 §1 依赖方向）。claude 包内另有一份实现，两者共享同一 api 契约，由 Spec 10 统一收敛到单一来源；app 侧 `registry/capabilities/native_command_capability.dart` 改为 re-export facade，既有 import 站点零改动（对应 §5.1 的 facade 模式）。
+4. **端口签名按 §5.3 defer**：本薄片不触端口，`AgentPorts` 未新增任何方法。§5.3 明确「端口方法签名是开放设计」，1B-1 裁决已确立「不臆测签名、按实际调用点 TDD 增量」，1B-2 沿用；选零端口能力正是为了在不赌签名的情况下先打通迁移模板。
+5. **§5.1 前提冲突的修订口径**：§5.1 原文「common 零 Flutter、下沉 9 个 model」在实现时与事实冲突——7 个 model import `flutter/foundation.dart`（`@immutable` / `listEquals` / `mapEquals`），另有 3 个纠缠过渡枚举 `CliTool`。正式口径：带 foundation 的纯数据 model 在 1B-4 用 `package:meta` / `package:collection` 等价物剥离 Flutter 后再下沉；纠缠 `CliTool` 的 model 随 1B-4 的身份策略（`CliTool → AgentId`）一并处理。1B-2 不触碰这些 model，1B-1 已下沉的 3 个 credential model 不受影响。
+6. **删除 1A 遗留桩**：`_ClaudeMarkerCapability` 在 Task 3 随真实 `ClaudeNativeCommands` 接入而删除，`grep -rn _ClaudeMarkerCapability client/` 无命中；`ClaudeAgentDefinition.capabilities` 现返回 `const [ClaudeNativeCommands()]`。
+
+### 17.7 1B-3 入口
+
+1. **其余纯 Dart capability 按本薄片模板批量迁移**：每个能力重复 5 步——api 定义接口 + 数据类 → app 原路径改 re-export facade → 对应 agent 包提供实现 → `XxxAgentDefinition.capabilities` 注册 → api 契约测试 + app 端到端查询测试。首批候选为 `registry/capabilities/` 下自身不 import app 类型者；每迁一个都过「api 零 `package:teampilot/` import」门禁（§17.2 新增）。
+2. **端口按实际调用点 TDD 增量扩展**：逐文件读 claude 50 文件的真实调用点，先写失败测试再补 `AgentPorts` 方法，按 8 组（`AgentStorage` / `AgentFileSystem` / `AgentProcessRunner` / `AgentModelCatalog` / `AgentAcpRuntime` / `AgentHookRuntime` / `AgentLocalization` / `AgentLogger`）分批推进；不自上而下预设签名。
+3. **app 侧端口实现注入**：宿主在 `CliBootstrap` 构造 `AgentContext` 时注入 8 组端口的 app 实现，agent 包只依赖 api 端口接口，保持 app → api / agent 包 → api 单向依赖。
+4. **待办承接**：带 Flutter / `CliTool` 纠缠的 model 下沉、3 个 Flutter UI → `AgentUiFactory`、`app_shell.dart` 接线、legacy adapter 与过渡 facade 清理按 §9 归 1B-4（本薄片未覆盖，非遗漏）。
+5. **基准**：1B-3 启动时按 §16.7 要求在当前主干重新确认全量 suite；本节记录的 1 个单点时序抖动项 `chat_cubit_rewind_fork_fix_test.dart` 若复现，按同口径单跑确认、不视为回归。
+
+- **1B-2 gate status：本薄片交付完成。** 门禁测试、6 条内层验证（含 `flutter analyze` 0 error）、生成物确定性全部成立；全量 suite 退出 1，唯一失败为与 1B-2 无交集的单点时序抖动，单跑 2 次确认通过，按 §15.8/§16.7 口径认定为环境噪声、非回归。

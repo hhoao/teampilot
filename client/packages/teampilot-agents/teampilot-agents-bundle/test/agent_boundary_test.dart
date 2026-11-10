@@ -84,4 +84,18 @@ void main() {
     expect(Directory('../lib').existsSync(), isFalse,
         reason: 'container must not contain lib/');
   });
+
+  test('teampilot-agent-api never imports the app package', () {
+    final apiLib = Directory('../../teampilot-agent-api/lib');
+    final files = dartFilesUnder(apiLib);
+    expect(files, isNotEmpty, reason: 'api/lib must contain dart sources');
+    for (final file in files) {
+      final source = file.readAsStringSync();
+      expect(
+        RegExp(r"import\s+'package:teampilot/").hasMatch(source),
+        isFalse,
+        reason: '${file.path} imports package:teampilot/ (app)',
+      );
+    }
+  });
 }
