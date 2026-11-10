@@ -31,9 +31,8 @@ void main() {
     final nativeCommands = registry.capability<NativeCommandCapability>(
       const AgentId('claude'),
     );
-    expect(nativeCommands, isNotNull);
     expect(
-      nativeCommands!.commands.map((c) => c.name).toList(),
+      nativeCommands?.commands.map((c) => c.name).toList(),
       ['goal', 'compact', 'plan', 'help'],
     );
   });

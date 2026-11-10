@@ -92,9 +92,23 @@ void main() {
     for (final file in files) {
       final source = file.readAsStringSync();
       expect(
-        RegExp(r"import\s+'package:teampilot/").hasMatch(source),
+        RegExp(r"""(?:import|export)\s+['"]package:teampilot/""")
+            .hasMatch(source),
         isFalse,
         reason: '${file.path} imports package:teampilot/ (app)',
+      );
+    }
+    // api must also stay free of any other `teampilot_agent_*` package so the
+    // api -> agent direction can never form a cycle. Relative imports are the
+    // only allowed form inside api's own lib/.
+    for (final file in files) {
+      final source = file.readAsStringSync();
+      expect(
+        RegExp(r"""(?:import|export)\s+['"]package:teampilot_agent_""")
+            .hasMatch(source),
+        isFalse,
+        reason: '${file.path} imports another teampilot_agent_* package '
+            '(api must only use relative imports)',
       );
     }
   });

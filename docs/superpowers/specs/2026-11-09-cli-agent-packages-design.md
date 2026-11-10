@@ -662,7 +662,7 @@ barrel `client/packages/teampilot-common/lib/teampilot_common.dart` 新增 3 行
 
 ### 17.4 Step 3 生成物确定性
 
-`cd client/packages/teampilot-agents/teampilot-agents-bundle && flutter pub get && dart run build_runner build`（不带 `--delete-conflicting-outputs`）：两条命令均退出 0，builder 输出 `Built with build_runner/aot in 4s; wrote 1 output.`。生成物 `register_all.g.dart` 仍为 `registry.register(a0.ClaudeAgentDefinition(context));`，sha256 `e5777f2bf5034d08ca83b87aa785a58cae05670cafd07cb400b63735a634f985`，与 §16.2 记录值逐字相同。从 worktree 根 `git diff --exit-code -- client/packages/teampilot-agents/teampilot-agents-bundle/lib/register_all.g.dart` 退出 0：`ClaudeAgentDefinition` 类名与 `ClaudeAgentDefinition(AgentContext context)` 单参构造未变，无生成物漂移。build_runner 改写的 bundle `pubspec.lock` 已 `git restore`。
+`cd client/packages/teampilot-agents/teampilot-agents-bundle && flutter pub get && dart run build_runner build`（不带 `--delete-conflicting-outputs`）：两条命令均退出 0，builder 输出 `Built with build_runner/aot in 4s; wrote 1 output.`。生成物 `register_all.g.dart` 全文未变：仍含 `import 'package:teampilot_common/teampilot_common.dart' as common;`、`registry.defaultId = const common.AgentId('claude');` 与 `registry.register(a0.ClaudeAgentDefinition(context));`，即 1B-1 以来的完整内容保持原样；sha256 `e5777f2bf5034d08ca83b87aa785a58cae05670cafd07cb400b63735a634f985`，与 §16.2 记录值逐字相同。从 worktree 根 `git diff --exit-code -- client/packages/teampilot-agents/teampilot-agents-bundle/lib/register_all.g.dart` 退出 0：`ClaudeAgentDefinition` 类名与 `ClaudeAgentDefinition(AgentContext context)` 单参构造未变，无生成物漂移。build_runner 改写的 bundle `pubspec.lock` 已 `git restore`。
 
 ### 17.5 Step 4 全量 suite
 
