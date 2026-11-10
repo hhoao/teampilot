@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
+import 'native_commands.dart';
+
 @TeampilotAgent(
   id: 'claude',
   displayName: 'Claude Code',
@@ -17,7 +19,7 @@ final class ClaudeAgentDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => const [
-    _ClaudeMarkerCapability(),
+    ClaudeNativeCommands(),
   ];
 
   @override
@@ -32,10 +34,6 @@ final class ClaudeAgentDefinition implements AgentDefinition {
 
   @override
   AgentUiFactory get ui => const _ClaudeUiFactory();
-}
-
-final class _ClaudeMarkerCapability implements AgentCapability {
-  const _ClaudeMarkerCapability();
 }
 
 final class _ClaudeUiFactory implements AgentUiFactory {

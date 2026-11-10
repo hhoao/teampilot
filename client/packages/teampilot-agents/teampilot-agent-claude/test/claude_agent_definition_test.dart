@@ -26,6 +26,11 @@ void main() {
         'packages/teampilot_agent_claude/assets/claude.svg');
     expect(definition.metadata.transport, containsAll(<String>['pty', 'acp']));
     expect(definition.capabilities, isNotEmpty);
+    expect(
+      definition.capabilities.whereType<NativeCommandCapability>().single
+          .commands.map((c) => c.name).toList(),
+      ['goal', 'compact', 'plan', 'help'],
+    );
     expect(definition.ui, isA<AgentUiFactory>());
   });
 }
