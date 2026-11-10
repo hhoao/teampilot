@@ -27,6 +27,11 @@ void main() {
     expect(definition.metadata.transport, containsAll(<String>['pty', 'acp']));
     expect(definition.capabilities, isNotEmpty);
     expect(
+      definition.capabilities.whereType<CliTransportCapability>().single
+          .supports(CliTransport.acp),
+      isTrue,
+    );
+    expect(
       definition.capabilities.whereType<NativeCommandCapability>().single
           .commands.map((c) => c.name).toList(),
       ['goal', 'compact', 'plan', 'help'],

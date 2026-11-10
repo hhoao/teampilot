@@ -20,6 +20,7 @@ final class ClaudeAgentDefinition implements AgentDefinition {
   @override
   Iterable<AgentCapability> get capabilities => const [
     ClaudeNativeCommands(),
+    CliTransportCapability(supported: {CliTransport.pty, CliTransport.acp}),
   ];
 
   @override

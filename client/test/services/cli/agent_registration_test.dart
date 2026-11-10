@@ -36,6 +36,18 @@ void main() {
       ['goal', 'compact', 'plan', 'help'],
     );
   });
+
+  test('registered claude exposes the api CliTransportCapability', () {
+    final registry = AgentRegistry();
+    registerAllAgents(registry, AgentContext(ports: _allPorts));
+
+    final transport = registry.capability<CliTransportCapability>(
+      const AgentId('claude'),
+    );
+    expect(transport?.supports(CliTransport.pty), isTrue);
+    expect(transport?.supports(CliTransport.acp), isTrue);
+    expect(transport?.acpOnly, isFalse);
+  });
 }
 
 final AgentPorts _allPorts = AgentPorts(
