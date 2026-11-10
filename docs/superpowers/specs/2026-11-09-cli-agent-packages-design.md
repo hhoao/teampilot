@@ -530,3 +530,76 @@ Changed 3 dependencies!
   - §15.3 的 4 个豁免失败已消失（3 个被 main 修复，第 4 个 `other_headless` 本次未复现），本次失败清单中 0 个；`SDD-1A-RULING-01` 的豁免对象已不复存在，该裁决就此收口，「全量 suite 必须绿」invariant 对 1B 起恢复正常适用（仅余并发加载抖动这一与本计划无关的环境噪声）。
   - 除该加载抖动外本次 `+12321` 用例通过、`~2` 跳过；1A 全部交付物（生成物确定性、纯容器、18 个包级测试、app 侧注册测试、`flutter analyze` 退出 0）在合并后仍成立。
   - **1B 入口复核通过**：主干基准已对齐、全量 suite 已重确认，可开始 1B 计划。1B 启动时若再遇同类 `loading ...` 抖动，以单跑确认取舍，不视为代码回归。
+
+## 16. 1B-1 完成记录（契约地基与依赖隔离门禁）
+
+- 日期：2026-11-10
+- 验收范围：git worktree `cli-agent-packages-1a`。本任务不新增产品代码，仅运行验收并记录。1B-1 的 3 个实现提交：
+  1. `114e2b6dc` `test(agents): add static dependency-boundary gate for 1B`（`agent_boundary_test.dart`，4 个静态门禁断言）
+  2. `1ffc6c4fb` `refactor(agents): move pure credential models into teampilot-common with app re-export facades`
+  3. `b3dd8eb03` `test(agents): make bundle registry contract alias/id-agnostic`
+  本「1B-1 完成记录」提交（`docs: record 1B-1 completion and 1B-2 entry conditions`）为第 4 个提交。
+
+### 16.1 Step 1 内层全量验证（6 条命令，退出码均为 0）
+
+全部命令在 `<worktree>/client` 下执行（下表简写为 `cd client`）：
+
+| 命令 | 退出码 | 关键输出 |
+|------|--------|----------|
+| `cd client && flutter pub get && flutter analyze --no-fatal-infos --no-fatal-warnings` | 0 | `Got dependencies!`；`62 issues found. (ran in 10.6s)`，均为既有非致命 info/warning 基线（"63 issues" 类），不计为失败 |
+| `cd client && dart run tool/run_tests.dart --package packages/teampilot-common` | 0 | `+9: All tests passed!` |
+| `cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-api` | 0 | `+9: All tests passed!` |
+| `cd client && dart run tool/run_tests.dart --package packages/teampilot-agents/teampilot-agent-claude` | 0 | `+1: All tests passed!` |
+| `cd client && dart run tool/run_tests.dart --package packages/teampilot-agents/teampilot-agents-bundle` | 0 | `+6: All tests passed!` |
+| `cd client && dart run tool/run_tests.dart test/services/cli/agent_registration_test.dart` | 0 | `+2: All tests passed!` |
+
+四个包级 suite 退出码均为 0、末行均为 `All tests passed!`，计数 common 9 / api 9 / claude 1 / bundle 6（合计 25）；app 侧 `agent_registration_test.dart` 2 个用例全过。相较 1A 的 18 个包级测试，增量来自 Task 2 的 `credential_models_test.dart`（common +3）与 Task 1 的 `agent_boundary_test.dart`（bundle +4）。
+
+### 16.2 Step 2 生成物确定性
+
+从 bundle 目录执行 `cd client/packages/teampilot-agents/teampilot-agents-bundle && flutter pub get && dart run build_runner build`（不带 `--delete-conflicting-outputs`）：`flutter pub get` 退出 0，`build_runner` 退出 0（`Built with build_runner/aot in 38s; wrote 1 output.`）。生成物 `register_all.g.dart` 生成前后 sha256 均为 `e5777f2bf5034d08ca83b87aa785a58cae05670cafd07cb400b63735a634f985`，未漂移。从 worktree 根 `git diff --exit-code -- client/packages/teampilot-agents/teampilot-agents-bundle/lib/register_all.g.dart` 退出 0。
+
+### 16.3 Step 2 门禁生效验证（注入 → 拦截 → 还原 → 复绿）
+
+门禁测试 `agent_boundary_test.dart` 只读 `dart:io`/`package:test`、以文本断言检查 `client/packages/teampilot-common/lib` 下所有 dart 文件，不 import common 源码；故注入的坏 import 只触发文本断言失败，不会让 bundle 测试编译失败。
+
+1. 注入：`printf "\nimport 'package:flutter/material.dart';\n" >> packages/teampilot-common/lib/src/agent_id.dart`，`git status` 显示该文件 `M`。
+2. 拦截：`cd client && dart run tool/run_tests.dart --package packages/teampilot-agents/teampilot-agents-bundle` 退出码 **1**（`+5 -1: Some tests failed.`）。失败用例 `teampilot-common is pure Dart (no flutter imports) [E]`，输出 `Expected: false` / `Actual: <true>`，`../../teampilot-common/lib/src/agent_id.dart imports Flutter; common must stay pure Dart`。门禁确实拦下违规。
+3. 还原：`git checkout -- client/packages/teampilot-common/lib/src/agent_id.dart`，`common/lib/src` 下 `package:flutter/` import 数回 0。
+4. 复绿：同一 `--package ...bundle` 命令退出码 0、`+6: All tests passed!`；`git status --short` 无残留改动。
+
+### 16.4 Step 3 全量 suite
+
+命令 `cd client && dart run tool/run_tests.dart`（输出 `/tmp/1b1-full-suite.log`）。
+
+- pub-source 前置校验说明：`run_tests.dart` 的 pub-source 校验（`tool/run_tests.dart:193-203`）只作用于非 `--package` 的全量路径。Step 2 收尾时为保持工作树干净曾 `git restore` 掉 `flutter pub get` 产生的 `client/pubspec.lock` 漂移，使锁文件回到仓库提交的 `pub.flutter-io.cn` 解析源、与本机 `PUB_HOSTED_URL`（默认 `https://pub.dev`）不一致，首次启动被该校验以 `error: pubspec.lock was resolved against "https://pub.flutter-io.cn" but ... "https://pub.dev"` 直接拦下（EXIT=1，无用例执行）。按 §15.8 的对齐做法重跑 `cd client && flutter pub get`（退出 0，锁文件统一到 `pub.dev`、216 条 url、0 条 flutter-io）后，以原命令重跑全量。
+- 全量结果：退出码 **1**，日志计时末行 `15:29 +12317 ~2 -3: Some tests failed.`（12317 通过、2 跳过、3 失败）。失败清单（逐字，路径按仓库根缩写）：
+  1. `client/test/services/connect/embedded_ssh_server_test.dart: explicit port conflict throws EmbeddedSshServerStartException` — `[E] SocketException: Failed to create server socket (OS Error: Address already in use, errno = 98), address = 127.0.0.1, port = 49556`
+  2. `client/test/services/storage/team_hub_paths_test.dart: loading .../team_hub_paths_test.dart`（加载失败）
+  3. `client/test/services/storage/work_target_canonicalizer_test.dart: loading .../work_target_canonicalizer_test.dart`（加载失败）
+- 单跑确认（均退出码 0、`All tests passed!`）：`team_hub_paths_test.dart` `+1`、`work_target_canonicalizer_test.dart` `+8`、`embedded_ssh_server_test.dart` `+16`。
+- 诚实结论：本次全量 suite 未达「必须绿」（退出 1、失败 3）。三条失败均为并发/环境性抖动（2 条 `loading ...` 加载抖动 + 1 条 loopback 端口占用 `Address already in use`），单跑全过；`git log 114e2b6dc^..b3dd8eb03 -- <3 files>` 无输出、三者均不引用 `teampilot_agent*` / `teampilot_common` / `registerAllAgents` / `AgentId` / `credential_*`，与 1B-1 代码无关，非代码回归。§15.3 / §15.8 的 4 个旧豁免失败（含 `ssh_profiles_section_test.dart`、`remote_target_migration_test.dart`、`settings_dialog_mobile_nav_test.dart`）本次均未复现，main 的修复保持有效。本计划不修任何产品代码/测试；因失败集合含非 `loading` 的额外失败，按 controller 规则以 `DONE_WITH_CONCERNS` 结项，不将本次全量判为通过。
+
+### 16.5 下沉的 3 个 model 与 facade 清单（Task 2）
+
+3 个纯 Dart 数据模型从 `client/lib/models/` 下沉到 `client/packages/teampilot-common/lib/src/models/`（零 Flutter），app 原路径改为 `export 'package:teampilot_common/teampilot_common.dart' show ...` 的 re-export facade，app 引用零改动：
+
+| app 原文件（现为 facade） | facade `show` 符号 | common 新源文件 | 公开符号 |
+|------|------|------|------|
+| `client/lib/models/credential_link_result.dart` | `CredentialLinkResult` | `client/packages/teampilot-common/lib/src/models/credential_link_result.dart` | `CredentialLinkResult`（含 4 个 link outcome） |
+| `client/lib/models/credential_probe.dart` | `CredentialStatus, CredentialProbe` | `client/packages/teampilot-common/lib/src/models/credential_probe.dart` | `CredentialStatus` / `CredentialProbe` / `CredentialProbe.isReady` |
+| `client/lib/models/credential_action_result.dart` | `CredentialActionFailureCode, CredentialActionFailure, CredentialActionResult` | `client/packages/teampilot-common/lib/src/models/credential_action_result.dart` | `CredentialActionFailureCode` / `CredentialActionFailure` / `CredentialActionResult`（`.success` / `.unsupported()` / `.serviceUnavailable()` / `.failure()`） |
+
+barrel `client/packages/teampilot-common/lib/teampilot_common.dart` 新增 3 行 `export 'src/models/credential_*.dart';`；新增契约测试 `client/packages/teampilot-common/test/credential_models_test.dart`（3 个用例，类名/枚举值/factory 名与 §5.1 一致）。`common` 仍为纯 Dart 零 Flutter（由 §16.3 门禁断言保证）。
+
+### 16.6 1B-2 入口条件
+
+1B-1 仅是检查点 ①（契约地基与依赖隔离门禁），下列工作明确留给 1B-2，不在本计划范围：
+
+1. 端口签名按 claude 实际调用点以 TDD 增量扩展（`AgentContext` / `AgentPorts` 宿主侧端口按 claude 50 文件里的真实调用点逐个补齐）。
+2. 30+ 能力接口（`*Capability` 及共享引擎）从 `services/cli/registry/` 搬进 `teampilot-agent-api`。
+3. claude 50 个 dart 文件的迁移（63 个 app 内部依赖逐文件映射到 common / api / 端口）。
+4. 带 Flutter / `CliTool` 纠缠、无法在 1B-1 下沉的 model 的身份策略处理（`CliTool` 过渡枚举与 `AgentId` 双 ID 收敛）。
+5. 3 个 Flutter UI 文件改走 `AgentUiFactory`（登录弹窗 / provider 表单段 / credential binding 字段）。
+
+前置：`flutter analyze` 绿、全量 `run_tests.dart` 绿（本次退出 1，见 §16.4，须在 1B-2 基准上重新确认）、生成物稳定、app 源码零具体 agent 字面量（过渡 facade / adapter 例外按 Spec 10 收敛）。
