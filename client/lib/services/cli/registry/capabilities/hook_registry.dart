@@ -1,15 +1,3 @@
-/// 生成的脚本文件（统一 writer / 装配点落盘）。
-class GeneratedScript {
-  const GeneratedScript({
-    required this.fileName,
-    required this.content,
-    this.targetDirectory,
-  });
-
-  final String fileName;
-  final String content;
-
-  /// Optional target directory for target-native scripts that live outside
-  /// the shared hooks directory. The provisioner performs the actual write.
-  final String? targetDirectory;
-}
+// Shared engine lives in package:teampilot_common/claude_family (Spec 1/1B-3, §5.1).
+// Re-export keeps all CLI hook writers resolving without changes.
+export 'package:teampilot_common/teampilot_common.dart' show GeneratedScript;
