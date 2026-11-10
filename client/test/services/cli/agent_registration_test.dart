@@ -23,6 +23,20 @@ void main() {
       throwsA(isA<UnknownAgentException>()),
     );
   });
+
+  test('registered claude exposes the api NativeCommandCapability', () {
+    final registry = AgentRegistry();
+    registerAllAgents(registry, AgentContext(ports: _allPorts));
+
+    final nativeCommands = registry.capability<NativeCommandCapability>(
+      const AgentId('claude'),
+    );
+    expect(nativeCommands, isNotNull);
+    expect(
+      nativeCommands!.commands.map((c) => c.name).toList(),
+      ['goal', 'compact', 'plan', 'help'],
+    );
+  });
 }
 
 final AgentPorts _allPorts = AgentPorts(
