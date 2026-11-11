@@ -3,6 +3,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 import 'native_commands.dart';
+import 'roster_activity_capability.dart';
 
 @TeampilotAgent(
   id: 'claude',
@@ -18,9 +19,12 @@ final class ClaudeAgentDefinition implements AgentDefinition {
   AgentId get id => const AgentId('claude');
 
   @override
-  Iterable<AgentCapability> get capabilities => const [
-    ClaudeNativeCommands(),
-    CliTransportCapability(supported: {CliTransport.pty, CliTransport.acp}),
+  Iterable<AgentCapability> get capabilities => [
+    const ClaudeNativeCommands(),
+    const CliTransportCapability(
+      supported: {CliTransport.pty, CliTransport.acp},
+    ),
+    ClaudeRosterActivityCapability(fs: context.ports.fileSystem!),
   ];
 
   @override

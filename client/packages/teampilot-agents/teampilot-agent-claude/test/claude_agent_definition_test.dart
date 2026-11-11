@@ -36,6 +36,10 @@ void main() {
           .commands.map((c) => c.name).toList(),
       ['goal', 'compact', 'plan', 'help'],
     );
+    expect(
+      definition.capabilities.whereType<RosterActivityCapability>(),
+      hasLength(1),
+    );
     expect(definition.ui, isA<AgentUiFactory>());
   });
 }
