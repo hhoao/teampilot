@@ -64,6 +64,41 @@ void main() {
     );
     expect(working, {'alice': true, 'bob': false});
   });
+
+  test('registry materialization keeps the roster mtime cache alive', () async {
+    final fs = _Stub();
+    final registry = AgentRegistry();
+    registerAllAgents(
+      registry,
+      AgentContext(
+        ports: AgentPorts(
+          storage: _Stub(),
+          fileSystem: fs,
+          processRunner: _Stub(),
+          modelCatalog: _Stub(),
+          acpRuntime: _Stub(),
+          hookRuntime: _Stub(),
+          localization: _Stub(),
+          logger: _Stub(),
+        ),
+      ),
+    );
+
+    final r1 = registry.capability<RosterActivityCapability>(
+      const AgentId('claude'),
+    );
+    final r2 = registry.capability<RosterActivityCapability>(
+      const AgentId('claude'),
+    );
+    expect(identical(r1, r2), isTrue,
+        reason: 'repeated lookups must return the same materialized capability');
+
+    await r1!.readMemberWorking(claudeConfigDir: '/cfg', cliTeamName: 'demo');
+    await r2!.readMemberWorking(claudeConfigDir: '/cfg', cliTeamName: 'demo');
+    expect(fs.readStringCount, 1,
+        reason: 'second read must hit the mtime cache through the shared '
+            'instance, not re-read config.json');
+  });
 }
 
 final AgentPorts _allPorts = AgentPorts(
@@ -86,6 +121,7 @@ final class _Stub implements
     AgentHookRuntime,
     AgentLocalization,
     AgentLogger {
+  int readStringCount = 0;
   @override
   String homeDirectory() => '/tmp';
   @override
@@ -100,8 +136,10 @@ final class _Stub implements
     mtime: DateTime.utc(2026),
   );
   @override
-  Future<String?> readString(String path) async =>
-      '{"members":[{"name":"alice","isActive":true},{"name":"bob"}]}';
+  Future<String?> readString(String path) async {
+    readStringCount++;
+    return '{"members":[{"name":"alice","isActive":true},{"name":"bob"}]}';
+  }
   @override
   ({int exitCode, String stdout, String stderr}) run(
     String executable,

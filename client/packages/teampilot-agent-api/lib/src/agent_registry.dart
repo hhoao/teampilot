@@ -5,6 +5,7 @@ import 'agent_definition.dart';
 
 final class AgentRegistry {
   final Map<AgentId, AgentDefinition> _definitions = {};
+  final Map<AgentId, List<AgentCapability>> _capabilities = {};
 
   void register(AgentDefinition definition) {
     final existing = _definitions[definition.id];
@@ -14,15 +15,21 @@ final class AgentRegistry {
         '${existing.runtimeType} and ${definition.runtimeType}',
       );
     }
+    // Materialize the capability list ONCE at register time. Some capabilities
+    // are stateful (e.g. the roster mtime cache); re-enumerating a non-const
+    // `capabilities` getter per lookup would build a fresh instance every time
+    // and defeat that cache (Spec 1/1B-5, §19.3#7).
+    final materialized = definition.capabilities.toList(growable: false);
     _definitions[definition.id] = definition;
+    _capabilities[definition.id] = materialized;
   }
 
   AgentDefinition? tryGet(AgentId id) => _definitions[id];
 
   T? capability<T extends AgentCapability>(AgentId id) {
-    final definition = _definitions[id];
-    if (definition == null) return null;
-    for (final cap in definition.capabilities) {
+    final caps = _capabilities[id];
+    if (caps == null) return null;
+    for (final cap in caps) {
       if (cap is T) return cap;
     }
     return null;

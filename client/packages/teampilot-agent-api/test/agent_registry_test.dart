@@ -43,6 +43,34 @@ final class _FakeUiFactory implements AgentUiFactory {
       false;
 }
 
+final class _CountingDefinition implements AgentDefinition {
+  _CountingDefinition(this._id, {required this.onEnumerate});
+
+  final AgentId _id;
+  final void Function() onEnumerate;
+  static const _cap = _FakeCapability();
+
+  @override
+  AgentId get id => _id;
+  @override
+  Iterable<AgentCapability> get capabilities {
+    onEnumerate();
+    return const [_cap];
+  }
+
+  @override
+  AgentMetadata get metadata => const AgentMetadata(
+    displayName: 'Counting',
+    icon: 'counting.svg',
+    hookSupport: {},
+    providerPersistenceStrategy: 'default',
+    usageCategory: 'cli',
+    transport: {'pty'},
+  );
+  @override
+  AgentUiFactory get ui => const _FakeUiFactory();
+}
+
 void main() {
   test('register, tryGet, all and launchable', () {
     final registry = AgentRegistry();
@@ -102,5 +130,24 @@ void main() {
       requireAgent(registry, const AgentId('fake')).id.value,
       'fake',
     );
+  });
+
+  test('register materializes capabilities once; lookup returns a stable instance',
+      () {
+    final registry = AgentRegistry();
+    var enumerations = 0;
+    final def = _CountingDefinition(
+      const AgentId('fake'),
+      onEnumerate: () => enumerations++,
+    );
+    registry.register(def);
+
+    final a = registry.capability<_FakeCapability>(const AgentId('fake'));
+    final b = registry.capability<_FakeCapability>(const AgentId('fake'));
+    expect(identical(a, b), isTrue,
+        reason: 'capability<T> must return the same materialized instance');
+    expect(enumerations, 1,
+        reason: 'capabilities getter must be enumerated once at register, '
+            'not re-enumerated per lookup');
   });
 }
