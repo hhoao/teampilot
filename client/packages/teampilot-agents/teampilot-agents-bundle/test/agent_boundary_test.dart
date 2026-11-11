@@ -28,7 +28,8 @@ void main() {
     for (final file in files) {
       final source = file.readAsStringSync();
       expect(
-        source.contains('package:flutter/'),
+        RegExp(r"""(?:import|export)\s+['"]package:flutter/""")
+            .hasMatch(source),
         isFalse,
         reason: '${file.path} imports Flutter; common must stay pure Dart',
       );
@@ -124,6 +125,25 @@ void main() {
         isFalse,
         reason: '${file.path} imports package:teampilot/ (app)',
       );
+    }
+  });
+
+  test('agent packages never import the app-side port adapter', () {
+    final dirs = agentDirs();
+    expect(dirs, isNotEmpty, reason: 'expected at least one agent package');
+    for (final dir in dirs) {
+      final lib = Directory('../$dir/lib');
+      if (!lib.existsSync()) continue;
+      for (final file in dartFilesUnder(lib)) {
+        final source = file.readAsStringSync();
+        expect(
+          RegExp(r"""(?:import|export)\s+['"]package:teampilot/.*agent_ports""")
+              .hasMatch(source),
+          isFalse,
+          reason: '${file.path} imports the app-side port adapter; agent '
+              'packages must depend only on the api port interface',
+        );
+      }
     }
   });
 }
