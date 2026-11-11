@@ -1,3 +1,4 @@
+import 'package:path/path.dart' as p;
 import 'package:teampilot_common/teampilot_common.dart';
 
 abstract interface class AgentStorage {
@@ -6,25 +7,43 @@ abstract interface class AgentStorage {
   void writeJson(String path, Map<String, Object?> value);
 }
 
-/// Host filesystem surface an agent package needs. Signatures mirror the
-/// real `Filesystem` calls in claude's roster activity source (Spec 1/1B-4).
+/// Host filesystem surface shared agent code needs.
+///
+/// Declared from the real call sites in the history locator / cache-token
+/// engine (Spec 1/1B-6). The app's `Filesystem` implements this interface
+/// directly, so a host filesystem instance *is* the port implementation and no
+/// adapter or per-call copying is needed.
 abstract interface class AgentFileSystem {
-  /// Equivalent of `Filesystem.pathContext.joinAll(parts)`.
-  String joinAll(Iterable<String> parts);
+  /// `Filesystem.pathContext`: local POSIX or Windows path semantics.
+  p.Context get pathContext;
 
-  /// Projection of `Filesystem.stat(path)`: existence + modification time.
   Future<AgentFileStat> stat(String path);
 
-  /// Equivalent of `Filesystem.readString(path)`.
   Future<String?> readString(String path);
+
+  Future<List<int>?> readBytes(String path);
+
+  Future<List<AgentDirEntry>> listDir(String path);
 }
 
-/// Pure-Dart projection of `FsStat` for use inside agent packages.
-final class AgentFileStat {
-  const AgentFileStat({required this.exists, this.mtime});
+/// Read-only projection of a host stat result.
+///
+/// Implemented by the host's own stat type (`FsStat`), so reading a stat never
+/// allocates or copies fields.
+abstract interface class AgentFileStat {
+  bool get exists;
+  bool get isFile;
+  bool get isDirectory;
+  int? get size;
+  DateTime? get mtime;
+}
 
-  final bool exists;
-  final DateTime? mtime;
+/// Read-only projection of a host directory entry.
+///
+/// Implemented by the host's own entry type (`FsDirEntry`).
+abstract interface class AgentDirEntry {
+  String get name;
+  bool get isDirectory;
 }
 
 abstract interface class AgentProcessRunner {

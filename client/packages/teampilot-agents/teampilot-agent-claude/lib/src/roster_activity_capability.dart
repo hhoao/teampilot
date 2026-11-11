@@ -4,8 +4,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Reads Claude team roster `members[].isActive` from shared session config,
 /// through the host-side [AgentFileSystem] port — no app import.
-final class ClaudeRosterActivityCapability
-    implements RosterActivityCapability {
+final class ClaudeRosterActivityCapability implements RosterActivityCapability {
   ClaudeRosterActivityCapability({required this.fs});
 
   final AgentFileSystem fs;
@@ -20,7 +19,7 @@ final class ClaudeRosterActivityCapability
     required String cliTeamName,
   }) {
     final safe = _safePathSegment(cliTeamName);
-    return fs.joinAll([claudeConfigDir, 'teams', safe, 'config.json']);
+    return fs.pathContext.join(claudeConfigDir, 'teams', safe, 'config.json');
   }
 
   @override

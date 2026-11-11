@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_claude/teampilot_agent_claude.dart';
 import 'package:teampilot_common/teampilot_common.dart';
@@ -22,18 +23,26 @@ void main() {
 
     expect(definition.id, const AgentId('claude'));
     expect(definition.metadata.displayName, 'Claude Code');
-    expect(definition.metadata.icon,
-        'packages/teampilot_agent_claude/assets/claude.svg');
+    expect(
+      definition.metadata.icon,
+      'packages/teampilot_agent_claude/assets/claude.svg',
+    );
     expect(definition.metadata.transport, containsAll(<String>['pty', 'acp']));
     expect(definition.capabilities, isNotEmpty);
     expect(
-      definition.capabilities.whereType<CliTransportCapability>().single
+      definition.capabilities
+          .whereType<CliTransportCapability>()
+          .single
           .supports(CliTransport.acp),
       isTrue,
     );
     expect(
-      definition.capabilities.whereType<NativeCommandCapability>().single
-          .commands.map((c) => c.name).toList(),
+      definition.capabilities
+          .whereType<NativeCommandCapability>()
+          .single
+          .commands
+          .map((c) => c.name)
+          .toList(),
       ['goal', 'compact', 'plan', 'help'],
     );
     expect(
@@ -45,15 +54,16 @@ void main() {
 }
 
 /// Satisfies every host port interface for the minimal definition test.
-final class _Stub implements
-    AgentStorage,
-    AgentFileSystem,
-    AgentProcessRunner,
-    AgentModelCatalog,
-    AgentAcpRuntime,
-    AgentHookRuntime,
-    AgentLocalization,
-    AgentLogger {
+final class _Stub
+    implements
+        AgentStorage,
+        AgentFileSystem,
+        AgentProcessRunner,
+        AgentModelCatalog,
+        AgentAcpRuntime,
+        AgentHookRuntime,
+        AgentLocalization,
+        AgentLogger {
   @override
   String homeDirectory() => '/tmp';
   @override
@@ -61,20 +71,22 @@ final class _Stub implements
   @override
   void writeJson(String path, Map<String, Object?> value) {}
   @override
-  String joinAll(Iterable<String> parts) => parts.join('/');
+  p.Context get pathContext => p.posix;
   @override
-  Future<AgentFileStat> stat(String path) async =>
-      const AgentFileStat(exists: false);
+  Future<AgentFileStat> stat(String path) async => _StubStat();
   @override
   Future<String?> readString(String path) async => null;
+  @override
+  Future<List<int>?> readBytes(String path) async => null;
+  @override
+  Future<List<AgentDirEntry>> listDir(String path) async => const [];
   @override
   ({int exitCode, String stdout, String stderr}) run(
     String executable,
     List<String> arguments, {
     Map<String, String>? environment,
     String? workingDirectory,
-  }) =>
-      (exitCode: 0, stdout: '', stderr: '');
+  }) => (exitCode: 0, stdout: '', stderr: '');
   @override
   List<Map<String, Object?>> providers(AgentId id) => const [];
   @override
@@ -87,4 +99,17 @@ final class _Stub implements
   void info(String message) {}
   @override
   void warning(String message) {}
+}
+
+final class _StubStat implements AgentFileStat {
+  @override
+  bool get exists => false;
+  @override
+  bool get isFile => false;
+  @override
+  bool get isDirectory => false;
+  @override
+  int? get size => null;
+  @override
+  DateTime? get mtime => null;
 }

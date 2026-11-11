@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
@@ -13,12 +14,29 @@ final class _NoopStorage implements AgentStorage {
 
 final class _NoopFileSystem implements AgentFileSystem {
   @override
-  String joinAll(Iterable<String> parts) => parts.join('/');
+  p.Context get pathContext => p.posix;
   @override
-  Future<AgentFileStat> stat(String path) async =>
-      const AgentFileStat(exists: false);
+  Future<AgentFileStat> stat(String path) async => const _NoopStat();
   @override
   Future<String?> readString(String path) async => null;
+  @override
+  Future<List<int>?> readBytes(String path) async => null;
+  @override
+  Future<List<AgentDirEntry>> listDir(String path) async => const [];
+}
+
+final class _NoopStat implements AgentFileStat {
+  const _NoopStat();
+  @override
+  bool get exists => false;
+  @override
+  bool get isFile => false;
+  @override
+  bool get isDirectory => false;
+  @override
+  int? get size => null;
+  @override
+  DateTime? get mtime => null;
 }
 
 final class _NoopProcessRunner implements AgentProcessRunner {
@@ -28,8 +46,7 @@ final class _NoopProcessRunner implements AgentProcessRunner {
     List<String> arguments, {
     Map<String, String>? environment,
     String? workingDirectory,
-  }) =>
-      (exitCode: 0, stdout: '', stderr: '');
+  }) => (exitCode: 0, stdout: '', stderr: '');
 }
 
 final class _NoopModelCatalog implements AgentModelCatalog {

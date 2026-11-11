@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/register_all.g.dart';
 import 'package:teampilot_common/teampilot_common.dart';
@@ -31,10 +32,12 @@ void main() {
     final nativeCommands = registry.capability<NativeCommandCapability>(
       const AgentId('claude'),
     );
-    expect(
-      nativeCommands?.commands.map((c) => c.name).toList(),
-      ['goal', 'compact', 'plan', 'help'],
-    );
+    expect(nativeCommands?.commands.map((c) => c.name).toList(), [
+      'goal',
+      'compact',
+      'plan',
+      'help',
+    ]);
   });
 
   test('registered claude exposes the api CliTransportCapability', () {
@@ -49,21 +52,23 @@ void main() {
     expect(transport?.acpOnly, isFalse);
   });
 
-  test('registered claude consumes the host port via RosterActivityCapability',
-      () async {
-    final registry = AgentRegistry();
-    registerAllAgents(registry, AgentContext(ports: _allPorts));
+  test(
+    'registered claude consumes the host port via RosterActivityCapability',
+    () async {
+      final registry = AgentRegistry();
+      registerAllAgents(registry, AgentContext(ports: _allPorts));
 
-    final roster = registry.capability<RosterActivityCapability>(
-      const AgentId('claude'),
-    );
-    expect(roster, isNotNull);
-    final working = await roster!.readMemberWorking(
-      claudeConfigDir: '/cfg',
-      cliTeamName: 'demo',
-    );
-    expect(working, {'alice': true, 'bob': false});
-  });
+      final roster = registry.capability<RosterActivityCapability>(
+        const AgentId('claude'),
+      );
+      expect(roster, isNotNull);
+      final working = await roster!.readMemberWorking(
+        claudeConfigDir: '/cfg',
+        cliTeamName: 'demo',
+      );
+      expect(working, {'alice': true, 'bob': false});
+    },
+  );
 
   test('registry materialization keeps the roster mtime cache alive', () async {
     final fs = _Stub();
@@ -90,14 +95,21 @@ void main() {
     final r2 = registry.capability<RosterActivityCapability>(
       const AgentId('claude'),
     );
-    expect(identical(r1, r2), isTrue,
-        reason: 'repeated lookups must return the same materialized capability');
+    expect(
+      identical(r1, r2),
+      isTrue,
+      reason: 'repeated lookups must return the same materialized capability',
+    );
 
     await r1!.readMemberWorking(claudeConfigDir: '/cfg', cliTeamName: 'demo');
     await r2!.readMemberWorking(claudeConfigDir: '/cfg', cliTeamName: 'demo');
-    expect(fs.readStringCount, 1,
-        reason: 'second read must hit the mtime cache through the shared '
-            'instance, not re-read config.json');
+    expect(
+      fs.readStringCount,
+      1,
+      reason:
+          'second read must hit the mtime cache through the shared '
+          'instance, not re-read config.json',
+    );
   });
 }
 
@@ -112,15 +124,16 @@ final AgentPorts _allPorts = AgentPorts(
   logger: _Stub(),
 );
 
-final class _Stub implements
-    AgentStorage,
-    AgentFileSystem,
-    AgentProcessRunner,
-    AgentModelCatalog,
-    AgentAcpRuntime,
-    AgentHookRuntime,
-    AgentLocalization,
-    AgentLogger {
+final class _Stub
+    implements
+        AgentStorage,
+        AgentFileSystem,
+        AgentProcessRunner,
+        AgentModelCatalog,
+        AgentAcpRuntime,
+        AgentHookRuntime,
+        AgentLocalization,
+        AgentLogger {
   int readStringCount = 0;
   @override
   String homeDirectory() => '/tmp';
@@ -129,25 +142,29 @@ final class _Stub implements
   @override
   void writeJson(String path, Map<String, Object?> value) {}
   @override
-  String joinAll(Iterable<String> parts) => parts.join('/');
+  p.Context get pathContext => p.posix;
   @override
-  Future<AgentFileStat> stat(String path) async => AgentFileStat(
+  Future<AgentFileStat> stat(String path) async => _StubStat(
     exists: path.endsWith('config.json'),
     mtime: DateTime.utc(2026),
   );
+  @override
+  Future<List<int>?> readBytes(String path) async => null;
+  @override
+  Future<List<AgentDirEntry>> listDir(String path) async => const [];
   @override
   Future<String?> readString(String path) async {
     readStringCount++;
     return '{"members":[{"name":"alice","isActive":true},{"name":"bob"}]}';
   }
+
   @override
   ({int exitCode, String stdout, String stderr}) run(
     String executable,
     List<String> arguments, {
     Map<String, String>? environment,
     String? workingDirectory,
-  }) =>
-      (exitCode: 0, stdout: '', stderr: '');
+  }) => (exitCode: 0, stdout: '', stderr: '');
   @override
   List<Map<String, Object?>> providers(AgentId id) => const [];
   @override
@@ -160,4 +177,19 @@ final class _Stub implements
   void info(String message) {}
   @override
   void warning(String message) {}
+}
+
+final class _StubStat implements AgentFileStat {
+  const _StubStat({required this.exists, this.mtime});
+
+  @override
+  final bool exists;
+  @override
+  bool get isFile => exists;
+  @override
+  bool get isDirectory => false;
+  @override
+  int? get size => null;
+  @override
+  final DateTime? mtime;
 }

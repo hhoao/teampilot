@@ -1,54 +1,59 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_claude/teampilot_agent_claude.dart';
 
 void main() {
-  test('readMemberWorking parses members[].isActive via the injected port',
-      () async {
-    final fs = _FakeAgentFileSystem()
-      ..files['/cfg/teams/my-team/config.json'] = jsonEncode({
-        'members': [
-          {'name': 'alice', 'isActive': true},
-          {'name': 'bob', 'isActive': false},
-          {'name': 'carol'},
-        ],
-      });
-    final cap = ClaudeRosterActivityCapability(fs: fs);
+  test(
+    'readMemberWorking parses members[].isActive via the injected port',
+    () async {
+      final fs = _FakeAgentFileSystem()
+        ..files['/cfg/teams/my-team/config.json'] = jsonEncode({
+          'members': [
+            {'name': 'alice', 'isActive': true},
+            {'name': 'bob', 'isActive': false},
+            {'name': 'carol'},
+          ],
+        });
+      final cap = ClaudeRosterActivityCapability(fs: fs);
 
-    final working = await cap.readMemberWorking(
-      claudeConfigDir: '/cfg',
-      cliTeamName: 'my-team',
-    );
-    expect(working, {'alice': true, 'bob': false, 'carol': false});
-    expect(
-      cap.isMemberWorking(memberId: 'alice', workingByName: working),
-      isTrue,
-    );
-    expect(
-      cap.isMemberWorking(memberId: 'bob', workingByName: working),
-      isFalse,
-    );
-    expect(
-      cap.isMemberWorking(memberId: 'ghost', workingByName: working),
-      isFalse,
-    );
-  });
-
-  test('readMemberWorking returns empty map when the file is missing',
-      () async {
-    final cap = ClaudeRosterActivityCapability(fs: _FakeAgentFileSystem());
-    expect(
-      await cap.readMemberWorking(
+      final working = await cap.readMemberWorking(
         claudeConfigDir: '/cfg',
-        cliTeamName: 'none',
-      ),
-      isEmpty,
-    );
-  });
+        cliTeamName: 'my-team',
+      );
+      expect(working, {'alice': true, 'bob': false, 'carol': false});
+      expect(
+        cap.isMemberWorking(memberId: 'alice', workingByName: working),
+        isTrue,
+      );
+      expect(
+        cap.isMemberWorking(memberId: 'bob', workingByName: working),
+        isFalse,
+      );
+      expect(
+        cap.isMemberWorking(memberId: 'ghost', workingByName: working),
+        isFalse,
+      );
+    },
+  );
 
-  test('rosterConfigPath uses joinAll and a safe team segment', () {
+  test(
+    'readMemberWorking returns empty map when the file is missing',
+    () async {
+      final cap = ClaudeRosterActivityCapability(fs: _FakeAgentFileSystem());
+      expect(
+        await cap.readMemberWorking(
+          claudeConfigDir: '/cfg',
+          cliTeamName: 'none',
+        ),
+        isEmpty,
+      );
+    },
+  );
+
+  test('rosterConfigPath joins via pathContext and a safe team segment', () {
     final cap = ClaudeRosterActivityCapability(fs: _FakeAgentFileSystem());
     expect(
       cap.rosterConfigPath(claudeConfigDir: '/cfg', cliTeamName: 'My Team!'),
@@ -61,14 +66,35 @@ final class _FakeAgentFileSystem implements AgentFileSystem {
   final Map<String, String> files = {};
 
   @override
-  String joinAll(Iterable<String> parts) => parts.join('/');
+  p.Context get pathContext => p.posix;
 
   @override
-  Future<AgentFileStat> stat(String path) async => AgentFileStat(
+  Future<AgentFileStat> stat(String path) async => _Stat(
     exists: files.containsKey(path),
     mtime: files.containsKey(path) ? DateTime.utc(2026) : null,
   );
 
   @override
   Future<String?> readString(String path) async => files[path];
+
+  @override
+  Future<List<int>?> readBytes(String path) async => null;
+
+  @override
+  Future<List<AgentDirEntry>> listDir(String path) async => const [];
+}
+
+final class _Stat implements AgentFileStat {
+  const _Stat({required this.exists, this.mtime});
+
+  @override
+  final bool exists;
+  @override
+  bool get isFile => exists;
+  @override
+  bool get isDirectory => false;
+  @override
+  int? get size => null;
+  @override
+  final DateTime? mtime;
 }

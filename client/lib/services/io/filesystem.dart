@@ -1,24 +1,32 @@
 import 'package:path/path.dart' as p;
+import 'package:teampilot_agent_api/ports.dart';
 
 enum FsEntityKind { file, directory, symlink, notFound }
 
-class FsStat {
+class FsStat implements AgentFileStat {
   const FsStat({required this.kind, this.size, this.mtime});
 
   final FsEntityKind kind;
+  @override
   final int? size;
+  @override
   final DateTime? mtime;
 
+  @override
   bool get exists => kind != FsEntityKind.notFound;
+  @override
   bool get isDirectory => kind == FsEntityKind.directory;
+  @override
   bool get isFile => kind == FsEntityKind.file;
   bool get isSymlink => kind == FsEntityKind.symlink;
 }
 
-class FsDirEntry {
+class FsDirEntry implements AgentDirEntry {
   const FsDirEntry({required this.name, required this.isDirectory});
 
+  @override
   final String name;
+  @override
   final bool isDirectory;
 
   /// Value equality: a directory listing is "unchanged" only when every entry
@@ -73,7 +81,11 @@ abstract interface class FsWatcher {
   FsTreeWatch watchTree(String path);
 }
 
-abstract interface class Filesystem {
+/// Host filesystem surface, which *is* the agent [`AgentFileSystem`] port:
+/// agent packages receive an instance of this interface directly, with no
+/// adapter and no per-call copying of stat / dir-entry values.
+abstract interface class Filesystem implements AgentFileSystem {
+  @override
   p.Context get pathContext;
 
   /// Whether writes cross a network/exec hop instead of the local disk.
@@ -83,12 +95,15 @@ abstract interface class Filesystem {
   /// a server-side `cp` instead of streaming their bytes through this process.
   bool get isRemote;
 
+  @override
   Future<FsStat> stat(String path);
   Future<void> ensureDir(String path);
   Future<void> removeRecursive(String path);
   Future<void> rename(String from, String to);
 
+  @override
   Future<String?> readString(String path);
+  @override
   Future<List<int>?> readBytes(String path);
   Future<void> writeString(String path, String content);
   Future<void> writeBytes(String path, List<int> bytes);
@@ -100,6 +115,7 @@ abstract interface class Filesystem {
   Future<void> appendBytes(String path, List<int> bytes);
 
   Future<void> atomicWrite(String path, String content);
+  @override
   Future<List<FsDirEntry>> listDir(String path);
 
   Future<bool> createSymlink({
