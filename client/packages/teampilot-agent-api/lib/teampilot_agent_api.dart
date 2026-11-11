@@ -12,3 +12,6 @@ export 'src/capabilities/native_command_capability.dart';
 export 'src/capabilities/cli_transport_capability.dart';
 export 'src/capabilities/team_behavior_capability.dart';
 export 'src/capabilities/roster_activity_capability.dart';
+export 'src/history/ai_history_cache_token.dart';
+export 'src/history/ai_history_watch_meta.dart';
+export 'src/history/pinned_transcript_probe.dart';
