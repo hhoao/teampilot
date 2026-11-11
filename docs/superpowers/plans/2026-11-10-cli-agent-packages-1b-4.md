@@ -84,7 +84,7 @@ client/test/services/cli/
   agent_registration_test.dart         # 改：_Stub 同步新签名（Task 3）+ 端到端端口消费 test（Task 5）
   app_agent_file_system_test.dart      # 新增：app adapter 投影单测（Task 5）
 client/packages/teampilot-agents/teampilot-agents-bundle/test/
-  agent_boundary_test.dart             # 改：+1 门禁（app adapter 不得被 agent 包 import）（Task 6）
+  agent_boundary_test.dart             # 改：硬化既有 common pure-Dart 门禁（假阳性修正）+ 1 门禁（app adapter 不得被 agent 包 import）（Task 6）
 docs/superpowers/specs/2026-11-09-cli-agent-packages-design.md  # 改：追加 §19（Task 6）
 ```
 
@@ -1287,9 +1287,20 @@ cd /home/hhoa/git/hhoa/teampilot/.codebuddy/worktrees/cli-agent-packages-1a && \
 - Consumes: Task 1–5 全部产出；`agent_boundary_test.dart` 顶部的 `dartFilesUnder` / `container` / `commonLib`。
 - Produces: 门禁（agent 包不得 import app 的 `AppAgentFileSystem`）；1B-4 完成记录、§9/§18.8 口径修订、后续检查点入口事实源。
 
-- [ ] **Step 1: 门禁增强（agent 包不得 import app 端口实现）**
+- [ ] **Step 1: 门禁增强（1a 硬化既有 common pure-Dart 门禁 + 1b 新增 agent 端口 adapter 门禁）**
 
-在 `client/packages/teampilot-agents/teampilot-agents-bundle/test/agent_boundary_test.dart` 的 `main()` 内追加一个 `test(...)`（现有 6 个 test 不变；复用 `dartFilesUnder` / `container`）：
+**(1a) 硬化既有门禁（controller 裁决）**：`agent_boundary_test.dart` 第一个 test `'teampilot-common is pure Dart (no flutter imports)'` 当前用 `source.contains('package:flutter/')` 做朴素子串匹配，会把 Task 2 下沉到 common 的 `mcp_server_spec.dart` 里 2 行 doc comment（`/// Pure-Dart equivalent of \`package:flutter/foundation.dart\` listEquals.` / `mapEquals.`）误判为 Flutter import——该文件**零真实 import**、纯文档字面量，失败确定性复现（非并发抖动），在 Task 2 提交 `bfa3af9c4` 后即潜伏（前 5 个 Task 只跑各包测试 + 静态 analyze，未跑 bundle 包的 boundary 门禁）。把该 test 里这一行：
+```dart
+        source.contains('package:flutter/'),
+```
+**整行替换**为（与同文件其余 4 个门禁 `RegExp(r"""(?:import|export)\s+['"]package:…""")` 一致的精确 import/export 语句匹配）：
+```dart
+        RegExp(r"""(?:import|export)\s+['"]package:flutter/""")
+            .hasMatch(source),
+```
+这是把过宽的 matcher 精确化到门禁本意（"不许真的 `import`/`export` Flutter"），**不是放松**：`common` 仍零真实 import，未来任何真实 `import 'package:flutter/…'` / `export "…"` 仍被挡；doc comment 里合法引用被替换的 foundation 函数不再误报。不改该 test 其它行、不改任何其它 test/helper、**不改 `mcp_server_spec.dart` 的 doc comment**（那是准确合法的文档，不该迁就门禁）。此硬化是对齐既有门禁约定、修正假阳性，不是全量 suite 失败豁免（全量 suite 本身 EXIT=0），与 §15.8/§16.7/§17.8 噪声规则无关。
+
+**(1b) 追加新门禁 test**：在 `main()` 内追加一个 `test(...)`（现有 test 不变；复用 `dartFilesUnder` / `agentDirs`）：
 ```dart
   test('agent packages never import the app-side port adapter', () {
     final dirs = agentDirs();
@@ -1313,7 +1324,7 @@ cd /home/hhoa/git/hhoa/teampilot/.codebuddy/worktrees/cli-agent-packages-1a && \
 ```bash
 cd client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart --package packages/teampilot-agents/teampilot-agents-bundle
 ```
-Expected: `All tests passed!`（原 8 + 新增 1 = 9）。claude 包只 import `package:teampilot_agent_api` 的 `AgentFileSystem` 接口，门禁通过。
+Expected: `All tests passed!`（bundle 包共 9 个 test = `agent_boundary_test.dart` 7〔6 既有 + 1 新增〕+ `agent_manifest_consistency_test.dart` 2）。硬化后 `'teampilot-common is pure Dart'` 通过（`mcp_server_spec.dart` 零真实 import）；新增门禁通过（claude 包只 import api 的 `AgentFileSystem` 接口，不 import app 端口实现）。
 
 - [ ] **Step 2: 内层全量验证**
 
@@ -1355,6 +1366,7 @@ cd client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart 
    - **foundation 剥离下沉第一批**：`launch_security_policy`（删 `@immutable`）、`mcp_server_spec`（纯 Dart `_listEquals`/`_mapEquals` 等价物，零第三方依赖）下沉 common + facade（10/22 引用零改动），§17.6⑤ 首次落地。写明「为何不是全仓批量」的实测数据：119 个 model、83 个可纯 Dart 下沉但多数无关、能力接口引用 12 个、`plugin.dart` 传递闭包带 `crypto`/`equatable` 归后续、7 个纠缠 `CliTool` 随身份策略。
    - **app 侧旧实现保留**：`services/cli/claude/roster_activity_source.dart` 保持原样（生产老链路），claude 包内另有一份 `ClaudeRosterActivityCapability`，两者共享同一 api 契约，由 Spec 10 收敛（§17.6③ 沿用）；`ClaudeAgentDefinition.capabilities` 从 `const [...]` 改为普通 getter 以注入 `context.ports.fileSystem!`（`AgentContext._validate` 保证非 null），生成物不变。
    - **deferred 既有缺陷（非本检查点引入、不在本检查点修）**：`McpServerSpec._payloadHash` 沿用 app 原写法 `Object.hashAll(s.env.entries)` / `Object.hashAll(r.headers.entries)`，`MapEntry` 是 identity-based `==`/`hashCode`，与 `_payloadEquals` 里 key-by-key、不计顺序的 `_mapEquals` 存在潜在不自洽（`==` 为 true 的两个实例 `hashCode` 可能不同）。本检查点是 foundation 剥离 + byte-faithful 搬运（§1 非目标：不改变运行时行为），facade 后 22 引用零改动、`==`/`hashCode` 行为与 app 原文件一致，故不修。真修须让 map 哈希与 `_mapEquals` 一样不计顺序（简单 `.map((e) => Object.hash(e.key,e.value))` 仍 order-sensitive、不自洽），并评估 Set/Map 用法，属独立 scope，留后续检查点处理。此项如实记录、不掩盖。
+   - **验收期门禁假阳性修正（Task 6 Step 1a，如实记录）**：bundle 包 `'teampilot-common is pure Dart'` 门禁原用 `source.contains('package:flutter/')` 朴素子串匹配，把 Task 2 下沉的 `mcp_server_spec.dart` 里 2 行 doc comment（提及 `package:flutter/foundation.dart`）误判为 import——该文件零真实 import，失败确定性复现（非并发抖动），且自 Task 2 提交后潜伏（前 5 个 Task 未跑 bundle boundary 门禁）。裁决：把过宽 matcher 精确化为与同文件其余 4 个门禁一致的 `RegExp(r"""(?:import|export)\s+['"]package:flutter/""")`，只匹配真实 import/export 语句、不改合法 doc comment、不放宽（未来真实 Flutter import 仍被挡）。此为门禁精确化/假阳性修正，**不是全量 suite 失败豁免**：全量 suite 本身 EXIT=0 全绿，此失败是内层 bundle 包门禁 test，与 §15.8/§16.7/§17.8 噪声规则及 `SDD-1B2-RULING-01`/`SDD-1B3-DEFERRAL-01` 无关。
 4. **§9 / §18.8 口径的正式修订**（裁决编号 `SDD-1B4-SCOPE-01`，日期 2026-11-10，裁决者 controller，用户已授权「按最好的架构和可扩展性来」）：
    - §18.8(d) 把 `CliTool→AgentId` 身份迁移、8 旧 CLI legacy adapter、过渡 facade 清理写进 1B-4，与 §9/§3 D4/D5（这些归 **Spec 10**）冲突；实测 `CliTool` 在 **409 文件**（§9 估计 271）、19 个 `Map<CliTool,…>` 静态表、19 处 `CliTool.values`——这是 Spec 10 级工程，正式归还 Spec 10，1B-4 及后续 1B 检查点不碰。
    - §17.6⑤ 估「7 个带 foundation model」，实测 §5.1 点名的 9 个里 3 个已 1B-1 下沉、2 个本计划下沉、1 个（`plugin.dart`）带传递闭包+第三方依赖归后续、3 个纠缠 `CliTool` 随身份策略；全仓带 foundation 的 model 是 70 个（非 7）。
