@@ -1460,7 +1460,7 @@ Expected: 编译失败 —— `Undefined name: 'TerminalBehaviorCapability'` / `
 | `services/chat/runtime/pty/fullscreen_cr_ack_config.dart` | `terminal/fullscreen_cr_ack_config.dart` | 无 |
 | `services/chat/runtime/pty/fullscreen_input_readiness.dart` | `terminal/fullscreen_input_readiness.dart` | 无 |
 | `services/workspace_dnd/path_reference_formatter.dart` | `terminal/path_reference_formatter.dart` | 无 |
-| `services/cli/registry/launch/cli_launch_arg_contribution.dart` | `launch/cli_launch_arg_contribution.dart` | 无（`package:meta` 保留） |
+| `services/cli/registry/launch/cli_launch_arg_contribution.dart` | `launch/cli_launch_arg_contribution.dart` | `import 'package:meta/meta.dart';` → `import 'package:flutter/foundation.dart' show immutable;`（api 的 pubspec 只声明 `flutter` / `path` / `teampilot_common`，不声明 `meta`；`@immutable` 语义不变，且不新增依赖） |
 | `services/cli/registry/launch/cli_headless_launch_context.dart` | `launch/cli_headless_launch_context.dart` | 删 `import '../../../../models/launch_security_policy.dart';`，加 `import 'package:teampilot_common/teampilot_common.dart';` |
 | `services/cli/registry/launch/cli_headless_launch_arg_provider.dart` | `launch/cli_headless_launch_arg_provider.dart` | `import '../cli_capability.dart';` → `import '../agent_capability.dart';`；`implements CliCapability` → `implements AgentCapability` |
 | `services/cli/registry/launch/cli_headless_launch_constraint.dart` | `launch/cli_headless_launch_constraint.dart` | 同上一行 |
