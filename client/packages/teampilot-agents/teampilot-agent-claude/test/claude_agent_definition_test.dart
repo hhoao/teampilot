@@ -57,13 +57,12 @@ final class _Stub implements
   @override
   void writeJson(String path, Map<String, Object?> value) {}
   @override
-  bool exists(String path) => false;
+  String joinAll(Iterable<String> parts) => parts.join('/');
   @override
-  String read(String path) => '';
+  Future<AgentFileStat> stat(String path) async =>
+      const AgentFileStat(exists: false);
   @override
-  void write(String path, String contents) {}
-  @override
-  List<String> list(String directory) => const [];
+  Future<String?> readString(String path) async => null;
   @override
   ({int exitCode, String stdout, String stderr}) run(
     String executable,

@@ -13,13 +13,12 @@ final class _NoopStorage implements AgentStorage {
 
 final class _NoopFileSystem implements AgentFileSystem {
   @override
-  bool exists(String path) => false;
+  String joinAll(Iterable<String> parts) => parts.join('/');
   @override
-  String read(String path) => '';
+  Future<AgentFileStat> stat(String path) async =>
+      const AgentFileStat(exists: false);
   @override
-  void write(String path, String contents) {}
-  @override
-  List<String> list(String directory) => const [];
+  Future<String?> readString(String path) async => null;
 }
 
 final class _NoopProcessRunner implements AgentProcessRunner {

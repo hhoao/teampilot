@@ -11,3 +11,4 @@ export 'src/annotation.dart';
 export 'src/capabilities/native_command_capability.dart';
 export 'src/capabilities/cli_transport_capability.dart';
 export 'src/capabilities/team_behavior_capability.dart';
+export 'src/capabilities/roster_activity_capability.dart';

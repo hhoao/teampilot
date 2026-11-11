@@ -6,11 +6,25 @@ abstract interface class AgentStorage {
   void writeJson(String path, Map<String, Object?> value);
 }
 
+/// Host filesystem surface an agent package needs. Signatures mirror the
+/// real `Filesystem` calls in claude's roster activity source (Spec 1/1B-4).
 abstract interface class AgentFileSystem {
-  bool exists(String path);
-  String read(String path);
-  void write(String path, String contents);
-  List<String> list(String directory);
+  /// Equivalent of `Filesystem.pathContext.joinAll(parts)`.
+  String joinAll(Iterable<String> parts);
+
+  /// Projection of `Filesystem.stat(path)`: existence + modification time.
+  Future<AgentFileStat> stat(String path);
+
+  /// Equivalent of `Filesystem.readString(path)`.
+  Future<String?> readString(String path);
+}
+
+/// Pure-Dart projection of `FsStat` for use inside agent packages.
+final class AgentFileStat {
+  const AgentFileStat({required this.exists, this.mtime});
+
+  final bool exists;
+  final DateTime? mtime;
 }
 
 abstract interface class AgentProcessRunner {
