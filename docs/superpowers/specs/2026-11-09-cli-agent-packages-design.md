@@ -870,3 +870,62 @@ barrel `client/packages/teampilot-common/lib/teampilot_common.dart` 新增 3 行
 交付物（Step 1 门禁硬化 1a + 新增 1b、Step 2 内层 6 命令、Step 3 生成物确定性）全部通过，全量 suite（退出码 0、12333 通过 / 2 跳过 / 0 失败、无抖动、无需单跑确认）已如实记录于 §19.2；未沿用任何前序豁免、未自授任何 suite 失败豁免、未改产品代码。
 
 **1B-4 交付完成（D2 端口倒置机制第一次写实、foundation model 下沉第一批落地）；后续检查点入口满足，开始时须重新确认全量 suite。**
+
+## 20. 1B-5 完成记录（D2 扩展前置：capability 生命周期 + hashCode 真修）
+
+**日期**：2026-11-11。**检查点**：1B-5「D2 扩展前置」。本记录是 1B-5 交付与 1B-6 入口的事实源，并正式修订 §19.5(a) 的端口 TDD 口径（`SDD-1B5-SCOPE-01`，见 §20.4）。
+
+**环境口径**：本机 `PUB_HOSTED_URL=pub.dev`，仓库提交的锁文件解析源为 `pub.flutter-io.cn`（既有 lockfile-host 条件）。所有 `dart run tool/run_tests.dart` 均以 `RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1` 前缀执行；`flutter pub get` / `dart run build_runner build` 与包级 `--package` 的 pub-get 会临时改写锁文件，验收过程中被改写的 `client/pubspec.lock` 与 4 个包 `pubspec.lock`（common / api / claude / bundle）均已 `git restore` 还原，未提交任何锁文件或 `build/`，未改动 `client/pubspec.lock` 内容。全程未直接调用 `flutter test`。
+
+### 20.1 日期与提交（共 3 个）
+
+| # | 提交 | 标题 | 性质 |
+|---|------|------|------|
+| 1 | `8f6e6b0ca` | `feat(api): materialize registry capabilities once to keep stateful cache alive` | Task 1 实现（§19.5(a0)(i) capability 生命周期） |
+| 2 | `739218760` | `fix(common): make McpServerSpec map hashing order-insensitive to match == semantics` | Task 2 实现（§19.5(a0)(ii) `hashCode` 真修） |
+
+本「§20 完成记录」提交（`docs: record 1B-5 cache-lifetime model and hashCode fix; re-scope port TDD to capability migration`，仅改本 spec 文件）为**第 3 个**提交。本检查点**交付相关提交**共 **3 个**（不含计划撰写提交 `7aa140025`）：2 个实现提交 + 本 §20 提交；本任务不新增产品代码 / 测试，只跑验收、记录本节。
+
+### 20.2 Step 1–3 验证命令、退出码与计数（均为 0，全部 `All tests passed!`）
+
+| 命令（均以 `cd client` 起，`run_tests.dart` 均带 `RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1` 前缀） | 退出码 | 关键输出 |
+|------|--------|----------|
+| `flutter pub get` | 0 | `Changed 215 dependencies!`（随后 `git restore client/pubspec.lock`） |
+| `flutter analyze --no-fatal-infos --no-fatal-warnings` | 0 | `62 issues found. (ran in 6.0s)`；`error •` 计数 **0**（info **51** + warning **11**），为既有 62 条非致命基线 |
+| `dart run tool/run_tests.dart --package packages/teampilot-common` | 0 | `+22: All tests passed!` |
+| `dart run tool/run_tests.dart --package packages/teampilot-agent-api` | 0 | `+21: All tests passed!` |
+| `dart run tool/run_tests.dart --package packages/teampilot-agents/teampilot-agent-claude` | 0 | `+5: All tests passed!` |
+| `dart run tool/run_tests.dart --package packages/teampilot-agents/teampilot-agents-bundle` | 0 | `+9: All tests passed!` |
+| `dart run tool/run_tests.dart test/services/cli/cli_capability_test.dart test/services/cli/agent_registration_test.dart test/services/cli/app_agent_file_system_test.dart` | 0 | `+9: All tests passed!` |
+
+4 包计数（**实测**）：common **22** / api **21** / claude **5** / bundle **9**（合计 57；1B-4 为 20/20/5/9=54，本检查点 +3 = Task 1 的 api +1 与 Task 2 的 common +2）。app 三测试计数（**实测**）：`cli_capability` **1** + `agent_registration` **6** + `app_agent_file_system` **2** = **9**（`agent_registration` 由 5 → 6，新增 `registry materialization keeps the roster mtime cache alive`）。
+
+**生成物确定性（Step 2）**：`cd client/packages/teampilot-agents/teampilot-agents-bundle && flutter pub get && dart run build_runner build`（不带 `--delete-conflicting-outputs`）：`flutter pub get` 退出 0、`dart run build_runner build` 退出 0（`Built with build_runner/aot in 24s; wrote 1 output.`）。从 worktree 根 `git diff --exit-code -- client/packages/teampilot-agents/teampilot-agents-bundle/lib/register_all.g.dart` **退出 0**：内容 unchanged，sha256 `e5777f2bf5034d08ca83b87aa785a58cae05670cafd07cb400b63735a634f985`（与 §19.2 记录一致），仍为 `import 'package:teampilot_common/teampilot_common.dart' as common;`、`registry.defaultId = const common.AgentId('claude');`、`registry.register(a0.ClaudeAgentDefinition(context));`。Task 1 只改 `AgentRegistry` 实现（`register` 签名未变）、Task 2 只改 common model 内部哈希，均不触及 `ClaudeAgentDefinition` 的类名 / 单参构造 / `@TeampilotAgent` 注解，无生成物漂移。build_runner 临时改写的 bundle `pubspec.lock` 已 `git restore`。
+
+**全量 suite 结果（Step 3，如实记录）**：命令 `cd client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart > /tmp/1b5-full-suite.log 2>&1; echo EXIT=$?`，后台运行至真实退出（runner 计时 `11:08`，墙钟 11m24s），日志 `/tmp/1b5-full-suite.log`。**退出码 0**；末行 `11:08 +12334 ~2: All tests passed!`（**12334 通过、2 跳过、0 失败**；较 1B-4 的 12333 多 1，即 Task 1 新增的 app 侧 `registry materialization keeps the roster mtime cache alive`）。`[E]` 标记 **0** 处、`Some tests failed` **0** 处、loopback `Address already in use` **0** 处、`chat_cubit_rewind_fork_fix_test.dart:264` 时序窗口未复现——本次全绿，**无需单跑确认**，未修任何产品代码 / 测试。1B-5 触及的文件（api `agent_registry.dart`、`agent_registry_test.dart`、common `mcp_server_spec.dart`、`mcp_server_spec_test.dart`、app `agent_registration_test.dart`）在全量 suite 中 0 失败。未沿用 `SDD-1B2-RULING-01`（§17.8）/ `SDD-1B3-DEFERRAL-01`（§18.7）/ `SDD-1B4-SCOPE-01`（§19.4）；本检查点**未自授任何全量 suite 失败豁免**。
+
+### 20.3 设计裁决记录
+
+1. **capability 生命周期 / 缓存模型（修好 §19.3#7 dead cache，§19.5(a0)(i)）**：`AgentRegistry.register` 在查重后、写 map 前执行 `final materialized = definition.capabilities.toList(growable: false);`，并把结果写入新增私有字段 `Map<AgentId, List<AgentCapability>> _capabilities`；`capability<T>(id)` 只遍历该快照，**永不重新枚举**非 const 的 `capabilities` getter。效果：有状态能力（`ClaudeRosterActivityCapability` 的 `_cachePath` / `_cacheMtime` / `_cacheWorking` 实例级 mtime cache）在多次查询间复用同一实例，缓存真正命中——api `agent_registry_test.dart` 以 enumerations 2 → 1 证明只枚举一次，app `agent_registration_test.dart` 的 `registry materialization keeps the roster mtime cache alive` 以 `readStringCount == 1` 证明第二次查询不再重读 `config.json`。**为何在 registry 层而非每个 definition 用 `late final` memoize**：registry 物化是机制层保证（任何新增 definition 无需记得自己 memoize），`late final` 是约定层、每个 definition 都得重复一遍；且前者不改 `AgentDefinition` 接口、不破既有 `same(cap)` 测试（同一 id 两次 `capability<T>()` 返回 `identical` 实例）。`register` 的顺序是「查重 → 物化 → 写 `_definitions` 与 `_capabilities`」，物化抛异常时不写任何 map，保持原子（不会留半份状态）。`tryGet` / `all` / `launchable` / `defaultId` / 异常语义均未变。
+2. **`McpServerSpec.hashCode` 真修（§19.3#5 / §19.5(a0)(ii)）**：`_payloadHash` 的两个 map 分支从 `Object.hashAll(s.env.entries)` / `Object.hashAll(r.headers.entries)`（`MapEntry` 是 identity-based `==` / `hashCode`，且 `hashAll` 依赖插入顺序）改为 `Object.hashAllUnordered(entries.map((e) => Object.hash(e.key, e.value)))`，与不计顺序的 `_mapEquals` 自洽：`a == b ⇒ a.hashCode == b.hashCode`，内容不同则哈希不同。`args` 保持 `Object.hashAll`（保序，与 `_listEquals` 一致）。零新增 import（`Object.hashAllUnordered` 属 `dart:core`），common 仍零 Flutter、零第三方依赖。**审计结论**：全仓 `lib` / `test` / `packages` 对 `Set<McpServerSpec>` / `Map<McpServerSpec, …>` 的引用为 **0**，无任何对 `McpServerSpec` 的去重 / 集合键依赖（grep 实证）——故本修复是**契约正确性 + 预防**（避免 common 获得消费者后 hash 集合出现 equal-but-different-hash 缺陷），**不是修正在用行为**。`mcp_server_spec_test.dart` 新增 2 个测试：env map 顺序无关且 `==` 相等实例哈希相同、不同内容哈希不同；Remote headers 顺序无关。
+3. **app 侧真身保持不动**：`client/lib/models/mcp_server_spec.dart` 仍是 1B-4 落的纯 re-export facade（`export 'package:teampilot_common/teampilot_common.dart' show McpServerSpec, StdioMcpServer, RemoteMcpServer;`），真身在 common。改 common 真身经 facade 对 app 侧 **22** 个 lib 引用文件生效，零调用点改动、零新增 import。
+
+### 20.4 §19.5(a) 口径的正式修订（`SDD-1B5-SCOPE-01`）
+
+- 裁决编号：`SDD-1B5-SCOPE-01`；日期：2026-11-11；裁决者：controller（用户已授权「按最好的架构和可扩展性来」）。
+- 性质：**计划阶段的架构范围裁定**，修订 §19.5(a)「其余 7 组端口 TDD 增量」的执行前提与归属；**不是全量 suite 失败豁免**，不授予、也不扩大任何 suite 失败豁免。
+- §19.5(a) 的「其余 7 组端口 TDD 增量」的真实前置是**能力迁入**。实测：`teampilot-agent-claude` 已迁入的能力实现仅 **2 个**（`native_commands.dart`、`roster_activity_capability.dart`，加上 `claude_agent_definition.dart` 共 4 个 lib 文件）；app 侧待迁能力 **24 项**（`services/cli/claude/capabilities/` 下 22 个 `.dart` + `history/`、`usage/` 2 个子目录），根目录另有 **12 项**（10 个 `.dart`：`claude_tool.dart`、`claude_bootstrap_entry.dart`、`provider_presets.dart` 与 `provider_presets_part1..4.dart`、`provider_persistence.dart`、`roster_activity_source.dart`、`team_roster_service.dart`，加 `capabilities/`、`provider/` 2 个子目录）。claude 包对其余端口的真实消费 ≈ 0：`processRunner` / `storage` / `logger` / `modelCatalog` / `acpRuntime` / `hookRuntime` / `localization` 在包内引用数均为 **0**，只有 `fileSystem` 1 处（`claude_agent_definition.dart:27` 注入 `ClaudeRosterActivityCapability`）；`AppLocalizations` 在 app 侧 claude 能力中仅 **1** 处（`capabilities/executable.dart:43`，属 Flutter UI，归 §18.8(c)）。真实消费点在**未迁入能力**里。
+- 结论：端口签名不能孤立臆测（§5.3 开放设计 / §18.8(b)），端口扩展与能力迁入必须**成对进行**，归 1B-6 及后续「能力迁入」检查点。1B-5 只履行 §19.5(a0) 的两项 FIRST 义务（capability 生命周期模型 + `hashCode` 真修），不扩端口、不接生产接线。
+
+### 20.5 后续检查点精确入口（写实、非占位）
+
+- (a) **能力迁入（1B-6 主任务）**：按依赖画像分批把 24 项 app 侧 claude 能力迁入 `teampilot-agent-claude`，每迁一个消费宿主服务的能力时**同步** TDD 长出对应 `AgentPorts` 方法（端口与能力成对）。先做零 / 低 app 依赖的小能力：`acp_background_transcript.dart`（1 个 app 相对 import、18 行）、`prompt_launch.dart`（20 行）、`model_launch.dart`（25 行）、`session_selection_launch.dart`（27 行）、`workspace_base_info.dart`（34 行）——后 4 个各有 **0** 个 `package:teampilot/` app 依赖（仅 `services/cli/registry/` 内相对 import）。再做 `plugin.dart`（带传递闭包 + `crypto` / `equatable` 分层）与 filesystem 消费类（`mcp.dart` / `acp.dart` / `mcp_project_cleanup.dart`）。
+- (b) `CliTool → AgentId` 身份策略、271 → 实测 409 文件、`decode` 去兜底、能力接口 `Agent*` 重命名 → **Spec 10**。
+- (c) app 侧 `CliBootstrap` / `app_shell` 生产接线构造 `AgentContext` 并注入 8 组端口、打通生产 `registerAllAgents`；3 个 Flutter UI → `AgentUiFactory`；8 旧 CLI legacy adapter 进同一 `AgentRegistry`；过渡 facade 清理、arb 补键、全量测试。
+- (d) 后续检查点启动时按 §16.7 / §17.8 在当前主干重新确认全量 suite；`SDD-1B2-RULING-01` / `SDD-1B3-DEFERRAL-01` / `SDD-1B4-SCOPE-01` / `SDD-1B5-SCOPE-01` 的豁免 / 范围仅限其具名对象、不得沿用。
+
+### 20.6 1B-5 gate status
+
+交付物（Step 1 内层 6 命令全绿、Step 2 生成物确定性、Step 3 全量 suite）全部通过，全量 suite（退出码 0、12334 通过 / 2 跳过 / 0 失败、无抖动、无需单跑确认）已如实记录于 §20.2；未沿用任何前序豁免、未自授任何 suite 失败豁免、未改产品代码 / 测试。
+
+**1B-5 交付完成（capability 生命周期模型落地、`McpServerSpec.hashCode` 契约违反已真修）；D2 扩展前置满足，1B-6「能力迁入 + 端口同步」入口满足，开始时须重新确认全量 suite。**
