@@ -9,7 +9,7 @@
 - **D2 端口**：`AgentFileSystem` 的 1B-1 占位签名（同步 `exists/read/write/list(String)`）按 `roster_activity_source.dart` 的**真实调用点**逐字替换成 `joinAll(Iterable<String>)` / `Future<AgentFileStat> stat(String)` / `Future<String?> readString(String)`——签名从调用点长出，不自上而下预设（§5.3 / §18.8(b)）。api 侧新增纯 Dart 投影类型 `AgentFileStat` + 能力接口 `RosterActivityCapability`；claude 包新增 `ClaudeRosterActivityCapability` 实现（消费 `context.ports.fileSystem`），注册进 `ClaudeAgentDefinition.capabilities`；app 侧新增 `AppAgentFileSystem` 把真实 `Filesystem` 适配成端口。测试链路 `registerAllAgents(registry, AgentContext(ports: ...))` 注入，契约测试验证 `registry.capability<RosterActivityCapability>(claude).readMemberWorking(...)` 的真实行为。
 - **不碰生产接线**：`registerAllAgents` 在 app 生产代码零调用（§9「8 个 CLI 保持现状」、§1 非目标「不改变运行时行为」），端口注入在测试链路写实验证；生产 `CliBootstrap`/`app_shell` 接线明确归后续检查点。这是 1B-1/1B-2/1B-3 连续 defer D2 后**第一次真正验证该机制**，不再 defer。
 
-**Tech Stack:** Dart 3.8+ / Flutter、`package:flutter_test`、`package:test`、`cd client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart <path/option>`、`flutter analyze --no-fatal-infos --no-fatal-warnings`、`git diff --exit-code`、worktree 绝对路径脚本（批量）、vscode-mcp 单文件 diagnostics（可选加速）。
+**Tech Stack:** Dart 3.8+ / Flutter、`package:flutter_test`、`package:test`、`cd client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart <path/option>`、`flutter analyze --no-fatal-infos --no-fatal-warnings`、`git diff --exit-code`、worktree 绝对路径脚本（批量）。
 
 ## Global Constraints
 
@@ -26,10 +26,8 @@
 - **绝不直接调用 `flutter test`**；一律 `cd client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart <path/option>`。内层 `flutter analyze --no-fatal-infos --no-fatal-warnings`；单文件用 `<path>`，整包用 `--package <path>`。
 - 每个 Task 结束都要 `git commit`；提交只含本 Task 文件、用显式路径，绝不 `git add -A` / `git commit -a`。`client/packages/**` 下的 `pubspec.lock`、`build/` 为既有 housekeeping 产物，不提交、不删除、不修改。
 - 本计划范围内**不修改** `app_shell.dart`、`CliBootstrap`、`built_in_cli_tools.dart`、`cli_tool_registry.dart`、`client/pubspec.yaml`、`client/pubspec.lock`、`register_all.g.dart`、`services/cli/claude/roster_activity_source.dart`、`services/cli/claude/team_roster_service.dart`、`services/io/filesystem.dart`；`services/cli/registry/` 下除本计划显式列出的文件外不改。
-- **vscode-mcp 使用边界（实测结论，写进执行规范）**：VS Code 的 analysis root 是**主 checkout** `/home/hhoa/git/hhoa/teampilot/`（在 `main` 分支、有 42 个未提交改动），不是本 worktree，且 `mcp_server_spec.dart` 等内容与主 checkout 同名同内容——误用会改错地方。
-  - 允许：`read_file_code` / `list_files_code` / `replace_lines_code` / `create_file_code` 用带 `.codebuddy/worktrees/cli-agent-packages-1a/` 前缀的**相对路径**操作 worktree 文件；`get_diagnostics_code` 对单个 worktree 文件即时查错（把「改一行→查错」从全量 `flutter analyze` 的 14–24s 降到秒级）。
-  - 禁止：`move_file_code` / `rename_file_code` / `search_symbols_code` 用于 worktree 的跨文件引用改写——实测 `move_file_code` 移动 worktree 文件成功但**不会自动更新 import**（WorkspaceEdit 只认主 checkout 的 analysis root），`search_symbols_code` 返回的是主 checkout 路径。**绝对路径不可用**（会被错误拼到 workspace root 之后）。
-  - 本计划用 re-export facade，现有 import 零改动，天然不依赖跨文件引用改写；3 处 stub 同步是明确的行内点改，用 `replace_lines_code`（带前缀相对路径）或 worktree 绝对路径 `Edit` 即可。批量脚本必须用 worktree 内绝对路径，最终以 `flutter analyze` + `run_tests.dart` 兜底（AGENTS.md 硬规则）。
+- **worktree 隔离（严格执行）**：所有编辑只在本 worktree `/home/hhoa/git/hhoa/teampilot/.codebuddy/worktrees/cli-agent-packages-1a/` 内、用绝对路径进行；**绝不触碰主 checkout** `/home/hhoa/git/hhoa/teampilot/`（在 `main` 分支、有 42 个未提交改动）。dispatch 时把 brief 里每条 `cd client` 都替换成 `cd <worktree>/client`，编辑用绝对路径，git 用 `git -C <worktree>`。
+- **改写与验证手段**：本计划用 re-export facade，现有 import 零改动，不依赖任何跨文件引用自动改写；3 处 stub 同步是明确的行内点改（直接 `Edit`/`Write`）。批量脚本（若需要）必须用 worktree 内绝对路径，最终一律以 `flutter analyze --no-fatal-infos --no-fatal-warnings` + `dart run tool/run_tests.dart` 兜底（AGENTS.md 硬规则）。不使用任何 IDE/MCP 辅助工具。
 
 ## Scope Check（1B 的切分，来自 writing-plans）
 
@@ -279,7 +277,6 @@ cd client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart 
 cd client && flutter analyze --no-fatal-infos --no-fatal-warnings
 ```
 Expected: common 包 `All tests passed!`（原 12 + 新增 4 = 16）；`flutter analyze` 退出 0、无新增 error-severity 诊断。此步同时验证 facade：10 处 `models/launch_security_policy.dart` 引用（含 `cli_launch_security_capability.dart`、`claude_tool.dart` 等）零改动编译通过。若 analyze 报缺符号，检查 facade `show` 是否漏符号（实测这 6 个符号覆盖全部引用）；不要改任何调用点。
-可选加速：用 `mcp__vscode-mcp-server__get_diagnostics_code` 对 `.codebuddy/worktrees/cli-agent-packages-1a/client/packages/teampilot-common/lib/src/models/launch_security_policy.dart` 单文件即时查错（带前缀相对路径），但以 `flutter analyze` 为准。
 
 - [ ] **Step 7: 提交**
 
@@ -1356,7 +1353,6 @@ cd client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart 
    - **端口签名从真实调用点长出**：`AgentFileSystem` 占位签名（1B-1 同步 `exists/read/write/list(String)`）按 `roster_activity_source.dart` 的 3 个真实调用（`pathContext.join`/`stat`/`readString`）逐字替换成 `joinAll`/`Future<AgentFileStat> stat`/`Future<String?> readString`；`AgentFileStat` 是 `FsStat.exists`/`FsStat.mtime` 的纯 Dart 投影。写明「不自上而下预设其余 7 组签名」（§5.3 / §18.8(b)）。
    - **foundation 剥离下沉第一批**：`launch_security_policy`（删 `@immutable`）、`mcp_server_spec`（纯 Dart `_listEquals`/`_mapEquals` 等价物，零第三方依赖）下沉 common + facade（10/22 引用零改动），§17.6⑤ 首次落地。写明「为何不是全仓批量」的实测数据：119 个 model、83 个可纯 Dart 下沉但多数无关、能力接口引用 12 个、`plugin.dart` 传递闭包带 `crypto`/`equatable` 归后续、7 个纠缠 `CliTool` 随身份策略。
    - **app 侧旧实现保留**：`services/cli/claude/roster_activity_source.dart` 保持原样（生产老链路），claude 包内另有一份 `ClaudeRosterActivityCapability`，两者共享同一 api 契约，由 Spec 10 收敛（§17.6③ 沿用）；`ClaudeAgentDefinition.capabilities` 从 `const [...]` 改为普通 getter 以注入 `context.ports.fileSystem!`（`AgentContext._validate` 保证非 null），生成物不变。
-   - **vscode-mcp 实测边界**：workspace root 是主 checkout（main 分支、42 个未提交改动），读写类工具用 `.codebuddy/worktrees/cli-agent-packages-1a/` 前缀相对路径可操作 worktree、`get_diagnostics_code` 单文件即时查错可用；`move/rename` 的引用自动更新与 `search_symbols` 对 worktree 失效（实测移动不更新 import）、绝对路径会被错误拼接。故本计划用 re-export facade（import 零改动）天然规避、批量改写用 worktree 绝对路径脚本 + `flutter analyze` 兜底。
 4. **§9 / §18.8 口径的正式修订**（裁决编号 `SDD-1B4-SCOPE-01`，日期 2026-11-10，裁决者 controller，用户已授权「按最好的架构和可扩展性来」）：
    - §18.8(d) 把 `CliTool→AgentId` 身份迁移、8 旧 CLI legacy adapter、过渡 facade 清理写进 1B-4，与 §9/§3 D4/D5（这些归 **Spec 10**）冲突；实测 `CliTool` 在 **409 文件**（§9 估计 271）、19 个 `Map<CliTool,…>` 静态表、19 处 `CliTool.values`——这是 Spec 10 级工程，正式归还 Spec 10，1B-4 及后续 1B 检查点不碰。
    - §17.6⑤ 估「7 个带 foundation model」，实测 §5.1 点名的 9 个里 3 个已 1B-1 下沉、2 个本计划下沉、1 个（`plugin.dart`）带传递闭包+第三方依赖归后续、3 个纠缠 `CliTool` 随身份策略；全仓带 foundation 的 model 是 70 个（非 7）。
