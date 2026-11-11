@@ -167,6 +167,8 @@ bool _listEquals(List<String> a, List<String> b) {
 }
 
 /// Pure-Dart equivalent of `package:flutter/foundation.dart` mapEquals.
+/// Order-insensitive; pairs with `Object.hashAllUnordered` over per-entry
+/// `Object.hash` in hashCode.
 bool _mapEquals(Map<String, String> a, Map<String, String> b) {
   if (identical(a, b)) return true;
   if (a.length != b.length) return false;
