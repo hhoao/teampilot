@@ -48,6 +48,22 @@ void main() {
     expect(transport?.supports(CliTransport.acp), isTrue);
     expect(transport?.acpOnly, isFalse);
   });
+
+  test('registered claude consumes the host port via RosterActivityCapability',
+      () async {
+    final registry = AgentRegistry();
+    registerAllAgents(registry, AgentContext(ports: _allPorts));
+
+    final roster = registry.capability<RosterActivityCapability>(
+      const AgentId('claude'),
+    );
+    expect(roster, isNotNull);
+    final working = await roster!.readMemberWorking(
+      claudeConfigDir: '/cfg',
+      cliTeamName: 'demo',
+    );
+    expect(working, {'alice': true, 'bob': false});
+  });
 }
 
 final AgentPorts _allPorts = AgentPorts(
