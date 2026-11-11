@@ -1,4 +1,4 @@
-import 'package:meta/meta.dart';
+import 'package:flutter/foundation.dart' show immutable;
 
 /// The ordering bucket for a launch argument contribution.
 enum LaunchArgPhase {
