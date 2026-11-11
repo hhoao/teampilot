@@ -110,12 +110,16 @@ sealed class McpServerSpec {
     StdioMcpServer s => Object.hash(
       s.command,
       Object.hashAll(s.args),
-      Object.hashAll(s.env.entries),
+      Object.hashAllUnordered(
+        s.env.entries.map((e) => Object.hash(e.key, e.value)),
+      ),
       s.cwd,
     ),
     RemoteMcpServer r => Object.hash(
       r.url,
-      Object.hashAll(r.headers.entries),
+      Object.hashAllUnordered(
+        r.headers.entries.map((e) => Object.hash(e.key, e.value)),
+      ),
       r.bearerTokenEnvVar,
     ),
   };

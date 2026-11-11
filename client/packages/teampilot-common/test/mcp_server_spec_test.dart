@@ -44,4 +44,44 @@ void main() {
     expect(McpServerSpec.fromCatalogJson('n', {}), isNull);
     expect(McpServerSpec.fromCatalogJson('n', {'url': ''}), isNull);
   });
+
+  test('hashCode is order-insensitive for env maps and consistent with ==', () {
+    const a = StdioMcpServer(
+      name: 'n',
+      command: 'c',
+      env: {'A': '1', 'B': '2'},
+    );
+    const b = StdioMcpServer(
+      name: 'n',
+      command: 'c',
+      env: {'B': '2', 'A': '1'},
+    );
+    expect(a, b, reason: 'env maps compare key-by-key, order-insensitive');
+    expect(a.hashCode, b.hashCode,
+        reason: '==-equal instances must share a hashCode');
+
+    const different = StdioMcpServer(
+      name: 'n',
+      command: 'c',
+      env: {'A': '1', 'B': '3'},
+    );
+    expect(a == different, isFalse);
+    expect(a.hashCode == different.hashCode, isFalse,
+        reason: 'different map content must produce a different hash');
+  });
+
+  test('RemoteMcpServer hashCode is order-insensitive for headers', () {
+    const a = RemoteMcpServer(
+      name: 'r',
+      url: 'https://u',
+      headers: {'X': '1', 'Y': '2'},
+    );
+    const b = RemoteMcpServer(
+      name: 'r',
+      url: 'https://u',
+      headers: {'Y': '2', 'X': '1'},
+    );
+    expect(a, b);
+    expect(a.hashCode, b.hashCode);
+  });
 }
