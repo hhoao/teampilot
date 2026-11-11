@@ -7,3 +7,6 @@ export 'src/models/mcp_server_spec.dart';
 export 'src/claude_family/hook_registry.dart';
 export 'src/claude_family/claude_family_hook_registry.dart';
 export 'src/agent_status/agent_status.dart';
+export 'src/ai_history/ai_history.dart';
+export 'src/claude_family/agent_status_normalizer.dart';
+export 'src/claude_family/compatible_jsonl.dart';
