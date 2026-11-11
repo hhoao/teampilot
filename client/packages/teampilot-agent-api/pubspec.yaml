@@ -12,8 +12,6 @@ dependencies:
   path: ^1.9.0
   teampilot_common:
     path: ../teampilot-common
-  ai_message_core:
-    path: ../ai_message_core
 
 dev_dependencies:
   flutter_test:
