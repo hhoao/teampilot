@@ -1,15 +1,3 @@
-import 'agent_status_event.dart';
-
-/// Seat attention writes used at launch and by terminal observation.
-abstract interface class AgentAttentionPort {
-  void applyEvent({
-    required String sessionId,
-    required String memberId,
-    required AgentStatusEvent event,
-    required bool skipPermissions,
-  });
-
-  void clearSeat({required String sessionId, required String memberId});
-
-  void clearSession(String sessionId);
-}
+// Data types live in package:teampilot_common/agent_status (Spec 1/1B-6, §5.1).
+// Re-export keeps all existing relative imports resolving without changes.
+export 'package:teampilot_common/teampilot_common.dart' show AgentAttentionPort;

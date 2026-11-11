@@ -6,6 +6,10 @@ publish_to: none
 environment:
   sdk: ^3.8.1
 
+dependencies:
+  ai_message_core:
+    path: ../ai_message_core
+
 dev_dependencies:
   lints: ^5.0.0
   test: ^1.25.0

@@ -1,6 +1,4 @@
-/// Pending ask-answer map cleared with attention on seat/tab dispose.
-abstract interface class AskUserAnswerPendingPort {
-  void clearSeat({required String sessionId, required String memberId});
-
-  void clearSession(String sessionId);
-}
+// Data types live in package:teampilot_common/agent_status (Spec 1/1B-6, §5.1).
+// Re-export keeps all existing relative imports resolving without changes.
+export 'package:teampilot_common/teampilot_common.dart'
+    show AskUserAnswerPendingPort;
