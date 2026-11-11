@@ -1,8 +1,5 @@
-import '../cli_capability.dart';
-import 'cli_headless_launch_context.dart';
-
-/// A headless launch capability that validates semantic inputs without
-/// contributing argv. Config-backed policies use this boundary.
-abstract interface class CliHeadlessLaunchConstraint implements CliCapability {
-  void validateHeadlessLaunch(CliHeadlessLaunchContext context);
-}
+// Transitional facade (Spec 1/1B): the capability contract now lives in
+// `teampilot-agent-api`. All existing relative imports keep resolving.
+// Spec 10 removes this facade when it rewrites app import sites.
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show CliHeadlessLaunchConstraint;

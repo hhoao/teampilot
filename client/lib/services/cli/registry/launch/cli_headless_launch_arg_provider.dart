@@ -1,10 +1,5 @@
-import '../cli_capability.dart';
-import 'cli_headless_launch_context.dart';
-import 'cli_launch_arg_contribution.dart';
-
-/// Capability that contributes semantic fragments to a headless CLI argv.
-abstract interface class CliHeadlessLaunchArgProvider implements CliCapability {
-  Iterable<CliLaunchArgContribution> buildHeadlessLaunchArgs(
-    CliHeadlessLaunchContext context,
-  );
-}
+// Transitional facade (Spec 1/1B): the capability contract now lives in
+// `teampilot-agent-api`. All existing relative imports keep resolving.
+// Spec 10 removes this facade when it rewrites app import sites.
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show CliHeadlessLaunchArgProvider;
