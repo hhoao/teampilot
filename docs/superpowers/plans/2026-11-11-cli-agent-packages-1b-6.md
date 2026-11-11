@@ -66,7 +66,7 @@ client/
     test/agent_status_data_test.dart              # 新建（Task 1）
     test/claude_family_engine_test.dart           # 新建（Task 2）
   packages/teampilot-agent-api/
-    pubspec.yaml                                  # 改：+ path（Task 3）+ ai_message_core（Task 4）
+    pubspec.yaml                                  # 改：+ path（Task 3）；`ai_message_core` 留到首个真正 import 它的 Task
     lib/ports.dart                                # 新建：零 Flutter 端口入口（Task 3）
     lib/teampilot_agent_api.dart                  # 改：+ 本轮全部新 export（Task 3/4/5）
     lib/src/agent_ports.dart                      # 改：AgentFileSystem/AgentFileStat/AgentDirEntry 真实化（Task 3）
@@ -1053,7 +1053,7 @@ Expected: 输出 `no residual adapter files`（两个文件已 `git rm`，且 `g
 ### Task 4: history 定位基建 3 文件 → api（端口消费者写实）
 
 **Files:**
-- Modify: `client/packages/teampilot-agent-api/pubspec.yaml`（+ `ai_message_core`）
+- Verify (do not modify): `client/packages/teampilot-agent-api/pubspec.yaml`（只应有 Task 3 的 `path`；本 Task 不加 `ai_message_core`，见 Step 3）
 - Create: `client/packages/teampilot-agent-api/lib/src/history/pinned_transcript_probe.dart`
 - Create: `client/packages/teampilot-agent-api/lib/src/history/ai_history_cache_token.dart`
 - Create: `client/packages/teampilot-agent-api/lib/src/history/ai_history_watch_meta.dart`
@@ -1259,13 +1259,15 @@ cd client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart 
 ```
 Expected: 编译失败 —— `Undefined name: 'probePinnedTranscript'` / `'aiHistoryPathCacheToken'`。
 
-- [ ] **Step 3: api pubspec 加 `ai_message_core`（本 Task 起 api 侧 history 引擎需要）**
+- [ ] **Step 3: 不要给 api 加 `ai_message_core`（本 Task 的三个文件都不 import 它）**
 
-`client/packages/teampilot-agent-api/pubspec.yaml` 的 `dependencies:` 块追加：
+本 Task 搬入的 `pinned_transcript_probe.dart` / `ai_history_cache_token.dart` / `ai_history_watch_meta.dart` 只依赖 `package:path` 与端口类型，**没有一个 import `package:ai_message_core`**。因此 api 的 `pubspec.yaml` 在本 Task **保持只新增 `path`**（Task 3 已加）。未使用的依赖会让已提交的 `pubspec.lock` 与 pubspec 不一致（lock 按环境规则被 restore），且没有任何收益——`ai_message_core` 应等到「第一个真正 import 它的能力引擎」那个 Task 再加。
 
-```yaml
-  ai_message_core:
-    path: ../ai_message_core
+校验（应输出 `ai_message_core` 为空）：
+
+```bash
+cd /home/hhoa/git/hhoa/teampilot/.codebuddy/worktrees/cli-agent-packages-1a/client/packages/teampilot-agent-api && \
+  grep -rn "ai_message_core" lib pubspec.yaml || echo "no ai_message_core reference (expected)"
 ```
 
 - [ ] **Step 4: 搬入 3 个文件并把 `Filesystem` 换成 `AgentFileSystem`**
