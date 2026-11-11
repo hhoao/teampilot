@@ -330,7 +330,6 @@ void main() {
     expect(json['args'], ['-y', 'server']);
     final restored = McpServerSpec.fromCatalogJson('fs', json);
     expect(restored, spec);
-    expect(restored.hashCode, spec.hashCode);
   });
 
   test('RemoteMcpServer catalog json round-trips', () {
@@ -371,7 +370,9 @@ Expected: 编译失败 —— `McpServerSpec` / `StdioMcpServer` / `RemoteMcpSer
 
 - [ ] **Step 3: 写 common 侧真身**
 
-创建 `client/packages/teampilot-common/lib/src/models/mcp_server_spec.dart`（逐字内容；相对 app 原文件 `client/lib/models/mcp_server_spec.dart` 仅三处差异：`import 'package:flutter/foundation.dart';` 删去；`_payloadEquals` 里 `listEquals(a.args, b.args)` → `_listEquals(a.args, b.args)`、`mapEquals(a.env, b.env)` → `_mapEquals(a.env, b.env)`、`mapEquals(a.headers, b.headers)` → `_mapEquals(a.headers, b.headers)`；文件末尾新增两个纯 Dart 等价私有函数。`hashCode` 已用 `Object.hashAll`，与等价比较自洽）：
+创建 `client/packages/teampilot-common/lib/src/models/mcp_server_spec.dart`（逐字内容；相对 app 原文件 `client/lib/models/mcp_server_spec.dart` 仅三处差异：`import 'package:flutter/foundation.dart';` 删去；`_payloadEquals` 里 `listEquals(a.args, b.args)` → `_listEquals(a.args, b.args)`、`mapEquals(a.env, b.env)` → `_mapEquals(a.env, b.env)`、`mapEquals(a.headers, b.headers)` → `_mapEquals(a.headers, b.headers)`；文件末尾新增两个纯 Dart 等价私有函数。
+
+**`hashCode` 忠实保留 app 原写法，不要改、`==`/`hashCode` 契约测试不要加**：app 原文件 `_payloadHash` 用 `Object.hashAll(s.env.entries)` / `Object.hashAll(r.headers.entries)`，而 `MapEntry` 是 identity-based `==`/`hashCode`，与 `_payloadEquals` 里 key-by-key、不计顺序的 `_mapEquals` 存在既有的潜在不自洽（`a == b` 为 true 时 `hashCode` 可能不同）。这是 app 原文件既有的缺陷，本任务是 foundation 剥离 + byte-faithful 搬运（§1 非目标：不改变运行时行为），**不修、不顺手改 hashCode、也不要新增断言 `restored.hashCode == spec.hashCode`**——那会第一次逼出一个既有 bug 且简单 fix（`.map((e) => Object.hash(e.key, e.value))`）对插入顺序不同的同内容 map 仍不自洽。facade 后 22 处引用零改动，运行时 `==`/`hashCode` 行为保持与 app 原文件完全一致。此既有缺陷作为 deferred 项记入 §19）：
 ```dart
 /// Tool-agnostic MCP server definition for per-CLI config writers.
 sealed class McpServerSpec {
@@ -1353,6 +1354,7 @@ cd client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart 
    - **端口签名从真实调用点长出**：`AgentFileSystem` 占位签名（1B-1 同步 `exists/read/write/list(String)`）按 `roster_activity_source.dart` 的 3 个真实调用（`pathContext.join`/`stat`/`readString`）逐字替换成 `joinAll`/`Future<AgentFileStat> stat`/`Future<String?> readString`；`AgentFileStat` 是 `FsStat.exists`/`FsStat.mtime` 的纯 Dart 投影。写明「不自上而下预设其余 7 组签名」（§5.3 / §18.8(b)）。
    - **foundation 剥离下沉第一批**：`launch_security_policy`（删 `@immutable`）、`mcp_server_spec`（纯 Dart `_listEquals`/`_mapEquals` 等价物，零第三方依赖）下沉 common + facade（10/22 引用零改动），§17.6⑤ 首次落地。写明「为何不是全仓批量」的实测数据：119 个 model、83 个可纯 Dart 下沉但多数无关、能力接口引用 12 个、`plugin.dart` 传递闭包带 `crypto`/`equatable` 归后续、7 个纠缠 `CliTool` 随身份策略。
    - **app 侧旧实现保留**：`services/cli/claude/roster_activity_source.dart` 保持原样（生产老链路），claude 包内另有一份 `ClaudeRosterActivityCapability`，两者共享同一 api 契约，由 Spec 10 收敛（§17.6③ 沿用）；`ClaudeAgentDefinition.capabilities` 从 `const [...]` 改为普通 getter 以注入 `context.ports.fileSystem!`（`AgentContext._validate` 保证非 null），生成物不变。
+   - **deferred 既有缺陷（非本检查点引入、不在本检查点修）**：`McpServerSpec._payloadHash` 沿用 app 原写法 `Object.hashAll(s.env.entries)` / `Object.hashAll(r.headers.entries)`，`MapEntry` 是 identity-based `==`/`hashCode`，与 `_payloadEquals` 里 key-by-key、不计顺序的 `_mapEquals` 存在潜在不自洽（`==` 为 true 的两个实例 `hashCode` 可能不同）。本检查点是 foundation 剥离 + byte-faithful 搬运（§1 非目标：不改变运行时行为），facade 后 22 引用零改动、`==`/`hashCode` 行为与 app 原文件一致，故不修。真修须让 map 哈希与 `_mapEquals` 一样不计顺序（简单 `.map((e) => Object.hash(e.key,e.value))` 仍 order-sensitive、不自洽），并评估 Set/Map 用法，属独立 scope，留后续检查点处理。此项如实记录、不掩盖。
 4. **§9 / §18.8 口径的正式修订**（裁决编号 `SDD-1B4-SCOPE-01`，日期 2026-11-10，裁决者 controller，用户已授权「按最好的架构和可扩展性来」）：
    - §18.8(d) 把 `CliTool→AgentId` 身份迁移、8 旧 CLI legacy adapter、过渡 facade 清理写进 1B-4，与 §9/§3 D4/D5（这些归 **Spec 10**）冲突；实测 `CliTool` 在 **409 文件**（§9 估计 271）、19 个 `Map<CliTool,…>` 静态表、19 处 `CliTool.values`——这是 Spec 10 级工程，正式归还 Spec 10，1B-4 及后续 1B 检查点不碰。
    - §17.6⑤ 估「7 个带 foundation model」，实测 §5.1 点名的 9 个里 3 个已 1B-1 下沉、2 个本计划下沉、1 个（`plugin.dart`）带传递闭包+第三方依赖归后续、3 个纠缠 `CliTool` 随身份策略；全仓带 foundation 的 model 是 70 个（非 7）。
