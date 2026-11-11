@@ -361,7 +361,7 @@ git -C /home/hhoa/git/hhoa/teampilot/.codebuddy/worktrees/cli-agent-packages-1a 
 ### Task 2: claude-family + ai-history 共享引擎下沉 common（9 文件）+ facade
 
 **Files:**
-- Modify: `client/packages/teampilot-common/pubspec.yaml`（+ `ai_message_core` path 依赖）
+- Verify (do not re-add): `client/packages/teampilot-common/pubspec.yaml`（`ai_message_core` 依赖已在 Task 1 加入，见 Step 3）
 - Create: `client/packages/teampilot-common/lib/src/claude_family/agent_status_normalizer.dart`
 - Create: `client/packages/teampilot-common/lib/src/claude_family/compatible_jsonl.dart`
 - Create: `client/packages/teampilot-common/lib/src/ai_history/ai_history.dart`（sub-barrel）
@@ -431,15 +431,23 @@ cd client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart 
 ```
 Expected: 编译失败 —— `Undefined name: 'parseClaudeCompatibleJsonl'` / `'SharedToolCallResolvers'`。
 
-- [ ] **Step 3: common pubspec 加 `ai_message_core`**
+- [ ] **Step 3: 确认 common pubspec 已有 `ai_message_core` 依赖（不要重复插入）**
 
-在 `client/packages/teampilot-common/pubspec.yaml` 的 `environment:` 块之后、`dev_dependencies:` 之前插入：
+`ai_message_core` 依赖在 **Task 1** 已随 `ask_user_question.dart` 一并加入（否则该文件在包内无法编译；Task 1 review 已确认这是 Table A #8 的必然结果）。本步只做校验，**不要新增第二个 `dependencies:` 键**（重复的 YAML key 会让包无法解析）：
+
+```bash
+cd /home/hhoa/git/hhoa/teampilot/.codebuddy/worktrees/cli-agent-packages-1a/client/packages/teampilot-common && \
+  grep -n -A6 "^dependencies:" pubspec.yaml
+```
+Expected: 恰好输出一个 `dependencies:` 块，内含：
 
 ```yaml
 dependencies:
   ai_message_core:
     path: ../ai_message_core
 ```
+
+若缺失（例如 Task 1 的实现路径不同），才按上面形态插入；若已存在且内容一致，**跳过写入**，只把校验输出记进 report。
 
 - [ ] **Step 4: 搬入 9 个文件并按表改写 import**
 
