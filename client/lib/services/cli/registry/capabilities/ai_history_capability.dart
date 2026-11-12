@@ -1,6 +1,6 @@
 import 'package:ai_message_core/ai_message_core.dart';
 
-import '../../../io/filesystem.dart';
+import 'package:teampilot_agent_api/ports.dart';
 import '../../../chat/conversation/history/ai_history_page.dart';
 import '../../../chat/conversation/history/session_history_context.dart';
 import '../cli_capability.dart';
@@ -103,7 +103,7 @@ class ResumeContext {
     this.manifestDataRoot,
   });
 
-  final Filesystem fs;
+  final AgentFileSystem fs;
   final String toolValue;
 
   /// Our session/member UUID — the id pinned for `clientPinned` CLIs.
