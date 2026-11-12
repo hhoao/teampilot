@@ -29,9 +29,9 @@
 
 Spec §20.5(a) 把 1B-6 定为「能力迁入 + 端口同步」的主战场。**实测复核后，1B-6 无法直接迁入任何 claude 能力实现**，证据如下（`import` 传递闭包实测，脚本对 `client/lib` 全量解析）：
 
-1. **12 个 claude 能力文件的闭包 = 整个 app（2313 文件）**：`headless.dart`、`executable.dart`、`provider.dart`、`mcp.dart`、`plugin.dart`、`session.dart`、`prompt.dart`、`acp.dart`、`acp_adapter_installer.dart`、`history/ai_history_capability.dart`、`history/side_resolver.dart`、`history/compatible_side_resolver.dart`、`history/compatible_tool_result_enricher.dart` 都经 `claude/capabilities/provider.dart` 或 `registry/cli_tool_registry.dart` 拉进全仓。
+1. **12 个 claude 能力文件的闭包 = 整个 app（2313 文件）**：`headless.dart`、`executable.dart`、`provider.dart`、`mcp.dart`、`plugin.dart`、`session.dart`、`prompt.dart`、`acp_adapter_installer.dart`、`history/ai_history_capability.dart`、`history/side_resolver.dart`、`history/compatible_side_resolver.dart`、`history/compatible_tool_result_enricher.dart` 都经 `claude/capabilities/provider.dart` 或 `registry/cli_tool_registry.dart` 拉进全仓。
 2. **4 个 launch 能力（`prompt_launch` / `model_launch` / `permission_launch` / `session_selection_launch`）与 `team_behavior.dart`、`workspace_base_info.dart` 被 `models/team_config.dart` 挡住**：`CliLaunchContext.team` 是 `TeamProfile`、`.member` 是 `TeamMemberConfig`，而这两个类内嵌 `CliTool`（`CliTool.decode` / `values` / 每个 getter 都吃 `CliTool`）。spec §5.1 明确「不含 `models/team_config.dart`：`CliTool` 在 Spec 1 仍是过渡枚举，留 app」，§20.5(b) 把 `CliTool → AgentId` 归 Spec 10。**因此 4 个 launch provider 在 Spec 1 内无法迁入 agent 包**。
-3. **history 引擎被 `SessionHistoryContext.fs` 挡住**：`ai_transcript` / `compatible_side_resolver` / `compatible_tool_result_enricher` / `subagent_side_resolver` / `ai_history_capability` 全部以 `SessionHistoryContext` 为参数，其 `fs` 字段静态类型是 app 的 `Filesystem`。改成端口类型是**独立的一大步**：全仓 `ctx.fs.` 调用 **196 处**（`pathContext` 67 / `stat` 40 / `writeString` 31 / `listDir` 19 / `readString` 15 / `readBytes` 6 / `listDirRecursive` 6 / `removeRecursive` 4 / `appendString` 3 / `ensureDir` 2），其中 **57 处把 `ctx.fs` 作为实参传给仍以 `Filesystem` 为形参的 app 函数**（`ctx.fs` → opencode/qoder 的 `_decomposeSkills(Filesystem, ...)` 等）。本检查点把它留给 1B-7，避免把 8 个旧 CLI 一起拖进来。
+3. **history 引擎被 `SessionHistoryContext.fs` 挡住**：`ai_transcript` / `compatible_side_resolver` / `compatible_tool_result_enricher` / `subagent_side_resolver` / `ai_history_capability` 全部以 `SessionHistoryContext` 为参数，其 `fs` 字段静态类型是 app 的 `Filesystem`。改成端口类型是**独立的一大步**：全仓 `ctx.fs.` 调用 **193 处**（`pathContext` 67 / `stat` 40 / `writeString` 31 / `listDir` 19 / `readString` 15 / `readBytes` 6 / `listDirRecursive` 6 / `removeRecursive` 4 / `appendString` 3 / `ensureDir` 2，合计 193），另有 3 处 `context.fs.`，总计 196 处，其中 **57 处把 `ctx.fs` 作为实参传给仍以 `Filesystem` 为形参的 app 函数**（`ctx.fs` → opencode/qoder 的 `_decomposeSkills(Filesystem, ...)` 等）。本检查点把它留给 1B-7，避免把 8 个旧 CLI 一起拖进来。
 4. **8 个 CLI 现状必须保持不变**（§9）。任何修改 `*Capability` 方法**形参类型**（例如 `McpCapability.write({required Filesystem fs, ...})` → `AgentFileSystem`）的动作都会强制 9 个实现类同步改签名——因此 `mcp_capability`、`acp_background_liveness_capability`、`acp_background_transcript_capability`、`acp_capability`、`session_usage_capability`、`workspace_base_info_capability`（闭包含 `ssh_profile` / `workspace_folder` / Flutter / `team_config`）**全部推迟**。
 
 **因此 1B-6 收敛为「把能力迁入之前必须先在位的东西归位」**，五个可独立验证的批次（本计划编号 `SDD-1B6-SCOPE-01`，Task 6 写入 spec §21）：
@@ -75,7 +75,7 @@ client/
     lib/src/terminal/{fullscreen_cr_ack_config,fullscreen_input_readiness,path_reference_formatter}.dart  # 新建（Task 5）
     lib/src/launch/{cli_launch_arg_contribution,cli_headless_launch_context,cli_headless_launch_arg_provider,cli_headless_launch_constraint}.dart  # 新建（Task 5）
     test/agent_ports_test.dart                    # 改（Task 3）
-    test/history/{pinned_transcript_probe,ai_history_cache_token,ai_history_watch_meta}_test.dart  # 新建（Task 4）
+    test/history/{pinned_transcript_probe,ai_history_cache_token}_test.dart  # 新建（Task 4）；`AiHistoryWatchMeta` 由 app 侧 `ai_history_watch_meta_test.dart` 经 facade 覆盖
     test/terminal_behavior_capability_test.dart   # 新建（Task 5）
   packages/teampilot-agents/teampilot-agent-claude/
     lib/src/roster_activity_capability.dart       # 改：joinAll → pathContext.join（Task 3）
@@ -146,12 +146,12 @@ docs/superpowers/specs/2026-11-09-cli-agent-packages-design.md  # 改：追加 �
 |------|-------------|
 | `agent_attention_port.dart` | `AgentAttentionPort` |
 | `agent_attention_state.dart` | `AgentSeatAttention, agentSeatKey` |
-| `agent_permission_request.dart` | `AgentPermissionAlwaysOption, AgentPermissionReplyKind, AgentPermissionRequest` |
+| `agent_permission_request.dart` | `AgentPermissionAlwaysOption, AgentPermissionReplyKind, AgentPermissionRequest, parseClaudePermissionRequest, parsePermissionRequest` |
 | `agent_status_event.dart` | `AgentStatusEvent` |
 | `agent_status_tool_input.dart` | `deriveToolInputPreview, readPayloadString` |
 | `ask_user_answer_pending_port.dart` | `AskUserAnswerPendingPort` |
 | `ask_user_answer_pending_store.dart` | `AskUserAnswerPendingEntry, AskUserAnswerPendingStore` |
-| `ask_user_question.dart` | `AgentAskUserOption, AgentAskUserQuestion, isAskUserQuestionTool, parseAskUserAnswers` |
+| `ask_user_question.dart` | `AgentAskUserOption, AgentAskUserQuestion, isAskUserQuestionTool, parseAskUserAnswers, parseAskUserQuestions, parseQuestionsList` |
 | `ask_user_question_hook_gate.dart` | `AskUserQuestionHookGate, AskUserQuestionHookReply, askUserAnswersMap, askUserQuestionsToJson, preserveAskUserQuestionPayload, preservePermissionRequestPayload` |
 | `background_task_latch.dart` | `BackgroundTaskRef, isBackgroundTaskStart, parseBackgroundTasks, taskNotificationTaskId, taskNotificationToolUseId` |
 | `exit_plan_mode.dart` | `exitPlanModeFingerprint, isExitPlanModeTool, parseExitPlanModeFilePath, parseExitPlanModeText, preserveExitPlanModePayload` |
@@ -1285,7 +1285,7 @@ git -C <worktree> mv client/lib/services/chat/conversation/history/ai_history_wa
 
 1. `pinned_transcript_probe.dart`：删 `import '../../../../io/filesystem.dart';`，加 `import '../agent_ports.dart';`；`probePinnedTranscript` / `_scanLayoutBuckets` / `pinnedTranscriptExists` 的 `required Filesystem fs` → `required AgentFileSystem fs`（三处）。
 2. `ai_history_cache_token.dart`：删 `import '../../../io/filesystem.dart';`，加 `import '../agent_ports.dart';`；`aiHistoryPathCacheToken` / `aiHistoryPathLiveCacheToken` / `aiHistoryTxtDirCacheFingerprint` 的 `required Filesystem fs` → `required AgentFileSystem fs`（三处）。
-3. `ai_history_watch_meta.dart`：零 import，仅搬路径，内容不动。
+3. `ai_history_watch_meta.dart`：零 import，仅搬路径；唯一的 `[locate]` 方括号引用改为反引号（api 库作用域内不可解析），除此之外内容不动。
 
 - [ ] **Step 5: barrel 追加 export**
 
