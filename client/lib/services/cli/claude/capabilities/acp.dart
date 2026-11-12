@@ -1,8 +1,8 @@
 import 'package:acpd/acpd.dart';
+import 'package:teampilot_agent_api/ports.dart';
 
 import '../../../acp/acp_agent_translator.dart';
 import '../../../acp/acp_background_transcript.dart';
-import '../../../io/filesystem.dart';
 import '../../registry/capabilities/acp_background_transcript_capability.dart';
 import '../../registry/capabilities/acp_capability.dart';
 import '../../registry/member_role_provision.dart';
@@ -172,7 +172,7 @@ final class ClaudeAcpCapability
   /// instead of replaying the session over ACP.
   @override
   AcpBackgroundTranscriptSource? createBackgroundTranscriptSource({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     required String sessionToolDir,
     required String sessionId,
   }) => ClaudeAcpBackgroundTranscriptSource(

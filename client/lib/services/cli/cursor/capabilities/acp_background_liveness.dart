@@ -1,7 +1,8 @@
 import 'dart:convert';
 
+import 'package:teampilot_agent_api/ports.dart';
+
 import '../../../acp/acp_background_liveness.dart';
-import '../../../io/filesystem.dart';
 import '../provider/cursor_home_layout.dart';
 import '../provider/cursor_session_config_dir.dart';
 
@@ -22,7 +23,7 @@ import '../provider/cursor_session_config_dir.dart';
 final class CursorBackgroundLivenessProbe
     implements AcpBackgroundLivenessProbe {
   CursorBackgroundLivenessProbe({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     required String sessionToolDir,
     required String sessionId,
     DateTime Function()? now,
@@ -32,7 +33,7 @@ final class CursorBackgroundLivenessProbe
        _sessionId = sessionId,
        _now = now ?? DateTime.now;
 
-  final Filesystem _fs;
+  final AgentFileSystem _fs;
   final String _sessionToolDir;
   final String _sessionId;
   final DateTime Function() _now;
@@ -131,7 +132,7 @@ final class CursorBackgroundLivenessProbe
       CursorHomeLayout.cursorDirName,
       'projects',
     );
-    final List<FsDirEntry> entries;
+    final List<AgentDirEntry> entries;
     try {
       entries = await _fs.listDir(projects);
     } on Object {
@@ -149,7 +150,7 @@ final class CursorBackgroundLivenessProbe
   }
 
   Future<List<String>> _filesIn(String dir, String extension) async {
-    final List<FsDirEntry> entries;
+    final List<AgentDirEntry> entries;
     try {
       entries = await _fs.listDir(dir);
     } on Object {

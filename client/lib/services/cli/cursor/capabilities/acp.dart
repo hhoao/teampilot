@@ -1,4 +1,5 @@
 import 'package:acpd/acpd.dart';
+import 'package:teampilot_agent_api/ports.dart';
 
 import '../../../acp/acp_agent_translator.dart';
 import '../../../acp/acp_background_liveness.dart';
@@ -112,7 +113,7 @@ final class CursorAcpCapability
   /// polls the child-agent transcripts / terminal metadata it leaves behind.
   @override
   AcpBackgroundLivenessProbe? createBackgroundLivenessProbe({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     required String sessionToolDir,
     required String sessionId,
   }) => CursorBackgroundLivenessProbe(

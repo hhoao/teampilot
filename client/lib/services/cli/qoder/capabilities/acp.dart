@@ -1,10 +1,10 @@
 import 'dart:convert';
 
 import 'package:acpd/acpd.dart';
+import 'package:teampilot_agent_api/ports.dart';
 
 import '../../../acp/acp_agent_translator.dart';
 import '../../../acp/acp_background_transcript.dart';
-import '../../../io/filesystem.dart';
 import '../../registry/capabilities/acp_background_transcript_capability.dart';
 import '../../registry/capabilities/acp_capability.dart';
 import 'acp_background_transcript.dart';
@@ -143,7 +143,7 @@ final class QoderAcpCapability
   /// only way to see out-of-turn work finish.
   @override
   AcpBackgroundTranscriptSource? createBackgroundTranscriptSource({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     required String sessionToolDir,
     required String sessionId,
   }) => QoderAcpBackgroundTranscriptSource(

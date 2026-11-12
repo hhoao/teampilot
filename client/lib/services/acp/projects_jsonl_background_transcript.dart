@@ -1,8 +1,8 @@
 import 'package:ai_message_core/ai_message_core.dart';
+import 'package:teampilot_agent_api/ports.dart';
 
 import '../chat/conversation/history/ai_transcript_tail_reader.dart';
 import '../cli/registry/capabilities/ai_history_capability.dart';
-import '../io/filesystem.dart';
 import 'acp_background_transcript.dart';
 
 /// Incremental reader for an agent transcript laid out as
@@ -20,7 +20,7 @@ import 'acp_background_transcript.dart';
 class ProjectsJsonlBackgroundTranscriptSource
     implements AcpBackgroundTranscriptSource {
   ProjectsJsonlBackgroundTranscriptSource({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     required String sessionToolDir,
     required String sessionId,
     required AiTranscriptLineAppend lineAppend,
@@ -33,7 +33,7 @@ class ProjectsJsonlBackgroundTranscriptSource
          fallbackPrefix: fallbackPrefix,
        );
 
-  final Filesystem _fs;
+  final AgentFileSystem _fs;
   final String _sessionToolDir;
   final String _sessionId;
   final AiTranscriptTailReader _reader;
@@ -71,7 +71,7 @@ class ProjectsJsonlBackgroundTranscriptSource
     if (cached != null) return cached;
 
     final projects = _fs.pathContext.join(_sessionToolDir, 'projects');
-    final List<FsDirEntry> entries;
+    final List<AgentDirEntry> entries;
     try {
       entries = await _fs.listDir(projects);
     } on Object {
