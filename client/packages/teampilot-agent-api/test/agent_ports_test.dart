@@ -31,19 +31,20 @@ void main() {
   });
 
   test('AgentFileSystem exposes ranged reads and recursive listing', () async {
-    final fs = _FakeFileSystem();
+    final AgentFileSystem fs = _FakeFileSystem();
     expect(await fs.readBytesRange('/a', 0, 4), [1, 2, 3, 4]);
     expect(await fs.listDirRecursive('/a'), isEmpty);
   });
 
   test('AgentLogger carries error and stackTrace like the host logger', () {
-    final logger = _FakeLogger();
+    final recorder = _FakeLogger();
+    final AgentLogger logger = recorder;
     final error = StateError('boom');
     final trace = StackTrace.current;
     logger.warning('w', error: error, stackTrace: trace);
     logger.info('i');
-    expect(logger.lastLevel, 'info: i');
-    expect(logger.lastError, error);
+    expect(recorder.lastLevel, 'info: i');
+    expect(recorder.lastError, error);
   });
 }
 
