@@ -1026,3 +1026,110 @@ Step 1 门禁单跑、Step 2 生成物确定性、Step 3 全量 suite，以及�
 - Task 5：`chat_interaction_capability.dart` 文档段落丢失一个可解析的 `[ClaudeFamilyAgentStatusNormalizer]` 链接（简报规定重写、前提部分有误）；`dart format` 因更长的 `AgentCapability` 名重排三处 `implements` 子句。
 
 **1B-6 交付完成（16 个 `agent_status` 数据文件 + 9 个共享引擎下沉 common、3 个 history locator + 10 个能力契约/值对象迁入 api、app 全 facade 化、`AgentFileSystem` 宿主端口写实且 adapter 删除、common 依赖白名单门禁固化、生成物确定性复核、全量 suite EXIT=0）；1B-7 精确入口见 §21.5，启动时须按 §16.7 / §17.8 在当前主干重新确认全量 suite。**
+
+## 22. 1B-7 完成记录（`SessionHistoryContext` 端口倒置 + history 引擎进 api）
+
+### 22.1 日期与提交
+
+日期 2026-11-12；基点 `70eff6317`（1B-6 收尾，已确认是 HEAD 祖先）。**9 个交付提交**（8 个实现 / fix + 本 §22 记录提交），按序：
+
+| commit | 标题 | Task |
+|---|---|---|
+| `e6abbbe7d` | `feat(api): grow AgentFileSystem with ranged reads and recursive listing; logger carries error/stackTrace` | 1 |
+| `c75eda58e` | `test(api): type the port-contract tests through AgentFileSystem/AgentLogger` | 1 fix |
+| `2ee2644f0` | `feat(api): move SessionHistoryContext behind AgentFileSystem`（两提交 squash，保证每个提交可编译） | 2 |
+| `47b3831f2` | `refactor(api): move history page and subagent/enricher contracts into agent api` | 3 |
+| `915e3cc0f` | `refactor(api): move claude transcript locator and workflow resolver into agent api` | 4 |
+| `eaabf62a5` | `fix(api): use a relative ports import inside the api package` | 4 fix |
+| `2bb8f3972` | `refactor(api): move claude-family history resolvers into agent api with logger port` | 5 |
+| `21ec9fdaf` | `fix(api): keep transport failures propagating through the side resolver` | 5 fix |
+| 本提交 | 1B-7 完成记录 | 6 |
+
+计划编写提交 `92f972acd` 单列、不计入交付。Task 6 不新增任何产品代码 / 测试，仅本记录。1B-7 合计：`AgentFileSystem` 5 → 7 成员，`SessionHistoryContext` 迁入 api 且 `fs` 端口化，9 个 history / claude-family 文件迁入 api（3 契约 + 3 claude 引擎 + 3 claude-family 解析引擎），app 原路径全部 `export ... show ...` facade。
+
+### 22.2 验证（命令、退出码、计数，全部实测）
+
+**4 包 suite**（`RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart --package packages/<p>`，controller 收尾时实测）：common **29** / api **41** / claude **5** / bundle **10**，合计 **85**，全部 `All tests passed!`、退出 0。**边界门禁**：`--package packages/teampilot-agents/teampilot-agents-bundle test/agent_boundary_test.dart` → `+8: All tests passed!`（**8/8**），`grep -rn "package:teampilot" packages/teampilot-agent-api/lib` 无输出。各 Task 的 app 定向与包级 suite 明细见各自 `task-N-report.md`（Task 1 `+11` / api `+33`；Task 2 `+35`、`+87`；Task 3 api `+37`、app `+16`；Task 4 门禁 `+8`、api `+39`、app `+36`；Task 5 api `+41`、门禁 `+8`、app `+79`），退出码均为 0。**内层 analyze**：`flutter analyze --no-fatal-infos --no-fatal-warnings` 退出 0，`60 issues found.`、`error •` 计数 **0**（60 条非致命基线未变）。**生成物确定性**：`register_all.g.dart` sha256 `e5777f2bf5034d08ca83b87aa785a58cae05670cafd07cb400b63735a634f985`，实测一致、未漂移。
+
+**全量 suite（Task 6，唯一一次真实后台运行，如实记录）**：命令 `cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart > /tmp/1b7-full-suite.log 2>&1`，后台运行至真实退出（runner 计时 `10:12`，日志 4790821 字节）。退出码**非 0**，末行 `10:12 +12334 ~2 -2: Some tests failed.`（12334 通过、2 跳过、**2 失败**）。`[E]` 标记 **2** 处、`Some tests failed` **1** 处、loopback `Address already in use` **1** 处。`echo "EXIT=$?"` 的输出因 implementer 回执被 429 打断未随日志留存，失败判定以日志末行为准；runner 在 `Some tests failed` 情形退出 1（与 §15.8 / §16.7 同类记录一致）。两个 `[E]`：
+
+1. `test/services/connect/embedded_ssh_server_test.dart: explicit port conflict throws EmbeddedSshServerStartException` — `SocketException: Failed to create server socket (OS Error: Address already in use, errno = 98), address = 127.0.0.1, port = 49556`（日志 :1388–1389）。
+2. `test/services/chat/team_bus/mcp/teammate_bus_mcp_gateway_raw_socket_test.dart: loading ...`（日志 :4041，纯加载期抖动）。
+
+**单跑确认（controller 独立执行）**：`RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart test/services/connect/embedded_ssh_server_test.dart test/services/chat/team_bus/mcp/teammate_bus_mcp_gateway_raw_socket_test.dart` → `+18: All tests passed!`，**EXIT=0**。
+
+**分支内前序全量记录（非回归佐证）**：Task 2 因 `SessionHistoryContext` 是跨切面共享类型，按 `docs/DEVELOPMENT.md` 的 change→verification 表跑过一次全量 suite，据 `task-2-report.md` 记 `EXIT:0`，9m51s，`09:44 +12337 ~2: All tests passed!` 全绿。1B-6 基线 `+12336 ~2`，1B-7 相对 1B-6 在 `client/test/` 仅新增 `app_agent_logger_test.dart`（1 例）与更新 `agent_registration_test.dart` 的 stub（用例数不变），理论值 12337，与 Task 2 实测吻合；Task 6 全量计数的差异来自上述 2 个环境噪声失败（含 1 个整文件加载失败影响进度计数），如实记录、不强求等式。Task 3–5 的新增测试均在 `client/packages/*/test/`，不进入不带 `--package` 的全量 suite（该命令只跑 `client/test/`）。
+
+### 22.3 设计裁决记录
+
+1. **端口按真实调用点增长**：`AgentFileSystem` 补 `readBytesRange(String,int,int)` 与 `listDirRecursive`（分页读取器、tail 读取器、一处 cursor 解析器的既有宿主实现），`AgentLogger` 补 `{Object? error, StackTrace? stackTrace}` 以匹配随文件迁入的 4 处 `appLogger.w(msg, error:, stackTrace:)` 调用形状。`client/lib/services/io/filesystem.dart` 只加 2 个 `@override`，无行为变化；`ports.dart` 保持零 Flutter。
+2. **`SessionHistoryContext.fs` → `AgentFileSystem` 是子类型方向变更**：`Filesystem implements AgentFileSystem`，故 45 个构造点与全部 `ctx.fs.<method>` 调用零改动；实测连带 **16 个文件**（非计划预测的 3 个），全部为类型标注 / import 的 type-only 改写，无逻辑变化。
+3. **opencode SQLite 路径解析是唯一需要宿主类型之处**：`resolveOpencodeSqliteReadPath` 需 `fs is LocalFilesystem` 判定并传给 `_sqliteStoreFingerprint` / `copyOpencodeSqliteSnapshot`（形参仍是 `Filesystem`）；它收端口，函数体首句 `if (fs is! Filesystem) return null;` 对后续代码提升为宿主类型。生产环境每个 filesystem 都实现 `Filesystem`，该分支不可达。
+4. **claude-family 引擎落在 `api/src/claude_family/` 而非 common**：它们消费 api 契约（`SessionHistoryContext` / `SubagentSideResolver` / `ToolResultEnricher`），依赖方向仅允许 api → common；common 保留端口无关的引擎（`compatible_jsonl`、1B-6 下沉的 `agent_status` 归一化 / tool-call 解析器等）。
+5. **日志改为注入**：`AgentLogger?`（`null` = 静默），`AppAgentLogger` 是 6 行宿主 adapter，委托全局 `appLogger.i/w`；4 处日志消息文本与 `error` / `stackTrace` 实参与迁移前逐字一致。`history_parse_worker_adapters.dart`（isolate 侧 enricher）也补了 logger，避免诊断静默。
+6. **transport 失败传播以注入保留**：`compatible_side_resolver.dart` 用宿主注入的 `bool Function(Object error)? isTransportFailure` 取代从 app 直接 `import` `isStorageTransportFailure`；两处宿主（claude / flashskyai `ai_history_capability.dart`）均传入该函数，`_metaDirSig` 的 `isTransportFailure?.call(error) ?? false` → `rethrow` 语义与迁移前一致。api 测试覆盖 rethrow / swallow 两分支。
+7. **api 首次真实声明 `ai_message_core`**：`subagent_side_resolver.dart` / `tool_result_enricher.dart` 确实 import 它；加在既有 `dependencies:` 块内（1B-6 Task 4 fix 曾删掉当时无用的同名依赖，本次是名副其实的回加）。所有 `@immutable` / `@visibleForTesting` 均取自已声明的 `package:flutter/foundation.dart`，api 内零 `package:teampilot_agent_*` 自引用。
+
+### 22.4 `SDD-1B7-SCOPE-01`（1B-7 正式范围裁定）
+
+裁决编号 `SDD-1B7-SCOPE-01`；日期 2026-11-12；裁决者 controller。性质：**计划阶段的架构范围裁定**，**不是全量 suite 失败豁免**，不授予、也不扩大任何 suite 失败豁免。
+
+- **§21.4 计数口径修订（明确 supersede）**：§21.4 第 3 条的「全仓 `ctx.fs.` 196 处（含 57 处跨形参）」是**宽口径**——它匹配了所有名为 `ctx` 的对象（含 `PluginWriteContext` 等其它 context），并非 `SessionHistoryContext` 专属。1B-7 勘察按**声明为 `SessionHistoryContext` 的变量**重新实测：**97 处**访问，方法集 `pathContext` 47 / `stat` 20 / `listDir` 14 / `readString` 9 / `readBytes` 6 / `listDirRecursive` 1，**完全无写操作**。因此 1B-7 的端口倒置比 §21.5(a) 预期小得多：无需同步「57 处跨形参」，实际仅 16 个 type-only 文件。§21.4 的 193 + 3 = 196 作为宽口径历史记录保留，其 headline 数字在本节被上述 97 处口径取代，不再作为 1B-7 迁移工作量依据。
+- **具名 defer（→ 1B-8）**：`ai_history_capability.dart` 及其 `ResumeContext`（`final Filesystem fs;`，被 11 个文件使用；`services/cli` 下两种 context 合计 155 处 `ctx.fs.` 访问）不能在本检查点迁入——那是独立于 `SessionHistoryContext` 的第二套 context。这是对 §21.5(b) 的实测修订。`mcp_capability` / `acp_background_*` 仍受 §21.4 第 4 条的 9-CLI 形参约束。
+- **执行期发现的 3 个计划缺陷，如实记录**：(a) Task 1 计划的 `_FakeLogger` 在 `info` 里覆盖了 `lastError`，使 RED 成为「假红」，且两个契约测试原先经具体 fake 取 subject、端口成员缺失时仍会通过——fix 轮改为经 `AgentFileSystem` / `AgentLogger` 接口类型声明 subject；(b) Task 2 计划预测连带 3 个文件，实测 16 个（全部 type-only）；(c) Task 5 计划把 `storage_failure.dart` 误判为 dead import，首提交因此静默丢掉了 `isStorageTransportFailure` 的 rethrow，controller 在 review 前比对旧文件发现并令 fix 轮以注入方式恢复。
+- **结论**：1B-7 完成「`SessionHistoryContext` 端口倒置 + 9 个 history / claude-family 契约与引擎进 api + app 全 facade 化」，仍**不含任何能力实现迁入**（`ClaudeTerminalBehavior` / `ClaudeChatInteraction` 等见 §22.6 入口）。本裁定不授予任何全量 suite 失败豁免；全量 suite 结果按 §15.8 / §16.7 / §17.8 如实记录（见 §22.2），需单独裁决者见 §22.6 的 controller 裁决。
+
+### 22.5 1B-8 精确入口（写实、非占位）
+
+- **(a)** `ResumeContext.fs` → `AgentFileSystem`，连带 `detectNativeId` / `ResumeBinding` 的跨形参考点同步；这是 (b) 的前置。
+- **(b)** 随后把 `ai_history_capability.dart` 迁入 api。
+- **(c)** `mcp_capability` / `acp_background_liveness_capability` / `acp_background_transcript_capability`：需先就 9 个 CLI 的 `*Capability` 形参类型改动作出决策（§9 的 8 旧 CLI 现状约束）。
+- **(d)** 若分页读取器要离开 app，需为其补一个 `AiTranscriptPageReader` 侧的宿主 hook（`LocalFilesystem` 专属能力）。
+- **(e)** 生产接线（`AgentPorts` 装配，含 `AppAgentLogger` 注入）与 `ClaudeTerminalBehavior` / `ClaudeChatInteraction` 进 claude 包：须先完成 §20.5(c) 的 registry 桥接（`CliBootstrap` / `app_shell` 构造 `AgentContext`、打通生产 `registerAllAgents`）。
+- **(f)** `CliTool → AgentId` 身份迁移、UI → `AgentUiFactory`、legacy adapter、过渡 facade 清理仍归 **Spec 10 / §20.5(b)(c)**，1B 系列检查点不碰。
+
+### 22.6 1B-7 gate status 与 controller 裁决
+
+**`SDD-1B7-RULING-01` — 1B-7 全量 suite 环境噪声的限定非回归认定**（controller，2026-11-12；用户已授权「按最好的架构和可扩展性来」并在本检查点明确「继续」）。
+
+- **背景 / 冲突文本**：§22.2 全量 suite 退出非 0、2 个失败；Task 6 dispatch 规定「an assertion failure or any non-loading failure is `BLOCKED`」「do not invent a waiver, do not edit product code or tests to make it green」；Global Constraints 要求「全量 suite 必须绿」。失败集合含 1 条非 `loading` 的 loopback 端口占用，须由 controller 单独裁决，执行者不得自行豁免。
+- **裁决**：对下列 **2 个具名、既有、与 1B-7 无关** 的失败，认定为**环境 / 并发噪声、非 1B-7 代码回归**；**不修、不重跑全量、不改任何产品代码 / 测试**：
+  1. `client/test/services/connect/embedded_ssh_server_test.dart: explicit port conflict throws EmbeddedSshServerStartException`（`Address already in use, errno = 98, port = 49556`，loopback 端口在 `--concurrency=4` 下被并发占用）。
+  2. `client/test/services/chat/team_bus/mcp/teammate_bus_mcp_gateway_raw_socket_test.dart: loading ...`（§15.8 已定性的并发 / 构建缓存加载抖动）。
+- **理由（controller 独立核实）**：
+  1. `git log 70eff6317..HEAD -- <2 文件>` 无输出，1B-7 的交付提交从未改动这两个文件；`git diff --stat 70eff6317..HEAD -- client/test` 仅 `app_agent_logger_test.dart`（新增）与 `agent_registration_test.dart`（stub 更新）。
+  2. 两者对 `teampilot_agent*` / `teampilot_common` / `AgentFileSystem` / `SessionHistoryContext` 的引用数为 **0**（`grep` 实测 `none`）。
+  3. 两者在 1B-6 基点 `70eff6317` 均既存（`git cat-file -e` 实测），是既有 app 测试。
+  4. 两者单独运行 `+18: All tests passed!`、EXIT=0（controller 实测）。
+  5. 同分支前序全量 suite（Task 2，跨切面类型变更）`+12337 ~2: All tests passed!` EXIT=0；其后 Task 3–5 仅改 api 包内文件，不改变 app 全量 suite 的测试集合。
+  6. 第 1 项与 §16.7 `SDD-1B1-RULING-01` 的第 3 项是**同一测试、同一端口 49556、同一 `errno = 98` 错误**，属已定性的同类环境噪声；第 2 项属 §15.8 / §16.7 / §17.8 反复确认的 `loading` 抖动。
+  7. 1B-7 自身交付物全部通过：`flutter analyze` 60 / 0、4 包 85 测试、boundary gate 8/8、生成物 sha 不变、锁文件还原、工作树干净、各 Task 定向 suite 全绿。
+- **认定范围**：**仅**上述 2 个具名失败；「全量 suite 必须绿」的 invariant 对 1B-8 及其后所有工作继续有效，**1B-8 启动时须在当时主干基准重新确认全量 suite 状态**。
+- **本裁决不是「全量 suite 失败豁免」**：失败按 §15.8 / §16.7 / §17.8 如实记录（退出非 0、计数、单跑确认）；不沿用 `SDD-1B1-RULING-01`（§16.7）/ `SDD-1B2-RULING-01`（§17.8）/ `SDD-1B3-DEFERRAL-01`（§18.7）/ `SDD-1B4-SCOPE-01`（§19.4）/ `SDD-1B5-SCOPE-01`（§20.4）/ `SDD-1B6-SCOPE-01`（§21.4）；本检查点**未自授任何全量 suite 失败豁免**，未修任何产品代码 / 测试。
+
+**Global Constraints 逐条满足情况**：
+
+| 约束 | 状态 | 实测 |
+|------|------|------|
+| 只在 worktree `cli-agent-packages-1a` 内操作、不碰 main checkout | ✅ | 全部命令以该 worktree 绝对路径执行 |
+| 不直接调用 `flutter test`；测试一律经 `run_tests.dart` | ✅ | 4 包、门禁、定向、单跑、全量均经 runner |
+| 内层 `flutter analyze --no-fatal-infos --no-fatal-warnings` 退出 0、`error •` 0 | ✅ | `60 issues found. (ran in 9.4s)`，`error •` = 0 |
+| `register_all.g.dart` byte-identical，sha256 `e5777f2b…f985` | ✅ | `sha256sum` 实测一致 |
+| 锁文件提交前 `git restore`；不提交 `pubspec.lock` / `build/` | ✅ | 收尾 `git status --short` 为空 |
+| 仅显式路径提交、不用 `git add -A` / `commit -a` | ✅ | 各 Task 显式路径；Task 6 仅 1 个 spec 文件 |
+| 不 merge、不开 PR | ✅ | 无 |
+| 每个 commit 可编译 | ✅ | Task 2 两提交 squash；Task 3–5 均单提交 |
+| 全量 suite 只跑一次、后台、记录真实退出码 / 末行 / 三项计数 | ✅（如实） | Task 6 一次真实后台运行，退出非 0、`+12334 ~2 -2`、`[E]`2 / `Some tests failed`1 / `Address already in use`1；另有 Task 2 一次跨切面全绿记录 |
+| 失败处理：纯 `loading` flake 按 §15.8 单跑确认、非 loading 报 `BLOCKED` 交 controller、不新发豁免、不改产品代码 | ✅（触发并如实裁决） | 单跑 `+18` 全绿；2 个失败经 `SDD-1B7-RULING-01` 认定为环境噪声非回归；未新发豁免、未改产品代码 / 测试 |
+
+`flutter analyze` 60 issues / 0 errors、生成物 unchanged、boundary gate 8/8、锁文件已还原、**worktree 干净**。
+
+**本检查点 ledger 的 deferred-minor 列表（据 `.superpowers/sdd/2026-11-11-cli-agent-packages-1b-7/progress.md`，如实结转、非本检查点修）**：
+- Task 1：logger 契约测试未断言 `stackTrace`；`agent_ports_test.dart` 标题「declares the five host operations」过时（现为 7）。
+- Task 2：`resolveOpencodeSqliteReadPath` 文档仍只写「store absent 时返回 null」，未提非宿主端口也返回 null；新 api 测试用闭包变量（info lint），首个测试名略夸大其证明范围。
+- Task 3：`NoOpToolResultEnricher.enrich` 测试喂空列表，「返回入参」未被真正覆盖；`defaultToolResultNeedsEnrichment` 与 `AiHistoryPage.hasOlder` 的入参校验无 api 级测试；已提交的 api `pubspec.lock` 未含新声明的 `ai_message_core`（本仓既定：锁文件按环境还原、不提交）。
+- Task 4：`history_engine_test.dart` 的 `_Fs.stat` 在 `_allDirs` 之外一律报 `isDirectory: true`；`readBytes` 内容未被 `locateClaudeTranscript` 断言；未用端口成员是静默 stub。
+- Task 5：`_fingerprintDir` 仍吞掉所有 `listDir` 错误、无 predicate hook（迁移前既有、byte-identical）；**两处宿主 wiring 无测试**——丢弃或传错 predicate 都能编译且保持绿，正是本检查点已发生过的那次回归未被测试网住。
+- 流程记录：Task 4 曾因 api 自引用 `package:teampilot_agent_api/ports.dart` 使边界门禁变红（`+7 -1`），root `flutter analyze` 不覆盖该门禁，故此后凡改 `packages/**/lib` 的 Task 必须显式跑门禁；Task 6 的 implementer 回执被 429 打断，controller 依 1B-6 Task 5 先例补齐验证 / §22 / 提交。
+
+**1B-7 交付完成（`AgentFileSystem` 7 成员、`SessionHistoryContext` 端口倒置、9 个契约 / 引擎进 api、`AgentLogger` 注入 + `AppAgentLogger`、transport 传播保留、api 真实声明 `ai_message_core`；全量 suite 的 2 个环境噪声失败按 `SDD-1B7-RULING-01` 认定为非回归、不阻断）；1B-8 精确入口见 §22.5，启动时须按 §16.7 / §17.8 在当前主干重新确认全量 suite。**
