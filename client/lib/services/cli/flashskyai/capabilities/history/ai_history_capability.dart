@@ -5,6 +5,7 @@ import '../../../registry/capabilities/ai_history_capability.dart';
 import '../../../../io/filesystem.dart';
 import '../../../../chat/conversation/history/jsonl_transcript_page_reader.dart';
 import '../../../../chat/conversation/history/session_history_context.dart';
+import '../../../../storage/storage_failure.dart';
 import '../../../registry/capabilities/history/subagent_side_resolver.dart';
 import '../../../registry/capabilities/history/tool_result_enricher.dart';
 import '../../../registry/capabilities/resume/pinned_transcript_probe.dart';
@@ -18,6 +19,7 @@ final class FlashskyaiAiHistoryCapability implements AiHistoryCapability {
   const FlashskyaiAiHistoryCapability({
     this.subagentSideResolver = const ClaudeCompatibleSideResolver(
       logger: AppAgentLogger(),
+      isTransportFailure: isStorageTransportFailure,
     ),
     ToolResultEnricher? toolResultEnricher,
     this.pageFilesystem,

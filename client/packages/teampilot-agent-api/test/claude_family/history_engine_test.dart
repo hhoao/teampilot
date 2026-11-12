@@ -34,6 +34,38 @@ void main() {
     );
     expect(logger.warnings, isNotEmpty);
   });
+
+  test('side resolver propagates transport failures only when asked', () async {
+    final fs = _Fs()
+      ..dirs.addAll(['/root/projects/b/t1/subagents'])
+      ..throwingDirs.add('/root/projects/b/t1/subagents');
+    final ctx = _ctx(fs);
+    final part = _toolPart('agent');
+
+    final propagating = ClaudeCompatibleSideResolver(
+      isTransportFailure: (error) => true,
+    );
+    await expectLater(
+      propagating.resolve(
+        part: part,
+        ctx: ctx,
+        parentHandle: null,
+        rootTranscriptPath: '/root/projects/b/t1.jsonl',
+      ),
+      throwsA(isA<StateError>()),
+    );
+
+    const swallowing = ClaudeCompatibleSideResolver();
+    expect(
+      await swallowing.resolve(
+        part: part,
+        ctx: ctx,
+        parentHandle: null,
+        rootTranscriptPath: '/root/projects/b/t1.jsonl',
+      ),
+      isNull,
+    );
+  });
 }
 
 AiToolCallPart _toolPart(String name) =>
@@ -50,6 +82,7 @@ SessionHistoryContext _ctx(_Fs fs) => SessionHistoryContext(
 final class _Fs implements AgentFileSystem {
   final Map<String, String> files = <String, String>{};
   final Set<String> dirs = <String>{};
+  final Set<String> throwingDirs = <String>{};
 
   @override
   p.Context get pathContext => p.posix;
@@ -102,6 +135,9 @@ final class _Fs implements AgentFileSystem {
 
   @override
   Future<List<AgentDirEntry>> listDir(String path) async {
+    if (throwingDirs.contains(path)) {
+      throw StateError('transport closed: $path');
+    }
     final entries = <AgentDirEntry>[];
     for (final file in files.keys) {
       if (p.posix.dirname(file) == path) {

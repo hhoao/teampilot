@@ -10,10 +10,16 @@ import '../history/subagent_side_resolver.dart';
 import '../history/subagent_side_transcript_path.dart';
 
 final class ClaudeCompatibleSideResolver implements SubagentSideResolver {
-  const ClaudeCompatibleSideResolver({this.logger});
+  const ClaudeCompatibleSideResolver({this.logger, this.isTransportFailure});
 
   /// Optional host logger; `null` silences side-transcript diagnostics.
   final AgentLogger? logger;
+
+  /// Whether a filesystem error means the transport died and must propagate
+  /// instead of being read as "no side transcripts". The host injects its own
+  /// classifier (`isStorageTransportFailure` in the app); `null` treats every
+  /// error as non-fatal, which is correct for a local-only backend.
+  final bool Function(Object error)? isTransportFailure;
 
   @override
   Future<SubagentSideResolveResult?> resolve({
@@ -146,7 +152,7 @@ final class ClaudeCompatibleSideResolver implements SubagentSideResolver {
 
   /// meta 文件集合的目录签名;目录缺失返回 null(与旧 listDir 抛错 →
   /// 空 map 语义一致,但不 memo 化——缺失时每次 resolve 只做一次 stat)。
-  static Future<String?> _metaDirSig(
+  Future<String?> _metaDirSig(
     SessionHistoryContext ctx,
     String dir,
   ) async {
@@ -155,9 +161,8 @@ final class ClaudeCompatibleSideResolver implements SubagentSideResolver {
     List<AgentDirEntry> entries;
     try {
       entries = await ctx.fs.listDir(dir);
-    } on Object {
-      // Transport-failure classification is host-side (`AgentFileSystem`
-      // implementations); here any listing error reads as "no meta files".
+    } on Object catch (error) {
+      if (isTransportFailure?.call(error) ?? false) rethrow;
       return null;
     }
     final path = ctx.fs.pathContext;

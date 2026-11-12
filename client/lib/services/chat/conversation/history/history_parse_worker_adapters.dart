@@ -6,6 +6,7 @@ import '../../../cli/codex/capabilities/history/ai_transcript.dart';
 import '../../../cli/cursor/capabilities/history/ai_transcript.dart';
 import '../../../cli/flashskyai/capabilities/history/ai_transcript.dart';
 import '../../../cli/opencode/capabilities/history/ai_transcript.dart';
+import '../../../cli/registry/agent_ports/app_agent_logger.dart';
 import 'history_parse_worker.dart';
 
 /// Parses a transcript bundle with a built-in adapter safe to construct in a
@@ -32,7 +33,9 @@ Future<HistoryParseResult> parseHistoryBundleInWorker({
 
   if (workerEnricherId == 'claude-compatible') {
     final enrichSw = Stopwatch()..start();
-    final enricher = ClaudeCompatibleToolResultEnricher();
+    final enricher = ClaudeCompatibleToolResultEnricher(
+      logger: const AppAgentLogger(),
+    );
     if (!_needsToolResultEnrichment(messages, enricher)) {
       enrichSw.stop();
       return HistoryParseResult(messages: messages, parseTime: parseSw.elapsed);
