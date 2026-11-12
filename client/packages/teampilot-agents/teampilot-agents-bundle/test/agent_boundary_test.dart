@@ -128,6 +128,24 @@ void main() {
     }
   });
 
+  test('teampilot-common only imports in-repo pure-Dart packages', () {
+    const allowed = {'ai_message_core', 'teampilot_common'};
+    final pattern = RegExp(
+      r"""(?:import|export|part)\s+['"]package:([^/'"]+)/""",
+    );
+    for (final file in dartFilesUnder(commonLib)) {
+      for (final match in pattern.allMatches(file.readAsStringSync())) {
+        final name = match.group(1)!;
+        expect(
+          allowed.contains(name),
+          isTrue,
+          reason: '${file.path} imports package:$name/ ; common may only '
+              'depend on in-repo pure-Dart packages (${allowed.join(', ')})',
+        );
+      }
+    }
+  });
+
   test('agent packages never import the app-side port adapter', () {
     final dirs = agentDirs();
     expect(dirs, isNotEmpty, reason: 'expected at least one agent package');
