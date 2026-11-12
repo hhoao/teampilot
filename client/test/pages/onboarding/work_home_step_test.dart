@@ -1,3 +1,4 @@
+import '../../support/ssh_connectivity_test_harness.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -84,9 +85,13 @@ class SpyTermuxCubit extends TermuxCubit {
 
 class _ControllableSshConnectionCubit extends SshConnectionCubit {
   _ControllableSshConnectionCubit({
-    required super.factory,
-    required super.coordinator,
-  });
+    required SshClientFactory factory,
+    required SshProfileConnectionCoordinator coordinator,
+  }) : super(
+        factory: factory,
+        coordinator: coordinator,
+        connectivity: TestSshConnectivity(),
+      );
 
   @override
   Future<void> connect(String profileId, {bool switchHome = true}) async {}
@@ -300,6 +305,7 @@ Future<void> _pumpWorkHomeStep(
         RepositoryProvider<VaultUnlockGate>.value(
           value: VaultUnlockGate(vault: vault, prompt: () async => true),
         ),
+        RepositoryProvider<VaultService>.value(value: vault),
       ],
       child: MaterialApp(
         localizationsDelegates: appLocalizationsDelegates,
@@ -526,28 +532,22 @@ void main() {
     await tester.pumpAndSettle();
 
     final ctx = tester.element(find.byType(RemoteConnectionsPage));
-    // ignore: unawaited_futures — completes when setup route pops
-    openSshProfileEditor(ctx, useFullPageEditor: true);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text('新增 SSH Profile'), findsOneWidget);
+    // ignore: unawaited_futures — completes when the dialog pops
+    openSshProfileEditor(ctx);
+    await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextFormField).at(0), 'My Box');
-    await tester.enterText(find.byType(TextFormField).at(1), 'example.com');
-    await tester.enterText(find.byType(TextFormField).at(3), 'alice');
-    await tester.enterText(
-      find.byType(TpTextarea),
-      '-----BEGIN OPENSSH PRIVATE KEY-----\nabc\n-----END OPENSSH PRIVATE KEY-----',
-    );
+    await tester.enterText(find.byType(TextField).at(0), 'My Box');
+    await tester.enterText(find.byType(TextField).at(1), 'example.com');
+    await tester.enterText(find.byType(TextField).at(2), 'alice');
+    await tester.enterText(find.byType(TextField).at(6), 'password123');
 
-    await tester.scrollUntilVisible(
-      find.widgetWithText(ElevatedButton, '保存 Profile'),
-      200,
-      scrollable: find.byType(Scrollable).last,
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TpDialogPageShell),
+        matching: find.text('Add target'),
+      ),
     );
-    await tester.tap(find.widgetWithText(ElevatedButton, '保存 Profile'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pumpAndSettle();
     for (var i = 0; i < 40 && profileCubit.state.isLoading; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }

@@ -12,6 +12,7 @@ import '../../utils/logging/logger.dart';
 import '../host/process_run_handle.dart';
 import '../chat/team_bus/remote/reverse_tunnel.dart';
 import 'ssh_connection_events.dart';
+import 'ssh_connection_gate.dart' show SshIoGuard;
 import 'ssh_client_factory_support.dart';
 import 'ssh_credentials_resolver.dart';
 import 'ssh_forward_channel.dart';
@@ -80,6 +81,7 @@ class SshClientFactory {
     SshVaultEntryIdResolver? vaultEntryIdFor,
     SshWorkerAuthBridge? workerAuthBridge,
     SshProfileWorkerManager? workerManager,
+    SshIoGuard ioGuard = _noopIoGuard,
     int maxConcurrentHandshakes = 3,
     this.drainGracePeriod = const Duration(seconds: 5),
     this.storageProbeInterval = const Duration(seconds: 15),
@@ -102,6 +104,7 @@ class SshClientFactory {
            ),
        _connector = connector,
        _memberReverseTunnelFactory = memberReverseTunnelFactory,
+       _ioGuard = ioGuard,
        _handshakeGate = SshHandshakeGate(maxConcurrentHandshakes) {
     final resolvedWorkerManager =
         workerManager ??
@@ -135,6 +138,10 @@ class SshClientFactory {
   /// How often a cached storage lease is probed before reuse. Overridable in
   /// tests so probe behavior can be exercised without waiting out the window.
   final Duration storageProbeInterval;
+
+  /// Read-only I/O permission check owned by the supervisor. The pool never
+  /// writes dial state; it only asks whether I/O is currently allowed.
+  final SshIoGuard _ioGuard;
 
   final SshCredentialStore _credentialStore;
   final SshKnownHostRepository _knownHostRepository;
@@ -217,11 +224,14 @@ class SshClientFactory {
     SshProfile profile, {
     Duration timeout = const Duration(seconds: 10),
     bool probeCached = true,
-  }) => _workerStoragePool.clientFor(
-    profile,
-    timeout: timeout,
-    probeCached: probeCached,
-  );
+  }) async {
+    _ioGuard(profile.id);
+    return _workerStoragePool.clientFor(
+      profile,
+      timeout: timeout,
+      probeCached: probeCached,
+    );
+  }
 
   /// Opens a primitive-only member transport backed by the profile worker.
   ///
@@ -231,24 +241,31 @@ class SshClientFactory {
     SshProfile profile, {
     Duration timeout = const Duration(seconds: 10),
   }) async {
+    _ioGuard(profile.id);
     if (_connector != null) {
       final client = await createMemberClient(profile, timeout: timeout);
       await client.authenticated;
-      return SshWorkerDirectMemberTransport(
-        client: client,
-        closeTransport: () async {
-          prepareClientClose(
-            client,
-            reason: SshTransportCloseReason.memberSessionClosed,
-          );
-          await _disconnectQuietly(client);
-        },
+      return _GuardedMemberTransport(
+        ioGuard: _ioGuard,
+        inner: SshWorkerDirectMemberTransport(
+          client: client,
+          closeTransport: () async {
+            prepareClientClose(
+              client,
+              reason: SshTransportCloseReason.memberSessionClosed,
+            );
+            await _disconnectQuietly(client);
+          },
+        ),
       );
     }
     final lease = await workerManager.acquire(profile);
     try {
       final target = await resolveWorkerDialTarget(profile);
-      return SshWorkerLeaseMemberTransport(lease: lease, target: target);
+      return _GuardedMemberTransport(
+        ioGuard: _ioGuard,
+        inner: SshWorkerLeaseMemberTransport(lease: lease, target: target),
+      );
     } on Object {
       await lease.release();
       rethrow;
@@ -257,6 +274,7 @@ class SshClientFactory {
 
   /// Ensures the profile worker storage plane is connected without exposing
   /// its facade to callers that only need a readiness check.
+  ///
   Future<void> ensureStorageConnected(
     SshProfile profile, {
     Duration timeout = const Duration(seconds: 10),
@@ -270,7 +288,11 @@ class SshClientFactory {
       );
       return;
     }
-    await storageFor(profile, timeout: timeout, probeCached: probeCached);
+    await storageFor(
+      profile,
+      timeout: timeout,
+      probeCached: probeCached,
+    );
   }
 
   /// Runs [command] on the storage-plane client with an I/O timeout.
@@ -709,3 +731,52 @@ class SshClientFactory {
         .whenComplete(() => _handshakeGate.release(key));
   }
 }
+
+/// Wraps a member transport so the supervisor-owned I/O guard is consulted on
+/// the actual dial (`open`), not just the lease acquisition.
+final class _GuardedMemberTransport implements SshWorkerMemberTransport {
+  _GuardedMemberTransport({
+    required this.ioGuard,
+    required this.inner,
+  });
+
+  final SshIoGuard ioGuard;
+  final SshWorkerMemberTransport inner;
+
+  @override
+  Future<void> open(
+    SshProfile profile, {
+    Duration timeout = const Duration(seconds: 10),
+  }) async {
+    ioGuard(profile.id);
+    await inner.open(profile, timeout: timeout);
+  }
+
+  @override
+  Future<SshWorkerRunResult> run(String command, {bool stderr = true}) =>
+      inner.run(command, stderr: stderr);
+
+  @override
+  Future<SshWorkerExecChannel> startProcess(String command) =>
+      inner.startProcess(command);
+
+  @override
+  Future<SshWorkerPtyChannel> openPty({
+    String? command,
+    required int columns,
+    required int rows,
+    Map<String, String>? environment,
+  }) => inner.openPty(
+    command: command,
+    columns: columns,
+    rows: rows,
+    environment: environment,
+  );
+
+  @override
+  Future<void> close() => inner.close();
+}
+
+/// Default for pure pool consumers that have no supervisor-owned gate (tests,
+/// one-off probes). Never blocks I/O; production injects the supervisor guard.
+void _noopIoGuard(String profileId) {}

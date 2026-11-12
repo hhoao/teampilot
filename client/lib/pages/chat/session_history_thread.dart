@@ -16,6 +16,8 @@ import '../../models/pending_branch_edit.dart';
 import '../../services/chat/rewind/seat_branches.dart';
 import '../../utils/chat/chat_timestamp_format.dart';
 import '../../widgets/session_working_spinner.dart';
+import 'chat_message_action_menu.dart';
+import 'chat_message_edit_panel.dart';
 import 'chat_outline.dart';
 import 'chat_reveal_controller.dart';
 import 'history_scroll_cursor_lock.dart';
@@ -72,6 +74,7 @@ class SessionHistoryThread extends StatefulWidget {
     this.onLoadOlder,
     this.liveChrome = SessionHistoryLiveChrome.none,
     this.backgroundLabel,
+    this.provisioningLabel,
     this.pendingDeliveryStatuses = const {},
     this.onRetryFailedMessage,
     this.highlightMessageId,
@@ -105,6 +108,11 @@ class SessionHistoryThread extends StatefulWidget {
   /// task's description). Appended to the background footer so the row says
   /// what is still running, not just that something is.
   final String? backgroundLabel;
+
+  /// Fixed status text while an SSH member's remote environment provisions.
+  /// Overrides the [liveChrome] label; the spinner is still chosen by
+  /// [liveChrome]. Null keeps the existing Starting… / Running… copy.
+  final String? provisioningLabel;
 
   /// Transient first prompt of a landing create+send, painted as a user bubble
   /// until the runtime owns that turn (ACP `sendPrompt` / PTY pending).
@@ -258,18 +266,76 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
 
   Object? _bodyCacheKeyForTurn(ThreadTurn turn) {
     final keys = <Object?>[
+      // Editing dims every turn, so all cached bodies must rebuild when the
+      // edit state starts / stops — not just the turn owning the message.
+      _edit.editingMessageId,
       widget.onSwitchVersion != null,
       widget.onForkFrom != null,
       widget.onEditUserMessage != null,
     ];
     for (final id in turn.messageIds) {
       if (id == _edit.editingMessageId) keys.add('editing:$id');
+      // A failed-delivery flip must refresh the "Retry" menu item.
+      keys.add(widget.pendingDeliveryStatuses[id]);
       final version = widget.branches.turnOf(id);
       if (version != null) {
         keys.add(Object.hash(version.commit, version.index, version.count));
       }
     }
     return Object.hashAll(keys);
+  }
+
+  Future<bool> _submitEdit(AiMessage message, String text) async {
+    _edit.begin(
+      messageId: message.id,
+      text: text,
+      visibleMessageIds: _messages.map((m) => m.id),
+    );
+    final accepted =
+        await (widget.onEditUserMessage?.call(message.id, text) ??
+            Future<bool>.value(true));
+    if (!mounted) return accepted;
+    _edit.finish(accepted: accepted, messageId: message.id);
+    return accepted;
+  }
+
+  Future<void> _openMobileEdit(
+    BuildContext context,
+    AiMessage message,
+  ) async {
+    if (!mounted) return;
+    final rewindEnabled =
+        AiMessageInteractionScope.maybeRewindEnabled(context) ??
+        !widget.turnInFlight;
+    if (!rewindEnabled || _edit.editingMessageId == message.id) return;
+    _edit.openEditor(message.id);
+    Future<bool>? inFlight;
+    final accepted = await showChatMessageEditSheet(
+      context,
+      initialText: _edit.draft ?? plainTextForCopy(message),
+      title: context.l10n.edit.userMessage,
+      cancelLabel: context.l10n.edit.cancel,
+      sendLabel: context.l10n.edit.send,
+      onSubmit: (text) => inFlight = _submitEdit(message, text),
+    );
+    if (!mounted) return;
+    if (accepted) return;
+    // The sheet may be dismissed while a submit is still running; a failed
+    // submit re-latches `editingMessageId`, which would leave the mobile
+    // transcript dimmed with no editor open. Wait for the in-flight submit and
+    // clear that latched state.
+    var lateAccepted = false;
+    if (inFlight != null) {
+      try {
+        lateAccepted = await inFlight!;
+      } catch (_) {
+        _edit.clearPending();
+      }
+      if (!mounted) return;
+    }
+    if (!lateAccepted && _edit.editingMessageId == message.id) {
+      _edit.cancelEdit();
+    }
   }
 
   PendingBranchEdit? get _pendingEdit => _edit.pending;
@@ -1005,7 +1071,7 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     final isBackground =
         widget.liveChrome == SessionHistoryLiveChrome.background;
     final backgroundLabel = widget.backgroundLabel?.trim() ?? '';
-    final label = switch (widget.liveChrome) {
+    final label = widget.provisioningLabel ?? switch (widget.liveChrome) {
       SessionHistoryLiveChrome.starting => context.l10n.session.historyStarting,
       SessionHistoryLiveChrome.background =>
         backgroundLabel.isEmpty
@@ -1320,35 +1386,17 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                                 ? null
                                 : () => widget.onForkFrom!(version.commit),
                             forkLabel: forkLabel,
-                            editing: editing,
+                            editing: !mobile && editing,
                             onEdit:
                                 version == null ||
                                     widget.onEditUserMessage == null ||
                                     !_isPureText(ai)
                                 ? null
+                                : mobile
+                                ? () => unawaited(_openMobileEdit(context, ai))
                                 : () => _edit.openEditor(ai.id),
                             editLabel: editLabel,
-                            onSubmitEdit: (text) async {
-                              _edit.begin(
-                                messageId: ai.id,
-                                text: text,
-                                visibleMessageIds: _messages.map(
-                                  (message) => message.id,
-                                ),
-                              );
-                              final accepted =
-                                  await (widget.onEditUserMessage?.call(
-                                        ai.id,
-                                        text,
-                                      ) ??
-                                      Future.value(true));
-                              if (!mounted) return accepted;
-                              _edit.finish(
-                                accepted: accepted,
-                                messageId: ai.id,
-                              );
-                              return accepted;
-                            },
+                            onSubmitEdit: (text) => _submitEdit(ai, text),
                             onCancelEdit: _edit.cancelEdit,
                             onPickEditAttachments: widget.onPickEditAttachments,
                             editSendLabel: editSendLabel,
@@ -1403,6 +1451,79 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                               child: result,
                             );
                           }
+                          final mobileEditingId = mobile
+                              ? _edit.editingMessageId
+                              : null;
+                          if (mobileEditingId != null) {
+                            if (mobileEditingId != ai.id) {
+                              result = IgnorePointer(
+                                key: ValueKey('chat-message-dim:${ai.id}'),
+                                ignoring: true,
+                                child: Opacity(opacity: 0.28, child: result),
+                              );
+                            }
+                            return result;
+                          }
+                          if (!mobile) return result;
+
+                          final canEdit =
+                              ai.role == AiRole.user &&
+                              _isPureText(ai) &&
+                              version != null &&
+                              widget.onEditUserMessage != null;
+                          final handlers = ChatMessageActionHandlers(
+                            onRetry:
+                                deliveryFailed &&
+                                    widget.onRetryFailedMessage != null
+                                ? () => widget.onRetryFailedMessage!(ai.id)
+                                : null,
+                            onEdit: canEdit
+                                ? () => unawaited(_openMobileEdit(context, ai))
+                                : null,
+                            onFork:
+                                version != null && widget.onForkFrom != null
+                                ? () => widget.onForkFrom!(version.commit)
+                                : null,
+                            onPreviousVersion:
+                                showsVersion &&
+                                    previous != null &&
+                                    widget.onSwitchVersion != null
+                                ? () => widget.onSwitchVersion!(previous)
+                                : null,
+                            onNextVersion:
+                                showsVersion &&
+                                    next != null &&
+                                    widget.onSwitchVersion != null
+                                ? () => widget.onSwitchVersion!(next)
+                                : null,
+                          );
+                          result = SelectionContainer.disabled(
+                            child: GestureDetector(
+                              key: ValueKey('chat-message-gestures:${ai.id}'),
+                              behavior: HitTestBehavior.translucent,
+                              onLongPressStart: (details) {
+                                unawaited(
+                                  showChatMessageActionMenu(
+                                    context,
+                                    globalPosition: details.globalPosition,
+                                    message: ai,
+                                    deliveryFailed: deliveryFailed,
+                                    showsVersion: showsVersion,
+                                    rewindEnabled:
+                                        AiMessageInteractionScope.maybeRewindEnabled(
+                                          context,
+                                        ) ??
+                                        !widget.turnInFlight,
+                                    handlers: handlers,
+                                  ),
+                                );
+                              },
+                              onTap: canEdit
+                                  ? () => unawaited(_openMobileEdit(context, ai))
+                                  : null,
+                              child: result,
+                            ),
+                          );
                           return result;
                         },
                       ),

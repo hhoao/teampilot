@@ -130,10 +130,13 @@ class QoderModelsService {
     this.cacheTtl = const Duration(hours: 6),
     this.probeTimeout = const Duration(seconds: 20),
     this.machineHome,
+    this.namespace = 'qoder',
+    this.configDirEnvKey = 'QODER_CONFIG_DIR',
+    this.useMachineAuthFallback = true,
   }) : _storage = storage,
        _fsOverride = fs,
        _basePathOverride = basePath?.trim(),
-       _opener = opener ?? _defaultOpener;
+       _opener = opener;
 
   static const _globalCacheKey = '_global';
 
@@ -141,12 +144,22 @@ class QoderModelsService {
   final Filesystem? _fsOverride;
   final String? _basePathOverride;
   final String executable;
-  final QoderAcpModelsOpener _opener;
+  final QoderAcpModelsOpener? _opener;
   final Duration cacheTtl;
   final Duration probeTimeout;
 
   /// Test seam for the read-only machine login fallback.
   final String? machineHome;
+
+  /// Auth/temp/cache segment for this build (`qoder` vs `qoder-cn`).
+  final String namespace;
+
+  /// Env var the binary reads for its config dir (`QODER_CONFIG_DIR` or
+  /// `QODERCN_CONFIG_DIR`).
+  final String configDirEnvKey;
+
+  /// Whether an unconfigured provider may probe from `~/.qoder/.auth`.
+  final bool useMachineAuthFallback;
 
   final Map<String, QoderModelsCacheEntry> _memory = {};
   final Map<String, Future<void>> _inFlight = {};
@@ -242,7 +255,7 @@ class QoderModelsService {
     final configDir = roots.fs.pathContext.join(
       roots.basePath,
       'tmp',
-      'qoder-models',
+      '$namespace-models',
       _safeSegment(providerId),
     );
     final store = QoderAuthStore(
@@ -250,6 +263,8 @@ class QoderModelsService {
       basePath: roots.basePath,
       pathContext: roots.fs.pathContext,
       machineHome: machineHome,
+      namespace: namespace,
+      useMachineFallback: useMachineAuthFallback,
     );
     final seeded = await store.seedSessionAuth(
       providerId: providerId,
@@ -262,7 +277,8 @@ class QoderModelsService {
         : (this.executable.trim().isEmpty
               ? 'qodercli'
               : this.executable.trim());
-    final snapshot = await _opener(
+    final open = _opener ?? _defaultOpener;
+    final snapshot = await open(
       executable: resolved,
       configDir: configDir,
       timeout: probeTimeout,
@@ -313,7 +329,7 @@ class QoderModelsService {
   String _cacheFilePath(_ResolvedStorage roots, String key) => roots
       .fs
       .pathContext
-      .join(roots.basePath, 'cache', 'qoder_models', '$key.json');
+      .join(roots.basePath, 'cache', '${namespace}_models', '$key.json');
 
   Future<QoderModelsCacheEntry?> _readDiskCache(
     _ResolvedStorage roots,
@@ -342,7 +358,14 @@ class QoderModelsService {
     await roots.fs.writeString(path, jsonEncode(entry.toJson()));
   }
 
-  static Future<QoderModelsSnapshot?> _defaultOpener({
+  @visibleForTesting
+  static Map<String, String> probeEnvironment({
+    required Map<String, String> base,
+    required String configDir,
+    required String configDirEnvKey,
+  }) => {...base, configDirEnvKey: configDir};
+
+  Future<QoderModelsSnapshot?> _defaultOpener({
     required String executable,
     required String configDir,
     required Duration timeout,
@@ -353,7 +376,11 @@ class QoderModelsService {
       process = await Process.start(
         executable,
         const ['--acp'],
-        environment: {...Platform.environment, 'QODER_CONFIG_DIR': configDir},
+        environment: probeEnvironment(
+          base: Platform.environment,
+          configDir: configDir,
+          configDirEnvKey: configDirEnvKey,
+        ),
         workingDirectory: configDir,
       );
       process.stderr.drain<void>();

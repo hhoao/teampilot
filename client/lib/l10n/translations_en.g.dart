@@ -1553,6 +1553,9 @@ class AppLocalizations$appProvider$en {
 	/// en: 'Qoder'
 	String get toolQoder => 'Qoder';
 
+	/// en: 'Qoder CN'
+	String get toolQoderCn => 'Qoder CN';
+
 	/// en: 'Website'
 	String get website => 'Website';
 }
@@ -5269,6 +5272,12 @@ class AppLocalizations$managedProviders$en {
 	/// en: 'Sign in or import credentials below, or fill the same fields manually.'
 	String get quickPresetCursorHint => 'Sign in or import credentials below, or fill the same fields manually.';
 
+	/// en: 'Grok / Cursor / X'
+	String get quickPresetGrokX => 'Grok / Cursor / X';
+
+	/// en: 'Query the unified weekly pool and prepaid balance with your Cursor sign-in.'
+	String get quickPresetGrokXHint => 'Query the unified weekly pool and prepaid balance with your Cursor sign-in.';
+
 	/// en: 'Custom'
 	String get quickPresetCustom => 'Custom';
 
@@ -5289,6 +5298,18 @@ class AppLocalizations$managedProviders$en {
 
 	/// en: 'Zen Go subscription quota preset; add your API key.'
 	String get quickPresetOpencodeGoHint => 'Zen Go subscription quota preset; add your API key.';
+
+	/// en: 'Qoder'
+	String get quickPresetQoder => 'Qoder';
+
+	/// en: 'Qoder CN'
+	String get quickPresetQoderCn => 'Qoder CN';
+
+	/// en: 'Query plan credits with a PAT from qoder.com.cn/account/integrations.'
+	String get quickPresetQoderCnHint => 'Query plan credits with a PAT from qoder.com.cn/account/integrations.';
+
+	/// en: 'Query plan credits with a PAT from qoder.com/account/integrations.'
+	String get quickPresetQoderHint => 'Query plan credits with a PAT from qoder.com/account/integrations.';
 
 	/// en: 'Quick preset'
 	String get quickPresetTitle => 'Quick preset';
@@ -8346,8 +8367,23 @@ class AppLocalizations$sshProfile$en {
 	/// en: 'Edit'
 	String get edit => 'Edit';
 
-	/// en: 'Provide an identity file or password.'
-	String get formCredentialRequired => 'Provide an identity file or password.';
+	/// en: 'Saving will remove the credential stored for the other authentication method.'
+	String get formAuthChangeBody => 'Saving will remove the credential stored for the other authentication method.';
+
+	/// en: 'Switch and save'
+	String get formAuthChangeConfirm => 'Switch and save';
+
+	/// en: 'Switch authentication?'
+	String get formAuthChangeTitle => 'Switch authentication?';
+
+	/// en: 'Private key'
+	String get formAuthPrivateKey => 'Private key';
+
+	/// en: 'Authentication'
+	String get formAuthType => 'Authentication';
+
+	/// en: 'Provide a private key or password.'
+	String get formCredentialRequired => 'Provide a private key or password.';
 
 	/// en: 'Target saved, but credentials could not be stored. Unlock the system keyring and edit the target to re-enter them.'
 	String get formCredentialSaveFailed => 'Target saved, but credentials could not be stored. Unlock the system keyring and edit the target to re-enter them.';
@@ -8361,20 +8397,20 @@ class AppLocalizations$sshProfile$en {
 	/// en: 'server, deploy@server:2222'
 	String get formHostHint => 'server, deploy@server:2222';
 
-	/// en: 'Identity file'
-	String get formIdentityFile => 'Identity file';
+	/// en: 'Private key'
+	String get formIdentityFile => 'Private key';
 
-	/// en: 'Browse…'
-	String get formIdentityFileBrowse => 'Browse…';
+	/// en: 'Paste the private key, or import it from a file.'
+	String get formIdentityFileHelper => 'Paste the private key, or import it from a file.';
 
-	/// en: 'Optional. Reads the private key from disk when set.'
-	String get formIdentityFileHelper => 'Optional. Reads the private key from disk when set.';
+	/// en: '-----BEGIN OPENSSH PRIVATE KEY-----'
+	String get formIdentityFileHint => '-----BEGIN OPENSSH PRIVATE KEY-----';
 
-	/// en: '~/.ssh/id_ed25519'
-	String get formIdentityFileHint => '~/.ssh/id_ed25519';
+	/// en: 'Import from file'
+	String get formIdentityFileImport => 'Import from file';
 
-	/// en: 'Identity file not found'
-	String get formIdentityFileMissing => 'Identity file not found';
+	/// en: 'Could not read the selected file; paste the key instead'
+	String get formIdentityFileImportFailed => 'Could not read the selected file; paste the key instead';
 
 	/// en: 'Label'
 	String get formLabel => 'Label';
@@ -8391,11 +8427,8 @@ class AppLocalizations$sshProfile$en {
 	/// en: 'Password'
 	String get formPassword => 'Password';
 
-	/// en: 'Optional if an identity file is provided.'
-	String get formPasswordHelper => 'Optional if an identity file is provided.';
-
-	/// en: 'Use when no identity file is set'
-	String get formPasswordHint => 'Use when no identity file is set';
+	/// en: 'Login password'
+	String get formPasswordHint => 'Login password';
 
 	/// en: 'Leave empty to keep saved password'
 	String get formPasswordHintEdit => 'Leave empty to keep saved password';
@@ -10561,6 +10594,7 @@ extension on AppLocalizations {
 			'appProvider.toolGemini' => 'Gemini CLI',
 			'appProvider.toolOpencode' => 'OpenCode',
 			'appProvider.toolQoder' => 'Qoder',
+			'appProvider.toolQoderCn' => 'Qoder CN',
 			'appProvider.website' => 'Website',
 			'automations.boundSession' => 'Bound session',
 			'automations.boundSessionPending' => 'A session is bound after the first run',
@@ -10620,9 +10654,9 @@ extension on AppLocalizations {
 			'automations.maxRunCountHint' => 'Leave empty for unlimited',
 			'automations.message' => 'Message',
 			'automations.name' => 'Name',
-			'automations.kNew' => 'New automation',
 			_ => null,
 		} ?? switch (path) {
+			'automations.kNew' => 'New automation',
 			'automations.nextRun' => ({required String time}) => 'Next run: ${time}',
 			'automations.nextRunNone' => 'No upcoming run',
 			'automations.presetCliMismatch' => 'The selected preset does not match the bound session\'s CLI.',
@@ -11111,57 +11145,57 @@ extension on AppLocalizations {
 			'file.previewHostDescription' => 'Open files in the floating workspace or the center workbench.',
 			'file.previewHostFloating' => 'Floating',
 			'file.previewHostTitle' => 'File preview',
-			'l10n.fileTree.fileTree' => 'File Tree',
-			'l10n.fileTree.copy' => 'Copy',
-			'l10n.fileTree.copyPath' => 'Copy path',
-			'l10n.fileTree.copyRelativePath' => 'Copy relative path',
-			'l10n.fileTree.createNameHint' => 'Name',
-			'l10n.fileTree.cut' => 'Cut',
-			'l10n.fileTree.deleteDone' => 'Deleted',
-			'l10n.fileTree.deleteItemConfirm' => ({required String name}) => 'Delete "${name}"?',
-			'l10n.fileTree.deleteItemTitle' => 'Delete',
-			'l10n.fileTree.fileCreated' => 'File created',
-			'l10n.fileTree.folderCreated' => 'Folder created',
-			'l10n.fileTree.hideFilter' => 'Hide file filter',
-			'l10n.fileTree.importApplyRemaining' => 'Apply to remaining conflicts',
-			'l10n.fileTree.importCancelAll' => 'Cancel all',
-			'l10n.fileTree.importConflictBody' => ({required String name}) => '"${name}" already exists at the destination.',
-			'l10n.fileTree.importConflictRemaining' => ({required int count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '1 more conflict after this.', other: '${count} more conflicts after this.', ), 
-			'l10n.fileTree.importConflictRemainingZero' => 'No further conflicts.',
-			'l10n.fileTree.importConflictTitle' => 'Item already exists',
-			'l10n.fileTree.importConflictTypeMismatch' => 'A file and a folder cannot replace each other.',
-			'l10n.fileTree.importDropCopy' => 'Copy',
-			'l10n.fileTree.importDropMove' => 'Move',
-			'l10n.fileTree.importOverwrite' => 'Overwrite',
-			'l10n.fileTree.importProgressCancel' => 'Cancel',
-			'l10n.fileTree.importProgressCurrent' => ({required String name}) => '${name}',
+			'fileTree.fileTree' => 'File Tree',
+			'fileTree.copy' => 'Copy',
+			'fileTree.copyPath' => 'Copy path',
+			'fileTree.copyRelativePath' => 'Copy relative path',
+			'fileTree.createNameHint' => 'Name',
+			'fileTree.cut' => 'Cut',
+			'fileTree.deleteDone' => 'Deleted',
+			'fileTree.deleteItemConfirm' => ({required String name}) => 'Delete "${name}"?',
+			'fileTree.deleteItemTitle' => 'Delete',
+			'fileTree.fileCreated' => 'File created',
+			'fileTree.folderCreated' => 'Folder created',
+			'fileTree.hideFilter' => 'Hide file filter',
+			'fileTree.importApplyRemaining' => 'Apply to remaining conflicts',
+			'fileTree.importCancelAll' => 'Cancel all',
+			'fileTree.importConflictBody' => ({required String name}) => '"${name}" already exists at the destination.',
+			'fileTree.importConflictRemaining' => ({required int count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '1 more conflict after this.', other: '${count} more conflicts after this.', ), 
+			'fileTree.importConflictRemainingZero' => 'No further conflicts.',
+			'fileTree.importConflictTitle' => 'Item already exists',
+			'fileTree.importConflictTypeMismatch' => 'A file and a folder cannot replace each other.',
+			'fileTree.importDropCopy' => 'Copy',
+			'fileTree.importDropMove' => 'Move',
+			'fileTree.importOverwrite' => 'Overwrite',
+			'fileTree.importProgressCancel' => 'Cancel',
 			_ => null,
 		} ?? switch (path) {
-			'l10n.fileTree.importProgressItems' => ({required int completed, required int total}) => '${completed} / ${total}',
-			'l10n.fileTree.importProgressTitle' => 'Importing…',
-			'l10n.fileTree.importRejectSelf' => 'Cannot move or copy an item into itself or its children.',
-			'l10n.fileTree.importSkip' => 'Skip',
-			'l10n.fileTree.importSummary' => ({required int succeeded, required int skipped, required int failed}) => '${succeeded} succeeded, ${skipped} skipped, ${failed} failed',
-			'l10n.fileTree.importSummaryCancelledSuffix' => ' — cancelled',
-			'l10n.fileTree.invalidName' => 'Invalid name',
-			'l10n.fileTree.invalidPasteTarget' => 'Cannot paste here',
-			'l10n.fileTree.itemExists' => 'An item with that name already exists',
-			'l10n.fileTree.newFile' => 'New File',
-			'l10n.fileTree.newFolder' => 'New Folder',
-			'l10n.fileTree.openInFileManager' => 'Reveal in File Manager',
-			'l10n.fileTree.openInTerminal' => 'Open in Terminal',
-			'l10n.fileTree.openInTerminalFailed' => 'Could not open a terminal',
-			'l10n.fileTree.openWithSystemApp' => 'Open with system app',
-			'l10n.fileTree.paste' => 'Paste',
-			'l10n.fileTree.pasteDone' => 'Pasted',
-			'l10n.fileTree.refresh' => 'Refresh',
-			'l10n.fileTree.rename' => 'Rename',
-			'l10n.fileTree.renameDone' => 'Renamed',
-			'l10n.fileTree.renameTitle' => 'Rename',
-			'l10n.fileTree.revealActiveFile' => 'Reveal active file',
-			'l10n.fileTree.revealFailed' => 'Cannot reveal this file in the file tree',
-			'l10n.fileTree.showFilter' => 'Show file filter',
-			'l10n.fileTree.sourceMissing' => 'The copied item no longer exists',
+			'fileTree.importProgressCurrent' => ({required String name}) => '${name}',
+			'fileTree.importProgressItems' => ({required int completed, required int total}) => '${completed} / ${total}',
+			'fileTree.importProgressTitle' => 'Importing…',
+			'fileTree.importRejectSelf' => 'Cannot move or copy an item into itself or its children.',
+			'fileTree.importSkip' => 'Skip',
+			'fileTree.importSummary' => ({required int succeeded, required int skipped, required int failed}) => '${succeeded} succeeded, ${skipped} skipped, ${failed} failed',
+			'fileTree.importSummaryCancelledSuffix' => ' — cancelled',
+			'fileTree.invalidName' => 'Invalid name',
+			'fileTree.invalidPasteTarget' => 'Cannot paste here',
+			'fileTree.itemExists' => 'An item with that name already exists',
+			'fileTree.newFile' => 'New File',
+			'fileTree.newFolder' => 'New Folder',
+			'fileTree.openInFileManager' => 'Reveal in File Manager',
+			'fileTree.openInTerminal' => 'Open in Terminal',
+			'fileTree.openInTerminalFailed' => 'Could not open a terminal',
+			'fileTree.openWithSystemApp' => 'Open with system app',
+			'fileTree.paste' => 'Paste',
+			'fileTree.pasteDone' => 'Pasted',
+			'fileTree.refresh' => 'Refresh',
+			'fileTree.rename' => 'Rename',
+			'fileTree.renameDone' => 'Renamed',
+			'fileTree.renameTitle' => 'Rename',
+			'fileTree.revealActiveFile' => 'Reveal active file',
+			'fileTree.revealFailed' => 'Cannot reveal this file in the file tree',
+			'fileTree.showFilter' => 'Show file filter',
+			'fileTree.sourceMissing' => 'The copied item no longer exists',
 			'floating.previewTabsDescription' => 'File and diff previews share one replaceable tab in the floating panel until pinned.',
 			'floating.previewTabsTitle' => 'Single preview tab',
 			'floating.workspaceAddTooltip' => 'Open in floating workspace',
@@ -11648,9 +11682,9 @@ extension on AppLocalizations {
 			'managedProviders.kind' => 'Kind',
 			'managedProviders.kindApiBalance' => 'API balance',
 			'managedProviders.kindCustomHttp' => 'Custom HTTP',
-			'managedProviders.kindPresetLockedHelper' => 'Locked by the selected preset or provider template.',
 			_ => null,
 		} ?? switch (path) {
+			'managedProviders.kindPresetLockedHelper' => 'Locked by the selected preset or provider template.',
 			'managedProviders.kindSubscriptionQuota' => 'Subscription quota',
 			'managedProviders.lastQueryFailed' => 'Last query failed',
 			'managedProviders.loadFailed' => 'Unable to load managed providers.',
@@ -11683,6 +11717,8 @@ extension on AppLocalizations {
 			'managedProviders.quickPresetCodexHint' => 'Sign in or import credentials below, or fill the same fields manually.',
 			'managedProviders.quickPresetCursor' => 'Cursor',
 			'managedProviders.quickPresetCursorHint' => 'Sign in or import credentials below, or fill the same fields manually.',
+			'managedProviders.quickPresetGrokX' => 'Grok / Cursor / X',
+			'managedProviders.quickPresetGrokXHint' => 'Query the unified weekly pool and prepaid balance with your Cursor sign-in.',
 			'managedProviders.quickPresetCustom' => 'Custom',
 			'managedProviders.quickPresetCustomHint' => 'Configure endpoint, credentials, and display from scratch.',
 			'managedProviders.quickPresetDeepSeek' => 'DeepSeek',
@@ -11690,6 +11726,10 @@ extension on AppLocalizations {
 			'managedProviders.quickPresetHint' => 'Starts with safe defaults; add your credential before querying.',
 			'managedProviders.quickPresetOpencodeGo' => 'OpenCode Go',
 			'managedProviders.quickPresetOpencodeGoHint' => 'Zen Go subscription quota preset; add your API key.',
+			'managedProviders.quickPresetQoder' => 'Qoder',
+			'managedProviders.quickPresetQoderCn' => 'Qoder CN',
+			'managedProviders.quickPresetQoderCnHint' => 'Query plan credits with a PAT from qoder.com.cn/account/integrations.',
+			'managedProviders.quickPresetQoderHint' => 'Query plan credits with a PAT from qoder.com/account/integrations.',
 			'managedProviders.quickPresetTitle' => 'Quick preset',
 			'managedProviders.referenceSyntaxHelper' => '\$ — read from the HTTP response JSON\n\$ is the whole response; \$.field descends with dots.\nE.g. \$.data, \$.balance_infos[0].total_balance, \$.rate_limit.used_percent\n\nUse \$ in response root and quota windows (used / total / remaining / resetsAt).\n\nBraces — fill dynamic values into the request (not from the response)\nPut a variable name inside braces; it is replaced when the request is sent.\n• accessToken — access token\n• accountId — account id\n• jwt.sub — JWT sub\n\nUsed in headers, cookies, and credential templates. Values come from cli:… login.',
 			'managedProviders.refreshFailed' => 'Unable to refresh provider usage.',
@@ -12156,6 +12196,8 @@ extension on AppLocalizations {
 			'run.configurationName' => 'Name',
 			'run.configurationTooltip' => 'Run configuration',
 			'run.configurationType' => 'Type',
+			_ => null,
+		} ?? switch (path) {
 			'run.configurationsEmpty' => 'No launch configurations yet',
 			'run.configureLaunchItems' => 'Configure launch configurations',
 			'run.debug' => 'Debug',
@@ -12163,8 +12205,6 @@ extension on AppLocalizations {
 			'run.deleteConfiguration' => 'Delete',
 			'run.deleteConfigurationConfirm' => ({required String name}) => 'Delete configuration "${name}"?',
 			'run.discard' => 'Discard',
-			_ => null,
-		} ?? switch (path) {
 			'run.discardChangesMessage' => 'You have unsaved changes to this configuration. Apply them, discard them, or cancel?',
 			'run.discardChangesTitle' => 'Discard changes?',
 			'run.editConfigurations' => 'Edit configuration',
@@ -12645,27 +12685,33 @@ extension on AppLocalizations {
 			'sshProfile.delete' => 'Delete',
 			'sshProfile.disconnect' => 'Disconnect',
 			'sshProfile.edit' => 'Edit',
-			'sshProfile.formCredentialRequired' => 'Provide an identity file or password.',
+			'sshProfile.formAuthChangeBody' => 'Saving will remove the credential stored for the other authentication method.',
+			'sshProfile.formAuthChangeConfirm' => 'Switch and save',
+			'sshProfile.formAuthChangeTitle' => 'Switch authentication?',
+			'sshProfile.formAuthPrivateKey' => 'Private key',
+			'sshProfile.formAuthType' => 'Authentication',
+			'sshProfile.formCredentialRequired' => 'Provide a private key or password.',
 			'sshProfile.formCredentialSaveFailed' => 'Target saved, but credentials could not be stored. Unlock the system keyring and edit the target to re-enter them.',
 			'sshProfile.formFieldRequired' => 'Required',
 			'sshProfile.formHost' => 'Host or alias',
 			'sshProfile.formHostHint' => 'server, deploy@server:2222',
-			'sshProfile.formIdentityFile' => 'Identity file',
-			'sshProfile.formIdentityFileBrowse' => 'Browse…',
-			'sshProfile.formIdentityFileHelper' => 'Optional. Reads the private key from disk when set.',
-			'sshProfile.formIdentityFileHint' => '~/.ssh/id_ed25519',
-			'sshProfile.formIdentityFileMissing' => 'Identity file not found',
+			'sshProfile.formIdentityFile' => 'Private key',
+			'sshProfile.formIdentityFileHelper' => 'Paste the private key, or import it from a file.',
+			'sshProfile.formIdentityFileHint' => '-----BEGIN OPENSSH PRIVATE KEY-----',
+			'sshProfile.formIdentityFileImport' => 'Import from file',
+			'sshProfile.formIdentityFileImportFailed' => 'Could not read the selected file; paste the key instead',
 			'sshProfile.formLabel' => 'Label',
 			'sshProfile.formLabelHint' => 'My server',
 			'sshProfile.formPassphrase' => 'Key passphrase',
 			'sshProfile.formPassphraseHint' => 'Optional',
 			'sshProfile.formPassword' => 'Password',
-			'sshProfile.formPasswordHelper' => 'Optional if an identity file is provided.',
-			'sshProfile.formPasswordHint' => 'Use when no identity file is set',
+			'sshProfile.formPasswordHint' => 'Login password',
 			'sshProfile.formPasswordHintEdit' => 'Leave empty to keep saved password',
 			'sshProfile.formPort' => 'Port',
 			'sshProfile.formPortInvalid' => 'Port must be between 1 and 65535',
 			'sshProfile.formTitleEdit' => 'Edit SSH target',
+			_ => null,
+		} ?? switch (path) {
 			'sshProfile.formTitleNew' => 'New SSH target',
 			'sshProfile.formUsername' => 'Username',
 			'sshProfile.formUsernameHint' => 'deploy',
@@ -12677,8 +12723,6 @@ extension on AppLocalizations {
 			'sshProfile.statusConnecting' => 'Connecting…',
 			'sshProfile.statusDisconnected' => 'Disconnected',
 			'sshProfile.statusError' => 'Error',
-			_ => null,
-		} ?? switch (path) {
 			'sshProfile.statusReconnecting' => 'Reconnecting…',
 			'sshProfile.test' => 'Test',
 			'sshProfile.testFailed' => 'Connection test failed',
@@ -13180,6 +13224,8 @@ extension on AppLocalizations {
 			'worktree.branchLabel' => 'Branch name',
 			'worktree.createAction' => 'Create',
 			'worktree.createFailed' => ({required Object error}) => 'Failed to create worktree: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'worktree.createTitle' => 'New worktree',
 			'worktree.creating' => 'Creating…',
 			'worktree.deleteAction' => 'Remove',
@@ -13191,8 +13237,6 @@ extension on AppLocalizations {
 			'worktree.deleteSessionsToo' => ({required Object count}) => 'Also delete the ${count} conversations in this worktree',
 			'worktree.deleteTitle' => 'Remove worktree',
 			'worktree.menuCopyPath' => 'Copy path',
-			_ => null,
-		} ?? switch (path) {
 			'worktree.menuRemove' => 'Remove worktree',
 			'worktree.more' => 'More',
 			'worktree.newConversationHere' => 'New conversation here',

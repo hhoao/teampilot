@@ -1,27 +1,35 @@
 import 'dart:convert';
 
 import '../../../../../models/session_usage.dart';
-import '../../../../../models/team_config.dart';
 import '../../../registry/capabilities/session_usage_capability.dart';
 import '../../../../usage/jsonl_usage_cursor_reader.dart';
+import '../../qoder_flavor.dart';
 
 /// Qoder native usage.
 ///
-/// `QODER_CONFIG_DIR` isolates the CLI's config dir for ACP launches, and the
+/// The flavor's config-dir env key isolates the CLI config for ACP launches, and the
 /// CLI writes its native transcripts to `<configDir>/projects/**/*.jsonl`.
 /// Each assistant response carries `message.usage` (input/output tokens plus
 /// cache read/creation) and the model it actually used. The same usage may be
 /// attached to more than one JSONL record, so requests are deduped by
 /// `message.id` (falling back to the record `uuid`).
+///
+/// Qoder zeroes the token fields unless it is launched with
+/// `QODER_EXPOSE_TOKEN_USAGE=1` (the CN flavor uses its own env key); both
+/// launch capabilities set it, so records from TeamPilot sessions carry real
+/// counts. Earlier records only have `credits`, which this token model cannot
+/// represent, and are skipped.
 final class QoderSessionUsageCapability implements SessionUsageCapability {
-  const QoderSessionUsageCapability();
+  const QoderSessionUsageCapability({this.flavor = QoderFlavor.global});
+
+  final QoderFlavor flavor;
 
   @override
   Future<List<SessionUsageSource>> discoverUsageSources(
     UsageScanContext ctx,
   ) async {
     final path = ctx.fs.pathContext;
-    final configDir = ctx.env['QODER_CONFIG_DIR']?.trim() ?? '';
+    final configDir = ctx.env[flavor.configDirEnvKey]?.trim() ?? '';
     final roots = <String>{
       if (configDir.isNotEmpty) configDir,
       if (configDir.isEmpty) ...ctx.transcriptRoots,
@@ -53,7 +61,7 @@ final class QoderSessionUsageCapability implements SessionUsageCapability {
         if (!seen.add(full)) continue;
         out.add(
           SessionUsageSource(
-            id: 'qoder-jsonl:$full',
+            id: '${flavor.cli.value}-jsonl:$full',
             path: full,
             kind: UsageSourceKind.jsonl,
             sessionId: ctx.sessionId,
@@ -105,10 +113,10 @@ final class QoderSessionUsageCapability implements SessionUsageCapability {
       }
       final tokens = _tokensOf(usage);
       if (tokens.totalBillable == 0) continue;
-      final requestId = 'qoder:$messageId';
+      final requestId = '${flavor.cli.value}:$messageId';
       final event = SessionUsageEvent(
         requestId: requestId,
-        cli: CliTool.qoder,
+        cli: flavor.cli,
         model: model,
         inputTokens: tokens.input,
         outputTokens: tokens.output,

@@ -23,6 +23,7 @@ import '../provider/qoder_models_service.dart';
 import '../provider/qoder_provider_form_section.dart';
 import '../provider/qoder_provider_settings_resolver.dart';
 import '../provider_presets.dart';
+import '../qoder_flavor.dart';
 import 'defaults.dart';
 
 abstract final class QoderFormExtraKeys {
@@ -128,21 +129,31 @@ final class _QoderCatalogSource implements ModelCatalogSource {
   );
 }
 
-/// Qoder provider stack: `settings.json` in the isolated `QODER_CONFIG_DIR`.
+/// Qoder provider stack: `settings.json` in the isolated config dir.
 /// v1 is account-only — no API key, no OpenAI-compatible endpoint.
 final class QoderProviderCapability extends CatalogModelCapability
     with PassthroughProviderFormDefaults
     implements
         ProviderCapability,
+        // The ACP account catalog must be reachable from the pickers'
+        // `onModelsOpened` refresh, which gates on this marker.
+        RefreshableProviderModelCapability,
         InteractiveCliLoginCapability,
         ModelDisplayNameCapability,
         ModelDescriptionCapability {
-  const QoderProviderCapability({this.storage, this.modelsService});
+  const QoderProviderCapability({
+    this.storage,
+    this.modelsService,
+    this.flavor = QoderFlavor.global,
+  });
 
   final HomeStorage? storage;
 
   /// Live account catalog; absent in the pre-configure registry (tests/args).
   final QoderModelsService? modelsService;
+
+  /// Distribution identity (global vs CN binary/account store).
+  final QoderFlavor flavor;
 
   QoderAuthStore? get _authStore {
     final home = storage;
@@ -152,16 +163,16 @@ final class QoderProviderCapability extends CatalogModelCapability
       basePath: home.paths.basePath,
       pathContext: home.fs.pathContext,
       machineHome: home.home,
+      namespace: flavor.authNamespace,
+      useMachineFallback: flavor.allowMachineAuthFallback,
     );
   }
 
-  static const configDirEnvKey = 'QODER_CONFIG_DIR';
+  @override
+  CliTool get catalogCli => flavor.cli;
 
   @override
-  CliTool get catalogCli => CliTool.qoder;
-
-  @override
-  String? get defaultOfficialProviderId => 'qoder';
+  String? get defaultOfficialProviderId => flavor.providerId;
 
   @override
   Future<ProviderCatalogSnapshot> loadFromLiveSources(
@@ -180,7 +191,8 @@ final class QoderProviderCapability extends CatalogModelCapability
   bool get usesLlmConfigJsonPreview => false;
 
   @override
-  List<AppProviderPreset> get presets => QoderProviderPresets.all;
+  List<AppProviderPreset> get presets =>
+      flavor.isCn ? QoderProviderPresets.cn : QoderProviderPresets.global;
 
   @override
   Map<String, Object?> defaultConfig() => const {};
@@ -235,6 +247,7 @@ final class QoderProviderCapability extends CatalogModelCapability
     ProviderFormSectionProps props,
   ) {
     return QoderProviderFormSection(
+      flavor: flavor,
       effort: props.extra[QoderFormExtraKeys.effort]?.toString() ?? '',
       contextWindow:
           props.extra[QoderFormExtraKeys.contextWindow]?.toString() ?? '',
@@ -370,7 +383,7 @@ final class QoderProviderCapability extends CatalogModelCapability
   }
 
   @override
-  String get loginExecutableName => 'qodercli';
+  String get loginExecutableName => flavor.executableName;
 
   @override
   List<String> get loginArguments => const ['login'];
@@ -386,12 +399,15 @@ final class QoderProviderCapability extends CatalogModelCapability
       fs: storage.fs,
       basePath: storage.paths.basePath,
       pathContext: storage.fs.pathContext,
+      namespace: flavor.authNamespace,
+      useMachineFallback: flavor.allowMachineAuthFallback,
     );
     return QoderLoginDialog(
       executable: executable,
       arguments: loginArguments,
       store: store,
       providerId: provider.id,
+      configDirEnvKey: flavor.configDirEnvKey,
     );
   }
 
@@ -461,7 +477,7 @@ final class QoderProviderCapability extends CatalogModelCapability
     final configDir = delegate.sessionToolDir(
       ctx.scope.workspaceId,
       ctx.scope.sessionId,
-      CliTool.qoder.value,
+      flavor.cli.value,
       memberId: ctx.scope.memberId,
     );
     await delegate.fs.ensureDir(configDir);
@@ -494,7 +510,7 @@ final class QoderProviderCapability extends CatalogModelCapability
         );
       }
     }
-    final environment = <String, String>{configDirEnvKey: configDir};
+    final environment = <String, String>{flavor.configDirEnvKey: configDir};
 
     final settingsPath = delegate.joinWork(configDir, 'settings.json');
     final settings = await delegate.readSettingsFile(settingsPath);
@@ -511,7 +527,7 @@ final class QoderProviderCapability extends CatalogModelCapability
     await delegate.writeSettingsFile(
       settingsPath,
       settings,
-      tool: CliTool.qoder.value,
+      tool: flavor.cli.value,
       teamId: ctx.team?.id,
       workspaceId: ctx.workspaceId,
     );
@@ -562,6 +578,7 @@ final class QoderProviderCapability extends CatalogModelCapability
       basePath: ctx.catalog.basePath,
       fs: ctx.catalog.fs,
       storage: home,
+      cli: flavor.cli,
     );
     final team = ctx.team;
     if (team != null) {

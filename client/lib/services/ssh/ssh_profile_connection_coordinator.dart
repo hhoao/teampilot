@@ -6,6 +6,7 @@ import '../remote/remote_connection_monitor.dart';
 import 'ssh_client_factory.dart';
 import 'ssh_connection_events.dart';
 import 'ssh_connection_failure.dart';
+import 'ssh_connection_gate.dart';
 import 'ssh_profile_reconnect_policy.dart';
 import 'ssh_transport_close.dart';
 import 'ssh_transport_close_policy.dart';
@@ -46,6 +47,8 @@ class SshProfileConnectionCoordinator {
     required SshClientFactory factory,
     required SshConnectionEvents events,
     required SshProfileResolver profileResolver,
+    SshConnectionGate? gate,
+    Future<void> Function(SshProfile profile)? dial,
     this.onDisconnect,
     this.onReconnectSessionPlane,
     this.onReconnectAttempt,
@@ -54,15 +57,42 @@ class SshProfileConnectionCoordinator {
     this.persistRetry,
     this.policy = const SshProfileReconnectPolicy(),
   }) : _factory = factory,
+       _gate = gate ?? SshConnectionGate(),
        _profileResolver = profileResolver {
+    // The supervisor injects its own single-flight dial. Standalone consumers
+    // (tests, legacy wiring) arm the coordinator-owned gate before dialing so
+    // the pool's read-only guard lets the one retry driver through.
+    _dial = dial ?? _defaultDial;
     events.onTransportClosed = _onTransportClosed;
     events.onKeepAliveFailed = _onKeepAliveFailed;
+    _gate.onWaiter = _onGateWaiter;
+    _gate.onDown = _onGateDown;
     _poolChangesSubscription = _factory.storagePoolChanges.listen(
       _onStoragePoolChanged,
     );
   }
 
+  /// The coordinator owns its gate; exposed for assertions and for the
+  /// supervisor's shared-gate wiring. The pool only reads `beforeIo`.
+  SshConnectionGate get gate => _gate;
+
+  /// Standalone (no supervisor) dial: arm the gate, then hand ownership of the
+  /// failure state to the gate owner instead of the pure pool.
+  Future<void> _defaultDial(SshProfile profile) async {
+    _gate.allowNextDial(profile.id);
+    try {
+      await _factory.ensureStorageConnected(profile);
+    } on Object catch (error, stackTrace) {
+      if (isSshTransportConnectionFailure(error)) {
+        _gate.markDown(profile.id);
+      }
+      Error.throwWithStackTrace(error, stackTrace);
+    }
+  }
+
   final SshClientFactory _factory;
+  final SshConnectionGate _gate;
+  late final Future<void> Function(SshProfile profile) _dial;
   final SshProfileResolver _profileResolver;
   final SshProfileReconnectPolicy policy;
   final SshProfileDisconnectHandler? onDisconnect;
@@ -113,18 +143,19 @@ class SshProfileConnectionCoordinator {
       _userDisconnectLatched.contains(profileId);
 
   /// User-initiated durable connect: opens the storage pool and tracks liveness.
-  Future<void> userConnect(
-    SshProfile profile, {
-    Duration timeout = const Duration(seconds: 10),
-  }) async {
+  /// The dial itself is owned by the supervisor (single-flight, invariant 1).
+  Future<void> userConnect(SshProfile profile) async {
     _userDisconnectLatched.remove(profile.id);
-    await _factory.ensureStorageConnected(profile, timeout: timeout);
+    _gate.resume(profile.id);
+    await _dial(profile);
     monitorFor(profile.id);
   }
 
   /// User-initiated disconnect: suppress auto-reconnect until the pool is live again.
   Future<void> userDisconnect(String profileId) async {
     _userDisconnectLatched.add(profileId);
+    _gate.suspend(profileId);
+    monitorFor(profileId).markDown();
     _disconnectCoalesceTimers[profileId]?.cancel();
     _disconnectCoalesceTimers.remove(profileId);
     _reconnectTimers[profileId]?.cancel();
@@ -150,9 +181,8 @@ class SshProfileConnectionCoordinator {
   /// or was cancelled). Used by an explicit "retry now"; the user-disconnect
   /// latch must be cleared first (see [userConnect]).
   ///
-  /// A home that never opened a transport has a healthy monitor (no close
-  /// event ever marked it down), so this marks it down first — otherwise
-  /// [_runReconnect] would treat the target as healthy and no-op.
+  /// Marks the target down for the connection UI and schedules a fresh
+  /// attempt. The gate — not the monitor — decides whether a dial is needed.
   void restartReconnect(String profileId) {
     if (_disposed) return;
     _reconnectAttempts.remove(profileId);
@@ -163,13 +193,14 @@ class SshProfileConnectionCoordinator {
   /// Clears the user-disconnect latch and retries [profileId] immediately.
   ///
   /// The connection page's 「继续重试」 hands off here so the coordinator stays
-  /// the single retry driver. `reconnectStorage` is single-flight per profile,
-  /// so this cannot race a concurrent `ensureStorageConnected` (the old path
-  /// called `userConnect` in parallel and produced
+  /// the single retry driver. The supervisor's dial is single-flight per
+  /// profile, so this cannot race a concurrent `ensureStorageConnected`
+  /// (the old path called `userConnect` in parallel and produced
   /// `Duplicate SSH worker request id`).
   void resumeRetries(String profileId) {
     if (_disposed) return;
     _userDisconnectLatched.remove(profileId);
+    _gate.resume(profileId);
     resetReconnectAttempts(profileId);
     final profile = _profileResolver(profileId);
     if (profile == null) return;
@@ -190,6 +221,12 @@ class SshProfileConnectionCoordinator {
       return;
     }
     _userDisconnectLatched.remove(profileId);
+    _gate.resume(profileId);
+    _gate.markUp(profileId);
+    final monitor = monitorFor(profileId);
+    if (monitor.state.status == RemoteConnectionStatus.down) {
+      monitor.reconnected();
+    }
   }
 
   void _onTransportClosed(
@@ -204,6 +241,17 @@ class SshProfileConnectionCoordinator {
       );
       return;
     }
+    // A storage lease can retire on its own (probe failure / request timeout)
+    // while the shared SSH client and the forward planes stay healthy. That is
+    // plane-scoped: the next storageFor reopens it, and a failed reopen trips
+    // the gate. Do not take the whole home down for it.
+    if (error is SshTransportClosed &&
+        error.plane == SshTransportPlane.storage &&
+        !isNonRetryableTransportClose(error)) {
+      appLogger.d('[ssh] profile $profileId storage plane retired: $error');
+      return;
+    }
+    _gate.markDown(profileId);
     _enqueueDisconnect(
       profileId,
       error,
@@ -297,6 +345,7 @@ class SshProfileConnectionCoordinator {
         // surface. Only an explicit resume clears the latch.
         resetReconnectAttempts(profileId);
         _userDisconnectLatched.add(profileId);
+        _gate.suspend(profileId);
         try {
           onNonRetryableClose?.call(profileId, error);
         } on Object catch (hookError, stackTrace) {
@@ -329,6 +378,25 @@ class SshProfileConnectionCoordinator {
     return true;
   }
 
+  void _onGateDown(String profileId) {
+    if (_disposed || _userDisconnectLatched.contains(profileId)) return;
+    monitorFor(profileId).markDown();
+    if (_reconnectInFlight[profileId] == true ||
+        _reconnectTimers.containsKey(profileId)) {
+      return;
+    }
+    _scheduleReconnect(profileId);
+  }
+
+  void _onGateWaiter(String profileId) {
+    if (_disposed || _userDisconnectLatched.contains(profileId)) return;
+    if (_reconnectInFlight[profileId] == true ||
+        _reconnectTimers.containsKey(profileId)) {
+      return;
+    }
+    _scheduleReconnect(profileId);
+  }
+
   void _scheduleReconnect(String profileId, {bool penaltyRefusal = false}) {
     if (_disposed ||
         _reconnectInFlight[profileId] == true ||
@@ -340,7 +408,10 @@ class SshProfileConnectionCoordinator {
 
     final attempts = _reconnectAttempts[profileId] ?? 0;
     final exhausted = attempts >= policy.maxAttempts;
-    final persist = exhausted && _persistRetry(profileId);
+    final persist =
+        exhausted &&
+        (_persistRetry(profileId) ||
+            _gate.hasWaiters(profileId));
     if (exhausted && !persist) {
       appLogger.w(
         '[ssh] profile $profileId reconnect gave up after $attempts attempts',
@@ -364,7 +435,7 @@ class SshProfileConnectionCoordinator {
     final profileId = profile.id;
     if (_reconnectInFlight[profileId] == true) return;
     if (_userDisconnectLatched.contains(profileId)) return;
-    if (monitorFor(profileId).state.isHealthy) return;
+    if (_gate.isUp(profileId)) return;
 
     _reconnectInFlight[profileId] = true;
     _reconnectAttempts[profileId] = (_reconnectAttempts[profileId] ?? 0) + 1;
@@ -387,7 +458,7 @@ class SshProfileConnectionCoordinator {
         '$attempt${persistent ? '' : '/${policy.maxAttempts}'}',
       );
 
-      await reconnectStorage(profile);
+      await _dial(profile);
       if (_userDisconnectLatched.contains(profileId)) {
         _factory.disconnectProfile(
           profileId,
@@ -485,7 +556,8 @@ class SshProfileConnectionCoordinator {
   }
 
   /// Re-establish the pooled storage client for [profile]. Concurrent callers
-  /// share one in-flight attempt.
+  /// share one in-flight attempt. This is the test/compat surface; the retry
+  /// loop itself dials through the injected [_dial] (single-flight supervisor).
   Future<void> reconnectStorage(
     SshProfile profile, {
     Duration timeout = const Duration(seconds: 10),
@@ -493,8 +565,15 @@ class SshProfileConnectionCoordinator {
     final existing = _storageReconnects[profile.id];
     if (existing != null) return existing;
 
+    _gate.allowNextDial(profile.id);
     final attempt = _factory
         .ensureStorageConnected(profile, timeout: timeout)
+        .catchError((Object error, StackTrace stackTrace) {
+          if (isSshTransportConnectionFailure(error)) {
+            _gate.markDown(profile.id);
+          }
+          Error.throwWithStackTrace(error, stackTrace);
+        })
         .whenComplete(() {
           _storageReconnects.remove(profile.id);
         });
@@ -504,6 +583,7 @@ class SshProfileConnectionCoordinator {
 
   Future<void> dispose() async {
     _disposed = true;
+    _gate.onWaiter = null;
     await _poolChangesSubscription?.cancel();
     _poolChangesSubscription = null;
     for (final timer in _disconnectCoalesceTimers.values) {
@@ -514,11 +594,11 @@ class SshProfileConnectionCoordinator {
     }
     _disconnectCoalesceTimers.clear();
     _reconnectTimers.clear();
+    _storageReconnects.clear();
     _pendingDisconnectErrors.clear();
     _pendingDisconnectStacks.clear();
     _pendingScheduleStorageReconnect.clear();
     _pendingEmitDisconnectNotification.clear();
-    _storageReconnects.clear();
     if (!_sessionReconnectSignals.isClosed) {
       await _sessionReconnectSignals.close();
     }

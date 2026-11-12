@@ -70,14 +70,21 @@ final class QoderAcpTranslator extends AcpAgentTranslator {
 
 /// Qoder launch/env declaration.
 ///
-/// `QODER_CONFIG_DIR` isolates settings **and** `.auth`. The provider
-/// capability seeds `.auth` into `sessionToolDir`; without it `session/new`
-/// fails with auth-required, which is why no `authenticate` call is made.
+/// The flavor's config-dir env key isolates settings **and** `.auth`. The
+/// provider capability seeds `.auth` into `sessionToolDir`; without it
+/// `session/new` fails with auth-required, which is why no `authenticate`
+/// call is made.
 final class QoderAcpCapability
     implements AcpCapability, AcpBackgroundTranscriptCapability {
-  const QoderAcpCapability();
+  const QoderAcpCapability({
+    this.transcriptFallbackPrefix = 'qoder',
+    this.configDirEnvKey = 'QODER_CONFIG_DIR',
+    this.tokenUsageEnvKey = 'QODER_EXPOSE_TOKEN_USAGE',
+  });
 
-  static const configDirEnvKey = 'QODER_CONFIG_DIR';
+  final String transcriptFallbackPrefix;
+  final String configDirEnvKey;
+  final String tokenUsageEnvKey;
 
   @override
   String agentExecutable(String cliExecutable) => cliExecutable;
@@ -124,10 +131,13 @@ final class QoderAcpCapability
   }) {
     final env = Map<String, String>.of(baseEnv);
     env[configDirEnvKey] = sessionToolDir;
+    // Qoder zeroes token fields in its transcripts unless this is set; the
+    // usage collector reads those files, so the counts must survive.
+    env[tokenUsageEnvKey] = '1';
     return env;
   }
 
-  /// Qoder writes `<QODER_CONFIG_DIR>/projects/<bucket>/<id>.jsonl`, the same
+  /// Qoder writes `<configDir>/projects/<bucket>/<id>.jsonl`, the same
   /// layout the Claude family uses (Qoder's CLI is Claude-compatible). The
   /// ACP session cannot replay history in place, so tailing this file is the
   /// only way to see out-of-turn work finish.
@@ -140,5 +150,6 @@ final class QoderAcpCapability
     fs: fs,
     sessionToolDir: sessionToolDir,
     sessionId: sessionId,
+    fallbackPrefix: transcriptFallbackPrefix,
   );
 }

@@ -178,6 +178,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     AcpBackgroundLivenessProbeFactory? backgroundLivenessFactory,
     Duration? backgroundSyncInterval,
     this.backgroundSyncWindow = defaultBackgroundSyncWindow,
+    this.holdsLeaseForOutOfTurnRun = false,
     this.chunkCoalesceWindow = defaultChunkCoalesceWindow,
     this.onTurnCheckpoint,
   }) : _runtime = runtime,
@@ -264,6 +265,15 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   final Duration? _backgroundSyncInterval;
   final Duration backgroundSyncWindow;
 
+  /// Whether this agent reports the end of a run it started on its own (see
+  /// `AcpAgentTranslator.reportsOutOfTurnRunEnd`).
+  ///
+  /// Only then can the watch tell "the agent resumed to handle the finished
+  /// background task" from "the agent is idle again": it holds the seat lease
+  /// through that resumed run and drops it on the reported end. Without the
+  /// report, resumed output still means the watch is over.
+  final bool holdsLeaseForOutOfTurnRun;
+
   /// Upper bound on how long streamed text/reasoning deltas stay buffered
   /// before one state emit carries them all.
   ///
@@ -348,6 +358,11 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   /// A background watch is live (lease held, polling scheduled).
   bool _backgroundWorkActive = false;
 
+  /// The watch has seen the agent resume on its own (live output, or replayed
+  /// output past the arm-time baseline). That is a follow-up run in flight —
+  /// distinct from the background task having finished.
+  bool _resumedRunActive = false;
+
   /// Whether the watch has not folded a reconcile yet (used to tell a fast
   /// completion of the armed task from a brand-new background launch).
   bool _backgroundFirstReplay = true;
@@ -379,6 +394,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   Timer? _streamPublishTimer;
   List<AiMessage> _lastStreamedMessages = const [];
   List<AiMessage>? _pendingStreamSnapshot;
+  DateTime? _lastStreamPublishAt;
 
   /// Activity implied by the turn trackers. Callers must have already updated
   /// the trackers for the event in hand.
@@ -983,6 +999,15 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     if (!replaying && _ignoreLiveTurnUpdates && _isTurnContentUpdate(update)) {
       return;
     }
+    // Live agent output while the watch is armed and no client turn is open:
+    // the CLI resumed on its own to handle the finished background task.
+    if (!replaying &&
+        _backgroundWorkActive &&
+        !state.inTurn &&
+        (update is AcpMessageChunk && update.role == AcpRole.assistant ||
+            update is AcpToolCallUpdate)) {
+      _beginResumedTurn();
+    }
     switch (update) {
       case AcpMessageChunk():
         if (isClosed) return;
@@ -1013,6 +1038,9 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         if (isClosed || replaying) return;
         _flushPendingStreamRuns();
         await _onStop(update);
+      case AcpOutOfTurnStop():
+        if (isClosed || replaying) return;
+        unawaited(_onOutOfTurnStop());
       case AcpAuthNotice():
         if (isClosed || replaying) return;
         // `_auth/status_update` is reporting-only. `kind: none` comes from an
@@ -1062,7 +1090,10 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   /// Whether [update] carries turn content that must not leak out of a
   /// cancelled turn. Stops, auth notices and model state remain live.
   static bool _isTurnContentUpdate(AcpSessionUpdate update) => switch (update) {
-    AcpStop() || AcpAuthNotice() || AcpModelStateUpdate() => false,
+    AcpStop() ||
+    AcpOutOfTurnStop() ||
+    AcpAuthNotice() ||
+    AcpModelStateUpdate() => false,
     _ => true,
   };
 
@@ -1277,7 +1308,12 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   @visibleForTesting
   Future<void> debugEndTurnForTest() => _endTurn();
 
-  Future<void> _endTurn() async {
+  /// Ends the visible turn.
+  ///
+  /// [skipCheckpoint] is set for a run the client did not start (the agent's
+  /// own follow-up after a background task): it has no user message to anchor
+  /// a rewind checkpoint to.
+  Future<void> _endTurn({bool skipCheckpoint = false}) async {
     if (_closing || isClosed) return;
     final wasInTurn = state.inTurn;
     final callback = onTurnCheckpoint;
@@ -1290,7 +1326,10 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     }
     // Snapshot before idle. Attention done and inTurn false start the
     // follow-up drain, which must not write the next turn into this commit.
-    if (wasInTurn && callback != null && messageId.isNotEmpty) {
+    if (!skipCheckpoint &&
+        wasInTurn &&
+        callback != null &&
+        messageId.isNotEmpty) {
       try {
         await callback(
           messageId,
@@ -1671,7 +1710,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         return;
       }
       if (baseline != null && textLen > baseline && _liveSubagents.isEmpty) {
-        _stopBackgroundSync();
+        _noteResumedRun(textLen);
       }
       return;
     }
@@ -1685,7 +1724,49 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       _backgroundBaselineTextLen = textLen;
       return;
     }
-    if (textLen > baseline && _liveSubagents.isEmpty) _stopBackgroundSync();
+    if (textLen > baseline && _liveSubagents.isEmpty) {
+      _noteResumedRun(textLen);
+    }
+  }
+
+  /// The agent's out-of-turn output grew: the watched background task finished
+  /// and the agent resumed to handle its notification.
+  ///
+  /// That resumed run is a **turn in flight**, not idle background work: the
+  /// agent is answering (and may keep the CLI busy long after its first
+  /// token), so the seat turns "working" and new input queues behind it.
+  /// [_onOutOfTurnStop] ends it when the CLI reports the run's end; the
+  /// baseline moves meanwhile so the run's own growth does not look like
+  /// completion again.
+  ///
+  /// Without such a report the resumed output is the last evidence this watch
+  /// will get, so the watch ends there as before.
+  void _noteResumedRun(int textLen) {
+    if (!holdsLeaseForOutOfTurnRun) {
+      _stopBackgroundSync();
+      return;
+    }
+    _backgroundBaselineTextLen = textLen;
+    _beginResumedTurn();
+  }
+
+  /// Marks the agent's self-started run as an in-flight turn.
+  ///
+  /// It has no `session/prompt` of ours, but from the operator's side it is the
+  /// same state: the agent is working, input belongs behind it, and the seat
+  /// must stay reclaim-protected until the run ends.
+  void _beginResumedTurn() {
+    if (_closing || isClosed || _resumedRunActive) return;
+    _resumedRunActive = true;
+    emit(
+      state.copyWith(
+        inTurn: true,
+        activity: state.activity == AcpChatActivity.none
+            ? AcpChatActivity.thinking
+            : state.activity,
+      ),
+    );
+    _applyAttention(const AgentStatusEvent(state: AgentSeatAttention.working));
   }
 
   int _assistantTextLen(List<AiMessage> messages) {
@@ -1704,7 +1785,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     final started = _backgroundSyncStartedAt;
     if (started == null) return;
     if (DateTime.now().difference(started) >= backgroundSyncWindow) {
-      _stopBackgroundSync();
+      _expireBackgroundWatch();
       return;
     }
     _backgroundSyncTimer = Timer(_nextBackgroundSyncDelay(started), () {
@@ -1735,7 +1816,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     final started = _backgroundSyncStartedAt;
     if (started == null ||
         DateTime.now().difference(started) >= backgroundSyncWindow) {
-      _stopBackgroundSync();
+      _expireBackgroundWatch();
       return;
     }
     unawaited(_runBackgroundSyncTick(started));
@@ -1772,10 +1853,51 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     return true;
   }
 
+  /// The agent finished a run it started on its own — the follow-up it drains
+  /// for a finished background task. That run is modelled as an in-flight turn
+  /// ([_beginResumedTurn]), so this ends it.
+  ///
+  /// The same frame also ends a run the client cancelled, so it only settles a
+  /// watch whose resumed run the watch has actually seen. A run shorter than
+  /// the poll cadence gets one reconcile first.
+  Future<void> _onOutOfTurnStop() async {
+    if (!_backgroundWorkActive) return;
+    if (!_resumedRunActive) {
+      if (state.inTurn) {
+        // A client turn owns the seat; this frame ended the resumed run behind
+        // it, so only the background watch is over.
+        _stopBackgroundSync();
+        return;
+      }
+      await syncHistory();
+      if (_closing || isClosed || !_backgroundWorkActive) return;
+      if (!_resumedRunActive) return;
+    }
+    _stopBackgroundSync();
+    await _endTurn(skipCheckpoint: true);
+    // The resumed run's final answer usually lands after the last output the
+    // UI saw; reconcile once so it shows without waiting for a reopen.
+    await syncHistory();
+  }
+
+  /// Releases the seat lease when the watch window closes.
+  ///
+  /// A resumed turn has no client prompt and no guaranteed end frame for every
+  /// CLI, so the window is its last bound: leaving `inTurn` set would pin the
+  /// working indicator (and queue every follow-up) forever.
+  void _expireBackgroundWatch() {
+    final resumedTurn = _resumedRunActive && state.inTurn;
+    _stopBackgroundSync();
+    if (resumedTurn && !_closing && !isClosed) {
+      unawaited(_endTurn(skipCheckpoint: true));
+    }
+  }
+
   void _stopBackgroundSync() {
     _backgroundSyncTimer?.cancel();
     _backgroundSyncTimer = null;
     _backgroundSyncStartedAt = null;
+    _resumedRunActive = false;
     if (!_backgroundWorkActive) return;
     _backgroundWorkActive = false;
     _backgroundBaselineTextLen = null;
@@ -1792,6 +1914,11 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   /// Appends only the replayed messages after that anchor; a matched anchor is
   /// replaced with the replayed parts so a truncated final message gains the
   /// text the app missed, while its local id/createdAt are preserved.
+  ///
+  /// A replay without that anchor is a shrunk agent-side view (auto-compaction,
+  /// fork), not a correction of the transcript: the app transcript is the UI
+  /// source of truth, so local rows survive and the replay only adds messages
+  /// the transcript does not already show.
   List<AiMessage> _mergeReplayedHistory({
     required List<AiMessage> current,
     required List<AiMessage> replayed,
@@ -1816,19 +1943,17 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       }
     }
     if (match < 0) {
-      // The replay does not contain the local tail (stale/foreign transcript).
-      // Keep app-only system rows, and reuse the local identity of every
-      // replayed message that still corresponds to one on screen: the replay
-      // is authoritative for content, but minting fresh ids for messages the
-      // user can already see rebuilds every bubble in the virtualized thread.
-      final system = [
-        for (final message in current)
-          if (message.role == AiRole.system) message,
+      // The replay does not contain the local tail. A compacted / forked agent
+      // history replays a shorter view, never a correction of the transcript:
+      // keep every local row and append only replayed content the transcript
+      // does not already show.
+      final additions = <AiMessage>[
+        for (final message in replayed)
+          if (!current.any((local) => _messagesOverlap(local, message)))
+            message,
       ];
-      return [
-        ...system,
-        ..._alignReplayMessages(current: current, replayed: replayed),
-      ];
+      if (additions.isEmpty) return current;
+      return [...current, ...additions];
     }
     final replacement = _mergeMatchedMessage(anchor, replayed[match]);
     return [
@@ -1839,39 +1964,26 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     ];
   }
 
-  /// Greedy forward alignment for a replay without a matching tail anchor.
-  ///
-  /// Walks both lists in order: a replayed message that matches a remaining
-  /// local message reuses that message's id/createdAt (with the fresher
-  /// replayed parts); everything else is genuinely new and keeps the replay's
-  /// id. Lookahead is bounded: a local divergence can shift the two lists by a
-  /// few rows, but scanning arbitrarily far for every replayed message turns a
-  /// long transcript into an O(n²) string comparison pass.
-  List<AiMessage> _alignReplayMessages({
-    required List<AiMessage> current,
-    required List<AiMessage> replayed,
-  }) {
-    final used = <int>{};
-    var cursor = 0;
-    final aligned = <AiMessage>[];
-    for (final message in replayed) {
-      var match = -1;
-      final limit = cursor + 24 < current.length ? cursor + 24 : current.length;
-      for (var i = cursor; i < limit; i++) {
-        if (used.contains(i)) continue;
-        if (!_messagesMatch(current[i], message)) continue;
-        match = i;
-        break;
-      }
-      if (match < 0) {
-        aligned.add(message);
-        continue;
-      }
-      used.add(match);
-      cursor = match + 1;
-      aligned.add(_mergeMatchedMessage(current[match], message));
+  /// Symmetric counterpart of [_messagesMatch], used when a replay has no
+  /// local anchor so replayed content the transcript already shows is not
+  /// appended twice.
+  bool _messagesOverlap(AiMessage a, AiMessage b) {
+    if (a.role != b.role) return false;
+    final aText = _textOf(a);
+    final bText = _textOf(b);
+    if (a.role != AiRole.assistant) return aText == bText;
+    if (aText.isNotEmpty && bText.isNotEmpty) {
+      return aText.startsWith(bText) || bText.startsWith(aText);
     }
-    return aligned;
+    final aTools = _toolIdsOf(a);
+    final bTools = _toolIdsOf(b);
+    if (aTools.isNotEmpty || bTools.isNotEmpty) {
+      return aTools.length == bTools.length && aTools.containsAll(bTools);
+    }
+    final aReasoning = _reasoningOf(a);
+    final bReasoning = _reasoningOf(b);
+    return aReasoning.startsWith(bReasoning) ||
+        bReasoning.startsWith(aReasoning);
   }
 
   bool _messagesMatch(AiMessage current, AiMessage replayed) {
@@ -2222,9 +2334,20 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     final transcript = _transcript;
     if (transcript == null) return;
     final snapshot = _messagesForDisk();
+    // Publish before waiting for disk: transcript compaction / slow media must
+    // not freeze the live remote stream. The final invalidation/snapshot reload
+    // reconciles if the write fails.
+    _queueStreamSnapshot(snapshot);
+    final sw = Stopwatch()..start();
     try {
       await transcript.saveMessages(snapshot);
-      _queueStreamSnapshot(snapshot);
+      final elapsed = sw.elapsedMilliseconds;
+      if (elapsed >= 250) {
+        appLogger.w(
+          '[acp-chat] slow persist session=$sessionId '
+          'messages=${snapshot.length} ms=$elapsed',
+        );
+      }
     } on Object catch (error, stackTrace) {
       appLogger.e(
         '[acp-chat] persist failed session=$sessionId: $error',
@@ -2245,6 +2368,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     final snapshot = _pendingStreamSnapshot;
     _pendingStreamSnapshot = null;
     if (snapshot == null || isClosed) return;
+    final sw = Stopwatch()..start();
     final delta = buildAcpChatTranscriptDelta(
       previous: _lastStreamedMessages,
       next: snapshot,
@@ -2264,6 +2388,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         payload: payload,
         replace: true,
       );
+      _logStreamPublish(payload, sw, snapshot.length);
       return;
     }
     if (delta.isEmpty) return;
@@ -2272,6 +2397,21 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       sessionId: sessionId,
       memberId: seatMemberId == acpMemberId ? '' : seatMemberId,
       payload: payload,
+    );
+    _logStreamPublish(payload, sw, snapshot.length);
+  }
+
+  void _logStreamPublish(String payload, Stopwatch sw, int messageCount) {
+    final now = DateTime.now();
+    final gapMs = _lastStreamPublishAt == null
+        ? 0
+        : now.difference(_lastStreamPublishAt!).inMilliseconds;
+    _lastStreamPublishAt = now;
+    final elapsed = sw.elapsedMilliseconds;
+    if (gapMs < 1000 && payload.length < 4096 && elapsed < 50) return;
+    appLogger.d(
+      '[acp-stream] flush session=$sessionId bytes=${payload.length} '
+      'ms=$elapsed gapMs=$gapMs messages=$messageCount',
     );
   }
 

@@ -51,6 +51,19 @@ void main() {
     );
   });
 
+  test('Grok host uses bundled grok', () {
+    expect(
+      resolveManagedProviderBrandIcon(
+        _provider(
+          name: 'Grok / Cursor / X',
+          url:
+              'https://grok.com/dashboard/api/dashboard/v2/usage-status?scope=user',
+        ).copyWith(kind: ManagedProviderKind.subscriptionQuota),
+      ),
+      const ManagedProviderBrandIconSpec.bundled('grok'),
+    );
+  });
+
   test('DeepSeek host or name uses bundled deepseek', () {
     expect(
       resolveManagedProviderBrandIcon(
@@ -90,6 +103,37 @@ void main() {
     expect(
       resolveManagedProviderBrandIcon(_provider(name: 'CodeBuddy')),
       const ManagedProviderBrandIconSpec.bundled('codebuddy'),
+    );
+  });
+
+  test('Qoder host or name uses bundled qoder', () {
+    // Preset endpoints resolve by host even when the provider is renamed.
+    expect(
+      resolveManagedProviderBrandIcon(
+        _provider(
+          name: 'Custom',
+          url: 'https://openapi.qoder.sh/api/v2/quota/usage',
+        ),
+      ),
+      const ManagedProviderBrandIconSpec.bundled('qoder'),
+    );
+    expect(
+      resolveManagedProviderBrandIcon(
+        _provider(
+          name: 'Custom',
+          url: 'https://openapi.qoder.com.cn/api/v2/quota/usage',
+        ),
+      ),
+      const ManagedProviderBrandIconSpec.bundled('qoder'),
+    );
+    // Name fallback for non-preset endpoints.
+    expect(
+      resolveManagedProviderBrandIcon(_provider(name: 'Qoder')),
+      const ManagedProviderBrandIconSpec.bundled('qoder'),
+    );
+    expect(
+      resolveManagedProviderBrandIcon(_provider(name: 'Qoder CN')),
+      const ManagedProviderBrandIconSpec.bundled('qoder'),
     );
   });
 

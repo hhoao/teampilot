@@ -46,6 +46,7 @@ extension AppLocalizationsX on AppLocalizations {
       CliTool.codebuddy => appProvider.toolCodebuddy,
       CliTool.antigravity => appProvider.toolAntigravity,
       CliTool.qoder => appProvider.toolQoder,
+      CliTool.qoderCn => appProvider.toolQoderCn,
     };
   }
 
@@ -61,9 +62,12 @@ extension AppLocalizationsX on AppLocalizations {
     'codex' => managedProviders.quickPresetCodex,
     'claude-code' => managedProviders.quickPresetClaudeCode,
     'cursor' => managedProviders.quickPresetCursor,
+    'grok-x' => managedProviders.quickPresetGrokX,
     'codebuddy' => managedProviders.quickPresetCodebuddy,
     'deepseek' => managedProviders.quickPresetDeepSeek,
     'opencode-go' => managedProviders.quickPresetOpencodeGo,
+    'qoder' => managedProviders.quickPresetQoder,
+    'qoder-cn' => managedProviders.quickPresetQoderCn,
     kManagedProviderQuickPresetCustomId => managedProviders.quickPresetCustom,
     _ => id,
   };
@@ -72,9 +76,12 @@ extension AppLocalizationsX on AppLocalizations {
     'codex' => managedProviders.quickPresetCodexHint,
     'claude-code' => managedProviders.quickPresetClaudeCodeHint,
     'cursor' => managedProviders.quickPresetCursorHint,
+    'grok-x' => managedProviders.quickPresetGrokXHint,
     'codebuddy' => managedProviders.quickPresetCodebuddyHint,
     'deepseek' => managedProviders.quickPresetDeepSeekHint,
     'opencode-go' => managedProviders.quickPresetOpencodeGoHint,
+    'qoder' => managedProviders.quickPresetQoderHint,
+    'qoder-cn' => managedProviders.quickPresetQoderCnHint,
     kManagedProviderQuickPresetCustomId =>
       managedProviders.quickPresetCustomHint,
     _ => '',

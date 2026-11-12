@@ -57,15 +57,17 @@ extension SshClientFactoryLegacyStorage on SshClientFactory {
           reason: SshTransportCloseReason.transportError,
         );
       } else {
+        // The user edited the host: a local re-target, not a server host-key
+        // change. Keep it retryable instead of latching the profile.
         _evictLegacyProfile(
           profile.id,
           closePooled: true,
-          reason: SshTransportCloseReason.hostIdentityChanged,
+          reason: SshTransportCloseReason.profileInvalidated,
         );
       }
     }
 
-    final client = await _connectClient(
+    final SSHClient client = await _connectClient(
       profile,
       plane: SshTransportPlane.storage,
       timeout: timeout,
@@ -81,13 +83,13 @@ extension SshClientFactoryLegacyStorage on SshClientFactory {
       await ready;
       pooled.readyCompleted = true;
       _notifyPoolChange(profile.id);
-    } on Object {
+    } on Object catch (error, stackTrace) {
       _evictLegacyProfile(
         profile.id,
         closePooled: true,
         reason: SshTransportCloseReason.authFailed,
       );
-      rethrow;
+      Error.throwWithStackTrace(error, stackTrace);
     }
     return client;
   }

@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../../../../models/app_provider_config.dart';
-import '../../../../models/team_config.dart';
+import '../../../../models/launch_security_policy.dart';
 import '../../../../utils/logging/logger_utils.dart';
 import '../../../storage/home_storage.dart';
 import '../../registry/capabilities/headless_capability.dart';
@@ -12,22 +12,27 @@ import '../../registry/launch/headless_launch_context_adapter.dart';
 import '../../registry/launch/user_extra_args_provider.dart';
 import '../provider/qoder_auth_store.dart';
 import '../provider/qoder_provider_settings_resolver.dart';
+import '../qoder_flavor.dart';
 
 /// Qoder one-shot via `qodercli -p`.
 ///
-/// `QODER_CONFIG_DIR` points at the one-shot temp config dir. Qoder is
+/// The flavor's config-dir env key points at the one-shot temp config dir. Qoder is
 /// account-only (no API key / base URL), so provisioning writes the model
 /// selection to `settings.json` and seeds `.auth` from the provider store or
 /// the machine login — a fresh config dir cannot authenticate on its own.
 final class QoderHeadlessCapability
     with HeadlessProvisionSupport
     implements HeadlessCapability {
-  const QoderHeadlessCapability({this.storage});
+  const QoderHeadlessCapability({
+    this.storage,
+    this.flavor = QoderFlavor.global,
+  });
 
   @override
   final HomeStorage? storage;
 
-  static const configDirEnvKey = 'QODER_CONFIG_DIR';
+  final QoderFlavor flavor;
+
   static const credentialsMissingWarning = 'qoder_credentials_missing';
 
   @override
@@ -40,11 +45,13 @@ final class QoderHeadlessCapability
   bool get supportsPromptStdin => true;
 
   @override
-  String get executable => 'qodercli';
+  String get executable => flavor.executableName;
 
   @override
   Map<String, String> buildEnvironment(HeadlessLaunchContext context) => {
-    configDirEnvKey: context.configDir,
+    flavor.configDirEnvKey: context.configDir,
+    // Same reason as the ACP launch: keep real token counts in the transcript.
+    flavor.tokenUsageEnvKey: '1',
   };
 
   @override
@@ -54,7 +61,7 @@ final class QoderHeadlessCapability
   Iterable<CliLaunchArgContribution> buildHeadlessLaunchArgs(
     CliHeadlessLaunchContext ctx,
   ) sync* {
-    final interactive = interactiveContextForHeadless(ctx, CliTool.qoder);
+    final interactive = interactiveContextForHeadless(ctx, flavor.cli);
     yield CliLaunchArgContribution(
       key: 'qoder-headless-command',
       phase: LaunchArgPhase.command,
@@ -164,6 +171,8 @@ final class QoderHeadlessCapability
       basePath: basePath,
       pathContext: fs.pathContext,
       machineHome: home,
+      namespace: flavor.authNamespace,
+      useMachineFallback: flavor.allowMachineAuthFallback,
     );
     if (await store.seedSessionAuth(
       providerId: providerId,
@@ -191,6 +200,7 @@ final class QoderHeadlessCapability
       basePath: basePath,
       fs: fs,
       storage: homeStorage,
+      cli: flavor.cli,
     );
     final byId = await resolver.findById(ctx.providerId);
     if (byId != null) return byId;

@@ -54,6 +54,7 @@ extension SshClientFactoryNarrowOperations on SshClientFactory {
     int port, {
     Duration timeout = const Duration(seconds: 10),
   }) async {
+    _ioGuard(profile.id);
     if (_connector != null) {
       final client = await createMemberClient(profile, timeout: timeout);
       try {
@@ -66,17 +67,17 @@ extension SshClientFactoryNarrowOperations on SshClientFactory {
             reason: SshTransportCloseReason.memberSessionClosed,
           ),
         );
-      } on Object {
+      } on Object catch (error, stackTrace) {
         await _disconnectQuietly(client);
-        rethrow;
+        Error.throwWithStackTrace(error, stackTrace);
       }
     }
     final session = await _openWorkerForwardSession(profile, timeout: timeout);
     try {
       return await session.openLocal(host, port);
-    } on Object {
+    } on Object catch (error, stackTrace) {
       await session.close();
-      rethrow;
+      Error.throwWithStackTrace(error, stackTrace);
     }
   }
 
@@ -84,6 +85,7 @@ extension SshClientFactoryNarrowOperations on SshClientFactory {
     SshProfile profile, {
     Duration timeout = const Duration(seconds: 10),
   }) async {
+    _ioGuard(profile.id);
     final lease = await workerManager.acquire(profile);
     try {
       final target = await resolveWorkerDialTarget(profile);

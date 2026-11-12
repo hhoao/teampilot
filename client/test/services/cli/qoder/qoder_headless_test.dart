@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_provider_config.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/qoder/capabilities/headless.dart';
+import 'package:teampilot/services/cli/qoder/qoder_flavor.dart';
 import 'package:teampilot/services/cli/registry/capabilities/headless_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_assembler.dart';
@@ -56,10 +57,20 @@ void main() {
       expect(cap.configFiles(_run()), isEmpty);
     });
 
-    test('pins QODER_CONFIG_DIR and nothing else', () {
+    test('pins QODER_CONFIG_DIR and exposes token usage', () {
       const cap = QoderHeadlessCapability();
       expect(cap.buildEnvironment(_run()), {
-        QoderHeadlessCapability.configDirEnvKey: _configDir,
+        QoderFlavor.global.configDirEnvKey: _configDir,
+        QoderFlavor.global.tokenUsageEnvKey: '1',
+      });
+    });
+
+    test('CN headless runs qoderclicn and pins QODERCN_CONFIG_DIR', () {
+      const cap = QoderHeadlessCapability(flavor: QoderFlavor.cn);
+      expect(cap.executable, 'qoderclicn');
+      expect(cap.buildEnvironment(_run()), {
+        QoderFlavor.cn.configDirEnvKey: _configDir,
+        QoderFlavor.cn.tokenUsageEnvKey: '1',
       });
     });
   });

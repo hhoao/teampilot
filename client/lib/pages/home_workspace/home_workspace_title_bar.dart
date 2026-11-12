@@ -26,6 +26,7 @@ import '../../widgets/notification/notification_bell_button.dart';
 import '../../widgets/android_work_environment_selector.dart';
 import '../../widgets/team_pilot_brand_logo.dart';
 import '../../widgets/window_chrome_controls.dart';
+import '../../widgets/light_hover_row.dart';
 import '../../widgets/window_drag_area.dart';
 import '../config/config_workspace.dart';
 import '../workspace_shell/workspace_shell_tabs.dart';
@@ -268,7 +269,7 @@ class _HomeTitleBarState extends State<HomeTitleBar> with WindowListener {
 
   Future<void> _syncExpanded() async {
     final expanded = await isDesktopWindowExpanded();
-    if (!mounted) return;
+    if (!mounted || _isMaximized == expanded) return;
     setState(() => _isMaximized = expanded);
   }
 
@@ -285,12 +286,14 @@ class _HomeTitleBarState extends State<HomeTitleBar> with WindowListener {
   void onWindowLeaveFullScreen() => unawaited(_syncExpanded());
 
   Future<void> _toggleMaximize({bool optionPressed = false}) async {
+    // Flip the glyph now; the native event below arrives only after the OS
+    // transition finishes (macOS fullscreen animation / Linux WM maximize).
+    setState(() => _isMaximized = !_isMaximized);
     if (Platform.isMacOS) {
       await handleMacGreenButton(optionPressed: optionPressed);
     } else {
       await toggleDesktopWindowExpand();
     }
-    await _syncExpanded();
   }
 
   Widget _buildWindowControls() {
@@ -730,7 +733,8 @@ class _WorkspaceTabState extends State<_WorkspaceTab> {
     return Tooltip(
       message: widget.tooltip,
       waitDuration: const Duration(milliseconds: 500),
-      child: TpHover(
+      child: LightHoverRow(
+        addButtonSemantics: true,
         onTap: widget.onTap,
         onSecondaryTapDown: widget.closable && widget.onClose != null
             ? _showTabContextMenuFromTap

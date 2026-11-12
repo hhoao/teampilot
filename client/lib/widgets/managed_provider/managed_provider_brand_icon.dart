@@ -63,6 +63,9 @@ ManagedProviderBrandIconSpec resolveManagedProviderBrandIcon(
   if (host == 'cursor.com') {
     return const ManagedProviderBrandIconSpec.bundled('cursor');
   }
+  if (host == 'grok.com') {
+    return const ManagedProviderBrandIconSpec.bundled('grok');
+  }
   if (host == 'api.anthropic.com' ||
       host == 'anthropic.com' ||
       name == 'claude code' ||
@@ -82,6 +85,12 @@ ManagedProviderBrandIconSpec resolveManagedProviderBrandIcon(
   }
   if (host == 'opencode.ai' || name == 'opencode' || name == 'opencode go') {
     return const ManagedProviderBrandIconSpec.bundled('opencode');
+  }
+  if (host == 'openapi.qoder.sh' ||
+      host == 'openapi.qoder.com.cn' ||
+      name == 'qoder' ||
+      name == 'qoder cn') {
+    return const ManagedProviderBrandIconSpec.bundled('qoder');
   }
   final iconUrl = provider.brand.iconUrl?.trim() ?? '';
   if (iconUrl.startsWith('https://')) {

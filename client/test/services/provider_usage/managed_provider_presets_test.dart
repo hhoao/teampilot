@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:teampilot/l10n/l10n_extensions.dart';
 import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_presets.dart';
 
@@ -9,9 +10,12 @@ void main() {
       'codex',
       'claude-code',
       'cursor',
+      'grok-x',
       'codebuddy',
       'deepseek',
       'opencode-go',
+      'qoder',
+      'qoder-cn',
     ]);
 
     final codex = managedProviderPresetById('codex')!;
@@ -38,6 +42,26 @@ void main() {
       cursor.template.endpointConfig.credentialTemplate,
       'WorkosCursorSessionToken={accountId}::{accessToken}',
     );
+
+    final grokX = managedProviderPresetById('grok-x')!;
+    expect(grokX.labelId, 'grok-x');
+    expect(grokX.hintId, 'grok-x');
+    expect(grokX.schema, isNull);
+    expect(grokX.template.name, 'Grok / Cursor / X');
+    expect(grokX.template.kind, ManagedProviderKind.subscriptionQuota);
+    expect(grokX.template.adapterId, 'grok-dashboard-usage');
+    expect(
+      grokX.template.endpointConfig.url,
+      'https://grok.com/dashboard/api/dashboard/v2/usage-status?scope=user',
+    );
+    expect(grokX.template.endpointConfig.method, 'GET');
+    expect(grokX.template.endpointConfig.credentialSource, 'cli:cursor');
+    expect(grokX.template.endpointConfig.windows, isEmpty);
+    expect(grokX.template.endpointConfig.credentialTemplate, isNull);
+    expect(grokX.template.endpointConfig.headers, isEmpty);
+    expect(grokX.template.displayConfig.currency, isNull);
+    expect(grokX.template.displayConfig.decimalPlaces, isNull);
+    expect(grokX.template.displayConfig.showPercent, isFalse);
 
     final codebuddy = managedProviderPresetById('codebuddy')!;
     expect(codebuddy.template.name, 'CodeBuddy');
@@ -70,6 +94,32 @@ void main() {
     expect(endpoint.credentialPlacement, 'header');
     expect(endpoint.credentialPrefix, 'Bearer ');
     expect(preset.template.credentialRef, isNull);
+  });
+
+  test('Qoder presets are PAT-backed and region-specific', () {
+    final global = managedProviderPresetById('qoder')!;
+    expect(global.template.name, 'Qoder');
+    expect(global.template.kind, ManagedProviderKind.subscriptionQuota);
+    expect(global.template.adapterId, 'qoder-usage');
+    expect(
+      global.template.endpointConfig.url,
+      'https://openapi.qoder.sh/api/v2/quota/usage',
+    );
+    expect(global.template.endpointConfig.method, 'GET');
+    expect(global.template.endpointConfig.credentialField, 'apiKey');
+    expect(global.template.endpointConfig.credentialSource, 'secret');
+    expect(global.template.displayConfig.unit, 'credits');
+    expect(global.schema?.isFieldEditable('endpointConfig.url'), isTrue);
+    expect(global.schema?.isFieldEditable('apiKey'), isTrue);
+    expect(global.schema?.hasField('endpointConfig.windows'), isFalse);
+
+    final cn = managedProviderPresetById('qoder-cn')!;
+    expect(cn.template.name, 'Qoder CN');
+    expect(
+      cn.template.endpointConfig.url,
+      'https://openapi.qoder.com.cn/api/v2/quota/usage',
+    );
+    expect(cn.template.adapterId, 'qoder-usage');
   });
 
   test('lookup returns null for unknown preset ids', () {
@@ -118,10 +168,32 @@ void main() {
       'codex',
       'claude-code',
       'cursor',
+      'grok-x',
       'codebuddy',
       'deepseek',
       'opencode-go',
+      'qoder',
+      'qoder-cn',
       kManagedProviderQuickPresetCustomId,
     ]);
+  });
+
+  test('every quick preset id has an English label and hint', () {
+    final l10n = AppLocalizationsEn();
+    for (final id in managedProviderQuickPresetOptionIds) {
+      expect(l10n.managedProviderPresetLabel(id), isNotEmpty, reason: id);
+      expect(l10n.managedProviderPresetHint(id), isNotEmpty, reason: id);
+    }
+
+    expect(l10n.managedProviderPresetLabel('qoder'), 'Qoder');
+    expect(l10n.managedProviderPresetLabel('qoder-cn'), 'Qoder CN');
+    expect(
+      l10n.managedProviderPresetHint('qoder-cn'),
+      contains('qoder.com.cn'),
+    );
+    expect(
+      l10n.managedProviderPresetHint('qoder'),
+      isNot(contains('qoder.com.cn')),
+    );
   });
 }

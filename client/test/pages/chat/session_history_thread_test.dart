@@ -5,11 +5,14 @@ import 'package:ai_message_ui/ai_message_ui.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
+import 'package:teampilot/models/failed_message_record.dart';
 import 'package:teampilot/pages/chat/history_scroll_cursor_lock.dart';
 import 'package:teampilot/pages/chat/session_history_live_chrome.dart';
 import 'package:teampilot/pages/chat/session_history_scroll_to_bottom_button.dart';
 import 'package:teampilot/pages/chat/session_history_thread.dart';
+import 'package:teampilot/services/chat/rewind/seat_branches.dart';
 import 'package:teampilot/widgets/scroll_cursor_lock.dart';
 import 'package:teampilot/widgets/session_working_spinner.dart';
 import 'package:tp_markdown/tp_markdown.dart'
@@ -34,12 +37,16 @@ Widget _harness({
   bool isLoadingOlder = false,
   SessionHistoryLiveChrome liveChrome = SessionHistoryLiveChrome.none,
   String? backgroundLabel,
+  String? provisioningLabel,
   Future<void> Function()? onLoadOlder,
   ValueNotifier<String?>? visibleOwnerId,
   bool? mobilePerformanceMode,
+  Map<String, FailedMessageStatus> pendingDeliveryStatuses = const {},
   bool expandLatest = true,
   double width = 600,
   double height = 400,
+  SeatBranches? branches,
+  Future<bool> Function(String messageId, String text)? onEditUserMessage,
 }) {
   return MaterialApp(
     localizationsDelegates: appLocalizationsDelegates,
@@ -58,9 +65,13 @@ Widget _harness({
           isLoadingOlder: isLoadingOlder,
           liveChrome: liveChrome,
           backgroundLabel: backgroundLabel,
+          provisioningLabel: provisioningLabel,
           onLoadOlder: onLoadOlder,
           visibleOwnerId: visibleOwnerId,
           mobilePerformanceMode: mobilePerformanceMode,
+          pendingDeliveryStatuses: pendingDeliveryStatuses,
+          branches: branches ?? const SeatBranches.empty(),
+          onEditUserMessage: onEditUserMessage,
         ),
       ),
     ),
@@ -881,6 +892,44 @@ void main() {
     expect(find.text('Starting…'), findsOneWidget);
   });
 
+  testWidgets('provisioningLabel replaces the starting footer text', (
+    tester,
+  ) async {
+    final store = ExternalStoreAiThreadRuntime()
+      ..setMessages(_soloUserMessages(5));
+
+    await tester.pumpWidget(
+      _harness(
+        runtime: store,
+        liveChrome: SessionHistoryLiveChrome.starting,
+        provisioningLabel: 'Preparing remote environment…',
+      ),
+    );
+    await _pumpLive(tester);
+
+    expect(find.byKey(kSessionHistoryRunningFooterKey), findsOneWidget);
+    expect(find.text('Preparing remote environment…'), findsOneWidget);
+    expect(find.text('Starting…'), findsNothing);
+  });
+
+  testWidgets('footer keeps its existing label when provisioningLabel is null', (
+    tester,
+  ) async {
+    final store = ExternalStoreAiThreadRuntime()
+      ..setMessages(_soloUserMessages(5));
+
+    await tester.pumpWidget(
+      _harness(
+        runtime: store,
+        liveChrome: SessionHistoryLiveChrome.starting,
+      ),
+    );
+    await _pumpLive(tester);
+
+    expect(find.byKey(kSessionHistoryRunningFooterKey), findsOneWidget);
+    expect(find.text('Starting…'), findsOneWidget);
+  });
+
   testWidgets('sync runtime notify while sibling builds does not throw', (
     tester,
   ) async {
@@ -1255,6 +1304,324 @@ void main() {
       expect(find.textContaining('Thinking process'), findsOneWidget);
       expect(find.textContaining('active thought'), findsNothing);
       expect(find.textContaining('finished thought'), findsNothing);
+    },
+  );
+
+  testWidgets('mobile thread attaches a long-press gesture to messages', (tester) async {
+    final store = ExternalStoreAiThreadRuntime()
+      ..setMessages(_soloUserMessages(3));
+
+    await tester.pumpWidget(
+      _harness(runtime: store, mobilePerformanceMode: true),
+    );
+    await pumpUntilSettled(tester);
+
+    final finder = find.byKey(const ValueKey('chat-message-gestures:m0'));
+    expect(finder, findsOneWidget);
+    expect(
+      tester.widget<GestureDetector>(finder).onLongPressStart,
+      isNotNull,
+    );
+  });
+
+  testWidgets('desktop thread attaches no message gesture wrapper', (tester) async {
+    final store = ExternalStoreAiThreadRuntime()
+      ..setMessages(_soloUserMessages(3));
+
+    await tester.pumpWidget(
+      _harness(runtime: store, mobilePerformanceMode: false),
+    );
+    await pumpUntilSettled(tester);
+
+    expect(
+      find.byKey(const ValueKey('chat-message-gestures:m0')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('long press opens the action menu, not the text selection toolbar', (tester) async {
+    final store = ExternalStoreAiThreadRuntime()
+      ..setMessages(_soloUserMessages(3));
+
+    await tester.pumpWidget(
+      _harness(runtime: store, mobilePerformanceMode: true),
+    );
+    await pumpUntilSettled(tester);
+
+    await tester.longPress(find.text('msg 0'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byType(TpActionMenuItem), findsWidgets);
+    expect(find.text('Select all'), findsNothing);
+  });
+
+  // The per-turn body cache must invalidate when a message flips to a failed
+  // delivery status, otherwise the cached body keeps a stale "Retry" menu
+  // item. Controller-mandated coverage; the brief's three integration tests
+  // do not exercise _bodyCacheKeyForTurn's delivery-status key.
+  testWidgets(
+    'body cache key changes when a message delivery status flips',
+    (tester) async {
+      final store = ExternalStoreAiThreadRuntime()
+        ..setMessages(_soloUserMessages(3));
+      const turn = ThreadTurn(id: 'm0', messageIds: ['m0']);
+
+      Object? keyForTurn() => tester
+          .widget<VirtualThreadViewport>(find.byType(VirtualThreadViewport))
+          .bodyCacheKeyForTurn!(turn);
+
+      await tester.pumpWidget(_harness(runtime: store));
+      await pumpUntilSettled(tester);
+      final before = keyForTurn();
+
+      await tester.pumpWidget(
+        _harness(
+          runtime: store,
+          pendingDeliveryStatuses: const {'m0': FailedMessageStatus.failed},
+        ),
+      );
+      await pumpUntilSettled(tester);
+      final after = keyForTurn();
+
+      expect(before, isNot(after));
+    },
+  );
+
+  testWidgets('tapping a user bubble opens the edit sheet and dims other messages', (tester) async {
+    final store = ExternalStoreAiThreadRuntime()
+      ..setMessages(const [
+        AiMessage(
+          id: 'u1',
+          role: AiRole.user,
+          parts: [AiTextPart(text: 'first')],
+        ),
+        AiMessage(
+          id: 'a1',
+          role: AiRole.assistant,
+          parts: [AiTextPart(text: 'answer')],
+        ),
+      ]);
+
+    await tester.pumpWidget(
+      _harness(
+        runtime: store,
+        mobilePerformanceMode: true,
+        branches: const SeatBranches(
+          turns: {
+            'u1': SeatBranchVersion(
+              index: 1,
+              count: 1,
+              commit: 'c1',
+              siblings: ['c1'],
+            ),
+          },
+        ),
+        onEditUserMessage: (_, __) async => true,
+      ),
+    );
+    await pumpUntilSettled(tester);
+
+    await tester.tap(find.text('first'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(
+      find.byKey(const ValueKey('chat-edit-sheet-field')),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('chat-edit-sheet-field')))
+          .controller!
+          .text,
+      'first',
+    );
+    // Only the sheet owns a TextField: the inline editor stays off on mobile.
+    expect(find.byType(TextField), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('chat-message-dim:a1')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('chat-message-dim:u1')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('desktop keeps the inline editor instead of the bottom sheet', (tester) async {
+    final store = ExternalStoreAiThreadRuntime()
+      ..setMessages(const [
+        AiMessage(
+          id: 'u1',
+          role: AiRole.user,
+          parts: [AiTextPart(text: 'first')],
+        ),
+      ]);
+
+    await tester.pumpWidget(
+      _harness(
+        runtime: store,
+        mobilePerformanceMode: false,
+        branches: const SeatBranches(
+          turns: {
+            'u1': SeatBranchVersion(
+              index: 1,
+              count: 1,
+              commit: 'c1',
+              siblings: ['c1'],
+            ),
+          },
+        ),
+        onEditUserMessage: (_, __) async => true,
+      ),
+    );
+    await pumpUntilSettled(tester);
+
+    await tester.tap(find.byTooltip('Edit message'));
+    await tester.pump();
+
+    expect(find.byType(TextField), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('chat-edit-sheet-field')),
+      findsNothing,
+    );
+    expect(find.byKey(const ValueKey('chat-message-dim:u1')), findsNothing);
+  });
+
+  testWidgets(
+    'mobile edit submit calls onEditUserMessage and leaves the transcript undimmed',
+    (tester) async {
+      final store = ExternalStoreAiThreadRuntime()
+        ..setMessages(const [
+          AiMessage(
+            id: 'u1',
+            role: AiRole.user,
+            parts: [AiTextPart(text: 'first')],
+          ),
+          AiMessage(
+            id: 'a1',
+            role: AiRole.assistant,
+            parts: [AiTextPart(text: 'answer')],
+          ),
+        ]);
+      final submitted = <String>[];
+      final gate = Completer<bool>();
+
+      await tester.pumpWidget(
+        _harness(
+          runtime: store,
+          mobilePerformanceMode: true,
+          branches: _singleVersionBranches('u1'),
+          onEditUserMessage: (id, text) {
+            submitted.add('$id:$text');
+            return gate.future;
+          },
+        ),
+      );
+      await pumpUntilSettled(tester);
+
+      await tester.tap(find.text('first'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await tester.enterText(
+        find.byKey(const ValueKey('chat-edit-sheet-field')),
+        'edited',
+      );
+      await tester.tap(find.byKey(const ValueKey('chat-edit-sheet-send')));
+      await tester.pump();
+
+      gate.complete(true);
+      await tester.pumpAndSettle();
+
+      expect(submitted, ['u1:edited']);
+      expect(find.byKey(const ValueKey('chat-edit-sheet-field')), findsNothing);
+      expect(find.byKey(const ValueKey('chat-message-dim:a1')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('chat-message-gestures:u1')),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'dismissing the edit sheet mid-submit does not soft-lock the transcript on failure',
+    (tester) async {
+      final store = ExternalStoreAiThreadRuntime()
+        ..setMessages(const [
+          AiMessage(
+            id: 'u1',
+            role: AiRole.user,
+            parts: [AiTextPart(text: 'first')],
+          ),
+          AiMessage(
+            id: 'a1',
+            role: AiRole.assistant,
+            parts: [AiTextPart(text: 'answer')],
+          ),
+        ]);
+      final submitted = <String>[];
+      final gate = Completer<bool>();
+
+      await tester.pumpWidget(
+        _harness(
+          runtime: store,
+          mobilePerformanceMode: true,
+          branches: _singleVersionBranches('u1'),
+          onEditUserMessage: (id, text) {
+            submitted.add('$id:$text');
+            return gate.future;
+          },
+        ),
+      );
+      await pumpUntilSettled(tester);
+
+      await tester.tap(find.text('first'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await tester.enterText(
+        find.byKey(const ValueKey('chat-edit-sheet-field')),
+        'edited',
+      );
+      await tester.tap(find.byKey(const ValueKey('chat-edit-sheet-send')));
+      await tester.pump();
+
+      // Dismiss the sheet while the submit is still held open.
+      await tester.tap(find.byKey(const ValueKey('chat-edit-sheet-close')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('chat-edit-sheet-field')), findsNothing);
+
+      // The failed submit re-latches `editingMessageId`; the thread must
+      // reconcile it instead of leaving every other message dimmed and inert.
+      gate.complete(false);
+      await tester.pumpAndSettle();
+
+      expect(submitted, ['u1:edited']);
+      expect(find.byKey(const ValueKey('chat-message-dim:a1')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('chat-message-gestures:a1')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('chat-message-gestures:u1')),
+        findsOneWidget,
+      );
+    },
+  );
+}
+
+SeatBranches _singleVersionBranches(String messageId) {
+  return SeatBranches(
+    turns: {
+      messageId: const SeatBranchVersion(
+        index: 1,
+        count: 1,
+        commit: 'c1',
+        siblings: ['c1'],
+      ),
     },
   );
 }
