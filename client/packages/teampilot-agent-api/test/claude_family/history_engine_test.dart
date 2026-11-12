@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
@@ -18,7 +19,25 @@ void main() {
   test('locateClaudeTranscript returns null when nothing matches', () async {
     expect(await locateClaudeTranscript(_ctx(_Fs())), isNull);
   });
+
+  test('compatible resolvers log through the injected AgentLogger', () async {
+    final logger = _RecordingLogger();
+    final resolver = ClaudeCompatibleSideResolver(logger: logger);
+    final fs = _Fs()
+      ..dirs.addAll(['/root/projects/b/t1/subagents'])
+      ..files['/root/projects/b/t1/subagents/agent-bad.meta.json'] = '{not json';
+    await resolver.resolve(
+      part: _toolPart('agent'),
+      ctx: _ctx(fs),
+      parentHandle: null,
+      rootTranscriptPath: '/root/projects/b/t1.jsonl',
+    );
+    expect(logger.warnings, isNotEmpty);
+  });
 }
+
+AiToolCallPart _toolPart(String name) =>
+    AiToolCallPart(toolCallId: 'c1', toolName: name);
 
 SessionHistoryContext _ctx(_Fs fs) => SessionHistoryContext(
       fs: fs,
@@ -100,6 +119,15 @@ final class _Fs implements AgentFileSystem {
   @override
   Future<List<AgentDirEntry>> listDirRecursive(String path) async =>
       const [];
+}
+
+final class _RecordingLogger implements AgentLogger {
+  final List<String> warnings = [];
+  @override
+  void info(String message, {Object? error, StackTrace? stackTrace}) {}
+  @override
+  void warning(String message, {Object? error, StackTrace? stackTrace}) =>
+      warnings.add(message);
 }
 
 final class _Entry implements AgentDirEntry {

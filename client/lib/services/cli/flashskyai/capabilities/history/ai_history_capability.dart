@@ -1,5 +1,6 @@
 import 'package:ai_message_core/ai_message_core.dart';
 
+import '../../../registry/agent_ports/app_agent_logger.dart';
 import '../../../registry/capabilities/ai_history_capability.dart';
 import '../../../../io/filesystem.dart';
 import '../../../../chat/conversation/history/jsonl_transcript_page_reader.dart';
@@ -15,7 +16,9 @@ import 'ai_transcript.dart';
 
 final class FlashskyaiAiHistoryCapability implements AiHistoryCapability {
   const FlashskyaiAiHistoryCapability({
-    this.subagentSideResolver = const ClaudeCompatibleSideResolver(),
+    this.subagentSideResolver = const ClaudeCompatibleSideResolver(
+      logger: AppAgentLogger(),
+    ),
     ToolResultEnricher? toolResultEnricher,
     this.pageFilesystem,
   }) : _toolResultEnricher = toolResultEnricher;
@@ -24,7 +27,9 @@ final class FlashskyaiAiHistoryCapability implements AiHistoryCapability {
   final Filesystem? pageFilesystem;
   final ToolResultEnricher? _toolResultEnricher;
 
-  static final _defaultEnricher = ClaudeCompatibleToolResultEnricher();
+  static final _defaultEnricher = ClaudeCompatibleToolResultEnricher(
+    logger: const AppAgentLogger(),
+  );
 
   static const _resolvers = SharedToolCallResolvers();
 
