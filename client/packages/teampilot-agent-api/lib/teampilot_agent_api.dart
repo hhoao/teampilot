@@ -35,3 +35,4 @@ export 'src/launch/cli_launch_arg_contribution.dart';
 export 'src/terminal/fullscreen_cr_ack_config.dart';
 export 'src/terminal/fullscreen_input_readiness.dart';
 export 'src/terminal/path_reference_formatter.dart';
+export 'src/history/ai_history_capability.dart';
