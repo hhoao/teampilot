@@ -1049,7 +1049,7 @@ Step 1 门禁单跑、Step 2 生成物确定性、Step 3 全量 suite，以及�
 
 ### 22.2 验证（命令、退出码、计数，全部实测）
 
-**4 包 suite**（`RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart --package packages/<p>`，controller 收尾时实测）：common **29** / api **41** / claude **5** / bundle **10**，合计 **85**，全部 `All tests passed!`、退出 0。**边界门禁**：`--package packages/teampilot-agents/teampilot-agents-bundle test/agent_boundary_test.dart` → `+8: All tests passed!`（**8/8**），`grep -rn "package:teampilot" packages/teampilot-agent-api/lib` 无输出。各 Task 的 app 定向与包级 suite 明细见各自 `task-N-report.md`（Task 1 `+11` / api `+33`；Task 2 `+35`、`+87`；Task 3 api `+37`、app `+16`；Task 4 门禁 `+8`、api `+39`、app `+36`；Task 5 api `+41`、门禁 `+8`、app `+79`），退出码均为 0。**内层 analyze**：`flutter analyze --no-fatal-infos --no-fatal-warnings` 退出 0，`60 issues found.`、`error •` 计数 **0**（60 条非致命基线未变）。**生成物确定性**：`register_all.g.dart` sha256 `e5777f2bf5034d08ca83b87aa785a58cae05670cafd07cb400b63735a634f985`，实测一致、未漂移。
+**4 包 suite**（`RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart --package packages/<p>`，controller 收尾时实测）：common **29** / api **41** / claude **5** / bundle **10**，合计 **85**，全部 `All tests passed!`、退出 0。**边界门禁**：`--package packages/teampilot-agents/teampilot-agents-bundle test/agent_boundary_test.dart` → `+8: All tests passed!`（**8/8**）。api 侧静态核查：`grep -rn "package:teampilot/" packages/teampilot-agent-api/lib` 与 `grep -rn "package:teampilot_agent" packages/teampilot-agent-api/lib` 均为 **0 行**（门禁 `agent_boundary_test.dart:96,108` 的正则即拦此二者）；`grep -rn "package:teampilot" …` 会有 9 行 `package:teampilot_common`，属允许的仓库内纯 Dart 依赖、非 app 引用。各 Task 的 app 定向与包级 suite 明细见各自 `task-N-report.md`（Task 1 `+11` / api `+33`；Task 2 `+35`、`+87`；Task 3 api `+37`、app `+16`；Task 4 门禁 `+8`、api `+39`、app `+36`；Task 5 api `+41`、门禁 `+8`、app `+79`），退出码均为 0。**内层 analyze**：`flutter analyze --no-fatal-infos --no-fatal-warnings` 退出 0，`60 issues found.`、`error •` 计数 **0**（60 条非致命基线未变）。**生成物确定性**：`register_all.g.dart` sha256 `e5777f2bf5034d08ca83b87aa785a58cae05670cafd07cb400b63735a634f985`，实测一致、未漂移。
 
 **全量 suite（Task 6，唯一一次真实后台运行，如实记录）**：命令 `cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart > /tmp/1b7-full-suite.log 2>&1`，后台运行至真实退出（runner 计时 `10:12`，日志 4790821 字节）。退出码**非 0**，末行 `10:12 +12334 ~2 -2: Some tests failed.`（12334 通过、2 跳过、**2 失败**）。`[E]` 标记 **2** 处、`Some tests failed` **1** 处、loopback `Address already in use` **1** 处。`echo "EXIT=$?"` 的输出因 implementer 回执被 429 打断未随日志留存，失败判定以日志末行为准；runner 在 `Some tests failed` 情形退出 1（与 §15.8 / §16.7 同类记录一致）。两个 `[E]`：
 
@@ -1087,6 +1087,8 @@ Step 1 门禁单跑、Step 2 生成物确定性、Step 3 全量 suite，以及�
 - **(d)** 若分页读取器要离开 app，需为其补一个 `AiTranscriptPageReader` 侧的宿主 hook（`LocalFilesystem` 专属能力）。
 - **(e)** 生产接线（`AgentPorts` 装配，含 `AppAgentLogger` 注入）与 `ClaudeTerminalBehavior` / `ClaudeChatInteraction` 进 claude 包：须先完成 §20.5(c) 的 registry 桥接（`CliBootstrap` / `app_shell` 构造 `AgentContext`、打通生产 `registerAllAgents`）。
 - **(f)** `CliTool → AgentId` 身份迁移、UI → `AgentUiFactory`、legacy adapter、过渡 facade 清理仍归 **Spec 10 / §20.5(b)(c)**，1B 系列检查点不碰。
+
+**1B-8 动工前的首道门禁（最终整分支 review 判定的最高优先级 deferral，必须在 (e) 之前落地）**：1B-7 把 transport 分类器改为注入后，api 侧 `ClaudeSideResolver()` / `ClaudeCompatibleSideResolver()` 的**默认构造**不再传播 transport failure（`isTransportFailure` 为 `null`），而迁移前默认构造会传播；当前正确性完全依赖 claude / flashskyai 两处宿主显式传入 `isStorageTransportFailure`，且这条 wiring **无测试覆盖**（Task 5 已发生过一次「静默丢 rethrow」的回归，靠 controller 比对旧文件才发现）。1B-8 在按 (e) 重做 `AgentPorts` 装配之前，必须先补一个 host-wiring 回归测试（驱动一个 transport 分类错误穿过每个宿主的默认 resolver），或把 api 引擎的 `isTransportFailure` 改为非可空、令遗漏变成编译错误；否则同一处静默回归会在将要编辑的代码上复现。
 
 ### 22.6 1B-7 gate status 与 controller 裁决
 
@@ -1129,7 +1131,7 @@ Step 1 门禁单跑、Step 2 生成物确定性、Step 3 全量 suite，以及�
 - Task 2：`resolveOpencodeSqliteReadPath` 文档仍只写「store absent 时返回 null」，未提非宿主端口也返回 null；新 api 测试用闭包变量（info lint），首个测试名略夸大其证明范围。
 - Task 3：`NoOpToolResultEnricher.enrich` 测试喂空列表，「返回入参」未被真正覆盖；`defaultToolResultNeedsEnrichment` 与 `AiHistoryPage.hasOlder` 的入参校验无 api 级测试；已提交的 api `pubspec.lock` 未含新声明的 `ai_message_core`（本仓既定：锁文件按环境还原、不提交）。
 - Task 4：`history_engine_test.dart` 的 `_Fs.stat` 在 `_allDirs` 之外一律报 `isDirectory: true`；`readBytes` 内容未被 `locateClaudeTranscript` 断言；未用端口成员是静默 stub。
-- Task 5：`_fingerprintDir` 仍吞掉所有 `listDir` 错误、无 predicate hook（迁移前既有、byte-identical）；**两处宿主 wiring 无测试**——丢弃或传错 predicate 都能编译且保持绿，正是本检查点已发生过的那次回归未被测试网住。
+- Task 5：`_fingerprintDir` 仍吞掉所有 `listDir` 错误、无 predicate hook（迁移前既有、byte-identical）；**两处宿主 wiring 无测试**——丢弃或传错 predicate 都能编译且保持绿，正是本检查点已发生过的那次回归未被测试网住；且 api 侧 `ClaudeSideResolver()` / `ClaudeCompatibleSideResolver()` 默认构造的 `isTransportFailure` 为 `null`、不再传播（迁移前默认会传播），正确性全靠这两处宿主接线。最终整分支 review 判定该 gap 为合法 deferral 但列为**最高优先级**，已固化为 1B-8 动工前的首道门禁（见 §22.5 末段）。
 - 流程记录：Task 4 曾因 api 自引用 `package:teampilot_agent_api/ports.dart` 使边界门禁变红（`+7 -1`），root `flutter analyze` 不覆盖该门禁，故此后凡改 `packages/**/lib` 的 Task 必须显式跑门禁；Task 6 的 implementer 回执被 429 打断，controller 依 1B-6 Task 5 先例补齐验证 / §22 / 提交。
 
 **1B-7 交付完成（`AgentFileSystem` 7 成员、`SessionHistoryContext` 端口倒置、9 个契约 / 引擎进 api、`AgentLogger` 注入 + `AppAgentLogger`、transport 传播保留、api 真实声明 `ai_message_core`；全量 suite 的 2 个环境噪声失败按 `SDD-1B7-RULING-01` 认定为非回归、不阻断）；1B-8 精确入口见 §22.5，启动时须按 §16.7 / §17.8 在当前主干重新确认全量 suite。**
