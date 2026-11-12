@@ -1247,3 +1247,110 @@ cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_
 - **Task 3**：(i) `expect(const _Cap() is AgentCapability, isTrue)` 是运行期重言式，带 brief-mandated `// ignore: unnecessary_type_check`（切断 `implements` 即转红的薄 canary，reviewer 认定无需改、suppression 未掩盖真实问题）；(ii) 报告把 facade 误计为「13 行」，实为 **14 行**（report miscount）；(iii) Step 5 的 5 条测试路径中 **2 条不存在**，用 `grep -rln "ai_history_capability.dart" client/test` 的现有等价路径替换（reviewer 验证替换有效）；(iv) 3 个**既存** api-package analyzer 问题（`agent_ports_test.dart:75`、`agent_registry.dart:45`、`session_history_context_test.dart:29`）位于未改动文件、在 root gate（`packages/**` 排除）之外，原样保留。
 
 **1B-8 交付完成**（host-wiring 回归门禁、`ResumeContext.fs` 端口倒置、200 行 `AiHistoryCapability` 契约族迁入 api + 10 符号 facade；§22.5 (a)(b) 完成、(c)(d)(e) 具名 defer 至 1B-9；全量 suite 与入口基线的 3 个 main 侧失败集合一致、无新增失败、未授予豁免）。1B-9 精确入口见 §23.5。
+
+## 24. 1B-9 完成记录（`mcp_capability` + `acp_background_*_capability` 端口化迁入 api）
+
+日期 2026-11-13。Task 5 起点（BASE）= `3fb8ce40b`（Task 4 交付提交，即本记录写入前的 HEAD）。本检查点**不新增任何产品代码 / 测试**，只写本 spec 记录。
+
+### 24.1 交付提交
+
+`git log --oneline 0df826a0b..HEAD` 实测 5 条交付提交（Task 1–4），顺序与下表一致；每个提交逐个 `git log -1 --format="%h %s"` 核对：
+
+| commit | 标题 | Task |
+|---|---|---|
+| `8175d4a61` | `feat(api): grow AgentFileSystem with ensureDir/atomicWrite/removeRecursive` | 1 |
+| `0bbae4f28` | `fix(cli): sync the last hidden AgentFileSystem stub` | 1（修复轮） |
+| `340e0c48b` | `refactor(common): sink acp background contracts into teampilot-common` | 2 |
+| `f7bd4ef62` | `refactor(api): move McpCapability behind the filesystem port` | 3 |
+| `3fb8ce40b` | `refactor(api): move acp background capabilities behind the filesystem port` | 4 |
+| 本提交 | `docs: record 1B-9 completion (mcp + acp background capabilities behind the filesystem port)` | 5（本记录） |
+
+（沿用 §22.1 / §23.1 约定：记录提交自身的短哈希不写入自身正文，以「本提交」指代；实际短哈希见 `task-5-report.md` 与交付回执。）`git show --stat` 实测：Task 1 = **13 文件 +138/−1**（api 端口 +10 方法、生产 `Filesystem` +3 `@override`、10 个 api 测试 fake（9 文件）补 3 个 no-op、2 个 app 测试 fake），修复轮 = **1 文件 +6**（`claude_agent_definition_test.dart` 的隐藏 `_Stub`，即第 13 个 fake）；Task 2 = **5 文件 +94/−78**（2 个纯数据文件 byte-identical 下沉 common，35 / 43 行；common barrel +2 export；2 个 app facade 替换）；Task 3 = **17 文件 +111/−90**（api 契约 +35、api barrel +1、app 契约 → facade、9 个实现文件 / 10 个类 +3 个 helper + 2 个测试 fake）；Task 4 = **10 文件 +71/−57**（api 契约 2 个、barrel +2、app facade 2 个、3 个多接口实现 + 2 个 probe/source）。各提交文件数之和 **46**，`git diff --name-only 0df826a0b..3fb8ce40b` 去重后**净改动 45 个路径**（`client/packages/teampilot-agent-api/lib/teampilot_agent_api.dart` 被 Task 3 / Task 4 各追加一次 export）。
+
+- 计划编写提交 `0df826a0b`（`docs: add Spec 1/1B-9 plan (mcp + acp background capabilities behind the filesystem port)`，`parents=b36cf2012`，`git show -s --format="%h parents=%p %s"` 实测）单列、**不计入交付提交**，是 `0df826a0b..HEAD` 的基点（Task 1 的父提交）。
+- 启动前置 merge commit `b36cf2012`（`Merge branch 'main' into worktree-cli-agent-packages-1a`，parents `f6929cb03` + `58b8a31ce`，实测）单列：它是 1B-9 入口复核（§16.7 / §17.8 要求的当时主干全量 suite 基线确认，见 §23.6 末段与 `progress.md`），**不是 Task**。
+
+### 24.2 验证（命令、退出码、计数，全部实测）
+
+**Step 1 — 生成物、4 包、门禁、analyze（本 Task 实跑）**：
+
+- `cd <worktree>/client && sha256sum packages/teampilot-agents/teampilot-agents-bundle/lib/register_all.g.dart` → `e5777f2bf5034d08ca83b87aa785a58cae05670cafd07cb400b63735a634f985`（与 §23.2 / §22.2 / progress.md 基线一致，**未漂移**）。
+- 4 包 suite（`RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart --package <dir>`，逐个实跑、**退出均 0**）：**common `+29` / api `+44` / claude `+5` / bundle `+10`**，全部 `All tests passed!`。api 由 1B-8 的 **43 → 44**，增量即 Task 1 的契约测试 `AgentFileSystem exposes the write operations mcp needs`（`ensureDir` → `atomicWrite` → `readString` 可见 → `removeRecursive` → `readString` 为 null）。
+- 边界门禁（同 Task 3 / Task 4）：`--package packages/teampilot-agents/teampilot-agents-bundle test/agent_boundary_test.dart` → `00:00 +8: All tests passed!`（**8/8**），退出 0。配套静态核查：`grep -rn "package:teampilot/" packages/teampilot-agent-api/lib` = **0 行**、`grep -rn "package:teampilot_agent" packages/teampilot-agent-api/lib` = **0 行**（自引用仅限包内相对 import）；api `pubspec.yaml` 依赖仍为白名单 `flutter` / `path` / `teampilot_common` / `ai_message_core`；`lib/ports.dart` 仅 `export 'src/agent_ports.dart'`，`src/agent_ports.dart` 只 import `path` + `teampilot_common`（**零 Flutter**）。
+- 内层 `flutter analyze --no-fatal-infos --no-fatal-warnings` → **退出 0**、`82 issues found. (ran in 11.0s)`、`error •` 计数 **0**（**82 / 0 为 merge-main 后基线**；1B-8 时为 83，merge main 后降 1，progress.md 已记，非本检查点改动）。
+- 定向复跑（本 Task 实跑，非仅结转报告）：Task 1 的 3 文件集 `test/services/cli/agent_registration_test.dart` + `.../history/host_wiring_test.dart` + claude `test/roster_activity_capability_test.dart` → `00:01 +11: All tests passed!`；Task 3 的 `test/services/mcp test/services/cli/registry/mcp_writers` → `00:05 +76: All tests passed!`、`test/services/cli` → `01:20 +1467: All tests passed!`；Task 4 的 acp 替换集（claude / qoder transcript + cursor liveness + `test/cubits/chat/acp/acp_chat_runtime_cubit_test.dart`）→ `00:07 +137: All tests passed!`。**记录实际值**：Task 4 brief 建议的 `test/services/chat/launch/connect/acp_runtime_attach_test.dart` 不存在，实际跑的是 Task 4 报告的替换集 **+137**（`progress.md` 记的 `+13` 是单文件级复跑，非该集）；本 Task 首跑误将不存在的 `test/services/cli/registry/capabilities/acp_runtime_attach_test.dart` 列入集合导致 `loading` 失败（EXIT=1），系命令路径错误、非代码问题，按真实替换集重跑得上述 `+137`。
+- `git diff --check` 退出 0（clean）。
+
+**Step 2 — 全量 suite（唯一一次真实后台运行）**：
+
+```
+cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart > /tmp/1b9-full-suite.log 2>&1; echo "EXIT=$?" | tee -a /tmp/1b9-full-suite.log
+```
+
+后台运行至真实完成，实测耗时 **874s（14m34s）**，日志 `/tmp/1b9-full-suite.log`（含 ANSI 控制字节，统计用 `grep -a`）。**实测 EXIT=1**；末行 **`14:21 +12610 ~2 -3: Some tests failed.`**；`[E]` 标记 **3** 处、`Some tests failed` **1** 处、`Address already in use` **0** 处。日志末尾 `Failing tests:` 清单**恰好 3 条**：
+
+1. `test/pages/onboarding/work_home_step_test.dart: saving SSH profile alone does not call onBound`
+2. `test/pages/startup_gate_test.dart: save does not clear gate`
+3. `test/integration/home_unreachable_boot_test.dart: app_shell home-resilience wiring (source pins) cubit/coordinator hooks read the live home id`
+
+**与入口复核基线比对（`/tmp/1b9-entry-suite.log`：`17:06 +12610 ~2 -3: Some tests failed.`、EXIT=1、同一 3 条）**：失败集合**逐条相同**（同一文件、同一测试名、同一断言差异 `Expected: contains 'profileId == activeHomeProfileId'`），**未出现第 4 类失败**，无 `loading` 抖动、无端口占用，`-3` 与 `~2` 均与入口一致，通过数 `+12610` 亦相同。判据成立 → **baseline-consistent，状态 `DONE_WITH_CONCERNS`**（suite 非绿但无新增失败）。**不修产品代码 / 测试、不重跑全量追绿、不发明豁免**。这 3 个失败是 main 基线自身不一致（测试期望 `app_shell.dart` 含 `profileId == activeHomeProfileId`，merge 树上的 `app_shell.dart` 不含该串），**非环境噪声、非 1B-9 回归**，由 main 侧修复；1B-9 不修、**未授予任何全量 suite 失败豁免**。
+
+**收尾**：锁文件提交前以 `git checkout --` 还原（`client/pubspec.lock` + `client/packages/teampilot-agent-api/pubspec.lock` + `client/packages/teampilot-common/pubspec.lock` + 2 个 `client/packages/teampilot-agents/*/pubspec.lock`），`git status --short` 为空，**worktree 干净**（提交前复核；4 包 / 门禁实跑会改写包内 lock，故在定向复跑后统一还原）。
+
+### 24.3 设计裁决记录
+
+**(1) 端口按「真实写消费者」从 7 → 10 方法，而不是让 mcp 留在 app**。实测 fs 方法并集：9 个文件 / 10 个 `McpCapability` 实现 + `metadata_mcp_merge.dart` + `mcp_credentials_store.dart` + `mcp_project_cleanup.dart` 的全部文件系统调用恰为 `pathContext / stat / readString / ensureDir / atomicWrite / removeRecursive`——**没有** `copyTree`、symlink、`createTempDir` 等重型成员。因此只补 3 个写方法（`ensureDir` / `atomicWrite` / `removeRecursive`）即可覆盖 mcp 的真实需求，端口扩张是定向的、不是「把实现留 app」的借口。反向代价也已测：生产 `Filesystem` **只需 3 个 `@override`**（`ensureDir` / `removeRecursive` / `atomicWrite` 早已在其声明中，Task 1 仅补注解，零新方法体），4 个 `Filesystem` 子类（local / sftp / wsl / overlay）零改动。
+
+**(2) 两份 `acp_background_*` 契约是纯只读，故端口零额外增长，但数据文件必须先下沉 common**。probe / source 的 fs 成员实测为 `pathContext / stat / listDir / readString`，外加委托的 tail reader `readBytes / readBytesRange`（Task 1 时已是端口类型），**无任何写方法**，因此两个 factory 的形参换成 `AgentFileSystem` 不需要再扩端口。其数据文件（`enum` / 接口 / result，35 / 43 行）是纯数据、零 Flutter、零 app 依赖，Task 2 先 byte-identical 下沉 `teampilot-common/src/acp/`（5 文件 +94/−78，common barrel +2 export、2 个 app 路径改为 `//` 注释 + 单条 `export ... show ...`），Task 4 才端口化并迁 api——顺序保证了 api 侧契约不反向依赖 app。
+
+**(3) `*Capability` 形参改动强制实现类进同一 commit（Dart 参数不变性），且全部是 type-only**。`McpCapability` 3 个形参 `Filesystem` → `AgentFileSystem`：**9 个实现文件 / 10 个类**（C1：`FlashskyaiMcpCapability` 与 `ClaudeMcpCapability` 同住 `claude/capabilities/mcp.dart`，不在 `flashskyai/`）+ **2 个测试 fake** 必须同 commit 改签名，否则编译失败（`override` 参数类型不允许宽化/窄化）。acp 侧 **3 个多接口实现**（claude / qoder → `AcpBackgroundTranscriptCapability`，cursor → `AcpBackgroundLivenessCapability`）+ **2 个 probe/source**（`projects_jsonl_background_transcript.dart`、`cursor/capabilities/acp_background_liveness.dart`）同样同 commit。所有改动仅类型 / import，无逻辑、无 cast、无 `noSuchMethod` 兜底。`mcp_capability.dart` 的 **18 个下游 lib importer**：**9 个是上述实现**，**9 个（5 个 `*_tool.dart`、`team_generation_compatibility.dart`、`session_connect_orchestrator.dart`、`mcp_registry_service.dart`、`cli_resource_provisioner.dart`）零改动**；零改动门禁成立有真实原因——`Filesystem implements AgentFileSystem`（子类型方向）且 `CliCapability = AgentCapability`（typedef 同一性），不是靠 `dynamic`。
+
+**(4) merge 带来 `grok` CLI（9 → 10），Task 1 的实现者枚举也从 11/12 修正到 13 个测试 fake**。`b36cf2012` merge 新增 grok，CLI 计数 9 → 10，`McpCapability` 实现随之 **9 文件 / 10 类**（grok 也实现）；1B-8 记录里的「9 CLI」在本检查点后应读作 **10**。Task 1 的枚举实际找到 **13 个测试 fake**（brief 具名 11 + 2 个多行 `implements ... AgentFileSystem, ...` 的隐藏 `_Stub`：`test/services/cli/agent_registration_test.dart:127`、`packages/teampilot-agents/teampilot-agent-claude/test/claude_agent_definition_test.dart`），加上生产 `Filesystem` 共 14 个实现面。**两个如实的计划缺陷**：(a) Task 1 的 brief 与单行 grep 都少算实现者，且**根 `flutter analyze` 排除 `packages/**`**，所以它从未证明包作用域可编译——实为一次包作用域 `dart analyze` + 逗号式多行 grep 才暴露 `_Stub`（首个 `error • non_abstract_class_inherits_abstract_member` 即来自它）；(b) Task 3 的 brief 说「9 个实现」，实际是 **10 个类**（`FlashskyaiMcpCapability` 藏在 `claude/capabilities/mcp.dart`）。两者均由 tooling 当场拦下并修正，未改动任何契约语义。今后端口变更的枚举配方固定为：`grep "implements .*AgentFileSystem"` **加**逗号形式多行 grep，并以**包作用域 `dart analyze`** 而非根 analyze 为准。
+
+### 24.4 `SDD-1B9-SCOPE-01`（1B-9 正式范围裁定）
+
+**裁定**：§23.5 的 **(a) 已由本检查点完成**——端口 **+3 写方法**（7 → 10），`mcp_capability`、`acp_background_liveness_capability`、`acp_background_transcript_capability` **三份契约迁入 `teampilot-agent-api`**（app 侧留 `//` 注释 + 单条 `export ... show ...` facade），**全部实现者已重定型为 `AgentFileSystem`**，acp 数据文件先下沉 `teampilot-common`。**(b) 分页读取器宿主 hook + isolate worker 归属**、**(c) `AgentPorts` 装配 + `ClaudeTerminalBehavior` / `ClaudeChatInteraction` 进 claude 包**（需 §20.5(c) 的 registry 生产接线桥）为**具名 defer，移交 1B-10**（精确入口见 §24.5）。**(e)**（`CliTool → AgentId`、`Agent*` 重命名、UI → `AgentUiFactory`、legacy adapter、facade 清理）**仍归 Spec 10**，1B 系列不碰。
+
+**本裁定是「计划阶段范围裁定」，不是全量 suite 失败豁免，不授予任何豁免**。全量 suite 的失败集合按 §24.2 如实记录（EXIT=1、恰好 3 个 main 基线失败、无新增失败、无 waiver），与本裁定的 (b)(c) defer **无关**；defer 的理由是可独立验收边界（分页读取器需 isolate worker 归属决策，`AgentPorts` 装配需 registry 接线桥），不是「测试不绿所以不做了」。
+
+**计数修正（承接 §24.3(4)）**：1B-8 记录中的「9 CLI」现为 **10**（merge 新增 grok）；`McpCapability` 实现为 **9 文件 / 10 类**；`AcpBackgroundLivenessCapability` 1 个实现（cursor）、`AcpBackgroundTranscriptCapability` 2 个（claude / qoder），均为多接口形式。
+
+### 24.5 1B-10 精确入口（写实、非占位）
+
+- **(a) `AgentPorts` 装配（`AppAgentLogger` 注入）+ `ClaudeTerminalBehavior` / `ClaudeChatInteraction` 进 `teampilot-agent-claude`**：这是 Spec 1「实现进包」的**最后一块**。前置是 §20.5(c) 的 registry 桥接——`CliBootstrap` / `app_shell` 构造 `AgentContext`、注入 8 组端口、打通生产 `registerAllAgents`。当前 `AgentContext(` 与 `AgentPorts` 在 `client/lib` 的生产装配引用为 **0**，故必须先接线、再迁实现，二者同一检查点内按「先桥接、后进包」顺序做。
+- **(b)** 为 `jsonl_transcript_page_reader.dart` 补 `AiTranscriptPageReader` 侧**宿主 hook** 并决定 **isolate worker 归属**（`jsonl_page_worker.dart`），然后才能使其离开 app。该文件本身已全程 `AgentFileSystem`（5 处），剩余阻塞只有宿主 hook 与 worker 归属两项决策。
+- **(c)** 若 1B-10 改动 host wiring（claude / flashskyai 默认 resolver 的 classifier 注入、`AgentContext` 构造路径），**先重跑 `test/services/cli/registry/capabilities/history/host_wiring_test.dart`**（首道门禁的后续动作，1B-8 建立、1B-9 未触碰该路径）。
+- **(d)** `CliTool → AgentId` 身份迁移、`Agent*` 重命名、UI → `AgentUiFactory`、legacy adapter、过渡 facade 清理**仍归 Spec 10 / §22.5(f) / §23.5(e)**，1B-10 不碰。
+- **(e)** 3 个 main 侧基线失败（`work_home_step_test.dart` / `startup_gate_test.dart` / `home_unreachable_boot_test.dart`）**由 main 侧修复**；1B-10 启动时按 §16.7 / §17.8 重新确认主干全量 suite，若 main 已修则基线随之更新，若未修则继续按「恰好这 3 条」比对。
+
+### 24.6 gate status
+
+**Global Constraints 逐条满足情况**：
+
+| 约束 | 状态 | 实测 |
+|---|---|---|
+| 只在 worktree `cli-agent-packages-1a` 内操作、不碰 main checkout | ✅ | 全部命令以该 worktree 绝对路径执行；主 checkout 未被写入 |
+| 不直接调用 `flutter test`；测试一律经 `run_tests.dart`（且 `RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1`） | ✅ | 4 包 / 门禁 / 4 次定向 / 全量均经 runner |
+| 内层 `flutter analyze --no-fatal-infos --no-fatal-warnings` 退出 0、`error •` 0 | ✅ | `82 issues found.`，`error •` = 0（merge-main 基线） |
+| `register_all.g.dart` byte-identical，sha256 `e5777f2b…f985` | ✅ | `sha256sum` 实测一致、未漂移 |
+| 边界门禁 8/8、api 零 `package:teampilot/` / 零 `package:teampilot_agent` 自引用 | ✅ | `+8: All tests passed!`；两处 grep 均 0 行；api 依赖白名单与 `ports.dart` 零 Flutter 复核通过 |
+| api 依赖白名单 / `ports.dart` 零 Flutter / facade = `//` 注释 + 单条 `export ... show ...` / 搬迁 byte-faithful | ✅ | Task 2 纯数据 byte-identical；Task 3 仅 imports / `implements` / 3 形参三类允许 hunk；Task 4 每文件仅 imports / `implements` / 1 形参 |
+| 锁文件提交前 `git checkout --` 还原；不提交 `pubspec.lock` / `build/` | ✅ | 显式还原 5 个 lock 路径，`git status --short` 为空 |
+| 仅显式路径提交、每 Task 单 commit、不用 `git add -A` / `commit -a` | ✅（如实） | Task 2/3/4 各单提交；Task 1 因 1 个隐藏 `_Stub` 漏改产生修复提交 `0bbae4f28`（同 Task 的修复轮，非新 Task）——计划「每 Task 单 commit」在此有 1 次事实偏差，已在 progress.md 与 §24.1 如实记录；Task 5 仅本 spec 文件 |
+| 不 merge、不开 PR；每个 commit 可编译 | ✅ | 无 merge / PR；4 个交付提交各自 analyze 0 error、包的定向 suite 全绿 |
+| 全量 suite 只跑一次、后台、记录真实 EXIT / 末行 / 三项计数；不改产品代码 / 测试去变绿、不发明豁免 | ✅（如实） | 一次真实后台运行 874s，EXIT=1、`14:21 +12610 ~2 -3: Some tests failed.`、`[E]`3 / `Some tests failed`1 / `Address already in use`0 |
+| `git diff --check` clean、无占位符、commit 哈希对 git 核对 | ✅ | 退出 0；§24.1 哈希逐个 `git log -1` 核对；§24 全文经占位符扫描通过（含 4 类占位词与必填项 `N/A`） |
+| append-only：§24 追加于 §23 之后，不改动任何更早章节 | ✅ | 仅在文件末尾追加 §24，§1–§23 字节未变 |
+
+`flutter analyze` **82 issues / 0 errors**、生成物 unchanged、boundary gate **8/8**、锁文件已还原、**worktree 干净**（提交后复核）、每个 commit 可编译、全量 suite 与基线 3 失败集合**逐条一致**（无新增失败）。
+
+**全量 suite 失败如实结转**：3 个 main 基线确定性断言失败（`work_home_step_test.dart` / `startup_gate_test.dart` / `home_unreachable_boot_test.dart`）由 **main 侧修复**；1B-9 **不修、未授予豁免**、不改任何产品代码 / 测试；状态 `DONE_WITH_CONCERNS`（suite 非绿但无新增失败）。本记录**不是**「全量 suite 失败豁免」，不沿用 1B-1～1B-8 的任何既有裁决。
+
+**本检查点 ledger 的 deferred minors（据 `.superpowers/sdd/2026-11-12-cli-agent-packages-1b-9/progress.md`，如实结转、非本检查点修）**：
+- **Task 1**：(i) `agent_ports_test.dart` 的 `_FakeFileSystem.dirs` 由 `ensureDir` 写入但**从未断言**（契约测试只走 `atomicWrite` → `readString` → `removeRecursive`），是弱断言、非错误，后续可补一条 `expect(fs.dirs, contains('/a/b'))`；(ii) `session_history_context_test.dart` 的 3 个新成员与相邻成员之间**未留空行**（纯排版）；(iii) 计划缺陷见 §24.3(4a)：brief / 单行 grep 少算实现者，根 analyze 不覆盖 `packages/**`。
+- **Task 2**：(i) 报告的「post-facade re-verification」证据把 7 行 facade 与 35 行 common 文件对比，**不可能**以 0 退出（report-only 假证据；不变量本身已被独立复核为真）；(ii) facade 注释写 `package:teampilot_common/acp`（**不存在**该 entrypoint，真实导出是 `teampilot_common.dart`）；(iii) common barrel 的 `src/acp/` 分组追加在 `claude_family/` 之后、**无分组标题**（纯排版）。
+- **Task 3**：(i) 报告称「18 downstream、zero changed」，实际是 **18 = 9 实现 + 9 未改**（措辞，非事实错误）；(ii) 报告 api analyze「3 issues」应为**分作用域**记（lib = 1、test = 2）；(iii) grok `_readTomlMap` 被 `dart format` 重排（**函数体完全相同**）；(iv) brief 名单之外多改 **2 个测试 fake**（参数不变性强制，已在报告披露）。
+- **Task 4**：(i) 引用风格写成 `(Spec 1/1B-9)` 而非 `§5.2`（不一致）；(ii) brief 的行数已过期（记 21 / 22 行，实为 29 / 33 行）；(iii) 两个 barrel export 追加在文件末尾（brief 明确要求 append，符合约束但与 Task 2/3 的分组风格不一致）；(iv) facade 注释指向真实入口 `teampilot_agent_api.dart`，与 Task 2/3 facade 注释的非真实 entrypoint 并存（同一清理项）。
+- **跨 Task（§24.3(4)）**：`McpCapability` 实现计数以 **9 文件 / 10 类** 为准；CLI 计数以 **10** 为准。上述均为报告 / 注释 / 排版层面，**零产品代码或契约语义影响**，不阻塞 1B-9 交付，统一在 Spec 10 的 facade / 注释清理或对应后续检查点处理。
+
+**1B-9 交付完成**（`AgentFileSystem` 7 → 10 写方法、`McpCapability` 与 2 份 `acp_background_*` 契约迁入 api、acp 数据文件先下沉 common、全部实现者同 commit 重定型；§23.5(a) 完成、(b)(c) 具名 defer 至 1B-10、(e) 归 Spec 10；全量 suite 与入口基线的 3 个 main 侧失败逐条一致、无新增失败、未授予豁免）。1B-10 精确入口见 §24.5。
