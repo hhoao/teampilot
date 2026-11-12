@@ -155,6 +155,22 @@ final class _Fs implements AgentFileSystem {
   @override
   Future<List<AgentDirEntry>> listDirRecursive(String path) async =>
       const [];
+
+  @override
+  Future<void> ensureDir(String path) async {
+    dirs.add(path);
+  }
+
+  @override
+  Future<void> atomicWrite(String path, String content) async {
+    files[path] = content;
+  }
+
+  @override
+  Future<void> removeRecursive(String path) async {
+    files.removeWhere((k, _) => k == path || k.startsWith('$path/'));
+    dirs.removeWhere((d) => d == path || d.startsWith('$path/'));
+  }
 }
 
 final class _RecordingLogger implements AgentLogger {

@@ -97,7 +97,9 @@ abstract interface class Filesystem implements AgentFileSystem {
 
   @override
   Future<FsStat> stat(String path);
+  @override
   Future<void> ensureDir(String path);
+  @override
   Future<void> removeRecursive(String path);
   Future<void> rename(String from, String to);
 
@@ -115,6 +117,7 @@ abstract interface class Filesystem implements AgentFileSystem {
   /// Create if missing; append [bytes] at end.
   Future<void> appendBytes(String path, List<int> bytes);
 
+  @override
   Future<void> atomicWrite(String path, String content);
   @override
   Future<List<FsDirEntry>> listDir(String path);

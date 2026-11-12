@@ -36,6 +36,15 @@ void main() {
     expect(await fs.listDirRecursive('/a'), isEmpty);
   });
 
+  test('AgentFileSystem exposes the write operations mcp needs', () async {
+    final AgentFileSystem fs = _FakeFileSystem();
+    await fs.ensureDir('/a/b');
+    await fs.atomicWrite('/a/b/c.json', '{}');
+    expect(await fs.readString('/a/b/c.json'), '{}');
+    await fs.removeRecursive('/a');
+    expect(await fs.readString('/a/b/c.json'), isNull);
+  });
+
   test('AgentLogger carries error and stackTrace like the host logger', () {
     final recorder = _FakeLogger();
     final AgentLogger logger = recorder;
@@ -90,13 +99,16 @@ final class _FakeStat implements AgentFileStat {
 }
 
 final class _FakeFileSystem implements AgentFileSystem {
+  final Map<String, String> files = {};
+  final Set<String> dirs = {};
+
   @override
   p.Context get pathContext => p.posix;
   @override
   Future<AgentFileStat> stat(String path) async =>
       const _FakeStat(exists: false);
   @override
-  Future<String?> readString(String path) async => null;
+  Future<String?> readString(String path) async => files[path];
   @override
   Future<List<int>?> readBytes(String path) async => null;
   @override
@@ -106,6 +118,21 @@ final class _FakeFileSystem implements AgentFileSystem {
   Future<List<AgentDirEntry>> listDir(String path) async => const [];
   @override
   Future<List<AgentDirEntry>> listDirRecursive(String path) async => const [];
+  @override
+  Future<void> ensureDir(String path) async {
+    dirs.add(path);
+  }
+
+  @override
+  Future<void> atomicWrite(String path, String content) async {
+    files[path] = content;
+  }
+
+  @override
+  Future<void> removeRecursive(String path) async {
+    files.removeWhere((k, _) => k == path || k.startsWith('$path/'));
+    dirs.removeWhere((d) => d == path || d.startsWith('$path/'));
+  }
 }
 
 final class _FakeLogger implements AgentLogger {

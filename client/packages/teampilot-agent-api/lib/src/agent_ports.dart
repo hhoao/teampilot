@@ -30,6 +30,16 @@ abstract interface class AgentFileSystem {
 
   /// Recursive listing (the port's only consumer is the history page reader).
   Future<List<AgentDirEntry>> listDirRecursive(String path);
+
+  /// Creates [path] and any missing parents (no-op when it already exists).
+  Future<void> ensureDir(String path);
+
+  /// Writes [content] atomically: the target is replaced only after the full
+  /// write succeeds, so a crash cannot leave a half-written config behind.
+  Future<void> atomicWrite(String path, String content);
+
+  /// Deletes [path] and everything under it (no-op when absent).
+  Future<void> removeRecursive(String path);
 }
 
 /// Read-only projection of a host stat result.

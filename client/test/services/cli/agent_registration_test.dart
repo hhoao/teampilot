@@ -158,6 +158,12 @@ final class _Stub
   @override
   Future<List<AgentDirEntry>> listDirRecursive(String path) async => const [];
   @override
+  Future<void> ensureDir(String path) async {}
+  @override
+  Future<void> atomicWrite(String path, String content) async {}
+  @override
+  Future<void> removeRecursive(String path) async {}
+  @override
   Future<String?> readString(String path) async {
     readStringCount++;
     return '{"members":[{"name":"alice","isActive":true},{"name":"bob"}]}';

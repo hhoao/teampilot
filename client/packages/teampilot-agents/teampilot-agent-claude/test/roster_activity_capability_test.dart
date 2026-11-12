@@ -89,6 +89,15 @@ final class _FakeAgentFileSystem implements AgentFileSystem {
 
   @override
   Future<List<AgentDirEntry>> listDirRecursive(String path) async => const [];
+
+  @override
+  Future<void> ensureDir(String path) async {}
+
+  @override
+  Future<void> atomicWrite(String path, String content) async {}
+
+  @override
+  Future<void> removeRecursive(String path) async {}
 }
 
 final class _Stat implements AgentFileStat {
