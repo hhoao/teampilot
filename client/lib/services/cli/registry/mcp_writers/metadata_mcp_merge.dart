@@ -1,11 +1,12 @@
 import 'dart:convert';
 
+import 'package:teampilot_agent_api/ports.dart';
+
 import '../../../../models/mcp_server_spec.dart';
-import '../../../io/filesystem.dart';
 import '../../claude/capabilities/mcp_shape_json.dart';
 
 Future<void> mergeMetadataMcpServers({
-  required Filesystem fs,
+  required AgentFileSystem fs,
   required String configDir,
   required String metadataFileName,
   required List<McpServerSpec> servers,

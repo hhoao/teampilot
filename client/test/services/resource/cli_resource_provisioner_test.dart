@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot_agent_api/ports.dart';
 import 'package:teampilot/models/config_bundle.dart';
 import 'package:teampilot/models/hook_entry.dart';
 import 'package:teampilot/models/hook_event.dart';
@@ -910,7 +911,7 @@ final class _RecordingMcpCapability implements McpCapability {
   final List<String> events;
   @override
   Future<void> write({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     required String configDir,
     required List<McpServerSpec> servers,
   }) async {
@@ -919,7 +920,7 @@ final class _RecordingMcpCapability implements McpCapability {
 
   @override
   Future<void> mergeAppCredentials({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     required String appConfigDir,
     required String sessionConfigDir,
     String? fallbackAppConfigDir,
@@ -929,7 +930,7 @@ final class _RecordingMcpCapability implements McpCapability {
 
   @override
   Future<void> maybeRemoveStaleProjectTeammateBus({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     Map<String, Map<String, Object?>>? extraServers,
     required String workingDirectory,
     Iterable<String> additionalDirectories = const [],

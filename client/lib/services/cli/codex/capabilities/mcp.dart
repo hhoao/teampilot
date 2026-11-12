@@ -1,4 +1,5 @@
-import '../../../io/filesystem.dart';
+import 'package:teampilot_agent_api/ports.dart';
+
 import '../../../../models/mcp_server_spec.dart';
 import '../../../mcp/mcp_credentials_store.dart';
 import '../provider/codex_home_provisioner.dart';
@@ -13,7 +14,7 @@ final class CodexMcpCapability implements McpCapability {
 
   @override
   Future<void> write({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     required String configDir,
     required List<McpServerSpec> servers,
   }) async {
@@ -28,7 +29,7 @@ final class CodexMcpCapability implements McpCapability {
 
   @override
   Future<void> mergeAppCredentials({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     required String appConfigDir,
     required String sessionConfigDir,
     String? fallbackAppConfigDir,
@@ -55,7 +56,7 @@ final class CodexMcpCapability implements McpCapability {
 
   @override
   Future<void> maybeRemoveStaleProjectTeammateBus({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     Map<String, Map<String, Object?>>? extraServers,
     required String workingDirectory,
     Iterable<String> additionalDirectories = const [],

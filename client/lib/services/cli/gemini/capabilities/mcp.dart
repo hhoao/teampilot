@@ -1,5 +1,6 @@
+import 'package:teampilot_agent_api/ports.dart';
+
 import '../../../../models/mcp_server_spec.dart';
-import '../../../io/filesystem.dart';
 import '../../registry/capabilities/mcp_capability.dart';
 
 /// Gemini MCP: minimal for this phase — no session-scoped MCP writes (gemini
@@ -9,7 +10,7 @@ final class GeminiMcpCapability implements McpCapability {
 
   @override
   Future<void> write({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     required String configDir,
     required List<McpServerSpec> servers,
     String? outputBasename,
@@ -17,7 +18,7 @@ final class GeminiMcpCapability implements McpCapability {
 
   @override
   Future<void> mergeAppCredentials({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     required String appConfigDir,
     required String sessionConfigDir,
     String? fallbackAppConfigDir,
@@ -28,7 +29,7 @@ final class GeminiMcpCapability implements McpCapability {
   /// remove.
   @override
   Future<void> maybeRemoveStaleProjectTeammateBus({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     Map<String, Map<String, Object?>>? extraServers,
     required String workingDirectory,
     Iterable<String> additionalDirectories = const [],

@@ -1,7 +1,7 @@
+import 'package:teampilot_agent_api/ports.dart';
 import 'package:toml/toml.dart';
 
 import '../../../../models/mcp_server_spec.dart';
-import '../../../io/filesystem.dart';
 import '../../registry/capabilities/mcp_capability.dart';
 import '../grok_constants.dart';
 
@@ -15,7 +15,7 @@ final class GrokMcpCapability implements McpCapability {
 
   @override
   Future<void> write({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     required String configDir,
     required List<McpServerSpec> servers,
     String? outputBasename,
@@ -42,7 +42,7 @@ final class GrokMcpCapability implements McpCapability {
 
   @override
   Future<void> mergeAppCredentials({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     required String appConfigDir,
     required String sessionConfigDir,
     String? fallbackAppConfigDir,
@@ -50,7 +50,7 @@ final class GrokMcpCapability implements McpCapability {
 
   @override
   Future<void> maybeRemoveStaleProjectTeammateBus({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     Map<String, Map<String, Object?>>? extraServers,
     required String workingDirectory,
     Iterable<String> additionalDirectories = const [],
@@ -84,7 +84,10 @@ final class GrokMcpCapability implements McpCapability {
     return headers;
   }
 
-  Future<Map<String, Object?>> _readTomlMap(Filesystem fs, String path) async {
+  Future<Map<String, Object?>> _readTomlMap(
+    AgentFileSystem fs,
+    String path,
+  ) async {
     final raw = await fs.readString(path);
     if (raw == null || raw.trim().isEmpty) return <String, Object?>{};
     try {

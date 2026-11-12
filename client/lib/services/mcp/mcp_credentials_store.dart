@@ -1,13 +1,14 @@
 import 'dart:convert';
 
-import '../io/filesystem.dart';
+import 'package:teampilot_agent_api/ports.dart';
+
 import 'mcp_oauth_server_key.dart';
 
 /// Claude Code secure storage file (`CLAUDE_CONFIG_DIR/.credentials.json`).
 class McpCredentialsStore {
-  McpCredentialsStore({required Filesystem fs}) : _fs = fs;
+  McpCredentialsStore({required AgentFileSystem fs}) : _fs = fs;
 
-  final Filesystem _fs;
+  final AgentFileSystem _fs;
 
   static const credentialsFileName = '.credentials.json';
 

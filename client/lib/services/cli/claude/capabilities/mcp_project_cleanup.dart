@@ -1,6 +1,7 @@
 import 'dart:convert';
 
-import '../../../io/filesystem.dart';
+import 'package:teampilot_agent_api/ports.dart';
+
 import '../../../chat/team_bus/mcp/teammate_bus_mcp_config.dart';
 
 /// Claude Code project-scoped MCP file at the repo / working-directory root.
@@ -21,7 +22,7 @@ List<String> projectMcpRootsFromLaunch({
 /// Drops stale project-scope teammate-bus entries before session-scoped MCP is
 /// written (see [removeClaudeProjectMcpServers]).
 Future<void> maybeRemoveStaleProjectTeammateBus({
-  required Filesystem fs,
+  required AgentFileSystem fs,
   Map<String, Map<String, Object?>>? extraServers,
   required Iterable<String> projectRoots,
 }) async {
@@ -43,7 +44,7 @@ Future<void> maybeRemoveStaleProjectTeammateBus({
 /// left after SSH reconnect with a new tunnel token/port — make Claude Code
 /// report conflicting scopes and mark the server failed.
 Future<void> removeClaudeProjectMcpServers({
-  required Filesystem fs,
+  required AgentFileSystem fs,
   required Iterable<String> projectRoots,
   required Iterable<String> serverNames,
 }) async {

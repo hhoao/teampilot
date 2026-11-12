@@ -1,7 +1,8 @@
 import 'dart:convert';
 
+import 'package:teampilot_agent_api/ports.dart';
+
 import '../../../../models/mcp_server_spec.dart';
-import '../../../io/filesystem.dart';
 import '../../../mcp/mcp_credentials_store.dart';
 import '../../registry/capabilities/mcp_capability.dart';
 import 'provider.dart';
@@ -15,7 +16,7 @@ final class OpencodeMcpCapability implements McpCapability {
 
   @override
   Future<void> write({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     required String configDir,
     required List<McpServerSpec> servers,
   }) async {
@@ -46,7 +47,7 @@ final class OpencodeMcpCapability implements McpCapability {
 
   @override
   Future<void> mergeAppCredentials({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     required String appConfigDir,
     required String sessionConfigDir,
     String? fallbackAppConfigDir,
@@ -105,7 +106,7 @@ final class OpencodeMcpCapability implements McpCapability {
 
   @override
   Future<void> maybeRemoveStaleProjectTeammateBus({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     Map<String, Map<String, Object?>>? extraServers,
     required String workingDirectory,
     Iterable<String> additionalDirectories = const [],

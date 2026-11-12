@@ -1,5 +1,6 @@
+import 'package:teampilot_agent_api/ports.dart';
+
 import '../../../../models/mcp_server_spec.dart';
-import '../../../io/filesystem.dart';
 import '../../../mcp/mcp_credentials_store.dart';
 import '../../registry/capabilities/mcp_capability.dart';
 import 'provider.dart';
@@ -8,7 +9,7 @@ import '../../registry/mcp_writers/metadata_mcp_merge.dart';
 import 'mcp_project_cleanup.dart' as project_mcp;
 
 Future<void> _removeStaleProjectTeammateBus({
-  required Filesystem fs,
+  required AgentFileSystem fs,
   Map<String, Map<String, Object?>>? extraServers,
   required String workingDirectory,
   Iterable<String> additionalDirectories = const [],
@@ -31,7 +32,7 @@ final class ClaudeMcpCapability implements McpCapability {
 
   @override
   Future<void> write({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     required String configDir,
     required List<McpServerSpec> servers,
   }) async {
@@ -45,7 +46,7 @@ final class ClaudeMcpCapability implements McpCapability {
 
   @override
   Future<void> mergeAppCredentials({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     required String appConfigDir,
     required String sessionConfigDir,
     String? fallbackAppConfigDir,
@@ -59,7 +60,7 @@ final class ClaudeMcpCapability implements McpCapability {
 
   @override
   Future<void> maybeRemoveStaleProjectTeammateBus({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     Map<String, Map<String, Object?>>? extraServers,
     required String workingDirectory,
     Iterable<String> additionalDirectories = const [],
@@ -81,7 +82,7 @@ final class FlashskyaiMcpCapability implements McpCapability {
 
   @override
   Future<void> write({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     required String configDir,
     required List<McpServerSpec> servers,
   }) async {
@@ -95,7 +96,7 @@ final class FlashskyaiMcpCapability implements McpCapability {
 
   @override
   Future<void> mergeAppCredentials({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     required String appConfigDir,
     required String sessionConfigDir,
     String? fallbackAppConfigDir,
@@ -109,7 +110,7 @@ final class FlashskyaiMcpCapability implements McpCapability {
 
   @override
   Future<void> maybeRemoveStaleProjectTeammateBus({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     Map<String, Map<String, Object?>>? extraServers,
     required String workingDirectory,
     Iterable<String> additionalDirectories = const [],
