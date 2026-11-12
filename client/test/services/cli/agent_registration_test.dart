@@ -151,7 +151,12 @@ final class _Stub
   @override
   Future<List<int>?> readBytes(String path) async => null;
   @override
+  Future<List<int>?> readBytesRange(String path, int offset, int length) async =>
+      null;
+  @override
   Future<List<AgentDirEntry>> listDir(String path) async => const [];
+  @override
+  Future<List<AgentDirEntry>> listDirRecursive(String path) async => const [];
   @override
   Future<String?> readString(String path) async {
     readStringCount++;
@@ -174,9 +179,9 @@ final class _Stub
   @override
   String label(String key) => key;
   @override
-  void info(String message) {}
+  void info(String message, {Object? error, StackTrace? stackTrace}) {}
   @override
-  void warning(String message) {}
+  void warning(String message, {Object? error, StackTrace? stackTrace}) {}
 }
 
 final class _StubStat implements AgentFileStat {

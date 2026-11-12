@@ -29,6 +29,22 @@ void main() {
   test('RosterActivityCapability is an AgentCapability', () {
     expect(_FakeRosterActivity(), isA<AgentCapability>());
   });
+
+  test('AgentFileSystem exposes ranged reads and recursive listing', () async {
+    final fs = _FakeFileSystem();
+    expect(await fs.readBytesRange('/a', 0, 4), [1, 2, 3, 4]);
+    expect(await fs.listDirRecursive('/a'), isEmpty);
+  });
+
+  test('AgentLogger carries error and stackTrace like the host logger', () {
+    final logger = _FakeLogger();
+    final error = StateError('boom');
+    final trace = StackTrace.current;
+    logger.warning('w', error: error, stackTrace: trace);
+    logger.info('i');
+    expect(logger.lastLevel, 'info: i');
+    expect(logger.lastError, error);
+  });
 }
 
 final class _FakeRosterActivity implements RosterActivityCapability {
@@ -83,5 +99,27 @@ final class _FakeFileSystem implements AgentFileSystem {
   @override
   Future<List<int>?> readBytes(String path) async => null;
   @override
+  Future<List<int>?> readBytesRange(String path, int offset, int length) async =>
+      const [1, 2, 3, 4];
+  @override
   Future<List<AgentDirEntry>> listDir(String path) async => const [];
+  @override
+  Future<List<AgentDirEntry>> listDirRecursive(String path) async => const [];
+}
+
+final class _FakeLogger implements AgentLogger {
+  Object? lastError;
+  String? lastLevel;
+
+  @override
+  void info(String message, {Object? error, StackTrace? stackTrace}) {
+    lastLevel = 'info: $message';
+    if (error != null) lastError = error;
+  }
+
+  @override
+  void warning(String message, {Object? error, StackTrace? stackTrace}) {
+    lastLevel = 'warning: $message';
+    if (error != null) lastError = error;
+  }
 }

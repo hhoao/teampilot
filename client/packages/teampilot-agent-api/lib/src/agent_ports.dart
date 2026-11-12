@@ -23,7 +23,13 @@ abstract interface class AgentFileSystem {
 
   Future<List<int>?> readBytes(String path);
 
+  /// Up to [length] bytes from [offset]. Null if missing. Shorter at EOF.
+  Future<List<int>?> readBytesRange(String path, int offset, int length);
+
   Future<List<AgentDirEntry>> listDir(String path);
+
+  /// Recursive listing (the port's only consumer is the history page reader).
+  Future<List<AgentDirEntry>> listDirRecursive(String path);
 }
 
 /// Read-only projection of a host stat result.
@@ -71,9 +77,14 @@ abstract interface class AgentLocalization {
   String label(String key);
 }
 
+/// Host logging surface an agent package needs.
+///
+/// Shapes mirror the app's `AppLogger.i` / `AppLogger.w` call sites that the
+/// moved claude-family history engines use (`compatible_side_resolver.dart`,
+/// `compatible_tool_result_enricher.dart`), so diagnostics survive the move.
 abstract interface class AgentLogger {
-  void info(String message);
-  void warning(String message);
+  void info(String message, {Object? error, StackTrace? stackTrace});
+  void warning(String message, {Object? error, StackTrace? stackTrace});
 }
 
 /// Host-side ports injected into every agent definition.

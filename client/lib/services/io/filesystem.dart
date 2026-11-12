@@ -109,6 +109,7 @@ abstract interface class Filesystem implements AgentFileSystem {
   Future<void> writeBytes(String path, List<int> bytes);
 
   /// Up to [length] bytes from [offset]. Null if missing. Shorter at EOF.
+  @override
   Future<List<int>?> readBytesRange(String path, int offset, int length);
 
   /// Create if missing; append [bytes] at end.
@@ -134,6 +135,7 @@ abstract interface class Filesystem implements AgentFileSystem {
 
   Future<void> copyFile(String source, String destination);
 
+  @override
   Future<List<FsDirEntry>> listDirRecursive(String path);
 
   Future<String> createTempDir({String? prefix, String? parent});
