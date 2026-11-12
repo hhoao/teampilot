@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'package:teampilot_agent_api/ports.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
+import '../agent_ports.dart';
 import '../history/session_history_context.dart';
 import '../history/subagent_side_resolver.dart';
 import '../history/subagent_side_transcript_path.dart';
