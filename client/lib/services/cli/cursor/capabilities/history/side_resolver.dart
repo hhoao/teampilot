@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:path/path.dart' as p;
+import 'package:teampilot_agent_api/ports.dart';
 
 import '../../../../../utils/logging/logger.dart';
-import '../../../../io/filesystem.dart';
 import '../../../../chat/conversation/history/session_history_context.dart';
 import '../../../../chat/conversation/history/subagent_side_transcript_path.dart';
 import 'ai_transcript.dart';
@@ -80,7 +80,7 @@ final class CursorSideResolver implements SubagentSideResolver {
 
     final path = ctx.fs.pathContext;
     final excludeStem = path.basenameWithoutExtension(parent);
-    List<FsDirEntry> entries;
+    List<AgentDirEntry> entries;
     try {
       entries = await ctx.fs.listDir(transcriptsRoot);
     } on Object catch (error) {
@@ -242,7 +242,7 @@ Future<List<_PromptMatchCandidate>> _collectPromptMatches({
   final path = ctx.fs.pathContext;
   final matches = <_PromptMatchCandidate>[];
 
-  List<FsDirEntry> entries;
+  List<AgentDirEntry> entries;
   try {
     entries = await ctx.fs.listDir(transcriptsRoot);
   } catch (_) {
@@ -266,7 +266,7 @@ Future<List<_PromptMatchCandidate>> _collectPromptMatches({
       if (path.basenameWithoutExtension(candidatePath) == excludeStem) {
         continue;
       }
-      if ((await ctx.fs.stat(candidatePath)).kind != FsEntityKind.file) {
+      if (!(await ctx.fs.stat(candidatePath)).isFile) {
         continue;
       }
 

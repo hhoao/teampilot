@@ -2,6 +2,7 @@ import 'dart:io' show Directory, File;
 
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
+import 'package:teampilot_agent_api/ports.dart';
 
 import '../../../io/filesystem.dart';
 import '../../../io/local_filesystem.dart';
@@ -11,7 +12,7 @@ import 'sqlite_worker_pool.dart';
 ///
 /// Order: persisted binding → newest root row in `session_v2`.
 Future<String?> resolveOpencodeNativeSessionId({
-  required Filesystem fs,
+  required AgentFileSystem fs,
   required String dataDir,
   String? persistedNativeId,
 }) async {
@@ -22,7 +23,7 @@ Future<String?> resolveOpencodeNativeSessionId({
 }
 
 Future<String?> resolveOpencodeNativeSessionIdFromSqlite(
-  Filesystem fs,
+  AgentFileSystem fs,
   String dataDir,
 ) async {
   final path = fs.pathContext;
@@ -123,9 +124,14 @@ LIMIT 1
 ///
 /// Returns null when the store is absent.
 Future<OpencodeSqliteReadHandle?> resolveOpencodeSqliteReadPath({
-  required Filesystem fs,
+  required AgentFileSystem fs,
   required String dbPath,
 }) async {
+  // Only the host's own filesystem exposes the local-DB fast path and the
+  // snapshot copy helpers; in production every port value *is* a `Filesystem`
+  // (Spec 1/1B-7 port inversion), so this never degrades at runtime.
+  if (fs is! Filesystem) return null;
+
   if (fs is LocalFilesystem) {
     final st = await fs.stat(dbPath);
     if (!st.isFile) return null;

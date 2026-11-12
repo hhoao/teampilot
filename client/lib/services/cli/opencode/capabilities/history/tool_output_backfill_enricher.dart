@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:ai_message_core/ai_message_core.dart';
+import 'package:teampilot_agent_api/ports.dart';
 
 import '../../../../../utils/logging/logger.dart';
-import '../../../../io/filesystem.dart';
 import '../../../../chat/conversation/history/session_history_context.dart';
 import '../../../registry/capabilities/history/tool_result_enricher.dart';
 
@@ -99,7 +99,7 @@ final class OpencodeToolOutputBackfillEnricher implements ToolResultEnricher {
   }
 }
 
-Future<String?> _readFullOutput(Object? result, Filesystem fs) async {
+Future<String?> _readFullOutput(Object? result, AgentFileSystem fs) async {
   if (result is! String) return null;
   if (!_coreTruncationMarker.hasMatch(result)) return null;
 

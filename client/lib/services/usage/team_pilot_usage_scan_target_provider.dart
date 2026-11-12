@@ -105,7 +105,7 @@ class TeamPilotUsageScanTargetProvider implements UsageScanTargetProvider {
         teamId: session.sessionTeam,
       );
       return UsageScanContext(
-        fs: history.fs,
+        fs: _storage.fs,
         cli: cli,
         env: history.env,
         transcriptRoots: history.transcriptRoots,

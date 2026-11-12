@@ -1,7 +1,8 @@
 import 'dart:convert';
 
+import 'package:teampilot_agent_api/ports.dart';
+
 import '../../../cli/registry/capabilities/ai_history_capability.dart';
-import '../../../io/filesystem.dart';
 import 'ai_transcript_tail_reader.dart';
 import 'jsonl_page_worker.dart';
 import 'jsonl_transcript_page_parser.dart';
@@ -10,7 +11,7 @@ import 'session_history_context.dart';
 typedef AiTranscriptSourcePath =
     Future<String?> Function(SessionHistoryContext ctx);
 typedef AiTranscriptSourceVersion =
-    Future<String?> Function(String path, FsStat stat);
+    Future<String?> Function(String path, AgentFileStat stat);
 
 /// Complete-line JSONL page source. It refuses suffix fallback ids because
 /// their sequence cannot be proven equivalent without parsing the prefix.
@@ -28,9 +29,9 @@ final class JsonlTranscriptPageReader implements AiTranscriptPageReader {
        _sourceVersion = sourceVersion ?? _highPrecisionStatVersion;
 
   /// Test override. Production reads go through [SessionHistoryContext.fs].
-  final Filesystem? fs;
+  final AgentFileSystem? fs;
 
-  Filesystem _boundFs(SessionHistoryContext ctx) => fs ?? ctx.fs;
+  AgentFileSystem _boundFs(SessionHistoryContext ctx) => fs ?? ctx.fs;
   final String _fallbackPrefix;
   final AiTranscriptSourcePath _sourcePath;
   final AiTranscriptSourceVersion _sourceVersion;
@@ -151,7 +152,7 @@ final class JsonlTranscriptPageReader implements AiTranscriptPageReader {
   }
 
   Future<List<JsonlTranscriptLine>> _readLatestLines(
-    Filesystem filesystem,
+    AgentFileSystem filesystem,
     String path,
     int size,
     int window,
@@ -184,7 +185,7 @@ final class JsonlTranscriptPageReader implements AiTranscriptPageReader {
   }
 
   Future<List<JsonlTranscriptLine>> _readOlderLines(
-    Filesystem filesystem,
+    AgentFileSystem filesystem,
     String path, {
     required int end,
     required int window,
@@ -242,7 +243,7 @@ final class JsonlTranscriptPageReader implements AiTranscriptPageReader {
   }
 
   Future<JsonlTranscriptLine?> _readLineAt(
-    Filesystem filesystem,
+    AgentFileSystem filesystem,
     String path,
     int offset,
     int size,
@@ -267,7 +268,7 @@ final class JsonlTranscriptPageReader implements AiTranscriptPageReader {
     rebuilt: rebuilt,
   );
 
-  Future<String?> _sourceToken(String path, FsStat stat) async {
+  Future<String?> _sourceToken(String path, AgentFileStat stat) async {
     final size = stat.size;
     if (size == null) return null;
     final version = await _sourceVersion(path, stat);
@@ -279,7 +280,7 @@ final class JsonlTranscriptPageReader implements AiTranscriptPageReader {
 
   static Future<String?> _highPrecisionStatVersion(
     String _,
-    FsStat stat,
+    AgentFileStat stat,
   ) async {
     final mtime = stat.mtime;
     if (mtime == null) return null;

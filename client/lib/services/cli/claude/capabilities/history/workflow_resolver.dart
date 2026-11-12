@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:meta/meta.dart';
+import 'package:teampilot_agent_api/ports.dart';
 
-import '../../../../io/filesystem.dart';
 import '../../../../chat/conversation/history/session_history_context.dart';
 import '../../../../chat/conversation/history/subagent_side_transcript_path.dart';
 import 'compatible_jsonl.dart';
@@ -149,7 +149,7 @@ final class ClaudeWorkflowResolver {
     }
   }
 
-  static String? _statKey(FsStat stat) {
+  static String? _statKey(AgentFileStat stat) {
     final mtime = stat.mtime;
     if (mtime == null) return null;
     return '${mtime.toUtc().toIso8601String()}:${stat.size ?? -1}';
@@ -177,7 +177,7 @@ final class ClaudeWorkflowResolver {
   ) async {
     final out = <String, Map<String, Object?>>{};
     final workflowsDir = claudeWorkflowsDirFor(parentPath);
-    List<FsDirEntry> entries;
+    List<AgentDirEntry> entries;
     try {
       entries = await ctx.fs.listDir(workflowsDir);
     } catch (_) {
@@ -206,7 +206,7 @@ final class ClaudeWorkflowResolver {
     String parentToolCallId,
   ) async {
     final runDir = claudeWorkflowRunDirFor(parentPath, runId: runId);
-    List<FsDirEntry> entries;
+    List<AgentDirEntry> entries;
     try {
       entries = await ctx.fs.listDir(runDir);
     } catch (_) {

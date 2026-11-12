@@ -1,7 +1,7 @@
 import 'package:ai_message_core/ai_message_core.dart';
+import 'package:teampilot_agent_api/ports.dart';
 
 import '../../../cli/registry/capabilities/ai_history_capability.dart';
-import '../../../io/filesystem.dart';
 import 'jsonl_decode_worker.dart';
 
 /// 逐行解码注入点(测试用同步实现,生产用 [decodeJsonlLines] 常驻 worker)。
@@ -52,7 +52,7 @@ class AiTranscriptTailReader {
   }
 
   Future<TailRefreshResult> refresh({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     required String path,
     required TailReaderState state,
   }) async {
@@ -126,7 +126,7 @@ class AiTranscriptTailReader {
   }
 
   Future<int> _headFingerprint(
-    Filesystem fs,
+    AgentFileSystem fs,
     String path,
     int size, {
     required int length,
@@ -196,7 +196,7 @@ class AiTranscriptTailReader {
   }
 
   Future<TailRefreshResult> _fullReload(
-    Filesystem fs,
+    AgentFileSystem fs,
     String path,
     int size,
     TailReaderState state,

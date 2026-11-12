@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:meta/meta.dart';
+import 'package:teampilot_agent_api/ports.dart';
 
 import '../../../../../utils/logging/logger.dart';
-import '../../../../io/filesystem.dart';
 import '../../../../chat/conversation/history/session_history_context.dart';
 import '../../../../chat/conversation/history/subagent_side_transcript_path.dart';
 import 'compatible_jsonl.dart';
@@ -151,7 +151,7 @@ final class ClaudeCompatibleSideResolver implements SubagentSideResolver {
   ) async {
     final stat = await ctx.fs.stat(dir);
     if (!stat.isDirectory) return null;
-    List<FsDirEntry> entries;
+    List<AgentDirEntry> entries;
     try {
       entries = await ctx.fs.listDir(dir);
     } on Object catch (error) {
@@ -181,7 +181,7 @@ final class ClaudeCompatibleSideResolver implements SubagentSideResolver {
     String subagentsDir,
   ) async {
     final map = <String, String>{};
-    List<FsDirEntry> entries;
+    List<AgentDirEntry> entries;
     try {
       entries = await ctx.fs.listDir(subagentsDir);
     } catch (_) {
@@ -260,7 +260,7 @@ final class ClaudeCompatibleSideResolver implements SubagentSideResolver {
     String dir,
     List<String> out,
   ) async {
-    List<FsDirEntry> entries;
+    List<AgentDirEntry> entries;
     try {
       entries = await ctx.fs.listDir(dir);
     } on Object {

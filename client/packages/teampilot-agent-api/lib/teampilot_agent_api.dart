@@ -15,6 +15,7 @@ export 'src/capabilities/roster_activity_capability.dart';
 export 'src/history/ai_history_cache_token.dart';
 export 'src/history/ai_history_watch_meta.dart';
 export 'src/history/pinned_transcript_probe.dart';
+export 'src/history/session_history_context.dart';
 export 'src/capabilities/chat_interaction_capability.dart';
 export 'src/capabilities/cli_launch_security_capability.dart';
 export 'src/capabilities/terminal_behavior_capability.dart';

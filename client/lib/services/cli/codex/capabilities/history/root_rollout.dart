@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import '../../../../io/filesystem.dart';
+import 'package:teampilot_agent_api/ports.dart';
 
 /// Filename UUID of a Codex `rollout-*.jsonl` (last uuid before `.jsonl`).
 final codexRolloutId = RegExp(
@@ -26,7 +26,7 @@ class CodexRootRollout {
 /// A persisted uuid that points at a child is ignored so an already-flipped
 /// binding can recover on the next locate / detect.
 Future<CodexRootRollout?> pickCodexRootRollout({
-  required Filesystem fs,
+  required AgentFileSystem fs,
   required String codexHome,
   String? persistedNativeId,
 }) async {
@@ -89,7 +89,7 @@ bool _isUnderSubagents(String relativePath) {
 /// `parent_thread_id` / `source.subagent` sit in the first few hundred bytes.
 const _peekBytes = 8192;
 
-Future<bool> _isChildRollout(Filesystem fs, String path) async {
+Future<bool> _isChildRollout(AgentFileSystem fs, String path) async {
   final bytes = await fs.readBytesRange(path, 0, _peekBytes);
   if (bytes == null || bytes.isEmpty) return false;
   final text = utf8.decode(bytes, allowMalformed: true);

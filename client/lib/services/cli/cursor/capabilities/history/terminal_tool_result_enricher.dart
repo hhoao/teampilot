@@ -1,8 +1,8 @@
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:path/path.dart' as p;
+import 'package:teampilot_agent_api/ports.dart';
 
 import '../../../../../utils/logging/logger.dart';
-import '../../../../io/filesystem.dart';
 import '../../../../chat/conversation/history/session_history_context.dart';
 import 'terminal_file.dart';
 import '../../../registry/capabilities/history/tool_result_enricher.dart';
@@ -130,7 +130,7 @@ String? _cursorTerminalsDirFor(
 }
 
 Future<List<_TerminalCandidate>> _loadTerminalFiles(
-  Filesystem fs,
+  AgentFileSystem fs,
   String terminalsDir,
 ) async {
   final stat = await fs.stat(terminalsDir);

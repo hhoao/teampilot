@@ -1,4 +1,5 @@
 import 'package:path/path.dart' as p;
+import 'package:teampilot_agent_api/ports.dart';
 
 import '../../../io/filesystem.dart';
 import '../../../storage/windows_cli_runtime_junction.dart';
@@ -37,7 +38,7 @@ abstract final class CursorWindowsHomeJunction {
   );
 
   static Future<String?> resolveCursorConfigDir({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     required Map<String, String> env,
   }) async {
     final path = fs.pathContext;

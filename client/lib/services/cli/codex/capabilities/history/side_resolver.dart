@@ -1,8 +1,8 @@
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:path/path.dart' as p;
+import 'package:teampilot_agent_api/ports.dart';
 
 import '../../../../../utils/logging/logger.dart';
-import '../../../../io/filesystem.dart';
 import '../../../../chat/conversation/history/session_history_context.dart';
 import 'ai_transcript.dart';
 import '../../../registry/capabilities/history/subagent_side_resolver.dart';
@@ -100,7 +100,7 @@ Future<String?> _locateRolloutScoped({
   final inRoot = await _bestRolloutInDirectory(ctx, searchRoot, wanted);
   if (inRoot != null) return inRoot;
 
-  List<FsDirEntry> entries;
+  List<AgentDirEntry> entries;
   try {
     entries = await ctx.fs.listDir(searchRoot);
   } on Object catch (error) {
@@ -130,7 +130,7 @@ Future<String?> _bestRolloutInDirectory(
   String wantedAgentId,
 ) async {
   final path = ctx.fs.pathContext;
-  List<FsDirEntry> entries;
+  List<AgentDirEntry> entries;
   try {
     entries = await ctx.fs.listDir(directory);
   } on Object {
