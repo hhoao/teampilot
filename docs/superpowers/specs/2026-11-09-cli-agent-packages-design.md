@@ -1196,7 +1196,7 @@ cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_
 
 **(4) 执行期发现的 2 个计划缺陷，如实记录**（二者均被 tooling 当场拦下并修正，**均未改动契约**）：
 - **(a) Task 1 brief 的 RED 反向验证配方 `isTransportFailure: (_) => false,` 在 `const ClaudeSideResolver(...)` 中不是 const-valid**（const 默认值里不能放函数字面量）。implementer 改用 const-valid 的「删掉 classifier 那行 → `null`」——正是 authentic 1B-7 回归——得到 `+1 -1`。今后 RED 配方须给 const-valid 改法（删行，或顶层 tear-off）。
-- **(b) Task 3 的 dispatch 与计划 Step 4 误称 4 个带默认体的接口成员（`pageReader`、`resolveParentTranscriptPath`、`liveCacheToken`、`incrementalRefresher`）「无需 override」**；Dart `implements` **不继承**默认体，`dart analyze` 强制补齐 4 个（`_Cap` = **18 overrides = 18 接口成员**，无死成员，reviewer 确认）。与 (a) 同类。
+- **(b) Task 3 的 dispatch 与计划 Step 4 的示例 `_Cap` 片段只列 14 个 override、隐含「4 个带默认体的接口成员（`pageReader`、`resolveParentTranscriptPath`、`liveCacheToken`、`incrementalRefresher`）无需 override」**（计划 prose 本身已要求「缺失或多余的 override 以 `flutter analyze` 报错为准修正」，缺陷在示例片段与 dispatch，非指令错误）；Dart `implements` **不继承**默认体，`dart analyze` 强制补齐 4 个（`_Cap` = **18 overrides = 18 接口成员**，无死成员，reviewer 确认）。与 (a) 同类。
 
 ### 23.4 `SDD-1B8-SCOPE-01`（1B-8 正式范围裁定）
 
@@ -1206,7 +1206,7 @@ cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_
 
 - **(c) `mcp_capability` / `acp_background_*` 不迁**：`mcp_capability.dart` 有 **3 个 `required Filesystem fs` 形参**（实测 :8/:19/:29），`acp_background_liveness_capability.dart` / `acp_background_transcript_capability.dart` 各 **1 个** `Filesystem` 引用；`McpCapability` 相关文件 `client/lib` 下 **24 个**（含 lib+test 共 33 个，量级与计划的 ~20 一致），9 个 CLI 各自 `capabilities/` 实现（antigravity / claude / codebuddy / codex / cursor / flashskyai / gemini / opencode / qoder）、`client/lib/services/cli/*/capabilities` 内 `Filesystem` 引用 **53 处**。任何 `*Capability` 形参类型变更都会**强制 9 个 CLI 实现同步改动**（§21.4 item 4 / §9 的 8-旧-CLI 现状约束），超出「契约搬迁」可独立验收范围 → defer。
 - **(d) 分页读取器不离开 app**：`jsonl_transcript_page_reader.dart` 已全程 `AgentFileSystem`（实测 5 处：`final AgentFileSystem? fs`、`_boundFs`、3 个 helper 形参），但仍 `import 'jsonl_page_worker.dart'` 等 app isolate worker；迁出 app 需先定宿主 hook（`AiTranscriptPageReader` 侧的 `LocalFilesystem` 专属能力）与 isolate worker 归属 → defer。
-- **(e) 生产装配不落地**：`AppAgentLogger` 已存在且在 `client/lib` 接线 **4 处**（实测），但 `AgentContext(` 与 `AgentPorts` 在 `client/lib` 的生产装配引用均为 **0**；需先完成 §20.5(c) 的 registry 桥接（`CliBootstrap` / `app_shell` 构造 `AgentContext`、打通生产 `registerAllAgents`）→ defer。
+- **(e) 生产装配不落地**：`AppAgentLogger` 已存在且在 `client/lib` 接线 **5 处**（实测：`history_parse_worker_adapters.dart:37`、claude `ai_history_capability.dart:23,36`、flashskyai `:21,33`；最终整分支 review 前的「4 处」是 §22.3(5) 的 4 处日志消息文本之误沿，1B-7 补 isolate 侧 logger 后为 5，本轮修正），但 `AgentContext(` 与 `AgentPorts` 在 `client/lib` 的生产装配引用均为 **0**；需先完成 §20.5(c) 的 registry 桥接（`CliBootstrap` / `app_shell` 构造 `AgentContext`、打通生产 `registerAllAgents`）→ defer。
 
 **本裁定是「计划阶段范围裁定」，不是全量 suite 失败豁免，不授予任何豁免**。全量 suite 的失败集合按 §23.2 如实记录（EXIT=1、3 个 main 基线失败、无新增失败、无 waiver），与 (c)(d)(e) 的 defer 无关。
 
