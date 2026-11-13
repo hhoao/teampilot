@@ -1,19 +1,8 @@
 import 'package:path/path.dart' as p;
+import 'package:teampilot_common/teampilot_common.dart';
 
 import '../../models/team_config.dart';
 import 'runtime_layout.dart';
-
-final class CliCacheBinding {
-  const CliCacheBinding({
-    required this.cacheRel,
-    required this.toolRel,
-    this.isFile = false,
-  });
-
-  final String cacheRel;
-  final String toolRel;
-  final bool isFile;
-}
 
 final class WorkspaceCliCache {
   WorkspaceCliCache({required this.layout});
