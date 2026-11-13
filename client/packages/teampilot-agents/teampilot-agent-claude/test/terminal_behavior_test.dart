@@ -9,8 +9,14 @@ void main() {
     expect(cap.supportsTurnInterrupt, isTrue);
     expect(cap.interruptPlan.steps, ['\x03']);
     expect(cap.usesFullScreenInput, isTrue);
+    expect(
+      cap.fullScreenPasteSettleDelay,
+      const Duration(milliseconds: 10),
+    );
     expect(cap.usesGridPasteAck, isTrue);
     expect(cap.usesHookSubmitAck, isTrue);
+    expect(cap.usesPasteBaseline, isFalse);
+    expect(cap.pasteZoneBottomPad, 0);
     expect(cap.mentionAutocompletePopup, isTrue);
     expect(
       cap.fullscreenCrAckStrategy,

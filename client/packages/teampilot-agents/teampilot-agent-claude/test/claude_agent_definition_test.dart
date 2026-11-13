@@ -49,6 +49,10 @@ void main() {
       definition.capabilities.whereType<RosterActivityCapability>(),
       hasLength(1),
     );
+    expect(
+      definition.capabilities.whereType<TerminalBehaviorCapability>(),
+      hasLength(1),
+    );
     expect(definition.ui, isA<AgentUiFactory>());
   });
 }
