@@ -7,6 +7,7 @@ import 'package:teampilot/cubits/floating_workspace/floating_workspace_cubit.dar
 import 'package:teampilot/cubits/layout_cubit.dart';
 import 'package:teampilot/cubits/workbench/workbench_cubit.dart';
 import 'package:teampilot/cubits/workbench/workbench_tab.dart';
+import 'package:teampilot/models/workbench_shell_descriptor.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_terminal_session_spec.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
@@ -62,6 +63,54 @@ class _FakeSessionOps extends WorkspaceTerminalSessionOps {
     VoidCallback? onStateChanged,
     bool Function()? mounted,
   }) async {}
+}
+
+/// Counts deferred connects so a deleted post-frame block cannot go unnoticed.
+class _CountingConnectSessionOps extends _FakeSessionOps {
+  int connectCount = 0;
+
+  @override
+  Future<void> connectEntry({
+    required WorkspaceTerminalGroup group,
+    required WorkspaceTerminalEntry entry,
+    required WorkspaceTerminalConnectCoordinator connectCoordinator,
+    required TerminalTheme theme,
+    required String sshConnectFailedMessage,
+    VoidCallback? onStateChanged,
+    bool Function()? mounted,
+  }) async {
+    connectCount++;
+  }
+}
+
+/// Closes the persisted tab while `createEntry` is in flight, then creates the
+/// entry anyway — the mid-restore close race from the review finding.
+class _CloseDuringCreateSessionOps extends _FakeSessionOps {
+  _CloseDuringCreateSessionOps(this.closePersistedTab);
+
+  final Future<void> Function() closePersistedTab;
+
+  @override
+  Future<WorkspaceTerminalEntry> createEntry({
+    required WorkspaceTerminalGroup group,
+    required WorkspaceShellConnector connector,
+    required String cwd,
+    required WorkspaceTerminalSessionSpec spec,
+    required bool select,
+    String titleLabel = '',
+    bool followWorkspace = false,
+  }) async {
+    await closePersistedTab();
+    return super.createEntry(
+      group: group,
+      connector: connector,
+      cwd: cwd,
+      spec: spec,
+      select: select,
+      titleLabel: titleLabel,
+      followWorkspace: followWorkspace,
+    );
+  }
 }
 
 class _StubConnector extends WorkspaceShellConnector {
@@ -317,6 +366,151 @@ void main() {
         expect(entry.followWorkspace, isTrue);
       },
     );
+  });
+
+  group('WorkbenchShellLauncher.restorePersistedShell', () {
+    late ChatCubit chat;
+    late WorkbenchCubit workbench;
+    late FloatingWorkspaceCubit floating;
+    late WorkspaceTerminalRegistry registry;
+
+    setUp(() {
+      chat = testChatCubit(executableResolver: () => 'true');
+      workbench = WorkbenchCubit();
+      floating = FloatingWorkspaceCubit();
+      registry = WorkspaceTerminalRegistry();
+    });
+
+    tearDown(() async {
+      await chat.close();
+      await workbench.close();
+      await floating.close();
+      registry.disposeAll();
+    });
+
+    testWidgets('creates the entry and retargets the persisted tab', (
+      tester,
+    ) async {
+      final launcher = _launcher(
+        chat: chat,
+        workbench: workbench,
+        floating: floating,
+        registry: registry,
+      );
+      workbench.openFloating('ws', WorkbenchTabId.shell('persisted'));
+
+      await launcher.restorePersistedShell(
+        workspaceId: 'ws',
+        tabId: 'persisted',
+        descriptor: const WorkbenchShellDescriptor(
+          cwd: '/tmp/proj',
+          spec: WorkspaceTerminalLocalSpec('/bin/bash'),
+        ),
+      );
+      await tester.pump();
+
+      final entry = registry.groupFor('ws').entries.single;
+      expect(entry.cwd, '/tmp/proj');
+      expect(entry.spec, const WorkspaceTerminalLocalSpec('/bin/bash'));
+      expect(registry.groupFor('ws').activeId, entry.id);
+      expect(workbench.mergedFloatingStrip('ws').order, [
+        WorkbenchTabId.shell(entry.id),
+      ]);
+    });
+
+    testWidgets('a live entry short-circuits without creating a new one', (
+      tester,
+    ) async {
+      final launcher = _launcher(
+        chat: chat,
+        workbench: workbench,
+        floating: floating,
+        registry: registry,
+      );
+      final entry = registry.groupFor('ws').addEntry(
+        cwd: '/tmp',
+        spec: const WorkspaceTerminalLocalSpec('/bin/bash'),
+        session: _testSession(),
+        select: false,
+      );
+      workbench.openFloating('ws', WorkbenchTabId.shell(entry.id));
+
+      await launcher.restorePersistedShell(
+        workspaceId: 'ws',
+        tabId: entry.id,
+        descriptor: const WorkbenchShellDescriptor(
+          cwd: '/elsewhere',
+          spec: WorkspaceTerminalLocalSpec('/bin/zsh'),
+        ),
+      );
+      await tester.pump();
+
+      expect(registry.groupFor('ws').entries, hasLength(1));
+      expect(registry.groupFor('ws').activeId, entry.id);
+    });
+
+    testWidgets('schedules exactly one deferred connect for the new entry', (
+      tester,
+    ) async {
+      final sessionOps = _CountingConnectSessionOps();
+      final launcher = _launcher(
+        chat: chat,
+        workbench: workbench,
+        floating: floating,
+        registry: registry,
+        sessionOps: sessionOps,
+      );
+      workbench.openFloating('ws', WorkbenchTabId.shell('persisted'));
+
+      await launcher.restorePersistedShell(
+        workspaceId: 'ws',
+        tabId: 'persisted',
+        descriptor: const WorkbenchShellDescriptor(
+          cwd: '/tmp/proj',
+          spec: WorkspaceTerminalLocalSpec('/bin/bash'),
+        ),
+      );
+
+      // "Tab first, transport next": nothing connects before a frame paints.
+      expect(sessionOps.connectCount, 0);
+
+      tester.binding.scheduleFrame();
+      await tester.pump();
+
+      expect(sessionOps.connectCount, 1);
+      final entry = registry.groupFor('ws').entries.single;
+      expect(entry.followWorkspace, isFalse);
+    });
+
+    testWidgets('drops the created entry when its tab closes mid-restore', (
+      tester,
+    ) async {
+      final launcher = _launcher(
+        chat: chat,
+        workbench: workbench,
+        floating: floating,
+        registry: registry,
+        sessionOps: _CloseDuringCreateSessionOps(
+          () => workbench.close('ws', WorkbenchTabId.shell('persisted')),
+        ),
+      );
+      workbench.openFloating('ws', WorkbenchTabId.shell('persisted'));
+
+      await launcher.restorePersistedShell(
+        workspaceId: 'ws',
+        tabId: 'persisted',
+        descriptor: const WorkbenchShellDescriptor(
+          cwd: '/tmp/proj',
+          spec: WorkspaceTerminalLocalSpec('/bin/bash'),
+        ),
+      );
+
+      tester.binding.scheduleFrame();
+      await tester.pump();
+
+      expect(registry.groupFor('ws').entries, isEmpty);
+      expect(workbench.mergedFloatingStrip('ws').order, isEmpty);
+    });
   });
 
   group('WorkbenchShellLauncher.focusOrCreateDefaultShell', () {
