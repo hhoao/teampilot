@@ -222,6 +222,11 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
   /// on user scroll.
   var _anchorRestoreActive = false;
 
+  /// Anchor a restore chain is parked with while the open fill gate is shut.
+  /// Set by [_scheduleAnchorRestore], consumed by [_armFill]; null while the
+  /// chain is running or after it ended.
+  double? _anchorRestoreParked;
+
   /// While false, ignore ActionBar hover-enter and force basic cursor
   /// (scroll-under-pointer).
   final ValueNotifier<bool> _hoverEffectsEnabled = ValueNotifier(true);
@@ -269,6 +274,14 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
   /// notifications that jump emits are not user scrolls: they must not
   /// suppress hover effects, release stick or arm load-older.
   var _applyingCorrection = false;
+
+  /// Measure correction deferred because a gesture owed the scroll position
+  /// when it arrived. `jumpTo` calls `goIdle()`, which disposes the active
+  /// drag/fling, so applying it mid-gesture aborts the user's scroll — and the
+  /// gated fill is triggered by that very scroll, so above-viewport chunks are
+  /// routinely measured while the drag is still running. Applied from
+  /// [ScrollEndNotification] so the offset still converges afterwards.
+  double? _pendingMeasureCorrection;
 
   var _loadOlderInFlight = false;
   var _paginationArmed = true;
@@ -439,19 +452,13 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       _anchorRestoreActive = true;
     }
     _scheduleOpenAtEnd();
-    if (_pendingRestoreAnchor != null) {
-      // The stored anchor is a document offset measured against the real
-      // heights. Restoring it while the window is still estimates lands on
-      // different content, and the background fill would then drag the offset
-      // away through height corrections. Fill from the first frame instead
-      // (still one chunk per frame) so the restore regime covers the
-      // measurements above the anchor.
-      _fillArmed = true;
-      return;
-    }
+    // Every open is gated, anchor restore included: the restore chain parks
+    // while the gate is shut (see [_scheduleAnchorRestore]) and resumes from
+    // [_armFill], so its holdoff window covers the measurements above the
+    // anchor instead of burning frames before the fill starts.
     _fillArmTimer = Timer(const Duration(milliseconds: 500), () {
       if (!mounted) return;
-      setState(() => _fillArmed = true);
+      _armFill();
     });
   }
 
@@ -549,7 +556,12 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     }
     setState(() {
       _stickToEnd = value;
-      if (value) _hasNewMessagesBelow = false;
+      if (value) {
+        _hasNewMessagesBelow = false;
+        // Re-pinning supersedes a deferred above-viewport correction: the
+        // reader asked for the tip, not the gap they had when it was measured.
+        _pendingMeasureCorrection = null;
+      }
     });
     _syncScrollToBottom();
   }
@@ -597,6 +609,7 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
   /// layout changes (load-older prepend, expand) keep the content under the
   /// viewport stable.
   void _endAnchorRestore() {
+    _anchorRestoreParked = null;
     if (!mounted) return;
     _pendingRestoreAnchor = null;
     if (!_anchorRestoreActive) return;
@@ -777,6 +790,67 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
             _lastPixels = _scrollController.position.pixels;
           }),
     );
+  }
+
+  /// Applies (or defers) a measure correction reported by the viewport: the
+  /// content above the offset changed height by [delta] once a chunk was
+  /// measured.
+  void _applyMeasureCorrection(double delta) {
+    if (_revealAnimating) return;
+    // A background host lays out only through estimates for unmounted turns;
+    // correcting the offset there walks the reading position toward the tip
+    // behind the user's back. The visible range is append-only, so there is
+    // nothing to compensate on return either.
+    if (!_foreground) return;
+    // The anchor-restore regime owns the offset; see [_anchorRestoreActive].
+    if (_anchorRestoreActive) return;
+    if (!_scrollController.hasClients || delta.abs() < 0.5) return;
+    final position = _scrollController.position;
+    if (position.isScrollingNotifier.value) {
+      // A drag or fling owns the offset: `jumpTo` calls `goIdle()` and would
+      // dispose it. Accumulate and retry from [ScrollEndNotification] so the
+      // offset still converges once the gesture ends.
+      _pendingMeasureCorrection = (_pendingMeasureCorrection ?? 0) + delta;
+      return;
+    }
+    _pendingMeasureCorrection = null;
+    _moveOffsetForMeasureDelta(delta, position);
+  }
+
+  /// Retries a correction deferred while a gesture owned the offset.
+  ///
+  /// [ScrollEndNotification] is dispatched before the activity drops
+  /// `isScrollingNotifier`, so this runs post-frame; if something still owns
+  /// the position the pending delta is kept for the next end.
+  void _flushPendingMeasureCorrection() {
+    final delta = _pendingMeasureCorrection;
+    if (delta == null) return;
+    if (!mounted || !_scrollController.hasClients) {
+      _pendingMeasureCorrection = null;
+      return;
+    }
+    if (_scrollController.position.isScrollingNotifier.value) return;
+    _pendingMeasureCorrection = null;
+    _applyMeasureCorrection(delta);
+  }
+
+  void _moveOffsetForMeasureDelta(double delta, ScrollPosition position) {
+    final end = position.maxScrollExtent;
+    // A negative delta is content above the viewport getting shorter (the
+    // gated fill mounting and measuring chunks above a reader who just
+    // scrolled, long after the open settle). Restore the distance from the end
+    // seen at the last tick: layout clamps the offset first when the reader sat
+    // closer to the end than the shrink, which silently eats that gap, and the
+    // measured delta can lag one padding update.
+    final next = delta < 0
+        ? math.max(0.0, end - _gapFromEnd)
+        : (position.pixels + delta).clamp(0.0, end);
+    _applyingCorrection = true;
+    try {
+      _jumpTo(next);
+    } finally {
+      _applyingCorrection = false;
+    }
   }
 
   void _publishVisibleOwner(TurnVisibleRange range) {
@@ -1005,6 +1079,14 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     if (_fillArmed) return;
     _fillArmTimer?.cancel();
     setState(() => _fillArmed = true);
+    // An anchor restore parked on the gate resumes here, so its holdoff window
+    // (during which above-anchor corrections are dropped) starts together with
+    // the fill that measures those chunks.
+    final parked = _anchorRestoreParked;
+    if (parked != null && _anchorRestoreActive) {
+      _anchorRestoreParked = null;
+      _scheduleAnchorRestore(parked);
+    }
   }
 
   /// Whether an offset drop of [drop] pixels with an extent shrinking by
@@ -1061,7 +1143,14 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     // A clamp reports the offset already pulled to the new tip while a drag in
     // the same frame reports the gap the user just opened; keep the larger of
     // the two so the measure correction restores the reading gap either way.
-    _gapFromEnd = clamped ? math.max(gapBefore, gapAfter) : gapAfter;
+    final gap = clamped ? math.max(gapBefore, gapAfter) : gapAfter;
+    // A deferred correction means the shrink that clamped this tick is still
+    // uncompensated, and `gapBefore` above is already eroded by the earlier
+    // pending clamp: hold the gap the reader had when the deferral began so the
+    // retried correction lands back on it instead of on the tip.
+    _gapFromEnd = _pendingMeasureCorrection == null
+        ? gap
+        : math.max(_gapFromEnd, gap);
     _captureOlderExtentIfWaiting();
     _syncScrollToBottom();
   }
@@ -1103,6 +1192,11 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
   /// stays active for the remaining frames so late above-viewport
   /// measurements cannot correct the restored offset away (their corrections
   /// are dropped while [_anchorRestoreActive]).
+  ///
+  /// While the open fill gate is still shut the remaining frames are parked
+  /// instead of consumed: with the gate shut the extent stops growing, so the
+  /// chunks above the anchor are only measured once the fill opens. [_armFill]
+  /// restarts the chain then, so the holdoff window starts with the fill.
   void _scheduleAnchorRestore(double anchor) {
     final generation = ++_stickGeneration;
     // A bare post-frame chain does not schedule frames; without this the
@@ -1125,6 +1219,13 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
         }
         final max = _scrollController.position.maxScrollExtent;
         if (max <= 0 || (max < anchor && framesLeft > 1)) {
+          // The extent cannot reach the anchor until the fill measures the
+          // chunks above it: park without spending frames and wait for the
+          // gate.
+          if (!_fillArmed) {
+            _anchorRestoreParked = anchor;
+            return;
+          }
           SchedulerBinding.instance.ensureVisualUpdate();
           tick(framesLeft - 1);
           return;
@@ -1137,6 +1238,12 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                 _bottomEpsilon) {
           // Landed on the tip — resume stick so live growth keeps following.
           _resumeStickToTip();
+          return;
+        }
+        // Hold the regime for the frames the fill needs to measure the chunks
+        // above the restored offset; parked until the gate opens.
+        if (!_fillArmed) {
+          _anchorRestoreParked = anchor;
           return;
         }
         if (framesLeft > 1) {
@@ -1316,6 +1423,13 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     if (notification is ScrollEndNotification) {
       _scheduleHoverResume();
       _maybeLoadOlder(notification.metrics);
+      // Retry a measure correction that arrived during the gesture. Post-frame:
+      // the activity only drops `isScrollingNotifier` after this notification.
+      if (_pendingMeasureCorrection != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _flushPendingMeasureCorrection();
+        });
+      }
       return false;
     }
     if (notification is ScrollStartNotification) {
@@ -1634,41 +1748,7 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                         onVisibleRange: _publishVisibleOwner,
                         suppressMeasureScrollCorrection:
                             _stickToEnd || _anchoringOlder,
-                        onMeasureScrollCorrection: (delta) {
-                          if (_revealAnimating) return;
-                          // A background host lays out only through estimates for
-                          // unmounted turns; correcting the offset there walks
-                          // the reading position toward the tip behind the
-                          // user's back. The visible range is append-only, so
-                          // there is nothing to compensate on return either.
-                          if (!_foreground) return;
-                          // The anchor-restore regime owns the offset; see
-                          // [_anchorRestoreActive].
-                          if (_anchorRestoreActive) return;
-                          if (!_scrollController.hasClients ||
-                              delta.abs() < 0.5) {
-                            return;
-                          }
-                          final position = _scrollController.position;
-                          final end = position.maxScrollExtent;
-                          // A negative delta is content above the viewport
-                          // getting shorter (the gated fill mounting and
-                          // measuring chunks above a reader who just scrolled,
-                          // long after the open settle). Restore the distance
-                          // from the end seen at the last tick: layout clamps
-                          // the offset first when the reader sat closer to the
-                          // end than the shrink, which silently eats that gap,
-                          // and the measured delta can lag one padding update.
-                          final next = delta < 0
-                              ? math.max(0.0, end - _gapFromEnd)
-                              : (position.pixels + delta).clamp(0.0, end);
-                          _applyingCorrection = true;
-                          try {
-                            _jumpTo(next);
-                          } finally {
-                            _applyingCorrection = false;
-                          }
-                        },
+                        onMeasureScrollCorrection: _applyMeasureCorrection,
                         messageBuilder: (context, ai) => _buildAiMessage(
                           context,
                           ai,
