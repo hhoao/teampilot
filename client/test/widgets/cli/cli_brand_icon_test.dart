@@ -10,7 +10,7 @@ void main() {
     AppAgentRegistry.instance.configureForTestWithNoopPorts();
   });
 
-  test('all 11 CLIs resolve presentation solely through the registry', () {
+  test('all 11 CLIs resolve presentation through the registry', () {
     for (final cli in CliTool.values) {
       final m = AppAgentRegistry.instance.metadata(cli.value);
       expect(m, isNotNull, reason: '${cli.value} missing from registry');
