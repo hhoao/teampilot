@@ -22,8 +22,10 @@ import '../support/fake_terminal_session.dart';
 import '../support/post_frame_test_harness.dart';
 import '../support/rust_lib_test_init.dart';
 import '../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 
 void main() {
+  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
   setUpAll(initRustLibForTests);
   GoogleFonts.config.allowRuntimeFetching = false;
   setUpAll(setUpDesktopAppHarness);

@@ -9,6 +9,7 @@ import 'package:teampilot/services/cli/registry/capabilities/runtime_event_capab
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 
 /// Investigative: does simple-mode cursor actually install a `stop`
 /// agent-status hook, and does the generated script POST to
@@ -27,6 +28,7 @@ import '../../support/in_memory_filesystem.dart';
 /// [HookSeatContextCompleter] + the unified writer (`writeHooks`); the query
 /// event name follows Cursor's native lower-camel identity.
 void main() {
+  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
   test('simple cursor provision writes a stop agent-status hook script', () async {
     final fs = InMemoryFilesystem();
     final layout = CursorHomeLayout(pathContext: fs.pathContext);

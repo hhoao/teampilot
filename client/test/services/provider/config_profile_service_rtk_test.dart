@@ -17,10 +17,12 @@ import 'package:teampilot/services/host/script_file_hook_provisioner.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
 import 'package:teampilot/models/config_bundle.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 
 const _testWorkspaceId = 'workspace-1';
 
 void main() {
+  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
   group('ConfigProfileService extension settings hooks', () {
     late Directory base;
     late ConfigProfileService service;

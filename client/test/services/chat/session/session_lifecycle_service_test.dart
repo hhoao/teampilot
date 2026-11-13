@@ -22,6 +22,7 @@ import 'package:teampilot/services/cli/cursor/provider/cursor_windows_home_junct
 import 'package:teampilot/services/io/local_filesystem.dart';
 
 import '../../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 
 RuntimeContext _roots(String basePath) => testRuntimeContext(basePath);
 
@@ -58,6 +59,7 @@ Future<void> _writeProvidersCatalog(
 }
 
 void main() {
+  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
   late Directory base;
   late RuntimeLayout layout;
 

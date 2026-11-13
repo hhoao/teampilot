@@ -23,6 +23,7 @@ import '../support/fake_terminal_session.dart';
 import '../support/fixed_resume_lifecycle_service.dart';
 import '../support/post_frame_test_harness.dart';
 import '../support/test_runtime_context.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 
 String _testExecutable() => 'flashskyai';
 
@@ -42,6 +43,7 @@ Future<void> _tearDownChatCubitWithSessionPersist(
 ) => tearDownChatCubitWithSessionPersist(cubit, postFrame);
 
 void main() {
+  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
   setUp(() {
     setUpTestAppStorage();
     CliToolRegistry.builtIn().configure(

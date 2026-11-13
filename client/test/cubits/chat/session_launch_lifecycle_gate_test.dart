@@ -17,6 +17,7 @@ import 'package:teampilot/services/terminal/terminal_session.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 
 final class _DenyGateLifecycle extends NoopCliSessionCapability {
   var initializeCalls = 0;
@@ -104,6 +105,7 @@ class _SpyTerminalSession extends TerminalSession {
 }
 
 void main() {
+  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
   setUp(setUpTestAppStorage);
   tearDown(tearDownTestAppStorage);
 

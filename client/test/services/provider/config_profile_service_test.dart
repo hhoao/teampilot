@@ -30,6 +30,7 @@ import 'package:teampilot/services/cli/registry/config_profile/team_lead_delegat
 import 'package:teampilot/services/team_config/team_lead_settings_merge.dart';
 import 'package:teampilot/models/config_bundle.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 
 Future<void> _seedClaudeProvider(
   String basePath, {
@@ -133,6 +134,7 @@ String _appFlashskyaiDirPath(String base) =>
     p.join(base, 'cli-defaults', 'flashskyai');
 
 void main() {
+  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
   late Directory base;
   late ConfigProfileService service;
 

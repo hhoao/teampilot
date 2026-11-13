@@ -25,6 +25,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/post_frame_test_harness.dart';
 import '../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 
 String _executable() => 'flashskyai';
 
@@ -117,6 +118,7 @@ class _FakeTerminalSession extends TerminalSession {
 }
 
 void main() {
+  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
   setUp(setUpTestAppStorage);
   setUp(() => composeDraftCache.clear());
   tearDown(tearDownTestAppStorage);
