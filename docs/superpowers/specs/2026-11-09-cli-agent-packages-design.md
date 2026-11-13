@@ -1765,3 +1765,137 @@ cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_
 **(4) 最终 gate status**：4 包 common **29** / api **45** / claude **6** / bundle **11**；boundary gate **8/8**；生成物 `register_all.g.dart` sha256 `f6c12147e0fa8d13f0fe1e110dc8ea0cb47e585e36340a436f2ea54bab10661a`（10.2 唯一一次经方向裁定批准的合法 sha 变更，§27.3）；`flutter analyze` **83 / 0 errors**；10 个新包 `dart analyze` **No issues found**；全量 suite **全绿 EXIT=0**；锁文件还原、工作树干净。**10.2 状态由 `BLOCKED` 结清为交付完成；未授予、也不需要任何全量 suite 失败豁免**（终态无失败）。
 
 **(5) 结转修正**：§27.3 / §27.5 记的「82→83 analyze 基线变化」在修复后复核仍为 83 / 0（main 侧 lint，非 10.2 引入）。本节是 §27 之后的追加记录，§27.1 的交付提交表不含 `516b505b8` 与本节提交——它们是验收记录之后的 fix round，非 Task 交付提交。Spec 10.2 最终提交序列（base `3017e8018`）：`29a36566b`(plan) → `40198330d`(T1) → `4f846a56e`(T2) → `8a38bde7b`(T2 fix) → `a61e7c873`(T3) → `30b2b7381`(§27 record) → `516b505b8`(回归 fix) → 本节提交(§27.6)。
+
+## 28. Spec 10.3 验收记录（108-key hook 矩阵去中心化到 11 个 per-agent `HookSupportCapability`）
+
+日期 2026-11-14。BASE = `2a4a8e1e7`（T3 交付提交，本记录写入前的 HEAD）。本检查点**不新增任何产品代码 / 测试**，只写本 spec 记录 + 实跑验收门禁与**唯一一次**全量 suite。启动前置 merge `573a9e74b`（`Merge branch 'main' into worktree-cli-agent-packages-1a`，parents `788ef9207` + `5aa10cf9c`，汇入 main 10 commits）单列，非 Task。Spec 10.3 入口全量 suite 于进入检查点前已实跑（`/tmp/spec10-3-entry-suite.log` = `10:52 +12757 ~2: All tests passed!`、**EXIT=0**）。
+
+**状态（如实）：`BLOCKED`。** 交付门禁（4 包 / 边界 / analyze / 生成物 / Task 级评审）全绿，但**唯一一次全量 suite 实测 EXIT=1、`[E]`=34**（§28.2 Step 3）。依判据（§28.5）这是**全绿基线上的 10.3 自身回归**，不改产品代码 / 测试去变绿、不重跑、不发明豁免；本记录如实落档，回归留待交付后修复（同 10.2 §27 → §27.6 的处理）。「cleanest checkpoint」的断言**仅适用于 Task 级交付序列**（见 §28.1），不等于本检查点 DONE。
+
+### 28.1 交付提交
+
+`git log --oneline 573a9e74b..HEAD` 实测（写入本记录前）4 条，加本 §28 提交共 5 条 = **4 条交付提交 + 1 条计划提交**：
+
+| commit | 标题 | 归属 | 备注 |
+|---|---|---|---|
+| `62cfddd10` | `docs: add Spec 10.3 plan (108-key hook matrix to per-agent HookSupportCapability)` | 计划（单列，不计交付） | 唯一计划提交 |
+| `5cd6e318a` | `refactor(hooks): sink HookEvent types to common and add HookSupportCapability contract` | Task 1 | 1 commit |
+| `64beb0e70` | `feat(agents): distribute the 108-key hook matrix to per-agent HookSupportCapability` | Task 2 | 1 commit |
+| `2a4a8e1e7` | `refactor(hooks): resolve hook support through the agent registry, drop the 108-key matrix` | Task 3 | 1 commit |
+| 本提交 | `docs: record Spec 10.3 (hook support de-centralization; full suite BLOCKED)` | Task 4（本记录） | 单文件单 commit |
+
+- **每 Task 单 commit 成立**：T1 / T2 / T3 各 1 个提交，**均无 fix round**；各通过一次 task-scoped review（产物 `.superpowers/sdd/2026-11-13-spec10-3-hook-support/review-*.diff`），**T1 / T2 / T3 全 Approved，0 Critical / 0 Important、0 findings、无修复轮**。就 **Task 级交付序列**而言，这是 1B/10.x 系列最干净的一次（对比 1B-9 / 10.1 / 10.2 均出现过修复轮）——如实记录，但**不覆盖**全量 suite 的 `BLOCKED` 终态（§28.2 / §28.5）。
+- **启动前置 merge 单列**：`573a9e74b`（parents `788ef9207` + `5aa10cf9c`，`git rev-list --count 788ef9207..5aa10cf9c` = **10** commits）是 main 汇入，不是 Task。
+- **入口全量 suite 已先跑**：见 §28.2 Step 3 / §28.5，不在本检查点重跑。
+
+### 28.2 验证（命令、退出码、计数，全部实测）
+
+**Step 1 — 生成物、4 包、边界门禁、analyze（本 Task 实跑）**：
+
+- `sha256sum packages/teampilot-agents/teampilot-agents-bundle/lib/register_all.g.dart` → `f6c12147e0fa8d13f0fe1e110dc8ea0cb47e585e36340a436f2ea54bab10661a`，**整个 10.3 未变**（capability 在各 def 的 getter 内，未重跑 build_runner）。
+- 4 包 suite（`RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart --package <dir>`，**退出均 0**、末行均 `All tests passed!`）：common **+35** / api **+49** / claude **+6** / bundle **+11**。
+- 边界门禁 `--package packages/teampilot-agents/teampilot-agents-bundle test/agent_boundary_test.dart` → `00:00 +8: All tests passed!`（**8/8**），退出 0。
+- `flutter analyze --no-fatal-infos --no-fatal-warnings` → **退出 0**、`81 issues found. (ran in 10.1s)`、`error •` **0**（**81 / 0**）。基线 81：main 的 10 commits 从 83 移除了 2 个 lint，10.3 新增 **0** diagnostics。
+- 包级 `dart analyze`（root `analysis_options.yaml` 排除 `packages/**`，须单独跑）：**11 个改动 agent 包 lib 目录** → `No issues found!`（0）；**4 个改动 common/api lib 文件** → `No issues found!`（0）。对 13 个 lib 目录全量跑时另有 **3 个 pre-existing `info`**（`agent_registry.dart:45` unnecessary_getters_setters、`ask_user_answer_pending_store.dart` annotate_overrides ×2，均在**未改动**文件，与 T1 report §2.2 一致），**0 warning / 0 error、退出 0**——如实记录，不计入 10.3 引入项。
+
+**Step 2 — 定向 / 等价测试证据（T1 / T2 / T3 结转，报告在 `.superpowers/sdd/2026-11-13-spec10-3-hook-support/`）**：
+
+- T2 契约等价测试 `hook_support_equivalence_test.dart`：14 `HookEvent.values` × 11 `CliTool.values` = **154 组合**，逐字段比对新 per-package `HookSupportCapability` 与旧 matrix 的 `supported` / `approximate` / `nativeEvent`，退出 0、`+1`。**2 次反向验证均 RED→恢复**：移除 grok 的 capability（`isNotNull` RED）、篡改一处 `nativeEvent`（`.nativeEvent` RED）。
+- T3 把旧 matrix 逐字复制为测试内 **108 条冻结 `const _legacyMatrix` 表**（源 `git show 64beb0e70:client/lib/models/hook_event.dart`，独立数据源、不 import 11 个包 definition、不自证），保留 154 组合循环；reviewer 独立归一化比对 **108 元组全等**，348-vs-426 行差仅 `dart format` 重排。`hook_event_test.dart` **22 个 expect BASE=HEAD、13 个具体值断言全保留**。
+- T3 定向 suite **+1640**（先跑 68 失败全因 registry 未配置）；**17 个 per-file** `setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts())`（4 直接引用 + 13 transitive writer/provider/assembler，超出计划 5 个；等价测试沿用 T2 已有的 setUp），**零断言弱化 / 删除**、无 global / one-time 配置（会破坏 divergent-sentinel gate 自己的 isolate）。
+- 生成物 sha / gate 8/8 / 4 包 35·49·6·11 / analyze 81·0 在 T1→T3 全程不漂移。
+
+**Step 3 — 全量 suite（唯一一次真实后台运行）**：
+
+```
+cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart > /tmp/spec10-3-full-suite.log 2>&1; echo EXIT=$?
+```
+
+后台运行至真实完成，墙钟 **11m12s**，日志 `/tmp/spec10-3-full-suite.log`（39006 行，含 ANSI 字节，统计用 `grep -a`）。**实测 EXIT=1**；末行 **`11:05 +12724 ~2 -34: Some tests failed.`**；`[E]` **34** 处、`Some tests failed` **1** 处、`Address already in use` **0** 处。`Failing tests:` 列 4 条 + `... and 30 more`。
+
+34 个 `[E]` 全部是**确定性第 4 类断言失败**，同一根因，分 9 个文件：
+
+| 文件 | `[E]` 数 | 代表异常 |
+|---|---|---|
+| `test/services/chat/session/session_lifecycle_service_test.dart` | 10 | `ResourceAssemblyException: Hook event preToolUse is unsupported by claude/flashskyai` |
+| `test/services/provider/config_profile_service_test.dart` | 9 | 同上（+ `Expected: contains '[[hooks.Stop]]'`） |
+| `test/cubits/chat_cubit_session_launch_test.dart` | 6 | `Expected: true` |
+| `test/services/provider/cursor/*`（3 文件） | 3 | `type 'Null' is not a subtype of type 'List<dynamic>'` / `Expected: true` |
+| `test/cubits/chat_cubit_test.dart` | 2 | `TimeoutException: waitUntil timed out after 0:00:05.000000` |
+| `test/smoke/app_shell_smoke_test.dart` | 1 | `Test failed. See exception logs above.` |
+| `test/services/provider/config_profile_service_rtk_test.dart` | 1 | `Expected: empty` |
+| `test/integration/turn_completion/cursor_stop_hook_investigation_test.dart` | 1 | — |
+| `test/cubits/chat/session_launch_lifecycle_gate_test.dart` | 1 | `Expected: a value greater than or equal to <1>` |
+
+**根因（实测核定，非环境噪声）**：T3 把 `HookEventCapability.support/supports/nativeEvent` 改为查 `AppAgentRegistry.instance.capability<HookSupportCapability>(cli.value)`（§28.3(3)(4)）。这些文件**不直接引用** `HookEventCapability`，而是经 `ConfigProfileService._provisionStagedResources`（`config_profile_service.dart:219`）→ `hook_assembler` → `supports()` 的**传递调用链**触达；T3 的 `grep -rln "HookEventCapability" client/test` 枚举 + 17 文件 per-file `setUp` 链**未覆盖**这条传递链（与 1B-9 / 10.2 的教训同源：`setUpTestAppStorage()` 只配置 legacy `CliToolRegistry`，不配置 `AppAgentRegistry`）。registry 未配置 → `capability()` 返回 null → `support()` 回落 `HookCliSupport(supported: false)` → `preToolUse` hook 被判 unsupported → `ResourceAssemblyException` → 下游 launch / cubit / widget 断言连锁失败。实测 `claude` / `flashskyai` / `cursor` 的 capability **均含 `HookEvent.preToolUse`**（BASE matrix 亦同，等价测试守护），故与数据无关、纯为 registry 未配置。无 `HttpException` /「Failed to load」/ 端口占用（`Address already in use`=0），`~2` 与基线一致——**不是 loading 抖动**；单文件诊断复跑不会、也不会被用于追绿。
+
+**与入口全绿基线比对**：
+
+| | 入口基线 `/tmp/spec10-3-entry-suite.log` | 本轮 `/tmp/spec10-3-full-suite.log` |
+|---|---|---|
+| EXIT | **0** | **1** |
+| 末行 | `10:52 +12757 ~2: All tests passed!` | `11:05 +12724 ~2 -34: Some tests failed.` |
+| `[E]` | 0 | **34** |
+| `Some tests failed` | 0 | 1 |
+| `Address already in use` | 0 | 0 |
+| `~2` | 2 | 2 |
+
+通过数 `+12757 → +12724`（34 个原通过用例转失败），总用例 `12724 + 34 = 12758` ≈ 基线 `12757` **+1**（T3 冻结等价测试 1 个 case，符合 brief 的「+12757 ± few」预期）；`~2` 抖动不变。10.2 交付后复核（§27.6(3) `/tmp/spec10-2-full-suite-rerun.log` = `12:23 +12717 ~2: All tests passed!`、EXIT=0）与 10.3 入口基线**均全绿**，故本轮 **34 个 `[E]` 全部是 10.3 自身回归**，无基线可归因、无豁免。
+
+**判据 → `BLOCKED`**：brief 规定「full suite 必须 EXIT=0 / `[E]`0 / `Some tests failed`0；任何 `[E]` 或第 4 类断言失败 → `BLOCKED`，不改产品代码 / 测试去变绿、不发明豁免、不重跑追绿」。本轮 EXIT=1、`[E]`=34，如实记 `BLOCKED`。**未改任何代码 / 测试、未重跑全量、未授予或发明任何豁免**。回归修复属**交付后**工作（同 10.2 §27 → §27.6），非本 Task 4 范围（本 Task 只写记录）。
+
+**收尾**：`--package` 实跑重写了 4 个 tracked `pubspec.lock`，以 `git checkout --` 显式还原**全部 9 个 tracked lock 路径**（含两层 `teampilot-agents/<pkg>/pubspec.lock`）；`git diff --check` 退出 0；`git status --short` 为空，**worktree 干净**（提交后复核）。
+
+### 28.3 设计裁定记录（计划 Design Rulings 6 条全部写入）
+
+**(1) 纯数据 common / 契约 api 分层（1B 既定）。** `HookEvent`（enum 14 值 + `isIntercepting` + `tryParse`）与 `HookCliSupport`（3 字段 immutable 值类）是纯数据、无 Flutter / 行为依赖 → 下沉 `teampilot-common`（逐字复制，仅去 `flutter/foundation` import、`@immutable`、改写指向 app 类的文档引用 3 处差异）；`HookSupportCapability`（契约，`implements AgentCapability`）留 `teampilot-agent-api`，引用 common 类型（api 已依赖 common）。app `hook_event.dart` 先变 facade（`export common show HookEvent, HookCliSupport`）、T3 后变**纯数据 facade**（`library;` + 单行 export），不 re-export 查询类。
+
+**(2) `HookSupportCapability` 是数据载体具体类，不是 11 份重复实现。** `const HookSupportCapability(this.supports)`，`final Map<HookEvent, HookCliSupport> supports`，`support(event) => supports[event] ?? const HookCliSupport(supported: false)`（缺省 = 不支持）。11 个包各自在 definition 的 `capabilities` getter 里提供**数据**（`const HookSupportCapability({...})`），非 11 个实现类；宿主查询统一。T2 把 108-key matrix 按 `CliTool` 转置为 11 个 map，逐值 byte-faithful（`supported` / `approximate` / `nativeEvent` 三字段不改），等价测试逐字段守护。
+
+**(3) 严格方案 A 的分层修正（controller 裁定）。** 查询类 `HookEventCapability` 从 `lib/models/hook_event.dart` **移出**到 `lib/services/cli/registry/capabilities/hook_event_capability.dart`：按 `CODE_QUALITY.md`，`lib/models/` 只放 immutable data / serialization，查询若从 models 调 `AppAgentRegistry`（`services/cli/registry/agent_ports/`）即构成 `models → services` 倒置。models facade **不 re-export** 查询类；**16 个 lib 调用文件**新增 services import（13 个保留数据 facade import + 新增 services import；3 个 `services/resource/` 数据符号=0 直接替换），**7 个纯数据 facade importer 零改动**。以 `flutter analyze` 0 error 为收敛判据。
+
+**(4) type-level 过渡（同 10.2 `kDefaultCli`）+ 诚实量化。** `support` / `supports` / `nativeEvent` **保留 `CliTool` 第二参数**，内部 `cli.value` → `AgentId` 查 registry；删的是「宿主枚举所有 CLI 的 108-key 中心化 matrix / 14 事件分组静态 map」，**不是所有 `CliTool.xxx` 字面量**。实测保留项：`grep` 得 **16 个 lib 查询调用点**，其中 **9 个传显式 `CliTool.xxx`**（其余传 `cli` / `context.cli` / `flavor.cli` 等 `CliTool` 变量），冻结 `_legacyMatrix` 测试表仍以 `CliTool` 为 key——全部留待 **10.4 `CliTool → AgentId` 身份迁移**。**不夸大**：本检查点消除的是中心化矩阵，不是 `CliTool` 类型本身。
+
+**(5) 删除 matrix 的前置等价闸门。** T2 先建 154 组合（14 `HookEvent` × 11 `CliTool`）契约等价测试，逐字段比对新 capability 与旧 matrix，`+2 反向验证`（移除 grok capability / 篡改一处 `nativeEvent` 均 RED→恢复）。T3 删 matrix 时把**旧源逐字复制**为测试内 **108 条冻结 `const _legacyMatrix` 表**（源 `64beb0e70`，独立于 11 个包 definition、不自证），仍跑满 154 组合；reviewer 独立归一化比对 **108 元组全等**，348-vs-426 行差仅 `dart format` 重排。删表后闸门依然实质有效。
+
+**(6) 测试 configure 链（1B-9 / 10.2 教训）。** 查询类改查 `AppAgentRegistry` 后，首个 T3 定向跑 **68 失败**（13 文件 registry 未配置）。修法 = **17 个 per-file** `setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts())`（4 直接引用 + 13 transitive writer/provider/assembler，超出计划 5 个；等价测试沿用 T2 已有的 setUp），**零断言弱化 / 删除**（`hook_event_test.dart` 22 expect BASE=HEAD、13 具体值保留）；**不用 global / one-time 配置**（会让 `cli_brand_icon_registry_gate_test.dart` 的 divergent-sentinel 自己的 isolate 失效）。生产由 `cli_bootstrap_wiring` 的 configure 覆盖。**本条记录在 §28.2 Step 3 被证明仍不完整**：`grep HookEventCapability` 枚举漏掉了经 `ConfigProfileService` 的传递调用链，全量 suite 因此暴露 34 个回归——教训重演，如实结转。
+
+**计划缺陷（如实记录，dispatch 时已纠正、等价测试未兜到任何错误）**：
+- (a) 计划称 `approximate: true` 出现 **3 次**（line 153/158/191 附近），实测 **7 次**（line 106/111/144/184/254/268/432）。
+- (b) 计划未预判 `gemini` 在 matrix 中 **0 个条目**（`HookSupportCapability({})` 空 map；154−108=46 个不支持组合含 gemini 全部 14 个）。
+- (c) 计划粗估「37 个调用面」，实测为 **16 个 lib 查询调用文件**（17 个 lib 文件引用含定义文件本身）+ **18 个 test 文件被改动**（17 个新增 per-file `setUp` + 1 个等价测试改冻结表）；7 个纯数据 importer 零改动。`grep -rln "HookEventCapability" client/lib client/test` 在 HEAD 实为 **21**（lib 17 + test 4）。
+
+### 28.4 `SDD-1B10-SCOPE-01` 后继 / Spec 10 路线图状态
+
+- **10.1 DONE**、**10.2 DONE**（经 §27.6 回归修复后全绿 EXIT=0）；**10.3 实现（Task 1–3）已交付，但本记录状态 `BLOCKED`**（全量 suite 34 个 `[E]`，§28.2 / §28.5），须经交付后修复才能结清为 DONE——**如实记录，不写成 DONE**。
+- **10.4 `CliTool → AgentId` 身份迁移**：`support/supports/nativeEvent` 的 `CliTool` 参数与 16 个查询调用点显式 `CliTool.xxx` → `AgentId`；`workspace_cli_cache.bindingFor` → capability；`cli_bootstrap_wiring` 的 **17 段 per-CLI 块** → registry 遍历；**27 处 `CliTool.values`** → `registry.all`；`decode` 去兜底 / aliases / journal legacy-name 兼容；**RuntimeEvent 能力族**（原 10.1 计划被 `5fab257f2` 撤下归入 10.4 的那一项）。
+- **10.5 收尾**：l10n key 表 / `cliToolIconData` → `AgentUiFactory` / 删 `CliTool` / app↔package 双份副本收敛 / arb。
+- **明确**：以上是**计划阶段的架构范围裁定（plan-phase scope ruling），NOT 全量 suite 失败豁免（suite-failure waiver）**。brief 原注「本检查点 suite 全绿、无需豁免」与实测不符（实测 `BLOCKED`、EXIT=1），**此处更正**：suite 非绿，状态为 `BLOCKED` 而非豁免；**未授予、未扩大、也未发明任何全量 suite 失败豁免**，34 个 `[E]` 全部按回归如实入账。
+
+### 28.5 gate status + carry-forward
+
+**Global Constraints 逐条满足情况（Spec 10.3 / Task 4，如实）**：
+
+| 约束 | 状态 | 实测 |
+|---|---|---|
+| 只在 worktree `cli-agent-packages-1a` 内操作、不碰主 checkout `/home/hhoa/git/hhoa/teampilot/` | 满足 | 全部命令以该 worktree 绝对路径执行；主 checkout 未被写入 |
+| 不直接调用 `flutter test`；测试一律经 `run_tests.dart`（`RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1`） | 满足 | 4 包 / 门禁 / 全量均经 runner；逐条 `EXIT=…` 实测 |
+| 内层 `flutter analyze --no-fatal-infos --no-fatal-warnings` 退出 0、`error •` 0 | 满足 | `81 issues found. (ran in 10.1s)`，`error •`=0（**81 / 0**，基线 81，10.3 新增 0） |
+| 生成物 sha 用 `f6c12147…061a` 校验、不引用旧 sha | 满足 | `sha256sum` 实测一致，10.3 全程未变（未重跑 build_runner） |
+| 边界门禁 8/8 | 满足 | `+8: All tests passed!`、退出 0 |
+| 包级 `dart analyze` 覆盖改动 lib（root analyze 排除 `packages/**`） | 满足 | 11 agent lib 目录 + 4 common/api 文件 `No issues found!`（0）；13 目录全量另 3 个 pre-existing `info` 在未改动文件、0 warning / 0 error、退出 0（如实） |
+| 锁文件提交前 `git checkout --` 还原；不提交 `pubspec.lock` / `build/` / `.dart_tool/` | 满足 | 4 个被重写 → 显式还原全部 9 个 tracked lock 路径（含两层包路径），`git status --short` 为空 |
+| 仅显式路径提交、每 Task 单 commit、不用 `git add -A` / `commit -a` | 满足 | Task 4 仅本 spec 单文件单 commit；T1 / T2 / T3 各 1 commit、无 fix round |
+| 全量 suite 只跑一次、后台、记录真实 EXIT / 末行 / 三项计数；不改产品代码 / 测试去变绿、不发明豁免 | 满足（如实） | 一次真实后台运行 11m12s，**EXIT=1**、`11:05 +12724 ~2 -34: Some tests failed.`、`[E]`34 / `Some tests failed`1 / `Address already in use`0；未改代码追绿、未重跑、未发明豁免 |
+| `git diff --check` clean、无占位符、commit 哈希对 git 核对 | 满足 | 退出 0；§28 哈希逐个 `git log` 核对；§28 全文经占位符扫描通过（无必填量测留空） |
+| append-only：§28 追加于 §27.6 之后，不改动任何更早章节 | 满足 | 仅在文件末尾追加 §28，`git diff --numstat 2a4a8e1e7 HEAD` 删除列 = **0** |
+
+**全量 suite 当前非绿、状态 `BLOCKED`（不是 `DONE_WITH_CONCERNS`）、未授予豁免**：10.3 入口全量 suite（`/tmp/spec10-3-entry-suite.log` = `10:52 +12757 ~2: All tests passed!`、**EXIT=0**）与 10.2 交付后复核（§27.6(3) `12:23 +12717 ~2: All tests passed!`、**EXIT=0**）**均全绿**——**10.3 是 1B/10.x 系列首个以全绿基线开始的检查点**，因此本轮 **34 个 `[E]` 全部是 10.3 自身回归，无 baseline 可归因、无 waiver**。失败集合是 34 个确定性第 4 类断言失败（单一根因：registry configure 链漏掉 `ConfigProfileService` 传递调用者），**无 loading 抖动、无端口占用、无环境噪声**。依判据记 `BLOCKED`：**不改产品代码 / 测试去变绿、不重跑全量、不发明豁免、不沿用 1B-1～10.2 的任何噪声裁决**。回归由**交付后**（非本 Task 4）补 per-file `configureForTestWithNoopPorts()` 处理，同 10.2 §27 → §27.6。本记录**不是**全量 suite 失败豁免。
+
+**deferred minors（如实结转、非本检查点修）**：
+- **本检查点 10.3 ledger（`.superpowers/sdd/2026-11-13-spec10-3-hook-support/progress.md`）**：(i) 冻结 `_legacyMatrix` 表**无显式 Map 类型注解**（为使 `Map<HookEvent, Map<CliTool` 删除确认 grep 返回 0）；(ii) **pre-bootstrap 静默降级** `supported:false`（与 10.2 一致）。均 plan-sanctioned、review 标 Minor、未改。
+- **本检查点新增、优先级最高（交付后必修）**：§28.2 Step 3 的 34 个 `[E]` 回归（9 个传递调用测试文件缺 registry configure）——这是 `BLOCKED` 的直接原因，须在交付后修复并复核全量 suite（同 §27.6 模式）。
+- **10.2 ledger 结转**：`0xFF6B4FF` 注释 typo（应 `0xFF6B4EFF`）；`team_config.dart` 的 `kDefaultCli` doc 措辞；per-file-isolate / report SKIP 清单 category-level 措辞。
+- **10.1 的 2 个遗留 no-op 注释 / `_configured` 顺序（§26.5，仍 open）**：`_EmptyModelCatalog` / `_NullAcpRuntime` 缺逐类 §19.3#2 注释；`_configured = true` 在 `registerAllAgents` 之前置位（建议移到 register 返回之后）。
+- **§24–§27 的 doc nit**（批量结转 Spec 10 facade / 注释清理，不逐条重列）。
+- **app↔package 双份副本收敛（§25.4#10 / §25.5(e)）**：`ClaudeTerminalBehavior` / `ClaudeNativeCommands` app 侧与 claude 包内两份重复实现 → **10.5** 收敛。
