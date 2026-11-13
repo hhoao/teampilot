@@ -27,6 +27,7 @@ Widget _harness({
   bool anchorEnd = false,
   bool mountTurns = true,
   bool? stickToEnd,
+  int? chunkTargetNodes,
   void Function(TurnVisibleRange)? onVisibleRange,
   String? revealMessageId,
   int revealEpoch = 0,
@@ -52,6 +53,7 @@ Widget _harness({
               mountTurns: mountTurns,
               fillDataWindow: true,
               allowFill: allow,
+              chunkTargetNodes: chunkTargetNodes ?? kChunkTargetNodes,
               // Same open regime as the host: keep the offset at the anchored
               // end until the first user scroll releases the stick.
               suppressMeasureScrollCorrection: stickToEnd ?? anchorEnd,
@@ -129,6 +131,75 @@ void main() {
     }
     expect(log.built.length, greaterThan(closed));
     expect(log.built.any((k) => k == 'a0#0'), isTrue);
+  });
+
+  testWidgets('a far jump with the gate shut mounts only the new window', (
+    tester,
+  ) async {
+    final controller = ScrollController();
+    final log = _ChunkLog();
+    final allowFill = ValueNotifier(false);
+    final messages = [_user('u0'), _bigAssistant('a0', 3000), _user('u1')];
+    await tester.pumpWidget(
+      _harness(
+        messages: messages,
+        controller: controller,
+        log: log,
+        allowFill: allowFill,
+        stickToEnd: false,
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    // Opened at the head with the fill gate shut: a bounded window.
+    final opened = log.built.length;
+    expect(opened, lessThanOrEqualTo(4));
+
+    // A scrollbar drag / chat-find reveal jump to the far end: the ideal
+    // window is ~120 chunks away from the retained one, so retaining it would
+    // mount every chunk in between in this single frame.
+    final maxExtent = controller.position.maxScrollExtent;
+    expect(maxExtent, greaterThan(0));
+    controller.jumpTo(maxExtent);
+    await tester.pump();
+    await tester.pump();
+
+    final jumped = log.built.length - opened;
+    expect(
+      jumped,
+      lessThanOrEqualTo(4),
+      reason:
+          'a far jump mounted $jumped chunk bodies; the old window was '
+          'unioned in instead of dropped',
+    );
+    expect(log.built.last, startsWith('u1'));
+  });
+
+  testWidgets('a granularity change re-renders the slices it moves', (
+    tester,
+  ) async {
+    final controller = ScrollController();
+    final log = _ChunkLog();
+    final allowFill = ValueNotifier(false);
+    final messages = [_user('u0'), _bigAssistant('a0', 100)];
+    Widget build(int targetNodes) => _harness(
+      messages: messages,
+      controller: controller,
+      log: log,
+      allowFill: allowFill,
+      chunkTargetNodes: targetNodes,
+    );
+    await tester.pumpWidget(build(4));
+    await tester.pump();
+    expect(log.built, contains('a0#0'));
+
+    // Coarser target: slice 0 keeps its id but covers fewer parts. Without a
+    // rebuild the cached body would keep rendering the old range.
+    log.built.clear();
+    await tester.pumpWidget(build(2));
+    await tester.pump();
+    expect(log.built, contains('a0#0'));
   });
 
   testWidgets('visible range reports logical turn indices', (tester) async {

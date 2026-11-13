@@ -44,5 +44,6 @@ export 'src/thinking_process_summary.dart';
 export 'src/thread_turns.dart';
 export 'src/turn_height_cache.dart';
 export 'src/turn_mount_keep_alive.dart';
+export 'src/frame_budget.dart';
 export 'src/frozen_size.dart';
 export 'src/virtual_thread_viewport.dart';

@@ -456,10 +456,7 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     // while the gate is shut (see [_scheduleAnchorRestore]) and resumes from
     // [_armFill], so its holdoff window covers the measurements above the
     // anchor instead of burning frames before the fill starts.
-    _fillArmTimer = Timer(const Duration(milliseconds: 500), () {
-      if (!mounted) return;
-      _armFill();
-    });
+    _gateOpenFill();
   }
 
   @override
@@ -518,6 +515,10 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       // The restore swaps the seat runtime mid-edit; keep the optimistic
       // branch and wait for the new runtime to publish the resent prompt.
       _runtimeSub = widget.runtime.changes.listen((_) => _onRuntimeChanged());
+      // A swap is a re-open (member/seat switch, edit rollback): gate the fill
+      // again, otherwise the swapped-in transcript mounts its whole loaded
+      // window on the first frame.
+      _gateOpenFill();
       _scheduleOpenAtEnd();
     } else if (oldWidget.holdTranscript && !widget.holdTranscript) {
       _onRuntimeChanged();
@@ -1069,6 +1070,24 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       ),
     );
     return result;
+  }
+
+  /// Shuts the open fill gate ([VirtualThreadViewport.allowFill]) and restarts
+  /// the idle window that opens it.
+  ///
+  /// Every open is gated — a fresh mount, an anchor restore and a runtime swap
+  /// alike: nothing fills until the first user scroll or the idle window
+  /// elapses. No condition arms the fill early today; when one appears it
+  /// belongs here so a swap cannot bypass it.
+  void _gateOpenFill() {
+    _fillArmTimer?.cancel();
+    // Callers (initState / didUpdateWidget) are followed by a build, so the
+    // reset does not need setState and must not fight the swap's rebuild.
+    _fillArmed = false;
+    _fillArmTimer = Timer(const Duration(milliseconds: 500), () {
+      if (!mounted) return;
+      _armFill();
+    });
   }
 
   /// Opens the viewport fill gate ([VirtualThreadViewport.allowFill]).

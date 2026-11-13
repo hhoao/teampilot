@@ -57,6 +57,25 @@ AiMessage _realisticBigMessage() {
   return AiMessage(id: 'a0', role: AiRole.assistant, parts: parts);
 }
 
+/// Reasoning parts in the unsplittable tail run of [_tailReasoningBigMessage].
+const int _tailReasoningParts = 300;
+
+/// Prose first, then one long reasoning run at the very end. `groupMessageParts`
+/// folds the run into a single chain node, so the cut rule never lands inside
+/// it: the run counts once toward the node/height budget but contributes all of
+/// its parts to the final slice (the "CoT never splits" residual documented in
+/// the design doc).
+AiMessage _tailReasoningBigMessage() {
+  final parts = <AiMessagePart>[];
+  for (var i = 0; i < 900; i++) {
+    parts.add(AiTextPart(text: 'prose paragraph $i ' * 20));
+  }
+  for (var i = 0; i < _tailReasoningParts; i++) {
+    parts.add(AiReasoningPart(text: 'tail reasoning $i ' * 40));
+  }
+  return AiMessage(id: 'a2', role: AiRole.assistant, parts: parts);
+}
+
 /// Nodes per slice is [kChunkTargetNodes] (24), so 1229 parts cannot legitimately
 /// collapse into a handful of slices. This fixture chunks into 26 slices today;
 /// 20 is far above "one chunk per turn" while loose enough to survive chunk-size
@@ -125,66 +144,84 @@ void _expectExactPartition(List<AiPartRange> ranges, int partsLength) {
   }
 }
 
+/// Mounts the open harness (one user turn + [assistant]) and returns every
+/// range the chunk builder was handed for [assistant], in call order.
+///
+/// The messages are built once outside the [ValueListenableBuilder]: flipping
+/// `allowFill` must not hand the viewport new message objects (that would
+/// invalidate cached bodies and re-invoke the builder for a rebuild production
+/// never does).
+Future<List<AiPartRange>> _pumpOpenHarness(
+  WidgetTester tester,
+  AiMessage assistant, {
+  required ScrollController controller,
+  required ValueNotifier<bool> allowFill,
+}) async {
+  // A builder-invocation counter cannot prove "all slices mounted": the user
+  // message also routes here and one slice may never mount.
+  final assistantRanges = <AiPartRange>[];
+  final messages = <AiMessage>[
+    const AiMessage(
+      id: 'u0',
+      role: AiRole.user,
+      parts: [AiTextPart(text: 'hi')],
+    ),
+    assistant,
+  ];
+
+  await tester.pumpWidget(
+    MaterialApp(
+      home: SizedBox(
+        height: 800,
+        child: SingleChildScrollView(
+          controller: controller,
+          child: ValueListenableBuilder<bool>(
+            valueListenable: allowFill,
+            builder: (_, allow, __) => VirtualThreadViewport(
+              messages: messages,
+              scrollController: controller,
+              anchorEnd: true,
+              overscan: 5,
+              estimateHeight: 100,
+              mountTurns: true,
+              fillDataWindow: true,
+              allowFill: allow,
+              suppressMeasureScrollCorrection: true,
+              messageBuilder: (_, m) =>
+                  SizedBox(height: 100, child: Text(m.id)),
+              chunkMessageBuilder: (_, m, range) {
+                if (m.id == assistant.id) assistantRanges.add(range);
+                return SizedBox(
+                  height: 200,
+                  child: Text('${m.id}:${range.start}'),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+  return assistantRanges;
+}
+
 void main() {
   testWidgets('1229-part turn opens without mounting it whole', (tester) async {
-    // Built once, outside the ValueListenableBuilder: flipping `allowFill` must
-    // not hand the viewport new message objects (that would invalidate cached
-    // bodies and re-invoke the builder for a rebuild production never does).
     final assistant = _realisticBigMessage();
     final partsLength = assistant.parts.length;
-    final messages = <AiMessage>[
-      const AiMessage(
-        id: 'u0',
-        role: AiRole.user,
-        parts: [AiTextPart(text: 'hi')],
-      ),
-      assistant,
-    ];
 
     final controller = ScrollController();
     final allowFill = ValueNotifier(false);
     addTearDown(controller.dispose);
     addTearDown(allowFill.dispose);
 
-    // Every range the viewport asked to mount for the oversized turn, in call
-    // order. A builder-invocation counter cannot prove "all slices mounted":
-    // the user message also routes here and one slice may never mount.
-    final assistantRanges = <AiPartRange>[];
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: SizedBox(
-          height: 800,
-          child: SingleChildScrollView(
-            controller: controller,
-            child: ValueListenableBuilder<bool>(
-              valueListenable: allowFill,
-              builder: (_, allow, __) => VirtualThreadViewport(
-                messages: messages,
-                scrollController: controller,
-                anchorEnd: true,
-                overscan: 5,
-                estimateHeight: 100,
-                mountTurns: true,
-                fillDataWindow: true,
-                allowFill: allow,
-                suppressMeasureScrollCorrection: true,
-                messageBuilder: (_, m) =>
-                    SizedBox(height: 100, child: Text(m.id)),
-                chunkMessageBuilder: (_, m, range) {
-                  if (m.id == assistant.id) assistantRanges.add(range);
-                  return SizedBox(
-                    height: 200,
-                    child: Text('${m.id}:${range.start}'),
-                  );
-                },
-              ),
-            ),
-          ),
-        ),
-      ),
+    final assistantRanges = await _pumpOpenHarness(
+      tester,
+      assistant,
+      controller: controller,
+      allowFill: allowFill,
     );
-    await tester.pump();
 
     // Open frame, observed after first layout. Route through the chunk builder
     // at all — otherwise the assertions below would be vacuous.
@@ -246,6 +283,76 @@ void main() {
       _coveredParts(assistantRanges),
       greaterThan(openFrameParts),
       reason: 'fill gate opened but nothing else mounted',
+    );
+  });
+
+  testWidgets('a turn ending in one long reasoning run keeps the run whole', (
+    tester,
+  ) async {
+    final assistant = _tailReasoningBigMessage();
+    final partsLength = assistant.parts.length;
+    final tailStart = partsLength - _tailReasoningParts;
+
+    final controller = ScrollController();
+    final allowFill = ValueNotifier(false);
+    addTearDown(controller.dispose);
+    addTearDown(allowFill.dispose);
+
+    final assistantRanges = await _pumpOpenHarness(
+      tester,
+      assistant,
+      controller: controller,
+      allowFill: allowFill,
+    );
+
+    // The open frame stays bounded here too (viewport + 1 chunk): the tail run
+    // is a single collapsed chain node, so the anchored tail window is cheap.
+    expect(
+      assistantRanges,
+      isNotEmpty,
+      reason: 'open frame mounted no slice of the oversized turn',
+    );
+    expect(
+      assistantRanges.length,
+      lessThanOrEqualTo(4),
+      reason:
+          'open frame mounted more than viewport + 1 chunk: $assistantRanges',
+    );
+
+    allowFill.value = true;
+    for (var frame = 0; frame < _maxFillFrames; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      if (_partitionsExactly(assistantRanges, partsLength)) break;
+    }
+
+    final slices = _distinctSorted(assistantRanges);
+    expect(
+      slices.length,
+      greaterThanOrEqualTo(_minExpectedSlices),
+      reason:
+          'chunking collapsed to ${slices.length} slice(s) for $partsLength parts',
+    );
+    _expectExactPartition(assistantRanges, partsLength);
+
+    // The documented residual, asserted as a shape rather than a size: the
+    // final slice ends at the last part and no boundary falls inside the
+    // reasoning run, i.e. the run is carried whole by one slice. Only the
+    // collapsed node (header) is bounded per frame — the run itself is
+    // ~300 parts and is deliberately *not* asserted to be small.
+    expect(
+      slices.last.end,
+      partsLength,
+      reason: 'the final slice must end at the last part: $slices',
+    );
+    expect(
+      slices.where((s) => s.start > tailStart && s.start < partsLength),
+      isEmpty,
+      reason: 'the reasoning run was split across slices: $slices',
+    );
+    expect(
+      partsLength - slices.last.start,
+      greaterThanOrEqualTo(_tailReasoningParts),
+      reason: 'the final slice must carry the whole reasoning run: $slices',
     );
   });
 }

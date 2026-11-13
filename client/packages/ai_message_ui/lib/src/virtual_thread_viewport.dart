@@ -18,6 +18,17 @@ import 'turn_mount_keep_alive.dart';
 typedef ChunkMessageBuilder =
     Widget Function(BuildContext context, AiMessage message, AiPartRange range);
 
+/// How many chunks the ideal window may be separated from the retained window
+/// and still keep it mounted.
+///
+/// Scrolling moves the window one chunk at a time, so retention only matters
+/// for contiguous/near windows. A jump further than this (scrollbar drag,
+/// chat-find reveal, anchor jump) drops retention: unioning the two windows
+/// would mount every chunk in between in a single frame, which is exactly the
+/// unbounded mount path chunking exists to remove. The fill and normal
+/// mounting repopulate afterwards.
+const int kRetainJumpGap = 6;
+
 class VirtualThreadViewport extends StatefulWidget {
   const VirtualThreadViewport({
     required this.messages,
@@ -219,15 +230,26 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
     if (widget.header == null) {
       _headerHeight = 0;
     }
+    final granularityChanged =
+        oldWidget.chunkTargetNodes != widget.chunkTargetNodes;
     final chunkModeChanged =
         (oldWidget.chunkMessageBuilder == null) !=
-        (widget.chunkMessageBuilder == null);
+            (widget.chunkMessageBuilder == null) ||
+        granularityChanged;
     if (!identical(oldWidget.messages, widget.messages) || chunkModeChanged) {
       final previousChunks = _chunks;
       final previousTurns = _turns;
       final prevFirst = _firstIndex;
       final prevLast = _lastIndex;
       _rebuildTurns(previous: previousTurns, previousChunks: previousChunks);
+      // A new granularity moves ranges whose id stays the same (chunk 0 always
+      // starts at part 0), so both the measured height and the cached body
+      // would still describe the old slice. Drop them; the new ranges
+      // re-measure and re-run the builder.
+      if (granularityChanged) {
+        _cache.invalidateAll();
+        _builtTurnBody.clear();
+      }
       if ((widget.retainMountedTurns || widget.fillDataWindow) &&
           prevLast >= prevFirst &&
           previousChunks.isNotEmpty) {
@@ -697,6 +719,14 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
 
   TurnVisibleRange _retainUnion(TurnVisibleRange ideal) {
     if (_lastIndex < _firstIndex || _chunks.isEmpty) return ideal;
+    // A far jump is not adjacency: unioning the ideal window with the retained
+    // one would mount every chunk in between in this frame (see
+    // [kRetainJumpGap]). Drop retention and let fill / normal mounting
+    // repopulate; contiguous and near ranges keep the current behavior.
+    if (ideal.firstIndex - _lastIndex > kRetainJumpGap ||
+        _firstIndex - ideal.lastIndex > kRetainJumpGap) {
+      return ideal;
+    }
     final first = ideal.firstIndex < _firstIndex
         ? ideal.firstIndex
         : _firstIndex;

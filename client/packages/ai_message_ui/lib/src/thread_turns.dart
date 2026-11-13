@@ -40,6 +40,9 @@ String turnContentIdentity(ThreadTurn turn, List<AiMessage> messages) {
 
 const int kChunkTargetNodes = 24;
 
+/// Estimated height a slice may reach before it is cut (roughly half a screen).
+const double kChunkTargetHeight = 1400;
+
 /// Virtual viewport item: a whole turn (legacy) or a node-aligned slice of one
 /// assistant message. Extends [ThreadTurn] so height/keep-alive utilities keep
 /// working on `List<ThreadChunk>` (Dart generic covariance).
@@ -135,10 +138,11 @@ List<ThreadChunk> _chunksForMessage(
     height += estimateNodeHeight(node);
     end += node.partCount;
     final isLast = n == nodes.length - 1;
-    // Only cut where the next node is a top-level part: a chunk never starts
-    // with a chain-of-thought / tool group, so leading chrome stays text.
+    // Only cut where the *next* chunk starts at a top-level part: a following
+    // chunk never starts with a chain-of-thought / tool group, so leading
+    // chrome stays text. Chunk 0 may legitimately start with a chain.
     final canCut = !isLast && nodes[n + 1] is AiRenderPart;
-    if (canCut && (nodeCount >= target || height >= 1400)) {
+    if (canCut && (nodeCount >= target || height >= kChunkTargetHeight)) {
       chunks.add(whole(AiPartRange(start: start, end: end), height));
       start = end;
       nodeCount = 0;

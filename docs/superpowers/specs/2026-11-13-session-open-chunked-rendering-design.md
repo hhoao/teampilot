@@ -94,6 +94,13 @@ class ThreadChunk {
 - 流式尾段：最后一个 chunk 的 `partEnd` 随 part 追加增长，`id` 不变；内容 identity
   变化只失效该 chunk 的高度缓存与 body 缓存。
 
+"每帧挂载量有界"只对能被节点边界切开的正文成立，有两个例外：单个超大的顶层 part
+（它自身就是一个节点，无法再切），以及一段不可拆分的 reasoning/tool run。后者在
+`groupMessageParts` 里折叠成一个 chain 节点（渲染为一个 header），估算只按 1 个节点、
+约 34 px 计入，但整段 run 的所有 part 都落在同一个 chunk 里；因此当消息以这样一段
+run 收尾时，末段 chunk 会携带整段 run（"CoT 不劈叉"的代价）。口径上只承诺逐帧有界，
+不承诺单段 part 数小。
+
 ### 2. 视口（`virtual_thread_viewport.dart`）
 
 - `_turns` → `_chunks`；高度缓存、`clampUnmeasuredMounts`、retain、offstage cache、

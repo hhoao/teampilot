@@ -132,6 +132,29 @@ void main() {
     expect(find.byType(AiMessageView).evaluate().length, greaterThan(4));
   });
 
+  testWidgets('runtime swap re-shuts the open fill gate', (tester) async {
+    final first = ExternalStoreAiThreadRuntime()..setMessages(_bigThread());
+    final second = ExternalStoreAiThreadRuntime()..setMessages(_bigThread());
+    await tester.pumpWidget(_harness(first));
+    await _pumpOpen(tester);
+
+    // Arm the gate on the open idle window, then swap the runtime the way a
+    // member/seat switch (or an edit rollback) does.
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump();
+    expect(_viewport(tester).allowFill, isTrue);
+
+    await tester.pumpWidget(_harness(second));
+    await tester.pump();
+    // The swap is a re-open: the swapped-in transcript must not fill on the
+    // first frame even though the gate was open for the previous runtime.
+    expect(_viewport(tester).allowFill, isFalse);
+
+    // ...and it opens again once the idle window has elapsed.
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(_viewport(tester).allowFill, isTrue);
+  });
+
   testWidgets('user scroll arms fill before the idle window', (tester) async {
     final store = ExternalStoreAiThreadRuntime()..setMessages(_bigThread());
     await tester.pumpWidget(_harness(store));

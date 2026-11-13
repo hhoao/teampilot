@@ -1,4 +1,4 @@
-import 'package:ai_message_ui/src/frame_budget.dart';
+import 'package:ai_message_ui/ai_message_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
