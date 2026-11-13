@@ -1,5 +1,8 @@
 import 'package:ai_message_core/ai_message_core.dart';
 
+import 'part_grouping.dart';
+import 'part_range.dart';
+
 export 'package:ai_message_core/ai_message_core.dart' show messageContentIdentity;
 
 class ThreadTurn {
@@ -34,6 +37,131 @@ String turnContentIdentity(ThreadTurn turn, List<AiMessage> messages) {
   }
   return buf.toString();
 }
+
+const int kChunkTargetNodes = 24;
+
+/// Virtual viewport item: a whole turn (legacy) or a node-aligned slice of one
+/// assistant message. Extends [ThreadTurn] so height/keep-alive utilities keep
+/// working on `List<ThreadChunk>` (Dart generic covariance).
+final class ThreadChunk extends ThreadTurn {
+  ThreadChunk({
+    required String id,
+    required List<String> messageIds,
+    required this.turnId,
+    required this.turnIndex,
+    this.messageId,
+    this.partStart = 0,
+    this.partEnd = 0,
+    this.estimate = 0,
+  }) : super(id: id, messageIds: messageIds);
+
+  final String turnId;
+  final int turnIndex;
+
+  /// Null in legacy mode (the chunk spans [messageIds]); set in chunked mode.
+  final String? messageId;
+  final int partStart;
+  final int partEnd;
+
+  /// Estimated height used until the chunk is measured (0 → host estimate).
+  final double estimate;
+
+  AiPartRange get partRange => AiPartRange(start: partStart, end: partEnd);
+}
+
+List<ThreadChunk> buildTurnChunks(List<ThreadTurn> turns) => [
+      for (var i = 0; i < turns.length; i++)
+        ThreadChunk(
+          id: turns[i].id,
+          messageIds: turns[i].messageIds,
+          turnId: turns[i].id,
+          turnIndex: i,
+        ),
+    ];
+
+List<ThreadChunk> buildMessageChunks(
+  List<AiMessage> messages, {
+  int targetNodes = kChunkTargetNodes,
+}) {
+  final turns = buildTurns(messages);
+  final byId = {for (final m in messages) m.id: m};
+  final out = <ThreadChunk>[];
+  for (var t = 0; t < turns.length; t++) {
+    for (final id in turns[t].messageIds) {
+      final message = byId[id];
+      if (message == null) continue;
+      out.addAll(_chunksForMessage(turns[t], t, message, targetNodes));
+    }
+  }
+  return out;
+}
+
+List<ThreadChunk> _chunksForMessage(
+  ThreadTurn turn,
+  int turnIndex,
+  AiMessage message,
+  int targetNodes,
+) {
+  final parts = message.parts;
+  ThreadChunk whole(AiPartRange range, double estimate) => ThreadChunk(
+        id: range.start == 0
+            ? '${turn.id}/${message.id}'
+            : '${turn.id}/${message.id}#${range.start}',
+        messageIds: [message.id],
+        turnId: turn.id,
+        turnIndex: turnIndex,
+        messageId: message.id,
+        partStart: range.start,
+        partEnd: range.end,
+        estimate: estimate,
+      );
+  if (message.role != AiRole.assistant || parts.isEmpty) {
+    return [whole(AiPartRange(start: 0, end: parts.length), 0)];
+  }
+  final nodes = groupMessageParts(parts);
+  if (nodes.length <= 1) {
+    final height = nodes.fold<double>(0, (sum, n) => sum + estimateNodeHeight(n));
+    return [whole(AiPartRange(start: 0, end: parts.length), height)];
+  }
+  final target = targetNodes < 1 ? 1 : targetNodes;
+  final chunks = <ThreadChunk>[];
+  var start = 0;
+  var end = 0;
+  var nodeCount = 0;
+  var height = 0.0;
+  for (var n = 0; n < nodes.length; n++) {
+    final node = nodes[n];
+    nodeCount++;
+    height += estimateNodeHeight(node);
+    end += node.partCount;
+    final isLast = n == nodes.length - 1;
+    // Only cut where the next node is a top-level part: a chunk never starts
+    // with a chain-of-thought / tool group, so leading chrome stays text.
+    final canCut = !isLast && nodes[n + 1] is AiRenderPart;
+    if (canCut && (nodeCount >= target || height >= 1400)) {
+      chunks.add(whole(AiPartRange(start: start, end: end), height));
+      start = end;
+      nodeCount = 0;
+      height = 0;
+    }
+  }
+  if (start < parts.length) {
+    chunks.add(whole(AiPartRange(start: start, end: parts.length), height));
+  }
+  return chunks;
+}
+
+double estimateNodeHeight(AiRenderNode node) => switch (node) {
+      AiRenderChainOfThought() ||
+      AiRenderToolGroup() ||
+      AiRenderReasoningGroup() =>
+        34,
+      AiRenderPart(:final part) => switch (part) {
+          AiTextPart(:final text) =>
+            (30 + (text.length / 90).ceil() * 24).clamp(60, 900).toDouble(),
+          _ => 34,
+        },
+    };
 
 List<ThreadTurn> reuseTurnsIfSameMembership({
   required List<ThreadTurn> previous,
