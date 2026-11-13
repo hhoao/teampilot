@@ -1361,7 +1361,7 @@ cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_
 
 ### 25.1 交付提交
 
-`git log --oneline 7c249340a..HEAD` 实测 **2 条交付提交**（Task 1 实现 + Task 1 修复轮），逐条 `git log -1 --format="%h %s"` 核对：
+`git log --oneline 7c249340a..50e2040ca` 实测 **2 条交付提交**（Task 1 实现 + Task 1 修复轮；区间止于 Task 1 修复轮，不含本记录提交），逐条 `git log -1 --format="%h %s"` 核对：
 
 | commit | 标题 | Task | `git show --stat` |
 |---|---|---|---|
@@ -1406,7 +1406,7 @@ cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_
 2. `test/pages/startup_gate_test.dart: save does not clear gate`
 3. `test/integration/home_unreachable_boot_test.dart: app_shell home-resilience wiring (source pins) cubit/coordinator hooks read the live home id`
 
-**与基线比对**（`/tmp/1b9-full-suite.log`：`14:21 +12610 ~2 -3: Some tests failed.`、EXIT=1、同一 3 条）：失败集合**逐条相同**（同一文件、同一测试名、同一断言差异 `Expected: contains 'profileId == activeHomeProfileId'`），**无第 4 类失败**、无 `loading` 抖动、无端口占用。通过数 **+12611** 较基线 **+12610** 多 1：1B-10 只新增 claude 包测试（不在全量 suite 内）与 spec，该 +1 来自启动前置 merge `485da1698` 引入的 main 侧改动，非本检查点新增用例、亦非失败集合变化。判据成立 → **baseline-consistent，状态 `DONE_WITH_CONCERNS`**。这 3 个失败是 main 基线自身不一致（测试期望 `app_shell.dart` 含 `profileId == activeHomeProfileId`，merge 树上不含该串），由 main 侧修复；1B-10 **不修产品代码 / 测试、不重跑追绿、不发明豁免**。
+**与基线比对**（`/tmp/1b9-full-suite.log`：`14:21 +12610 ~2 -3: Some tests failed.`、EXIT=1、同一 3 条）：失败集合**逐条相同**（同一文件、同一测试名、同一断言差异 `Expected: contains 'profileId == activeHomeProfileId'`），**无第 4 类失败**、无 `loading` 抖动、无端口占用。通过数 **+12611** 较基线 **+12610** 多 1：1B-10 只新增 claude 包测试（不在全量 suite 内）与 spec，该 +1 来自启动前置 merge `485da1698` 引入的 main 侧改动——具体为 `client/test/services/chat/rewind/seat_rewind_store_test.dart` 的 `test(` 由 15 增至 16（merge 在 main 侧新增一个用例），非本检查点新增用例、亦非失败集合变化。判据成立 → **baseline-consistent，状态 `DONE_WITH_CONCERNS`**。这 3 个失败是 main 基线自身不一致（测试期望 `app_shell.dart` 含 `profileId == activeHomeProfileId`，merge 树上不含该串），由 main 侧修复；1B-10 **不修产品代码 / 测试、不重跑追绿、不发明豁免**。
 
 **收尾**：锁文件（`client/pubspec.lock`、`client/packages/teampilot-agent-api/pubspec.lock`、`client/packages/teampilot-common/pubspec.lock`、`client/packages/teampilot-agents/teampilot-agent-claude/pubspec.lock`、`client/packages/teampilot-agents/teampilot-agents-bundle/pubspec.lock`）以 `git checkout --` 显式还原；`git status --short` **为空**，worktree 干净。
 
@@ -1442,6 +1442,7 @@ cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_
 | 7 | 8 个旧 CLI legacy adapter 进同一 `AgentRegistry` | **Spec 10** | §9 / §20.5(c) |
 | 8 | 过渡 facade 清理（app 侧 `//` + `export ... show`）、arb 补键、注释修正 | **Spec 10** | §20.5(c)、§24.6 deferred-minor 批量归属 |
 | 9 | 全量测试随身份迁移重写 | **Spec 10** | 与 #4 同批 |
+| 10 | app↔package 双份实现收敛（`ClaudeTerminalBehavior`、`ClaudeNativeCommands`；含 `ClaudeTool` 改指向包定义 / 或删除包内副本） | **Spec 10** | 两份是**重复实现**而非 facade（§25.3(2)、§19.3#4 先例），#8 的 facade 清理不覆盖 |
 
 **本裁定是计划阶段的架构范围裁定，不是全量 suite 失败豁免。** 全量 suite 的失败按 §25.2 如实记录（EXIT=1、恰好 3 个 main 基线失败、无第 4 类、无 waiver），与上表的 defer **无关**；defer 的理由是每一项都有可指认的硬依赖（身份、宿主 hook、禁改文件、运行时行为），不是「测试不绿所以不做了」。**未授予、也不扩大任何 suite 失败豁免。**
 
@@ -1451,7 +1452,7 @@ cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_
 - **(b) `ClaudeChatInteraction` 进 `teampilot-agent-claude`**：依赖 (a)；迁移后 app 侧保留原实现 + 包内副本，或直接切换（由 Spec 10 决定收敛方式）。
 - **(c) 8 组端口 app 适配器 + 生产装配**：补齐 `AgentStorage` / `AgentProcessRunner` / `AgentModelCatalog` / `AgentAcpRuntime` / `AgentHookRuntime` / `AgentLocalization`（`AgentFileSystem` / `AgentLogger` 已存在）；`CliBootstrap` / `app_shell` 构造 `AgentContext` 并注入端口；实现 §20.5(c) 的 registry 桥接（旧 `CliToolRegistry` ↔ `AgentRegistry` 双注册过渡），打通生产 `registerAllAgents`。
 - **(d) 分页读取器宿主 hook + isolate worker 归属**：为 `jsonl_transcript_page_reader.dart` 补 `AiTranscriptPageReader` 侧宿主 hook，决定 `jsonl_page_worker.dart` 的 isolate 所有权，然后迁出 app（§22.5(d) / §23.5(b)）。
-- **(e) UI / legacy / facade 收尾**：3 个 Flutter UI → `AgentUiFactory`；8 个旧 CLI legacy adapter 进同一 `AgentRegistry`；清理全部过渡 facade（app 侧 `//` 注释 + `export ... show ...`）与 §24.6 / §25.6 结转的注释 / 排版 minors；补 arb 键；全量测试随身份迁移重写并跑绿。
+- **(e) UI / legacy / facade 收尾**：3 个 Flutter UI → `AgentUiFactory`；8 个旧 CLI legacy adapter 进同一 `AgentRegistry`；清理全部过渡 facade（app 侧 `//` 注释 + `export ... show ...`）与 §24.6 / §25.6 结转的注释 / 排版 minors；补 arb 键；全量测试随身份迁移重写并跑绿。另含 **§25.4#10 的 app↔package 双份实现收敛**：`ClaudeTerminalBehavior` 与 `ClaudeNativeCommands` 各有 app 侧与 claude 包内两份**重复实现**（非 facade），需在 Spec 10 收敛为单一定义——`ClaudeTool` 改指向包定义，或删除包内副本，二选一并消除漂移风险。
 - **(f) 3 个 main 侧基线失败**（`work_home_step_test.dart` / `startup_gate_test.dart` / `home_unreachable_boot_test.dart`）由 **main 侧修复**；Spec 10 动工时按 §16.7 / §17.8 在当前主干重新确认基线。
 
 ### 25.6 1B 系列 gate status
