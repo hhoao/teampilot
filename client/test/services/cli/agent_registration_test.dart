@@ -5,7 +5,7 @@ import 'package:teampilot_agents_bundle/register_all.g.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 void main() {
-  test('registerAllAgents registers claude without app-specific imports', () {
+  test('registerAllAgents registers all 11 built-in identities', () {
     final registry = AgentRegistry();
     registerAllAgents(registry, AgentContext(ports: _allPorts));
 
