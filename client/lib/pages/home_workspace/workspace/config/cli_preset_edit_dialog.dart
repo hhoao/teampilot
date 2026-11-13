@@ -5,6 +5,7 @@ import '../../../../cubits/cli_presets_cubit.dart';
 import '../../../../l10n/l10n_extensions.dart';
 import '../../../../models/app_provider_config.dart';
 import '../../../../models/cli_preset.dart';
+import '../../../../models/team_config.dart';
 import 'cli_preset_provider_navigation.dart';
 import '../../../../services/cli/registry/cli_display_name.dart';
 import '../../../../services/cli/registry/cli_tool_registry_scope.dart';
@@ -52,7 +53,7 @@ class _CliPresetEditDialogState extends State<CliPresetEditDialog> {
     super.initState();
     final p = widget.existing ?? widget.draft;
     _nameCtl = TextEditingController(text: p?.name ?? '');
-    _cli = widget.lockCli ?? p?.cli ?? CliTool.claude;
+    _cli = widget.lockCli ?? p?.cli ?? kDefaultCli;
     _providerId = p?.provider ?? '';
     _modelId = p?.model ?? '';
     _effortId = p?.effort ?? '';

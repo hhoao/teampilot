@@ -21,7 +21,7 @@ AppSession? findBoundSession(String? sessionId, List<AppSession> sessions) {
 /// cannot supply a CLI — both return null (no filtering).
 CliTool? bindingCliFilter(AppSession? boundSession) {
   if (boundSession == null || !boundSession.isSimple) return null;
-  return boundSession.cli ?? CliTool.claude;
+  return boundSession.cli ?? kDefaultCli;
 }
 
 /// Sessions the automation can be rebound to, in sidebar order.

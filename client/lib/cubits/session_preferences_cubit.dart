@@ -372,18 +372,6 @@ class SessionPreferencesCubit extends Cubit<SessionPreferencesState> {
     );
   }
 
-  Future<void> setClaudePersonalAcpDefault(bool value) =>
-      setAcpDefaultFor(CliTool.claude, value);
-
-  Future<void> setCodexPersonalAcpDefault(bool value) =>
-      setAcpDefaultFor(CliTool.codex, value);
-
-  Future<void> setCursorPersonalAcpDefault(bool value) =>
-      setAcpDefaultFor(CliTool.cursor, value);
-
-  Future<void> setOpencodePersonalAcpDefault(bool value) =>
-      setAcpDefaultFor(CliTool.opencode, value);
-
   Future<void> setAcpPermissionDefault(LaunchSecurityPolicy value) {
     return _save(state.preferences.copyWith(acpPermissionDefault: value));
   }
@@ -392,7 +380,7 @@ class SessionPreferencesCubit extends Cubit<SessionPreferencesState> {
   ///   1. user-configured path (if non-empty after trim)
   ///   2. path discovered at startup (if non-null and non-empty)
   ///   3. the CLI's command name (OS resolves via PATH)
-  String resolveExecutable([CliTool cli = CliTool.claude]) {
+  String resolveExecutable([CliTool cli = kDefaultCli]) {
     final user = _userExecutableFor(cli);
     final located = _locatedExecutables[cli];
     final preferred = _cliToolRegistry

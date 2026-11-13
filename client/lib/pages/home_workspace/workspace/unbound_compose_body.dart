@@ -1259,7 +1259,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     final draft = CliPreset(
       id: '',
       name: '',
-      cli: _selectedCli ?? CliTool.claude,
+      cli: _selectedCli ?? kDefaultCli,
       provider: _selectedProvider ?? '',
       model: _selectedModel ?? '',
       effort: _selectedEffort ?? '',

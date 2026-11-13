@@ -34,7 +34,7 @@ class HookImportDialog extends StatefulWidget {
 
 class _HookImportDialogState extends State<HookImportDialog> {
   final _jsonController = TextEditingController();
-  CliTool _cli = CliTool.claude;
+  CliTool _cli = kDefaultCli;
   HookImportResult? _result;
   final _selected = <String>{};
   final _existingIds = <String>{};

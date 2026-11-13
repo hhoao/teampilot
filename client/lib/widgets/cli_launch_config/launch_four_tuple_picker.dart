@@ -201,7 +201,7 @@ class _LaunchFourTuplePickerState extends State<LaunchFourTuplePicker> {
     );
     final iconCli =
         widget.value?.cli ??
-        (widget.cliItems.isEmpty ? CliTool.claude : widget.cliItems.first);
+        (widget.cliItems.isEmpty ? kDefaultCli : widget.cliItems.first);
     final specs = buildComposeModelCascadeMenuSpecs(
       presets: availablePresets,
       selectedPresetId: null,

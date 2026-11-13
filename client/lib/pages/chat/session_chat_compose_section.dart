@@ -801,8 +801,8 @@ class SessionChatComposeSection extends StatelessWidget {
     required List<CliPreset> presets,
     required String selectedMemberId,
   }) {
-    if (session.isSimple) return session.cli ?? CliTool.claude;
-    if (team == null) return CliTool.claude;
+    if (session.isSimple) return session.cli ?? kDefaultCli;
+    if (team == null) return kDefaultCli;
     final memberId = _effectiveMemberId(session, selectedMemberId, team);
     final member = _selectedMember(team, memberId);
     return SessionMemberCliResolver.resolve(
@@ -1061,7 +1061,7 @@ class SessionChatComposeSection extends StatelessWidget {
       return;
     }
     if (value == ComposeModelPresetChipAction.savePreset) {
-      final cli = session.cli ?? CliTool.claude;
+      final cli = session.cli ?? kDefaultCli;
       showDialog<void>(
         context: context,
         builder: (_) => CliPresetEditDialog(

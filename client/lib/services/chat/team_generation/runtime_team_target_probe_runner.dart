@@ -52,7 +52,7 @@ final class RuntimeTeamTargetProbeRunner implements TeamTargetProbeRunner {
     for (final value in cliValues) {
       final cli = CliTool.values.firstWhere(
         (candidate) => candidate.value == value,
-        orElse: () => CliTool.claude,
+        orElse: () => kDefaultCli,
       );
       if (_registry.tryGet(cli) != null && cli.value == value) {
         cliTools.add(cli);

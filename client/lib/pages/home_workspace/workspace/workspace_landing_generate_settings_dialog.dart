@@ -59,7 +59,7 @@ class _GenerateSettingsDialog extends StatefulWidget {
 
 class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
   TeamMode _teamMode = TeamMode.mixed;
-  CliTool _nativeCli = CliTool.claude;
+  CliTool _nativeCli = kDefaultCli;
   bool _retainBuilderSession = false;
   final List<_PoolRow> _rows = [];
   final _minimumMemberCountController = TextEditingController();
@@ -115,7 +115,7 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
       _teamMode = settings.teamMode;
       _nativeCli = nativeClis.contains(settings.nativeCli)
           ? settings.nativeCli
-          : (nativeClis.firstOrNull ?? CliTool.claude);
+          : (nativeClis.firstOrNull ?? kDefaultCli);
       _retainBuilderSession = settings.retainBuilderSession;
       _minimumMemberCountController.text = '${settings.minimumMemberCount}';
       _rows
@@ -218,7 +218,7 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
       if (firstMatching != null) {
         _nativeCli = firstMatching.cli;
       } else if (!nativeClis.contains(_nativeCli)) {
-        _nativeCli = nativeClis.firstOrNull ?? CliTool.claude;
+        _nativeCli = nativeClis.firstOrNull ?? kDefaultCli;
       }
     });
   }

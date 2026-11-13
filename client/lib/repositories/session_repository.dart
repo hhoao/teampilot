@@ -1481,7 +1481,7 @@ class SessionRepository {
           '(source ${source.sessionId} is teamed)',
         );
       }
-      final cli = source.cli ?? CliTool.claude;
+      final cli = source.cli ?? kDefaultCli;
       final tool = cli.value;
       final now = DateTime.now().millisecondsSinceEpoch;
       final newSessionId = const Uuid().v4();

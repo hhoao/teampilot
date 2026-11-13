@@ -121,7 +121,7 @@ void main() {
     await cubit.load();
     expect(cubit.state.preferences.acpDefaultFor(CliTool.claude), true);
 
-    await cubit.setClaudePersonalAcpDefault(false);
+    await cubit.setAcpDefaultFor(CliTool.claude, false);
     expect(cubit.state.preferences.acpDefaultFor(CliTool.claude), false);
 
     final cubit2 = await makeCubit();
@@ -134,7 +134,7 @@ void main() {
     await cubit.load();
     expect(cubit.state.preferences.acpDefaultFor(CliTool.cursor), true);
 
-    await cubit.setCursorPersonalAcpDefault(false);
+    await cubit.setAcpDefaultFor(CliTool.cursor, false);
     expect(cubit.state.preferences.acpDefaultFor(CliTool.cursor), false);
 
     final cubit2 = await makeCubit();
@@ -147,7 +147,7 @@ void main() {
     await cubit.load();
     expect(cubit.state.preferences.acpDefaultFor(CliTool.opencode), true);
 
-    await cubit.setOpencodePersonalAcpDefault(false);
+    await cubit.setAcpDefaultFor(CliTool.opencode, false);
     expect(cubit.state.preferences.acpDefaultFor(CliTool.opencode), false);
 
     final cubit2 = await makeCubit();
@@ -160,7 +160,7 @@ void main() {
     await cubit.load();
     expect(cubit.state.preferences.acpDefaultFor(CliTool.codex), true);
 
-    await cubit.setCodexPersonalAcpDefault(false);
+    await cubit.setAcpDefaultFor(CliTool.codex, false);
     expect(cubit.state.preferences.acpDefaultFor(CliTool.codex), false);
 
     final cubit2 = await makeCubit();

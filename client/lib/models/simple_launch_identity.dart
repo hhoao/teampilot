@@ -44,7 +44,7 @@ class SimpleLaunchIdentity {
     String? presetId,
     String? Function(CliTool cli)? officialProviderId,
   }) {
-    final resolvedCli = preset?.cli ?? cli ?? CliTool.claude;
+    final resolvedCli = preset?.cli ?? cli ?? kDefaultCli;
     final fromPresetId = preset?.id.trim() ?? '';
     final resolvedPresetId = (presetId?.trim().isNotEmpty ?? false)
         ? presetId!.trim()

@@ -49,6 +49,12 @@ enum CliTool {
   }
 }
 
+/// Single source of truth for the "default CLI" fallback. Tied to the
+/// generated `AgentManifest(defaultId:)` via the contract test in
+/// `app_agent_registry_test.dart`. Spec 10.4 replaces this one constant with
+/// `AgentId` during the `CliTool -> AgentId` identity migration.
+const CliTool kDefaultCli = CliTool.claude;
+
 /// 团队协调模式：native = 单 CLI 原生团队（须注册 [TeamBehaviorCapability]）；
 /// mixed = 混合 CLI 走 TeamBus。
 enum TeamMode {
@@ -330,7 +336,7 @@ class TeamProfile implements LaunchProfile {
     this.hookIds = const [],
     this.providerIdsByTool = const {},
     this.modelsByTool = const {},
-    this.cli = CliTool.claude,
+    this.cli = kDefaultCli,
     this.teamMode = TeamMode.native,
     this.createdAt = 0,
     this.sortOrder = 0,
@@ -430,7 +436,7 @@ class TeamProfile implements LaunchProfile {
       modelsByTool: _decodeProviderIdsByTool(json['modelsByTool']),
       cli: json.containsKey('cli')
           ? CliTool.parse(json['cli'])
-          : CliTool.claude,
+          : kDefaultCli,
       teamMode: TeamMode.decode(json['teamMode']),
       createdAt: (json['createdAt'] as num?)?.toInt() ?? 0,
       sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,

@@ -391,7 +391,7 @@ class AppSession {
     if (!isSimple) {
       throw StateError('simpleIdentity requires a Simple (unteamed) session');
     }
-    final resolvedCli = cli ?? CliTool.claude;
+    final resolvedCli = cli ?? kDefaultCli;
     return SimpleLaunchIdentity(
       cli: resolvedCli,
       provider: provider.trim(),

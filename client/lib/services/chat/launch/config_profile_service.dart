@@ -686,7 +686,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
 
   Future<void> ensureTeamProfile(
     String teamId, {
-    CliTool cli = CliTool.claude,
+    CliTool cli = kDefaultCli,
   }) async {
     final trimmed = teamId.trim();
     if (trimmed.isEmpty) return;
@@ -697,7 +697,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
     String workspaceId,
     String sessionId,
     String teamId, {
-    CliTool cli = CliTool.claude,
+    CliTool cli = kDefaultCli,
     TeamProfile? team,
     ConfigBundle? runtimeBundle,
     String? memberId,
@@ -848,7 +848,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
 
   Future<void> ensureWorkspaceProfile(
     String workspaceId, {
-    CliTool cli = CliTool.claude,
+    CliTool cli = kDefaultCli,
   }) async {
     final trimmed = workspaceId.trim();
     if (trimmed.isEmpty) return;
@@ -892,7 +892,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
     required String workspaceId,
     required String sessionId,
     required ConfigBundle runtimeBundle,
-    CliTool cli = CliTool.claude,
+    CliTool cli = kDefaultCli,
     Map<String, Map<String, Object?>>? extraMcpServers,
     Iterable<String> projectMcpRoots = const [],
     ConfigProfileDelegate? promptPaths,
@@ -1137,7 +1137,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
     }
 
     final warnings = <String>[];
-    final cli = member.cli ?? CliTool.claude;
+    final cli = member.cli ?? kDefaultCli;
     // Path keys only — Simple has no team identity; teamId mirrors workspaceId
     // so sessionToolDir / append-prompt helpers keep a stable scope.
     final scope = LaunchProfileScope(
@@ -1227,7 +1227,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
       workTeampilotRoot: workTeampilotRoot,
     );
 
-    final cli = member.cli ?? CliTool.claude;
+    final cli = member.cli ?? kDefaultCli;
     final simpleScope = LaunchProfileScope(
       workspaceId: workspaceId.trim(),
       teamId: workspaceId.trim(),
@@ -1341,7 +1341,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
       workspaceId: workspaceId,
       sessionId: sessionId,
       runtimeBundle: runtimeBundle,
-      cli: member.cli ?? CliTool.claude,
+      cli: member.cli ?? kDefaultCli,
     );
     return staged.outcome;
   }
@@ -1356,7 +1356,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
     required String sessionId,
     required String teamId,
     String cliTeamName = '',
-    CliTool cli = CliTool.claude,
+    CliTool cli = kDefaultCli,
     List<TeamMemberConfig> members = const [],
     TeamMemberConfig? member,
     String workingDirectory = '',
@@ -1671,7 +1671,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
     required String sessionId,
     required String teamId,
     String cliTeamName = '',
-    CliTool cli = CliTool.claude,
+    CliTool cli = kDefaultCli,
     List<TeamMemberConfig> members = const [],
     TeamMemberConfig? member,
     String workingDirectory = '',

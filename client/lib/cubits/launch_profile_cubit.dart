@@ -300,7 +300,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
 
   Future<bool> addTeam(
     String name, {
-    CliTool cli = CliTool.claude,
+    CliTool cli = kDefaultCli,
     TeamMode teamMode = TeamMode.native,
     Map<String, String> providerIdsByTool = const {},
     List<TeamRosterSlot>? roster,

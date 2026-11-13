@@ -256,7 +256,7 @@ class SessionConnectOrchestrator {
     final isSimple = plan.mode == SessionRuntimeMode.simple;
     final member = plan.member;
     final cli = isSimple
-        ? (session.cli ?? member.cli ?? CliTool.claude)
+        ? (session.cli ?? member.cli ?? kDefaultCli)
         : sessionMemberLaunchCli(
             session: session,
             team: team!,

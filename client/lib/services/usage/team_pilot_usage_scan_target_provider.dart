@@ -62,7 +62,7 @@ class TeamPilotUsageScanTargetProvider implements UsageScanTargetProvider {
 
   List<UsageScanContext> _targetsFor(AppSession session, TeamProfile? team) {
     if (session.isSimple || session.members.isEmpty) {
-      final cli = session.cli ?? team?.cli ?? CliTool.claude;
+      final cli = session.cli ?? team?.cli ?? kDefaultCli;
       final context = _build(session: session, cli: cli, memberId: '');
       return context == null ? const [] : [context];
     }

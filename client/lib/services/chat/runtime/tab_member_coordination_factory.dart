@@ -120,12 +120,12 @@ final class TabMemberCoordinationFactory {
   TeamProfile _fallbackTeam(ChatTab tab, bool isPersonal) {
     final session = tab.persistedSession;
     if (isPersonal) {
-      return TeamProfile(id: '', name: '', cli: session?.cli ?? CliTool.claude);
+      return TeamProfile(id: '', name: '', cli: session?.cli ?? kDefaultCli);
     }
     return TeamProfile(
       id: session?.sessionTeam.trim() ?? '',
       name: '',
-      cli: session?.cli ?? CliTool.claude,
+      cli: session?.cli ?? kDefaultCli,
       teamMode: tab.teamBus != null ? TeamMode.mixed : TeamMode.native,
     );
   }

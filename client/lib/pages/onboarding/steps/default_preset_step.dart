@@ -9,6 +9,7 @@ import '../../../cubits/launch_profile_cubit.dart';
 import '../../../l10n/l10n_extensions.dart';
 import '../../../models/app_provider_config.dart';
 import '../../../models/cli_preset.dart';
+import '../../../models/team_config.dart';
 import '../../../services/app/onboarding_service.dart';
 import '../../../services/cli/registry/cli_display_name.dart';
 import '../../../services/cli/registry/cli_tool_registry_scope.dart';
@@ -45,7 +46,7 @@ class OnboardingDefaultPresetStepState
   @override
   void initState() {
     super.initState();
-    _cli = CliTool.claude;
+    _cli = kDefaultCli;
     _providerId = '';
     _modelId = '';
     _effortId = '';
@@ -123,7 +124,7 @@ class OnboardingDefaultPresetStepState
       _loadFieldsFromPreset(initialPreset);
     } else {
       _presetId = null;
-      _cli = CliTool.claude;
+      _cli = kDefaultCli;
       _effortId = '';
       final appProvider = context.read<AppProviderCubit>();
       final preferred =

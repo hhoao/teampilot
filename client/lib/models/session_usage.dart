@@ -114,7 +114,7 @@ class SessionUsageEvent extends Equatable {
   factory SessionUsageEvent.fromJson(Map<String, Object?> json) {
     return SessionUsageEvent(
       requestId: '${json['requestId'] ?? ''}',
-      cli: CliTool.tryParse(json['cli']?.toString()) ?? CliTool.claude,
+      cli: CliTool.tryParse(json['cli']?.toString()) ?? kDefaultCli,
       model: '${json['model'] ?? ''}',
       inputTokens: (json['inputTokens'] as num?)?.toInt() ?? 0,
       outputTokens: (json['outputTokens'] as num?)?.toInt() ?? 0,

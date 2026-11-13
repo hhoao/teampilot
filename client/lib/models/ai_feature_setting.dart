@@ -43,7 +43,7 @@ class AiFeatureSetting {
     final presetRaw = (json['activePresetId'] as String? ?? '').trim();
     return AiFeatureSetting(
       activePresetId: presetRaw.isEmpty ? null : presetRaw,
-      cli: CliTool.parse(json['cli'], fallback: CliTool.claude),
+      cli: CliTool.parse(json['cli'], fallback: kDefaultCli),
       providerId: (json['providerId'] as String? ?? '').trim(),
       model: (json['model'] as String? ?? '').trim(),
       effort: (json['effort'] as String? ?? '').trim(),

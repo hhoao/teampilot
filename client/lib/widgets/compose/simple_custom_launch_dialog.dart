@@ -5,6 +5,7 @@ import 'package:shared_ui/shared_ui.dart';
 import '../../cubits/app_provider_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/app_provider_config.dart';
+import '../../models/team_config.dart';
 import '../../pages/home_workspace/workspace/config/workspace_cli_effort_helpers.dart';
 import '../../services/cli/registry/cli_tool_registry_scope.dart';
 import '../cli_launch_config/cli_launch_custom_fields.dart';
@@ -164,7 +165,7 @@ class _SimpleCustomLaunchDialogState extends State<_SimpleCustomLaunchDialog> {
     super.initState();
     _cli = widget.lockCli
         ? widget.initialCli!
-        : (widget.initialCli ?? CliTool.claude);
+        : (widget.initialCli ?? kDefaultCli);
     _providerId = widget.initialProvider;
     _modelId = widget.initialModel;
     _effortId = widget.initialEffort;
@@ -172,7 +173,7 @@ class _SimpleCustomLaunchDialogState extends State<_SimpleCustomLaunchDialog> {
 
   bool get _canConfirm => _cli != null;
 
-  CliTool get _catalogCli => _cli ?? CliTool.claude;
+  CliTool get _catalogCli => _cli ?? kDefaultCli;
 
   AppProviderConfig? _selectedProvider(Iterable<AppProviderConfig> providers) {
     for (final provider in providers) {

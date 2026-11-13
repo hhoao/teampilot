@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../models/app_provider_config.dart';
 import '../models/credential_action_result.dart';
 import '../models/llm_config.dart';
+import '../models/team_config.dart';
 import '../repositories/app_provider_repository.dart';
 import '../services/storage/home_storage.dart';
 import '../repositories/managed_provider_repository.dart';
@@ -20,7 +21,7 @@ import '../utils/logging/logger.dart';
 
 class AppProviderState extends Equatable {
   const AppProviderState({
-    this.selectedCli = CliTool.claude,
+    this.selectedCli = kDefaultCli,
     this.providersByCli = const {},
     this.selectedProviderIdByCli = const {},
     this.isLoading = false,

@@ -43,7 +43,7 @@ class ResourceResolver {
   Future<EffectiveResourceSet> resolve({
     required ResourceScope scope,
     required ResourceCatalog catalog,
-    CliTool cli = CliTool.claude,
+    CliTool cli = kDefaultCli,
   }) async {
     final assembled = await assemble(scope: scope, cli: cli, catalog: catalog);
     final refs = <ResourceRef>[];

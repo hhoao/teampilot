@@ -277,12 +277,12 @@ class WorkspaceSessionContentIndex {
       return [
         _Seat(
           memberId: '',
-          cli: session.cli ?? CliTool.claude,
+          cli: session.cli ?? kDefaultCli,
           memberLabel: '',
         ),
       ];
     }
-    final teamCli = session.cli ?? CliTool.claude;
+    final teamCli = session.cli ?? kDefaultCli;
     return [
       for (final binding in session.members)
         _Seat(

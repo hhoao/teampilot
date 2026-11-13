@@ -1226,8 +1226,8 @@ class _SessionChatViewState extends State<SessionChatView> {
     required TeamProfile? team,
     required List<CliPreset> presets,
   }) {
-    if (session.isSimple) return session.cli ?? CliTool.claude;
-    if (team == null) return CliTool.claude;
+    if (session.isSimple) return session.cli ?? kDefaultCli;
+    if (team == null) return kDefaultCli;
     final memberId = _effectiveMemberId(team);
     final member = _selectedMember(team);
     return SessionMemberCliResolver.resolve(

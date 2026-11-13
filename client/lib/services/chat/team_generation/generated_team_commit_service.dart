@@ -415,7 +415,7 @@ final class GeneratedTeamCommitService {
         : job.settings.modelPool.first;
     final teamCli = mode == TeamMode.native
         ? job.settings.nativeCli
-        : (defaultEntry?.preset.cli ?? CliTool.claude);
+        : (defaultEntry?.preset.cli ?? kDefaultCli);
     final roster = <TeamRosterSlot>[];
     if (planJson['members'] is List) {
       for (final raw in planJson['members'] as List) {

@@ -75,7 +75,7 @@ final class GenerateModelPoolEntry {
       id: legacyPresetId.isNotEmpty
           ? legacyPresetId
           : (json['id'] as String? ?? '').trim(),
-      cli: cli ?? CliTool.claude,
+      cli: cli ?? kDefaultCli,
       provider: provider,
       model: model,
       effort: effort,
@@ -205,7 +205,7 @@ final class TeamGenerationSettings {
   factory TeamGenerationSettings({
     int schemaVersion = 1,
     TeamMode teamMode = TeamMode.mixed,
-    CliTool nativeCli = CliTool.claude,
+    CliTool nativeCli = kDefaultCli,
     List<GenerateModelPoolEntry> modelPool = const [],
     bool retainBuilderSession = false,
     int minimumMemberCount = kDefaultMinimumGeneratedTeamMembers,
@@ -225,7 +225,7 @@ final class TeamGenerationSettings {
   const TeamGenerationSettings._internal({
     this.schemaVersion = 1,
     this.teamMode = TeamMode.mixed,
-    this.nativeCli = CliTool.claude,
+    this.nativeCli = kDefaultCli,
     this.modelPool = const [],
     this.retainBuilderSession = false,
     this.minimumMemberCount = kDefaultMinimumGeneratedTeamMembers,

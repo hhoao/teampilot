@@ -463,7 +463,7 @@ class DiscoverableTeam {
   final TeamMode? _teamMode;
 
   /// Effective CLI: declared value or [CliTool.claude].
-  CliTool get cli => _cli ?? CliTool.claude;
+  CliTool get cli => _cli ?? kDefaultCli;
 
   /// Effective team mode: declared value or [TeamMode.native].
   TeamMode get teamMode => _teamMode ?? TeamMode.native;

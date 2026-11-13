@@ -20,9 +20,9 @@ CliTool resolveSessionTabCli({
   // Simple / personal: pin from AppSession.cli. Team tabs must not prefer
   // session.cli — that field is Simple-only; use binding lock via resolver.
   if (isPersonal) {
-    return session?.cli ?? personalFallbackCli ?? CliTool.claude;
+    return session?.cli ?? personalFallbackCli ?? kDefaultCli;
   }
-  if (team == null) return CliTool.claude;
+  if (team == null) return kDefaultCli;
 
   // Prefer selectedMemberId as instance id (e.g. builder-0) so bindingFor
   // hits the replica lock — never rewrite to lead when the selection is a

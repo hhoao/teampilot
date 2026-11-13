@@ -165,7 +165,7 @@ class SessionChatMessageArea extends StatelessWidget {
 
     final registry = CliToolRegistryScope.of(context);
     final toolResolvers = registry.capability<AiHistoryCapability>(
-      session.cli ?? CliTool.claude,
+      session.cli ?? kDefaultCli,
     );
 
     return Expanded(

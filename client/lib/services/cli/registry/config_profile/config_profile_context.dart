@@ -36,7 +36,7 @@ String presetModelId(CliPreset? preset) {
   return preset?.model.trim() ?? '';
 }
 
-CliTool presetCli(CliPreset? preset, {CliTool fallback = CliTool.claude}) {
+CliTool presetCli(CliPreset? preset, {CliTool fallback = kDefaultCli}) {
   return preset?.cli ?? fallback;
 }
 

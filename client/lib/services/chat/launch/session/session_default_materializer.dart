@@ -143,7 +143,7 @@ class SessionDefaultMaterializer {
       return;
     }
 
-    final cli = cliOverride ?? CliTool.claude;
+    final cli = cliOverride ?? kDefaultCli;
 
     final created = await repo.createSession(workspace.workspaceId, cli: cli);
     final session = created.session;

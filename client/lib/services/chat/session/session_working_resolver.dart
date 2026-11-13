@@ -122,7 +122,7 @@ final class SessionWorkingResolver {
     return TeamProfile(
       id: session?.sessionTeam.trim() ?? '',
       name: '',
-      cli: session?.cli ?? CliTool.claude,
+      cli: session?.cli ?? kDefaultCli,
       teamMode: hasBus ? TeamMode.mixed : TeamMode.native,
     );
   }

@@ -617,10 +617,10 @@ class SessionLifecycleService {
         ? (session.cli ??
               memberForLaunch.cli ??
               activePreset?.cli ??
-              CliTool.claude)
+              kDefaultCli)
         : (team != null
               ? _memberLaunchCli(team, memberForLaunch, session: session)
-              : (memberForLaunch.cli ?? CliTool.claude));
+              : (memberForLaunch.cli ?? kDefaultCli));
     final tools = [cli.value];
     final teamId = (team?.id ?? plan.teamId ?? session.sessionTeam).trim();
 
@@ -785,10 +785,10 @@ class SessionLifecycleService {
         ? (session.cli ??
               memberForLaunch.cli ??
               activePreset?.cli ??
-              CliTool.claude)
+              kDefaultCli)
         : (team != null
               ? _memberLaunchCli(team, memberForLaunch, session: session)
-              : (memberForLaunch.cli ?? CliTool.claude));
+              : (memberForLaunch.cli ?? kDefaultCli));
     final tools = [cli.value];
     final teamId = (team?.id ?? plan.teamId ?? session.sessionTeam).trim();
     final transcriptRoots = isSimple
@@ -999,7 +999,7 @@ class SessionLifecycleService {
         name: plan.cliTeamName.trim().isNotEmpty
             ? plan.cliTeamName.trim()
             : session.sessionId,
-        cli: member.cli ?? session.cli ?? CliTool.claude,
+        cli: member.cli ?? session.cli ?? kDefaultCli,
         members: [member],
         skillIds: runtimePlan.runtimeBundle.skillIds,
         pluginIds: runtimePlan.runtimeBundle.pluginIds,
@@ -1314,7 +1314,7 @@ class SessionLifecycleService {
         memberBinding?.taskId.trim() ?? session.sessionId.trim();
     CliTool? resolvedCli;
     if (isPersonal) {
-      resolvedCli = session.cli ?? CliTool.claude;
+      resolvedCli = session.cli ?? kDefaultCli;
     } else {
       resolvedCli = cli;
     }

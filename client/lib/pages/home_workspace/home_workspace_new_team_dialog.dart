@@ -88,7 +88,7 @@ class _HomeNewTeamDialogState extends State<HomeNewTeamDialog> {
   late final TextEditingController _nameController;
   _TeamCreationMethod _creationMethod = _TeamCreationMethod.custom;
   TeamMode? _mode;
-  CliTool _cli = CliTool.claude;
+  CliTool _cli = kDefaultCli;
   String _providerId = '';
   final _formKey = GlobalKey<TpFormState>();
   bool _didSeedProvider = false;

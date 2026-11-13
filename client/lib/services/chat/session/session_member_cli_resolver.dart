@@ -25,9 +25,9 @@ abstract final class SessionMemberCliResolver {
     final isPersonal =
         persistedSession == null || persistedSession.sessionTeam.trim().isEmpty;
     if (isPersonal) {
-      return persistedSession?.cli ?? CliTool.claude;
+      return persistedSession?.cli ?? kDefaultCli;
     }
-    if (team == null) return CliTool.claude;
+    if (team == null) return kDefaultCli;
     final locked = persistedSession.bindingFor(memberId)?.cli;
     if (locked != null) return locked;
     return cliForMember(team, memberId, globalPresets: globalPresets);

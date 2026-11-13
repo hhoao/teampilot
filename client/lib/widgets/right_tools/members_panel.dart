@@ -379,7 +379,7 @@ CliTool _catalogCli(CliToolRegistry? registry, CliTool memberCli) {
       registry.capability<ProviderCapability>(memberCli) != null) {
     return memberCli;
   }
-  return CliTool.claude;
+  return kDefaultCli;
 }
 
 AppProviderConfig? _memberProvider(
