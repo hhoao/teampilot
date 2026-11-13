@@ -1354,3 +1354,147 @@ cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_
 - **跨 Task（§24.3(4)）**：`McpCapability` 实现计数以 **9 文件 / 10 类** 为准；CLI 计数以 **10** 为准。上述均为报告 / 注释 / 排版层面，**零产品代码或契约语义影响**，不阻塞 1B-9 交付，统一在 Spec 10 的 facade / 注释清理或对应后续检查点处理。
 
 **1B-9 交付完成**（`AgentFileSystem` 7 → 10 写方法、`McpCapability` 与 2 份 `acp_background_*` 契约迁入 api、acp 数据文件先下沉 common、全部实现者同 commit 重定型；§23.5(a) 完成、(b)(c) 具名 defer 至 1B-10、(e) 归 Spec 10；全量 suite 与入口基线的 3 个 main 侧失败逐条一致、无新增失败、未授予豁免）。1B-10 精确入口见 §24.5。
+
+## 25. 1B-10 完成记录（`ClaudeTerminalBehavior` 进 claude 包；1B 系列收尾）
+
+日期 2026-11-13。Task 2 起点（BASE）= `50e2040ca`（Task 1 修复轮交付提交，即本记录写入前的 HEAD）。本检查点**不新增任何产品代码 / 测试**，只写本 spec 记录；验收对象是 Task 1 的交付物与整条 1B 系列的最后一次 gate 复核。
+
+### 25.1 交付提交
+
+`git log --oneline 7c249340a..HEAD` 实测 **2 条交付提交**（Task 1 实现 + Task 1 修复轮），逐条 `git log -1 --format="%h %s"` 核对：
+
+| commit | 标题 | Task | `git show --stat` |
+|---|---|---|---|
+| `3f19258fb` | `refactor(agent-claude): move ClaudeTerminalBehavior into the claude package` | 1 | 4 文件 **+67 / −40**（claude 包新增 38 行实现、barrel +1、契约测试 24 行；app 文件被改成 4 行 facade） |
+| `50e2040ca` | `fix(cli): keep the app-side ClaudeTerminalBehavior instead of an app→agent-package facade` | 1（修复轮） | 1 文件 **+40 / −4**（app 侧恢复原实现） |
+| 本提交 | `docs: record 1B-10 completion and close the 1B series` | 2（本记录） | 仅本 spec 文件 |
+
+**「每 Task 单 commit」在 1B-10 有 1 次事实偏差（如实记录）**：Task 1 是 **2 个提交**。原因不是执行疏漏，而是计划把 1B-6…1B-9 的「app 路径 → facade re-export」模式错误地套到 **agent 包**上（缺陷分析见 §25.3(2)）；修复轮 `50e2040ca` 把 app 侧恢复为 BASE 原文件。其性质与 1B-9 Task 1 的修复提交 `0bbae4f28` 相同：同一 Task 的修复轮，不是新 Task。1B-10 因此是 2 条交付提交 + 1 条本记录提交。
+
+字节校验：`git diff 7c249340a:client/lib/services/cli/claude/capabilities/terminal_behavior.dart HEAD:client/lib/services/cli/claude/capabilities/terminal_behavior.dart | wc -l` → **0**，app 侧文件与 Task 1 之前完全一致。
+
+- 计划编写提交 `7c249340a`（`docs: add Spec 1/1B-10 plan (ClaudeTerminalBehavior into the claude package; close the 1B series)`，`parents=485da1698`，`git show -s --format="%h parents=%p %s"` 实测）单列、**不计入交付提交**，是 `7c249340a..HEAD` 的基点（Task 1 的父提交）。
+- 启动前置 merge commit `485da1698`（`Merge branch 'main' into worktree-cli-agent-packages-1a`，parents `fdee96b2c` + `ec33af373`，实测）单列：它是 1B-10 入口复核（§16.7 / §17.8 要求的主干全量 suite 基线确认）所用 merge，**不是 Task**。
+
+### 25.2 验证（命令、退出码、计数，全部实测）
+
+**Step 1 — 生成物、4 包、门禁、analyze（本 Task 实跑）**：
+
+- `cd <worktree>/client && sha256sum packages/teampilot-agents/teampilot-agents-bundle/lib/register_all.g.dart` → `e5777f2bf5034d08ca83b87aa785a58cae05670cafd07cb400b63735a634f985`（与 §15.1 起的全系列基线一致，**未漂移**）。
+- 4 包 suite（逐个 `RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart --package <dir>`，**退出均 0**、末行均 `All tests passed!`）：
+
+| 包 | 实测计数 | 与 1B-9 比 |
+|---|---|---|
+| `packages/teampilot-common` | **+29** | 不变 |
+| `packages/teampilot-agent-api` | **+44** | 不变 |
+| `packages/teampilot-agents/teampilot-agent-claude` | **+6** | 5 → 6（+1 即 Task 1 新增的 `terminal_behavior_test.dart`） |
+| `packages/teampilot-agents/teampilot-agents-bundle` | **+10** | 不变 |
+
+- 边界门禁：`--package packages/teampilot-agents/teampilot-agents-bundle test/agent_boundary_test.dart` → `00:00 +8: All tests passed!`（**8/8**），退出 0。配套静态核查：`grep -rn "package:teampilot/" packages/teampilot-agents/teampilot-agent-claude/lib` = **0 行**；`grep -rn "package:teampilot_agent" client/lib | grep -v teampilot_agent_api` = **1 行**，且是 `services/cli/claude/capabilities/native_commands.dart:3` 的**注释**（无 app 文件 import 具体 agent 包）；`grep -c teampilot_agent_claude client/pubspec.yaml` = **0**（claude 包只经 bundle 传递依赖，见 §25.3(2)）。
+- 内层 `flutter analyze --no-fatal-infos --no-fatal-warnings` → **退出 0**、`82 issues found. (ran in 13.5s)`、`error •` 计数 **0**。修复轮把计划 facade 引入的 `depend_on_referenced_packages`（曾 83 条）消除，回到 82 条非致命基线。
+- `git diff --check` 退出 0（clean）。
+
+**Step 2 — 全量 suite（唯一一次真实后台运行）**：
+
+```
+cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart > /tmp/1b10-full-suite.log 2>&1; echo "EXIT=$?"
+```
+
+后台运行至真实完成，墙钟 **15m10s**，日志 `/tmp/1b10-full-suite.log`（含 ANSI 字节，统计用 `grep -a`）。**实测 EXIT=1**；末行 **`14:53 +12611 ~2 -3: Some tests failed.`**；`[E]` 标记 **3** 处、`Some tests failed` **1** 处、`Address already in use` **0** 处。`Failing tests:` 清单恰好 3 条：
+
+1. `test/pages/onboarding/work_home_step_test.dart: saving SSH profile alone does not call onBound`
+2. `test/pages/startup_gate_test.dart: save does not clear gate`
+3. `test/integration/home_unreachable_boot_test.dart: app_shell home-resilience wiring (source pins) cubit/coordinator hooks read the live home id`
+
+**与基线比对**（`/tmp/1b9-full-suite.log`：`14:21 +12610 ~2 -3: Some tests failed.`、EXIT=1、同一 3 条）：失败集合**逐条相同**（同一文件、同一测试名、同一断言差异 `Expected: contains 'profileId == activeHomeProfileId'`），**无第 4 类失败**、无 `loading` 抖动、无端口占用。通过数 **+12611** 较基线 **+12610** 多 1：1B-10 只新增 claude 包测试（不在全量 suite 内）与 spec，该 +1 来自启动前置 merge `485da1698` 引入的 main 侧改动，非本检查点新增用例、亦非失败集合变化。判据成立 → **baseline-consistent，状态 `DONE_WITH_CONCERNS`**。这 3 个失败是 main 基线自身不一致（测试期望 `app_shell.dart` 含 `profileId == activeHomeProfileId`，merge 树上不含该串），由 main 侧修复；1B-10 **不修产品代码 / 测试、不重跑追绿、不发明豁免**。
+
+**收尾**：锁文件（`client/pubspec.lock`、`client/packages/teampilot-agent-api/pubspec.lock`、`client/packages/teampilot-common/pubspec.lock`、`client/packages/teampilot-agents/teampilot-agent-claude/pubspec.lock`、`client/packages/teampilot-agents/teampilot-agents-bundle/pubspec.lock`）以 `git checkout --` 显式还原；`git status --short` **为空**，worktree 干净。
+
+### 25.3 设计裁决记录
+
+**(1) `ClaudeTerminalBehavior` 的进包判据是「零 app 实体依赖」，不是依赖条数。** app 侧原文件 40 行、3 条 import：`fullscreen_cr_ack_config.dart` 与 `fullscreen_input_readiness.dart` 是 1B 阶段的 transitional facade（分别 `export ... show FullscreenCrAckConfig, FullscreenCrAckStrategy` / `show FullscreenInputReadiness, ...`），`terminal_behavior_capability.dart` 是契约 facade（`export ... show CtrlCTurnInterrupt, TerminalBehaviorCapability, TerminalPathDropBehavior, ...`）。三者指向的符号全部由 api barrel `teampilot_agent_api.dart` 导出（`src/capabilities/terminal_behavior_capability.dart`、`src/terminal/fullscreen_cr_ack_config.dart`、`src/terminal/fullscreen_input_readiness.dart`），实现只消费 `TerminalBehaviorCapability`，不碰 `CliTool` / `BuildContext` / app service。因此正文 byte-faithful 搬进 `teampilot-agent-claude/lib/src/terminal_behavior.dart`（38 行；唯一改动是 3 条相对 import → 单条 `package:teampilot_agent_api/teampilot_agent_api.dart`），barrel 追加 `export 'src/terminal_behavior.dart';`。消费方 `claude_tool.dart:57,92` 仍 `const ClaudeTerminalBehavior()`（app 侧实现），**零改动**。
+
+**(2) PLAN DEFECT（如实记录）：把 1B-6…1B-9 的「app 路径 → facade re-export」模式泛化到 agent 包是错的。** 1B-6…1B-9 的 facade 都指向 **api / common**（§1 的依赖方向允许 app → api / common / bundle）；`teampilot-agent-claude` 是**具体 agent 包**，app 对它的任何 import / export 都违反 §1。实测三处证据：
+- `client/pubspec.yaml` 没有 `teampilot_agent_claude` 依赖（app 只直接依赖 `teampilot_agent_api` / `teampilot_agents_bundle`），Task 1 第 0 轮的 facade 因此触发 `depend_on_referenced_packages`，`flutter analyze` 82 → **83**；
+- §19.3#4 已有正确先例：`ClaudeRosterActivityCapability` 进包时保留 app 侧原实现 + claude 包内副本，共享 api 契约，Spec 10 收敛；
+- 该 facade 若保留，app 会在编译期直接依赖具体 agent 包，破坏 §1 / §3 D1 的隔离语义。
+
+修复轮 `50e2040ca` 把 app 文件按 `git checkout 7c249340a --` 恢复为**原实现**（40 行、3 条相对 import），claude 包副本保留；两份实现共享 `TerminalBehaviorCapability` 契约。**两份副本可能在 Spec 10 前漂移**——在 §19.3#4 先例下接受，与 `ClaudeNativeCommands`（`native_commands.dart:3` 已带 "keep in sync until Spec 10" 注释）同类风险，由 claude 包 `terminal_behavior_test.dart` 守住包内副本。
+
+**(3) `ClaudeChatInteraction` 不能进包，不是遗漏而是硬依赖。** `client/lib/services/cli/claude/capabilities/chat_interaction.dart` 的实现引用 `RuntimeEventCapability` 的 `RuntimeEventEnvelopeDraft.cli`，其类型是 app 枚举 `CliTool`（`services/agent_runtime/runtime_event.dart:26,37,46,57,63,72,76,82,98`），而 `runtime_event.dart` 是 app 实体（`import '../../models/team_config.dart'`，`CliTool` 定义于 `models/team_config.dart:19`）；同文件还依赖 `models/hook_entry.dart`。`CliTool → AgentId` 是 §24.5(d) / §22.5(f) / §23.5(e) 明确归 **Spec 10** 的身份迁移。**不通过 cast、不通过改 runtime-event API 绕过**：任何一条都会把 app 枚举身份泄漏进 agent 包，或提前锁定 Spec 10 的接口形状。故 `ClaudeChatInteraction` 具名 defer 到 Spec 10。
+
+**(4) 8 组端口的生产装配继续 defer，§18.7 的「无消费者 = 死代码」裁定仍成立（以 1B-10 实测复核）。** 8 组端口为 `AgentStorage` / `AgentFileSystem` / `AgentProcessRunner` / `AgentModelCatalog` / `AgentAcpRuntime` / `AgentHookRuntime` / `AgentLocalization` / `AgentLogger`（`packages/teampilot-agent-api/lib/src/agent_ports.dart`）。实测 app 生产实现只有 **2 个**：`Filesystem implements AgentFileSystem`（`services/io/filesystem.dart:87`）与 `AppAgentLogger implements AgentLogger`（`services/cli/registry/agent_ports/app_agent_logger.dart:8`）；其余 **6 个**只有测试 `_Noop*`（`packages/teampilot-agent-api/test/agent_context_test.dart` 的 `_NoopStorage` / `_NoopProcessRunner` / `_NoopModelCatalog` / `_NoopAcpRuntime` / `_NoopHookRuntime` / `_NoopLocalization`）。同时 `AgentContext(`、`AgentPorts(`、`registerAllAgents` 在 `client/lib` 的生产引用均为 **0**。写 6 个无消费者的实现仍是死代码；真正接线需要 §20.5(c) 的 registry 桥接（`CliBootstrap` / `app_shell` 构造 `AgentContext`，新旧 `CliToolRegistry` ↔ `AgentRegistry` 并存），而 `CliBootstrap` / `app_shell.dart` / `built_in_cli_tools.dart` 是 1B-1/1B-2 明令**禁改文件**，且会改变运行时行为（§1 非目标）。故 defer 到 Spec 10。
+
+**carry-forward 两项已由前序提交完成，不是本检查点修（如实记录）**：§19.3#5 的 `McpServerSpec._payloadHash` 顺序不敏感修复由 `739218760`（`fix(common): make McpServerSpec map hashing order-insensitive to match == semantics`）完成；§19.3#7 的 capability 生命周期契约由 `6bec8f03e`（`docs: document capability-lifetime contract and tighten 1B-5 §20 sizing`）落地。两者均为 HEAD 的祖先（`git merge-base --is-ancestor` 实测）。
+
+### 25.4 `SDD-1B10-SCOPE-01`（1B 系列正式收尾裁定）
+
+**裁定**：1B 系列中**不依赖 Spec 10、不改变运行时行为**的项已全部收敛，1B-10 是 1B 系列的**最后一个检查点**；`ClaudeTerminalBehavior` 是最后一块可搬的实现。以下为**全部**剩余具名项与归属，均不在 1B 系列继续做：
+
+| # | 剩余项 | 归属 | 约束依据 |
+|---|---|---|---|
+| 1 | `ClaudeChatInteraction` 进 `teampilot-agent-claude` | **Spec 10** | 依赖 `CliTool → AgentId`（§25.3(3)、§24.5(d)） |
+| 2 | 8 组端口生产装配 + `CliBootstrap` / `app_shell` 构造 `AgentContext` + §20.5(c) registry 桥接（旧 `CliToolRegistry` ↔ `AgentRegistry`） | **Spec 10 / §20.5(c)** | 无消费者死代码（§18.7）、禁改文件、运行时行为（§1 非目标）（§25.3(4)） |
+| 3 | 分页读取器宿主 hook + isolate worker 归属（`jsonl_transcript_page_reader.dart` / `jsonl_page_worker.dart`） | **Spec 10** | `AiTranscriptPageReader` 宿主 hook 与 worker 归属未决策（§22.5(d)、§23.5(b)） |
+| 4 | `CliTool → AgentId` 身份迁移（409 文件级） | **Spec 10** | §19.4 / §22.5(f) / §23.5(e) |
+| 5 | `Agent*` 重命名（能力接口与端口命名统一） | **Spec 10** | §20.5(b) |
+| 6 | 3 个 Flutter UI → `AgentUiFactory` | **Spec 10** | §20.5(c) |
+| 7 | 8 个旧 CLI legacy adapter 进同一 `AgentRegistry` | **Spec 10** | §9 / §20.5(c) |
+| 8 | 过渡 facade 清理（app 侧 `//` + `export ... show`）、arb 补键、注释修正 | **Spec 10** | §20.5(c)、§24.6 deferred-minor 批量归属 |
+| 9 | 全量测试随身份迁移重写 | **Spec 10** | 与 #4 同批 |
+
+**本裁定是计划阶段的架构范围裁定，不是全量 suite 失败豁免。** 全量 suite 的失败按 §25.2 如实记录（EXIT=1、恰好 3 个 main 基线失败、无第 4 类、无 waiver），与上表的 defer **无关**；defer 的理由是每一项都有可指认的硬依赖（身份、宿主 hook、禁改文件、运行时行为），不是「测试不绿所以不做了」。**未授予、也不扩大任何 suite 失败豁免。**
+
+### 25.5 Spec 10 入口（写实、非占位）
+
+- **(a) `CliTool → AgentId` 身份迁移**：含把 `CliTool` 从 app 实体中解耦 / 下沉——`services/agent_runtime/runtime_event.dart`（`RuntimeEventEnvelopeDraft.cli` / `RuntimeEventEnvelope.cli`）、`models/hook_entry.dart`、`models/team_config.dart`；终态删除 `CliTool.values` 穷尽 switch / 静态 keyed map / `decode` 兜底（§3 D4）。这是 (b) 的前置。
+- **(b) `ClaudeChatInteraction` 进 `teampilot-agent-claude`**：依赖 (a)；迁移后 app 侧保留原实现 + 包内副本，或直接切换（由 Spec 10 决定收敛方式）。
+- **(c) 8 组端口 app 适配器 + 生产装配**：补齐 `AgentStorage` / `AgentProcessRunner` / `AgentModelCatalog` / `AgentAcpRuntime` / `AgentHookRuntime` / `AgentLocalization`（`AgentFileSystem` / `AgentLogger` 已存在）；`CliBootstrap` / `app_shell` 构造 `AgentContext` 并注入端口；实现 §20.5(c) 的 registry 桥接（旧 `CliToolRegistry` ↔ `AgentRegistry` 双注册过渡），打通生产 `registerAllAgents`。
+- **(d) 分页读取器宿主 hook + isolate worker 归属**：为 `jsonl_transcript_page_reader.dart` 补 `AiTranscriptPageReader` 侧宿主 hook，决定 `jsonl_page_worker.dart` 的 isolate 所有权，然后迁出 app（§22.5(d) / §23.5(b)）。
+- **(e) UI / legacy / facade 收尾**：3 个 Flutter UI → `AgentUiFactory`；8 个旧 CLI legacy adapter 进同一 `AgentRegistry`；清理全部过渡 facade（app 侧 `//` 注释 + `export ... show ...`）与 §24.6 / §25.6 结转的注释 / 排版 minors；补 arb 键；全量测试随身份迁移重写并跑绿。
+- **(f) 3 个 main 侧基线失败**（`work_home_step_test.dart` / `startup_gate_test.dart` / `home_unreachable_boot_test.dart`）由 **main 侧修复**；Spec 10 动工时按 §16.7 / §17.8 在当前主干重新确认基线。
+
+### 25.6 1B 系列 gate status
+
+**1B 系列共 11 个检查点（1A + 1B-1…1B-10，与本 spec 章节编号 §15–§25 一一对应）最终状态**：
+
+| 检查点 | 章节 | 交付主题 | 全量 suite（实测） | 收尾状态 |
+|---|---|---|---|---|
+| 1A | §15 | 骨架 / 生成器 / 4 包 | `+12300 ~2 -4`，EXIT=1 | 通过（`SDD-1A-RULING-01` 限定 4 条既有失败） |
+| 1B-1 | §16 | 契约地基与依赖隔离门禁 | `+12317 ~2 -3`，EXIT=1 | 通过（`SDD-1B1-RULING-01`：2 loading + 1 端口噪声） |
+| 1B-2 | §17 | 能力契约打通薄片 | `+12328 ~2 -1`，EXIT=1 | 通过（`SDD-1B2-RULING-01`：1 条 80ms 时序抖动） |
+| 1B-3 | §18 | 共享纯 Dart 契约批量下沉 | `+12328 ~2 -1`，EXIT=1 | 通过（1 条 loading 抖动，单跑确认非回归） |
+| 1B-4 | §19 | D2 端口倒置 + foundation 下沉 | `+12333 ~2`，EXIT=0 | 通过 |
+| 1B-5 | §20 | capability 生命周期 + hashCode 真修 | `+12334 ~2`，EXIT=0 | 通过 |
+| 1B-6 | §21 | 契约 / 数据 / 引擎重定位 + fs 端口 | `+12336 ~2`，EXIT=0 | 通过 |
+| 1B-7 | §22 | `SessionHistoryContext` 端口倒置 | `+12334 ~2 -2`，EXIT=1 | 通过（`SDD-1B7-RULING-01`：端口占用 + loading） |
+| 1B-8 | §23 | host-wiring 门禁 + `ResumeContext.fs` + `AiHistoryCapability` | `+12552 ~2 -3`，EXIT=1 | `DONE_WITH_CONCERNS`（3 main 基线失败） |
+| 1B-9 | §24 | `mcp` + `acp_background_*` 端口化 | `+12610 ~2 -3`，EXIT=1 | `DONE_WITH_CONCERNS`（3 main 基线失败） |
+| 1B-10 | §25 | `ClaudeTerminalBehavior` 进包 + 系列收尾 | `+12611 ~2 -3`，EXIT=1 | `DONE_WITH_CONCERNS`（3 main 基线失败） |
+
+**Global Constraints 逐条满足情况（1B-10）**：
+
+| 约束 | 状态 | 实测 |
+|---|---|---|
+| 只在 worktree `cli-agent-packages-1a` 内操作、不碰 main checkout | ✅ | 全部命令以该 worktree 绝对路径执行；主 checkout 未被写入 |
+| 不直接调用 `flutter test`；测试一律经 `run_tests.dart`（`RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1`） | ✅ | 4 包 / 门禁 / 全量均经 runner |
+| 内层 `flutter analyze --no-fatal-infos --no-fatal-warnings` 退出 0、`error •` 0 | ✅ | `82 issues found.`，`error •` = 0 |
+| `register_all.g.dart` byte-identical，sha256 `e5777f2b…f985` | ✅ | `sha256sum` 实测一致、未漂移 |
+| 边界门禁 8/8、claude 包零 `package:teampilot/`、app 零具体 agent 包 import | ✅ | `+8: All tests passed!`；两处 grep 分别为 0 行 / 1 行注释 |
+| app 不新增 `teampilot_agent_claude` 依赖；facade = `//` 注释 + 单条 `export ... show ...`；搬迁 byte-faithful | ✅ | `client/pubspec.yaml` 0 命中；app 侧恢复原实现（diff 0 行）；claude 包副本仅 import 一条 api barrel |
+| 锁文件提交前 `git checkout --` 还原；不提交 `pubspec.lock` / `build/` | ✅ | 显式还原 5 个 lock 路径，`git status --short` 为空 |
+| 仅显式路径提交、每 Task 单 commit、不用 `git add -A` / `commit -a` | ✅（如实） | Task 2 仅本 spec 文件；Task 1 因计划缺陷产生修复轮 `50e2040ca`（同 Task，非新 Task）——已在 §25.1 如实记录 |
+| 不 merge、不开 PR；每个 commit 可编译 | ✅ | 无 merge / PR；`3f19258fb` / `50e2040ca` 各自 analyze 0 error |
+| 全量 suite 只跑一次、后台、记录真实 EXIT / 末行 / 三项计数；不改产品代码 / 测试去变绿、不发明豁免 | ✅（如实） | 一次真实后台运行 15m10s，EXIT=1、`14:53 +12611 ~2 -3: Some tests failed.`、`[E]`3 / `Some tests failed`1 / `Address already in use`0 |
+| `git diff --check` clean、无占位符、commit 哈希对 git 核对 | ✅ | 退出 0；§25.1 哈希逐个 `git log -1` 核对；§25 全文经占位符扫描通过（4 类占位词与必填项 `N/A`） |
+| append-only：§25 追加于 §24 之后，不改动任何更早章节 | ✅ | 仅在文件末尾追加 §25，§1–§24 字节未变 |
+
+`flutter analyze` **82 issues / 0 errors**、生成物 unchanged、boundary gate **8/8**、锁文件已还原、**worktree 干净**（提交后复核）、每个 commit 可编译、全量 suite 与基线 3 失败集合**逐条一致**（无第 4 类）。
+
+**全量 suite 当前非绿、恰好 3 个 main 基线失败、未授予豁免**：`work_home_step_test.dart` / `startup_gate_test.dart` / `home_unreachable_boot_test.dart` 由 **main 侧修复**；1B-10 不修、不改产品代码 / 测试、不重跑追绿；状态 `DONE_WITH_CONCERNS`（suite 非绿但无新增失败）。本记录**不是**「全量 suite 失败豁免」，不沿用 1B-1～1B-9 的任何既有裁决。
+
+**deferred minors（据 `.superpowers/sdd/2026-11-12-cli-agent-packages-1b-10/progress.md`，如实结转、非本检查点修）**：
+- **Task 1**：(i) claude 包副本与 app 侧原实现**两份并存**，Spec 10 前可能漂移（§19.3#4 先例下接受，包内 `terminal_behavior_test.dart` 只守包内副本）；(ii) `task-1-report.md` 的 round-0 `## Files` 表仍写「4-line facade」，其后的 Fix Report 已撤回该说法（报告层残留，非代码）。
+- **历史检查点（1B-1…1B-9）**：其 deferred minors 已在 §24.6 末段一次性批量归属 Spec 10 的 facade / 注释清理（含 facade 注释指向不存在的 entrypoint、barrel 分组排版、facade 行数误计、`agent_ports_test.dart` 过时标题、弱断言等）；本检查点按原口径结转，不改判、不逐条重列。
+
+**1B 系列交付完成**（1A + 1B-1…1B-10 共 11 个检查点；可做项已全部收敛，剩余具名项归 Spec 10，入口见 §25.5；全量 suite 与基线 3 个 main 侧失败逐条一致、无第 4 类、未授予豁免）。
