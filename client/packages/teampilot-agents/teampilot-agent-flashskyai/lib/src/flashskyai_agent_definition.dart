@@ -69,6 +69,7 @@ final class FlashskyaiAgentDefinition implements AgentDefinition {
         nativeEvent: 'Notification',
       ),
     }),
+    CacheLayoutCapability([]),
   ];
 
   @override

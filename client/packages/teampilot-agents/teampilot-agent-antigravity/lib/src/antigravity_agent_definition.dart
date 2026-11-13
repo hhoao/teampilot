@@ -38,6 +38,7 @@ final class AntigravityAgentDefinition implements AgentDefinition {
       ),
       HookEvent.stop: HookCliSupport(supported: true, nativeEvent: 'Stop'),
     }),
+    CacheLayoutCapability([]),
   ];
 
   @override

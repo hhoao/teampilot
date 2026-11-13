@@ -19,6 +19,7 @@ final class GeminiAgentDefinition implements AgentDefinition {
   @override
   Iterable<AgentCapability> get capabilities => const [
     HookSupportCapability({}),
+    CacheLayoutCapability([]),
   ];
 
   @override

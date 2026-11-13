@@ -45,6 +45,19 @@ final class OpencodeAgentDefinition implements AgentDefinition {
         nativeEvent: 'session.idle',
       ),
     }),
+    CacheLayoutCapability([
+      CliCacheBinding(
+        cacheRel: 'package.json',
+        toolRel: 'package.json',
+        isFile: true,
+      ),
+      CliCacheBinding(
+        cacheRel: 'package-lock.json',
+        toolRel: 'package-lock.json',
+        isFile: true,
+      ),
+      CliCacheBinding(cacheRel: 'node_modules', toolRel: 'node_modules'),
+    ]),
   ];
 
   @override

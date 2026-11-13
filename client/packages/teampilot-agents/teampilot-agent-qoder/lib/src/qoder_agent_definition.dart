@@ -65,6 +65,7 @@ final class QoderAgentDefinition implements AgentDefinition {
         nativeEvent: 'Notification',
       ),
     }),
+    CacheLayoutCapability([]),
   ];
 
   @override

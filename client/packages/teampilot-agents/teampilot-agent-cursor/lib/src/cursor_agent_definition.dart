@@ -62,6 +62,17 @@ final class CursorAgentDefinition implements AgentDefinition {
         nativeEvent: 'beforeShellExecution',
       ),
     }),
+    CacheLayoutCapability([
+      CliCacheBinding(
+        cacheRel: 'plugins/cache',
+        toolRel: 'home/.cursor/plugins/cache',
+      ),
+      CliCacheBinding(
+        cacheRel: 'statsig-cache.json',
+        toolRel: 'home/.cursor/statsig-cache.json',
+        isFile: true,
+      ),
+    ]),
   ];
 
   @override

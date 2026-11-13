@@ -65,6 +65,7 @@ final class GrokAgentDefinition implements AgentDefinition {
         nativeEvent: 'Notification',
       ),
     }),
+    CacheLayoutCapability([]),
   ];
 
   @override

@@ -65,6 +65,7 @@ final class CodebuddyAgentDefinition implements AgentDefinition {
         nativeEvent: 'Notification',
       ),
     }),
+    CacheLayoutCapability([]),
   ];
 
   @override

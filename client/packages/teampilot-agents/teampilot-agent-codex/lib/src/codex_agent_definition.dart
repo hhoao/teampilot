@@ -73,6 +73,10 @@ final class CodexAgentDefinition implements AgentDefinition {
         nativeEvent: 'ShellCommandRequest',
       ),
     }),
+    CacheLayoutCapability([
+      CliCacheBinding(cacheRel: 'tmp-plugins', toolRel: '.tmp/plugins'),
+      CliCacheBinding(cacheRel: 'plugins-cache', toolRel: 'plugins/cache'),
+    ]),
   ];
 
   @override

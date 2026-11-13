@@ -74,6 +74,7 @@ final class ClaudeAgentDefinition implements AgentDefinition {
         nativeEvent: 'Notification',
       ),
     }),
+    const CacheLayoutCapability([]),
   ];
 
   @override
