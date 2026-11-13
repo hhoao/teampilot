@@ -13,7 +13,8 @@ import 'package:teampilot/cubits/ai_history_cubit.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/services/chat/session/chat_tab_store.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
-import 'package:teampilot/cubits/branch_edit_controller.dart';
+import 'package:teampilot/services/chat/rewind/edit/edit_operation.dart';
+import 'package:teampilot/services/chat/rewind/edit/seat_edit_coordinator.dart';
 import 'package:teampilot/cubits/cli_presets_cubit.dart';
 import 'package:teampilot/cubits/editor_cubit.dart';
 import 'package:teampilot/cubits/expert_hub_cubit.dart';
@@ -59,12 +60,14 @@ import '../../support/compose_field_test_utils.dart';
 /// field, so the mock must provide a real empty map instead of mocktail's
 /// implicit null.
 class _MockChatCubit extends Mock implements ChatCubit {
-  final BranchEditController _branchEdit = BranchEditController(
+  final SeatEditCoordinator _seatEdit = SeatEditCoordinator(
+    sessionId: 's1',
+    run: _noopRun,
     watchdog: Duration.zero,
   );
 
   @override
-  BranchEditController branchEditFor(String sessionId) => _branchEdit;
+  SeatEditCoordinator seatEditFor(String sessionId) => _seatEdit;
 
   @override
   Future<AppSession?> hydrateSessionDocument(
@@ -784,3 +787,12 @@ Future<void> _flushRealIo(WidgetTester tester, {int rounds = 6}) async {
     await tester.pump();
   }
 }
+
+Future<void> _noopRun({
+  required String sessionId,
+  required String memberId,
+  required String userMessageId,
+  required String text,
+  required void Function(EditPhase phase) onPhase,
+  required bool Function() aborted,
+}) async {}
