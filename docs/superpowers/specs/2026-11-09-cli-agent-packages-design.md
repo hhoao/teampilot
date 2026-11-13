@@ -1618,3 +1618,136 @@ cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_
 - **Task 1**：(i) `_EmptyModelCatalog` / `_NullAcpRuntime` 缺逐类 §19.3#2 注释（仅文件头集体注释），维护者可能把它们「修」成猜出来的实现（`app_agent_ports.dart:85,92` 实测确无逐类注释）；(ii) `_configured = true` 在 `registerAllAgents` **之前**置位（`app_agent_registry.dart:27,28` 实测），若未来某 capability 构造抛异常，singleton 会永久停留在 configured-but-empty，建议后续把置位移到 register 返回之后。
 - **Task 2**（brief / 报告措辞，非代码）：`'claude'` iconKey 的指针对应 `cli_brand_icon.dart` 而非 `usage_format.dart`；报告所写「4 个既有调用点」实为 3 处构造 + 1 处定义。
 - **Task 3**：(i) `qoderCn` 的 switch 回落分支不再由常驻绿测断言（sentinel 测试刻意不断言它，`cli_brand_icon_test.dart:88` 注明）；(ii) per-file-isolate（`setUpAll` 注册）依赖 `run_tests.dart` 的文件级进程隔离，属未来维护风险（若隔离策略改变，未配置 registry 的既有用例可能受影响）。
+
+## 27. Spec 10.2 验收记录（11 个 agent 身份进 registry + metadata 成为唯一事实源）
+
+日期 2026-11-13。Task 4 起点（BASE）= `a61e7c873`（Task 3 交付提交，写本记录前的 HEAD）。本检查点**不新增任何产品代码 / 测试**，只写本 spec 记录；验收对象是 Task 1–3 的交付物、生成物 / 4 包 / 门禁 / analyze 复核，以及 Spec 10.2 **唯一一次**全量 suite。Spec 10.2 兑现用户「打法 1」方向裁定：先把 11 个内置身份补进 `AppAgentRegistry`，让宿主有独立于 `CliTool` 枚举的完整数据源；再以 metadata 化删掉 3 个 presentation fallback switch、统一默认 CLI、删除 4 个 per-CLI ACP-default wrapper。
+
+**本记录状态：`BLOCKED`（不是 `DONE_WITH_CONCERNS`）**。唯一一次全量 suite 暴露一个**真实的 10.2 回归**：`test/services/cli/agent_registration_test.dart`（1B 期既有测试，10.2 与 main 的 12 个提交都未改动它）仍断言 registry 只含 `['claude']`，Task 1 把生成的 `register_all.g.dart` 扩到 11 个身份后该断言确定性失败。这是判据中的「第 4 类确定性断言失败」——失败集合既不等于 2 个 main 基线断言，也不属于 loading 抖动，故按判据 `BLOCKED`、不修产品代码 / 测试、不发明豁免、不重跑全量。详见 §27.2 Step 3 / §27.5。
+
+### 27.1 交付提交
+
+`git log --oneline 3017e8018..HEAD`（本记录提交前）实测 **5 条**：1 条计划 + 4 条交付；计入本 §27 记录提交后共 **6 条 = 5 条交付提交（含本记录）+ 1 条计划**。逐条 `git show -s --format="%h parents=%p %s"` 核对：
+
+| commit | 标题 | Task | 父提交 |
+|---|---|---|---|
+| `29a36566b` | `docs: add Spec 10.2 plan (11 agent identities into the registry; metadata as sole source)` | 计划（单列，不计交付） | `3017e8018` |
+| `40198330d` | `feat(agents): register all 11 built-in agent identities via generated bundle` | 1 | `29a36566b` |
+| `4f846a56e` | `refactor(ui): make AgentMetadata the sole source for brand/usage presentation` | 2（实现） | `40198330d` |
+| `8a38bde7b` | `test(ui): restore a persistent divergent-sentinel registry gate` | 2（修复轮 1） | `4f846a56e` |
+| `a61e7c873` | `refactor(cli): unify the default CLI and drop per-CLI ACP-default wrappers` | 3 | `8a38bde7b` |
+| 本提交 | `docs: record Spec 10.2 verification (11 agent identities + metadata sole source; full suite BLOCKED)` | 4（本记录） | `a61e7c873` |
+
+- **「每 Task 单 commit」在 Spec 10.2 有 1 次事实偏差（如实记录）**：**Task 2 是 2 个提交**（`4f846a56e` 实现 + `8a38bde7b` 修复轮 1）。原因：Task 1 把 10 个 definition 的 metadata 值逐字从 3 个 switch 复制，Task 2 的 11-CLI 循环测试因此自指涉（重加等价 switch 仍全绿），且 Task 2 删掉了 Task 1 的 divergent-sentinel gate，相对 10.1 Task 3 标准造成测试强度回退；task-scoped review 判为 Important，修复轮新增独立 isolate 的常驻 gate（§27.3(5)）。Task 1 / 3 各 1 个提交，规则对其成立。
+- **任务级评审（如实记录）**：Task 1 / 2 / 3 各通过一次 task-scoped review，diff 产物落盘 `.superpowers/sdd/2026-11-13-spec10-2-agent-identities/`：`review-29a36566b..40198330d.diff`（Task 1）、`review-40198330d..4f846a56e.diff`（Task 2 实现）、`review-4f846a56e..8a38bde7b.diff`（Task 2 修复轮）、`review-8a38bde7b..a61e7c873.diff`（Task 3）。ledger 记录：Task 1 `spec ✅ / quality approved / 0 Critical / 0 Important / 0 Minor / 无修复轮`；Task 2 `经 1 个修复轮后 review clean`（修复轮 `ADDRESSED / 0 open / 无新增破坏 / 生产零 net change`）；Task 3 `spec ✅ / quality approved / 0 Critical / 0 Important / 无修复轮`。**3 个 Task 在 task scope 内均 Approved、0 Critical / 0 Important**。注意：task-scoped review 是 diff 复核、不跑全量 suite；本检查点全量 suite 发现的回归（§27.2 Step 3）不在任何 task-scoped 定向集内，与上述评审结论不矛盾，但构成本检查点的阻断项。
+- **计划提交单列（不计入交付提交）**：`29a36566b` 是 `3017e8018..HEAD` 基点、Task 1 父提交。**启动前置 merge 单列**：`3017e8018`（`Merge branch 'main' into worktree-cli-agent-packages-1a`，parents `d479124fe` + `fd0f3cda5`，`git rev-list --count d479124fe..fd0f3cda5` 实测 **12** 个 main 提交）是 Spec 10 入口主干基线复核所用 merge，**不是 Task**、不计入交付提交。
+
+### 27.2 验证（命令、退出码、计数，全部实测）
+
+**Step 1 — 生成物、4 包、门禁、analyze（本 Task 实跑）**：
+
+- `sha256sum client/packages/teampilot-agents/teampilot-agents-bundle/lib/register_all.g.dart` → **`f6c12147e0fa8d13f0fe1e110dc8ea0cb47e585e36340a436f2ea54bab10661a`**。旧值 `e5777f2bf5034d08ca83b87aa785a58cae05670cafd07cb400b63735a634f985`（§15.1 起全系列基线）在 Task 1 因补齐 11 个身份**合法变化一次**（§27.3 缺陷(b)）；Tasks 2/3/4 均以此为校验值、实测未漂移。controller 另重跑 `build_runner` 得 byte-identical 输出，确认是**真实 builder 产物**而非手改。
+- 4 包 suite（逐个 `RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart --package <dir>`，退出均 0、末行均 `All tests passed!`）：
+
+| 包 | 实测计数 | 与 10.1（§26.2）比 |
+|---|---|---|
+| `packages/teampilot-common` | **+29** | 不变 |
+| `packages/teampilot-agent-api` | **+45** | 不变 |
+| `packages/teampilot-agents/teampilot-agent-claude` | **+6** | 不变 |
+| `packages/teampilot-agents/teampilot-agents-bundle` | **+11** | 10 → 11（Task 1 新增 `register_all_content_test.dart`） |
+
+- 边界门禁 `--package packages/teampilot-agents/teampilot-agents-bundle test/agent_boundary_test.dart` → `00:00 +8: All tests passed!`（**8/8**），退出 0。
+- 内层 `flutter analyze --no-fatal-infos --no-fatal-warnings` → **退出 0**、`83 issues found. (ran in 9.0s)`、`grep -c "error •"` = **0**。`grep -cE "cli_brand_icon|usage_format|app_agent_registry|agent_manifest|kDefaultCli|registry_gate"` = **0**（10.2 触碰文件 0 issue）。
+  - **BASELINE CORRECTION 82 → 83（如实记录）**：plan / 1B 系列一直用 82/0；本分支真实基线是 **83/0**。来源是 main 侧 `client/tool/migrate_l10n_namespace_calls.dart` 的一条 lint（commit `110b569bf` `feat(l10n): migrate gen_l10n to slang with per-feature namespaces`，`git merge-base --is-ancestor 110b569bf HEAD` 实测为真、**早于** merge `3017e8018`），叠加 main 的 12 个提交改变总数；Task 1 以 `git stash` 复核 BASE 本身即 83、controller 独立确认 10.2 触碰文件 0 issue。**83/0 是本检查点采用的基线**，非 82/0。
+- 包级编译证明：`cd client && dart analyze <10 个新包各自的 lib>` → **退出 0**、`No issues found!`（root `flutter analyze` 排除 `packages/**`，必须单独跑；10 个新包全纳入）。
+- 定向测试计数（Task 1–3 各自报告实测，**本 Task 不重跑、如实结转**）：Task 1 app 定向 **+8**；Task 2 修复轮后定向 **+79**（78 原 + 新 gate 1）；Task 3 定向 **+554**、全量 `test/cubits test/models` **+2009**。均 `All tests passed!`、退出 0。
+
+**Step 2 — 全量 suite（唯一一次真实后台运行）**：
+
+```
+cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart > /tmp/spec10-2-full-suite.log 2>&1; echo "EXIT=$?"
+```
+
+后台运行至真实完成，墙钟 **12m57s**，日志 `/tmp/spec10-2-full-suite.log`（含 ANSI 字节，统计用 `grep -a`）。**实测 EXIT=1**；末行 **`12:47 +12716 ~2 -1: Some tests failed.`**；`[E]` **1**、`Some tests failed` **1**、`Address already in use` **0**。`Failing tests:` **1 条**：
+
+1. `test/services/cli/agent_registration_test.dart: registerAllAgents registers claude without app-specific imports` — `Expected: ['claude']` / `Actual: [antigravity, claude, codebuddy, codex, cursor, flashskyai, gemini, grok, opencode, qoder, qoder-cn]`（`agent_registration_test.dart:13`，`Which: at location [0] is 'antigravity' instead of 'claude'`）。
+
+**与两个入口基线比对（失败集合不一致）**：
+- `/tmp/spec10-1-full-suite.log`：`15:12 +12670 ~2 -3: Some tests failed.`，EXIT=1，`[E]`=3 —— 2 个 main 侧确定性断言（`work_home_step_test.dart: saving SSH profile alone does not call onBound`、`startup_gate_test.dart: save does not clear gate`）+ 1 个 loading 抖动（`terminal_passthrough_shortcuts`）。
+- `/tmp/spec10-entry-suite.log`：`15:40 +12648 ~2 -4: Some tests failed.`，EXIT=1，`[E]`=4 —— 同样 2 个 main 断言 + 2 个 loading 抖动（`extension_repository` / `file_tree_drop_region`）。
+- 本轮失败集合既**不含**那 2 个 main 断言（本轮它们通过；main 的 12 个 SSH workload catalog 提交已修复之），也**不是** loading 抖动，而是**第 4 类确定性断言失败**：`agent_registration_test.dart:13` 的 registry 内容断言。通过数 `+12716` 较 `+12670` 多 46 ≈ main 新增用例 + 10.2 新增用例（计数漂移，符合 brief 预警），但**失败集合本身不属于「2 个 main 断言 ± loading 抖动」**。
+
+**回归定性（诊断，非追绿）**：`git log --oneline 3017e8018..HEAD -- client/test/services/cli/agent_registration_test.dart` = 空（10.2 未改该测试）；`git log --oneline d479124fe..fd0f3cda5 -- <同文件>` = 空（main 12 提交亦未改）；该文件最后改动在 1B 期（`8175d4a61` 等），line 13 在 10.1 BASE `976d05efe` 与 HEAD 逐字相同。`git log --oneline 3017e8018..HEAD -- client/packages/teampilot-agents/teampilot-agents-bundle/lib/register_all.g.dart` = 仅 `40198330d`（Task 1）。即：**Task 1 把生成 registry 从 1 个身份扩到 11 个，却未同步更新这条 1B 期既有的 app 侧 registry 内容断言**；Task 1–3 的定向集都不含 `test/services/cli/agent_registration_test.dart`，所以只有本检查点的全量 suite 会触达。按判据允许的**单文件诊断复跑**确认：
+```
+cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart test/services/cli/agent_registration_test.dart
+  EXIT=1  "00:00 +0 -1: registerAllAgents registers claude without app-specific imports [E]"
+          "Expected: ['claude']" / "Actual: [11 ids]" / "+5 -1: Some tests failed."
+```
+确定性复现。**该失败由 10.2 自身引入、非 main 基线、非抖动** → 依 brief 判据 **`BLOCKED`**：不改产品代码 / 测试去变绿、不发明豁免、**不重跑全量 suite**。修复（更新 `agent_registration_test.dart` 的 registry 内容断言以覆盖 11 个身份）属交付后处理，不在本「只写 spec 记录」的 Task 4 范围内。
+
+**收尾**：锁文件（`client/pubspec.lock` 与 4 个两层包路径，见 §27.5）以 `git checkout --` 显式还原；`git diff --check` 退出 0；`git status --short` 为空，**worktree 干净**（提交后复核）。
+
+### 27.3 设计裁定记录（计划 Design Rulings 6 条全部写入）
+
+**(1) 为什么是 10 个独立包而不是 1 个聚合包。** 用户方向是「每个包各自提供 capability / 测试迁各包」的 Spec 10 终态。`builder.dart` 的 `barrelByPackage` 只认 `import 'package:teampilot_agent_<x>/...'`（前缀 `teampilot_agent_`、排除 api），且 definition 的 `declaringPackage` 必须与某个 manifest import 的 barrel 匹配——所以每个身份必须落在自己的 `teampilot_agent_*` 包里。10.3 直接往各包填 capability / 测试、10.4 填身份，都不必再拆包；聚合包会在 10.3 被迫重新拆分。
+
+**(2) 骨架包不是死代码。** 10 个新包各带**真实** `displayName` / `iconKey` / `usageColor`（从 `cliBrandIconKey` / `usageCliLabel` / `usageCliColor` 的 3 个 switch 逐值照搬，reviewer 逐行核对 10 行值表）。Task 2 删掉这 3 个 fallback switch 后，registry 的 metadata 成为这 3 个表现函数的**唯一数据源**——11 个包因此有了真实消费者。呼应 §18.7「不写无消费者占位」。
+
+**(3) type-level 过渡：本检查点不做 `CliTool → AgentId`（10.4）。** `kDefaultCli` 仍是 `CliTool` 常量（`client/lib/models/team_config.dart` 枚举后追加 `const CliTool kDefaultCli = CliTool.claude;`），但收敛到 1 处、并由契约测试 `kDefaultCli.value == registry.defaultId.value` 绑到生成的 `AgentManifest(defaultId:)`；10.4 只需改这 1 处常量。删 switch 后的 3 个函数签名保持 `CliTool` 入参不变 → **零下游改动**。`decode` / `parse` / `tryParse` 与枚举本身未动（10.4）。
+
+**(4) 删 fallback 后的安全兜底不含 `CliTool.xxx`。** `AppAgentRegistry.instance` 在 bootstrap 前可能未 configure（`metadata()` 返回 null）。删 switch 后改用中性兜底：`cliBrandIconKey` → `metadata?.iconKey`（null 时 `CliBrandIcon` 走 `cliToolIconData` 的 material Icons）；`usageCliLabel` → `?? cli.value`；`usageCliColor` → `?? Colors.grey`。生产 bootstrap 经 `configure()` 注册 11 个真 definition，全部命中；4 个受影响 widget 测试各加 `setUp(configureForTestWithNoopPorts())`，**未削弱任何断言**。
+
+**(5) 测试 seam 化解哨兵冲突 + 常驻 gate。** 10.1 的 `cli_brand_icon_test.dart` 在 `setUpAll` 注册 `'qoder-cn'` 发散哨兵；Task 1 注册真 `qoder-cn` 包后会 `Duplicate AgentId`。解法：`AppAgentRegistry.configureForTestWithDefinitions(Iterable<AgentDefinition>)` seam（只注册给定 definitions、不调 `registerAllAgents`），由 `app_agent_registry_test.dart` 消费、非死代码。Task 2 的修复轮进一步恢复**常驻**门禁：`cli_brand_icon_registry_gate_test.dart`（独立 isolate、`configureForTestWithDefinitions` 注册发散 `'qoder-cn'`，反向验证 RED `'sentinel'` vs `'qoder'` 后恢复），补齐 10.1 Task 3 标准——因 Task 1 逐值复制 metadata，Task 2 初版 11-CLI 循环测试是自指涉的（重加等价 switch 仍绿），不能作为独占性证据。该 seam 同时**消解了 10.1 ledger 记的 per-file-isolate 维护风险**（见 §27.5）。
+
+**(6) `kDefaultCli` 只收敛「默认 / 回退」语义。** `?? CliTool.claude` / 可选参数默认值 / `orElse: () => CliTool.claude` / 三元中明确是回退默认的分支 → `kDefaultCli`。**Map key**（`app_provider_repository.dart:131`、`managed_provider_cli_binding.dart:26`）、**显式 `cli:` / `nativeCli:` 具名参**、**switch cases**、**`==` 比较**、`HookEventCapability.nativeEvent(event, CliTool.claude)` 等「显式选择 claude」形态**一律不换**（implementer 逐个判断、report 列出换 / 不换清单）。4 个 `setXxxPersonalAcpDefault` wrapper 删除，测试改走既有泛型 `setAcpDefaultFor(CliTool, bool)`（0 lib 调用者）。
+
+**诚实量化（实测，含 3 处口径校正）**：
+- 计划阶段 `progress.md` 实测 `CliTool.claude` 在 `client/lib` = **208** 处（BASE `29a36566b`，`git grep -o … | wc -l` 复核 208）；Task 2 删 3 个 fallback switch（**33 个 case**，11 × 3）后 = **205** 处（BASE `8a38bde7b` 实测 205，−3 即 3 个 `case CliTool.claude`）。
+- Task 3：`CliTool.claude` **205 → 134**、`kDefaultCli` **0 → 72**（`git grep -o` 在 `8a38bde7b` / `a61e7c873` 实测 205/0、134/72）。算术：`205 − 71`（替换为 `kDefaultCli`）`− 1`（删除的 claude wrapper body `setAcpDefaultFor(CliTool.claude, …)`）`+ 1`（新常量声明行自身 `const CliTool kDefaultCli = CliTool.claude;`）= **134**；`kDefaultCli = 71 + 1 = 72`。余下 **134** 处全是「显式 claude 身份」（matrix keys、switch cases、comparisons、`cli:` 具名参、显式函数实参、deferred `parse`），**未动**。
+- 合计：3 个 presentation switch（33 cases）删除、4 个 ACP-default wrapper 删除、**11** 个身份进 registry。
+- **口径诚实声明**：本检查点**没有**做 `CliTool → AgentId`（10.4）；`CliTool` 枚举整体仍然存在，收敛的只是**散落的默认 / 回退字面量**与 **3 个表现 switch**，外加删除 4 个 wrapper。完整 `CliTool` 移除是 10.4 / 10.5。
+
+**两处诚实的 plan / record 缺陷**：
+- **(a) 计划 `file:line` allowlist 误计 73、实际 71**：Task 3 brief / query 写「73 行」，逐行清单实测 71（implementer `wc -l` 发现并上报，两轮 review 均确认精确 71）。故真实 post-count 是 `205 → 134` / `0 → 72`，而非「~132」/「~73+1」。所有 71 行逐行核验含且仅含 1 个 `CliTool.claude`，无未列行被改。
+- **(b) 冻结的 `register_all.g.dart` sha 首次合法变化**：`e5777f2b…f985` → `f6c12147…061a`。这不是漂移，而是「打法 1」方向裁定明确批准的**一次性例外**——补齐 11 个身份必然改变 builder 输出；controller 重跑 `build_runner` 得 byte-identical 结果，确认是真实生成物。Tasks 2/3/4 一律以新 sha 校验，不再引用旧 sha。
+
+### 27.4 `SDD-1B10-SCOPE-01` 后继 / Spec 10 路线图状态
+
+**10.1 DONE（§26）；10.2 的 Task 1–3 代码交付完成、本记录为其验收，但结论为 `BLOCKED`（§27.2 Step 3）——路线图上 10.2 已收口、其遗留回归由交付后处理，10.3 为下一入口。** 其余子项目按本次范围裁定归属如下（**是计划阶段的架构范围裁定，NOT 全量 suite 失败豁免**）：
+
+- **10.3 宿主内部枚举 → capability**：`HookEventCapability.matrix`（108 个 `CliTool` key → per-agent `HookSupportCapability`；`AgentMetadata.hookSupport` 已是预留字段、**当前零消费**）、`workspace_cli_cache.bindingFor` → `CacheLayoutCapability`、`cli_bootstrap_wiring` 的 **17 段 per-CLI 块** → 遍历 registry 的 `BootstrapEntry`、**27 处 `CliTool.values`** → `registry.all`；`AppAgentRegistry` 暴露 `defaultId` / `all` / `requireAgent`。各新包的 capability 与独立单测在此随真实调用点长出（10.2 骨架包 `capabilities` 为空）。
+- **10.4 `CliTool → AgentId` 身份迁移**：含 `decode` 去兜底 / `qoderCn` 别名由 definition 提供 / `runtime_event_journal` legacy-`name` 兼容（`CliTool.name` = `qoderCn` vs `tryParse` 用 `.value` = `qoder-cn`）/ `runtime_event` 能力族——即被 `5fab257f2` 从原始 10.1 计划撤下、归入此步的那一项。
+- **10.5 收尾**：删 `CliTool` 枚举 / `CliToolRegistry` / legacy adapter / facade；l10n key 表化；`cliToolIconData` → `AgentUiFactory`（material `Icons` 受 D8 / api 依赖白名单约束，10.2 刻意未碰）；**app↔package 双份副本收敛**（`ClaudeTerminalBehavior` / `ClaudeNativeCommands`，§25.4#10）；arb 收尾；全量测试随身份迁移重写。
+
+**与 §26.4 的编号差异（如实记录）**：10.1 记录曾把「宿主内部枚举 → capability」列为 10.2；本检查点实际交付的是「11 身份进 registry + metadata 唯一事实源 + 默认统一」（10.2 计划 Scope「不做」把这些表明确 defer 到 10.3）。故路线图重编号如上，宿主内部枚举工作现归 **10.3**。
+
+**明确声明**：以上是**计划阶段的架构范围裁定（plan-phase scope ruling），NOT 全量 suite 失败豁免（suite-failure waiver）**。§27.2 Step 3 的全量 suite 失败按实测如实记录（EXIT=1、1 个 10.2 回归断言失败、`BLOCKED`），与路线图的 defer **无关**；defer 的理由是每项都有可指认的硬依赖（身份、宿主 hook、依赖白名单、运行时行为），不是「测试不绿所以不做了」。**未授予、也不扩大任何 suite 失败豁免**；本检查点发现的回归**不**因路线图 defer 而豁免。
+
+### 27.5 gate status + carry-forward
+
+**Global Constraints 逐条满足情况（Spec 10.2 / Task 4）**：
+
+| 约束 | 状态 | 实测 |
+|---|---|---|
+| 只在 worktree `cli-agent-packages-1a` 内操作、不碰主 checkout `/home/hhoa/git/hhoa/teampilot/` | 满足 | 全部命令以该 worktree 绝对路径执行；主 checkout 未被写入 |
+| 不直接调用 `flutter test`；测试一律经 `run_tests.dart`（`RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1`） | 满足 | 4 包 / 门禁 / 定向结转 / 全量 / 单文件诊断均经 runner；逐条 `EXIT=…` 实测 |
+| 内层 `flutter analyze --no-fatal-infos --no-fatal-warnings` 退出 0、`error •` 0 | 满足（基线校正） | `83 issues found. (ran in 9.0s)`，`error •`=0（**83/0**，非 82/0；见 §27.2 Step 1 校正） |
+| 生成物 sha 用 Task 1 新值 `f6c12147…061a` 校验、不引用旧 sha | 满足 | `sha256sum` 实测一致、Tasks 2/3/4 未漂移；controller 重跑 `build_runner` byte-identical |
+| 边界门禁 8/8；10 个新包零 `package:teampilot/` / 零交叉 import / 零 app agent_ports import | 满足 | `+8: All tests passed!`；gate 按 `teampilot-agent-*` 前缀自动纳入 10 新包 |
+| 包级 `dart analyze` 覆盖 10 个新包 lib（root analyze 排除 `packages/**`） | 满足 | 10 个 lib 全纳入，`No issues found!`、退出 0 |
+| 锁文件提交前 `git checkout --` 还原；不提交 `pubspec.lock` / `build/` / `.dart_tool/` | 满足 | 显式还原 5 个 lock 路径（含两层包路径），`git status --short` 为空 |
+| 仅显式路径提交、每 Task 单 commit、不用 `git add -A` / `commit -a` | 满足（如实） | Task 4 仅本 spec 单文件单 commit；**Task 2 因修复轮产生 2 个提交**（§27.1 如实记录） |
+| 全量 suite 只跑一次、后台、记录真实 EXIT / 末行 / 三项计数；不改产品代码 / 测试去变绿、不发明豁免 | 满足（如实） | 一次真实后台运行 12m57s，EXIT=1、`12:47 +12716 ~2 -1: Some tests failed.`、`[E]`1 / `Some tests failed`1 / `Address already in use`0；单文件诊断复跑仅用于定性、非追绿 |
+| `git diff --check` clean、无占位符、commit 哈希对 git 核对 | 满足 | 退出 0；§27.1 哈希逐个 `git show -s` 核对；§27 全文经占位符扫描通过 |
+| append-only：§27 追加于 §26 之后，不改动任何更早章节 | 满足 | 仅在文件末尾追加 §27，`git diff --numstat a61e7c873 HEAD` 删除列 = **0**（§1–§26 字节未变，纯新增） |
+
+**全量 suite 当前非绿、状态 `BLOCKED`（不是 `DONE_WITH_CONCERNS`）、未授予豁免**：brief 预期失败集合 = 2 个 main 侧确定性断言（`work_home_step` / `startup_gate`）± loading 抖动；实测该 2 个断言在本轮**已通过**（main 的 12 个 SSH workload catalog 提交已修复之），取而代之的是 **1 个 10.2 自身引入的确定性断言失败** `agent_registration_test.dart:13`（registry 内容 `['claude']` → 11 ids）。这是**第 4 类确定性断言失败**，依判据 `BLOCKED`：不改产品代码 / 测试去变绿、不发明豁免、不重跑全量。该回归由 **交付后**（非本 Task 4）更新既有 app 侧测试处理；2 个历史 main 断言若在任何后续基线复现，仍由 **main 侧**负责。本记录**不是**全量 suite 失败豁免，不沿用 1B-1～10.1 的任何既有裁决。
+
+**deferred minors（如实结转、非本检查点修）**：
+- **本检查点 10.2 ledger（`.superpowers/sdd/2026-11-13-spec10-2-agent-identities/progress.md`）**：
+  - Task 2 修复轮：新增 gate 文件 doc comment 把 usageColor 写成 `0xFF6B4FF`，应为 **`0xFF6B4EFF`**（少一个 `E`；与 metadata 值表 `qoder`/`qoder-cn` 一致）——注释 typo，随 Spec 10 facade-comment 清理批量修。
+  - Task 3：(i) `team_config.dart` 的 `kDefaultCli` doc comment 与 brief 片段措辞不同（brief 引用了未定义的 `kDefaultCliMatchesRegistry`，implementer 改写更准确）；(ii) report 的 SKIP 清单是 **category-level**（按类给示例 `file:line`）而非逐行——query-level 标准已满足、非逐行。两者均报告 / 注释层，零代码影响。
+- **10.1 的 2 个遗留 no-op 注释 / `_configured` 顺序（§26.5，仍 open）**：(i) `_EmptyModelCatalog` / `_NullAcpRuntime` 缺逐类 §19.3#2 注释（仅文件头集体注释），维护者可能「修」成猜出来的实现；(ii) `_configured = true` 在 `registerAllAgents` **之前**置位，若未来某 capability 构造抛异常，singleton 会永久 configured-but-empty，建议移到 register 返回之后。
+- **10.1 Task 3 的 per-file-isolate 维护风险 → 已由本检查点 seam 修掉（标注）**：§26.5 记的「`cli_brand_icon_test.dart` `setUpAll` 注册 sentinel 依赖 `run_tests.dart` 文件级进程隔离」风险，Task 1 的 `configureForTestWithDefinitions` seam + Task 2 修复轮的独立-isolate 常驻 gate 已消除对该隔离语义的依赖（§27.3(5)）；`cli_brand_icon_test.dart` 改用 `configureForTestWithNoopPorts()`，sensitivity 下降。
+- **§24–§26 的 doc nit（批量结转 Spec 10 facade / 注释清理，不逐条重列）**：§24.6 的 facade 注释指向不存在的 entrypoint、barrel 分组排版、facade 行数误计、`agent_ports_test.dart` 过时标题 / 弱断言、报告措辞；§25.6 的「claude 包副本 + app 侧原实现两份并存、Spec 10 前可能漂移」与 `task-1-report.md` round-0 "4-line facade" 报告层残留；§26.5 的 Task 2 报告措辞（`'claude'` iconKey 指针对应文件、4 vs 3+1 调用点）、Task 3 的 `qoderCn` 回落分支无常驻断言 / per-file-isolate 风险（后者已在上条标注为已修）。均为报告 / 注释 / 排版层，**零产品代码或契约语义影响**。
+- **app↔package 双份副本收敛（§25.4#10 / §25.5(e)）**：`ClaudeTerminalBehavior` 与 `ClaudeNativeCommands` 各有 app 侧与 claude 包内两份**重复实现**（非 facade），§25.3(2) / §19.3#4 先例下接受，归 **10.5** 收敛为单一定义（`ClaudeTool` 改指向包定义或删包内副本，二选一），消除漂移风险；§25.4#8 的 facade 清理不覆盖它。
