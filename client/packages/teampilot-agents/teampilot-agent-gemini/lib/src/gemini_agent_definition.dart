@@ -17,7 +17,9 @@ final class GeminiAgentDefinition implements AgentDefinition {
   AgentId get id => const AgentId('gemini');
 
   @override
-  Iterable<AgentCapability> get capabilities => const [];
+  Iterable<AgentCapability> get capabilities => const [
+    HookSupportCapability({}),
+  ];
 
   @override
   AgentMetadata get metadata => const AgentMetadata(

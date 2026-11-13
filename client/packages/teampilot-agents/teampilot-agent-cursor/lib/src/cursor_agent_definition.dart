@@ -17,7 +17,52 @@ final class CursorAgentDefinition implements AgentDefinition {
   AgentId get id => const AgentId('cursor');
 
   @override
-  Iterable<AgentCapability> get capabilities => const [];
+  Iterable<AgentCapability> get capabilities => const [
+    HookSupportCapability({
+      HookEvent.sessionStart: HookCliSupport(
+        supported: true,
+        nativeEvent: 'sessionStart',
+      ),
+      HookEvent.sessionEnd: HookCliSupport(
+        supported: true,
+        nativeEvent: 'sessionEnd',
+      ),
+      HookEvent.userPromptSubmit: HookCliSupport(
+        supported: true,
+        nativeEvent: 'beforeSubmitPrompt',
+      ),
+      HookEvent.preToolUse: HookCliSupport(
+        supported: true,
+        nativeEvent: 'preToolUse',
+      ),
+      HookEvent.postToolUse: HookCliSupport(
+        supported: true,
+        nativeEvent: 'postToolUse',
+      ),
+      HookEvent.postToolUseFailure: HookCliSupport(
+        supported: true,
+        nativeEvent: 'postToolUseFailure',
+      ),
+      HookEvent.stop: HookCliSupport(supported: true, nativeEvent: 'stop'),
+      HookEvent.subagentStart: HookCliSupport(
+        supported: true,
+        nativeEvent: 'subagentStart',
+      ),
+      HookEvent.subagentStop: HookCliSupport(
+        supported: true,
+        nativeEvent: 'subagentStop',
+      ),
+      HookEvent.preCompact: HookCliSupport(
+        supported: true,
+        nativeEvent: 'preCompact',
+      ),
+      HookEvent.shellCommandRequest: HookCliSupport(
+        supported: true,
+        approximate: true,
+        nativeEvent: 'beforeShellExecution',
+      ),
+    }),
+  ];
 
   @override
   AgentMetadata get metadata => const AgentMetadata(

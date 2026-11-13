@@ -17,7 +17,35 @@ final class OpencodeAgentDefinition implements AgentDefinition {
   AgentId get id => const AgentId('opencode');
 
   @override
-  Iterable<AgentCapability> get capabilities => const [];
+  Iterable<AgentCapability> get capabilities => const [
+    HookSupportCapability({
+      HookEvent.userPromptSubmit: HookCliSupport(
+        supported: true,
+        approximate: true,
+        nativeEvent: 'chat.message',
+      ),
+      HookEvent.preToolUse: HookCliSupport(
+        supported: true,
+        approximate: true,
+        nativeEvent: 'tool.execute.before',
+      ),
+      HookEvent.postToolUse: HookCliSupport(
+        supported: true,
+        approximate: true,
+        nativeEvent: 'tool.execute.after',
+      ),
+      HookEvent.permissionRequest: HookCliSupport(
+        supported: true,
+        approximate: true,
+        nativeEvent: 'permission.asked',
+      ),
+      HookEvent.stop: HookCliSupport(
+        supported: true,
+        approximate: true,
+        nativeEvent: 'session.idle',
+      ),
+    }),
+  ];
 
   @override
   AgentMetadata get metadata => const AgentMetadata(

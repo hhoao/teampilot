@@ -17,7 +17,28 @@ final class AntigravityAgentDefinition implements AgentDefinition {
   AgentId get id => const AgentId('antigravity');
 
   @override
-  Iterable<AgentCapability> get capabilities => const [];
+  Iterable<AgentCapability> get capabilities => const [
+    HookSupportCapability({
+      HookEvent.sessionStart: HookCliSupport(
+        supported: true,
+        nativeEvent: 'SessionStart',
+      ),
+      HookEvent.userPromptSubmit: HookCliSupport(
+        supported: true,
+        approximate: true,
+        nativeEvent: 'PreInvocation',
+      ),
+      HookEvent.preToolUse: HookCliSupport(
+        supported: true,
+        nativeEvent: 'PreToolUse',
+      ),
+      HookEvent.postToolUse: HookCliSupport(
+        supported: true,
+        nativeEvent: 'PostToolUse',
+      ),
+      HookEvent.stop: HookCliSupport(supported: true, nativeEvent: 'Stop'),
+    }),
+  ];
 
   @override
   AgentMetadata get metadata => const AgentMetadata(
