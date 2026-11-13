@@ -39,6 +39,16 @@ final class AppAgentRegistry {
     registerAllAgents(_registry, _noopContext());
   }
 
+  /// Test seam: register an explicit definition set instead of the
+  /// generated set, so a test can own the full registry content.
+  void configureForTestWithDefinitions(Iterable<AgentDefinition> definitions) {
+    if (_configured) return;
+    _configured = true;
+    for (final d in definitions) {
+      _registry.register(d);
+    }
+  }
+
   T? capability<T extends AgentCapability>(String agentId) =>
       _registry.capability<T>(AgentId(agentId));
 

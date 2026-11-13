@@ -1,6 +1,8 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 void main() {
   test(
@@ -15,4 +17,68 @@ void main() {
       );
     },
   );
+
+  test('configureForTestWithDefinitions owns the full registry content', () {
+    final app = AppAgentRegistry();
+    app.configureForTestWithDefinitions(const [_TestDefinition()]);
+    expect(app.registry.all.map((d) => d.id.value), ['test-only']);
+    expect(app.metadata('test-only')?.displayName, 'Test Only');
+  });
+
+  test(
+    'generated registerAllAgents builds all 11 definitions with metadata',
+    () {
+      final app = AppAgentRegistry();
+      app.configureForTestWithNoopPorts();
+      expect(app.registry.all.length, 11);
+      for (final d in app.registry.all) {
+        expect(d.metadata.displayName, isNotEmpty, reason: d.id.value);
+        expect(d.metadata.iconKey, isNotNull, reason: '${d.id.value} iconKey');
+        expect(
+          d.metadata.usageColor,
+          isNotNull,
+          reason: '${d.id.value} usageColor',
+        );
+      }
+    },
+  );
+}
+
+final class _TestDefinition implements AgentDefinition {
+  const _TestDefinition();
+
+  @override
+  AgentId get id => const AgentId('test-only');
+
+  @override
+  Iterable<AgentCapability> get capabilities => const [];
+
+  @override
+  AgentMetadata get metadata => const AgentMetadata(
+    displayName: 'Test Only',
+    icon: 'test-only.svg',
+    hookSupport: {},
+    providerPersistenceStrategy: 'default',
+    usageCategory: 'cli',
+    transport: {'pty'},
+    iconKey: 'test-only',
+    usageColor: 0xFF000001,
+  );
+
+  @override
+  AgentUiFactory get ui => const _TestUiFactory();
+}
+
+final class _TestUiFactory implements AgentUiFactory {
+  const _TestUiFactory();
+
+  @override
+  Widget buildProviderFormSection(BuildContext context) =>
+      const SizedBox.shrink();
+
+  @override
+  Future<bool> showLoginDialog(
+    BuildContext context, {
+    required String executable,
+  }) async => false;
 }

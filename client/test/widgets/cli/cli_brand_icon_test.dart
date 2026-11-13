@@ -54,17 +54,19 @@ final class _SentinelUiFactory implements AgentUiFactory {
 }
 
 void main() {
-  // Register ONCE for the whole file. `registerAllAgents` registers only
-  // 'claude', so 'qoder-cn' is free (no duplicate AgentId). `package:test`
-  // loads each test FILE in its own isolate, so this divergent registration
-  // cannot leak into `test/pages/usage` (whose files see a fresh, empty
-  // AppAgentRegistry.instance and fall back to the switch). We therefore add
-  // NO reset seam to production code. Inside this file all three tests share
-  // the same stable registry state, so test order is irrelevant.
+  // The registry is owned by the seam: configureForTestWithDefinitions
+  // registers ONLY the divergent 'qoder-cn' sentinel, so it cannot collide
+  // with the 11 built-in ids that registerAllAgents would add (Task 1 now
+  // ships a real 'qoder-cn' package). `package:test` loads each test FILE in
+  // its own isolate, so this registration cannot leak into `test/pages/usage`
+  // (whose files see a fresh, empty AppAgentRegistry.instance and fall back to
+  // the switch). claude / grok still resolve via the fallback switch because
+  // Task 1 does not delete them. All three tests share the same stable
+  // registry state, so test order is irrelevant.
   setUpAll(() {
-    final app = AppAgentRegistry.instance;
-    app.configureForTestWithNoopPorts();
-    app.registry.register(const _SentinelAgentDefinition());
+    AppAgentRegistry.instance.configureForTestWithDefinitions(const [
+      _SentinelAgentDefinition(),
+    ]);
   });
 
   test('cliBrandIconKey reads the agent metadata', () {

@@ -13,6 +13,26 @@ dependencies:
     path: ../../teampilot-common
   teampilot_agent_claude:
     path: ../teampilot-agent-claude
+  teampilot_agent_antigravity:
+    path: ../teampilot-agent-antigravity
+  teampilot_agent_codebuddy:
+    path: ../teampilot-agent-codebuddy
+  teampilot_agent_codex:
+    path: ../teampilot-agent-codex
+  teampilot_agent_cursor:
+    path: ../teampilot-agent-cursor
+  teampilot_agent_flashskyai:
+    path: ../teampilot-agent-flashskyai
+  teampilot_agent_gemini:
+    path: ../teampilot-agent-gemini
+  teampilot_agent_grok:
+    path: ../teampilot-agent-grok
+  teampilot_agent_opencode:
+    path: ../teampilot-agent-opencode
+  teampilot_agent_qoder:
+    path: ../teampilot-agent-qoder
+  teampilot_agent_qoder_cn:
+    path: ../teampilot-agent-qoder-cn
 
 dev_dependencies:
   teampilot_agents_builder:

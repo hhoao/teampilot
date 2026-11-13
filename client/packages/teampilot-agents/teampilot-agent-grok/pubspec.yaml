@@ -1,0 +1,20 @@
+name: teampilot_agent_grok
+description: Grok agent package for TeamPilot.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.8.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+  teampilot_agent_api:
+    path: ../../teampilot-agent-api
+  teampilot_common:
+    path: ../../teampilot-common
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
