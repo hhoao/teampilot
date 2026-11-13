@@ -1,5 +1,5 @@
 import '../../../models/hook_entry.dart';
-import '../../../models/hook_event.dart';
+import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
 import '../../cli/registry/config_profile/hook_seat_context_completer.dart';
 import '../../chat/team_bus/member_bus_idle_endpoint.dart';
 import '../contribution/resource_origin.dart';

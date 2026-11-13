@@ -1,8 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/hook_event.dart';
 import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
+import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
 
 void main() {
+  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
+
   group('HookEvent', () {
     test('intercepting events', () {
       expect(HookEvent.preToolUse.isIntercepting, isTrue);
@@ -13,7 +17,7 @@ void main() {
     });
   });
 
-  group('HookEventCapability.matrix', () {
+  group('HookEventCapability via registry', () {
     test('claude native event names are PascalCase', () {
       expect(
         HookEventCapability.nativeEvent(HookEvent.preToolUse, CliTool.claude),

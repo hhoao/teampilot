@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/models/hook_entry.dart';
 import 'package:teampilot/models/hook_event.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -13,6 +14,7 @@ import 'package:teampilot/services/resource/providers/bus_awareness_hook_contrib
 import 'package:teampilot/services/chat/team_bus/member_bus_idle_endpoint.dart';
 
 void main() {
+  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
   const assembler = HookAssembler();
 
   test('deduplicates identical managed and user entries', () async {

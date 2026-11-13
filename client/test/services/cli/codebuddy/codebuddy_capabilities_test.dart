@@ -5,6 +5,8 @@ import 'package:path/path.dart' as p;
 import 'package:teampilot/models/app_provider_config.dart';
 import 'package:teampilot/models/credential_action_result.dart';
 import 'package:teampilot/models/hook_event.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
+import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
 import 'package:teampilot/services/cli/codebuddy/capabilities/defaults.dart';
 import 'package:teampilot/services/cli/codebuddy/capabilities/headless.dart';
 import 'package:teampilot/services/cli/codebuddy/capabilities/hook_writer.dart';
@@ -24,6 +26,8 @@ import 'package:teampilot/services/cli/registry/resources/default_resource_capab
 import '../../../support/in_memory_filesystem.dart';
 
 void main() {
+  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
+
   group('provider', () {
     const cap = CodebuddyProviderCapability();
 

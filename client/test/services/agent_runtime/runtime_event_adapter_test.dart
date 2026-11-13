@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/hook_entry.dart';
-import 'package:teampilot/models/hook_event.dart';
 import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
+import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event.dart';
 import 'package:teampilot/services/agent_status/member_agent_status_endpoint.dart';
 import 'package:teampilot/services/cli/registry/capabilities/runtime_event_capability.dart';
@@ -14,6 +15,8 @@ import 'package:teampilot/services/resource/providers/hook_contribution_provider
 import 'package:teampilot/services/resource/providers/runtime_event_hook_contribution_provider.dart';
 
 void main() {
+  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
+
   final registry = CliToolRegistry.builtIn();
   const seat = RuntimeSeatKey(sessionId: 'session-1', memberId: 'member-1');
   final now = DateTime.utc(2026, 8, 25, 12);

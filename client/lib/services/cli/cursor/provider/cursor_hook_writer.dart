@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../../../../models/hook_entry.dart';
 import '../../../../models/hook_event.dart';
+import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
 import '../../../../models/team_config.dart';
 import '../../../chat/team_bus/mcp/teammate_bus_mcp_handler.dart';
 import '../../registry/capabilities/hook_registry.dart';

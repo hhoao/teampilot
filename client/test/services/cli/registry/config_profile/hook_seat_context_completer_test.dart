@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/models/hook_entry.dart';
 import 'package:teampilot/models/hook_event.dart';
 import 'package:teampilot/models/plugin.dart';
@@ -12,6 +13,7 @@ import 'package:teampilot/services/chat/team_bus/bus_awareness_prompt.dart';
 import 'package:teampilot/services/chat/team_bus/member_bus_idle_endpoint.dart';
 
 void main() {
+  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
   const completer = HookSeatContextCompleter();
 
   test('bus idle hooks are stop + stopFailure with blockOnDecision', () {

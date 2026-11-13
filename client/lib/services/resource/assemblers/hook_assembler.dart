@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import '../../../models/hook_entry.dart';
-import '../../../models/hook_event.dart';
+import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
 import '../contribution/resource_assembly_error.dart';
 import '../contribution/resource_assembly_result.dart';
 import '../contribution/resource_origin.dart';

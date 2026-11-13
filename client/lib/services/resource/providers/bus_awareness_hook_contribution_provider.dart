@@ -1,4 +1,5 @@
 import '../../../models/hook_event.dart';
+import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
 import '../../cli/registry/config_profile/hook_seat_context_completer.dart';
 import '../contribution/resource_origin.dart';
 import 'hook_contribution_provider.dart';

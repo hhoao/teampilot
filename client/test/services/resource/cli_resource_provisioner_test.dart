@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot_agent_api/ports.dart';
 import 'package:teampilot/models/config_bundle.dart';
 import 'package:teampilot/models/hook_entry.dart';
@@ -37,6 +38,7 @@ import '../../support/in_memory_filesystem.dart';
 import '../../support/cursor_lifecycle_test_paths.dart';
 
 void main() {
+  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
   test(
     'assembles registry providers before injected providers and materializes after all four assemblers',
     () async {

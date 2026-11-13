@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/models/config_bundle.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/agent_status/member_agent_status_endpoint.dart';
@@ -21,6 +22,7 @@ import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import '../../../support/in_memory_filesystem.dart';
 
 void main() {
+  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
   setUpAll(() {
     CliToolRegistry.builtIn().configure(
       CliBootstrap(const {}, storage: fakeHomeStorage()),

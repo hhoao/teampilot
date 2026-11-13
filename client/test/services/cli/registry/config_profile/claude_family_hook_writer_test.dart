@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/models/hook_entry.dart';
 import 'package:teampilot/models/hook_event.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -25,6 +26,7 @@ HookRenderContext bashCtx(String hooksDir) => HookRenderContext(
 );
 
 void main() {
+  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
   const writer = ClaudeFamilyHookWriter();
 
   test(

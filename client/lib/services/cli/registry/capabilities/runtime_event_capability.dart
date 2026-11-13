@@ -2,6 +2,7 @@ import '../../../agent_runtime/runtime_event.dart';
 import '../../../agent_status/member_agent_status_endpoint.dart';
 import '../../../../models/hook_entry.dart';
 import '../../../../models/hook_event.dart';
+import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
 import '../../../../models/team_config.dart';
 import '../config_profile/agent_status_hooks.dart';
 import '../cli_capability.dart';

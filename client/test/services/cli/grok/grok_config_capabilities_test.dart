@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/hook_entry.dart';
 import 'package:teampilot/models/hook_event.dart';
@@ -20,6 +21,7 @@ import 'package:toml/toml.dart';
 import '../../../support/in_memory_filesystem.dart';
 
 void main() {
+  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
   group('MCP', () {
     test('merges server tables without clobbering unrelated config', () async {
       final fs = InMemoryFilesystem();

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/storage/runtime_layout.dart';
@@ -13,6 +14,7 @@ import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import '../../../support/in_memory_filesystem.dart';
 
 void main() {
+  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
   Future<SessionHomeContribution> contribute(
     FlashskyaiProviderCapability capability,
     ConfigProfileLaunchContext ctx,

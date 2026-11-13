@@ -6,6 +6,7 @@ import '../../l10n/l10n_extensions.dart';
 import '../../models/hook_definition.dart';
 import '../../models/hook_entry.dart';
 import '../../models/hook_event.dart';
+import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
 import '../../models/team_config.dart';
 import '../../services/hook/hook_repository.dart';
 import '../../widgets/app_toast/app_toast.dart';

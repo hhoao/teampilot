@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/models/app_provider_config.dart';
 import 'package:teampilot/models/cli_preset.dart';
 import 'package:teampilot/models/member_instance.dart';
@@ -29,6 +30,7 @@ HomeStorage _homeStorageFor(String basePath, Filesystem fs, {String? home}) =>
     );
 
 void main() {
+  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
   Future<SessionHomeContribution> contribute(
     ClaudeProviderCapability capability,
     ConfigProfileLaunchContext ctx,

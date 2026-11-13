@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/models/hook_entry.dart';
 import 'package:teampilot/models/hook_event.dart';
 import 'package:teampilot/services/cli/opencode/capabilities/provider.dart';
@@ -8,6 +9,7 @@ import 'package:teampilot/services/hook/glue_script_builder.dart';
 import 'package:teampilot/services/resource/contribution/resource_assembly_error.dart';
 
 void main() {
+  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
   const writer = OpencodeHookWriter();
 
   test('OpenCode profile hook inputs are assembled before rendering', () async {

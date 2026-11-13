@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/models/hook_event.dart';
 import 'package:teampilot/services/cli/qoder/capabilities/acp.dart';
 import 'package:teampilot/services/cli/qoder/capabilities/history/ai_history_capability.dart';
@@ -7,6 +8,7 @@ import 'package:teampilot/services/cli/qoder/capabilities/prompt.dart';
 import 'package:teampilot/services/cli/qoder/qoder_flavor.dart';
 
 void main() {
+  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
   test('CN ACP points the config dir at the CN env key', () {
     const cap = QoderAcpCapability(
       configDirEnvKey: 'QODERCN_CONFIG_DIR',

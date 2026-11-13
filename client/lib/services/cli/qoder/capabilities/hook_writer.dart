@@ -1,5 +1,6 @@
 import '../../../../models/hook_entry.dart';
 import '../../../../models/hook_event.dart';
+import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
 import '../../registry/capabilities/hook_capability.dart';
 import '../../registry/config_profile/claude_family_hook_writer.dart';
 import '../qoder_flavor.dart';

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/models/hook_event.dart';
 import 'package:teampilot/services/cli/qoder/capabilities/headless.dart';
 import 'package:teampilot/services/cli/qoder/capabilities/history/ai_history_capability.dart';
@@ -7,6 +8,7 @@ import 'package:teampilot/services/cli/qoder/capabilities/prompt.dart';
 import 'package:teampilot/services/cli/qoder/qoder_flavor.dart';
 
 void main() {
+  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
   test('global flavor keeps the qoder runtime identity', () {
     const prompt = QoderPromptCapability();
     expect(prompt.toolId, 'qoder');
