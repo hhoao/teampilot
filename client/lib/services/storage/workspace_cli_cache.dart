@@ -1,4 +1,6 @@
 import 'package:path/path.dart' as p;
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 import '../../models/team_config.dart';
@@ -43,47 +45,9 @@ final class WorkspaceCliCache {
     required String toolRel,
   }) => _ctx.join(layout.workspaceConfigToolDir(workspaceId, tool), toolRel);
 
-  static List<CliCacheBinding> bindingFor(CliTool tool) => switch (tool) {
-    CliTool.cursor => const [
-      CliCacheBinding(
-        cacheRel: cursorPluginsCacheRel,
-        toolRel: 'home/.cursor/plugins/cache',
-      ),
-      CliCacheBinding(
-        cacheRel: cursorStatsigRel,
-        toolRel: 'home/.cursor/statsig-cache.json',
-        isFile: true,
-      ),
-    ],
-    CliTool.opencode => const [
-      CliCacheBinding(
-        cacheRel: 'package.json',
-        toolRel: 'package.json',
-        isFile: true,
-      ),
-      CliCacheBinding(
-        cacheRel: 'package-lock.json',
-        toolRel: 'package-lock.json',
-        isFile: true,
-      ),
-      CliCacheBinding(cacheRel: 'node_modules', toolRel: 'node_modules'),
-    ],
-    CliTool.codex => const [
-      CliCacheBinding(
-        cacheRel: codexTmpPluginsCacheRel,
-        toolRel: '.tmp/plugins',
-      ),
-      CliCacheBinding(cacheRel: codexPluginsCacheRel, toolRel: 'plugins/cache'),
-    ],
-    // gemini needs no shared-cache mirror: its ACP sessions run terminal-less
-    // with an isolated sessionToolDir and read no global cache dir.
-    CliTool.claude ||
-    CliTool.flashskyai ||
-    CliTool.gemini ||
-    CliTool.codebuddy ||
-    CliTool.antigravity ||
-    CliTool.qoder ||
-    CliTool.qoderCn ||
-    CliTool.grok => const [],
-  };
+  static List<CliCacheBinding> bindingFor(CliTool tool) =>
+      AppAgentRegistry.instance
+          .capability<CacheLayoutCapability>(tool.value)
+          ?.bindings ??
+      const [];
 }

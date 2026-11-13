@@ -1,11 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/services/storage/runtime_layout.dart';
 import 'package:teampilot/services/storage/workspace_cli_cache.dart';
 
 import '../../support/in_memory_filesystem.dart';
 
 void main() {
+  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
+
   final cache = WorkspaceCliCache(
     layout: RuntimeLayout(teampilotRoot: '/tp', fs: InMemoryFilesystem()),
   );
