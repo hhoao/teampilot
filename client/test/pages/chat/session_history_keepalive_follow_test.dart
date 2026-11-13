@@ -55,7 +55,11 @@ Widget _harness({
 /// Fixed-frame pump: the thread's stuck-to-end chain and the viewport's
 /// chunked fill both run off post-frame callbacks, so `pumpAndSettle` can
 /// stall (a bare chain does not schedule frames by itself).
-Future<void> _pumpFrames(WidgetTester tester, {int frames = 40}) async {
+///
+/// The default covers both the open fill-arm window (500 ms) and the
+/// background fill that follows it, one chunk per frame, so an assertion sees
+/// the settled extent rather than a mid-fill estimate.
+Future<void> _pumpFrames(WidgetTester tester, {int frames = 200}) async {
   for (var i = 0; i < frames; i++) {
     await tester.pump(const Duration(milliseconds: 16));
   }

@@ -317,6 +317,11 @@ void main() {
       ),
     );
     await pumpUntilSettled(tester, timeout: const Duration(seconds: 30));
+    // Opening gates the background fill behind a short idle window: let it
+    // arm and finish, so the baseline offset below is the settled extent (as
+    // before the gate) rather than a pre-measurement estimate.
+    await tester.pump(const Duration(milliseconds: 600));
+    await pumpUntilSettled(tester, timeout: const Duration(seconds: 30));
 
     final position = tester
         .state<ScrollableState>(find.byType(Scrollable).first)

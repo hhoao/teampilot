@@ -242,6 +242,11 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
   /// build the top of the thread under a scroll offset of 0.
   var _mountTurns = false;
 
+  /// Open fills the loaded window only after the first user scroll or a short
+  /// idle window, so the first frame after mount stays cheap.
+  var _fillArmed = false;
+  Timer? _fillArmTimer;
+
   /// Tip grew while stick was paused — badge the jump button until the user
   /// resumes following.
   var _hasNewMessagesBelow = false;
@@ -252,6 +257,18 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
   final ValueNotifier<bool> _showScrollToBottom = ValueNotifier(false);
 
   double _lastPixels = 0;
+
+  /// Distance from the end observed at the last scroll tick. Layout clamps an
+  /// offset that sits closer to the end than a shrink of the content above it
+  /// (the gated fill measuring chunks above the viewport), which silently eats
+  /// the reading gap; measure corrections restore this gap instead of applying
+  /// their delta to the already-clamped offset.
+  double _gapFromEnd = 0;
+
+  /// True while a measure correction moves the offset. The scroll
+  /// notifications that jump emits are not user scrolls: they must not
+  /// suppress hover effects, release stick or arm load-older.
+  var _applyingCorrection = false;
 
   var _loadOlderInFlight = false;
   var _paginationArmed = true;
@@ -422,6 +439,20 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       _anchorRestoreActive = true;
     }
     _scheduleOpenAtEnd();
+    if (_pendingRestoreAnchor != null) {
+      // The stored anchor is a document offset measured against the real
+      // heights. Restoring it while the window is still estimates lands on
+      // different content, and the background fill would then drag the offset
+      // away through height corrections. Fill from the first frame instead
+      // (still one chunk per frame) so the restore regime covers the
+      // measurements above the anchor.
+      _fillArmed = true;
+      return;
+    }
+    _fillArmTimer = Timer(const Duration(milliseconds: 500), () {
+      if (!mounted) return;
+      setState(() => _fillArmed = true);
+    });
   }
 
   @override
@@ -529,6 +560,7 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     _ownBranchEdit?.dispose();
     _writeScrollAnchor();
     _stickGeneration++;
+    _fillArmTimer?.cancel();
     _hoverResumeTimer?.cancel();
     _hoverEffectsEnabled.dispose();
     _showScrollToBottom.dispose();
@@ -770,6 +802,211 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     WidgetsBinding.instance.addPostFrameCallback((_) => apply());
   }
 
+  /// Builds one rendered slice of [ai].
+  ///
+  /// [range] covers every part for a whole message (legacy `messageBuilder`
+  /// call and single-chunk turns) and a node-aligned slice when the viewport
+  /// mounts an oversized turn as chunks. Slice chrome (chat-find ring, live
+  /// thinking tail) keys off the first/last slice so it paints once.
+  Widget _buildAiMessage(
+    BuildContext context,
+    AiMessage ai,
+    AiPartRange range,
+  ) {
+    // Viewport chunk bodies are built outside [build], so the locals it used
+    // to close over are re-derived here.
+    final mobile = _mobile;
+    final displayMessages = _displayMessages;
+    final lastId = displayMessages.isEmpty ? null : displayMessages.last.id;
+    final realTipId = _messages.isEmpty ? null : _messages.last.id;
+    final aiTheme = AiMessageTheme.of(context);
+    final forkLabel = context.l10n.forkFromHere;
+    final editLabel = context.l10n.edit.userMessage;
+    final editSendLabel = context.l10n.edit.send;
+    final editCancelLabel = context.l10n.edit.cancel;
+    final previousVersionLabel = context.l10n.branchPrevious;
+    final nextVersionLabel = context.l10n.branchNext;
+    if (ai.id == kSessionHistoryRunningPlaceholder.id) {
+      return SelectionContainer.disabled(
+        child: _buildRunningInMessage(context),
+      );
+    }
+    // While Running is appended as the tip turn, keep the real tip's
+    // bottom gap tight so Running sits under it like in-turn chrome.
+    final tightenForRunning =
+        widget.liveChrome.isActive &&
+        displayMessages.length >= 2 &&
+        displayMessages.last.id == kSessionHistoryRunningPlaceholder.id &&
+        ai.id == displayMessages[displayMessages.length - 2].id;
+    final deliveryStatus = widget.pendingDeliveryStatuses[ai.id];
+    final deliveryFailed = deliveryStatus == FailedMessageStatus.failed;
+    // Keep the live thinking tail expanded (reasoning followed by tool calls)
+    // while the turn streams, so the newest reasoning line stays visible. Once
+    // assistant prose starts, the turn ends, or history is opened cold, fold
+    // back to the summary row.
+    final isFirstSlice = range.start == 0;
+    final isLastSlice = range.end >= ai.parts.length;
+    final liveThinkingTail =
+        ai.id == realTipId &&
+        _liveTurnActive(widget.liveChrome) &&
+        _endsWithThinking(ai) &&
+        isLastSlice;
+    final version =
+        ai.role == AiRole.user ? widget.branches.turnOf(ai.id) : null;
+    final editing = ai.role == AiRole.user && _edit.editingMessageId == ai.id;
+    final showsVersion = version != null && version.count > 1;
+    final previous = version?.previous;
+    final next = version?.next;
+    final timestampText = formatChatTimestamp(
+      ai.createdAt,
+      locale: Localizations.localeOf(context).languageCode,
+    );
+    final messageChild = AiMessageView(
+      key: ValueKey('${ai.id}@${range.start}'),
+      message: ai,
+      partRange: isFirstSlice && isLastSlice ? null : range,
+      timestampText: timestampText,
+      actionBarHoverEnabled: _hoverEffectsEnabled,
+      actionBarReveal:
+          deliveryFailed || ai.id == lastId || showsVersion
+          ? AiActionBarReveal.always
+          : AiActionBarReveal.hover,
+      onRetryDelivery:
+          deliveryFailed && widget.onRetryFailedMessage != null
+          ? () => widget.onRetryFailedMessage!(ai.id)
+          : null,
+      chainOfThoughtAutoExpand:
+          liveThinkingTail && aiTheme.cotExpandLatestOnOpen,
+      onFork: version == null || widget.onForkFrom == null
+          ? null
+          : () => widget.onForkFrom!(version.commit),
+      forkLabel: forkLabel,
+      editing: !mobile && editing,
+      onEdit:
+          version == null ||
+              widget.onEditUserMessage == null ||
+              !_isPureText(ai)
+          ? null
+          : mobile
+          ? () => unawaited(_openMobileEdit(context, ai))
+          : () => _edit.openEditor(ai.id),
+      editLabel: editLabel,
+      onSubmitEdit: (text) => _submitEdit(ai, text),
+      onCancelEdit: _edit.cancelEdit,
+      onPickEditAttachments: widget.onPickEditAttachments,
+      editSendLabel: editSendLabel,
+      editCancelLabel: editCancelLabel,
+      editInitialText: _edit.editingMessageId == ai.id ? _edit.draft : null,
+      versionIndex: showsVersion ? version.index : null,
+      versionCount: showsVersion ? version.count : null,
+      onPreviousVersion:
+          showsVersion && previous != null && widget.onSwitchVersion != null
+          ? () => widget.onSwitchVersion!(previous)
+          : null,
+      onNextVersion:
+          showsVersion && next != null && widget.onSwitchVersion != null
+          ? () => widget.onSwitchVersion!(next)
+          : null,
+      previousVersionLabel: previousVersionLabel,
+      nextVersionLabel: nextVersionLabel,
+      rewindForkEnabled: !widget.turnInFlight,
+    );
+    var result = tightenForRunning
+        ? Theme(
+            data: _tightenedTipTheme(context, aiTheme),
+            child: messageChild,
+          )
+        : messageChild;
+    // Chat find current match: ring the bubble so the jump target is obvious
+    // even when it is off-center; a sliced message rings once, on the first.
+    if (isFirstSlice && ai.id == widget.highlightMessageId) {
+      final cs = Theme.of(context).colorScheme;
+      result = Container(
+        margin: const EdgeInsets.symmetric(vertical: 2),
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: cs.primary, width: 1.5),
+        ),
+        child: result,
+      );
+    }
+    final mobileEditingId = mobile ? _edit.editingMessageId : null;
+    if (mobileEditingId != null) {
+      if (mobileEditingId != ai.id) {
+        result = IgnorePointer(
+          key: ValueKey('chat-message-dim:${ai.id}'),
+          ignoring: true,
+          child: Opacity(opacity: 0.28, child: result),
+        );
+      }
+      return result;
+    }
+    if (!mobile) return result;
+
+    final canEdit =
+        ai.role == AiRole.user &&
+        _isPureText(ai) &&
+        version != null &&
+        widget.onEditUserMessage != null;
+    final handlers = ChatMessageActionHandlers(
+      onRetry:
+          deliveryFailed && widget.onRetryFailedMessage != null
+          ? () => widget.onRetryFailedMessage!(ai.id)
+          : null,
+      onEdit: canEdit
+          ? () => unawaited(_openMobileEdit(context, ai))
+          : null,
+      onFork: version != null && widget.onForkFrom != null
+          ? () => widget.onForkFrom!(version.commit)
+          : null,
+      onPreviousVersion:
+          showsVersion && previous != null && widget.onSwitchVersion != null
+          ? () => widget.onSwitchVersion!(previous)
+          : null,
+      onNextVersion:
+          showsVersion && next != null && widget.onSwitchVersion != null
+          ? () => widget.onSwitchVersion!(next)
+          : null,
+    );
+    result = SelectionContainer.disabled(
+      child: GestureDetector(
+        key: ValueKey('chat-message-gestures:${ai.id}'),
+        behavior: HitTestBehavior.translucent,
+        onLongPressStart: (details) {
+          unawaited(
+            showChatMessageActionMenu(
+              context,
+              globalPosition: details.globalPosition,
+              message: ai,
+              deliveryFailed: deliveryFailed,
+              showsVersion: showsVersion,
+              rewindEnabled:
+                  AiMessageInteractionScope.maybeRewindEnabled(context) ??
+                  !widget.turnInFlight,
+              handlers: handlers,
+            ),
+          );
+        },
+        onTap: canEdit
+            ? () => unawaited(_openMobileEdit(context, ai))
+            : null,
+        child: result,
+      ),
+    );
+    return result;
+  }
+
+  /// Opens the viewport fill gate ([VirtualThreadViewport.allowFill]).
+  ///
+  /// Arming is one-way: once the user has scrolled (or the open idle window
+  /// elapsed) the loaded window keeps filling in the background.
+  void _armFill() {
+    if (_fillArmed) return;
+    _fillArmTimer?.cancel();
+    setState(() => _fillArmed = true);
+  }
+
   /// Whether an offset drop of [drop] pixels with an extent shrinking by
   /// [shrink] pixels is a layout clamp rather than a user scroll. The clamp
   /// drops the offset by about the shrink; a drag adds its own movement on top.
@@ -798,6 +1035,10 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     // re-anchors on return instead.
     final shrink = _extentBaseline - max;
     final drop = _lastPixels - pixels;
+    // The gap the reader had before this layout. A clamp tick reports the
+    // offset already pulled to the new tip, so its own gap says nothing about
+    // where the reader was: keep the pre-layout gap the correction restores.
+    final gapBefore = math.max(0.0, _extentBaseline - _lastPixels);
     _extentBaseline = max;
     final clamped = _isClampDrop(shrink, drop);
     if (_foreground) {
@@ -816,6 +1057,11 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     }
 
     _lastPixels = pixels;
+    final gapAfter = math.max(0.0, max - pixels);
+    // A clamp reports the offset already pulled to the new tip while a drag in
+    // the same frame reports the gap the user just opened; keep the larger of
+    // the two so the measure correction restores the reading gap either way.
+    _gapFromEnd = clamped ? math.max(gapBefore, gapAfter) : gapAfter;
     _captureOlderExtentIfWaiting();
     _syncScrollToBottom();
   }
@@ -1056,10 +1302,15 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     // lock flap between basic and click while reasoning streamed inside its
     // max-height box, and let an inner drag cancel stick-to-end.
     if (notification.depth != 0) return false;
+    // A measure correction moved the offset; that is not a user scroll.
+    if (_applyingCorrection) return false;
     if (notification is UserScrollNotification &&
         notification.direction != ScrollDirection.idle) {
       _setStickToEnd(false);
       _cancelAnchorRestore();
+      // Any user scroll (including end-pinned overscroll) opens the fill gate;
+      // the idle timer already covers an untouched open.
+      _armFill();
     }
 
     if (notification is ScrollEndNotification) {
@@ -1086,6 +1337,36 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       }
       _maybeLoadOlder(notification.metrics);
     }
+    return false;
+  }
+
+  /// Keeps a pinned thread on the tip when only the extent changes.
+  ///
+  /// The gated background fill mounts and measures chunks above the viewport
+  /// long after [_scheduleStickFrames] finished, growing the extent while the
+  /// offset stays put. A scroll-controller listener only fires on offset
+  /// changes, so that growth reaches the host through metrics alone.
+  bool _onScrollMetrics(ScrollMetricsNotification notification) {
+    if (!_stickToEnd || !_foreground) return false;
+    final metrics = notification.metrics;
+    if (metrics.maxScrollExtent - metrics.pixels <= _bottomEpsilon) {
+      return false;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_stickToEnd || !_foreground) return;
+      if (!_scrollController.hasClients) return;
+      final position = _scrollController.position;
+      // Never move the offset under an active gesture (see
+      // [_scheduleStickFrames]).
+      if (position.isScrollingNotifier.value) return;
+      if (position.maxScrollExtent - position.pixels <= _bottomEpsilon) return;
+      _applyingCorrection = true;
+      try {
+        _jumpTo(position.maxScrollExtent);
+      } finally {
+        _applyingCorrection = false;
+      }
+    });
     return false;
   }
 
@@ -1240,20 +1521,13 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     return [...messages, kSessionHistoryRunningPlaceholder];
   }
 
+  bool get _mobile =>
+      widget.mobilePerformanceMode ?? (Platform.isAndroid || Platform.isIOS);
+
   @override
   Widget build(BuildContext context) {
-    final mobile =
-        widget.mobilePerformanceMode ?? (Platform.isAndroid || Platform.isIOS);
+    final mobile = _mobile;
     final displayMessages = _displayMessages;
-    final lastId = displayMessages.isEmpty ? null : displayMessages.last.id;
-    final forkLabel = context.l10n.forkFromHere;
-    final editLabel = context.l10n.edit.userMessage;
-    final editSendLabel = context.l10n.edit.send;
-    final editCancelLabel = context.l10n.edit.cancel;
-    final previousVersionLabel = context.l10n.branchPrevious;
-    final nextVersionLabel = context.l10n.branchNext;
-    // Last *real* message (excludes the running footer appended to the tip).
-    final realTipId = _messages.isEmpty ? null : _messages.last.id;
     final aiTheme = AiMessageTheme.of(context);
 
     final Widget? header = widget.hasOlder
@@ -1331,6 +1605,8 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                         // scrolling; mobile stays bounded to visible/overscan turns.
                         retainMountedTurns: !mobile,
                         fillDataWindow: !mobile,
+                        allowFill: _fillArmed && _foreground,
+                        chunkMessageBuilder: _buildAiMessage,
                         mountTurns: _mountTurns,
                         // Rebuild turn bodies when the highlight target changes
                         // so the ring moves even though the message list
@@ -1373,215 +1649,31 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                               delta.abs() < 0.5) {
                             return;
                           }
-                          final next =
-                              (_scrollController.position.pixels + delta).clamp(
-                                0.0,
-                                _scrollController.position.maxScrollExtent,
-                              );
-                          _jumpTo(next);
+                          final position = _scrollController.position;
+                          final end = position.maxScrollExtent;
+                          // A negative delta is content above the viewport
+                          // getting shorter (the gated fill mounting and
+                          // measuring chunks above a reader who just scrolled,
+                          // long after the open settle). Restore the distance
+                          // from the end seen at the last tick: layout clamps
+                          // the offset first when the reader sat closer to the
+                          // end than the shrink, which silently eats that gap,
+                          // and the measured delta can lag one padding update.
+                          final next = delta < 0
+                              ? math.max(0.0, end - _gapFromEnd)
+                              : (position.pixels + delta).clamp(0.0, end);
+                          _applyingCorrection = true;
+                          try {
+                            _jumpTo(next);
+                          } finally {
+                            _applyingCorrection = false;
+                          }
                         },
-                        messageBuilder: (context, ai) {
-                          if (ai.id == kSessionHistoryRunningPlaceholder.id) {
-                            return SelectionContainer.disabled(
-                              child: _buildRunningInMessage(context),
-                            );
-                          }
-                          // While Running is appended as the tip turn, keep the real tip's
-                          // bottom gap tight so Running sits under it like in-turn chrome.
-                          final tightenForRunning =
-                              widget.liveChrome.isActive &&
-                              displayMessages.length >= 2 &&
-                              displayMessages.last.id ==
-                                  kSessionHistoryRunningPlaceholder.id &&
-                              ai.id ==
-                                  displayMessages[displayMessages.length - 2]
-                                      .id;
-                          final deliveryStatus =
-                              widget.pendingDeliveryStatuses[ai.id];
-                          final deliveryFailed =
-                              deliveryStatus == FailedMessageStatus.failed;
-                          // Keep the live thinking tail expanded (reasoning
-                          // followed by tool calls) while the turn streams, so
-                          // the newest reasoning line stays visible. Once
-                          // assistant prose starts, the turn ends, or history
-                          // is opened cold, fold back to the summary row.
-                          final liveThinkingTail =
-                              ai.id == realTipId &&
-                              _liveTurnActive(widget.liveChrome) &&
-                              _endsWithThinking(ai);
-                          final version = ai.role == AiRole.user
-                              ? widget.branches.turnOf(ai.id)
-                              : null;
-                          final editing =
-                              ai.role == AiRole.user &&
-                              _edit.editingMessageId == ai.id;
-                          final showsVersion =
-                              version != null && version.count > 1;
-                          final previous = version?.previous;
-                          final next = version?.next;
-                          final timestampText = formatChatTimestamp(
-                            ai.createdAt,
-                            locale: Localizations.localeOf(
-                              context,
-                            ).languageCode,
-                          );
-                          final messageChild = AiMessageView(
-                            key: ValueKey(ai.id),
-                            message: ai,
-                            timestampText: timestampText,
-                            actionBarHoverEnabled: _hoverEffectsEnabled,
-                            actionBarReveal:
-                                deliveryFailed ||
-                                    ai.id == lastId ||
-                                    showsVersion
-                                ? AiActionBarReveal.always
-                                : AiActionBarReveal.hover,
-                            onRetryDelivery:
-                                deliveryFailed &&
-                                    widget.onRetryFailedMessage != null
-                                ? () => widget.onRetryFailedMessage!(ai.id)
-                                : null,
-                            chainOfThoughtAutoExpand:
-                                liveThinkingTail &&
-                                aiTheme.cotExpandLatestOnOpen,
-                            onFork: version == null || widget.onForkFrom == null
-                                ? null
-                                : () => widget.onForkFrom!(version.commit),
-                            forkLabel: forkLabel,
-                            editing: !mobile && editing,
-                            onEdit:
-                                version == null ||
-                                    widget.onEditUserMessage == null ||
-                                    !_isPureText(ai)
-                                ? null
-                                : mobile
-                                ? () => unawaited(_openMobileEdit(context, ai))
-                                : () => _edit.openEditor(ai.id),
-                            editLabel: editLabel,
-                            onSubmitEdit: (text) => _submitEdit(ai, text),
-                            onCancelEdit: _edit.cancelEdit,
-                            onPickEditAttachments: widget.onPickEditAttachments,
-                            editSendLabel: editSendLabel,
-                            editCancelLabel: editCancelLabel,
-                            editInitialText: _edit.editingMessageId == ai.id
-                                ? _edit.draft
-                                : null,
-                            versionIndex: showsVersion ? version.index : null,
-                            versionCount: showsVersion ? version.count : null,
-                            onPreviousVersion:
-                                showsVersion &&
-                                    previous != null &&
-                                    widget.onSwitchVersion != null
-                                ? () => widget.onSwitchVersion!(previous)
-                                : null,
-                            onNextVersion:
-                                showsVersion &&
-                                    next != null &&
-                                    widget.onSwitchVersion != null
-                                ? () => widget.onSwitchVersion!(next)
-                                : null,
-                            previousVersionLabel: previousVersionLabel,
-                            nextVersionLabel: nextVersionLabel,
-                            rewindForkEnabled: !widget.turnInFlight,
-                          );
-                          var result = tightenForRunning
-                              ? Theme(
-                                  data: _tightenedTipTheme(context, aiTheme),
-                                  child: messageChild,
-                                )
-                              : messageChild;
-                          // Chat find current match: ring the bubble so the jump
-                          // target is obvious even when it is off-center.
-                          if (ai.id == widget.highlightMessageId) {
-                            final cs = Theme.of(context).colorScheme;
-                            result = Container(
-                              margin: const EdgeInsets.symmetric(vertical: 2),
-                              padding: const EdgeInsets.all(3),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: cs.primary,
-                                  width: 1.5,
-                                ),
-                              ),
-                              child: result,
-                            );
-                          }
-                          final mobileEditingId = mobile
-                              ? _edit.editingMessageId
-                              : null;
-                          if (mobileEditingId != null) {
-                            if (mobileEditingId != ai.id) {
-                              result = IgnorePointer(
-                                key: ValueKey('chat-message-dim:${ai.id}'),
-                                ignoring: true,
-                                child: Opacity(opacity: 0.28, child: result),
-                              );
-                            }
-                            return result;
-                          }
-                          if (!mobile) return result;
-
-                          final canEdit =
-                              ai.role == AiRole.user &&
-                              _isPureText(ai) &&
-                              version != null &&
-                              widget.onEditUserMessage != null;
-                          final handlers = ChatMessageActionHandlers(
-                            onRetry:
-                                deliveryFailed &&
-                                    widget.onRetryFailedMessage != null
-                                ? () => widget.onRetryFailedMessage!(ai.id)
-                                : null,
-                            onEdit: canEdit
-                                ? () => unawaited(_openMobileEdit(context, ai))
-                                : null,
-                            onFork:
-                                version != null && widget.onForkFrom != null
-                                ? () => widget.onForkFrom!(version.commit)
-                                : null,
-                            onPreviousVersion:
-                                showsVersion &&
-                                    previous != null &&
-                                    widget.onSwitchVersion != null
-                                ? () => widget.onSwitchVersion!(previous)
-                                : null,
-                            onNextVersion:
-                                showsVersion &&
-                                    next != null &&
-                                    widget.onSwitchVersion != null
-                                ? () => widget.onSwitchVersion!(next)
-                                : null,
-                          );
-                          result = SelectionContainer.disabled(
-                            child: GestureDetector(
-                              key: ValueKey('chat-message-gestures:${ai.id}'),
-                              behavior: HitTestBehavior.translucent,
-                              onLongPressStart: (details) {
-                                unawaited(
-                                  showChatMessageActionMenu(
-                                    context,
-                                    globalPosition: details.globalPosition,
-                                    message: ai,
-                                    deliveryFailed: deliveryFailed,
-                                    showsVersion: showsVersion,
-                                    rewindEnabled:
-                                        AiMessageInteractionScope.maybeRewindEnabled(
-                                          context,
-                                        ) ??
-                                        !widget.turnInFlight,
-                                    handlers: handlers,
-                                  ),
-                                );
-                              },
-                              onTap: canEdit
-                                  ? () => unawaited(_openMobileEdit(context, ai))
-                                  : null,
-                              child: result,
-                            ),
-                          );
-                          return result;
-                        },
+                        messageBuilder: (context, ai) => _buildAiMessage(
+                          context,
+                          ai,
+                          AiPartRange(start: 0, end: ai.parts.length),
+                        ),
                       ),
                     ),
                   ),
@@ -1591,6 +1683,13 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
           ),
         ),
       ),
+    );
+
+    // A pinned-to-tip thread must follow extent growth that arrives without
+    // an offset change (the gated fill measuring chunks above the viewport).
+    final threadWithMetrics = NotificationListener<ScrollMetricsNotification>(
+      onNotification: _onScrollMetrics,
+      child: thread,
     );
 
     return AiMessageInteractionScope(
@@ -1614,7 +1713,7 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
           return Stack(
             fit: StackFit.expand,
             children: [
-              thread,
+              threadWithMetrics,
               ValueListenableBuilder<bool>(
                 valueListenable: _showScrollToBottom,
                 builder: (context, visible, _) {
