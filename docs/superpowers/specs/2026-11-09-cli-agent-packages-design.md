@@ -1499,3 +1499,122 @@ cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_
 - **历史检查点（1B-1…1B-9）**：其 deferred minors 已在 §24.6 末段一次性批量归属 Spec 10 的 facade / 注释清理（含 facade 注释指向不存在的 entrypoint、barrel 分组排版、facade 行数误计、`agent_ports_test.dart` 过时标题、弱断言等）；本检查点按原口径结转，不改判、不逐条重列。
 
 **1B 系列交付完成**（1A + 1B-1…1B-10 共 11 个检查点；可做项已全部收敛，剩余具名项归 Spec 10，入口见 §25.5；全量 suite 与基线 3 个 main 侧失败逐条一致、无第 4 类、未授予豁免）。
+
+## 26. Spec 10.1 完成记录（AppAgentRegistry 最小接线 + 第一批 metadata 去枚举）
+
+日期 2026-11-13。Task 4 起点（BASE）= `43abdcc1e`（Task 3 修复轮交付提交，本记录写入前的 HEAD）。本检查点**不新增任何产品代码 / 测试**，只写本 spec 记录；验收对象是 Task 1–3 的交付物、生成物 / 4 包 / 门禁 / analyze 复核，以及 Spec 10.1 唯一一次全量 suite。Spec 10.1 是 §25.4 `SDD-1B10-SCOPE-01` 把 1B 系列剩余项归入 Spec 10 后的**第一个子项目**，兑现 §25.5(c) 的前置——「宿主拿得到 AgentRegistry」——并以 3 个纯数据 switch 的 metadata 化做端到端样板。
+
+### 26.1 交付提交
+
+`git log --oneline 976d05efe..HEAD` 实测 **4 条交付提交**（不含本记录提交、计划提交与启动前置 merge），逐条 `git show -s --format="%h parents=%p %s"` 核对：
+
+| commit | 标题 | Task | 父提交 |
+|---|---|---|---|
+| `9b3534cad` | `feat(agents): wire a production AppAgentRegistry alongside the legacy CliToolRegistry` | 1 | `976d05efe` |
+| `83700e363` | `feat(api): carry iconKey/usageColor on AgentMetadata and fill them for claude` | 2 | `9b3534cad` |
+| `83438c997` | `refactor(ui): read brand/usage presentation from AgentMetadata with switch fallback` | 3 | `83700e363` |
+| `43abdcc1e` | `test(ui): prove the AgentMetadata branch is actually used` | 3（修复轮 1） | `83438c997` |
+| 本提交 | `docs: record Spec 10.1 (production AppAgentRegistry + first metadata de-enumeration)` | 4（本记录） | `43abdcc1e` |
+
+- **「每 Task 单 commit」在 Spec 10.1 有 1 次事实偏差（如实记录）**：Task 3 是 **2 个提交**（`83438c997` 实现 + `43abdcc1e` 修复轮）。原因：claude 的 metadata 值与原 switch 完全相同，第一批测试即便把 metadata 查询删掉也全绿（纯 characterization），无法证明新链路被走到（详见 §26.3(4)）。Task 1 / 2 各 1 个提交，规则对其成立。
+- **任务级评审（如实记录）**：Task 1 / 2 / 3 各通过一次 task-scoped review，评审 diff 产物落盘于 `.superpowers/sdd/2026-11-13-spec10-1-app-agent-registry/`：`review-976d05efe..9b3534cad.diff`（Task 1）、`review-9b3534cad..83700e363.diff`（Task 2）、`review-83700e363..83438c997.diff`（Task 3）、`review-83438c997..43abdcc1e.diff`（Task 3 修复轮）。即 **Task 3 经 1 个修复轮后通过**。
+- **计划提交单列（不计入交付提交）**：`git log --oneline 5a6396e9b..976d05efe` 实测计划线 3 条 docs 提交——`bb9982b5b`（`docs: add Spec 10.1 plan (runtime-event identity CliTool -> AgentId)`，原始计划）、`5fab257f2`（`docs: make 10.1 the AppAgentRegistry wiring plan (runtime-event identity moves to 10.4)`，parents=`bb9982b5b`，方向重定向）、`976d05efe`（`docs: correct 10.1 port adapters to honest no-ops and the bundle import path`，parents=`5fab257f2`，修正）。brief 点名的 `5fab257f2` + 修正 `976d05efe` 均在其中；原始 `bb9982b5b` 被重定向取代。`976d05efe` 是 `976d05efe..HEAD` 的基点、Task 1 的父提交。
+- **启动前置 merge 单列**：`5a6396e9b`（`Merge branch 'main' into worktree-cli-agent-packages-1a`，parents `f930fde28` + `ba963499a`，`git merge-base --is-ancestor` 实测为 `976d05efe` 与 `HEAD` 的共同祖先）是 Spec 10 入口复核（§25.5(f) / §25.6 要求的主干全量 suite 基线确认）所用 merge，**不是 Task**。
+
+### 26.2 验证（命令、退出码、计数，全部实测）
+
+**Step 1 — 生成物、4 包、门禁、analyze（本 Task 实跑）**：
+
+- `cd <worktree>/client && sha256sum packages/teampilot-agents/teampilot-agents-bundle/lib/register_all.g.dart` → `e5777f2bf5034d08ca83b87aa785a58cae05670cafd07cb400b63735a634f985`（与 §15.1 起全系列基线一致，**未漂移**）。
+- 4 包 suite（逐个 `RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart --package <dir>`，**退出均 0**、末行均 `All tests passed!`）：
+
+| 包 | 实测计数 | 与 1B-10（§25.2）比 |
+|---|---|---|
+| `packages/teampilot-common` | **+29** | 不变 |
+| `packages/teampilot-agent-api` | **+45** | 44 → 45（+1 即 Task 2 的 `AgentMetadata` 契约测试） |
+| `packages/teampilot-agents/teampilot-agent-claude` | **+6** | 不变 |
+| `packages/teampilot-agents/teampilot-agents-bundle` | **+10** | 不变 |
+
+- 边界门禁：`--package packages/teampilot-agents/teampilot-agents-bundle test/agent_boundary_test.dart` → `00:00 +8: All tests passed!`（**8/8**），退出 0。
+- 内层 `flutter analyze --no-fatal-infos --no-fatal-warnings` → **退出 0**、`82 issues found. (ran in 15.8s)`、`error •` 计数 **0**（82 / 0 基线未变）。
+
+**Step 2 — 定向回归（新链路 + 受影响 UI，本 Task 实跑）**：
+
+brief 的 5 个路径中 `test/app/bootstrap` 不存在（bootstrap 接线是生产代码 `lib/app/bootstrap/cli_bootstrap_wiring.dart`，非测试目录）；以 `grep -rln "AppAgentRegistry\|cliBrandIconKey\|usageCli\|AgentMetadata\|registerAllAgents" client/test` 实测的 **5 个文件**（`test/pages/usage/usage_format_test.dart`、`test/pages/usage/usage_table_columns_test.dart`、`test/services/cli/agent_registration_test.dart`、`test/services/cli/registry/agent_ports/app_agent_registry_test.dart`、`test/widgets/cli/cli_brand_icon_test.dart`）替换，它们全部落在下表目录内：
+
+| 命令（`RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart …`） | 退出 | 末行 |
+|---|---|---|
+| `test/services/cli/registry/agent_ports test/services/cli/agent_registration_test.dart test/widgets/cli test/pages/usage`（全量定向） | 0 | `00:22 +91: All tests passed!` |
+| `test/widgets/cli/cli_brand_icon_test.dart test/pages/usage`（Task 3 定向） | 0 | `00:19 +80: All tests passed!` |
+| `test/services/cli/registry/agent_ports/app_agent_registry_test.dart`（Task 1 定向） | 0 | `00:00 +1: All tests passed!` |
+
+Task 3 定向 **+80**、Task 1 registry **+1**，与各自报告一致；全量定向 **+91** 覆盖新链路 + 受影响 UI，全绿。
+
+**Step 3 — 全量 suite（唯一一次真实后台运行）**：
+
+```
+cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart > /tmp/spec10-1-full-suite.log 2>&1; echo "EXIT=$?"
+```
+
+后台运行至真实完成，墙钟 **15m24s**，日志 `/tmp/spec10-1-full-suite.log`（含 ANSI 字节，统计用 `grep -a`）。**实测 EXIT=1**；末行 **`15:12 +12670 ~2 -3: Some tests failed.`**；`[E]` 标记 **3** 处、`Some tests failed` **1** 处、`Address already in use` **0** 处。`Failing tests:` 清单 3 条：
+
+1. `test/pages/onboarding/work_home_step_test.dart: saving SSH profile alone does not call onBound`（main 侧确定性断言失败）
+2. `test/pages/startup_gate_test.dart: save does not clear gate`（main 侧确定性断言失败）
+3. `test/services/commands/terminal_passthrough_shortcuts_test.dart: loading …`（**loading 抖动**：`Shell: Exception: HttpException: Connection closed before full header was received`、`Failed to load …: Shell subprocess cleanly reported an error`，加载期子进程通信故障，非断言失败）
+
+**与入口基线比对**（`/tmp/spec10-entry-suite.log`：`15:40 +12648 ~2 -4: Some tests failed.`、EXIT=1、`[E]`=4）：
+- **2 个 main 侧确定性断言失败逐条相同**（同一文件、同一测试名、同一 `Test failed. See exception logs above.` / `#23 TestWidgetsFlutterBinding._runTestBody` 栈），是基线自身的 `work_home_step` / `startup_gate` 不一致；`home_unreachable_boot` 已被 main 修复，不在本次 `Failing tests`。
+- **loading 抖动属既有 flaky 类**：基线 2 条（`extension_repository_test.dart` / `file_tree_drop_region_test.dart`），本次 1 条且文件不同（`terminal_passthrough_shortcuts_test.dart`），与 brief「loading 抖动单跑消失 / 可能消失」一致；`[E]` 4 → 3、失败数 −4 → −3 即由此而来。
+- **无第 4 类断言失败**：3 处 `[E]` 恰为 2 个确定性断言 + 1 个 `HttpException` 加载抖动；无端口占用（`Address already in use`=0）。通过数 **+12670** 较基线 **+12648** 多 22，来自 4 条交付提交新增的 client 侧测试用例（`git diff --stat 976d05efe..HEAD -- client/test` 实测 2 个测试文件 / 114 插入），非失败集合变化；两棵树共享启动前置 merge `5a6396e9b`。
+
+判据成立 → **baseline-consistent，状态 `DONE_WITH_CONCERNS`**。这 2 个断言失败是 main 基线自身不一致，**由 main 侧修复**；Spec 10.1 **不修产品代码 / 测试、不重跑追绿、不发明豁免**。
+
+**收尾**：锁文件（`client/pubspec.lock` 与 `client/packages/*/pubspec.lock` / `client/packages/teampilot-agents/*/pubspec.lock` 两层共 5 个路径）以 `git checkout --` 显式还原；`git diff --check` 退出 0；`git status --short` 为空，**worktree 干净**（提交后复核）。
+
+### 26.3 设计裁决记录
+
+**(1) 双轨：`AppAgentRegistry` 是旧 `CliToolRegistry` 之外的第二个 registry，旧路径零改动。** `AppAgentRegistry`（`services/cli/registry/agent_ports/app_agent_registry.dart`）与生产 singleton `instance` 并存于既有 `CliToolRegistry` 旁；所有 `switch (cli)`、`CliTool`、`CliToolDefinition`、`team_config.dart`、8 个旧 CLI legacy adapter 生产路径**完全未改**。新 registry 当前**只服务 metadata / capability 查询**（`metadata(String)` / `capability<T>(String)`），不参与任何运行时分支；`registerAllAgents` 在 `lib/app/bootstrap/cli_bootstrap_wiring.dart:233` 经 `AppAgentRegistry.instance.configure(storage: homeStorage)` **一次性接线**，`configure` 以 `_configured` 守卫**幂等**（重复调用直接 return）。这兑现 §25.4#2 / §25.5(c) 的「宿主拿得到 AgentRegistry」前置，且满足 §1 非目标（不改运行时行为）。
+
+**(2) 8 端口、只有 3 个是真映射；其余是诚实 no-op，不是猜出来的实现。** `AgentContext._validate`（`packages/teampilot-agent-api/lib/src/agent_context.dart:9`）在缺任一端口时 `throw StateError('Missing agent ports: …')`，**要求 8 组全非空**，本检查点不改校验。`AppAgentPorts.build`（`app_agent_ports.dart`）中 `fileSystem` / `logger` / `processRunner` 是真实宿主映射（`storage.fs` / `AppAgentLogger` / `Process.runSync`）；而 `storage.readJson/writeJson`（同步签名 vs 异步宿主 fs，无真实调用点）、`hookRuntime`（`GlueScriptBuilder.build` 取 `policy/innerCommand/dialect`，形状不符）、`modelCatalog`、`acpRuntime`、`localization`（无全局 l10n，宿主在 UI 调用点显式传 l10n）**均无真实调用点**，按 §19.3#2「不自上而下预设 / 不猜端口签名」实现为带注释的**诚实 no-op / null**（`_HomeStorageAdapter` homeDirectory-only、`_NoopHookRuntime` 返回空脚本、`_EmptyModelCatalog` 返回空表、`_NullAcpRuntime` 返回 null、`_KeyLocalization` 回显 key），留待 10.2 / 10.3 由真实调用点 TDD 长出。文件头集体注释明确「Per Spec 1/1B §19.3#2 we do not guess those signatures」。
+
+**(3) 第一批 metadata 去枚举是增量的：先读 metadata，原 switch 原样保留作回落。** `cliBrandIconKey`（`widgets/cli/cli_brand_icon.dart:11`）、`usageCliLabel` / `usageCliColor`（`pages/usage/usage_format.dart:54,72`）先取 `AppAgentRegistry.instance.metadata(cli.value)?.iconKey / ?.displayName / ?.usageColor`，命中即返回；未命中（未迁移的 grok / qoder / … / legacy CLI）落到**逐字保留的原穷尽 switch**，行为零变化，迁移可逐个 CLI 增量推进。`usageColor` 以 **`int 0xAARRGGBB`**（`AgentMetadata` doc：`ARGB color (0xAARRGGBB) as an int so the api does not depend on material`）存 api metadata，claude 填 `iconKey:'claude'` / `usageColor:0xFFD97757`——api 因此**无需 material 依赖**（D8 / api 依赖白名单）。`appProviderToolLabel`（l10n 键）与 `cliToolIconData`（material `Icons`，`cli_brand_icon.dart:28`）**保持原样**，正是 D8 / api 依赖白名单所要求：它们分别绑 l10n 与 material，不能进纯 Dart 的 api。
+
+**(4) 闭环是证明出来的，不是假设的。** claude 的 metadata 值与其 switch 值相等，故 Task 3 第一版测试只是 characterization——把 metadata 查询删掉也全绿。修复轮（`43abdcc1e`，**仅 1 个测试文件** `cli_brand_icon_test.dart` +74/−5，**零产品代码改动**）在 `'qoder-cn'` 下注册一个发散的 `_SentinelAgentDefinition`：这是**唯一 `value != name` 的 `CliTool`**（`qoderCn('qoder-cn')`，同时守住 `cli.value` vs `cli.name` 的误用），其 3 个 metadata 值全部不同于回落 switch；测试对 `cliBrandIconKey` / `usageCliLabel` / `usageCliColor` 各做 RED-then-restored 反向验证（`git checkout` 恢复），证明 3 个查询确实读 `AgentMetadata`。隔离采用 per-file-isolate（`setUpAll` 注册）而非生产 reset seam，已在 §26.5 记为维护风险。
+
+### 26.4 `SDD-1B10-SCOPE-01` 后续 / Spec 10 路线图状态
+
+**`SDD-1B10-SCOPE-01` 的后续裁定（§25.4 / §25.5）：10.1 DONE**，兑现 §25.5(c) 的前置（生产 `AppAgentRegistry` 接线）并给出第一批 metadata 去枚举样板。其余子项目按 §25.4 的归属**继续归 Spec 10**，写实入口如下（**是计划阶段的范围裁定，不是全量 suite 失败豁免**）：
+
+- **10.2 宿主内部枚举 → capability/metadata**：`HookEventCapability.matrix`（108 key → per-agent `HookSupportCapability`）、`workspace_cli_cache`（→ `CacheLayoutCapability`）、`cli_bootstrap_wiring` 的 **17 段 per-CLI 块**（→ 遍历 registry 的 `BootstrapEntry`）、`?? CliTool.claude`（→ 生成的 `kDefaultAgentId`）、**27 处 `CliTool.values`**（→ `registry.all`）。本检查点新增的 8 端口 no-op 在此按真实调用点长出真签名（§26.3(2)）。
+- **10.3 per-CLI 能力 / 测试 / UI 进包**：各 `provider_presets`、`member_acp_stamp`、`AgentUiFactory` 实现、per-CLI 测试迁包。
+- **10.4 `CliTool → AgentId` 身份迁移**：宿主已不枚举 CLI、只剩参数类型时做身份迁移；**含 `RuntimeEvent` journal 的 legacy-`name` 兼容**——这是 `bb9982b5b` 原始 10.1 计划里被 `5fab257f2` 重定向撤下、归入 10.4 的那一项（§26.1）。
+- **10.5 收尾**：删 `CliTool` / `CliToolRegistry` / legacy adapter / facade；l10n key 表化；app↔package 双份副本（`ClaudeTerminalBehavior` / `ClaudeNativeCommands`）收敛；全量测试随身份迁移重写。
+
+**明确**：以上是**计划阶段的架构范围裁定（plan-phase scope ruling），NOT 全量 suite 失败豁免（suite-failure waiver）**。§26.2 的 suite 失败按实测如实记录（EXIT=1、恰好 2 个 main 基线断言失败 + loading 抖动、无第 4 类、无 waiver），与路线图的 defer 无关；defer 的理由是每一项都有可指认的硬依赖（身份、宿主 hook、依赖白名单、运行时行为），不是「测试不绿所以不做了」。**未授予、也不扩大任何 suite 失败豁免。**
+
+### 26.5 gate status
+
+**Global Constraints 逐条满足情况（Spec 10.1 / Task 4）**：
+
+| 约束 | 状态 | 实测 |
+|---|---|---|
+| 只在 worktree `cli-agent-packages-1a` 内操作、不碰主 checkout `/home/hhoa/git/hhoa/teampilot/` | 满足 | 全部命令以该 worktree 绝对路径执行；主 checkout 未被写入 |
+| 不直接调用 `flutter test`；测试一律经 `run_tests.dart`（`RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1`） | 满足 | 4 包 / 门禁 / 定向 / 全量均经 runner；逐条 `EXIT=…` 实测 |
+| 内层 `flutter analyze --no-fatal-infos --no-fatal-warnings` 退出 0、`error •` 0 | 满足 | `82 issues found. (ran in 15.8s)`，`error •`=0（82 / 0） |
+| `register_all.g.dart` byte-identical，sha256 `e5777f2b…f985` | 满足 | `sha256sum` 实测一致、未漂移 |
+| 边界门禁 8/8；claude 包零 `package:teampilot/`；app 不新增具体 agent 包 import | 满足 | `+8: All tests passed!`；Task 1–3 交付物已由各自评审核对 |
+| 双轨：旧 `CliToolRegistry` / `switch (cli)` / `CliTool` 零改动；新 registry 仅服务查询 | 满足 | §26.3(1)；`cli_bootstrap_wiring.dart:233` 单次幂等接线 |
+| 锁文件提交前 `git checkout --` 还原；不提交 `pubspec.lock` / `build/` | 满足 | 显式还原 5 个 lock 路径（含两层包路径），`git status --short` 为空 |
+| 仅显式路径提交、每 Task 单 commit、不用 `git add -A` / `commit -a` | 满足（如实） | Task 4 仅 `docs/superpowers/specs/2026-11-09-cli-agent-packages-design.md` 单文件单 commit；Task 3 因 characterization 缺陷产生修复轮 `43abdcc1e`（同 Task，非新 Task）——已在 §26.1 如实记录 |
+| 全量 suite 只跑一次、后台、记录真实 EXIT / 末行 / 三项计数；不改产品代码 / 测试去变绿、不发明豁免 | 满足（如实） | 一次真实后台运行 15m24s，EXIT=1、`15:12 +12670 ~2 -3: Some tests failed.`、`[E]`3 / `Some tests failed`1 / `Address already in use`0 |
+| `git diff --check` clean、无占位符、commit 哈希对 git 核对 | 满足 | 退出 0；§26.1 哈希逐个 `git show -s` 核对；§26 全文经占位符扫描通过（无占位词、无必填项缺失） |
+| append-only：§26 追加于 §25 之后，不改动任何更早章节 | 满足 | 仅在文件末尾追加 §26，§1–§25 字节未变 |
+
+`flutter analyze` **82 issues / 0 errors**、生成物 unchanged、boundary gate **8/8**、4 包 +29 / +45 / +6 / +10、定向 +80 / +1 / +91 全绿、锁文件已还原、**worktree 干净**（提交后复核）、全量 suite 与基线 2 个 main 断言失败**逐条一致**（± loading 抖动、无第 4 类）。
+
+**全量 suite 当前非绿、恰好 2 个 main 基线断言失败、未授予豁免**：`work_home_step_test.dart` / `startup_gate_test.dart` 由 **main 侧修复**；`home_unreachable_boot` 已由 main 修复、不在本次失败集。Spec 10.1 不修、不改产品代码 / 测试、不重跑追绿；状态 **`DONE_WITH_CONCERNS`**（suite 非绿但无新增断言失败）。本记录**不是**「全量 suite 失败豁免」，不沿用 1B-1～1B-10 的任何既有裁决。
+
+**deferred minors（据 `.superpowers/sdd/2026-11-13-spec10-1-app-agent-registry/progress.md`，如实结转、非本检查点修）**：
+- **Task 1**：(i) `_EmptyModelCatalog` / `_NullAcpRuntime` 缺逐类 §19.3#2 注释（仅文件头集体注释），维护者可能把它们「修」成猜出来的实现（`app_agent_ports.dart:85,92` 实测确无逐类注释）；(ii) `_configured = true` 在 `registerAllAgents` **之前**置位（`app_agent_registry.dart:27,28` 实测），若未来某 capability 构造抛异常，singleton 会永久停留在 configured-but-empty，建议后续把置位移到 register 返回之后。
+- **Task 2**（brief / 报告措辞，非代码）：`'claude'` iconKey 的指针对应 `cli_brand_icon.dart` 而非 `usage_format.dart`；报告所写「4 个既有调用点」实为 3 处构造 + 1 处定义。
+- **Task 3**：(i) `qoderCn` 的 switch 回落分支不再由常驻绿测断言（sentinel 测试刻意不断言它，`cli_brand_icon_test.dart:88` 注明）；(ii) per-file-isolate（`setUpAll` 注册）依赖 `run_tests.dart` 的文件级进程隔离，属未来维护风险（若隔离策略改变，未配置 registry 的既有用例可能受影响）。
