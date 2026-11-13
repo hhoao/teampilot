@@ -9,6 +9,8 @@ final class AgentMetadata {
     required this.providerPersistenceStrategy,
     required this.usageCategory,
     required this.transport,
+    this.iconKey,
+    this.usageColor,
   });
 
   final String displayName;
@@ -17,4 +19,9 @@ final class AgentMetadata {
   final String providerPersistenceStrategy;
   final String usageCategory;
   final Set<String> transport;
+  final String? iconKey;
+
+  /// ARGB color (`0xAARRGGBB`) as an int so the api does not depend on
+  /// material's `Color`.
+  final int? usageColor;
 }

@@ -37,6 +37,8 @@ final class ClaudeAgentDefinition implements AgentDefinition {
     providerPersistenceStrategy: 'default',
     usageCategory: 'cli',
     transport: {'pty', 'acp'},
+    iconKey: 'claude',
+    usageColor: 0xFFD97757,
   );
 
   @override
