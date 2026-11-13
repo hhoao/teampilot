@@ -10,9 +10,24 @@ void main() {
     registerAllAgents(registry, AgentContext(ports: _allPorts));
 
     expect(registry.tryGet(const AgentId('claude')), isNotNull);
-    expect(registry.all.map((d) => d.id.value).toList(), ['claude']);
+    // Spec 10.2 registers all 11 built-in identities; the generated bundle
+    // emits them sorted by id. Kept in sync with register_all_content_test.
+    expect(registry.all.map((d) => d.id.value).toList(), [
+      'antigravity',
+      'claude',
+      'codebuddy',
+      'codex',
+      'cursor',
+      'flashskyai',
+      'gemini',
+      'grok',
+      'opencode',
+      'qoder',
+      'qoder-cn',
+    ]);
     expect(registry.defaultId, const AgentId('claude'));
-    expect(registry.launchable.length, 1);
+    // Every skeleton carries `transport: {'pty'}`; 10.3 refines the real sets.
+    expect(registry.launchable.length, 11);
   });
 
   test('unknown agent ids do not silently fall back', () {
