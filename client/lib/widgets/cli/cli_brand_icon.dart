@@ -7,23 +7,8 @@ import '../app_provider/provider_brand_icon.dart';
 import '../app_provider/provider_icon_registry.dart';
 
 /// Bundled provider icon id for a CLI, when not using the TeamPilot mark.
-String? cliBrandIconKey(CliTool cli) {
-  final key = AppAgentRegistry.instance.metadata(cli.value)?.iconKey;
-  if (key != null) return key;
-  return switch (cli) {
-    CliTool.claude => 'claude',
-    CliTool.codex => 'openai',
-    CliTool.opencode => 'opencode',
-    CliTool.cursor => 'cursor',
-    CliTool.flashskyai => 'claude',
-    CliTool.gemini => 'gemini',
-    CliTool.codebuddy => 'codebuddy',
-    CliTool.antigravity => 'gemini',
-    CliTool.qoder => 'qoder',
-    CliTool.qoderCn => 'qoder',
-    CliTool.grok => 'grok',
-  };
-}
+String? cliBrandIconKey(CliTool cli) =>
+    AppAgentRegistry.instance.metadata(cli.value)?.iconKey;
 
 IconData cliToolIconData(CliTool cli) => switch (cli) {
   CliTool.flashskyai => Icons.bolt_outlined,

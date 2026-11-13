@@ -4,8 +4,13 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/session_usage_dashboard.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/pages/usage/usage_format.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 
 void main() {
+  setUp(() {
+    AppAgentRegistry.instance.configureForTestWithNoopPorts();
+  });
+
   testWidgets('range labels cover rolling 24-hour and 14-day presets', (
     tester,
   ) async {

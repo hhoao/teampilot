@@ -50,40 +50,12 @@ String formatUsageLastSync(BuildContext context, int? timestampMs) {
   );
 }
 
-String usageCliLabel(CliTool cli) {
-  final label = AppAgentRegistry.instance.metadata(cli.value)?.displayName;
-  if (label != null) return label;
-  return switch (cli) {
-    CliTool.claude => 'Claude Code',
-    CliTool.codex => 'Codex',
-    CliTool.opencode => 'OpenCode',
-    CliTool.cursor => 'Cursor',
-    CliTool.gemini => 'Gemini',
-    CliTool.codebuddy => 'CodeBuddy',
-    CliTool.antigravity => 'Antigravity',
-    CliTool.qoder => 'Qoder',
-    CliTool.qoderCn => 'Qoder CN',
-    CliTool.grok => 'Grok',
-    CliTool.flashskyai => 'FlashSky',
-  };
-}
+String usageCliLabel(CliTool cli) =>
+    AppAgentRegistry.instance.metadata(cli.value)?.displayName ?? cli.value;
 
 Color usageCliColor(CliTool cli) {
   final v = AppAgentRegistry.instance.metadata(cli.value)?.usageColor;
-  if (v != null) return Color(v);
-  return switch (cli) {
-    CliTool.claude => const Color(0xFFD97757),
-    CliTool.codex => const Color(0xFF10A37F),
-    CliTool.opencode => const Color(0xFF8B5CF6),
-    CliTool.cursor => const Color(0xFF2F80ED),
-    CliTool.gemini => const Color(0xFF4285F4),
-    CliTool.codebuddy => const Color(0xFF1E6FFF),
-    CliTool.antigravity => const Color(0xFF34A853),
-    CliTool.qoder => const Color(0xFF6B4EFF),
-    CliTool.qoderCn => const Color(0xFF6B4EFF),
-    CliTool.grok => const Color(0xFF111111),
-    CliTool.flashskyai => const Color(0xFFF59E0B),
-  };
+  return v != null ? Color(v) : Colors.grey;
 }
 
 String usageGroupLabel(BuildContext context, UsageGroupBy groupBy) {

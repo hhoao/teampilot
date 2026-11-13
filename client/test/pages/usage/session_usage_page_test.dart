@@ -10,6 +10,7 @@ import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_usage.dart';
 import 'package:teampilot/models/session_usage_dashboard.dart';
 import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/pages/usage/session_usage_page.dart';
 import 'package:teampilot/repositories/app_settings_repository.dart';
 import 'package:teampilot/pages/usage/widgets/usage_filter_bar.dart';
@@ -117,6 +118,10 @@ Widget _wrap(
 }
 
 void main() {
+  setUp(() {
+    AppAgentRegistry.instance.configureForTestWithNoopPorts();
+  });
+
   testWidgets('renders summary and grouped rows', (tester) async {
     final cubit = SessionUsageCubit(
       loadEvents: () async => [
