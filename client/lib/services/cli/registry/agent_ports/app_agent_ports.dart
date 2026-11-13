@@ -1,0 +1,106 @@
+import 'dart:io';
+
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+
+import '../../../storage/home_storage.dart';
+import 'app_agent_logger.dart';
+
+/// Builds the host-side `AgentPorts` for the production registry.
+///
+/// `AgentContext` requires all eight groups non-null, so every group is
+/// provided. Only `fileSystem` / `logger` / `processRunner` have real host
+/// mappings. `storage.readJson/writeJson` is a sync signature with no real
+/// caller (the host filesystem is async); `hookRuntime` / `modelCatalog` /
+/// `acpRuntime` / `localization` likewise have no real call site and their
+/// signatures do not match the app engines (`GlueScriptBuilder.build` takes
+/// policy/innerCommand/dialect). Per Spec 1/1B §19.3#2 we do **not** guess
+/// those signatures — they are honest no-ops with a note, to be grown from
+/// real call sites in 10.2/10.3.
+final class AppAgentPorts {
+  AppAgentPorts._();
+
+  static AgentPorts build({required HomeStorage storage}) {
+    return AgentPorts(
+      fileSystem: storage.fs,
+      logger: const AppAgentLogger(),
+      storage: _HomeStorageAdapter(storage),
+      processRunner: _ProcessRunnerAdapter(),
+      hookRuntime: const _NoopHookRuntime(),
+      modelCatalog: const _EmptyModelCatalog(),
+      acpRuntime: const _NullAcpRuntime(),
+      localization: const _KeyLocalization(),
+    );
+  }
+}
+
+final class _HomeStorageAdapter implements AgentStorage {
+  _HomeStorageAdapter(this._storage);
+
+  final HomeStorage _storage;
+
+  @override
+  String homeDirectory() => _storage.home;
+
+  /// Sync signature, async host filesystem: no real caller yet (§19.3#2).
+  @override
+  Map<String, Object?>? readJson(String path) => null;
+
+  @override
+  void writeJson(String path, Map<String, Object?> value) {}
+}
+
+final class _ProcessRunnerAdapter implements AgentProcessRunner {
+  @override
+  ({int exitCode, String stdout, String stderr}) run(
+    String executable,
+    List<String> arguments, {
+    Map<String, String>? environment,
+    String? workingDirectory,
+  }) {
+    final result = Process.runSync(
+      executable,
+      arguments,
+      environment: environment,
+      workingDirectory: workingDirectory,
+    );
+    return (
+      exitCode: result.exitCode,
+      stdout: result.stdout.toString(),
+      stderr: result.stderr.toString(),
+    );
+  }
+}
+
+/// No real caller yet: the app renders glue scripts via
+/// `GlueScriptBuilder.build(policy:…, innerCommand:…, dialect:…)`, a different
+/// shape. Return an empty script rather than guessing (§19.3#2).
+final class _NoopHookRuntime implements AgentHookRuntime {
+  const _NoopHookRuntime();
+
+  @override
+  String renderGlueScript(String hookId, String event, String command) => '';
+}
+
+final class _EmptyModelCatalog implements AgentModelCatalog {
+  const _EmptyModelCatalog();
+
+  @override
+  List<Map<String, Object?>> providers(AgentId id) => const [];
+}
+
+final class _NullAcpRuntime implements AgentAcpRuntime {
+  const _NullAcpRuntime();
+
+  @override
+  String? locateAdapter(AgentId id) => null;
+}
+
+/// No global `AppLocalizations` exists; the host passes l10n explicitly at UI
+/// call sites. Echo the key so callers see a stable identifier (§19.3#2).
+final class _KeyLocalization implements AgentLocalization {
+  const _KeyLocalization();
+
+  @override
+  String label(String key) => key;
+}
