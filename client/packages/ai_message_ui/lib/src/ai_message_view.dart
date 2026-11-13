@@ -10,6 +10,7 @@ import 'markdown/compiled_markdown_chrome.dart';
 import 'message_action_bar.dart';
 import 'message_role_scope.dart';
 import 'message_streaming_scope.dart';
+import 'part_range.dart';
 import 'part_registry.dart';
 import 'parts/fade_expand_body.dart';
 import 'strings.dart';
@@ -24,6 +25,7 @@ class AiMessageView extends StatefulWidget {
     this.actionBarReveal = AiActionBarReveal.always,
     this.actionBarHoverEnabled,
     this.chainOfThoughtAutoExpand = false,
+    this.partRange,
     this.timestampText,
     this.onRetryDelivery,
     this.onEdit,
@@ -102,6 +104,10 @@ class AiMessageView extends StatefulWidget {
   /// thinking tail (see [AiMessageParts.chainOfThoughtAutoExpand]).
   final bool chainOfThoughtAutoExpand;
 
+  /// Render only `message.parts[start..end)`. Used by the viewport to mount a
+  /// node-aligned slice of an oversized message; null renders the whole message.
+  final AiPartRange? partRange;
+
   @override
   State<AiMessageView> createState() => _AiMessageViewState();
 }
@@ -144,14 +150,29 @@ class _AiMessageViewState extends State<AiMessageView> {
   Widget build(BuildContext context) {
     final aiTheme = AiMessageTheme.of(context);
     final scheme = Theme.of(context).colorScheme;
+    final message = widget.message;
+    final raw = widget.partRange;
+    final start = (raw?.start ?? 0).clamp(0, message.parts.length);
+    final end = (raw?.end ?? message.parts.length).clamp(
+      start,
+      message.parts.length,
+    );
+    final isFirstSlice = start == 0;
+    final isLastSlice = end >= message.parts.length;
+    final visibleParts = isFirstSlice && isLastSlice
+        ? message.parts
+        : message.parts.sublist(start, end);
     final parts = AiMessageRoleScope(
-      role: widget.message.role,
+      role: message.role,
       child: AiMessageStreamingScope(
-        streaming: widget.message.status == AiMessageStatus.incomplete,
+        streaming: message.status == AiMessageStatus.incomplete,
         child: AiMessageParts(
-          parts: widget.message.parts,
+          parts: visibleParts,
           registry: widget.registry,
-          chainOfThoughtAutoExpand: widget.chainOfThoughtAutoExpand,
+          // Auto-expand targets the message's thinking tail; an inner slice's
+          // last chain-of-thought is not it.
+          chainOfThoughtAutoExpand:
+              widget.chainOfThoughtAutoExpand && isLastSlice,
         ),
       ),
     );
@@ -161,26 +182,31 @@ class _AiMessageViewState extends State<AiMessageView> {
     final rewindForkEnabled =
         AiMessageInteractionScope.maybeRewindEnabled(context) ??
         widget.rewindForkEnabled;
-    final isUser = widget.message.role == AiRole.user;
-    // The user action bar lives under the bubble and reserves its own row, so
-    // drop the outer message gap while it is shown (the bar/editor supplies the
-    // spacing below the message).
-    final actionsUnderBubble = isUser && widget.showActionBar;
+    final isUser = message.role == AiRole.user;
+    // Only the last slice carries the action bar and its own row, so the outer
+    // message gap stays dropped there; earlier slices are followed by another
+    // slice and must not add the bottom gap either.
+    final showActions = widget.showActionBar && isLastSlice;
+    final actionsUnderBubble = isUser && showActions;
 
     final body = Padding(
       padding: EdgeInsets.only(
-        top: isUser ? aiTheme.userMessageTopInset : 0,
-        bottom: actionsUnderBubble ? 0 : aiTheme.messageSpacing,
+        top:
+            (isUser && isFirstSlice ? aiTheme.userMessageTopInset : 0) +
+            (isFirstSlice ? 0 : aiTheme.partSpacing),
+        bottom: (actionsUnderBubble || !isLastSlice)
+            ? 0
+            : aiTheme.messageSpacing,
       ),
       child: RepaintBoundary(
-        child: switch (widget.message.role) {
+        child: switch (message.role) {
           AiRole.user => _UserBubble(
             timestampText: widget.timestampText,
             scheme: scheme,
             aiTheme: aiTheme,
             parts: parts,
-            message: widget.message,
-            showActionBar: widget.showActionBar,
+            message: message,
+            showActionBar: showActions,
             actionBarReveal: widget.actionBarReveal,
             hoverListenable: trackHover ? _hovered : null,
             onRetryDelivery: widget.onRetryDelivery,
@@ -208,8 +234,9 @@ class _AiMessageViewState extends State<AiMessageView> {
             scheme: scheme,
             aiTheme: aiTheme,
             parts: parts,
-            message: widget.message,
-            showActionBar: widget.showActionBar,
+            message: message,
+            showActionBar: showActions,
+            showHeader: isFirstSlice,
             actionBarReveal: widget.actionBarReveal,
             hoverListenable: trackHover ? _hovered : null,
             onFork: widget.onFork,
@@ -528,6 +555,7 @@ class _AssistantBlock extends StatelessWidget {
     required this.parts,
     required this.message,
     required this.showActionBar,
+    required this.showHeader,
     required this.actionBarReveal,
     this.hoverListenable,
     this.onFork,
@@ -547,6 +575,9 @@ class _AssistantBlock extends StatelessWidget {
   final Widget parts;
   final AiMessage message;
   final bool showActionBar;
+
+  /// Status banner is message-level chrome: only the first slice shows it.
+  final bool showHeader;
   final AiActionBarReveal actionBarReveal;
   final ValueListenable<bool>? hoverListenable;
   final VoidCallback? onFork;
@@ -570,7 +601,7 @@ class _AssistantBlock extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _StatusBanner(message: message),
+            if (showHeader) _StatusBanner(message: message),
             DefaultTextStyle.merge(
               style: aiTheme.markdown.assistantBody(scheme.onSurface),
               child: parts,
