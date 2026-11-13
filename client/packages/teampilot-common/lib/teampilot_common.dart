@@ -12,3 +12,4 @@ export 'src/claude_family/agent_status_normalizer.dart';
 export 'src/claude_family/compatible_jsonl.dart';
 export 'src/acp/acp_background_liveness.dart';
 export 'src/acp/acp_background_transcript.dart';
+export 'src/hook/hook_event.dart';

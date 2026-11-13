@@ -39,3 +39,4 @@ export 'src/terminal/path_reference_formatter.dart';
 export 'src/history/ai_history_capability.dart';
 export 'src/capabilities/acp_background_liveness_capability.dart';
 export 'src/capabilities/acp_background_transcript_capability.dart';
+export 'src/capabilities/hook_support_capability.dart';
