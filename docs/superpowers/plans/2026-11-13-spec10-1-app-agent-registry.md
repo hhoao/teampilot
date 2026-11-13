@@ -100,30 +100,28 @@ import '../agent_ports/app_agent_logger.dart';
 
 /// Builds the host-side [AgentPorts] for the production registry.
 ///
-/// Only `fileSystem` and `logger` have real consumers today (the claude
-/// agent definition reads `context.ports.fileSystem`). The other groups are
-/// provided as honest thin adapters; `modelCatalog` / `localization` are
-/// no-ops with a note because their signatures have no real call site yet
-/// (Spec 1/1B §19.3#2: do not guess port signatures top-down).
+/// `AgentContext` requires all eight groups non-null, so every group is
+/// provided. Only `fileSystem` / `logger` / `processRunner` have real host
+/// mappings. `storage.readJson/writeJson` is a sync signature with no real
+/// caller (the host filesystem is async); `hookRuntime` /
+/// `modelCatalog` / `acpRuntime` / `localization` likewise have no real call
+/// site and their signatures do not match the app engines
+/// (`GlueScriptBuilder.build` takes policy/innerCommand/dialect). Per Spec
+/// 1/1B §19.3#2 we do **not** guess those signatures — they are honest no-ops
+/// with a note, to be grown from real call sites in 10.2/10.3.
 final class AppAgentPorts {
   AppAgentPorts._();
 
-  static AgentPorts build({
-    required HomeStorage storage,
-    bool enableHostProcesses = false,
-  }) {
+  static AgentPorts build({required HomeStorage storage}) {
     return AgentPorts(
       fileSystem: storage.fs,
       logger: const AppAgentLogger(),
       storage: _HomeStorageAdapter(storage),
-      processRunner: enableHostProcesses ? _ProcessRunnerAdapter() : null,
-      hookRuntime: _GlueScriptAdapter(),
-      // No real consumer yet: return an empty catalog rather than guessing a
-      // provider-shaped signature (Spec 1/1B §19.3#2).
+      processRunner: _ProcessRunnerAdapter(),
+      hookRuntime: const _NoopHookRuntime(),
       modelCatalog: const _EmptyModelCatalog(),
-      // Localization needs BuildContext-bound AppLocalizations; there is no
-      // global instance. Keep it null until a real caller exists.
-      localization: null,
+      acpRuntime: const _NullAcpRuntime(),
+      localization: const _KeyLocalization(),
     );
   }
 }
@@ -136,17 +134,12 @@ final class _HomeStorageAdapter implements AgentStorage {
   @override
   String homeDirectory() => _storage.home;
 
+  /// Sync signature, async host filesystem: no real caller yet (§19.3#2).
   @override
-  Map<String, Object?>? readJson(String path) {
-    // Synchronous port by contract; HomeStorage.fs is async. The only consumer
-    // today is none, so keep it explicit rather than faking a sync read.
-    throw UnimplementedError('AgentStorage.readJson has no consumer yet');
-  }
+  Map<String, Object?>? readJson(String path) => null;
 
   @override
-  void writeJson(String path, Map<String, Object?> value) {
-    throw UnimplementedError('AgentStorage.writeJson has no consumer yet');
-  }
+  void writeJson(String path, Map<String, Object?> value) {}
 }
 
 final class _ProcessRunnerAdapter implements AgentProcessRunner {
@@ -171,16 +164,14 @@ final class _ProcessRunnerAdapter implements AgentProcessRunner {
   }
 }
 
-final class _GlueScriptAdapter implements AgentHookRuntime {
-  const _GlueScriptAdapter();
+/// No real caller yet: the app renders glue scripts via
+/// `GlueScriptBuilder.build(policy:…, innerCommand:…, dialect:…)`, a different
+/// shape. Return an empty script rather than guessing (§19.3#2).
+final class _NoopHookRuntime implements AgentHookRuntime {
+  const _NoopHookRuntime();
 
   @override
-  String renderGlueScript(String hookId, String event, String command) =>
-      const GlueScriptBuilder().build(
-        hookId: hookId,
-        event: event,
-        command: command,
-      );
+  String renderGlueScript(String hookId, String event, String command) => '';
 }
 
 final class _EmptyModelCatalog implements AgentModelCatalog {
@@ -188,6 +179,22 @@ final class _EmptyModelCatalog implements AgentModelCatalog {
 
   @override
   List<Map<String, Object?>> providers(AgentId id) => const [];
+}
+
+final class _NullAcpRuntime implements AgentAcpRuntime {
+  const _NullAcpRuntime();
+
+  @override
+  String? locateAdapter(AgentId id) => null;
+}
+
+/// No global `AppLocalizations` exists; the host passes l10n explicitly at UI
+/// call sites. Echo the key so callers see a stable identifier (§19.3#2).
+final class _KeyLocalization implements AgentLocalization {
+  const _KeyLocalization();
+
+  @override
+  String label(String key) => key;
 }
 ```
 
@@ -198,7 +205,7 @@ final class _EmptyModelCatalog implements AgentModelCatalog {
 ```dart
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
-import 'package:teampilot_agents_bundle/teampilot_agents_bundle.dart';
+import 'package:teampilot_agents_bundle/register_all.g.dart';
 
 import '../../../storage/home_storage.dart';
 import 'app_agent_ports.dart';
@@ -257,7 +264,7 @@ AgentContext _noopContext() => AgentContext(
 
 `_NoopFs` / `_NoopLogger` / `_NoopStorage` 需要实现对应接口（照 `packages/teampilot-agent-api/test/agent_context_test.dart` 的 `_Noop*` 写在本文件私有类；`AgentFileSystem` 10 方法、`AgentLogger` 2 方法、`AgentStorage` 3 方法）。
 
-> **注意**：`registerAllAgents` 的 import 路径以 `register_all.g.dart` 的实际导出为准（`package:teampilot_agents_bundle/...`）；若 barrel 在 `teampilot_agents_bundle.dart` 之外，按实际 import。若 `registerAllAgents` 内部对空端口抛错，`configureForTestWithNoopPorts` 用上面 4 个 noop + 4 个 null 是否通过取决于 `AgentContext._validate`——若 `_validate` 要求 8 个全非空，则补 4 个 no-op（`_NoopProcessRunner` 等），**不要**改 `AgentContext` 的校验（那是 10.2 的决策）。
+> **注意**：`registerAllAgents` 在 `package:teampilot_agents_bundle/register_all.g.dart`（bundle 无 barrel）。`AgentContext._validate` 要求 8 组端口全非空，所以 `AppAgentPorts.build` 与 `_noopContext` 都提供全部 8 组（真实映射 + 诚实 no-op）。**不要**改 `AgentContext` 的校验。
 
 - [ ] **Step 5: 运行确认 GREEN**
 
