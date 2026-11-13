@@ -14,12 +14,21 @@ class TurnVisibleRange {
 }
 
 class TurnHeightCache {
-  TurnHeightCache({this.estimate = 200});
+  TurnHeightCache({this.estimate = 200, this.estimateFor});
 
   final double estimate;
+
+  /// Optional per-id estimate used before a height is measured.
+  ///
+  /// Return `null` to fall back to [estimate]. Must be deterministic for
+  /// layout: the same id has to keep returning the same value until
+  /// [setMeasured] is called, or scroll extents shift between frames.
+  final double? Function(String turnId)? estimateFor;
+
   final Map<String, double> _measured = {};
 
-  double heightOf(String turnId) => _measured[turnId] ?? estimate;
+  double heightOf(String turnId) =>
+      _measured[turnId] ?? estimateFor?.call(turnId) ?? estimate;
 
   bool isMeasured(String turnId) => _measured.containsKey(turnId);
 

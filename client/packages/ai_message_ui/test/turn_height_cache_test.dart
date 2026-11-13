@@ -88,6 +88,18 @@ void main() {
     expect(unmeasured, lessThanOrEqualTo(3));
   });
 
+  test('estimateFor overrides the flat estimate until a height is measured',
+      () {
+    final cache = TurnHeightCache(
+      estimate: 100,
+      estimateFor: (id) => id == 'big' ? 640 : null,
+    );
+    expect(cache.heightOf('big'), 640);
+    expect(cache.heightOf('small'), 100);
+    cache.setMeasured('big', 500);
+    expect(cache.heightOf('big'), 500);
+  });
+
   test('clampUnmeasuredMounts keeps measured neighbors when admitting cold rows',
       () {
     final cache = TurnHeightCache(estimate: 100);
