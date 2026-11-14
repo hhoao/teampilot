@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/session_usage.dart';
@@ -109,7 +110,7 @@ void main() {
 
     expect(result.events, hasLength(2));
     final first = result.events.first;
-    expect(first.cli, CliTool.antigravity);
+    expect(first.cli, const AgentId('antigravity'));
     expect(first.model, '');
     expect(first.inputTokens, 4096);
     expect(first.outputTokens, 0);

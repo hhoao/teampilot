@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/session_usage.dart';
@@ -77,7 +78,7 @@ void main() {
     expect(first.events, hasLength(1));
     final event = first.events.single;
     expect(event.requestId, 'gemini:gemini-1:g1');
-    expect(event.cli, CliTool.gemini);
+    expect(event.cli, const AgentId('gemini'));
     expect(event.model, 'gemini-3.1-pro-preview');
     expect(event.inputTokens, 120);
     expect(event.cacheReadTokens, 20);

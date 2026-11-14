@@ -1,7 +1,7 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../../../models/session_usage.dart';
-import '../../../../models/team_config.dart';
 import '../../registry/capabilities/session_usage_capability.dart';
 import '../../../usage/jsonl_usage_cursor_reader.dart';
 
@@ -118,7 +118,7 @@ final class AntigravitySessionUsageCapability
     final model = record['model']?.toString().trim() ?? '';
     return SessionUsageEvent(
       requestId: '${sessionId.isEmpty ? ctx.sessionId : sessionId}:$requestKey',
-      cli: CliTool.antigravity,
+      cli: AgentId('antigravity'),
       model: model,
       inputTokens: used,
       outputTokens: 0,

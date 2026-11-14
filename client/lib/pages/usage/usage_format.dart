@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 import '../../l10n/l10n_extensions.dart';
 import '../../models/session_usage_dashboard.dart';
-import '../../models/team_config.dart';
 import '../../services/cli/registry/agent_ports/app_agent_registry.dart';
 import '../../services/cursor_usage/cursor_usage_event_source.dart';
 
@@ -50,10 +50,10 @@ String formatUsageLastSync(BuildContext context, int? timestampMs) {
   );
 }
 
-String usageCliLabel(CliTool cli) =>
+String usageCliLabel(AgentId cli) =>
     AppAgentRegistry.instance.metadata(cli.value)?.displayName ?? cli.value;
 
-Color usageCliColor(CliTool cli) {
+Color usageCliColor(AgentId cli) {
   final v = AppAgentRegistry.instance.metadata(cli.value)?.usageColor;
   return v != null ? Color(v) : Colors.grey;
 }

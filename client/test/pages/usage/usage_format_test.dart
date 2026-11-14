@@ -1,8 +1,8 @@
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/session_usage_dashboard.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/pages/usage/usage_format.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 
@@ -29,8 +29,8 @@ void main() {
               usageRangeLabel(context, UsageRange.fourteenDays),
               'Last 14 days',
             );
-            expect(usageCliLabel(CliTool.qoderCn), 'Qoder CN');
-            expect(usageCliLabel(CliTool.grok), 'Grok');
+            expect(usageCliLabel(const AgentId('qoder-cn')), 'Qoder CN');
+            expect(usageCliLabel(const AgentId('grok')), 'Grok');
             return const SizedBox.shrink();
           },
         ),

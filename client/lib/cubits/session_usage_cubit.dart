@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
+import '../models/agent_identity.dart';
 import '../models/app_session.dart';
 import '../models/cursor_usage_account.dart';
 import '../models/session_usage_dashboard.dart';
@@ -58,7 +60,7 @@ final class SessionUsageState extends Equatable {
   final int? customStartMs;
   final int? customEndMs;
   final bool liveEnd;
-  final CliTool? cli;
+  final AgentId? cli;
   final UsageGroupBy groupBy;
   final String query;
   final bool isSyncing;
@@ -97,7 +99,7 @@ final class SessionUsageState extends Equatable {
     int? customEndMs,
     bool clearCustomRange = false,
     bool? liveEnd,
-    CliTool? cli,
+    AgentId? cli,
     bool clearCli = false,
     UsageGroupBy? groupBy,
     String? query,
@@ -524,7 +526,8 @@ final class SessionUsageCubit extends Cubit<SessionUsageState> {
   }
 
   /// True when Cursor account rows can change what the page shows.
-  bool get _showsCursorRows => state.cli == null || state.cli == CliTool.cursor;
+  bool get _showsCursorRows =>
+      state.cli == null || state.cli == CliTool.cursor.agentId;
 
   /// Fetches Cursor account usage for the current range, then reloads the
   /// events so the dashboard picks the new rows up.
@@ -589,7 +592,7 @@ final class SessionUsageCubit extends Cubit<SessionUsageState> {
     _updateFilter();
   }
 
-  void setCli(CliTool? cli) {
+  void setCli(AgentId? cli) {
     _updateFilter(cli: cli, clearCli: cli == null);
     // Switching into (or back out of) the Cursor filter can need its rows.
     unawaited(_refreshCursorAccountUsage());
@@ -701,7 +704,7 @@ final class SessionUsageCubit extends Cubit<SessionUsageState> {
 
   void _updateFilter({
     UsageRange? range,
-    CliTool? cli,
+    AgentId? cli,
     bool clearCli = false,
     UsageGroupBy? groupBy,
     String? query,

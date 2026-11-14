@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/session_usage.dart';
@@ -153,7 +154,7 @@ void main() {
 
     expect(first.events, hasLength(1));
     final event = first.events.single;
-    expect(event.cli, CliTool.qoder);
+    expect(event.cli, const AgentId('qoder'));
     expect(event.requestId, 'qoder:m1');
     expect(event.model, 'auto');
     expect(event.inputTokens, 10);
@@ -276,7 +277,7 @@ void main() {
       source: source,
       cursor: null,
     );
-    expect(result.events.single.cli, CliTool.qoderCn);
+    expect(result.events.single.cli, const AgentId('qoder-cn'));
     expect(result.events.single.requestId, 'qoder-cn:m1');
   });
 }

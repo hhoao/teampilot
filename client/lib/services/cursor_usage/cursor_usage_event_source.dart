@@ -1,7 +1,7 @@
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../models/cursor_usage_account.dart';
 import '../../models/cursor_usage_report.dart';
 import '../../models/session_usage.dart';
-import '../../models/team_config.dart';
 
 /// Synthetic session id for account-level Cursor rows.
 const cursorAccountUsageSessionId = 'cursor-account-usage';
@@ -36,7 +36,7 @@ final class CursorUsageEventSource {
             SessionUsageEvent(
               requestId:
                   'cursor-account:${account.accountId}:${day.dayMs}:${entry.key}',
-              cli: CliTool.cursor,
+              cli: AgentId('cursor'),
               model: entry.key.trim().isEmpty ? 'cursor-auto' : entry.key,
               inputTokens: totals.inputTokens,
               outputTokens: totals.outputTokens,

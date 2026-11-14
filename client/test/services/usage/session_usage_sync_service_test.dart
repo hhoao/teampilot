@@ -1,3 +1,4 @@
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/session_usage.dart';
@@ -181,7 +182,7 @@ final class _ThrowingStore implements UsageStore {
 
 SessionUsageEvent _event(String id) => SessionUsageEvent(
   requestId: 'claude:$id',
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   model: 'claude-sonnet-4',
   inputTokens: 10,
   outputTokens: 2,

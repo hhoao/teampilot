@@ -1,7 +1,7 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../../../../models/session_usage.dart';
-import '../../../../../models/team_config.dart';
 import '../../../registry/capabilities/session_usage_capability.dart';
 import '../../../../usage/jsonl_usage_cursor_reader.dart';
 
@@ -108,7 +108,7 @@ final class CodebuddySessionUsageCapability implements SessionUsageCapability {
       final requestId = 'codebuddy:$messageId';
       final event = SessionUsageEvent(
         requestId: requestId,
-        cli: CliTool.codebuddy,
+        cli: AgentId('codebuddy'),
         model: model,
         inputTokens: tokens.input,
         outputTokens: tokens.output,

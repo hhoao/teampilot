@@ -1,18 +1,18 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/session_usage.dart';
 import 'package:teampilot/models/session_usage_dashboard.dart';
 import 'package:teampilot/models/session_usage_pricing.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/usage/usage_data_worker.dart';
 
 SessionUsageEvent _event({
   required String id,
   int output = 1,
   int timestampMs = 100,
-  CliTool cli = CliTool.claude,
+  AgentId cli = const AgentId('claude'),
 }) {
   return SessionUsageEvent(
     requestId: id,
@@ -78,7 +78,7 @@ void main() {
         id: 'a',
         output: 7,
         timestampMs: 100,
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
       );
       final source = UsageSource(
         eventsJsonl: _jsonl([base, other]),
@@ -89,7 +89,7 @@ void main() {
 
       expect(events.map((e) => e.requestId), ['a', 'b']);
       expect(events.first.outputTokens, 7);
-      expect(events.first.cli, CliTool.cursor);
+      expect(events.first.cli, const AgentId('cursor'));
     });
 
     test('malformed and blank lines are skipped', () {
@@ -126,15 +126,15 @@ void main() {
       final worker = IsolateUsageDataWorker();
       addTearDown(worker.close);
       final source = UsageSource.fromEvents([
-        _event(id: 'a', output: 1, cli: CliTool.claude),
-        _event(id: 'b', output: 2, cli: CliTool.codex),
+        _event(id: 'a', output: 1, cli: const AgentId('claude')),
+        _event(id: 'b', output: 2, cli: const AgentId('codex')),
       ]);
 
       final initial = await worker.load(_load(source));
       expect(initial.summary.requests, 2);
 
       final filtered = await worker.compute(
-        const UsageFilter(cli: CliTool.codex),
+        const UsageFilter(cli: AgentId('codex')),
         1000,
       );
 
@@ -148,15 +148,15 @@ void main() {
       final worker = InlineUsageDataWorker();
       addTearDown(worker.close);
       final source = UsageSource.fromEvents([
-        _event(id: 'a', output: 1, cli: CliTool.claude),
-        _event(id: 'b', output: 2, cli: CliTool.codex),
+        _event(id: 'a', output: 1, cli: const AgentId('claude')),
+        _event(id: 'b', output: 2, cli: const AgentId('codex')),
       ]);
 
       final initial = await worker.load(_load(source));
       expect(initial.summary.requests, 2);
 
       final filtered = await worker.compute(
-        const UsageFilter(cli: CliTool.codex),
+        const UsageFilter(cli: AgentId('codex')),
         1000,
       );
 

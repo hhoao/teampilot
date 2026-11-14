@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/session_usage.dart';
@@ -88,7 +89,7 @@ void main() {
     expect(first.events, hasLength(1));
     final event = first.events.single;
     expect(event.requestId, 'codebuddy:m1');
-    expect(event.cli, CliTool.codebuddy);
+    expect(event.cli, const AgentId('codebuddy'));
     expect(event.model, 'deepseek-v4.1-flash');
     expect(event.inputTokens, 23469);
     expect(event.outputTokens, 3);

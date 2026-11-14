@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 import 'app_session.dart';
 import 'team_config.dart';
@@ -138,7 +139,7 @@ final class UsageFilter extends Equatable {
   });
 
   final UsageRange range;
-  final CliTool? cli;
+  final AgentId? cli;
   final UsageGroupBy groupBy;
   final String query;
   final int? customStartMs;
@@ -150,7 +151,7 @@ final class UsageFilter extends Equatable {
 
   UsageFilter copyWith({
     UsageRange? range,
-    CliTool? cli,
+    AgentId? cli,
     bool clearCli = false,
     UsageGroupBy? groupBy,
     String? query,
@@ -260,8 +261,8 @@ final class UsageGroup extends Equatable {
   final String label;
   final String subtitle;
 
-  /// Sorted by [CliTool.index] so equality is deterministic.
-  final List<CliTool> clis;
+  /// Sorted by identity value so equality is deterministic.
+  final List<AgentId> clis;
 
   final int totalTokens;
   final int freshInputTokens;
@@ -300,7 +301,7 @@ final class UsageChartDay extends Equatable {
   const UsageChartDay({required this.dayStartMs, this.tokensByCli = const {}});
 
   final int dayStartMs;
-  final Map<CliTool, int> tokensByCli;
+  final Map<AgentId, int> tokensByCli;
 
   int get totalTokens =>
       tokensByCli.values.fold(0, (sum, value) => sum + value);
@@ -350,7 +351,7 @@ final class UsageCliSlice extends Equatable {
     required this.share,
   });
 
-  final CliTool cli;
+  final AgentId cli;
   final int totalTokens;
   final int requests;
 

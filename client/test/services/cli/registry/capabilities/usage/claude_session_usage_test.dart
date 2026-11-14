@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/session_usage.dart';
@@ -103,7 +104,7 @@ void main() {
 
     final event = scan.events.single;
     expect(event.requestId, 'claude:m1');
-    expect(event.cli, CliTool.claude);
+    expect(event.cli, const AgentId('claude'));
     expect(event.model, 'claude-sonnet-4');
     expect(event.inputTokens, 100);
     expect(event.outputTokens, 20);

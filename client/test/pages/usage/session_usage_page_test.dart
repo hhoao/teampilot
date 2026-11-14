@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,7 +29,7 @@ final _nowMs = DateTime.now().millisecondsSinceEpoch;
 SessionUsageEvent _event({
   String id = 'r1',
   String sessionId = 's1',
-  CliTool cli = CliTool.claude,
+  AgentId cli = const AgentId('claude'),
   String model = 'claude-sonnet-4',
   int input = 10,
   int output = 2,
@@ -129,7 +130,7 @@ void main() {
     final cubit = SessionUsageCubit(
       loadUsageSource: () async => UsageSource.fromEvents([
         _event(),
-        _event(id: 'r2', sessionId: 's2', cli: CliTool.codex, input: 20),
+        _event(id: 'r2', sessionId: 's2', cli: const AgentId('codex'), input: 20),
       ]),
       syncAll: () async => const UsageSyncResult(),
       loadSessions: () async => [
@@ -211,7 +212,7 @@ void main() {
     final cubit = SessionUsageCubit(
       loadUsageSource: () async => UsageSource.fromEvents([
         _event(),
-        _event(id: 'r2', sessionId: 's2', cli: CliTool.codex, input: 20),
+        _event(id: 'r2', sessionId: 's2', cli: const AgentId('codex'), input: 20),
       ]),
       syncAll: () async => const UsageSyncResult(),
       loadSessions: () async => [
@@ -279,7 +280,7 @@ void main() {
     final cubit = SessionUsageCubit(
       loadUsageSource: () async => UsageSource.fromEvents([
         _event(),
-        _event(id: 'r2', sessionId: 's2', cli: CliTool.codex, input: 20),
+        _event(id: 'r2', sessionId: 's2', cli: const AgentId('codex'), input: 20),
       ]),
       syncAll: () async => const UsageSyncResult(),
       loadSessions: () async => [
@@ -311,7 +312,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(cubit.state.cli, CliTool.codex);
+    expect(cubit.state.cli, const AgentId('codex'));
     expect(find.text('Alpha'), findsNothing);
 
     await tester.tap(
@@ -465,7 +466,7 @@ void main() {
     final cubit = SessionUsageCubit(
       loadUsageSource: () async => UsageSource.fromEvents([
         _event(),
-        _event(id: 'r2', sessionId: 's2', cli: CliTool.codex, input: 20),
+        _event(id: 'r2', sessionId: 's2', cli: const AgentId('codex'), input: 20),
       ]),
       syncAll: () async => const UsageSyncResult(),
       loadSessions: () async => [

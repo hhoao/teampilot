@@ -1,7 +1,7 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../../../../models/session_usage.dart';
-import '../../../../../models/team_config.dart';
 import '../../../registry/capabilities/session_usage_capability.dart';
 import '../../../../usage/jsonl_usage_cursor_reader.dart';
 import '../history/root_rollout.dart';
@@ -126,7 +126,7 @@ final class CodexSessionUsageCapability implements SessionUsageCapability {
       events.add(
         SessionUsageEvent(
           requestId: 'codex:$threadId:${window.lineOffsets[i]}',
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           model: currentModel,
           inputTokens: counters.input,
           outputTokens: counters.output,

@@ -3,6 +3,7 @@ import 'package:shared_ui/shared_ui.dart';
 
 import '../../../cubits/session_usage_cubit.dart';
 import '../../../l10n/l10n_extensions.dart';
+import '../../../models/agent_identity.dart';
 import '../../../models/team_config.dart';
 import '../../../widgets/cli/cli_brand_icon.dart';
 import '../usage_format.dart';
@@ -33,7 +34,7 @@ class UsageFilterBar extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             _CliFilter(state: state, cubit: cubit),
-            if (state.cli == CliTool.cursor && state.cursorAccounts.isNotEmpty)
+            if (state.cli == CliTool.cursor.agentId && state.cursorAccounts.isNotEmpty)
               _CursorAccountFilter(state: state, cubit: cubit),
           ],
         ),
@@ -107,11 +108,11 @@ class _CliFilter extends StatelessWidget {
                 ),
                 for (final cli in CliTool.values)
                   Tooltip(
-                    message: usageCliLabel(cli),
+                    message: usageCliLabel(cli.agentId),
                     waitDuration: const Duration(milliseconds: 500),
                     child: _CliButton(
-                      selected: state.cli == cli,
-                      onTap: () => cubit.setCli(cli),
+                      selected: state.cli == cli.agentId,
+                      onTap: () => cubit.setCli(cli.agentId),
                       icon: CliBrandIcon(
                         cli: cli,
                         size: context.tpIconSizes.md,

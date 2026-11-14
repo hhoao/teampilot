@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/session_usage_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
@@ -25,7 +26,7 @@ SessionUsageEvent _event({
 }) {
   return SessionUsageEvent(
     requestId: id,
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     model: model,
     inputTokens: input,
     outputTokens: output,
@@ -129,7 +130,7 @@ void main() {
     expect(cubit.state.query, 'claude');
     expect(cubit.state.dashboard.rows, hasLength(1));
 
-    cubit.setCli(CliTool.codex);
+    cubit.setCli(const AgentId('codex'));
     await Future<void>.delayed(Duration.zero);
     expect(cubit.state.dashboard.summary.requests, 0);
 

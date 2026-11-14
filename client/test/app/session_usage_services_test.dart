@@ -1,3 +1,4 @@
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/app/session_usage_services.dart';
@@ -12,7 +13,7 @@ import 'package:teampilot/services/usage/usage_data_worker.dart';
 
 SessionUsageEvent _event() => const SessionUsageEvent(
   requestId: 'claude:1',
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   model: 'claude-sonnet-4',
   inputTokens: 10,
   outputTokens: 2,

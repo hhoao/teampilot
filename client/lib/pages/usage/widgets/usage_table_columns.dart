@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../../l10n/l10n_extensions.dart';
+import '../../../models/agent_identity.dart';
 import '../../../models/session_usage_dashboard.dart';
 import '../../../models/team_config.dart';
 import '../../../widgets/cli/cli_brand_icon.dart';
@@ -33,7 +34,7 @@ List<TpTableColumn<UsageGroup>> buildUsageTableColumns({
       sortValue: (row) => row.label.toLowerCase(),
       tooltip: (row) {
         final cli = groupBy == UsageGroupBy.cli
-            ? CliTool.tryParse(row.label)
+            ? tryDecodeAgentId(row.label)
             : null;
         return cli == null ? usageGroupName(context, row) : usageCliLabel(cli);
       },
@@ -210,7 +211,7 @@ class _GroupCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final styles = TpTextStyles.of(context);
-    final cli = isCliGroup ? CliTool.tryParse(row.label) : null;
+    final cli = isCliGroup ? tryDecodeAgentId(row.label) : null;
     final label = cli == null
         ? usageGroupName(context, row)
         : usageCliLabel(cli);
@@ -258,7 +259,7 @@ class _CliCell extends StatelessWidget {
           Tooltip(
             message: usageCliLabel(cli),
             child: CliBrandIcon(
-              cli: cli,
+              cli: cliToolOf(cli) ?? kDefaultCli,
               size: context.tpIconSizes.md,
               showBorder: false,
             ),

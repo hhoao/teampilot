@@ -57,7 +57,7 @@ void main() {
     expect(grok.cacheCreationTokens, 2);
     expect(grok.timestampMs, ms(1));
     expect(grok.costMicroUsd, 35000);
-    expect(events.every((e) => e.cli.name == 'cursor'), isTrue);
+    expect(events.every((e) => e.cli.value == 'cursor'), isTrue);
   });
 
   test('an empty model name becomes cursor-auto', () async {

@@ -1,7 +1,7 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../../../../models/session_usage.dart';
-import '../../../../../models/team_config.dart';
 import '../../../registry/capabilities/session_usage_capability.dart';
 import '../../../../usage/jsonl_usage_cursor_reader.dart';
 
@@ -274,7 +274,7 @@ final class GeminiSessionUsageCapability implements SessionUsageCapability {
     final messageKey = id.isEmpty ? 'idx-$fallbackOrdinal' : id;
     return SessionUsageEvent(
       requestId: 'gemini:$fallbackSessionId:$messageKey',
-      cli: CliTool.gemini,
+      cli: AgentId('gemini'),
       model: model,
       inputTokens: input,
       outputTokens: output + thoughts,

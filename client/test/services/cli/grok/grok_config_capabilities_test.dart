@@ -1,11 +1,10 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/hook_entry.dart';
-import 'package:teampilot/models/hook_event.dart';
-import 'package:teampilot/models/mcp_server_spec.dart';
 import 'package:teampilot/models/session_usage.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/grok/capabilities/hook_writer.dart';
@@ -235,7 +234,7 @@ void main() {
       );
       expect(result.events, hasLength(1));
       final event = result.events.single;
-      expect(event.cli, CliTool.grok);
+      expect(event.cli, const AgentId('grok'));
       expect(event.model, 'grok-4.6');
       expect(event.inputTokens, 42);
       expect(event.inputSemantics, UsageInputSemantics.total);

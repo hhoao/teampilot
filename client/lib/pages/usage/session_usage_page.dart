@@ -419,7 +419,7 @@ class _SessionUsagePageState extends State<SessionUsagePage>
               resetKey:
                   '${state.range.name}|${state.customStartMs ?? ''}|'
                   '${state.customEndMs ?? ''}|${state.liveEnd}|'
-                  '${state.cli?.name ?? ''}|${state.groupBy.name}|'
+                  '${state.cli?.value ?? ''}|${state.groupBy.name}|'
                   '${state.query}',
             ),
           ),

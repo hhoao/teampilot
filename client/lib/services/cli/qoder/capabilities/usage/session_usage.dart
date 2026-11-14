@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../../../../models/agent_identity.dart';
 import '../../../../../models/session_usage.dart';
 import '../../../registry/capabilities/session_usage_capability.dart';
 import '../../../../usage/jsonl_usage_cursor_reader.dart';
@@ -116,7 +117,7 @@ final class QoderSessionUsageCapability implements SessionUsageCapability {
       final requestId = '${flavor.cli.value}:$messageId';
       final event = SessionUsageEvent(
         requestId: requestId,
-        cli: flavor.cli,
+        cli: flavor.cli.agentId,
         model: model,
         inputTokens: tokens.input,
         outputTokens: tokens.output,

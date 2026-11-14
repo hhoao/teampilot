@@ -1,7 +1,7 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../../../../models/session_usage.dart';
-import '../../../../../models/team_config.dart';
 import '../../../registry/capabilities/session_usage_capability.dart';
 import '../../../../usage/jsonl_usage_cursor_reader.dart';
 
@@ -105,7 +105,7 @@ final class ClaudeSessionUsageCapability implements SessionUsageCapability {
       events.add(
         SessionUsageEvent(
           requestId: 'claude:$messageId',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           model: '${message['model'] ?? ''}',
           inputTokens: input,
           outputTokens: output,

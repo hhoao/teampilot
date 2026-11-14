@@ -1,3 +1,4 @@
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,7 +6,6 @@ import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/session_usage.dart';
 import 'package:teampilot/models/session_usage_dashboard.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/pages/usage/widgets/usage_detail_table.dart';
 import 'package:teampilot/repositories/app_settings_repository.dart';
 import 'package:teampilot/services/usage/usage_aggregator.dart';
@@ -15,7 +15,7 @@ UsageDashboard _dashboard() {
   final events = [
     SessionUsageEvent(
       requestId: 'r1',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       model: 'sonnet',
       inputTokens: 10,
       outputTokens: 2,
@@ -27,7 +27,7 @@ UsageDashboard _dashboard() {
     ),
     SessionUsageEvent(
       requestId: 'r2',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       model: 'gpt',
       inputTokens: 100,
       outputTokens: 20,

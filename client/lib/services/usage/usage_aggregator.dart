@@ -1,7 +1,8 @@
 import '../../models/session_usage.dart';
 import '../../models/session_usage_dashboard.dart';
 import '../../models/session_usage_pricing.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+
 import 'usage_cost_calculator.dart';
 
 /// Input tokens excluding cache, for both wire semantics.
@@ -227,10 +228,10 @@ List<UsageChartDay> _chart(List<SessionUsageEvent> events, int nowMs) {
   final now = DateTime.fromMillisecondsSinceEpoch(nowMs).toLocal();
   final today = DateTime(now.year, now.month, now.day);
   final start = today.subtract(const Duration(days: 6));
-  final buckets = <int, Map<CliTool, int>>{};
+  final buckets = <int, Map<AgentId, int>>{};
   for (var i = 0; i < 7; i++) {
     final day = start.add(Duration(days: i));
-    buckets[day.millisecondsSinceEpoch] = <CliTool, int>{};
+    buckets[day.millisecondsSinceEpoch] = <AgentId, int>{};
   }
 
   for (final event in events) {
@@ -257,8 +258,8 @@ List<UsageChartDay> _chart(List<SessionUsageEvent> events, int nowMs) {
 }
 
 List<UsageCliSlice> _cliSlices(List<SessionUsageEvent> events) {
-  final totals = <CliTool, int>{};
-  final requests = <CliTool, int>{};
+  final totals = <AgentId, int>{};
+  final requests = <AgentId, int>{};
   for (final event in events) {
     totals[event.cli] = (totals[event.cli] ?? 0) + usageTotalTokens(event);
     requests[event.cli] = (requests[event.cli] ?? 0) + 1;
@@ -283,7 +284,7 @@ final class _GroupAccumulator {
   final String key;
   final String label;
   final String subtitle;
-  final Set<CliTool> clis = {};
+  final Set<AgentId> clis = {};
   final Set<String> sessions = {};
   var totalTokens = 0;
   var freshInputTokens = 0;
@@ -316,7 +317,7 @@ final class _GroupAccumulator {
 
   UsageGroup build() {
     final sortedClis = clis.toList()
-      ..sort((a, b) => a.index.compareTo(b.index));
+      ..sort((a, b) => a.value.compareTo(b.value));
     return UsageGroup(
       key: key,
       label: label,
@@ -339,7 +340,7 @@ final class _GroupAccumulator {
 
 List<UsageHeatmapDay> buildUsageHeatmap({
   required List<SessionUsageEvent> events,
-  CliTool? cli,
+  AgentId? cli,
   UsagePricingCatalog pricing = const UsagePricingCatalog(),
 }) => _heatmap(events, cli, pricing);
 
@@ -353,7 +354,7 @@ class _HeatmapAccumulator {
 
 List<UsageHeatmapDay> _heatmap(
   List<SessionUsageEvent> events,
-  CliTool? cli,
+  AgentId? cli,
   UsagePricingCatalog pricing,
 ) {
   final buckets = <int, _HeatmapAccumulator>{};

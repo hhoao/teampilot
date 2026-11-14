@@ -1,9 +1,9 @@
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/session_usage_dashboard.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/pages/usage/widgets/usage_table_columns.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 
@@ -11,7 +11,7 @@ UsageGroup _row(
   String label, {
   required int total,
   required int input,
-  List<CliTool> clis = const [],
+  List<AgentId> clis = const [],
   String subtitle = '',
 }) {
   return UsageGroup(
@@ -229,7 +229,7 @@ void main() {
                     'Alpha',
                     total: 10,
                     input: 1,
-                    clis: [CliTool.claude, CliTool.codex],
+                    clis: [AgentId('claude'), AgentId('codex')],
                   ),
                 );
           },

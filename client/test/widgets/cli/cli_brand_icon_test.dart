@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -15,9 +16,9 @@ void main() {
       final m = AppAgentRegistry.instance.metadata(cli.value);
       expect(m, isNotNull, reason: '${cli.value} missing from registry');
       expect(cliBrandIconKey(cli), m!.iconKey, reason: '${cli.value} iconKey');
-      expect(usageCliLabel(cli), m.displayName, reason: '${cli.value} label');
+      expect(usageCliLabel(cli.agentId), m.displayName, reason: '${cli.value} label');
       expect(
-        usageCliColor(cli),
+        usageCliColor(cli.agentId),
         Color(m.usageColor!),
         reason: '${cli.value} color',
       );

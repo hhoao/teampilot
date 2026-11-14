@@ -1,6 +1,8 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
+import 'agent_identity.dart';
 import 'team_config.dart';
 
 /// Wire meaning of [SessionUsageEvent.inputTokens].
@@ -50,7 +52,7 @@ class SessionUsageEvent extends Equatable {
 
   /// CLI-scoped dedup key. See the design spec for the per-CLI formats.
   final String requestId;
-  final CliTool cli;
+  final AgentId cli;
   final String model;
 
   /// Tokens as reported by the CLI. Never rewritten.
@@ -114,7 +116,7 @@ class SessionUsageEvent extends Equatable {
   factory SessionUsageEvent.fromJson(Map<String, Object?> json) {
     return SessionUsageEvent(
       requestId: '${json['requestId'] ?? ''}',
-      cli: CliTool.tryParse(json['cli']?.toString()) ?? kDefaultCli,
+      cli: decodeAgentId(json['cli'], fallback: kDefaultCli.value),
       model: '${json['model'] ?? ''}',
       inputTokens: (json['inputTokens'] as num?)?.toInt() ?? 0,
       outputTokens: (json['outputTokens'] as num?)?.toInt() ?? 0,

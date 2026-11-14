@@ -1,3 +1,4 @@
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_member_binding.dart';
@@ -11,7 +12,7 @@ final _now = DateTime(2026, 10, 26, 18).millisecondsSinceEpoch;
 
 SessionUsageEvent _event({
   String id = 'r1',
-  CliTool cli = CliTool.claude,
+  AgentId cli = const AgentId('claude'),
   String model = 'claude-sonnet-4',
   int input = 10,
   int output = 2,
@@ -134,7 +135,7 @@ void main() {
     final events = [
       _event(id: 'a', sessionId: 's1', memberId: 'dev', teamId: 't1'),
       _event(id: 'b', sessionId: 's1', memberId: 'dev', teamId: 't1'),
-      _event(id: 'c', sessionId: 's2', cli: CliTool.codex, model: 'gpt-5'),
+      _event(id: 'c', sessionId: 's2', cli: AgentId('codex'), model: 'gpt-5'),
     ];
 
     final bySession = _build(
@@ -155,7 +156,7 @@ void main() {
     final dev = byMember.rows.firstWhere((row) => row.label == 'Developer');
     expect(dev.subtitle, 'Core');
     expect(dev.requests, 2);
-    expect(dev.clis, [CliTool.claude]);
+    expect(dev.clis, [const AgentId('claude')]);
 
     final byModel = _build(
       events,
@@ -177,7 +178,7 @@ void main() {
 
     final claudeOnly = _build(
       events,
-      filter: const UsageFilter(cli: CliTool.claude),
+      filter: const UsageFilter(cli: AgentId('claude')),
     );
     expect(claudeOnly.summary.requests, 2);
   });
@@ -293,7 +294,7 @@ void main() {
     final yesterday = DateTime(2026, 10, 25, 10).millisecondsSinceEpoch;
     final events = [
       _event(id: 'a', timestampMs: _now),
-      _event(id: 'b', timestampMs: yesterday, cli: CliTool.codex),
+      _event(id: 'b', timestampMs: yesterday, cli: const AgentId('codex')),
     ];
 
     final dashboard = _build(
@@ -308,7 +309,7 @@ void main() {
     expect(today.totalTokens, 12);
     expect(
       dashboard.cliSlices.map((slice) => slice.cli),
-      containsAll(<CliTool>[CliTool.claude, CliTool.codex]),
+      containsAll(<AgentId>[AgentId('claude'), AgentId('codex')]),
     );
     expect(
       dashboard.cliSlices.fold<double>(0, (sum, slice) => sum + slice.share),
@@ -360,7 +361,7 @@ void main() {
       _event(id: 'a', input: 10, output: 2, timestampMs: evening),
       _event(
         id: 'b',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         input: 5,
         output: 1,
         timestampMs: evening,
@@ -372,13 +373,16 @@ void main() {
       // must not affect the heatmap.
       filter: const UsageFilter(
         range: UsageRange.today,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         query: 'zzz',
       ),
     );
     final unrestricted = _build(
       events,
-      filter: const UsageFilter(range: UsageRange.today, cli: CliTool.claude),
+      filter: const UsageFilter(
+        range: UsageRange.today,
+        cli: AgentId('claude'),
+      ),
     );
 
     expect(dashboard.heatmap.length, 2);

@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -62,7 +63,7 @@ void main() {
 
   test('divergent AgentMetadata proves the registry is the source', () {
     expect(cliBrandIconKey(CliTool.qoderCn), 'sentinel');
-    expect(usageCliLabel(CliTool.qoderCn), 'Sentinel');
-    expect(usageCliColor(CliTool.qoderCn), const Color(0xFF000001));
+    expect(usageCliLabel(CliTool.qoderCn.agentId), 'Sentinel');
+    expect(usageCliColor(CliTool.qoderCn.agentId), const Color(0xFF000001));
   });
 }
