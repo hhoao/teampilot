@@ -2142,3 +2142,40 @@ cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_
 | append-only | 满足 | 仅在文件末尾追加 §31，`git diff --numstat b0542cfb4 HEAD` 删除列 = 0 |
 
 **结转 10.7+（按同一配方逐子系统推进）**：`services/provider_usage`（30 处）、`services/hook`（27）、`services/agent_runtime`（26）、`services/resource`（35）、`services/chat`（252，最大，需拆）、`models/` 其余（92）、`cubits/`（106）、`pages|widgets`；`CliTool.values` 27 处 → `registry.all`；`UsageScanContext.cli` 等 legacy 协议边界；最后删 `CliTool` + legacy 双轨。**每批必跑全量 suite**，并执行 §31.4 的双通道消费者扫描。
+
+## 32. Spec 10.7 验收记录（身份迁移第二叶子批：hook import `CliTool → AgentId`）
+
+日期 2026-11-14。BASE = `fe415d00f`（10.6 §31）。**状态：`DONE`（全绿，无回归轮）**。
+
+### 32.1 交付
+
+| commit | 内容 |
+|---|---|
+| `03bc1ddfa` | `refactor(hooks): carry agent identities as AgentId in hook import` —— **10 文件 +58/−75**（净减 17 行，含死代码删除） |
+
+迁移位置：`HookEventNameMapper.map/表`、`HookImportParser._dialects` / `parseJson(cli:)`、`HookJsonDialect`、3 个 dialect 实现、导入对话框调用点、3 个测试文件。
+
+### 32.2 顺带删除的死代码
+
+`HookJsonDialect.cli`（接口成员 + 3 个实现的 `CliTool get cli`）**全仓无任何读取点**，且 `ClaudeFamilyHooksJsonDialect.cli` 对 flashskyai / codebuddy / qoder / qoder-cn / grok **一律返回 `CliTool.claude`（本身就是错值）**。本批直接删除，而不是把它迁移成 `AgentId`——避免把一个错误的、只读不到的值原样搬运。
+
+### 32.3 设计裁定与实现约束
+
+**(1) `Map<AgentId, …>` 不能是 `const`**：Dart 禁止 const map 的 key 类型重写 `==` / `hashCode`（`AgentId` 两者都重写）。表改为 `static final`，并**私有化为 `_tables`**（全仓无外部读取），保持封装；编译期不可变退化为运行期只读约定，可接受。
+
+**(2) 警告文本 key**：`hook_import_cli_unsupported_${cli.name}` → `${cli.value}`。`name` 与 `value` 仅 `qoderCn` 不同，而 qoder-cn 在 `_dialects` 内（走不到该分支）；其它身份两者相同。**无可观察变化**，但如实记录。
+
+**(3) UI 边界**：`hook_import_dialog` 的 `TpSelect<CliTool>` 保持（27 处 `CliTool.values` 的收敛是独立任务），只在 `parseJson(cli: _cli.agentId)` 处转换。
+
+### 32.4 验证（实测）
+
+- 全量 suite `/tmp/spec10-7-full-suite.log` **EXIT=0**、末行 `15:01 +12767 ~2: All tests passed!`、`[E]`0 / `Some tests failed`0 / `Address already in use`0（与 10.6 同通过数，本批未新增测试）。
+- 定向：`test/services/hook` + `test/pages/hooks` **+69**；改私有化后复跑 hook import/hooks **+51** 全绿。
+- `flutter analyze` **81 / 0**（新增 11 个 unused/redundant import 在提交前全部清掉）。
+- 双通道扫描：`grep -rn "\.cli, CliTool\.\|\.cli == CliTool\." test/services/hook test/pages/hooks` = 0 命中（§31.4 教训）。
+- `CliTool` 存量：**1801 → 1774 处**、**407 → 401 文件**。
+- 生成物 sha `f6c12147…` 未变。
+
+### 32.5 结转
+
+`services/provider_usage`（30 处，依赖 `AppProviderConfig.cli` 仍是 `CliTool`，需边界转换或先迁该模型）、`services/agent_runtime`（26）、`services/resource`（35）、`services/chat`（252）、`models/`（92）、`cubits/`（106）、`pages|widgets`；`hook_event_name_mapper` 8 张 per-CLI 表与 `HookSupportCapability.nativeEvent` 的**反向映射**高度重合但非全等（codex import 表少 5 个事件），合并会改变导入行为 → 需要产品裁定，**本批不做**，记为 10.8+ 候选。
