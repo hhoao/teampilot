@@ -72,7 +72,7 @@ class AppProviderDetailPanel extends StatelessWidget {
                     if (_credentialCapability(provider)?.appliesTo(provider) ==
                         true)
                       ProviderCredentialStatusBadge(
-                        cli: legacyCliOf(provider.cli),
+                        cli: provider.cli,
                         ready: provider.credentialStatus == 'ready',
                       ),
                   ],
@@ -197,7 +197,9 @@ class _ProviderJsonPreviewState extends State<_ProviderJsonPreview> {
       if (!mounted || generation != _loadGeneration) return;
       final json =
           CliToolRegistry.builtIn()
-                  .capability<ProviderCapability>(legacyCliOf(widget.provider.cli))
+                  .capability<ProviderCapability>(
+                    legacyCliOf(widget.provider.cli),
+                  )
                   ?.usesLlmConfigJsonPreview ==
               true
           ? _generator
@@ -250,7 +252,9 @@ class _ProviderJsonPreviewCopyButtonState
   Future<void> _copy(BuildContext context) async {
     final json =
         CliToolRegistry.builtIn()
-                .capability<ProviderCapability>(legacyCliOf(widget.provider.cli))
+                .capability<ProviderCapability>(
+                  legacyCliOf(widget.provider.cli),
+                )
                 ?.usesLlmConfigJsonPreview ==
             true
         ? _generator
@@ -347,7 +351,9 @@ class AppProviderModelsBridge extends StatelessWidget {
 }
 
 ProviderCapability? _credentialCapability(AppProviderConfig provider) {
-  return CliToolRegistry.builtIn().capability<ProviderCapability>(legacyCliOf(provider.cli));
+  return CliToolRegistry.builtIn().capability<ProviderCapability>(
+    legacyCliOf(provider.cli),
+  );
 }
 
 ProviderCapability? _bindingCapability(AppProviderConfig provider) {

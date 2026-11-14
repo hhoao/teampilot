@@ -1,26 +1,28 @@
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../l10n/app_localizations.dart';
-import '../../models/app_provider_config.dart';
 import '../../models/credential_action_result.dart';
 
-String providerCredentialSuccessMessage(AppLocalizations l10n, CliTool cli) {
-  return switch (cli) {
-    CliTool.claude => l10n.claude.officialCredentialsActionSuccess,
-    CliTool.cursor => l10n.cursor.credentialsActionSuccess,
-    CliTool.codex => l10n.codex.credentialsActionSuccess,
-    CliTool.opencode => l10n.opencode.credentialsActionSuccess,
-    CliTool.flashskyai => l10n.appProvider.toolFlashskyai,
-    CliTool.gemini => l10n.appProvider.toolGemini,
-    CliTool.codebuddy => l10n.codebuddy.credentialsSignedIn,
-    CliTool.antigravity => l10n.antigravity.credentialsSignedIn,
-    CliTool.qoder => l10n.qoder.credentialsSignedIn,
-    CliTool.qoderCn => l10n.qoder.credentialsSignedIn,
-    CliTool.grok => l10n.grok.credentialsSignedIn,
+String providerCredentialSuccessMessage(AppLocalizations l10n, AgentId cli) {
+  return switch (cli.value) {
+    'claude' => l10n.claude.officialCredentialsActionSuccess,
+    'cursor' => l10n.cursor.credentialsActionSuccess,
+    'codex' => l10n.codex.credentialsActionSuccess,
+    'opencode' => l10n.opencode.credentialsActionSuccess,
+    'flashskyai' => l10n.appProvider.toolFlashskyai,
+    'gemini' => l10n.appProvider.toolGemini,
+    'codebuddy' => l10n.codebuddy.credentialsSignedIn,
+    'antigravity' => l10n.antigravity.credentialsSignedIn,
+    'qoder' => l10n.qoder.credentialsSignedIn,
+    'qoder-cn' => l10n.qoder.credentialsSignedIn,
+    'grok' => l10n.grok.credentialsSignedIn,
+    _ => cli.value,
   };
 }
 
 String providerCredentialFailureMessage(
   AppLocalizations l10n,
-  CliTool cli,
+  AgentId cli,
   CredentialActionResult result,
 ) {
   final failure = result.failure;
@@ -92,18 +94,19 @@ String _providerEntryMissingMessage(
   );
 }
 
-String _genericFailureMessage(AppLocalizations l10n, CliTool cli) {
-  return switch (cli) {
-    CliTool.claude => l10n.claude.officialCredentialsActionFailed,
-    CliTool.cursor => l10n.cursor.credentialsActionFailed,
-    CliTool.codex => l10n.codex.credentialsActionFailed,
-    CliTool.opencode => l10n.opencode.credentialsActionFailed,
-    CliTool.flashskyai => l10n.appProvider.toolFlashskyai,
-    CliTool.gemini => l10n.appProvider.toolGemini,
-    CliTool.codebuddy => l10n.codebuddy.credentialsActionFailed,
-    CliTool.antigravity => l10n.antigravity.credentialsActionFailed,
-    CliTool.qoder => l10n.qoder.credentialsActionFailed,
-    CliTool.qoderCn => l10n.qoder.credentialsActionFailed,
-    CliTool.grok => l10n.grok.credentialsActionFailed,
+String _genericFailureMessage(AppLocalizations l10n, AgentId cli) {
+  return switch (cli.value) {
+    'claude' => l10n.claude.officialCredentialsActionFailed,
+    'cursor' => l10n.cursor.credentialsActionFailed,
+    'codex' => l10n.codex.credentialsActionFailed,
+    'opencode' => l10n.opencode.credentialsActionFailed,
+    'flashskyai' => l10n.appProvider.toolFlashskyai,
+    'gemini' => l10n.appProvider.toolGemini,
+    'codebuddy' => l10n.codebuddy.credentialsActionFailed,
+    'antigravity' => l10n.antigravity.credentialsActionFailed,
+    'qoder' => l10n.qoder.credentialsActionFailed,
+    'qoder-cn' => l10n.qoder.credentialsActionFailed,
+    'grok' => l10n.grok.credentialsActionFailed,
+    _ => cli.value,
   };
 }

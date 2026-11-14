@@ -73,11 +73,11 @@ class _ProviderCredentialActionBarState
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(
-          _sectionTitle(l10n, legacyCliOf(widget.provider.cli)),
+          _sectionTitle(l10n, widget.provider.cli),
           style: TpTextStyles.of(context).mdSemiboldTightSnug,
         ),
         const SizedBox(width: 8),
-        ProviderCredentialStatusBadge(cli: legacyCliOf(widget.provider.cli), ready: ready),
+        ProviderCredentialStatusBadge(cli: widget.provider.cli, ready: ready),
         Expanded(
           child: BlocListener<AppProviderCubit, AppProviderState>(
             listenWhen: (previous, current) =>
@@ -130,7 +130,7 @@ class _ProviderCredentialActionBarState
     required ProviderCapability capability,
     required ProviderCredentialActionSpec spec,
   }) {
-    final label = _actionLabel(context.l10n, legacyCliOf(widget.provider.cli), spec.kind);
+    final label = _actionLabel(context.l10n, widget.provider.cli, spec.kind);
     final onPressed = _running
         ? null
         : throttledOnPressed(
@@ -273,7 +273,7 @@ class _ProviderCredentialActionBarState
       allowedExtensions: const ['json'],
       dialogTitle: _actionLabel(
         l10n,
-        legacyCliOf(provider.cli),
+        provider.cli,
         ProviderCredentialActionKind.importFile,
       ),
     );
@@ -295,7 +295,7 @@ class _ProviderCredentialActionBarState
     final directory = await FilePicker.platform.getDirectoryPath(
       dialogTitle: _actionLabel(
         l10n,
-        legacyCliOf(provider.cli),
+        provider.cli,
         ProviderCredentialActionKind.importDirectory,
       ),
     );
@@ -320,7 +320,7 @@ class _ProviderCredentialActionBarState
       allowedExtensions: const ['json'],
       dialogTitle: _actionLabel(
         l10n,
-        legacyCliOf(provider.cli),
+        provider.cli,
         ProviderCredentialActionKind.importDirectory,
       ),
     );
@@ -377,7 +377,7 @@ class _ProviderCredentialActionBarState
             TpDialogHeader(
               title: _actionLabel(
                 l10n,
-                legacyCliOf(provider.cli),
+                provider.cli,
                 ProviderCredentialActionKind.revoke,
               ),
             ),
@@ -414,8 +414,8 @@ class _ProviderCredentialActionBarState
     AppToast.show(
       context,
       message: result.ok
-          ? providerCredentialSuccessMessage(l10n, legacyCliOf(widget.provider.cli))
-          : providerCredentialFailureMessage(l10n, legacyCliOf(widget.provider.cli), result),
+          ? providerCredentialSuccessMessage(l10n, widget.provider.cli)
+          : providerCredentialFailureMessage(l10n, widget.provider.cli, result),
       variant: result.ok ? TpToastVariant.success : TpToastVariant.error,
     );
   }
@@ -428,7 +428,7 @@ class ProviderCredentialStatusBadge extends StatelessWidget {
     super.key,
   });
 
-  final CliTool cli;
+  final AgentId cli;
   final bool ready;
 
   @override
@@ -457,81 +457,86 @@ class ProviderCredentialStatusBadge extends StatelessWidget {
   }
 }
 
-String _sectionTitle(AppLocalizations l10n, CliTool cli) {
-  return switch (cli) {
-    CliTool.claude => l10n.claude.officialCredentialsTitle,
-    CliTool.cursor => l10n.appProvider.toolCursor,
-    CliTool.codex => l10n.appProvider.toolCodex,
-    CliTool.opencode => l10n.appProvider.toolOpencode,
-    CliTool.flashskyai => l10n.appProvider.toolFlashskyai,
-    CliTool.gemini => l10n.appProvider.toolGemini,
-    CliTool.codebuddy => l10n.appProvider.toolCodebuddy,
-    CliTool.antigravity => l10n.appProvider.toolAntigravity,
-    CliTool.qoder => l10n.appProvider.toolQoder,
-    CliTool.qoderCn => l10n.appProvider.toolQoderCn,
-    CliTool.grok => l10n.appProvider.toolGrok,
+String _sectionTitle(AppLocalizations l10n, AgentId cli) {
+  return switch (cli.value) {
+    'claude' => l10n.claude.officialCredentialsTitle,
+    'cursor' => l10n.appProvider.toolCursor,
+    'codex' => l10n.appProvider.toolCodex,
+    'opencode' => l10n.appProvider.toolOpencode,
+    'flashskyai' => l10n.appProvider.toolFlashskyai,
+    'gemini' => l10n.appProvider.toolGemini,
+    'codebuddy' => l10n.appProvider.toolCodebuddy,
+    'antigravity' => l10n.appProvider.toolAntigravity,
+    'qoder' => l10n.appProvider.toolQoder,
+    'qoder-cn' => l10n.appProvider.toolQoderCn,
+    'grok' => l10n.appProvider.toolGrok,
+    _ => cli.value,
   };
 }
 
 String _actionLabel(
   AppLocalizations l10n,
-  CliTool cli,
+  AgentId cli,
   ProviderCredentialActionKind kind,
 ) {
   return switch (kind) {
-    ProviderCredentialActionKind.login => switch (cli) {
-      CliTool.claude => l10n.claude.officialCredentialsLogin,
-      CliTool.cursor => l10n.cursor.credentialsLogin,
-      CliTool.codex => l10n.codex.credentialsLogin,
-      CliTool.opencode => l10n.opencode.credentialsLogin,
-      CliTool.flashskyai => l10n.appProvider.toolFlashskyai,
-      CliTool.gemini => l10n.appProvider.toolGemini,
-      CliTool.codebuddy => l10n.codebuddy.credentialsLogin,
-      CliTool.antigravity => l10n.antigravity.credentialsLogin,
-      CliTool.qoder => l10n.qoder.credentialsLogin,
-      CliTool.qoderCn => l10n.qoder.credentialsLogin,
-      CliTool.grok => l10n.grok.credentialsLogin,
+    ProviderCredentialActionKind.login => switch (cli.value) {
+      'claude' => l10n.claude.officialCredentialsLogin,
+      'cursor' => l10n.cursor.credentialsLogin,
+      'codex' => l10n.codex.credentialsLogin,
+      'opencode' => l10n.opencode.credentialsLogin,
+      'flashskyai' => l10n.appProvider.toolFlashskyai,
+      'gemini' => l10n.appProvider.toolGemini,
+      'codebuddy' => l10n.codebuddy.credentialsLogin,
+      'antigravity' => l10n.antigravity.credentialsLogin,
+      'qoder' => l10n.qoder.credentialsLogin,
+      'qoder-cn' => l10n.qoder.credentialsLogin,
+      'grok' => l10n.grok.credentialsLogin,
+      _ => cli.value,
     },
-    ProviderCredentialActionKind.importGlobal => switch (cli) {
-      CliTool.claude => l10n.claude.officialCredentialsImportGlobal,
-      CliTool.cursor => l10n.cursor.credentialsImportGlobal,
-      CliTool.codex => l10n.codex.credentialsImportGlobal,
-      CliTool.opencode => l10n.opencode.credentialsImportGlobal,
-      CliTool.flashskyai => l10n.appProvider.toolFlashskyai,
-      CliTool.gemini => l10n.appProvider.toolGemini,
-      CliTool.codebuddy => l10n.appProvider.toolCodebuddy,
-      CliTool.antigravity => l10n.appProvider.toolAntigravity,
-      CliTool.qoder => l10n.appProvider.toolQoder,
-      CliTool.qoderCn => l10n.appProvider.toolQoderCn,
-      CliTool.grok => l10n.grok.credentialsImportGlobal,
+    ProviderCredentialActionKind.importGlobal => switch (cli.value) {
+      'claude' => l10n.claude.officialCredentialsImportGlobal,
+      'cursor' => l10n.cursor.credentialsImportGlobal,
+      'codex' => l10n.codex.credentialsImportGlobal,
+      'opencode' => l10n.opencode.credentialsImportGlobal,
+      'flashskyai' => l10n.appProvider.toolFlashskyai,
+      'gemini' => l10n.appProvider.toolGemini,
+      'codebuddy' => l10n.appProvider.toolCodebuddy,
+      'antigravity' => l10n.appProvider.toolAntigravity,
+      'qoder' => l10n.appProvider.toolQoder,
+      'qoder-cn' => l10n.appProvider.toolQoderCn,
+      'grok' => l10n.grok.credentialsImportGlobal,
+      _ => cli.value,
     },
-    ProviderCredentialActionKind.importFile => switch (cli) {
-      CliTool.claude => l10n.claude.officialCredentialsImportFile,
-      CliTool.cursor => l10n.cursor.credentialsImportFile,
-      CliTool.codex => l10n.codex.credentialsImportFile,
-      CliTool.opencode => l10n.opencode.credentialsImportFile,
-      CliTool.flashskyai => l10n.appProvider.toolFlashskyai,
-      CliTool.gemini => l10n.appProvider.toolGemini,
-      CliTool.codebuddy => l10n.appProvider.toolCodebuddy,
-      CliTool.antigravity => l10n.appProvider.toolAntigravity,
-      CliTool.qoder => l10n.appProvider.toolQoder,
-      CliTool.qoderCn => l10n.appProvider.toolQoderCn,
-      CliTool.grok => l10n.grok.credentialsImportGlobal,
+    ProviderCredentialActionKind.importFile => switch (cli.value) {
+      'claude' => l10n.claude.officialCredentialsImportFile,
+      'cursor' => l10n.cursor.credentialsImportFile,
+      'codex' => l10n.codex.credentialsImportFile,
+      'opencode' => l10n.opencode.credentialsImportFile,
+      'flashskyai' => l10n.appProvider.toolFlashskyai,
+      'gemini' => l10n.appProvider.toolGemini,
+      'codebuddy' => l10n.appProvider.toolCodebuddy,
+      'antigravity' => l10n.appProvider.toolAntigravity,
+      'qoder' => l10n.appProvider.toolQoder,
+      'qoder-cn' => l10n.appProvider.toolQoderCn,
+      'grok' => l10n.grok.credentialsImportGlobal,
+      _ => cli.value,
     },
     ProviderCredentialActionKind.importDirectory =>
       l10n.cursor.credentialsImportFile,
-    ProviderCredentialActionKind.revoke => switch (cli) {
-      CliTool.claude => l10n.claude.officialCredentialsRevoke,
-      CliTool.cursor => l10n.cursor.credentialsRevoke,
-      CliTool.codex => l10n.codex.credentialsRevoke,
-      CliTool.opencode => l10n.opencode.credentialsRevoke,
-      CliTool.flashskyai => l10n.appProvider.toolFlashskyai,
-      CliTool.gemini => l10n.appProvider.toolGemini,
-      CliTool.codebuddy => l10n.appProvider.toolCodebuddy,
-      CliTool.antigravity => l10n.appProvider.toolAntigravity,
-      CliTool.qoder => l10n.appProvider.toolQoder,
-      CliTool.qoderCn => l10n.appProvider.toolQoderCn,
-      CliTool.grok => l10n.appProvider.toolGrok,
+    ProviderCredentialActionKind.revoke => switch (cli.value) {
+      'claude' => l10n.claude.officialCredentialsRevoke,
+      'cursor' => l10n.cursor.credentialsRevoke,
+      'codex' => l10n.codex.credentialsRevoke,
+      'opencode' => l10n.opencode.credentialsRevoke,
+      'flashskyai' => l10n.appProvider.toolFlashskyai,
+      'gemini' => l10n.appProvider.toolGemini,
+      'codebuddy' => l10n.appProvider.toolCodebuddy,
+      'antigravity' => l10n.appProvider.toolAntigravity,
+      'qoder' => l10n.appProvider.toolQoder,
+      'qoder-cn' => l10n.appProvider.toolQoderCn,
+      'grok' => l10n.appProvider.toolGrok,
+      _ => cli.value,
     },
   };
 }
