@@ -10,19 +10,30 @@ import '../app_provider/provider_icon_registry.dart';
 String? cliBrandIconKey(CliTool cli) =>
     AppAgentRegistry.instance.metadata(cli.value)?.iconKey;
 
-IconData cliToolIconData(CliTool cli) => switch (cli) {
-  CliTool.flashskyai => Icons.bolt_outlined,
-  CliTool.claude => Icons.terminal_outlined,
-  CliTool.codex => Icons.integration_instructions_outlined,
-  CliTool.opencode => Icons.code_outlined,
-  CliTool.cursor => Icons.mouse_outlined,
-  CliTool.gemini => Icons.auto_awesome_outlined,
-  CliTool.codebuddy => Icons.workspaces_outline,
-  CliTool.antigravity => Icons.rocket_launch_outlined,
-  CliTool.qoder => Icons.terminal,
-  CliTool.qoderCn => Icons.terminal,
-  CliTool.grok => Icons.auto_awesome_motion_outlined,
+/// Fallback Material icon per agent identity (`AgentId.value`), used when no
+/// bundled provider icon exists. Keyed by identity string so a new agent only
+/// adds one entry here instead of editing a `switch (CliTool)`.
+const Map<String, IconData> _agentFallbackIcons = {
+  'flashskyai': Icons.bolt_outlined,
+  'claude': Icons.terminal_outlined,
+  'codex': Icons.integration_instructions_outlined,
+  'opencode': Icons.code_outlined,
+  'cursor': Icons.mouse_outlined,
+  'gemini': Icons.auto_awesome_outlined,
+  'codebuddy': Icons.workspaces_outline,
+  'antigravity': Icons.rocket_launch_outlined,
+  'qoder': Icons.terminal,
+  'qoder-cn': Icons.terminal,
+  'grok': Icons.auto_awesome_motion_outlined,
 };
+
+/// Fallback icon for an agent identity, or `null` when none is declared.
+/// [agentFallbackIcons] is the completeness gate's subject: every registered
+/// identity must appear here.
+IconData? agentFallbackIcon(String agentId) => _agentFallbackIcons[agentId];
+
+IconData cliToolIconData(CliTool cli) =>
+    agentFallbackIcon(cli.value) ?? Icons.terminal_outlined;
 
 /// Renders a CLI brand mark (TeamPilot logo, bundled vendor icon, or fallback).
 class CliBrandIcon extends StatelessWidget {
