@@ -1,3 +1,4 @@
+import '../../../models/agent_identity.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -293,7 +294,7 @@ class _HomeNewTeamDialogState extends State<HomeNewTeamDialog> {
       setState(() {
         _genProgress = 1.0;
         _draft = draft;
-        _cli = setting.cli;
+        _cli = legacyCliOf(setting.cli);
         _providerId = setting.providerId;
       });
       // Auto-create the team from the streamed draft and close the dialog.

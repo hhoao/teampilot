@@ -1,3 +1,5 @@
+import 'package:teampilot_common/agent_id.dart';
+import '../../models/agent_identity.dart';
 import '../../cubits/app_provider_cubit.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/ai_feature_setting.dart';
@@ -29,7 +31,7 @@ AiFeatureSetting resolveAiFeatureSetting({
     if (preset != null) {
       return AiFeatureSetting(
         activePresetId: presetId,
-        cli: preset.cli,
+        cli: preset.cli.agentId,
         providerId: preset.provider,
         model: preset.model,
         effort: preset.effort,
@@ -37,11 +39,11 @@ AiFeatureSetting resolveAiFeatureSetting({
     }
   }
 
-  final cli = stored?.cli ?? defaultCli;
+  final cli = stored?.cli ?? defaultCli.agentId;
   final catalogCli = _catalogCli(registry, cli);
   final providers = catalogCli == null
       ? const <AppProviderConfig>[]
-      : appProviders.providersFor(catalogCli);
+      : appProviders.providersFor(legacyCliOf(catalogCli));
 
   final storedProviderId = stored?.providerId.trim() ?? '';
   final providerId =
@@ -51,7 +53,7 @@ AiFeatureSetting resolveAiFeatureSetting({
       : _defaultProviderId(appProviders, catalogCli ?? cli, providers);
 
   final provider = providers.where((p) => p.id == providerId).firstOrNull;
-  final modelCap = registry.capability<ProviderCapability>(cli);
+  final modelCap = registry.capability<ProviderCapability>(legacyCliOf(cli));
   final storedModel = stored?.model.trim() ?? '';
   final model = storedModel.isNotEmpty
       ? storedModel
@@ -67,16 +69,18 @@ AiFeatureSetting resolveAiFeatureSetting({
   );
 }
 
-CliTool? _catalogCli(CliToolRegistry registry, CliTool cli) {
-  return registry.capability<ProviderCapability>(cli) != null ? cli : null;
+AgentId? _catalogCli(CliToolRegistry registry, AgentId cli) {
+  return registry.capability<ProviderCapability>(legacyCliOf(cli)) != null
+      ? cli
+      : null;
 }
 
 String _defaultProviderId(
   AppProviderState appProviders,
-  CliTool cli,
+  AgentId cli,
   List<AppProviderConfig> providers,
 ) {
-  final global = appProviders.selectedProviderIdByCli[cli];
+  final global = appProviders.selectedProviderIdByCli[legacyCliOf(cli)];
   if (global != null && providers.any((p) => p.id == global)) {
     return global;
   }
@@ -85,13 +89,13 @@ String _defaultProviderId(
 
 /// Provider list for [cli] when a catalog exists; empty otherwise.
 List<AppProviderConfig> aiFeatureProvidersForCli(
-  CliTool cli,
+  AgentId cli,
   AppProviderState appProviders,
   CliToolRegistry registry,
 ) {
   final catalogCli = _catalogCli(registry, cli);
   if (catalogCli == null) return const [];
-  return appProviders.providersFor(catalogCli);
+  return appProviders.providersFor(legacyCliOf(catalogCli));
 }
 
 /// Whether the user has explicitly saved AI feature settings (preset or custom).
@@ -124,7 +128,9 @@ bool aiFeatureIsConfigured({
   final provider = providers.where((p) => p.id == providerId).firstOrNull;
   if (provider == null) return false;
 
-  final modelCapability = registry.capability<ProviderCapability>(stored.cli);
+  final modelCapability = registry.capability<ProviderCapability>(
+    legacyCliOf(stored.cli),
+  );
   if (modelCapability != null &&
       modelCapability.pickerMode(provider) == ProviderModelPickerMode.hidden) {
     return true;
@@ -174,7 +180,7 @@ String aiFeatureConfigLine({
     }
   }
 
-  final def = registry.tryGet(resolved.cli);
+  final def = registry.tryGet(legacyCliOf(resolved.cli));
   final cliLabel = def == null ? resolved.cli.value : cliDisplayName(def, l10n);
   final providerName = provider?.name.trim() ?? '';
   final modelLabel = resolved.model.trim();

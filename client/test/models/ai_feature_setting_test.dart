@@ -1,6 +1,6 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/ai_feature_setting.dart';
-import 'package:teampilot/models/team_config.dart';
 
 void main() {
   test('AiFeatureId.tryParse maps keys and rejects junk', () {
@@ -12,14 +12,14 @@ void main() {
   test('round-trips through json', () {
     const setting = AiFeatureSetting(
       activePresetId: 'preset-1',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       providerId: 'claude-official',
       model: 'sonnet',
       effort: 'high',
     );
     final restored = AiFeatureSetting.fromJson(setting.toJson());
     expect(restored.activePresetId, 'preset-1');
-    expect(restored.cli, CliTool.claude);
+    expect(restored.cli, const AgentId('claude'));
     expect(restored.providerId, 'claude-official');
     expect(restored.model, 'sonnet');
     expect(restored.effort, 'high');
@@ -27,7 +27,7 @@ void main() {
 
   test('fromJson tolerates missing fields', () {
     final s = AiFeatureSetting.fromJson(const {});
-    expect(s.cli, CliTool.claude);
+    expect(s.cli, const AgentId('claude'));
     expect(s.providerId, '');
     expect(s.model, '');
     expect(s.effort, '');
@@ -35,7 +35,7 @@ void main() {
 
   test('copyWith overrides selected fields', () {
     const s = AiFeatureSetting(
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       providerId: 'p',
       model: 'm',
     );

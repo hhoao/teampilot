@@ -1,3 +1,4 @@
+import '../../../models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -96,7 +97,7 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
       globalPresets: widget.presets,
     );
     _generator = SimpleLaunchFourTuple(
-      cli: resolved.cli,
+      cli: cliToolOf(resolved.cli) ?? kDefaultCli,
       providerId: resolved.providerId,
       modelId: resolved.model,
       effort: resolved.effort,
@@ -177,7 +178,7 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
     if (generator == null) return null;
     return AiFeatureSetting(
       activePresetId: null,
-      cli: generator.cli,
+      cli: generator.cli.agentId,
       providerId: generator.providerId,
       model: generator.modelId,
       effort: generator.effort,
@@ -588,7 +589,7 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
       AiFeatureId.teamGenerate,
       AiFeatureSetting(
         activePresetId: null,
-        cli: generator.cli,
+        cli: generator.cli.agentId,
         providerId: generator.providerId,
         model: generator.modelId,
         effort: generator.effort,

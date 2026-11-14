@@ -1,6 +1,6 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/ai_feature_setting.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/ai_generation/headless_ai_service.dart';
 import '../../support/in_memory_filesystem.dart';
 
@@ -33,7 +33,7 @@ void main() {
 
       final result = await svc.runStreaming(
         setting: const AiFeatureSetting(
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           providerId: 'p',
           model: 'sonnet',
         ),
@@ -68,7 +68,7 @@ void main() {
     expect(
       () => svc.runStreaming(
         setting: const AiFeatureSetting(
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           providerId: 'p',
           model: 'sonnet',
         ),
@@ -107,7 +107,7 @@ void main() {
 
     final result = await svc.runStreaming(
       setting: const AiFeatureSetting(
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         providerId: 'p',
         model: 'sonnet',
       ),

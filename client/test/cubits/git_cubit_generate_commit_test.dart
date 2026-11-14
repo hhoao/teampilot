@@ -1,10 +1,10 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/git_cubit.dart';
 import 'package:teampilot/models/ai_feature_setting.dart';
 import 'package:teampilot/models/git_status.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/ai_generation/headless_ai_service.dart';
 import 'package:teampilot/services/git/git_service.dart';
 import '../support/in_memory_filesystem.dart';
@@ -35,7 +35,7 @@ class _StubGitService extends GitService {
 }
 
 const _setting = AiFeatureSetting(
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   providerId: 'p',
   model: 'm',
 );

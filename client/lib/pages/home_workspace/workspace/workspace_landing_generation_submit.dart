@@ -1,3 +1,4 @@
+import '../../../models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -67,7 +68,9 @@ Future<bool> submitWorkspaceLandingGeneration(
   final preflight = await coordinator.preflight(
     workspace: workspace,
     originalPrompt: trimmed,
-    generatorCli: resolvedGenerator?.cli,
+    generatorCli: resolvedGenerator == null
+        ? null
+        : legacyCliOf(resolvedGenerator.cli),
   );
   if (preflight.issues.isNotEmpty) {
     if (context.mounted) {
@@ -77,7 +80,7 @@ Future<bool> submitWorkspaceLandingGeneration(
   }
 
   final generatorIdentity = SimpleLaunchIdentity.resolve(
-    cli: resolvedGenerator!.cli,
+    cli: legacyCliOf(resolvedGenerator!.cli),
     provider: resolvedGenerator.providerId,
     model: resolvedGenerator.model,
     effort: resolvedGenerator.effort,

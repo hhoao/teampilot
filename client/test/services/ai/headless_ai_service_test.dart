@@ -1,8 +1,8 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/ai_feature_setting.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/ai_generation/headless_ai_service.dart';
 import 'package:teampilot/services/cli/registry/capabilities/headless_capability.dart';
 import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_contribution.dart';
@@ -53,7 +53,7 @@ void main() {
   });
 
   AiFeatureSetting setting({String effort = ''}) => AiFeatureSetting(
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     providerId: 'claude-official',
     model: 'sonnet',
     effort: effort,
@@ -237,7 +237,7 @@ void main() {
 
     await service.run(
       setting: AiFeatureSetting(
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         providerId: 'p',
         model: 'm',
       ),

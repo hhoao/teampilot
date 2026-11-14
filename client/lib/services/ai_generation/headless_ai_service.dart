@@ -1,3 +1,4 @@
+import '../../models/agent_identity.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -224,7 +225,7 @@ class HeadlessAiService {
     bool useWslPaths = false,
     Duration timeout = const Duration(seconds: 90),
   }) async {
-    final cli = setting.cli;
+    final cli = legacyCliOf(setting.cli);
     final cap = _registry.capability<HeadlessCapability>(cli);
     if (cap == null || !cap.isSupported) {
       throw HeadlessAiException(
@@ -388,7 +389,7 @@ class HeadlessAiService {
     bool useWslPaths = false,
     Duration timeout = const Duration(seconds: 120),
   }) async {
-    final cli = setting.cli;
+    final cli = legacyCliOf(setting.cli);
     final cap = _registry.capability<HeadlessCapability>(cli);
     if (cap == null || !cap.isSupported) {
       throw HeadlessAiException(

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,7 +45,7 @@ class _SeededAppProviderCubit extends AppProviderCubit {
 }
 
 final _generatorSetting = AiFeatureSetting(
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   providerId: _providerId,
   model: _modelId,
 );

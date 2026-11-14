@@ -1,3 +1,5 @@
+import '../../models/team_config.dart';
+import '../../models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -110,14 +112,14 @@ class AiFeatureConfigRow extends StatelessWidget {
       globalPresets: presets,
     );
     final cli = resolved.cli;
-    final cliDef = registry.tryGet(cli);
+    final cliDef = registry.tryGet(legacyCliOf(cli));
     final providers = aiFeatureProvidersForCli(cli, appProviders, registry);
     final provider = providers
         .where((p) => p.id == resolved.providerId)
         .firstOrNull;
     final hidesModelPicker = workspaceCliHidesModelPicker(
       registry,
-      cli,
+      legacyCliOf(cli),
       provider,
     );
     final configured = aiFeatureIsConfigured(
@@ -153,7 +155,7 @@ class AiFeatureConfigRow extends StatelessWidget {
                     )
                   : cliDef != null
                   ? CliBrandIcon(
-                      cli: cli,
+                      cli: cliToolOf(cli) ?? kDefaultCli,
                       definition: cliDef,
                       label: cliDisplayName(cliDef, l10n),
                       size: 40,
@@ -299,7 +301,7 @@ class _AiFeatureConfigureDialogState extends State<AiFeatureConfigureDialog> {
   void initState() {
     super.initState();
     _activePresetId = widget.initial.activePresetId;
-    _cli = widget.initial.cli;
+    _cli = legacyCliOf(widget.initial.cli);
     _providerId = widget.initial.providerId;
     _modelId = widget.initial.model;
     _effortId = widget.initial.effort;
@@ -321,7 +323,7 @@ class _AiFeatureConfigureDialogState extends State<AiFeatureConfigureDialog> {
       widget.feature,
       AiFeatureSetting(
         activePresetId: _isPresetActive ? _activePresetId : null,
-        cli: _cli,
+        cli: _cli.agentId,
         providerId: _providerId,
         model: _modelId,
         effort: _effortId,
@@ -335,7 +337,7 @@ class _AiFeatureConfigureDialogState extends State<AiFeatureConfigureDialog> {
     final registry = CliToolRegistryScope.of(context);
     final appProviders = context.read<AppProviderCubit>().state;
     final nextProviders = aiFeatureProvidersForCli(
-      nextCli,
+      nextCli.agentId,
       appProviders,
       registry,
     );
@@ -365,7 +367,7 @@ class _AiFeatureConfigureDialogState extends State<AiFeatureConfigureDialog> {
   void _applyProvider(String value) {
     final registry = CliToolRegistryScope.of(context);
     final appProviders = context.read<AppProviderCubit>().state;
-    final providers = aiFeatureProvidersForCli(_cli, appProviders, registry);
+    final providers = aiFeatureProvidersForCli(_cli.agentId, appProviders, registry);
     final nextProvider = providers.where((p) => p.id == value).firstOrNull;
     final modelCap = registry.capability<ProviderCapability>(_cli);
     final nextModel =
@@ -390,7 +392,7 @@ class _AiFeatureConfigureDialogState extends State<AiFeatureConfigureDialog> {
       mode: PresetLaunchPickerMode.withCustomOption,
       eligiblePresets: eligiblePresets,
     );
-    final providers = aiFeatureProvidersForCli(_cli, appProviders, registry);
+    final providers = aiFeatureProvidersForCli(_cli.agentId, appProviders, registry);
 
     return TpDialog(
       maxWidth: 680,
