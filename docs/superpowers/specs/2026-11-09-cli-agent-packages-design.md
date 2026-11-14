@@ -2257,3 +2257,41 @@ cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_
 ### 34.5 结转
 
 `services/resource`（27 处；现在 hook 路径只剩 legacy `HookCapability`/`CliToolRegistry` 边界）、`services/provider_usage`（30）、`services/agent_runtime` 剩余 legacy 能力查询、`services/chat`（252）、`models/`（92）、`cubits/`（106）、`pages|widgets`。**下一个真正的大闸门是 models 层**（`AppProviderConfig.cli` / `TeamMemberConfig.cli`）：它同时卡住 provider_usage / ai_generation / mcp / resource 四批；建议单开一个 checkpoint 做「模型翻转 + 全量 suite」。
+
+## 35. Spec 10.11 验收记录（投递身份 `PromptDelivery` → `AgentId`；U1 实测规模）
+
+日期 2026-11-14。BASE = `a56d26f8e`（10.10 计划）。**状态：`DONE`（全绿）**；U1（会话身份簇）本轮**实测后未执行**，数据记录在 §35.4。
+
+### 35.1 交付
+
+| commit | 内容 |
+|---|---|
+| `d28238195` | `refactor(delivery): carry prompt-delivery agent identity as AgentId` —— **14 文件 +47/−36** |
+
+`PromptDelivery.cli` / `PromptDeliveryRequest.cli` → `AgentId`（store 读写 `value` / `tryDecodeAgentId`）；`prompt_delivery_coordinator` 里 10.8 引入的 `delivery.cli.agentId == event.cli` 收敛为 `delivery.cli == event.cli`（两侧现在同类型）；`tab_member_pty_delivery` 在构造点 `.agentId`、legacy `TerminalBehaviorCapability` 查询处用桥；`team_generation_handoff_service` 的 lead cli 转换。
+
+新增 **`legacyCliOf(AgentId)`**（`models/agent_identity.dart`）：legacy `CliToolRegistry` 能力的统一桥（`cliToolOf(id) ?? kDefaultCli`），供后续批次复用，避免每处重复写 `??`。
+
+### 35.2 验证
+
+- 全量 suite `/tmp/spec10-11-full-suite.log` **EXIT=0**、末行 `14:32 +12767 ~2: All tests passed!`、`[E]`0。
+- 定向：prompt_delivery + team_generation + pty delivery + launch host **+124**；群组 **+414**。
+- `flutter analyze` **81 / 0**（与 HEAD 逐条 diff 0 新增；3 个失效 import 已删）。
+- `CliTool`：**1749 → 1750 处**（+1 = 新增的 `legacyCliOf` 桥定义）、389 → 387 文件。
+
+### 35.3 设计裁定
+
+投递记录是「会话身份簇」之外的独立单元：它不与 `AppSession.cli` / `SessionMemberBinding.cli` join，因此可以单独翻转。翻转后 10.8 的跨类型比较隐患从结构上消除（不再依赖 `.agentId` 补齐）。
+
+### 35.4 U1（会话身份簇）实测规模 —— 本轮未执行
+
+按 §34 计划尝试把 `AppSession.cli` + `SessionMemberBinding.cli` + `SessionListEntry.cli` 一起翻转，实测：
+
+- **288 个编译错误**：lib **63 处 / 26 文件**，test ~225 处。
+- lib 侧 63 处的分布：`session_lifecycle_service` 12、`acp_runtime_attach` 10、`session_connect_orchestrator` 8、`session_repository` 6、`acp_compose_permission` 4、`member_acp_stamp` 3、`session_chat_compose_section` 3，其余 1–2。
+- 典型形态：`member.cli ?? session.cli ?? kDefaultCli` 推断成 `Object`；`resolveAcpOnTarget` / `acpAvailabilityFor` / `stampMemberAcp` / `_build(cli:)` / `TeamProfile(cli:)` / `SessionLaunchConfig(cli:)` 等下游签名仍收 `CliTool`。
+- 结论：U1 是**一次性大改**，需要把 launcher 的 ACP/launch/config 系列签名一并翻到 `AgentId`，不是「字段 + 桥」能收尾的。已在提交前回滚（工作树无残留），规模数据并入 §10.10 计划。
+
+### 35.5 结转
+
+U1 会话身份簇（288 错误清单已量化，需单开一次完整会话）；U2/U3 按 §10.10 计划；`CliTool.values` 27 处、legacy 双轨、双份副本仍待 U1/U2 之后。
