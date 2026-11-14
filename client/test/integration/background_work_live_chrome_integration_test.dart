@@ -1,9 +1,9 @@
 @Tags(['integration', 'cross-platform'])
 library;
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/seat_lease_cubit.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/pages/chat/session_history_live_chrome.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event_projection.dart';
@@ -24,7 +24,7 @@ void main() {
   const memberId = 'm1';
 
   RuntimeEventEnvelope envelope(
-    CliTool cli,
+    AgentId cli,
     Map<String, Object?> raw,
     int sequence,
   ) => RuntimeEventEnvelope(
@@ -59,7 +59,7 @@ void main() {
   group('claude: Stop background_tasks snapshot drives the footer', () {
     test('a turn with no background work ends with no footer', () {
       projection.apply(
-        envelope(CliTool.claude, {
+        envelope(AgentId('claude'), {
           'hook_event_name': 'Stop',
           'background_tasks': <Object?>[],
         }, 1),
@@ -69,7 +69,7 @@ void main() {
 
     test('a paused background shell keeps the footer after the turn', () {
       projection.apply(
-        envelope(CliTool.claude, {
+        envelope(AgentId('claude'), {
           'hook_event_name': 'Stop',
           'background_tasks': [
             {'id': 't1', 'type': 'shell', 'status': 'running'},
@@ -82,14 +82,14 @@ void main() {
     test('an older payload without the key leaves the footer alone', () {
       // flashskyai / older claude: absent must not read as "nothing running".
       projection.apply(
-        envelope(CliTool.claude, {'hook_event_name': 'Stop'}, 1),
+        envelope(AgentId('claude'), {'hook_event_name': 'Stop'}, 1),
       );
       expect(chromeFor(leases), SessionHistoryLiveChrome.none);
     });
 
     test('the next turn clearing the snapshot drops the footer', () {
       projection.apply(
-        envelope(CliTool.claude, {
+        envelope(AgentId('claude'), {
           'hook_event_name': 'Stop',
           'background_tasks': [
             {'id': 't1', 'type': 'subagent', 'status': 'running'},
@@ -99,7 +99,7 @@ void main() {
       expect(chromeFor(leases), SessionHistoryLiveChrome.background);
 
       projection.apply(
-        envelope(CliTool.claude, {
+        envelope(AgentId('claude'), {
           'hook_event_name': 'Stop',
           'background_tasks': <Object?>[],
         }, 2),
@@ -109,7 +109,7 @@ void main() {
 
     test('a <task-id>-only notification releases the snapshot lease', () {
       projection.apply(
-        envelope(CliTool.claude, {
+        envelope(AgentId('claude'), {
           'hook_event_name': 'Stop',
           'background_tasks': [
             {'id': 'bi6wlgsf3', 'type': 'shell', 'status': 'running'},
@@ -119,7 +119,7 @@ void main() {
       expect(chromeFor(leases), SessionHistoryLiveChrome.background);
 
       projection.apply(
-        envelope(CliTool.claude, {
+        envelope(AgentId('claude'), {
           'hook_event_name': 'UserPromptSubmit',
           'prompt':
               '<task-notification>\n'
@@ -135,7 +135,7 @@ void main() {
   group('opencode: plugin events drive the footer', () {
     test('a background shell acquires then releases the footer', () {
       projection.apply(
-        envelope(CliTool.opencode, {
+        envelope(AgentId('opencode'), {
           'event': 'shell.started',
           'shell_id': 'sh_1',
         }, 1),
@@ -143,7 +143,7 @@ void main() {
       expect(chromeFor(leases), SessionHistoryLiveChrome.background);
 
       projection.apply(
-        envelope(CliTool.opencode, {
+        envelope(AgentId('opencode'), {
           'event': 'shell.ended',
           'shell_id': 'sh_1',
         }, 2),
@@ -153,7 +153,7 @@ void main() {
 
     test('a child session (subagent) holds the footer until it stops', () {
       projection.apply(
-        envelope(CliTool.opencode, {
+        envelope(AgentId('opencode'), {
           'event': 'subagent.started',
           'subagent_id': 'ses_child',
         }, 1),
@@ -161,7 +161,7 @@ void main() {
       expect(chromeFor(leases), SessionHistoryLiveChrome.background);
 
       projection.apply(
-        envelope(CliTool.opencode, {
+        envelope(AgentId('opencode'), {
           'event': 'subagent.stopped',
           'subagent_id': 'ses_child',
         }, 2),

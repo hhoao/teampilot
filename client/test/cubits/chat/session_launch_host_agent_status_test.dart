@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
 import 'package:teampilot/services/chat/session/session_data_store.dart';
@@ -80,7 +81,7 @@ void main() {
           AgentSeatAttention.waiting,
         );
         expect(seats.resolveCli('s1', 'm1'), isNull);
-        expect(seats.resolveCli('s2', 'm1'), CliTool.codex);
+        expect(seats.resolveCli('s2', 'm1'), const AgentId('codex'));
         expect(
           pending.take(sessionId: 's1', memberId: 'm1', requestId: 'req-1'),
           isNull,
@@ -222,7 +223,7 @@ class _RuntimeCompositionHarness {
     gateway = AgentEventGateway(
       journal: journal,
       stream: stream,
-      resolveCli: (_, __) => CliTool.claude,
+      resolveCli: (_, __) => const AgentId('claude'),
       projections: [attentionProjection],
       clock: () => now,
     );

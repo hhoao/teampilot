@@ -1,3 +1,6 @@
+import 'package:teampilot_common/agent_id.dart';
+
+import '../../models/agent_identity.dart';
 import '../../models/team_config.dart';
 import 'agent_attention_state.dart';
 import 'agent_status_seat_lookup_port.dart';
@@ -35,8 +38,8 @@ class AgentStatusSeatLookup implements AgentStatusSeatLookupPort {
     _seats.removeWhere((k, _) => k.startsWith(prefix));
   }
 
-  CliTool? resolveCli(String sessionId, String memberId) =>
-      _seats[agentSeatKey(sessionId: sessionId, memberId: memberId)]?.cli;
+  AgentId? resolveCli(String sessionId, String memberId) =>
+      _seats[agentSeatKey(sessionId: sessionId, memberId: memberId)]?.cli.agentId;
 
   bool resolveSkipPermissions(String sessionId, String memberId) =>
       _seats[agentSeatKey(sessionId: sessionId, memberId: memberId)]

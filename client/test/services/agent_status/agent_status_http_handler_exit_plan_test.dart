@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/agent_status/agent_attention_state.dart';
 import 'package:teampilot/services/agent_runtime/agent_event_gateway.dart';
 import 'package:teampilot/services/agent_status/exit_plan_mode_hook_gate.dart';
@@ -30,7 +30,7 @@ void main() {
     gateway.attachAgentEventGateway(
       AgentEventGateway.forAttention(
         attention: cubit,
-        resolveCli: (_, __) => CliTool.claude,
+        resolveCli: (_, __) => AgentId('claude'),
         resolveSkipPermissions: (_, __) => false,
         exitPlanModeHookGate: gate,
         exitPlanPermissionRequestGate: permissionGate,
@@ -267,7 +267,7 @@ void main() {
       soloGateway.attachAgentEventGateway(
         AgentEventGateway.forAttention(
           attention: soloCubit,
-          resolveCli: (_, __) => CliTool.claude,
+          resolveCli: (_, __) => AgentId('claude'),
           resolveSkipPermissions: (_, __) => false,
         ),
       );

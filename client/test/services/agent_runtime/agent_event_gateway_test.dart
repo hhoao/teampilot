@@ -1,5 +1,5 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/agent_runtime/agent_event_gateway.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event_journal.dart';
@@ -24,7 +24,7 @@ void main() {
         journal: journal,
         stream: stream,
         registry: CliToolRegistry.builtIn(),
-        resolveCli: (_, __) => CliTool.codex,
+        resolveCli: (_, __) => AgentId('codex'),
         clock: () => DateTime.utc(2026, 8, 25),
       );
 
@@ -53,7 +53,7 @@ void main() {
         journal: journal,
         stream: SeatEventStream(),
         registry: CliToolRegistry.builtIn(),
-        resolveCli: (_, __) => CliTool.codex,
+        resolveCli: (_, __) => AgentId('codex'),
         clock: () => DateTime.utc(2026, 8, 25),
       );
       await first.handleJson(seat, {
@@ -66,7 +66,7 @@ void main() {
         journal: journal,
         stream: SeatEventStream(),
         registry: CliToolRegistry.builtIn(),
-        resolveCli: (_, __) => CliTool.codex,
+        resolveCli: (_, __) => AgentId('codex'),
         clock: () => DateTime.utc(2026, 8, 25),
       );
       await restarted.handleJson(seat, {

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event.dart';
@@ -33,7 +34,7 @@ void main() {
   RuntimeEventEnvelope promptSubmitted({required String text}) =>
       RuntimeEventEnvelope(
         seat: seat,
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         kind: RuntimeEventKind.promptSubmitted,
         occurredAt: now,
         prompt: text,
@@ -172,7 +173,7 @@ void main() {
       await coordinator.onRuntimeEvent(
         RuntimeEventEnvelope(
           seat: seat,
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           kind: RuntimeEventKind.promptSubmitted,
           occurredAt: now,
           prompt: 'same',
@@ -183,7 +184,7 @@ void main() {
       await coordinator.onRuntimeEvent(
         RuntimeEventEnvelope(
           seat: seat,
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           kind: RuntimeEventKind.promptSubmitted,
           occurredAt: now,
           prompt: 'same',

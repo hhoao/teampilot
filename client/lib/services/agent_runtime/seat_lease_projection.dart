@@ -1,4 +1,6 @@
 import '../../cubits/seat_lease_cubit.dart';
+import '../../models/agent_identity.dart';
+import '../../models/team_config.dart';
 import '../agent_status/seat_lease.dart';
 import '../cli/registry/capabilities/chat_interaction_capability.dart';
 import '../cli/registry/cli_tool_registry.dart';
@@ -25,7 +27,9 @@ RuntimeEventProjection seatLeaseProjection({
       final raw = event.raw;
       if (raw == null) return;
       final status = effectiveRegistry
-          .capability<ChatInteractionCapability>(event.cli)
+          .capability<ChatInteractionCapability>(
+            cliToolOf(event.cli) ?? kDefaultCli,
+          )
           ?.normalize(raw);
       if (status == null) return;
 

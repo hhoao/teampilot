@@ -1,4 +1,4 @@
-import '../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 enum RuntimeEventKind { promptSubmitted, statusReported, seatIdle }
 
@@ -34,7 +34,7 @@ final class RuntimeEventEnvelopeDraft {
 
   factory RuntimeEventEnvelopeDraft.promptSubmitted({
     required RuntimeSeatKey seat,
-    required CliTool cli,
+    required AgentId cli,
     required String prompt,
     required DateTime occurredAt,
     Map<String, Object?>? raw,
@@ -54,7 +54,7 @@ final class RuntimeEventEnvelopeDraft {
 
   factory RuntimeEventEnvelopeDraft.statusReported({
     required RuntimeSeatKey seat,
-    required CliTool cli,
+    required AgentId cli,
     required DateTime occurredAt,
     required Map<String, Object?> raw,
     String? nativeEventId,
@@ -69,7 +69,7 @@ final class RuntimeEventEnvelopeDraft {
 
   factory RuntimeEventEnvelopeDraft.seatIdle({
     required RuntimeSeatKey seat,
-    required CliTool cli,
+    required AgentId cli,
     required DateTime occurredAt,
   }) => RuntimeEventEnvelopeDraft._(
     seat: seat,
@@ -79,7 +79,7 @@ final class RuntimeEventEnvelopeDraft {
   );
 
   final RuntimeSeatKey seat;
-  final CliTool cli;
+  final AgentId cli;
   final RuntimeEventKind kind;
   final DateTime occurredAt;
   final String? prompt;

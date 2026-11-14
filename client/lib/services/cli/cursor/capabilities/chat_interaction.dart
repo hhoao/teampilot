@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../agent_status/agent_attention_state.dart';
 import '../../../agent_status/agent_status_event.dart';
 import '../../../agent_status/agent_status_tool_input.dart';
@@ -73,7 +74,7 @@ final class CursorChatInteraction
     if (prompt == null || prompt.isEmpty) return null;
     return RuntimeEventEnvelopeDraft.promptSubmitted(
       seat: seat,
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       prompt: prompt,
       occurredAt: occurredAt,
       correlationStrength: promptCorrelationStrength,

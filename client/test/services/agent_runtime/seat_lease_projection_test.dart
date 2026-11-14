@@ -1,6 +1,6 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/seat_lease_cubit.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event.dart';
 import 'package:teampilot/services/agent_runtime/seat_lease_projection.dart';
 import 'package:teampilot/services/agent_status/agent_attention_state.dart'
@@ -13,7 +13,7 @@ RuntimeEventEnvelope _envelope(
   int sequence = 1,
 }) => RuntimeEventEnvelope(
   seat: const RuntimeSeatKey(sessionId: 's1', memberId: 'm1'),
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   kind: kind,
   occurredAt: DateTime(2026, 1, 1),
   sequence: sequence,
@@ -141,7 +141,7 @@ void main() {
 
       final idle = RuntimeEventEnvelope(
         seat: const RuntimeSeatKey(sessionId: 's1', memberId: 'm1'),
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         kind: RuntimeEventKind.seatIdle,
         occurredAt: DateTime(2026, 1, 1),
         sequence: 2,
@@ -254,7 +254,7 @@ void main() {
       RuntimeEventEnvelope opencode(Map<String, Object?> raw, int sequence) =>
           RuntimeEventEnvelope(
             seat: const RuntimeSeatKey(sessionId: 's1', memberId: 'm1'),
-            cli: CliTool.opencode,
+            cli: AgentId('opencode'),
             kind: RuntimeEventKind.statusReported,
             occurredAt: DateTime(2026, 1, 1),
             sequence: sequence,

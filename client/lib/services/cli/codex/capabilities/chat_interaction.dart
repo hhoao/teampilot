@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../agent_status/agent_status_event.dart';
 import '../../../agent_runtime/runtime_event.dart';
 import '../../../../models/hook_entry.dart';
@@ -28,7 +29,7 @@ final class CodexChatInteraction
     if (prompt == null || prompt.isEmpty) return null;
     return RuntimeEventEnvelopeDraft.promptSubmitted(
       seat: seat,
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       prompt: prompt,
       occurredAt: occurredAt,
       correlationStrength: promptCorrelationStrength,

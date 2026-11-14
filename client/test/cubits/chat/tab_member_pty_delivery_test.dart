@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/launch/connect/chat_session_shell_factory.dart';
 import 'package:teampilot/services/chat/session/chat_tab_store.dart';
@@ -270,7 +271,7 @@ void main() {
       await coordinator.onRuntimeEvent(
         RuntimeEventEnvelope(
           seat: seat,
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           kind: RuntimeEventKind.promptSubmitted,
           occurredAt: DateTime.utc(2026, 8, 25),
           prompt: text,
@@ -585,7 +586,7 @@ final class _DeliveryHarness {
       coordinator!.onRuntimeEvent(
         RuntimeEventEnvelope(
           seat: const RuntimeSeatKey(sessionId: 's', memberId: 'm'),
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           kind: RuntimeEventKind.promptSubmitted,
           occurredAt: DateTime.utc(2026, 8, 25),
           prompt: prompt,

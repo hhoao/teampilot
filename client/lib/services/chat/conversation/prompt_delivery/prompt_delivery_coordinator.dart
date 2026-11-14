@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import '../../../../models/agent_identity.dart';
 import '../../../agent_runtime/runtime_event.dart';
 import '../../../../utils/logging/logger.dart';
 import 'prompt_delivery.dart';
@@ -241,7 +242,7 @@ final class PromptDeliveryCoordinator {
       final delivery = await store.read(exactId);
       if (delivery != null &&
           delivery.seat == event.seat &&
-          delivery.cli == event.cli &&
+          delivery.cli.agentId == event.cli &&
           delivery.state == PromptDeliveryState.submitIssued) {
         await _confirm(delivery);
       }
@@ -251,7 +252,7 @@ final class PromptDeliveryCoordinator {
     final active = await store.activeFor(event.seat);
     if (active.length != 1) return;
     final delivery = active.single;
-    if (delivery.cli != event.cli ||
+    if (delivery.cli.agentId != event.cli ||
         delivery.state != PromptDeliveryState.submitIssued ||
         !delivery.acceptsWeakConfirmation ||
         delivery.normalizedText != normalizePromptText(event.prompt ?? '')) {

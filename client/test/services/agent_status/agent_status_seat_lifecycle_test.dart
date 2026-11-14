@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/runtime_target.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -23,7 +24,7 @@ void main() {
         cli: CliTool.opencode,
         skipPermissions: false,
       );
-      expect(lookup.resolveCli('sess-1', 'm1'), CliTool.opencode);
+      expect(lookup.resolveCli('sess-1', 'm1'), const AgentId('opencode'));
       expect(lookup.resolveSkipPermissions('sess-1', 'm1'), isFalse);
 
       lookup.registerSeat(

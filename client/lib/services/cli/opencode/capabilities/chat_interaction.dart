@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../agent_status/agent_attention_state.dart';
 import '../../../agent_status/agent_permission_request.dart';
 import '../../../agent_status/agent_status_event.dart';
@@ -6,7 +7,6 @@ import '../../../agent_status/ask_user_question.dart';
 import '../../../agent_runtime/runtime_event.dart';
 import '../../../../models/hook_entry.dart';
 import '../../../../models/hook_event.dart';
-import '../../../../models/team_config.dart';
 import '../../registry/capabilities/chat_interaction_capability.dart';
 import '../../registry/capabilities/runtime_event_capability.dart';
 import 'agent_status_plugin.dart';
@@ -136,7 +136,7 @@ final class OpencodeChatInteraction
     if (prompt == null || prompt.isEmpty) return null;
     return RuntimeEventEnvelopeDraft.promptSubmitted(
       seat: seat,
-      cli: CliTool.opencode,
+      cli: AgentId('opencode'),
       prompt: prompt,
       occurredAt: occurredAt,
       correlationStrength: promptCorrelationStrength,

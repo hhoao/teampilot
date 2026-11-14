@@ -5,7 +5,7 @@ import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
 
-import '../../models/team_config.dart';
+import '../../models/agent_identity.dart';
 import '../io/filesystem.dart';
 import 'runtime_event.dart';
 
@@ -380,7 +380,7 @@ String? _fromPathSegment(String segment) {
 Map<String, Object?> _encode(RuntimeEventEnvelope event) => {
   'sessionId': event.seat.sessionId,
   'memberId': event.seat.memberId,
-  'cli': event.cli.name,
+  'cli': event.cli.value,
   'kind': event.kind.name,
   'occurredAt': event.occurredAt.toUtc().toIso8601String(),
   'prompt': event.prompt,
@@ -405,7 +405,7 @@ RuntimeEventEnvelope? _decode(Map<String, Object?> value) {
       sequence == null) {
     return null;
   }
-  final cli = _enumByName(CliTool.values, cliName);
+  final cli = tryDecodeAgentId(cliName);
   final kind = _enumByName(RuntimeEventKind.values, kindName);
   final correlationStrength = _enumByName(
     RuntimeCorrelationStrength.values,

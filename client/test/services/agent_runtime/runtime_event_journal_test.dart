@@ -1,7 +1,7 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event_journal.dart';
 import 'package:teampilot/services/io/filesystem.dart';
@@ -16,7 +16,7 @@ void main() {
     final first = await journal.append(
       RuntimeEventEnvelopeDraft.promptSubmitted(
         seat: seat,
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         prompt: 'first',
         occurredAt: DateTime.utc(2026),
       ),
@@ -24,7 +24,7 @@ void main() {
     final second = await journal.append(
       RuntimeEventEnvelopeDraft.promptSubmitted(
         seat: seat,
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         prompt: 'second',
         occurredAt: DateTime.utc(2026),
       ),
@@ -42,7 +42,7 @@ void main() {
     final first = await journal.append(
       RuntimeEventEnvelopeDraft.promptSubmitted(
         seat: a,
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         prompt: 'one',
         occurredAt: DateTime.utc(2026),
       ),
@@ -50,7 +50,7 @@ void main() {
     final second = await journal.append(
       RuntimeEventEnvelopeDraft.promptSubmitted(
         seat: b,
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         prompt: 'two',
         occurredAt: DateTime.utc(2026),
       ),
@@ -73,7 +73,7 @@ void main() {
       final one = await first.append(
         RuntimeEventEnvelopeDraft.promptSubmitted(
           seat: seat,
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           prompt: 'one',
           occurredAt: DateTime.utc(2026, 1, 2, 3, 4, 5),
         ),
@@ -86,7 +86,7 @@ void main() {
       final two = await reopened.append(
         RuntimeEventEnvelopeDraft.promptSubmitted(
           seat: seat,
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           prompt: 'two',
           occurredAt: DateTime.utc(2026, 1, 2, 3, 4, 6),
         ),
@@ -336,7 +336,7 @@ void main() {
 RuntimeEventEnvelopeDraft _prompt(RuntimeSeatKey seat, String prompt) =>
     RuntimeEventEnvelopeDraft.promptSubmitted(
       seat: seat,
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       prompt: prompt,
       occurredAt: DateTime.utc(2026),
     );

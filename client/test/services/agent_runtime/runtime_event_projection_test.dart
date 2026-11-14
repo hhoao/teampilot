@@ -1,6 +1,6 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event_projection.dart';
 import 'package:teampilot/services/agent_runtime/seat_event_stream.dart';
@@ -51,7 +51,7 @@ void main() {
       stream.publish(
         RuntimeEventEnvelope(
           seat: seat,
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           kind: RuntimeEventKind.statusReported,
           occurredAt: DateTime.utc(2026, 8, 25),
           raw: const {
@@ -85,7 +85,7 @@ void main() {
       addTearDown(stream.close);
       final event = RuntimeEventEnvelope(
         seat: seat,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         kind: RuntimeEventKind.statusReported,
         occurredAt: DateTime.utc(2026, 8, 25),
         raw: const {
@@ -146,7 +146,7 @@ void main() {
       addTearDown(stream.close);
       final event = RuntimeEventEnvelope(
         seat: seat,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         kind: RuntimeEventKind.statusReported,
         occurredAt: DateTime.utc(2026, 8, 25),
         raw: const {
@@ -200,7 +200,7 @@ void main() {
       addTearDown(stream.close);
       final event = RuntimeEventEnvelope(
         seat: seat,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         kind: RuntimeEventKind.statusReported,
         occurredAt: DateTime.utc(2026, 8, 25),
         raw: const {
@@ -256,7 +256,7 @@ void main() {
       stream.publish(
         RuntimeEventEnvelope(
           seat: seat,
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           kind: RuntimeEventKind.statusReported,
           occurredAt: DateTime.utc(2026, 8, 25),
           raw: const {
@@ -295,7 +295,7 @@ void main() {
       addTearDown(stream.close);
       final event = RuntimeEventEnvelope(
         seat: seat,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         kind: RuntimeEventKind.statusReported,
         occurredAt: DateTime.utc(2026, 8, 25),
         raw: const {
@@ -324,7 +324,7 @@ void main() {
       addTearDown(stream.close);
       final event = RuntimeEventEnvelope(
         seat: seat,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         kind: RuntimeEventKind.statusReported,
         occurredAt: DateTime.utc(2026, 9, 4),
         raw: const {
@@ -379,7 +379,7 @@ void main() {
       addTearDown(stream.close);
       final event = RuntimeEventEnvelope(
         seat: seat,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         kind: RuntimeEventKind.statusReported,
         occurredAt: DateTime.utc(2026, 9, 4),
         raw: const {
@@ -409,7 +409,7 @@ void main() {
       addTearDown(stream.close);
       final event = RuntimeEventEnvelope(
         seat: seat,
-        cli: CliTool.cursor, // supportsInChatPermissionReply == false
+        cli: AgentId('cursor'), // supportsInChatPermissionReply == false
         kind: RuntimeEventKind.statusReported,
         occurredAt: DateTime.utc(2026, 9, 4),
         raw: const {
@@ -445,7 +445,7 @@ void main() {
     stream.publish(
       RuntimeEventEnvelope(
         seat: seat,
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         kind: RuntimeEventKind.statusReported,
         occurredAt: DateTime.utc(2026, 10, 15),
         raw: const {'event': 'userMessageSubmitted', 'prompt': 'hi'},
@@ -459,7 +459,7 @@ void main() {
     stream.publish(
       RuntimeEventEnvelope(
         seat: seat,
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         kind: RuntimeEventKind.statusReported,
         occurredAt: DateTime.utc(2026, 10, 15),
         raw: const {'event': 'shell.started', 'shell_id': 'sh_1'},
@@ -474,7 +474,7 @@ void main() {
 RuntimeEventEnvelope _event(RuntimeSeatKey seat, int sequence) =>
     RuntimeEventEnvelope(
       seat: seat,
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       kind: RuntimeEventKind.promptSubmitted,
       occurredAt: DateTime.utc(2026, 8, 25),
       sequence: sequence,

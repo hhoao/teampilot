@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import '../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
+
+import '../../models/agent_identity.dart';
 import '../../utils/logging/logger.dart';
 import '../../cubits/agent_attention_cubit.dart';
 import '../agent_status/ask_user_question_hook_gate.dart';
@@ -44,7 +46,7 @@ final class AgentEventGateway {
   /// Lightweight in-memory composition for focused endpoint tests.
   factory AgentEventGateway.forAttention({
     required AgentAttentionCubit attention,
-    required CliTool? Function(String sessionId, String memberId) resolveCli,
+    required AgentId? Function(String sessionId, String memberId) resolveCli,
     required bool Function(String sessionId, String memberId)
     resolveSkipPermissions,
     AskUserQuestionHookGate? askUserHookGate,
@@ -102,7 +104,7 @@ final class AgentEventGateway {
 
   final RuntimeEventJournal journal;
   final SeatEventStream stream;
-  final CliTool? Function(String sessionId, String memberId) resolveCli;
+  final AgentId? Function(String sessionId, String memberId) resolveCli;
   final CliToolRegistry registry;
   final DateTime Function() _clock;
   final List<RuntimeEventProjection> _projections;
@@ -137,11 +139,15 @@ final class AgentEventGateway {
       if (ids.contains(nativeEventId)) return null;
     }
 
+    final legacyCli = cliToolOf(cli);
+    if (legacyCli == null) return null;
     final runtimeDraft = registry
-        .capability<RuntimeEventCapability>(cli)
+        .capability<RuntimeEventCapability>(legacyCli)
         ?.normalizeRuntimeEvent(body, seat, _clock());
     final hasStatus =
-        registry.capability<ChatInteractionCapability>(cli)?.normalize(body) !=
+        registry
+                .capability<ChatInteractionCapability>(legacyCli)
+                ?.normalize(body) !=
         null;
     final draft = runtimeDraft == null
         ? (hasStatus
