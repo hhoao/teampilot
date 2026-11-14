@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/discoverable_team.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -11,7 +12,7 @@ DiscoverableTeam team() => const DiscoverableTeam(
   description: 'd',
   category: 'AI',
   updatedAt: 1,
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   teamMode: TeamMode.mixed,
   roster: [
     TeamRosterSlot(id: 'team-lead', expertKey: 'teampilot/builtin/team-lead'),
@@ -166,7 +167,7 @@ void main() {
         description: 'd',
         category: 'AI',
         updatedAt: 1,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         teamMode: TeamMode.mixed,
         roster: [TeamRosterSlot(id: 'pm', expertKey: 'catalog/pm')],
       ),
@@ -214,7 +215,7 @@ void main() {
         description: 'd',
         category: 'AI',
         updatedAt: 1,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         teamMode: TeamMode.mixed,
         roster: [TeamRosterSlot(id: 'pm', expertKey: 'catalog/pm')],
       ),

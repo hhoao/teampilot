@@ -799,7 +799,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     _generateLaunch = draft.generateLaunch;
     _selectedTeamId = draft.teamId;
     _selectedPresetId = draft.presetId;
-    _selectedCli = draft.cli;
+    _selectedCli = draft.cli == null ? null : legacyCliOf(draft.cli!);
     _selectedProvider = draft.provider;
     _selectedModel = draft.model;
     _selectedEffort = draft.effort;
@@ -1009,7 +1009,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
           ? null
           : selectedWorktreePath,
       // Keep custom four-tuple across Simple↔Team switches (ignored on Team submit).
-      cli: _selectedCli,
+      cli: _selectedCli?.agentId,
       provider: _selectedProvider,
       model: _selectedModel,
       effort: _selectedEffort,

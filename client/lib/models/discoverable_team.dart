@@ -1,6 +1,8 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
 import '../utils/team/team_member_naming.dart';
+import 'agent_identity.dart';
 import 'catalog/catalog_types.dart';
 import 'skill.dart';
 import 'skill_pack_instruction.dart';
@@ -437,7 +439,7 @@ class DiscoverableTeam {
     required this.category,
     required this.updatedAt,
     this.author,
-    CliTool? cli,
+    AgentId? cli,
     TeamMode? teamMode,
     this.extraArgs = '',
     this.roster = const [],
@@ -457,13 +459,13 @@ class DiscoverableTeam {
   final int updatedAt;
 
   /// CLI as declared in the manifest; null when not written.
-  final CliTool? _cli;
+  final AgentId? _cli;
 
   /// teamMode as declared in the manifest; null when not written.
   final TeamMode? _teamMode;
 
   /// Effective CLI: declared value or [CliTool.claude].
-  CliTool get cli => _cli ?? kDefaultCli;
+  AgentId get cli => _cli ?? kDefaultAgentId;
 
   /// Effective team mode: declared value or [TeamMode.native].
   TeamMode get teamMode => _teamMode ?? TeamMode.native;
@@ -493,7 +495,7 @@ class DiscoverableTeam {
       category: json['category'] as String? ?? '',
       author: json['author'] as String?,
       updatedAt: (json['updatedAt'] as num?)?.toInt() ?? 0,
-      cli: CliTool.tryParse(json['cli'] as String?),
+      cli: tryDecodeAgentId(json['cli']),
       teamMode: TeamMode.tryParse(json['teamMode'] as String?),
       extraArgs: json['extraArgs'] as String? ?? '',
       roster: list(json['roster'], TeamRosterSlot.fromJson),

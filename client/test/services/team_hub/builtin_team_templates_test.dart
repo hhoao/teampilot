@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/expert_hub/builtin_member_templates.dart';
@@ -93,7 +94,7 @@ void main() {
 
   test('superpowers quartet declares claude as its base CLI', () {
     expect(kSuperpowersTrioTeamTemplate.cliDeclared, isTrue);
-    expect(kSuperpowersTrioTeamTemplate.cli, CliTool.claude);
+    expect(kSuperpowersTrioTeamTemplate.cli, const AgentId('claude'));
     expect(kSuperpowersTrioTeamTemplate.teamModeDeclared, isTrue);
     expect(kSuperpowersTrioTeamTemplate.teamMode, TeamMode.mixed);
   });

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/discoverable_team.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -54,7 +55,7 @@ void main() {
   test('round-trips through fromJson/toJson', () {
     final team = DiscoverableTeam.fromJson(json);
     expect(team.key, 'hhoao/teampilot-resources/team-hub/research-squad');
-    expect(team.cli, CliTool.claude);
+    expect(team.cli, const AgentId('claude'));
     expect(team.teamMode, TeamMode.mixed);
     expect(team.roster.single.id, 'team-lead');
     expect(team.roster.single.expertKey, 'teampilot/builtin/team-lead');
@@ -75,7 +76,7 @@ void main() {
         'updatedAt': 1,
       });
       expect(team.teamMode, TeamMode.native);
-      expect(team.cli, CliTool.claude);
+      expect(team.cli, const AgentId('claude'));
       expect(team.teamModeDeclared, isFalse);
       expect(team.cliDeclared, isFalse);
       final json = team.toJson();
@@ -95,7 +96,7 @@ void main() {
       'teamMode': 'mixed',
     });
     expect(team.teamMode, TeamMode.mixed);
-    expect(team.cli, CliTool.codex);
+    expect(team.cli, const AgentId('codex'));
     expect(team.teamModeDeclared, isTrue);
     expect(team.cliDeclared, isTrue);
     final json = team.toJson();

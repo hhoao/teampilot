@@ -48,7 +48,7 @@ AppSession buildProvisionalSession({
   // Personal-only by contract: team ACP lives on the member seats
   // (`isAcpChatSeat`), never on the session, so a team session is always
   // `acp: false` even when the caller requests it.
-  final launchCli = identity?.cli ?? cli;
+  final launchCli = identity == null ? cli : legacyCliOf(identity.cli);
   final targetId = folders.isEmpty
       ? WorkspaceFolder.localTargetId
       : folders.first.targetId;
@@ -69,7 +69,7 @@ AppSession buildProvisionalSession({
     sessionTeam: trimmedTeam,
     profileId: '',
     cliTeamName: '',
-    cli: isPersonal ? (identity?.cli ?? cli)?.agentId : null,
+    cli: isPersonal ? (identity?.cli ?? cli?.agentId) : null,
     provider: identity?.provider ?? '',
     model: identity?.model ?? '',
     effort: identity?.effort ?? '',

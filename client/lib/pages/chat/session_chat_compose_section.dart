@@ -1390,7 +1390,7 @@ class SessionChatComposeSection extends StatelessWidget {
       teamId: isPersonal ? null : session.sessionTeam,
       expertKey: session.expertKey.trim().isEmpty ? null : session.expertKey,
       workingDirectoryPath: workspaceRoot,
-      cli: isPersonal && session.cli != null ? legacyCliOf(session.cli!) : null,
+      cli: isPersonal ? session.cli : null,
       provider: isPersonal ? session.provider : null,
       model: isPersonal ? session.model : null,
       effort: isPersonal ? session.effort : null,

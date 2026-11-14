@@ -1,6 +1,5 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
-
-import 'team_config.dart';
 
 /// Snapshot of compose-landing choices used to create a new session.
 @immutable
@@ -44,7 +43,7 @@ class LandingLaunchContext {
   final String? workingDirectoryPath;
 
   /// Custom Simple launch CLI when [isPersonal] is true and no [presetId].
-  final CliTool? cli;
+  final AgentId? cli;
 
   /// Custom Simple launch provider id.
   final String? provider;
@@ -86,7 +85,7 @@ class LandingLaunchContext {
       workingDirectoryPath: workingDirectoryPath == _unset
           ? this.workingDirectoryPath
           : workingDirectoryPath as String?,
-      cli: cli == _unset ? this.cli : cli as CliTool?,
+      cli: cli == _unset ? this.cli : cli as AgentId?,
       provider: provider == _unset ? this.provider : provider as String?,
       model: model == _unset ? this.model : model as String?,
       effort: effort == _unset ? this.effort : effort as String?,

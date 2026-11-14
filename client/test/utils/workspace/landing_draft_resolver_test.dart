@@ -160,7 +160,7 @@ void main() {
     );
     const draft = LandingLaunchContext(
       isPersonal: true,
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       provider: 'cursor-account',
       model: 'gpt-4',
       effort: 'high',
@@ -178,7 +178,7 @@ void main() {
       storage: fakeHomeStorage(),
       store: store,
     );
-    expect(resolved.cli, CliTool.cursor);
+    expect(resolved.cli, const AgentId('cursor'));
     expect(resolved.provider, 'cursor-account');
     expect(resolved.model, 'gpt-4');
     expect(resolved.effort, 'high');
@@ -232,7 +232,7 @@ void main() {
         expertKey: 'expert/a',
       );
 
-      expect(identity.cli, CliTool.cursor);
+      expect(identity.cli, const AgentId('cursor'));
       expect(identity.provider, 'cursor-account');
       expect(identity.model, 'gpt-5.5');
       expect(identity.effort, 'high');
@@ -251,7 +251,7 @@ void main() {
         expertKey: 'expert/b',
       );
 
-      expect(identity.cli, CliTool.codex);
+      expect(identity.cli, const AgentId('codex'));
       expect(identity.provider, 'openai-official');
       expect(identity.model, 'o3');
       expect(identity.effort, 'medium');
@@ -265,7 +265,7 @@ void main() {
         expertKey: 'expert/c',
       );
 
-      expect(identity.cli, CliTool.claude);
+      expect(identity.cli, const AgentId('claude'));
       // No default official provider ids: the launch flow resolves the
       // provider from the live catalog when none is pinned.
       expect(identity.provider, isEmpty);
@@ -304,7 +304,7 @@ void main() {
     test('keeps custom launch without preset', () {
       const draft = LandingLaunchContext(
         isPersonal: true,
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         provider: 'openai-official',
       );
       expect(seedLandingDraftPresetDefault(draft, const [preset]), draft);
@@ -325,7 +325,7 @@ void main() {
     test('selecting preset clears custom four-tuple', () {
       const base = LandingLaunchContext(
         isPersonal: true,
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         provider: 'cursor-account',
         model: 'gpt',
         effort: 'high',
@@ -352,7 +352,7 @@ void main() {
       );
 
       expect(next.presetId, isNull);
-      expect(next.cli, CliTool.codex);
+      expect(next.cli, const AgentId('codex'));
       expect(next.provider, 'openai-official');
       expect(next.model, 'o3');
       expect(next.effort, 'medium');
@@ -374,7 +374,7 @@ void main() {
 
     test('expands presetId-only identity into model and provider', () {
       const identity = SimpleLaunchIdentity(
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         presetId: 'cursor-composer',
       );
 
@@ -390,7 +390,7 @@ void main() {
 
     test('following identity takes live preset provider and model', () {
       const identity = SimpleLaunchIdentity(
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         presetId: 'cursor-composer',
         provider: 'old-account',
         model: 'old-model',
@@ -405,13 +405,13 @@ void main() {
       expect(enriched.provider, 'cursor-account');
       expect(enriched.model, 'composer-2.5');
       expect(enriched.effort, '');
-      expect(enriched.cli, CliTool.cursor);
+      expect(enriched.cli, const AgentId('cursor'));
       expect(enriched.presetId, 'cursor-composer');
     });
 
     test('missing preset keeps pinned provider and model', () {
       const identity = SimpleLaunchIdentity(
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         presetId: 'gone',
         provider: 'old-account',
         model: 'old-model',
@@ -429,7 +429,7 @@ void main() {
 
     test('preset CLI mismatch keeps pinned launch fields', () {
       const identity = SimpleLaunchIdentity(
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         presetId: 'cursor-composer',
         provider: 'openai',
         model: 'gpt',
@@ -440,14 +440,14 @@ void main() {
         presets: presets,
       );
 
-      expect(enriched.cli, CliTool.codex);
+      expect(enriched.cli, const AgentId('codex'));
       expect(enriched.provider, 'openai');
       expect(enriched.model, 'gpt');
     });
 
     test('empty presetId does not expand', () {
       const identity = SimpleLaunchIdentity(
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         provider: 'pinned',
         model: 'pinned-m',
       );

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:collection/collection.dart';
 import 'package:uuid/uuid.dart';
 
@@ -322,13 +323,13 @@ class AutomationDispatcher {
         expertKey: expertKey,
         officialProviderId: CliToolRegistry.builtIn().defaultOfficialProviderId,
       );
-      final acp = _acpDefaultFor(simpleIdentity.cli);
+      final acp = _acpDefaultFor(legacyCliOf(simpleIdentity.cli));
       status = await _requestCreateAndOpenSession(
         SessionCreateRequest(
           workspace: workspace,
           isPersonal: true,
           repo: _sessionRepository,
-          cli: simpleIdentity.cli,
+          cli: legacyCliOf(simpleIdentity.cli),
           simpleIdentity: simpleIdentity,
           expertKey: expertKey,
           workingDirectory: workingDirectory,

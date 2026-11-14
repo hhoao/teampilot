@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../models/discoverable_team.dart';
 import '../../models/team_config.dart';
 import '../../models/team_roster_slot.dart';
@@ -48,7 +49,7 @@ final DiscoverableTeam kSuperpowersTrioTeamTemplate = DiscoverableTeam(
   category: 'Workflow',
   author: 'TeamPilot',
   updatedAt: 1_781_654_400_000,
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   teamMode: TeamMode.mixed,
   roster: [
     TeamRosterSlot(

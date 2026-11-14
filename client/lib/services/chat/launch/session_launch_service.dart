@@ -299,7 +299,9 @@ class SessionLaunchService
       workflowId: params.workflowId,
       rosterMembers: params.rosterMembers,
       memberClis: memberClis,
-      cli: params.simpleIdentity?.cli ?? params.cli,
+      cli: params.simpleIdentity == null
+          ? params.cli
+          : legacyCliOf(params.simpleIdentity!.cli),
       provider: params.simpleIdentity?.provider,
       model: params.simpleIdentity?.model,
       effort: params.simpleIdentity?.effort,
@@ -390,9 +392,9 @@ class SessionLaunchService
       final member = TeamMemberConfig(
         id: session.sessionId,
         name: session.sessionId,
-        cli: cli.agentId,
+        cli: cli,
       );
-      return (team: null, member: member, cli: cli);
+      return (team: null, member: member, cli: legacyCliOf(cli));
     }
     final team = request.team!;
     final member = request.member!;

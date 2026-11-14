@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,7 +17,6 @@ import 'package:teampilot/models/config_bundle.dart';
 import 'package:teampilot/models/landing_launch_context.dart';
 import 'package:teampilot/models/plugin.dart';
 import 'package:teampilot/models/skill.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_project_config.dart';
 import 'package:teampilot/pages/home_workspace/workspace/workspace_chat_landing.dart';
@@ -184,7 +184,10 @@ void main() {
     (tester) async {
       await pumpLanding(
         tester,
-        draft: const LandingLaunchContext(isPersonal: true, cli: CliTool.codex),
+        draft: const LandingLaunchContext(
+          isPersonal: true,
+          cli: AgentId('codex'),
+        ),
       );
 
       final field = tester.widget<ComposeTriggerField>(

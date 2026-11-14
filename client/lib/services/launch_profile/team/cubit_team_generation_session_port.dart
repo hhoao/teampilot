@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot/models/agent_identity.dart';
 import '../../../models/app_session.dart';
 import '../../../models/landing_launch_context.dart';
 import '../../../models/simple_launch_identity.dart';
@@ -131,7 +132,7 @@ final class CubitTeamGenerationSessionPort
         team: team,
         member: isPersonal ? null : _teamLead(team),
         repo: _sessionRepository,
-        cli: identity?.cli,
+        cli: identity == null ? null : legacyCliOf(identity.cli),
         simpleIdentity: identity,
         workingDirectory: workingDirectory,
         emptyDisplayTitleFallback: emptyDisplayTitleFallback,

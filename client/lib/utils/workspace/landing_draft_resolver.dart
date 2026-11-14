@@ -62,11 +62,11 @@ SimpleLaunchIdentity enrichSimpleLaunchIdentityFromPreset({
   if (presetId.isEmpty) return identity;
   final preset = presetById(presetId, presets);
   if (preset == null) return identity;
-  if (legacyCliOf(preset.cli) != identity.cli) return identity;
+  if (preset.cli != identity.cli) return identity;
   final resolved = SimpleLaunchIdentity.resolve(
     preset: preset,
     presetId: presetId,
-    cli: identity.cli,
+    cli: legacyCliOf(identity.cli),
     expertKey: identity.expertKey,
     officialProviderId: _officialProviderId,
   );
@@ -97,7 +97,7 @@ LandingLaunchContext landingDraftSelectingCustom(
 }) {
   return draft.copyWith(
     presetId: null,
-    cli: cli,
+    cli: cli.agentId,
     provider: provider,
     model: model,
     effort: effort,
@@ -139,7 +139,7 @@ Future<LandingLaunchContext> resolveLandingDraft({
     projectFolderPath: prefs.projectFolderPath,
     expertKey: prefs.expertKey,
     workingDirectoryPath: prefs.workingDirectoryPath,
-    cli: prefs.cli,
+    cli: prefs.cli?.agentId,
     provider: prefs.provider,
     model: prefs.model,
     effort: prefs.effort,
@@ -162,7 +162,7 @@ Future<void> persistLandingDraft(
       projectFolderPath: draft.projectFolderPath,
       expertKey: draft.expertKey,
       workingDirectoryPath: draft.workingDirectoryPath,
-      cli: draft.cli,
+      cli: draft.cli == null ? null : legacyCliOf(draft.cli!),
       provider: draft.provider,
       model: draft.model,
       effort: draft.effort,

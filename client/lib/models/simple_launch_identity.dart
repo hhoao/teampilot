@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
 import 'agent_identity.dart';
@@ -21,7 +22,7 @@ class SimpleLaunchIdentity {
     this.presetId = '',
   });
 
-  final CliTool cli;
+  final AgentId cli;
   final String provider;
   final String model;
   final String effort;
@@ -46,8 +47,8 @@ class SimpleLaunchIdentity {
     String? Function(CliTool cli)? officialProviderId,
   }) {
     final resolvedCli = preset == null
-        ? (cli ?? kDefaultCli)
-        : legacyCliOf(preset.cli);
+        ? (cli?.agentId ?? kDefaultAgentId)
+        : preset.cli;
     final fromPresetId = preset?.id.trim() ?? '';
     final resolvedPresetId = (presetId?.trim().isNotEmpty ?? false)
         ? presetId!.trim()
@@ -57,7 +58,7 @@ class SimpleLaunchIdentity {
         ? preset!.provider.trim()
         : (provider?.trim() ?? '');
     if (resolvedProvider.isEmpty && officialProviderId != null) {
-      resolvedProvider = officialProviderId(resolvedCli) ?? '';
+      resolvedProvider = officialProviderId(legacyCliOf(resolvedCli)) ?? '';
     }
 
     final resolvedModel = (preset?.model.trim().isNotEmpty ?? false)
@@ -78,7 +79,7 @@ class SimpleLaunchIdentity {
   }
 
   SimpleLaunchIdentity copyWith({
-    CliTool? cli,
+    AgentId? cli,
     String? provider,
     String? model,
     String? effort,
@@ -101,13 +102,15 @@ class SimpleLaunchIdentity {
     String? Function(CliTool cli) resolveOfficialProvider,
   ) {
     if (provider.trim().isNotEmpty) return this;
-    return copyWith(provider: resolveOfficialProvider(cli)?.trim() ?? '');
+    return copyWith(
+      provider: resolveOfficialProvider(legacyCliOf(cli))?.trim() ?? '',
+    );
   }
 
   /// Apply identity onto an expert-pack member for staging / shell.
   TeamMemberConfig applyToMember(TeamMemberConfig member) {
     return member.copyWith(
-      cli: cli.agentId,
+      cli: cli,
       updateCli: true,
       provider: provider.isNotEmpty ? provider : member.provider,
       model: model.isNotEmpty ? model : member.model,

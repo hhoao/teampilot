@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -505,7 +506,7 @@ Future<bool> submitWorkspaceLandingMessage(
       ? _resolveSimpleLaunchIdentity(
           context,
           presetId: launch.presetId,
-          cli: launch.cli,
+          cli: launch.cli == null ? null : legacyCliOf(launch.cli!),
           provider: launch.provider,
           model: launch.model,
           effort: launch.effort,
@@ -968,7 +969,7 @@ Future<SessionOpenStatus?> _requestCreateWorkspaceConversation(
         team: team,
         member: isPersonal ? null : _teamLead(team),
         repo: repo,
-        cli: identity?.cli,
+        cli: identity == null ? null : legacyCliOf(identity.cli),
         simpleIdentity: identity,
         workingDirectory: workingDirectory,
         emptyDisplayTitleFallback: l10n.defaultNewChatSessionTitle,
@@ -1056,7 +1057,7 @@ Future<SimpleLaunchIdentity> _resolvePersonalLaunchIdentity(
   return resolveLandingSimpleLaunchIdentity(
     presets: presets,
     presetId: seeded.presetId,
-    cli: cli ?? seeded.cli,
+    cli: cli ?? (seeded.cli == null ? null : legacyCliOf(seeded.cli!)),
     provider: seeded.provider,
     model: seeded.model,
     effort: seeded.effort,

@@ -48,7 +48,7 @@ void main() {
         workspace: workspace,
         draft: const LandingLaunchContext(
           isPersonal: true,
-          cli: CliTool.gemini,
+          cli: AgentId('gemini'),
           projectFolderPath: '/repo',
         ),
         team: null,
@@ -266,7 +266,7 @@ void main() {
           draft: const LandingLaunchContext(
             isPersonal: true,
             acp: true,
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
           ),
           projectFolderPath: '/remote',
           globalPresets: const [],
@@ -329,7 +329,7 @@ void main() {
         workspace: localWorkspace(),
         draft: const LandingLaunchContext(
           isPersonal: true,
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           projectFolderPath: '/local',
         ),
       );
@@ -344,7 +344,7 @@ void main() {
         workspace: localWorkspace(),
         draft: const LandingLaunchContext(
           isPersonal: true,
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           projectFolderPath: '/local',
         ),
       );
@@ -357,7 +357,7 @@ void main() {
         workspace: localWorkspace(),
         draft: const LandingLaunchContext(
           isPersonal: true,
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           projectFolderPath: '/local',
           acp: true,
         ),
@@ -379,7 +379,7 @@ void main() {
         ),
         draft: const LandingLaunchContext(
           isPersonal: true,
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           projectFolderPath: '/remote',
         ),
       );
@@ -509,7 +509,7 @@ void main() {
         workspace: localWorkspace(),
         draft: const LandingLaunchContext(
           isPersonal: true,
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           projectFolderPath: '/local',
         ),
       );
@@ -522,7 +522,7 @@ void main() {
         workspace: localWorkspace(),
         draft: const LandingLaunchContext(
           isPersonal: true,
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           projectFolderPath: '/local',
         ),
       );

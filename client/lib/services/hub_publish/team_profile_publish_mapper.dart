@@ -1,4 +1,3 @@
-import 'package:teampilot/models/agent_identity.dart';
 import '../../models/discoverable_team.dart';
 import '../../models/team_config.dart';
 import '../../models/team_roster_slot.dart';
@@ -72,7 +71,7 @@ class TeamProfilePublishMapper {
         category: category,
         author: author,
         updatedAt: updatedAt ?? DateTime.now().millisecondsSinceEpoch,
-        cli: legacyCliOf(team.cli),
+        cli: team.cli,
         teamMode: team.teamMode,
         extraArgs: team.extraArgs,
         roster: remappedRoster,

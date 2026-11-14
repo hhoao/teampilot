@@ -66,7 +66,7 @@ class _RecordingSessionPort implements TeamGenerationSessionPort {
       purpose: SessionPurpose.teamGeneration,
       workflowId: workflowId,
       expertKey: expertKey,
-      cli: identity.cli.agentId,
+      cli: identity.cli,
     );
     return SessionPortOpenResult(status: 'opened', sessionId: fixedSessionId);
   }

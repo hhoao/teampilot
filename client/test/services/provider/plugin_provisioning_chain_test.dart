@@ -99,7 +99,7 @@ Future<SessionRuntimePlan> _simplePlan({
     workspaceId: workspaceId,
     sessionId: sessionId,
     memberId: 'solo',
-    identity: const SimpleLaunchIdentity(cli: CliTool.claude),
+    identity: const SimpleLaunchIdentity(cli: AgentId('claude')),
   );
 }
 

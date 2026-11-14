@@ -255,7 +255,7 @@ class SessionShellConnector implements SessionShellConnectPort {
       memberId: isPersonal ? null : (rosterMemberId ?? launchMember?.id),
     );
     final launchCli = isPersonal
-        ? activeSession.simpleIdentity.cli
+        ? legacyCliOf(activeSession.simpleIdentity.cli)
         : sessionMemberLaunchCli(
             session: activeSession,
             team: team!,

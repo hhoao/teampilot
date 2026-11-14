@@ -26,7 +26,7 @@ void main() {
       expertKey: 'expert/key',
     );
 
-    expect(identity.cli, CliTool.cursor);
+    expect(identity.cli, const AgentId('cursor'));
     expect(identity.provider, 'cursor-account');
     expect(identity.model, 'gpt-5.5');
     expect(identity.effort, 'high');
@@ -109,12 +109,15 @@ void main() {
   });
 
   test('withOfficialDefaultProvider back-fills only an empty provider', () {
-    const empty = SimpleLaunchIdentity(cli: CliTool.claude);
+    const empty = SimpleLaunchIdentity(cli: AgentId('claude'));
     expect(
       empty.withOfficialDefaultProvider((cli) => 'claude-official').provider,
       'claude-official',
     );
-    const set = SimpleLaunchIdentity(cli: CliTool.claude, provider: 'custom');
+    const set = SimpleLaunchIdentity(
+      cli: AgentId('claude'),
+      provider: 'custom',
+    );
     expect(
       set.withOfficialDefaultProvider((cli) => 'claude-official').provider,
       'custom',

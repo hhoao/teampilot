@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
@@ -21,7 +22,7 @@ DiscoverableTeam _declared() => const DiscoverableTeam(
   description: '',
   category: 'AI',
   updatedAt: 1,
-  cli: CliTool.codex,
+  cli: AgentId('codex'),
   teamMode: TeamMode.mixed,
 );
 

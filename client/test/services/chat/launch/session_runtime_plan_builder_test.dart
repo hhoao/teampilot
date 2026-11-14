@@ -41,7 +41,7 @@ void main() {
       sessionId: 'sess-1',
       memberId: 'seat-1',
       identity: const SimpleLaunchIdentity(
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         expertKey: 'ex-key',
       ),
     );
@@ -68,7 +68,7 @@ void main() {
       sessionId: 'sess-1',
       memberId: 'seat-1',
       identity: const SimpleLaunchIdentity(
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         expertKey: '  ',
       ),
     );
@@ -92,7 +92,7 @@ void main() {
       sessionId: 'sess-1',
       memberId: 'seat-1',
       identity: const SimpleLaunchIdentity(
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         provider: 'cursor-account',
         model: 'gpt-5.5',
         effort: 'high',
@@ -201,7 +201,7 @@ void main() {
         sessionId: 'sess-1',
         memberId: 'seat-1',
         identity: const SimpleLaunchIdentity(
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           expertKey: 'missing/expert',
         ),
       ),
