@@ -2093,3 +2093,52 @@ cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_
 | append-only | 满足 | 仅在文件末尾追加 §30，`git diff --numstat d59663d98 HEAD` 删除列 = 0 |
 
 **结转（10.6+）**：身份迁移 4 步配方（§30.4）；88+11 个 l10n case 随身份迁移改为 `switch (agentId)` 或保留（文案仍在 app）；`member_acp_stamp` 4 case；provider preset 表；legacy 双轨 + 双份副本；10.1 / 10.2 / 10.3 / 10.4 的既有 minors（§29.5 原样有效，未在本检查点处理）。
+
+## 31. Spec 10.6 验收记录（身份迁移第一叶子批：usage 子系统 `CliTool → AgentId`）
+
+日期 2026-11-14。BASE = `7019a1e4f`（10.5 §30）。**状态：`DONE`（全绿）**，含一次真实回归修复轮。
+
+### 31.1 交付
+
+| commit | 内容 |
+|---|---|
+| `b0542cfb4` | `refactor(usage): carry agent identities as AgentId in the usage subsystem` —— **42 文件 +218/−116**（34 改 + 2 新 + 6 个 per-CLI usage 测试修复） |
+
+迁移的标识位置：`SessionUsageEvent.cli`、`UsageFilter.cli`、`UsageGroup.clis`、`UsageChartDay.tokensByCli`、`UsageCliSlice.cli`、`SessionUsageState.cli`、`UsageDashboardEngine.heatmapFor(cli:)`、`buildUsageHeatmap(cli:)`、`usageCliLabel/usageCliColor`。生产方：9 个 per-CLI usage parser（`services/cli/{antigravity,claude,codebuddy,codex,gemini,grok,opencode,qoder}`）+ cursor account 事件源。
+
+### 31.2 验证（实测）
+
+- **全量 suite**：`/tmp/spec10-6-full-suite-rerun.log` **EXIT=0**、末行 `14:19 +12767 ~2: All tests passed!`、`[E]`0 / `Some tests failed`0 / `Address already in use`0。对比 10.5 终态 `+12762` = **+5**（新增 `agent_identity_test.dart` 5 个 case）。
+- 定向：usage 子系统（models/services/pages/cubits/app/cursor_usage）**+249**；6 个 per-CLI usage 测试修复后 **+44**；`agent_identity_test` **+5**。
+- `flutter analyze --no-fatal-infos --no-fatal-warnings` **81 / 0**（基线 81，新增 0）。
+- 生成物 sha `f6c12147…` 未变（未触碰 packages）。
+- `CliTool` 存量：**1826 → 1801 处**、**420 → 407 文件**；`CliTool.values` 仍 27 处（独立任务）。
+
+### 31.3 设计裁定
+
+**(1) `models/agent_identity.dart`（app 侧）**：`tryDecodeAgentId`（trim + lowercase + `AgentId.isValid`）/ `decodeAgentId(raw, fallback:)`（缺省或非法回落）；迁移桥 `CliTool.agentId` 与 `cliToolOf(AgentId)`（临时，随 enum 删除）。模型层因此**不依赖 services**（registry 不在 models 里查），符合 `CODE_QUALITY.md` 分层。
+
+**(2) decode 语义的第一个落点（「去兜底」）**：旧 `CliTool.tryParse(raw) ?? kDefaultCli` 会把**任何未知值**塌缩成 claude；新实现只在**格式非法**（空 / 大写 / 空格）时回落 `kDefaultCli.value`，**格式合法但未注册**的 id（如 `'future-agent'`）**原样保留**。`AgentId` 的正则是 `^[a-z0-9_-]+$`，历史持久化值（`'claude'`/`'qoder-cn'`）不受影响；`'qoderCn'`（含大写）仍回落，与旧行为一致。测试固定。
+
+**(3) 排序变化**：`UsageGroup.clis` 由 `CliTool.index`（枚举声明序）改为 `AgentId.value` 字典序。唯一可观察差异是同一行多 CLI 徽标的顺序；无测试依赖旧序。**如实记为行为可见变化**。
+
+**(4) 边界转换**：`CliBrandIcon`（23 处调用，仍收 `CliTool`）在 usage 表里用 `cliToolOf(cli) ?? kDefaultCli`；filter bar 仍遍历 `CliTool.values`（27 处收敛是独立任务），选择时 `.agentId`；`UsageScanContext.cli`（legacy scan 协议）保持 `CliTool`，未在本批迁移。
+
+### 31.4 回归与教训（如实）
+
+**首次全量 suite `EXIT=1`、`[E]`=7**（`/tmp/spec10-6-full-suite.log`，`17:25 +12760 ~2 -7`）：全部是 per-CLI usage 测试里 `expect(event.cli, CliTool.x)` 这种**动态 matcher 断言**——`flutter analyze` 不会报错（`expect` 第二参是 `dynamic`），定向套件也没覆盖到这些文件，只有全量 suite 触达。修复：6 文件 7 处断言改 `const AgentId('...')`，零行为改动。
+
+**教训（新增到 10.3 配方）**：身份类型迁移的消费者枚举有**两条**通道——(a) 编译错误（analyze 可发现）；(b) `expect(x.cli, CliTool.y)` / `==` 等**动态比较**（analyze 不可发现）。后者必须用 `grep -rn "\.cli, CliTool\.\|\.cli == CliTool\." test` 主动扫描，并以全量 suite 为 ground truth。本次已按此扫描修复；修复后重跑全量 **EXIT=0**（正当复核，非追绿：代码已变、`[E]` 7→0）。
+
+### 31.5 gate status + 结转
+
+| 约束 | 状态 | 实测 |
+|---|---|---|
+| 只经 `run_tests.dart`、不直接 `flutter test` | 满足 | 定向 + 全量均经 runner |
+| analyze 退出 0、`error •` 0、基线 81 | 满足 | 81 / 0（修复轮中新增的 3 个 unused/redundant import 已清） |
+| 全量 suite 必须 EXIT=0 | 满足 | 复核 EXIT=0、`+12767 ~2`、`[E]`0 |
+| 生成物 sha 不变 | 满足 | `f6c12147…061a` |
+| 显式路径提交、无 `git add -A` | 满足 | `git add client/lib client/test`（worktree 仅有本批改动，提交前 `status` 42 行全部为本批） |
+| append-only | 满足 | 仅在文件末尾追加 §31，`git diff --numstat b0542cfb4 HEAD` 删除列 = 0 |
+
+**结转 10.7+（按同一配方逐子系统推进）**：`services/provider_usage`（30 处）、`services/hook`（27）、`services/agent_runtime`（26）、`services/resource`（35）、`services/chat`（252，最大，需拆）、`models/` 其余（92）、`cubits/`（106）、`pages|widgets`；`CliTool.values` 27 处 → `registry.all`；`UsageScanContext.cli` 等 legacy 协议边界；最后删 `CliTool` + legacy 双轨。**每批必跑全量 suite**，并执行 §31.4 的双通道消费者扫描。
