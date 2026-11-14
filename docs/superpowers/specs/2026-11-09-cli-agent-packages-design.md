@@ -2179,3 +2179,47 @@ cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_
 ### 32.5 结转
 
 `services/provider_usage`（30 处，依赖 `AppProviderConfig.cli` 仍是 `CliTool`，需边界转换或先迁该模型）、`services/agent_runtime`（26）、`services/resource`（35）、`services/chat`（252）、`models/`（92）、`cubits/`（106）、`pages|widgets`；`hook_event_name_mapper` 8 张 per-CLI 表与 `HookSupportCapability.nativeEvent` 的**反向映射**高度重合但非全等（codex import 表少 5 个事件），合并会改变导入行为 → 需要产品裁定，**本批不做**，记为 10.8+ 候选。
+
+## 33. Spec 10.8 验收记录（身份迁移第三批：runtime events `CliTool → AgentId`）
+
+日期 2026-11-14。BASE = `8fa67e42a`（10.7 §32）。**状态：`DONE`（全绿，含 1 个真实行为 bug 修复）**。
+
+### 33.1 交付
+
+| commit | 内容 |
+|---|---|
+| `623228c01` | `refactor(runtime): carry agent identities as AgentId in runtime events` —— **28 文件 +126/−92** |
+
+迁移位置：`RuntimeEventEnvelopeDraft` / `RuntimeEventEnvelope.cli`、journal 读写（`'_cli': value` + `tryDecodeAgentId`）、`AgentEventGateway.resolveCli` 回调类型、4 个 projection 的 `ChatInteractionCapability` 查询、`AgentStatusSeatLookup.resolveCli`、5 个 per-CLI `chat_interaction` 的 draft 构造、13 个测试文件。
+
+### 33.2 顺带修复的真实行为 bug
+
+`PromptDeliveryCoordinator._confirmFrom` 用 `delivery.cli == event.cli` / `!=` 比较——`delivery.cli` 仍是 `CliTool`、`event.cli` 已变 `AgentId`，**比较恒为 false**，会让「已提交 prompt 的确认」永远匹配不上（投递状态卡在 `submitIssued`）。该问题**不是编译错误**，只由 `unrelated_type_equality_checks` 这条 info 暴露（3 处）。修法：`delivery.cli.agentId == event.cli`。
+
+**教训（§31.4 的第三通道）**：身份类型迁移的静默消费者有 **3 类**——
+1. 编译错误（analyze 可发现）；
+2. 动态 matcher `expect(x.cli, CliTool.y)`（仅全量 suite 可发现）；
+3. **跨类型 `==` / `!=`**（不报错，只报 `unrelated_type_equality_checks` info）。
+每批迁移后必须：`flutter analyze` 输出里 grep `unrelated_type_equality_checks`，并在改动类型的文件里 `grep CliTool` 人工确认比较点。
+
+### 33.3 设计裁定
+
+**(1) 新增窄入口 `teampilot_common/agent_id.dart`**（`export 'src/agent_id.dart'`）。app 里只想要 `AgentId` 的文件若 import 整个 barrel，会把 `agent_status` / `hook_event` / `mcp_server_spec` 一并带进来，令原有的定向 import 变成 `unnecessary_import`（本批新增 40 条）。改用窄入口后 0 新增 lint，也不鼓励 app 依赖 common 的无关类型。
+
+**(2) 边界**：legacy `CliToolRegistry.capability<T>(CliTool)` 仍需 `CliTool`，故 gateway / projections 用 `cliToolOf(...)` 转换；projection 里 `cliToolOf(event.cli) ?? kDefaultCli` 保持查询总能命中。gateway 对无法映射的 id 直接丢弃事件（当前 11 个身份 1:1，实际不可达）。
+
+**(3) journal decode**：`_enumByName(CliTool.values, cliName)` → `tryDecodeAgentId(cliName)`，与 §31.2 的「合法但未注册的 id 保留」一致（持久化格式不变，旧值照常解析）。
+
+**(4) per-CLI 能力文件**：`services/cli/*/capabilities/chat_interaction.dart` 的 draft 构造改用 `AgentId('…')`；同文件里 `managedRuntimeEventHookEntries(cli: CliTool.x, …)`（legacy hook 入口仍是 `CliTool`）**保持原样**，不做越界修改。
+
+### 33.4 验证（实测）
+
+- 全量 suite `/tmp/spec10-8-full-suite.log` **EXIT=0**、末行 `14:18 +12767 ~2: All tests passed!`、`[E]`0 / `Some tests failed`0 / `Address already in use`0。
+- 定向：runtime + agent_status + prompt_delivery + chat cubits + 集成测试先 **+551/-2**（2 个 `resolveCli` 断言仍是 `CliTool`）→ 修后 `test/services/agent_status` + `session_launch_host_agent_status_test` **+182** 全绿。
+- `flutter analyze` **81 / 0**（新增 40 条 `unnecessary_import` 通过窄入口一次性消除；3 条 `unrelated_type_equality_checks` 修复后归零）。
+- `CliTool` 存量：**1774 → 1761 处**、**401 → 398 文件**。
+- 生成物 sha `f6c12147…` 未变（common 新增的是纯 Dart 文件，不触发 build_runner）。
+
+### 33.5 结转
+
+`services/provider_usage`（30，依赖 `AppProviderConfig.cli`）、`services/resource`（35）、`services/chat`（252）、`models/`（92）、`cubits/`（106）、`pages|widgets`。下一批建议 `services/resource`（contribution provider 的 `final CliTool cli` 字段 + `ResourceAssemblyError.cli`），它会带动 `services/chat/session` 的一批边界转换。
