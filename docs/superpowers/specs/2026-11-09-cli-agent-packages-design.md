@@ -2223,3 +2223,37 @@ cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_
 ### 33.5 结转
 
 `services/provider_usage`（30，依赖 `AppProviderConfig.cli`）、`services/resource`（35）、`services/chat`（252）、`models/`（92）、`cubits/`（106）、`pages|widgets`。下一批建议 `services/resource`（contribution provider 的 `final CliTool cli` 字段 + `ResourceAssemblyError.cli`），它会带动 `services/chat/session` 的一批边界转换。
+
+## 34. Spec 10.9 验收记录（身份迁移第四批：`HookEventCapability` 查询改收 `AgentId`）
+
+日期 2026-11-14。BASE = `d41a6b4d2`（10.8 §33）。**状态：`DONE`（全绿，无回归轮）**。
+
+### 34.1 交付
+
+| commit | 内容 |
+|---|---|
+| `0ba5f7513` | `refactor(hooks): query hook support by AgentId instead of CliTool` —— **21 文件 +59/−48** |
+
+`HookEventCapability.support/supports/nativeEvent` 的第二参数 `CliTool → AgentId`（该类是 10.3 建立的 registry 查询入口，内部本来就只做 `cli.value` 查 `HookSupportCapability`）。17 个 lib 调用点（8 个 per-CLI hook writer、runtime_event 适配、resource 的 3 个 hook provider + hook assembler、hook 编辑器）与 20 个测试调用点改为传 `AgentId` 或 `.agentId`。
+
+### 34.2 设计要点
+
+- **只在边界转换，不扩散类型**：调用方自身仍是 `CliTool`（hook writer 属于 legacy registry 双轨），故 `CliTool.x` 字面量改 `AgentId('x')`、`CliTool` 变量加 `.agentId`；`HookEventCapability` 内部去掉 `team_config` 依赖。
+- 8 个 per-CLI hook writer 的 `team_config` import 随之失效并删除（净减 8 行 import）。
+- 行为零变化：等价测试 `hook_support_equivalence_test.dart`（154 组合）与 `hook_event_test.dart` 全绿。
+
+### 34.3 验证（实测）
+
+- 全量 suite `/tmp/spec10-9-full-suite.log` **EXIT=0**、末行 `14:22 +12767 ~2: All tests passed!`、`[E]`0 / `Some tests failed`0。
+- 定向：`hook_event_test` + 等价测试 + `test/services/cli` + `test/services/resource` + `test/pages/hooks` + `test/services/agent_runtime` **+1640** 全绿。
+- `flutter analyze` **81 / 0**（与 HEAD 基线逐条 diff 过，0 新增）。
+- `CliTool` 存量：**1761 → 1749 处**、**398 → 389 文件**。
+- 生成物 sha `f6c12147…` 未变。
+
+### 34.4 路线修正（如实记录）
+
+本批原计划做 `services/resource`（27 处 `AgentId` 化）。实测该目录的类型翻转会立刻撞上 **legacy `CliToolRegistry`**（`capability<T>(CliTool)` / `providersOf<T>(CliTool)`）与 **legacy `HookCapability` / `HookSeatContextCompleter`**，需要约 19 处 `cliToolOf` 逆向转换，且会连带 `services/chat/launch/config_profile_service`、`mcp_registry_service`、`prompt_hub_service`。尝试后**回滚**（工作树已还原，无残留），改为先做本批（`HookEventCapability` 是 resource 的 hook 路径依赖，先迁它可减少后续逆向转换），符合「先去掉能被 registry 直接回答的 `CliTool` 查询，再处理 legacy 双轨」的顺序。
+
+### 34.5 结转
+
+`services/resource`（27 处；现在 hook 路径只剩 legacy `HookCapability`/`CliToolRegistry` 边界）、`services/provider_usage`（30）、`services/agent_runtime` 剩余 legacy 能力查询、`services/chat`（252）、`models/`（92）、`cubits/`（106）、`pages|widgets`。**下一个真正的大闸门是 models 层**（`AppProviderConfig.cli` / `TeamMemberConfig.cli`）：它同时卡住 provider_usage / ai_generation / mcp / resource 四批；建议单开一个 checkpoint 做「模型翻转 + 全量 suite」。
