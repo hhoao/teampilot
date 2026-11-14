@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../models/app_provider_config.dart';
 
 /// Built-in CodeBuddy provider templates.
@@ -14,7 +15,7 @@ abstract final class CodebuddyProviderPresets {
       label: 'CodeBuddy',
       template: AppProviderConfig(
         id: 'codebuddy',
-        cli: CliTool.codebuddy,
+        cli: AgentId('codebuddy'),
         name: 'CodeBuddy',
         websiteUrl: 'https://www.codebuddy.ai',
         category: AppProviderCategory.official,
@@ -32,7 +33,7 @@ abstract final class CodebuddyProviderPresets {
       label: 'OpenAI-compatible',
       template: AppProviderConfig(
         id: 'openai-compatible',
-        cli: CliTool.codebuddy,
+        cli: AgentId('codebuddy'),
         name: 'OpenAI-compatible',
         category: AppProviderCategory.custom,
         apiKeyField: 'api_key',

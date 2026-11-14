@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -102,7 +103,7 @@ void main() {
           cli: CliTool.claude,
           existing: const AppProviderConfig(
             id: 'test-provider',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
             name: 'Test Provider',
             baseUrl: 'https://api.test',
             defaultModel: 'main-model',

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/app_provider_config.dart';
 import '../opencode_config.dart';
 import '../provider_presets.dart';
@@ -31,7 +32,9 @@ abstract final class OpencodeCredentialKindResolver {
   OpencodeCredentialKindResolver._();
 
   static OpencodeCredentialKind forProvider(AppProviderConfig provider) {
-    if (provider.cli != CliTool.opencode) return OpencodeCredentialKind.none;
+    if (provider.cli != AgentId('opencode')) {
+      return OpencodeCredentialKind.none;
+    }
 
     // One "OpenCode" row covers both the free Zen layer and the paid Go layer.
     // Free Zen models need no credential, so the row starts credential-free and

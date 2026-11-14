@@ -198,7 +198,7 @@ void main() {
       final cap = CodebuddyProviderCapability(modelsService: service);
       final custom = AppProviderConfig(
         id: 'openai-compatible',
-        cli: CliTool.codebuddy,
+        cli: AgentId('codebuddy'),
         name: 'OpenAI-compatible',
         baseUrl: 'https://api.example.com/v1',
         defaultModel: 'gpt-5',
@@ -245,7 +245,7 @@ void main() {
       final cap = CodebuddyProviderCapability(modelsService: service);
       final custom = AppProviderConfig(
         id: 'openai-compatible',
-        cli: CliTool.codebuddy,
+        cli: AgentId('codebuddy'),
         name: 'OpenAI-compatible',
         baseUrl: 'https://api.example.com/v1',
         defaultModel: 'gpt-5',
@@ -353,7 +353,7 @@ void main() {
   group('auth', () {
     final provider = AppProviderConfig(
       id: 'codebuddy',
-      cli: CliTool.codebuddy,
+      cli: AgentId('codebuddy'),
       name: 'CodeBuddy',
       isOfficial: true,
     );

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,7 +37,7 @@ void main() {
 
   const officialRow = AppProviderConfig(
     id: 'openai-official',
-    cli: CliTool.codex,
+    cli: AgentId('codex'),
     name: 'OpenAI Official',
     category: AppProviderCategory.official,
     isOfficial: true,
@@ -86,7 +87,7 @@ void main() {
       // Row + credential placeholder a form-side login already created.
       const placeholder = AppProviderConfig(
         id: 'openai-official-2',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         name: 'OpenAI Official',
         category: AppProviderCategory.official,
         isOfficial: true,
@@ -108,7 +109,7 @@ void main() {
       // Row a form-side login already created, with probed credentials.
       const placeholder = AppProviderConfig(
         id: 'openai-official-2',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         name: 'OpenAI Official',
         category: AppProviderCategory.official,
         isOfficial: true,
@@ -138,7 +139,7 @@ void main() {
     // the official row.
     const customDraft = AppProviderConfig(
       id: 'openai-official',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: 'OpenAI Official',
       category: AppProviderCategory.custom,
     );

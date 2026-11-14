@@ -1,10 +1,10 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/services/cli/claude/provider_presets.dart';
 import 'package:teampilot/services/cli/codex/provider_presets.dart';
 import 'package:teampilot/services/cli/flashskyai/provider_presets.dart';
 import 'package:teampilot/services/cli/opencode/provider_presets.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/provider/tool_config_generator.dart';
 
 void main() {
@@ -45,7 +45,7 @@ void main() {
     expect(OpencodeProviderPresets.all, isNotEmpty);
     for (final preset in OpencodeProviderPresets.all) {
       final t = preset.template;
-      expect(t.cli, CliTool.opencode, reason: preset.id);
+      expect(t.cli, const AgentId('opencode'), reason: preset.id);
       // The saved id (slug of name) must equal the preset id so it survives as
       // opencode's provider key for `--model <id>/<model>`.
       expect(

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../../models/app_provider_config.dart';
@@ -149,7 +150,7 @@ final class CursorProviderCapability extends CatalogModelCapability
   // ---- ProviderCredentialCapability ----
   @override
   bool appliesTo(AppProviderConfig provider) =>
-      provider.cli == CliTool.cursor && provider.isOfficial;
+      provider.cli == AgentId('cursor') && provider.isOfficial;
 
   @override
   bool hidesApiKeyFields(AppProviderConfig provider) => appliesTo(provider);

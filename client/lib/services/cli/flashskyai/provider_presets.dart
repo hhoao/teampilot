@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../models/app_provider_config.dart';
 
 /// Built-in FlashskyAI [llm_config.json] provider templates.
@@ -13,7 +14,7 @@ class FlashskyaiProviderPresets {
       label: 'DeepSeek',
       template: AppProviderConfig(
         id: 'DeepSeek',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         name: 'DeepSeek',
         websiteUrl: 'https://platform.deepseek.com',
         category: AppProviderCategory.cnOfficial,
@@ -47,7 +48,7 @@ class FlashskyaiProviderPresets {
       label: 'Local Ollama',
       template: AppProviderConfig(
         id: 'Local-Ollama',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         name: 'Local-Ollama',
         category: AppProviderCategory.custom,
         apiKeyField: 'api_key',
@@ -73,7 +74,7 @@ class FlashskyaiProviderPresets {
       label: 'MiniMax',
       template: AppProviderConfig(
         id: 'Minimaxi',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         name: 'Minimaxi',
         websiteUrl: 'https://platform.minimaxi.com',
         category: AppProviderCategory.cnOfficial,
@@ -101,7 +102,7 @@ class FlashskyaiProviderPresets {
       label: 'Aliyun DashScope',
       template: AppProviderConfig(
         id: 'aliyun',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         name: 'aliyun',
         websiteUrl: 'https://dashscope.aliyun.com',
         category: AppProviderCategory.cloudProvider,
@@ -129,7 +130,7 @@ class FlashskyaiProviderPresets {
       label: 'NVIDIA Integrate API',
       template: AppProviderConfig(
         id: 'nvidia',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         name: 'nvidia',
         websiteUrl: 'https://build.nvidia.com',
         category: AppProviderCategory.cloudProvider,
@@ -170,7 +171,7 @@ class FlashskyaiProviderPresets {
       label: 'SiliconFlow',
       template: AppProviderConfig(
         id: 'Siliconflow',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         name: 'Siliconflow',
         websiteUrl: 'https://siliconflow.cn',
         apiKeyUrl: 'https://cloud.siliconflow.cn',
@@ -187,7 +188,7 @@ class FlashskyaiProviderPresets {
       label: 'Codex (account)',
       template: AppProviderConfig(
         id: 'Codex',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         name: 'Codex',
         websiteUrl: 'https://chatgpt.com/codex',
         category: AppProviderCategory.official,
@@ -216,7 +217,7 @@ class FlashskyaiProviderPresets {
       label: 'Claude (account)',
       template: AppProviderConfig(
         id: 'Claude',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         name: 'Claude',
         websiteUrl: 'https://www.anthropic.com/claude-code',
         category: AppProviderCategory.official,
@@ -257,7 +258,7 @@ class FlashskyaiProviderPresets {
       label: 'Gemini (account)',
       template: AppProviderConfig(
         id: 'GeminiAccount',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         name: 'GeminiAccount',
         websiteUrl: 'https://ai.google.dev',
         category: AppProviderCategory.official,

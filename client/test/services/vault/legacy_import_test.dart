@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/app_provider_config.dart';
@@ -164,7 +165,7 @@ void main() {
     await appProviders.saveProviders(CliTool.claude, const [
       AppProviderConfig(
         id: 'openai',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'OpenAI',
         apiKey: 'sk',
       ),
@@ -247,7 +248,7 @@ void main() {
     await appProviders.saveProviders(CliTool.claude, [
       const AppProviderConfig(
         id: 'late',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'Late',
         apiKey: 'sk-late',
       ),
@@ -327,7 +328,7 @@ void main() {
       await appProviders.saveProviders(CliTool.claude, const [
         AppProviderConfig(
           id: 'openai',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'OpenAI',
           apiKey: 'sk',
         ),
@@ -355,7 +356,7 @@ void main() {
       const [
         AppProviderConfig(
           id: 'openai',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'OpenAI',
           apiKey: 'sk',
         ),
@@ -610,7 +611,7 @@ void main() {
     await appProviders.saveProviders(CliTool.claude, const [
       AppProviderConfig(
         id: 'openai',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'OpenAI',
         apiKey: 'sk',
       ),

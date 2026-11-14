@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -243,7 +244,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
     final config = _formCap().buildConfig(_formInput());
     final draft = AppProviderConfig(
       id: baseId,
-      cli: widget.cli,
+      cli: widget.cli.agentId,
       name: name,
       notes: _notesCtl.text.trim(),
       websiteUrl: _websiteCtl.text.trim(),
@@ -296,8 +297,8 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
         if (decoded is! Map) return null;
         return AppProviderConfig.fromJson(
           Map<String, Object?>.from(decoded),
-          cliFallback: widget.cli,
-        ).copyWith(cli: widget.cli);
+          cliFallback: widget.cli.agentId,
+        ).copyWith(cli: widget.cli.agentId);
       } on Object {
         return null;
       }

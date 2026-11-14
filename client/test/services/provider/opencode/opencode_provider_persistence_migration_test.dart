@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_provider_config.dart';
 import 'package:teampilot/repositories/provider_persistence/provider_persistence_strategy.dart';
@@ -8,7 +9,7 @@ import '../../../support/in_memory_filesystem.dart';
 
 AppProviderConfig _goRow() => AppProviderConfig(
   id: 'opencode-go',
-  cli: CliTool.opencode,
+  cli: AgentId('opencode'),
   name: 'OpenCode Go',
   apiKey: 'oc_sk_paid',
   baseUrl: 'https://opencode.ai/zen/go/v1',
@@ -18,7 +19,7 @@ AppProviderConfig _goRow() => AppProviderConfig(
 
 AppProviderConfig _zenRow() => const AppProviderConfig(
   id: 'opencode',
-  cli: CliTool.opencode,
+  cli: AgentId('opencode'),
   name: 'OpenCode',
   defaultModel: 'deepseek-v4.1-flash-free',
 );

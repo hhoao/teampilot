@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -158,7 +159,7 @@ void main() {
       await appProviderCubit.upsertProvider(
         const AppProviderConfig(
           id: 'deepseek',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'DeepSeek',
           baseUrl: 'https://api.deepseek.com/anthropic',
           defaultModel: 'deepseek-chat',

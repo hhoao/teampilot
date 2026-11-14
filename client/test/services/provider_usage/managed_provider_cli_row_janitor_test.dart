@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/models/app_provider_config.dart';
@@ -29,7 +30,7 @@ void main() {
   });
 
   AppProviderConfig row(String id) =>
-      AppProviderConfig(id: id, cli: CliTool.cursor, name: 'Row $id');
+      AppProviderConfig(id: id, cli: AgentId('cursor'), name: 'Row $id');
 
   ManagedProvider entry(String id, String source) => ManagedProvider(
     id: id,
@@ -204,7 +205,7 @@ void main() {
     await appCubit.upsertProvider(
       AppProviderConfig(
         id: 'codebuddy-mp-managed-1',
-        cli: CliTool.codebuddy,
+        cli: AgentId('codebuddy'),
         name: 'CodeBuddy row',
       ),
     );

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/app_provider_config.dart';
@@ -36,14 +37,14 @@ void main() {
   test('saves and reloads providers under cli-specific catalogs', () async {
     const claudeProvider = AppProviderConfig(
       id: 'deepseek',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'DeepSeek',
       baseUrl: 'https://api.deepseek.com/anthropic',
       defaultModel: 'deepseek-v4-pro',
     );
     const codexProvider = AppProviderConfig(
       id: 'deepseek',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: 'DeepSeek',
       baseUrl: 'https://api.deepseek.com/v1',
       defaultModel: 'gpt-5.4',
@@ -85,7 +86,7 @@ void main() {
     () async {
       const original = AppProviderConfig(
         id: 'deepseek',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'DeepSeek',
         apiKey: 'sk-secret',
       );
@@ -104,7 +105,7 @@ void main() {
   test('writes native codex files for codex providers only', () async {
     const provider = AppProviderConfig(
       id: 'deepseek',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: 'DeepSeek',
       apiKey: 'sk-test',
       baseUrl: 'https://api.deepseek.com/v1',
@@ -132,7 +133,7 @@ void main() {
     () async {
       const provider = AppProviderConfig(
         id: 'deepseek',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         name: 'DeepSeek',
         apiKey: 'sk-test',
         baseUrl: 'https://api.deepseek.com',
@@ -172,7 +173,7 @@ void main() {
       final dynamicRepo = AppProviderRepository(storage: storage);
       const provider = AppProviderConfig(
         id: 'test',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'Test Provider',
       );
       await dynamicRepo.saveProviders(CliTool.claude, [provider]);
@@ -191,7 +192,7 @@ void main() {
   test('removes stale codex provider directories', () async {
     const provider = AppProviderConfig(
       id: 'deepseek',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: 'DeepSeek',
       apiKey: 'sk-test',
       baseUrl: 'https://api.deepseek.com/v1',

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../models/app_provider_config.dart';
 import 'provider/cursor_provider_credentials_service.dart';
 import '../../../repositories/provider_persistence/provider_persistence_strategy.dart';
@@ -17,7 +18,7 @@ final class CursorProviderPersistence extends ProviderPersistenceStrategy
 
   @override
   bool appliesToProbe(AppProviderConfig provider) =>
-      provider.cli == CliTool.cursor && provider.isOfficial;
+      provider.cli == AgentId('cursor') && provider.isOfficial;
 
   @override
   CredentialProbeFn get credentialProbe =>

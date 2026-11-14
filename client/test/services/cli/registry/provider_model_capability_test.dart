@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_provider_config.dart';
 import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
@@ -9,7 +10,7 @@ void main() {
   test('backgroundModelFromProvider returns the role-flagged model id', () {
     const provider = AppProviderConfig(
       id: 'tiered',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Tiered',
       defaultModel: 'main',
       config: {
@@ -31,7 +32,7 @@ void main() {
   test('backgroundModelFromProvider is empty without a background role', () {
     const provider = AppProviderConfig(
       id: 'flat',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Flat',
       config: {
         'models': {
@@ -45,7 +46,7 @@ void main() {
   test('mergeProviderModelCandidates merges catalog, record, and current', () {
     const provider = AppProviderConfig(
       id: 'deepseek',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'DeepSeek',
       defaultModel: 'deepseek-v4-pro',
       config: {
@@ -77,7 +78,7 @@ void main() {
       const capability = ClaudeProviderCapability();
       const official = AppProviderConfig(
         id: 'claude-official',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'Claude Official',
         category: AppProviderCategory.official,
         isOfficial: true,
@@ -111,7 +112,7 @@ void main() {
       capability.pickerMode(
         const AppProviderConfig(
           id: 'custom',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'Custom',
           defaultModel: 'preset-model',
         ),
@@ -124,7 +125,7 @@ void main() {
     final capability = OpencodeProviderCapability();
     const provider = AppProviderConfig(
       id: 'opencode',
-      cli: CliTool.opencode,
+      cli: AgentId('opencode'),
       name: 'OpenCode',
       defaultModel: 'claude-sonnet-4-5',
     );

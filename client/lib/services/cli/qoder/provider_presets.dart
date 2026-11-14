@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../models/app_provider_config.dart';
 
 abstract final class QoderProviderPresets {
@@ -9,7 +10,7 @@ abstract final class QoderProviderPresets {
       label: 'Qoder',
       template: AppProviderConfig(
         id: 'qoder',
-        cli: CliTool.qoder,
+        cli: AgentId('qoder'),
         name: 'Qoder',
         websiteUrl: 'https://qoder.com',
         category: AppProviderCategory.official,
@@ -30,7 +31,7 @@ abstract final class QoderProviderPresets {
       label: 'Qoder CN',
       template: AppProviderConfig(
         id: 'qoder-cn',
-        cli: CliTool.qoderCn,
+        cli: AgentId('qoder-cn'),
         name: 'Qoder CN',
         websiteUrl: 'https://qoder.com.cn',
         category: AppProviderCategory.official,

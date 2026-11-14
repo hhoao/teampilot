@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/app_provider_config.dart';
@@ -32,7 +33,7 @@ void main() {
   test('builds flashskyai llm_config from flashskyai provider config', () {
     const provider = AppProviderConfig(
       id: 'deepseek',
-      cli: CliTool.flashskyai,
+      cli: AgentId('flashskyai'),
       name: 'DeepSeek',
       apiKey: 'sk-test',
       baseUrl: 'https://api.deepseek.com',
@@ -50,7 +51,7 @@ void main() {
   test('builds codex auth and config.toml for codex provider', () {
     const provider = AppProviderConfig(
       id: 'My Provider',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: 'My Provider',
       apiKey: 'codex-key',
       baseUrl: 'https://api.example.com/v1',
@@ -70,7 +71,7 @@ void main() {
   test('uses explicit codex configToml and auth config when present', () {
     const provider = AppProviderConfig(
       id: 'openrouter',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: 'OpenRouter',
       apiKey: 'sk-openrouter',
       config: {
@@ -100,7 +101,7 @@ requires_openai_auth = true
   test('builds claude settings.json with env overrides', () {
     const provider = AppProviderConfig(
       id: 'ds',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'DeepSeek',
       defaultModel: 'deepseek-v4-pro[1m]',
       config: {
@@ -126,7 +127,7 @@ requires_openai_auth = true
   test('background-tier model drives the haiku tier only', () {
     const provider = AppProviderConfig(
       id: 'tiered',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Tiered',
       defaultModel: 'main-model',
       config: {
@@ -156,7 +157,7 @@ requires_openai_auth = true
   test('uses configured claude api key field', () {
     const provider = AppProviderConfig(
       id: 'claude-proxy',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Claude Proxy',
       apiKey: 'sk-claude',
       apiKeyField: 'ANTHROPIC_AUTH_TOKEN',
@@ -174,7 +175,7 @@ requires_openai_auth = true
     () {
       const provider = AppProviderConfig(
         id: 'deepseek',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'DeepSeek',
         apiKey: 'sk-deepseek',
         apiKeyField: 'ANTHROPIC_AUTH_TOKEN',

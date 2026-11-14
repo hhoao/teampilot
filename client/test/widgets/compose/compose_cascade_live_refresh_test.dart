@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -144,7 +145,7 @@ void main() {
                   providerId: 'prov-1',
                   provider: const AppProviderConfig(
                     id: 'prov-1',
-                    cli: CliTool.claude,
+                    cli: AgentId('claude'),
                     name: 'Prov',
                     category: AppProviderCategory.official,
                   ),
@@ -194,7 +195,7 @@ void main() {
           CliTool.claude: [
             const AppProviderConfig(
               id: 'deepseek-id',
-              cli: CliTool.claude,
+              cli: AgentId('claude'),
               name: 'DeepSeek',
             ),
           ],

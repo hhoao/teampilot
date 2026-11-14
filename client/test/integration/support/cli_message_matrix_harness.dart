@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mock_model_gateway/core/turns.dart';
@@ -274,7 +275,7 @@ final class CliMessageMatrixHarness {
       providers.add(
         AppProviderConfig(
           id: kMatrixSimpleProviderId,
-          cli: profile.tool,
+          cli: profile.tool.agentId,
           name: 'Mock Simple (${profile.tool.value})',
           baseUrl: hints['baseUrl'] ?? leaderUrl,
           apiKey: simpleScriptApiKey,
@@ -286,7 +287,7 @@ final class CliMessageMatrixHarness {
       providers.addAll([
         AppProviderConfig(
           id: kMatrixLeaderProviderId,
-          cli: profile.tool,
+          cli: profile.tool.agentId,
           name: 'Mock Leader (${profile.tool.value})',
           baseUrl: hints['baseUrl'] ?? leaderUrl,
           apiKey: leadScriptApiKey,
@@ -295,7 +296,7 @@ final class CliMessageMatrixHarness {
         ),
         AppProviderConfig(
           id: kMatrixWorkerProviderId,
-          cli: profile.tool,
+          cli: profile.tool.agentId,
           name: 'Mock Worker (${profile.tool.value})',
           // Wire-aware base (openai needs …/v1) — do not use raw remoteWorkerUrl.
           baseUrl: workerHints['baseUrl'] ?? remoteWorkerUrl,

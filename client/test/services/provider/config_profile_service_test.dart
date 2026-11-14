@@ -52,7 +52,7 @@ Future<void> _seedClaudeProvider(
   await repository.saveProviders(CliTool.claude, [
     AppProviderConfig(
       id: id,
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: id,
       category: AppProviderCategory.thirdParty,
       config: {'env': env},
@@ -81,7 +81,7 @@ Future<void> _seedCodexProvider(
   await repository.saveProviders(CliTool.codex, [
     AppProviderConfig(
       id: id,
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: id,
       apiKey: apiKey,
       baseUrl: 'http://127.0.0.1:15721/v1',
@@ -1061,7 +1061,7 @@ base_url = "https://api.example.com/v1"
       ).saveProviders(CliTool.claude, [
         AppProviderConfig(
           id: 'deepseek',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'deepseek',
           category: AppProviderCategory.thirdParty,
           apiKey: 'sk-remote-test',

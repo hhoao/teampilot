@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -47,7 +49,7 @@ class _ProviderCredentialActionBarState
   ProviderCapability? _capability(BuildContext context) {
     return CliToolRegistryScope.of(
       context,
-    ).capability<ProviderCapability>(widget.provider.cli);
+    ).capability<ProviderCapability>(legacyCliOf(widget.provider.cli));
   }
 
   @override
@@ -71,11 +73,11 @@ class _ProviderCredentialActionBarState
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(
-          _sectionTitle(l10n, widget.provider.cli),
+          _sectionTitle(l10n, legacyCliOf(widget.provider.cli)),
           style: TpTextStyles.of(context).mdSemiboldTightSnug,
         ),
         const SizedBox(width: 8),
-        ProviderCredentialStatusBadge(cli: widget.provider.cli, ready: ready),
+        ProviderCredentialStatusBadge(cli: legacyCliOf(widget.provider.cli), ready: ready),
         Expanded(
           child: BlocListener<AppProviderCubit, AppProviderState>(
             listenWhen: (previous, current) =>
@@ -128,7 +130,7 @@ class _ProviderCredentialActionBarState
     required ProviderCapability capability,
     required ProviderCredentialActionSpec spec,
   }) {
-    final label = _actionLabel(context.l10n, widget.provider.cli, spec.kind);
+    final label = _actionLabel(context.l10n, legacyCliOf(widget.provider.cli), spec.kind);
     final onPressed = _running
         ? null
         : throttledOnPressed(
@@ -246,7 +248,7 @@ class _ProviderCredentialActionBarState
   String _loginExecutable(InteractiveCliLoginCapability capability) {
     final executable = CliToolRegistryScope.of(
       context,
-    ).capability<CliExecutableCapability>(widget.provider.cli);
+    ).capability<CliExecutableCapability>(legacyCliOf(widget.provider.cli));
     final key = executable?.preferencesPathKey ?? widget.provider.cli.value;
     try {
       final stored =
@@ -271,7 +273,7 @@ class _ProviderCredentialActionBarState
       allowedExtensions: const ['json'],
       dialogTitle: _actionLabel(
         l10n,
-        provider.cli,
+        legacyCliOf(provider.cli),
         ProviderCredentialActionKind.importFile,
       ),
     );
@@ -293,7 +295,7 @@ class _ProviderCredentialActionBarState
     final directory = await FilePicker.platform.getDirectoryPath(
       dialogTitle: _actionLabel(
         l10n,
-        provider.cli,
+        legacyCliOf(provider.cli),
         ProviderCredentialActionKind.importDirectory,
       ),
     );
@@ -318,7 +320,7 @@ class _ProviderCredentialActionBarState
       allowedExtensions: const ['json'],
       dialogTitle: _actionLabel(
         l10n,
-        provider.cli,
+        legacyCliOf(provider.cli),
         ProviderCredentialActionKind.importDirectory,
       ),
     );
@@ -338,7 +340,7 @@ class _ProviderCredentialActionBarState
   }
 
   String? _resolveCursorImportPath(String normalized) {
-    if (widget.provider.cli != CliTool.cursor) return normalized;
+    if (widget.provider.cli != AgentId('cursor')) return normalized;
     if (_isConfigCursorDir(normalized) || _isWindowsCursorAuthDir(normalized)) {
       return p.join(normalized, 'auth.json');
     }
@@ -375,7 +377,7 @@ class _ProviderCredentialActionBarState
             TpDialogHeader(
               title: _actionLabel(
                 l10n,
-                provider.cli,
+                legacyCliOf(provider.cli),
                 ProviderCredentialActionKind.revoke,
               ),
             ),
@@ -412,8 +414,8 @@ class _ProviderCredentialActionBarState
     AppToast.show(
       context,
       message: result.ok
-          ? providerCredentialSuccessMessage(l10n, widget.provider.cli)
-          : providerCredentialFailureMessage(l10n, widget.provider.cli, result),
+          ? providerCredentialSuccessMessage(l10n, legacyCliOf(widget.provider.cli))
+          : providerCredentialFailureMessage(l10n, legacyCliOf(widget.provider.cli), result),
       variant: result.ok ? TpToastVariant.success : TpToastVariant.error,
     );
   }
@@ -546,22 +548,23 @@ String _revokeConfirmMessage(
   AppLocalizations l10n,
   AppProviderConfig provider,
 ) {
-  return switch (provider.cli) {
-    CliTool.claude => l10n.claude.officialCredentialsRevokeConfirm(
+  return switch (provider.cli.value) {
+    'claude' => l10n.claude.officialCredentialsRevokeConfirm(
       name: provider.name,
     ),
-    CliTool.cursor => l10n.cursor.credentialsRevokeConfirm(name: provider.name),
-    CliTool.codex => l10n.codex.credentialsRevokeConfirm(name: provider.name),
-    CliTool.opencode => l10n.opencode.credentialsRevokeConfirm(
-      name: provider.name,
-    ),
-    CliTool.flashskyai => l10n.appProvider.toolFlashskyai,
-    CliTool.gemini => l10n.appProvider.toolGemini,
-    CliTool.codebuddy => l10n.appProvider.toolCodebuddy,
-    CliTool.antigravity => l10n.appProvider.toolAntigravity,
-    CliTool.qoder => l10n.appProvider.toolQoder,
-    CliTool.qoderCn => l10n.appProvider.toolQoderCn,
-    CliTool.grok => l10n.appProvider.toolGrok,
+    'cursor' => l10n.cursor.credentialsRevokeConfirm(name: provider.name),
+    'codex' => l10n.codex.credentialsRevokeConfirm(name: provider.name),
+    'opencode' => l10n.opencode.credentialsRevokeConfirm(name: provider.name),
+    'flashskyai' => l10n.appProvider.toolFlashskyai,
+    'gemini' => l10n.appProvider.toolGemini,
+    'codebuddy' => l10n.appProvider.toolCodebuddy,
+    'antigravity' => l10n.appProvider.toolAntigravity,
+    'qoder' => l10n.appProvider.toolQoder,
+    'qoder-cn' => l10n.appProvider.toolQoderCn,
+    'grok' => l10n.appProvider.toolGrok,
+    // Unknown identity (cannot happen with the registered agents today):
+    // fall back to the generic confirmation instead of mislabelling the CLI.
+    _ => l10n.claude.officialCredentialsRevokeConfirm(name: provider.name),
   };
 }
 

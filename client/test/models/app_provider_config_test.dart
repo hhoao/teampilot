@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_provider_config.dart';
 
@@ -7,7 +8,7 @@ void main() {
   test('credentialLink round-trips through json', () {
     const provider = AppProviderConfig(
       id: 'deepseek',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'DeepSeek',
       credentialLink: 'managed-1',
     );
@@ -22,7 +23,7 @@ void main() {
     () {
       const provider = AppProviderConfig(
         id: 'x',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'X',
       );
       expect(provider.credentialLink, '');
@@ -40,7 +41,7 @@ void main() {
   test('copyWith updates and clears credentialLink', () {
     const provider = AppProviderConfig(
       id: 'x',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'X',
       credentialLink: 'a',
     );

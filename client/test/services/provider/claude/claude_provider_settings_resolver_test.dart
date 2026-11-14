@@ -42,13 +42,13 @@ void main() {
     await repository.saveProviders(CliTool.claude, [
       const AppProviderConfig(
         id: 'official',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'Official',
         category: AppProviderCategory.official,
       ),
       const AppProviderConfig(
         id: 'third-party',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'Third',
         category: AppProviderCategory.thirdParty,
         apiKey: 'third-token',

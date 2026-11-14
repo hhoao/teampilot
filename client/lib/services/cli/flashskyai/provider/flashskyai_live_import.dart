@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/app_provider_config.dart';
 import '../../registry/capabilities/provider_capability.dart';
 import '../../../io/filesystem.dart';
@@ -39,7 +40,7 @@ abstract final class FlashskyaiLiveImport {
       providers.add(
         AppProviderConfig(
           id: id,
-          cli: CliTool.flashskyai,
+          cli: AgentId('flashskyai'),
           name: source.name.isNotEmpty ? source.name : id,
           category: source.type == 'account'
               ? AppProviderCategory.official

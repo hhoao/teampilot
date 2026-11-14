@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/app_provider_config.dart';
@@ -192,7 +193,7 @@ gemini-3.8-flash-medium  Gemini 3.8 Flash (Medium)
 
       final officialCategory = AppProviderConfig(
         id: 'google-official',
-        cli: CliTool.antigravity,
+        cli: AgentId('antigravity'),
         name: 'Google account',
         category: AppProviderCategory.official,
       );
@@ -238,7 +239,7 @@ gemini-3.8-flash-medium  Gemini 3.8 Flash (Medium)
       );
       final provider = AppProviderConfig(
         id: 'antigravity',
-        cli: CliTool.antigravity,
+        cli: AgentId('antigravity'),
         name: 'Google account',
       );
       expect(

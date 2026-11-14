@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../models/app_provider_config.dart';
 import 'grok_constants.dart';
 
@@ -16,7 +17,7 @@ abstract final class GrokProviderPresets {
       label: 'xAI (Grok)',
       template: AppProviderConfig(
         id: 'xai',
-        cli: CliTool.grok,
+        cli: AgentId('grok'),
         name: 'xAI (Grok)',
         websiteUrl: 'https://x.ai',
         apiKeyUrl: 'https://console.x.ai/team/default/api-keys',

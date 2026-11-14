@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
+import 'package:teampilot_common/agent_id.dart';
 
+import 'agent_identity.dart';
 import 'credential_probe.dart';
 import 'team_config.dart';
 
@@ -58,7 +60,7 @@ class AppProviderConfig {
 
   factory AppProviderConfig.fromJson(
     Map<String, Object?> json, {
-    CliTool? cliFallback,
+    AgentId? cliFallback,
   }) {
     final id = json['id'] as String? ?? '';
     final endpointRaw = json['endpointCandidates'];
@@ -71,7 +73,10 @@ class AppProviderConfig {
     final configRaw = json['config'];
     return AppProviderConfig(
       id: id,
-      cli: CliTool.parse(json['cli'], fallback: cliFallback),
+      cli: decodeAgentId(
+        json['cli'],
+        fallback: cliFallback?.value ?? kDefaultCli.value,
+      ),
       name: json['name'] as String? ?? id,
       notes: json['notes'] as String? ?? '',
       websiteUrl: json['websiteUrl'] as String? ?? '',
@@ -129,7 +134,7 @@ class AppProviderConfig {
   };
 
   final String id;
-  final CliTool cli;
+  final AgentId cli;
   final String name;
   final String notes;
   final String websiteUrl;
@@ -162,7 +167,7 @@ class AppProviderConfig {
 
   AppProviderConfig copyWith({
     String? id,
-    CliTool? cli,
+    AgentId? cli,
     String? name,
     String? notes,
     String? websiteUrl,

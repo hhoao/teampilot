@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_provider_config.dart';
 import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
@@ -21,7 +22,7 @@ void main() {
 
     const provider = AppProviderConfig(
       id: 'cursor-account',
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       name: 'Cursor Account',
       category: AppProviderCategory.official,
       isOfficial: true,

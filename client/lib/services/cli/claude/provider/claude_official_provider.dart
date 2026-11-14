@@ -1,7 +1,8 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/app_provider_config.dart';
 
 bool isOfficialClaudeProvider(AppProviderConfig provider) {
-  if (provider.cli != CliTool.claude) return false;
+  if (provider.cli != AgentId('claude')) return false;
   if (provider.category != AppProviderCategory.official) return false;
   return isOfficialClaudeSettings(provider.config);
 }

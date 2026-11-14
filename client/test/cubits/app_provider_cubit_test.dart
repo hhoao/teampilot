@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/cubits/app_provider_cubit.dart';
@@ -106,7 +107,7 @@ void main() {
     final saved = await guardedCubit.upsertProvider(
       const AppProviderConfig(
         id: 'deepseek',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'DeepSeek',
         category: AppProviderCategory.thirdParty,
         credentialLink: 'm1',
@@ -119,7 +120,7 @@ void main() {
     final ok = await guardedCubit.upsertProvider(
       const AppProviderConfig(
         id: 'deepseek',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'DeepSeek',
         category: AppProviderCategory.thirdParty,
       ),
@@ -140,10 +141,10 @@ void main() {
     addTearDown(allCliCubit.close);
 
     await repository.saveProviders(CliTool.claude, const [
-      AppProviderConfig(id: 'claude-a', cli: CliTool.claude, name: 'Claude A'),
+      AppProviderConfig(id: 'claude-a', cli: AgentId('claude'), name: 'Claude A'),
     ]);
     await repository.saveProviders(CliTool.codex, const [
-      AppProviderConfig(id: 'codex-a', cli: CliTool.codex, name: 'Codex A'),
+      AppProviderConfig(id: 'codex-a', cli: AgentId('codex'), name: 'Codex A'),
     ]);
 
     final results = await allCliCubit.importAllFromExternal();
@@ -164,10 +165,10 @@ void main() {
 
   test('deleteProvider selects next provider within current cli', () async {
     await cubit.upsertProvider(
-      const AppProviderConfig(id: 'a', cli: CliTool.claude, name: 'A'),
+      const AppProviderConfig(id: 'a', cli: AgentId('claude'), name: 'A'),
     );
     await cubit.upsertProvider(
-      const AppProviderConfig(id: 'b', cli: CliTool.claude, name: 'B'),
+      const AppProviderConfig(id: 'b', cli: AgentId('claude'), name: 'B'),
     );
     cubit.selectProvider('a');
 
@@ -183,7 +184,7 @@ void main() {
       // Row probed ready by a successful login inside the add form.
       const ready = AppProviderConfig(
         id: 'openai-official-2',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         name: 'OpenAI Official',
         category: AppProviderCategory.official,
         isOfficial: true,
@@ -196,7 +197,7 @@ void main() {
       // AppProviderFormSheet._buildNormalDraft.
       const draft = AppProviderConfig(
         id: 'openai-official-2',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         name: 'OpenAI Official',
         category: AppProviderCategory.official,
         isOfficial: true,
@@ -212,7 +213,7 @@ void main() {
   test('probe-driven downgrade still clears credential status', () async {
     const ready = AppProviderConfig(
       id: 'openai-official-2',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: 'OpenAI Official',
       category: AppProviderCategory.official,
       isOfficial: true,
@@ -225,7 +226,7 @@ void main() {
     // credentialUpdatedAt (> 0) but downgrades the status.
     const revoked = AppProviderConfig(
       id: 'openai-official-2',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: 'OpenAI Official',
       category: AppProviderCategory.official,
       isOfficial: true,
@@ -244,7 +245,7 @@ void main() {
     await cubit.upsertProvider(
       const AppProviderConfig(
         id: 'claude-provider',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'Claude Provider',
       ),
     );
@@ -252,7 +253,7 @@ void main() {
     await cubit.upsertProvider(
       const AppProviderConfig(
         id: 'codex-provider',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         name: 'Codex Provider',
       ),
     );
@@ -270,7 +271,7 @@ void main() {
     await cubit.upsertProvider(
       const AppProviderConfig(
         id: 'deepseek',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         name: 'DeepSeek',
         config: {
           'models': {
@@ -322,7 +323,7 @@ void main() {
         label: 'OpenCode Go',
         template: AppProviderConfig(
           id: 'opencode-go',
-          cli: CliTool.opencode,
+          cli: AgentId('opencode'),
           name: 'OpenCode Go',
         ),
       ),
@@ -355,7 +356,7 @@ void main() {
 
       const draft = AppProviderConfig(
         id: 'captured',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'Captured',
         apiKey: 'sk-secret',
       );
@@ -395,7 +396,7 @@ void main() {
 
     const linked = AppProviderConfig(
       id: 'linked',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Linked',
       apiKey: 'resolved-in-memory',
       credentialLink: 'm1',
@@ -411,7 +412,7 @@ void main() {
 
     const unlinked = AppProviderConfig(
       id: 'unlinked',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Unlinked',
       apiKey: 'plain',
     );
@@ -438,7 +439,7 @@ void main() {
 
     const linked = AppProviderConfig(
       id: 'linked',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Linked',
       credentialLink: 'm1',
     );
@@ -465,13 +466,13 @@ void main() {
 
     const claudeRow = AppProviderConfig(
       id: 'shared',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Shared',
       apiKey: 'claude-key',
     );
     const codexRow = AppProviderConfig(
       id: 'shared',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: 'Shared',
       apiKey: 'codex-key',
     );
@@ -507,7 +508,7 @@ void main() {
     throwing.failSaves = true;
     const draft = AppProviderConfig(
       id: 'rollback',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Rollback',
       apiKey: 'sk-rollback',
     );
@@ -536,7 +537,7 @@ void main() {
     await autoCubit.load();
     const row = AppProviderConfig(
       id: 'keep',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Keep',
       apiKey: 'k',
     );
@@ -569,7 +570,7 @@ void main() {
 
     const draft = AppProviderConfig(
       id: 'row',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Row',
       apiKey: 'sk-row',
     );
@@ -601,7 +602,7 @@ void main() {
 
     const draft = AppProviderConfig(
       id: 'blocked',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Blocked',
       apiKey: 'sk-secret',
     );

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,7 +27,7 @@ void main() {
           home: AntigravityRemoteLoginDialog(
             provider: const AppProviderConfig(
               id: 'antigravity',
-              cli: CliTool.antigravity,
+              cli: AgentId('antigravity'),
               name: 'Antigravity',
               isOfficial: true,
             ),

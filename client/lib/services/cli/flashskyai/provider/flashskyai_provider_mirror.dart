@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/app_provider_config.dart';
 import '../../../../repositories/app_provider_repository.dart';
 import '../../../storage/home_storage.dart';
@@ -56,7 +57,7 @@ class FlashskyaiProviderMirror {
     AppProviderConfig provider, {
     Set<String> reservedModelIds = const {},
   }) {
-    if (provider.cli == CliTool.flashskyai) return null;
+    if (provider.cli == AgentId('flashskyai')) return null;
     if (provider.id == 'default' &&
         provider.apiKey.trim().isEmpty &&
         provider.baseUrl.trim().isEmpty) {
@@ -70,7 +71,7 @@ class FlashskyaiProviderMirror {
     final providerType = _providerTypeFor(provider);
     return AppProviderConfig(
       id: provider.id,
-      cli: CliTool.flashskyai,
+      cli: AgentId('flashskyai'),
       name: provider.name,
       notes: provider.notes,
       websiteUrl: provider.websiteUrl,
@@ -115,7 +116,7 @@ class FlashskyaiProviderMirror {
   }
 
   String _providerTypeFor(AppProviderConfig provider) {
-    if (provider.cli == CliTool.codex) return 'openai';
+    if (provider.cli == AgentId('codex')) return 'openai';
     final url = provider.baseUrl.toLowerCase();
     if (url.contains('anthropic') || url.contains('claude')) {
       return 'anthropic';

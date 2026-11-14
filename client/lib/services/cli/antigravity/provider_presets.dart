@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../models/app_provider_config.dart';
 
 /// Built-in Antigravity provider templates.
@@ -20,7 +21,7 @@ abstract final class AntigravityProviderPresets {
       label: 'Google account',
       template: AppProviderConfig(
         id: 'antigravity',
-        cli: CliTool.antigravity,
+        cli: AgentId('antigravity'),
         name: 'Google account',
         websiteUrl: 'https://antigravity.google',
         category: AppProviderCategory.official,
@@ -40,7 +41,7 @@ abstract final class AntigravityProviderPresets {
       label: 'Gemini API key',
       template: AppProviderConfig(
         id: 'gemini-api-key',
-        cli: CliTool.antigravity,
+        cli: AgentId('antigravity'),
         name: 'Gemini API key',
         websiteUrl: 'https://ai.google.dev',
         apiKeyUrl: 'https://aistudio.google.com/apikey',

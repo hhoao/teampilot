@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io' show Directory, File;
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../../../models/app_provider_config.dart';
@@ -252,7 +253,7 @@ WHERE app_type = ?
         '';
     return AppProviderConfig(
       id: id,
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: (name?.trim().isNotEmpty ?? false) ? name!.trim() : id,
       websiteUrl: websiteUrl,
       notes: notes,

@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -310,6 +311,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     bool captureVaultCredentials = false,
   }) async {
     final cli = provider.cli;
+    final legacyCli = legacyCliOf(cli);
     final trimmedId = provider.id.trim();
     if (trimmedId.isEmpty) return false;
     // Cycle guard: a provider's credentialLink must not target a managed
@@ -328,7 +330,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
                 entry.endpointConfig.credentialSource,
               );
         if (backLink != null &&
-            backLink.cli == cli &&
+            backLink.cli.agentId == cli &&
             backLink.providerId == trimmedId) {
           return false;
         }
@@ -365,7 +367,8 @@ class AppProviderCubit extends Cubit<AppProviderState> {
       }
     }
     final current =
-        state.providersByCli[cli] ?? await _repository.loadProviders(cli);
+        state.providersByCli[legacyCli] ??
+        await _repository.loadProviders(legacyCli);
     final now = DateTime.now().toUtc().millisecondsSinceEpoch;
     final existing = current.where((p) => p.id == trimmedId).firstOrNull;
     if (!captureVaultCredentials &&
@@ -378,7 +381,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     }
     final normalizedConfig =
         CliToolRegistry.builtIn()
-            .capability<ProviderCapability>(cli)
+            .capability<ProviderCapability>(legacyCli)
             ?.normalizeConfig(providerId: trimmedId, config: provider.config) ??
         provider.config;
     // A form draft never probes credentials: saving it (e.g. Save after a
@@ -414,7 +417,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
       next,
     ]..sort((a, b) => a.name.compareTo(b.name));
     try {
-      await _repository.saveProviders(cli, list);
+      await _repository.saveProviders(legacyCli, list);
     } on Object {
       final result = captured;
       if (result != null) {
@@ -428,11 +431,11 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     }
     emit(
       state.copyWith(
-        selectedCli: cli,
-        providersByCli: {...state.providersByCli, cli: list},
+        selectedCli: legacyCli,
+        providersByCli: {...state.providersByCli, legacyCli: list},
         selectedProviderIdByCli: {
           ...state.selectedProviderIdByCli,
-          cli: trimmedId,
+          legacyCli: trimmedId,
         },
         statusMessage: 'Saved ${next.name}.',
       ),
@@ -540,9 +543,9 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     bool replace = false,
     String? homeDirectory,
   }) async {
-    final capability = CliToolRegistry.builtIn().capability<ProviderCapability>(
-      provider.cli,
-    );
+    final legacyCli = legacyCliOf(provider.cli);
+    final capability = CliToolRegistry.builtIn()
+        .capability<ProviderCapability>(legacyCli);
     if (capability == null || !capability.appliesTo(provider)) {
       return CredentialActionResult.unsupported();
     }
@@ -564,11 +567,11 @@ class AppProviderCubit extends Cubit<AppProviderState> {
         ),
       );
       if (!result.ok) {
-        await _refreshCredentialStatus(provider.cli, provider.id);
+        await _refreshCredentialStatus(legacyCli, provider.id);
         return result;
       }
       final refreshed = await _refreshCredentialStatus(
-        provider.cli,
+        legacyCli,
         provider.id,
       );
       if (!refreshed) {
@@ -588,9 +591,8 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     AppProviderConfig provider,
     CredentialBindingKind binding,
   ) async {
-    final capability = CliToolRegistry.builtIn().capability<ProviderCapability>(
-      provider.cli,
-    );
+    final capability = CliToolRegistry.builtIn()
+        .capability<ProviderCapability>(legacyCliOf(provider.cli));
     if (capability == null || !capability.supportsCredentialBinding) {
       return false;
     }

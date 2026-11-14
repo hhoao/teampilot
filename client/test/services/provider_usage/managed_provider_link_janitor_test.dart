@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/models/app_provider_config.dart';
@@ -31,7 +32,7 @@ void main() {
     await appCubit.upsertProvider(
       const AppProviderConfig(
         id: 'deepseek',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'DeepSeek',
         category: AppProviderCategory.thirdParty,
         credentialLink: 'm1',
@@ -40,7 +41,7 @@ void main() {
     await appCubit.upsertProvider(
       const AppProviderConfig(
         id: 'other',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'Other',
         category: AppProviderCategory.thirdParty,
         credentialLink: 'm2',

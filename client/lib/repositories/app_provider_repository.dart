@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:meta/meta.dart';
 
 import '../utils/logging/logger.dart';
@@ -233,7 +234,7 @@ class AppProviderRepository {
     final merged = [
       for (final provider in providers)
         _mergePreservedSecrets(
-          provider.copyWith(cli: cli),
+          provider.copyWith(cli: cli.agentId),
           previousById[provider.id],
         ),
     ]..sort((a, b) => a.name.compareTo(b.name));
@@ -351,7 +352,9 @@ class AppProviderRepository {
       final map = Map<String, Object?>.from(entry.value as Map);
       map.putIfAbsent('id', () => entry.key as String);
       map['cli'] = cli.value;
-      providers.add(AppProviderConfig.fromJson(map, cliFallback: cli));
+      providers.add(
+        AppProviderConfig.fromJson(map, cliFallback: cli.agentId),
+      );
     }
     providers.sort((a, b) => a.name.compareTo(b.name));
     return providers;

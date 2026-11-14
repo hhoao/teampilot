@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import '../../services/cli/registry/capabilities/provider_capability.dart';
 import '../../services/cli/registry/cli_tool_registry.dart';
 import 'package:flutter/material.dart';
@@ -122,7 +123,7 @@ class LlmProviderConfigPage extends StatelessWidget {
               },
               onShowModels: () {
                 if (CliToolRegistry.builtIn()
-                        .capability<ProviderCapability>(provider.cli)
+                        .capability<ProviderCapability>(legacyCliOf(provider.cli))
                         ?.hasModelPanel ==
                     true) {
                   context.push(llmProviderModelsRoute(cli, provider.id));
@@ -161,7 +162,7 @@ class LlmProviderAddPage extends StatelessWidget {
             final id = await saveNewAppProvider(context, draft);
             if (!context.mounted || id == null) return;
             appCubit.selectProvider(id);
-            context.go(llmProviderConfigRoute(draft.cli, id));
+            context.go(llmProviderConfigRoute(legacyCliOf(draft.cli), id));
           },
         ),
       ),

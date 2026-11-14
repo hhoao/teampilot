@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/app_provider_config.dart';
@@ -154,7 +155,7 @@ model_catalog_json = "cc-switch-model-catalog.json"
           codexHome: codexHome,
           provider: const AppProviderConfig(
             id: 'deepseek',
-            cli: CliTool.codex,
+            cli: AgentId('codex'),
             name: 'DeepSeek',
             config: {'configToml': providerToml},
           ),

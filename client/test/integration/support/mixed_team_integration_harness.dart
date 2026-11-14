@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:mock_model_gateway/core/turns.dart';
 import 'package:mock_model_gateway/scenarios/ping_pong_mixed_claude.dart';
 import 'package:mock_model_gateway/scenarios/task_dispatch_mixed_claude.dart';
@@ -120,7 +121,7 @@ class MixedTeamIntegrationHarness {
     ).saveProviders(CliTool.claude, [
       AppProviderConfig(
         id: kMockLeaderProviderId,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'Mock Leader',
         baseUrl: leaderUrl,
         apiKey: leadScriptApiKey,
@@ -128,7 +129,7 @@ class MixedTeamIntegrationHarness {
       ),
       AppProviderConfig(
         id: kMockWorkerProviderId,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'Mock Worker',
         baseUrl: remoteWorkerUrl,
         apiKey: workerScriptApiKey,

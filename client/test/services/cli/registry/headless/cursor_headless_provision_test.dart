@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/app_provider_config.dart';
@@ -60,7 +61,7 @@ void main() {
       await seedProviderStore('work');
       const provider = AppProviderConfig(
         id: 'work',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         name: 'Work',
         isOfficial: true,
       );
@@ -87,7 +88,7 @@ void main() {
     () async {
       const provider = AppProviderConfig(
         id: 'work',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         name: 'Work',
         isOfficial: true,
       );
@@ -104,7 +105,7 @@ void main() {
     () async {
       const provider = AppProviderConfig(
         id: 'custom',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         name: 'Custom',
       );
 

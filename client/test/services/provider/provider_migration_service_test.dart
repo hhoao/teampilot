@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
@@ -147,7 +148,7 @@ void main() {
       await repository.saveProviders(CliTool.flashskyai, [
         const AppProviderConfig(
           id: 'packycode',
-          cli: CliTool.flashskyai,
+          cli: AgentId('flashskyai'),
           name: 'Existing Packy',
           baseUrl: 'https://api.packycode.com',
         ),
@@ -216,7 +217,7 @@ void main() {
     await repository.saveProviders(CliTool.flashskyai, [
       const AppProviderConfig(
         id: 'same-url-existing',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         name: 'Same URL Existing',
         baseUrl: 'https://same.example.com/v1',
       ),
@@ -261,7 +262,7 @@ wire_api = "chat"
       await repository.saveProviders(CliTool.flashskyai, [
         const AppProviderConfig(
           id: 'flashskyai-native',
-          cli: CliTool.flashskyai,
+          cli: AgentId('flashskyai'),
           name: 'FlashskyAI Native',
           baseUrl: 'https://native.example.com',
           defaultModel: 'deepseek-chat',

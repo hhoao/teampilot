@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_provider_config.dart';
 import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
@@ -13,7 +14,7 @@ void main() {
     final capability = ClaudeProviderCapability();
     const provider = AppProviderConfig(
       id: 'anthropic',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Anthropic',
       category: AppProviderCategory.official,
       isOfficial: true,
@@ -41,7 +42,7 @@ void main() {
     final capability = CursorProviderCapability();
     const provider = AppProviderConfig(
       id: 'cursor-account',
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       name: 'Cursor Account',
       category: AppProviderCategory.official,
       isOfficial: true,
@@ -59,7 +60,7 @@ void main() {
     final capability = CodexProviderCapability();
     const provider = AppProviderConfig(
       id: 'openai-official',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: 'OpenAI Official',
       category: AppProviderCategory.official,
       isOfficial: true,
@@ -78,7 +79,7 @@ void main() {
     final capability = CodexProviderCapability();
     const provider = AppProviderConfig(
       id: 'openai-official-2',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: 'OpenAI Official',
       category: AppProviderCategory.official,
       isOfficial: true,
@@ -97,7 +98,7 @@ void main() {
     final capability = CodexProviderCapability();
     const provider = AppProviderConfig(
       id: 'azure-openai',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: 'Azure OpenAI',
       category: AppProviderCategory.thirdParty,
       isOfficial: true,
@@ -112,7 +113,7 @@ void main() {
     final capability = OpencodeProviderCapability();
     const provider = AppProviderConfig(
       id: 'openai',
-      cli: CliTool.opencode,
+      cli: AgentId('opencode'),
       name: 'OpenAI',
       category: AppProviderCategory.official,
       config: {'credentialKind': 'apiKey'},

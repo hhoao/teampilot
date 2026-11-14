@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_provider_config.dart';
 import 'package:teampilot/services/cli/codex/codex_bootstrap_entry.dart';
@@ -63,7 +64,7 @@ void main() {
       final auth = codexAcpAuthForProvider(
         const AppProviderConfig(
           id: 'openai-official',
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           name: 'Official',
           category: AppProviderCategory.official,
           isOfficial: true,
@@ -77,7 +78,7 @@ void main() {
       final auth = codexAcpAuthForProvider(
         const AppProviderConfig(
           id: 'p',
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           name: 'P',
           config: {
             'env': {'OPENAI_API_KEY': ' sk-1 '},
@@ -92,7 +93,7 @@ void main() {
       final auth = codexAcpAuthForProvider(
         const AppProviderConfig(
           id: 'p',
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           name: 'P',
           apiKey: ' sk-field ',
         ),
@@ -105,7 +106,7 @@ void main() {
       final proxy = codexAcpAuthForProvider(
         const AppProviderConfig(
           id: 'p',
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           name: 'P',
           config: {
             'env': {'OPENAI_API_KEY': CodexTomlParser.proxyManagedToken},
@@ -118,7 +119,7 @@ void main() {
       final emptyEnv = codexAcpAuthForProvider(
         const AppProviderConfig(
           id: 'e',
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           name: 'E',
           config: {
             'env': {'OPENAI_API_KEY': ''},
@@ -135,7 +136,7 @@ void main() {
       final otherCli = codexAcpAuthForProvider(
         const AppProviderConfig(
           id: 'c',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'C',
           apiKey: 'sk-other',
         ),
@@ -148,14 +149,14 @@ void main() {
   group('pickCodexAcpProvider', () {
     const official = AppProviderConfig(
       id: 'openai-official',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: 'Official',
       category: AppProviderCategory.official,
       isOfficial: true,
     );
     const key = AppProviderConfig(
       id: 'k',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: 'K',
       config: {
         'env': {'OPENAI_API_KEY': ' sk-1 '},

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -51,7 +52,7 @@ void main() {
       capability.pickerMode(
         const AppProviderConfig(
           id: 'opencode',
-          cli: CliTool.opencode,
+          cli: AgentId('opencode'),
           name: 'OpenCode',
         ),
       ),
@@ -63,7 +64,7 @@ void main() {
     final capability = OpencodeProviderCapability();
     final bound = AppProviderConfig(
       id: 'opencode',
-      cli: CliTool.opencode,
+      cli: AgentId('opencode'),
       name: 'OpenCode',
       config: const {'opencodeSubscription': 'opencode-go'},
     );
@@ -82,7 +83,7 @@ void main() {
     final capability = OpencodeProviderCapability();
     const zen = AppProviderConfig(
       id: 'opencode',
-      cli: CliTool.opencode,
+      cli: AgentId('opencode'),
       name: 'OpenCode',
     );
     expect(capability.modelGroups(provider: zen, currentModel: ''), isEmpty);

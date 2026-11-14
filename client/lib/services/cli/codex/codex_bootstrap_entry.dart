@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../models/app_provider_config.dart';
 import '../registry/cli_bootstrap.dart';
 import '../../provider/api_model_catalog_service.dart';
@@ -53,7 +54,7 @@ AppProviderConfig? pickCodexAcpProvider({
 ///   [CodexAcpAuth.apiKey]. Empty / `PROXY_MANAGED` → empty [CodexAcpAuth].
 /// - Otherwise (or a null / non-Codex provider) → empty [CodexAcpAuth].
 CodexAcpAuth codexAcpAuthForProvider(AppProviderConfig? provider) {
-  if (provider == null || provider.cli != CliTool.codex) {
+  if (provider == null || provider.cli != AgentId('codex')) {
     return const CodexAcpAuth();
   }
   if (isOfficialCodexOAuthProvider(provider)) {

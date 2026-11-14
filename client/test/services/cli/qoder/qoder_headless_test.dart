@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_provider_config.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -201,7 +202,7 @@ void main() {
         await seedProviderStore('work', 'USER');
         const provider = AppProviderConfig(
           id: 'work',
-          cli: CliTool.qoder,
+          cli: AgentId('qoder'),
           name: 'Work',
           isOfficial: true,
           defaultModel: 'glm-5.3',

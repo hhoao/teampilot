@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/app_provider_config.dart';
 import '../../registry/capabilities/provider_capability.dart';
 import '../../../io/filesystem.dart';
@@ -115,7 +116,7 @@ abstract final class CodexLiveImport {
         '';
     return AppProviderConfig(
       id: id,
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: (name?.trim().isNotEmpty ?? false) ? name!.trim() : id,
       websiteUrl: websiteUrl,
       notes: notes,

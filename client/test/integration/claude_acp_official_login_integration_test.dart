@@ -4,6 +4,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/app_provider_config.dart';
@@ -56,7 +57,7 @@ void main() {
             acpAuthSource: () => claudeAcpAuthForProvider(
               AppProviderConfig(
                 id: providerId,
-                cli: CliTool.claude,
+                cli: AgentId('claude'),
                 name: 'Official',
                 category: AppProviderCategory.official,
                 config: withCredentialBinding({
@@ -76,7 +77,7 @@ void main() {
       ).saveProviders(CliTool.claude, [
         AppProviderConfig(
           id: providerId,
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'Official',
           category: AppProviderCategory.official,
           config: withCredentialBinding({

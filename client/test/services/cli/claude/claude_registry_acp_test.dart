@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_provider_config.dart';
 import 'package:teampilot/services/cli/claude/claude_bootstrap_entry.dart';
@@ -63,7 +64,7 @@ void main() {
       final auth = claudeAcpAuthForProvider(
         const AppProviderConfig(
           id: 'claude-official',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'Official',
           category: AppProviderCategory.official,
         ),
@@ -83,7 +84,7 @@ void main() {
       final auth = claudeAcpAuthForProvider(
         const AppProviderConfig(
           id: 'claude-official',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'Official',
           category: AppProviderCategory.official,
           config: {
@@ -100,7 +101,7 @@ void main() {
       final auth = claudeAcpAuthForProvider(
         const AppProviderConfig(
           id: 'p',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'P',
           config: {
             'env': {
@@ -119,7 +120,7 @@ void main() {
       final key = claudeAcpAuthForProvider(
         const AppProviderConfig(
           id: 'k',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'K',
           config: {
             'env': {'ANTHROPIC_API_KEY': ' sk-1 '},
@@ -134,7 +135,7 @@ void main() {
       final token = claudeAcpAuthForProvider(
         const AppProviderConfig(
           id: 't',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'T',
           config: {
             'env': {'ANTHROPIC_AUTH_TOKEN': 'tok-1'},
@@ -157,13 +158,13 @@ void main() {
   group('pickClaudeAcpProvider', () {
     const official = AppProviderConfig(
       id: 'claude-official',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Official',
       category: AppProviderCategory.official,
     );
     const key = AppProviderConfig(
       id: 'k',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'K',
       config: {
         'env': {'ANTHROPIC_API_KEY': ' sk-1 '},

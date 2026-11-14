@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/app_provider_config.dart';
@@ -43,7 +44,7 @@ void main() {
     await repository.saveProviders(CliTool.opencode, const [
       AppProviderConfig(
         id: 'opencode',
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         name: 'OpenCode',
         apiKey: 'sk-test',
         baseUrl: 'https://opencode.ai/zen/go/v1',

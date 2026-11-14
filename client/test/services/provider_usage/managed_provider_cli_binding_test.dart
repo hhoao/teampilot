@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_provider_config.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_cli_binding.dart';
@@ -129,7 +130,7 @@ void main() {
       'My Cursor',
     );
     expect(template?.id, 'cursor-mp-managed-1');
-    expect(template?.cli, CliTool.cursor);
+    expect(template?.cli, const AgentId('cursor'));
     expect(template?.name, 'Cursor Account (My Cursor)');
     expect(template?.isOfficial, isTrue);
     expect(template?.category, AppProviderCategory.official);
@@ -144,7 +145,7 @@ void main() {
 
     final codebuddy = binding.rowTemplateFor(CliTool.codebuddy, 'm1', 'Work');
     expect(codebuddy?.id, 'codebuddy-mp-m1');
-    expect(codebuddy?.cli, CliTool.codebuddy);
+    expect(codebuddy?.cli, const AgentId('codebuddy'));
     expect(codebuddy?.isOfficial, isTrue);
 
     expect(binding.rowTemplateFor(CliTool.opencode, 'm1', 'X'), isNull);

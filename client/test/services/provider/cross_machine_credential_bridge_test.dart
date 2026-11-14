@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/app_provider_config.dart';
@@ -243,7 +244,7 @@ void main() {
 
       const provider = AppProviderConfig(
         id: 'official',
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         name: 'Official',
         apiKey: 'sk-cross',
         config: {'credentialKind': 'apiKey'},

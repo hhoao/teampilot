@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_provider_config.dart';
 import 'package:teampilot/services/cli/opencode/capabilities/provider.dart';
@@ -8,7 +9,7 @@ void main() {
     final capability = OpencodeProviderCapability();
     const provider = AppProviderConfig(
       id: 'openai',
-      cli: CliTool.opencode,
+      cli: AgentId('opencode'),
       name: 'OpenAI',
       category: AppProviderCategory.official,
       config: {'credentialKind': 'apiKey'},
@@ -23,7 +24,7 @@ void main() {
     test('isReady when apiKey is present', () {
       const provider = AppProviderConfig(
         id: 'openai',
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         name: 'OpenAI',
         apiKey: 'sk-test',
         config: {'credentialKind': 'apiKey'},
@@ -48,7 +49,7 @@ void main() {
     test('probe reports missing without apiKey', () async {
       const provider = AppProviderConfig(
         id: 'openai',
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         name: 'OpenAI',
         config: {'credentialKind': 'apiKey'},
       );

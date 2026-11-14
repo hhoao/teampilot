@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../models/app_provider_config.dart';
 
 /// Claude CLI provider presets (part 1 of 4). Aggregated by [ClaudeProviderPresets].
@@ -7,7 +8,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart1 = <AppProviderPreset>[
     label: "Claude Official",
     template: AppProviderConfig(
       id: "claude-official",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "Claude Official",
       websiteUrl: "https://www.anthropic.com/claude-code",
       apiKeyUrl: "",
@@ -29,7 +30,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart1 = <AppProviderPreset>[
     label: "Shengsuanyun",
     template: AppProviderConfig(
       id: "shengsuanyun",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "Shengsuanyun",
       websiteUrl: "https://www.shengsuanyun.com",
       apiKeyUrl: "https://www.shengsuanyun.com/?from=CH_4HHXMRYF",
@@ -51,7 +52,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart1 = <AppProviderPreset>[
     label: "PatewayAI",
     template: AppProviderConfig(
       id: "patewayai",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "PatewayAI",
       websiteUrl: "https://pateway.ai",
       apiKeyUrl: "https://pateway.ai/?ch=etzpm8&aff=WB6M6F67#/",
@@ -73,7 +74,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart1 = <AppProviderPreset>[
     label: "火山Agentplan",
     template: AppProviderConfig(
       id: "agentplan",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "火山Agentplan",
       websiteUrl:
           "https://www.volcengine.com/activity/agentplan?utm_campaign=hw&utm_content=ccswitch&utm_medium=devrel_tool_web&utm_source=OWO&utm_term=ccswitch",
@@ -97,7 +98,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart1 = <AppProviderPreset>[
     label: "BytePlus",
     template: AppProviderConfig(
       id: "byteplus",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "BytePlus",
       websiteUrl:
           "https://www.byteplus.com/en/product/modelark?utm_campaign=hw&utm_content=ccswitch&utm_medium=devrel_tool_web&utm_source=OWO&utm_term=ccswitch",
@@ -121,7 +122,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart1 = <AppProviderPreset>[
     label: "DouBaoSeed",
     template: AppProviderConfig(
       id: "doubaoseed",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "DouBaoSeed",
       websiteUrl:
           "https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey?apikey=%7B%7D&utm_campaign=hw&utm_content=ccswitch&utm_medium=devrel_tool_web&utm_source=OWO&utm_term=ccswitch",
@@ -147,7 +148,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart1 = <AppProviderPreset>[
     label: "Gemini Native",
     template: AppProviderConfig(
       id: "gemini-native",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "Gemini Native",
       websiteUrl: "https://ai.google.dev/gemini-api",
       apiKeyUrl: "https://aistudio.google.com/app/apikey",
@@ -184,7 +185,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart1 = <AppProviderPreset>[
     label: "DeepSeek",
     template: AppProviderConfig(
       id: "deepseek",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "DeepSeek",
       websiteUrl: "https://platform.deepseek.com",
       apiKeyUrl: "",
@@ -221,7 +222,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart1 = <AppProviderPreset>[
     label: "Zhipu GLM",
     template: AppProviderConfig(
       id: "zhipu-glm",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "Zhipu GLM",
       websiteUrl: "https://open.bigmodel.cn",
       apiKeyUrl: "https://www.bigmodel.cn/claude-code?ic=RRVJPB5SII",
@@ -243,7 +244,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart1 = <AppProviderPreset>[
     label: "Zhipu GLM en",
     template: AppProviderConfig(
       id: "zhipu-glm-en",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "Zhipu GLM en",
       websiteUrl: "https://z.ai",
       apiKeyUrl: "https://z.ai/subscribe?ic=8JVLJQFSKB",
@@ -265,7 +266,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart1 = <AppProviderPreset>[
     label: "Baidu Qianfan Coding Plan",
     template: AppProviderConfig(
       id: "baidu-qianfan-coding-plan",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "Baidu Qianfan Coding Plan",
       websiteUrl: "https://cloud.baidu.com/product/qianfan_modelbuilder",
       apiKeyUrl:
@@ -288,7 +289,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart1 = <AppProviderPreset>[
     label: "Bailian",
     template: AppProviderConfig(
       id: "bailian",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "Bailian",
       websiteUrl: "https://bailian.console.aliyun.com",
       apiKeyUrl: "",
@@ -310,7 +311,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart1 = <AppProviderPreset>[
     label: "Bailian For Coding",
     template: AppProviderConfig(
       id: "bailian-for-coding",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "Bailian For Coding",
       websiteUrl: "https://bailian.console.aliyun.com",
       apiKeyUrl: "",
@@ -332,7 +333,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart1 = <AppProviderPreset>[
     label: "Kimi",
     template: AppProviderConfig(
       id: "kimi",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "Kimi",
       websiteUrl: "https://platform.moonshot.cn/console",
       apiKeyUrl: "",

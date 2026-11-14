@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/team_config.dart';
@@ -21,7 +22,7 @@ void main() {
 
     final preset = cap.presets.single;
     expect(preset.id, 'qoder-cn');
-    expect(preset.template.cli, CliTool.qoderCn);
+    expect(preset.template.cli, const AgentId('qoder-cn'));
     expect(preset.template.websiteUrl, 'https://qoder.com.cn');
     expect(QoderProviderPresets.byId('qoder-cn')!.id, 'qoder-cn');
   });

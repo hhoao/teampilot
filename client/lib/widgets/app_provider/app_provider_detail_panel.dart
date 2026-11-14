@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -41,7 +42,7 @@ class AppProviderDetailPanel extends StatelessWidget {
     final styles = TpTextStyles.of(context);
     final requiresKey = provider.requiresApiKey;
     final display = CliToolRegistry.builtIn().capability<ProviderCapability>(
-      provider.cli,
+      legacyCliOf(provider.cli),
     );
     final modelCount = display?.showModelCount == true
         ? providerModelCount(provider)
@@ -71,7 +72,7 @@ class AppProviderDetailPanel extends StatelessWidget {
                     if (_credentialCapability(provider)?.appliesTo(provider) ==
                         true)
                       ProviderCredentialStatusBadge(
-                        cli: provider.cli,
+                        cli: legacyCliOf(provider.cli),
                         ready: provider.credentialStatus == 'ready',
                       ),
                   ],
@@ -112,11 +113,11 @@ class AppProviderDetailPanel extends StatelessWidget {
             BlocBuilder<AppProviderCubit, AppProviderState>(
               buildWhen: (prev, next) {
                 final before = prev
-                    .providersFor(provider.cli)
+                    .providersFor(legacyCliOf(provider.cli))
                     .where((p) => p.id == provider.id)
                     .firstOrNull;
                 final after = next
-                    .providersFor(provider.cli)
+                    .providersFor(legacyCliOf(provider.cli))
                     .where((p) => p.id == provider.id)
                     .firstOrNull;
                 return before?.config != after?.config ||
@@ -125,7 +126,7 @@ class AppProviderDetailPanel extends StatelessWidget {
               builder: (context, state) {
                 final current =
                     state
-                        .providersFor(provider.cli)
+                        .providersFor(legacyCliOf(provider.cli))
                         .where((p) => p.id == provider.id)
                         .firstOrNull ??
                     provider;
@@ -196,7 +197,7 @@ class _ProviderJsonPreviewState extends State<_ProviderJsonPreview> {
       if (!mounted || generation != _loadGeneration) return;
       final json =
           CliToolRegistry.builtIn()
-                  .capability<ProviderCapability>(widget.provider.cli)
+                  .capability<ProviderCapability>(legacyCliOf(widget.provider.cli))
                   ?.usesLlmConfigJsonPreview ==
               true
           ? _generator
@@ -249,7 +250,7 @@ class _ProviderJsonPreviewCopyButtonState
   Future<void> _copy(BuildContext context) async {
     final json =
         CliToolRegistry.builtIn()
-                .capability<ProviderCapability>(widget.provider.cli)
+                .capability<ProviderCapability>(legacyCliOf(widget.provider.cli))
                 ?.usesLlmConfigJsonPreview ==
             true
         ? _generator
@@ -346,12 +347,12 @@ class AppProviderModelsBridge extends StatelessWidget {
 }
 
 ProviderCapability? _credentialCapability(AppProviderConfig provider) {
-  return CliToolRegistry.builtIn().capability<ProviderCapability>(provider.cli);
+  return CliToolRegistry.builtIn().capability<ProviderCapability>(legacyCliOf(provider.cli));
 }
 
 ProviderCapability? _bindingCapability(AppProviderConfig provider) {
   final capability = CliToolRegistry.builtIn().capability<ProviderCapability>(
-    provider.cli,
+    legacyCliOf(provider.cli),
   );
   if (capability == null || !capability.supportsCredentialBinding) return null;
   return capability;

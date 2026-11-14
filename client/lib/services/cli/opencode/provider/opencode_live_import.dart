@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/app_provider_config.dart';
 import '../opencode_config.dart';
 import '../opencode_go_layer.dart';
@@ -131,7 +132,7 @@ abstract final class OpencodeLiveImport {
     final type = authMap['type']?.toString().trim() ?? '';
     return AppProviderConfig(
       id: id,
-      cli: CliTool.opencode,
+      cli: AgentId('opencode'),
       name: _readProviderName(providerConfig, id),
       category: type == 'oauth'
           ? AppProviderCategory.official

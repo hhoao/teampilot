@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../models/app_provider_config.dart';
 
 /// Built-in Cursor CLI provider presets.
@@ -9,7 +10,7 @@ class CursorProviderPresets {
     label: 'Cursor Account',
     template: AppProviderConfig(
       id: 'cursor-account',
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       name: 'Cursor Account',
       websiteUrl: 'https://cursor.com',
       apiKeyUrl: '',

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_provider_config.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
@@ -26,7 +27,7 @@ void main() {
       await repo.saveProviders(CliTool.claude, [
         AppProviderConfig(
           id: 'deepseek',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'deepseek',
           apiKey: 'sk-export',
           baseUrl: 'https://api.example.com',

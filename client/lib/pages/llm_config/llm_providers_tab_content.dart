@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -120,13 +121,13 @@ class LlmProvidersTabContentState extends State<LlmProvidersTabContent> {
               onShowModels: (selected) {
                 final canShowModels =
                     CliToolRegistry.builtIn()
-                        .capability<ProviderCapability>(selected.cli)
+                        .capability<ProviderCapability>(legacyCliOf(selected.cli))
                         ?.hasModelPanel ==
                     true;
                 if (!canShowModels) return;
                 if (useAndroidHubNavigation(context)) {
                   context.push(
-                    llmProviderModelsRoute(selected.cli, selected.id),
+                    llmProviderModelsRoute(legacyCliOf(selected.cli), selected.id),
                   );
                 } else {
                   setState(() => _modelsProviderId = selected.id);
@@ -196,7 +197,7 @@ class _LlmProvidersRightPanel extends StatelessWidget {
           return Padding(
             padding: const EdgeInsets.all(12),
             child: AppProviderFormPage(
-              cli: selected.cli,
+              cli: legacyCliOf(selected.cli),
               existing: selected,
               onCancel: onCloseEditor,
               onSaved: (draft) async {
@@ -220,7 +221,7 @@ class _LlmProvidersRightPanel extends StatelessWidget {
             modelsProviderId != null &&
             modelsProviderId == selected.id &&
             CliToolRegistry.builtIn()
-                    .capability<ProviderCapability>(selected.cli)
+                    .capability<ProviderCapability>(legacyCliOf(selected.cli))
                     ?.hasModelPanel ==
                 true;
 

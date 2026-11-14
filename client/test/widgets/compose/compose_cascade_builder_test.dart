@@ -11,7 +11,7 @@ AppProviderConfig provider(
   Map<String, Object?> config = const {},
 }) => AppProviderConfig(
   id: id,
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   name: name ?? id,
   config: config,
 );
@@ -69,7 +69,7 @@ void main() {
     test('live agent models replace the catalog groups', () {
       const bound = AppProviderConfig(
         id: 'opencode',
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         name: 'OpenCode',
         config: {'opencodeSubscription': 'opencode-go'},
       );
@@ -95,7 +95,7 @@ void main() {
     test('drops a namespace the running agent does not advertise', () {
       const bound = AppProviderConfig(
         id: 'opencode',
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         name: 'OpenCode',
         config: {'opencodeSubscription': 'opencode-go'},
       );
@@ -118,19 +118,19 @@ void main() {
     test('sorts providers by category then lowercase name', () {
       final zebra = AppProviderConfig(
         id: 'z',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'Zebra',
         category: AppProviderCategory.custom,
       );
       final alpha = AppProviderConfig(
         id: 'a',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'alpha',
         category: AppProviderCategory.custom,
       );
       official() => AppProviderConfig(
         id: 'o',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'mid',
         category: AppProviderCategory.official,
       );

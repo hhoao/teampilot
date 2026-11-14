@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/app_provider_config.dart';
@@ -69,7 +70,7 @@ void main() {
   });
 
   Future<void> seedProvider(
-    CliTool cli,
+    AgentId cli,
     String id,
     String apiKey, {
     bool writeKey = true,
@@ -89,7 +90,7 @@ void main() {
   }
 
   test('resolves provider source to the referenced apiKey', () async {
-    await seedProvider(CliTool.claude, 'deepseek', 'sk-123');
+    await seedProvider(const AgentId('claude'), 'deepseek', 'sk-123');
     final resolver = ManagedProviderCredentialResolver(
       ManagedProviderSecretStore(_FakeSecureKeyValueStore()),
       appProviders: repo,
@@ -112,7 +113,7 @@ void main() {
       isNull,
     );
     // Provider row exists but key is blank.
-    await seedProvider(CliTool.claude, 'empty', '', writeKey: false);
+    await seedProvider(const AgentId('claude'), 'empty', '', writeKey: false);
     expect(
       await resolver.resolve(_linkedEntry(CliTool.claude, 'empty')),
       isNull,

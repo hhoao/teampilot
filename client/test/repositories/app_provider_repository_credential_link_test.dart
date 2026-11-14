@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_provider_config.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
@@ -7,7 +8,7 @@ import '../support/in_memory_filesystem.dart';
 
 AppProviderConfig _linkedRow() => const AppProviderConfig(
   id: 'deepseek',
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   name: 'DeepSeek',
   category: AppProviderCategory.thirdParty,
   credentialLink: 'm1',
@@ -85,7 +86,7 @@ void main() {
     final r = repo();
     const withKey = AppProviderConfig(
       id: 'plain',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Plain',
       category: AppProviderCategory.thirdParty,
       apiKey: 'sk-own',
@@ -109,7 +110,7 @@ void main() {
       linkedCredentialLookup: (id) async => id == 'm1' ? 'sk-live' : null,
     );
     await r.saveProviders(CliTool.flashskyai, [
-      _linkedRow().copyWith(cli: CliTool.flashskyai, baseUrl: 'https://x'),
+      _linkedRow().copyWith(cli: AgentId('flashskyai'), baseUrl: 'https://x'),
     ]);
     final configFile = RuntimeLayout(
       teampilotRoot: '/tp',

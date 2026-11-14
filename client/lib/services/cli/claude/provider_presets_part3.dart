@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../models/app_provider_config.dart';
 
 /// Claude CLI provider presets (part 3 of 4). Aggregated by [ClaudeProviderPresets].
@@ -7,7 +8,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart3 = <AppProviderPreset>[
     label: "ClaudeAPI",
     template: AppProviderConfig(
       id: "claudeapi",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "ClaudeAPI",
       websiteUrl: "https://claudeapi.com",
       apiKeyUrl: "https://console.claudeapi.com/register?aff=pCLD",
@@ -29,7 +30,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart3 = <AppProviderPreset>[
     label: "ClaudeCN",
     template: AppProviderConfig(
       id: "claudecn",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "ClaudeCN",
       websiteUrl: "https://claudecn.top",
       apiKeyUrl: "https://claudecn.top/register?aff=ccswitch",
@@ -51,7 +52,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart3 = <AppProviderPreset>[
     label: "RunAPI",
     template: AppProviderConfig(
       id: "runapi",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "RunAPI",
       websiteUrl: "https://runapi.co",
       apiKeyUrl: "https://runapi.co",
@@ -73,7 +74,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart3 = <AppProviderPreset>[
     label: "RelaxyCode",
     template: AppProviderConfig(
       id: "relaxycode",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "RelaxyCode",
       websiteUrl: "https://www.relaxycode.com",
       apiKeyUrl: "https://www.relaxycode.com/register",
@@ -95,7 +96,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart3 = <AppProviderPreset>[
     label: "Cubence",
     template: AppProviderConfig(
       id: "cubence",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "Cubence",
       websiteUrl: "https://cubence.com",
       apiKeyUrl: "https://cubence.com/signup?code=CCSWITCH&source=ccs",
@@ -122,7 +123,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart3 = <AppProviderPreset>[
     label: "AIGoCode",
     template: AppProviderConfig(
       id: "aigocode",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "AIGoCode",
       websiteUrl: "https://aigocode.com",
       apiKeyUrl: "https://aigocode.com/invite/CC-SWITCH",
@@ -144,7 +145,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart3 = <AppProviderPreset>[
     label: "RightCode",
     template: AppProviderConfig(
       id: "rightcode",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "RightCode",
       websiteUrl: "https://www.right.codes",
       apiKeyUrl: "https://www.right.codes/register?aff=CCSWITCH",
@@ -166,7 +167,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart3 = <AppProviderPreset>[
     label: "AICodeMirror",
     template: AppProviderConfig(
       id: "aicodemirror",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "AICodeMirror",
       websiteUrl: "https://www.aicodemirror.com",
       apiKeyUrl: "https://www.aicodemirror.com/register?invitecode=9915W3",
@@ -191,7 +192,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart3 = <AppProviderPreset>[
     label: "AICoding",
     template: AppProviderConfig(
       id: "aicoding",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "AICoding",
       websiteUrl: "https://aicoding.sh",
       apiKeyUrl: "https://aicoding.sh/i/CCSWITCH",
@@ -213,7 +214,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart3 = <AppProviderPreset>[
     label: "CrazyRouter",
     template: AppProviderConfig(
       id: "crazyrouter",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "CrazyRouter",
       websiteUrl: "https://www.crazyrouter.com",
       apiKeyUrl: "https://www.crazyrouter.com/register?aff=OZcm&ref=cc-switch",
@@ -235,7 +236,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart3 = <AppProviderPreset>[
     label: "SSSAiCode",
     template: AppProviderConfig(
       id: "sssaicode",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "SSSAiCode",
       websiteUrl: "https://www.sssaicode.com",
       apiKeyUrl: "https://www.sssaicode.com/register?ref=DCP0SM",
@@ -261,7 +262,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart3 = <AppProviderPreset>[
     label: "Compshare",
     template: AppProviderConfig(
       id: "compshare",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "Compshare",
       websiteUrl: "https://www.compshare.cn",
       apiKeyUrl:
@@ -284,7 +285,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart3 = <AppProviderPreset>[
     label: "Compshare Coding Plan",
     template: AppProviderConfig(
       id: "compshare-coding-plan",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "Compshare Coding Plan",
       websiteUrl: "https://www.compshare.cn",
       apiKeyUrl:
@@ -307,7 +308,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart3 = <AppProviderPreset>[
     label: "Micu",
     template: AppProviderConfig(
       id: "micu",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "Micu",
       websiteUrl: "https://www.micuapi.ai",
       apiKeyUrl: "https://www.micuapi.ai/register?aff=aOYQ",

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../models/app_provider_config.dart';
 import 'opencode_go_layer.dart';
 import 'provider/opencode_credential_kind.dart';
@@ -29,7 +30,7 @@ class OpencodeProviderPresets {
       label: "OpenCode (official)",
       template: AppProviderConfig(
         id: "opencode",
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         name: "OpenCode",
         websiteUrl: "https://opencode.ai",
         apiKeyUrl: "https://opencode.ai/console",
@@ -46,7 +47,7 @@ class OpencodeProviderPresets {
       label: "OpenAI",
       template: AppProviderConfig(
         id: "openai",
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         name: "OpenAI",
         websiteUrl: "https://openai.com",
         apiKeyUrl: "https://platform.openai.com/api-keys",
@@ -63,7 +64,7 @@ class OpencodeProviderPresets {
       label: "Anthropic (Claude)",
       template: AppProviderConfig(
         id: "anthropic",
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         name: "Anthropic",
         websiteUrl: "https://www.anthropic.com",
         apiKeyUrl: "https://console.anthropic.com/settings/keys",
@@ -79,7 +80,7 @@ class OpencodeProviderPresets {
       label: "Google (Gemini)",
       template: AppProviderConfig(
         id: "google",
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         name: "Google",
         websiteUrl: "https://ai.google.dev",
         apiKeyUrl: "https://aistudio.google.com/apikey",
@@ -94,7 +95,7 @@ class OpencodeProviderPresets {
       label: "OpenRouter",
       template: AppProviderConfig(
         id: "openrouter",
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         name: "OpenRouter",
         websiteUrl: "https://openrouter.ai",
         apiKeyUrl: "https://openrouter.ai/keys",
@@ -110,7 +111,7 @@ class OpencodeProviderPresets {
       label: "DeepSeek",
       template: AppProviderConfig(
         id: "deepseek",
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         name: "DeepSeek",
         websiteUrl: "https://www.deepseek.com",
         apiKeyUrl: "https://platform.deepseek.com/api_keys",
@@ -126,7 +127,7 @@ class OpencodeProviderPresets {
       label: "xAI (Grok)",
       template: AppProviderConfig(
         id: "xai",
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         name: "xAI",
         websiteUrl: "https://x.ai",
         apiKeyUrl: "https://console.x.ai",
@@ -141,7 +142,7 @@ class OpencodeProviderPresets {
       label: "Groq",
       template: AppProviderConfig(
         id: "groq",
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         name: "Groq",
         websiteUrl: "https://groq.com",
         apiKeyUrl: "https://console.groq.com/keys",
@@ -156,7 +157,7 @@ class OpencodeProviderPresets {
       label: "OpenAI Compatible (custom)",
       template: AppProviderConfig(
         id: "openai-compatible",
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         name: "OpenAI Compatible",
         category: AppProviderCategory.custom,
         config: {

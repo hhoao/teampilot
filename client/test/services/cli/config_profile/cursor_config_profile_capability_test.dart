@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_provider_config.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -219,7 +220,7 @@ void main() {
         await repository.saveProviders(CliTool.cursor, [
           const AppProviderConfig(
             id: 'work',
-            cli: CliTool.cursor,
+            cli: AgentId('cursor'),
             name: 'work',
             category: AppProviderCategory.thirdParty,
             config: {},

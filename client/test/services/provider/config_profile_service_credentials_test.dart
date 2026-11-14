@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_provider_config.dart';
 import 'package:teampilot/models/config_bundle.dart';
@@ -48,7 +49,7 @@ void main() {
     await repository.saveProviders(CliTool.claude, [
       AppProviderConfig(
         id: id,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: id,
         category: AppProviderCategory.official,
         config: const {'env': {}},
@@ -60,7 +61,7 @@ void main() {
     await repository.saveProviders(CliTool.claude, [
       AppProviderConfig(
         id: 'work',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'work',
         category: AppProviderCategory.official,
         config: withCredentialBinding({
@@ -69,7 +70,7 @@ void main() {
       ),
       AppProviderConfig(
         id: 'personal',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'personal',
         category: AppProviderCategory.official,
         config: withCredentialBinding({
@@ -173,7 +174,7 @@ void main() {
       await repository.saveProviders(CliTool.claude, [
         const AppProviderConfig(
           id: 'leaky',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'leaky',
           category: AppProviderCategory.thirdParty,
           config: {
@@ -182,7 +183,7 @@ void main() {
         ),
         AppProviderConfig(
           id: 'official',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'official',
           category: AppProviderCategory.official,
           config: withCredentialBinding({

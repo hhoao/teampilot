@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -26,7 +27,7 @@ void main() {
     );
     const provider = AppProviderConfig(
       id: 'anthropic-api',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Anthropic API',
       apiKey: 'secret',
     );
@@ -46,7 +47,7 @@ void main() {
   test('Claude OAuth provider uses aliases and static ids', () {
     const provider = AppProviderConfig(
       id: 'claude-official',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Claude Official',
       category: AppProviderCategory.official,
       isOfficial: true,
@@ -75,7 +76,7 @@ void main() {
     );
     const provider = AppProviderConfig(
       id: 'claude-official',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Claude Official',
       category: AppProviderCategory.official,
       isOfficial: true,
@@ -135,7 +136,7 @@ void main() {
     );
     const provider = AppProviderConfig(
       id: 'claude-official',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Claude Official',
       category: AppProviderCategory.official,
       isOfficial: true,

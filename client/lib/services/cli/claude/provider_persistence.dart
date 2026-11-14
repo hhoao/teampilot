@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../models/app_provider_config.dart';
 import '../../../models/credential_action_result.dart';
 import 'provider/claude_official_provider.dart';
@@ -21,7 +22,7 @@ final class ClaudeProviderPersistence extends ProviderPersistenceStrategy
 
   @override
   bool appliesToProbe(AppProviderConfig provider) =>
-      provider.cli == CliTool.claude &&
+      provider.cli == AgentId('claude') &&
       isOfficialClaudeSettings(provider.config);
 
   @override

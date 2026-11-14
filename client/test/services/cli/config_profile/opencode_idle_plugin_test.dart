@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_provider_config.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -223,7 +224,7 @@ void main() {
   test('opencodeStagingProviderKey prefers subscription over catalog id', () {
     const row = AppProviderConfig(
       id: 'opencode-go-2',
-      cli: CliTool.opencode,
+      cli: AgentId('opencode'),
       name: 'Go work',
       config: {OpencodeProviderConfigKeys.subscription: 'opencode-go'},
     );
@@ -235,7 +236,7 @@ void main() {
       const <String, Object?>{},
       const AppProviderConfig(
         id: 'tp-go-home',
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         name: 'Go home',
         apiKey: 'sk-test',
         baseUrl: 'https://opencode.ai/zen/go/v1',
@@ -268,7 +269,7 @@ void main() {
       },
       const AppProviderConfig(
         id: 'my-openai',
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         name: 'My OpenAI',
         apiKey: 'sk-test',
         baseUrl: 'https://api.example.com/v1',
@@ -311,7 +312,7 @@ void main() {
       ).saveProviders(CliTool.opencode, const [
         AppProviderConfig(
           id: 'team-openai',
-          cli: CliTool.opencode,
+          cli: AgentId('opencode'),
           name: 'Team OpenAI',
           apiKey: 'sk-team',
           baseUrl: 'https://llm.example.com/v1',

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../models/app_provider_config.dart';
 import '../registry/cli_bootstrap.dart';
 import '../../provider/api_model_catalog_service.dart';
@@ -54,7 +55,7 @@ ClaudeAcpAuth claudeAcpAuthForProvider(
   AppProviderConfig? provider,
   ClaudeProviderCredentialsService credentials,
 ) {
-  if (provider == null || provider.cli != CliTool.claude) {
+  if (provider == null || provider.cli != AgentId('claude')) {
     return const ClaudeAcpAuth();
   }
   if (isOfficialClaudeProvider(provider)) {

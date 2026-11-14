@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -52,7 +53,7 @@ void main() {
       providerId: 'openai-test',
       provider: const AppProviderConfig(
         id: 'openai-test',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         name: 'OpenAI',
         apiKey: 'secret',
       ),
@@ -82,7 +83,7 @@ void main() {
       providerId: 'anthropic-test',
       provider: const AppProviderConfig(
         id: 'anthropic-test',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'Anthropic',
         apiKey: 'secret',
         baseUrl: 'https://proxy.example.test/anthropic',
@@ -115,7 +116,7 @@ void main() {
       providerId: 'claude-official',
       provider: const AppProviderConfig(
         id: 'claude-official',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'Claude',
         isOfficial: true,
       ),
@@ -148,7 +149,7 @@ void main() {
       providerId: 'claude-official',
       provider: const AppProviderConfig(
         id: 'claude-official',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'Claude',
         isOfficial: true,
       ),
@@ -177,7 +178,7 @@ void main() {
       providerId: 'openai-test',
       provider: const AppProviderConfig(
         id: 'openai-test',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         name: 'OpenAI',
         apiKey: 'secret',
       ),
@@ -224,7 +225,7 @@ void main() {
       providerId: 'openai-test',
       provider: const AppProviderConfig(
         id: 'openai-test',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         name: 'OpenAI',
         apiKey: 'secret',
       ),
@@ -261,7 +262,7 @@ void main() {
       providerId: 'openai-test',
       provider: const AppProviderConfig(
         id: 'openai-test',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         name: 'OpenAI',
         apiKey: 'secret',
       ),
@@ -298,7 +299,7 @@ void main() {
           providerId: 'openai-test',
           provider: const AppProviderConfig(
             id: 'openai-test',
-            cli: CliTool.codex,
+            cli: AgentId('codex'),
             name: 'OpenAI',
             apiKey: 'secret',
           ),
@@ -327,7 +328,7 @@ void main() {
       providerId: 'oauth-provider',
       provider: const AppProviderConfig(
         id: 'oauth-provider',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         name: 'OAuth',
       ),
     );

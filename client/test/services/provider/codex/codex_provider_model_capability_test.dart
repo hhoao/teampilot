@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -23,7 +24,7 @@ void main() {
     );
     const provider = AppProviderConfig(
       id: 'openai-api',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: 'OpenAI API',
       apiKey: 'secret',
     );
@@ -75,7 +76,7 @@ void main() {
       );
       const provider = AppProviderConfig(
         id: 'openai-official',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         name: 'OpenAI Official',
         category: AppProviderCategory.official,
         isOfficial: true,

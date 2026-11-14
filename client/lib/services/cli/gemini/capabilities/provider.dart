@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../../models/app_provider_config.dart';
@@ -85,7 +86,7 @@ final class GeminiProviderCapability extends CatalogModelCapability
       label: 'Google AI Studio',
       template: AppProviderConfig(
         id: 'google',
-        cli: CliTool.gemini,
+        cli: AgentId('gemini'),
         name: 'Google AI Studio',
         websiteUrl: 'https://ai.google.dev',
         apiKeyUrl: 'https://aistudio.google.com/apikey',

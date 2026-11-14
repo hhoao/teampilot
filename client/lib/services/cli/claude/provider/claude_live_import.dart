@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/app_provider_config.dart';
 import '../../registry/capabilities/provider_capability.dart';
 import '../../../io/filesystem.dart';
@@ -125,7 +126,7 @@ abstract final class ClaudeLiveImport {
     final resolvedMeta = meta ?? _mapFrom(config['meta']) ?? const {};
     return AppProviderConfig(
       id: id,
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: (name?.trim().isNotEmpty ?? false) ? name!.trim() : id,
       websiteUrl: websiteUrl,
       notes: notes,

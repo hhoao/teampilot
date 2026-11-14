@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import '../../models/app_provider_config.dart';
 import '../cli/registry/capabilities/provider_capability.dart';
 import '../cli/registry/cli_tool_registry.dart';
@@ -37,7 +38,7 @@ CredentialBindingKind resolveCredentialBinding(
     return CredentialBindingKind.parse(raw);
   }
   final capability = (registry ?? CliToolRegistry.builtIn())
-      .capability<ProviderCapability>(provider.cli);
+      .capability<ProviderCapability>(legacyCliOf(provider.cli));
   return capability?.defaultBinding(provider) ?? CredentialBindingKind.isolated;
 }
 

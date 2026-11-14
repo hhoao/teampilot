@@ -15,13 +15,13 @@ void main() {
       CliTool.claude: [
         AppProviderConfig(
           id: 'claude-official',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'Official',
           defaultModel: 'sonnet',
         ),
         AppProviderConfig(
           id: 'custom',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'Custom',
           defaultModel: 'opus',
         ),

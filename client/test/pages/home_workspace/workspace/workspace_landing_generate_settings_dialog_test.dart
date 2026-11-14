@@ -34,7 +34,7 @@ class _SeededAppProviderCubit extends AppProviderCubit {
           CliTool.claude: [
             AppProviderConfig(
               id: _providerId,
-              cli: CliTool.claude,
+              cli: AgentId('claude'),
               name: 'Test provider',
             ),
           ],

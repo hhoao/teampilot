@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import '../../services/cli/registry/capabilities/provider_capability.dart';
 import '../../services/cli/registry/cli_tool_registry.dart';
 import 'package:flutter/material.dart';
@@ -377,12 +378,12 @@ class _ProviderListTile extends StatelessWidget {
     final styles = TpTextStyles.of(context);
     final hasModelCount =
         CliToolRegistry.builtIn()
-            .capability<ProviderCapability>(provider.cli)
+            .capability<ProviderCapability>(legacyCliOf(provider.cli))
             ?.showModelCount ==
         true;
     final subtitle = hasModelCount
         ? l10n.provider.listModelCount(count: providerModelCount(provider))
-        : l10n.appProviderToolLabel(provider.cli);
+        : l10n.appProviderToolLabel(legacyCliOf(provider.cli));
     final titleColor = selected ? cs.onPrimaryContainer : cs.onSurface;
     final subtitleColor = selected
         ? cs.onPrimaryContainer.withValues(alpha: 0.74)

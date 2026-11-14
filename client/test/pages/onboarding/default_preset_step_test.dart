@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import 'package:flutter/material.dart';
@@ -93,7 +94,7 @@ void main() {
             CliTool.codex: [
               AppProviderConfig(
                 id: 'codex-openai',
-                cli: CliTool.codex,
+                cli: AgentId('codex'),
                 name: 'OpenAI',
                 baseUrl: 'https://api.openai.com',
                 defaultModel: 'gpt-5',
@@ -126,7 +127,7 @@ void main() {
             CliTool.claude: [
               AppProviderConfig(
                 id: 'packy',
-                cli: CliTool.claude,
+                cli: AgentId('claude'),
                 name: 'Packy',
                 baseUrl: 'https://api.example.com',
                 defaultModel: 'claude-sonnet-4-6',
@@ -153,7 +154,7 @@ void main() {
           CliTool.claude: [
             AppProviderConfig(
               id: 'packy',
-              cli: CliTool.claude,
+              cli: AgentId('claude'),
               name: 'Packy',
               baseUrl: 'https://api.example.com',
               defaultModel: 'claude-sonnet-4-6',
@@ -162,7 +163,7 @@ void main() {
           CliTool.codex: [
             AppProviderConfig(
               id: 'codex-openai',
-              cli: CliTool.codex,
+              cli: AgentId('codex'),
               name: 'OpenAI',
               baseUrl: 'https://api.openai.com',
               defaultModel: 'gpt-5',
@@ -192,7 +193,7 @@ void main() {
             CliTool.claude: [
               AppProviderConfig(
                 id: 'packy',
-                cli: CliTool.claude,
+                cli: AgentId('claude'),
                 name: 'Packy',
                 baseUrl: 'https://api.example.com',
                 defaultModel: 'claude-sonnet-4-6',

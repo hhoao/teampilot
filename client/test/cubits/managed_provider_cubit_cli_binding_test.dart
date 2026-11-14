@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/cubits/managed_provider_cubit.dart';
@@ -151,7 +152,7 @@ void main() {
   test('delete of a non-cli entry has no CLI side effects', () async {
     final appCubit = appCubit0();
     await appCubit.upsertProvider(
-      AppProviderConfig(id: 'cursor-keep', cli: CliTool.cursor, name: 'Keep'),
+      AppProviderConfig(id: 'cursor-keep', cli: AgentId('cursor'), name: 'Keep'),
     );
     final janitor = ManagedProviderCliRowJanitor(
       fs: fs,

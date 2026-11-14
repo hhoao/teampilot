@@ -209,7 +209,7 @@ void main() {
     await repository.saveProviders(CliTool.claude, [
       const AppProviderConfig(
         id: 'leaky',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'leaky',
         category: AppProviderCategory.thirdParty,
         apiKey: 'mock-third-party-key',
@@ -335,7 +335,7 @@ void main() {
     await repository.saveProviders(CliTool.claude, [
       const AppProviderConfig(
         id: 'tiered',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'tiered',
         category: AppProviderCategory.thirdParty,
         baseUrl: 'https://api.example.com/anthropic',
@@ -441,7 +441,7 @@ void main() {
       await repository.saveProviders(CliTool.claude, [
         const AppProviderConfig(
           id: 'leaky',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'leaky',
           category: AppProviderCategory.thirdParty,
           config: {
@@ -450,7 +450,7 @@ void main() {
         ),
         AppProviderConfig(
           id: 'official',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'official',
           category: AppProviderCategory.official,
           config: withCredentialBinding({
@@ -544,7 +544,7 @@ void main() {
       await repository.saveProviders(CliTool.claude, [
         const AppProviderConfig(
           id: 'third',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'third',
           category: AppProviderCategory.thirdParty,
           config: {
@@ -553,7 +553,7 @@ void main() {
         ),
         AppProviderConfig(
           id: 'claude-official',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'Claude Official',
           category: AppProviderCategory.official,
           isOfficial: true,
@@ -563,7 +563,7 @@ void main() {
         ),
         AppProviderConfig(
           id: 'default',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'Default',
           category: AppProviderCategory.official,
           isOfficial: true,
@@ -656,7 +656,7 @@ void main() {
       await repository.saveProviders(CliTool.claude, [
         const AppProviderConfig(
           id: 'third-party',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'Third',
           category: AppProviderCategory.thirdParty,
           apiKey: 'fixture-auth-token',
@@ -770,7 +770,7 @@ void main() {
         await repository.saveProviders(CliTool.claude, [
           const AppProviderConfig(
             id: 'team-provider',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
             name: 'Team',
             category: AppProviderCategory.thirdParty,
             apiKey: 'team-token',
@@ -778,7 +778,7 @@ void main() {
           ),
           const AppProviderConfig(
             id: 'member-provider',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
             name: 'Member',
             category: AppProviderCategory.thirdParty,
             apiKey: 'member-token',

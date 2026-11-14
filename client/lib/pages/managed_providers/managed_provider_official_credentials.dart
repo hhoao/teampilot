@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -83,7 +84,7 @@ class _ManagedProviderOfficialCredentialsState
         final rowId = row.id;
         final provider =
             state
-                .providersFor(cli)
+                .providersFor(legacyCliOf(cli))
                 .where((item) => item.id == rowId)
                 .firstOrNull ??
             row;

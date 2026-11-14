@@ -79,7 +79,7 @@ void main() {
     await repository.saveProviders(CliTool.claude, [
       AppProviderConfig(
         id: providerId,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: providerId,
         category: AppProviderCategory.thirdParty,
         config: const {

@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -78,7 +79,7 @@ class _QoderProviderFormSectionState extends State<QoderProviderFormSection> {
             model: widget.defaultModel,
             provider: AppProviderConfig(
               id: '${widget.flavor.cli.value}-form',
-              cli: widget.flavor.cli,
+              cli: widget.flavor.cli.agentId,
               name: widget.flavor.providerLabel,
               defaultModel: widget.defaultModel,
             ),

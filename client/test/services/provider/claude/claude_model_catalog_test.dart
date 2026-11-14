@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_provider_config.dart';
 import 'package:teampilot/services/cli/claude/provider/claude_model_catalog.dart';
@@ -6,7 +7,7 @@ void main() {
   test('official catalog includes aliases and frontier model ids', () {
     const official = AppProviderConfig(
       id: 'claude-official',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Claude Official',
       category: AppProviderCategory.official,
       isOfficial: true,
@@ -26,7 +27,7 @@ void main() {
   test('proxy provider has no built-in catalog', () {
     const proxy = AppProviderConfig(
       id: 'custom-proxy',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Proxy',
       defaultModel: 'deepseek-chat',
     );

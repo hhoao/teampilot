@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_provider_config.dart';
 import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
@@ -32,7 +33,7 @@ void main() {
     final capability = CodexProviderCapability();
     const provider = AppProviderConfig(
       id: 'p1',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: 'P',
       defaultModel: 'gpt-5',
     );
@@ -46,7 +47,7 @@ void main() {
     const capability = OpencodeProviderCapability();
     const provider = AppProviderConfig(
       id: 'p1',
-      cli: CliTool.opencode,
+      cli: AgentId('opencode'),
       name: 'P',
       defaultModel: 'gpt-5',
     );
@@ -62,7 +63,7 @@ void main() {
   test('mergeOpencodeReasoningEffort writes model-scoped options', () {
     const provider = AppProviderConfig(
       id: 'anthropic',
-      cli: CliTool.opencode,
+      cli: AgentId('opencode'),
       name: 'Anthropic',
       defaultModel: 'claude-sonnet-4-20250514',
     );

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../models/app_provider_config.dart';
 
 /// Claude CLI provider presets (part 4 of 4). Aggregated by [ClaudeProviderPresets].
@@ -7,7 +8,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart4 = <AppProviderPreset>[
     label: "CTok.ai",
     template: AppProviderConfig(
       id: "ctok-ai",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "CTok.ai",
       websiteUrl: "https://ctok.ai",
       apiKeyUrl: "https://ctok.ai",
@@ -29,7 +30,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart4 = <AppProviderPreset>[
     label: "E-FlowCode",
     template: AppProviderConfig(
       id: "e-flowcode",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "E-FlowCode",
       websiteUrl: "https://e-flowcode.cc",
       apiKeyUrl: "https://e-flowcode.cc",
@@ -51,7 +52,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart4 = <AppProviderPreset>[
     label: "LionCCAPI",
     template: AppProviderConfig(
       id: "lionccapi",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "LionCCAPI",
       websiteUrl: "https://vibecodingapi.ai",
       apiKeyUrl: "",
@@ -73,7 +74,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart4 = <AppProviderPreset>[
     label: "OpenRouter",
     template: AppProviderConfig(
       id: "openrouter",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "OpenRouter",
       websiteUrl: "https://openrouter.ai",
       apiKeyUrl: "https://openrouter.ai/keys",
@@ -109,7 +110,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart4 = <AppProviderPreset>[
     label: "TheRouter",
     template: AppProviderConfig(
       id: "therouter",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "TheRouter",
       websiteUrl: "https://therouter.ai",
       apiKeyUrl: "https://dashboard.therouter.ai",
@@ -145,7 +146,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart4 = <AppProviderPreset>[
     label: "Novita AI",
     template: AppProviderConfig(
       id: "novita-ai",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "Novita AI",
       websiteUrl: "https://novita.ai",
       apiKeyUrl: "https://novita.ai",
@@ -167,7 +168,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart4 = <AppProviderPreset>[
     label: "GitHub Copilot",
     template: AppProviderConfig(
       id: "github-copilot",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "GitHub Copilot",
       websiteUrl: "https://github.com/features/copilot",
       apiKeyUrl: "",
@@ -206,7 +207,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart4 = <AppProviderPreset>[
     label: "Codex",
     template: AppProviderConfig(
       id: "codex",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "Codex",
       websiteUrl: "https://openai.com/chatgpt/pricing",
       apiKeyUrl: "",
@@ -241,7 +242,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart4 = <AppProviderPreset>[
     label: "LemonData",
     template: AppProviderConfig(
       id: "lemondata",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "LemonData",
       websiteUrl: "https://lemondata.cc",
       apiKeyUrl: "https://lemondata.cc/r/FFX1ZDUP",
@@ -263,7 +264,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart4 = <AppProviderPreset>[
     label: "Nvidia",
     template: AppProviderConfig(
       id: "nvidia",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "Nvidia",
       websiteUrl: "https://build.nvidia.com",
       apiKeyUrl: "https://build.nvidia.com/settings/api-keys",
@@ -285,7 +286,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart4 = <AppProviderPreset>[
     label: "PIPELLM",
     template: AppProviderConfig(
       id: "pipellm",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "PIPELLM",
       websiteUrl: "https://code.pipellm.ai",
       apiKeyUrl: "https://code.pipellm.ai/login?ref=uvw650za",
@@ -321,7 +322,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart4 = <AppProviderPreset>[
     label: "Xiaomi MiMo",
     template: AppProviderConfig(
       id: "xiaomi-mimo",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "Xiaomi MiMo",
       websiteUrl: "https://platform.xiaomimimo.com",
       apiKeyUrl: "https://platform.xiaomimimo.com/#/console/api-keys",
@@ -343,7 +344,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart4 = <AppProviderPreset>[
     label: "AWS Bedrock (AKSK)",
     template: AppProviderConfig(
       id: "aws-bedrock-aksk",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "AWS Bedrock (AKSK)",
       websiteUrl: "https://aws.amazon.com/bedrock/",
       apiKeyUrl: "",
@@ -402,7 +403,7 @@ const List<AppProviderPreset> claudeProviderPresetsPart4 = <AppProviderPreset>[
     label: "AWS Bedrock (API Key)",
     template: AppProviderConfig(
       id: "aws-bedrock-api-key",
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: "AWS Bedrock (API Key)",
       websiteUrl: "https://aws.amazon.com/bedrock/",
       apiKeyUrl: "",

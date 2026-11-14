@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../../../models/app_provider_config.dart';
@@ -195,7 +196,7 @@ final class ClaudeProviderCapability extends CatalogModelCapability
 
   @override
   ProviderModelPickerMode pickerMode(AppProviderConfig provider) {
-    if (provider.cli != CliTool.claude) {
+    if (provider.cli != AgentId('claude')) {
       return ProviderModelPickerMode.hidden;
     }
     return ProviderModelPickerMode.catalogWithCustomEntry;

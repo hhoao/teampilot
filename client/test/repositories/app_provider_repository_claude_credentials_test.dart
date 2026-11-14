@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_provider_config.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
@@ -69,7 +70,7 @@ void main() {
     await repository.saveProviders(CliTool.claude, [
       const AppProviderConfig(
         id: 'work',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'Work',
         category: AppProviderCategory.official,
         config: {'env': {}},

@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -71,7 +72,9 @@ class LlmProvidersListContent extends StatelessWidget {
           onEdit!(provider);
           return;
         }
-        context.push(llmProviderEditRoute(provider.cli, provider.id));
+        context.push(
+        llmProviderEditRoute(legacyCliOf(provider.cli), provider.id),
+      );
       },
       onDelete: (id) => confirmDeleteAppProvider(context, id),
     );
