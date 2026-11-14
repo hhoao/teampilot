@@ -383,7 +383,7 @@ class _ProviderListTile extends StatelessWidget {
         true;
     final subtitle = hasModelCount
         ? l10n.provider.listModelCount(count: providerModelCount(provider))
-        : l10n.appProviderToolLabel(legacyCliOf(provider.cli));
+        : l10n.appProviderToolLabel(provider.cli);
     final titleColor = selected ? cs.onPrimaryContainer : cs.onSurface;
     final subtitleColor = selected
         ? cs.onPrimaryContainer.withValues(alpha: 0.74)

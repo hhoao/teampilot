@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/l10n/app_localizations.dart';
+import 'package:teampilot/l10n/l10n_extensions.dart';
 import 'package:teampilot/models/credential_action_result.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/widgets/app_provider/provider_credential_messages.dart';
@@ -40,12 +40,19 @@ void main() {
     }
   });
 
+  test('every registered identity resolves a provider tool label', () {
+    for (final id in identities) {
+      expect(
+        l10n.appProviderToolLabel(id),
+        isNot(id.value),
+        reason: '${id.value} fell through to the wildcard',
+      );
+    }
+  });
+
   test('wildcard is observable so a missing case fails the gate', () {
     const unknown = AgentId('sentinel-cli');
-    expect(
-      providerCredentialSuccessMessage(l10n, unknown),
-      unknown.value,
-    );
+    expect(providerCredentialSuccessMessage(l10n, unknown), unknown.value);
     expect(
       providerCredentialFailureMessage(
         l10n,

@@ -453,7 +453,7 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
     return AiMessageStringsScope(
       strings: aiMessageStringsFromL10n(
         context.l10n,
-        permissionCliName: context.l10n.appProviderToolLabel(seatCli),
+        permissionCliName: context.l10n.appProviderToolLabel(seatCli.agentId),
       ),
       child: child,
     );

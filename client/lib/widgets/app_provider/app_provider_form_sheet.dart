@@ -343,11 +343,12 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
                     child: TpSelect<CliTool>(
                       items: CliTool.values,
                       initialItem: widget.cli,
-                      itemLabel: (cli) => l10n.appProviderToolLabel(cli),
+                      itemLabel: (cli) =>
+                          l10n.appProviderToolLabel(cli.agentId),
                       itemBuilder: (context, cli) => cliDropdownRow(
                         context,
                         cli: cli,
-                        label: l10n.appProviderToolLabel(cli),
+                        label: l10n.appProviderToolLabel(cli.agentId),
                       ),
                       onChanged: (cli) {
                         if (cli != null && cli != widget.cli) {

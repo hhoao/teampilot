@@ -1,9 +1,9 @@
 // Hand-maintained extensions for slang-generated [AppLocalizations].
 // Edit app_en.arb / app_zh.arb, then run `dart run slang` (see slang.yaml).
 
+import 'package:teampilot_common/agent_id.dart';
 
 import '../models/managed_provider.dart';
-import '../models/team_config.dart';
 import '../services/provider_usage/managed_provider_presets.dart';
 import '../services/editor/editor_messages.dart';
 import 'app_localizations.dart';
@@ -34,19 +34,23 @@ extension AppLocalizationsX on AppLocalizations {
     return '$countPart · $proxyPart';
   }
 
-  String appProviderToolLabel(CliTool cli) {
-    return switch (cli) {
-      CliTool.claude => appProvider.toolClaude,
-      CliTool.codex => appProvider.toolCodex,
-      CliTool.flashskyai => appProvider.toolFlashskyai,
-      CliTool.opencode => appProvider.toolOpencode,
-      CliTool.cursor => appProvider.toolCursor,
-      CliTool.gemini => appProvider.toolGemini,
-      CliTool.codebuddy => appProvider.toolCodebuddy,
-      CliTool.antigravity => appProvider.toolAntigravity,
-      CliTool.qoder => appProvider.toolQoder,
-      CliTool.qoderCn => appProvider.toolQoderCn,
-      CliTool.grok => appProvider.toolGrok,
+  /// Display name for an agent identity. Keyed by [AgentId.value] so adding an
+  /// agent does not require a new enum case; unknown identities fall back to
+  /// the raw id instead of mislabelling another CLI.
+  String appProviderToolLabel(AgentId cli) {
+    return switch (cli.value) {
+      'claude' => appProvider.toolClaude,
+      'codex' => appProvider.toolCodex,
+      'flashskyai' => appProvider.toolFlashskyai,
+      'opencode' => appProvider.toolOpencode,
+      'cursor' => appProvider.toolCursor,
+      'gemini' => appProvider.toolGemini,
+      'codebuddy' => appProvider.toolCodebuddy,
+      'antigravity' => appProvider.toolAntigravity,
+      'qoder' => appProvider.toolQoder,
+      'qoder-cn' => appProvider.toolQoderCn,
+      'grok' => appProvider.toolGrok,
+      _ => cli.value,
     };
   }
 

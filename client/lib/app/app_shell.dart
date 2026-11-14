@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -1011,8 +1012,9 @@ Future<AppShell> buildAppShell({
     final identityWiring = wireIdentityRepository(storage: homeStorage);
     identityRepository = identityWiring.identityRepository;
 
-    final cliPresetsRepo = wireCliPresets(storage: homeStorage)
-        .cliPresetsRepository;
+    final cliPresetsRepo = wireCliPresets(
+      storage: homeStorage,
+    ).cliPresetsRepository;
 
     final sessionState = wireSessionState(
       storage: homeStorage,
@@ -1384,15 +1386,15 @@ Future<AppShell> buildAppShell({
         launchFailedVersion: l10n.acp.launchFailedVersion,
         launchFailedAdapter: adapter,
         launchFailed: l10n.acp.chatLaunchFailed(
-          cliName: l10n.appProviderToolLabel(tool),
+          cliName: l10n.appProviderToolLabel(tool.agentId),
         ),
         turnFailed: l10n.acp.chatTurnFailed,
         processExited: l10n.acp.chatProcessExited(
-          cliName: l10n.appProviderToolLabel(tool),
+          cliName: l10n.appProviderToolLabel(tool.agentId),
         ),
         notLoggedIn: notLoggedIn,
         sessionOpenFailed: l10n.acp.chatSessionOpenFailed(
-          cliName: l10n.appProviderToolLabel(tool),
+          cliName: l10n.appProviderToolLabel(tool.agentId),
         ),
       );
     };
@@ -1925,16 +1927,14 @@ Future<AppShell> buildAppShell({
         case SshPhase.unreachable:
         case SshPhase.suspended:
         case SshPhase.failed:
-          cubit.markUnreachable(
-            switch (state.failure) {
-              SshFailureKind.hostIdentityChanged =>
-                HomeErrorKind.hostIdentityChanged,
-              SshFailureKind.authFailed => HomeErrorKind.authFailed,
-              SshFailureKind.transportError => HomeErrorKind.transportError,
-              SshFailureKind.unknown => HomeErrorKind.unknown,
-              null => HomeErrorKind.transportError,
-            },
-          );
+          cubit.markUnreachable(switch (state.failure) {
+            SshFailureKind.hostIdentityChanged =>
+              HomeErrorKind.hostIdentityChanged,
+            SshFailureKind.authFailed => HomeErrorKind.authFailed,
+            SshFailureKind.transportError => HomeErrorKind.transportError,
+            SshFailureKind.unknown => HomeErrorKind.unknown,
+            null => HomeErrorKind.transportError,
+          });
       }
     });
 
