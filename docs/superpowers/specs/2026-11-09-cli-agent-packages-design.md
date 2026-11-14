@@ -2322,3 +2322,38 @@ U1 会话身份簇（288 错误清单已量化，需单开一次完整会话）�
 ### 36.4 结转
 
 U1（`AppSession.cli` + `SessionMemberBinding.cli` + launcher 签名，288 错误清单见 §35.4）仍是唯一的大闸门；U2/U3 见 §10.10。`SessionListEntry` 已提前完成，U1 届时只需把 `toListSession` 的 `legacyCliOf` 去掉。
+
+## 37. Spec 10.14 验收记录（U1 会话身份簇完成：`AppSession.cli` / `SessionMemberBinding.cli` → `AgentId`）
+
+日期 2026-11-14。BASE = `a0e030fa4`（10.13）。**状态：`DONE`（全绿）**。这是 §10.10 计划中的 **U1**，一次提交完成。
+
+### 37.1 交付
+
+| commit | 内容 |
+|---|---|
+| `559d49e00` | `refactor(sessions): carry session and member-binding CLI as AgentId` —— **151 文件 +517/−354**（单提交：模型 + 全部站点 + 测试） |
+
+- 模型：`AppSession.cli`、`SessionMemberBinding.cli` → `AgentId?`；`fromJson` 改 `tryDecodeAgentId`，`toJson` 仍写 `.value`（**持久化格式不变**）。
+- 定义级签名：`copyCliFromSourceBinding` / `_lockedCli` / `SessionMemberCliResolver.resolve()` → `AgentId?`；`member_acp_stamp` 的 `_memberAcpSupported` / `resolveMemberBindingAcp` / `_requestedMemberAcpSeed` → `AgentId?`，seed switch 改 `switch (cli?.value)`。
+- launcher 侧：`SessionLifecycleService` / `SessionConnectOrchestrator` / `SessionMemberCliLocks` / `SessionLaunchConfigSnapshot` / `AcpRuntimeAttach` / `TeamSessionMemberPlan` / `SessionProvisionalBuilder` / `SessionChatIdentity` / `WorkspaceSessionContentIndex` / `TeamPilotUsageScanTargetProvider` 的 join 全部在 AgentId 域完成；legacy 边界（`CliToolRegistry`、`TeamProfile.cli`、`MemberConfig.cli`、`SessionLaunchConfig.cli`、`_resolveResume(cli:)`）统一用 `legacyCliOf`。
+- 测试：约 120 文件按错误行驱动补 `.agentId`，动态断言（`expect(x.cli, CliTool.y)`）逐个改为 `AgentId`。
+
+### 37.2 关键实现约束（踩坑记录）
+
+1. **`?? kDefaultCli` 必须改成 `kDefaultCli.agentId`**：混合类型会让整个表达式推断成 `Object`，随后 `.value` 与 `cli:` 全崩——这是错误数从 63 反弹到 72/65 的主因。
+2. **`.agentId` 是 extension，不能出现在 const 表达式里**：`const SessionMemberBinding(cli: CliTool.x.agentId)` 非法，批量替换时必须改成 `AgentId('x')` 字面量。
+3. **nullable 链**：`binding.cli?.agentId` vs `binding.cli.agentId` 由 analyzer 的 `unchecked_use_of_nullable_value` 指出；`a ?? b` 两端都是非空时 `?.`/`!` 会被标为 unnecessary，逐个清掉。
+4. **legacy 边界方向要逐个核对**：`CliToolRegistry.launchSecurityFor` / `capability` 仍是 `CliTool`；`launchSecurityFor` 在两处调用里一个是新 registry（AgentId）一个是 legacy，不能盲替换——本轮因此来回改了 3 次。
+5. 大批量 import 自动化会误加**自引用 import**与重复 import（`agent_identity.dart` 自身），必须跑一轮 `unused_import` / `duplicate_import` 清理。
+
+### 37.3 验证
+
+- 全量 suite：首次 `/tmp/spec10-14-full-suite.log` **EXIT=1**（2 个动态断言：`session_list_entry_test` / `chat_cubit_session_launch_test`）→ 修复后 `/tmp/spec10-14-full-suite-rerun.log` **EXIT=0**、末行 `14:28 +12767 ~2: All tests passed!`、`[E]`0。
+- 定向：`test/services/chat/launch` + `session` + `cubits/chat` + `pages/chat` + `utils/session` + `repositories` **+1876**（修 10 处后复跑绿）；仓库层单跑 **+329**。
+- `flutter analyze` **77 / 0**（低于基线 81：顺带清掉 2 个 pre-existing duplicate import + 2 个 pre-existing unused import，均在未触碰逻辑的文件里）。
+- `CliTool`：**1747 → 1732 处**、386 → 384 文件（净减少是因为新增了 `legacyCliOf` 边界；**模型层已不再承载 `CliTool`**，这是本批的结构性目标）。
+- 生成物 sha `f6c12147…` 未变。
+
+### 37.4 结转
+
+U2（provider/team 身份簇：`AppProviderConfig.cli` / `CliPreset.cli` / `AiFeatureSetting.cli` / `DiscoverableTeam.cli` / `TeamMemberConfig.cli`）、U3（`SimpleLaunchIdentity` / `TeamRosterSlot` / `TeamLaunchConfig` / `TeamGenerationSettings` / `SessionPreferences` / `TeamProfile`）；`UsageScanContext.cli`、`_resolveResume(cli:)`、`MemberConfig.cli` 等 legacy 协议仍收 `CliTool`，待 U2/U3 或 legacy 删除时收尾。
