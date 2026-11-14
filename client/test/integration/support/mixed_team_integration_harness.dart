@@ -63,7 +63,7 @@ const kWorkerMember = TeamMemberConfig(
 const kItMixedClaudeTeam = TeamProfile(
   id: kItMixedClaudeTeamId,
   name: 'IT Mixed Claude',
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   teamMode: TeamMode.mixed,
   forceWaitBeforeStop: true,
   members: [kLeadMember, kWorkerMember],

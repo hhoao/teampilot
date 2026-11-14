@@ -117,7 +117,7 @@ void main() {
               id: sessionId,
               name: 'solo',
               provider: providerId,
-              cli: CliTool.claude,
+              cli: AgentId('claude'),
             ),
             workingDirectory: p.join(root, 'workspace'),
           );

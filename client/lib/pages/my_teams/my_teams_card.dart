@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n_extensions.dart';
@@ -52,7 +53,7 @@ class _MyTeamsCardState extends State<MyTeamsCard> {
     final team = widget.team;
     final registry =
         CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
-    final def = registry.tryGet(team.cli);
+    final def = registry.tryGet(legacyCliOf(team.cli));
     final cliLabel = def == null ? team.cli.value : cliDisplayName(def, l10n);
     final modeLabel = switch (team.teamMode) {
       TeamMode.native => l10n.team.modeNative,

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/team_config.dart';
@@ -34,7 +35,7 @@ void main() {
   TeamProfile mixedCursorTeam() => TeamProfile(
     id: 'superpowers',
     name: 'Superpowers',
-    cli: CliTool.cursor,
+    cli: AgentId('cursor'),
     teamMode: TeamMode.mixed,
     members: const [
       TeamMemberConfig(id: TeamMemberNaming.teamLeadName, name: 'Team Lead'),
@@ -152,7 +153,7 @@ void main() {
           team: TeamProfile(
             id: 'superpowers',
             name: 'Superpowers',
-            cli: CliTool.cursor,
+            cli: AgentId('cursor'),
             teamMode: TeamMode.mixed,
             members: const [
               TeamMemberConfig(

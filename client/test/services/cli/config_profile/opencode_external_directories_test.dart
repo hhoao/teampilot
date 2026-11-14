@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/opencode/capabilities/provider.dart';
@@ -59,7 +60,7 @@ void main() {
   });
 
   test('external directories remain config-only and are not argv flags', () {
-    const team = TeamProfile(id: 'team', name: 'Team', cli: CliTool.opencode);
+    const team = TeamProfile(id: 'team', name: 'Team', cli: AgentId('opencode'));
     const member = TeamMemberConfig(
       id: 'member',
       name: 'Member',
@@ -307,7 +308,7 @@ void main() {
     const team = TeamProfile(
       id: 'team-a',
       name: 'agent',
-      cli: CliTool.opencode,
+      cli: AgentId('opencode'),
       teamMode: TeamMode.native,
       members: [member],
     );

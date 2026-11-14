@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/launch/session_launch_host.dart';
 import 'package:teampilot/models/app_session.dart';
@@ -69,7 +70,7 @@ void main() {
       const team = TeamProfile(
         id: 'team',
         name: 'Team',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         members: [member],
       );
       final session = AppSession(

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/claude/capabilities/permission_launch.dart';
@@ -19,7 +20,7 @@ void main() {
     const team = TeamProfile(
       id: 'team-1',
       name: 'agent',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       extraArgs: '--permission-mode acceptEdits',
     );
 
@@ -71,7 +72,7 @@ void main() {
       team: const TeamProfile(
         id: 'team-1',
         name: 'agent',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         teamMode: TeamMode.native,
       ),
       member: member,
@@ -80,7 +81,7 @@ void main() {
       team: const TeamProfile(
         id: 'team-1',
         name: 'agent',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         teamMode: TeamMode.mixed,
       ),
       member: member,
@@ -89,7 +90,7 @@ void main() {
       team: const TeamProfile(
         id: 'simple',
         name: 'simple',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         teamMode: TeamMode.native,
       ),
       member: member,
@@ -109,7 +110,7 @@ void main() {
 
   test('Claude omits --dir and keeps the primary workspace as process cwd', () {
     final args = _assemble(
-      team: const TeamProfile(id: 'team-1', name: 'agent', cli: CliTool.claude),
+      team: const TeamProfile(id: 'team-1', name: 'agent', cli: AgentId('claude')),
       member: member,
       workingDirectory: '/home/hhoa/git/agent',
     );
@@ -120,7 +121,7 @@ void main() {
 
   test('Claude normalizes WSL paths and repeats additional directories', () {
     final args = _assemble(
-      team: const TeamProfile(id: 'team-1', name: 'agent', cli: CliTool.claude),
+      team: const TeamProfile(id: 'team-1', name: 'agent', cli: AgentId('claude')),
       member: member,
       workingDirectory: r'C:\work\agent',
       additionalDirectories: const [r'D:\repo\a', '', r'D:\repo\b'],

@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:equatable/equatable.dart';
 
 import '../../../../models/app_provider_config.dart';
@@ -137,7 +138,11 @@ class TeamConfigLaunchValidator {
         );
         continue;
       }
-      if (await _needsModel(resolved.cli, resolved.provider, resolved.model)) {
+      if (await _needsModel(
+      legacyCliOf(resolved.cli),
+      resolved.provider,
+      resolved.model,
+    )) {
         issues.add(
           _memberIssue(TeamConfigIssueKind.memberModelMissing, member),
         );

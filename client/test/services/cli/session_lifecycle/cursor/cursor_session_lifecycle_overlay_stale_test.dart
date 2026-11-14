@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/registry/capabilities/cli_session_capability.dart';
@@ -120,7 +121,7 @@ void main() {
           team: TeamProfile(
             id: cursorTestTeamId,
             name: 'Team',
-            cli: CliTool.cursor,
+            cli: AgentId('cursor'),
             teamMode: TeamMode.mixed,
             members: const [
               TeamMemberConfig(id: TeamMemberNaming.teamLeadName, name: 'Lead'),
@@ -142,7 +143,7 @@ void main() {
           team: TeamProfile(
             id: cursorTestTeamId,
             name: 'Team',
-            cli: CliTool.cursor,
+            cli: AgentId('cursor'),
             teamMode: TeamMode.mixed,
             members: const [
               TeamMemberConfig(id: TeamMemberNaming.teamLeadName, name: 'Lead'),
@@ -164,7 +165,7 @@ void main() {
           team: TeamProfile(
             id: cursorTestTeamId,
             name: 'Team',
-            cli: CliTool.cursor,
+            cli: AgentId('cursor'),
             teamMode: TeamMode.mixed,
             members: const [
               TeamMemberConfig(id: TeamMemberNaming.teamLeadName, name: 'Lead'),

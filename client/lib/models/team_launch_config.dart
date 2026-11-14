@@ -1,3 +1,5 @@
+import 'package:teampilot_common/agent_id.dart';
+
 import 'team_config.dart';
 
 /// Team-level launch configuration shape: preset reference or per-CLI custom maps.
@@ -23,7 +25,7 @@ extension TeamLaunchConfig on TeamProfile {
     return copyWith(activePresetId: null, updateActivePresetId: true);
   }
 
-  TeamProfile asPresetLaunch(String presetId, {CliTool? syncCli}) {
+  TeamProfile asPresetLaunch(String presetId, {AgentId? syncCli}) {
     final trimmed = presetId.trim();
     return copyWith(
       activePresetId: trimmed,
@@ -36,7 +38,7 @@ extension TeamLaunchConfig on TeamProfile {
   }
 
   TeamProfile asCustomLaunch({
-    required CliTool cli,
+    required AgentId cli,
     required String providerId,
     required String model,
     required String effort,

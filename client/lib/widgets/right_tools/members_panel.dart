@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../cubits/cli_presets_cubit.dart';
@@ -274,7 +275,7 @@ class _MembersPanelTile extends StatelessWidget {
       member: member,
       globalPresets: presets,
     );
-    final memberCli = launch.cli;
+    final memberCli = legacyCliOf(launch.cli);
     final catalogCli = _catalogCli(registry, memberCli);
     final memberProvider = _memberProvider(
       providersByCli[catalogCli] ?? const [],

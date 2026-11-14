@@ -425,7 +425,7 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
             globalPresets: globalPresets,
           );
         }
-        return t.cli;
+        return legacyCliOf(t.cli);
       },
     );
   }

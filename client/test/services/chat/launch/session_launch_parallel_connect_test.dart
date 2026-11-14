@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/session/chat_tab_store.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
@@ -98,7 +99,7 @@ void main() {
       final serialize = shouldSerializeConnect(
         request: ExistingSessionConnect(
           session: _session('s1'),
-          team: TeamProfile(id: 'team-1', name: 'Team', cli: CliTool.claude),
+          team: TeamProfile(id: 'team-1', name: 'Team', cli: AgentId('claude')),
           member: const TeamMemberConfig(id: 'team-lead', name: 'Lead'),
         ),
         tabStore: tabStore,

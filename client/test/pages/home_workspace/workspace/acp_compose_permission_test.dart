@@ -215,7 +215,7 @@ void main() {
         name: 'Gem team',
         teamMode: TeamMode.mixed,
         members: [
-          TeamMemberConfig(id: 'gem', name: 'Gem', cli: CliTool.gemini),
+          TeamMemberConfig(id: 'gem', name: 'Gem', cli: AgentId('gemini')),
         ],
       );
       final workspace = Workspace(
@@ -249,7 +249,7 @@ void main() {
         id: 'team-native',
         name: 'Native',
         members: [
-          TeamMemberConfig(id: 'gem', name: 'Gem', cli: CliTool.gemini),
+          TeamMemberConfig(id: 'gem', name: 'Gem', cli: AgentId('gemini')),
         ],
       );
       final workspace = Workspace(

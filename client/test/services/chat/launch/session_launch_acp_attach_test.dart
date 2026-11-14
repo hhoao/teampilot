@@ -306,7 +306,7 @@ void main() {
     final member = const TeamMemberConfig(
       id: 'lead',
       name: 'Lead',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
     );
     final service = SessionLaunchService(
       _Host(tabStore),

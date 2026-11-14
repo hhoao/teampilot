@@ -225,7 +225,7 @@ void main() {
         member: TeamMemberConfig(
           id: builder.sessionId,
           name: 'Team Builder',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
         ),
         injectedResourceProviders: injected,
       );

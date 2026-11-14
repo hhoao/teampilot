@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:equatable/equatable.dart';
 
 import '../../../models/team_config.dart';
@@ -87,10 +88,10 @@ class MemberLaunchContext extends Equatable {
     return MemberLaunchContext(
       teamId: team.id,
       teamMode: team.teamMode,
-      teamCli: team.cli,
+      teamCli: legacyCliOf(team.cli),
       teamActivePresetId: team.activePresetId,
       memberId: member.id,
-      memberCli: member.cli,
+      memberCli: member.cli == null ? null : legacyCliOf(member.cli!),
       memberProvider: member.provider,
       memberModel: member.model,
       memberEffort: member.effort,
@@ -156,7 +157,7 @@ abstract final class LaunchProfileSelectors {
     return TeamMemberFormShell(
       id: team.id,
       teamMode: team.teamMode,
-      cli: team.cli,
+      cli: legacyCliOf(team.cli),
       memberCount: team.members.length,
     );
   }

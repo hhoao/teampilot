@@ -41,7 +41,7 @@ void main() {
   TeamProfile teamWithProvider(String teamId, String providerId) => TeamProfile(
     id: teamId,
     name: teamId,
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     providerIdsByTool: {'claude': providerId},
   );
 
@@ -205,7 +205,7 @@ void main() {
         team: TeamProfile(
           id: 'team-a',
           name: 'team-a',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           teamMode: TeamMode.mixed,
           providerIdsByTool: const {'claude': 'leaky'},
         ),

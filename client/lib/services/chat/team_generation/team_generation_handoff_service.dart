@@ -261,10 +261,7 @@ final class TeamGenerationHandoffService {
     );
   }
 
-  CliTool _leadCli(TeamProfile team) {
-    if (team.teamMode == TeamMode.native) return team.cli;
-    return team.cli;
-  }
+  CliTool _leadCli(TeamProfile team) => legacyCliOf(team.cli);
 
   String _deliveryIdFor(TeamGenerationJob job, String workflowId) {
     final receipt = job.receipts['promptDelivery'];

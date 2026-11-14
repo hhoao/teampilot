@@ -2,6 +2,12 @@ import 'package:teampilot_common/teampilot_common.dart';
 
 import 'team_config.dart';
 
+/// Const form of [kDefaultCli]'s identity, usable as a default parameter value.
+///
+/// Mirrors `kDefaultCli` (which is a `CliTool` and therefore not const-foldable
+/// into an `AgentId`); the two are kept equal by the registry contract test.
+const AgentId kDefaultAgentId = AgentId('claude');
+
 /// Normalizes a persisted agent identity (trim + lowercase) and parses it as an
 /// [AgentId], or returns `null` when the raw value is empty or malformed.
 ///

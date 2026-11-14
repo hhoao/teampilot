@@ -72,7 +72,7 @@ CliTool? memberAgentPresetCli({
   List<CliPreset> globalPresets = const [],
 }) {
   if (member.usesCustomConfig && team.teamMode == TeamMode.mixed) {
-    return member.cli;
+    return member.cli == null ? null : legacyCliOf(member.cli!);
   }
   return memberLaunchCli(
     team: team,
@@ -165,7 +165,7 @@ bool teamLaunchDefaultsConfigured({
     }
     return false;
   }
-  return team.hasCustomLaunchDefaultsFor(catalogCli);
+  return team.hasCustomLaunchDefaultsFor(catalogCli.agentId);
 }
 
 /// Config-type label for team default summary (matches configure-dialog picker).
@@ -195,9 +195,10 @@ String teamCustomLaunchConfigLine({
 }) {
   final def = registry.tryGet(catalogCli);
   final cliLabel = def == null ? catalogCli.value : cliDisplayName(def, l10n);
-  final providerName = provider?.name.trim() ?? team.providerForCli(catalogCli);
-  final modelLabel = team.modelForCli(catalogCli);
-  final effortLabel = team.effortForCli(catalogCli);
+  final providerName =
+      provider?.name.trim() ?? team.providerForCli(catalogCli.agentId);
+  final modelLabel = team.modelForCli(catalogCli.agentId);
+  final effortLabel = team.effortForCli(catalogCli.agentId);
 
   if (providerName.isEmpty) return cliLabel;
   if (modelLabel.isEmpty && hidesModelPicker) {

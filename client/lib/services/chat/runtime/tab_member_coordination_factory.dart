@@ -124,13 +124,13 @@ final class TabMemberCoordinationFactory {
       return TeamProfile(
         id: '',
         name: '',
-        cli: legacyCliOf(session?.cli ?? kDefaultCli.agentId),
+        cli: session?.cli ?? kDefaultCli.agentId,
       );
     }
     return TeamProfile(
       id: session?.sessionTeam.trim() ?? '',
       name: '',
-      cli: legacyCliOf(session?.cli ?? kDefaultCli.agentId),
+      cli: session?.cli ?? kDefaultCli.agentId,
       teamMode: tab.teamBus != null ? TeamMode.mixed : TeamMode.native,
     );
   }

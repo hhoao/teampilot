@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import '../../../../models/runtime_target.dart' as rt;
 import '../../../../models/runtime_target.dart'
     show sshProfileIdOfId, usesSshTransport;
@@ -102,7 +103,7 @@ class ChatSessionShellFactory {
         );
       }
     }
-    return team.cli;
+    return legacyCliOf(team.cli);
   }
 
   TerminalSession newSession(CliTool cli, {rt.RuntimeTarget? workTarget}) {

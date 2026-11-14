@@ -13,7 +13,7 @@ void main() {
       const base = TeamMemberConfig(
         id: 'builder-0',
         name: 'Builder',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'old',
         model: 'old-m',
       );
@@ -39,7 +39,7 @@ void main() {
         memberId: 'builder-0',
         isSimple: false,
       );
-      expect(out.cli, CliTool.claude);
+      expect(out.cli, const AgentId('claude'));
       expect(out.provider, 'new');
       expect(out.model, 'new-m');
       expect(out.effort, 'high');
@@ -65,7 +65,7 @@ void main() {
       const base = TeamMemberConfig(
         id: 'builder-0',
         name: 'Builder',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'live-provider',
         model: 'live-model',
         effort: 'low',
@@ -97,7 +97,7 @@ void main() {
       expect(out.model, 'live-model');
       expect(out.effort, 'low');
       expect(out.activePresetId, 'p1');
-      expect(out.cli, CliTool.claude);
+      expect(out.cli, const AgentId('claude'));
     },
   );
 
@@ -114,7 +114,7 @@ void main() {
     const base = TeamMemberConfig(
       id: 'builder-0',
       name: 'Builder',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: 'keep',
       model: 'keep-m',
     );
@@ -143,14 +143,14 @@ void main() {
     expect(out.provider, 'snap');
     expect(out.model, 'snap-m');
     expect(out.activePresetId, isNull);
-    expect(out.cli, CliTool.claude);
+    expect(out.cli, const AgentId('claude'));
   });
 
   test('simple merge keeps base provider/model/cli', () {
     const base = TeamMemberConfig(
       id: 's1',
       name: 'Simple',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       provider: 'openai',
       model: 'gpt',
     );
@@ -168,7 +168,7 @@ void main() {
       memberId: 's1',
       isSimple: true,
     );
-    expect(out.cli, CliTool.codex);
+    expect(out.cli, const AgentId('codex'));
     expect(out.provider, 'openai');
     expect(out.model, 'gpt');
   });
@@ -177,7 +177,7 @@ void main() {
     const base = TeamMemberConfig(
       id: 'expert-pack-slug',
       name: 'Simple',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
     );
     final session = AppSession(
       sessionId: 'sess-abc',
@@ -199,7 +199,7 @@ void main() {
     const base = TeamMemberConfig(
       id: 'builder-0',
       name: 'Builder',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: 'keep',
       model: 'keep-m',
     );
@@ -230,7 +230,7 @@ void main() {
       const base = TeamMemberConfig(
         id: 'builder-0',
         name: 'Builder',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'keep',
         model: 'keep-m',
       );

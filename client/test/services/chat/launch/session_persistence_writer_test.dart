@@ -1,5 +1,4 @@
 import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/session/chat_tab_store.dart';
 import 'package:teampilot/cubits/chat_state.dart';
@@ -55,7 +54,7 @@ void main() {
     launchState: launchState,
     members: [
       for (final m in members)
-        SessionMemberBinding(rosterMemberId: m.id, taskId: m.id, cli: m.cli?.agentId),
+        SessionMemberBinding(rosterMemberId: m.id, taskId: m.id, cli: m.cli),
     ],
   );
 

@@ -1254,7 +1254,7 @@ class _SessionChatViewState extends State<SessionChatView> {
             globalPresets: globalPresets,
           );
         }
-        return t.cli;
+        return legacyCliOf(t.cli);
       },
     );
   }

@@ -1230,8 +1230,8 @@ void main() {
       workspace.workspaceId,
       sessionTeam: 'team-mixed',
       rosterMembers: const [
-        TeamMemberConfig(id: 'lead', name: 'Lead', cli: CliTool.claude),
-        TeamMemberConfig(id: 'op', name: 'Op', cli: CliTool.opencode),
+        TeamMemberConfig(id: 'lead', name: 'Lead', cli: AgentId('claude')),
+        TeamMemberConfig(id: 'op', name: 'Op', cli: AgentId('opencode')),
       ],
       memberClis: const {'lead': CliTool.claude, 'op': CliTool.opencode},
       seedOpencodeMemberAcp: false,

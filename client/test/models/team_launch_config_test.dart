@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
 
@@ -120,9 +121,9 @@ void main() {
     test('optional syncCli updates team cli', () {
       final preset = baseTeam.asPresetLaunch(
         'deepseek',
-        syncCli: CliTool.codex,
+        syncCli: AgentId('codex'),
       );
-      expect(preset.cli, CliTool.codex);
+      expect(preset.cli, const AgentId('codex'));
     });
   });
 
@@ -135,7 +136,7 @@ void main() {
       );
 
       final custom = team.asCustomLaunch(
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         providerId: 'deepseek',
         model: 'deepseek-chat',
         effort: 'medium',
@@ -158,7 +159,7 @@ void main() {
       );
 
       final custom = team.asCustomLaunch(
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         providerId: 'deepseek',
         model: 'deepseek-chat',
         effort: 'low',

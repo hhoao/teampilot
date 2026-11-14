@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/launch/connect/chat_session_shell_factory.dart';
@@ -50,7 +51,7 @@ void main() {
           TeamMemberConfig(id: 'team-lead', name: 'Lead'),
           TeamMemberConfig(id: 'builder', name: 'Builder'),
         ],
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
       );
 
       final host = _CapturingHost(
@@ -118,7 +119,7 @@ void main() {
           TeamMemberConfig(id: 'team-lead', name: 'Lead'),
           TeamMemberConfig(id: 'builder', name: 'Builder'),
         ],
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
       );
 
       final tabStore = ChatTabStore(storage: fakeHomeStorage())
@@ -185,7 +186,7 @@ void main() {
             TeamMemberConfig(id: 'team-lead', name: 'Lead'),
             TeamMemberConfig(id: 'builder', name: 'Builder'),
           ],
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
         );
         final capturer = _CapturingSessionRepository();
         final tabStore = ChatTabStore(storage: fakeHomeStorage())
@@ -252,7 +253,7 @@ void main() {
           TeamMemberConfig(id: 'team-lead', name: 'Lead'),
           TeamMemberConfig(id: 'builder', name: 'Builder'),
         ],
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
       );
       final capturer = _CapturingSessionRepository()
         ..createGate = Completer<void>();

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/member_presence.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -378,15 +379,15 @@ MemberAvailability _resolvePushCli(
     member: const TeamMemberConfig(
       id: 'worker',
       name: 'worker',
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
     ),
     team: const TeamProfile(
       id: 't',
       name: 'T',
       teamMode: TeamMode.mixed,
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       members: [
-        TeamMemberConfig(id: 'worker', name: 'worker', cli: CliTool.cursor),
+        TeamMemberConfig(id: 'worker', name: 'worker', cli: AgentId('cursor')),
       ],
     ),
     teamMode: TeamMode.mixed,

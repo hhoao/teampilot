@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/member_presence.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -83,7 +84,7 @@ void main() {
         cliTeamName: 't-1',
         memberToolConfigDir: null,
         memberShells: {'dev': shell},
-        session: _session(cli: CliTool.flashskyai),
+        session: _session(cli: AgentId('flashskyai')),
       );
       expect(booting['dev']!.availability, MemberAvailability.booting);
 
@@ -97,7 +98,7 @@ void main() {
         cliTeamName: 't-1',
         memberToolConfigDir: null,
         memberShells: {'dev': shell},
-        session: _session(cli: CliTool.flashskyai),
+        session: _session(cli: AgentId('flashskyai')),
       );
       expect(working['dev']!.availability, MemberAvailability.working);
     },
@@ -271,7 +272,7 @@ void main() {
   });
 }
 
-PresenceSessionContext _session({CliTool cli = CliTool.claude}) =>
+PresenceSessionContext _session({AgentId cli = const AgentId('claude')}) =>
     PresenceSessionContext(
       team: TeamProfile(id: 't', name: 'T', cli: cli),
     );

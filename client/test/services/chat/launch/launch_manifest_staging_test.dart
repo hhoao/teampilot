@@ -95,7 +95,7 @@ void main() {
     const builder = TeamMemberConfig(
       id: 'builder',
       name: 'builder',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       activePresetId: presetId,
     );
     final staged = await svc.stageTeamLaunch(
@@ -111,7 +111,7 @@ void main() {
       team: const TeamProfile(
         id: 'team-a',
         name: 'team-a',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         teamMode: TeamMode.mixed,
         members: [builder],
       ),
@@ -151,7 +151,7 @@ void main() {
       const developer = TeamMemberConfig(
         id: 'developer',
         name: 'developer',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
       );
       const workRoot = '/home/testuser/.local/share/com.hhoa.teampilot';
       final workFs = InMemoryFilesystem();
@@ -168,7 +168,7 @@ void main() {
         team: const TeamProfile(
           id: 'team-a',
           name: 'team-a',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           teamMode: TeamMode.mixed,
           members: [developer],
         ),

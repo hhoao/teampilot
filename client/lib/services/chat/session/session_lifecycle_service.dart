@@ -495,7 +495,7 @@ class SessionLifecycleService {
               member: launchMember,
               globalPresets: _loadPresets?.call() ?? const [],
             )
-          : team.cli,
+          : legacyCliOf(team.cli),
       members: runtimeRosterMembers(team),
       member: launchMember.isValid ? launchMember : null,
       workingDirectory: workingDirectory.isNotEmpty
@@ -616,7 +616,7 @@ class SessionLifecycleService {
         : (cliTeamName.isNotEmpty ? cliTeamName : sessionId);
     final cli = isSimple
         ? (session.cli ??
-              memberForLaunch.cli?.agentId ??
+              memberForLaunch.cli ??
               activePreset?.cli ??
               kDefaultCli.agentId)
         : (team != null
@@ -625,7 +625,7 @@ class SessionLifecycleService {
                   memberForLaunch,
                   session: session,
                 ).agentId
-              : (memberForLaunch.cli?.agentId ?? kDefaultCli.agentId));
+              : (memberForLaunch.cli ?? kDefaultCli.agentId));
     final tools = [cli.value];
     final teamId = (team?.id ?? plan.teamId ?? session.sessionTeam).trim();
 
@@ -788,7 +788,7 @@ class SessionLifecycleService {
         : (cliTeamName.isNotEmpty ? cliTeamName : sessionId);
     final cli = isSimple
         ? (session.cli ??
-              memberForLaunch.cli?.agentId ??
+              memberForLaunch.cli ??
               activePreset?.cli ??
               kDefaultCli.agentId)
         : (team != null
@@ -797,7 +797,7 @@ class SessionLifecycleService {
                   memberForLaunch,
                   session: session,
                 ).agentId
-              : (memberForLaunch.cli?.agentId ?? kDefaultCli.agentId));
+              : (memberForLaunch.cli ?? kDefaultCli.agentId));
     final tools = [cli.value];
     final teamId = (team?.id ?? plan.teamId ?? session.sessionTeam).trim();
     final transcriptRoots = isSimple
@@ -1008,9 +1008,7 @@ class SessionLifecycleService {
         name: plan.cliTeamName.trim().isNotEmpty
             ? plan.cliTeamName.trim()
             : session.sessionId,
-        cli: legacyCliOf(
-          session.cli ?? member.cli?.agentId ?? kDefaultCli.agentId,
-        ),
+        cli: session.cli ?? member.cli ?? kDefaultCli.agentId,
         members: [member],
         skillIds: runtimePlan.runtimeBundle.skillIds,
         pluginIds: runtimePlan.runtimeBundle.pluginIds,
@@ -1074,7 +1072,7 @@ class SessionLifecycleService {
       effort: preset.effort.trim().isNotEmpty
           ? preset.effort.trim()
           : member.effort,
-      cli: legacyCliOf(preset.cli),
+      cli: preset.cli,
       updateCli: true,
     );
   }

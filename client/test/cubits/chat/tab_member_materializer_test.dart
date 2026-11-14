@@ -68,7 +68,7 @@ void main() {
       const team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         teamMode: TeamMode.mixed,
         members: [TeamMemberConfig(id: 'team-lead', name: 'Lead')],
       );
@@ -128,7 +128,7 @@ void main() {
       const team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         teamMode: TeamMode.native,
         members: [TeamMemberConfig(id: 'team-lead', name: 'Lead')],
       );
@@ -195,7 +195,7 @@ void main() {
       const team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         teamMode: TeamMode.native,
         members: [
           TeamMemberConfig(id: 'team-lead', name: 'Lead'),

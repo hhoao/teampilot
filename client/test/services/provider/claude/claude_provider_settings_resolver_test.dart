@@ -63,7 +63,7 @@ void main() {
     final team = TeamProfile(
       id: 't',
       name: 'T',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       activePresetId: 'preset-third',
       providerIdsByTool: {'claude': 'official'},
     ).normalizedLaunchConfig();
@@ -85,7 +85,7 @@ void main() {
       final team = TeamProfile(
         id: 't',
         name: 'T',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         activePresetId: 'preset-third',
         providerIdsByTool: {'claude': 'official'},
       ).normalizedLaunchConfig();
@@ -109,7 +109,7 @@ void main() {
     const team = TeamProfile(
       id: 't',
       name: 'T',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       providerIdsByTool: {'claude': 'official'},
     );
 
@@ -124,7 +124,7 @@ void main() {
       const team = TeamProfile(
         id: 't',
         name: 'T',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         activePresetId: 'preset-third',
       );
       final normalized = team.normalizedLaunchConfig();

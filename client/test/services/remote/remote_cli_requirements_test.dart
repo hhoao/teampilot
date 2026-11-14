@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/cli_binary_kind.dart';
 import 'package:teampilot/models/runtime_target.dart';
@@ -27,7 +28,7 @@ void main() {
   final team = TeamProfile(
     id: 'team-1',
     name: 'Team',
-    cli: CliTool.codex,
+    cli: AgentId('codex'),
     members: const [
       TeamMemberConfig(id: 'team-lead', name: 'Lead'),
       TeamMemberConfig(id: 'dev', name: 'Dev'),
@@ -71,9 +72,9 @@ void main() {
     final acpTeam = TeamProfile(
       id: 'team-acp',
       name: 'Team',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       members: const [
-        TeamMemberConfig(id: 'team-lead', name: 'Lead', cli: CliTool.claude),
+        TeamMemberConfig(id: 'team-lead', name: 'Lead', cli: AgentId('claude')),
       ],
       createdAt: 1,
     );

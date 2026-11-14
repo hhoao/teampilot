@@ -71,7 +71,7 @@ void main() {
     final member = TeamMemberConfig(
       id: 'solo',
       name: 'solo',
-      cli: CliTool.opencode,
+      cli: AgentId('opencode'),
       provider: provider,
       model: model,
     );

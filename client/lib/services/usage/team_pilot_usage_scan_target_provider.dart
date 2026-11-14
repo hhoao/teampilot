@@ -64,7 +64,7 @@ class TeamPilotUsageScanTargetProvider implements UsageScanTargetProvider {
   List<UsageScanContext> _targetsFor(AppSession session, TeamProfile? team) {
     if (session.isSimple || session.members.isEmpty) {
       final cli = legacyCliOf(
-        session.cli ?? team?.cli.agentId ?? kDefaultCli.agentId,
+        session.cli ?? team?.cli ?? kDefaultCli.agentId,
       );
       final context = _build(session: session, cli: cli, memberId: '');
       return context == null ? const [] : [context];
@@ -79,7 +79,7 @@ class TeamPilotUsageScanTargetProvider implements UsageScanTargetProvider {
       final memberId = binding.rosterMemberId.trim();
       if (memberId.isEmpty) continue;
       final cli = binding.cli ??
-          rosterById[memberId]?.cli?.agentId ??
+          rosterById[memberId]?.cli ??
           session.cli;
       if (cli == null) continue;
       final context = _build(

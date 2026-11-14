@@ -3,6 +3,7 @@ library;
 
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/config_bundle.dart';
@@ -70,7 +71,7 @@ void main() {
         member: const TeamMemberConfig(
           id: 'solo',
           name: 'solo',
-          cli: CliTool.flashskyai,
+          cli: AgentId('flashskyai'),
         ),
       );
 
@@ -130,7 +131,7 @@ void main() {
         member: const TeamMemberConfig(
           id: 'solo',
           name: 'solo',
-          cli: CliTool.flashskyai,
+          cli: AgentId('flashskyai'),
         ),
       );
 

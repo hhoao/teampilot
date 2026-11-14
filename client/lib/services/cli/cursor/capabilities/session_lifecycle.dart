@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../../models/team_config.dart';
@@ -923,7 +924,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
   }
 
   bool _memberUsesCursor(TeamMemberConfig member, TeamProfile team) {
-    return (member.cli ?? team.cli) == CliTool.cursor;
+    return (member.cli ?? team.cli) == const AgentId('cursor');
   }
 
   Future<void> _provisionMemberWorkspaceTrust({

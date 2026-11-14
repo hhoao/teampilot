@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -40,7 +41,7 @@ class _SpyLaunchProfileCubit extends LaunchProfileCubit {
 TeamProfile _teamAlpha() => TeamProfile(
   id: 'team-alpha',
   name: 'Alpha Squad',
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   teamMode: TeamMode.native,
   roster: _roster,
   createdAt: DateTime(2026, 1, 15).millisecondsSinceEpoch,
@@ -49,7 +50,7 @@ TeamProfile _teamAlpha() => TeamProfile(
 TeamProfile _teamBeta() => TeamProfile(
   id: 'team-beta',
   name: 'Beta Crew',
-  cli: CliTool.flashskyai,
+  cli: AgentId('flashskyai'),
   teamMode: TeamMode.mixed,
   roster: const [
     TeamRosterSlot(id: 'lead', expertKey: 'teampilot/builtin/team-lead'),

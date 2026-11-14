@@ -110,7 +110,7 @@ void main() {
         const team = TeamProfile(
           id: 'team-a',
           name: 'agent',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
           teamMode: TeamMode.mixed,
         );
         final scope = mixedScope();
@@ -143,7 +143,7 @@ void main() {
         const team = TeamProfile(
           id: 'team-a',
           name: 'agent',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
           teamMode: TeamMode.mixed,
         );
         final scope = mixedScope();
@@ -184,7 +184,7 @@ void main() {
         const team = TeamProfile(
           id: 'team-a',
           name: 'agent',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
           teamMode: TeamMode.mixed,
         );
         final scope = mixedScope();
@@ -229,7 +229,7 @@ void main() {
         const team = TeamProfile(
           id: 'team-a',
           name: 'agent',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
           teamMode: TeamMode.mixed,
           providerIdsByTool: {'cursor': 'work'},
         );
@@ -265,7 +265,7 @@ void main() {
         const team = TeamProfile(
           id: 'team-a',
           name: 'agent',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
           teamMode: TeamMode.mixed,
         );
         final scope = mixedScope();
@@ -300,7 +300,7 @@ void main() {
         const team = TeamProfile(
           id: 'team-a',
           name: 'agent',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
           teamMode: TeamMode.mixed,
         );
         final scope = mixedScope();

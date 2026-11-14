@@ -131,7 +131,7 @@ class TeamInfoSectionState extends State<TeamInfoSection> {
         : (widget.team.loop! ? 'true' : 'false');
     final showTeamCliRow = widget.team.teamMode != TeamMode.mixed;
     final catalogCli = showTeamCliRow
-        ? catalogCliForTeam(context, widget.team.cli)
+        ? catalogCliForTeam(context, legacyCliOf(widget.team.cli))
         : null;
     final showDelegateRow =
         catalogCli != null &&
@@ -143,7 +143,7 @@ class TeamInfoSectionState extends State<TeamInfoSection> {
     final showForceWaitRow = widget.team.teamMode == TeamMode.mixed;
     final showTeamEffort = teamShowsEffortPicker(
       context,
-      cli: widget.team.cli,
+      cli: legacyCliOf(widget.team.cli),
       placement: EffortPickerPlacement.team,
     );
     final teamEffort = widget.team.effortForCli(widget.team.cli);
@@ -218,11 +218,11 @@ class TeamInfoSectionState extends State<TeamInfoSection> {
                     body: Row(
                       children: [
                         CliBrandIcon(
-                          cli: widget.team.cli,
+                          cli: legacyCliOf(widget.team.cli),
                           label: teamCliDisplayLabel(
                             context,
                             l10n,
-                            widget.team.cli,
+                            legacyCliOf(widget.team.cli),
                           ),
                           size: 28,
                           borderRadius: 7,
@@ -230,7 +230,7 @@ class TeamInfoSectionState extends State<TeamInfoSection> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            teamCliDisplayLabel(context, l10n, widget.team.cli),
+                            teamCliDisplayLabel(context, l10n, legacyCliOf(widget.team.cli)),
                             style: TpTextStyles.of(context).md,
                           ),
                         ),
@@ -255,7 +255,7 @@ class TeamInfoSectionState extends State<TeamInfoSection> {
                     title: l10n.team.effortLevel,
                     subtitle: l10n.team.effortLevelSubtitle,
                     body: CliEffortPickerField(
-                      cli: widget.team.cli,
+                      cli: legacyCliOf(widget.team.cli),
                       value: teamEffort,
                       team: widget.team,
                       decoration: TpSelectDecorations.themed(context),
@@ -336,7 +336,7 @@ class TeamDefaultPresetRow extends StatelessWidget {
         .state
         .teams
         .firstWhere((t) => t.id == team.id, orElse: () => team);
-    final catalogCli = currentTeam.cli;
+    final catalogCli = legacyCliOf(currentTeam.cli);
     final activePreset = currentTeam.activePresetId != null
         ? _findPreset(presets, currentTeam.activePresetId!)
         : null;
@@ -388,7 +388,7 @@ class TeamDefaultPresetRow extends StatelessWidget {
           .state
           .providersFor(catalogCli)
           .toList(growable: false);
-      final prov = currentTeam.providerForCli(catalogCli);
+      final prov = currentTeam.providerForCli(catalogCli.agentId);
       if (prov.isNotEmpty) {
         for (final p in providers) {
           if (p.id == prov) {

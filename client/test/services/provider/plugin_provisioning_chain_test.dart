@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/config_bundle.dart';
@@ -83,7 +84,7 @@ Future<SessionRuntimePlan> _simplePlan({
 }) async {
   final resolver = _FakeExpertResolver();
   resolver.packs[kBuiltinDefaultExpertKey] = const ExpertCapabilityPack(
-    member: TeamMemberConfig(id: 'solo', name: 'solo', cli: CliTool.claude),
+    member: TeamMemberConfig(id: 'solo', name: 'solo', cli: AgentId('claude')),
     bundle: ConfigBundle(),
   );
   final builder = SessionRuntimePlanBuilder(
@@ -229,7 +230,7 @@ void main() {
         team: const TeamProfile(
           id: 'team-t',
           name: 'T',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           pluginIds: ['acme/demo'],
         ),
         runtimeBundle: const ConfigBundle(pluginIds: ['acme/demo']),
@@ -283,7 +284,7 @@ void main() {
       member: const TeamMemberConfig(
         id: 'solo',
         name: 'solo',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
       ),
       workingDirectory: '/workspace/simple',
     );
@@ -332,7 +333,7 @@ void main() {
         member: const TeamMemberConfig(
           id: 'solo',
           name: 'solo',
-          cli: CliTool.opencode,
+          cli: AgentId('opencode'),
         ),
         workingDirectory: '/workspace/simple',
       );

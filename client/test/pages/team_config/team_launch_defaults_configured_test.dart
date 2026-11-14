@@ -23,7 +23,7 @@ void main() {
         id: 'team',
         name: 'Mixed',
         teamMode: TeamMode.mixed,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         activePresetId: 'preset-codex',
       );
 
@@ -43,7 +43,7 @@ void main() {
       id: 'team',
       name: 'Mixed',
       teamMode: TeamMode.mixed,
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       activePresetId: 'missing',
     );
 

@@ -132,10 +132,10 @@ class MemberLaunchInheritSummary extends StatelessWidget {
       );
     }
 
-    final def = registry.tryGet(bundle.cli);
+    final def = registry.tryGet(legacyCliOf(bundle.cli));
     final cliName = def != null ? cliDisplayName(def, l10n) : bundle.cli.value;
     AppProviderConfig? provider;
-    for (final p in providerState.providersFor(bundle.cli)) {
+    for (final p in providerState.providersFor(legacyCliOf(bundle.cli))) {
       if (p.id == bundle.provider.trim()) {
         provider = p;
         break;

@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/launch/connect/chat_session_shell_factory.dart';
 import 'package:teampilot/services/ssh/combined_ssh_profile_resolver.dart';
@@ -149,7 +150,7 @@ void main() {
     );
     const team = TeamProfile(id: 't', name: 'T', members: []);
 
-    expect(factory.cliForMember(team, 'missing'), team.cli);
+    expect(factory.cliForMember(team, 'missing'), legacyCliOf(team.cli));
   });
 
   test('newSession uses Cursor 45s startup deadline', () {

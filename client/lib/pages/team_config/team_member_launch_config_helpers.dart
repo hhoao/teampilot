@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/app_provider_config.dart';
 import '../../models/cli_preset.dart';
@@ -11,9 +12,9 @@ import '../home_workspace/workspace/config/workspace_cli_config_helpers.dart';
 /// Requires [member.cli] on mixed teams (no team fallback).
 CliTool memberCustomCatalogCli(TeamProfile team, TeamMemberConfig member) {
   if (team.teamMode == TeamMode.mixed) {
-    return member.cli ?? team.cli;
+    return legacyCliOf(member.cli ?? team.cli);
   }
-  return team.cli;
+  return legacyCliOf(team.cli);
 }
 
 bool memberLaunchIsConfigured({
@@ -34,7 +35,11 @@ bool memberLaunchIsConfigured({
     return false;
   }
   if (resolved.provider.trim().isEmpty) return false;
-  return workspaceCliHidesModelPicker(registry, resolved.cli, provider) ||
+  return workspaceCliHidesModelPicker(
+        registry,
+        legacyCliOf(resolved.cli),
+        provider,
+      ) ||
       resolved.model.trim().isNotEmpty;
 }
 
@@ -104,7 +109,7 @@ String _rawConfigLine({
     member: member,
     globalPresets: presets,
   );
-  final def = registry.tryGet(resolved.cli);
+  final def = registry.tryGet(legacyCliOf(resolved.cli));
   final cliLabel = def == null ? resolved.cli.value : cliDisplayName(def, l10n);
 
   final providerName = provider?.name.trim() ?? resolved.provider.trim();

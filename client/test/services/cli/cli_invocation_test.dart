@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/cli_invocation.dart';
@@ -118,7 +119,7 @@ void main() {
         team: const TeamProfile(
           id: 'team',
           name: 'agent',
-          cli: CliTool.flashskyai,
+          cli: AgentId('flashskyai'),
         ),
         member: const TeamMemberConfig(id: 'member', name: 'member'),
         workingDirectory: r'C:\Users\hhoa\git\agent',

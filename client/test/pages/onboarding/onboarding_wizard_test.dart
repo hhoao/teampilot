@@ -125,7 +125,7 @@ void main() {
       const team = TeamProfile(
         id: LaunchProfileProvisioner.defaultNativeTeamId,
         name: 'Default Native Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: [TeamMemberConfig(id: 'team-lead', name: 'team-lead')],
       );
       await teamRepo.saveTeamProfiles([team]);

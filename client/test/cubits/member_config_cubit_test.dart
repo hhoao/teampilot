@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/member_config_cubit.dart';
 import 'package:teampilot/models/cli_preset.dart';
@@ -47,7 +48,7 @@ const _member = TeamMemberConfig(id: 'm1', name: 'Backend');
 const _team = TeamProfile(
   id: 't',
   name: 'T',
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   members: [_member],
 );
 

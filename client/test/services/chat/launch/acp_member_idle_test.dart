@@ -257,7 +257,7 @@ TeamProfile _mixedTeam() => const TeamProfile(
 );
 
 TeamMemberConfig _lead() =>
-    const TeamMemberConfig(id: 'lead', name: 'Lead', cli: CliTool.claude);
+    const TeamMemberConfig(id: 'lead', name: 'Lead', cli: AgentId('claude'));
 
 AppSession _mixedSession() => AppSession(
   sessionId: 's1',

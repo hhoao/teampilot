@@ -228,7 +228,7 @@ void main() {
       const team = TeamProfile(
         id: 'test-team',
         name: 'Test',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: [
           TeamMemberConfig(id: 'team-lead', name: 'team-lead', model: 'opus'),
           TeamMemberConfig(id: 'dev', name: 'developer', model: 'sonnet'),
@@ -701,10 +701,10 @@ void main() {
       final liveTeam = TeamProfile(
         id: 't1',
         name: 'Team',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         teamMode: TeamMode.mixed,
         members: const [
-          TeamMemberConfig(id: 'team-lead', name: 'Lead', cli: CliTool.cursor),
+          TeamMemberConfig(id: 'team-lead', name: 'Lead', cli: AgentId('cursor')),
         ],
       );
       final workspace = await repo.createWorkspace([

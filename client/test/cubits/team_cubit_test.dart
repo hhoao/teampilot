@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/cubits/launch_profile_cubit.dart';
@@ -408,7 +409,7 @@ void main() {
     final teamRoot = p.join(base.path, 'identities-runtime', 'alpha');
     expect(await Directory(teamRoot).exists(), isTrue);
     expect(await Directory(p.join(teamRoot, 'flashskyai')).exists(), isFalse);
-    expect(cubit.state.teams.single.cli, CliTool.claude);
+    expect(cubit.state.teams.single.cli, const AgentId('claude'));
 
     await _drainAndCloseTeamCubit(cubit);
     await _deleteTeamTempDir(base);
@@ -457,7 +458,7 @@ void main() {
       await cubit.addTeam('beta', cli: CliTool.codex, teamMode: TeamMode.mixed),
       isTrue,
     );
-    expect(cubit.state.teams.single.cli, CliTool.codex);
+    expect(cubit.state.teams.single.cli, const AgentId('codex'));
     expect(cubit.state.teams.single.teamMode, TeamMode.mixed);
 
     await _drainAndCloseTeamCubit(cubit);
@@ -501,7 +502,7 @@ void main() {
         (m) => m.id == memberId,
       );
       expect(member.activePresetId, 'preset-codex');
-      expect(member.cli, CliTool.codex);
+      expect(member.cli, const AgentId('codex'));
 
       await cubit.setMemberActivePreset(memberId, TeamProfile.inheritPresetId);
 
@@ -594,7 +595,7 @@ void main() {
     const team = TeamProfile(
       id: 'claude-team',
       name: 'Claude Team',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       members: [member],
     );
     await repo.saveTeamProfiles([team]);
@@ -674,7 +675,7 @@ void main() {
     const team = TeamProfile(
       id: LaunchProfileProvisioner.defaultNativeTeamId,
       name: 'Default Native Team',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       roster: [
         TeamRosterSlot(
           id: 'team-lead',
@@ -720,7 +721,7 @@ void main() {
       const team = TeamProfile(
         id: LaunchProfileProvisioner.defaultNativeTeamId,
         name: 'Default Native Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         roster: [
           TeamRosterSlot(
             id: 'team-lead',
@@ -743,9 +744,9 @@ void main() {
       );
       final custom = cubit.state.selectedTeam!;
       expect(custom.activePresetId, isNull);
-      expect(custom.providerForCli(CliTool.claude), 'deepseek');
-      expect(custom.modelForCli(CliTool.claude), 'deepseek-chat');
-      expect(custom.effortForCli(CliTool.claude), 'high');
+      expect(custom.providerForCli(AgentId('claude')), 'deepseek');
+      expect(custom.modelForCli(AgentId('claude')), 'deepseek-chat');
+      expect(custom.effortForCli(AgentId('claude')), 'high');
 
       await _drainAndCloseTeamCubit(cubit);
       await _deleteTeamTempDir(dir);
@@ -770,7 +771,7 @@ void main() {
       const team = TeamProfile(
         id: LaunchProfileProvisioner.defaultNativeTeamId,
         name: 'Default Native Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         roster: [
           TeamRosterSlot(
             id: 'team-lead',
@@ -827,7 +828,7 @@ void main() {
     const team = TeamProfile(
       id: 'dirty-team',
       name: 'Dirty',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       activePresetId: 'preset-1',
       providerIdsByTool: {'claude': 'should-clear'},
       modelsByTool: {'claude': 'x'},

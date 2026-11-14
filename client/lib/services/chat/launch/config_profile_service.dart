@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../models/config_bundle.dart';
@@ -271,9 +272,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
           : null;
       final memberCli = team == null
           ? defaultCli
-          : mixed
-          ? member.cli ?? team.cli
-          : team.cli;
+          : legacyCliOf(mixed ? (member.cli ?? team.cli) : team.cli);
       final scope = resolveLaunchProfileScope(
         workspaceId: workspaceId,
         teamId: teamId,
@@ -507,9 +506,11 @@ class ConfigProfileService implements ConfigProfileDelegate {
       }
     }
     final effectiveCli = resolvedMember != null && resolvedMember.isValid
-        ? (team.teamMode == TeamMode.mixed
-              ? resolvedMember.cli ?? team.cli
-              : team.cli)
+        ? legacyCliOf(
+            team.teamMode == TeamMode.mixed
+                ? resolvedMember.cli ?? team.cli
+                : team.cli,
+          )
         : cli;
     return (member: resolvedMember, members: launchMembers, cli: effectiveCli);
   }
@@ -1137,7 +1138,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
     }
 
     final warnings = <String>[];
-    final cli = member.cli ?? kDefaultCli;
+    final cli = legacyCliOf(member.cli ?? kDefaultCli.agentId);
     // Path keys only — Simple has no team identity; teamId mirrors workspaceId
     // so sessionToolDir / append-prompt helpers keep a stable scope.
     final scope = LaunchProfileScope(
@@ -1227,7 +1228,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
       workTeampilotRoot: workTeampilotRoot,
     );
 
-    final cli = member.cli ?? kDefaultCli;
+    final cli = legacyCliOf(member.cli ?? kDefaultCli.agentId);
     final simpleScope = LaunchProfileScope(
       workspaceId: workspaceId.trim(),
       teamId: workspaceId.trim(),
@@ -1341,7 +1342,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
       workspaceId: workspaceId,
       sessionId: sessionId,
       runtimeBundle: runtimeBundle,
-      cli: member.cli ?? kDefaultCli,
+      cli: legacyCliOf(member.cli ?? kDefaultCli.agentId),
     );
     return staged.outcome;
   }

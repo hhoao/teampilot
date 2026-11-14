@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/team_config.dart';
@@ -65,7 +66,7 @@ void main() {
       const builder = TeamMemberConfig(
         id: 'builder',
         name: 'builder',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
       );
       final staged = await svc.stageTeamLaunch(
         readDelegate: windowsFs,
@@ -80,7 +81,7 @@ void main() {
         team: const TeamProfile(
           id: 'team-a',
           name: 'team-a',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           teamMode: TeamMode.mixed,
           members: [builder],
         ),

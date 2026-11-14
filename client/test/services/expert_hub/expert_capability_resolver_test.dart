@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/config_bundle.dart';
 import 'package:teampilot/models/discoverable_member.dart';
@@ -176,7 +177,7 @@ void main() {
       const team = TeamProfile(
         id: 'team-1',
         name: 'Test Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         providerIdsByTool: {'claude': 'anthropic'},
         modelsByTool: {'claude': 'claude-sonnet-4'},
       );

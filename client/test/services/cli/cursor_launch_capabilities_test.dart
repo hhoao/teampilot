@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/cursor/capabilities/model_launch.dart';
@@ -24,7 +25,7 @@ void main() {
         team: const TeamProfile(
           id: 'team',
           name: 'Team',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
           teamMode: TeamMode.mixed,
           extraArgs: '--team-flag "team value"',
         ),
@@ -60,7 +61,7 @@ void main() {
   test('Cursor filters blank directories and normalizes WSL paths', () {
     expect(
       _assemble(
-        team: const TeamProfile(id: 'team', name: 'Team', cli: CliTool.cursor),
+        team: const TeamProfile(id: 'team', name: 'Team', cli: AgentId('cursor')),
         member: const TeamMemberConfig(id: 'member', name: 'Member'),
         workingDirectory: r'C:\work\root',
         additionalDirectories: const [' ', r'D:\repo\one', '', r'E:\repo\two'],
@@ -81,7 +82,7 @@ void main() {
   test('Cursor omits --model; picker id is stamped into cli-config only', () {
     expect(
       _assemble(
-        team: const TeamProfile(id: 'team', name: 'Team', cli: CliTool.cursor),
+        team: const TeamProfile(id: 'team', name: 'Team', cli: AgentId('cursor')),
         member: const TeamMemberConfig(
           id: 'member',
           name: 'Member',
@@ -92,7 +93,7 @@ void main() {
     );
     expect(
       _assemble(
-        team: const TeamProfile(id: 'team', name: 'Team', cli: CliTool.cursor),
+        team: const TeamProfile(id: 'team', name: 'Team', cli: AgentId('cursor')),
         member: const TeamMemberConfig(
           id: 'member',
           name: 'Member',
@@ -103,7 +104,7 @@ void main() {
     );
     expect(
       _assemble(
-        team: const TeamProfile(id: 'team', name: 'Team', cli: CliTool.cursor),
+        team: const TeamProfile(id: 'team', name: 'Team', cli: AgentId('cursor')),
         member: const TeamMemberConfig(
           id: 'member',
           name: 'Member',
@@ -117,7 +118,7 @@ void main() {
   test('Cursor permission provider emits --force only for full access', () {
     expect(
       _assemble(
-        team: const TeamProfile(id: 'team', name: 'Team', cli: CliTool.cursor),
+        team: const TeamProfile(id: 'team', name: 'Team', cli: AgentId('cursor')),
         member: const TeamMemberConfig(id: 'member', name: 'Member'),
       ),
       ['--force'],
@@ -136,7 +137,7 @@ void main() {
           team: const TeamProfile(
             id: 'team',
             name: 'Team',
-            cli: CliTool.cursor,
+            cli: AgentId('cursor'),
           ),
           member: const TeamMemberConfig(id: 'member', name: 'Member'),
           launchSecurityPolicy: policy,
@@ -157,7 +158,7 @@ void main() {
 
   test('Cursor permission provider rejects non-full access directly', () {
     final context = CliLaunchContext(
-      team: const TeamProfile(id: 'team', name: 'Team', cli: CliTool.cursor),
+      team: const TeamProfile(id: 'team', name: 'Team', cli: AgentId('cursor')),
       member: const TeamMemberConfig(id: 'member', name: 'Member'),
       launchSecurityPolicy: LaunchSecurityPolicy.cliDefault,
     );
@@ -182,7 +183,7 @@ void main() {
           team: const TeamProfile(
             id: 'team',
             name: 'Team',
-            cli: CliTool.cursor,
+            cli: AgentId('cursor'),
           ),
           member: const TeamMemberConfig(id: 'member', name: 'Member'),
           fixedSessionId: 'fixed-session',
@@ -219,7 +220,7 @@ void main() {
       team: const TeamProfile(
         id: 'team',
         name: 'Team',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         teamMode: TeamMode.mixed,
       ),
       member: const TeamMemberConfig(id: 'member', name: 'Member'),

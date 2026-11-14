@@ -37,7 +37,7 @@ TeamProfile buildMatrixTeam({
   return TeamProfile(
     id: 'it-matrix-${tool.value}-${mode.value}',
     name: 'IT Matrix ${tool.value} ${mode.value}',
-    cli: tool,
+    cli: tool.agentId,
     teamMode: mode,
     forceWaitBeforeStop: mode == TeamMode.mixed,
     members: [
@@ -46,7 +46,7 @@ TeamProfile buildMatrixTeam({
         name: TeamMemberNaming.teamLeadName,
         provider: kMatrixLeaderProviderId,
         model: matrixMockModelIdFor(kMatrixLeaderProviderId),
-        cli: tool,
+        cli: tool.agentId,
         effort: 'low',
       ),
       TeamMemberConfig(
@@ -54,7 +54,7 @@ TeamProfile buildMatrixTeam({
         name: kMatrixWorkerTypeId,
         provider: kMatrixWorkerProviderId,
         model: matrixMockModelIdFor(kMatrixWorkerProviderId),
-        cli: tool,
+        cli: tool.agentId,
         effort: 'low',
         replicas: replicas,
       ),
@@ -99,7 +99,7 @@ List<SessionMemberBinding> matrixSessionBindings({
           rosterMemberId: inst.instanceId,
           typeId: inst.type.id,
           taskId: 'matrix-task-${inst.instanceId}',
-          cli: (inst.type.cli ?? team.cli).agentId,
+          cli: inst.type.cli ?? team.cli,
         ),
   ];
 }

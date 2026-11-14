@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -46,7 +47,9 @@ class TeamPluginsSection extends StatelessWidget {
     final assignedCount = installed
         .where((p) => team.pluginIds.contains(p.id))
         .length;
-    final teamToolDef = CliToolRegistryScope.maybeOf(context)?.tryGet(team.cli);
+    final teamToolDef = CliToolRegistryScope.maybeOf(
+      context,
+    )?.tryGet(legacyCliOf(team.cli));
     final codexUnsupported = teamToolDef?.isLaunchSupported == false;
 
     return SingleChildScrollView(

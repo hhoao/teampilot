@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/opencode/capabilities/agent_launch.dart';
@@ -30,7 +31,7 @@ void main() {
         team: const TeamProfile(
           id: 'team',
           name: 'Team',
-          cli: CliTool.opencode,
+          cli: AgentId('opencode'),
           extraArgs: '--team-flag "team value"',
         ),
         member: const TeamMemberConfig(
@@ -63,7 +64,7 @@ void main() {
         team: const TeamProfile(
           id: 'team',
           name: 'Team',
-          cli: CliTool.opencode,
+          cli: AgentId('opencode'),
         ),
         member: const TeamMemberConfig(
           id: 'member',
@@ -82,7 +83,7 @@ void main() {
         team: const TeamProfile(
           id: 'team',
           name: 'Team',
-          cli: CliTool.opencode,
+          cli: AgentId('opencode'),
         ),
         member: const TeamMemberConfig(
           id: 'member',
@@ -106,7 +107,7 @@ void main() {
         team: const TeamProfile(
           id: 'team',
           name: 'Team',
-          cli: CliTool.opencode,
+          cli: AgentId('opencode'),
         ),
         member: const TeamMemberConfig(id: 'member', name: 'Member'),
         fixedSessionId: 'fixed-session',
@@ -133,7 +134,7 @@ void main() {
           team: const TeamProfile(
             id: 'team',
             name: 'Team',
-            cli: CliTool.opencode,
+            cli: AgentId('opencode'),
           ),
           member: const TeamMemberConfig(id: 'member', name: 'Member'),
           launchSecurityPolicy: policy,
@@ -154,7 +155,7 @@ void main() {
 
   test('OpenCode permission provider rejects non-full access directly', () {
     final context = CliLaunchContext(
-      team: const TeamProfile(id: 'team', name: 'Team', cli: CliTool.opencode),
+      team: const TeamProfile(id: 'team', name: 'Team', cli: AgentId('opencode')),
       member: const TeamMemberConfig(id: 'member', name: 'Member'),
       launchSecurityPolicy: LaunchSecurityPolicy.cliDefault,
     );
@@ -198,7 +199,7 @@ void main() {
         team: const TeamProfile(
           id: 'team',
           name: 'Team',
-          cli: CliTool.opencode,
+          cli: AgentId('opencode'),
         ),
         member: const TeamMemberConfig(id: 'member', name: 'Member'),
       ),
@@ -237,7 +238,7 @@ void main() {
 
   test('OpenCode launch rejects a tool without launch providers', () {
     final context = CliLaunchContext(
-      team: const TeamProfile(id: 'team', name: 'Team', cli: CliTool.opencode),
+      team: const TeamProfile(id: 'team', name: 'Team', cli: AgentId('opencode')),
       member: const TeamMemberConfig(id: 'member', name: 'Member'),
       nativeAgentTeam: false,
       isSimpleSynthetic: true,

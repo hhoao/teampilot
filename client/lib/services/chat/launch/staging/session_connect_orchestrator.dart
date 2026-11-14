@@ -257,7 +257,7 @@ class SessionConnectOrchestrator {
     final isSimple = plan.mode == SessionRuntimeMode.simple;
     final member = plan.member;
     final cli = isSimple
-        ? (session.cli ?? member.cli?.agentId ?? kDefaultCli.agentId)
+        ? (session.cli ?? member.cli ?? kDefaultCli.agentId)
         : sessionMemberLaunchCli(
             session: session,
             team: team!,
@@ -523,7 +523,7 @@ TeamMemberConfig _memberWithPreset(TeamMemberConfig member, CliPreset? preset) {
     effort: preset.effort.trim().isNotEmpty
         ? preset.effort.trim()
         : member.effort,
-    cli: legacyCliOf(preset.cli),
+    cli: preset.cli,
     updateCli: true,
   );
 }

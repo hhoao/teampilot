@@ -469,7 +469,7 @@ class _TeamPane extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final catalogCli = catalogCliForTeam(context, team.cli);
+    final catalogCli = catalogCliForTeam(context, legacyCliOf(team.cli));
     final showDelegateRow =
         catalogCli != null &&
         (CliToolRegistryScope.of(
@@ -532,7 +532,7 @@ class _TeamDefaultPresetSummary extends StatelessWidget {
     final styles = TpTextStyles.of(context);
     final registry = CliToolRegistryScope.of(context);
     final presets = context.watch<CliPresetsCubit>().state.presets;
-    final catalogCli = team.cli;
+    final catalogCli = legacyCliOf(team.cli);
     final activePreset = team.activePresetId != null
         ? presets.cast<CliPreset?>().firstWhere(
             (p) => p?.id == team.activePresetId,
@@ -587,7 +587,7 @@ class _TeamDefaultPresetSummary extends StatelessWidget {
           .state
           .providersFor(catalogCli)
           .toList(growable: false);
-      final prov = team.providerForCli(catalogCli);
+      final prov = team.providerForCli(catalogCli.agentId);
       if (prov.isNotEmpty) {
         for (final p in providers) {
           if (p.id == prov) {
@@ -794,7 +794,7 @@ class _MemberRow extends StatelessWidget {
     );
     final hidesModelPicker = workspaceCliHidesModelPicker(
       registry,
-      resolved.cli,
+      legacyCliOf(resolved.cli),
       selectedProvider,
     );
     final configLine = memberLaunchConfigLine(

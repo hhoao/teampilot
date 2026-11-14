@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/config_bundle.dart';
 import 'package:teampilot/models/simple_launch_identity.dart';
@@ -100,7 +101,7 @@ void main() {
       ),
     );
 
-    expect(plan.member.cli, CliTool.cursor);
+    expect(plan.member.cli, const AgentId('cursor'));
     expect(plan.member.provider, 'cursor-account');
     expect(plan.member.model, 'gpt-5.5');
     expect(plan.member.effort, 'high');

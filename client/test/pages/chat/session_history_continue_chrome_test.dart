@@ -110,7 +110,7 @@ void main() {
         const packMember = TeamMemberConfig(
           id: 's1',
           name: 'Simple',
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           provider: 'pack-provider',
           model: 'pack-model',
         );
@@ -122,7 +122,7 @@ void main() {
           isSimple: true,
         );
 
-        expect(merged.cli, CliTool.claude);
+        expect(merged.cli, const AgentId('claude'));
         expect(merged.provider, 'openai');
         expect(merged.model, 'gpt-4o');
         expect(merged.effort, 'medium');
@@ -133,14 +133,14 @@ void main() {
       const templateMember = TeamMemberConfig(
         id: 'builder-0',
         name: 'Builder',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'template-provider',
         model: 'template-model',
       );
       final team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: const [templateMember],
       );
       final session = simpleSession().copyWith(
@@ -213,9 +213,9 @@ void main() {
       final liveTeam = TeamProfile(
         id: 't1',
         name: 'Team',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         members: [
-          TeamMemberConfig(id: 'team-lead', name: 'Lead', cli: CliTool.cursor),
+          TeamMemberConfig(id: 'team-lead', name: 'Lead', cli: AgentId('cursor')),
         ],
       );
       final session = AppSession(
@@ -269,14 +269,14 @@ void main() {
       const builder = TeamMemberConfig(
         id: 'builder-0',
         name: 'Builder',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'template',
         model: 'template-m',
       );
       const reviewer = TeamMemberConfig(
         id: 'reviewer-0',
         name: 'Reviewer',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'template',
         model: 'template-m',
       );
@@ -358,7 +358,7 @@ void main() {
       const packMember = TeamMemberConfig(
         id: 'x',
         name: 'Simple',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
       );
       final merged = applySessionContinueOverrides(
         baseMember: live.simpleIdentity.applyToMember(packMember),
@@ -421,7 +421,7 @@ void main() {
         const packMember = TeamMemberConfig(
           id: 'x',
           name: 'Simple',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
         );
         final merged = applySessionContinueOverrides(
           baseMember: live.simpleIdentity.applyToMember(packMember),

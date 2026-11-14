@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/services/cli/registry/cli_capability.dart';
 import 'package:teampilot/services/cli/registry/capabilities/cli_launch_security_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_definition.dart';
@@ -25,7 +26,7 @@ void main() {
   );
 
   test('builds required flashskyai arguments for a member', () {
-    const team = TeamProfile(id: '1', name: 'agent', cli: CliTool.flashskyai);
+    const team = TeamProfile(id: '1', name: 'agent', cli: AgentId('flashskyai'));
 
     expect(
       LaunchCommandBuilder.buildArgumentsFromContext(
@@ -65,7 +66,7 @@ void main() {
           team: TeamProfile(
             id: 'provider-team',
             name: 'provider-team',
-            cli: CliTool.flashskyai,
+            cli: AgentId('flashskyai'),
           ),
           member: member,
           nativeAgentTeam: false,
@@ -86,7 +87,7 @@ void main() {
           team: TeamProfile(
             id: 'missing-team',
             name: 'missing-team',
-            cli: CliTool.codex,
+            cli: AgentId('codex'),
           ),
           member: member,
           nativeAgentTeam: false,
@@ -127,7 +128,7 @@ void main() {
           team: TeamProfile(
             id: 'non-launchable-team',
             name: 'non-launchable-team',
-            cli: CliTool.codex,
+            cli: AgentId('codex'),
           ),
           member: member,
         ),
@@ -160,7 +161,7 @@ void main() {
           team: TeamProfile(
             id: 'legacy-team',
             name: 'legacy-team',
-            cli: CliTool.codex,
+            cli: AgentId('codex'),
           ),
           member: member,
           nativeAgentTeam: false,
@@ -192,7 +193,7 @@ void main() {
           team: TeamProfile(
             id: 'native-codex',
             name: 'native-codex',
-            cli: CliTool.codex,
+            cli: AgentId('codex'),
             teamMode: TeamMode.native,
           ),
           member: member,
@@ -217,7 +218,7 @@ void main() {
           team: TeamProfile(
             id: 'simple-codex',
             name: 'simple-codex',
-            cli: CliTool.codex,
+            cli: AgentId('codex'),
             teamMode: TeamMode.native,
           ),
           member: member,
@@ -241,7 +242,7 @@ void main() {
           team: TeamProfile(
             id: 'native-codex-false-override',
             name: 'native-codex-false-override',
-            cli: CliTool.codex,
+            cli: AgentId('codex'),
             teamMode: TeamMode.native,
           ),
           member: member,
@@ -262,7 +263,7 @@ void main() {
     const team = TeamProfile(
       id: 'context-team',
       name: 'context-team',
-      cli: CliTool.flashskyai,
+      cli: AgentId('flashskyai'),
     );
     const context = CliLaunchContext(
       team: team,
@@ -306,7 +307,7 @@ void main() {
   });
 
   test('omits --dir when workingDirectory is empty', () {
-    const team = TeamProfile(id: '1', name: 'agent', cli: CliTool.flashskyai);
+    const team = TeamProfile(id: '1', name: 'agent', cli: AgentId('flashskyai'));
 
     expect(
       LaunchCommandBuilder.buildArgumentsFromContext(
@@ -332,7 +333,7 @@ void main() {
     const team = TeamProfile(
       id: '1',
       name: 'agent',
-      cli: CliTool.flashskyai,
+      cli: AgentId('flashskyai'),
       loop: false,
     );
 
@@ -359,7 +360,7 @@ void main() {
   });
 
   test('adds --dangerously-skip-permissions for fixed full access', () {
-    const team = TeamProfile(id: '1', name: 'agent', cli: CliTool.flashskyai);
+    const team = TeamProfile(id: '1', name: 'agent', cli: AgentId('flashskyai'));
     const risky = TeamMemberConfig(
       id: 'member-1',
       name: 'planner',
@@ -392,7 +393,7 @@ void main() {
     const team = TeamProfile(
       id: '1',
       name: 'agent',
-      cli: CliTool.flashskyai,
+      cli: AgentId('flashskyai'),
       extraArgs: '--permission-mode acceptEdits',
     );
     const reviewer = TeamMemberConfig(
@@ -430,7 +431,7 @@ void main() {
     const team = TeamProfile(
       id: '1',
       name: 'hello team',
-      cli: CliTool.flashskyai,
+      cli: AgentId('flashskyai'),
     );
     const reviewer = TeamMemberConfig(id: 'member-2', name: 'code reviewer');
 
@@ -441,7 +442,7 @@ void main() {
   });
 
   test('preview honours the supplied executable path', () {
-    const team = TeamProfile(id: '1', name: 'agent', cli: CliTool.flashskyai);
+    const team = TeamProfile(id: '1', name: 'agent', cli: AgentId('flashskyai'));
     const planner = TeamMemberConfig(id: 'm', name: 'planner');
 
     expect(
@@ -461,17 +462,17 @@ void main() {
       provider: 'anthropic',
       model: 'sonnet',
       agent: 'builder',
-      cli: CliTool.flashskyai,
+      cli: AgentId('flashskyai'),
     );
     const nativeClaude = TeamProfile(
       id: '1',
       name: 'agent',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
     );
     const mixedClaude = TeamProfile(
       id: '1',
       name: 'agent',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       teamMode: TeamMode.mixed,
     );
 
@@ -493,7 +494,7 @@ void main() {
   });
 
   test('preview delegates argument construction for Claude teams', () {
-    const team = TeamProfile(id: '1', name: 'agent', cli: CliTool.claude);
+    const team = TeamProfile(id: '1', name: 'agent', cli: AgentId('claude'));
     const planner = TeamMemberConfig(
       id: 'm',
       name: 'planner',
@@ -512,7 +513,7 @@ void main() {
   test(
     'launch passes Claude settings as argument and strips internal env',
     () async {
-      const team = TeamProfile(id: '1', name: 'agent', cli: CliTool.claude);
+      const team = TeamProfile(id: '1', name: 'agent', cli: AgentId('claude'));
       List<String>? capturedArgs;
       Map<String, String>? capturedEnv;
 
@@ -565,7 +566,7 @@ void main() {
   test(
     'launch passes append-system-prompt-file and strips internal env',
     () async {
-      const team = TeamProfile(id: '1', name: 'agent', cli: CliTool.claude);
+      const team = TeamProfile(id: '1', name: 'agent', cli: AgentId('claude'));
       List<String>? capturedArgs;
       Map<String, String>? capturedEnv;
 
@@ -622,7 +623,7 @@ void main() {
       const team = TeamProfile(
         id: 'external-team',
         name: 'external-team',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
       );
       List<String>? capturedArgs;
 

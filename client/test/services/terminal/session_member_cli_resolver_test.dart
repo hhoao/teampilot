@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
@@ -14,9 +15,9 @@ void main() {
       List<CliPreset> globalPresets = const [],
     }) {
       for (final m in team.members) {
-        if (m.id == memberId) return m.cli ?? team.cli;
+        if (m.id == memberId) return legacyCliOf(m.cli ?? team.cli);
       }
-      return team.cli;
+      return legacyCliOf(team.cli);
     }
 
     test('personal session uses pinned cli', () {
@@ -54,9 +55,9 @@ void main() {
       final team = TeamProfile(
         id: 't1',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: [
-          TeamMemberConfig(id: 'worker', name: 'Worker', cli: CliTool.cursor),
+          TeamMemberConfig(id: 'worker', name: 'Worker', cli: AgentId('cursor')),
         ],
       );
 
@@ -79,7 +80,7 @@ void main() {
       final team = TeamProfile(
         id: 't1',
         name: 'Team',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         members: const [],
       );
 
@@ -102,9 +103,9 @@ void main() {
       final team = TeamProfile(
         id: 't1',
         name: 'Team',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         members: [
-          TeamMemberConfig(id: 'team-lead', name: 'Lead', cli: CliTool.cursor),
+          TeamMemberConfig(id: 'team-lead', name: 'Lead', cli: AgentId('cursor')),
         ],
       );
       final session = AppSession(
@@ -135,9 +136,9 @@ void main() {
       final team = TeamProfile(
         id: 't1',
         name: 'Team',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         members: [
-          TeamMemberConfig(id: 'worker', name: 'Worker', cli: CliTool.opencode),
+          TeamMemberConfig(id: 'worker', name: 'Worker', cli: AgentId('opencode')),
         ],
       );
       final session = AppSession(

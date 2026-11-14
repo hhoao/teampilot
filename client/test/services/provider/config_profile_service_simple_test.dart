@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/config_bundle.dart';
@@ -76,7 +77,7 @@ void main() {
         id: 'solo',
         name: 'solo',
         agent: 'solo',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
       ),
       workingDirectory: '/workspace/simple',
     );
@@ -145,7 +146,7 @@ void main() {
         id: 'solo',
         name: 'solo',
         agent: 'solo',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
       ),
       workingDirectory: workspace,
     );

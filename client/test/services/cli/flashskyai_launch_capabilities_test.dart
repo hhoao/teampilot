@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/flashskyai/capabilities/permission_launch.dart';
@@ -21,7 +22,7 @@ void main() {
     const team = TeamProfile(
       id: 'team-1',
       name: 'agent',
-      cli: CliTool.flashskyai,
+      cli: AgentId('flashskyai'),
       loop: false,
       extraArgs: '--permission-mode acceptEdits',
     );
@@ -72,7 +73,7 @@ void main() {
       team: const TeamProfile(
         id: 'team-1',
         name: 'agent',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         teamMode: TeamMode.native,
         loop: true,
       ),
@@ -82,7 +83,7 @@ void main() {
       team: const TeamProfile(
         id: 'team-1',
         name: 'agent',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         teamMode: TeamMode.mixed,
         loop: true,
       ),
@@ -92,7 +93,7 @@ void main() {
       team: const TeamProfile(
         id: 'simple',
         name: 'simple',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         teamMode: TeamMode.native,
         loop: false,
       ),

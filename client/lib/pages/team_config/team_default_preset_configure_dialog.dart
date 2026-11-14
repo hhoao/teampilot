@@ -64,10 +64,10 @@ class _TeamDefaultPresetConfigureDialogState
   @override
   void initState() {
     super.initState();
-    _catalogCli = widget.team.cli;
-    _providerId = widget.team.providerForCli(_catalogCli);
-    _modelId = widget.team.modelForCli(_catalogCli);
-    _effortId = widget.team.effortForCli(_catalogCli);
+    _catalogCli = legacyCliOf(widget.team.cli);
+    _providerId = widget.team.providerForCli(_catalogCli.agentId);
+    _modelId = widget.team.modelForCli(_catalogCli.agentId);
+    _effortId = widget.team.effortForCli(_catalogCli.agentId);
     _configKind = teamLaunchConfigKind(widget.team);
     _presetToken = teamLaunchPresetToken(widget.team);
   }
@@ -75,12 +75,12 @@ class _TeamDefaultPresetConfigureDialogState
   TeamProfile get _baselineTeam => widget.team;
 
   void _applyCatalogCliChange(CliTool cli) {
-    final nextProviderId = _baselineTeam.providerForCli(cli);
+    final nextProviderId = _baselineTeam.providerForCli(cli.agentId);
     setState(() {
       _catalogCli = cli;
       _providerId = nextProviderId;
-      _modelId = _baselineTeam.modelForCli(cli);
-      _effortId = _baselineTeam.effortForCli(cli);
+      _modelId = _baselineTeam.modelForCli(cli.agentId);
+      _effortId = _baselineTeam.effortForCli(cli.agentId);
     });
     // The provider field stays mounted across the CLI switch; sync its form
     // value with the reset state so save-time validation cannot pass on the
@@ -92,9 +92,9 @@ class _TeamDefaultPresetConfigureDialogState
     setState(() {
       _configKind = kind;
       if (kind == TeamLaunchConfigKind.custom) {
-        _providerId = _baselineTeam.providerForCli(_catalogCli);
-        _modelId = _baselineTeam.modelForCli(_catalogCli);
-        _effortId = _baselineTeam.effortForCli(_catalogCli);
+        _providerId = _baselineTeam.providerForCli(_catalogCli.agentId);
+        _modelId = _baselineTeam.modelForCli(_catalogCli.agentId);
+        _effortId = _baselineTeam.effortForCli(_catalogCli.agentId);
       } else if (kind == TeamLaunchConfigKind.preset) {
         _ensurePresetTokenSelected();
       }
@@ -323,7 +323,7 @@ class _TeamDefaultPresetConfigureDialogState
                           context: context,
                           builder: (_) => CliPresetsManageDialog(
                             lockCli: team.teamMode == TeamMode.native
-                                ? team.cli
+                                ? legacyCliOf(team.cli)
                                 : null,
                           ),
                         );

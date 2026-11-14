@@ -30,7 +30,7 @@ void main() {
     const team = TeamProfile(
       id: 'team',
       name: 'Team',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       providerIdsByTool: {'claude': 'deepseek'},
       modelsByTool: {'claude': 'deepseek-v4-pro'},
       cliEffortLevels: {'claude': 'medium'},
@@ -38,7 +38,7 @@ void main() {
 
     final bundle = resolveTeamLaunchBundle(team: team, globalPresets: const []);
 
-    expect(bundle.cli, CliTool.claude);
+    expect(bundle.cli, const AgentId('claude'));
     expect(bundle.provider, 'deepseek');
     expect(bundle.model, 'deepseek-v4-pro');
     expect(bundle.effort, 'medium');
@@ -48,7 +48,7 @@ void main() {
     const team = TeamProfile(
       id: 'team',
       name: 'Team',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       activePresetId: 'preset-cursor',
     );
 
@@ -57,7 +57,7 @@ void main() {
       globalPresets: const [cursorPreset],
     );
 
-    expect(bundle.cli, CliTool.cursor);
+    expect(bundle.cli, const AgentId('cursor'));
     expect(bundle.provider, 'cursor-account');
     expect(bundle.model, 'composer-2.5');
     expect(bundle.sourcePreset, cursorPreset);
@@ -69,7 +69,7 @@ void main() {
       const team = TeamProfile(
         id: 'team',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         activePresetId: 'missing-preset',
         providerIdsByTool: {'claude': 'deepseek'},
         modelsByTool: {'claude': 'deepseek-v4-pro'},
@@ -81,7 +81,7 @@ void main() {
         globalPresets: const [],
       );
 
-      expect(bundle.cli, CliTool.claude);
+      expect(bundle.cli, const AgentId('claude'));
       expect(bundle.provider, isEmpty);
       expect(bundle.model, isEmpty);
       expect(bundle.effort, isEmpty);
@@ -95,7 +95,7 @@ void main() {
       id: 'team',
       name: 'Team',
       teamMode: TeamMode.mixed,
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       activePresetId: 'preset-cursor',
       members: [
         TeamMemberConfig(
@@ -113,7 +113,7 @@ void main() {
     );
 
     expect(resolved.mode, MemberLaunchMode.inheritTeam);
-    expect(resolved.cli, CliTool.cursor);
+    expect(resolved.cli, const AgentId('cursor'));
     expect(resolved.provider, 'cursor-account');
     expect(resolved.model, 'composer-2.5');
   });
@@ -123,14 +123,14 @@ void main() {
       id: 'team',
       name: 'Team',
       teamMode: TeamMode.mixed,
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       providerIdsByTool: {'claude': 'deepseek'},
       modelsByTool: {'claude': 'deepseek-v4-pro'},
       members: [
         TeamMemberConfig(
           id: 'alice',
           name: 'Alice',
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           provider: 'codex-p',
           model: 'codex-m',
         ),
@@ -144,7 +144,7 @@ void main() {
     );
 
     expect(resolved.mode, MemberLaunchMode.custom);
-    expect(resolved.cli, CliTool.codex);
+    expect(resolved.cli, const AgentId('codex'));
     expect(resolved.provider, 'codex-p');
     expect(resolved.model, 'codex-m');
   });
@@ -172,7 +172,7 @@ void main() {
       id: 'team',
       name: 'Team',
       teamMode: TeamMode.native,
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       activePresetId: 'preset-team',
       members: [
         TeamMemberConfig(
@@ -210,7 +210,7 @@ void main() {
       id: 'team',
       name: 'Team',
       teamMode: TeamMode.mixed,
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       activePresetId: 'preset-cursor',
       members: [
         TeamMemberConfig(
@@ -228,7 +228,7 @@ void main() {
     );
 
     expect(resolved.mode, MemberLaunchMode.memberPreset);
-    expect(resolved.cli, CliTool.claude);
+    expect(resolved.cli, const AgentId('claude'));
     expect(resolved.provider, 'deepseek');
     expect(resolved.model, 'deepseek-v4-pro');
   });
@@ -238,7 +238,7 @@ void main() {
       id: 'team',
       name: 'Team',
       teamMode: TeamMode.mixed,
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       activePresetId: 'preset-cursor',
       members: [
         TeamMemberConfig(
@@ -255,7 +255,7 @@ void main() {
       globalPresets: const [cursorPreset],
     );
 
-    expect(staged.cli, CliTool.cursor);
+    expect(staged.cli, const AgentId('cursor'));
     expect(staged.provider, 'cursor-account');
     expect(staged.model, 'composer-2.5');
   });
@@ -328,7 +328,7 @@ void main() {
       id: 'team',
       name: 'Mixed',
       teamMode: TeamMode.mixed,
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
     );
 
     final items = teamPresetPickerItems(
@@ -340,7 +340,7 @@ void main() {
   });
 
   test('teamPresetPickerItems filters by team cli for native teams', () {
-    const team = TeamProfile(id: 'team', name: 'Native', cli: CliTool.claude);
+    const team = TeamProfile(id: 'team', name: 'Native', cli: AgentId('claude'));
 
     final items = teamPresetPickerItems(
       team: team,

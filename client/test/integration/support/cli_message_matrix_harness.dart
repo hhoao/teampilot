@@ -467,9 +467,9 @@ final class CliMessageMatrixHarness {
       final builtTeam = buildHomogeneousTeam();
       // Homogeneous: every member CLI matches the matrix row.
       assert(
-        builtTeam.cli == profile.tool &&
+        builtTeam.cli == profile.tool.agentId &&
             builtTeam.members.every(
-              (m) => (m.cli ?? builtTeam.cli) == profile.tool,
+              (m) => (m.cli ?? builtTeam.cli) == profile.tool.agentId,
             ),
       );
       team = builtTeam;

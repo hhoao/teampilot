@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -48,6 +49,7 @@ void main() {
     final app = AppAgentRegistry();
     app.configureForTestWithNoopPorts();
     expect(app.registry.defaultId?.value, kDefaultCli.value);
+    expect(kDefaultAgentId.value, kDefaultCli.value);
   });
 }
 

@@ -123,7 +123,7 @@ final class SessionWorkingResolver {
     return TeamProfile(
       id: session?.sessionTeam.trim() ?? '',
       name: '',
-      cli: legacyCliOf(session?.cli ?? kDefaultCli.agentId),
+      cli: session?.cli ?? kDefaultCli.agentId,
       teamMode: hasBus ? TeamMode.mixed : TeamMode.native,
     );
   }

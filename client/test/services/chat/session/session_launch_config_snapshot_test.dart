@@ -1,4 +1,3 @@
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
@@ -39,7 +38,7 @@ void main() {
         id: 'team',
         name: 'Team',
         teamMode: TeamMode.mixed,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         activePresetId: 'preset-claude-a',
         members: [
           TeamMemberConfig(
@@ -101,7 +100,7 @@ void main() {
         id: 'team',
         name: 'Team',
         teamMode: TeamMode.mixed,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         activePresetId: 'preset-codex',
         members: [
           TeamMemberConfig(
@@ -150,7 +149,7 @@ void main() {
         id: 'team',
         name: 'Team',
         teamMode: TeamMode.mixed,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         activePresetId: 'preset-codex',
         members: [
           TeamMemberConfig(
@@ -174,7 +173,7 @@ void main() {
         globalPresets: const [claudePresetA, codexPreset],
       );
 
-      expect(launchMember.cli, CliTool.claude);
+      expect(launchMember.cli, const AgentId('claude'));
       expect(launchMember.provider, isNot('openai'));
     },
   );
@@ -209,7 +208,7 @@ void main() {
         id: 'team',
         name: 'Team',
         teamMode: TeamMode.mixed,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         activePresetId: 'preset-codex',
         members: [
           TeamMemberConfig(
@@ -251,7 +250,7 @@ void main() {
             provider: p.provider,
             model: p.model,
             effort: p.effort,
-            cli: legacyCliOf(p.cli),
+            cli: p.cli,
             updateCli: true,
           );
         },
@@ -259,7 +258,7 @@ void main() {
 
       expect(shellMember.provider, 'anthropic');
       expect(shellMember.model, 'claude-a');
-      expect(shellMember.cli, CliTool.claude);
+      expect(shellMember.cli, const AgentId('claude'));
       expect(shellMember.id, 'team-lead-0');
     },
   );
@@ -271,7 +270,7 @@ void main() {
         id: 'team',
         name: 'Team',
         teamMode: TeamMode.mixed,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: [
           TeamMemberConfig(
             id: 'builder',

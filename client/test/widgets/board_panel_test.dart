@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -61,7 +62,7 @@ void main() {
     final team = TeamProfile(
       id: 't1',
       name: 'Team',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       teamMode: TeamMode.mixed,
       members: [TeamMemberConfig(id: 'developer', name: 'Dev')],
     );
@@ -99,7 +100,7 @@ void main() {
           team: TeamProfile(
             id: 't1',
             name: 'Team',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
             teamMode: TeamMode.mixed,
             members: const [],
           ),

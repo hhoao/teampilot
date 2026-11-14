@@ -67,7 +67,7 @@ void main() {
       storage: _homeStorageFor(base.path, fs),
     );
     const member = TeamMemberConfig(id: 'm1', name: 'Member', model: 'test');
-    const team = TeamProfile(id: 'team-a', name: 'agent', cli: CliTool.claude);
+    const team = TeamProfile(id: 'team-a', name: 'agent', cli: AgentId('claude'));
 
     final scope = resolveLaunchProfileScope(
       workspaceId: 'workspace-1',
@@ -132,7 +132,7 @@ void main() {
       const team = TeamProfile(
         id: 'team-a',
         name: 'agent',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: [launched, rosterMember],
       );
 
@@ -225,7 +225,7 @@ void main() {
     const team = TeamProfile(
       id: 'team-a',
       name: 'agent',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       teamMode: TeamMode.mixed,
       providerIdsByTool: {'claude': 'leaky'},
     );
@@ -361,7 +361,7 @@ void main() {
     const team = TeamProfile(
       id: 'team-a',
       name: 'agent',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       teamMode: TeamMode.mixed,
       providerIdsByTool: {'claude': 'tiered'},
     );
@@ -472,7 +472,7 @@ void main() {
       const team = TeamProfile(
         id: 'team-a',
         name: 'agent',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         teamMode: TeamMode.mixed,
         providerIdsByTool: {'claude': 'leaky'},
       );
@@ -667,7 +667,7 @@ void main() {
       final team = TeamProfile(
         id: 'team-a',
         name: 'agent',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         teamMode: TeamMode.native,
         activePresetId: thirdPartyPreset.id,
         members: [
@@ -789,7 +789,7 @@ void main() {
         final team = TeamProfile(
           id: 'team-a',
           name: 'agent',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           teamMode: TeamMode.native,
           activePresetId: teamPreset.id,
           members: [

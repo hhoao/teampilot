@@ -34,11 +34,11 @@ void main() {
   final team = TeamProfile(
     id: 't1',
     name: 'Team',
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     teamMode: TeamMode.mixed,
     members: [
       TeamMemberConfig(id: 'team-lead', name: 'Lead'),
-      TeamMemberConfig(id: 'coder', name: 'Coder', cli: CliTool.cursor),
+      TeamMemberConfig(id: 'coder', name: 'Coder', cli: AgentId('cursor')),
     ],
   );
 
@@ -86,10 +86,10 @@ void main() {
     final liveTeam = TeamProfile(
       id: 't1',
       name: 'Team',
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       teamMode: TeamMode.mixed,
       members: [
-        TeamMemberConfig(id: 'coder', name: 'Coder', cli: CliTool.cursor),
+        TeamMemberConfig(id: 'coder', name: 'Coder', cli: AgentId('cursor')),
       ],
     );
     final resolved = resolveSessionTabCli(
@@ -116,11 +116,11 @@ void main() {
     final replicaTeam = TeamProfile(
       id: 't1',
       name: 'Team',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       teamMode: TeamMode.mixed,
       members: [
         TeamMemberConfig(id: 'team-lead', name: 'Lead'),
-        TeamMemberConfig(id: 'builder', name: 'Builder', cli: CliTool.cursor),
+        TeamMemberConfig(id: 'builder', name: 'Builder', cli: AgentId('cursor')),
       ],
     );
     final resolved = resolveSessionTabCli(

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/registry/built_in_cli_tools.dart';
@@ -106,7 +107,7 @@ void main() {
         team: TeamProfile(
           id: teamId,
           name: 'Cursor Team',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
           teamMode: TeamMode.mixed,
           members: const [
             TeamMemberConfig(
@@ -138,7 +139,7 @@ void main() {
         team: TeamProfile(
           id: 'team-cursor',
           name: 'Cursor Team',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
           teamMode: TeamMode.mixed,
           members: const [
             TeamMemberConfig(

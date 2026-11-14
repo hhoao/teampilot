@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/cli_preset.dart';
 import 'package:teampilot/models/runtime_target.dart';
@@ -17,7 +18,7 @@ void main() {
     final team = TeamProfile(
       id: 'team-1',
       name: 'Team',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       members: const [TeamMemberConfig(id: 'dev', name: 'Dev')],
       createdAt: 1,
     );

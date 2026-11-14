@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/registry/built_in_cli_tools.dart';
@@ -71,7 +72,7 @@ CliLaunchContext _contextFor(CliTool cli) {
     team: TeamProfile(
       id: 'launch-contract-team',
       name: 'launch-contract-team',
-      cli: cli,
+      cli: cli.agentId,
       teamMode: TeamMode.mixed,
       extraArgs: '--team-extra "team value"',
     ),

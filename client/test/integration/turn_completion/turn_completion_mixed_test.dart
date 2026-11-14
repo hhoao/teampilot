@@ -4,6 +4,7 @@ library;
 import 'dart:async';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
@@ -21,10 +22,10 @@ const kCursorMixedTeam = TeamProfile(
   id: 'tc-cursor-mixed',
   name: 'Cursor Mixed',
   teamMode: TeamMode.mixed,
-  cli: CliTool.cursor,
+  cli: AgentId('cursor'),
   members: [
     TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
-    TeamMemberConfig(id: 'worker-1', name: 'developer', cli: CliTool.cursor),
+    TeamMemberConfig(id: 'worker-1', name: 'developer', cli: AgentId('cursor')),
   ],
 );
 

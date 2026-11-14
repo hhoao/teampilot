@@ -107,7 +107,7 @@ class SimpleLaunchIdentity {
   /// Apply identity onto an expert-pack member for staging / shell.
   TeamMemberConfig applyToMember(TeamMemberConfig member) {
     return member.copyWith(
-      cli: cli,
+      cli: cli.agentId,
       updateCli: true,
       provider: provider.isNotEmpty ? provider : member.provider,
       model: model.isNotEmpty ? model : member.model,

@@ -94,7 +94,7 @@ void main() {
         team: const TeamProfile(
           id: 'team-a',
           name: 'Team A',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           members: [TeamMemberConfig(id: 'team-lead', name: 'team-lead')],
         ),
         member: const TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
@@ -125,7 +125,7 @@ void main() {
         team: const TeamProfile(
           id: 'team-a',
           name: 'Team A',
-          cli: CliTool.flashskyai,
+          cli: AgentId('flashskyai'),
           members: [TeamMemberConfig(id: 'team-lead', name: 'team-lead')],
         ),
         member: const TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
@@ -160,7 +160,7 @@ void main() {
       const team = TeamProfile(
         id: 'team-a',
         name: 'Team A',
-        cli: CliTool.codebuddy,
+        cli: AgentId('codebuddy'),
         teamMode: TeamMode.mixed,
         members: [member],
       );
@@ -191,7 +191,7 @@ void main() {
         team: const TeamProfile(
           id: 'team-a',
           name: 'Team A',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
           teamMode: TeamMode.mixed,
           members: [member],
         ),
@@ -248,7 +248,7 @@ void main() {
         team: const TeamProfile(
           id: 'team-a',
           name: 'Team A',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
           teamMode: TeamMode.mixed,
           members: [member],
         ),
@@ -288,7 +288,7 @@ void main() {
         team: const TeamProfile(
           id: 'team-a',
           name: 'Team A',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
           members: [TeamMemberConfig(id: 'team-lead', name: 'team-lead')],
         ),
         member: const TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
@@ -309,14 +309,14 @@ void main() {
       const member = TeamMemberConfig(
         id: 'team-lead',
         name: 'team-lead',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
       );
       final plan = await service().prepareLaunch(
         session: _session(id: 'mixed-session'),
         team: const TeamProfile(
           id: 'team-a',
           name: 'Team A',
-          cli: CliTool.flashskyai,
+          cli: AgentId('flashskyai'),
           teamMode: TeamMode.mixed,
           members: [member],
         ),
@@ -351,7 +351,7 @@ void main() {
     const member = TeamMemberConfig(
       id: 'team-lead',
       name: 'team-lead',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
     );
     final session = _session(
       id: 'mixed-session',
@@ -385,7 +385,7 @@ void main() {
       team: const TeamProfile(
         id: 'team-a',
         name: 'Team A',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         teamMode: TeamMode.mixed,
         members: [member],
       ),
@@ -446,7 +446,7 @@ void main() {
       team: const TeamProfile(
         id: 'team-a',
         name: 'Team A',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         members: [TeamMemberConfig(id: 'team-lead', name: 'team-lead')],
       ),
       member: const TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
@@ -497,7 +497,7 @@ void main() {
         team: const TeamProfile(
           id: 'team-a',
           name: 'Team A',
-          cli: CliTool.flashskyai,
+          cli: AgentId('flashskyai'),
           members: [TeamMemberConfig(id: 'lead', name: 'lead')],
         ),
         member: const TeamMemberConfig(id: 'lead', name: 'lead'),
@@ -527,7 +527,7 @@ void main() {
         team: const TeamProfile(
           id: 'team-a',
           name: 'Team A',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           providerIdsByTool: {'claude': 'deepseek'},
           members: [
             TeamMemberConfig(id: 'team-lead', name: 'team-lead', model: 'opus'),
@@ -564,7 +564,7 @@ void main() {
     const team = TeamProfile(
       id: 'team-a',
       name: 'Team A',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       members: [
         TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
         TeamMemberConfig(id: 'developer', name: 'Developer', replicas: 2),
@@ -624,7 +624,7 @@ void main() {
     const team = TeamProfile(
       id: 'team-a',
       name: 'Team A',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       members: [
         TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
         TeamMemberConfig(id: 'developer', name: 'Developer', replicas: 2),

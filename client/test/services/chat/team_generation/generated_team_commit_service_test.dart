@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/team_generation_settings.dart';
@@ -413,16 +414,16 @@ void main() {
         final team = await commitPooled();
 
         expect(team.activePresetId, isNull);
-        expect(team.cli, CliTool.claude);
-        expect(team.providerForCli(CliTool.claude), 'anthropic');
-        expect(team.modelForCli(CliTool.claude), 'claude-sonnet');
-        expect(team.effortForCli(CliTool.claude), 'high');
+        expect(team.cli, const AgentId('claude'));
+        expect(team.providerForCli(AgentId('claude')), 'anthropic');
+        expect(team.modelForCli(AgentId('claude')), 'claude-sonnet');
+        expect(team.effortForCli(AgentId('claude')), 'high');
 
         final persisted = (await profileRepository.loadTeamProfiles())
             .singleWhere((profile) => profile.id == team.id);
         expect(persisted.activePresetId, isNull);
-        expect(persisted.providerForCli(CliTool.claude), 'anthropic');
-        expect(persisted.modelForCli(CliTool.claude), 'claude-sonnet');
+        expect(persisted.providerForCli(AgentId('claude')), 'anthropic');
+        expect(persisted.modelForCli(AgentId('claude')), 'claude-sonnet');
       },
     );
 
@@ -436,13 +437,13 @@ void main() {
         expect(reviewer.provider, 'anthropic');
         expect(reviewer.model, 'claude-sonnet');
         expect(reviewer.effort, 'high');
-        expect(reviewer.cli, CliTool.claude);
+        expect(reviewer.cli, const AgentId('claude'));
 
         final worker = team.members.singleWhere((m) => m.id == 'worker');
         expect(worker.activePresetId, isNull);
         expect(worker.provider, 'openai');
         expect(worker.model, 'gpt-5');
-        expect(worker.cli, CliTool.codex);
+        expect(worker.cli, const AgentId('codex'));
 
         final lead = team.members.singleWhere((m) => m.id == 'team-lead');
         expect(lead.activePresetId, TeamProfile.inheritPresetId);
@@ -459,7 +460,7 @@ void main() {
       expect(worker.overrides.activePresetId, isNull);
       expect(worker.overrides.provider, 'openai');
       expect(worker.overrides.model, 'gpt-5');
-      expect(worker.overrides.cli, CliTool.codex);
+      expect(worker.overrides.cli, const AgentId('codex'));
 
       final persisted = (await profileRepository.loadTeamProfiles())
           .singleWhere((profile) => profile.id == team.id);
@@ -477,7 +478,7 @@ void main() {
         globalPresets: const [],
       );
       expect(bundle.isConfigured, isTrue);
-      expect(bundle.cli, CliTool.claude);
+      expect(bundle.cli, const AgentId('claude'));
       expect(bundle.provider, 'anthropic');
       expect(bundle.model, 'claude-sonnet');
       expect(bundle.effort, 'high');
@@ -498,7 +499,7 @@ void main() {
       );
       expect(worker.mode, MemberLaunchMode.custom);
       expect(worker.isConfigured, isTrue);
-      expect(worker.cli, CliTool.codex);
+      expect(worker.cli, const AgentId('codex'));
       expect(worker.provider, 'openai');
       expect(worker.model, 'gpt-5');
     });

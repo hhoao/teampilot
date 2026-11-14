@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
 import 'package:teampilot/services/chat/session/chat_tab_info.dart';
@@ -36,7 +37,7 @@ void main() {
         id: 'team-1',
         name: 'T',
         teamMode: TeamMode.mixed,
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         members: [
           TeamMemberConfig(id: 'worker', name: 'worker'),
           TeamMemberConfig(id: 'idle-peer', name: 'idle-peer'),

@@ -437,7 +437,7 @@ final class GeneratedTeamCommitService {
       name: reservation.teamName,
       roster: roster,
       members: _teamMembers(job, planJson, mode),
-      cli: teamCli,
+      cli: teamCli.agentId,
       teamMode: mode,
       // Pool entries are frozen inline four-tuples, not global `CliPreset`
       // rows, so they are stamped as custom launch defaults instead.
@@ -449,7 +449,7 @@ final class GeneratedTeamCommitService {
     );
     if (defaultEntry == null) return team;
     return team.withLaunchDefaultsForCli(
-      cli: teamCli,
+      cli: teamCli.agentId,
       providerId: defaultEntry.preset.provider,
       model: defaultEntry.preset.model,
       effort: defaultEntry.preset.effort,
@@ -498,7 +498,7 @@ final class GeneratedTeamCommitService {
       provider: entry.preset.provider,
       model: entry.preset.model,
       effort: entry.preset.effort,
-      cli: mode == TeamMode.mixed ? legacyCliOf(entry.preset.cli) : null,
+      cli: mode == TeamMode.mixed ? entry.preset.cli : null,
       replicas: replicas,
     );
   }
@@ -540,7 +540,7 @@ final class GeneratedTeamCommitService {
       model: entry?.preset.model ?? '',
       effort: entry?.preset.effort ?? '',
       cli: entry != null && mode == TeamMode.mixed
-          ? legacyCliOf(entry.preset.cli)
+          ? entry.preset.cli
           : null,
       // Inline pool entries are not global presets: stamp the four-tuple as
       // custom config so launch resolution never looks up a pool UUID.

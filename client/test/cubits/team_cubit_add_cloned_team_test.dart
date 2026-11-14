@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/launch_profile_cubit.dart';
 import 'package:teampilot/models/discoverable_member.dart';
@@ -74,7 +75,7 @@ void main() {
       expect(id, isNotNull);
       final team = cubit.state.teams.firstWhere((t) => t.id == id);
       expect(team.name, 'Research Squad');
-      expect(team.cli, CliTool.claude);
+      expect(team.cli, const AgentId('claude'));
       expect(team.skillIds, ['anthropics/skills:deep-research']);
       expect(team.pluginIds, ['acme/plugins/linter']);
       expect(team.mcpServerIds, ['context7']);

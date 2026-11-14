@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/launch/connect/chat_session_shell_factory.dart';
@@ -38,7 +39,7 @@ void main() {
       TeamMemberConfig(id: 'team-lead', name: 'Lead'),
       TeamMemberConfig(id: 'builder', name: 'Builder'),
     ],
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     teamMode: mode,
   );
 
@@ -98,7 +99,7 @@ void main() {
             TeamMemberConfig(id: 'team-lead', name: 'Lead'),
             TeamMemberConfig(id: 'builder', name: 'Builder'),
           ],
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
         );
         final scheduled = <String>[];
 
@@ -130,7 +131,7 @@ void main() {
             TeamMemberConfig(id: 'team-lead', name: 'Lead'),
             TeamMemberConfig(id: 'builder', name: 'Builder'),
           ],
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           teamMode: TeamMode.mixed,
         );
         final scheduled = <String>[];

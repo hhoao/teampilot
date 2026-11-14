@@ -608,7 +608,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
           .where(TeamMemberNaming.isTeamLead)
           .firstOrNull;
       cli = lead == null
-          ? selectedTeam.cli
+          ? legacyCliOf(selectedTeam.cli)
           : memberLaunchCli(
               team: selectedTeam,
               member: lead,

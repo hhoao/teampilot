@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 export 'team_launch_config.dart';
 export 'launch_security_policy.dart';
 
+import 'agent_identity.dart';
 import 'team_roster_slot.dart';
 
 import '../utils/team/team_member_naming.dart';
@@ -125,7 +127,7 @@ class TeamMemberConfig {
       responsibilities: json['responsibilities'] as String? ?? '',
       playbook: json['playbook'] as String? ?? '',
       joinedAt: (json['joinedAt'] as num?)?.toInt() ?? 0,
-      cli: CliTool.tryParse(json['cli'] as String?),
+      cli: tryDecodeAgentId(json['cli']),
       effort: json['effort'] as String? ?? '',
       replicas: (json['replicas'] as num?)?.toInt() ?? 1,
       forceWaitBeforeStop: json['forceWaitBeforeStop'] is bool
@@ -160,7 +162,7 @@ class TeamMemberConfig {
   final int joinedAt;
 
   /// 成员 CLI 覆盖（仅 mixed 模式生效）；null 回退 [TeamProfile.cli]。
-  final CliTool? cli;
+  final AgentId? cli;
 
   /// Optional per-member effort override (`effortLevel` / `model_reasoning_effort`).
   final String effort;
@@ -216,7 +218,7 @@ class TeamMemberConfig {
     String? responsibilities,
     String? playbook,
     int? joinedAt,
-    CliTool? cli,
+    AgentId? cli,
     bool updateCli = false,
     String? effort,
     bool updateEffort = false,
@@ -336,7 +338,7 @@ class TeamProfile implements LaunchProfile {
     this.hookIds = const [],
     this.providerIdsByTool = const {},
     this.modelsByTool = const {},
-    this.cli = kDefaultCli,
+    this.cli = kDefaultAgentId,
     this.teamMode = TeamMode.native,
     this.createdAt = 0,
     this.sortOrder = 0,
@@ -435,8 +437,8 @@ class TeamProfile implements LaunchProfile {
       providerIdsByTool: _decodeProviderIdsByTool(json['providerIdsByTool']),
       modelsByTool: _decodeProviderIdsByTool(json['modelsByTool']),
       cli: json.containsKey('cli')
-          ? CliTool.parse(json['cli'])
-          : kDefaultCli,
+          ? decodeAgentId(json['cli'], fallback: kDefaultCli.value)
+          : kDefaultCli.agentId,
       teamMode: TeamMode.decode(json['teamMode']),
       createdAt: (json['createdAt'] as num?)?.toInt() ?? 0,
       sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
@@ -472,26 +474,26 @@ class TeamProfile implements LaunchProfile {
 
   /// Team-level effort for [cli], or empty when unset (the CLI's
   /// [ProviderCapability.defaultEffort] supplies the launch fallback).
-  String effortForCli(CliTool cli) => cliEffortLevels[cli.value]?.trim() ?? '';
+  String effortForCli(AgentId cli) => cliEffortLevels[cli.value]?.trim() ?? '';
 
   /// App-level provider id for [cli] from team custom defaults.
-  String providerForCli(CliTool cli) =>
+  String providerForCli(AgentId cli) =>
       providerIdsByTool[cli.value]?.trim() ?? '';
 
   /// Model id for [cli] from team custom defaults.
-  String modelForCli(CliTool cli) => modelsByTool[cli.value]?.trim() ?? '';
+  String modelForCli(AgentId cli) => modelsByTool[cli.value]?.trim() ?? '';
 
   /// Whether team custom defaults include a provider for [cli].
-  bool hasCustomLaunchDefaultsFor(CliTool cli) =>
+  bool hasCustomLaunchDefaultsFor(AgentId cli) =>
       providerForCli(cli).isNotEmpty;
 
   /// Whether the team has a preset reference or custom launch defaults for [cli].
-  bool hasLaunchDefaultsFor(CliTool cli, {required bool presetExists}) =>
+  bool hasLaunchDefaultsFor(AgentId cli, {required bool presetExists}) =>
       (activePresetId != null && presetExists) ||
       hasCustomLaunchDefaultsFor(cli);
 
   TeamProfile withLaunchDefaultsForCli({
-    required CliTool cli,
+    required AgentId cli,
     required String providerId,
     required String model,
     required String effort,
@@ -516,7 +518,7 @@ class TeamProfile implements LaunchProfile {
     ).copyWith(providerIdsByTool: nextProviders, modelsByTool: nextModels);
   }
 
-  TeamProfile withEffortForCli(CliTool cli, String effort) {
+  TeamProfile withEffortForCli(AgentId cli, String effort) {
     final trimmed = effort.trim();
     final next = Map<String, String>.from(cliEffortLevels);
     if (trimmed.isEmpty) {
@@ -559,7 +561,7 @@ class TeamProfile implements LaunchProfile {
   final Map<String, String> modelsByTool;
 
   /// CLI backend for this team. Set at creation; not user-editable afterward.
-  final CliTool cli;
+  final AgentId cli;
 
   /// 协调模式（默认 native；老 team 无此字段时回退 native）。
   final TeamMode teamMode;
@@ -626,7 +628,7 @@ class TeamProfile implements LaunchProfile {
     List<String>? hookIds,
     Map<String, String>? providerIdsByTool,
     Map<String, String>? modelsByTool,
-    CliTool? cli,
+    AgentId? cli,
     TeamMode? teamMode,
     int? createdAt,
     int? sortOrder,

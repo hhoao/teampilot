@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -120,7 +121,7 @@ void main() {
     const team = TeamProfile(
       id: 'team-gate',
       name: 'Gate Team',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       teamMode: TeamMode.mixed,
       members: [TeamMemberConfig(id: 'team-lead', name: 'Team Lead')],
     );

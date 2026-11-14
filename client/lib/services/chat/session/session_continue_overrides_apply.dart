@@ -1,4 +1,3 @@
-import 'package:teampilot/models/agent_identity.dart';
 import '../../../models/app_session.dart';
 import '../../../models/cli_preset.dart';
 import '../../../models/team_config.dart';
@@ -19,7 +18,7 @@ TeamMemberConfig finalizeSessionLaunchMember({
   final afterPreset =
       (!isSimple &&
           preset != null &&
-          legacyCliOf(preset.cli) == baseMember.cli &&
+          preset.cli == baseMember.cli &&
           withPreset != null)
       ? withPreset(baseMember, preset)
       : baseMember;
@@ -75,7 +74,7 @@ TeamMemberConfig applySessionContinueOverrides({
       followId.isNotEmpty &&
       livePreset != null &&
       liveId == followId &&
-      legacyCliOf(livePreset.cli) == baseMember.cli;
+      livePreset.cli == baseMember.cli;
 
   if (following) {
     return merged.copyWith(

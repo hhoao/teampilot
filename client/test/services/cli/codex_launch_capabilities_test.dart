@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/codex/capabilities/model_launch.dart';
@@ -20,7 +21,7 @@ void main() {
   test('fresh Codex launches preserve model and full-access arguments', () {
     expect(
       _assemble(
-        team: const TeamProfile(id: 'team', name: 'Team', cli: CliTool.codex),
+        team: const TeamProfile(id: 'team', name: 'Team', cli: AgentId('codex')),
         member: const TeamMemberConfig(
           id: 'member',
           name: 'Member',
@@ -40,7 +41,7 @@ void main() {
   });
 
   test('resume and fixed Codex launches use the resume subcommand', () {
-    const team = TeamProfile(id: 'team', name: 'Team', cli: CliTool.codex);
+    const team = TeamProfile(id: 'team', name: 'Team', cli: AgentId('codex'));
     const member = TeamMemberConfig(id: 'member', name: 'Member');
 
     expect(
@@ -65,7 +66,7 @@ void main() {
     () {
       expect(
         _assemble(
-          team: const TeamProfile(id: 'team', name: 'Team', cli: CliTool.codex),
+          team: const TeamProfile(id: 'team', name: 'Team', cli: AgentId('codex')),
           member: const TeamMemberConfig(id: 'member', name: 'Member'),
           workingDirectory: r'C:\work\root',
           additionalDirectories: const [
@@ -93,7 +94,7 @@ void main() {
   test('model provider emits the Codex -m pair', () {
     expect(
       _assemble(
-        team: const TeamProfile(id: 'team', name: 'Team', cli: CliTool.codex),
+        team: const TeamProfile(id: 'team', name: 'Team', cli: AgentId('codex')),
         member: const TeamMemberConfig(
           id: 'member',
           name: 'Member',
@@ -112,7 +113,7 @@ void main() {
   test('permission provider emits both bypass flags for full access', () {
     expect(
       _assemble(
-        team: const TeamProfile(id: 'team', name: 'Team', cli: CliTool.codex),
+        team: const TeamProfile(id: 'team', name: 'Team', cli: AgentId('codex')),
         member: const TeamMemberConfig(id: 'member', name: 'Member'),
       ),
       [
@@ -131,7 +132,7 @@ void main() {
     ]) {
       expect(
         () => _assemble(
-          team: const TeamProfile(id: 'team', name: 'Team', cli: CliTool.codex),
+          team: const TeamProfile(id: 'team', name: 'Team', cli: AgentId('codex')),
           member: const TeamMemberConfig(id: 'member', name: 'Member'),
           launchSecurityPolicy: policy,
         ),
@@ -151,7 +152,7 @@ void main() {
 
   test('Codex permission provider rejects non-full access directly', () {
     final context = CliLaunchContext(
-      team: const TeamProfile(id: 'team', name: 'Team', cli: CliTool.codex),
+      team: const TeamProfile(id: 'team', name: 'Team', cli: AgentId('codex')),
       member: const TeamMemberConfig(id: 'member', name: 'Member'),
       launchSecurityPolicy: LaunchSecurityPolicy.cliDefault,
     );
@@ -174,7 +175,7 @@ void main() {
         team: const TeamProfile(
           id: 'team',
           name: 'Team',
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           extraArgs: '--team-flag "team value"',
         ),
         member: const TeamMemberConfig(
@@ -215,7 +216,7 @@ void main() {
       team: const TeamProfile(
         id: 'team',
         name: 'Team',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         teamMode: TeamMode.mixed,
       ),
       member: const TeamMemberConfig(id: 'member', name: 'Member'),

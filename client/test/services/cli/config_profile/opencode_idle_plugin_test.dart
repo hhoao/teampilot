@@ -61,7 +61,7 @@ void main() {
       const team = TeamProfile(
         id: 'team-a',
         name: 'agent',
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         teamMode: TeamMode.mixed,
       );
 
@@ -329,7 +329,7 @@ void main() {
       const team = TeamProfile(
         id: 'team-a',
         name: 'agent',
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         teamMode: TeamMode.mixed,
         members: [member],
       );

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/cli_preset.dart';
 import 'package:teampilot/models/cli_binary_kind.dart';
 import 'package:teampilot/models/landing_launch_context.dart';
@@ -135,7 +136,7 @@ void main() {
       final team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         members: const [TeamMemberConfig(id: 'dev', name: 'Dev')],
         createdAt: 1,
       );
@@ -165,7 +166,7 @@ void main() {
       final team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         members: const [TeamMemberConfig(id: 'dev', name: 'Dev')],
         createdAt: 1,
       );
@@ -390,7 +391,7 @@ void main() {
       final team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         members: const [TeamMemberConfig(id: 'dev', name: 'Dev')],
         createdAt: 1,
       );
@@ -418,7 +419,7 @@ void main() {
       final team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         teamMode: TeamMode.mixed,
         members: const [TeamMemberConfig(id: 'dev', name: 'Dev')],
         createdAt: 1,
@@ -449,7 +450,7 @@ void main() {
       final team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: const [TeamMemberConfig(id: 'dev', name: 'Dev')],
         createdAt: 1,
       );
@@ -479,7 +480,7 @@ void main() {
       final team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: const [TeamMemberConfig(id: 'dev', name: 'Dev')],
         createdAt: 1,
       );

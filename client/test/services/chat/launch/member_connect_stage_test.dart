@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/session/chat_tab_store.dart';
 import 'package:teampilot/cubits/chat_state.dart';
@@ -53,7 +54,7 @@ void main() {
       final team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: const [TeamMemberConfig(id: 'm1', name: 'Member')],
       );
       final tabStore = ChatTabStore(storage: fakeHomeStorage())
@@ -152,7 +153,7 @@ void main() {
       final team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: const [
           TeamMemberConfig(id: 'lead', name: 'Lead'),
           TeamMemberConfig(id: 'builder', name: 'Builder', replicas: 2),
@@ -247,7 +248,7 @@ void main() {
       final team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: const [TeamMemberConfig(id: 'm1', name: 'Member')],
       );
       final tabStore = ChatTabStore(storage: fakeHomeStorage())
@@ -337,7 +338,7 @@ void main() {
       final team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: const [TeamMemberConfig(id: 'm1', name: 'Member')],
       );
       final tabStore = ChatTabStore(storage: fakeHomeStorage())

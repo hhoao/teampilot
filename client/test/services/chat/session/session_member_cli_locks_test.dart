@@ -11,13 +11,13 @@ void main() {
         id: 't1',
         name: 'Team',
         teamMode: TeamMode.mixed,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: [
           TeamMemberConfig(id: 'lead', name: 'Lead'),
           TeamMemberConfig(
             id: 'builder',
             name: 'Builder',
-            cli: CliTool.codex,
+            cli: AgentId('codex'),
             replicas: 2,
           ),
           TeamMemberConfig(id: 'ghost', name: '   '),
@@ -43,9 +43,9 @@ void main() {
           id: 't1',
           name: 'Team',
           teamMode: TeamMode.mixed,
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           members: [
-            TeamMemberConfig(id: 'worker', name: 'Worker', cli: CliTool.cursor),
+            TeamMemberConfig(id: 'worker', name: 'Worker', cli: AgentId('cursor')),
           ],
         );
 
@@ -63,7 +63,7 @@ void main() {
         id: 't1',
         name: 'Team',
         teamMode: TeamMode.mixed,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: [
           TeamMemberConfig(id: 'builder', name: 'Builder', replicas: 2),
         ],

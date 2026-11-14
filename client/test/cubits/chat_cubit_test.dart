@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 import 'package:teampilot/services/chat/session/session_connect_request.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
@@ -407,7 +408,7 @@ void main() {
       const team = TeamProfile(
         id: 'team-a',
         name: 'A',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: [TeamMemberConfig(id: 'm-lead', name: 'team-lead')],
       );
 
@@ -1037,7 +1038,7 @@ void main() {
           id: 'team-a',
           name: 'A',
           // No ACP capability, so members launch PTY shells.
-          cli: CliTool.flashskyai,
+          cli: AgentId('flashskyai'),
           members: [
             TeamMemberConfig(id: 'm-lead', name: 'team-lead'),
             TeamMemberConfig(id: 'm-dev', name: 'developer'),
@@ -1077,13 +1078,13 @@ void main() {
         const team = TeamProfile(
           id: 'team-a',
           name: 'A',
-          cli: CliTool.flashskyai,
+          cli: AgentId('flashskyai'),
           teamMode: TeamMode.mixed,
           members: [
             TeamMemberConfig(
               id: 'm-lead',
               name: 'team-lead',
-              cli: CliTool.claude,
+              cli: AgentId('claude'),
             ),
           ],
         );

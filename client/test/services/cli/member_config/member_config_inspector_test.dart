@@ -26,7 +26,7 @@ void main() {
   const team = TeamProfile(
     id: 'team-a',
     name: 'Team A',
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     teamMode: TeamMode.mixed,
     members: [member],
   );

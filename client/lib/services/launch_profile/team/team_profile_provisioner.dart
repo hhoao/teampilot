@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import '../../../models/team_config.dart';
 import '../../storage/home_storage.dart';
 import '../../storage/runtime_layout.dart';
@@ -64,7 +65,10 @@ class TeamProfileProvisioner {
   Future<void> ensureForTeams(List<TeamProfile> teams) async {
     final profileService = await service();
     for (final team in teams) {
-      await profileService.ensureTeamProfile(team.id, cli: team.cli);
+      await profileService.ensureTeamProfile(
+      team.id,
+      cli: legacyCliOf(team.cli),
+    );
     }
   }
 }

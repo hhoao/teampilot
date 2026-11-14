@@ -393,7 +393,7 @@ void main() {
       const team = TeamProfile(
         id: 'team-a',
         name: 'Team',
-        cli: CliTool.qoder,
+        cli: AgentId('qoder'),
         providerIdsByTool: {'qoder': 'work'},
       );
       final scope = resolveLaunchProfileScope(

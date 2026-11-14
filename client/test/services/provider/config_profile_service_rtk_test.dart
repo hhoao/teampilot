@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/team_config.dart';
@@ -140,7 +142,7 @@ void main() {
       const team = TeamProfile(
         id: 'team-a',
         name: 'Team A',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         members: [member],
         forceTeamLeadDelegateMode: false,
       );
@@ -150,7 +152,7 @@ void main() {
         sessionId: configProfileAdhocSessionId,
         teamId: team.id,
         cliTeamName: team.id,
-        cli: team.cli,
+        cli: legacyCliOf(team.cli),
         members: team.members,
         member: member,
         team: team,

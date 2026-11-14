@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -335,7 +336,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
       id: teamId,
       name: trimmed,
       description: description.trim(),
-      cli: cli,
+      cli: cli.agentId,
       teamMode: teamMode,
       providerIdsByTool: providerIdsByTool,
       skillIds: skillIds,
@@ -356,7 +357,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
     await saveTeamProfiles(teams);
     await _provisioner.ensureTeamProfile(
       materialized.id,
-      cli: materialized.cli,
+      cli: legacyCliOf(materialized.cli),
     );
     unawaited(_sync.syncPluginsForSelected());
     return true;
@@ -406,7 +407,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
         name: displayName,
         description: description,
         extraArgs: extraArgs,
-        cli: cli,
+        cli: cli.agentId,
         teamMode: teamMode,
         createdAt: now,
         roster: nextRoster,
@@ -428,7 +429,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
     await saveTeamProfiles(teams);
     await _provisioner.ensureTeamProfile(
       materialized.id,
-      cli: materialized.cli,
+      cli: legacyCliOf(materialized.cli),
     );
     unawaited(_sync.syncPluginsForSelected());
     return materialized.id;
@@ -650,7 +651,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
     if (effectiveId == null) {
       next = team.copyWith(activePresetId: null, updateActivePresetId: true);
     } else {
-      next = team.asPresetLaunch(effectiveId, syncCli: syncCli);
+      next = team.asPresetLaunch(effectiveId, syncCli: syncCli?.agentId);
     }
     return _persistSelectedLaunchConfig(next);
   }
@@ -669,13 +670,13 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
     final team = state.selectedTeam;
     if (team == null) return null;
     var next = team.asCustomLaunch(
-      cli: catalogCli,
+      cli: catalogCli.agentId,
       providerId: providerId,
       model: model,
       effort: effort,
     );
     if (defaultCli != null && team.teamMode == TeamMode.mixed) {
-      next = next.copyWith(cli: defaultCli);
+      next = next.copyWith(cli: defaultCli.agentId);
     }
     return _persistSelectedLaunchConfig(next);
   }
@@ -735,7 +736,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
         model: '',
         effort: '',
         extraArgs: overrides.extraArgs,
-        cli: syncCliFromPreset ? syncCli : overrides.cli,
+        cli: syncCliFromPreset ? syncCli.agentId : overrides.cli,
         replicas: overrides.replicas,
         capabilities: overrides.capabilities,
         activePresetId: effectiveId,

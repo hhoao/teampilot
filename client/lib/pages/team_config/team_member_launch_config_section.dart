@@ -92,11 +92,13 @@ class _MemberLaunchConfigRowBody extends StatelessWidget {
     );
     final catalogCli = memberCustomCatalogCli(team, member);
     final catalogDef = registry.tryGet(
-      resolveMemberLaunch(
-        team: team,
-        member: member,
-        globalPresets: presets,
-      ).cli,
+      legacyCliOf(
+        resolveMemberLaunch(
+          team: team,
+          member: member,
+          globalPresets: presets,
+        ).cli,
+      ),
     );
     final providers = context.select<AppProviderCubit, List<AppProviderConfig>>(
       (c) => c.state.providersFor(catalogCli).toList(growable: false),
@@ -118,7 +120,7 @@ class _MemberLaunchConfigRowBody extends StatelessWidget {
     }
     final hidesModelPicker = workspaceCliHidesModelPicker(
       registry,
-      resolved.cli,
+      legacyCliOf(resolved.cli),
       selectedProvider,
     );
     final configured = memberLaunchIsConfigured(
@@ -302,7 +304,7 @@ class _MemberLaunchConfigureDialogState
     if (team.teamMode == TeamMode.mixed && _cliToken.isNotEmpty) {
       return CliTool.decode(_cliToken);
     }
-    return team.cli;
+    return legacyCliOf(team.cli);
   }
 
   void _applyConfigKind(MemberLaunchConfigKind kind) {
@@ -389,7 +391,7 @@ class _MemberLaunchConfigureDialogState
           updated = await widget.cubit.updateMember(
             widget.member.id,
             widget.member.copyWith(
-              cli: nextCli,
+              cli: nextCli?.agentId,
               updateCli: mixed,
               provider: _providerId,
               model: _modelId,

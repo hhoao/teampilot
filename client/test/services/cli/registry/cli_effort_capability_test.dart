@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
@@ -10,7 +11,7 @@ void main() {
     final team = TeamProfile(
       id: 't1',
       name: 'Team',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       members: const [],
       cliEffortLevels: const {'claude': 'low'},
     );
@@ -34,7 +35,7 @@ void main() {
     final team = TeamProfile(
       id: 't1',
       name: 'Team',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       members: const [],
       cliEffortLevels: const {'codex': 'minimal'},
     );
@@ -66,11 +67,11 @@ void main() {
       final team = TeamProfile(
         id: 't1',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: const [],
       );
       // No model-level claude default: unset reads empty, like codex/cursor/etc.
-      expect(team.effortForCli(CliTool.claude), '');
+      expect(team.effortForCli(AgentId('claude')), '');
       // …yet the launch resolver still supplies claude's 'high'.
       expect(
         resolveLaunchEffort(
@@ -81,10 +82,10 @@ void main() {
         'high',
       );
       // Clearing an entry removes it (no implicit 'high' write-back).
-      final set = team.withEffortForCli(CliTool.claude, 'low');
-      expect(set.effortForCli(CliTool.claude), 'low');
+      final set = team.withEffortForCli(AgentId('claude'), 'low');
+      expect(set.effortForCli(AgentId('claude')), 'low');
       expect(
-        set.withEffortForCli(CliTool.claude, '').effortForCli(CliTool.claude),
+        set.withEffortForCli(AgentId('claude'), '').effortForCli(AgentId('claude')),
         '',
       );
     },

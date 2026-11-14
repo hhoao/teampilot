@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../../../models/app_provider_config.dart';
@@ -391,7 +392,7 @@ String resolveLaunchEffort({
     return memberEffort;
   }
 
-  final teamEffort = context.team?.effortForCli(cli).trim() ?? '';
+  final teamEffort = context.team?.effortForCli(cli.agentId).trim() ?? '';
   if (teamEffort.isNotEmpty &&
       capability.teamPickerPlacement() != EffortPickerPlacement.hidden) {
     return teamEffort;

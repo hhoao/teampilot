@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/registry/capabilities/cli_session_capability.dart';
@@ -39,7 +40,7 @@ void main() {
   TeamProfile gateTeam() => const TeamProfile(
     id: teamId,
     name: 'Team',
-    cli: CliTool.cursor,
+    cli: AgentId('cursor'),
     teamMode: TeamMode.mixed,
     members: [
       TeamMemberConfig(id: 'team-lead', name: 'Team Lead'),

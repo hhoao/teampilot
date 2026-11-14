@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import '../../../models/app_session.dart';
 import '../../../models/cli_preset.dart';
 import '../../../models/member_presence.dart';
@@ -101,7 +102,7 @@ class MemberPresenceService {
         MemberConnection.connected => MemberCoordination.resolve(
           shell: shell!,
           member: member,
-          team: team ?? TeamProfile(id: '', name: '', cli: teamCli),
+          team: team ?? TeamProfile(id: '', name: '', cli: teamCli.agentId),
           teamMode: teamMode,
           globalPresets: globalPresets,
           bus: bus,

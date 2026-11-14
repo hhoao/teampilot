@@ -139,7 +139,7 @@ void main() {
           agent: 'architect',
           provider: 'anthropic',
           model: 'sonnet',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
         ),
       );
 
@@ -162,7 +162,7 @@ void main() {
       );
       expect(shellLaunch.launchContext.member.playbook, contains('approved'));
       expect(shellLaunch.launchContext.team.skillIds, ['ex-skill', 'ws-skill']);
-      expect(shellLaunch.launchContext.team.cli, CliTool.claude);
+      expect(shellLaunch.launchContext.team.cli, const AgentId('claude'));
       expect(shellLaunch.plan.env['CLAUDE_CONFIG_DIR'], isNotEmpty);
     },
   );
@@ -306,7 +306,7 @@ void main() {
         member: TeamMemberConfig(
           id: sessionId,
           name: sessionId,
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
         ),
       );
 
@@ -363,7 +363,7 @@ void main() {
         id: 'architect',
         name: 'Architect',
         agent: 'architect',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
       ),
     );
 

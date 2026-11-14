@@ -61,10 +61,12 @@ void main() {
         continue;
       }
       final team = harness.buildHomogeneousTeam();
-      expect(team.cli, CliTool.opencode);
+      expect(team.cli, const AgentId('opencode'));
       expect(team.teamMode, TeamMode.mixed);
       expect(
-        team.members.every((m) => (m.cli ?? team.cli) == CliTool.opencode),
+        team.members.every(
+          (m) => (m.cli ?? team.cli) == const AgentId('opencode'),
+        ),
         isTrue,
       );
     }

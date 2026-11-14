@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_alacritty/links/terminal_link_provider.dart';
 import 'package:flutter_alacritty/links/url_link_provider.dart';
 import 'package:teampilot/services/terminal/file_path_link_provider.dart';
@@ -635,7 +636,7 @@ void main() {
       const team = TeamProfile(
         id: 'team',
         name: 'default-team-0',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
       );
       const lead = TeamMemberConfig(id: 'team-lead', name: 'team-lead');
       const dev = TeamMemberConfig(id: 'dev', name: 'developer');
@@ -710,7 +711,7 @@ void main() {
       const team = TeamProfile(
         id: 'team',
         name: 'default-team-0',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
       );
       const lead = TeamMemberConfig(id: 'team-lead', name: 'team-lead');
       const dev = TeamMemberConfig(id: 'dev', name: 'developer');
@@ -1189,7 +1190,7 @@ void main() {
     const team = TeamProfile(
       id: 'team',
       name: 'default-team-0',
-      cli: CliTool.flashskyai,
+      cli: AgentId('flashskyai'),
     );
     const member = TeamMemberConfig(id: 'member', name: 'team-lead');
     session.connect(

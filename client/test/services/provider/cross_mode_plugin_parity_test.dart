@@ -3,6 +3,7 @@ library;
 
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/config_bundle.dart';
@@ -95,7 +96,7 @@ void main() {
         member: const TeamMemberConfig(
           id: 'solo',
           name: 'solo',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
         ),
       );
 
@@ -108,7 +109,7 @@ void main() {
         team: const TeamProfile(
           id: 'tn',
           name: 'TN',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           pluginIds: ['acme/demo'],
         ),
         runtimeBundle: const ConfigBundle(pluginIds: ['acme/demo']),
@@ -125,7 +126,7 @@ void main() {
         team: const TeamProfile(
           id: 'tm',
           name: 'TM',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           teamMode: TeamMode.mixed,
           pluginIds: ['acme/demo'],
         ),

@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
+import 'package:teampilot_common/agent_id.dart';
 
+import 'agent_identity.dart';
 import 'team_config.dart';
 import '../utils/team/team_member_naming.dart';
 
@@ -21,7 +23,7 @@ class TeamRosterSlotOverrides {
   final String model;
   final String effort;
   final String extraArgs;
-  final CliTool? cli;
+  final AgentId? cli;
   final int replicas;
   final Set<String> capabilities;
   final String? activePresetId;
@@ -33,7 +35,7 @@ class TeamRosterSlotOverrides {
       model: json['model'] as String? ?? '',
       effort: json['effort'] as String? ?? '',
       extraArgs: json['extraArgs'] as String? ?? '',
-      cli: rawCli == null ? null : CliTool.tryParse(rawCli.toString()),
+      cli: tryDecodeAgentId(rawCli),
       replicas: (json['replicas'] as num?)?.toInt().clamp(0, 999) ?? 1,
       capabilities: {
         for (final c in (json['capabilities'] as List?) ?? const [])
@@ -60,7 +62,7 @@ class TeamRosterSlotOverrides {
     String? model,
     String? effort,
     String? extraArgs,
-    CliTool? cli,
+    AgentId? cli,
     bool updateCli = false,
     int? replicas,
     Set<String>? capabilities,

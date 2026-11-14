@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../models/runtime_target.dart';
@@ -389,7 +390,7 @@ class SessionLaunchService
       final member = TeamMemberConfig(
         id: session.sessionId,
         name: session.sessionId,
-        cli: cli,
+        cli: cli.agentId,
       );
       return (team: null, member: member, cli: cli);
     }
@@ -895,7 +896,9 @@ class SessionLaunchService
         () => _h.shellFactory.newSession(cli),
       );
     }
-    return tab.resumeSession ??= _h.shellFactory.newSession(team.cli);
+    return tab.resumeSession ??= _h.shellFactory.newSession(
+      legacyCliOf(team.cli),
+    );
   }
 
   Future<void> connectWorkspaceSession(

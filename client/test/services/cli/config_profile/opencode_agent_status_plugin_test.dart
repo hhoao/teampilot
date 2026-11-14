@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/models/config_bundle.dart';
@@ -284,7 +285,7 @@ void main() {
       const team = TeamProfile(
         id: 'team-a',
         name: 'agent',
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         teamMode: TeamMode.native,
       );
 
@@ -387,7 +388,7 @@ void main() {
     const member = TeamMemberConfig(
       id: sessionId,
       name: 'Solo',
-      cli: CliTool.opencode,
+      cli: AgentId('opencode'),
     );
 
     await service.prepareSimpleSessionLaunch(

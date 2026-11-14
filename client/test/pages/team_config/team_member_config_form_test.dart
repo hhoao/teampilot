@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -123,7 +124,7 @@ void main() {
             TeamProfile(
               id: 'team-1',
               name: 'Team',
-              cli: CliTool.claude,
+              cli: AgentId('claude'),
               roster: [
                 TeamRosterSlot(
                   id: TeamMemberNaming.teamLeadName,
@@ -171,7 +172,7 @@ void main() {
             TeamProfile(
               id: 'team-1',
               name: 'Team',
-              cli: CliTool.claude,
+              cli: AgentId('claude'),
               roster: const [
                 TeamRosterSlot(
                   id: TeamMemberNaming.teamLeadName,
@@ -221,7 +222,7 @@ void main() {
             TeamProfile(
               id: 'team-1',
               name: 'Team',
-              cli: CliTool.claude,
+              cli: AgentId('claude'),
               roster: [
                 TeamRosterSlot(
                   id: TeamMemberNaming.teamLeadName,
@@ -271,7 +272,7 @@ void main() {
           TeamProfile(
             id: 'team-1',
             name: 'Team',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
             roster: [
               TeamRosterSlot(
                 id: TeamMemberNaming.teamLeadName,
@@ -313,7 +314,7 @@ void main() {
           TeamProfile(
             id: 'team-1',
             name: 'Team',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
             roster: [
               TeamRosterSlot(id: TeamMemberNaming.teamLeadName, expertKey: ''),
             ],

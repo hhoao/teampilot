@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/chat/launch/connect/launch_command_builder.dart';
@@ -23,7 +24,7 @@ void main() {
     const team = TeamProfile(
       id: 't',
       name: 'agent',
-      cli: CliTool.opencode,
+      cli: AgentId('opencode'),
       teamMode: TeamMode.mixed,
     );
     const member = TeamMemberConfig(

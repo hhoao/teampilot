@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
@@ -299,7 +300,7 @@ class MemberPresenceCubit extends Cubit<MemberPresenceState> {
           ? sessionRosterMembers(appSession, rosterTeam)
           : _runtimeRosterCache.resolve(rosterTeam);
       final computed = await _memberPresenceService.compute(
-        teamCli: rosterTeam.cli,
+        teamCli: legacyCliOf(rosterTeam.cli),
         members: members,
         cliTeamName: target.cliTeamName,
         memberToolConfigDir: target.memberToolConfigDir,

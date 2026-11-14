@@ -1,4 +1,6 @@
-import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
+
+import '../../models/agent_identity.dart';
 import '../../models/app_session.dart';
 import '../../models/cli_preset.dart';
 import '../../models/team_config.dart';
@@ -14,7 +16,7 @@ class TeamLaunchBundle {
     this.sourcePreset,
   });
 
-  final CliTool cli;
+  final AgentId cli;
   final String provider;
   final String model;
   final String effort;
@@ -46,7 +48,7 @@ class MemberLaunchResolution {
   });
 
   final MemberLaunchMode mode;
-  final CliTool cli;
+  final AgentId cli;
   final String provider;
   final String model;
   final String effort;
@@ -67,7 +69,7 @@ TeamLaunchBundle resolveTeamLaunchBundle({
     final preset = _findPreset(presetId, globalPresets);
     if (preset != null) {
       return TeamLaunchBundle(
-        cli: legacyCliOf(preset.cli),
+        cli: preset.cli,
         provider: preset.provider,
         model: preset.model,
         effort: preset.effort,
@@ -121,7 +123,7 @@ MemberLaunchResolution resolveMemberLaunch({
     if (preset != null) {
       return MemberLaunchResolution(
         mode: MemberLaunchMode.memberPreset,
-        cli: legacyCliOf(preset.cli),
+        cli: preset.cli,
         provider: preset.provider,
         model: preset.model,
         effort: preset.effort,
@@ -140,7 +142,7 @@ MemberLaunchResolution resolveMemberLaunch({
   );
 }
 
-CliTool _customMemberCli(TeamProfile team, TeamMemberConfig member) {
+AgentId _customMemberCli(TeamProfile team, TeamMemberConfig member) {
   if (team.teamMode == TeamMode.mixed) {
     return member.cli ?? team.cli;
   }
@@ -193,11 +195,13 @@ CliTool memberLaunchCli({
   required TeamMemberConfig member,
   required List<CliPreset> globalPresets,
 }) {
-  return resolveMemberLaunch(
-    team: team,
-    member: member,
-    globalPresets: globalPresets,
-  ).cli;
+  return legacyCliOf(
+    resolveMemberLaunch(
+      team: team,
+      member: member,
+      globalPresets: globalPresets,
+    ).cli,
+  );
 }
 
 /// Session-aware launch CLI: prefers [SessionMemberBinding.cli] when set.
@@ -231,7 +235,7 @@ CliTool sessionMemberLaunchCli({
           globalPresets: globalPresets,
         );
       }
-      return t.cli;
+      return legacyCliOf(t.cli);
     },
   );
 }
@@ -273,15 +277,15 @@ List<CliPreset> teamPresetPickerItems({
     items.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return items;
   }
-  return presetsForCli(allPresets, team.cli);
+  return presetsForCli(allPresets, legacyCliOf(team.cli));
 }
 
 /// Launch CLI from a member record staged by [memberForLaunch] (mixed members
 /// carry resolved CLI on [TeamMemberConfig.cli]).
 CliTool stagedMemberLaunchCli(TeamProfile team, TeamMemberConfig stagedMember) {
   return team.teamMode == TeamMode.mixed
-      ? (stagedMember.cli ?? team.cli)
-      : team.cli;
+      ? legacyCliOf(stagedMember.cli ?? team.cli)
+      : legacyCliOf(team.cli);
 }
 
 CliPreset? presetById(String id, List<CliPreset> presets) {

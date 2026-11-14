@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -18,7 +19,7 @@ const _member = TeamMemberConfig(id: 'm1', name: 'Backend');
 const _team = TeamProfile(
   id: 't',
   name: 'T',
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   members: [_member],
 );
 

@@ -205,7 +205,7 @@ void main() {
   TeamProfile team() => TeamProfile(
     id: 'generated-team',
     name: 'Generated Team',
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     teamMode: TeamMode.mixed,
     createdAt: 1,
   );

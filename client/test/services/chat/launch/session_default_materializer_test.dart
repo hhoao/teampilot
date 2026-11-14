@@ -92,7 +92,7 @@ void main() {
           TeamMemberConfig(id: 'lead', name: 'Lead'),
           TeamMemberConfig(id: 'builder', name: 'Builder'),
         ],
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
       );
       final host = _MaterializeHost(ChatState(workspaces: [workspace]));
       final launchCoordinator = _RecordingLaunchCoordinator();
@@ -160,9 +160,9 @@ void main() {
           id: 'team-1',
           name: 'Team',
           teamMode: TeamMode.mixed,
-          cli: CliTool.gemini,
+          cli: AgentId('gemini'),
           members: [
-            TeamMemberConfig(id: 'gem', name: 'Gem', cli: CliTool.gemini),
+            TeamMemberConfig(id: 'gem', name: 'Gem', cli: AgentId('gemini')),
           ],
         );
         final host = _MaterializeHost(ChatState(workspaces: [workspace]));

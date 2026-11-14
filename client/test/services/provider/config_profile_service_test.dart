@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -234,7 +235,7 @@ void main() {
         member: const TeamMemberConfig(
           id: 'solo',
           name: 'solo',
-          cli: CliTool.opencode,
+          cli: AgentId('opencode'),
         ),
       );
 
@@ -376,7 +377,7 @@ requires_openai_auth = true
       team: TeamProfile(
         id: 'team-a',
         name: 'team-a',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         providerIdsByTool: const {'codex': 'deepseek'},
         members: const [
           TeamMemberConfig(id: 'worker', name: 'worker', provider: 'deepseek'),
@@ -429,7 +430,7 @@ base_url = "https://api.example.com/v1"
         team: TeamProfile(
           id: 'team-a',
           name: 'team-a',
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           teamMode: TeamMode.mixed,
           providerIdsByTool: const {'codex': 'p1'},
           members: const [
@@ -544,7 +545,7 @@ base_url = "https://api.example.com/v1"
       const team = TeamProfile(
         id: 'team-a',
         name: 'agent',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         forceTeamLeadDelegateMode: true,
       );
       final env = (await service.prepareTeamLaunch(
@@ -552,7 +553,7 @@ base_url = "https://api.example.com/v1"
         sessionId: sessionId,
         teamId: team.id,
         cliTeamName: sessionId,
-        cli: team.cli,
+        cli: legacyCliOf(team.cli),
         members: const [lead],
         member: lead,
         team: team,
@@ -670,7 +671,7 @@ base_url = "https://api.example.com/v1"
       const team = TeamProfile(
         id: 'team-a',
         name: 'agent',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         forceTeamLeadDelegateMode: true,
       );
       await service.prepareTeamLaunch(
@@ -678,7 +679,7 @@ base_url = "https://api.example.com/v1"
         sessionId: sessionId,
         teamId: team.id,
         cliTeamName: sessionId,
-        cli: team.cli,
+        cli: legacyCliOf(team.cli),
         members: const [lead],
         member: lead,
         team: team,
@@ -930,7 +931,7 @@ base_url = "https://api.example.com/v1"
         team: TeamProfile(
           id: 'team-a',
           name: 'team-a',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           providerIdsByTool: const {'claude': 'custom'},
         ),
         runtimeBundle: const ConfigBundle(),
@@ -1001,7 +1002,7 @@ base_url = "https://api.example.com/v1"
       const builder = TeamMemberConfig(
         id: 'builder',
         name: 'builder',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         activePresetId: presetId,
       );
       await presetService.prepareTeamLaunch(
@@ -1015,7 +1016,7 @@ base_url = "https://api.example.com/v1"
         team: const TeamProfile(
           id: 'superpowers-quartet',
           name: 'Superpowers',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           teamMode: TeamMode.mixed,
           members: [builder],
         ),
@@ -1117,7 +1118,7 @@ base_url = "https://api.example.com/v1"
         team: const TeamProfile(
           id: 'team-a',
           name: 'team-a',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           teamMode: TeamMode.mixed,
           providerIdsByTool: {'claude': 'deepseek'},
         ),

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter/foundation.dart';
 
@@ -1468,7 +1469,7 @@ final class AiHistoryLoader {
             );
           }
         }
-        return t.cli;
+        return legacyCliOf(t.cli);
       },
     );
 

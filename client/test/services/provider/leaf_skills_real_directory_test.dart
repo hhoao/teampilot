@@ -1,6 +1,7 @@
 @Tags(['integration'])
 library;
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/config_bundle.dart';
 import 'package:teampilot/models/skill.dart';
@@ -60,7 +61,7 @@ void main() {
         member: const TeamMemberConfig(
           id: 'solo',
           name: 'solo',
-          cli: CliTool.flashskyai,
+          cli: AgentId('flashskyai'),
         ),
       );
 
@@ -104,7 +105,7 @@ void main() {
         team: const TeamProfile(
           id: 't',
           name: 'T',
-          cli: CliTool.flashskyai,
+          cli: AgentId('flashskyai'),
           skillIds: ['demo'],
         ),
         runtimeBundle: const ConfigBundle(skillIds: ['demo']),
