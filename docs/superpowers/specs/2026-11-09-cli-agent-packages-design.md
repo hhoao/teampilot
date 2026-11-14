@@ -2357,3 +2357,40 @@ U1（`AppSession.cli` + `SessionMemberBinding.cli` + launcher 签名，288 错�
 ### 37.4 结转
 
 U2（provider/team 身份簇：`AppProviderConfig.cli` / `CliPreset.cli` / `AiFeatureSetting.cli` / `DiscoverableTeam.cli` / `TeamMemberConfig.cli`）、U3（`SimpleLaunchIdentity` / `TeamRosterSlot` / `TeamLaunchConfig` / `TeamGenerationSettings` / `SessionPreferences` / `TeamProfile`）；`UsageScanContext.cli`、`_resolveResume(cli:)`、`MemberConfig.cli` 等 legacy 协议仍收 `CliTool`，待 U2/U3 或 legacy 删除时收尾。
+
+## 38. Spec 10.15 验收记录（U2a-1：`AiFeatureSetting.cli` → `AgentId`）
+
+日期 2026-11-14。BASE = `dcc0ff03e`（10.14 / U2 拆分计划）。**状态：`DONE`（全绿）**。
+
+### 38.1 交付
+
+| commit | 内容 |
+|---|---|
+| `7cf1c3fd1` | `refactor(ai): carry AiFeatureSetting CLI as AgentId` —— **28 文件 +96/−72** |
+
+`AiFeatureSetting.cli` → `AgentId`（`fromJson` 用 `decodeAgentId(..., fallback: kDefaultCli.value)`，`toJson` 仍 `.value`，**持久化格式不变**）。**未动** `CliPreset.cli`（仍是 `CliTool`，见 §38.4）。
+
+### 38.2 边界处理
+
+- `resolveAiFeatureSetting`：内部统一到 `AgentId`（`preset.cli.agentId`、`stored.cli ?? defaultCli.agentId`）；legacy registry 查询（`ProviderCapability`、`providerForCli` 列表）用 `legacyCliOf`。
+- `_defaultProviderId`：`selectedProviderIdByCli` 仍是 `Map<CliTool, String?>` → key 用 `legacyCliOf(cli)`。
+- `HeadlessAiService`：两个入口 `final cli = legacyCliOf(setting.cli)`，方法体内部保持 `CliTool`，零散改动。
+- `ai_features_config_section`：UI 局部状态 `_cli` 仍是 `CliTool`（下拉项来自 `List<CliTool>`），赋值处 `legacyCliOf(widget.initial.cli)`、写回 `_cli.agentId`。
+- `workspace_landing_*` / `new_team_dialog`：在 `SimpleLaunchFourTuple` / `SimpleLaunchIdentity` / `preflight(generatorCli:)` 等仍收 `CliTool` 的边界转换。
+
+### 38.3 验证（实测）
+
+- 全量 suite `/tmp/spec10-15-full-suite.log` **EXIT=0**、末行 `14:31 +12767 ~2: All tests passed!`、`[E]`0。
+- 定向（services/ai + pages/config + ai feature 模型/仓储/cubit）**+96** 全绿（含 8 处动态断言修复：`expect(setting.cli, CliTool.x)` → `AgentId`）。
+- `flutter analyze` **77 / 0**（与 HEAD 基线逐条 diff 0 新增；本轮清理了 15 个由自动替换产生的 unused import）。
+- `CliTool`：**1732 → 1725 处**、384 → 383 文件。
+- 生成物 sha 未变。
+
+### 38.4 U2a 拆分结论
+
+`CliPreset.cli` 没有随本批翻转：它同时被 compose cascade / preset 编辑 / onboarding / team generation 使用，且与 `SimpleLaunchFourTuple`、`TeamGenerationSettings` 相互 join；与 `AiFeatureSetting` 一起翻会重演 475 错误的规模。因此 U2a 拆成两半：
+
+- **U2a-1（本批，DONE）**：`AiFeatureSetting.cli`。
+- **U2a-2（下一批）**：`CliPreset.cli`，预计涉及 `cli_presets_cubit` / `cli_preset_edit_dialog` / `cli_presets_manage_dialog` / `unbound_compose_body` / `onboarding` / `team_generation_settings`。
+
+U2b（`AppProviderConfig`）与 U2c（`TeamConfig` / `TeamMemberConfig`）仍按 §10.10 拆分执行。
