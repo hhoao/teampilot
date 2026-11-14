@@ -2295,3 +2295,30 @@ cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_
 ### 35.5 结转
 
 U1 会话身份簇（288 错误清单已量化，需单开一次完整会话）；U2/U3 按 §10.10 计划；`CliTool.values` 27 处、legacy 双轨、双份副本仍待 U1/U2 之后。
+
+## 36. Spec 10.12 验收记录（会话列表索引 `SessionListEntry` → `AgentId`）
+
+日期 2026-11-14。BASE = `939c0a8b1`（10.11）。**状态：`DONE`（全绿）**。U1 仍未执行（§35.4 数据不变）。
+
+### 36.1 交付
+
+| commit | 内容 |
+|---|---|
+| `9a66cd261` | `refactor(sessions): carry the session-list index CLI as AgentId` —— **4 文件 +20/−16** |
+
+`SessionListEntry.cli` → `AgentId?`（`fromJson` 用 `tryDecodeAgentId`，`toJson` 仍是 `cli.value`，**索引 JSON 格式不变**）。`fromSession` 由 `session.cli?.agentId` 生成；`toListSession` 回到仍为 `CliTool?` 的 `AppSession.cli` 时用 `legacyCliOf`。
+
+### 36.2 为什么这一片可以单独翻
+
+`SessionListEntry` 是 `AppSession` 的**派生投影**（行字段 + folders，members 为空），不与 `session.cli` / `binding.cli` 做 join 表达式；两端各只有一处构造/还原转换。因此不受 §35.4 的混合类型困境影响，是本轮可安全交付的 U1 切片。
+
+### 36.3 验证
+
+- 全量 suite `/tmp/spec10-12-full-suite.log` **EXIT=0**、末行 `14:24 +12767 ~2: All tests passed!`、`[E]`0。
+- 定向 `session_list_entry_test` + `session_list_index_store_test` **+7** 全绿（先用 `expect(entry.cli, CliTool.claude)` 暴露 2 处动态断言 → 改 `AgentId`）。
+- `flutter analyze` **81 / 0**（与 HEAD 逐条 diff 0 新增；`session_list_entry.dart` 的失效 `team_config` import 已删）。
+- `CliTool`：**1750 → 1747 处**、387 → 386 文件。
+
+### 36.4 结转
+
+U1（`AppSession.cli` + `SessionMemberBinding.cli` + launcher 签名，288 错误清单见 §35.4）仍是唯一的大闸门；U2/U3 见 §10.10。`SessionListEntry` 已提前完成，U1 届时只需把 `toListSession` 的 `legacyCliOf` 去掉。
