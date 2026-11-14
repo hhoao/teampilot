@@ -56,3 +56,27 @@
 10.4 §29.5 结转的两个 cache 侧 minor 已在本轮结清：
 - 删除 `WorkspaceCliCache` 的 4 个零引用常量（`cursorPluginsCacheRel` / `cursorStatsigRel` / `codexTmpPluginsCacheRel` / `codexPluginsCacheRel`），8 处测试引用改为字面量；
 - `gemini` 的 `CacheLayoutCapability([])` 补回「no shared-cache mirror」说明注释。
+
+---
+
+## 追加实测（2026-11-14，U1 完成后）
+
+### U1 — 已完成（`559d49e00`）
+
+见 spec §37：151 文件、288 错误全部收口、全量绿。耗时主要来自 join 类型（`?? kDefaultCli` 退化 `Object`）与 legacy 双向转换。
+
+### U2 — 实测规模：**475 lib 错误 + 1353 test 错误**
+
+一次翻转 `AppProviderConfig.cli` / `CliPreset.cli` / `AiFeatureSetting.cli` / `DiscoverableTeam.cli` / `TeamMemberConfig.cli` / `TeamConfig.cli` 的实测结果：**1828 个编译错误**，其中 lib **475 处**。已回滚（工作树无残留）。
+
+原因：`AppProviderConfig` 是 provider 页面 / preset 编辑 / managed provider / ai features / team generation 的中枢，`TeamConfig` 又是 team/profile/roster 的中枢，两者叠加远超 U1 的 63 处。
+
+**建议把 U2 拆成三个可独立完成的子单元**（各自一次会话）：
+
+| 子单元 | 字段 | 预期规模 |
+|---|---|---|
+| U2a | `CliPreset.cli` + `AiFeatureSetting.cli` | 中（compose cascade / ai features 页面） |
+| U2b | `AppProviderConfig.cli` | 大（provider 列表/表单/凭据/managed provider） |
+| U2c | `TeamMemberConfig.cli` + `TeamConfig.cli` + `TeamProfile` 的 `*ForCli` 系列 | 大（team 编辑/生成/roster） |
+
+每单元仍按 §37.2 的五条约束执行（`?? kDefaultCli.agentId`、const 不能带 extension、nullable 链、legacy 方向、import 清理）。
