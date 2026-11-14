@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/app_provider_config.dart';
@@ -283,14 +284,14 @@ void main() {
       expect(
         HookEventCapability.nativeEvent(
           HookEvent.preToolUse,
-          CliTool.codebuddy,
+          CliTool.codebuddy.agentId,
         ),
         'PreToolUse',
       );
       expect(
         HookEventCapability.nativeEvent(
           HookEvent.sessionStart,
-          CliTool.codebuddy,
+          CliTool.codebuddy.agentId,
         ),
         'SessionStart',
       );

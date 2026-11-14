@@ -1,7 +1,7 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/hook_entry.dart';
 import '../../../../models/hook_event.dart';
 import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
-import '../../../../models/team_config.dart';
 import '../../../host/host_script_dialect.dart';
 import '../../registry/capabilities/hook_capability.dart';
 import '../../registry/capabilities/hook_registry.dart';
@@ -21,7 +21,7 @@ final class GrokHookWriter
 
   @override
   String? nativeEvent(HookEvent event) =>
-      HookEventCapability.nativeEvent(event, CliTool.grok);
+      HookEventCapability.nativeEvent(event, const AgentId('grok'));
 
   @override
   bool get supportsMatcher => true;

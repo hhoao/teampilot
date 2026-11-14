@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/hook_entry.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -103,7 +104,7 @@ void main() {
         expect(action, isA<HttpHookAction>());
         final native = HookEventCapability.nativeEvent(
           contribution.entry.event,
-          cli,
+          cli.agentId,
         );
         expect((action as HttpHookAction).url, contains('event=$native'));
       }

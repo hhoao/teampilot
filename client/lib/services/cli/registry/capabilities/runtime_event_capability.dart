@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import '../../../agent_runtime/runtime_event.dart';
 import '../../../agent_status/member_agent_status_endpoint.dart';
 import '../../../../models/hook_entry.dart';
@@ -71,7 +72,7 @@ List<HookEntry> managedRuntimeEventHookEntries({
         action: HttpHookAction(
           url: agentStatusHookUrl(
             context.endpoint.url,
-            HookEventCapability.nativeEvent(event, cli) ?? event.name,
+            HookEventCapability.nativeEvent(event, cli.agentId) ?? event.name,
           ),
           headers: headers,
         ),

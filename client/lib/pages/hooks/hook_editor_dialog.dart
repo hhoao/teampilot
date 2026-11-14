@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_ui/shared_ui.dart';
 
@@ -414,7 +415,7 @@ class HookSupportMatrixDialog extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       child: _SupportMark(
-                        support: HookEventCapability.support(event, cli),
+                        support: HookEventCapability.support(event, cli.agentId),
                       ),
                     ),
                 ],

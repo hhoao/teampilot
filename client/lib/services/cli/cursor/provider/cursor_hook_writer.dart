@@ -1,9 +1,9 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/hook_entry.dart';
 import '../../../../models/hook_event.dart';
 import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
-import '../../../../models/team_config.dart';
 import '../../../chat/team_bus/mcp/teammate_bus_mcp_handler.dart';
 import '../../registry/capabilities/hook_registry.dart';
 import '../../registry/capabilities/hook_capability.dart';
@@ -20,7 +20,7 @@ class CursorHookWriter implements HookCapability {
 
   @override
   String? nativeEvent(HookEvent event) =>
-      HookEventCapability.nativeEvent(event, CliTool.cursor);
+      HookEventCapability.nativeEvent(event, const AgentId('cursor'));
 
   @override
   bool get supportsMatcher => true;

@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/hook_event.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -20,11 +21,11 @@ void main() {
   group('HookEventCapability via registry', () {
     test('claude native event names are PascalCase', () {
       expect(
-        HookEventCapability.nativeEvent(HookEvent.preToolUse, CliTool.claude),
+        HookEventCapability.nativeEvent(HookEvent.preToolUse, CliTool.claude.agentId),
         'PreToolUse',
       );
       expect(
-        HookEventCapability.nativeEvent(HookEvent.stop, CliTool.flashskyai),
+        HookEventCapability.nativeEvent(HookEvent.stop, CliTool.flashskyai.agentId),
         'Stop',
       );
     });
@@ -33,14 +34,14 @@ void main() {
       expect(
         HookEventCapability.supports(
           HookEvent.shellCommandRequest,
-          CliTool.codex,
+          CliTool.codex.agentId,
         ),
         isTrue,
       );
       expect(
         HookEventCapability.supports(
           HookEvent.shellCommandRequest,
-          CliTool.claude,
+          CliTool.claude.agentId,
         ),
         isFalse,
       );
@@ -51,38 +52,38 @@ void main() {
       // snapshot, so registering it is the only way its background subagents
       // get counted (its `SubagentStop` is otherwise a no-op).
       expect(
-        HookEventCapability.supports(HookEvent.subagentStart, CliTool.codex),
+        HookEventCapability.supports(HookEvent.subagentStart, CliTool.codex.agentId),
         isTrue,
       );
       expect(
         HookEventCapability.supports(
           HookEvent.subagentStart,
-          CliTool.flashskyai,
+          CliTool.flashskyai.agentId,
         ),
         isTrue,
       );
       // claude's Stop/SubagentStop carries an authoritative background_tasks
       // snapshot; counting children would drag post-turn work back to running.
       expect(
-        HookEventCapability.supports(HookEvent.subagentStart, CliTool.claude),
+        HookEventCapability.supports(HookEvent.subagentStart, CliTool.claude.agentId),
         isFalse,
       );
     });
 
     test('cursor maps subagentStart to its camelCase native name', () {
       expect(
-        HookEventCapability.supports(HookEvent.subagentStart, CliTool.cursor),
+        HookEventCapability.supports(HookEvent.subagentStart, CliTool.cursor.agentId),
         isTrue,
       );
       expect(
         HookEventCapability.nativeEvent(
           HookEvent.subagentStart,
-          CliTool.cursor,
+          CliTool.cursor.agentId,
         ),
         'subagentStart',
       );
       expect(
-        HookEventCapability.nativeEvent(HookEvent.subagentStop, CliTool.cursor),
+        HookEventCapability.nativeEvent(HookEvent.subagentStop, CliTool.cursor.agentId),
         'subagentStop',
       );
     });
@@ -91,18 +92,18 @@ void main() {
       expect(
         HookEventCapability.nativeEvent(
           HookEvent.userPromptSubmit,
-          CliTool.cursor,
+          CliTool.cursor.agentId,
         ),
         'beforeSubmitPrompt',
       );
       expect(
-        HookEventCapability.supports(HookEvent.sessionStart, CliTool.cursor),
+        HookEventCapability.supports(HookEvent.sessionStart, CliTool.cursor.agentId),
         isTrue,
       );
       expect(
         HookEventCapability.support(
           HookEvent.permissionRequest,
-          CliTool.cursor,
+          CliTool.cursor.agentId,
         ).supported,
         isFalse,
       );
@@ -111,7 +112,7 @@ void main() {
     test('opencode bridge events are approximate', () {
       final support = HookEventCapability.support(
         HookEvent.preToolUse,
-        CliTool.opencode,
+        CliTool.opencode.agentId,
       );
       expect(support.supported, isTrue);
       expect(support.approximate, isTrue);
@@ -122,7 +123,7 @@ void main() {
       expect(
         HookEventCapability.support(
           HookEvent.notification,
-          CliTool.opencode,
+          CliTool.opencode.agentId,
         ).supported,
         isFalse,
       );

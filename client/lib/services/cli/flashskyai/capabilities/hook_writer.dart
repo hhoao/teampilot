@@ -1,7 +1,7 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/hook_entry.dart';
 import '../../../../models/hook_event.dart';
 import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
-import '../../../../models/team_config.dart';
 import '../../registry/capabilities/hook_capability.dart';
 import '../../registry/capabilities/hook_registry.dart';
 import '../../registry/config_profile/claude_family_hook_writer.dart';
@@ -25,7 +25,7 @@ final class FlashskyaiHookWriter
 
   @override
   String? nativeEvent(HookEvent event) =>
-      HookEventCapability.nativeEvent(event, CliTool.flashskyai);
+      HookEventCapability.nativeEvent(event, const AgentId('flashskyai'));
 
   @override
   bool get supportsMatcher => true;

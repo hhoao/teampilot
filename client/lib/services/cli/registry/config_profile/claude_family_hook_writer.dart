@@ -1,7 +1,7 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/hook_entry.dart';
 import '../../../../models/hook_event.dart';
 import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
-import '../../../../models/team_config.dart';
 import '../../../host/host_script_dialect.dart';
 import '../capabilities/hook_registry.dart';
 import '../capabilities/hook_capability.dart';
@@ -20,7 +20,7 @@ class ClaudeFamilyHookWriter
 
   @override
   String? nativeEvent(HookEvent event) =>
-      HookEventCapability.nativeEvent(event, CliTool.claude);
+      HookEventCapability.nativeEvent(event, const AgentId('claude'));
 
   @override
   bool get supportsMatcher => true;

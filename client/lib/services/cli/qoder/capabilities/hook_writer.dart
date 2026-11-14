@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import '../../../../models/hook_entry.dart';
 import '../../../../models/hook_event.dart';
 import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
@@ -27,7 +28,7 @@ final class QoderHookWriter
 
   @override
   String? nativeEvent(HookEvent event) =>
-      HookEventCapability.nativeEvent(event, flavor.cli);
+      HookEventCapability.nativeEvent(event, flavor.cli.agentId);
 
   @override
   bool get supportsMatcher => true;

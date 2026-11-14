@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/hook_entry.dart';
 import '../../../../models/hook_event.dart';
 import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
@@ -192,7 +193,7 @@ class HookSeatContextCompleter {
       if (event.name.toLowerCase() == lower) return event;
     }
     for (final event in HookEvent.values) {
-      final native = HookEventCapability.nativeEvent(event, CliTool.claude);
+      final native = HookEventCapability.nativeEvent(event, const AgentId('claude'));
       if (native?.toLowerCase() == lower) return event;
     }
     return null;
