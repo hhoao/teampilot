@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/session_list_entry.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/repositories/session_list_index_store.dart';
 import 'package:teampilot/repositories/session_repository_fs.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
