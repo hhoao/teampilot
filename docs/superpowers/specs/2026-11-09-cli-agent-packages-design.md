@@ -2632,3 +2632,43 @@ U3 剩余：`SimpleLaunchFourTuple` / `GenerateModelPoolEntry` / `TeamGeneration
 ### 43.5 结转
 
 U3 剩余：`SimpleLaunchFourTuple` / `SessionPreferences.cli` / `LaunchPlan.cli` / `ConfigProfileLaunchContext.cli` 等扁平 launch DTO（多数是纯值对象、与 legacy registry 强耦合）；`CliTool.values` 25 处 → `registry.all`；decode 去兜底 / `qoderCn` 别名 / journal legacy-name 兼容；l10n 99 个 case（D8 留 app）；最后删 `CliTool` 枚举与 legacy `CliToolRegistry` 双轨、收敛 app↔package 双份副本。
+
+## 44. Spec 10.21 验收记录（credential 文案函数群 → identity 键控）
+
+日期 2026-11-15。BASE = `442ca273e`（10.20 / U3b）。**状态：`DONE`（全绿）**。
+
+### 44.1 方向决策（连续多轮勘察后的收敛）
+
+§41–§43 之后，「逐模型/扁平 DTO 翻转」边际收益已递减（每批 -10 处 `CliTool`）。回到用户最初的核心诉求「不该有 `CliTool.xxx` 这种写法」：剩余 347 处 `CliTool.` 字面量的最大单一聚集是 credential 文案函数群。评估并**否决**的候选：
+- `CliTool.values` 25 处 → `registry.all`：`AppAgentRegistry` 在 `wireCliBootstrap` 末尾才 configure，改运行时查询会重演 10.3 的 pre-bootstrap 静默降级；`built_in_cli_tools.dart` 的 8 处契约断言用 `CliTool.values` 作**独立数据源**，换成 registry 会变成自证循环。
+- U3 扁平 launch DTO（`SessionCreateRequest.cli` / `LaunchPlan.cli` 等）：内部全是 legacy `CliToolRegistry.capability<T>(CliTool)`，翻成 AgentId 反而要到处加 `legacyCliOf`（负收益）。
+- `appProviderToolLabel`（l10n_extensions 11-case）：调用方全部持 `CliTool`（`TpSelect<CliTool>` 下拉 / `runtime.tool` / `seatCli`），改签名牵动 UI 下拉泛型 → **结转**。
+
+### 44.2 交付
+
+| commit | 内容 |
+|---|---|
+| `4f5fafd77` | `refactor(credentials): key credential messages by agent identity` —— **4 文件 +118/−104** |
+
+- `provider_credential_messages.dart`：`providerCredentialSuccessMessage` / `providerCredentialFailureMessage` / `_genericFailureMessage` 收 `AgentId`；2 个 switch 的 11 case 从 `CliTool.x` → `'x'`（qoderCn → `'qoder-cn'`）。
+- `provider_credential_action_bar.dart`：`_sectionTitle` / `_actionLabel`（4 个内嵌 switch）/ `ProviderCredentialStatusBadge.cli` 改 `AgentId`；5 个 switch 补 `_ => cli.value` 兜底；8 处调用点删 `legacyCliOf` 桥（保留 2 处 capability 查询仍需 CliTool）。
+- `app_provider_detail_panel.dart`：`ProviderCredentialStatusBadge(cli:)` 改传 `AgentId`。
+- **文案零变化、全部留 app**（D8 满足）。复用 10.5（identity-keyed）与 10.17（`_revokeConfirmMessage` 的 `switch (provider.cli.value)` + `_` 兜底）范式。
+
+### 44.3 completeness gate（字符串 switch 丢编译期穷尽性的补偿）
+
+新增 `test/widgets/app_provider/provider_credential_identity_gate_test.dart`（+3 case）：
+- 2 个公开函数遍历 `CliTool.values` 的 11 个身份，断言返回值 `isNot(cli.value)`（即命中具体 case、未落 `_ => cli.value` 兜底）。
+- **divergent sentinel**：`AgentId('sentinel-cli')` 断言返回其 value，证明兜底可观测——gate 能感知「新增 CLI 忘加文案」。
+- **反向验证**：删掉 grok case → gate RED（1 失败）→ 恢复 GREEN。与 10.2 sentinel gate / 10.5 completeness gate 一脉相承。
+
+### 44.4 验证（实测）
+
+- `flutter analyze` **77 / 0**（= HEAD 基线，逐条 diff 0 新增 0 消除；本批**未引入**任何 `unrelated_type_equality_checks`）。
+- gate +3、反向验证 RED→GREEN；定向 `test/widgets/app_provider` + `test/services/automation` **+134** 全绿。
+- 全量 suite 首跑 `/tmp/spec10-21-full-suite.log` **EXIT=1**：唯一失败 `config_cubit_test.dart` 在 **加载阶段** `Shell subprocess cleanly reported an error`（并行 harness 段错误 flake，单独跑 `+1` 全绿，与本改零交集）→ 复核 `/tmp/spec10-21-full-suite-rerun.log` **EXIT=0**、`14:42 +12775 ~2: All tests passed!`、`[E]`0（+3 = 新 gate）。
+- `CliTool`：**1535 → 1452 处**（-83，单批最大降幅之一）、355 → 354 文件。生成物 sha `f6c12147…` 未变。
+
+### 44.5 结转
+
+`appProviderToolLabel` 11-case + UI 下拉 `TpSelect<CliTool>` / `CliTool.values`（需连同下拉泛型一起做）；`provider_credential_action_bar.dart` 保留的 2 处 capability 查询桥（等 legacy `CliToolRegistry` 删除时收尾）；U3 扁平 launch DTO；`CliTool.values` 契约断言侧；decode 去兜底 / `qoderCn` 别名 / journal legacy-name 兼容；最后删 `CliTool` 枚举与 legacy 双轨、收敛 app↔package 双份副本。
