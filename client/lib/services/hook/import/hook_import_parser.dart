@@ -1,7 +1,7 @@
+import 'package:teampilot_common/teampilot_common.dart';
+
 import '../../../models/hook_definition.dart';
 import '../../../models/hook_entry.dart';
-import '../../../models/hook_event.dart';
-import '../../../models/team_config.dart';
 import '../../io/filesystem.dart';
 import 'claude_family_hooks_json_dialect.dart';
 import 'codex_hooks_json_dialect.dart';
@@ -56,25 +56,25 @@ class HookImportParser {
   final String _teampilotRoot;
   final String? _homeDir;
 
-  static final Map<CliTool, HookJsonDialect> _dialects = {
-    CliTool.claude: const ClaudeFamilyHooksJsonDialect(),
-    CliTool.codebuddy: const ClaudeFamilyHooksJsonDialect(),
-    CliTool.qoder: const ClaudeFamilyHooksJsonDialect(),
-    CliTool.qoderCn: const ClaudeFamilyHooksJsonDialect(),
-    CliTool.grok: const ClaudeFamilyHooksJsonDialect(),
-    CliTool.flashskyai: const ClaudeFamilyHooksJsonDialect(),
-    CliTool.codex: const CodexHooksJsonDialect(),
-    CliTool.cursor: const CursorHooksJsonDialect(),
+  static final Map<AgentId, HookJsonDialect> _dialects = {
+    AgentId('claude'): const ClaudeFamilyHooksJsonDialect(),
+    AgentId('codebuddy'): const ClaudeFamilyHooksJsonDialect(),
+    AgentId('qoder'): const ClaudeFamilyHooksJsonDialect(),
+    AgentId('qoder-cn'): const ClaudeFamilyHooksJsonDialect(),
+    AgentId('grok'): const ClaudeFamilyHooksJsonDialect(),
+    AgentId('flashskyai'): const ClaudeFamilyHooksJsonDialect(),
+    AgentId('codex'): const CodexHooksJsonDialect(),
+    AgentId('cursor'): const CursorHooksJsonDialect(),
   };
 
   Future<HookImportResult> parseJson({
-    required CliTool cli,
+    required AgentId cli,
     required String jsonText,
   }) async {
     final dialect = _dialects[cli];
     if (dialect == null) {
       return HookImportResult(
-        warnings: ['hook_import_cli_unsupported_${cli.name}'],
+        warnings: ['hook_import_cli_unsupported_${cli.value}'],
       );
     }
     final warnings = <String>[];

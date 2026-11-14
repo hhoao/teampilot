@@ -1,7 +1,6 @@
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/hook_entry.dart';
-import 'package:teampilot/models/hook_event.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/hook/import/hook_import_parser.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 
@@ -20,7 +19,7 @@ void main() {
   test('claude json → drafts with mapped event and script copy', () async {
     await fs.writeString('/x/guard.sh', 'exit 2');
     final result = await parser().parseJson(
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       jsonText: '''
 {"hooks": {"PreToolUse": [
   {"matcher": "Bash", "hooks": [
@@ -56,7 +55,7 @@ void main() {
             fs: fs,
             teampilotRoot: '/root/App Support/tp',
           ).parseJson(
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
             jsonText: '''
 {"hooks": {"Stop": [
   {"hooks": [{"type": "command", "command": "bash /x/guard.sh"}]}
@@ -81,7 +80,7 @@ void main() {
   test('script copy escapes backslashes in rewritten path', () async {
     await fs.writeString('/x/a\\b.sh', 'exit 2');
     final result = await HookImportParser(fs: fs, teampilotRoot: '/root').parseJson(
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       jsonText:
           '{"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "bash /x/a\\\\b.sh"}]}]}}',
     );
@@ -94,7 +93,7 @@ void main() {
     'raw command stays raw; unsupported event dropped with warning',
     () async {
       final result = await parser().parseJson(
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         jsonText: '''
 {"hooks": {
   "PostCompact": [{"hooks": [{"type": "command", "command": "echo a"}]}],
@@ -112,7 +111,7 @@ void main() {
 
   test('cursor json maps lowercase events; http keeps url', () async {
     final result = await parser().parseJson(
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       jsonText: '''
 {"version": 1, "hooks": {
   "beforeSubmitPrompt": [{"command": "echo a"}]
@@ -124,7 +123,7 @@ void main() {
 
   test('http handler becomes HttpHookAction', () async {
     final result = await parser().parseJson(
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       jsonText: '''
 {"hooks": {"Stop": [
   {"hooks": [{"type": "http", "url": "http://127.0.0.1:1/h", "headers": {"X-A": "b"}}]}
@@ -141,15 +140,15 @@ void main() {
   {"hooks": [{"type": "command", "command": "echo a"}]},
   {"hooks": [{"type": "command", "command": "echo b"}]}
 ]}}''';
-    final a = await parser().parseJson(cli: CliTool.claude, jsonText: json);
-    final b = await parser().parseJson(cli: CliTool.claude, jsonText: json);
+    final a = await parser().parseJson(cli: AgentId('claude'), jsonText: json);
+    final b = await parser().parseJson(cli: AgentId('claude'), jsonText: json);
     expect(a.drafts[0].definition.id, b.drafts[0].definition.id);
     expect(a.drafts[0].definition.id, isNot(a.drafts[1].definition.id));
   });
 
   test('bad json produces warning and no drafts', () async {
     final result = await parser().parseJson(
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       jsonText: 'not json',
     );
     expect(result.drafts, isEmpty);
@@ -158,7 +157,7 @@ void main() {
 
   test('opencode cli is unsupported', () async {
     final result = await parser().parseJson(
-      cli: CliTool.opencode,
+      cli: const AgentId('opencode'),
       jsonText: '{}',
     );
     expect(result.drafts, isEmpty);

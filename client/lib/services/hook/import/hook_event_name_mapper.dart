@@ -1,13 +1,12 @@
-import '../../../models/hook_event.dart';
-import '../../../models/team_config.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 /// 原生事件名 → 归一化 [HookEvent] 的映射表（数据驱动；不在目录的原生事件
 /// 返回 null，由调用方 warning 丢弃）。归一化目录扩展时只加表项。
 abstract final class HookEventNameMapper {
   HookEventNameMapper._();
 
-  static const Map<CliTool, Map<String, HookEvent>> tables = {
-    CliTool.claude: {
+  static final Map<AgentId, Map<String, HookEvent>> _tables = {
+    AgentId('claude'): {
       'SessionStart': HookEvent.sessionStart,
       'SessionEnd': HookEvent.sessionEnd,
       'UserPromptSubmit': HookEvent.userPromptSubmit,
@@ -21,7 +20,7 @@ abstract final class HookEventNameMapper {
       'PreCompact': HookEvent.preCompact,
       'Notification': HookEvent.notification,
     },
-    CliTool.flashskyai: {
+    AgentId('flashskyai'): {
       'SessionStart': HookEvent.sessionStart,
       'SessionEnd': HookEvent.sessionEnd,
       'UserPromptSubmit': HookEvent.userPromptSubmit,
@@ -36,7 +35,7 @@ abstract final class HookEventNameMapper {
       'PreCompact': HookEvent.preCompact,
       'Notification': HookEvent.notification,
     },
-    CliTool.codebuddy: {
+    AgentId('codebuddy'): {
       'SessionStart': HookEvent.sessionStart,
       'SessionEnd': HookEvent.sessionEnd,
       'UserPromptSubmit': HookEvent.userPromptSubmit,
@@ -50,7 +49,7 @@ abstract final class HookEventNameMapper {
       'PreCompact': HookEvent.preCompact,
       'Notification': HookEvent.notification,
     },
-    CliTool.qoder: {
+    AgentId('qoder'): {
       'SessionStart': HookEvent.sessionStart,
       'SessionEnd': HookEvent.sessionEnd,
       'UserPromptSubmit': HookEvent.userPromptSubmit,
@@ -64,7 +63,7 @@ abstract final class HookEventNameMapper {
       'PreCompact': HookEvent.preCompact,
       'Notification': HookEvent.notification,
     },
-    CliTool.qoderCn: {
+    AgentId('qoder-cn'): {
       'SessionStart': HookEvent.sessionStart,
       'SessionEnd': HookEvent.sessionEnd,
       'UserPromptSubmit': HookEvent.userPromptSubmit,
@@ -78,7 +77,7 @@ abstract final class HookEventNameMapper {
       'PreCompact': HookEvent.preCompact,
       'Notification': HookEvent.notification,
     },
-    CliTool.grok: {
+    AgentId('grok'): {
       'SessionStart': HookEvent.sessionStart,
       'SessionEnd': HookEvent.sessionEnd,
       'UserPromptSubmit': HookEvent.userPromptSubmit,
@@ -92,7 +91,7 @@ abstract final class HookEventNameMapper {
       'PreCompact': HookEvent.preCompact,
       'Notification': HookEvent.notification,
     },
-    CliTool.codex: {
+    AgentId('codex'): {
       'SessionStart': HookEvent.sessionStart,
       'SessionEnd': HookEvent.sessionEnd,
       'UserPromptSubmit': HookEvent.userPromptSubmit,
@@ -103,7 +102,7 @@ abstract final class HookEventNameMapper {
       'SubagentStop': HookEvent.subagentStop,
       'PreCompact': HookEvent.preCompact,
     },
-    CliTool.cursor: {
+    AgentId('cursor'): {
       'sessionStart': HookEvent.sessionStart,
       'sessionEnd': HookEvent.sessionEnd,
       'beforeSubmitPrompt': HookEvent.userPromptSubmit,
@@ -118,6 +117,6 @@ abstract final class HookEventNameMapper {
     },
   };
 
-  static HookEvent? map(CliTool cli, String nativeEvent) =>
-      tables[cli]?[nativeEvent];
+  static HookEvent? map(AgentId cli, String nativeEvent) =>
+      _tables[cli]?[nativeEvent];
 }

@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import '../../../models/team_config.dart';
 import 'hook_json_dialect.dart';
 
 /// cursor：`~/.cursor/hooks.json`（`{"version":1,"hooks":{<event>:[扁平条目]}}`）。
@@ -8,9 +7,6 @@ import 'hook_json_dialect.dart';
 /// `type: "prompt"` 跳过并 warning。
 class CursorHooksJsonDialect implements HookJsonDialect {
   const CursorHooksJsonDialect();
-
-  @override
-  CliTool get cli => CliTool.cursor;
 
   @override
   List<RawHookEntry> parseJson(String jsonText, List<String> warnings) {

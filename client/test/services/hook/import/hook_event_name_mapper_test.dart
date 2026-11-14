@@ -1,37 +1,36 @@
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/hook_event.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/hook/import/hook_event_name_mapper.dart';
 
 void main() {
   test('claude maps PascalCase names', () {
     expect(
-      HookEventNameMapper.map(CliTool.claude, 'PreToolUse'),
+      HookEventNameMapper.map(AgentId('claude'), 'PreToolUse'),
       HookEvent.preToolUse,
     );
     expect(
-      HookEventNameMapper.map(CliTool.claude, 'StopFailure'),
+      HookEventNameMapper.map(AgentId('claude'), 'StopFailure'),
       HookEvent.stopFailure,
     );
     expect(
-      HookEventNameMapper.map(CliTool.claude, 'Notification'),
+      HookEventNameMapper.map(AgentId('claude'), 'Notification'),
       HookEvent.notification,
     );
-    expect(HookEventNameMapper.map(CliTool.claude, 'PostCompact'), isNull);
+    expect(HookEventNameMapper.map(AgentId('claude'), 'PostCompact'), isNull);
   });
 
   test(
     'codex maps its subset (no PostToolUseFailure/StopFailure/Notification)',
     () {
       expect(
-        HookEventNameMapper.map(CliTool.codex, 'PreToolUse'),
+        HookEventNameMapper.map(AgentId('codex'), 'PreToolUse'),
         HookEvent.preToolUse,
       );
       expect(
-        HookEventNameMapper.map(CliTool.codex, 'PostToolUseFailure'),
+        HookEventNameMapper.map(AgentId('codex'), 'PostToolUseFailure'),
         isNull,
       );
-      expect(HookEventNameMapper.map(CliTool.codex, 'PostCompact'), isNull);
+      expect(HookEventNameMapper.map(AgentId('codex'), 'PostCompact'), isNull);
     },
   );
 
@@ -39,43 +38,43 @@ void main() {
     'cursor maps lowercase names incl beforeShellExecution approximation',
     () {
       expect(
-        HookEventNameMapper.map(CliTool.cursor, 'beforeSubmitPrompt'),
+        HookEventNameMapper.map(AgentId('cursor'), 'beforeSubmitPrompt'),
         HookEvent.userPromptSubmit,
       );
       expect(
-        HookEventNameMapper.map(CliTool.cursor, 'preToolUse'),
+        HookEventNameMapper.map(AgentId('cursor'), 'preToolUse'),
         HookEvent.preToolUse,
       );
       expect(
-        HookEventNameMapper.map(CliTool.cursor, 'beforeShellExecution'),
+        HookEventNameMapper.map(AgentId('cursor'), 'beforeShellExecution'),
         HookEvent.shellCommandRequest,
       );
       expect(
-        HookEventNameMapper.map(CliTool.cursor, 'subagentStart'),
+        HookEventNameMapper.map(AgentId('cursor'), 'subagentStart'),
         HookEvent.subagentStart,
       );
       expect(
-        HookEventNameMapper.map(CliTool.cursor, 'afterAgentResponse'),
+        HookEventNameMapper.map(AgentId('cursor'), 'afterAgentResponse'),
         isNull,
       );
     },
   );
 
   test('flashskyai shares claude table; opencode unsupported', () {
-    expect(HookEventNameMapper.map(CliTool.flashskyai, 'Stop'), HookEvent.stop);
-    expect(HookEventNameMapper.map(CliTool.opencode, 'PreToolUse'), isNull);
+    expect(HookEventNameMapper.map(AgentId('flashskyai'), 'Stop'), HookEvent.stop);
+    expect(HookEventNameMapper.map(const AgentId('opencode'), 'PreToolUse'), isNull);
   });
 
   test('flashskyai maps SubagentStart; claude does not', () {
     expect(
-      HookEventNameMapper.map(CliTool.flashskyai, 'SubagentStart'),
+      HookEventNameMapper.map(AgentId('flashskyai'), 'SubagentStart'),
       HookEvent.subagentStart,
     );
     expect(
-      HookEventNameMapper.map(CliTool.flashskyai, 'SubagentStop'),
+      HookEventNameMapper.map(AgentId('flashskyai'), 'SubagentStop'),
       HookEvent.subagentStop,
     );
     // claude never registers the start half (background_tasks covers it).
-    expect(HookEventNameMapper.map(CliTool.claude, 'SubagentStart'), isNull);
+    expect(HookEventNameMapper.map(AgentId('claude'), 'SubagentStart'), isNull);
   });
 }

@@ -4,6 +4,7 @@ import 'package:shared_ui/shared_ui.dart';
 
 import '../../cubits/hook_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
+import '../../models/agent_identity.dart';
 import '../../models/hook_entry.dart';
 import '../../models/team_config.dart';
 import '../../services/hook/hook_repository.dart';
@@ -49,7 +50,7 @@ class _HookImportDialogState extends State<HookImportDialog> {
 
   Future<void> _parse() async {
     var result = await context.read<HookImportParser>().parseJson(
-      cli: _cli,
+      cli: _cli.agentId,
       jsonText: _jsonController.text,
     );
     if (result.drafts.isEmpty && result.warnings.isEmpty) {

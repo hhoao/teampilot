@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-import '../../../models/team_config.dart';
 
 /// 方言解析产出的中间形态（保持 JSON 内顺序）。
 @immutable
@@ -81,7 +80,6 @@ class RawHookEntry {
 /// 方言层只做结构解析（事件名/分组/handler 字段），不做归一化（事件映射、
 /// 脚本提取在共享层）。
 abstract interface class HookJsonDialect {
-  CliTool get cli;
   List<RawHookEntry> parseJson(String jsonText, List<String> warnings);
 }
 

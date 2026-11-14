@@ -1,3 +1,4 @@
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,8 +7,6 @@ import 'package:teampilot/cubits/hook_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/hook_definition.dart';
 import 'package:teampilot/models/hook_entry.dart';
-import 'package:teampilot/models/hook_event.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/pages/hooks/hook_import_dialog.dart';
 import 'package:teampilot/services/hook/hook_repository.dart';
 import 'package:teampilot/services/hook/import/hook_import_service.dart';
@@ -132,7 +131,7 @@ void main() {
     const json =
         '{"hooks": {"Stop": ['
         '{"hooks": [{"type": "command", "command": "echo done"}]}]}}';
-    final parsed = await parser.parseJson(cli: CliTool.claude, jsonText: json);
+    final parsed = await parser.parseJson(cli: const AgentId('claude'), jsonText: json);
     final id = parsed.drafts.single.definition.id;
     await repository.save(
       HookDefinition(
