@@ -2548,3 +2548,49 @@ U1/U2a-1/U2a-2/U2b/U2c 全部完成，**会话 / preset / provider / team 四大
 - `decode` 去兜底 / `qoderCn` 别名 / journal legacy-name 兼容。
 - l10n 88 个 credential case、11 个 `appProviderToolLabel` case（D8 留 app）。
 - 最后删 `CliTool` 枚举与 legacy `CliToolRegistry` 双轨、收敛 app↔package 双份 `ClaudeTerminalBehavior` / `ClaudeNativeCommands` 副本。
+
+## 42. Spec 10.19 验收记录（U3a：landing / discoverable / simple-launch 身份 → `AgentId`）
+
+日期 2026-11-14。BASE = `36e0d1bab`（10.18 / U2c + merge main）。**状态：`DONE`（全绿）**。
+
+### 42.1 交付
+
+| commit | 内容 |
+|---|---|
+| `636ec473d` | `refactor(launch): carry discoverable/landing/simple-launch identity as AgentId` —— **31 文件 +135/−107**（合并 format 后） |
+
+翻转 3 个模型（一次 trial 实测 **123 编译错误 / lib 52 / 20 文件**，规模与 U2a-2 相当，可一次完成）：
+- `DiscoverableTeam._cli`（getter `cli` → `AgentId`，`fromJson` 用 `tryDecodeAgentId`，缺省 `kDefaultAgentId`）
+- `LandingLaunchContext.cli`（`copyWith` 的 sentinel cast `as AgentId?`）
+- `SimpleLaunchIdentity.cli`（含 `copyWith`、`toJsonFields` 写 `.value`）
+
+### 42.2 边界策略（沿用 §41.2）
+
+- **保持 `CliTool` 的一层**：`SimpleLaunchIdentity.resolve(cli:)`、`resolveLandingSimpleLaunchIdentity(cli:)`、`landingDraftSelectingCustom(cli:)`、`_resolveSimpleLaunchIdentity(cli:)`、`SessionCreateRequest.cli`、`buildWorkspaceConversationCreateRequest(cli:)`、`_selectedCli`（UI 下拉 `List<CliTool>`）、`TeamHubCloneOptions.cli`、`_acpDefaultFor`、`localBinaryRequirementsForSimpleLaunch(cli:)` / `remoteCliRequirementsForSimpleLaunch(cli:)`、`ResolvedLaunchMembers.cli`。
+- **`officialProviderId` / `resolveOfficialProvider` 保持 `String? Function(CliTool)`**：生产调用方全是 `CliToolRegistry.builtIn().defaultOfficialProviderId`；模型内部只在一处 `officialProviderId(legacyCliOf(resolvedCli))` 转换，避免改动 6 个调用点。
+- `AppSession.simpleIdentity` getter 简化为 `cli ?? kDefaultCli.agentId`（不再绕 `legacyCliOf`）。
+- `session_shell_connector` 的 `launchCli` join 统一为 `CliTool`（`legacyCliOf(simpleIdentity.cli)`），避免 `Object` 污染该文件 9 处下游。
+- 持久化格式不变。
+
+### 42.3 新发现的静默消费者：`Object?` sentinel 参数的运行时 cast
+
+`landingDraftSelectingCustom` 里 `draft.copyWith(cli: cli)` 传 `CliTool` 给 `LandingLaunchContext.copyWith` 的 `Object? cli = _unset` 参数。字段翻成 `AgentId?` 后，内部的 `cli as AgentId?` 在**运行时**抛 `type 'CliTool' is not a subtype of type 'AgentId?'`——`flutter analyze` 完全无法发现（`Object?` 参数无静态约束），只有定向测试跑到该路径才暴露。修为 `cli.agentId`；`landing_launch_context_test.dart` 的 `copyWith(cli: CliTool.cursor)` 同步改传 `const AgentId('cursor')`。
+
+**§33.2 / §39.3 的扫描清单扩展为四类**：
+1. 编译错误（analyze 可发现）；
+2. 动态 matcher `expect(x.cli, CliTool.y)`（仅全量 suite 可发现）；
+3. 跨类型 `==` / `!=`（`unrelated_type_equality_checks` info）；
+4. **`Object?` sentinel 参数的运行时 cast**（必须 `grep copyWith(cli:` 全量核对 + 定向测试覆盖对应路径）。
+
+本批**没有新增 `unrelated_type_equality_checks`**（边界方向选对，未制造混合 join），但第 4 类首次出现，是「测试消费者枚举」这条老教训的新变体。
+
+### 42.4 回归与验证
+
+- 全量 suite 首跑 `/tmp/spec10-19-full-suite.log` **EXIT=1**：3 个失败全在 `discoverable_team_test.dart` 的动态断言（定向套件未覆盖该文件）→ 修复后 `/tmp/spec10-19-full-suite-rerun.log` **EXIT=0**、`17:45 +12772 ~2: All tests passed!`、`[E]`0 / failed 0 / AddrInUse 0。
+- 定向：`+1117` 全绿（首轮 10 失败 = 8 动态断言 + 2 运行时 cast → 修复后绿）。
+- `flutter analyze` **77 / 0**（= HEAD 基线，逐条 diff 0 新增；4 个 unused import 已清理）。`dart format` 30 文件（仅 4 个变化）。
+- `CliTool`：**1557 → 1548 处**、358 → 356 文件。生成物 sha `f6c12147…` 未变。
+
+### 42.5 结转
+
+U3 剩余：`SimpleLaunchFourTuple` / `GenerateModelPoolEntry` / `TeamGenerationSettings.nativeCli` / `SessionPreferences.cli` / `LaunchPlan.cli` / `ConfigProfileLaunchContext.cli` 等扁平 launch DTO；`CliTool.values` 25 处 → `registry.all`；decode 去兜底 / `qoderCn` 别名 / journal legacy-name 兼容；l10n 99 个 case（D8 留 app）；最后删 `CliTool` 枚举与 legacy `CliToolRegistry` 双轨、收敛 app↔package 双份副本。
