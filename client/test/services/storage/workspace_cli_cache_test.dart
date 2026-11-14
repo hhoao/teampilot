@@ -24,7 +24,7 @@ void main() {
       cache.globalEntryPath(
         tool: CliTool.cursor.value,
         providerId: 'acct-1',
-        cacheRel: WorkspaceCliCache.cursorPluginsCacheRel,
+        cacheRel: 'plugins/cache',
       ),
       '/tp/workspace/cache/cli/cursor/acct-1/plugins/cache',
     );
@@ -33,7 +33,7 @@ void main() {
   test('workspace tool rel for cursor plugins is fake-home path', () {
     final binding = WorkspaceCliCache.bindingFor(
       CliTool.cursor,
-    ).singleWhere((b) => b.cacheRel == WorkspaceCliCache.cursorPluginsCacheRel);
+    ).singleWhere((b) => b.cacheRel == 'plugins/cache');
     expect(binding.toolRel, 'home/.cursor/plugins/cache');
   });
 }

@@ -19,6 +19,8 @@ final class GeminiAgentDefinition implements AgentDefinition {
   @override
   Iterable<AgentCapability> get capabilities => const [
     HookSupportCapability({}),
+    // No shared-cache mirror: ACP sessions run terminal-less with an isolated
+    // sessionToolDir and read no global cache dir (Spec 10.4).
     CacheLayoutCapability([]),
   ];
 

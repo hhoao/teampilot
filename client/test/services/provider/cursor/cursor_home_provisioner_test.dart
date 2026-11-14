@@ -586,7 +586,7 @@ void main() {
       final global = cache.globalEntryPath(
         tool: 'cursor',
         providerId: 'acct-1',
-        cacheRel: WorkspaceCliCache.cursorPluginsCacheRel,
+        cacheRel: 'plugins/cache',
       );
       expect((await fs.lstat(dest)).isSymlink, isTrue);
       expect(await fs.readSymlinkTarget(dest), workspace);

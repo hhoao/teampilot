@@ -12,10 +12,6 @@ final class WorkspaceCliCache {
   final RuntimeLayout layout;
 
   static const sharedProviderKey = '_shared';
-  static const cursorPluginsCacheRel = 'plugins/cache';
-  static const cursorStatsigRel = 'statsig-cache.json';
-  static const codexTmpPluginsCacheRel = 'tmp-plugins';
-  static const codexPluginsCacheRel = 'plugins-cache';
 
   static String providerKey(String? providerId) {
     final trimmed = providerId?.trim() ?? '';

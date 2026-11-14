@@ -218,7 +218,7 @@ void main() {
       final global = cache.globalEntryPath(
         tool: 'codex',
         providerId: null,
-        cacheRel: WorkspaceCliCache.codexTmpPluginsCacheRel,
+        cacheRel: 'tmp-plugins',
       );
       await fs.writeString(
         p.join(layout.appToolRoot('codex'), '.tmp', 'plugins', 'stale.json'),
@@ -790,7 +790,7 @@ void main() {
         final global = cache.globalEntryPath(
           tool: 'cursor',
           providerId: 'acct-1',
-          cacheRel: WorkspaceCliCache.cursorPluginsCacheRel,
+          cacheRel: 'plugins/cache',
         );
         await fs.writeString('$global/keep.txt', 'ok');
 
@@ -822,7 +822,7 @@ void main() {
       final global = cache.globalEntryPath(
         tool: 'cursor',
         providerId: 'acct-1',
-        cacheRel: WorkspaceCliCache.cursorPluginsCacheRel,
+        cacheRel: 'plugins/cache',
       );
 
       await layout.ensureSessionInheritsCliCache(
@@ -853,7 +853,7 @@ void main() {
       final global = cache.globalEntryPath(
         tool: 'cursor',
         providerId: 'acct-1',
-        cacheRel: WorkspaceCliCache.cursorPluginsCacheRel,
+        cacheRel: 'plugins/cache',
       );
       await fs.writeString('$global/from-global.txt', 'g');
       final workspace = cache.workspaceToolRelPath(
@@ -887,7 +887,7 @@ void main() {
       final global = cache.globalEntryPath(
         tool: 'cursor',
         providerId: 'acct-1',
-        cacheRel: WorkspaceCliCache.cursorPluginsCacheRel,
+        cacheRel: 'plugins/cache',
       );
       await fs.writeString('$global/keep.txt', 'ok');
       final session = layout.pathContext.join(
