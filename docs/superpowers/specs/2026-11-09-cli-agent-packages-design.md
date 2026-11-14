@@ -2394,3 +2394,53 @@ U2（provider/team 身份簇：`AppProviderConfig.cli` / `CliPreset.cli` / `AiFe
 - **U2a-2（下一批）**：`CliPreset.cli`，预计涉及 `cli_presets_cubit` / `cli_preset_edit_dialog` / `cli_presets_manage_dialog` / `unbound_compose_body` / `onboarding` / `team_generation_settings`。
 
 U2b（`AppProviderConfig`）与 U2c（`TeamConfig` / `TeamMemberConfig`）仍按 §10.10 拆分执行。
+
+## 39. Spec 10.16 验收记录（U2a-2：`CliPreset.cli` → `AgentId`）
+
+日期 2026-11-14。BASE = `6fc9df874`（10.15 / U2a-1）。**状态：`DONE`（全量 suite 仅 1 个已知 socket flake，非本改回归）**。
+
+### 39.1 交付
+
+| commit | 内容 |
+|---|---|
+| `a31ea94a1` | `refactor(presets): carry CliPreset identity as AgentId` —— **70 文件 +242/−166** |
+
+`CliPreset.cli` → `AgentId`（`fromJson` 用 `decodeAgentId(..., fallback: kDefaultCli.value)`，`toJson` 仍写 `.value`，**preset 文件格式不变**）。
+
+### 39.2 边界策略
+
+- `CliPresetsCubit.createPreset/updatePreset` 的 `required CliTool cli` **签名保留**，构造 `CliPreset` 处 `cli.agentId`。理由：调用方（preset 编辑对话框、onboarding 默认预设步骤）UI 状态是 `CliTool`（下拉项来自 `List<CliTool>`），翻签名会把 `CliTool.values → registry.all`（27 处，独立任务）一并拖进来。这保持了本批「模型翻转 + 边界转换」的范围。
+- 仍收 `CliTool` 的邻居类型：`GenerateModelPoolEntry.cli`、`TeamMemberConfig.cli`、`TeamProfile.cli`、`TeamLaunchBundle.cli`、`MemberLaunchResolution.cli`、`SimpleLaunchFourTuple.cli`、`SimpleLaunchIdentity.cli`（U2c / U3）。读 `preset.cli` 处统一 `legacyCliOf(...)`。
+- `SimpleLaunchIdentity.resolve` 与 `ConfigProfileContext.presetCli` 改写成 `preset == null ? fallback : legacyCliOf(preset.cli)`，避免 `preset?.cli ?? cli ?? kDefaultCli` 推断成 `Object`（§37.2 坑 1）。
+
+### 39.3 本批抓到 12 处跨类型比较（全部是真 bug）
+
+翻转后 `unrelated_type_equality_checks` / `collection_methods_unrelated_type` 一次性报出 12 处。它们**不报编译错误**，只表现为 info；若不修，以下行为会全部静默失效（比较恒为 false / 恒不命中）：
+
+| 文件 | 比较 | 失效后果 |
+|---|---|---|
+| `widgets/cli_launch_config/launch_four_tuple_picker.dart` | `allowedClis.contains(preset.cli)` | compose cascade 里 preset 全部被过滤掉 |
+| `pages/automations/automation_editor_dialog.dart` | 2 处 `preset.cli == targetCli` | 自动化绑定会话后 preset 不回填、preset-CLI 不匹配校验失效 |
+| `pages/onboarding/steps/default_preset_step.dart` | `p.cli == _cli` | 同名 preset 复用失效，每次保存都新建 |
+| `services/chat/launch/session/session_preset_follow_sync.dart` | `preset.cli != lockedCli` | preset 跟随的锁 CLI 守卫失效 |
+| `services/chat/session/session_continue_overrides_apply.dart` | 2 处 `preset.cli == baseMember.cli` | continue 时 preset 覆盖不生效 |
+| `services/chat/session/session_continue_overrides_controller.dart` | `preset.cli != lockedCli` | continue 后 preset 跟随判断恒不命中 |
+| `services/chat/team_generation/generated_team_plan_validator.dart` | `entry.preset.cli != frozen.nativeCli` | native team 的 CLI 一致性校验失效 |
+| `services/chat/team_generation/team_generation_compatibility.dart` | `entry.preset.cli != nativeCli` | `native_pool_cli_mismatch` 永不触发 |
+| `services/cli/preset_resolver.dart` | `p.cli == catalogCli`（`presetsForCli`） | 按 CLI 过滤 preset 恒为空 |
+| `utils/workspace/landing_draft_resolver.dart` | `preset.cli != identity.cli` | landing draft 不再按 preset 复用 |
+
+统一修法：`legacyCliOf(preset.cli)`。**这是 §33.2 三通道扫描的第二次实弹命中**（第一次是 10.8 的 `PromptDeliveryCoordinator`），说明「翻转身份类型后 grep `unrelated_type_equality_checks`」必须成为每批的固定步骤。
+
+### 39.4 验证（实测）
+
+- `flutter analyze` **77 / 0**（= HEAD 基线，逐条 diff 0 新增）。
+- 定向：`preset_resolver` / `cli_presets_repository` / `team_generation_settings` / `team_launch_config` / `config_profile` / `services/chat/session` / `team_generation` / `pages/team_config` / `pages/onboarding` **+663** 全绿（含 2 处动态断言 `expect(preset.cli, CliTool.x)` 修复）。
+- 全量 suite：`/tmp/spec10-16-full-suite.log` 首跑 **EXIT=1**，5 个失败全是 `cli_preset_test` / `cli_presets_cubit_test` 的动态 matcher（定向套件未覆盖这两个文件）→ 修复后 `/tmp/spec10-16-full-suite-rerun.log` **EXIT=1 仅剩 1 个**：`services/connect/embedded_ssh_server_test.dart: bind conflict on the persisted port re-picks and binds`，错误是 `SocketException: Address already in use (errno = 98)`。该测试**单独跑 +16 全绿**，且与本改无代码交集（不引用 preset / AgentId），判定为并行 suite 下的已知 socket 抢端口 flake。计数 `+12766 ~2 -1` = 总数 12767，与 HEAD 基线一致。
+- `CliTool`：**1725 → 1721 处**、383 → 382 文件（净减少小，因新增 12 处 `legacyCliOf` 边界）。
+- 生成物 sha `f6c12147…` 未变。
+
+### 39.5 结转
+
+U2b（`AppProviderConfig.cli`）、U2c（`TeamMemberConfig.cli` + `TeamProfile.cli` + `*ForCli` 系列）、U3（`SimpleLaunchIdentity` / `SimpleLaunchFourTuple` / `GenerateModelPoolEntry` / `SessionPreferences`）。
+`CliPreset` 完成后，U2c 的 `TeamProfile.cli` 是下一块硬骨头：它同时压着 `team.effortForCli/providerForCli/modelForCli` 与整个 team-config UI。
