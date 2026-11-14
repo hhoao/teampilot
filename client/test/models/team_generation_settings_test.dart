@@ -131,7 +131,7 @@ void main() {
     final entry = hydrated.modelPool.single;
     expect(entry.isInline, isTrue);
     expect(entry.id, 'claude-strong');
-    expect(entry.cli, CliTool.claude);
+    expect(entry.cli, const AgentId('claude'));
     expect(entry.provider, 'anthropic');
     expect(entry.model, 'opus');
     expect(entry.effort, 'high');
@@ -143,17 +143,17 @@ void main() {
     final snapshot = resolveTeamGenerationSettingsSnapshot(
       settings: TeamGenerationSettings(
         teamMode: TeamMode.native,
-        nativeCli: CliTool.claude,
+        nativeCli: AgentId('claude'),
         modelPool: [
           GenerateModelPoolEntry(
             id: 'codex-row',
-            cli: CliTool.codex,
+            cli: AgentId('codex'),
             provider: 'o',
             model: 'm',
           ),
           GenerateModelPoolEntry(
             id: 'claude-row',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
             provider: 'p',
             model: 'm',
             description: 'lead',
@@ -188,11 +188,11 @@ void main() {
     final snapshot = resolveTeamGenerationSettingsSnapshot(
       settings: TeamGenerationSettings(
         teamMode: TeamMode.native,
-        nativeCli: CliTool.codex,
+        nativeCli: AgentId('codex'),
         modelPool: [
           GenerateModelPoolEntry(
             id: 'codex-strong',
-            cli: CliTool.codex,
+            cli: AgentId('codex'),
             provider: 'codex-provider',
             model: 'codex-strong-model',
             description: 'looks launchable',
@@ -212,7 +212,7 @@ void main() {
     final sourceTags = ['reasoning'];
     final entry = GenerateModelPoolEntry(
       id: 'claude-strong',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: 'claude-provider',
       model: 'claude-strong-model',
       description: 'lead',
@@ -249,7 +249,7 @@ void main() {
         modelPool: [
           GenerateModelPoolEntry(
             id: 'claude-strong',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
             provider: 'claude-provider',
             model: 'claude-strong-model',
             description: 'lead',

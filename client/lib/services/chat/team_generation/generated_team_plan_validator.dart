@@ -251,7 +251,7 @@ final class GeneratedTeamPlanValidator {
       // Native: every preset CLI must match nativeCli.
       if (frozen.teamMode == TeamMode.native &&
           entry != null &&
-          legacyCliOf(entry.preset.cli) != frozen.nativeCli) {
+          entry.preset.cli != frozen.nativeCli) {
         issues.add(_error('native_pool_cli_mismatch', detail: presetId));
       }
     }

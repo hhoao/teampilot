@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot/models/agent_identity.dart';
 import '../../../models/cli_preset.dart';
 import '../../../models/simple_launch_identity.dart';
 import '../../../models/team_config.dart';
@@ -140,7 +141,7 @@ final class TeamGenerationCoordinator {
     }
     final poolResult = _compatibility.evaluateTeamPool(
       mode: snapshot.teamMode,
-      nativeCli: snapshot.nativeCli,
+      nativeCli: legacyCliOf(snapshot.nativeCli),
       pool: snapshot.modelPool,
     );
     for (final issue in poolResult.issues) {

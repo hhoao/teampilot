@@ -28,14 +28,14 @@ GeneratedTeamValidationInput input({
     revision: 'frozen-rev',
     capturedAt: 42,
     teamMode: TeamMode.mixed,
-    nativeCli: CliTool.claude,
+    nativeCli: AgentId('claude'),
     minimumMemberCount: minimumMemberCount,
     modelPool: [
       EffectiveGenerateModelPoolEntry(
         rank: 1,
         source: GenerateModelPoolEntry(
           id: 'claude-strong',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           provider: 'official',
           model: 'model',
         ),
@@ -45,7 +45,7 @@ GeneratedTeamValidationInput input({
         rank: 2,
         source: GenerateModelPoolEntry(
           id: 'codex-fast',
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           provider: 'official',
           model: 'model',
         ),
@@ -82,7 +82,9 @@ GeneratedTeamValidationInput input({
     stagedResourceIds: const {},
     existingExpertKeys: const {},
     presetDigests: {
-      'claude-strong': _digest(preset('claude-strong', const AgentId('claude'))),
+      'claude-strong': _digest(
+        preset('claude-strong', const AgentId('claude')),
+      ),
       'codex-fast': _digest(preset('codex-fast', const AgentId('codex'))),
     },
     currentFolders: const [

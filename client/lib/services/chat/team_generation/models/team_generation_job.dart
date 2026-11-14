@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:crypto/crypto.dart';
 import 'package:uuid/uuid.dart';
 
@@ -387,7 +388,7 @@ final class TeamGenerationJob {
         revision: '',
         capturedAt: 0,
         teamMode: TeamMode.mixed,
-        nativeCli: CliTool.claude,
+        nativeCli: kDefaultAgentId,
         modelPool: const [],
       );
 

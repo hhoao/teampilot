@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
+
 import 'agent_identity.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
@@ -20,7 +22,7 @@ int normalizeMinimumGeneratedTeamMembers(int value) =>
 final class GenerateModelPoolEntry {
   factory GenerateModelPoolEntry({
     required String id,
-    required CliTool cli,
+    required AgentId cli,
     String provider = '',
     String model = '',
     String effort = '',
@@ -50,7 +52,7 @@ final class GenerateModelPoolEntry {
   });
 
   factory GenerateModelPoolEntry.fromJson(Map<String, Object?> json) {
-    final cli = CliTool.tryParse(json['cli']?.toString());
+    final cli = tryDecodeAgentId(json['cli']);
     final provider = (json['provider'] as String? ?? '').trim();
     final model = (json['model'] as String? ?? '').trim();
     final effort = (json['effort'] as String? ?? '').trim();
@@ -76,7 +78,7 @@ final class GenerateModelPoolEntry {
       id: legacyPresetId.isNotEmpty
           ? legacyPresetId
           : (json['id'] as String? ?? '').trim(),
-      cli: cli ?? kDefaultCli,
+      cli: cli ?? kDefaultAgentId,
       provider: provider,
       model: model,
       effort: effort,
@@ -87,7 +89,7 @@ final class GenerateModelPoolEntry {
   }
 
   final String id;
-  final CliTool cli;
+  final AgentId cli;
   final String provider;
   final String model;
   final String effort;
@@ -206,7 +208,7 @@ final class TeamGenerationSettings {
   factory TeamGenerationSettings({
     int schemaVersion = 1,
     TeamMode teamMode = TeamMode.mixed,
-    CliTool nativeCli = kDefaultCli,
+    AgentId nativeCli = kDefaultAgentId,
     List<GenerateModelPoolEntry> modelPool = const [],
     bool retainBuilderSession = false,
     int minimumMemberCount = kDefaultMinimumGeneratedTeamMembers,
@@ -226,7 +228,7 @@ final class TeamGenerationSettings {
   const TeamGenerationSettings._internal({
     this.schemaVersion = 1,
     this.teamMode = TeamMode.mixed,
-    this.nativeCli = kDefaultCli,
+    this.nativeCli = kDefaultAgentId,
     this.modelPool = const [],
     this.retainBuilderSession = false,
     this.minimumMemberCount = kDefaultMinimumGeneratedTeamMembers,
@@ -237,7 +239,7 @@ final class TeamGenerationSettings {
     return TeamGenerationSettings(
       schemaVersion: _schemaVersionFromJson(json['schemaVersion']),
       teamMode: TeamMode.decode(json['teamMode']),
-      nativeCli: CliTool.parse(json['nativeCli']),
+      nativeCli: decodeAgentId(json['nativeCli'], fallback: kDefaultCli.value),
       retainBuilderSession: json['retainBuilderSession'] == true,
       minimumMemberCount: _minimumMemberCountFromJson(
         json['minimumMemberCount'],
@@ -259,7 +261,7 @@ final class TeamGenerationSettings {
 
   final int schemaVersion;
   final TeamMode teamMode;
-  final CliTool nativeCli;
+  final AgentId nativeCli;
   final List<GenerateModelPoolEntry> modelPool;
   final bool retainBuilderSession;
   final int minimumMemberCount;
@@ -341,7 +343,7 @@ final class TeamGenerationSettingsSnapshot {
     required String revision,
     required int capturedAt,
     required TeamMode teamMode,
-    required CliTool nativeCli,
+    required AgentId nativeCli,
     required List<EffectiveGenerateModelPoolEntry> modelPool,
     bool retainBuilderSession = false,
     int minimumMemberCount = kDefaultMinimumGeneratedTeamMembers,
@@ -372,7 +374,7 @@ final class TeamGenerationSettingsSnapshot {
   final String revision;
   final int capturedAt;
   final TeamMode teamMode;
-  final CliTool nativeCli;
+  final AgentId nativeCli;
   final List<EffectiveGenerateModelPoolEntry> modelPool;
   final bool retainBuilderSession;
   final int minimumMemberCount;
@@ -386,7 +388,8 @@ final class TeamGenerationSettingsSnapshot {
       );
     }
 
-    CliTool decodeCli() => CliTool.parse(json['nativeCli']);
+    AgentId decodeCli() =>
+        decodeAgentId(json['nativeCli'], fallback: kDefaultCli.value);
     final rawPool = json['modelPool'];
     return TeamGenerationSettingsSnapshot(
       revision: json['revision'] as String? ?? '',
@@ -486,7 +489,7 @@ final class TeamGenerationGeneratorSnapshot {
     required String revision,
     required int capturedAt,
     required TeamMode teamMode,
-    required CliTool nativeCli,
+    required AgentId nativeCli,
     required List<EffectiveGenerateModelPoolEntry> modelPool,
   }) {
     return TeamGenerationGeneratorSnapshot._internal(
@@ -521,7 +524,7 @@ final class TeamGenerationGeneratorSnapshot {
   final String revision;
   final int capturedAt;
   final TeamMode teamMode;
-  final CliTool nativeCli;
+  final AgentId nativeCli;
   final List<EffectiveGenerateModelPoolEntry> modelPool;
 }
 
@@ -546,7 +549,7 @@ TeamGenerationSettings hydrateTeamGenerationSettings({
           if (presetsById[legacyPresetId] case final preset?)
             GenerateModelPoolEntry(
               id: entry.id,
-              cli: legacyCliOf(preset.cli),
+              cli: preset.cli,
               provider: preset.provider,
               model: preset.model,
               effort: preset.effort,
@@ -570,7 +573,7 @@ CliPreset syntheticPoolPreset(GenerateModelPoolEntry entry) {
   return CliPreset(
     id: entry.id,
     name: summary,
-    cli: entry.cli.agentId,
+    cli: entry.cli,
     provider: entry.provider,
     model: entry.model,
     effort: entry.effort,
@@ -592,11 +595,13 @@ TeamGenerationSettingsSnapshot resolveTeamGenerationSettingsSnapshot({
   final effective = <EffectiveGenerateModelPoolEntry>[];
   for (final entry in normalizedSettings.modelPool) {
     if (!entry.isInline ||
-        registry.tryGet(entry.cli)?.isLaunchSupported != true) {
+        registry.tryGet(legacyCliOf(entry.cli))?.isLaunchSupported != true) {
       continue;
     }
     if (normalizedSettings.teamMode == TeamMode.native) {
-      final behavior = registry.capability<TeamBehaviorCapability>(entry.cli);
+      final behavior = registry.capability<TeamBehaviorCapability>(
+        legacyCliOf(entry.cli),
+      );
       if (entry.cli != normalizedSettings.nativeCli ||
           behavior?.supportsNativeTeam != true) {
         continue;

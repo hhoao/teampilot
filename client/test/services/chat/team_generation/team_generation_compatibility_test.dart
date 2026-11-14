@@ -28,7 +28,7 @@ EffectiveGenerateModelPoolEntry poolEntry(String id, CliTool cli) =>
       rank: 1,
       source: GenerateModelPoolEntry(
         id: id,
-        cli: cli,
+        cli: cli.agentId,
         provider: 'official',
         model: 'model',
       ),

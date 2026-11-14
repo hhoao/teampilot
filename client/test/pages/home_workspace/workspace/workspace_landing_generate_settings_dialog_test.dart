@@ -53,7 +53,7 @@ final _generatorSetting = AiFeatureSetting(
 final _modelPool = [
   GenerateModelPoolEntry(
     id: 'pool-entry',
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     provider: _providerId,
     model: _modelId,
   ),

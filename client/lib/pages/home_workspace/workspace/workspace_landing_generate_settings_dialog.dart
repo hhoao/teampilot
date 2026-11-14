@@ -114,8 +114,9 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
     final nativeClis = _nativeCliItems;
     setState(() {
       _teamMode = settings.teamMode;
-      _nativeCli = nativeClis.contains(settings.nativeCli)
-          ? settings.nativeCli
+      final effectiveNative = legacyCliOf(settings.nativeCli);
+      _nativeCli = nativeClis.contains(effectiveNative)
+          ? effectiveNative
           : (nativeClis.firstOrNull ?? kDefaultCli);
       _retainBuilderSession = settings.retainBuilderSession;
       _minimumMemberCountController.text = '${settings.minimumMemberCount}';
@@ -125,7 +126,7 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
           for (final entry in settings.modelPool)
             _PoolRow(
               id: entry.id,
-              cli: entry.cli,
+              cli: legacyCliOf(entry.cli),
               provider: entry.provider,
               model: entry.model,
               effort: entry.effort,
@@ -598,7 +599,7 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
     await _store.save(
       TeamGenerationSettings(
         teamMode: _teamMode,
-        nativeCli: _nativeCli,
+        nativeCli: _nativeCli.agentId,
         retainBuilderSession: _retainBuilderSession,
         minimumMemberCount: minimumMemberCount,
         modelPool: _rows.map((row) => row.toEntry()).toList(),
@@ -629,7 +630,7 @@ class _PoolRow {
 
   GenerateModelPoolEntry toEntry() => GenerateModelPoolEntry(
     id: id,
-    cli: cli,
+    cli: cli.agentId,
     provider: provider,
     model: model,
     effort: effort,

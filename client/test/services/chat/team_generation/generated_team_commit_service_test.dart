@@ -313,14 +313,14 @@ void main() {
           modelPool: [
             GenerateModelPoolEntry(
               id: 'pool-1',
-              cli: CliTool.claude,
+              cli: AgentId('claude'),
               provider: 'anthropic',
               model: 'claude-sonnet',
               effort: 'high',
             ),
             GenerateModelPoolEntry(
               id: 'pool-2',
-              cli: CliTool.codex,
+              cli: AgentId('codex'),
               provider: 'openai',
               model: 'gpt-5',
               effort: 'medium',

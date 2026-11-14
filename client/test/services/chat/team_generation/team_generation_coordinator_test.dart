@@ -261,7 +261,7 @@ void main() {
           modelPool: [
             GenerateModelPoolEntry(
               id: preset.id,
-              cli: legacyCliOf(preset.cli),
+              cli: preset.cli,
               provider: preset.provider,
               model: preset.model,
               effort: preset.effort,
@@ -514,7 +514,7 @@ void main() {
           modelPool: [
             GenerateModelPoolEntry(
               id: preset.id,
-              cli: legacyCliOf(preset.cli),
+              cli: preset.cli,
               provider: preset.provider,
               model: preset.model,
               effort: preset.effort,
