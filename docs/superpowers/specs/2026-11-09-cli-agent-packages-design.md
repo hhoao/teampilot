@@ -1913,3 +1913,122 @@ cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_
 **(4) 最终 gate status**：4 包 common **35** / api **49** / claude **6** / bundle **11**；boundary gate **8/8**；生成物 `register_all.g.dart` sha256 `f6c12147e0fa8d13f0fe1e110dc8ea0cb47e585e36340a436f2ea54bab10661a`（10.3 全程未变，未重跑 build_runner）；`flutter analyze` **81 / 0 errors**；changed common/api/11 包 `dart analyze` 0 issues；全量 suite **全绿 EXIT=0**；锁文件还原、工作树干净。**10.3 状态由 `BLOCKED` 结清为交付完成；未授予、也不需要任何全量 suite 失败豁免**（终态无失败）。至此 10.1 / 10.2（经 §27.6）/ 10.3（经 §28.6）三个检查点**终态全量 suite 均全绿**。
 
 **(5) 结转与序列化**。§28.3(6) 已如实记「configure 链经全量证明仍不完整」；本节结清之。教训固化进 10.4 配方：**凡把静态查询改为 registry 运行时解析，测试消费者枚举必须覆盖传递调用链（按被调用生产符号如 `ConfigProfileService` / `HookAssembler` 反查测试），并在交付前以全量 suite 为 ground truth，不能只靠 `grep <查询类名>` + 定向集**。本节是 §28 之后的追加记录，§28.1 的交付提交表不含 `04892d03b` 与本节提交——它们是验收记录之后的 fix round，非 Task 交付提交。Spec 10.3 最终提交序列（base `573a9e74b`）：`62cfddd10`(plan) → `5cd6e318a`(T1) → `64beb0e70`(T2) → `2a4a8e1e7`(T3) → `f47ff2465`(§28 record) → `04892d03b`(回归 fix) → 本节提交(§28.6)。
+
+## 29. Spec 10.4 验收记录（per-CLI cache layout 去中心化到 11 个 per-agent `CacheLayoutCapability`）
+
+日期 2026-11-14。BASE = `4f6955e91`（T3 交付提交，本记录写入前的 HEAD）；checkpoint 入口 = `d6a5ef969`（10.3 §28.6 的交付终态）。本检查点**不新增任何产品代码 / 测试**，只写本 spec 记录 + 实跑验收门禁；全量 suite 复用 T3 之后控制器亲跑的一次真实运行（`/tmp/spec10-4-full-suite.log`，HEAD = `4f6955e91`，即本 Task 的 BASE），**不重跑**。
+
+**状态：`DONE`（全绿）。** 交付门禁（4 包 / 边界 / analyze / 生成物 / Task 级评审）全绿，且全量 suite **EXIT=0**（`10:46 +12759 ~2: All tests passed!`、`[E]` 0 / `Some tests failed` 0 / `Address already in use` 0），与 10.4 入口全绿基线（10.3 §28.6 `/tmp/spec10-3-full-suite-rerun.log` = `10:52 +12758 ~2: All tests passed!`、EXIT=0）相比仅 **+1** 个用例（T3 新增的冻结等价测试 1 个 case）。这是 10.1 / 10.2（经 §27.6）/ 10.3（经 §28.6）全部结清之后，**首个入口与终态均全绿、且 Task 1–3 全程无回归修复轮**的检查点。
+
+### 29.1 交付提交
+
+`git log --oneline d6a5ef969..HEAD` 实测 4 条，加本 §29 提交共 5 条 = **3 条交付提交 + 1 条计划提交 + 1 条本记录**：
+
+| commit | 标题 | 归属 | 备注 |
+|---|---|---|---|
+| `153bb463d` | `docs: add Spec 10.4 plan (per-CLI cache layout to CacheLayoutCapability)` | 计划（单列，不计交付） | 1 文件 +198 |
+| `1a8263c56` | `refactor(cache): sink CliCacheBinding to common and add CacheLayoutCapability contract` | Task 1 | 7 文件 +101/−12 |
+| `43420f5b3` | `feat(agents): declare per-agent CacheLayoutCapability for the shared-cache mirror` | Task 2 | 12 文件 +77 |
+| `4f6955e91` | `refactor(cache): resolve the CLI cache layout through the agent registry, drop the per-CLI switch` | Task 3 | 5 文件 +73/−51 |
+| 本提交 | `docs: record Spec 10.4 (cache layout de-centralization; full suite green)` | Task 4（本记录） | 单文件单 commit |
+
+- **每 Task 单 commit 成立**：T1 / T2 / T3 各 1 个提交，**均无 fix round**；各通过一次 task-scoped review，**全 Approved，0 Critical / 0 Important**（T3 有 5 条 informational Minor，见 §29.5）。交付合计（不含计划与本记录）**23 文件 +441/−55**（`git diff --shortstat d6a5ef969..HEAD`）。
+- **T1（7 文件）**：`CliCacheBinding` 逐字下沉 `teampilot-common`（`lib/src/cache/cli_cache_binding.dart` + barrel + 37 行单测），api 新增 `CacheLayoutCapability`（`lib/src/capabilities/cache_layout_capability.dart` + barrel + 37 行单测），app `workspace_cli_cache.dart` 删本地 `CliCacheBinding` 定义改引 common（`bindingFor` 与 4 常量未动，行为零变化）。
+- **T2（12 文件）**：11 个 agent definition 的 `capabilities` getter 各追加 `CacheLayoutCapability`（cursor +11 / opencode +13 / codex +4，其余 8 包各 +1 行空 `const []`），加 1 个 41 行契约等价测试。
+- **T3（5 文件）**：`bindingFor` 删 11 臂 switch 改查 registry（`workspace_cli_cache.dart` +7/−43）；等价测试改为冻结 `_expected` 表（+57/−8）；3 个测试文件各 +3 行（import + `setUp`）。
+- **无 fix round / 无回归修复 commit**：本检查点不存在 10.2 `516b505b8`、10.3 `04892d03b` 那样的交付后修复提交；`git log d6a5ef969..HEAD` 即全部提交，无隐藏追加。
+
+### 29.2 验证数据（命令、退出码、计数，全部实测）
+
+**Step 1 — 生成物、4 包、边界门禁、analyze（本 Task 实跑）**：
+
+- `sha256sum packages/teampilot-agents/teampilot-agents-bundle/lib/register_all.g.dart` → `f6c12147e0fa8d13f0fe1e110dc8ea0cb47e585e36340a436f2ea54bab10661a`，**整个 10.4 未变**（capability 在各 def 的 getter 内，未重跑 `build_runner`）；`grep -c "registry.register"` = **11**。
+- 4 包 suite（`RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart --package <dir>`，**退出均 0**、末行均 `All tests passed!`）：common **+38** / api **+52** / claude **+6** / bundle **+11**。相对 10.3 终态（35 / 49 / 6 / 11）：common **+3**、api **+3**（T1 的两个新单测文件各 3 个 case），claude / bundle 不变。
+- 边界门禁（含在 bundle run 内，`test/agent_boundary_test.dart`）→ **8/8**，退出 0（common 纯 Dart / agent 包不 import app / agent 包互不 import / 容器只放包 / api 不 import app / common 不 import app / common 只依赖仓内纯 Dart 包 / agent 包不 import app 侧 port adapter）。
+- `flutter analyze --no-fatal-infos --no-fatal-warnings` → **退出 0**、`81 issues found. (ran in 9.5s)`、`error •` **0**（**81 / 0**）。基线 81 与 10.3 一致，10.4 新增 **0** diagnostics。
+- 包级 `dart analyze`（root `analysis_options.yaml` 排除 `packages/**`）：**11 个 agent 包 lib** → 全 `No issues found!`；**common lib 2 个 info / api lib 1 个 info** —— 均为 **pre-existing、在未改动文件**（`ask_user_answer_pending_store.dart:40,46` 的 `annotate_overrides`×2、`agent_registry.dart:45` 的 `unnecessary_getters_setters`），0 warning / 0 error、退出 0，与 10.3 §28.2 完全同源，不计入 10.4 引入项。
+
+**Step 2 — 等价测试 / 反向验证 / 定向计数（T1–T3 结转，报告在 `.superpowers/sdd/2026-11-13-spec10-4-cache-layout/`）**：
+
+- 契约等价测试 `test/services/storage/cache_layout_equivalence_test.dart`：遍历 **11 个 `CliTool.values`**，逐 CLI 断言冻结表存在 → capability 非空 → 条数相等 → 按序比 **3 个字段**（`cacheRel` / `toolRel` / `isFile`）。覆盖 **7 条 binding**（cursor 2 / opencode 3 / codex 2）+ **8 个空表**。`setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts())`。
+- 冻结表 `_expected` 是从被删 switch **逐字复制**的测试内 `const Map<String, List<CliCacheBinding>>`，**不 import 11 个 definition**（源 `4f6955e91^:client/lib/services/storage/workspace_cli_cache.dart:48-95`），因此包内 binding 漂移会让测试 RED，而不是被静默跟随；反向改冻结表也同样与包定义背离——两个源**互不派生、非自证**。
+- **反向验证共 3 次，均 RED→恢复**：T2 ①移除 cursor 的 `CacheLayoutCapability` → `Expected: not null / cursor missing CacheLayoutCapability`；②篡改 codex `toolRel` `plugins/cache` → `plugins/CACHE` → `Differ at offset 8 / codex[1].toolRel`；T3 ③在冻结表/包侧重做同一篡改 → 同样 RED。三次均以 re-apply 恢复（非整文件 `git checkout`），恢复后 `+1: All tests passed!`。
+- **T3 的 RED→green 定量**：`git stash push` 三个测试文件（保留新 `bindingFor`）→ `00:00 +27 -11: Some tests failed.`（`runtime_layout_test` 10 项 + `workspace_cli_cache_test` 1 项）；恢复后 4 个 storage/launch 文件合计 `+40: All tests passed!`。`session_lifecycle_connect_coordinator_test.dart` 未红（其 SSH / overlay 路径未触达 `bindingFor`），其 `setUp` 按「configure, never weaken」保守保留、行为中性。
+- **本 Task 定向复跑**：`cache_layout_equivalence_test` + `workspace_cli_cache_test` + `runtime_layout_test` → `+39: All tests passed!`、EXIT=0。**零断言弱化 / 删除 / skip**（T3 `git diff` 显示 3 个测试文件各仅 +3 行 import + `setUp`，断言体字节未变）。
+
+**Step 3 — 全量 suite（一次真实后台运行，T3 后亲跑、本 Task 复用不重跑）**：
+
+```
+cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_tests.dart > /tmp/spec10-4-full-suite.log 2>&1; echo EXIT=$?
+```
+
+日志 `/tmp/spec10-4-full-suite.log`（38624 行，含 ANSI 字节，统计用 `grep -a`）。**实测 EXIT=0**；末行 **`10:46 +12759 ~2: All tests passed!`**；`[E]` **0**、`Some tests failed` **0**、`Address already in use` **0**。
+
+| | 10.4 入口基线（10.3 §28.6 复核） | 本轮 `/tmp/spec10-4-full-suite.log` |
+|---|---|---|
+| EXIT | **0** | **0** |
+| 末行 | `10:52 +12758 ~2: All tests passed!` | `10:46 +12759 ~2: All tests passed!` |
+| `[E]` | 0 | 0 |
+| `Some tests failed` | 0 | 0 |
+| `Address already in use` | 0 | 0 |
+| `~2` | 2 | 2 |
+
+通过数 `+12758 → +12759` = **+1**，恰为 T3 新增的冻结等价测试用例（10.4 的其余新测试在 common / api 包内，只计入 `--package` run、不进 app 全量 suite）；`~2` 不变。入口与终态**均全绿**，因此本轮**不存在任何 `[E]`**，无「噪声 / 豁免」判定需要，也无回归修复。
+
+**收尾**：`--package` 实跑重写了 4 个 tracked `pubspec.lock`（common / api / claude / bundle，bundle 首次因 `pub.dev` TLS 抖动失败一次、重试后 `pub get` 成功），以 `git checkout --` 显式还原；`git status --short` 为空，**worktree 干净**。
+
+### 29.3 设计裁定记录（计划 Design Rulings 6 条全部写入）
+
+**(1) 纯数据 common / 契约 api 分层（1B 既定）。** `CliCacheBinding`（`String cacheRel` / `String toolRel` / `bool isFile`，纯数据、无 Flutter / 无行为）逐字下沉 `teampilot-common`（仅去 `@immutable` 与 flutter import；byte-identical diff 已验证）；`CacheLayoutCapability`（`implements AgentCapability`）留 `teampilot-agent-api`，引用 common 类型（api 已依赖 common）。app `workspace_cli_cache.dart` 改从 common 引入并删除本地定义，T1 阶段 `bindingFor` 与 4 常量零改动、行为不变。
+
+**(2) `CacheLayoutCapability` 是数据载体具体类，不是 11 份实现。** `const CacheLayoutCapability(this.bindings)` + `final List<CliCacheBinding> bindings`；11 个包各自在 definition 的 `capabilities` getter 里给出**数据**（cursor 2 / opencode 3 / codex 2 / 其余 8 个 `const []`，共 7 条 binding，`isFile: true` 3 处 = cursor statsig + opencode `package.json` / `package-lock.json`）。宿主查询统一；capability 缺失时 `?? const []`：对 **8 个空表 CLI 与旧 switch 的空 case 完全等价**，对 cursor / opencode / codex 则在 registry 未配置时**静默降级为空**——这是 **pre-bootstrap 降级**（与 10.2 / 10.3 同源），生产由 `cli_bootstrap_wiring` 的 `configure` 覆盖、测试由 per-file `setUp` 覆盖；不是新增的产品路径分支，但如实记录为 deferred minor（§29.5）。
+
+**(3) 哪些常量留在 app。** `WorkspaceCliCache` 的 4 个静态常量（`cursorPluginsCacheRel` / `cursorStatsigRel` / `codexTmpPluginsCacheRel` / `codexPluginsCacheRel`）、`providerKey` / `globalRoot` / `globalEntryPath` / `workspaceToolRelPath` 留在 app（服务其路径逻辑）；各包的 `CacheLayoutCapability` 填**字符串字面量**（从这些常量逐值复制），保证 byte-faithful。**诚实记录**：删 switch 后这 4 个常量在 `client/lib` 内已无引用（仅剩声明；`cursorPluginsCacheRel` 仍有 7 处测试引用、`codexTmpPluginsCacheRel` 1 处，`cursorStatsigRel` / `codexPluginsCacheRel` 全仓零引用），作为公开 API / 测试锚点保留，**收敛归 10.5**。
+
+**(4) type-level 过渡（同 10.2 `kDefaultCli`、10.3 hook 查询）+ 诚实量化。** `bindingFor(CliTool tool)` **保留 `CliTool` 入参**，内部 `tool.value`（`'cursor'` / `'qoder-cn'` 这类）查 `AgentId`；调用点与返回类型零改动。本检查点消除的是「宿主按 CLI 分派 cache 布局的 **11 臂中心 switch**」（3 个非空 case = 7 条 binding + 8 个空 case），**不是** `CliTool` 类型本身：实测 `client/lib` 仍有 **1836 处 `CliTool`（420 文件）**、**27 处 `CliTool.values`（19 文件）**，`WorkspaceCliCache` 的其它 `CliTool` 用法亦原样保留——全部归 **10.5+ 身份迁移**。**不夸大**。
+
+**(5) 删除 switch 的前置等价闸门 + 删后冻结表。** T2 先建 11 CLI × 3 字段的契约等价测试（旧 `bindingFor` vs 新 `capability(...)`，含顺序），**删 switch 前必须全绿**；T3 删除后把旧源**逐字复制**为测试内 `const _expected` 冻结表，独立于 11 个 definition，继续跑满 11 CLI，gate 不消失、也不自证。3 次反向验证（移除 capability / 篡改 `toolRel` ×2）均 RED→恢复。
+
+**(6) 测试 configure 链（1B-9 / 10.2 / 10.3 教训的第四次应用，本次终成零回归）。** 按**被调生产符号**（`WorkspaceCliCache` / `RuntimeLayout.ensureSessionInheritsCliCache` / 触发 cache inherit 的 session-launch 路径）反查测试，而不是只 `grep WorkspaceCliCache`；T3 定向跑先出现 **11 个 RED**，据此只给 **3 个文件**加 `setUp(configureForTestWithNoopPorts())`（`runtime_layout_test` / `workspace_cli_cache_test` / `session_lifecycle_connect_coordinator_test`），**刻意不做 blanket patch**，最后以**全量 suite 为 ground truth** 确认零回归。对比 10.3 的 34 个 `[E]`：同一条教训、同一套配方，本检查点**未再依赖交付后修复**。
+
+**计划缺陷（如实记录）**：计划口径「`CliTool` 1347 处 lib / 871 文件」与本次实测 `grep -ro "CliTool" client/lib` = **1836 处 / 420 文件**不一致（统计范围/命中定义不同，非 10.4 引入）；`--package` 首次运行遇 `pub.dev` TLS 抖动（EXIT=69，非测试失败），重试即绿；bundle 包 run 会连带 `pub get` 重写 4 个 tracked lock，须显式还原（已按 §28.5 同规则处理）。
+
+### 29.4 `SDD-1B10-SCOPE-01` 后继 / Spec 10 路线图状态
+
+- **10.1 DONE**、**10.2 DONE**（经 §27.6）、**10.3 DONE**（经 §28.6）、**10.4 DONE**（本节，入口与终态全绿、无回归修复）。四个检查点**终态全量 suite 均全绿 EXIT=0**。
+- **10.5 起 = 真正的身份迁移与剩余枚举**（本检查点明确 defer，均已量化）：
+  - **`CliTool → AgentId`** 分批：models / 持久化 → services → cubits → pages/widgets → 删 `CliTool` enum。
+  - **27 处 `CliTool.values`（19 lib 文件）→ `registry.all`**：多数是 UI 下拉 / provider 遍历 / vault 导入 / janitor；换 `registry.all` 返回 `AgentDefinition` 需 `AgentId → CliTool` 桥 + widget 测试 configure 链；`built_in_cli_tools.dart` 的完整性断言与 `team_config.dart` 的 `tryParse` 内部属 legacy 双轨 / 枚举自身，不能直接动。
+  - **`cli_bootstrap_wiring.dart` 的 17 段 legacy `CliBootstrapEntry`** → 随 legacy `CliToolRegistry` / `CliBootstrap` 双轨一起收敛或删除（10.1 已裁定双轨暂不动）。
+  - **`decode` 去兜底 / `qoderCn` 别名 / `runtime_event_journal` legacy-name 兼容 / RuntimeEvent 能力族**（依赖身份迁移与持久化格式）。
+  - **l10n key 表（`appProviderToolLabel` switch）/ `cliToolIconData` → `AgentUiFactory` / app↔package 双份副本 / arb**。
+- **明确**：以上是**计划阶段的架构范围裁定（plan-phase scope ruling），NOT 全量 suite 失败豁免（suite-failure waiver）**——终态全绿、`[E]`=0，**未授予、未扩大、也未发明任何豁免**。
+
+### 29.5 gate status + carry-forward
+
+**Global Constraints 逐条满足情况（Spec 10.4 / Task 4，如实）**：
+
+| 约束 | 状态 | 实测 |
+|---|---|---|
+| 只在 worktree `cli-agent-packages-1a` 内操作、不碰主 checkout | 满足 | 全部命令以该 worktree 绝对路径执行 |
+| 不直接调用 `flutter test`；测试一律经 `run_tests.dart`（`RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1`） | 满足 | 4 包 / 门禁 / 定向 / 全量均经 runner，逐条 `EXIT=…` 实测 |
+| 内层 `flutter analyze --no-fatal-infos --no-fatal-warnings` 退出 0、`error •` 0、基线 81 | 满足 | `81 issues found. (ran in 9.5s)`，`error •`=0，10.4 新增 0 |
+| 生成物 sha 用 `f6c12147…061a` 校验、不重跑 build_runner | 满足 | `sha256sum` 实测一致，全程未变；11 行 `registry.register` |
+| 边界门禁 8/8 | 满足 | `+8`，退出 0 |
+| 包级 `dart analyze` 覆盖改动 lib（root analyze 排除 `packages/**`） | 满足 | 11 agent 包 `No issues found!`；common/api 共 3 个 pre-existing `info` 在未改动文件、0 warning / 0 error（如实） |
+| 锁文件提交前 `git checkout --` 还原；不提交 `pubspec.lock` / `build/` / `.dart_tool/` | 满足 | 4 个被重写 → 显式还原；`git status --short` 为空 |
+| 仅显式路径提交、每 Task 单 commit、不用 `git add -A` / `commit -a` | 满足 | Task 4 仅本 spec 单文件单 commit；T1 / T2 / T3 各 1 commit、无 fix round |
+| 全量 suite 只跑一次、记录真实 EXIT / 末行 / 三项计数；不改产品代码 / 测试去变绿 | 满足（如实） | 复用 T3 后一次真实运行：EXIT=0、`10:46 +12759 ~2: All tests passed!`、`[E]`0 / failed 0 / AddrInUse 0 |
+| `git diff --check` clean、无占位符、commit 哈希对 git 核对 | 满足 | 退出 0；§29.1 哈希逐个 `git log` 核对；本节经占位符扫描通过 |
+| append-only：§29 追加于 §28.6 之后，不改动任何更早章节 | 满足 | 仅在文件末尾追加 §29，`git diff --numstat 4f6955e91 HEAD` 删除列 = **0** |
+
+**全量 suite 状态：全绿 `EXIT=0`（`DONE`，非 `BLOCKED`、非 `DONE_WITH_CONCERNS`）。** 10.4 入口（10.3 §28.6 复核 `10:52 +12758 ~2`、EXIT=0）与终态（`10:46 +12759 ~2`、EXIT=0）**均全绿**，因此**任何 `[E]` 都只能是 10.4 回归**——本轮一个都没有，`[E]`=0、`Some tests failed`=0、`Address already in use`=0，`~2` 不变，通过数 +1 已归因为新增测试。**未做任何追绿重跑、未改产品代码 / 测试去变绿、未发明豁免**（终态无失败，无豁免可授予）。
+
+**deferred minors（如实结转、非本检查点修）**：
+- **本检查点 10.4 ledger（`.superpowers/sdd/2026-11-13-spec10-4-cache-layout/progress.md`）**：T3 review 的 5 条 informational Minor —— (i) gemini 的「no shared-cache mirror」解释注释随 switch 删除而丢失（建议在 `bindingFor` 补一行 doc 或搬进 gemini def）；(ii) 4 个 `cursor*/codex*` cache 常量在 lib 内已无引用（见 §29.3(3)），归 10.5 cleanup；(iii) T3 report 的调用点枚举漏列 `ensureSessionInheritsOpencodePluginDeps` / `OwnsCodexTmpPlugins` 两个 sibling symbol（已核不会红）；(iv) T3 的 review 包未落盘为独立 diff 文件（由 reviewer 从 git 重建）；(v) 冻结表 tamper 方向未单独实测（按构造成立，T2 已实测 capability 侧方向）。均报告 / 注释 / 清理层，**零产品代码或契约语义影响**。
+- **10.3 ledger 结转（`2026-11-13-spec10-3-hook-support`）**：冻结 `_legacyMatrix` 表**无显式 Map 类型注解**；**pre-bootstrap 静默降级** `supported:false`（与 10.2 一致）。均 plan-sanctioned、review 标 Minor、未改。
+- **10.4 pre-bootstrap 静默降级**：registry 未 configure 时 `bindingFor` 对 cursor / opencode / codex 返回 `const []`（旧 switch 恒返回 2–3 条），即共享 cache 镜像静默不建。生产 bootstrap 先 `configure`，与 10.2 / 10.3 同类；**建议 10.5 统一评估**「capability 查询在未配置时是否应 assert / 记日志」，本检查点按既有先例不改。
+- **10.2 ledger 结转**：`0xFF6B4FF` 注释 typo（应 `0xFF6B4EFF`）；`team_config.dart` 的 `kDefaultCli` doc 措辞；per-file-isolate / report SKIP 清单 category-level 措辞。
+- **10.1 的 2 个遗留 no-op 注释 / `_configured` 顺序（§26.5，仍 open）**：`_EmptyModelCatalog` / `_NullAcpRuntime` 缺逐类 §19.3#2 注释；`_configured = true` 在 `registerAllAgents` 之前置位（建议移到 register 返回之后）。
+- **§24–§28 的 doc nit**（批量结转 Spec 10 facade / 注释清理，不逐条重列）。
+- **app↔package 双份副本收敛（§25.4#10 / §25.5(e)）**：`ClaudeTerminalBehavior` / `ClaudeNativeCommands` app 侧与 claude 包内两份重复实现 → **10.5** 收敛。
