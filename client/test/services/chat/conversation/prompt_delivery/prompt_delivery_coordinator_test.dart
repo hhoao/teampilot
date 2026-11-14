@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -29,7 +30,7 @@ void main() {
   });
 
   PromptDeliveryRequest request({required String text}) =>
-      PromptDeliveryRequest(seat: seat, cli: CliTool.codex, text: text);
+      PromptDeliveryRequest(seat: seat, cli: CliTool.codex.agentId, text: text);
 
   RuntimeEventEnvelope promptSubmitted({required String text}) =>
       RuntimeEventEnvelope(
@@ -215,7 +216,7 @@ void main() {
       final delivery = PromptDelivery(
         id: 'd1',
         seat: seat,
-        cli: CliTool.codex,
+        cli: CliTool.codex.agentId,
         text: 'recover me',
         normalizedText: 'recover me',
         promptEpoch: 1,
@@ -300,7 +301,7 @@ void main() {
       final delivery = PromptDelivery(
         id: 'd1',
         seat: seat,
-        cli: CliTool.codex,
+        cli: CliTool.codex.agentId,
         text: 'never issued',
         normalizedText: 'never issued',
         promptEpoch: 1,

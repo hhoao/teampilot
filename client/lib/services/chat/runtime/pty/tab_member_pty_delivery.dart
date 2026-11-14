@@ -1,3 +1,4 @@
+import '../../../../models/agent_identity.dart';
 import '../../../../models/cli_preset.dart';
 import '../../../../models/team_config.dart';
 import '../../../cli/registry/capabilities/terminal_behavior_capability.dart';
@@ -317,7 +318,7 @@ final class TabMemberPtyDelivery {
     final delivery = await _promptDeliveries.submit(
       PromptDeliveryRequest(
         seat: RuntimeSeatKey(sessionId: sessionId, memberId: memberId),
-        cli: _memberCli(sessionId, memberId),
+        cli: _memberCli(sessionId, memberId).agentId,
         text: message,
         deliveryId: deliveryId,
       ),
@@ -384,7 +385,7 @@ final class TabMemberPtyDelivery {
     final delivery = await _promptDeliveries.submit(
       PromptDeliveryRequest(
         seat: RuntimeSeatKey(sessionId: sessionId, memberId: memberId),
-        cli: _memberCli(sessionId, memberId),
+        cli: _memberCli(sessionId, memberId).agentId,
         text: message,
         deliveryId: deliveryId,
       ),
@@ -644,7 +645,9 @@ final class TabPromptDeliveryCommands implements PromptDeliveryCommands {
         ?.memberShells[delivery.seat.memberId];
     if (shell == null) return PromptSubmissionResult.failed;
     final behavior = CliToolRegistry.builtIn()
-        .capability<TerminalBehaviorCapability>(delivery.cli);
+        .capability<TerminalBehaviorCapability>(
+          legacyCliOf(delivery.cli),
+        );
     final outcome = await _automation.deliverPasteAndSubmit(
       port: TerminalFullscreenPtyPort(
         input: shell.input,

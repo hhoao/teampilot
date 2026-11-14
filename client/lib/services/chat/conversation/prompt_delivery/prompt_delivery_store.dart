@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import '../../../../models/team_config.dart';
+import '../../../../models/agent_identity.dart';
 import '../../../agent_runtime/runtime_event.dart';
 import '../../../io/filesystem.dart';
 import 'prompt_delivery.dart';
@@ -151,7 +151,7 @@ Map<String, Object?> _encode(PromptDelivery delivery) => {
   'id': delivery.id,
   'sessionId': delivery.seat.sessionId,
   'memberId': delivery.seat.memberId,
-  'cli': delivery.cli.name,
+  'cli': delivery.cli.value,
   'text': delivery.text,
   'normalizedText': delivery.normalizedText,
   'promptEpoch': delivery.promptEpoch,
@@ -185,7 +185,7 @@ PromptDelivery? _decode(Map<String, Object?> value) {
       updatedAt == null) {
     return null;
   }
-  final cli = _byName(CliTool.values, cliName);
+  final cli = tryDecodeAgentId(cliName);
   final state = _byName(PromptDeliveryState.values, stateName);
   if (cli == null || state == null) return null;
   return PromptDelivery(

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/launch/connect/chat_session_shell_factory.dart';
@@ -166,7 +167,7 @@ void main() {
     final delivery = PromptDelivery(
       id: 'delivery-direct-grid-ack',
       seat: const RuntimeSeatKey(sessionId: 's', memberId: 'm'),
-      cli: CliTool.codex,
+      cli: CliTool.codex.agentId,
       text: text,
       normalizedText: text,
       promptEpoch: 1,
@@ -260,7 +261,7 @@ void main() {
 
       await shell.emitPtyOutput('gpt-5.6-luna default · /tmp\r\n›\r\n');
       final delivery = await coordinator.submit(
-        PromptDeliveryRequest(seat: seat, cli: CliTool.codex, text: text),
+        PromptDeliveryRequest(seat: seat, cli: CliTool.codex.agentId, text: text),
       );
       final issuing = coordinator.issueSubmit(delivery.id);
       // Stage the composer row so the paste needle ACKs; the CR then commits

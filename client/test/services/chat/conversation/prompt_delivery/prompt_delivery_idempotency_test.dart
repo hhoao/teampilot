@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event.dart';
@@ -44,7 +45,7 @@ void main() {
   PromptDeliveryRequest request({required String text, String? deliveryId}) =>
       PromptDeliveryRequest(
         seat: seat,
-        cli: CliTool.codex,
+        cli: CliTool.codex.agentId,
         text: text,
         deliveryId: deliveryId,
       );

@@ -32,3 +32,8 @@ extension CliToolAgentId on CliTool {
 /// identity has no [CliTool] counterpart (not possible for the 11 built-ins,
 /// but keeps the boundary total).
 CliTool? cliToolOf(AgentId id) => CliTool.tryParse(id.value);
+
+/// Migration bridge for APIs that still take [CliTool] (the legacy
+/// `CliToolRegistry` capabilities). Falls back to [kDefaultCli] so callers need
+/// no branch: every registered identity maps 1:1 today. Delete with [CliTool].
+CliTool legacyCliOf(AgentId id) => cliToolOf(id) ?? kDefaultCli;

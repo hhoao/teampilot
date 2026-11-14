@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
@@ -265,7 +266,7 @@ class _RuntimeCompositionHarness {
 
   Future<void> submit(RuntimeSeatKey seat, String text) async {
     final delivery = await runtime.promptDeliveries.submit(
-      PromptDeliveryRequest(seat: seat, cli: CliTool.claude, text: text),
+      PromptDeliveryRequest(seat: seat, cli: CliTool.claude.agentId, text: text),
     );
     await runtime.promptDeliveries.issueSubmit(delivery.id);
   }

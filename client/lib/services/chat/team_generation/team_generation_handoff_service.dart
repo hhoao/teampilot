@@ -1,3 +1,4 @@
+import '../../../models/agent_identity.dart';
 import '../../../models/team_config.dart';
 import '../../../models/workspace.dart';
 import '../../agent_runtime/runtime_event.dart';
@@ -202,7 +203,7 @@ final class TeamGenerationHandoffService {
               sessionId: destinationSessionId,
               memberId: TeamMemberNaming.teamLeadName,
             ),
-            cli: _leadCli(team),
+            cli: _leadCli(team).agentId,
             text: job.originalPrompt,
             deliveryId: effectiveDeliveryId,
           ),
