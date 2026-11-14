@@ -2498,3 +2498,53 @@ U2b（`AppProviderConfig.cli`）、U2c（`TeamMemberConfig.cli` + `TeamProfile.c
 ### 40.6 结转
 
 U2c（`TeamMemberConfig.cli` + `TeamProfile.cli` + `effortForCli/providerForCli/modelForCli` 系列）是 identity 迁移的最后一块硬骨头；之后进入 U3（`SimpleLaunchIdentity` / `SimpleLaunchFourTuple` / `GenerateModelPoolEntry` / `SessionPreferences` / `TeamLaunchBundle`）与 `CliTool.values` 27 处的 `registry.all` 替换，最后才可删 `CliTool` 枚举与 legacy `CliToolRegistry` 双轨。
+
+## 41. Spec 10.18 验收记录（U2c：`TeamProfile.cli` / `TeamMemberConfig.cli` → `AgentId`）
+
+日期 2026-11-14。BASE = `fbce48b20`（10.17 / U2b）。**状态：`DONE`（全量绿）**。
+
+### 41.1 交付
+
+| commit | 内容 |
+|---|---|
+| `e0ecec72f` | `refactor(teams): carry TeamProfile and TeamMemberConfig identity as AgentId` —— **155 文件 +685/−566** |
+
+翻转：
+- `TeamProfile.cli`（含构造默认值、`fromJson`、`copyWith`、`withLaunchDefaultsForCli`、`withEffortForCli`、`effortForCli` / `providerForCli` / `modelForCli` / `hasCustomLaunchDefaultsFor` / `hasLaunchDefaultsFor` 全部改收 `AgentId`）
+- `TeamMemberConfig.cli` / `copyWith(cli:)` / `TeamRosterSlotOverrides.cli`（含 `fromJson` 改 `tryDecodeAgentId`）
+- `TeamLaunchBundle.cli` / `MemberLaunchResolution.cli` / `asPresetLaunch(syncCli:)` / `asCustomLaunch(cli:)`
+- 新增 **`const AgentId kDefaultAgentId = AgentId('claude')`**（`models/agent_identity.dart`）：`TeamProfile` 构造默认值必须是 const，而 `kDefaultCli.agentId` 是 extension getter 不能用于 const 默认值。契约测试 `app_agent_registry_test.dart` 增加一条 `expect(kDefaultAgentId.value, kDefaultCli.value)` 把两个常量拴在一起。
+- 持久化格式不变：`TeamProfile.fromJson` 用 `decodeAgentId(..., fallback: kDefaultCli.value)`、`toJson` 仍写 `cli.value`；`TeamMemberConfig.fromJson` 用 `tryDecodeAgentId`。
+
+### 41.2 边界策略（与 U2a-2 / U2b 一致）
+
+保持 `CliTool` 的一层**legacy 协议边界**，在读取 `team.cli` / `member.cli` 处用 `legacyCliOf(...)` 转换，避免把 `SessionMemberCliResolver` / `providersFor` / `CliToolRegistry.capability` / `prepareTeamLaunch(cli:)` / `ensureTeamProfile(cli:)` 等 55+ 调用点一并翻掉：
+- `SessionMemberCliResolver.resolve` 仍返回 `CliTool`；`memberLaunchCli` / `sessionMemberLaunchCli` / `stagedMemberLaunchCli` 保持 `CliTool`（内部对 AgentId 结果 `legacyCliOf`）。
+- `config_profile_service.dart` 的 `memberCli` / `cli` 局部变量明确统一成 `CliTool`（`legacyCliOf(member.cli ?? kDefaultCli.agentId)`），避免 `Object` 推断后污染整个 1400 行文件。
+- `AppProviderState.providersByCli` / `selectedProviderIdByCli` 仍是 `Map<CliTool, …>`。
+
+### 41.3 本批抓到 6 处跨类型比较（真 bug）
+
+`unrelated_type_equality_checks` 报出：
+- `session_continue_overrides_apply.dart` 2 处 `preset.cli == baseMember.cli`：U2a-2 加的 `legacyCliOf(...)` 现在两边都是 `AgentId`，必须去掉，否则 continue 时 preset 覆盖恒不生效。这是「上一批的桥在这一批变成 bug」的典型形态。
+- `cursor/capabilities/session_lifecycle.dart`：`(member.cli ?? team.cli) == CliTool.cursor` 恒 false → cursor 成员工作区 trust 配置失效。改 `== const AgentId('cursor')`。
+- 集成测试 harness 3 处一致 `assert` / `expect` 同型比较修复。
+
+**教训补充**：跨类型比较扫描不仅要 grep 新引入的，还要**回看上一批留下的 `legacyCliOf(...)` 桥**——当两侧类型先后翻转后，桥会从「必要」变成「错误」。
+
+### 41.4 验证（实测）
+
+- `flutter analyze` **77 / 0**（= HEAD 基线，逐条 diff 仅 2 条 `annotate_overrides` 行号位移）。
+- 定向：models / services/team / preset_resolver / chat-session / chat-launch / pages/team_config / pages/home_workspace / services/provider / launch_profile + member_presence cubits **+2197**（修 10 处动态断言后复跑绿）；`app_agent_registry_test` **+4**。
+- 全量 suite：首跑 `/tmp/spec10-18-full-suite.log` **EXIT=1**（10 个动态 matcher + 1 个 `acp_chat_runtime_cubit_test.dart` 加载段错误 flake）→ 修复后 `/tmp/spec10-18-full-suite-rerun.log` **EXIT=0**、`15:00 +12767 ~2: All tests passed!`、`[E]`0 / `Some tests failed`0 / `Address already in use`0。
+- `CliTool`：**1578 → 1557 处**、360 → 358 文件。
+- 生成物 sha `f6c12147…` 未变。
+
+### 41.5 结转
+
+U1/U2a-1/U2a-2/U2b/U2c 全部完成，**会话 / preset / provider / team 四大身份簇现在都在 `AgentId` 域**。剩余：
+- U3：`SimpleLaunchIdentity` / `SimpleLaunchFourTuple` / `GenerateModelPoolEntry` / `TeamGenerationSettings` / `SessionPreferences` / `LaunchPlan.cli` / `ConfigProfileLaunchContext.cli` 等扁平 launch DTO（仍收 `CliTool`）。
+- `CliTool.values` 27 处 → `registry.all`。
+- `decode` 去兜底 / `qoderCn` 别名 / journal legacy-name 兼容。
+- l10n 88 个 credential case、11 个 `appProviderToolLabel` case（D8 留 app）。
+- 最后删 `CliTool` 枚举与 legacy `CliToolRegistry` 双轨、收敛 app↔package 双份 `ClaudeTerminalBehavior` / `ClaudeNativeCommands` 副本。
