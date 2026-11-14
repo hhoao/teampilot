@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/session_member_binding.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -33,7 +34,7 @@ void main() {
         SessionMemberBinding(
           rosterMemberId: 'r1',
           taskId: 't1',
-          cli: CliTool.qoder,
+          cli: AgentId('qoder'),
         ),
       ],
       targets: const {'r1': 'local'},
@@ -47,7 +48,7 @@ void main() {
         SessionMemberBinding(
           rosterMemberId: 'r1',
           taskId: 't1',
-          cli: CliTool.qoder,
+          cli: AgentId('qoder'),
         ),
       ],
       targets: const {'r1': 'wsl:Ubuntu'},
@@ -61,7 +62,7 @@ void main() {
         SessionMemberBinding(
           rosterMemberId: 'r1',
           taskId: 't1',
-          cli: CliTool.qoder,
+          cli: AgentId('qoder'),
         ),
       ],
       targets: const {},
@@ -75,7 +76,7 @@ void main() {
         SessionMemberBinding(
           rosterMemberId: 'r1',
           taskId: 't1',
-          cli: CliTool.qoder,
+          cli: AgentId('qoder'),
         ),
       ],
       targets: const {'r1': 'ssh:prod'},
@@ -89,17 +90,17 @@ void main() {
         SessionMemberBinding(
           rosterMemberId: 'r1',
           taskId: 't1',
-          cli: CliTool.qoder,
+          cli: AgentId('qoder'),
         ),
         SessionMemberBinding(
           rosterMemberId: 'r2',
           taskId: 't2',
-          cli: CliTool.codebuddy,
+          cli: AgentId('codebuddy'),
         ),
         SessionMemberBinding(
           rosterMemberId: 'r3',
           taskId: 't3',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
         ),
       ],
       targets: const {'r1': 'local', 'r2': 'local', 'r3': 'local'},

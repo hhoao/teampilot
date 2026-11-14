@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
@@ -131,7 +132,7 @@ void main() {
       sessionId: sessionId,
       workspaceId: 'ws-1',
       folders: const [WorkspaceFolder(path: wsRoot)],
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       createdAt: 0,
     );
 
@@ -215,13 +216,13 @@ void main() {
         workspaceId: 'ws-1',
         folders: const [WorkspaceFolder(path: wsRoot)],
         sessionTeam: 'my-team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: const [
           SessionMemberBinding(
             rosterMemberId: 'dev-0',
             taskId: 'task-0',
             typeId: 'dev',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
           ),
         ],
         createdAt: 0,

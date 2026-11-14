@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/config_bundle.dart';
@@ -199,7 +200,7 @@ void main() {
         workspaceId: 'ws',
         purpose: SessionPurpose.teamGeneration,
         workflowId: 'wf',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         createdAt: 1,
       );
       final lifecycle = SessionLifecycleService(

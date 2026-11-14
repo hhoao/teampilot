@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -83,7 +84,7 @@ AppSession _simpleSession({
     folders: const [WorkspaceFolder(path: '/tmp')],
     createdAt: 1,
     updatedAt: 1,
-    cli: cli,
+    cli: cli.agentId,
   );
 }
 

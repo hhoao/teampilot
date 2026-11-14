@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/cli_preset.dart';
@@ -156,7 +157,7 @@ void main() {
     final session = AppSession(
       sessionId: 's1',
       workspaceId: 'w1',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       provider: 'openai',
       model: 'gpt',
       createdAt: 1,
@@ -181,7 +182,7 @@ void main() {
     final session = AppSession(
       sessionId: 'sess-abc',
       workspaceId: 'w1',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       createdAt: 1,
     );
     final out = finalizeSessionLaunchMember(

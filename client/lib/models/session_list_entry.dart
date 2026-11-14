@@ -1,5 +1,5 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
-import 'agent_identity.dart';
 import 'package:flutter/foundation.dart';
 
 import 'app_session.dart';
@@ -96,7 +96,7 @@ class SessionListEntry {
       pinned: session.pinned,
       sortOrder: session.sortOrder,
       folders: session.folders,
-      cli: session.cli?.agentId,
+      cli: session.cli,
       acp: session.acp,
     );
   }
@@ -135,7 +135,7 @@ class SessionListEntry {
       pinned: pinned,
       sortOrder: sortOrder,
       folders: folders,
-      cli: cli == null ? null : legacyCliOf(cli!),
+      cli: cli,
       acp: acp,
     );
   }

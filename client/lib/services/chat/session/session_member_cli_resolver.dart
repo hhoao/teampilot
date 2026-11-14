@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import '../../../models/app_session.dart';
 import '../../../models/cli_preset.dart';
 import '../../../models/team_config.dart';
@@ -25,11 +26,11 @@ abstract final class SessionMemberCliResolver {
     final isPersonal =
         persistedSession == null || persistedSession.sessionTeam.trim().isEmpty;
     if (isPersonal) {
-      return persistedSession?.cli ?? kDefaultCli;
+      return legacyCliOf(persistedSession?.cli ?? kDefaultCli.agentId);
     }
     if (team == null) return kDefaultCli;
     final locked = persistedSession.bindingFor(memberId)?.cli;
-    if (locked != null) return locked;
+    if (locked != null) return legacyCliOf(locked);
     return cliForMember(team, memberId, globalPresets: globalPresets);
   }
 }

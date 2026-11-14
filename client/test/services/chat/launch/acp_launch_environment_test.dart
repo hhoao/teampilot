@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
@@ -15,7 +16,7 @@ void main() {
     final session = AppSession(
       sessionId: 's1',
       workspaceId: 'w1',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       acp: true,
       createdAt: 1,
     );
@@ -73,7 +74,7 @@ void main() {
     final session = AppSession(
       sessionId: 's1',
       workspaceId: 'w1',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       acp: true,
       createdAt: 1,
     );
@@ -126,7 +127,7 @@ void main() {
     final session = AppSession(
       sessionId: 's1',
       workspaceId: 'w1',
-      cli: CliTool.opencode,
+      cli: AgentId('opencode'),
       acp: true,
       createdAt: 1,
     );

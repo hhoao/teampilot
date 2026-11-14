@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:ai_message_core/ai_message_core.dart'
     show AiMessage, AiRole, AiTextPart, ExternalStoreAiThreadRuntime;
 import 'dart:async';
@@ -384,7 +385,7 @@ void main() {
       sessionId: 's1',
       workspaceId: 'ws-1',
       folders: const [WorkspaceFolder(path: '/work')],
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       createdAt: 1,
     );
     composeDraftCache.setSessionDraft(
@@ -405,7 +406,7 @@ void main() {
       sessionId: 's1',
       workspaceId: 'ws-1',
       folders: const [WorkspaceFolder(path: '/work')],
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       createdAt: 1,
     );
     composeDraftCache.setSessionDraft(
@@ -446,7 +447,7 @@ void main() {
         sessionId: 's1',
         workspaceId: 'ws-1',
         folders: const [WorkspaceFolder(path: '/work')],
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         createdAt: 1,
       ),
     );
@@ -460,7 +461,7 @@ void main() {
       sessionId: 's2',
       workspaceId: 'ws-1',
       folders: const [WorkspaceFolder(path: '/work')],
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       createdAt: 1,
     );
 
@@ -478,7 +479,7 @@ void main() {
       sessionId: 's3',
       workspaceId: 'ws-1',
       folders: const [WorkspaceFolder(path: '/work')],
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       createdAt: 1,
     );
 
@@ -772,7 +773,7 @@ AppSession _session(String sessionId) => AppSession(
   sessionId: sessionId,
   workspaceId: 'ws-1',
   folders: const [WorkspaceFolder(path: '/work')],
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   createdAt: 1,
 );
 

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/session_member_binding.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -204,7 +205,7 @@ void main() {
         SessionMemberBinding(
           rosterMemberId: 'team-lead',
           taskId: 'task-lead',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           acp: true,
         ),
       ],
@@ -227,7 +228,7 @@ void main() {
         (s) => s.sessionId == created.session.sessionId,
       );
       expect(session.acp, isFalse);
-      expect(session.members.single.cli, CliTool.gemini);
+      expect(session.members.single.cli, const AgentId('gemini'));
       expect(session.members.single.acp, isTrue);
     },
   );

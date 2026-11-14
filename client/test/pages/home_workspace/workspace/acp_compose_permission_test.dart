@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -136,12 +137,12 @@ void main() {
             SessionMemberBinding(
               rosterMemberId: 'lead',
               taskId: 'task-lead',
-              cli: CliTool.claude,
+              cli: AgentId('claude'),
             ),
             SessionMemberBinding(
               rosterMemberId: 'gem',
               taskId: 'task-gem',
-              cli: CliTool.gemini,
+              cli: AgentId('gemini'),
               acp: true,
             ),
           ],
@@ -161,12 +162,12 @@ void main() {
             SessionMemberBinding(
               rosterMemberId: 'lead',
               taskId: 'task-lead',
-              cli: CliTool.claude,
+              cli: AgentId('claude'),
             ),
             SessionMemberBinding(
               rosterMemberId: 'op',
               taskId: 'task-op',
-              cli: CliTool.opencode,
+              cli: AgentId('opencode'),
             ),
           ],
           targetId: 'local',
@@ -322,7 +323,7 @@ void main() {
       final session = AppSession(
         sessionId: 's1',
         workspaceId: 'w1',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         acp: true,
         acpPermission: LaunchSecurityPolicy.ask,
         createdAt: 1,
@@ -343,7 +344,7 @@ void main() {
       final session = AppSession(
         sessionId: 's1',
         workspaceId: 'w1',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         acp: false,
         createdAt: 1,
       );

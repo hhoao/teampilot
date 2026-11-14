@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -56,7 +58,7 @@ void main() {
     sessionId: id,
     workspaceId: 'ws-1',
     folders: const [WorkspaceFolder(path: '/work/project')],
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     createdAt: 1,
     updatedAt: 1,
   );
@@ -196,7 +198,7 @@ void main() {
     // Cursor rows use a top-level `role` field (not claude's `type`), wrap
     // user text in <user_query>, and omit tool_use ids. The loader parses them
     // through the capability's adapter — not a claude-compatible dialect.
-    final session = simpleSession().copyWith(cli: CliTool.cursor);
+    final session = simpleSession().copyWith(cli: AgentId('cursor'));
     final fixture = await File(
       'test/fixtures/session_history/cursor/agent_transcript_no_tool_id.jsonl',
     ).readAsBytes();
@@ -385,7 +387,7 @@ void main() {
     // must skip locate + parse + inflate entirely.
     var token = 'oc-1';
     var locateCalls = 0;
-    final session = simpleSession(id: 'sess-o').copyWith(cli: CliTool.opencode);
+    final session = simpleSession(id: 'sess-o').copyWith(cli: AgentId('opencode'));
     final ctx = launchContextFor(session);
     final locator = _CountingLocator(() async {
       locateCalls++;
@@ -475,7 +477,7 @@ void main() {
       var emitBundle = true;
       final session = simpleSession(
         id: 'sess-o',
-      ).copyWith(cli: CliTool.opencode);
+      ).copyWith(cli: AgentId('opencode'));
       final ctx = launchContextFor(session);
       final locator = _CountingLocator(() async {
         if (!emitBundle) return null;
@@ -903,10 +905,10 @@ void main() {
       final loader = buildLoader(registry: registry);
 
       final result = await loader.load(
-        session: simpleSession().copyWith(cli: CliTool.cursor),
+        session: simpleSession().copyWith(cli: AgentId('cursor')),
         memberId: '',
         launchContext: launchContextFor(
-          simpleSession().copyWith(cli: CliTool.cursor),
+          simpleSession().copyWith(cli: AgentId('cursor')),
         ),
       );
 
@@ -944,10 +946,10 @@ void main() {
       final loader = buildLoader(registry: registry);
 
       final result = await loader.load(
-        session: simpleSession().copyWith(cli: CliTool.opencode),
+        session: simpleSession().copyWith(cli: AgentId('opencode')),
         memberId: '',
         launchContext: launchContextFor(
-          simpleSession().copyWith(cli: CliTool.opencode),
+          simpleSession().copyWith(cli: AgentId('opencode')),
         ),
       );
       final part = result.messages.single.parts.single as AiToolCallPart;
@@ -3062,7 +3064,9 @@ Future<_SeatResolve> _resolveSeatForLoader(
 }) async {
   final reg = registry ?? CliToolRegistry.builtIn();
   final builder = const SessionHistoryContextBuilder();
-  final cli = session.cli ?? CliTool.claude;
+  final cli = session.cli == null
+      ? CliTool.claude
+      : legacyCliOf(session.cli!);
   final cap = reg.capability<AiHistoryCapability>(cli);
   if (cap == null) {
     throw StateError('missing AiHistoryCapability for $cli');
@@ -3890,7 +3894,7 @@ Future<_LoaderFamily> _installPinnedJsonlFamily({
   final bucket = RuntimeLayout.workspaceBucketForPrimaryPath('/work/project');
   final dest = p.join(toolRoot, 'projects', bucket, '$sessionId.jsonl');
   await _copyFile('test/fixtures/session_history/${cli.value}/$name', dest);
-  return (label: label, session: sessionFor(id: sessionId).copyWith(cli: cli));
+  return (label: label, session: sessionFor(id: sessionId).copyWith(cli: cli.agentId));
 }
 
 Future<_LoaderFamily> _installCodexFamily({
@@ -3916,7 +3920,7 @@ Future<_LoaderFamily> _installCodexFamily({
   return (
     label: label,
     session: sessionFor(id: sessionId).copyWith(
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       nativeSessionIds: {CliTool.codex.value: uuid},
     ),
   );
@@ -3934,7 +3938,7 @@ Future<_LoaderFamily> _installCursorFamily({
   return (
     label: label,
     session: sessionFor(id: sessionId).copyWith(
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       nativeSessionIds: {CliTool.cursor.value: chatId},
     ),
   );
@@ -3956,7 +3960,7 @@ Future<_LoaderFamily> _installOpencodeFamily({
   return (
     label: label,
     session: sessionFor(id: sessionId).copyWith(
-      cli: CliTool.opencode,
+      cli: AgentId('opencode'),
       nativeSessionIds: {CliTool.opencode.value: nativeId},
     ),
   );

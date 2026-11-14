@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:ai_message_core/ai_message_core.dart'
     show
@@ -491,7 +492,7 @@ void main() {
     sessionId: id,
     workspaceId: 'ws-1',
     folders: const [],
-    cli: CliTool.gemini,
+    cli: AgentId('gemini'),
     acp: acp,
     createdAt: 1,
   );

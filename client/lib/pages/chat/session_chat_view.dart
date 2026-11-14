@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:ai_message_ui/ai_message_ui.dart';
 import 'package:flutter/material.dart';
@@ -1226,7 +1227,9 @@ class _SessionChatViewState extends State<SessionChatView> {
     required TeamProfile? team,
     required List<CliPreset> presets,
   }) {
-    if (session.isSimple) return session.cli ?? kDefaultCli;
+    if (session.isSimple) {
+      return session.cli == null ? kDefaultCli : legacyCliOf(session.cli!);
+    }
     if (team == null) return kDefaultCli;
     final memberId = _effectiveMemberId(team);
     final member = _selectedMember(team);

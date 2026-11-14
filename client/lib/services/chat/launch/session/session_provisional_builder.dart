@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import '../../../../models/app_session.dart';
 import '../../../../models/runtime_target.dart';
 import '../../../../models/simple_launch_identity.dart';
@@ -68,7 +69,7 @@ AppSession buildProvisionalSession({
     sessionTeam: trimmedTeam,
     profileId: '',
     cliTeamName: '',
-    cli: isPersonal ? (identity?.cli ?? cli) : null,
+    cli: isPersonal ? (identity?.cli ?? cli)?.agentId : null,
     provider: identity?.provider ?? '',
     model: identity?.model ?? '',
     effort: identity?.effort ?? '',

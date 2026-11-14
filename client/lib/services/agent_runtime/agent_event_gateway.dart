@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
 
-import '../../models/agent_identity.dart';
 import '../../utils/logging/logger.dart';
 import '../../cubits/agent_attention_cubit.dart';
 import '../agent_status/ask_user_question_hook_gate.dart';

@@ -1,7 +1,6 @@
-import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/hook_event.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
 
@@ -21,11 +20,11 @@ void main() {
   group('HookEventCapability via registry', () {
     test('claude native event names are PascalCase', () {
       expect(
-        HookEventCapability.nativeEvent(HookEvent.preToolUse, CliTool.claude.agentId),
+        HookEventCapability.nativeEvent(HookEvent.preToolUse, AgentId('claude')),
         'PreToolUse',
       );
       expect(
-        HookEventCapability.nativeEvent(HookEvent.stop, CliTool.flashskyai.agentId),
+        HookEventCapability.nativeEvent(HookEvent.stop, AgentId('flashskyai')),
         'Stop',
       );
     });
@@ -34,14 +33,14 @@ void main() {
       expect(
         HookEventCapability.supports(
           HookEvent.shellCommandRequest,
-          CliTool.codex.agentId,
+          AgentId('codex'),
         ),
         isTrue,
       );
       expect(
         HookEventCapability.supports(
           HookEvent.shellCommandRequest,
-          CliTool.claude.agentId,
+          AgentId('claude'),
         ),
         isFalse,
       );
@@ -52,38 +51,38 @@ void main() {
       // snapshot, so registering it is the only way its background subagents
       // get counted (its `SubagentStop` is otherwise a no-op).
       expect(
-        HookEventCapability.supports(HookEvent.subagentStart, CliTool.codex.agentId),
+        HookEventCapability.supports(HookEvent.subagentStart, AgentId('codex')),
         isTrue,
       );
       expect(
         HookEventCapability.supports(
           HookEvent.subagentStart,
-          CliTool.flashskyai.agentId,
+          AgentId('flashskyai'),
         ),
         isTrue,
       );
       // claude's Stop/SubagentStop carries an authoritative background_tasks
       // snapshot; counting children would drag post-turn work back to running.
       expect(
-        HookEventCapability.supports(HookEvent.subagentStart, CliTool.claude.agentId),
+        HookEventCapability.supports(HookEvent.subagentStart, AgentId('claude')),
         isFalse,
       );
     });
 
     test('cursor maps subagentStart to its camelCase native name', () {
       expect(
-        HookEventCapability.supports(HookEvent.subagentStart, CliTool.cursor.agentId),
+        HookEventCapability.supports(HookEvent.subagentStart, AgentId('cursor')),
         isTrue,
       );
       expect(
         HookEventCapability.nativeEvent(
           HookEvent.subagentStart,
-          CliTool.cursor.agentId,
+          AgentId('cursor'),
         ),
         'subagentStart',
       );
       expect(
-        HookEventCapability.nativeEvent(HookEvent.subagentStop, CliTool.cursor.agentId),
+        HookEventCapability.nativeEvent(HookEvent.subagentStop, AgentId('cursor')),
         'subagentStop',
       );
     });
@@ -92,18 +91,18 @@ void main() {
       expect(
         HookEventCapability.nativeEvent(
           HookEvent.userPromptSubmit,
-          CliTool.cursor.agentId,
+          AgentId('cursor'),
         ),
         'beforeSubmitPrompt',
       );
       expect(
-        HookEventCapability.supports(HookEvent.sessionStart, CliTool.cursor.agentId),
+        HookEventCapability.supports(HookEvent.sessionStart, AgentId('cursor')),
         isTrue,
       );
       expect(
         HookEventCapability.support(
           HookEvent.permissionRequest,
-          CliTool.cursor.agentId,
+          AgentId('cursor'),
         ).supported,
         isFalse,
       );
@@ -112,7 +111,7 @@ void main() {
     test('opencode bridge events are approximate', () {
       final support = HookEventCapability.support(
         HookEvent.preToolUse,
-        CliTool.opencode.agentId,
+        AgentId('opencode'),
       );
       expect(support.supported, isTrue);
       expect(support.approximate, isTrue);
@@ -123,7 +122,7 @@ void main() {
       expect(
         HookEventCapability.support(
           HookEvent.notification,
-          CliTool.opencode.agentId,
+          AgentId('opencode'),
         ).supported,
         isFalse,
       );

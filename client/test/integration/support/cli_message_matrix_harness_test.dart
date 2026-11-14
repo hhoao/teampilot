@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mock_model_gateway/core/turns.dart';
 import 'package:mock_model_gateway/scenarios/mixed_collab_3plus.dart';
@@ -229,7 +230,7 @@ void main() {
       sessionId: 'sess-matrix-sticky',
       workspaceId: 'ws-1',
       folders: const [WorkspaceFolder(path: '/work')],
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       createdAt: 1,
       updatedAt: 1,
     );

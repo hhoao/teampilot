@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import '../../../../../models/agent_identity.dart';
+import 'package:teampilot/models/agent_identity.dart';
 import '../../../../../models/session_usage.dart';
 import '../../../registry/capabilities/session_usage_capability.dart';
 import '../../../../usage/jsonl_usage_cursor_reader.dart';

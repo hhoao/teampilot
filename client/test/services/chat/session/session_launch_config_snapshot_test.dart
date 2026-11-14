@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/cli_preset.dart';
@@ -52,7 +53,7 @@ void main() {
           rosterMemberId: 'team-lead-0',
           typeId: 'team-lead',
           taskId: 'task-1',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
         ),
       ];
 
@@ -81,7 +82,7 @@ void main() {
             rosterMemberId: 'team-lead-0',
             typeId: 'team-lead',
             taskId: 'task-1',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
           ),
         ],
         continueOverrides: const SessionContinueOverrides(
@@ -139,7 +140,7 @@ void main() {
             rosterMemberId: 'team-lead-0',
             typeId: 'team-lead',
             taskId: 'task-1',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
           ),
         ],
         createdAt: 1,
@@ -189,7 +190,7 @@ void main() {
             rosterMemberId: 'team-lead-0',
             typeId: 'team-lead',
             taskId: 'task-1',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
           ),
         ],
         continueOverrides: const SessionContinueOverrides(
@@ -288,7 +289,7 @@ void main() {
         rosterMemberId: 'builder-0',
         typeId: 'builder',
         taskId: 'task-b0',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
       );
       final session = AppSession(
         sessionId: 's1',

@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../cubits/chat_state.dart';
@@ -44,7 +45,7 @@ class SessionChatIdentity {
       workspaceId: session.workspaceId,
       sessionTeam: session.sessionTeam,
       profileId: session.profileId,
-      cli: session.cli,
+      cli: session.cli == null ? null : legacyCliOf(session.cli!),
       provider: session.provider,
       model: session.model,
       effort: session.effort,
@@ -86,7 +87,7 @@ class SessionChatIdentity {
     return base.copyWith(
       sessionTeam: sessionTeam,
       profileId: profileId,
-      cli: cli,
+      cli: cli?.agentId,
       provider: provider,
       model: model,
       effort: effort,

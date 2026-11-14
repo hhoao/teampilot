@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -806,7 +807,9 @@ class SessionChatComposeSection extends StatelessWidget {
     required List<CliPreset> presets,
     required String selectedMemberId,
   }) {
-    if (session.isSimple) return session.cli ?? kDefaultCli;
+    if (session.isSimple) {
+      return session.cli == null ? kDefaultCli : legacyCliOf(session.cli!);
+    }
     if (team == null) return kDefaultCli;
     final memberId = _effectiveMemberId(session, selectedMemberId, team);
     final member = _selectedMember(team, memberId);
@@ -1066,7 +1069,7 @@ class SessionChatComposeSection extends StatelessWidget {
       return;
     }
     if (value == ComposeModelPresetChipAction.savePreset) {
-      final cli = session.cli ?? kDefaultCli;
+      final cli = legacyCliOf(session.cli ?? kDefaultCli.agentId);
       showDialog<void>(
         context: context,
         builder: (_) => CliPresetEditDialog(
@@ -1387,7 +1390,7 @@ class SessionChatComposeSection extends StatelessWidget {
       teamId: isPersonal ? null : session.sessionTeam,
       expertKey: session.expertKey.trim().isEmpty ? null : session.expertKey,
       workingDirectoryPath: workspaceRoot,
-      cli: isPersonal ? session.cli : null,
+      cli: isPersonal && session.cli != null ? legacyCliOf(session.cli!) : null,
       provider: isPersonal ? session.provider : null,
       model: isPersonal ? session.model : null,
       effort: isPersonal ? session.effort : null,

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/cli_preset.dart';
@@ -64,7 +65,7 @@ class _RecordingSessionPort implements TeamGenerationSessionPort {
       purpose: SessionPurpose.teamGeneration,
       workflowId: workflowId,
       expertKey: expertKey,
-      cli: identity.cli,
+      cli: identity.cli.agentId,
     );
     return SessionPortOpenResult(status: 'opened', sessionId: fixedSessionId);
   }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/session/session_open_request.dart';
 import 'package:teampilot/services/chat/launch/session_launch_host.dart';
@@ -390,7 +391,7 @@ SessionConnectJob _job({
     sessionId: 'session-1',
     workspaceId: workspace.workspaceId,
     sessionTeam: sessionTeam ?? (simple ? '' : team.id),
-    cli: cli,
+    cli: cli?.agentId,
     acp: acp,
     members: bindingAcp
         ? <SessionMemberBinding>[

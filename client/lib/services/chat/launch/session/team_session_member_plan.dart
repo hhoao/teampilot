@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../models/member_instance.dart';
@@ -90,7 +91,7 @@ TeamSessionMemberPlan buildTeamSessionMemberPlan({
           rosterMemberId: inst.instanceId,
           typeId: inst.type.id,
           taskId: nextId(),
-          cli: memberClis[inst.type.id]!,
+          cli: memberClis[inst.type.id]!.agentId,
         ),
     ],
     memberTargets: {

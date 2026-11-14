@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/session_member_binding.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -85,19 +86,19 @@ void main() {
           rosterMemberId: 'builder-0',
           taskId: 't0',
           typeId: 'builder',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
         ),
         SessionMemberBinding(
           rosterMemberId: 'builder-1',
           taskId: 't1',
           typeId: 'builder',
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
         ),
         SessionMemberBinding(
           rosterMemberId: 'reviewer',
           taskId: 't2',
           typeId: 'reviewer',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
         ),
       ];
 
@@ -107,7 +108,7 @@ void main() {
           rosterMemberId: 'builder-1',
           typeId: 'builder',
         ),
-        CliTool.codex,
+        const AgentId('codex'),
       );
 
       expect(
@@ -116,7 +117,7 @@ void main() {
           rosterMemberId: 'builder-9',
           typeId: 'builder',
         ),
-        CliTool.cursor,
+        const AgentId('cursor'),
       );
 
       expect(

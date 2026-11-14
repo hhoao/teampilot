@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
@@ -265,7 +266,7 @@ void main() {
             ..persistedSession = AppSession(
               sessionId: sessionId,
               workspaceId: 'workspace-1',
-              cli: CliTool.opencode,
+              cli: AgentId('opencode'),
               createdAt: 0,
             );
       cubit.tabStore.registerSession(tab);

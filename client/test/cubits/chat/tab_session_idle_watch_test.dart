@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/session/chat_tab_store.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
@@ -26,7 +27,7 @@ void main() {
     tab.persistedSession = AppSession(
       sessionId: 's1',
       workspaceId: 'w1',
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       createdAt: 1,
     );
     store.registerSession(tab);
@@ -78,7 +79,7 @@ void main() {
       tab.persistedSession = AppSession(
         sessionId: 's1',
         workspaceId: 'w1',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         createdAt: 1,
       );
       store.registerSession(tab);

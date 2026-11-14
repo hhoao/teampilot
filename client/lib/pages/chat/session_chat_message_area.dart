@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:ai_message_ui/ai_message_ui.dart';
 import 'package:flutter/material.dart';
@@ -165,7 +166,7 @@ class SessionChatMessageArea extends StatelessWidget {
 
     final registry = CliToolRegistryScope.of(context);
     final toolResolvers = registry.capability<AiHistoryCapability>(
-      session.cli ?? kDefaultCli,
+      legacyCliOf(session.cli ?? kDefaultCli.agentId),
     );
 
     return Expanded(

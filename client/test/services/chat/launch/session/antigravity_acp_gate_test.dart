@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_member_binding.dart';
@@ -22,7 +23,7 @@ void main() {
       final session = AppSession(
         sessionId: 's1',
         workspaceId: 'ws-1',
-        cli: CliTool.antigravity,
+        cli: AgentId('antigravity'),
         createdAt: 0,
       );
       expect(session.acp, isTrue);
@@ -83,13 +84,13 @@ void main() {
     SessionMemberBinding member(String id) => SessionMemberBinding(
       rosterMemberId: id,
       taskId: 'task-$id',
-      cli: CliTool.antigravity,
+      cli: AgentId('antigravity'),
     );
 
     test('resolveMemberBindingAcp forces ACP for a local seat', () {
       expect(
         resolveMemberBindingAcp(
-          cli: CliTool.antigravity,
+          cli: AgentId('antigravity'),
           targetId: 'local',
           requested: false,
         ),
@@ -100,7 +101,7 @@ void main() {
     test('resolveMemberBindingAcp accepts SSH and rejects WSL seats', () {
       expect(
         resolveMemberBindingAcp(
-          cli: CliTool.antigravity,
+          cli: AgentId('antigravity'),
           targetId: 'ssh:prod',
           requested: false,
         ),
@@ -108,7 +109,7 @@ void main() {
       );
       expect(
         resolveMemberBindingAcp(
-          cli: CliTool.antigravity,
+          cli: AgentId('antigravity'),
           targetId: 'wsl:Ubuntu',
           requested: true,
         ),

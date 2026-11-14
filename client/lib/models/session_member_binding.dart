@@ -1,3 +1,5 @@
+import 'agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 import 'team_config.dart';
 
@@ -27,7 +29,7 @@ class SessionMemberBinding {
       rosterMemberId: instanceId,
       taskId: json['taskId'] as String? ?? '',
       typeId: json['typeId'] as String? ?? instanceId,
-      cli: CliTool.tryParse(json['cli'] as String?),
+      cli: tryDecodeAgentId(json['cli']),
       nativeSessionIds: native,
       acp: json['acp'] == true,
       acpPermission: acpPermissionFromJson(json['acpPermission']),
@@ -42,7 +44,7 @@ class SessionMemberBinding {
   final String taskId;
 
   /// Session-pinned CLI for this member. Null on legacy bindings.
-  final CliTool? cli;
+  final AgentId? cli;
 
   /// CLI-native resume ids keyed by [CliTool.value]. Empty for `clientPinned`
   /// CLIs (claude/flashskyai), where the native id equals [taskId]. Holds the

@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/foundation.dart';
 
 import 'dart:io' show Platform;
@@ -615,12 +616,16 @@ class SessionLifecycleService {
         : (cliTeamName.isNotEmpty ? cliTeamName : sessionId);
     final cli = isSimple
         ? (session.cli ??
-              memberForLaunch.cli ??
-              activePreset?.cli ??
-              kDefaultCli)
+              memberForLaunch.cli?.agentId ??
+              activePreset?.cli.agentId ??
+              kDefaultCli.agentId)
         : (team != null
-              ? _memberLaunchCli(team, memberForLaunch, session: session)
-              : (memberForLaunch.cli ?? kDefaultCli));
+              ? _memberLaunchCli(
+                  team,
+                  memberForLaunch,
+                  session: session,
+                ).agentId
+              : (memberForLaunch.cli?.agentId ?? kDefaultCli.agentId));
     final tools = [cli.value];
     final teamId = (team?.id ?? plan.teamId ?? session.sessionTeam).trim();
 
@@ -680,7 +685,7 @@ class SessionLifecycleService {
 
     final resume = await _resolveResume(
       roots: roots,
-      cli: cli,
+      cli: legacyCliOf(cli),
       taskId: taskId,
       env: launchEnv,
       transcriptRoots: rootsForResume,
@@ -783,12 +788,16 @@ class SessionLifecycleService {
         : (cliTeamName.isNotEmpty ? cliTeamName : sessionId);
     final cli = isSimple
         ? (session.cli ??
-              memberForLaunch.cli ??
-              activePreset?.cli ??
-              kDefaultCli)
+              memberForLaunch.cli?.agentId ??
+              activePreset?.cli.agentId ??
+              kDefaultCli.agentId)
         : (team != null
-              ? _memberLaunchCli(team, memberForLaunch, session: session)
-              : (memberForLaunch.cli ?? kDefaultCli));
+              ? _memberLaunchCli(
+                  team,
+                  memberForLaunch,
+                  session: session,
+                ).agentId
+              : (memberForLaunch.cli?.agentId ?? kDefaultCli.agentId));
     final tools = [cli.value];
     final teamId = (team?.id ?? plan.teamId ?? session.sessionTeam).trim();
     final transcriptRoots = isSimple
@@ -828,7 +837,7 @@ class SessionLifecycleService {
 
     final resume = await _resolveResume(
       roots: roots,
-      cli: cli,
+      cli: legacyCliOf(cli),
       taskId: taskId,
       env: launchEnv,
       transcriptRoots: rootsForResume,
@@ -999,7 +1008,9 @@ class SessionLifecycleService {
         name: plan.cliTeamName.trim().isNotEmpty
             ? plan.cliTeamName.trim()
             : session.sessionId,
-        cli: member.cli ?? session.cli ?? kDefaultCli,
+        cli: legacyCliOf(
+          session.cli ?? member.cli?.agentId ?? kDefaultCli.agentId,
+        ),
         members: [member],
         skillIds: runtimePlan.runtimeBundle.skillIds,
         pluginIds: runtimePlan.runtimeBundle.pluginIds,
@@ -1314,7 +1325,7 @@ class SessionLifecycleService {
         memberBinding?.taskId.trim() ?? session.sessionId.trim();
     CliTool? resolvedCli;
     if (isPersonal) {
-      resolvedCli = session.cli ?? kDefaultCli;
+      resolvedCli = legacyCliOf(session.cli ?? kDefaultCli.agentId);
     } else {
       resolvedCli = cli;
     }

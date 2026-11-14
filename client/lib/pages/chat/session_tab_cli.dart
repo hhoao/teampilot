@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import '../../models/cli_preset.dart';
 import '../../models/team_config.dart';
 import '../../services/chat/session/chat_tab.dart';
@@ -20,7 +21,9 @@ CliTool resolveSessionTabCli({
   // Simple / personal: pin from AppSession.cli. Team tabs must not prefer
   // session.cli — that field is Simple-only; use binding lock via resolver.
   if (isPersonal) {
-    return session?.cli ?? personalFallbackCli ?? kDefaultCli;
+    final pinned = session?.cli;
+    if (pinned != null) return legacyCliOf(pinned);
+    return personalFallbackCli ?? kDefaultCli;
   }
   if (team == null) return kDefaultCli;
 

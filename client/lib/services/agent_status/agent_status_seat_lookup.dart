@@ -1,6 +1,6 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
 
-import '../../models/agent_identity.dart';
 import '../../models/team_config.dart';
 import 'agent_attention_state.dart';
 import 'agent_status_seat_lookup_port.dart';

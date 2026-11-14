@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/launch/connect/chat_session_shell_factory.dart';
 import 'package:teampilot/services/chat/session/chat_tab_store.dart';
@@ -435,7 +436,7 @@ final class _ComposerHarness {
             sessionId: _sessionId,
             workspaceId: 'ws-1',
             sessionTeam: '',
-            cli: cli,
+            cli: cli.agentId,
             createdAt: 0,
           );
     store.registerSession(tab);

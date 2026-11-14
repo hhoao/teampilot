@@ -1,33 +1,42 @@
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
 import '../../../../models/app_session.dart';
 import '../../../../models/session_member_binding.dart';
 import '../../../../models/team_config.dart';
 import '../../session/chat_tab.dart';
 import 'launch_acp_policy.dart';
 
-bool _memberAcpSupported({required String targetId, required CliTool? cli}) =>
-    acpAvailabilityFor(cli: cli, targetId: targetId) !=
+bool _memberAcpSupported({required String targetId, required AgentId? cli}) =>
+    acpAvailabilityFor(
+      cli: cli == null ? null : legacyCliOf(cli),
+      targetId: targetId,
+    ) !=
     AcpAvailability.unsupported;
 
 bool resolveMemberBindingAcp({
   required String targetId,
-  required CliTool? cli,
+  required AgentId? cli,
   required bool requested,
 }) {
   if (!_memberAcpSupported(targetId: targetId, cli: cli)) return false;
-  return resolveAcpOnTarget(cli: cli, targetId: targetId, requested: requested);
+  return resolveAcpOnTarget(
+    cli: cli == null ? null : legacyCliOf(cli),
+    targetId: targetId,
+    requested: requested,
+  );
 }
 
 bool _requestedMemberAcpSeed(
-  CliTool? cli, {
+  AgentId? cli, {
   required bool seedClaudeMemberAcp,
   required bool seedCodexMemberAcp,
   required bool seedCursorMemberAcp,
   required bool seedOpencodeMemberAcp,
-}) => switch (cli) {
-  CliTool.claude => seedClaudeMemberAcp,
-  CliTool.codex => seedCodexMemberAcp,
-  CliTool.cursor => seedCursorMemberAcp,
-  CliTool.opencode => seedOpencodeMemberAcp,
+}) => switch (cli?.value) {
+  'claude' => seedClaudeMemberAcp,
+  'codex' => seedCodexMemberAcp,
+  'cursor' => seedCursorMemberAcp,
+  'opencode' => seedOpencodeMemberAcp,
   _ => false,
 };
 

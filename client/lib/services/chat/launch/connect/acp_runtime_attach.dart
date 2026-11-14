@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../../models/app_session.dart';
@@ -147,7 +148,7 @@ class AcpRuntimeAttach {
       _host.updateTabRunning(tab.sessionId);
       return true;
     }
-    final cli = session.cli;
+    final cli = session.cli == null ? null : legacyCliOf(session.cli!);
     if (cli == null) {
       throw StateError('ACP session requires session.cli');
     }

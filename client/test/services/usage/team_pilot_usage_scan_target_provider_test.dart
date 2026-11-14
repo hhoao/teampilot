@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/app_session.dart';
@@ -18,7 +19,7 @@ void main() {
       sessionId: 's1',
       workspaceId: 'w1',
       folders: const [WorkspaceFolder(path: '/home/me/proj')],
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       createdAt: 1,
     );
     final provider = TeamPilotUsageScanTargetProvider(
@@ -48,13 +49,13 @@ void main() {
       sessionId: 's1',
       workspaceId: 'w1',
       sessionTeam: 'team1',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       folders: const [WorkspaceFolder(path: '/home/me/proj')],
       members: const [
         SessionMemberBinding(
           rosterMemberId: 'dev',
           taskId: 'task-dev',
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
         ),
       ],
       createdAt: 1,
@@ -81,7 +82,7 @@ void main() {
       sessionId: 's1',
       workspaceId: 'w1',
       sessionTeam: 'team1',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       folders: const [WorkspaceFolder(path: '/home/me/proj')],
       createdAt: 1,
     );
@@ -104,7 +105,7 @@ void main() {
       sessionId: 'old',
       workspaceId: 'w1',
       folders: const [WorkspaceFolder(path: '/home/me/proj')],
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       createdAt: 100,
       updatedAt: 200,
     );
@@ -112,7 +113,7 @@ void main() {
       sessionId: 'recent',
       workspaceId: 'w1',
       folders: const [WorkspaceFolder(path: '/home/me/proj')],
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       createdAt: 100,
       updatedAt: 900,
     );

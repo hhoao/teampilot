@@ -167,7 +167,7 @@ void main() {
     final delivery = PromptDelivery(
       id: 'delivery-direct-grid-ack',
       seat: const RuntimeSeatKey(sessionId: 's', memberId: 'm'),
-      cli: CliTool.codex.agentId,
+      cli: AgentId('codex'),
       text: text,
       normalizedText: text,
       promptEpoch: 1,
@@ -261,7 +261,7 @@ void main() {
 
       await shell.emitPtyOutput('gpt-5.6-luna default · /tmp\r\n›\r\n');
       final delivery = await coordinator.submit(
-        PromptDeliveryRequest(seat: seat, cli: CliTool.codex.agentId, text: text),
+        PromptDeliveryRequest(seat: seat, cli: AgentId('codex'), text: text),
       );
       final issuing = coordinator.issueSubmit(delivery.id);
       // Stage the composer row so the paste needle ACKs; the CR then commits
@@ -569,7 +569,7 @@ final class _DeliveryHarness {
             sessionId: 's',
             workspaceId: 'workspace',
             sessionTeam: '',
-            cli: cli,
+            cli: cli.agentId,
             createdAt: 0,
           );
     tab.memberShells['m'] = shell.session;

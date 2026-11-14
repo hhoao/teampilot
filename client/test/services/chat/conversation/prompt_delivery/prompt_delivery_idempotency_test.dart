@@ -1,6 +1,5 @@
-import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery_coordinator.dart';
@@ -45,7 +44,7 @@ void main() {
   PromptDeliveryRequest request({required String text, String? deliveryId}) =>
       PromptDeliveryRequest(
         seat: seat,
-        cli: CliTool.codex.agentId,
+        cli: AgentId('codex'),
         text: text,
         deliveryId: deliveryId,
       );

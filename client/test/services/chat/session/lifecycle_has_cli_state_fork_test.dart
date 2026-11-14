@@ -1,8 +1,8 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
@@ -45,7 +45,7 @@ void main() {
     sessionId: 'fork-session-id',
     workspaceId: 'ws1',
     folders: [WorkspaceFolder(path: '/tmp/proj')],
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     nativeSessionIds: nativeIds,
     createdAt: 1,
   );

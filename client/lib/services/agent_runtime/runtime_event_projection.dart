@@ -1,7 +1,7 @@
 import 'dart:async';
 
+import 'package:teampilot/models/agent_identity.dart';
 import '../../cubits/agent_attention_cubit.dart';
-import '../../models/agent_identity.dart';
 import '../../models/team_config.dart';
 import '../agent_status/agent_attention_state.dart';
 import '../agent_status/ask_user_question.dart';

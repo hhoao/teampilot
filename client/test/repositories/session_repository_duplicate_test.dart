@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -76,7 +77,7 @@ void main() {
     expect(fork.isSimple, isTrue);
     expect(fork.sessionId, isNot(source.sessionId));
     expect(fork.display, 'My chat (copy)');
-    expect(fork.cli, CliTool.claude);
+    expect(fork.cli, const AgentId('claude'));
     expect(fork.folders.length, source.folders.length);
     expect(fork.firstFolderPath, source.firstFolderPath);
     expect(fork.launchState, AppSessionLaunchState.created);

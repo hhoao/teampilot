@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
@@ -194,7 +195,7 @@ final class _RecordingChatCubit extends ChatCubit {
             sessionId: 'session-1',
             workspaceId: 'workspace-1',
             sessionTeam: '',
-            cli: CliTool.gemini,
+            cli: AgentId('gemini'),
             acp: true,
             createdAt: 0,
           );

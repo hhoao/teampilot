@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import '../../models/app_session.dart';
 import '../../models/automation.dart';
 import '../../models/team_config.dart';
@@ -21,7 +22,7 @@ AppSession? findBoundSession(String? sessionId, List<AppSession> sessions) {
 /// cannot supply a CLI — both return null (no filtering).
 CliTool? bindingCliFilter(AppSession? boundSession) {
   if (boundSession == null || !boundSession.isSimple) return null;
-  return boundSession.cli ?? kDefaultCli;
+  return legacyCliOf(boundSession.cli ?? kDefaultCli.agentId);
 }
 
 /// Sessions the automation can be rebound to, in sidebar order.

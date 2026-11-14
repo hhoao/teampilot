@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
@@ -111,7 +112,7 @@ void main() {
         sessionId: 'sess-perf',
         workspaceId: 'ws-1',
         folders: const [WorkspaceFolder(path: '/work/project')],
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         createdAt: 1,
         updatedAt: 1,
       );

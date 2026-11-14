@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -102,7 +103,7 @@ void main() {
       final session = AppSession(
         sessionId: 's1',
         workspaceId: 'w1',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         acp: true,
         createdAt: 1,
       );
@@ -145,7 +146,7 @@ void main() {
       final session = AppSession(
         sessionId: 's1',
         workspaceId: 'w1',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         acp: true,
         createdAt: 1,
       );
@@ -219,7 +220,7 @@ void main() {
       final session = AppSession(
         sessionId: 's1',
         workspaceId: 'w1',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         acp: true,
         createdAt: 1,
       );
@@ -265,7 +266,7 @@ void main() {
     final session = AppSession(
       sessionId: 's1',
       workspaceId: 'w1',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       acp: true,
       createdAt: 1,
     );
@@ -356,7 +357,7 @@ void main() {
         SessionMemberBinding(
           rosterMemberId: 'lead',
           taskId: 'task-lead',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           acp: true,
         ),
       ],

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/session/session_open_status.dart';
 import 'package:teampilot/models/app_session.dart';
@@ -182,7 +183,7 @@ void main() {
     final session = AppSession(
       sessionId: 'sess-acp',
       workspaceId: 'ws1',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       acp: true,
       createdAt: 1,
     );
@@ -230,7 +231,7 @@ void main() {
           rosterMemberId: 'builder-1',
           typeId: 'builder',
           taskId: 'task-builder-1',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
           acp: true,
         ),
       ],

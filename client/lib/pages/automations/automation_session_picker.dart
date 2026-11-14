@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_ui/shared_ui.dart';
 
@@ -57,7 +58,7 @@ class AutomationSessionPickerDialog extends StatelessWidget {
                       key: ValueKey('automation-session-${session.sessionId}'),
                       leading: session.cli == null
                           ? null
-                          : CliBrandIcon(cli: session.cli!, size: 22),
+                          : CliBrandIcon(cli: legacyCliOf(session.cli!), size: 22),
                       title: Text(sessionListDisplayTitle(session, l10n)),
                       selected: session.sessionId == selectedId,
                       onTap: () => Navigator.of(context).pop(session.sessionId),

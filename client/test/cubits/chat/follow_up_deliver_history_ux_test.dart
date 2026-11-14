@@ -1,9 +1,9 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/failed_message_record.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/pages/chat/history_continue_delivery.dart';
 import 'package:teampilot/services/chat/conversation/follow_up/follow_up_queue.dart';
 
@@ -115,7 +115,7 @@ final class _RecordingChatCubit extends ChatCubit {
           sessionId: 'session-1',
           workspaceId: 'workspace-1',
           sessionTeam: '',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           createdAt: 0,
         ),
     );

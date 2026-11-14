@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -114,11 +115,11 @@ CliTool? landingAcpPolicyCli({
   for (final member in stampedMembers) {
     final cli = member.cli;
     if (!member.acp || cli == null) continue;
-    fallback ??= cli;
-    final policies = policiesForAcp(cli);
+    fallback ??= legacyCliOf(cli);
+    final policies = policiesForAcp(legacyCliOf(cli));
     if (policies.contains(LaunchSecurityPolicy.ask) &&
         policies.contains(LaunchSecurityPolicy.fullAccess)) {
-      return cli;
+      return legacyCliOf(cli);
     }
   }
   return fallback;
@@ -223,7 +224,7 @@ ComposePermissionControl? buildSessionAcpComposePermissionControl({
             LaunchSecurityPolicy.fullAccess;
   return acpComposePermissionControl(
     current: current,
-    supported: registry.launchSecurityFor(cli).policiesFor(acp: true),
+    supported: registry.launchSecurityFor(legacyCliOf(cli)).policiesFor(acp: true),
     l10n: l10n,
     onSelected: onSelected,
   );

@@ -1,10 +1,10 @@
 import 'dart:async';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
-import '../models/agent_identity.dart';
 import '../models/app_session.dart';
 import '../models/cursor_usage_account.dart';
 import '../models/session_usage_dashboard.dart';

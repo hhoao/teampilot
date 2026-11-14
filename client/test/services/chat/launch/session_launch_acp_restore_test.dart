@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
@@ -188,7 +189,7 @@ AppSession _mixedSession() => AppSession(
     SessionMemberBinding(
       rosterMemberId: 'lead',
       taskId: 'task-lead',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       acp: true,
     ),
   ],

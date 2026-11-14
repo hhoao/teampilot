@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -8,7 +9,7 @@ void main() {
       sessionId: 's1',
       workspaceId: 'w1',
       createdAt: 1,
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
     );
     expect(s.acp, isFalse);
     // Explicit false, so a later default/inference change cannot flip a
@@ -22,7 +23,7 @@ void main() {
       sessionId: 's1',
       workspaceId: 'w1',
       createdAt: 1,
-      cli: CliTool.gemini,
+      cli: AgentId('gemini'),
     );
     expect(s.acp, isTrue);
     expect(s.toJson()['acp'], isTrue);
@@ -33,7 +34,7 @@ void main() {
       sessionId: 's1',
       workspaceId: 'w1',
       createdAt: 1,
-      cli: CliTool.qoder,
+      cli: AgentId('qoder'),
     );
     expect(s.acp, isTrue, reason: 'Qoder is ACP-only');
     expect(s.toJson()['acp'], isTrue);
@@ -66,7 +67,7 @@ void main() {
       sessionId: 's1',
       workspaceId: 'w1',
       createdAt: 1,
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       acp: true,
     );
     expect(AppSession.fromJson(on.toJson()).acp, isTrue);
@@ -75,7 +76,7 @@ void main() {
       sessionId: 's1',
       workspaceId: 'w1',
       createdAt: 1,
-      cli: CliTool.gemini,
+      cli: AgentId('gemini'),
       acp: false,
     );
     expect(geminiOff.acp, isFalse);
@@ -88,7 +89,7 @@ void main() {
       sessionId: 's1',
       workspaceId: 'w1',
       createdAt: 1,
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       acp: true,
     );
     expect(off.acpPermission, LaunchSecurityPolicy.fullAccess);
@@ -98,7 +99,7 @@ void main() {
       sessionId: 's1',
       workspaceId: 'w1',
       createdAt: 1,
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       acp: true,
       acpPermission: LaunchSecurityPolicy.ask,
     );

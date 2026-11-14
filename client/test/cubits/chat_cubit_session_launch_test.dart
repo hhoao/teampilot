@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/services/chat/session/session_connect_request.dart';
@@ -715,7 +716,7 @@ void main() {
         rosterMembers: liveTeam.members,
         memberClis: {'team-lead': CliTool.claude},
       )).session;
-      expect(session.bindingFor('team-lead')?.cli, CliTool.claude);
+      expect(session.bindingFor('team-lead')?.cli, const AgentId('claude'));
 
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(

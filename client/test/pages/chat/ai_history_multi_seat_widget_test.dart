@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:ai_message_ui/ai_message_ui.dart';
 import 'package:flutter/material.dart';
@@ -32,7 +33,7 @@ void main() {
     sessionId: id,
     workspaceId: 'ws-1',
     folders: const [WorkspaceFolder(path: '/work/project')],
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     createdAt: 1,
     updatedAt: 1,
   );

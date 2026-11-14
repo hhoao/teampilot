@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/workspace_icon_ref.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -733,11 +734,11 @@ void main() {
         'builder-0',
         'builder-1',
       ]);
-      expect(session.bindingFor('team-lead')?.cli, CliTool.claude);
-      expect(session.bindingFor('builder-0')?.cli, CliTool.opencode);
-      expect(session.bindingFor('builder-1')?.cli, CliTool.opencode);
+      expect(session.bindingFor('team-lead')?.cli, const AgentId('claude'));
+      expect(session.bindingFor('builder-0')?.cli, const AgentId('opencode'));
+      expect(session.bindingFor('builder-1')?.cli, const AgentId('opencode'));
       final disk = (await repo.loadSessions()).single;
-      expect(disk.bindingFor('builder-0')?.cli, CliTool.opencode);
+      expect(disk.bindingFor('builder-0')?.cli, const AgentId('opencode'));
     },
   );
 
@@ -868,10 +869,10 @@ void main() {
         'new-member',
         cli: CliTool.codex,
       );
-      expect(first.cli, CliTool.codex);
+      expect(first.cli, const AgentId('codex'));
       expect(
         (await repo.loadSessions()).single.bindingFor('new-member')?.cli,
-        CliTool.codex,
+        const AgentId('codex'),
       );
 
       final second = await repo.ensureMemberBinding(
@@ -879,10 +880,10 @@ void main() {
         'new-member',
         cli: CliTool.cursor,
       );
-      expect(second.cli, CliTool.codex);
+      expect(second.cli, const AgentId('codex'));
       expect(
         (await repo.loadSessions()).single.bindingFor('new-member')?.cli,
-        CliTool.codex,
+        const AgentId('codex'),
       );
     },
   );
@@ -941,7 +942,7 @@ void main() {
         contains(clonedSession.sessionId),
       );
 
-      expect(clonedSession.bindingFor('team-lead')?.cli, CliTool.cursor);
+      expect(clonedSession.bindingFor('team-lead')?.cli, const AgentId('cursor'));
       expect(clonedSession.bindingFor('worker')?.cli, isNull);
     },
   );

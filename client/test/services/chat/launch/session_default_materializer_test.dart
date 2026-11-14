@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_state.dart';
 import 'package:teampilot/services/chat/session/session_create_request.dart';
@@ -190,7 +191,7 @@ void main() {
         );
         expect(loaded, hasLength(1));
         expect(loaded.single.acp, isFalse);
-        expect(loaded.single.members.single.cli, CliTool.gemini);
+        expect(loaded.single.members.single.cli, const AgentId('gemini'));
         expect(loaded.single.members.single.acp, isTrue);
       },
     );

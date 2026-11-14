@@ -1,3 +1,5 @@
+import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
 import '../services/chat/launch/session/launch_acp_policy.dart';
@@ -162,7 +164,7 @@ class AppSession {
     String sessionTeam = '',
     String profileId = '',
     String cliTeamName = '',
-    CliTool? cli,
+    AgentId? cli,
     String provider = '',
     String model = '',
     String effort = '',
@@ -184,7 +186,10 @@ class AppSession {
     LaunchSecurityPolicy acpPermission = LaunchSecurityPolicy.fullAccess,
   }) {
     final trimmedTeam = sessionTeam.trim();
-    final resolvedAcp = acp ?? (trimmedTeam.isEmpty && acpForcedByCli(cli));
+    final resolvedAcp =
+        acp ??
+        (trimmedTeam.isEmpty &&
+            acpForcedByCli(cli == null ? null : legacyCliOf(cli)));
     return AppSession._(
       sessionId: sessionId,
       workspaceId: workspaceId,
@@ -263,7 +268,7 @@ class AppSession {
       sessionTeam: json['sessionTeam'] as String? ?? '',
       profileId: json['profileId'] as String? ?? '',
       cliTeamName: json['cliTeamName'] as String? ?? '',
-      cli: CliTool.tryParse(json['cli'] as String?),
+      cli: tryDecodeAgentId(json['cli']),
       provider: json['provider'] as String? ?? '',
       model: json['model'] as String? ?? '',
       effort: json['effort'] as String? ?? '',
@@ -332,7 +337,7 @@ class AppSession {
   final String sessionTeam;
   final String profileId;
   final String cliTeamName;
-  final CliTool? cli;
+  final AgentId? cli;
 
   /// Simple launch: denormalized provider/model/effort (see [simpleIdentity]).
   final String provider;
@@ -391,7 +396,7 @@ class AppSession {
     if (!isSimple) {
       throw StateError('simpleIdentity requires a Simple (unteamed) session');
     }
-    final resolvedCli = cli ?? kDefaultCli;
+    final resolvedCli = legacyCliOf(cli ?? kDefaultCli.agentId);
     return SimpleLaunchIdentity(
       cli: resolvedCli,
       provider: provider.trim(),
@@ -425,7 +430,7 @@ class AppSession {
     String? sessionTeam,
     String? profileId,
     String? cliTeamName,
-    CliTool? cli,
+    AgentId? cli,
     String? provider,
     String? model,
     String? effort,

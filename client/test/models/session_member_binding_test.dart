@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/session_member_binding.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -26,10 +27,10 @@ void main() {
     const withCli = SessionMemberBinding(
       rosterMemberId: 'team-lead',
       taskId: 't1',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
     );
     final back = SessionMemberBinding.fromJson(withCli.toJson());
-    expect(back.cli, CliTool.claude);
+    expect(back.cli, const AgentId('claude'));
     expect(withCli.toJson()['cli'], 'claude');
 
     final legacy = SessionMemberBinding.fromJson({
@@ -39,7 +40,7 @@ void main() {
     expect(legacy.cli, isNull);
 
     final kept = withCli.withNativeSessionId('cursor', 'native-1');
-    expect(kept.cli, CliTool.claude);
+    expect(kept.cli, const AgentId('claude'));
     expect(kept.nativeSessionIds['cursor'], 'native-1');
   });
 

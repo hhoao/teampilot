@@ -1,4 +1,4 @@
-import '../../../models/agent_identity.dart';
+import 'package:teampilot/models/agent_identity.dart';
 import '../../../models/team_config.dart';
 import '../../../models/workspace.dart';
 import '../../agent_runtime/runtime_event.dart';

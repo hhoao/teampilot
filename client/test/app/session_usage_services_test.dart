@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -88,7 +89,7 @@ void main() {
       sessionId: 'old',
       workspaceId: 'w1',
       folders: const [WorkspaceFolder(path: '/home/me/proj')],
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       createdAt: 1,
       updatedAt: 1,
     );
@@ -96,7 +97,7 @@ void main() {
       sessionId: 'recent',
       workspaceId: 'w1',
       folders: const [WorkspaceFolder(path: '/home/me/proj')],
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       createdAt: 1,
       updatedAt: DateTime.now().millisecondsSinceEpoch,
     );

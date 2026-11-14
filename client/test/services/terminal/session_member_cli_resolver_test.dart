@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/cli_preset.dart';
@@ -23,7 +24,7 @@ void main() {
         persistedSession: AppSession(
           sessionId: 's1',
           workspaceId: 'w1',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
           createdAt: 1,
         ),
         team: null,
@@ -114,7 +115,7 @@ void main() {
           SessionMemberBinding(
             rosterMemberId: 'team-lead',
             taskId: 'task',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
           ),
         ],
         createdAt: 1,

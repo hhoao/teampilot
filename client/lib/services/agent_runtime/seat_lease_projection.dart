@@ -1,5 +1,5 @@
+import 'package:teampilot/models/agent_identity.dart';
 import '../../cubits/seat_lease_cubit.dart';
-import '../../models/agent_identity.dart';
 import '../../models/team_config.dart';
 import '../agent_status/seat_lease.dart';
 import '../cli/registry/capabilities/chat_interaction_capability.dart';

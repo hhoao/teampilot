@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/cli_preset.dart';
 import '../../../../models/session_member_binding.dart';
 import '../../../../models/team_config.dart';
@@ -29,7 +30,7 @@ Map<String, CliTool> resolveSessionMemberCliLocks({
 /// Prefer an exact [rosterMemberId] match; otherwise any binding with the same
 /// [typeId]. Returns null when there is no usable match (or source `cli` is
 /// null / legacy).
-CliTool? copyCliFromSourceBinding({
+AgentId? copyCliFromSourceBinding({
   required List<SessionMemberBinding> sourceMembers,
   required String rosterMemberId,
   required String typeId,

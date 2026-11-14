@@ -1,4 +1,4 @@
-import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -171,7 +171,7 @@ void main() {
       PromptDelivery(
         id: deliveryId,
         seat: RuntimeSeatKey(sessionId: destinationId, memberId: 'team-lead'),
-        cli: CliTool.claude.agentId,
+        cli: AgentId('claude'),
         text: 'exact\nrequest',
         normalizedText: 'exact request',
         promptEpoch: 1,

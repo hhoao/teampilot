@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import '../../../../models/app_session.dart';
 import '../../../../models/cli_preset.dart';
 import '../../../../models/runtime_target.dart';
@@ -256,13 +257,13 @@ class SessionConnectOrchestrator {
     final isSimple = plan.mode == SessionRuntimeMode.simple;
     final member = plan.member;
     final cli = isSimple
-        ? (session.cli ?? member.cli ?? kDefaultCli)
+        ? (session.cli ?? member.cli?.agentId ?? kDefaultCli.agentId)
         : sessionMemberLaunchCli(
             session: session,
             team: team!,
             member: member,
             globalPresets: lifecycle.globalPresets,
-          );
+          ).agentId;
 
     final offHome = workspaceProvision.isOffHome(launchTarget);
     late final RuntimeContext workContext;
@@ -272,7 +273,7 @@ class SessionConnectOrchestrator {
       final provision = await workspaceProvision.ensureReady(
         target: launchTarget,
         workspaceId: workspace.workspaceId,
-        cli: cli,
+        cli: legacyCliOf(cli),
         trustedDirectories: [
           for (final folder in workspace.folders) folder.path,
         ],
@@ -284,7 +285,9 @@ class SessionConnectOrchestrator {
       workContext = await lifecycle.resolveWorkContextForTargetId(
         launchTarget.id,
       );
-      remoteCliPath = await workspaceProvision.provisioner.localCliPath(cli);
+      remoteCliPath = await workspaceProvision.provisioner.localCliPath(
+        legacyCliOf(cli),
+      );
     }
 
     void report(CliInstallPhase phase, {String? detail}) {
@@ -365,7 +368,7 @@ class SessionConnectOrchestrator {
         sessionId: session.sessionId,
         teamId: teamId,
         cliTeamName: runtimeTeamId,
-        cli: cli,
+        cli: legacyCliOf(cli),
         members: cliTeamRosterMembers(session, team),
         member: member,
         workingDirectory: workingDirectory,
@@ -384,7 +387,7 @@ class SessionConnectOrchestrator {
       );
 
       await registry
-          .capability<McpCapability>(cli)
+          .capability<McpCapability>(legacyCliOf(cli))
           ?.maybeRemoveStaleProjectTeammateBus(
             fs: workContext.fs,
             extraServers: extraMcpServers,
@@ -438,7 +441,7 @@ class SessionConnectOrchestrator {
             ),
       sessionId: session.sessionId,
       runtimeBundle: plan.runtimeBundle,
-      cli: cli,
+      cli: legacyCliOf(cli),
       memberId: nativeMemberId,
       team: team,
       executable: remoteCliPath,
@@ -449,7 +452,9 @@ class SessionConnectOrchestrator {
       'ms=${nativePluginStarted.elapsedMilliseconds}',
     );
 
-    final postFlush = registry.capability<CliSessionCapability>(cli);
+    final postFlush = registry.capability<CliSessionCapability>(
+      legacyCliOf(cli),
+    );
     if (postFlush != null) {
       await postFlush.afterManifestFlush(
         PostManifestFlushContext(

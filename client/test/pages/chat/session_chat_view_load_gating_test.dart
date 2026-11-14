@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:ai_message_core/ai_message_core.dart'
     show ExternalStoreAiThreadRuntime;
 import 'package:flutter/material.dart';
@@ -114,7 +116,7 @@ AppSession _session(String sessionId, {CliTool cli = CliTool.claude}) =>
       sessionId: sessionId,
       workspaceId: 'ws-1',
       folders: const [WorkspaceFolder(path: '/work')],
-      cli: cli,
+      cli: cli.agentId,
       createdAt: 1,
     );
 
@@ -511,7 +513,7 @@ void main() {
               ),
             ).captured.single
             as AppSession;
-    expect(loaded.cli, CliTool.cursor);
+    expect(loaded.cli, const AgentId('cursor'));
   });
 
   testWidgets(
@@ -537,7 +539,7 @@ void main() {
                 ),
               ).captured.single
               as AppSession;
-      expect(loaded.cli, CliTool.cursor);
+      expect(loaded.cli, const AgentId('cursor'));
     },
   );
 
@@ -548,7 +550,7 @@ void main() {
         sessionId: 's1',
         workspaceId: 'ws-1',
         folders: const [WorkspaceFolder(path: '/work')],
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         nativeSessionIds: const {'cursor': 'native-1'},
         createdAt: 1,
       );
@@ -575,7 +577,7 @@ void main() {
                 ),
               ).captured.single
               as WorkspaceLaunchContext;
-      expect(ctx.session.cli, CliTool.cursor);
+      expect(ctx.session.cli, const AgentId('cursor'));
       expect(ctx.session.nativeSessionIds['cursor'], 'native-1');
     },
   );

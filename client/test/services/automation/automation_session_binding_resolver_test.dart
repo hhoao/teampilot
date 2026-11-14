@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/automation.dart';
@@ -33,7 +34,7 @@ AppSession _session({
   sessionId: id,
   workspaceId: workspaceId,
   display: 'Session $id',
-  cli: cli,
+  cli: cli?.agentId,
   sessionTeam: sessionTeam,
   archived: archived,
   purpose: purpose,

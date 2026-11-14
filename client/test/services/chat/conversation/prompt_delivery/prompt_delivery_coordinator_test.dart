@@ -1,9 +1,7 @@
 import 'dart:async';
 
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery_coordinator.dart';
@@ -30,7 +28,7 @@ void main() {
   });
 
   PromptDeliveryRequest request({required String text}) =>
-      PromptDeliveryRequest(seat: seat, cli: CliTool.codex.agentId, text: text);
+      PromptDeliveryRequest(seat: seat, cli: AgentId('codex'), text: text);
 
   RuntimeEventEnvelope promptSubmitted({required String text}) =>
       RuntimeEventEnvelope(
@@ -216,7 +214,7 @@ void main() {
       final delivery = PromptDelivery(
         id: 'd1',
         seat: seat,
-        cli: CliTool.codex.agentId,
+        cli: AgentId('codex'),
         text: 'recover me',
         normalizedText: 'recover me',
         promptEpoch: 1,
@@ -301,7 +299,7 @@ void main() {
       final delivery = PromptDelivery(
         id: 'd1',
         seat: seat,
-        cli: CliTool.codex.agentId,
+        cli: AgentId('codex'),
         text: 'never issued',
         normalizedText: 'never issued',
         promptEpoch: 1,

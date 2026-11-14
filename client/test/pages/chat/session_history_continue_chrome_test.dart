@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/session/session_continue_overrides_controller.dart';
@@ -58,7 +59,7 @@ void main() {
       sessionId: 's1',
       workspaceId: 'w1',
       folders: const [WorkspaceFolder(path: '/w')],
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: 'anthropic',
       model: 'claude-sonnet',
       effort: 'high',
@@ -225,7 +226,7 @@ void main() {
           SessionMemberBinding(
             rosterMemberId: 'team-lead',
             taskId: 'task',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
           ),
         ],
         createdAt: 1,

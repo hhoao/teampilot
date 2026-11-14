@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../session/chat_tab_store.dart';
@@ -700,7 +701,7 @@ class SessionShellConnector implements SessionShellConnectPort {
       rosterMemberId: member.id,
       typeId: type.id,
       taskId: _uuid.v4(),
-      cli: locked,
+      cli: locked.agentId,
     );
     tab.persistedSession = session.copyWith(
       members: [...session.members, binding],

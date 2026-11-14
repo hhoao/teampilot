@@ -1,3 +1,5 @@
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
 import '../../../../models/app_session.dart';
 import '../../../../models/cli_preset.dart';
 import '../../../../models/session_continue_overrides.dart';
@@ -67,20 +69,20 @@ TeamMemberConfig memberForSessionConnect({
     globalPresets: globalPresets,
   );
 
-  if (lockedCli != null && resolved.cli != lockedCli) {
+  if (lockedCli != null && resolved.cli.agentId != lockedCli) {
     return _withInstanceIdentity(
       instance: member,
       launched: type.copyWith(
         provider: type.provider.trim().isNotEmpty
             ? type.provider
-            : team.providerForCli(lockedCli),
+            : team.providerForCli(legacyCliOf(lockedCli)),
         model: type.model.trim().isNotEmpty
             ? type.model
-            : team.modelForCli(lockedCli),
+            : team.modelForCli(legacyCliOf(lockedCli)),
         effort: type.effort.trim().isNotEmpty
             ? type.effort
-            : team.effortForCli(lockedCli),
-        cli: team.teamMode == TeamMode.mixed ? lockedCli : null,
+            : team.effortForCli(legacyCliOf(lockedCli)),
+        cli: team.teamMode == TeamMode.mixed ? legacyCliOf(lockedCli) : null,
         updateCli: team.teamMode == TeamMode.mixed,
         activePresetId: null,
         updateActivePresetId: true,
@@ -120,7 +122,7 @@ CliPreset? presetForSessionConnect({
     member: type,
     globalPresets: globalPresets,
   );
-  if (lockedCli != null && resolved.cli != lockedCli) {
+  if (lockedCli != null && resolved.cli.agentId != lockedCli) {
     return null;
   }
   return resolved.sourcePreset;
@@ -203,7 +205,7 @@ String _rosterMemberId(
   return member.id.trim();
 }
 
-CliTool? _lockedCli(AppSession session, String rosterMemberId) {
+AgentId? _lockedCli(AppSession session, String rosterMemberId) {
   if (rosterMemberId.isEmpty) return null;
   return session.bindingFor(rosterMemberId)?.cli;
 }

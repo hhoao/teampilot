@@ -1,7 +1,6 @@
 // Hand-maintained extensions for slang-generated [AppLocalizations].
 // Edit app_en.arb / app_zh.arb, then run `dart run slang` (see slang.yaml).
 
-import 'package:flutter/widgets.dart';
 
 import '../models/managed_provider.dart';
 import '../models/team_config.dart';

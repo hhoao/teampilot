@@ -1,8 +1,8 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/pages/automations/automation_session_picker.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
@@ -11,7 +11,7 @@ AppSession _session(String id) => AppSession(
   sessionId: id,
   workspaceId: 'ws1',
   display: 'Session $id',
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   createdAt: 1,
 );
 

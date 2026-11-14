@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_member_binding.dart';
@@ -9,7 +10,7 @@ void main() {
     sessionId: 's1',
     workspaceId: 'w1',
     createdAt: 1,
-    cli: cli,
+    cli: cli?.agentId,
     sessionTeam: team,
     acp: acp,
   );

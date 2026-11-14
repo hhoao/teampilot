@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:uuid/uuid.dart';
 
@@ -951,7 +952,7 @@ class SessionRepository {
       sessionTeam: sessionTeam,
       profileId: '',
       cliTeamName: cliTeamName,
-      cli: trimmedTeam.isEmpty ? cli : null,
+      cli: trimmedTeam.isEmpty ? cli?.agentId : null,
       provider: trimmedTeam.isEmpty ? (provider?.trim() ?? '') : '',
       model: trimmedTeam.isEmpty ? (model?.trim() ?? '') : '',
       effort: trimmedTeam.isEmpty ? (effort?.trim() ?? '') : '',
@@ -1128,7 +1129,7 @@ class SessionRepository {
         rosterMemberId: trimmedMemberId,
         typeId: (typeId ?? trimmedMemberId).trim(),
         taskId: const Uuid().v4(),
-        cli: cli,
+        cli: cli.agentId,
       );
       await _writeSession(
         fs,
@@ -1481,7 +1482,7 @@ class SessionRepository {
           '(source ${source.sessionId} is teamed)',
         );
       }
-      final cli = source.cli ?? kDefaultCli;
+      final cli = source.cli ?? kDefaultCli.agentId;
       final tool = cli.value;
       final now = DateTime.now().millisecondsSinceEpoch;
       final newSessionId = const Uuid().v4();
@@ -1489,7 +1490,7 @@ class SessionRepository {
       final persisted = source.nativeSessionIds[tool]?.trim() ?? '';
       final pinsOwnTranscript =
           CliToolRegistry.builtIn()
-              .capability<AiHistoryCapability>(cli)
+              .capability<AiHistoryCapability>(legacyCliOf(cli))
               ?.binding ==
           ResumeBinding.clientPinned;
       final seededNativeId = persisted.isNotEmpty

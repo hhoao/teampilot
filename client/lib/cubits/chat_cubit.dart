@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:collection/collection.dart';
 import 'package:file_picker/file_picker.dart';
@@ -3492,7 +3493,8 @@ class ChatCubit extends Cubit<ChatState>
 
   CliTool _cliForRewindSeat(AppSession session, String memberId) {
     if (session.isSimple) {
-      return session.cli ?? _cliForPtySeat(session, memberId);
+      final pinned = session.cli;
+    return pinned == null ? _cliForPtySeat(session, memberId) : legacyCliOf(pinned);
     }
     return _cliForPtySeat(session, memberId);
   }

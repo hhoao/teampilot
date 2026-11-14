@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/session/acp/acp_chat_runtime_cubit.dart';
@@ -152,7 +153,7 @@ void main() {
       final session = AppSession(
         sessionId: 's1',
         workspaceId: 'w1',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         acp: true,
         createdAt: 1,
       );
@@ -266,7 +267,7 @@ AppSession _mixedSession() => AppSession(
     SessionMemberBinding(
       rosterMemberId: 'lead',
       taskId: 'task-lead',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       acp: true,
     ),
   ],

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -62,14 +63,14 @@ void main() {
         expect(memory.provider, 'openai');
         expect(memory.model, 'gpt-4o');
         expect(memory.effort, 'medium');
-        expect(memory.cli, CliTool.cursor);
+        expect(memory.cli, const AgentId('cursor'));
 
         final disk = (await repo.loadSessions()).single;
         expect(disk.presetId, '');
         expect(disk.provider, 'openai');
         expect(disk.model, 'gpt-4o');
         expect(disk.effort, 'medium');
-        expect(disk.cli, CliTool.cursor);
+        expect(disk.cli, const AgentId('cursor'));
       },
     );
 

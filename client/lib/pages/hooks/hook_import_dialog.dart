@@ -1,10 +1,10 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../cubits/hook_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/agent_identity.dart';
 import '../../models/hook_entry.dart';
 import '../../models/team_config.dart';
 import '../../services/hook/hook_repository.dart';

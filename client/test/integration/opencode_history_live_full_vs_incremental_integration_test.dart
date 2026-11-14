@@ -30,6 +30,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -125,7 +126,7 @@ void main() {
         sessionId: 'sess-ui',
         workspaceId: 'ws-1',
         folders: const [WorkspaceFolder(path: '/work/project')],
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         createdAt: 1,
         updatedAt: 1,
       );
@@ -328,7 +329,7 @@ void main() {
           sessionId: 'sess-ui',
           workspaceId: 'ws-1',
           folders: const [WorkspaceFolder(path: '/work/project')],
-          cli: CliTool.opencode,
+          cli: AgentId('opencode'),
           createdAt: 1,
           updatedAt: 1,
         );

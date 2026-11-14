@@ -56,7 +56,7 @@ void main() {
         sessionId: 's1',
         workspaceId: 'w1',
         display: 'ACP',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         acp: true,
         createdAt: 10,
       );
@@ -66,7 +66,7 @@ void main() {
 
       final acpStub = acpEntry.toListSession('w1');
       expect(acpStub.acp, isTrue);
-      expect(acpStub.cli, CliTool.claude);
+      expect(acpStub.cli, const AgentId('claude'));
       expect(isAcpChatSession(acpStub), isTrue);
 
       final roundTripped = SessionListEntry.fromJson(acpEntry.toJson());
@@ -78,7 +78,7 @@ void main() {
         sessionId: 's2',
         workspaceId: 'w1',
         display: 'PTY',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         createdAt: 11,
       );
       final ptyEntry = SessionListEntry.fromSession(pty);

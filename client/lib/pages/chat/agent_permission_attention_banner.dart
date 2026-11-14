@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:ai_message_ui/ai_message_ui.dart';
 import 'package:flutter/material.dart';
@@ -386,7 +387,7 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
   /// Seat CLI — same lock resolution as compose / turn interrupt.
   CliTool _resolveSeatCli(BuildContext context, {required String seatId}) {
     if (session.isSimple || session.sessionTeam.trim().isEmpty) {
-      return session.cli ?? kDefaultCli;
+      return session.cli == null ? kDefaultCli : legacyCliOf(session.cli!);
     }
 
     TeamProfile? team;

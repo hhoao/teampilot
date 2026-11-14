@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/app_session.dart';
@@ -294,7 +295,7 @@ void main() {
         workspaceId: workspaceId,
         folders: const [WorkspaceFolder(path: '/work/cursor')],
         sessionTeam: '',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         launchState: AppSessionLaunchState.created,
         createdAt: 1,
         updatedAt: 1,

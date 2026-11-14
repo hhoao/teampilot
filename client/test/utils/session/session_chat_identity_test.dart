@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -14,7 +15,7 @@ AppSession _session({
   display: display,
   createdAt: 1,
   updatedAt: updatedAt,
-  cli: cli,
+  cli: cli?.agentId,
   presetId: presetId,
 );
 

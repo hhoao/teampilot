@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import '../../../models/cli_preset.dart';
 import '../../../models/team_config.dart';
 import '../session/session_working_resolver.dart';
@@ -120,12 +121,16 @@ final class TabMemberCoordinationFactory {
   TeamProfile _fallbackTeam(ChatTab tab, bool isPersonal) {
     final session = tab.persistedSession;
     if (isPersonal) {
-      return TeamProfile(id: '', name: '', cli: session?.cli ?? kDefaultCli);
+      return TeamProfile(
+        id: '',
+        name: '',
+        cli: legacyCliOf(session?.cli ?? kDefaultCli.agentId),
+      );
     }
     return TeamProfile(
       id: session?.sessionTeam.trim() ?? '',
       name: '',
-      cli: session?.cli ?? kDefaultCli,
+      cli: legacyCliOf(session?.cli ?? kDefaultCli.agentId),
       teamMode: tab.teamBus != null ? TeamMode.mixed : TeamMode.native,
     );
   }

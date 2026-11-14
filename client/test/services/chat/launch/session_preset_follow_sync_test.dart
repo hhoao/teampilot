@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/cli_preset.dart';
@@ -54,7 +55,7 @@ void main() {
     final session = AppSession(
       sessionId: 's1',
       workspaceId: 'w1',
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       presetId: 'p-cursor',
       provider: 'old-account',
       model: 'old-model',
@@ -70,14 +71,14 @@ void main() {
     expect(patched.model, 'composer-2.5');
     expect(patched.effort, 'high');
     expect(patched.presetId, 'p-cursor');
-    expect(patched.cli, CliTool.cursor);
+    expect(patched.cli, const AgentId('cursor'));
   });
 
   test('simple matching fields returns null', () {
     final session = AppSession(
       sessionId: 's1',
       workspaceId: 'w1',
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       presetId: 'p-cursor',
       provider: 'new-account',
       model: 'composer-2.5',
@@ -97,7 +98,7 @@ void main() {
     final session = AppSession(
       sessionId: 's1',
       workspaceId: 'w1',
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       provider: 'old-account',
       model: 'old-model',
       createdAt: 1,

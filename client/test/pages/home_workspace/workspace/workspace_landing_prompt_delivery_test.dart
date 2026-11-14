@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,7 +48,7 @@ void main() {
     final session = AppSession(
       sessionId: 'sess-acp',
       workspaceId: 'ws',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       acp: true,
       createdAt: 1,
     );
@@ -82,7 +83,7 @@ void main() {
     final session = AppSession(
       sessionId: 'sess-acp',
       workspaceId: 'ws',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       acp: true,
       createdAt: 1,
     );
@@ -99,7 +100,7 @@ void main() {
     final session = AppSession(
       sessionId: 'sess-pty',
       workspaceId: 'ws',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       createdAt: 1,
     );
     expect(
@@ -122,7 +123,7 @@ void main() {
     final session = AppSession(
       sessionId: 'sess-acp',
       workspaceId: 'ws',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       acp: true,
       createdAt: 1,
     );
@@ -147,7 +148,7 @@ void main() {
     final session = AppSession(
       sessionId: 'sess-pty',
       workspaceId: 'ws',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       createdAt: 1,
     );
     String? seenMessage;
@@ -253,7 +254,7 @@ AppSession _mixedAcpSession() => AppSession(
     SessionMemberBinding(
       rosterMemberId: 'team-lead',
       taskId: 't1',
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       acp: true,
     ),
   ],

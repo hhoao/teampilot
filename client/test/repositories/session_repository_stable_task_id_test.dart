@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/session_member_binding.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -26,12 +27,12 @@ void main() {
       SessionMemberBinding(
         rosterMemberId: 'team-lead',
         taskId: 'fixed-lead-task',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
       ),
       SessionMemberBinding(
         rosterMemberId: 'builder',
         taskId: 'fixed-builder-task',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
       ),
     ];
 
@@ -92,13 +93,13 @@ void main() {
       SessionMemberBinding(
         rosterMemberId: 'team-lead',
         taskId: 'fixed-lead-task',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
       ),
       SessionMemberBinding(
         rosterMemberId: 'builder-0',
         typeId: 'builder',
         taskId: 'fixed-builder-task',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
       ),
     ];
 

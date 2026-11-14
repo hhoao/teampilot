@@ -1,4 +1,4 @@
-import '../../../../models/agent_identity.dart';
+import 'package:teampilot/models/agent_identity.dart';
 import '../../../../models/cli_preset.dart';
 import '../../../../models/team_config.dart';
 import '../../../cli/registry/capabilities/terminal_behavior_capability.dart';

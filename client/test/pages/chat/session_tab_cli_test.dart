@@ -1,3 +1,5 @@
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
 import 'package:teampilot/services/chat/session/chat_tab_info.dart';
@@ -22,7 +24,7 @@ void main() {
         sessionId: id,
         workspaceId: 'ws',
         sessionTeam: sessionTeam,
-        cli: sessionCli,
+        cli: sessionCli?.agentId,
         members: members,
         createdAt: 0,
       )
@@ -99,7 +101,7 @@ void main() {
           SessionMemberBinding(
             rosterMemberId: 'coder',
             taskId: 'task',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
           ),
         ],
       ),
@@ -130,13 +132,13 @@ void main() {
           SessionMemberBinding(
             rosterMemberId: 'team-lead',
             taskId: 'task-lead',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
           ),
           SessionMemberBinding(
             rosterMemberId: 'builder-0',
             typeId: 'builder',
             taskId: 'task-b0',
-            cli: CliTool.opencode,
+            cli: AgentId('opencode'),
           ),
         ],
       ),

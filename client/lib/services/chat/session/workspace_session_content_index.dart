@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 
 import '../../../models/app_session.dart';
@@ -277,17 +278,17 @@ class WorkspaceSessionContentIndex {
       return [
         _Seat(
           memberId: '',
-          cli: session.cli ?? kDefaultCli,
+          cli: legacyCliOf(session.cli ?? kDefaultCli.agentId),
           memberLabel: '',
         ),
       ];
     }
-    final teamCli = session.cli ?? kDefaultCli;
+    final teamCli = legacyCliOf(session.cli ?? kDefaultCli.agentId);
     return [
       for (final binding in session.members)
         _Seat(
           memberId: binding.rosterMemberId,
-          cli: binding.cli ?? teamCli,
+          cli: binding.cli == null ? teamCli : legacyCliOf(binding.cli!),
           memberLabel: binding.typeId.trim().isNotEmpty
               ? binding.typeId
               : binding.rosterMemberId,

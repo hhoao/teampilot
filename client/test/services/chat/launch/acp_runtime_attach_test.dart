@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -397,7 +399,7 @@ void main() {
           SessionMemberBinding(
             rosterMemberId: 'lead',
             taskId: 'task-lead',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
             acp: true,
           ),
         ],
@@ -455,7 +457,7 @@ void main() {
         SessionMemberBinding(
           rosterMemberId: 'lead',
           taskId: 'task-lead',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           acp: true,
         ),
       ],
@@ -500,7 +502,7 @@ void main() {
           SessionMemberBinding(
             rosterMemberId: 'lead',
             taskId: 'task-lead',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
             acp: true,
           ),
         ],
@@ -946,7 +948,7 @@ AppSession _mixedSession({
     SessionMemberBinding(
       rosterMemberId: 'lead',
       taskId: 'task-lead',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       acp: acp,
       acpPermission: acpPermission,
     ),
@@ -961,7 +963,7 @@ AppSession _personalSession({
 }) => AppSession(
   sessionId: 's1',
   workspaceId: 'w1',
-  cli: cli,
+  cli: cli.agentId,
   acp: true,
   acpPermission: acpPermission,
   createdAt: 1,

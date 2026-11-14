@@ -1,9 +1,9 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../../l10n/l10n_extensions.dart';
-import '../../../models/agent_identity.dart';
 import '../../../models/session_usage_dashboard.dart';
 import '../../../models/team_config.dart';
 import '../../../widgets/cli/cli_brand_icon.dart';

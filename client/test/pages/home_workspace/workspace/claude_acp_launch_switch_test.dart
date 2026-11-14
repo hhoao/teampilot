@@ -1,3 +1,5 @@
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_member_binding.dart';
@@ -164,7 +166,7 @@ void main() {
         String targetId = 'local',
       }) => resolveMemberBindingAcp(
         targetId: targetId,
-        cli: cli,
+        cli: cli?.agentId,
         requested: requested,
       );
 
@@ -183,7 +185,7 @@ void main() {
       expect(
         resolveMemberBindingAcp(
           targetId: 'wsl:Ubuntu',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           requested: true,
         ),
         isFalse,
@@ -191,7 +193,7 @@ void main() {
       expect(
         resolveMemberBindingAcp(
           targetId: 'wsl:Ubuntu',
-          cli: CliTool.gemini,
+          cli: AgentId('gemini'),
           requested: true,
         ),
         isFalse,
@@ -202,7 +204,7 @@ void main() {
 
   group('stampMemberAcp', () {
     SessionMemberBinding member(CliTool cli, String id) =>
-        SessionMemberBinding(rosterMemberId: id, taskId: 'task-$id', cli: cli);
+        SessionMemberBinding(rosterMemberId: id, taskId: 'task-$id', cli: cli.agentId);
 
     List<SessionMemberBinding> stamp({
       required List<SessionMemberBinding> members,
@@ -337,7 +339,7 @@ void main() {
           SessionMemberBinding(
             rosterMemberId: 'lead',
             taskId: 't',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
             acp: true,
           ),
         ],
@@ -362,7 +364,7 @@ void main() {
           SessionMemberBinding(
             rosterMemberId: 'lead',
             taskId: 't',
-            cli: CliTool.opencode,
+            cli: AgentId('opencode'),
             acp: true,
           ),
         ],
@@ -387,7 +389,7 @@ void main() {
           SessionMemberBinding(
             rosterMemberId: 'lead',
             taskId: 't',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
             acp: true,
           ),
         ],

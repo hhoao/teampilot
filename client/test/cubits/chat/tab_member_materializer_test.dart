@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/session/acp/acp_chat_runtime_cubit.dart';
@@ -295,7 +296,7 @@ void main() {
             sessionId: 'sess-1',
             workspaceId: 'ws-1',
             sessionTeam: '',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
             acp: true,
             createdAt: 0,
           );
@@ -578,13 +579,13 @@ class _AcpSeatHarness {
         SessionMemberBinding(
           rosterMemberId: 'worker',
           taskId: 't1',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           acp: true,
         ),
         SessionMemberBinding(
           rosterMemberId: 'pty-worker',
           taskId: 't2',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
         ),
       ],
     );

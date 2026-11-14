@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot/models/member_instance.dart';
 import 'package:teampilot/models/session_member_binding.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -98,7 +99,7 @@ List<SessionMemberBinding> matrixSessionBindings({
           rosterMemberId: inst.instanceId,
           typeId: inst.type.id,
           taskId: 'matrix-task-${inst.instanceId}',
-          cli: inst.type.cli ?? team.cli,
+          cli: (inst.type.cli ?? team.cli).agentId,
         ),
   ];
 }
