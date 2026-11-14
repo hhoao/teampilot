@@ -2594,3 +2594,41 @@ U1/U2a-1/U2a-2/U2b/U2c 全部完成，**会话 / preset / provider / team 四大
 ### 42.5 结转
 
 U3 剩余：`SimpleLaunchFourTuple` / `GenerateModelPoolEntry` / `TeamGenerationSettings.nativeCli` / `SessionPreferences.cli` / `LaunchPlan.cli` / `ConfigProfileLaunchContext.cli` 等扁平 launch DTO；`CliTool.values` 25 处 → `registry.all`；decode 去兜底 / `qoderCn` 别名 / journal legacy-name 兼容；l10n 99 个 case（D8 留 app）；最后删 `CliTool` 枚举与 legacy `CliToolRegistry` 双轨、收敛 app↔package 双份副本。
+
+## 43. Spec 10.20 验收记录（U3b：`TeamGenerationSettings` 身份簇 → `AgentId`）
+
+日期 2026-11-14。BASE = `8387220c2`（10.19 / U3a + merge main）。**状态：`DONE`（全绿，一次通过）**。
+
+### 43.1 交付
+
+| commit | 内容 |
+|---|---|
+| `0cd141225` | `refactor(generation): carry TeamGenerationSettings identity as AgentId` —— **14 文件 +61/−53**（本系列最小批次） |
+
+翻转 `models/team_generation_settings.dart` 里全部 `cli` / `nativeCli`（一次 trial 实测 **31 编译错误 / lib 12 / 8 文件**）：
+- `GenerateModelPoolEntry.cli`、`TeamGenerationSettings.nativeCli`、`TeamGenerationSettingsSnapshot.nativeCli`、`TeamGenerationGeneratorSnapshot.nativeCli` → `AgentId`
+- const 默认值统一 `kDefaultAgentId`（10.18 引入），`fromJson` / `decodeCli()` 用 `tryDecodeAgentId` / `decodeAgentId(..., fallback: kDefaultCli.value)`
+- `hydrateTeamGenerationSettings` 的 `cli: preset.cli`、`syntheticPoolPreset` 的 `cli: entry.cli`、`generated_team_commit_service.teamCli` 统一 AgentId（后者原本是 `Object` join，翻转后顺势清理）
+- 持久化格式不变（`toJson` 仍写 `.value`）
+
+### 43.2 边界策略（沿用 §41.2 / §42.2）
+
+保持 `CliTool`：`TeamGenerationCompatibility.evaluateTeamPool(nativeCli:)`（legacy capability 查询）、`registry.tryGet/capability`、`workspace_landing_generate_settings_dialog` 的 UI 状态 `_nativeCli` / `_PoolRow.cli`（下拉项 `List<CliTool>` / `_nativeCliItems`）。读取点 `legacyCliOf(...)`，构造点 `.agentId`。
+
+### 43.3 「上一批的桥变 bug」第二次命中
+
+- `generated_team_plan_validator.dart:254`：`legacyCliOf(entry.preset.cli) != frozen.nativeCli`——`frozen.nativeCli` 翻成 `AgentId` 后，10.16 加的桥变成跨类型比较（`unrelated_type_equality_checks` 抓到），会让 native pool 的 CLI 一致性校验恒不匹配。修为 `entry.preset.cli != frozen.nativeCli`。
+- 3 处 test 里的 `cli: legacyCliOf(preset.cli)`（同为 10.16 桥）→ `cli: preset.cli`。
+
+§41.3 的「翻完一批必须回看上一批的桥」在本批再次验证有效，已固化为标准步骤。
+
+### 43.4 验证（实测）
+
+- `flutter analyze` **77 / 0**（= HEAD 基线，逐条 diff 0 新增；1 个跨类型比较修复 + duplicate/unused import 清理）。`dart format` 14 文件（2 个变化）。
+- 定向：`team_generation_settings_test` + `services/chat/team_generation` + `workspace_landing_generate_settings_dialog_test` **+106**（首轮 1 个动态断言失败 → 修复后绿）。
+- 全量 suite `/tmp/spec10-20-full-suite.log` **EXIT=0**、`15:13 +12772 ~2: All tests passed!`、`[E]`0 / `Some tests failed`0（**无回归轮**）。
+- `CliTool`：**1548 → 1535 处**、356 → 355 文件。生成物 sha `f6c12147…` 未变。
+
+### 43.5 结转
+
+U3 剩余：`SimpleLaunchFourTuple` / `SessionPreferences.cli` / `LaunchPlan.cli` / `ConfigProfileLaunchContext.cli` 等扁平 launch DTO（多数是纯值对象、与 legacy registry 强耦合）；`CliTool.values` 25 处 → `registry.all`；decode 去兜底 / `qoderCn` 别名 / journal legacy-name 兼容；l10n 99 个 case（D8 留 app）；最后删 `CliTool` 枚举与 legacy `CliToolRegistry` 双轨、收敛 app↔package 双份副本。
