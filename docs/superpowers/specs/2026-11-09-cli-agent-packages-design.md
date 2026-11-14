@@ -2444,3 +2444,57 @@ U2b（`AppProviderConfig`）与 U2c（`TeamConfig` / `TeamMemberConfig`）仍按
 
 U2b（`AppProviderConfig.cli`）、U2c（`TeamMemberConfig.cli` + `TeamProfile.cli` + `*ForCli` 系列）、U3（`SimpleLaunchIdentity` / `SimpleLaunchFourTuple` / `GenerateModelPoolEntry` / `SessionPreferences`）。
 `CliPreset` 完成后，U2c 的 `TeamProfile.cli` 是下一块硬骨头：它同时压着 `team.effortForCli/providerForCli/modelForCli` 与整个 team-config UI。
+
+## 40. Spec 10.17 验收记录（U2b：`AppProviderConfig.cli` → `AgentId`）
+
+日期 2026-11-14。BASE = `58572f2c5`（10.16 / U2a-2）。**状态：`DONE`**（全量 suite 仅 1 个 harness 段错误 flake，非本改回归）。
+
+### 40.1 交付
+
+| commit | 内容 |
+|---|---|
+| `775e32603` | `refactor(providers): carry AppProviderConfig identity as AgentId` —— **111 文件 +543/−428** |
+
+`AppProviderConfig.cli` → `AgentId`（`fromJson` 用 `decodeAgentId(json['cli'], fallback: cliFallback?.value ?? kDefaultCli.value)`，`toJson` 仍写 `.value`，**provider 文件格式不变**）。
+
+**规模认知修正**：翻转前实测 679 个编译错误，其中 **176 个落在 `provider_presets*.dart` 的 pure-data 常量表**（claude 4 个 part、codex、flashskyai、opencode、qoder、cursor、antigravity、codebuddy、grok 共 12 个文件，109 处 `cli: CliTool.x`）。这些是纯机械替换，实际手写逻辑只有 ~99 处、26 文件。§10.10 里「U2b 大」的估计因此偏保守。
+
+### 40.2 边界策略
+
+- **`AppProviderState` 与 `AppProviderRepository` 保持 `CliTool`**：`providersByCli: Map<CliTool, List<AppProviderConfig>>`、`selectedCli`、`providersFor(CliTool)`、`loadProviders/saveProviders(CliTool)` 全部不动。理由：`providersFor`/`setSelectedCli` 有 55 个调用点，翻状态类型要连带改 55 处（多数传局部 `CliTool`）；而把 `provider.cli` 在读取处 `legacyCliOf(...)` 只需 ~40 处且都是单行。**边界成本低于类型扩散成本**，与 U2a-2 的 `CliPresetsCubit` 判断一致。
+- `AppProviderFormPage(cli:)`、`CliEffortPickerField(cli:)`、`llmProvider*Route(cli:)`、`providerModelCount`、`appProviderToolLabel` 等仍收 `CliTool` 的 API 原样保留。
+- `export 'team_config.dart' show CliTool;` 保留（仍有大量消费方通过它拿 `CliTool`）。
+
+### 40.3 本批抓到 13 处跨类型比较（全部是真 bug）
+
+`unrelated_type_equality_checks` 报出 13 处 `provider.cli != CliTool.x`——翻转后**恒为 true**，会把「这个 provider 属于哪个 CLI」的判定全部打反：
+
+| 文件 | 语义后果 |
+|---|---|
+| `cubits/app_provider_cubit.dart` | 凭据链接环路守卫 `backLink.cli == cli` 恒 false → 环路检测失效，可能写出指向自己的 provider 链接 |
+| `claude/capabilities/provider.dart` | claude 的 model picker 模式恒 `hidden` |
+| `claude/claude_bootstrap_entry.dart` / `codex/codex_bootstrap_entry.dart` | ACP 启动时恒取不到官方 OAuth / API key |
+| `claude/provider/claude_official_provider.dart` / `codex/provider/codex_official_provider.dart` | 「是否官方 provider」恒 false → 登录/导入/探针能力全丢 |
+| `claude/provider_persistence.dart` / `cursor/provider_persistence.dart` | 凭据探针不再适用于本 CLI 的 provider |
+| `cursor/capabilities/provider.dart` | cursor 的凭据能力 `appliesTo` 恒 false |
+| `flashskyai/provider/flashskyai_provider_mirror.dart`（2 处） | 镜像会把 flashskyai 自己的行再镜像一遍；codex 行被误判成 anthropic |
+| `opencode/provider/opencode_credential_kind.dart` | OpenCode 凭据类型恒 `none` |
+| `widgets/app_provider/provider_credential_action_bar.dart` | Cursor 导入路径不再补 `auth.json` |
+
+统一修法：`provider.cli != AgentId('x')`（用身份值比较，不引入 `legacyCliOf` 往返）。**这是 §33.2 三通道扫描的第三次实弹命中**（10.8 投递确认、10.16 preset 跟随、本批 13 处）——身份类型迁移必须把 `unrelated_type_equality_checks` 当作必查项。
+
+### 40.4 一处需要说明的降级
+
+`provider_credential_action_bar.dart` 的 `_revokeConfirmMessage` 原本是 11 臂 `switch (CliTool)`（**纯 l10n 文案，D8 要求留 app**）。改为 `switch (provider.cli.value)` 的字符串匹配 + `_` 兜底，兜底用 `l10n.claude.officialCredentialsRevokeConfirm(name:)`（与通用文案同义），**不把未知身份误标成某个具体 CLI**。这是 §30.3 裁定的延续：l10n 不搬包，但键控方式随身份迁移改为字符串。
+
+### 40.5 验证（实测）
+
+- `flutter analyze` **77 / 0**（= HEAD 基线，逐条 diff 0 新增）。
+- 定向：`test/services/cli` + `services/provider` + `services/provider_usage` + `models/provider_presets` + `cubits` + `widgets/app_provider` + `pages/llm_config` + `pages/managed_providers` + `repositories/app_provider_repository_test` **+1728** 全绿（含 5 处动态断言修复）。
+- 全量 suite `/tmp/spec10-17-full-suite.log`：**EXIT=1，唯一失败是 `test/pages/system/log_viewer_test.dart` 在 *加载* 阶段 `Shell subprocess crashed with segmentation fault`** —— 不是断言失败，是 harness 段错误。该文件**单独跑 +6 全绿**，且与 provider 代码零交集。计数 `+12761 ~2 -1`：12761 + 6（被段错误跳过的 log_viewer 用例） = **12767 = HEAD 基线总数**，即除该 flake 外全绿。
+- `CliTool`：**1721 → 1578 处**、382 → 360 文件（本批净减 143 处，是目前单批最大降幅，因 `AppProviderConfig.cli` 被大量读取）。
+- 生成物 sha `f6c12147…` 未变。
+
+### 40.6 结转
+
+U2c（`TeamMemberConfig.cli` + `TeamProfile.cli` + `effortForCli/providerForCli/modelForCli` 系列）是 identity 迁移的最后一块硬骨头；之后进入 U3（`SimpleLaunchIdentity` / `SimpleLaunchFourTuple` / `GenerateModelPoolEntry` / `SessionPreferences` / `TeamLaunchBundle`）与 `CliTool.values` 27 处的 `registry.all` 替换，最后才可删 `CliTool` 枚举与 legacy `CliToolRegistry` 双轨。
