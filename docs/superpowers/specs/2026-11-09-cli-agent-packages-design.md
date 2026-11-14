@@ -2672,3 +2672,42 @@ U3 剩余：`SimpleLaunchFourTuple` / `SessionPreferences.cli` / `LaunchPlan.cli
 ### 44.5 结转
 
 `appProviderToolLabel` 11-case + UI 下拉 `TpSelect<CliTool>` / `CliTool.values`（需连同下拉泛型一起做）；`provider_credential_action_bar.dart` 保留的 2 处 capability 查询桥（等 legacy `CliToolRegistry` 删除时收尾）；U3 扁平 launch DTO；`CliTool.values` 契约断言侧；decode 去兜底 / `qoderCn` 别名 / journal legacy-name 兼容；最后删 `CliTool` 枚举与 legacy 双轨、收敛 app↔package 双份副本。
+
+## 45. Spec 10.22 验收记录（`appProviderToolLabel` → identity 键控；l10n switch 家族收尾）
+
+日期 2026-11-15。BASE = `967dc8437`（10.21）+ merge main `aefa56ce6`。**状态：`DONE`（全绿）**。
+
+### 45.1 交付
+
+| commit | 内容 |
+|---|---|
+| `4fff30672` | `refactor(l10n): key the provider tool label by agent identity` —— **7 文件 +52/−39** |
+
+`appProviderToolLabel` 是用户第一轮点名的 `l10n_extensions.dart:38-52` 11-case switch，也是该文件最后一个 `CliTool` 硬编码：
+- 签名 `CliTool cli` → `AgentId cli`；`switch (cli)` → `switch (cli.value)`，11 case 转字符串（qoderCn → `'qoder-cn'`），加 `_ => cli.value` 兜底（未知身份显示原始 id，不误标其它 CLI）
+- 移除 `import '../models/team_config.dart';`（`CliTool` 是该文件唯一用途）
+- 调用方 5 文件（`app_shell` ×3、`app_provider_form_sheet` ×2、`app_provider_list_panel`、`acp_permission_card`、`agent_permission_attention_banner`）改传 `AgentId`：多数加 `.agentId`，`list_panel` 顺带删 1 处 `legacyCliOf` 桥
+- 复用 10.21 的 `provider_credential_identity_gate_test.dart`，新增「every registered identity resolves a provider tool label」case；**反向验证**：删 l10n 的 grok case → RED → 恢复 GREEN
+
+**`l10n_extensions.dart` 现在 0 个 `CliTool`**——用户第一轮点名的四个位置（`cli_bootstrap_wiring`、`session_preferences_cubit` 的 4 个 setter、`l10n_extensions`、`hook_event`）中，l10n 与 hook_event 已清零，`session_preferences` 的 setter 已在 10.2 删除。
+
+### 45.2 验证（实测）
+
+- `flutter analyze` **77 / 0**（= HEAD 基线，逐条 diff 0 新增 0 消除；1 个 unused import 清理后归零）。
+- gate +4 全绿，反向验证 RED→GREEN；定向 `test/widgets/app_provider` + `test/widgets/cli` + `test/pages/chat` + `test/app` **+446** 全绿。
+- 全量 suite 首跑 `/tmp/spec10-22-full-suite.log` **EXIT=1**：132 个文件在**加载阶段**批量失败，全部是 `SocketException: Connection refused` / `Connection closed before full header`（flutter_tester harness 的 localhost 连接瞬时故障，非断言失败；抽查两个文件单独跑全绿；端口 TIME-WAIT 仅 340，远未耗尽）→ 复核 `/tmp/spec10-22-full-suite-rerun.log` **EXIT=0**、`15:30 +12776 ~2: All tests passed!`、`[E]`0（+4 = 新 gate case）。
+- `CliTool`：**1452 → 1440 处**（-12）、354 → 353 文件。生成物 sha `f6c12147…` 未变。
+
+### 45.3 环境 flake 记录（供后续排查）
+
+本系列共遇到 4 次非代码 flake，均**单独跑通过**，重跑即绿：
+1. 10.16 `embedded_ssh_server_test`: `Address already in use (errno=98)`（端口抢占）
+2. 10.18 `acp_chat_runtime_cubit_test`: `Shell subprocess crashed with segmentation fault`（加载阶段）
+3. 10.21 `config_cubit_test`: `Shell subprocess cleanly reported an error`（加载阶段）
+4. 10.22 132 文件的 `SocketException: Connection refused`（harness 连接批量失败）
+
+判定准则：失败出现在**加载阶段**（而非断言）且错误为 socket/segfault/connection 类，即为 harness flake；用「单独跑该文件」验证，不因此改动代码。
+
+### 45.4 结转
+
+`TpSelect<CliTool>` / `CliTool.values` 下拉泛型（需连同 registry 驱动 items 一起做，注意 bootstrap 时序）；`provider_credential_action_bar` 保留的 2 处 capability 查询桥；U3 扁平 launch DTO；`CliTool.values` 契约断言侧；decode 去兜底 / `qoderCn` 别名 / journal legacy-name 兼容；最后删 `CliTool` 枚举与 legacy 双轨、收敛 app↔package 双份副本。
