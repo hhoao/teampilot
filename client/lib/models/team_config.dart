@@ -51,8 +51,8 @@ enum CliTool {
 
 /// Single source of truth for the "default CLI" fallback. Tied to the
 /// generated `AgentManifest(defaultId:)` via the contract test in
-/// `app_agent_registry_test.dart`. Spec 10.4 replaces this one constant with
-/// `AgentId` during the `CliTool -> AgentId` identity migration.
+/// `app_agent_registry_test.dart`. The `CliTool -> AgentId` identity migration
+/// (Spec 10.5+) replaces this constant with an `AgentId`.
 const CliTool kDefaultCli = CliTool.claude;
 
 /// 团队协调模式：native = 单 CLI 原生团队（须注册 [TeamBehaviorCapability]）；

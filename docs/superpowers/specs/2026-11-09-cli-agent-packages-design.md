@@ -2032,3 +2032,64 @@ cd <worktree>/client && RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1 dart run tool/run_
 - **10.1 的 2 个遗留 no-op 注释 / `_configured` 顺序（§26.5，仍 open）**：`_EmptyModelCatalog` / `_NullAcpRuntime` 缺逐类 §19.3#2 注释；`_configured = true` 在 `registerAllAgents` 之前置位（建议移到 register 返回之后）。
 - **§24–§28 的 doc nit**（批量结转 Spec 10 facade / 注释清理，不逐条重列）。
 - **app↔package 双份副本收敛（§25.4#10 / §25.5(e)）**：`ClaudeTerminalBehavior` / `ClaudeNativeCommands` app 侧与 claude 包内两份重复实现 → **10.5** 收敛。
+
+## 30. Spec 10.5 阶段记录（presentation fan-out：图标表交付 + 剩余范围裁定）
+
+日期 2026-11-14。BASE = `8bbb9d695`（10.4 §29 交付终态）。**状态：`PARTIAL`** —— Task 1 已交付并全绿，Task 2/3 经实测判定为**无收益 churn 或需前置架构**，追加范围裁定后结转 10.6+；不是失败、不涉及任何 suite 豁免（终态全绿）。
+
+### 30.1 已交付：Task 1（`d59663d98`）
+
+`refactor(cli): key the fallback icon table by agent identity`，2 文件（`client/lib/widgets/cli/cli_brand_icon.dart` 改 + `client/test/widgets/cli/agent_fallback_icon_gate_test.dart` 新）。
+
+- 删 11 臂 `switch (CliTool)`，改 `const Map<String, IconData> _agentFallbackIcons`（键 = `AgentId.value`，11 个值逐条沿用旧 switch）+ `IconData? agentFallbackIcon(String)`；`cliToolIconData(CliTool)` 保留形参（type-level 过渡）并回落 `Icons.terminal_outlined`。
+- **运行时不查 registry**（纯 const 表），避免 10.3 式 configure 链回归；`CliTool` 形参未变，调用点零改动。
+- 编译器穷尽性由 3 个 gate case 替代：11 个注册身份全部有图标、`cliToolIconData` 与表逐项一致、未知身份返回 null。
+- 验证：`/tmp/spec10-5-full-suite.log` **EXIT=0**、末行 `14:44 +12762 ~2: All tests passed!`、`[E]`0 / `Some tests failed`0 / `Address already in use`0；对比 10.4 终态 `+12759` = **+3**（新增 gate 3 个 case）。`flutter analyze` **81 / 0**（含新测试在内 0 新增）。生成物 sha `f6c12147…` 未变（未触碰 packages）。worktree clean。
+
+### 30.2 入口实测：剩余 `CliTool` 表只有 5 个文件 / 114 箭头 case
+
+`grep -rn "CliTool\.[a-zA-Z]* *=>" client/lib` 实测：
+
+| 文件 | case | 性质 |
+|---|---|---|
+| `widgets/app_provider/provider_credential_action_bar.dart` | 66 | **纯 l10n 文案**（sectionTitle 11 + actionLabel 4×11 + revokeConfirm 11） |
+| `widgets/app_provider/provider_credential_messages.dart` | 22 | **纯 l10n 文案**（success 11 + genericFailure 11） |
+| `widgets/cli/cli_brand_icon.dart` | 11 → **0** | 已在 §30.1 消除 |
+| `l10n/l10n_extensions.dart` | 11 | `appProviderToolLabel` 文案 |
+| `services/chat/launch/session/member_acp_stamp.dart` | 4 | ACP seed 选择（claude/codex/cursor/opencode） |
+
+同形命中但**不是** `CliTool` switch、不计入：`cli_launch_custom_fields.dart`（按 `cliFieldKind`）、`toolchain_executable_discovery.dart`（按 git/node `toolId`）、`timeline_merge.dart`（按 delta 类型）。
+
+### 30.3 设计裁定（Task 2 / Task 3 不做，理由量化）
+
+**(1) 99 个 l10n case 不合并、不搬包。** D8 规定 arb 是唯一文案来源、文案留 app；agent 包拿不到 `AppLocalizations`。把 5 个 switch 合并成 1 张 identity-keyed 表，**条目数不变（88 个闭包条目）**、知识不减少，只是把「新增 CLI 改 5 处」变「改 1 处 88 条的表」，同时失去 `switch` 的编译期穷尽性（需另加冻结快照 gate）。判定为 **churn，不做**；真正的收敛发生在身份迁移之后（`switch (agentId)` 由模型层统一提供）。
+
+**(2) `member_acp_stamp` 4-case switch 不动。** 它映射「4 个有 ACP seed 偏好的 CLI」，与新增 CLI 无关（新 CLI 落在 `_ => false`），改成 `Map<String,bool>` 只是把 `switch` 换成查表、每次调用多建一个 map，零收益。
+
+**(3) provider preset 模板表（`managed_provider_cli_binding.dart` 的 `_officialTemplates`）与 credential UI 不在本检查点搬 capability。** 模板值是 `AppProviderConfig`（app 模型）且按 preset id 从 4 个 app 侧 `*ProviderPresets.byId` 取；capability 只能携带 preset id，app 侧仍需 `cli.value → Presets 类` 的映射表——**表只是搬家**。收益要等 provider preset 本身下沉，属 10.6+。
+
+**(4) app↔package 双份副本（`ClaudeTerminalBehavior` / `ClaudeNativeCommands`）现在无法收敛（修正 §29.5 的「10.5」估计）。** app 侧副本由 legacy `CliToolRegistry` 的 definition 使用、包内副本由 `ClaudeAgentDefinition` 使用；app **不得 import 具体 agent 包**，所以在 legacy 双轨（`cli_bootstrap_wiring` 17 段）删除之前，两份必须并存。实际收敛点 = legacy 删除（身份迁移完成之后），记 **10.7+**。
+
+### 30.4 身份迁移（`CliTool → AgentId`）实测规模与配方
+
+- 现状：`client/lib` **1826 处 `CliTool` / 420 文件**；`CliTool.values` 27 处（19 文件）。按目录：`services/cli` 549、`services/chat` 252、`widgets/app_provider` 134、`pages/home_workspace` 109、`cubits/` 106、`models/` 92，其余 ≤40。
+- `AgentId`（`teampilot-common`）已具备迁移所需的全部能力：`value` / `fromJson` / `toJson` / `==` / `hashCode`，**JSON 形态与 `CliTool.value` 完全一致**（持久化格式不变）。
+- 配方（每个批次必须独立可编译、全量 suite 为 ground truth）：
+  1. 桥接：`extension` 提供 `CliTool.agentId` 与 `AgentId → CliTool` 反查（迁移期双向）。
+  2. 叶子批次：按子系统把**内部**类型换成 `AgentId`，边界处 `.agentId` 转换；每批 1 个 commit + 定向测试。
+  3. 模型翻转：`TeamMemberConfig` / `AppProviderConfig` / `SessionUsage*` 等字段换 `AgentId`，`decode` 去 `?? claude` 兜底、保留 `qoder-cn` 别名与 journal legacy-name 兼容。
+  4. 删除 `CliTool` enum、legacy `CliToolRegistry` / `CliBootstrap`（`cli_bootstrap_wiring` 17 段）与 app↔package 双份副本。
+- 下一检查点 **10.6 = 首个叶子批次试点：usage 子系统**（`models/session_usage*.dart` + `services/usage/*` + `pages/usage/*`，约 30 文件；`Map<CliTool,int>` / `CliTool.index` 排序必须在试点中给出 `AgentId` 方案）。试点成功后再按目录批量推进。
+
+### 30.5 gate status + 结转
+
+| 约束 | 状态 | 实测 |
+|---|---|---|
+| 只经 `run_tests.dart`（`RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH=1`），不直接 `flutter test` | 满足 | 定向 + 全量均经 runner |
+| `flutter analyze --no-fatal-infos --no-fatal-warnings` 退出 0、`error •` 0、基线 81 | 满足 | `81 issues found`、`error •`=0（新增测试的 unused import 已在提交前修掉） |
+| 全量 suite 必须 EXIT=0 | 满足 | `/tmp/spec10-5-full-suite.log` EXIT=0、`+12762 ~2`、`[E]`0 |
+| 生成物 sha 不变 | 满足 | `f6c12147…061a`（未触碰 packages / 未重跑 build_runner） |
+| 仅显式路径提交、无 `git add -A` | 满足 | `d59663d98` 两文件；本节提交两文件（spec + 1 行过时注释修正） |
+| append-only | 满足 | 仅在文件末尾追加 §30，`git diff --numstat d59663d98 HEAD` 删除列 = 0 |
+
+**结转（10.6+）**：身份迁移 4 步配方（§30.4）；88+11 个 l10n case 随身份迁移改为 `switch (agentId)` 或保留（文案仍在 app）；`member_acp_stamp` 4 case；provider preset 表；legacy 双轨 + 双份副本；10.1 / 10.2 / 10.3 / 10.4 的既有 minors（§29.5 原样有效，未在本检查点处理）。
