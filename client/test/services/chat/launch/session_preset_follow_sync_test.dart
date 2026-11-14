@@ -43,7 +43,7 @@ void main() {
   const cursorPreset = CliPreset(
     id: 'p-cursor',
     name: 'Cursor',
-    cli: CliTool.cursor,
+    cli: AgentId('cursor'),
     provider: 'new-account',
     model: 'composer-2.5',
     effort: 'high',

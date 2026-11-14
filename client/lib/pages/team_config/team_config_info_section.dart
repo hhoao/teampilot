@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:teampilot/models/agent_identity.dart';
 import '../../widgets/settings/configured_status_badge.dart';
 
 import 'package:flutter/material.dart';
@@ -350,11 +351,11 @@ class TeamDefaultPresetRow extends StatelessWidget {
     String configLine;
     CliTool displayCli = catalogCli;
     if (activePreset != null) {
-      displayCli = activePreset.cli;
+      displayCli = legacyCliOf(activePreset.cli);
       final providers = context
           .watch<AppProviderCubit>()
           .state
-          .providersFor(activePreset.cli)
+          .providersFor(legacyCliOf(activePreset.cli))
           .toList(growable: false);
       final prov = activePreset.provider.trim();
       if (prov.isNotEmpty) {
@@ -367,7 +368,7 @@ class TeamDefaultPresetRow extends StatelessWidget {
       }
       hidesModelPicker = workspaceCliHidesModelPicker(
         registry,
-        activePreset.cli,
+        legacyCliOf(activePreset.cli),
         selectedProvider,
       );
       configLine = teamLaunchSummaryLine(

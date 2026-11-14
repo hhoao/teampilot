@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/cli_presets_cubit.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -41,7 +42,7 @@ void main() {
     expect(cubit.state.presets.length, 1);
     final preset = cubit.state.presets.first;
     expect(preset.name, 'New Preset');
-    expect(preset.cli, CliTool.claude);
+    expect(preset.cli, const AgentId('claude'));
     expect(preset.provider, 'p1');
     expect(preset.model, 'm1');
     expect(preset.effort, 'high');
@@ -75,7 +76,7 @@ void main() {
 
     final updated = cubit.state.presets.first;
     expect(updated.name, 'Updated');
-    expect(updated.cli, CliTool.claude);
+    expect(updated.cli, const AgentId('claude'));
     expect(updated.provider, 'p2');
     expect(updated.model, 'm2');
     expect(updated.effort, 'low');
@@ -99,7 +100,7 @@ void main() {
       model: 'gpt-5',
     );
 
-    expect(cubit.state.presets.single.cli, CliTool.cursor);
+    expect(cubit.state.presets.single.cli, const AgentId('cursor'));
     expect(cubit.state.presets.single.provider, 'other-account');
     expect(cubit.state.presets.single.model, 'gpt-5');
   });

@@ -29,7 +29,7 @@ void main() {
     return CliPreset(
       id: id,
       name: 'Beta',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: 'openai',
       model: 'gpt-4o',
       effort: 'medium',
@@ -56,7 +56,7 @@ void main() {
     test('cross-CLI preset is rejected', () {
       final patched = controller.patchPreset(
         session: simpleSession(),
-        preset: claudePreset().copyWith(cli: CliTool.codex),
+        preset: claudePreset().copyWith(cli: AgentId('codex')),
         lockedCli: CliTool.claude,
       );
 

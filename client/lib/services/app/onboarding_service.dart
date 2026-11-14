@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import '../../cubits/app_provider_cubit.dart';
 import '../../cubits/cli_presets_cubit.dart';
 import '../../cubits/launch_profile_cubit.dart';
@@ -32,7 +33,7 @@ class OnboardingService {
     final preset = cliPresetsCubit.state.presetById(trimmed);
     if (preset == null) return;
 
-    await appProviderCubit.setSelectedCli(preset.cli);
+    await appProviderCubit.setSelectedCli(legacyCliOf(preset.cli));
     appProviderCubit.selectProvider(preset.provider);
 
     await launchProfileCubit.applyDefaultPresetToAllIdentities(trimmed);

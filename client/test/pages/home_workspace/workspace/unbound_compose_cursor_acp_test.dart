@@ -1,3 +1,5 @@
+import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,7 +53,7 @@ void _stubCubit<TState>(Cubit<TState> cubit, TState state) {
   when(() => cubit.stream).thenAnswer((_) => Stream<TState>.empty());
 }
 
-CliPreset _preset(String id, CliTool cli) => CliPreset(
+CliPreset _preset(String id, AgentId cli) => CliPreset(
   id: id,
   name: id,
   cli: cli,
@@ -89,7 +91,7 @@ void main() {
     _stubCubit(appProviderCubit, const AppProviderState());
     _stubCubit(
       cliPresetsCubit,
-      CliPresetsState(presets: [_preset('preset-1', cli)]),
+      CliPresetsState(presets: [_preset('preset-1', cli.agentId)]),
     );
     _stubCubit(launchProfileCubit, const LaunchProfileState());
     _stubCubit(pluginCubit, const PluginState());

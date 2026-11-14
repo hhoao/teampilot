@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
@@ -620,7 +621,7 @@ void main() {
     const thirdPartyPreset = CliPreset(
       id: 'preset-deepseek',
       name: 'DeepSeek',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: 'third-party',
       model: 'deepseek-chat',
       createdAt: 0,
@@ -730,7 +731,7 @@ void main() {
         const teamPreset = CliPreset(
           id: 'preset-team',
           name: 'Team Default',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           provider: 'team-provider',
           model: 'team-model',
           createdAt: 0,
@@ -739,7 +740,7 @@ void main() {
         const memberPreset = CliPreset(
           id: 'preset-member',
           name: 'Member Override',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           provider: 'member-provider',
           model: 'member-model',
           createdAt: 0,

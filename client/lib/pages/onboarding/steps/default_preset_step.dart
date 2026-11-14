@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -105,10 +106,10 @@ class OnboardingDefaultPresetStepState
 
   void _loadFieldsFromPreset(CliPreset preset) {
     _presetId = preset.id;
-    _cli = preset.cli;
+    _cli = legacyCliOf(preset.cli);
     _effortId = preset.effort;
     _selectProviderForCli(
-      preset.cli,
+      legacyCliOf(preset.cli),
       preferredProviderId: preset.provider,
       preferredModelId: preset.model,
     );
@@ -177,7 +178,7 @@ class OnboardingDefaultPresetStepState
         }
       }
       created ??= presetsCubit.state.presets
-          .where((p) => p.name == name && p.cli == _cli)
+          .where((p) => p.name == name && legacyCliOf(p.cli) == _cli)
           .firstOrNull;
       if (created == null) return;
       presetId = created.id;

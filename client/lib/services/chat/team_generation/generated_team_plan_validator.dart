@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:collection/collection.dart';
 
 import '../../../models/cli_preset.dart';
@@ -250,7 +251,7 @@ final class GeneratedTeamPlanValidator {
       // Native: every preset CLI must match nativeCli.
       if (frozen.teamMode == TeamMode.native &&
           entry != null &&
-          entry.preset.cli != frozen.nativeCli) {
+          legacyCliOf(entry.preset.cli) != frozen.nativeCli) {
         issues.add(_error('native_pool_cli_mismatch', detail: presetId));
       }
     }
@@ -283,7 +284,7 @@ final class GeneratedTeamPlanValidator {
           // Mixed explicit preset pins only the CLI; provider/model/effort
           // stay empty so presets remain the single source of truth.
           cli: frozen.teamMode == TeamMode.mixed && entry != null
-              ? entry.preset.cli
+              ? legacyCliOf(entry.preset.cli)
               : null,
           replicas: member.replicas,
         ),

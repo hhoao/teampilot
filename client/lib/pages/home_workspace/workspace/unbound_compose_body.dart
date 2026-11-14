@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import '../../../widgets/home_storage_scope.dart';
 import 'dart:async';
 
@@ -601,7 +602,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
       final preset = presets
           .where((p) => p.id == _selectedPresetId)
           .firstOrNull;
-      cli = preset?.cli ?? _selectedCli;
+      cli = preset == null ? _selectedCli : legacyCliOf(preset.cli);
     } else if (selectedTeam != null) {
       final lead = selectedTeam.members
           .where(TeamMemberNaming.isTeamLead)
@@ -1259,7 +1260,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     final draft = CliPreset(
       id: '',
       name: '',
-      cli: _selectedCli ?? kDefaultCli,
+      cli: (_selectedCli ?? kDefaultCli).agentId,
       provider: _selectedProvider ?? '',
       model: _selectedModel ?? '',
       effort: _selectedEffort ?? '',
@@ -1523,11 +1524,13 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     if (_conversationMode != _LandingConversationMode.simple) return null;
     final preset = presets.where((p) => p.id == _selectedPresetId).firstOrNull;
     final CliTool? cli =
-        preset?.cli ??
+        (preset == null ? null : legacyCliOf(preset.cli)) ??
         _selectedCli ??
         (_selectedPresetId?.trim().isNotEmpty == true
             ? null
-            : presets.firstOrNull?.cli);
+            : (presets.firstOrNull == null
+                  ? null
+                  : legacyCliOf(presets.firstOrNull!.cli)));
     if (cli == null) return null;
     final icons = context.tpIconSizes;
     return CliBrandIcon(

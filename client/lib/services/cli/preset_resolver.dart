@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import '../../models/app_session.dart';
 import '../../models/cli_preset.dart';
 import '../../models/team_config.dart';
@@ -66,7 +67,7 @@ TeamLaunchBundle resolveTeamLaunchBundle({
     final preset = _findPreset(presetId, globalPresets);
     if (preset != null) {
       return TeamLaunchBundle(
-        cli: preset.cli,
+        cli: legacyCliOf(preset.cli),
         provider: preset.provider,
         model: preset.model,
         effort: preset.effort,
@@ -120,7 +121,7 @@ MemberLaunchResolution resolveMemberLaunch({
     if (preset != null) {
       return MemberLaunchResolution(
         mode: MemberLaunchMode.memberPreset,
-        cli: preset.cli,
+        cli: legacyCliOf(preset.cli),
         provider: preset.provider,
         model: preset.model,
         effort: preset.effort,
@@ -237,7 +238,9 @@ CliTool sessionMemberLaunchCli({
 
 /// Presets whose [CliPreset.cli] matches [catalogCli].
 List<CliPreset> presetsForCli(List<CliPreset> allPresets, CliTool catalogCli) {
-  return allPresets.where((p) => p.cli == catalogCli).toList(growable: false);
+  return allPresets
+      .where((p) => legacyCliOf(p.cli) == catalogCli)
+      .toList(growable: false);
 }
 
 /// Compose-cascade presets submenu order: most recently used first.
@@ -287,7 +290,8 @@ CliPreset? presetById(String id, List<CliPreset> presets) {
 
 /// CLI for a pinned global preset id (landing compose, automation, etc.).
 CliTool? cliForPresetId(String? presetId, List<CliPreset> globalPresets) {
-  return presetById(presetId ?? '', globalPresets)?.cli;
+  final preset = presetById(presetId ?? '', globalPresets);
+  return preset == null ? null : legacyCliOf(preset.cli);
 }
 
 CliPreset? _findPreset(String id, List<CliPreset> presets) {

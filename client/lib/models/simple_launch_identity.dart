@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'agent_identity.dart';
 import 'cli_preset.dart';
 import 'team_config.dart';
 
@@ -44,7 +45,9 @@ class SimpleLaunchIdentity {
     String? presetId,
     String? Function(CliTool cli)? officialProviderId,
   }) {
-    final resolvedCli = preset?.cli ?? cli ?? kDefaultCli;
+    final resolvedCli = preset == null
+        ? (cli ?? kDefaultCli)
+        : legacyCliOf(preset.cli);
     final fromPresetId = preset?.id.trim() ?? '';
     final resolvedPresetId = (presetId?.trim().isNotEmpty ?? false)
         ? presetId!.trim()

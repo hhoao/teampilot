@@ -27,7 +27,7 @@ RuntimeContext _roots(String basePath) => testRuntimeContext(basePath);
 
 Future<CliPresetsRepository> _seededPresetsRepo({
   required String presetId,
-  required CliTool cli,
+  required AgentId cli,
   required String provider,
   required String model,
 }) async {
@@ -109,7 +109,7 @@ void main() {
       const sessionId = 'sess-simple';
       final presetsRepo = await _seededPresetsRepo(
         presetId: 'preset-claude',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         provider: 'anthropic',
         model: 'sonnet',
       );

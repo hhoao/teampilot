@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import '../../../models/team_config.dart';
 import '../../../models/team_generation_settings.dart';
 import '../../cli/registry/capabilities/cli_session_capability.dart';
@@ -86,9 +87,9 @@ final class TeamGenerationCompatibility {
     if (mode == TeamMode.native) {
       for (final entry in pool) {
         final behavior = registry.capability<TeamBehaviorCapability>(
-          entry.preset.cli,
+          legacyCliOf(entry.preset.cli),
         );
-        if (entry.preset.cli != nativeCli) {
+        if (legacyCliOf(entry.preset.cli) != nativeCli) {
           issues.add(
             TeamGenerationIssue(
               code: 'native_pool_cli_mismatch',
@@ -104,7 +105,7 @@ final class TeamGenerationCompatibility {
       }
     } else {
       for (final entry in pool) {
-        final definition = registry.tryGet(entry.preset.cli);
+        final definition = registry.tryGet(legacyCliOf(entry.preset.cli));
         if (definition == null || !definition.isLaunchSupported) {
           issues.add(
             TeamGenerationIssue(
@@ -113,7 +114,7 @@ final class TeamGenerationCompatibility {
             ),
           );
         } else if (registry.capability<CliSessionCapability>(
-              entry.preset.cli,
+              legacyCliOf(entry.preset.cli),
             ) ==
             null) {
           issues.add(

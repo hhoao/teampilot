@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../cubits/app_provider_cubit.dart';
@@ -53,7 +54,8 @@ class _CliPresetEditDialogState extends State<CliPresetEditDialog> {
     super.initState();
     final p = widget.existing ?? widget.draft;
     _nameCtl = TextEditingController(text: p?.name ?? '');
-    _cli = widget.lockCli ?? p?.cli ?? kDefaultCli;
+    _cli = widget.lockCli ??
+        (p == null ? kDefaultCli : legacyCliOf(p.cli));
     _providerId = p?.provider ?? '';
     _modelId = p?.model ?? '';
     _effortId = p?.effort ?? '';

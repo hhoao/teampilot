@@ -617,7 +617,7 @@ class SessionLifecycleService {
     final cli = isSimple
         ? (session.cli ??
               memberForLaunch.cli?.agentId ??
-              activePreset?.cli.agentId ??
+              activePreset?.cli ??
               kDefaultCli.agentId)
         : (team != null
               ? _memberLaunchCli(
@@ -789,7 +789,7 @@ class SessionLifecycleService {
     final cli = isSimple
         ? (session.cli ??
               memberForLaunch.cli?.agentId ??
-              activePreset?.cli.agentId ??
+              activePreset?.cli ??
               kDefaultCli.agentId)
         : (team != null
               ? _memberLaunchCli(
@@ -1074,7 +1074,7 @@ class SessionLifecycleService {
       effort: preset.effort.trim().isNotEmpty
           ? preset.effort.trim()
           : member.effort,
-      cli: preset.cli,
+      cli: legacyCliOf(preset.cli),
       updateCli: true,
     );
   }

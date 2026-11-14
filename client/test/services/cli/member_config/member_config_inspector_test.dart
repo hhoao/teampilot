@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/cli_preset.dart';
 import 'package:teampilot/models/runtime_target.dart';
@@ -104,7 +105,7 @@ void main() {
         CliPreset(
           id: 'cursor-preset',
           name: 'Cursor',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
           provider: 'work',
           model: 'gpt-4',
           createdAt: 1,

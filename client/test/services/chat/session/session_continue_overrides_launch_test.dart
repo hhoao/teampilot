@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
@@ -20,7 +21,7 @@ TeamMemberConfig _memberWithPreset(TeamMemberConfig member, CliPreset? preset) {
     effort: preset.effort.trim().isNotEmpty
         ? preset.effort.trim()
         : member.effort,
-    cli: preset.cli,
+    cli: legacyCliOf(preset.cli),
     updateCli: true,
   );
 }
@@ -46,7 +47,7 @@ void main() {
   const preset = CliPreset(
     id: 'p-template',
     name: 'Template',
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     provider: 'preset-provider',
     model: 'preset-model',
     effort: 'low',
@@ -167,7 +168,7 @@ void main() {
       const cursorPreset = CliPreset(
         id: 'p-template',
         name: 'Cursor template',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         provider: 'cursor-provider',
         model: 'composer-2.5',
         createdAt: 1,
@@ -216,7 +217,7 @@ void main() {
     const noEffortPreset = CliPreset(
       id: 'p-template',
       name: 'No effort',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: 'live-provider',
       model: 'live-model',
       effort: '',

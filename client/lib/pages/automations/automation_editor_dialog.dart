@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -481,7 +482,7 @@ class _AutomationEditorDialogState extends State<AutomationEditorDialog> {
     if (targetCli == null) return;
     final presets = context.read<CliPresetsCubit>().state.presets;
     final current = presets.where((p) => p.id == _presetId).firstOrNull;
-    if (current != null && current.cli == targetCli) return;
+    if (current != null && legacyCliOf(current.cli) == targetCli) return;
     final replacement = presetsForCli(presets, targetCli).firstOrNull;
     if (replacement != null) _presetId = replacement.id;
   }
@@ -529,7 +530,9 @@ class _AutomationEditorDialogState extends State<AutomationEditorDialog> {
           .presets
           .where((p) => p.id == selectedPresetId)
           .firstOrNull;
-      if (boundCli != null && selected != null && selected.cli != boundCli) {
+      if (boundCli != null &&
+          selected != null &&
+          legacyCliOf(selected.cli) != boundCli) {
         form.fields['presetId']?.setError(l10n.automations.presetCliMismatch);
         return;
       }

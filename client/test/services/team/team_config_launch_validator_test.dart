@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/cli_preset.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -161,7 +162,7 @@ void main() {
       const preset = CliPreset(
         id: 'preset-team',
         name: 'Team Default',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'prov-1',
         model: 'sonnet',
         createdAt: 0,

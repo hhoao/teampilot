@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_provider_config.dart';
 import 'package:teampilot/models/cli_preset.dart';
@@ -16,7 +17,7 @@ void main() {
   const thirdPartyPreset = CliPreset(
     id: 'preset-third',
     name: 'Third',
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     provider: 'third-party',
     model: 'third-model',
     createdAt: 0,

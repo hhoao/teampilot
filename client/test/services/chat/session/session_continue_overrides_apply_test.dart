@@ -55,7 +55,7 @@ void main() {
       const live = CliPreset(
         id: 'p1',
         name: 'Live',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'live-provider',
         model: 'live-model',
         effort: 'low',
@@ -105,7 +105,7 @@ void main() {
     const live = CliPreset(
       id: 'p1',
       name: 'Live',
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       provider: 'cursor-account',
       model: 'composer-2.5',
       createdAt: 1,

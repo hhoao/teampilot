@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 
 import '../../cubits/app_provider_cubit.dart';
@@ -110,7 +111,7 @@ Widget presetLaunchPickerListItem(
   for (final preset in eligiblePresets) {
     if (preset.id == value) {
       final provider = providerConfigForPreset(
-        providers: providerState.providersFor(preset.cli),
+        providers: providerState.providersFor(legacyCliOf(preset.cli)),
         preset: preset,
       );
       final subtitle = presetPickerSubtitle(

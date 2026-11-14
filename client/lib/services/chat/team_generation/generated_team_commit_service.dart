@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import '../../../models/discoverable_member.dart';
 import '../../../models/discoverable_team.dart';
 import '../../../models/team_config.dart';
@@ -415,7 +416,7 @@ final class GeneratedTeamCommitService {
         : job.settings.modelPool.first;
     final teamCli = mode == TeamMode.native
         ? job.settings.nativeCli
-        : (defaultEntry?.preset.cli ?? kDefaultCli);
+        : legacyCliOf(defaultEntry?.preset.cli ?? kDefaultCli.agentId);
     final roster = <TeamRosterSlot>[];
     if (planJson['members'] is List) {
       for (final raw in planJson['members'] as List) {
@@ -497,7 +498,7 @@ final class GeneratedTeamCommitService {
       provider: entry.preset.provider,
       model: entry.preset.model,
       effort: entry.preset.effort,
-      cli: mode == TeamMode.mixed ? entry.preset.cli : null,
+      cli: mode == TeamMode.mixed ? legacyCliOf(entry.preset.cli) : null,
       replicas: replicas,
     );
   }
@@ -538,7 +539,9 @@ final class GeneratedTeamCommitService {
       provider: entry?.preset.provider ?? '',
       model: entry?.preset.model ?? '',
       effort: entry?.preset.effort ?? '',
-      cli: entry != null && mode == TeamMode.mixed ? entry.preset.cli : null,
+      cli: entry != null && mode == TeamMode.mixed
+          ? legacyCliOf(entry.preset.cli)
+          : null,
       // Inline pool entries are not global presets: stamp the four-tuple as
       // custom config so launch resolution never looks up a pool UUID.
       activePresetId: explicit.isEmpty

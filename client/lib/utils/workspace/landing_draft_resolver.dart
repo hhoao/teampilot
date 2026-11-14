@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import '../../models/cli_preset.dart';
 import '../../models/landing_launch_context.dart';
 import '../../models/simple_launch_identity.dart';
@@ -61,7 +62,7 @@ SimpleLaunchIdentity enrichSimpleLaunchIdentityFromPreset({
   if (presetId.isEmpty) return identity;
   final preset = presetById(presetId, presets);
   if (preset == null) return identity;
-  if (preset.cli != identity.cli) return identity;
+  if (legacyCliOf(preset.cli) != identity.cli) return identity;
   final resolved = SimpleLaunchIdentity.resolve(
     preset: preset,
     presetId: presetId,

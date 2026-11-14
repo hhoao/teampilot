@@ -45,7 +45,7 @@ void main() {
     return CliPreset(
       id: id,
       name: 'Beta',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: provider,
       model: model,
       effort: effort,
@@ -198,7 +198,7 @@ void main() {
 
       final patched = controller.patchPreset(
         session: created,
-        preset: claudePreset().copyWith(cli: CliTool.codex),
+        preset: claudePreset().copyWith(cli: AgentId('codex')),
         lockedCli: CliTool.claude,
       );
       expect(patched, isNull);
@@ -240,7 +240,7 @@ void main() {
 
       final presets = [
         claudePreset(id: 'claude-p'),
-        claudePreset(id: 'cursor-p').copyWith(cli: CliTool.cursor),
+        claudePreset(id: 'cursor-p').copyWith(cli: AgentId('cursor')),
       ];
       expect(presetsForCli(presets, lockedCli).map((p) => p.id), ['claude-p']);
     });

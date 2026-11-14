@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_provider_config.dart';
 import 'package:teampilot/models/cli_preset.dart';
@@ -18,7 +19,7 @@ AppProviderConfig provider(
 CliPreset preset(String id, String name) => CliPreset(
   id: id,
   name: name,
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   provider: 'p1',
   model: 'm1',
   effort: '',

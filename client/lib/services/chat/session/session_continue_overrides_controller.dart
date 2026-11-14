@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import '../../../models/app_session.dart';
 import '../../../models/cli_preset.dart';
 import '../../../models/session_continue_overrides.dart';
@@ -40,7 +41,7 @@ class SessionContinueOverridesController {
     String? memberId,
     required CliTool lockedCli,
   }) {
-    if (preset.cli != lockedCli) return null;
+    if (legacyCliOf(preset.cli) != lockedCli) return null;
 
     final trimmedMemberId = memberId?.trim();
     if (trimmedMemberId == null || trimmedMemberId.isEmpty) {

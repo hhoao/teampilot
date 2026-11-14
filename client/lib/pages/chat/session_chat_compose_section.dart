@@ -880,7 +880,7 @@ class SessionChatComposeSection extends StatelessWidget {
           TpActionMenuSpec.item(
             value: preset.id,
             iconWidget: CliBrandIcon(
-              cli: preset.cli,
+              cli: legacyCliOf(preset.cli),
               size: TpActionMenuMetrics.iconSize(context),
               borderRadius: 4,
               showBorder: false,
@@ -1076,7 +1076,7 @@ class SessionChatComposeSection extends StatelessWidget {
           draft: CliPreset(
             id: '',
             name: '',
-            cli: cli,
+            cli: cli.agentId,
             provider: session.provider,
             model: session.model,
             effort: session.effort,

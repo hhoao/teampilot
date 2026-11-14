@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
+import 'package:teampilot_common/agent_id.dart';
 
+import 'agent_identity.dart';
 import 'team_config.dart';
 
 @immutable
@@ -20,7 +22,7 @@ class CliPreset {
     return CliPreset(
       id: json['id'] as String? ?? '',
       name: json['name'] as String? ?? '',
-      cli: CliTool.parse(json['cli']),
+      cli: decodeAgentId(json['cli'], fallback: kDefaultCli.value),
       provider: json['provider'] as String? ?? '',
       model: json['model'] as String? ?? '',
       effort: json['effort'] as String? ?? '',
@@ -32,7 +34,7 @@ class CliPreset {
 
   final String id;
   final String name;
-  final CliTool cli;
+  final AgentId cli;
   final String provider;
   final String model;
   final String effort;
@@ -46,7 +48,7 @@ class CliPreset {
   CliPreset copyWith({
     String? id,
     String? name,
-    CliTool? cli,
+    AgentId? cli,
     String? provider,
     String? model,
     String? effort,

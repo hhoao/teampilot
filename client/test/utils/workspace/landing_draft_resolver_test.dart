@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/cli_preset.dart';
 import 'package:teampilot/models/landing_launch_context.dart';
@@ -212,7 +213,7 @@ void main() {
     const preset = CliPreset(
       id: 'preset-1',
       name: 'Cursor Fast',
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       provider: 'cursor-account',
       model: 'gpt-5.5',
       effort: 'high',
@@ -277,7 +278,7 @@ void main() {
     const preset = CliPreset(
       id: 'preset-1',
       name: 'Cursor Fast',
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       provider: 'cursor-account',
       model: 'gpt-5.5',
       effort: 'high',
@@ -363,7 +364,7 @@ void main() {
       CliPreset(
         id: 'cursor-composer',
         name: 'Composer 2.5',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         provider: 'cursor-account',
         model: 'composer-2.5',
         createdAt: 1,

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,7 +23,7 @@ void main() {
         CliPreset(
           id: 'preset-1',
           name: 'Work',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           provider: 'anthropic',
           model: 'claude-sonnet',
           effort: 'high',

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_provider_config.dart';
 import 'package:teampilot/models/cli_preset.dart';
@@ -61,7 +62,7 @@ void main() {
         CliPreset(
           id: presetId,
           name: 'DeepSeek',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           provider: providerId,
           model: 'deepseek-v4-pro[1m]',
           createdAt: 1,

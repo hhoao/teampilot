@@ -1,6 +1,6 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/cli_preset.dart';
-import 'package:teampilot/models/team_config.dart';
 
 void main() {
   group('CliPreset', () {
@@ -9,7 +9,7 @@ void main() {
       final preset = CliPreset(
         id: 'abc-123',
         name: 'Claude Work',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'prov-1',
         model: 'claude-sonnet-4-6',
         effort: 'high',
@@ -23,7 +23,7 @@ void main() {
 
       expect(restored.id, 'abc-123');
       expect(restored.name, 'Claude Work');
-      expect(restored.cli, CliTool.claude);
+      expect(restored.cli, const AgentId('claude'));
       expect(restored.provider, 'prov-1');
       expect(restored.model, 'claude-sonnet-4-6');
       expect(restored.effort, 'high');
@@ -50,7 +50,7 @@ void main() {
       final preset = CliPreset(
         id: '1',
         name: 'A',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'p',
         model: 'm',
         createdAt: 1,
@@ -63,7 +63,7 @@ void main() {
       final preset = CliPreset(
         id: '1',
         name: 'Original',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'p1',
         model: 'm1',
         effort: '',
@@ -79,14 +79,14 @@ void main() {
       expect(updated.effort, 'high');
       expect(updated.lastUsedAt, 2000);
       expect(updated.id, '1'); // unchanged
-      expect(updated.cli, CliTool.claude); // unchanged
+      expect(updated.cli, const AgentId('claude')); // unchanged
     });
 
     test('equality and hashCode', () {
       final a = CliPreset(
         id: '1',
         name: 'A',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'p',
         model: 'm',
         effort: '',
@@ -97,7 +97,7 @@ void main() {
       final b = CliPreset(
         id: '1',
         name: 'A',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'p',
         model: 'm',
         effort: '',

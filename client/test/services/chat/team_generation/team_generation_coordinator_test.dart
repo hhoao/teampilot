@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
@@ -248,7 +249,7 @@ void main() {
       final preset = CliPreset(
         id: 'generator',
         name: 'Generator',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'official',
         model: 'strong',
         createdAt: 1,
@@ -260,7 +261,7 @@ void main() {
           modelPool: [
             GenerateModelPoolEntry(
               id: preset.id,
-              cli: preset.cli,
+              cli: legacyCliOf(preset.cli),
               provider: preset.provider,
               model: preset.model,
               effort: preset.effort,
@@ -322,7 +323,7 @@ void main() {
       final supportedGenerator = await coordinator.preflight(
         workspace: workspace,
         originalPrompt: 'Build the release plan',
-        generatorCli: preset.cli,
+        generatorCli: legacyCliOf(preset.cli),
       );
       expect(supportedGenerator.ok, isTrue);
       final unsupportedCoordinator = TeamGenerationCoordinator(
@@ -342,7 +343,7 @@ void main() {
       final unsupportedGenerator = await unsupportedCoordinator.preflight(
         workspace: workspace,
         originalPrompt: 'Build the release plan',
-        generatorCli: preset.cli,
+        generatorCli: legacyCliOf(preset.cli),
       );
       expect(
         unsupportedGenerator.issues.map((issue) => issue.code),
@@ -501,7 +502,7 @@ void main() {
       final preset = CliPreset(
         id: 'generator',
         name: 'Generator',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'official',
         model: 'strong',
         createdAt: 1,
@@ -513,7 +514,7 @@ void main() {
           modelPool: [
             GenerateModelPoolEntry(
               id: preset.id,
-              cli: preset.cli,
+              cli: legacyCliOf(preset.cli),
               provider: preset.provider,
               model: preset.model,
               effort: preset.effort,

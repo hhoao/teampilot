@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
@@ -87,7 +88,7 @@ class CliPresetsCubit extends Cubit<CliPresetsState> {
     final preset = CliPreset(
       id: _uuid.v4(),
       name: trimmedName,
-      cli: cli,
+      cli: cli.agentId,
       provider: provider.trim(),
       model: model.trim(),
       effort: effort.trim(),

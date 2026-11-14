@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/cli_preset.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -7,7 +8,7 @@ void main() {
   const claudePreset = CliPreset(
     id: 'preset-claude',
     name: 'Claude Default',
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     provider: 'deepseek',
     model: 'deepseek-v4-pro',
     effort: 'high',
@@ -18,7 +19,7 @@ void main() {
   const cursorPreset = CliPreset(
     id: 'preset-cursor',
     name: 'Cursor',
-    cli: CliTool.cursor,
+    cli: AgentId('cursor'),
     provider: 'cursor-account',
     model: 'composer-2.5',
     createdAt: 0,
@@ -152,7 +153,7 @@ void main() {
     const teamPreset = CliPreset(
       id: 'preset-team',
       name: 'Team Default',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: 'team-provider',
       model: 'team-model',
       createdAt: 0,
@@ -161,7 +162,7 @@ void main() {
     const memberPreset = CliPreset(
       id: 'preset-member',
       name: 'Member Override',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: 'member-provider',
       model: 'member-model',
       createdAt: 0,
@@ -279,7 +280,7 @@ void main() {
       const a = CliPreset(
         id: 'a',
         name: 'A',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'p',
         model: 'm',
         createdAt: 0,
@@ -289,7 +290,7 @@ void main() {
       const b = CliPreset(
         id: 'b',
         name: 'B',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'p',
         model: 'm',
         createdAt: 0,
@@ -299,7 +300,7 @@ void main() {
       const c = CliPreset(
         id: 'c',
         name: 'C',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'p',
         model: 'm',
         createdAt: 0,
@@ -309,7 +310,7 @@ void main() {
       const d = CliPreset(
         id: 'd',
         name: 'D',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'p',
         model: 'm',
         createdAt: 0,

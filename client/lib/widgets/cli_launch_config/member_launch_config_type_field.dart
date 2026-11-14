@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 
 import '../../cubits/app_provider_cubit.dart';
@@ -120,7 +121,7 @@ class MemberLaunchInheritSummary extends StatelessWidget {
     if (bundle.sourcePreset != null) {
       final preset = bundle.sourcePreset!;
       final provider = providerConfigForPreset(
-        providers: providerState.providersFor(preset.cli),
+        providers: providerState.providersFor(legacyCliOf(preset.cli)),
         preset: preset,
       );
       return presetPickerSubtitle(

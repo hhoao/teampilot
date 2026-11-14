@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,7 +30,7 @@ CliPresetsCubit _cubit() {
         CliPreset(
           id: 'p-claude',
           name: 'Claude preset',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           provider: 'anthropic',
           model: 'sonnet',
           createdAt: 1,
@@ -38,7 +39,7 @@ CliPresetsCubit _cubit() {
         CliPreset(
           id: 'p-codex',
           name: 'Codex preset',
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           provider: 'openai',
           model: 'o3',
           createdAt: 1,

@@ -523,7 +523,7 @@ TeamMemberConfig _memberWithPreset(TeamMemberConfig member, CliPreset? preset) {
     effort: preset.effort.trim().isNotEmpty
         ? preset.effort.trim()
         : member.effort,
-    cli: preset.cli,
+    cli: legacyCliOf(preset.cli),
     updateCli: true,
   );
 }

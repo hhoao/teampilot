@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/services/chat/session/session_continue_overrides_controller.dart';
@@ -41,7 +42,7 @@ void main() {
       return CliPreset(
         id: id,
         name: 'Beta',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'openai',
         model: 'gpt-4o',
         effort: 'medium',
@@ -98,7 +99,7 @@ void main() {
 
       final ok = await cubit.setSessionContinuePreset(
         sessionId: session.sessionId,
-        preset: claudePreset().copyWith(cli: CliTool.codex),
+        preset: claudePreset().copyWith(cli: AgentId('codex')),
         lockedCli: CliTool.claude,
       );
 

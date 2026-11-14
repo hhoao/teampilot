@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'agent_identity.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
@@ -420,7 +421,7 @@ final class TeamGenerationSettingsSnapshot {
       preset: CliPreset(
         id: presetId,
         name: presetMap['name'] as String? ?? '',
-        cli: CliTool.parse(presetMap['cli']),
+        cli: decodeAgentId(presetMap['cli'], fallback: kDefaultCli.value),
         provider: presetMap['provider'] as String? ?? '',
         model: presetMap['model'] as String? ?? '',
         effort: presetMap['effort'] as String? ?? '',
@@ -545,7 +546,7 @@ TeamGenerationSettings hydrateTeamGenerationSettings({
           if (presetsById[legacyPresetId] case final preset?)
             GenerateModelPoolEntry(
               id: entry.id,
-              cli: preset.cli,
+              cli: legacyCliOf(preset.cli),
               provider: preset.provider,
               model: preset.model,
               effort: preset.effort,
@@ -569,7 +570,7 @@ CliPreset syntheticPoolPreset(GenerateModelPoolEntry entry) {
   return CliPreset(
     id: entry.id,
     name: summary,
-    cli: entry.cli,
+    cli: entry.cli.agentId,
     provider: entry.provider,
     model: entry.model,
     effort: entry.effort,

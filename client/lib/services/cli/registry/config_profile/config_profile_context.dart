@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../../models/cli_preset.dart';
@@ -37,7 +38,7 @@ String presetModelId(CliPreset? preset) {
 }
 
 CliTool presetCli(CliPreset? preset, {CliTool fallback = kDefaultCli}) {
-  return preset?.cli ?? fallback;
+  return preset == null ? fallback : legacyCliOf(preset.cli);
 }
 
 /// Path facade for launch config-profile materialization.

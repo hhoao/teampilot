@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/cli_preset.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -118,7 +119,7 @@ void main() {
         CliPreset(
           id: 'claude-strong',
           name: 'Strong',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           provider: 'anthropic',
           model: 'opus',
           effort: 'high',
@@ -166,7 +167,7 @@ void main() {
     );
     expect(snapshot.modelPool.single.rank, 1);
     expect(snapshot.modelPool.single.preset.id, 'claude-row');
-    expect(snapshot.modelPool.single.preset.cli, CliTool.claude);
+    expect(snapshot.modelPool.single.preset.cli, const AgentId('claude'));
   });
 
   test('hydrate drops unknown legacy preset from effective pool', () {

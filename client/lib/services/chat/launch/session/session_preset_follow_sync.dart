@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import '../../../../models/app_session.dart';
 import '../../../../models/cli_preset.dart';
 import '../../../../models/session_continue_overrides.dart';
@@ -60,7 +61,7 @@ AppSession? staleFollowingTeamSession({
   if (existing == null || presetId.isEmpty) return null;
   final preset = presetById(presetId, presets);
   if (preset == null) return null;
-  if (lockedCli != null && preset.cli != lockedCli) return null;
+  if (lockedCli != null && legacyCliOf(preset.cli) != lockedCli) return null;
 
   final provider = preset.provider.trim();
   final model = preset.model.trim();

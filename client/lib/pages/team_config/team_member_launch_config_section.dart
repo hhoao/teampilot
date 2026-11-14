@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -362,7 +363,7 @@ class _MemberLaunchConfigureDialogState
     CliTool? syncCli;
     for (final preset in allPresets) {
       if (preset.id == token) {
-        syncCli = preset.cli;
+        syncCli = legacyCliOf(preset.cli);
         break;
       }
     }
@@ -411,7 +412,7 @@ class _MemberLaunchConfigureDialogState
           CliTool? syncCli;
           for (final preset in allPresets) {
             if (preset.id == _presetToken) {
-              syncCli = preset.cli;
+              syncCli = legacyCliOf(preset.cli);
               break;
             }
           }

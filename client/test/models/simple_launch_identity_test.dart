@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/cli_preset.dart';
 import 'package:teampilot/models/simple_launch_identity.dart';
@@ -8,7 +9,7 @@ void main() {
     const preset = CliPreset(
       id: 'preset-1',
       name: 'Cursor Fast',
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       provider: 'cursor-account',
       model: 'gpt-5.5',
       effort: 'high',
@@ -37,7 +38,7 @@ void main() {
     const preset = CliPreset(
       id: 'stored-preset',
       name: 'Codex',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       provider: 'openai-official',
       model: 'gpt-5.5',
       createdAt: 1,

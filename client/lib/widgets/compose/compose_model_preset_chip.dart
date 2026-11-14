@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -494,7 +495,7 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
               for (final preset in presets)
                 TpActionMenuSpec.item(
                   value: preset.id,
-                  iconWidget: _PresetCliMenuIcon(cli: preset.cli),
+                  iconWidget: _PresetCliMenuIcon(cli: legacyCliOf(preset.cli)),
                   label: preset.name,
                   selected: preset.id == selectedPresetId,
                 ),

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -15,7 +16,7 @@ void main() {
     CliPreset preset(String id, String name) => CliPreset(
       id: id,
       name: name,
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: 'p',
       model: 'm',
       createdAt: 0,
@@ -99,7 +100,7 @@ void main() {
                   CliPreset(
                     id: 'a',
                     name: 'Alpha',
-                    cli: CliTool.claude,
+                    cli: AgentId('claude'),
                     provider: 'p',
                     model: 'm',
                     createdAt: 0,
@@ -108,7 +109,7 @@ void main() {
                   CliPreset(
                     id: 'b',
                     name: 'Beta',
-                    cli: CliTool.claude,
+                    cli: AgentId('claude'),
                     provider: 'p',
                     model: 'm',
                     createdAt: 0,

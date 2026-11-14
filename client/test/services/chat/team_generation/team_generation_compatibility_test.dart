@@ -1,3 +1,5 @@
+import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/cli_preset.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -11,7 +13,7 @@ import 'package:teampilot/services/cli/registry/cli_tool_definition.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/chat/team_generation/team_generation_compatibility.dart';
 
-CliPreset preset(String id, CliTool cli) => CliPreset(
+CliPreset preset(String id, AgentId cli) => CliPreset(
   id: id,
   name: id,
   cli: cli,
@@ -30,7 +32,7 @@ EffectiveGenerateModelPoolEntry poolEntry(String id, CliTool cli) =>
         provider: 'official',
         model: 'model',
       ),
-      preset: preset(id, cli),
+      preset: preset(id, cli.agentId),
     );
 
 /// Configurable fake definition so tests compose capabilities explicitly.

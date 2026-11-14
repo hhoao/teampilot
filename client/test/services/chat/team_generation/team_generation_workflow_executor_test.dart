@@ -1,3 +1,5 @@
+import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/cli_preset.dart';
@@ -228,7 +230,7 @@ void main() {
       final preset = CliPreset(
         id: 'generator',
         name: 'Generator',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'official',
         model: 'strong',
         createdAt: 1,
@@ -245,7 +247,7 @@ void main() {
           modelPool: [
             GenerateModelPoolEntry(
               id: preset.id,
-              cli: preset.cli,
+              cli: legacyCliOf(preset.cli),
               provider: preset.provider,
               model: preset.model,
               effort: preset.effort,

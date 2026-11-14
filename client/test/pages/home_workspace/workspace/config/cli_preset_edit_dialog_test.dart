@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,7 +32,7 @@ void main() {
     final preset = CliPreset(
       id: 'preset-1',
       name: name,
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: provider,
       model: model,
       effort: 'high',
@@ -303,7 +304,7 @@ void main() {
         CliPreset(
           id: 'preset-long',
           name: longName,
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           provider: 'anthropic',
           model: 'claude-sonnet-4-5',
           createdAt: 1,
@@ -356,7 +357,7 @@ void main() {
         CliPreset(
           id: 'preset-long-model',
           name: 'long-model preset',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           provider: 'anthropic',
           model: longModel,
           createdAt: 1,

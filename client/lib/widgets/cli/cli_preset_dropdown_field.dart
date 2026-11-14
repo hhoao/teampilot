@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -99,14 +100,14 @@ class _CliPresetDropdownItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final registry = CliToolRegistryScope.of(context);
-    final def = registry.tryGet(preset.cli);
+    final def = registry.tryGet(legacyCliOf(preset.cli));
     final cs = Theme.of(context).colorScheme;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         CliBrandIcon(
-          cli: preset.cli,
+          cli: legacyCliOf(preset.cli),
           definition: def,
           size: 22,
           borderRadius: 6,

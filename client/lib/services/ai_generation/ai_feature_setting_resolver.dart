@@ -31,7 +31,7 @@ AiFeatureSetting resolveAiFeatureSetting({
     if (preset != null) {
       return AiFeatureSetting(
         activePresetId: presetId,
-        cli: preset.cli.agentId,
+        cli: preset.cli,
         providerId: preset.provider,
         model: preset.model,
         effort: preset.effort,
@@ -155,7 +155,7 @@ String aiFeatureConfigLine({
   if (presetId != null && presetId.isNotEmpty) {
     for (final preset in globalPresets) {
       if (preset.id == presetId) {
-        final def = registry.tryGet(preset.cli);
+        final def = registry.tryGet(legacyCliOf(preset.cli));
         final cliLabel = def == null
             ? preset.cli.value
             : cliDisplayName(def, l10n);

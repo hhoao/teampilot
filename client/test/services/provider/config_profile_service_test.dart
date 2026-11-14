@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/team_config.dart';
@@ -988,7 +989,7 @@ base_url = "https://api.example.com/v1"
           CliPreset(
             id: presetId,
             name: 'DeepSeek',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
             provider: providerId,
             model: 'deepseek-v4-pro[1m]',
             createdAt: 1,

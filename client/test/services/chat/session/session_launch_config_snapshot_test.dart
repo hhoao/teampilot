@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
@@ -12,7 +13,7 @@ void main() {
   const claudePresetA = CliPreset(
     id: 'preset-claude-a',
     name: 'Claude A',
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     provider: 'anthropic',
     model: 'claude-a',
     effort: 'high',
@@ -23,7 +24,7 @@ void main() {
   const codexPreset = CliPreset(
     id: 'preset-codex',
     name: 'Codex',
-    cli: CliTool.codex,
+    cli: AgentId('codex'),
     provider: 'openai',
     model: 'gpt-5',
     effort: 'medium',
@@ -250,7 +251,7 @@ void main() {
             provider: p.provider,
             model: p.model,
             effort: p.effort,
-            cli: p.cli,
+            cli: legacyCliOf(p.cli),
             updateCli: true,
           );
         },

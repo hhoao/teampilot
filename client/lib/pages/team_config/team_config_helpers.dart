@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n_extensions.dart';
@@ -136,8 +137,10 @@ String presetPickerSubtitle({
   required CliPreset preset,
   AppProviderConfig? provider,
 }) {
-  final def = registry.tryGet(preset.cli);
-  final cliName = def != null ? cliDisplayName(def, l10n) : preset.cli.value;
+  final def = registry.tryGet(legacyCliOf(preset.cli));
+  final cliName = def != null
+      ? cliDisplayName(def, l10n)
+      : legacyCliOf(preset.cli).value;
   final providerName = provider?.name.trim().isNotEmpty == true
       ? provider!.name.trim()
       : preset.provider.trim();
@@ -223,7 +226,7 @@ String teamPresetConfigLine({
   AppProviderConfig? provider,
   required bool hidesModelPicker,
 }) {
-  final def = registry.tryGet(preset.cli);
+  final def = registry.tryGet(legacyCliOf(preset.cli));
   final cliLabel = def == null ? preset.cli.value : cliDisplayName(def, l10n);
   final providerName = provider?.name.trim() ?? preset.provider.trim();
   final modelLabel = preset.model.trim();

@@ -79,7 +79,7 @@ void main() {
       CliPreset(
         id: 'p1',
         name: 'Fast',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'claude-official',
         model: 'haiku',
         effort: 'low',
@@ -139,7 +139,7 @@ void main() {
         CliPreset(
           id: 'p1',
           name: 'Fast',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           provider: 'claude-official',
           model: 'haiku',
           createdAt: 0,

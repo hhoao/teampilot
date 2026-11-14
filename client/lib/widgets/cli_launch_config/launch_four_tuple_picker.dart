@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -27,7 +28,7 @@ SimpleLaunchFourTuple? tupleFromCascadeSelection({
     for (final preset in presets) {
       if (preset.id == value) {
         return SimpleLaunchFourTuple(
-          cli: preset.cli,
+          cli: legacyCliOf(preset.cli),
           providerId: preset.provider,
           modelId: preset.model,
           effort: preset.effort,
@@ -145,7 +146,7 @@ class _LaunchFourTuplePickerState extends State<LaunchFourTuplePicker> {
           draft: CliPreset(
             id: '',
             name: '',
-            cli: current.cli,
+            cli: current.cli.agentId,
             provider: current.providerId,
             model: current.modelId,
             effort: current.effort,
@@ -173,7 +174,7 @@ class _LaunchFourTuplePickerState extends State<LaunchFourTuplePicker> {
     final allowedClis = widget.cliItems.toSet();
     final availablePresets = presetsByRecentUse(
       widget.presets
-          .where((preset) => allowedClis.contains(preset.cli))
+          .where((preset) => allowedClis.contains(legacyCliOf(preset.cli)))
           .toList(growable: false),
     );
     final providerState = context.watch<AppProviderCubit>().state;

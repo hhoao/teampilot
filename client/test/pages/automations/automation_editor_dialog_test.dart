@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -127,7 +128,7 @@ CliPresetsCubit _cliPresetsCubitWithTwoClis() {
         CliPreset(
           id: 'p-claude',
           name: 'Claude preset',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           provider: 'anthropic',
           model: 'sonnet',
           createdAt: 1,
@@ -136,7 +137,7 @@ CliPresetsCubit _cliPresetsCubitWithTwoClis() {
         CliPreset(
           id: 'p-codex',
           name: 'Codex preset',
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           provider: 'openai',
           model: 'o3',
           createdAt: 1,
@@ -175,7 +176,7 @@ CliPresetsCubit _cliPresetsCubitWithPreset() {
         CliPreset(
           id: _testPresetId,
           name: 'Default',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           provider: 'anthropic',
           model: 'claude-sonnet',
           createdAt: 1,
