@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_list_entry.dart';
@@ -61,7 +62,7 @@ void main() {
       );
       final acpEntry = SessionListEntry.fromSession(acp);
       expect(acpEntry.acp, isTrue);
-      expect(acpEntry.cli, CliTool.claude);
+      expect(acpEntry.cli, const AgentId('claude'));
 
       final acpStub = acpEntry.toListSession('w1');
       expect(acpStub.acp, isTrue);
@@ -70,7 +71,7 @@ void main() {
 
       final roundTripped = SessionListEntry.fromJson(acpEntry.toJson());
       expect(roundTripped.acp, isTrue);
-      expect(roundTripped.cli, CliTool.claude);
+      expect(roundTripped.cli, const AgentId('claude'));
       expect(isAcpChatSession(roundTripped.toListSession('w1')), isTrue);
 
       final pty = AppSession(

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/session_list_entry.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -80,13 +81,13 @@ void main() {
         sessionId: 'a',
         display: 'a',
         createdAt: 1,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         acp: true,
       ),
     ]);
     final read = await s.tryRead();
     expect(read, isNotNull);
     expect(read!.single.acp, isTrue);
-    expect(read.single.cli, CliTool.claude);
+    expect(read.single.cli, const AgentId('claude'));
   });
 }

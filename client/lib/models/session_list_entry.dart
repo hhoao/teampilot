@@ -1,7 +1,8 @@
+import 'package:teampilot_common/agent_id.dart';
+import 'agent_identity.dart';
 import 'package:flutter/foundation.dart';
 
 import 'app_session.dart';
-import 'team_config.dart';
 import 'workspace_folder.dart';
 
 /// Sidebar-row snapshot of an [AppSession].
@@ -44,7 +45,7 @@ class SessionListEntry {
     bool pinned = false,
     int sortOrder = 0,
     List<WorkspaceFolder> folders = const [],
-    CliTool? cli,
+    AgentId? cli,
     bool acp = false,
   }) {
     return SessionListEntry._(
@@ -77,7 +78,7 @@ class SessionListEntry {
       pinned: json['pinned'] as bool? ?? false,
       sortOrder: json['sortOrder'] as int? ?? 0,
       folders: foldersFromJson(json['folders']),
-      cli: CliTool.tryParse(json['cli'] as String?),
+      cli: tryDecodeAgentId(json['cli']),
       acp: json['acp'] == true,
     );
   }
@@ -95,7 +96,7 @@ class SessionListEntry {
       pinned: session.pinned,
       sortOrder: session.sortOrder,
       folders: session.folders,
-      cli: session.cli,
+      cli: session.cli?.agentId,
       acp: session.acp,
     );
   }
@@ -113,7 +114,7 @@ class SessionListEntry {
   final List<WorkspaceFolder> folders;
 
   /// Denormalized Simple launch CLI; null for team rows and legacy indexes.
-  final CliTool? cli;
+  final AgentId? cli;
 
   /// Denormalized [AppSession.acp]; false for team rows and legacy indexes.
   final bool acp;
@@ -134,7 +135,7 @@ class SessionListEntry {
       pinned: pinned,
       sortOrder: sortOrder,
       folders: folders,
-      cli: cli,
+      cli: cli == null ? null : legacyCliOf(cli!),
       acp: acp,
     );
   }
