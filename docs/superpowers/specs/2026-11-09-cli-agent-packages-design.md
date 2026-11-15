@@ -2916,3 +2916,22 @@ enum CliTool implements AgentIdentityRef { … }             // 已有 value 字
 ### 49.4 结转
 
 `workspace_session_content_index.dart`（9 处）与 ai-history 同构（`_Seat.cli` / record 返回 `CliTool` / `List<CliTool>` + `CliTool.values`，且调用已放宽的 `AiHistoryLocator.locate`），适合下一批顺着收口。
+
+### 49.5 后续方向判定（三次勘察均否决，附实测）
+
+10.26 之后连续勘察三个候选，**全部回滚**，结论是「机械类型搬运已到尽头」：
+
+| 候选 | 实测 | 否决理由 |
+|---|---|---|
+| `workspace_session_content_index.dart` → `AgentIdentityRef`（§49.4 结转） | 链延伸到 `SessionHistoryContextBuilder.build(cli:)` → `sessionConfigDirForTool(CliTool)` → `CliSessionCapability.sessionConfigDir(layout, tool, …)` | 放宽接口要改所有 capability 实现；不退让就得在内部加 `legacyCliOf`，净收益为零或负。 |
+| `SessionPreferencesCubit` 的 4 个 `Map<CliTool, …>` → `Map<String, …>` + 参数放宽 | trial **36 错误 / 6 文件**，链延伸到 `cli_local_discovery_bootstrap.locateCli` → `CliExecutableDiscovery.locateLocal()` → `ssh_profile_cubit` typedef → `app_settings_wiring` | 是「改 map 键类型」的连锁搬运，且该子系统本来就没有几处 `legacyCliOf` 可删，净收益低。 |
+| 继续放宽单个 `Function(CliTool` 签名 | 剩余 152 处 `legacyCliOf` 里，绝大多数是 `cli: legacyCliOf(x)` 形式的 DTO 构造 | 要放宽就得同时翻对应 DTO 与它的所有下游，等价于逐个重做 10.23 那批。 |
+
+**全库类 6 审计**（§48.4 的「静态合法但恒假」比较）：grep 全库 `== / != / contains / []` 与 `CliTool.` 字面量的 57 处命中，逐个核对左值类型。lib 侧真实比较仅 3 处（`qoder_flavor.cli`、`app_shell` 的 `acpChatStringsResolver` 闭包、`session_usage_cubit` 的 `AgentId == AgentId`），左值均为 `CliTool` 或 `AgentId`，**无遗漏**；test 侧命中均为 `CliTool.values` 循环或显式 `CliTool` 参数。
+
+**结论**：`CliTool` 剩 1230 处的主体是 `lib/services/cli/**` 的 per-CLI 实现与 `built_in_cli_tools.dart` 的注册表。要继续推进只剩产品级决策：
+1. **删 app 侧 per-CLI 实现，改由 `teampilot-agent-*` 包提供**（真正收敛，但需要独立设计——注意 §47.6 的构建期边界：app 只能依赖 bundle，这使 `ClaudeTerminalBehavior` / `ClaudeNativeCommands` 等双份副本暂时必须共存）；
+2. 或**接受长期双轨**，把 `CliTool` 定位为「legacy registry 的内部键」并停止在 app 业务层扩散；
+3. 或**端局一次性翻转**（§47.1 实测 614 错误 / 233 文件，须单提交完成）。
+
+在此之前继续做小批次类型搬运是负收益，建议停在此检查点。
