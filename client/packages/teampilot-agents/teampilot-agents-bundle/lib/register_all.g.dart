@@ -1,14 +1,13 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format off
 import 'package:teampilot_agent_api/teampilot_agent_api.dart' as api;
 import 'package:teampilot_common/teampilot_common.dart' as common;
-import 'package:teampilot_agent_antigravity/teampilot_agent_antigravity.dart'
-    as a0;
+import 'package:teampilot_agent_antigravity/teampilot_agent_antigravity.dart' as a0;
 import 'package:teampilot_agent_claude/teampilot_agent_claude.dart' as a1;
 import 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart' as a2;
 import 'package:teampilot_agent_codex/teampilot_agent_codex.dart' as a3;
 import 'package:teampilot_agent_cursor/teampilot_agent_cursor.dart' as a4;
-import 'package:teampilot_agent_flashskyai/teampilot_agent_flashskyai.dart'
-    as a5;
+import 'package:teampilot_agent_flashskyai/teampilot_agent_flashskyai.dart' as a5;
 import 'package:teampilot_agent_gemini/teampilot_agent_gemini.dart' as a6;
 import 'package:teampilot_agent_grok/teampilot_agent_grok.dart' as a7;
 import 'package:teampilot_agent_opencode/teampilot_agent_opencode.dart' as a8;
@@ -45,3 +44,4 @@ const List<common.AgentId> builtInAgentIds = <common.AgentId>[
   common.AgentId('qoder'),
   common.AgentId('qoder-cn'),
 ];
+// dart format on

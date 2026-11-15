@@ -112,13 +112,17 @@ final class _AgentAggregator extends Builder {
       for (var i = 0; i < importUris.length; i++) importUris[i]: 'a$i',
     };
 
-    final buffer = StringBuffer('// GENERATED CODE - DO NOT MODIFY BY HAND\n')
-      ..writeln(
-        "import 'package:teampilot_agent_api/teampilot_agent_api.dart' as api;",
-      )
-      ..writeln(
-        "import 'package:teampilot_common/teampilot_common.dart' as common;",
-      );
+    final buffer =
+        StringBuffer(
+            '// GENERATED CODE - DO NOT MODIFY BY HAND\n'
+            '// dart format off\n',
+          )
+          ..writeln(
+            "import 'package:teampilot_agent_api/teampilot_agent_api.dart' as api;",
+          )
+          ..writeln(
+            "import 'package:teampilot_common/teampilot_common.dart' as common;",
+          );
     for (final uri in importUris) {
       buffer.writeln("import '$uri' as ${aliasByUri[uri]};");
     }
@@ -144,7 +148,9 @@ final class _AgentAggregator extends Builder {
     for (final f in found) {
       buffer.writeln("  common.AgentId('${f.id}'),");
     }
-    buffer.writeln('];');
+    buffer
+      ..writeln('];')
+      ..writeln('// dart format on');
 
     await step.writeAsString(
       AssetId(step.inputId.package, 'lib/register_all.g.dart'),
