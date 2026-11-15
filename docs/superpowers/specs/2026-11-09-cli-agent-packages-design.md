@@ -3187,3 +3187,77 @@ worktree clean。
 「无法映射」，不可混为一谈（呼应 §47.4 的教训）。剩余 `cliToolOf(` 6 处：gateway 1
 （显式拒绝）、页面侧 3（图标 DTO）、`agent_identity.dart` 定义 1、其余为 `.value`
 转换，均非静默降级。
+
+## 55. Spec 10.31 验收记录（锁定双轨解码契约 + 修正误导注释）
+
+日期 2026-11-15。BASE = `b291d97f8`（10.30 + merge main 17 提交）。**状态：`DONE`（全绿，一次通过）**。
+
+### 55.1 本批没有新的可修 bug：先做全库身份一致性复核
+
+延续 §54.6「加固要 grep 同一语义的所有写法」，merge 进 17 个新提交后系统复核
+6 个维度，**全部核实安全**：
+
+| 维度 | 结论 |
+|---|---|
+| 10.30 修的 `cliToolOf(...) ?? kDefaultCli` capability 查询降级 | 全库已绝迹 |
+| 第 6 类「共享接口下静态合法恒假」比较 | 13 处逐个核对左值类型，无遗漏（同 §49.5） |
+| 10.24 别名表 `kLegacyAgentIdAliases` 绕过 | 所有 `AgentId(raw)` 都走共用解码，无第三条路径 |
+| 两条解码路径 + journal 持久化 | journal 写 `event.cli.value`（规范形），对称 |
+| 结构化字符串解析 | `UsageGroup.label` / `managedProviderLinkSourceOf` / `prompt_delivery_store` 构造解析对称 |
+| `CliTool.decode` 调用点性质 | 除 `_cliToken`（持久化来源）外都喂 dropdown/自产值 |
+
+**追查过一个「疑似 debug 崩溃」，判定为有意设计、不修**：
+`team_member_launch_config_section` 的 `_cliToken = widget.member.cli?.value` →
+`CliTool.decode(_cliToken)`（10.27 带 assert），`memberCustomCatalogCli` 也用
+`legacyCliOf`（10.24 带 assert）。持久化里若是「合法但未知身份」，debug 会 assert。
+但这是 10.24/10.27 有意设计的门禁（未知身份没有 legacy 对应就该在 debug 暴露，
+全量 suite 零触发证明正常数据不含这种值）；修成宽容解析反而重新引入「冒名 claude」
+（10.30 刚修的反模式）。统一持久化语义属 §50.5 产品级决策，不擅自改行为。
+
+### 55.2 真实缺口：§50.5 一直只口头结转 + 一条错误注释
+
+`decodeAgentId` 注释原写「Mirrors the historical `CliTool.tryParse(...) ?? fallback`
+behavior」—— **错误**。`AgentId.isValid` 只是 `^[a-z0-9_-]+$` 字符正则，合法但
+未注册身份（`'future-agent'`）被 `tryDecodeAgentId` **保留**、不 fallback；而
+`CliTool.parse('future-agent')` 落 claude。这条注释会误导维护者以为 decodeAgentId
+输出必是 11 个内置身份之一。§50.5 的分歧此前只有 `decodeAgentId` group 里一条
+隐含测试，没把两条路径放一起对比、也没标注是**有意**分歧。
+
+### 55.3 交付
+
+| commit | 内容 |
+|---|---|
+| `cc416499a` | `docs(identity): pin the double-track decode divergence and fix a misleading comment` —— **2 文件 +82/−8** |
+| `62e61e005` | merge main 1 提交（`29f8f053e` notification） |
+
+- `agent_identity.dart`：修正 `tryDecodeAgentId` / `decodeAgentId` 注释，明确
+  `isValid` 只校验字符集、不校验 registry 成员；明确与 `CliTool.parse` 的分歧是
+  §50.5 已知双轨代价，不应「顺手 snap 到枚举」。
+- `agent_identity_test.dart`：新增 `double-track decode contract` group 4 条 ——
+  同一未知字符串两路径分歧（含 `CliTool.decode` 的 assert）、每个内置身份两路径一致、
+  两路径共用别名表、fallback 只对缺失/字符非法生效不 snap 合法未知。
+
+### 55.4 反向验证
+
+临时把 `decodeAgentId` 改成「未知身份 snap 到 fallback」（模拟单侧顺手修复）→
+契约 3 条红（diverges / fallback applies）；恢复 → +12 全绿。证明非恒真断言。
+
+### 55.5 验证（实测）
+
+- `flutter analyze` **76 / 0**（stash 前后 diff 空，0 新增）。
+- 定向 `agent_identity_test` + `team_config_cli_tool_test` + `team_config_test`
+  **+50 全绿**；`agent_identity_test` 单文件 **+12**（+4 新用例）。
+- 全量 `/tmp/spec10-31-full-suite.log` **EXIT=0**、`13:16 +12956 ~2: All tests passed!`、
+  `[E]`0 / failed 0（+4 新用例），一次通过无回归轮。
+- merge main 1 提交（`29f8f053e` 仅 3 个 notification 文件，零交集）：合并后
+  analyze 76/0、定向（含 notification 正确路径）**+35 全绿**、生成物 sha `11eeb395…`
+  未变、`HEAD..main = 0`、worktree clean。
+- 注：合并后定向首轮「加载失败」是我路径笔误（漏 `notification/`），单独跑正确
+  路径 +11 全绿，非代码问题。
+
+### 55.6 结转
+
+§50.5 的双轨解码分歧现已有显式契约 + 正确文档，不再只是口头结转。**统一**该分歧
+（让持久化层对未知身份也回退 claude，或反过来让枚举保留未知）仍属产品级决策，与
+§49.5 三条路径并列。`CliTool` ~1230 处的端局收敛同样待定。持续 merge 上游新代码时
+仍需按 §54.7 复查双轨语义冲突。
