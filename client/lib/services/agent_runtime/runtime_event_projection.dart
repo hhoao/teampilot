@@ -1,8 +1,6 @@
 import 'dart:async';
 
-import 'package:teampilot/models/agent_identity.dart';
 import '../../cubits/agent_attention_cubit.dart';
-import '../../models/team_config.dart';
 import '../agent_status/agent_attention_state.dart';
 import '../agent_status/ask_user_question.dart';
 import '../agent_status/ask_user_question_hook_gate.dart';
@@ -50,9 +48,7 @@ class RuntimeEventProjection {
         final raw = event.raw;
         if (raw == null) return;
         final status = effectiveRegistry
-            .capability<ChatInteractionCapability>(
-          cliToolOf(event.cli) ?? kDefaultCli,
-        )
+            .capability<ChatInteractionCapability>(event.cli)
             ?.normalize(raw);
         if (status == null) return;
         // Lease-only signals (opencode background shell / subagent reports)
@@ -110,9 +106,7 @@ final class AskUserQuestionRuntimeEventProjection extends RuntimeEventProjection
     final raw = event.raw;
     if (raw == null) return;
     final status = _registry
-        .capability<ChatInteractionCapability>(
-          cliToolOf(event.cli) ?? kDefaultCli,
-        )
+        .capability<ChatInteractionCapability>(event.cli)
         ?.normalize(raw);
     final toolUseId = status?.toolUseId?.trim() ?? '';
     final questions = status?.askUserQuestions;
@@ -165,7 +159,7 @@ final class ExitPlanModeRuntimeEventProjection extends RuntimeEventProjection
     final raw = event.raw;
     if (raw == null) return;
     final capability = _registry.capability<ChatInteractionCapability>(
-      cliToolOf(event.cli) ?? kDefaultCli,
+      event.cli,
     );
     final status = capability?.normalize(raw);
     final toolUseId = status?.toolUseId?.trim() ?? '';
@@ -249,7 +243,7 @@ final class GeneralPermissionRuntimeEventProjection
     final raw = event.raw;
     if (raw == null) return;
     final capability = _registry.capability<ChatInteractionCapability>(
-      cliToolOf(event.cli) ?? kDefaultCli,
+      event.cli,
     );
     if (capability?.supportsInChatPermissionReply != true) return;
     final status = capability?.normalize(raw);
