@@ -35,9 +35,9 @@ class SimpleLaunchIdentity {
   /// Create-time resolve: preset wins over explicit args; an empty provider is
   /// filled by [officialProviderId] when supplied (services pass the CLI's
   /// [ProviderCapability.defaultOfficialProviderId] — the model never
-  /// switches on [CliTool]).
+  /// switches on the agent identity).
   factory SimpleLaunchIdentity.resolve({
-    CliTool? cli,
+    AgentId? cli,
     CliPreset? preset,
     String? provider,
     String? model,
@@ -47,7 +47,7 @@ class SimpleLaunchIdentity {
     String? Function(AgentIdentityRef cli)? officialProviderId,
   }) {
     final resolvedCli = preset == null
-        ? (cli?.agentId ?? kDefaultAgentId)
+        ? (cli ?? kDefaultAgentId)
         : preset.cli;
     final fromPresetId = preset?.id.trim() ?? '';
     final resolvedPresetId = (presetId?.trim().isNotEmpty ?? false)

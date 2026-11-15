@@ -80,7 +80,7 @@ Future<bool> submitWorkspaceLandingGeneration(
   }
 
   final generatorIdentity = SimpleLaunchIdentity.resolve(
-    cli: legacyCliOf(resolvedGenerator!.cli),
+    cli: resolvedGenerator!.cli,
     provider: resolvedGenerator.providerId,
     model: resolvedGenerator.model,
     effort: resolvedGenerator.effort,

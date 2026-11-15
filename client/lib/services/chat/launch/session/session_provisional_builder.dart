@@ -38,7 +38,7 @@ AppSession buildProvisionalSession({
   final identity = isPersonal
       ? (simpleIdentity ??
             SimpleLaunchIdentity.resolve(
-              cli: cli,
+              cli: cli?.agentId,
               expertKey: expertKey,
               officialProviderId:
                   CliToolRegistry.builtIn().defaultOfficialProviderId,

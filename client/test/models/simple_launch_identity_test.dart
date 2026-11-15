@@ -2,7 +2,6 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/cli_preset.dart';
 import 'package:teampilot/models/simple_launch_identity.dart';
-import 'package:teampilot/models/team_config.dart';
 
 void main() {
   test('resolve prefers preset fields over explicit launch values', () {
@@ -18,7 +17,7 @@ void main() {
     );
 
     final identity = SimpleLaunchIdentity.resolve(
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       preset: preset,
       provider: 'claude-official',
       model: 'claude-sonnet',
@@ -69,35 +68,35 @@ void main() {
     }[cli.value];
     expect(
       SimpleLaunchIdentity.resolve(
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         officialProviderId: resolveOfficial,
       ).provider,
       'claude-official',
     );
     expect(
       SimpleLaunchIdentity.resolve(
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         officialProviderId: resolveOfficial,
       ).provider,
       'cursor-account',
     );
     expect(
       SimpleLaunchIdentity.resolve(
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         officialProviderId: resolveOfficial,
       ).provider,
       'openai-official',
     );
     expect(
       SimpleLaunchIdentity.resolve(
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         officialProviderId: resolveOfficial,
       ).provider,
       'opencode',
     );
     expect(
       SimpleLaunchIdentity.resolve(
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         officialProviderId: resolveOfficial,
       ).provider,
       isEmpty,
@@ -105,7 +104,7 @@ void main() {
   });
 
   test('resolve leaves provider empty without an injected resolver', () {
-    expect(SimpleLaunchIdentity.resolve(cli: CliTool.claude).provider, isEmpty);
+    expect(SimpleLaunchIdentity.resolve(cli: AgentId('claude')).provider, isEmpty);
   });
 
   test('withOfficialDefaultProvider back-fills only an empty provider', () {

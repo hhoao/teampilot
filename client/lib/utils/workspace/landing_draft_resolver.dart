@@ -36,7 +36,7 @@ SimpleLaunchIdentity resolveLandingSimpleLaunchIdentity({
     );
   }
   return SimpleLaunchIdentity.resolve(
-    cli: cli,
+    cli: cli?.agentId,
     provider: provider,
     model: model,
     effort: effort,
@@ -67,7 +67,7 @@ SimpleLaunchIdentity enrichSimpleLaunchIdentityFromPreset({
   final resolved = SimpleLaunchIdentity.resolve(
     preset: preset,
     presetId: presetId,
-    cli: legacyCliOf(identity.cli),
+    cli: identity.cli,
     expertKey: identity.expertKey,
     officialProviderId: _officialProviderId,
   );
