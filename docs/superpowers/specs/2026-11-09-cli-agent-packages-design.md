@@ -3344,3 +3344,71 @@ working-directory、submodule checkout、Windows 行为）。验证覆盖到 CI 
 `.github/workflows/client-verify.yml` 属 CI/CD。在这个明确不 push / 不 merge /
 不 PR 的 worktree 里，它是本地分支上一条可 `git revert` 的待评审 commit、不
 影响共享系统当前状态。单独成 commit，撤销方式见交付汇报。
+
+## 57. Spec 10.33 验收记录（hook 导入 CLI 显示名 + 清单单一数据源）
+
+日期 2026-11-15。BASE = `410e0f33e`（10.32）。**状态：见 §57.6**。
+
+### 57.1 起点：写入侧格式审计（阴性结论）
+
+本批先查「§47.2 修了解析侧别名，写入侧是否把枚举 `.name` 写进持久化」。
+全库 25+ 处 `'cli':` 写入**全部用 `.value`**；3 处裸 `cli` 变量是 `String`
+参数（调用方已传 value）。**无 `.name` 泄漏进持久化/传输**——别名表不是掩盖
+写入不规整的补丁，根因干净。
+
+但扫描命中 `hook_import_dialog.dart:165` 的 `itemLabel: (cli) => cli.name`：
+**全库唯一**还把 `CliTool` 枚举内部名（`qoderCn`、`flashskyai`）当用户可见
+显示名的 CLI 下拉。是 10.24 §47.3 修过的 hook 矩阵表头缺陷的同类——那次把
+`hook_editor_dialog.dart` 列头改成 `l10n.appProviderToolLabel(id)`，漏了同目录
+的导入对话框。
+
+### 57.2 深挖：双份硬编码清单
+
+下拉 `items` 硬编码 8 个 `CliTool`，`HookImportParser._dialects`（私有）恰好
+也有这 8 个身份的 dialect 实现，**两份清单无契约关联**：加 dialect 忘加下拉项
+（或反之）都静默，用户只会看到「选不了」或 `cli_unsupported`。本系列反复修的
+「双份副本漂移」范式。
+
+核实 8 项是**有意白名单**（`_dialects` 只有这 8 个有 dialect，既有测试
+`opencode cli is unsupported` 印证），**不扩到 11 个内置身份**。
+
+### 57.3 交付
+
+| commit | 内容 |
+|---|---|
+| `6fa0d7929` | `fix(hooks): drive the import CLI dropdown from the parser's supported ids and show product names` —— **4 文件** |
+
+- `hook_import_parser.dart`：公开 `static const List<AgentId> supportedCliIds`
+  （8 项，单一数据源，顺序即下拉顺序），`_dialects` 不变。
+- `hook_import_dialog.dart`：下拉 `items` 从 `supportedCliIds` 派生
+  （`legacyCliOf(id)` → `CliTool`）；显示名 `cli.name` →
+  `l10n.appProviderToolLabel(cli.agentId)`（`Qoder CN` / `Claude Code`）。
+  不新增 import（`HookImportParser` 经 `hook_import_service.dart` re-export
+  可见，该文件本就用 `context.read<HookImportParser>()`）。
+- `hook_import_parser_test.dart`：`supportedCliIds / dialect contract` 2 条 ——
+  列表 id 互异且每个有 dialect + `CliTool` 对应；遍历 builtInIds，凡有 dialect
+  的都必须在列表里。
+- `hook_import_dialog_test.dart`：widget 测试，对 `TpSelect<CliTool>.itemLabel`
+  逐项求值，断言含产品名、不含 `qoderCn`/纯小写内部拼写，items 顺序 ==
+  `supportedCliIds`。
+
+### 57.4 反向验证（三处，全 RED→GREEN）
+
+1. `itemLabel` 改回 `cli.name` → widget 测试红；恢复 +16 绿。
+2. 从 `supportedCliIds` 删 `grok`（保留 dialect）→ 契约
+   「every dialect-backed identity is listed」红；恢复绿。
+3. analyze 76/76（stash 前后 diff 空，0 新增）。
+
+### 57.5 教训
+
+§54.6「加固要 grep 同一语义的所有写法」再次成立：10.24 修 hook 矩阵表头时只改了
+`hook_editor_dialog.dart`，没有全库 grep `cli.name` 当显示名的其它点，漏了
+`hook_import_dialog.dart` 半年。**修一处用户可见缺陷时，应同时 grep 该模式的
+全部出现点**。本批已确认 `cli.name` 作为显示名全库归零。
+
+### 57.6 验证（实测）
+
+- 定向 `hook_import_parser_test` + `hook_import_dialog_test` **+16 全绿**（+3 新用例）。
+- 全量 `/tmp/spec10-33-full-suite.log` **EXIT=0**、`14:13 +12960 ~2: All tests passed!`、`[E]`0 / failed 0（+3 新用例），一次通过无回归轮。
+- `flutter analyze` **76 / 0**（stash 前后 diff 空，0 新增）。
+- `HEAD..main = 0`、worktree clean、分支不 merge / 不 PR。
