@@ -142,6 +142,14 @@ jobs:
           dart run tool/run_tests.dart --package packages/teampilot-agents/teampilot-agent-claude
           dart run tool/run_tests.dart --package packages/teampilot-agents/teampilot-agents-bundle
 
+      # acp_proxy's process-upstream tests spawn a Unix `sleep` helper and its
+      # release artifacts are Linux-only, so gate this step to the Linux leg.
+      # This self-owned package (not a submodule) is not covered by the client
+      # suite above, so it needs its own step to get CI coverage.
+      - name: ACP proxy package tests
+        if: matrix.platform == 'linux'
+        run: dart run tool/run_tests.dart --package packages/acp_proxy
+
       - name: teampilot_search Rust tests
         working-directory: client/packages/teampilot_search
         run: cargo test --manifest-path rust/Cargo.toml
