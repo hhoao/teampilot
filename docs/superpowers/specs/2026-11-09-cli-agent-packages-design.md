@@ -3755,3 +3755,49 @@ unused 后删除。**调用方 0 改动、0 连锁**。
 - `CliTool` 引用 760 → **752**（-8，正是本批类型声明数）。
 - 全量 `/tmp/spec10-39-full-suite.log` **EXIT=0**、`15:18 +12963 ~2: All tests passed!`、`[E]`0，一次通过。
 - `HEAD..main = 0`、worktree clean、分支不 merge / 不 PR。
+
+## 64. 端局第三刀：再批量放宽 6 个「纯身份查询」服务
+
+日期 2026-11-15。BASE = `27225e5ee`（10.39）。
+
+### 64.1 系统筛候选
+
+脚本筛「含 `CliTool cli` 参数、且文件里 cli 未用于 `switch`/`.name`/`.index` 等 enum
+特有操作（只用于 `capability<...>(cli)` 或 `cli.value`）」的 62 个候选，再按
+`CliTool` 总出现次数排序，挑 **n=1**（文件里只有那个参数、0 字面量）的继续。
+
+### 64.2 本批 6 个（均为函数/方法参数）
+
+| 文件 | cli 用途 |
+|---|---|
+| `catalog_mcp_transport` | `capability` |
+| `member_turn_interrupt_service` | `capability`（`$cli` 仅日志） |
+| `pty_quiet_turn_end` | `capability` |
+| `team_composer_mcp_transport` | `capability` |
+| `remote_cli_locator` | `capability` |
+| `session_ssh_mcp_transport` | `capability` |
+
+6 处 `CliTool cli` → `AgentIdentityRef cli`，各文件 `team_config.dart` import 变 unused
+后删除。调用方 0 改动。
+
+### 64.3 analyze 兜底抓到 1 个非纯查询
+
+`prompt_hub_service` 的 `cli` 改 `AgentIdentityRef` 后报错——它把 `cli` 透传给下游接收
+`CliTool` 的函数（非纯查询）。**已回退**。说明「脚本筛 + analyze 兜底」是安全网：
+脚本给候选，analyze 抓出真正有下游 CliTool 依赖的，回退即可。
+
+### 64.4 结转
+
+`cli_launch_capability_error` 的 `final CliTool cli` 是 **Exception 字段**（非参数），
+放宽要连带构造与抛出点，留下一批。`prompt_hub_service` 需先放宽其下游。
+
+### 64.5 交付与验证
+
+| commit | 内容 |
+|---|---|
+| `176fc768a` | `refactor(identity): relax six more identity-only CliTool params (endgame slice 3)` —— 6 文件 |
+
+- `flutter analyze` **76 / 0**（删 6 个 unused import 后回基线）。
+- `CliTool` 引用 752 → **746**（-6）。端局累计 762 → 746。
+- 全量 `/tmp/spec10-40-full-suite.log` **EXIT=0**、`15:40 +12963 ~2: All tests passed!`、`[E]`0，一次通过。
+- `HEAD..main = 0`、worktree clean、分支不 merge / 不 PR。
