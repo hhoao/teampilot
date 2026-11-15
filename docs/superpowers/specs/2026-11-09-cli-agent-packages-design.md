@@ -3261,3 +3261,86 @@ behavior」—— **错误**。`AgentId.isValid` 只是 `^[a-z0-9_-]+$` 字符�
 （让持久化层对未知身份也回退 claude，或反过来让枚举保留未知）仍属产品级决策，与
 §49.5 三条路径并列。`CliTool` ~1230 处的端局收敛同样待定。持续 merge 上游新代码时
 仍需按 §54.7 复查双轨语义冲突。
+
+## 56. Spec 10.32 记录（补齐 acp_proxy 的 CI 测试覆盖）
+
+日期 2026-11-15。BASE = `db594d77a`（10.31 + merge main）。
+
+### 56.1 缺口：§51.1 的教训仍在复现
+
+§51.1 记录过「client 全量 suite 不含 `--package` 子包测试 → 10.23 生成文件
+格式化回归拖了 4 批才发现」。本系列期间 main 新增的 `client/packages/acp_proxy`
+（ACP 远端 turn 在手机断连后保活）再次踩中：
+
+| 事实 | 值 |
+|---|---|
+| 包性质 | 本仓自有（tracked 普通文件，非 submodule）、纯 Dart 无 Flutter 依赖 |
+| 测试 | 12 文件 / **73 个测试**，本地 `--package` 全绿 |
+| `run_tests.dart` 默认 | `flutter test` 只跑 `client/test/`，不含子包 |
+| CI "Agent package tests" | 只跑 4 包：common / agent-api / agent-claude / agents-bundle |
+| `teampilot_search` | 有独立 Rust + Dart + analyze 步骤 |
+| `acp-proxy-release.yml` | 只 `dart compile exe`，不跑测试 |
+| **acp_proxy 的 CI 覆盖** | **零** |
+
+### 56.2 平台约束决定修复形态
+
+`test/support/mini_acp_cli.dart` 的 orphan 分支用 `Process.start('sleep', ['60'])`
+（Unix-only）；listener 测试用 loopback socket（跨平台 OK）。而现有 "Agent
+package tests" step **无平台条件、在 linux/windows/macos/android 四 leg 都跑**。
+把 acp_proxy 并进去会让 Windows leg 挂。故用 **Linux-only 独立 step**：
+
+```yaml
+- name: ACP proxy package tests
+  if: matrix.platform == 'linux'
+  run: dart run tool/run_tests.dart --package packages/acp_proxy
+```
+
+用 `matrix.platform == 'linux'`（只在 Linux desktop leg 跑一次、避开也跑在
+ubuntu 的 Android leg 重复）而非 `runner.os != 'Windows'`，并与
+`acp-proxy-release.yml` 的 ubuntu-only 对齐。
+
+### 56.3 完整盘点（结转，本批只修 acp_proxy）
+
+含 `test/` 但**未进 client-verify.yml 的自有包**（非 submodule）：
+
+| 包 | 测试文件数 | 本批处理 |
+|---|---|---|
+| acp_proxy | 12 | **本批补进 CI（Linux-only）** |
+| ai_message_core | 13 | 结转 |
+| ai_message_ui | 48 | 结转 |
+| tp_markdown | 28 | 结转 |
+| tp_sshd | 13 | 结转 |
+| teampilot_tree_sitter | 3 | 结转 |
+| panes | 6 | 结转 |
+| window_manager | 1 | 结转 |
+| flutter_pty_new/example | 1 | 结转（example） |
+
+submodule 包（dartssh2 76 / flutter_alacritty 82 / re-editor 14 / shared_ui 70 /
+flutter_pty_new / native_splash_screen）由上游自管，不在本仓 CI 范围（合理）。
+
+**有意不加「自动发现的 CI 覆盖契约」**：这些自有包的性质（vendored？独立
+runner？平台限制？有意为之？）本批未查清，武断列豁免或强制覆盖都会把错误
+假设固化进测试。本批只修有明确来由的 acp_proxy（本次 merge 引入、§51.1
+同类、纯 Dart 全绿、平台约束清楚）。系统性防漏需包所有权判断，与 §49.5
+产品级决策并列。
+
+### 56.4 验证（实测）
+
+- 完全模拟 CI 的命令（**不带** `RUN_TESTS_ALLOW_PUB_SOURCE_MISMATCH`）→
+  `dart run tool/run_tests.dart --package packages/acp_proxy` **73 全绿**。
+  `--package` 会跳过 client lockfile 的 pub-source 检查，故 CI 无需该 env。
+- 现有 4 个 "Agent package tests" 包复跑全绿：common +38 / api +52 /
+  claude +6 / bundle +12。
+- PyYAML 解析 workflow 成功，新 step `name`/`if`/`run` 精确；matrix =
+  `[linux, windows, macos, android]`，linux gate 有效。`git diff --check` 干净。
+- 交付前全量 `/tmp/spec10-32-full-suite.log` **EXIT=0**、`14:15 +12957 ~2: All tests passed!`、`[E]`0 / failed 0（改的是 CI 编排、不含 .dart，理论不影响 client；仍按惯例跑一次作为最终绿灯）。
+
+**未验证边界**：本地无法完整执行 GitHub Actions（真实 runner 的 matrix 求值、
+working-directory、submodule checkout、Windows 行为）。验证覆盖到 CI 命令本身
+在 Linux 全绿、YAML 语法与 step 结构正确、平台 gate 条件名在 matrix 中存在。
+
+### 56.5 说明：本系列第一次改 CI 文件
+
+`.github/workflows/client-verify.yml` 属 CI/CD。在这个明确不 push / 不 merge /
+不 PR 的 worktree 里，它是本地分支上一条可 `git revert` 的待评审 commit、不
+影响共享系统当前状态。单独成 commit，撤销方式见交付汇报。
