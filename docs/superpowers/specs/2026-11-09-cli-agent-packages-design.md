@@ -3046,3 +3046,34 @@ import 'package:teampilot_agent_antigravity/teampilot_agent_antigravity.dart'
 - `flutter analyze` **76 / 0**（= 合并后基线，0 新增；当前 warning 全部来自 main 的 attention/acp/session-sync 新代码与 tool 脚本）。
 - 定向 `test/widgets/cli` + `test/widgets/app_provider` **+29 全绿**；gate 单文件 **+7**（4 → 7 case）；反向验证 RED → GREEN。
 - 全量 `/tmp/spec10-28-full-suite.log` **EXIT=0**、`11:10 +12868 ~2: All tests passed!`、`[E]`0（+3 新 case），一次通过。
+
+## 53. Spec 10.29 验收记录（双份副本同步契约 + 子包 lock 与 main 对齐）
+
+日期 2026-11-15。BASE = `514461d43`（10.28）。**状态：见下**。
+
+### 53.1 「Keep in sync」只是注释
+
+`lib/services/cli/claude/capabilities/{terminal_behavior,native_commands}.dart` 与 `packages/teampilot-agents/teampilot-agent-claude/lib/src/` 下同名文件是两份镜像副本（成因见 §47.6：app 只能依赖 bundle，不能直接 import 单个 agent 包）。**两份都写着 "Keep in sync … until Spec 10 converges them" 注释，却没有任何测试保证同步**。规范化（去 import/export/注释/空行）后当前完全相等；只改一侧会让 legacy `CliToolRegistry` 与 `AgentRegistry` 对同一身份给出不同终端行为而无任何信号。
+
+### 53.2 交付
+
+| commit | 内容 |
+|---|---|
+| `509e8be3d` | `test(claude): gate the duplicated terminal/native-command capabilities against drift` —— 新增 1 测试文件 |
+| `bc840d34e` | `chore: stop tracking child-package pubspec.lock files (align with main)` —— 5 文件 / −1660 行 |
+
+**A. 静态源码契约**：新增 `claude_capability_duplicate_gate_test.dart`，沿用 10.23 `register_all_content_test.dart` 的源码断言范式（读两份文件、逐行 trim、剔除 import/export/`//` 注释/空行后 `expect` 相等）。选源码比较而非逐 getter 行为比较：`TerminalBehaviorCapability` 有 13 个 getter，`TurnInterruptPlan` / `TerminalPathDropBehavior` / `FullscreenInputReadiness` 等无 `==` 实现，逐字段快照冗长且会漏掉**新增 getter**；镜像文件用源码比较既简洁又对所有改动敏感。
+
+反向验证：临时把 package 侧 `startupDeadline` 15s → 99s，gate **RED**；恢复 **GREEN**。
+
+**B. 子包 lock 与 main 对齐**：§51.4 记录的反复漂移，根因是本分支仍跟踪 5 个子包 `pubspec.lock`，而 main 已不跟踪（main 只剩 `ai_message_core` / `ai_message_ui` / `tp_markdown` / `client/pubspec.lock`）。每次 `--package` 包测试都会因环境 `PUB_HOSTED_URL=pub.dev` 把 lock 里的 `pub.flutter-io.cn` 重写，每批都要手动还原。`git rm` 后：analyze 76/0、bundle 包测试 +12 绿、主工程 `client/pubspec.lock` 不受影响；跑包测试仍会生成 **untracked** lock（main 同样如此），但不再污染 tracked 状态、不会被 `git add` 误带。这些锁是生成物、可从 `pubspec.yaml` 重建，改动可逆（`git revert bc840d34e`）。
+
+### 53.3 验证（实测）
+
+- `flutter analyze` **76 / 0**（= 基线，0 新增）。
+- 定向 `test/services/cli/claude` + `test/widgets/cli` **+55 全绿**；gate 单文件 **+2**；反向验证 RED → GREEN。
+- 全量 suite（删除 lock 后的依赖解析门禁）见 §53.4 补齐。
+
+### 53.4 结转
+
+到 10.29 为止：身份集合已锁（10.27）、身份键控表全部有 gate（10.21/10.22/10.28）、镜像副本有同步契约（10.29）、生成文件格式化稳定（§51）、`decode` 兜底可观测（10.27）、子包 lock 漂移根治（10.29）。**能自主推进的工程加固已完备**；剩余 `CliTool` 约 1230 处的收敛仍卡在 §49.5 的三个产品级选项，需要明确决策后才能继续。
