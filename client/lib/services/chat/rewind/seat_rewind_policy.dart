@@ -1,6 +1,6 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../models/app_session.dart';
 import '../../../models/runtime_target.dart';
-import '../../../models/team_config.dart';
 import '../../storage/runtime_context.dart';
 import 'rewind_capability.dart';
 import 'seat_rewind_paths.dart';
@@ -56,7 +56,7 @@ final class SeatRewindPolicy {
   SeatRewindEligibility evaluate({
     required AppSession session,
     required String? memberId,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required bool acp,
     bool allowMixed = false,
   }) {

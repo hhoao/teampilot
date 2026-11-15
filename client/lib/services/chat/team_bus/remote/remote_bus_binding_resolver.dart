@@ -1,4 +1,4 @@
-import '../../../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
 import '../../../cli/registry/capabilities/team_behavior_capability.dart';
 import '../../../cli/registry/cli_tool_registry.dart';
 import 'member_bus_mcp_config.dart';
@@ -14,7 +14,7 @@ class RemoteBusBindingResolver {
   Future<RemoteBusBinding> bindMember({
     required RemoteBusMount mount,
     required String memberId,
-    required CliTool cli,
+    required AgentIdentityRef cli,
   }) async {
     final longBlocking =
         _registry

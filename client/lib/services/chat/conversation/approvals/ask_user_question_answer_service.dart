@@ -1,4 +1,4 @@
-import '../../../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
 import '../../../../utils/logging/logger.dart';
 import '../../../agent_status/agent_permission_request.dart';
 import '../../../agent_status/ask_user_answer_pending_store.dart';
@@ -58,7 +58,7 @@ final class AskUserQuestionAnswerService {
   static const String nextQuestionKey = '\x1b[C';
 
   Future<AskUserAnswerResult> answer({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required String sessionId,
     required String memberId,
     required TerminalSession? shell,
@@ -102,7 +102,7 @@ final class AskUserQuestionAnswerService {
   }
 
   Future<AskUserAnswerResult> cancel({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required String sessionId,
     required String memberId,
     required TerminalSession? shell,
@@ -136,7 +136,7 @@ final class AskUserQuestionAnswerService {
   /// decision — allow-once, allow + echoed suggestion (`alwaysPayload`), or
   /// deny with a message.
   Future<AskUserAnswerResult> answerPermission({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required String sessionId,
     required String memberId,
     String? requestId,
@@ -191,7 +191,7 @@ final class AskUserQuestionAnswerService {
   /// Releases a held Claude-family permission hook so the gateway answers `{}`
   /// and the native TUI prompt appears (card "answer in terminal").
   Future<AskUserAnswerResult> releasePermission({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required String sessionId,
     required String memberId,
   }) async {
@@ -203,7 +203,7 @@ final class AskUserQuestionAnswerService {
         : const AskUserAnswerFailed('no_pending_permission');
   }
 
-  AskUserAnswerKind _answerKind(CliTool cli) {
+  AskUserAnswerKind _answerKind(AgentIdentityRef cli) {
     return _registry.capability<ChatInteractionCapability>(cli)?.answerKind ??
         AskUserAnswerKind.none;
   }
