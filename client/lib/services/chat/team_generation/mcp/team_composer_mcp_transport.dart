@@ -1,6 +1,6 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 
-import '../../../../models/team_config.dart';
 import '../../../cli/registry/capabilities/team_behavior_capability.dart';
 import '../../../cli/registry/cli_tool_registry.dart';
 import '../../team_bus/mcp/bus_bridge_locator.dart';
@@ -23,7 +23,7 @@ Map<String, Object?> resolveTeamComposerMcpTransportConfig({
   required Uri composerEndpoint,
   required String sessionId,
   required String memberId,
-  required CliTool cli,
+  required AgentIdentityRef cli,
   required String workflowToken,
   required bool isLocalNative,
   RemoteBusBinding? remoteBinding,

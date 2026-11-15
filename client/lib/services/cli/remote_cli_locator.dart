@@ -1,7 +1,7 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert';
 
 import '../../models/ssh_profile.dart';
-import '../../models/team_config.dart';
 import '../../utils/logging/logger.dart';
 import '../ssh/ssh_client_factory.dart';
 import '../ssh/ssh_storage_io.dart';
@@ -23,7 +23,7 @@ class RemoteCliLocator {
   final CliToolRegistry _registry;
 
   Future<String?> resolve({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required SshCommandRunner run,
     String manualPathOverride = '',
   }) async {

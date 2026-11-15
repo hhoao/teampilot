@@ -1,4 +1,4 @@
-import '../../../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
 import '../../../../utils/logging/logger.dart';
 import '../../../cli/registry/capabilities/terminal_behavior_capability.dart';
 import '../../../cli/registry/cli_tool_registry.dart';
@@ -28,7 +28,7 @@ final class MemberTurnInterruptService {
     required String sessionId,
     required String memberId,
     required TerminalSession? shell,
-    required CliTool cli,
+    required AgentIdentityRef cli,
   }) async {
     // Always abort in-flight inject first — including Starting, when the shell
     // is not connected yet but a History continue may already be queued.
