@@ -99,6 +99,40 @@ void main() {
     }
   }
 
+  // Path 1 cost (delete the app-side per-CLI implementation, use the agent
+  // package): compare how many .dart files each CLI ships app-side against how
+  // many its agent package ships. A large app-side number with a tiny agent
+  // package means "delete app side" is really "port 300+ files first".
+  final agentCoverage = <String, Map<String, int>>{};
+  const nonCliDirs = {
+    'registry',
+    'member_config',
+    'session_lifecycle',
+    'tasks',
+  };
+  final cliRoot = Directory('lib/services/cli');
+  if (cliRoot.existsSync()) {
+    int dartCount(Directory d) => d
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.dart'))
+        .length;
+    for (final e in cliRoot.listSync()) {
+      if (e is! Directory) continue;
+      final name = e.path.split(Platform.pathSeparator).last;
+      if (nonCliDirs.contains(name)) continue;
+      final appFiles = dartCount(e);
+      if (appFiles == 0) continue;
+      final pkgLib = Directory(
+        'packages/teampilot-agents/teampilot-agent-$name/lib',
+      );
+      agentCoverage[name] = {
+        'appFiles': appFiles,
+        'agentPackageFiles': pkgLib.existsSync() ? dartCount(pkgLib) : 0,
+      };
+    }
+  }
+
   final report = {
     'totals': {
       'files': files,
@@ -116,6 +150,10 @@ void main() {
     ),
     'cliImplementationDirs': Map.fromEntries(
       perCliDirs.entries.toList()..sort((a, b) => b.value.compareTo(a.value)),
+    ),
+    'agentPackageCoverage': Map.fromEntries(
+      agentCoverage.entries.toList()
+        ..sort((a, b) => b.value['appFiles']!.compareTo(a.value['appFiles']!)),
     ),
     'note':
         'lib-side exhaustive switches are NOT counted here; measure them by '
