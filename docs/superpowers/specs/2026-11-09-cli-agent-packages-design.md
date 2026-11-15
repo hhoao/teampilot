@@ -3011,3 +3011,38 @@ import 'package:teampilot_agent_antigravity/teampilot_agent_antigravity.dart'
 ### 51.4 环境备注
 
 `--package` 测试会对子包跑 `pub get`，把 5 个 `teampilot-*` 子包 `pubspec.lock` 的源从 `pub.flutter-io.cn` 漂移到 `pub.dev`，已 `git checkout --` 还原；`acp_proxy/pubspec.lock` 是环境生成的新文件，已删。**main 已不跟踪 `teampilot-*` 子包的 lock 文件，本分支仍跟踪**（历史遗留），因此每次跑包测试都会复现漂移——建议端局统一清理，让分支与 main 对齐。
+
+## 52. Spec 10.28 验收记录（补全 credential 文案完整性 gate）
+
+日期 2026-11-15。BASE = `ffd45ffc1`（10.27 + §51 生成文件修复 + main 合并）。**状态：`DONE`（全绿，一次通过）**。
+
+### 52.1 缺口
+
+审计所有「按 `AgentId.value` 字符串键控 + `_` 兜底」的函数，发现 10.21/10.22 的 completeness gate **只覆盖了公开函数**：`providerCredentialSuccessMessage` / `FailureMessage` / `_genericFailureMessage` / `appProviderToolLabel` 有 gate，而 `action_bar.dart` 里的 `_sectionTitle`、`_actionLabel`（login / importGlobal / importFile / revoke 四个内嵌 switch）、`_revokeConfirmMessage` **完全没有**。
+
+这些私有函数的兜底是 `_ => cli.value`：新增 agent 漏加 case 时按钮文案 / 分区标题会直接显示成 `future-agent`。此外所有既有 gate 都以 `CliTool.values` 为身份源，而非 10.27 确立的权威源 `builtInAgentIds`。
+
+### 52.2 交付
+
+| commit | 内容 |
+|---|---|
+| `44aa48e38` | `test(credentials): gate every identity-keyed credential text function` —— **3 文件 +81/−23** |
+
+- `action_bar.dart`：3 个私有文案函数**就地公开化**（不移动文件）：`providerCredentialSectionTitle` / `providerCredentialActionLabel` / `providerCredentialRevokeConfirmMessage`，同文件 6 个调用点同步。
+- `provider_credential_identity_gate_test.dart`：`identities` 改用 `AppAgentRegistry.instance.builtInIds`；新增 3 条契约（section title、每个身份 × 每个 `ProviderCredentialActionKind` 的 action label、revoke confirmation）；divergent sentinel 扩展到 section title / tool label / 4 个有 switch 的 kind（`importDirectory` 无 per-CLI switch 故跳过）。revoke 的通配符是通用确认文案而非 `cli.value`，只断言 `isNotEmpty` 并在测试中注明。
+- `agent_fallback_icon_gate_test.dart`：`hasLength(11)` → `hasLength(builtInIds.length)`，`cliToolIconData` 循环改用 `builtInIds` + `legacyCliOf(id)`。
+- `cli_brand_icon_registry_gate_test.dart` 是 sentinel 定义测试（固定 `qoder-cn`，不涉及身份列表），不改。
+
+### 52.3 反向验证
+
+临时删掉 `actionLabel(login)` 的 grok case → gate **RED**（`grok/login fell through to the wildcard`）→ 恢复 **GREEN**。证明新增的 gate 真能抓漏，不是恒真断言。延续 10.2 / 10.5 / 10.21 的范式。
+
+### 52.4 观察到但未改动
+
+`_actionLabel(importFile)` 里 `'grok' => l10n.grok.credentialsImportGlobal`，与 `importGlobal` 分支相同。查 `grok_en.i18n.json` 只有 `credentialsImportGlobal`、没有 `credentialsImportFile`；而 flashskyai/gemini/codebuddy 分支本就以 `appProvider.toolXxx` 占位。判定为 D8 约束下的**已知占位而非复制粘贴 bug**，不改以免引入未经确认的文案行为变化，留待 l10n 收尾时核对。
+
+### 52.5 验证（实测）
+
+- `flutter analyze` **76 / 0**（= 合并后基线，0 新增；当前 warning 全部来自 main 的 attention/acp/session-sync 新代码与 tool 脚本）。
+- 定向 `test/widgets/cli` + `test/widgets/app_provider` **+29 全绿**；gate 单文件 **+7**（4 → 7 case）；反向验证 RED → GREEN。
+- 全量 `/tmp/spec10-28-full-suite.log` **EXIT=0**、`11:10 +12868 ~2: All tests passed!`、`[E]`0（+3 新 case），一次通过。
