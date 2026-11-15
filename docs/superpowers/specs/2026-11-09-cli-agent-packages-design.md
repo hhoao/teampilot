@@ -2882,3 +2882,37 @@ enum CliTool implements AgentIdentityRef { … }             // 已有 value 字
 
 `legacyCliOf` 剩 152 处，多为**类型边界**（`CliBrandIcon(cli:)`、`CliEffortPickerField(cli:)`、`CliBootstrapEntry` 具体类型、`CliTool` 型 DTO 字段）——这些要么随 per-CLI 表一起删，要么随对应 DTO 翻转。`CliTool` 1251 处主体仍是 `lib/services/cli/**` 的 per-CLI 实现。
 下一步可选：继续把剩余「只做身份查询」的签名放宽（逐个 grep `Function(CliTool` 分类），或开始端局：删 app 侧 per-CLI 实现、改由 agent 包提供。
+
+## 49. Spec 10.26 验收记录（ai-history 子系统 → `AgentIdentityRef`）
+
+日期 2026-11-15。BASE = `e8707d7e6`（10.25 + merge main）。**状态：`DONE`（全绿，一次通过）**。
+
+### 49.1 方向
+
+10.25 的 `legacyCliOf` 剩 152 处多为真类型边界，但仍有一类可收口：**只做身份查询、却把具体 `CliTool` 写进 DTO 字段/参数**的子系统。ai-history 是典型：`AiHistoryLoadResult.cli` 全程透传无分支，`AiHistoryLoader` 十几个 `required CliTool cli` 全喂给 `capability<AiHistoryCapability>(cli)`，`AiHistoryLocator.locate` 只查 capability，`AiHistorySeat._lastCli` 只用于日志与比较。
+
+### 49.2 交付
+
+| commit | 内容 |
+|---|---|
+| `ea1e4e2a9` | `refactor(history): carry ai-history seat/loader identity as AgentIdentityRef` —— **18 文件 +51/−49** |
+
+- 4 个 lib 文件整体 `CliTool` → `AgentIdentityRef`：`ai_history_load_result.dart`、`ai_history_loader.dart`、`ai_history_locator.dart`、`ai_history_seat.dart`。
+- **`cli.name` → `cli.value` 是本批关键**：`name` 是枚举特有 API，`AgentId` 没有；放宽类型的同时必须换成接口上的 `value`。涉及 `_tailReaders` / `_pageClis` 缓存键与冷加载、重复消息日志，均非持久化格式，`qoderCn` → `qoder-cn` 无副作用。
+- `_invalidateToolResultIndexes` 的 `CliTool.values` → `AppAgentRegistry.instance.builtInIds`；`AiHistoryLocator` 抛错文案 `$cli` → `${cli.value}`。
+- 14 个测试文件的 `_ScriptedLocator` / `_RecordingLocator` / `_EmptyLocator` override 签名同步放宽。
+- `ai_history_loader_test.dart:187` 的 `expect(result.cli, CliTool.claude)` → `expect(result.cli.value, 'claude')`（第 2 类动态 matcher）。
+
+**保留**：`SessionMemberCliResolver.resolve` 仍返回 `CliTool`（20+ 调用点的边界）；loader 里的 `legacyCliOf(t.cli)` 桥必须留（该回调 typedef 要求 `CliTool Function`），**不是**「上一批的桥变 bug」。
+
+### 49.3 验证（实测）
+
+- `flutter analyze` **76 / 0**（= 基线，0 新增；3 个 unused import 已清）。
+- 定向：ai-history loader / seat ×6 / cubit / history_store / opencode 集成 ×2 **+144 全绿**（首轮 1 失败为路径笔误，非代码）。
+- 全量 `/tmp/spec10-26-full-suite.log` **EXIT=0**、`11:07 +12822 ~2: All tests passed!`、`[E]`0（一次通过，无回归轮）。
+- 类 6 审计：4 个 lib 文件 grep `== CliTool.` 无命中。
+- `CliTool`：**1251 → 1230 处**（-21）；4 个 lib 文件里仅剩 `CliToolRegistry`（legacy 能力注册表）。
+
+### 49.4 结转
+
+`workspace_session_content_index.dart`（9 处）与 ai-history 同构（`_Seat.cli` / record 返回 `CliTool` / `List<CliTool>` + `CliTool.values`，且调用已放宽的 `AiHistoryLocator.locate`），适合下一批顺着收口。
