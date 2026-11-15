@@ -100,7 +100,7 @@ class _CliPresetDropdownItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final registry = CliToolRegistryScope.of(context);
-    final def = registry.tryGet(legacyCliOf(preset.cli));
+    final def = registry.tryGet(preset.cli);
     final cs = Theme.of(context).colorScheme;
 
     return Row(

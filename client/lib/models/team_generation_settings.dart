@@ -595,13 +595,11 @@ TeamGenerationSettingsSnapshot resolveTeamGenerationSettingsSnapshot({
   final effective = <EffectiveGenerateModelPoolEntry>[];
   for (final entry in normalizedSettings.modelPool) {
     if (!entry.isInline ||
-        registry.tryGet(legacyCliOf(entry.cli))?.isLaunchSupported != true) {
+        registry.tryGet(entry.cli)?.isLaunchSupported != true) {
       continue;
     }
     if (normalizedSettings.teamMode == TeamMode.native) {
-      final behavior = registry.capability<TeamBehaviorCapability>(
-        legacyCliOf(entry.cli),
-      );
+      final behavior = registry.capability<TeamBehaviorCapability>(entry.cli);
       if (entry.cli != normalizedSettings.nativeCli ||
           behavior?.supportsNativeTeam != true) {
         continue;

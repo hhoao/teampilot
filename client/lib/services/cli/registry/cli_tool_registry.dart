@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../models/team_config.dart';
 import 'built_in_cli_tools.dart';
 import 'capabilities/cli_session_capability.dart';
@@ -38,16 +39,16 @@ class CliToolRegistry {
 
   factory CliToolRegistry() => CliToolRegistry._();
 
-  final _definitions = <CliTool, CliToolDefinition>{};
+  final _definitions = <String, CliToolDefinition>{};
 
   void register(CliToolDefinition definition) {
-    _definitions[definition.id] = definition;
+    _definitions[definition.id.value] = definition;
   }
 
-  CliToolDefinition? tryGet(CliTool id) => _definitions[id];
+  CliToolDefinition? tryGet(AgentIdentityRef id) => _definitions[id.value];
 
-  T? capability<T extends CliCapability>(CliTool id) {
-    final def = _definitions[id];
+  T? capability<T extends CliCapability>(AgentIdentityRef id) {
+    final def = _definitions[id.value];
     if (def == null) return null;
     for (final cap in def.capabilities) {
       if (cap is T) return cap;
@@ -55,16 +56,16 @@ class CliToolRegistry {
     return null;
   }
 
-  Iterable<T> capabilitiesOf<T extends CliCapability>(CliTool id) {
-    final def = _definitions[id];
+  Iterable<T> capabilitiesOf<T extends CliCapability>(AgentIdentityRef id) {
+    final def = _definitions[id.value];
     if (def == null) return <T>[];
     return def.capabilities.whereType<T>();
   }
 
   /// Returns all definition entries implementing an unconstrained Provider
   /// interface, preserving the definition's semantic order.
-  Iterable<T> providersOf<T>(CliTool id) {
-    final def = _definitions[id];
+  Iterable<T> providersOf<T>(AgentIdentityRef id) {
+    final def = _definitions[id.value];
     if (def == null) return <T>[];
     return def.capabilities.whereType<T>();
   }
@@ -77,25 +78,25 @@ class CliToolRegistry {
     (d) => capability<TeamBehaviorCapability>(d.id)?.supportsNativeTeam == true,
   );
 
-  bool supportsNativeTeam(CliTool id) =>
+  bool supportsNativeTeam(AgentIdentityRef id) =>
       capability<TeamBehaviorCapability>(id)?.supportsNativeTeam == true;
 
-  MemberAgentPresetStyle? memberAgentPresetStyle(CliTool id) =>
+  MemberAgentPresetStyle? memberAgentPresetStyle(AgentIdentityRef id) =>
       capability<TeamBehaviorCapability>(id)?.agentPresetStyle;
 
-  bool supportsMemberAgentPreset(CliTool id) =>
+  bool supportsMemberAgentPreset(AgentIdentityRef id) =>
       memberAgentPresetStyle(id) != null;
 
   /// Whether [id] can only launch over ACP (no PTY fallback) — Gemini,
   /// CodeBuddy and Qoder. Session create and compose treat these as ACP
   /// without a user opt-in; a null [id] is never ACP-only.
-  bool launchesAcpOnly(CliTool? id) {
+  bool launchesAcpOnly(AgentIdentityRef? id) {
     if (id == null) return false;
     return capability<CliTransportCapability>(id)?.acpOnly ?? false;
   }
 
   /// Whether [id] can launch over [transport].
-  bool supportsTransport(CliTool id, CliTransport transport) =>
+  bool supportsTransport(AgentIdentityRef id, CliTransport transport) =>
       capability<CliTransportCapability>(id)?.supports(transport) ?? false;
 
   Iterable<CliToolDefinition> get all => _definitions.values;
@@ -104,10 +105,10 @@ class CliToolRegistry {
       _definitions.values.where((d) => d.capabilities.any((c) => c is T));
 
   /// Session capability for [cli], or a no-op that allows connect immediately.
-  CliSessionCapability lifecycleFor(CliTool cli) =>
+  CliSessionCapability lifecycleFor(AgentIdentityRef cli) =>
       capability<CliSessionCapability>(cli) ?? const NoopCliSessionCapability();
 
-  CliLaunchSecurityCapability launchSecurityFor(CliTool id) {
+  CliLaunchSecurityCapability launchSecurityFor(AgentIdentityRef id) {
     final launchSecurity = capability<CliLaunchSecurityCapability>(id);
     if (launchSecurity == null) {
       throw StateError(
@@ -119,6 +120,6 @@ class CliToolRegistry {
 
   /// Official catalog id used when a Simple launch provider is unset (see
   /// [ProviderCapability.defaultOfficialProviderId]).
-  String? defaultOfficialProviderId(CliTool cli) =>
+  String? defaultOfficialProviderId(AgentIdentityRef cli) =>
       capability<ProviderCapability>(cli)?.defaultOfficialProviderId;
 }

@@ -91,7 +91,7 @@ void wireCliBootstrap({
 
   cliToolRegistry.configure(
     CliBootstrap({
-      CliTool.claude: ClaudeBootstrapEntry(
+      CliTool.claude.value: ClaudeBootstrapEntry(
         credentialsService: claudeCredentialsService,
         acpAuthSource: () => claudeAcpAuthForProvider(
           cachedClaudeProvider,
@@ -103,11 +103,11 @@ void wireCliBootstrap({
           cacheDirectory: 'claude_models',
         ),
       ),
-      CliTool.cursor: CursorBootstrapEntry(
+      CliTool.cursor.value: CursorBootstrapEntry(
         credentialsService: cursorCredentialsService,
         agentModelsService: CursorAgentModelsService(storage: homeStorage),
       ),
-      CliTool.codex: CodexBootstrapEntry(
+      CliTool.codex.value: CodexBootstrapEntry(
         credentialsService: codexCredentialsService,
         acpAuthSource: () => codexAcpAuthForProvider(cachedCodexProvider),
         codexPathSource: () =>
@@ -118,16 +118,16 @@ void wireCliBootstrap({
           cacheDirectory: 'codex_models',
         ),
       ),
-      CliTool.opencode: OpencodeBootstrapEntry(
+      CliTool.opencode.value: OpencodeBootstrapEntry(
         modelsService: opencodeModelsService,
       ),
-      CliTool.gemini: GeminiBootstrapEntry(
+      CliTool.gemini.value: GeminiBootstrapEntry(
         credentialSource: () => cachedGeminiApiKey,
       ),
-      CliTool.grok: GrokBootstrapEntry(
+      CliTool.grok.value: GrokBootstrapEntry(
         credentialSource: () => cachedGrokApiKey,
       ),
-      CliTool.antigravity: AntigravityBootstrapEntry(
+      CliTool.antigravity.value: AntigravityBootstrapEntry(
         storage: homeStorage,
         acpInstaller: AntigravityAcpAdapterInstaller(
           storage: homeStorage,

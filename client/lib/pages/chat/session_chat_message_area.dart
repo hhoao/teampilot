@@ -166,7 +166,7 @@ class SessionChatMessageArea extends StatelessWidget {
 
     final registry = CliToolRegistryScope.of(context);
     final toolResolvers = registry.capability<AiHistoryCapability>(
-      legacyCliOf(session.cli ?? kDefaultCli.agentId),
+      session.cli ?? kDefaultCli.agentId,
     );
 
     return Expanded(
@@ -330,18 +330,20 @@ class SessionChatMessageArea extends StatelessWidget {
                                     // paths mount this widget, so the footer
                                     // works whether or not a shell exists yet.
                                     final remoteProvision =
-                                        seatSelect<ChatCubit,
-                                            MemberRemoteProvisionProgress?>(
-                                      context,
-                                      (c) => c.tabStore
-                                          .getOpenTabBySessionId(sid)
-                                          ?.memberRemoteProvision[shellMemberId],
-                                    );
+                                        seatSelect<
+                                          ChatCubit,
+                                          MemberRemoteProvisionProgress?
+                                        >(
+                                          context,
+                                          (c) => c.tabStore
+                                              .getOpenTabBySessionId(sid)
+                                              ?.memberRemoteProvision[shellMemberId],
+                                        );
                                     final provisioningLabel =
                                         remoteProvisionFooterLabel(
-                                      remoteProvision,
-                                      l10n.session.remoteProvisionPreparing,
-                                    );
+                                          remoteProvision,
+                                          l10n.session.remoteProvisionPreparing,
+                                        );
                                     Widget buildChrome(
                                       bool sessionHasLeases, [
                                       String? backgroundLabel,
@@ -373,18 +375,16 @@ class SessionChatMessageArea extends StatelessWidget {
                                       // actually visible.
                                       final labelForChrome =
                                           liveChrome ==
-                                                  SessionHistoryLiveChrome
-                                                      .background
-                                              ? null
-                                              : provisioningLabel;
+                                              SessionHistoryLiveChrome
+                                                  .background
+                                          ? null
+                                          : provisioningLabel;
                                       final effectiveLiveChrome =
                                           labelForChrome != null &&
-                                                  liveChrome ==
-                                                      SessionHistoryLiveChrome
-                                                          .none
-                                              ? SessionHistoryLiveChrome
-                                                  .starting
-                                              : liveChrome;
+                                              liveChrome ==
+                                                  SessionHistoryLiveChrome.none
+                                          ? SessionHistoryLiveChrome.starting
+                                          : liveChrome;
                                       return MarkdownDisplayModeScope(
                                         userMessageMode: prefs.userMessageMode,
                                         codeBlockMode: prefs.chatCodeBlockMode,

@@ -1490,7 +1490,7 @@ class SessionRepository {
       final persisted = source.nativeSessionIds[tool]?.trim() ?? '';
       final pinsOwnTranscript =
           CliToolRegistry.builtIn()
-              .capability<AiHistoryCapability>(legacyCliOf(cli))
+              .capability<AiHistoryCapability>(cli)
               ?.binding ==
           ResumeBinding.clientPinned;
       final seededNativeId = persisted.isNotEmpty

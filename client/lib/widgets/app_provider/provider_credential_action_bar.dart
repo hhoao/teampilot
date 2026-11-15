@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -49,7 +48,7 @@ class _ProviderCredentialActionBarState
   ProviderCapability? _capability(BuildContext context) {
     return CliToolRegistryScope.of(
       context,
-    ).capability<ProviderCapability>(legacyCliOf(widget.provider.cli));
+    ).capability<ProviderCapability>(widget.provider.cli);
   }
 
   @override
@@ -248,7 +247,7 @@ class _ProviderCredentialActionBarState
   String _loginExecutable(InteractiveCliLoginCapability capability) {
     final executable = CliToolRegistryScope.of(
       context,
-    ).capability<CliExecutableCapability>(legacyCliOf(widget.provider.cli));
+    ).capability<CliExecutableCapability>(widget.provider.cli);
     final key = executable?.preferencesPathKey ?? widget.provider.cli.value;
     try {
       final stored =

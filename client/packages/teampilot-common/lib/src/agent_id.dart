@@ -1,8 +1,18 @@
+/// Anything that names a registered agent.
+///
+/// [AgentId] is the canonical implementation; the app's legacy `CliTool` enum
+/// also satisfies it, so identity-keyed APIs can accept either value while the
+/// enum is retired (Spec 10.25). Keyed lookups use [value], never the runtime
+/// type.
+abstract interface class AgentIdentityRef {
+  String get value;
+}
+
 /// Opaque identifier for a registered agent.
 ///
 /// There is deliberately no `values` list and no constants for concrete
 /// agents: the set of agents is discovered from the registry at runtime.
-final class AgentId {
+final class AgentId implements AgentIdentityRef {
   const AgentId(this.value);
 
   final String value;
@@ -22,8 +32,7 @@ final class AgentId {
   String toJson() => value;
 
   @override
-  bool operator ==(Object other) =>
-      other is AgentId && other.value == value;
+  bool operator ==(Object other) => other is AgentId && other.value == value;
 
   @override
   int get hashCode => value.hashCode;

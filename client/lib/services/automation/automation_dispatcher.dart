@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:teampilot/models/agent_identity.dart';
@@ -33,7 +34,7 @@ typedef AutomationSessionLookup =
 
 int _automationDefaultNowMs() => DateTime.now().millisecondsSinceEpoch;
 
-bool _defaultAcpDefaultFor(CliTool cli) => true;
+bool _defaultAcpDefaultFor(AgentIdentityRef cli) => true;
 
 class AutomationDispatcher {
   AutomationDispatcher({
@@ -50,7 +51,7 @@ class AutomationDispatcher {
     CliPreset? Function(String id)? resolveCliPreset,
     AutomationSessionLookup? sessionById,
     Future<void> Function(String sessionId, String title)? applySessionTitle,
-    bool Function(CliTool cli)? acpDefaultFor,
+    bool Function(AgentIdentityRef cli)? acpDefaultFor,
     int Function()? nowMs,
     Duration memberReadyTimeout = const Duration(seconds: 60),
     Future<T> Function<T>(String sessionId, Future<T> Function() action)?
@@ -88,7 +89,7 @@ class AutomationDispatcher {
   final AutomationSessionLookup? _sessionById;
   final Future<void> Function(String sessionId, String title)?
   _applySessionTitle;
-  final bool Function(CliTool cli) _acpDefaultFor;
+  final bool Function(AgentIdentityRef cli) _acpDefaultFor;
   final int Function() _nowMs;
   final Duration _memberReadyTimeout;
   final Future<T> Function<T>(String sessionId, Future<T> Function() action)?
@@ -323,7 +324,7 @@ class AutomationDispatcher {
         expertKey: expertKey,
         officialProviderId: CliToolRegistry.builtIn().defaultOfficialProviderId,
       );
-      final acp = _acpDefaultFor(legacyCliOf(simpleIdentity.cli));
+      final acp = _acpDefaultFor(simpleIdentity.cli);
       status = await _requestCreateAndOpenSession(
         SessionCreateRequest(
           workspace: workspace,
@@ -355,10 +356,10 @@ class AutomationDispatcher {
           workingDirectory: workingDirectory,
           emptyDisplayTitleFallback: resolvedTitle,
           fixedSessionId: plannedSessionId,
-          seedClaudeMemberAcp: _acpDefaultFor(CliTool.claude),
-          seedCodexMemberAcp: _acpDefaultFor(CliTool.codex),
-          seedCursorMemberAcp: _acpDefaultFor(CliTool.cursor),
-          seedOpencodeMemberAcp: _acpDefaultFor(CliTool.opencode),
+          seedClaudeMemberAcp: _acpDefaultFor(const AgentId('claude')),
+          seedCodexMemberAcp: _acpDefaultFor(const AgentId('codex')),
+          seedCursorMemberAcp: _acpDefaultFor(const AgentId('cursor')),
+          seedOpencodeMemberAcp: _acpDefaultFor(const AgentId('opencode')),
           acpPermission: LaunchSecurityPolicy.fullAccess,
         ),
       );

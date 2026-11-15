@@ -109,7 +109,7 @@ String _rawConfigLine({
     member: member,
     globalPresets: presets,
   );
-  final def = registry.tryGet(legacyCliOf(resolved.cli));
+  final def = registry.tryGet(resolved.cli);
   final cliLabel = def == null ? resolved.cli.value : cliDisplayName(def, l10n);
 
   final providerName = provider?.name.trim() ?? resolved.provider.trim();

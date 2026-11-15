@@ -44,7 +44,7 @@ class SimpleLaunchIdentity {
     String? effort,
     String? expertKey,
     String? presetId,
-    String? Function(CliTool cli)? officialProviderId,
+    String? Function(AgentIdentityRef cli)? officialProviderId,
   }) {
     final resolvedCli = preset == null
         ? (cli?.agentId ?? kDefaultAgentId)
@@ -58,7 +58,7 @@ class SimpleLaunchIdentity {
         ? preset!.provider.trim()
         : (provider?.trim() ?? '');
     if (resolvedProvider.isEmpty && officialProviderId != null) {
-      resolvedProvider = officialProviderId(legacyCliOf(resolvedCli)) ?? '';
+      resolvedProvider = officialProviderId(resolvedCli) ?? '';
     }
 
     final resolvedModel = (preset?.model.trim().isNotEmpty ?? false)
@@ -99,12 +99,10 @@ class SimpleLaunchIdentity {
   /// Defensive fallback for legacy rows whose provider predates persistence:
   /// fills the CLI's official default catalog id when unset.
   SimpleLaunchIdentity withOfficialDefaultProvider(
-    String? Function(CliTool cli) resolveOfficialProvider,
+    String? Function(AgentIdentityRef cli) resolveOfficialProvider,
   ) {
     if (provider.trim().isNotEmpty) return this;
-    return copyWith(
-      provider: resolveOfficialProvider(legacyCliOf(cli))?.trim() ?? '',
-    );
+    return copyWith(provider: resolveOfficialProvider(cli)?.trim() ?? '');
   }
 
   /// Apply identity onto an expert-pack member for staging / shell.

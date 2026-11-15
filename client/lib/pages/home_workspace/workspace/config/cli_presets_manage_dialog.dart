@@ -1,4 +1,3 @@
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../cubits/cli_presets_cubit.dart';
@@ -120,7 +119,7 @@ class _PresetRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final registry = CliToolRegistryScope.of(context);
-    final def = registry.tryGet(legacyCliOf(preset.cli));
+    final def = registry.tryGet(preset.cli);
     final cliName = def != null ? cliDisplayName(def, l10n) : preset.cli.value;
     final cs = Theme.of(context).colorScheme;
     final styles = TpTextStyles.of(context);

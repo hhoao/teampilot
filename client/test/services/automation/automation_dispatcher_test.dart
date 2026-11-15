@@ -871,7 +871,7 @@ void main() {
         workspaceId: workspaceId,
         createdAt: 1,
       ),
-      acpDefaultFor: (cli) => cli == CliTool.codex,
+      acpDefaultFor: (cli) => cli.value == 'codex',
       nowMs: () => 100,
     );
 

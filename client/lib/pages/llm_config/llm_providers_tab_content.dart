@@ -1,5 +1,4 @@
 import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -122,9 +121,7 @@ class LlmProvidersTabContentState extends State<LlmProvidersTabContent> {
               onShowModels: (selected) {
                 final canShowModels =
                     CliToolRegistry.builtIn()
-                        .capability<ProviderCapability>(
-                          legacyCliOf(selected.cli),
-                        )
+                        .capability<ProviderCapability>(selected.cli)
                         ?.hasModelPanel ==
                     true;
                 if (!canShowModels) return;
@@ -224,7 +221,7 @@ class _LlmProvidersRightPanel extends StatelessWidget {
             modelsProviderId != null &&
             modelsProviderId == selected.id &&
             CliToolRegistry.builtIn()
-                    .capability<ProviderCapability>(legacyCliOf(selected.cli))
+                    .capability<ProviderCapability>(selected.cli)
                     ?.hasModelPanel ==
                 true;
 

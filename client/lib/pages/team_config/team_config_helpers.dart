@@ -137,7 +137,7 @@ String presetPickerSubtitle({
   required CliPreset preset,
   AppProviderConfig? provider,
 }) {
-  final def = registry.tryGet(legacyCliOf(preset.cli));
+  final def = registry.tryGet(preset.cli);
   final cliName = def != null
       ? cliDisplayName(def, l10n)
       : legacyCliOf(preset.cli).value;
@@ -227,7 +227,7 @@ String teamPresetConfigLine({
   AppProviderConfig? provider,
   required bool hidesModelPicker,
 }) {
-  final def = registry.tryGet(legacyCliOf(preset.cli));
+  final def = registry.tryGet(preset.cli);
   final cliLabel = def == null ? preset.cli.value : cliDisplayName(def, l10n);
   final providerName = provider?.name.trim() ?? preset.provider.trim();
   final modelLabel = preset.model.trim();

@@ -54,19 +54,19 @@ void main() {
   });
 
   test('resolve fills official provider defaults via injected resolver', () {
-    String? resolveOfficial(CliTool cli) => switch (cli) {
-      CliTool.claude => 'claude-official',
-      CliTool.cursor => 'cursor-account',
-      CliTool.codex => 'openai-official',
-      CliTool.opencode => 'opencode',
-      CliTool.flashskyai => null,
-      CliTool.gemini => 'google',
-      CliTool.codebuddy => 'codebuddy',
-      CliTool.antigravity => 'antigravity',
-      CliTool.qoder => 'qoder',
-      CliTool.qoderCn => 'qoder-cn',
-      CliTool.grok => 'xai',
-    };
+    // Identity-keyed, matching the production resolver.
+    String? resolveOfficial(AgentIdentityRef cli) => const {
+      'claude': 'claude-official',
+      'cursor': 'cursor-account',
+      'codex': 'openai-official',
+      'opencode': 'opencode',
+      'gemini': 'google',
+      'codebuddy': 'codebuddy',
+      'antigravity': 'antigravity',
+      'qoder': 'qoder',
+      'qoder-cn': 'qoder-cn',
+      'grok': 'xai',
+    }[cli.value];
     expect(
       SimpleLaunchIdentity.resolve(
         cli: CliTool.claude,

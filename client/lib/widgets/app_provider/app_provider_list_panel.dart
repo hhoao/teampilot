@@ -328,9 +328,7 @@ class _ProviderListControls extends StatelessWidget {
             items: AppAgentRegistry.instance.builtInIds,
             initialItem: selectedCli,
             itemLabel: (cli) {
-              final def = CliToolRegistryScope.maybeOf(
-                context,
-              )?.tryGet(legacyCliOf(cli));
+              final def = CliToolRegistryScope.maybeOf(context)?.tryGet(cli);
               return def == null ? cli.value : cliDisplayName(def, l10n);
             },
             itemBuilder: (context, cli) => cliDropdownRow(
@@ -384,7 +382,7 @@ class _ProviderListTile extends StatelessWidget {
     final styles = TpTextStyles.of(context);
     final hasModelCount =
         CliToolRegistry.builtIn()
-            .capability<ProviderCapability>(legacyCliOf(provider.cli))
+            .capability<ProviderCapability>(provider.cli)
             ?.showModelCount ==
         true;
     final subtitle = hasModelCount

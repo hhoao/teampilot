@@ -52,7 +52,7 @@ void main() {
       );
       CliToolRegistry.builtIn().configure(
         CliBootstrap({
-          CliTool.claude: ClaudeBootstrapEntry(
+          CliTool.claude.value: ClaudeBootstrapEntry(
             credentialsService: credentials,
             acpAuthSource: () => claudeAcpAuthForProvider(
               AppProviderConfig(

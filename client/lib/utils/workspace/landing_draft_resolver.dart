@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import '../../models/cli_preset.dart';
 import '../../models/landing_launch_context.dart';
@@ -45,7 +46,7 @@ SimpleLaunchIdentity resolveLandingSimpleLaunchIdentity({
   );
 }
 
-String? _officialProviderId(CliTool cli) =>
+String? _officialProviderId(AgentIdentityRef cli) =>
     CliToolRegistry.builtIn().defaultOfficialProviderId(cli);
 
 /// Expands [identity.presetId] into provider/model/effort when the session

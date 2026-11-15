@@ -1,5 +1,4 @@
 import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot/models/agent_identity.dart';
 import '../../services/cli/registry/capabilities/provider_capability.dart';
 import '../../services/cli/registry/cli_tool_registry.dart';
 import 'package:flutter/material.dart';
@@ -123,9 +122,7 @@ class LlmProviderConfigPage extends StatelessWidget {
               },
               onShowModels: () {
                 if (CliToolRegistry.builtIn()
-                        .capability<ProviderCapability>(
-                          legacyCliOf(provider.cli),
-                        )
+                        .capability<ProviderCapability>(provider.cli)
                         ?.hasModelPanel ==
                     true) {
                   context.push(llmProviderModelsRoute(cli, provider.id));

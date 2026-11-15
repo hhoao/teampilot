@@ -53,7 +53,7 @@ AiFeatureSetting resolveAiFeatureSetting({
       : _defaultProviderId(appProviders, catalogCli ?? cli, providers);
 
   final provider = providers.where((p) => p.id == providerId).firstOrNull;
-  final modelCap = registry.capability<ProviderCapability>(legacyCliOf(cli));
+  final modelCap = registry.capability<ProviderCapability>(cli);
   final storedModel = stored?.model.trim() ?? '';
   final model = storedModel.isNotEmpty
       ? storedModel
@@ -70,9 +70,7 @@ AiFeatureSetting resolveAiFeatureSetting({
 }
 
 AgentId? _catalogCli(CliToolRegistry registry, AgentId cli) {
-  return registry.capability<ProviderCapability>(legacyCliOf(cli)) != null
-      ? cli
-      : null;
+  return registry.capability<ProviderCapability>(cli) != null ? cli : null;
 }
 
 String _defaultProviderId(
@@ -128,9 +126,7 @@ bool aiFeatureIsConfigured({
   final provider = providers.where((p) => p.id == providerId).firstOrNull;
   if (provider == null) return false;
 
-  final modelCapability = registry.capability<ProviderCapability>(
-    legacyCliOf(stored.cli),
-  );
+  final modelCapability = registry.capability<ProviderCapability>(stored.cli);
   if (modelCapability != null &&
       modelCapability.pickerMode(provider) == ProviderModelPickerMode.hidden) {
     return true;
@@ -155,7 +151,7 @@ String aiFeatureConfigLine({
   if (presetId != null && presetId.isNotEmpty) {
     for (final preset in globalPresets) {
       if (preset.id == presetId) {
-        final def = registry.tryGet(legacyCliOf(preset.cli));
+        final def = registry.tryGet(preset.cli);
         final cliLabel = def == null
             ? preset.cli.value
             : cliDisplayName(def, l10n);
@@ -180,7 +176,7 @@ String aiFeatureConfigLine({
     }
   }
 
-  final def = registry.tryGet(legacyCliOf(resolved.cli));
+  final def = registry.tryGet(resolved.cli);
   final cliLabel = def == null ? resolved.cli.value : cliDisplayName(def, l10n);
   final providerName = provider?.name.trim() ?? '';
   final modelLabel = resolved.model.trim();

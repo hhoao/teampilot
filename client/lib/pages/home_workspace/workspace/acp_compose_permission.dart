@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:teampilot/models/agent_identity.dart';
@@ -108,7 +109,8 @@ CliTool? landingAcpPolicyCli({
   required bool isPersonal,
   required CliTool? launchCli,
   required List<SessionMemberBinding> stampedMembers,
-  required Set<LaunchSecurityPolicy> Function(CliTool cli) policiesForAcp,
+  required Set<LaunchSecurityPolicy> Function(AgentIdentityRef cli)
+  policiesForAcp,
 }) {
   if (isPersonal) return launchCli;
   CliTool? fallback;
@@ -116,7 +118,7 @@ CliTool? landingAcpPolicyCli({
     final cli = member.cli;
     if (!member.acp || cli == null) continue;
     fallback ??= legacyCliOf(cli);
-    final policies = policiesForAcp(legacyCliOf(cli));
+    final policies = policiesForAcp(cli);
     if (policies.contains(LaunchSecurityPolicy.ask) &&
         policies.contains(LaunchSecurityPolicy.fullAccess)) {
       return legacyCliOf(cli);
@@ -224,7 +226,7 @@ ComposePermissionControl? buildSessionAcpComposePermissionControl({
             LaunchSecurityPolicy.fullAccess;
   return acpComposePermissionControl(
     current: current,
-    supported: registry.launchSecurityFor(legacyCliOf(cli)).policiesFor(acp: true),
+    supported: registry.launchSecurityFor(cli).policiesFor(acp: true),
     l10n: l10n,
     onSelected: onSelected,
   );

@@ -1,5 +1,5 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/runtime_target.dart';
-import '../../../../models/team_config.dart';
 import '../../../cli/registry/capabilities/acp_capability.dart';
 import '../../../cli/registry/capabilities/cli_transport_capability.dart';
 import '../../../cli/registry/cli_tool_registry.dart';
@@ -17,15 +17,15 @@ enum AcpAvailability {
 }
 
 /// Settings seed: does this CLI default to ACP chat (personal + members)?
-typedef MemberAcpSeed = bool Function(CliTool cli);
+typedef MemberAcpSeed = bool Function(AgentIdentityRef cli);
 
 /// Capability-only check used by `AppSession` construction fallbacks.
-bool acpForcedByCli(CliTool? cli) =>
+bool acpForcedByCli(AgentIdentityRef? cli) =>
     CliToolRegistry.builtIn().launchesAcpOnly(cli);
 
 /// Whether ACP can run for [cli] on [targetId], ignoring user preference.
 AcpAvailability acpAvailabilityFor({
-  required CliTool? cli,
+  required AgentIdentityRef? cli,
   required String targetId,
 }) {
   if (cli == null) return AcpAvailability.unsupported;
@@ -46,7 +46,7 @@ AcpAvailability acpAvailabilityFor({
 
 /// Final ACP flag for one personal session or team seat.
 bool resolveAcpOnTarget({
-  required CliTool? cli,
+  required AgentIdentityRef? cli,
   required String targetId,
   required bool requested,
 }) {
@@ -58,6 +58,9 @@ bool resolveAcpOnTarget({
 }
 
 /// True when the user can choose PTY vs ACP for this CLI on this target.
-bool canChooseAcpTransport({required CliTool? cli, required String targetId}) =>
+bool canChooseAcpTransport({
+  required AgentIdentityRef? cli,
+  required String targetId,
+}) =>
     acpAvailabilityFor(cli: cli, targetId: targetId) ==
     AcpAvailability.optional;

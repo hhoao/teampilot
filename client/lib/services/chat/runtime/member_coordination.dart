@@ -1,4 +1,3 @@
-import 'package:teampilot/models/agent_identity.dart';
 import '../../../models/app_session.dart';
 import '../../../models/cli_preset.dart';
 import '../../../models/member_presence.dart';
@@ -70,9 +69,7 @@ sealed class MemberCoordination {
       claudeRosterWorking: claudeRosterWorking,
     );
     final registry = cliToolRegistry ?? CliToolRegistry.builtIn();
-    final presenceCap = registry.capability<TeamBehaviorCapability>(
-      legacyCliOf(team.cli),
-    );
+    final presenceCap = registry.capability<TeamBehaviorCapability>(team.cli);
     final kind = _kindFor(
       isPersonalSession: personal,
       teamMode: teamMode,

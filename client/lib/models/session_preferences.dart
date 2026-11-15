@@ -1,4 +1,4 @@
-import 'launch_security_policy.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'team_config.dart';
 
 class SessionPreferences {
@@ -153,9 +153,10 @@ class SessionPreferences {
       acpAdapterPaths[toolId]?.trim() ?? '';
 
   /// Whether new sessions for [cli] launch as ACP chat.
-  bool acpDefaultFor(CliTool cli) => personalAcpDefaults[cli.value] ?? true;
+  bool acpDefaultFor(AgentIdentityRef cli) =>
+      personalAcpDefaults[cli.value] ?? true;
 
-  SessionPreferences withAcpDefault(CliTool cli, bool value) =>
+  SessionPreferences withAcpDefault(AgentIdentityRef cli, bool value) =>
       copyWith(personalAcpDefaults: {...personalAcpDefaults, cli.value: value});
 
   SessionPreferences copyWith({

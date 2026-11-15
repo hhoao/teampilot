@@ -86,7 +86,7 @@ void main() {
       },
       globalPresets: const [],
       selectableTargets: [localTarget, sshTarget],
-      acpSeed: (cli) => cli == CliTool.claude,
+      acpSeed: (cli) => cli.value == 'claude',
     );
 
     expect(requirements.map((r) => r.kind), [

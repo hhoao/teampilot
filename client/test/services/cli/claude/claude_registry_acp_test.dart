@@ -43,7 +43,7 @@ void main() {
       registerBuiltInCliTools(
         registry,
         bootstrap: CliBootstrap({
-          CliTool.claude: ClaudeBootstrapEntry(
+          CliTool.claude.value: ClaudeBootstrapEntry(
             credentialsService: credentials,
             acpAuthSource: () {
               calls++;

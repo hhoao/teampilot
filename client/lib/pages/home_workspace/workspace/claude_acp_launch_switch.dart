@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -9,7 +10,7 @@ import '../../../services/cli/registry/cli_tool_registry.dart';
 export '../../../services/chat/launch/session/member_acp_stamp.dart'
     show resolveMemberBindingAcp, shouldAttachMemberAcp, stampMemberAcp;
 
-bool readAcpDefault(BuildContext context, CliTool? cli) {
+bool readAcpDefault(BuildContext context, AgentIdentityRef? cli) {
   if (cli == null) return false;
   try {
     return context

@@ -112,7 +112,7 @@ class AiFeatureConfigRow extends StatelessWidget {
       globalPresets: presets,
     );
     final cli = resolved.cli;
-    final cliDef = registry.tryGet(legacyCliOf(cli));
+    final cliDef = registry.tryGet(cli);
     final providers = aiFeatureProvidersForCli(cli, appProviders, registry);
     final provider = providers
         .where((p) => p.id == resolved.providerId)

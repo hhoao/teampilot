@@ -645,9 +645,7 @@ final class TabPromptDeliveryCommands implements PromptDeliveryCommands {
         ?.memberShells[delivery.seat.memberId];
     if (shell == null) return PromptSubmissionResult.failed;
     final behavior = CliToolRegistry.builtIn()
-        .capability<TerminalBehaviorCapability>(
-          legacyCliOf(delivery.cli),
-        );
+        .capability<TerminalBehaviorCapability>(delivery.cli);
     final outcome = await _automation.deliverPasteAndSubmit(
       port: TerminalFullscreenPtyPort(
         input: shell.input,

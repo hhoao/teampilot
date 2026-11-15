@@ -92,13 +92,11 @@ class _MemberLaunchConfigRowBody extends StatelessWidget {
     );
     final catalogCli = memberCustomCatalogCli(team, member);
     final catalogDef = registry.tryGet(
-      legacyCliOf(
-        resolveMemberLaunch(
-          team: team,
-          member: member,
-          globalPresets: presets,
-        ).cli,
-      ),
+      resolveMemberLaunch(
+        team: team,
+        member: member,
+        globalPresets: presets,
+      ).cli,
     );
     final providers = context.select<AppProviderCubit, List<AppProviderConfig>>(
       (c) => c.state.providersFor(catalogCli.agentId).toList(growable: false),

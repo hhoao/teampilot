@@ -91,9 +91,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
       CliToolRegistry.builtIn();
 
   ProviderCapability _formCap([BuildContext? context]) {
-    final cap = _registry(
-      context,
-    ).capability<ProviderCapability>(legacyCliOf(widget.cli));
+    final cap = _registry(context).capability<ProviderCapability>(widget.cli);
     assert(cap != null, '${widget.cli.value} missing ProviderCapability');
     return cap!;
   }
@@ -274,9 +272,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
       credentialUpdatedAt: widget.existing?.credentialUpdatedAt ?? 0,
       unknownFields: widget.existing?.unknownFields ?? const {},
     );
-    final bindingCap = _registry().capability<ProviderCapability>(
-      legacyCliOf(widget.cli),
-    );
+    final bindingCap = _registry().capability<ProviderCapability>(widget.cli);
     if (bindingCap != null &&
         bindingCap.supportsCredentialBinding &&
         bindingCap.appliesTo(draft)) {
@@ -659,7 +655,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
   bool _usesCredentialSetup(BuildContext context) {
     final capability = _registry(
       context,
-    ).capability<ProviderCapability>(legacyCliOf(widget.cli));
+    ).capability<ProviderCapability>(widget.cli);
     if (capability == null) return false;
     final draft = _buildNormalDraft();
     if (capability.appliesTo(draft)) return true;
@@ -670,7 +666,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
   bool _showsCredentialBinding(BuildContext context) {
     final capability = _registry(
       context,
-    ).capability<ProviderCapability>(legacyCliOf(widget.cli));
+    ).capability<ProviderCapability>(widget.cli);
     if (capability == null) return false;
     return capability.supportsCredentialBinding &&
         capability.appliesTo(_buildNormalDraft());
@@ -679,7 +675,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
   bool _showsProviderEffortPicker(BuildContext context) {
     final capability = _registry(
       context,
-    ).capability<ProviderCapability>(legacyCliOf(widget.cli));
+    ).capability<ProviderCapability>(widget.cli);
     if (capability == null) return false;
     final draft = _buildNormalDraft();
     if (capability.providerPickerPlacement(draft) !=
@@ -692,7 +688,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
   bool _hidesApiKeyFields(BuildContext context) {
     final capability = _registry(
       context,
-    ).capability<ProviderCapability>(legacyCliOf(widget.cli));
+    ).capability<ProviderCapability>(widget.cli);
     if (capability == null) return false;
     final draft = _buildNormalDraft();
     if (capability.hidesApiKeyFields(draft)) return true;

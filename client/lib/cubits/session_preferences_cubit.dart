@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -195,9 +196,10 @@ class SessionPreferencesCubit extends Cubit<SessionPreferencesState> {
   String? latestVersion(CliTool cli, CliBinaryKind kind) =>
       _latestVersions[(cli, kind)];
 
-  bool acpDefaultFor(CliTool cli) => state.preferences.acpDefaultFor(cli);
+  bool acpDefaultFor(AgentIdentityRef cli) =>
+      state.preferences.acpDefaultFor(cli);
 
-  Future<void> setAcpDefaultFor(CliTool cli, bool value) =>
+  Future<void> setAcpDefaultFor(AgentIdentityRef cli, bool value) =>
       _save(state.preferences.withAcpDefault(cli, value));
 
   /// Merges startup PATH discovery for toolchain tools; user paths always win.

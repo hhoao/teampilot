@@ -29,7 +29,7 @@ const Map<String, String> kLegacyAgentIdAliases = {
 ///
 /// Behavior (launch support, display name, provider catalog, etc.) lives in
 /// [CliToolRegistry] capabilities — not on this enum.
-enum CliTool {
+enum CliTool implements AgentIdentityRef {
   claude('claude'),
   codex('codex'),
   flashskyai('flashskyai'),
@@ -44,6 +44,7 @@ enum CliTool {
 
   const CliTool(this.value);
 
+  @override
   final String value;
 
   static CliTool decode(Object? raw) => tryParse(raw?.toString()) ?? claude;

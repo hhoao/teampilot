@@ -87,7 +87,7 @@ final class TeamGenerationCompatibility {
     if (mode == TeamMode.native) {
       for (final entry in pool) {
         final behavior = registry.capability<TeamBehaviorCapability>(
-          legacyCliOf(entry.preset.cli),
+          entry.preset.cli,
         );
         if (legacyCliOf(entry.preset.cli) != nativeCli) {
           issues.add(
@@ -105,7 +105,7 @@ final class TeamGenerationCompatibility {
       }
     } else {
       for (final entry in pool) {
-        final definition = registry.tryGet(legacyCliOf(entry.preset.cli));
+        final definition = registry.tryGet(entry.preset.cli);
         if (definition == null || !definition.isLaunchSupported) {
           issues.add(
             TeamGenerationIssue(
@@ -114,7 +114,7 @@ final class TeamGenerationCompatibility {
             ),
           );
         } else if (registry.capability<CliSessionCapability>(
-              legacyCliOf(entry.preset.cli),
+              entry.preset.cli,
             ) ==
             null) {
           issues.add(

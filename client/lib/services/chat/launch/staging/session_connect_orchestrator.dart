@@ -387,7 +387,7 @@ class SessionConnectOrchestrator {
       );
 
       await registry
-          .capability<McpCapability>(legacyCliOf(cli))
+          .capability<McpCapability>(cli)
           ?.maybeRemoveStaleProjectTeammateBus(
             fs: workContext.fs,
             extraServers: extraMcpServers,
@@ -452,9 +452,7 @@ class SessionConnectOrchestrator {
       'ms=${nativePluginStarted.elapsedMilliseconds}',
     );
 
-    final postFlush = registry.capability<CliSessionCapability>(
-      legacyCliOf(cli),
-    );
+    final postFlush = registry.capability<CliSessionCapability>(cli);
     if (postFlush != null) {
       await postFlush.afterManifestFlush(
         PostManifestFlushContext(

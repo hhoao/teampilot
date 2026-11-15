@@ -1,4 +1,3 @@
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 
 import '../../cubits/app_provider_cubit.dart';
@@ -132,7 +131,7 @@ class MemberLaunchInheritSummary extends StatelessWidget {
       );
     }
 
-    final def = registry.tryGet(legacyCliOf(bundle.cli));
+    final def = registry.tryGet(bundle.cli);
     final cliName = def != null ? cliDisplayName(def, l10n) : bundle.cli.value;
     AppProviderConfig? provider;
     for (final p in providerState.providersFor(bundle.cli)) {

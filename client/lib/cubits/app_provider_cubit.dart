@@ -593,7 +593,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     CredentialBindingKind binding,
   ) async {
     final capability = CliToolRegistry.builtIn().capability<ProviderCapability>(
-      legacyCliOf(provider.cli),
+      provider.cli,
     );
     if (capability == null || !capability.supportsCredentialBinding) {
       return false;
@@ -736,7 +736,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
 
   Future<bool> _refreshCredentialStatus(AgentId cli, String providerId) async {
     final capability = CliToolRegistry.builtIn().capability<ProviderCapability>(
-      legacyCliOf(cli),
+      cli,
     );
     if (capability == null) return false;
     final provider = state
