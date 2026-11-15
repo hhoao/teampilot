@@ -3077,3 +3077,69 @@ import 'package:teampilot_agent_antigravity/teampilot_agent_antigravity.dart'
 ### 53.4 结转
 
 到 10.29 为止：身份集合已锁（10.27）、身份键控表全部有 gate（10.21/10.22/10.28）、镜像副本有同步契约（10.29）、生成文件格式化稳定（§51）、`decode` 兜底可观测（10.27）、子包 lock 漂移根治（10.29）。**能自主推进的工程加固已完备**；剩余 `CliTool` 约 1230 处的收敛仍卡在 §49.5 的三个产品级选项，需要明确决策后才能继续。
+
+## 54. Spec 10.30 验收记录（runtime 投影不再把未知身份静默降级为 claude）
+
+日期 2026-11-15。BASE = `12f155702`（10.29）。**状态：`DONE`（全绿，一次通过）**。
+
+### 54.1 缺口：10.24 的保护被绕过
+
+§49.5 判定「机械类型搬运到头」、§53 判定「工程加固已完备」，但系统扫描 `lib`
+的身份键控 switch / 静默兜底时，发现 10.24 想消除、却被绕过的一类**真实行为 bug**：
+
+`runtime_event_projection.dart`（4 处）与 `seat_lease_projection.dart`（1 处）用
+`registry.capability<ChatInteractionCapability>(cliToolOf(event.cli) ?? kDefaultCli)`
+查 capability。`event.cli` 是 `AgentId`，`cliToolOf` 对未知身份返回 null，于是
+`?? kDefaultCli`（claude）让**未注册的身份套用 claude 的 capability** —— TDD 实测：
+`AgentId('future-agent')` 的 `PermissionRequest` hook 被归一化出 `waiting` attention，
+`PreToolUse(run_in_background)` 凭空创建 seat lease。
+
+10.24 给 `legacyCliOf` 加 `assert` 正是要拦「冒名 claude」，但这 5 处直接用
+`cliToolOf(...) ?? kDefaultCli`，**完全绕过**了那层保护。10.25 之后
+`CliToolRegistry.capability<T>` 已收 `AgentIdentityRef`、按 `id.value` 键控，
+`AgentId` 本身即是 `AgentIdentityRef`，转换整个多余。
+
+### 54.2 交付
+
+| commit | 内容 |
+|---|---|
+| `641e9f8d9` | `fix(agent-runtime): stop runtime projections from silently relabelling unknown identities as claude` —— **3 文件 +67/−9** |
+
+- 5 处 `cliToolOf(event.cli) ?? kDefaultCli` → `event.cli`。对已知身份完全等价
+  （`capability` 按 `value` 键控，10.27 契约保证 11 个内置身份 1:1），对未知身份
+  返回 null → 不套用任何 capability，语义正确。
+- 删掉两文件因此无用的 `agent_identity.dart` / `team_config.dart` import。
+- 新增 `runtime_event_unknown_identity_test.dart` 3 条：
+  - 行为 2 条：attention / seat-lease 投影，未知身份不产生状态、已知 claude
+    身份（control）仍产生状态 → 非恒真断言。修复前 RED、修复后 GREEN。
+  - 静态契约 1 条：锁住两投影文件不得重新引入 `cliToolOf(` / `legacyCliOf(` /
+    `?? kDefaultCli` / `?? kDefaultAgentId`，且仍按身份查 capability。覆盖行为
+    测试没直接跑到的 3 个 responder projection（沿用 10.23/10.29 源码断言范式）。
+
+### 54.3 反向验证（三处）
+
+1. 修复前行为测试 RED（waiting / true）→ 修复后 GREEN。
+2. 注入 `legacyCliOf(event.cli)` 到 seat_lease → 行为 RED；恢复 GREEN。
+3. 注入 `legacyCliOf(event.cli)` 到 runtime_event_projection → 静态 gate RED；恢复 GREEN。
+
+### 54.4 边界（有意不动）
+
+- `agent_event_gateway.dart:142` 已 `if (legacyCli == null) return null;` 显式拒绝
+  未知身份，不是静默降级。
+- 3 处页面侧 `cli: cliToolOf(cli) ?? kDefaultCli` 是 `CliBrandIcon(cli:)` 的
+  `CliTool` 型 DTO 字段（10.25 有意保留的类型边界），仅影响图标显示，不产生状态。
+
+### 54.5 验证（实测）
+
+- `flutter analyze` **76 / 0**（= 基线，0 新增 / 0 消失；stash 前后 diff 为空）。
+- 定向 `test/services/agent_runtime` **+50 全绿**；新测试单文件 **+3**。
+- 全量 `/tmp/spec10-30-full-suite.log` **EXIT=0**、`11:36 +12873 ~2: All tests passed!`、
+  `[E]`0 / failed 0（+3 新用例），一次通过无回归轮。
+- `CliTool` 修复后两 lib 文件内归零（去掉了 `team_config.dart` 引用）。
+
+### 54.6 教训
+
+连续多轮「已完备 / 到头了」的判断都被下一批推翻。本轮的教训更具体：**加固
+`legacyCliOf` 这类桥函数时，必须同时 grep 同一语义的其它写法**（`cliToolOf(x) ??
+kDefaultCli`），否则保护只覆盖一半调用点、给「已修复」的假象。断言/契约能锁住
+函数本身，锁不住绕过它的等价代码——静态 gate 补的正是这一层。
