@@ -26,12 +26,76 @@ void main() {
       expect(decodeAgentId('!!', fallback: 'grok'), const AgentId('grok'));
     });
 
-    test('keeps an unknown but well-formed identity (no snapshot fallback)', () {
-      expect(
-        decodeAgentId('future-agent', fallback: 'claude'),
-        const AgentId('future-agent'),
-      );
+    test(
+      'keeps an unknown but well-formed identity (no snapshot fallback)',
+      () {
+        expect(
+          decodeAgentId('future-agent', fallback: 'claude'),
+          const AgentId('future-agent'),
+        );
+      },
+    );
+  });
+
+  // The two decode paths intentionally disagree on a well-formed but
+  // unregistered identity (design spec §50.5): the AgentId path keeps the raw
+  // value, the legacy enum path collapses it to claude. This is a known cost
+  // of the dual-track migration — pin it so a future "cleanup" cannot silently
+  // change persisted-data semantics on one side only.
+  group('double-track decode contract', () {
+    const unknown = 'future-agent';
+
+    test(
+      'same unknown string diverges: AgentId keeps it, CliTool parses to claude',
+      () {
+        expect(
+          decodeAgentId(unknown, fallback: 'claude'),
+          const AgentId(unknown),
+        );
+        expect(tryDecodeAgentId(unknown), const AgentId(unknown));
+        expect(CliTool.tryParse(unknown), isNull);
+        expect(CliTool.parse(unknown), CliTool.claude);
+        // The strict UI decoder is observable about the unknown value.
+        expect(() => CliTool.decode(unknown), throwsA(isA<AssertionError>()));
+      },
+    );
+
+    test('both paths agree on every registered identity string', () {
+      for (final id in AppAgentRegistry.instance.builtInIds) {
+        expect(
+          decodeAgentId(id.value, fallback: 'claude'),
+          id,
+          reason: '${id.value}: AgentId path must keep registered identities',
+        );
+        expect(
+          CliTool.tryParse(id.value)?.value,
+          id.value,
+          reason:
+              '${id.value}: CliTool path must resolve registered identities',
+        );
+      }
     });
+
+    test('both paths apply the same legacy aliases', () {
+      for (final raw in ['qoderCn', 'qoder_cn', 'qodercn', 'QODER_CN ']) {
+        expect(tryDecodeAgentId(raw), const AgentId('qoder-cn'), reason: raw);
+        expect(CliTool.tryParse(raw), CliTool.qoderCn, reason: raw);
+      }
+    });
+
+    test(
+      'fallback applies only to missing/character-invalid values, not unknown',
+      () {
+        for (final raw in [null, '', '   ', '!!', 'not an id']) {
+          expect(decodeAgentId(raw, fallback: 'grok'), const AgentId('grok'));
+        }
+        // A well-formed unknown value must NOT be snapped to the fallback.
+        expect(
+          decodeAgentId(unknown, fallback: 'grok'),
+          const AgentId(unknown),
+        );
+      },
+    );
   });
 
   test('every built-in identity round-trips through cliToolOf', () {

@@ -14,6 +14,10 @@ const AgentId kDefaultAgentId = AgentId('claude');
 ///
 /// Persistence stores identities as plain strings (`'claude'`, `'qoder-cn'`), so
 /// decoding must stay tolerant of capitalization and surrounding whitespace.
+/// `AgentId.isValid` only checks the character set, NOT registry membership: a
+/// well-formed but unregistered identity (e.g. `'future-agent'`) is returned as
+/// a valid [AgentId] rather than rejected. Callers that need a registered CLI
+/// must go through `CliTool.tryParse` / `legacyCliOf` instead.
 AgentId? tryDecodeAgentId(Object? raw) {
   final trimmed = raw?.toString().trim().toLowerCase() ?? '';
   if (trimmed.isEmpty) return null;
@@ -21,9 +25,15 @@ AgentId? tryDecodeAgentId(Object? raw) {
   return id.isValid ? id : null;
 }
 
-/// Decodes a persisted agent identity, falling back to [fallback] for missing or
-/// malformed values. Mirrors the historical `CliTool.tryParse(...) ?? fallback`
-/// behavior while the identity type migrates to [AgentId].
+/// Decodes a persisted agent identity, falling back to [fallback] **only** for
+/// missing or malformed (character-invalid) values.
+///
+/// This is deliberately NOT equivalent to `CliTool.parse(...) ?? claude`: a
+/// well-formed but unregistered identity is kept verbatim here, whereas the
+/// legacy enum path collapses it to claude. See the double-track decode
+/// contract test in `agent_identity_test.dart` — that divergence is a known
+/// cost of the dual-track migration (design spec §50.5), not something to
+/// "fix" by silently snapping to the enum.
 AgentId decodeAgentId(Object? raw, {required String fallback}) =>
     tryDecodeAgentId(raw) ?? AgentId(fallback);
 
