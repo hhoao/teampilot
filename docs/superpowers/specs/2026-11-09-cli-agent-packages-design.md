@@ -2971,3 +2971,43 @@ enum CliTool implements AgentIdentityRef { … }             // 已有 value 字
 ### 50.5 结转
 
 契约锁住了「身份集合」，但**「同一未知字符串在两条解析路径语义不同」**仍是双轨固有代价：`tryDecodeAgentId('future-agent')` 保留 `AgentId('future-agent')`，而 `CliTool.decode('future-agent')` 落 claude。统一需要动持久化语义，属产品级决策，与 §49.5 三条路径并列。
+
+## 51. 生成文件格式化回归（10.23 遗留）+ main 合并记录
+
+日期 2026-11-15。BASE = `233c61d0f`（10.27）。
+
+### 51.1 回归
+
+合并 main 后跑 `--package` 包测试，`teampilot-agents-bundle` **+11 −1**：
+`agent_manifest_consistency_test.dart` 报 `one register() per imported agent barrel` —— `Expected: <11> Actual: <9>`。
+
+根因：10.23 交付时 `dart format $files` 把 `register_all.g.dart` 里两条最长 import 折了行：
+```
+import 'package:teampilot_agent_antigravity/teampilot_agent_antigravity.dart'
+    as a0;
+```
+而该测试的正则 `r"import 'package:(...)/[^']+' as a\d+;"` 要求 `as aN;` 在同一行，于是 11 个 barrel import 只匹配到 9 个。
+
+**为什么拖到今天才发现**：`client` 全量 suite 只跑 `client/test/**`，**不包含 `--package` 子包测试**；10.23 当时是先跑包测试（+12 绿）再 `dart format`，之后每批的 format 都作用于未提交文件、也没重跑包测试。教训：**生成器输出一旦可能被格式化，必须把「包测试」与「格式化」放进同一门禁**，且生成文件应显式声明不受格式化影响。
+
+### 51.2 修复（`755b23570`）
+
+- `teampilot-agents-builder`：生成文件头加 `// dart format off`、尾加 `// dart format on`；重新 `dart run build_runner build`。
+- `agent_manifest_consistency_test.dart`：正则 `as a\d+;` → `\s+as a\d+;`，容忍折行（防御历史文件/其它工具）。
+- 验证：`dart format` 对生成文件输出 `0 changed`（**STABLE**）；bundle 包测试 **+12 全绿**。
+
+### 51.3 main 合并（3 提交）
+
+| commit | 内容 |
+|---|---|
+| `502ee11ae` | `feat(acp-proxy)`: 新增 `packages/acp_proxy` 全套（spool / proxy_agent / upstream / route / install / session_meta），ACP 远端 turn 在手机断连后保活 |
+| `5bf0fd43e` | `fix(connect)`: 修复 live SSH home 上重放 paired dial |
+| `4d8959ddc` | `fix(session-sync)`: 在 ready edge 发布 idle attention |
+
+交集仅 `client/lib/services/chat/launch/connect/acp_runtime_attach.dart`：我们改的是 import 头 + `session.cli` → `legacyCliOf(...)`（第 148 行），main 改的是另一 import 组 + proxyHooks / `_resolveRemoteSsh`，hunk 不重叠，两次 merge 均无冲突。
+
+合并后门禁：analyze **76 / 0**；5 个子包测试 `38/52/6/11/73` 全绿（bundle 在修复后 +12）；生成物 sha `4ca0d4f2…` 未变；`HEAD..main = 0`。
+
+### 51.4 环境备注
+
+`--package` 测试会对子包跑 `pub get`，把 5 个 `teampilot-*` 子包 `pubspec.lock` 的源从 `pub.flutter-io.cn` 漂移到 `pub.dev`，已 `git checkout --` 还原；`acp_proxy/pubspec.lock` 是环境生成的新文件，已删。**main 已不跟踪 `teampilot-*` 子包的 lock 文件，本分支仍跟踪**（历史遗留），因此每次跑包测试都会复现漂移——建议端局统一清理，让分支与 main 对齐。
