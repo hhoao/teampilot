@@ -3143,3 +3143,47 @@ import 'package:teampilot_agent_antigravity/teampilot_agent_antigravity.dart'
 `legacyCliOf` 这类桥函数时，必须同时 grep 同一语义的其它写法**（`cliToolOf(x) ??
 kDefaultCli`），否则保护只覆盖一半调用点、给「已修复」的假象。断言/契约能锁住
 函数本身，锁不住绕过它的等价代码——静态 gate 补的正是这一层。
+
+### 54.7 合并 main（grok credential authority，17 提交）
+
+main 前进 17 提交（grok OAuth credential lease / authority 全套 + ACP `auth_required`
+恢复），5 个交集文件，仅 `cli_bootstrap_wiring.dart` **import 块**文本冲突（HEAD 加
+`agent_id.dart`、main 加 3 个 `dart:` import），两边都保留即解决。
+
+**语义冲突 11 处**（git 自动合并文本、但类型不兼容）：main 新增的
+`grok_provider_materialize_test.dart`（5 处 `cli: CliTool.grok`）与
+`grok_session_credential_assembly_test.dart`（`CliBootstrap({CliTool.grok: entry})`）
+是按**旧类型**写的——本分支早已把 `AppProviderConfig.cli` 翻成 `AgentId`、
+`CliBootstrap._entries` 翻成 `Map<String, …>`。修法：`const AgentId('grok')` /
+`CliTool.grok.value`。这正是双轨期的典型合并代价：**上游按 `CliTool` 写的新代码落到
+已翻成 `AgentId` 的分支上**。grok 定向 +58 全绿。
+
+合并后门禁：analyze 归一化 issue 集合与合并前**完全一致（76/76，0 新增）**，新增
+5 个 `unnecessary_const`（内层 const 在 `const AppProviderConfig` 上下文多余）已清；
+生成文件相对本批起点无差异；全量 `/tmp/spec10-30-post-merge.log` **EXIT=0**、
+`11:42 +12952 ~2: All tests passed!`、`[E]`0（+79 = main 新用例）；`HEAD..main = 0`、
+worktree clean。
+
+### 54.8 台账纠错：生成文件 sha
+
+历史汇报里反复写「生成物 sha `4ca0d4f2…` 未变」，实测是**过时值**。逐 commit 核对：
+
+| commit | sha |
+|---|---|
+| `13f682ca2`（10.23）… `250f27177`（10.25） | `4ca0d4f2…` |
+| `755b23570`（§51 加 `// dart format off/on` 守卫）起 → HEAD | **`11eeb395…`** |
+
+§51 加了 guard 两行注释并重新生成，sha 当时就变了；后续批次沿用旧字符串属笔误。
+**当前正确值 `11eeb395…`**，guard 与 `builtInAgentIds` 均健在，本批与 merge 都未改动。
+另注：main 根本不跟踪 `register_all.g.dart`（`git show main:<path>` 为空），该文件是
+本分支独有的构建产物——这也解释了为何 §51 的格式化回归只在本分支暴露。
+
+### 54.9 边界澄清：`?? kDefaultCli.agentId` 不是本批的「冒名」
+
+全库 grep `?? kDefaultCli` 有 30+ 处，但绝大多数是 `session.cli ?? kDefaultCli.agentId`
+这类 **nullable `AgentId?` 字段的空值默认**：字段本身缺失时取一个合法默认身份，语义
+正当。本批修的是 `cliToolOf(event.cli) ?? kDefaultCli` —— `event.cli` **已是一个具体
+身份**、只是 registry 不认识它，却把它重新标注成 claude。两者区别在于「缺失」与
+「无法映射」，不可混为一谈（呼应 §47.4 的教训）。剩余 `cliToolOf(` 6 处：gateway 1
+（显式拒绝）、页面侧 3（图标 DTO）、`agent_identity.dart` 定义 1、其余为 `.value`
+转换，均非静默降级。
