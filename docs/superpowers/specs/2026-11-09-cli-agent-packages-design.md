@@ -3582,3 +3582,78 @@ tool/clitool_endgame_report.dart`（client/ 下）输出上述 JSON 报告。ana
 - 报告脚本输出与独立 grep 交叉核对一致（762 vs 1228 差异已解释为类名前缀）。
 - analyze 76/76（stash 前后 diff 空）；全量 `/tmp/spec10-36-full-suite.log` **EXIT=0**、`14:00 +12963 ~2: All tests passed!`、`[E]`0（无新用例），一次通过。
 - `HEAD..main = 0`、worktree clean、分支不 merge / 不 PR。
+
+## 61. 路径 1 成本量化（agent 包覆盖）+ 八面审计阴性汇总
+
+日期 2026-11-15。BASE = `4bd7cc1a4`（10.36）。
+
+### 61.1 为什么补这一半
+
+§60 量化了路径 3（端局机械替换 762 处、无逻辑重构）。路径 1（删 app 侧 per-CLI
+实现、改由 agent 包提供）的成本此前没人量。本批用工具同一份报告给出两条路径的
+硬数据，供 §49.5 决策对比。
+
+### 61.2 路径 1 的真实规模（`agentPackageCoverage`）
+
+`tool/clitool_endgame_report.dart` 新增该段：每 CLI 的 app 侧 `.dart` 文件数 vs
+其 agent 包 `lib/` 下文件数。
+
+| cli | app 侧文件 | agent 包文件 |
+|---|---|---|
+| cursor | 53 | 2 |
+| opencode | 52 | 2 |
+| codex | 52 | 2 |
+| claude | 50 | 5 |
+| flashskyai | 27 | 2 |
+| antigravity | 25 | 2 |
+| grok | 24 | 2 |
+| qoder | 22 | 2 |
+| codebuddy | 19 | 2 |
+| gemini | 14 | 2 |
+| **合计** | **338** | **23** |
+
+**结论**：路径 1 不是「删 app 侧 338 文件」，而是「**先把约 315 个 capability 文件
+的能力迁进 agent 包**」。agent 包当前只有 11 个 `*_agent_definition` + claude 的 3 个
+副本（native_commands/terminal_behavior/roster_activity，即 §10.29 gate 的两份 +
+1 个）。这是产品级长期工程，远非本系列小批次能完成。
+
+### 61.3 双份副本审计（阴性）
+
+全扫 `lib/services/cli/**` 与 `packages/teampilot-agents/**` 的重复类名：**只有
+2 个**（`ClaudeNativeCommands` / `ClaudeTerminalBehavior`），正是 10.29 已 gate 的
+那对。无遗漏的「双份副本」。其余 240 个 app 侧 capability 文件在 agent 包**没有
+对应物**（不是副本，是 agent 包尚未实现）。
+
+### 61.4 其余审计（全阴性）
+
+| 面 | 结论 |
+|---|---|
+| i18n en/zh 复数 | slang 正确生成中文（10.35） |
+| copyWith updateCli/clearCli | TeamMemberConfig/RosterSlot/UsageState 全带标志；2 处 `copyWith(cli: null)` 都正确清空 |
+| `?? this.cli`（TeamProfile/AppSession）无法清空 | 无调用点需要清空，非缺陷 |
+| 可空 AgentId copyWith 丢字段 | 3 处 `cli: cli,` 是构造/手工重建，非 copyWith，无 bug |
+| metadata 空安全 | 3 处全 `?.` |
+| `$cli`/`$cliName` 泄漏 | 日志/诊断用 `AgentId(x)` 可读性一般但非 UI；用户可见的 `cliName` 走 `cliDisplayName(executable)`（返回 raw 名/「CLI」），非内部拼写 |
+
+### 61.5 交付
+
+| commit | 内容 |
+|---|---|
+| `29ae57ebb` | `tool: also report app-vs-agent-package coverage (path 1 cost)` —— 扩展报告脚本 |
+
+### 61.6 §49.5 决策的两条路成本（合起来看）
+
+- **路径 3（保留 app 侧，改类型）**：762 处机械替换 + 31 处 enum API 迁移；
+  **0 exhaustive switch**（无逻辑重构）。可脚本半自动、可分批验证。
+- **路径 1（删 app 侧，用 agent 包）**：先迁 **约 315 个文件**进 agent 包，长期工程。
+- **路径 2（接受长期双轨）**：零成本，但 `CliTool` 常驻、双轨语义分歧（§50.5）常在。
+
+**建议**：若目标是尽快收敛 `CliTool`，路径 3 的成本最低且路径清晰（阶段 A+B 可
+自主推进，阶段 C 的 per-CLI 实现保留改类型即可，无需迁 agent 包）。路径 1 的
+「迁 315 文件」应作为独立产品级项目规划。
+
+### 61.7 验证
+
+- 报告脚本扩展后 analyze 无 issue；`agentPackageCoverage` 输出与独立 `find|wc` 核对一致。
+- 改的是 `tool/` + 文档，零 lib/test 改动；analyze 76/76；全量 `/tmp/spec10-37-full-suite.log` **EXIT=0**、`14:03 +12963 ~2: All tests passed!`、`[E]`0，一次通过。
+- `HEAD..main = 0`、worktree clean、分支不 merge / 不 PR。
