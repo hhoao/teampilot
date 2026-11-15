@@ -3705,3 +3705,53 @@ AgentId」的类/模块，逐个推边界、消 legacyCliOf。
 - 定向 models/simple_launch / utils/workspace / chat/launch/session / automation /
   pages/home_workspace/workspace **+402 全绿**。
 - 全量 suite 见交付汇报。
+
+## 63. 端局第二刀：批量放宽「只做身份查询」的 CliTool 参数到 AgentIdentityRef
+
+日期 2026-11-15。BASE = `3fdd1d23e`（10.38 第一刀）。
+
+### 63.1 模式
+
+10.25 的策略仍有大量未用武之地：**一个参数若只把 `cli` 用于 `registry.capability<T>(cli)`
+或 `cli.value`（不做 `switch` / `.name` / `.index` / `CliTool.` 字面量），就能从
+`CliTool` 放宽到 `AgentIdentityRef`**——`CliTool` 和 `AgentId` 都满足它，**调用方零改动**、
+行为等价（capability 按 value 键控）。
+
+比 10.38 的「逐层推 AgentId」连锁更小：只改被调用方签名，不碰调用方。
+
+### 63.2 本批 4 个文件
+
+| 文件 | cli 用途 | 改动 |
+|---|---|---|
+| `ask_user_question_answer_service` | 4 个 `required CliTool cli` + `_answerKind` → `capability<ChatInteractionCapability>(cli)` | 5 处 → `AgentIdentityRef` |
+| `seat_rewind_policy` | `tool: cli.value` | 1 处 |
+| `remote_bus_binding_resolver` | `capability<TeamBehaviorCapability>(cli)` | 1 处 |
+| `member_bus_mcp_transport_resolver` | `capability<TeamBehaviorCapability>(cli)` | 1 处 |
+
+合计 8 处 `CliTool` 类型声明 → `AgentIdentityRef`，各文件 `team_config.dart` import 变
+unused 后删除。**调用方 0 改动、0 连锁**。
+
+### 63.3 为什么不直接改 AgentId
+
+`AgentId` 要求调用方已经是 AgentId；这些服务的调用方目前多传 `CliTool`（如
+`chat_cubit` 的 `ptyCliFor` 返回 CliTool）。放宽到 `AgentIdentityRef` 让**过渡期双向兼容**，
+把「类型收紧」推迟到调用方也 AgentId 化之后——与 10.25 的思路一致。
+
+### 63.4 结转（有连锁，留后续）
+
+- `team_profile_provisioner.ensureTeamProfile({required CliTool cli})` 透传到
+  `config_profile_service.ensureTeamProfile(CliTool cli = kDefaultCli)`，后者内部待查；
+  放宽需连带默认值与下游，留下一批。
+- `rewind_fork_service` / `session_lifecycle_service` 等的 `CliTool? cli` 透传给更下游
+  CliTool 参数，需逐层。
+
+### 63.5 交付与验证
+
+| commit | 内容 |
+|---|---|
+| `27225e5ee` | `refactor(identity): relax identity-only CliTool params to AgentIdentityRef (endgame slice 2)` —— 4 文件 +12/−12 |
+
+- `flutter analyze` **76 / 0**（每步删 unused import 后回基线）。
+- `CliTool` 引用 760 → **752**（-8，正是本批类型声明数）。
+- 全量 `/tmp/spec10-39-full-suite.log` **EXIT=0**、`15:18 +12963 ~2: All tests passed!`、`[E]`0，一次通过。
+- `HEAD..main = 0`、worktree clean、分支不 merge / 不 PR。
