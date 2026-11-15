@@ -3510,3 +3510,75 @@ FlashSkyAI、Gemini vs Gemini CLI，尤其 qoder-cn 中文该不该保留「国�
 - 全量 `/tmp/spec10-35-full-suite.log` **EXIT=0**、`16:37 +12963 ~2: All tests passed!`、`[E]`0 / failed 0（+1 新用例），一次通过。
 - `flutter analyze` **76 / 0**（stash 前后 diff 空，0 新增）。
 - `HEAD..main = 0`、worktree clean、分支不 merge / 不 PR。
+
+## 60. 端局成本重测（推翻「614 错误」预设 + 可复现工具）
+
+日期 2026-11-15。BASE = `6d9091f51`（10.35）。
+
+### 60.1 为什么要重测
+
+§47.1 记录的「端局一次翻转 = 614 错误 / 233 文件」是 10.23 之前测的，且是
+「`CliToolRegistry` + `CliToolDefinition.id` 翻 `AgentId`」的错误数——那时 registry
+还只收单一类型。10.25 引入 `AgentIdentityRef` 后那部分已不适用，且 10.23–10.35
+又减掉大量 `CliTool`。用旧数字指导决策会高估端局成本。
+
+### 60.2 探针法：lib 侧 0 个 exhaustive switch（关键发现）
+
+**方法**：给 `CliTool` 枚举加一个**公开**探针值 `probe('__probe__')`，`flutter analyze`
+会让所有依赖穷尽匹配的 `switch (CliTool)` 报 `non_exhaustive`。测完回滚。
+
+**结果**：lib 侧 **0 个**错误（仅 1 个在 test）。即 **lib 里没有任何 `switch (CliTool)`
+穷尽依赖**——所有 switch 都有 `_`/`default` 兜底，或压根不 switch 枚举。
+
+**含义**：端局删枚举**不需要逻辑重构**，主要是机械类型/字面量替换。这与
+「枚举 → class 要大改 switch」的直觉相反。（注：私有探针值 `_probe` 不触发外部
+报错——Dart 语义，值必须公开。）
+
+### 60.3 精确成本模型（`tool/clitool_endgame_report.dart`）
+
+只读脚本，`\bCliTool\b` 精确统计独立 enum 标识符（排除 `CliToolRegistry` /
+`CliToolDefinition` 类名），可随时重跑：
+
+| 指标 | 值 |
+|---|---|
+| 引用 `CliTool` 的文件 | 257 |
+| 真实 enum 引用（`\bCliTool\b`） | **762**（grep 原始 `CliTool` 的 1228 含类名前缀，虚高） |
+| `CliTool.<name>` 字面量 | 128（cursor 26 / codex 23 / claude 23 / opencode 17 / flashskyai 14 / grok 7 / gemini 5 / antigravity 5 / codebuddy 5 / qoderCn 2 / qoder 1） |
+| enum 专属 API | tryParse 8 / parse 2 / decode 11 / values 10 = **31** |
+| `Map/Set/List/Iterable<CliTool>` 集合类型 | 38 |
+| 按顶层目录 | services 466 / pages 127 / cubits 63 / widgets 40 / models 35 / app 15 / utils 13 / repositories 3 |
+| per-CLI 实现（services/cli/*） | registry 60 / cursor 23 / flashskyai 14 / codex 14 / opencode 13 / claude 13 / antigravity 9 / codebuddy 7 / qoder 6 / grok 6 / gemini 5 / member_config 2 |
+
+### 60.4 端局分阶段可行性（供 §49.5 决策）
+
+- **阶段 A（机械，无逻辑风险）**：128 字面量 `CliTool.x → AgentId('x')`、类型标注
+  `CliTool? → AgentId?`、38 集合类型（`AgentId` 已覆写 `==`/`hashCode`，值相等，
+  Map/Set 语义等价）。可脚本半自动。
+- **阶段 B（API 迁移）**：31 处 enum 静态 API —— `values → builtInIds`（10 处，已有
+  `builtInIds`）、`tryParse/parse/decode`（21 处，迁到 `tryDecodeAgentId` /
+  `decodeAgentId`；语义分歧见 §50.5，需先统一）。
+- **阶段 C（per-CLI 实现）**：`services/cli/*/` 的 6–23 处/目录，是「路径 1 删
+  app 侧实现改用 agent 包」的对象，端局（路径 3）必须保留但改类型——这批是最大块
+  （约 116 处 / 12 目录），也是路径 1↔3 的分岔点。
+- **无 exhaustive switch**（60.2），故无「阶段 D 逻辑重写」。
+
+**结论**：端局的真实阻力不是「614 错误需大重构」，而是 **762 处机械替换 + 31 处
+API 迁移 + 116 处 per-CLI 实现去留（路径 1↔3 决策）**。前两阶段可独立推进；第三阶段
+必须由 §49.5 的产品决策驱动（保留改类型 vs 删除用 agent 包）。
+
+### 60.5 交付
+
+| commit | 内容 |
+|---|---|
+| `45fb9e17e` | `tool: add a read-only CliTool endgame cost report` —— 新增 1 脚本 |
+
+`tool/clitool_endgame_report.dart` 让端局进度可追踪（手测数字会过时）；`dart run
+tool/clitool_endgame_report.dart`（client/ 下）输出上述 JSON 报告。analyze 无 issue。
+
+### 60.6 验证（实测）
+
+- 探针法：加 `probe('__probe__')` → lib exhaustive-switch 错误 0（1 在 test）；回滚后
+  analyze 76/76。
+- 报告脚本输出与独立 grep 交叉核对一致（762 vs 1228 差异已解释为类名前缀）。
+- analyze 76/76（stash 前后 diff 空）；全量 `/tmp/spec10-36-full-suite.log` **EXIT=0**、`14:00 +12963 ~2: All tests passed!`、`[E]`0（无新用例），一次通过。
+- `HEAD..main = 0`、worktree clean、分支不 merge / 不 PR。
