@@ -3072,7 +3072,7 @@ import 'package:teampilot_agent_antigravity/teampilot_agent_antigravity.dart'
 
 - `flutter analyze` **76 / 0**（= 基线，0 新增）。
 - 定向 `test/services/cli/claude` + `test/widgets/cli` **+55 全绿**；gate 单文件 **+2**；反向验证 RED → GREEN。
-- 全量 suite（删除 lock 后的依赖解析门禁）见 §53.4 补齐。
+- 全量 `/tmp/spec10-29-full-suite.log` **EXIT=0**、`10:51 +12870 ~2: All tests passed!`、`[E]`0 / failed 0（+2 = 新 gate），一次通过。删除 lock 后依赖解析正常，「全绿」。
 
 ### 53.4 结转
 
