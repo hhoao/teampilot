@@ -47,7 +47,19 @@ enum CliTool implements AgentIdentityRef {
   @override
   final String value;
 
-  static CliTool decode(Object? raw) => tryParse(raw?.toString()) ?? claude;
+  /// Decodes a value that is expected to name a registered CLI (e.g. a
+  /// dropdown item). Unlike [parse], an unrecognized non-empty value is a
+  /// programming error: silently relabelling it as claude would hide a missing
+  /// enum value. Debug builds trip the assert; release keeps the fallback.
+  static CliTool decode(Object? raw) {
+    final parsed = tryParse(raw?.toString());
+    assert(
+      parsed != null || raw == null || raw.toString().trim().isEmpty,
+      'CliTool.decode("$raw") matched no registered CLI; falling back to '
+      'claude. Add the identity to CliTool or use parse() for persisted data.',
+    );
+    return parsed ?? claude;
+  }
 
   static CliTool? tryParse(String? raw) {
     final trimmed = raw?.trim().toLowerCase();
@@ -59,6 +71,9 @@ enum CliTool implements AgentIdentityRef {
     return null;
   }
 
+  /// Tolerant decode for persisted data: an unknown or missing value falls
+  /// back to [fallback] (or claude) so one unreadable row cannot break loading.
+  /// Prefer [decode] for values the app itself produced (dropdown items).
   static CliTool parse(Object? raw, {CliTool? fallback}) {
     return tryParse(raw?.toString()) ?? fallback ?? CliTool.claude;
   }

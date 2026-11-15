@@ -28,11 +28,18 @@ void main() {
   });
 
   test(
-    'generated registerAllAgents builds all 11 definitions with metadata',
+    'generated registerAllAgents builds every built-in definition with metadata',
     () {
       final app = AppAgentRegistry();
       app.configureForTestWithNoopPorts();
-      expect(app.registry.all.length, 11);
+      // The configured registry must match the compile-time identity list; a
+      // generated agent that fails to register would otherwise be invisible
+      // until a lookup returns null at runtime.
+      expect(
+        {for (final d in app.registry.all) d.id.value},
+        {for (final id in app.builtInIds) id.value},
+      );
+      expect(app.registry.all.length, app.builtInIds.length);
       for (final d in app.registry.all) {
         expect(d.metadata.displayName, isNotEmpty, reason: d.id.value);
         expect(d.metadata.iconKey, isNotNull, reason: '${d.id.value} iconKey');
