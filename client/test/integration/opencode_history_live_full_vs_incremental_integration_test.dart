@@ -37,7 +37,6 @@ import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
@@ -489,7 +488,7 @@ class _RecordingLocator extends AiHistoryLocator {
   @override
   Future<AiTranscriptBundle?> locate({
     required SessionHistoryContext ctx,
-    required CliTool cli,
+    required AgentIdentityRef cli,
   }) async {
     calls++;
     final bundle = await super.locate(ctx: ctx, cli: cli);

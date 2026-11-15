@@ -1653,7 +1653,7 @@ class _ScriptedLocator extends AiHistoryLocator {
   @override
   Future<AiTranscriptBundle?> locate({
     required SessionHistoryContext ctx,
-    required CliTool cli,
+    required AgentIdentityRef cli,
   }) async {
     onLocate?.call();
     if (error != null) throw error!;

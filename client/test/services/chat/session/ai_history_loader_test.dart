@@ -184,7 +184,7 @@ void main() {
         memberId: '',
         launchContext: launchContextFor(session),
       );
-      expect(result.cli, CliTool.claude);
+      expect(result.cli.value, 'claude');
       final parts = [
         for (final m in result.messages) ...m.parts.whereType<AiToolCallPart>(),
       ];
@@ -387,7 +387,9 @@ void main() {
     // must skip locate + parse + inflate entirely.
     var token = 'oc-1';
     var locateCalls = 0;
-    final session = simpleSession(id: 'sess-o').copyWith(cli: AgentId('opencode'));
+    final session = simpleSession(
+      id: 'sess-o',
+    ).copyWith(cli: AgentId('opencode'));
     final ctx = launchContextFor(session);
     final locator = _CountingLocator(() async {
       locateCalls++;
@@ -2906,7 +2908,7 @@ class _CountingLocator extends AiHistoryLocator {
   @override
   Future<AiTranscriptBundle?> locate({
     required SessionHistoryContext ctx,
-    required CliTool cli,
+    required AgentIdentityRef cli,
   }) => _onLocate();
 }
 
@@ -2919,7 +2921,7 @@ class _CapturingLocator extends AiHistoryLocator {
   @override
   Future<AiTranscriptBundle?> locate({
     required SessionHistoryContext ctx,
-    required CliTool cli,
+    required AgentIdentityRef cli,
   }) {
     onLocate(ctx);
     return super.locate(ctx: ctx, cli: cli);
@@ -3064,9 +3066,7 @@ Future<_SeatResolve> _resolveSeatForLoader(
 }) async {
   final reg = registry ?? CliToolRegistry.builtIn();
   final builder = const SessionHistoryContextBuilder();
-  final cli = session.cli == null
-      ? CliTool.claude
-      : legacyCliOf(session.cli!);
+  final cli = session.cli == null ? CliTool.claude : legacyCliOf(session.cli!);
   final cap = reg.capability<AiHistoryCapability>(cli);
   if (cap == null) {
     throw StateError('missing AiHistoryCapability for $cli');
@@ -3894,7 +3894,10 @@ Future<_LoaderFamily> _installPinnedJsonlFamily({
   final bucket = RuntimeLayout.workspaceBucketForPrimaryPath('/work/project');
   final dest = p.join(toolRoot, 'projects', bucket, '$sessionId.jsonl');
   await _copyFile('test/fixtures/session_history/${cli.value}/$name', dest);
-  return (label: label, session: sessionFor(id: sessionId).copyWith(cli: cli.agentId));
+  return (
+    label: label,
+    session: sessionFor(id: sessionId).copyWith(cli: cli.agentId),
+  );
 }
 
 Future<_LoaderFamily> _installCodexFamily({

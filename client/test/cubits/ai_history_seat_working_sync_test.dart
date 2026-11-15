@@ -285,6 +285,6 @@ class _EmptyLocator extends AiHistoryLocator {
   @override
   Future<AiTranscriptBundle?> locate({
     required SessionHistoryContext ctx,
-    required CliTool cli,
+    required AgentIdentityRef cli,
   }) async => null;
 }

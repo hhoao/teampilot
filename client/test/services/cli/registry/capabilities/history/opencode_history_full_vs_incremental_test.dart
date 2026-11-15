@@ -981,7 +981,7 @@ class _RecordingLocator extends AiHistoryLocator {
   @override
   Future<AiTranscriptBundle?> locate({
     required SessionHistoryContext ctx,
-    required CliTool cli,
+    required AgentIdentityRef cli,
   }) async {
     final gate = locateGate;
     if (gate != null) await gate.future;

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
@@ -178,7 +179,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
   /// also refreshes it so a failed cold load (which never reaches the success
   /// path) or a seat switch is recovered by the next live refresh;
   /// [refreshMailboxTimeline] reuses this value without re-resolving.
-  CliTool? _lastCli;
+  AgentIdentityRef? _lastCli;
 
   /// Mailbox records of the last applied snapshot. The bus log is append-only
   /// per member, so a per-record `seq` + `read` scan is a cheap fingerprint —
@@ -410,7 +411,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
         appLogger.i(
           '[ai-history-timing] seat cold-load '
           'session=${session.sessionId} member=$memberId '
-          'cli=${result.cli.name} msgs=${result.messages.length} '
+          'cli=${result.cli.value} msgs=${result.messages.length} '
           'complete=${result.isComplete} hasOlder=${result.hasOlder} '
           'loaderMs=$loaderMs totalMs=${loadSw.elapsedMilliseconds}',
         );
@@ -509,8 +510,9 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
       // instead of the empty parse — an empty parse is never treated as
       // "CLI cleared". Keep prior [_subagentAttachments] / epoch in both cases.
       if (messages.isEmpty && _cliMessages.isNotEmpty) {
-        final mailboxEvents = partitionMailboxUserRecords(mailboxRecords)
-            .events;
+        final mailboxEvents = partitionMailboxUserRecords(
+          mailboxRecords,
+        ).events;
         final existingIds = {for (final m in _allMessages) m.id};
         final hasNewReadMailboxUsers = mailboxEvents.any(
           (e) => !existingIds.contains(e.id),
@@ -966,12 +968,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
         state.status == AiHistoryViewStatus.empty ||
         _allMessages.isEmpty;
     if (cold) {
-      _applyMessages(
-        messages,
-        sessionId,
-        memberId,
-        dropPendings: dropPendings,
-      );
+      _applyMessages(messages, sessionId, memberId, dropPendings: dropPendings);
       return;
     }
     messages = reuseHistoryMessageIdentity(
@@ -1486,7 +1483,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
             .join(' | ');
         appLogger.w(
           '[ai-history] duplicate-messages session=$sessionId '
-          'member=$memberId cli=${cli?.name ?? '?'} source=$source '
+          'member=$memberId cli=${cli?.value ?? '?'} source=$source '
           'action=$action kept=${result.messages.length} removed=$preview',
         );
       }
@@ -1510,7 +1507,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
             .join(' | ');
         appLogger.w(
           '[ai-history] duplicate-messages session=$sessionId '
-          'member=$memberId cli=${cli?.name ?? '?'} source=$source '
+          'member=$memberId cli=${cli?.value ?? '?'} source=$source '
           'action=$action kept=${result.messages.length} pairs=$preview',
         );
       }

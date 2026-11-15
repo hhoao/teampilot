@@ -1,6 +1,6 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 
-import '../../../../models/team_config.dart';
 import 'ai_history_page.dart';
 
 /// Parsed History messages plus inflated subagent attachment index.
@@ -16,7 +16,7 @@ class AiHistoryLoadResult {
   });
 
   final List<AiMessage> messages;
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final Map<String, AiSubagentAttachment> subagentAttachments;
 
   /// True when the parent CLI token is unchanged but a sub-agent side

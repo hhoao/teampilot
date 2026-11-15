@@ -1,6 +1,6 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 
-import '../../../../models/team_config.dart';
 import '../../../cli/registry/capabilities/ai_history_capability.dart';
 import '../../../cli/registry/cli_tool_registry.dart';
 import 'session_history_context.dart';
@@ -14,11 +14,13 @@ class AiHistoryLocator {
 
   Future<AiTranscriptBundle?> locate({
     required SessionHistoryContext ctx,
-    required CliTool cli,
+    required AgentIdentityRef cli,
   }) {
     final cap = _registry.capability<AiHistoryCapability>(cli);
     if (cap == null) {
-      throw StateError('AiHistoryCapability missing for launch CLI $cli');
+      throw StateError(
+        'AiHistoryCapability missing for launch CLI ${cli.value}',
+      );
     }
     return cap.locate(ctx);
   }
