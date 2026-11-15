@@ -3471,3 +3471,42 @@ FlashSkyAI、Gemini vs Gemini CLI，尤其 qoder-cn 中文该不该保留「国�
 - 全量 `/tmp/spec10-34-full-suite.log` **EXIT=0**、`13:59 +12962 ~2: All tests passed!`、`[E]`0 / failed 0（+2 新用例），一次通过无回归轮。
 - `flutter analyze` **76 / 0**（stash 前后 diff 空，0 新增）。
 - `HEAD..main = 0`、worktree clean、分支不 merge / 不 PR。
+
+## 59. Spec 10.35 验收记录（三面高危模式审计阴性 + updateCli 语义契约）
+
+日期 2026-11-15。BASE = `a28c167e3`（10.34）。
+
+### 59.1 三面审计（全阴性）
+
+| 面 | 结论 |
+|---|---|
+| i18n en/zh 复数结构 | en 用 `.one/.other`、zh 用单数（7 处），slang 正确生成中文（`askUserQuestionBubbleAsked => '已询问 ${count} 个问题'`）——中文无复数区分合法，**无 bug** |
+| `copyWith(cli:)` 漏 `updateCli` | 15 处无标志调用逐个确认为直接覆盖型模型；TeamMemberConfig 的 6 处全带标志，**无 bug** |
+| `metadata(...)` 非空断言 | 3 处消费全 `?.` 空安全，无 `!`，**无崩溃点** |
+
+### 59.2 真实缺口：updateCli 语义测试缺失
+
+`TeamProfile.copyWith` 的 `updateLoop` 有语义测试，`TeamMemberConfig.copyWith` 的
+`updateCli`（同款「可空 AgentId + 默认 false 标志」，`cli: updateCli ? cli : this.cli`）
+**没有**。这是本系列 10.23 引入的迁移期标志，`copyWith(cli: x)` 不带标志静默不改，
+极易被误用。
+
+### 59.3 交付
+
+| commit | 内容 |
+|---|---|
+| `a96ea7c1c` | `test(team): pin TeamMemberConfig.copyWith updateCli semantics` —— 1 文件 +1 用例 |
+
+锁住三态：不传→保持；传 cli 无标志→仍保持（易错点）；标志+值→应用；
+标志+null→清空。与既有 `updateLoop` 测试对称。
+
+### 59.4 反向验证
+
+`bool updateCli = false` 改 `true` → 测试红；恢复 +27 绿。
+
+### 59.5 验证（实测）
+
+- 定向 `team_config_test` **+27 全绿**（+1 新用例）。
+- 全量 `/tmp/spec10-35-full-suite.log` **EXIT=0**、`16:37 +12963 ~2: All tests passed!`、`[E]`0 / failed 0（+1 新用例），一次通过。
+- `flutter analyze` **76 / 0**（stash 前后 diff 空，0 新增）。
+- `HEAD..main = 0`、worktree clean、分支不 merge / 不 PR。
