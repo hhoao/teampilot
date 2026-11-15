@@ -15,9 +15,9 @@ const AgentId kDefaultAgentId = AgentId('claude');
 /// Persistence stores identities as plain strings (`'claude'`, `'qoder-cn'`), so
 /// decoding must stay tolerant of capitalization and surrounding whitespace.
 AgentId? tryDecodeAgentId(Object? raw) {
-  final normalized = raw?.toString().trim().toLowerCase() ?? '';
-  if (normalized.isEmpty) return null;
-  final id = AgentId(normalized);
+  final trimmed = raw?.toString().trim().toLowerCase() ?? '';
+  if (trimmed.isEmpty) return null;
+  final id = AgentId(kLegacyAgentIdAliases[trimmed] ?? trimmed);
   return id.isValid ? id : null;
 }
 
@@ -41,6 +41,18 @@ extension CliToolAgentId on CliTool {
 CliTool? cliToolOf(AgentId id) => CliTool.tryParse(id.value);
 
 /// Migration bridge for APIs that still take [CliTool] (the legacy
-/// `CliToolRegistry` capabilities). Falls back to [kDefaultCli] so callers need
-/// no branch: every registered identity maps 1:1 today. Delete with [CliTool].
-CliTool legacyCliOf(AgentId id) => cliToolOf(id) ?? kDefaultCli;
+/// `CliToolRegistry` capabilities).
+///
+/// Every built-in identity maps 1:1 today, so callers need no branch; an
+/// identity without a counterpart trips an `assert` in debug builds instead of
+/// being silently relabelled as [kDefaultCli]. Delete with [CliTool].
+CliTool legacyCliOf(AgentId id) {
+  final tool = cliToolOf(id);
+  assert(
+    tool != null,
+    'No legacy CliTool for agent "$id". The dual-track bridge must not be used '
+    'for an identity the legacy registry does not know; call the AgentId-native '
+    'path instead of silently routing to ${kDefaultCli.value}.',
+  );
+  return tool ?? kDefaultCli;
+}

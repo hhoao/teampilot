@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
@@ -33,10 +34,44 @@ void main() {
     });
   });
 
-  test('CliTool.agentId round-trips through cliToolOf', () {
-    for (final cli in CliTool.values) {
-      expect(cli.agentId.value, cli.value);
-      expect(cliToolOf(cli.agentId), cli);
+  test('every built-in identity round-trips through cliToolOf', () {
+    for (final id in AppAgentRegistry.instance.builtInIds) {
+      final tool = cliToolOf(id);
+      expect(tool, isNotNull, reason: '${id.value} has no CliTool counterpart');
+      expect(tool!.agentId, id);
+      expect(legacyCliOf(id), tool);
     }
+  });
+
+  test('bridging an unknown identity trips the debug assert', () {
+    expect(
+      () => legacyCliOf(const AgentId('future-agent')),
+      throwsA(isA<AssertionError>()),
+    );
+  });
+
+  group('legacy identity aliases', () {
+    test('qoder-cn spellings from older builds still resolve', () {
+      for (final raw in [
+        'qoderCn',
+        'qoder_cn',
+        'qodercn',
+        'QODER_CN ',
+        ' qoder-cn ',
+      ]) {
+        expect(tryDecodeAgentId(raw), const AgentId('qoder-cn'), reason: raw);
+        expect(CliTool.tryParse(raw), CliTool.qoderCn, reason: raw);
+      }
+    });
+
+    test('every alias points at a registered built-in identity', () {
+      final builtIn = {
+        for (final id in AppAgentRegistry.instance.builtInIds) id.value,
+      };
+      for (final entry in kLegacyAgentIdAliases.entries) {
+        expect(builtIn, contains(entry.value), reason: entry.key);
+        expect(tryDecodeAgentId(entry.key)?.value, entry.value);
+      }
+    });
   });
 }

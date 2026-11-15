@@ -13,6 +13,17 @@ import 'launch_profile_kind.dart';
 import 'workspace_icon_ref.dart';
 import 'launch_profile.dart';
 
+/// Legacy spellings of an identity that older builds could persist.
+///
+/// `qoder-cn` is the only identity whose canonical form differs from its enum
+/// name, so data written as `qoderCn` (enum `.name`), `qoder_cn` (package
+/// spelling) or `qodercn` (lowercased name) must still resolve instead of
+/// becoming a distinct, unknown identity and silently falling back.
+const Map<String, String> kLegacyAgentIdAliases = {
+  'qodercn': 'qoder-cn',
+  'qoder_cn': 'qoder-cn',
+};
+
 /// Backend CLI identity (`flashskyai`, `codex`, `claude`, `opencode`,
 /// `cursor`, `gemini`, `codebuddy`, `antigravity`, `qoder`, or `qoder-cn`).
 ///
@@ -38,8 +49,9 @@ enum CliTool {
   static CliTool decode(Object? raw) => tryParse(raw?.toString()) ?? claude;
 
   static CliTool? tryParse(String? raw) {
-    final normalized = raw?.trim().toLowerCase();
-    if (normalized == null || normalized.isEmpty) return null;
+    final trimmed = raw?.trim().toLowerCase();
+    if (trimmed == null || trimmed.isEmpty) return null;
+    final normalized = kLegacyAgentIdAliases[trimmed] ?? trimmed;
     for (final cli in CliTool.values) {
       if (cli.value == normalized) return cli;
     }

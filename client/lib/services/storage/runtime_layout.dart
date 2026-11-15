@@ -1,8 +1,9 @@
+import '../../models/team_config.dart';
+import '../cli/registry/agent_ports/app_agent_registry.dart';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-import '../../models/team_config.dart';
 import '../../utils/lock_pool.dart';
 import '../io/filesystem.dart';
 import '../chat/launch/connect/launch_command_builder.dart';
@@ -10,8 +11,9 @@ import 'workspace_cli_cache.dart';
 import 'workspace_layout.dart';
 
 /// Tools with a `cli-defaults/{tool}/` tree (see [RuntimeLayout]).
-final List<String> runtimeLayoutDefaultTools = CliTool.values
-    .map((c) => c.value)
+final List<String> runtimeLayoutDefaultTools = AppAgentRegistry.instance
+    .builtInIds
+    .map((id) => id.value)
     .toList(growable: false);
 
 /// Canonical paths for CLI **runtime config** under TeamPilot app data.

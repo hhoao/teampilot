@@ -162,7 +162,8 @@ void main() {
 
     expect(find.text('preToolUse'), findsOneWidget);
     expect(find.text('shellCommandRequest'), findsOneWidget);
-    expect(find.text('claude'), findsOneWidget);
+    // Column headers use the product display name, not the raw enum name.
+    expect(find.text('Claude Code'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.close_rounded).last);
     await tester.pumpAndSettle();

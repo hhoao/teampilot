@@ -1,3 +1,4 @@
+import '../../../services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -106,15 +107,15 @@ class _CliFilter extends StatelessWidget {
                   selected: state.cli == null,
                   onTap: () => cubit.setCli(null),
                 ),
-                for (final cli in CliTool.values)
+                for (final cli in AppAgentRegistry.instance.builtInIds)
                   Tooltip(
-                    message: usageCliLabel(cli.agentId),
+                    message: usageCliLabel(cli),
                     waitDuration: const Duration(milliseconds: 500),
                     child: _CliButton(
-                      selected: state.cli == cli.agentId,
-                      onTap: () => cubit.setCli(cli.agentId),
+                      selected: state.cli == cli,
+                      onTap: () => cubit.setCli(cli),
                       icon: CliBrandIcon(
-                        cli: cli,
+                        cli: legacyCliOf(cli),
                         size: context.tpIconSizes.md,
                         borderRadius: 4,
                         showBorder: false,

@@ -1,4 +1,4 @@
-import 'package:teampilot/models/agent_identity.dart';
+import '../../services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_ui/shared_ui.dart';
 
@@ -8,7 +8,6 @@ import '../../models/hook_definition.dart';
 import '../../models/hook_entry.dart';
 import '../../models/hook_event.dart';
 import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
-import '../../models/team_config.dart';
 import '../../services/hook/hook_repository.dart';
 import '../../widgets/app_toast/app_toast.dart';
 
@@ -372,7 +371,7 @@ class HookSupportMatrixDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final clis = CliTool.values;
+    final clis = AppAgentRegistry.instance.builtInIds;
     return TpDialog(
       maxWidth: 640,
       maxHeight: 560,
@@ -395,7 +394,7 @@ class HookSupportMatrixDialog extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
                     child: Text(
-                      cli.name,
+                      l10n.appProviderToolLabel(cli),
                       style: Theme.of(context).textTheme.labelMedium,
                     ),
                   ),
@@ -415,7 +414,7 @@ class HookSupportMatrixDialog extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       child: _SupportMark(
-                        support: HookEventCapability.support(event, cli.agentId),
+                        support: HookEventCapability.support(event, cli),
                       ),
                     ),
                 ],
