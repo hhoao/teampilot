@@ -2711,3 +2711,62 @@ U3 剩余：`SimpleLaunchFourTuple` / `SessionPreferences.cli` / `LaunchPlan.cli
 ### 45.4 结转
 
 `TpSelect<CliTool>` / `CliTool.values` 下拉泛型（需连同 registry 驱动 items 一起做，注意 bootstrap 时序）；`provider_credential_action_bar` 保留的 2 处 capability 查询桥；U3 扁平 launch DTO；`CliTool.values` 契约断言侧；decode 去兜底 / `qoderCn` 别名 / journal legacy-name 兼容；最后删 `CliTool` 枚举与 legacy 双轨、收敛 app↔package 双份副本。
+
+## 46. Spec 10.23 验收记录（app-provider 子系统身份化 + `builtInAgentIds`）
+
+日期 2026-11-15。BASE = `34a82af56`（10.22 + merge main）。**状态：`DONE`（全绿）**。
+
+### 46.1 破解 `CliTool.values` 的 bootstrap 阻塞
+
+§44.1 曾否决「`CliTool.values` → `registry.all`」，理由是 `AppAgentRegistry.configure()` 在 `wireCliBootstrap` 末尾才执行，而 `runtimeLayoutDefaultTools`（顶层 `final`）、vault / janitor 早路径都要在 configure 之前枚举；且 `built_in_cli_tools.dart` 的契约断言需要 `CliTool.values` 作独立数据源。
+
+本批换成生成期常量，绕开时序与自证两个问题：
+
+```dart
+// register_all.g.dart（builder 生成，与 registry.register 同源同序）
+const List<common.AgentId> builtInAgentIds = <common.AgentId>[…11 条…];
+```
+
+- `teampilot-agents-builder` 追加输出该常量（`found` 已按 id 排序）；`dart run build_runner build` 重新生成。
+- `register_all_content_test.dart` 新增静态断言：反解生成文本里的 id 列表 == `_builtInIds`，且条数 == `registry.register` 行数。生成物 sha 由 `f6c12147…` 变为 `4ca0d4f2…`（**本批唯一一次有意变更**）。
+- 宿主统一走 `AppAgentRegistry.instance.builtInIds => builtInAgentIds`，不让 UI/服务直接依赖 bundle。
+
+### 46.2 交付
+
+| commit | 内容 |
+|---|---|
+| `13f682ca2` | `refactor(providers): carry app-provider subsystem identity as AgentId` —— **115 文件 +678/−490** |
+
+翻转：
+- `ProviderPersistenceStrategy.cli` + 5 个策略实现 + `ProviderPersistenceContext.save` 回调 + `removeStaleProviderDirs`
+- `AppProviderRepository`（`loadProviders` / `saveProviders` / `findById` / `providersPath` / `_strategies` 键）
+- `AppProviderState`（`selectedCli` / `providersByCli` / `selectedProviderIdByCli` / `providersFor` / `copyWith`）
+- `AppProviderCubit`（`setSelectedCli` / `loadProvidersFor` / `removeProviderRow` / `_refreshCredentialStatus`；2 处 `CliTool.values` → `builtInIds`）
+- `ManagedProviderLinkSource.cli`、`ManagedProviderCliBinding`、`ManagedProviderCliRowJanitor`（`_sharedRowIds` / `_clis`）
+- `AppProviderFormPage.cli` / `onCliChanged`、`AppProviderListPanel.selectedCli` / `onCliChanged`、`MembersPanel.providersByCli`
+- llm_config 页族（`llmCliRoute` 等 5 个路由函数、`LlmConfigWorkspace.initialCli`、4 个详情页、`_appProviderCliFromRoute` 改 `decodeAgentId`）
+- 两个 CLI 下拉 `TpSelect<CliTool>`（`items: CliTool.values`）→ `TpSelect<AgentId>`（`items: AppAgentRegistry.instance.builtInIds`），10.22 引入的 `appProviderToolLabel(cli.agentId)` 退回 `appProviderToolLabel(cli)`
+- `HeadlessProviderResolver` → `AgentId`；枚举点（`managed_provider_link_janitor`、`vault_cubit`、`legacy_import`、`managed_provider_wiring`、`managed_provider_editor_page`、`provider_import_step`）→ `builtInIds`
+
+保留 `CliTool` 的边界：`brand_dropdown_rows`（`CliBrandIcon` / `registry.tryGet`）、`CliEffortPickerField` / `ProviderModelPickerField` / `ProviderModelsEditor` / `_DefaultModelField`、`TpCompactSelect<CliTool>`（两个 team 对话框，绑 legacy registry definitions）、`provider_import_service` / `local_credential_exporter` / `team_config_launch_validator`（仅仓储调用点 `.agentId`）。
+
+### 46.3 新抓到的问题
+
+1. **class-3 跨类型查找 7 处**（`collection_methods_unrelated_type`）：`selectedProviderIdByCli[CliTool.x]` 在键类型翻成 `AgentId` 后**恒返回 null**，会让 bootstrap 缓存的 claude/codex ACP provider 选择、AI 功能默认 provider、onboarding 默认 provider 全部静默退回 `firstOrNull`。位置：`cli_bootstrap_wiring` ×2、`ai_features_config_section`、`home_workspace_new_team_dialog`、`default_preset_step`、`ai_feature_setting_resolver`、`onboarding_wizard_test`。
+2. **class-3 跨类型比较 1 处**：`cli_preset_provider_navigation` 的 `state.selectedCli != cli`（两侧已不同型，恒 true → 每次导航都重复 setSelectedCli）。
+3. **新形态：`AgentId` 覆写 `==`/`hashCode`，不能做 `const` map/set 的键**（`const_map_key_not_primitive_equality` / `const_set_element_not_primitive_equality`）。5 处（`_officialClis`、`_officialTemplates`、`_sharedRowIds`、`_clis`、若干 test 里的 `const AppProviderState(providersByCli: …)`）改为 `static final` / 非 const。
+4. 动态 matcher 5 处（`expect(x, CliTool.x)`）。
+
+扫描清单自此为**五类**：编译错误 / 动态 matcher / 跨类型 `==`·`containsKey` / `Object?` sentinel 运行时 cast / **const 集合键的 `==` 覆写约束**。
+
+### 46.4 验证（实测）
+
+- `flutter analyze` **74 / 0**（基线 77 / 0；0 新增，并顺手清掉 3 个 baseline `unnecessary_const`；34 个 unused/duplicate import 全部清理）。
+- 定向：repositories / cubits / widgets{app_provider,right_tools,cli_launch_config,compose} / pages{llm_config,managed_providers,onboarding,team_config,home_workspace,config,chat} / services{provider,provider_usage,vault,remote,ai,cli} **+5035 全绿**（首轮 6 失败 = 5 动态 matcher + 1 `TpSelect<CliTool>` finder）。
+- 包测试：`teampilot-agents-bundle` **+12 全绿**（含新断言）。
+- 全量 suite 首跑 `/tmp/spec10-23-full-suite.log` **EXIT=1**：唯一失败 `session_working_resolver_test.dart` 在**加载阶段** `Shell subprocess cleanly reported an error`（第 5 次同类 flake，单独跑 `+8` 全绿）→ 复核 `/tmp/spec10-23-full-suite-rerun.log` **EXIT=0**、`09:33 +12776 ~2: All tests passed!`、`[E]`0 / failed 0。
+- `CliTool`：**1440 → 1289 处**（-151，本系列单批最大降幅）、353 → 324 文件。
+
+### 46.5 结转
+
+`CliTool` 1289 处剩余大头是 347 处 `CliTool.` 字面量（per-CLI 行为表 / switch）与 legacy `CliToolRegistry` 双轨；`CliTool.values` 剩 13 处（多数在 `built_in_cli_tools.dart` 契约断言，等删枚举时一并处理）；U3 扁平 launch DTO；decode 去兜底 / `qoderCn` 别名 / journal legacy-name 兼容；最后删 `CliTool` 枚举与 legacy 双轨、收敛 app↔package 双份副本。
