@@ -2770,3 +2770,46 @@ const List<common.AgentId> builtInAgentIds = <common.AgentId>[…11 条…];
 ### 46.5 结转
 
 `CliTool` 1289 处剩余大头是 347 处 `CliTool.` 字面量（per-CLI 行为表 / switch）与 legacy `CliToolRegistry` 双轨；`CliTool.values` 剩 13 处（多数在 `built_in_cli_tools.dart` 契约断言，等删枚举时一并处理）；U3 扁平 launch DTO；decode 去兜底 / `qoderCn` 别名 / journal legacy-name 兼容；最后删 `CliTool` 枚举与 legacy 双轨、收敛 app↔package 双份副本。
+
+## 47. Spec 10.24 验收记录（身份解码与桥接加固）
+
+日期 2026-11-15。BASE = `7d094c4a1`（10.23）。**状态：`DONE`（全绿）**。
+
+### 47.1 为什么不再继续翻 registry
+
+先实测了「legacy `CliToolRegistry` + `CliToolDefinition.id` 整体翻成 `AgentId`」：**614 错误 / 233 文件**（lib 350 / test 264），其中大头落在 `lib/services/cli/**` —— 这批 app 侧 per-CLI 实现**注定被 `teampilot-agent-*` 包取代**，为它们做类型搬运是净负债。该试验已完整回滚。
+
+因此本批转向 §46.5 结转里的**兼容性与静默降级**问题，这些是真实行为缺陷而非类型整理。
+
+### 47.2 交付
+
+| commit | 内容 |
+|---|---|
+| `8e64f424a` | `fix(identity): resolve legacy qoder-cn spellings and stop the legacy bridge from impersonating claude` —— **7 文件 +88/−26** |
+
+1. **别名归一**：`kLegacyAgentIdAliases = {'qodercn': 'qoder-cn', 'qoder_cn': 'qoder-cn'}`（`models/team_config.dart`），`CliTool.tryParse` 与 `tryDecodeAgentId` 共用同一张表。
+   - 修的是真 bug：`qoder-cn` 是唯一「规范形 ≠ 枚举名」的身份，历史数据若写过 `qoderCn` / `qoder_cn` / `qodercn`，旧逻辑会生成 `AgentId('qodercn')`——**通过 `isValid` 的另一个未知身份**，随后 provider / roster / capability 查询全部静默返回 null；`CliTool.tryParse` 侧则直接落 `claude`。
+2. **`legacyCliOf` 不再冒名**：未知身份改为 debug `assert` 失败（release 保留兜底），不再无条件 `?? kDefaultCli`。全量 suite 成为这条不变量的门禁。
+3. **枚举点收敛**：`runtime_layout.dart`（顶层 `final`，10.23 引入 `builtInIds` 的初衷场景）、`usage_filter_bar.dart`、`hook_editor_dialog.dart` 三处 `CliTool.values` → `AppAgentRegistry.instance.builtInIds`。余下 12 处留在 legacy 侧（6 条 `built_in_cli_tools.dart` 契约断言 + `tryParse` 自身 + 3 处 CliTool 型容器）。
+
+### 47.3 顺带修掉的展示缺陷
+
+hook 能力矩阵表头原渲染 `cli.name`（`qoderCn` / `flashskyai` 这类内部拼写），改走 `l10n.appProviderToolLabel(id)`（`Claude Code` / `Qoder (CN)`）。**用户可见**：usage 过滤条与 hook 矩阵列顺序变为 id 字典序（`builtInIds` 已排序）。
+
+### 47.4 试过又撤掉的一处
+
+给 `decodeAgentId` 加「无法解析却回落」的 `assert`。写完才发现触发条件不成立——`tryDecodeAgentId` 只在「空 / 非法字符」时返回 null，而这两种回落是**正当**的；真正想拦的「未知但合法」根本不会回落。保留只会误伤既有用例（`decodeAgentId('!!', fallback: 'grok')`），故撤回。教训：**加固点要能区分「缺失」与「错误」**，否则只会把合法输入判死。
+
+### 47.5 验证（实测）
+
+- `flutter analyze` **74 / 0**（= 10.23 基线，0 新增；2 个 unused import 已清）。
+- `agent_identity_test.dart` 4 → 8 case：alias 写法覆盖、`builtInIds` 全量 round-trip（同时校验新的 `legacyCliOf` 1:1 假设）、未知身份 `assert`、alias → 内置身份契约。
+- 定向：models / pages{usage,hooks} / services{storage,cli,agent_runtime} **+2325**（首轮 1 失败 = hook 矩阵表头断言写死 `claude`）。
+- 全量 suite `/tmp/spec10-24-full-suite.log` **EXIT=0**、`09:40 +12779 ~2: All tests passed!`、`[E]`0 / failed 0（+3 新 case）——**`legacyCliOf` 的新 assert 在整份 suite 里零触发**，确认 11 个内置身份的 1:1 假设成立。
+
+### 47.6 结转
+
+`CliTool` 1289 处的主体仍是 legacy registry 与 per-CLI 表。后续三条路：
+1. **端局翻转**（本批实测的 614 错误路径）：必须在同一提交内完成 registry + `CliToolDefinition.id` + 233 文件；
+2. **删除 app 侧 per-CLI 实现**，改用 agent 包（真正的产品级迁移，需要独立设计——注意构建期边界规则要求 app 只依赖 `teampilot_agents_bundle`，不能直接 import 单个 agent 包，这也是 `ClaudeTerminalBehavior` / `ClaudeNativeCommands` 双份副本暂时必须共存的原因）；
+3. 继续小步兼容性/健壮性修复。
