@@ -7,6 +7,7 @@ import 'package:teampilot/cubits/hook_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/hook_definition.dart';
 import 'package:teampilot/models/hook_entry.dart';
+import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/pages/hooks/hook_import_dialog.dart';
 import 'package:teampilot/services/hook/hook_repository.dart';
 import 'package:teampilot/services/hook/import/hook_import_service.dart';
@@ -131,7 +132,10 @@ void main() {
     const json =
         '{"hooks": {"Stop": ['
         '{"hooks": [{"type": "command", "command": "echo done"}]}]}}';
-    final parsed = await parser.parseJson(cli: const AgentId('claude'), jsonText: json);
+    final parsed = await parser.parseJson(
+      cli: const AgentId('claude'),
+      jsonText: json,
+    );
     final id = parsed.drafts.single.definition.id;
     await repository.save(
       HookDefinition(
@@ -153,5 +157,33 @@ void main() {
 
     expect(find.byKey(Key('hook-import-overwrite-$id')), findsOneWidget);
     expect(find.text('Will overwrite'), findsOneWidget);
+  });
+
+  testWidgets('CLI dropdown shows product names, not enum internal spellings', (
+    tester,
+  ) async {
+    await pumpDialog(tester);
+    await tester.tap(find.text('import'));
+    await tester.pumpAndSettle();
+
+    final select = tester.widget<TpSelect<CliTool>>(
+      find.byKey(const Key('hook-import-cli')),
+    );
+    final label = select.itemLabel;
+    expect(label, isNotNull);
+    final labels = [for (final cli in select.items) label!(cli)];
+
+    // Product display names, matching the rest of the app (appProviderToolLabel).
+    expect(labels, contains('Qoder CN'));
+    expect(labels, contains('Claude Code'));
+    // Enum internal spellings must never leak into the UI.
+    for (final text in labels) {
+      expect(text, isNot('qoderCn'));
+      expect(text, isNot(matches(RegExp(r'^[a-z]+$'))), reason: text);
+    }
+    // The dropdown is driven by the parser's supported identities.
+    expect(select.items.map((c) => c.value).toList(), [
+      for (final id in HookImportParser.supportedCliIds) id.value,
+    ]);
   });
 }

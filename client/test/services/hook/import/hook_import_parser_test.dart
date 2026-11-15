@@ -1,6 +1,8 @@
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot/models/hook_entry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/services/hook/import/hook_import_parser.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 
@@ -162,5 +164,42 @@ void main() {
     );
     expect(result.drafts, isEmpty);
     expect(result.warnings, ['hook_import_cli_unsupported_opencode']);
+  });
+
+  group('supportedCliIds / dialect contract', () {
+    // The import dialog builds its CLI dropdown from supportedCliIds, while
+    // parseJson dispatches through the private _dialects table. They must stay
+    // in lockstep: an id listed here must have a dialect, and every id must
+    // map to a CliTool (the dropdown is TpSelect<CliTool>).
+    test('listed ids are distinct and each resolves a dialect', () async {
+      final ids = HookImportParser.supportedCliIds;
+      expect(ids.map((id) => id.value).toSet().length, ids.length);
+      for (final id in ids) {
+        final result = await parser().parseJson(cli: id, jsonText: '{}');
+        expect(
+          result.warnings.any((w) => w.contains('cli_unsupported')),
+          isFalse,
+          reason: '${id.value} is listed but has no dialect',
+        );
+        expect(cliToolOf(id), isNotNull, reason: '${id.value} has no CliTool');
+      }
+    });
+
+    test('every dialect-backed identity is listed', () async {
+      // Probe the built-in identities: an id with a dialect but missing from
+      // the list would be unreachable from the dialog.
+      final listed = {
+        for (final id in HookImportParser.supportedCliIds) id.value,
+      };
+      for (final id in AppAgentRegistry.instance.builtInIds) {
+        final result = await parser().parseJson(cli: id, jsonText: '{}');
+        final supported = !result.warnings.any(
+          (w) => w.contains('cli_unsupported'),
+        );
+        if (supported) {
+          expect(listed, contains(id.value), reason: id.value);
+        }
+      }
+    });
   });
 }

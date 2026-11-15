@@ -150,19 +150,17 @@ class _HookImportDialogState extends State<HookImportDialog> {
           label: Text(l10n.hook.importCli),
           builder: (state) => TpSelect<CliTool>(
             key: const Key('hook-import-cli'),
-            items: const [
-              CliTool.claude,
-              CliTool.codebuddy,
-              CliTool.qoder,
-              CliTool.qoderCn,
-              CliTool.flashskyai,
-              CliTool.codex,
-              CliTool.cursor,
-              CliTool.grok,
+            // Driven by the parser's supported identities, not a second
+            // hard-coded list, so a new dialect always becomes selectable.
+            items: [
+              for (final id in HookImportParser.supportedCliIds)
+                legacyCliOf(id),
             ],
             initialItem: _cli,
             searchable: false,
-            itemLabel: (cli) => cli.name,
+            // Product display name (e.g. "Qoder CN"), not the enum's internal
+            // spelling (e.g. "qoderCn").
+            itemLabel: (cli) => l10n.appProviderToolLabel(cli.agentId),
             onChanged: (value) {
               if (value == null) return;
               state.didChange(value);

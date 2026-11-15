@@ -56,6 +56,21 @@ class HookImportParser {
   final String _teampilotRoot;
   final String? _homeDir;
 
+  /// Identities with a JSON import dialect, in the order shown by the import
+  /// dialog. Single source of truth: [_dialects] must have exactly these keys
+  /// (enforced by `hook_import_parser_test.dart`), and the import dialog builds
+  /// its CLI dropdown from this list instead of a second hard-coded copy.
+  static const List<AgentId> supportedCliIds = <AgentId>[
+    AgentId('claude'),
+    AgentId('codebuddy'),
+    AgentId('qoder'),
+    AgentId('qoder-cn'),
+    AgentId('grok'),
+    AgentId('flashskyai'),
+    AgentId('codex'),
+    AgentId('cursor'),
+  ];
+
   static final Map<AgentId, HookJsonDialect> _dialects = {
     AgentId('claude'): const ClaudeFamilyHooksJsonDialect(),
     AgentId('codebuddy'): const ClaudeFamilyHooksJsonDialect(),
