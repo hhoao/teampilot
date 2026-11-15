@@ -2813,3 +2813,72 @@ hook 能力矩阵表头原渲染 `cli.name`（`qoderCn` / `flashskyai` 这类内
 1. **端局翻转**（本批实测的 614 错误路径）：必须在同一提交内完成 registry + `CliToolDefinition.id` + 233 文件；
 2. **删除 app 侧 per-CLI 实现**，改用 agent 包（真正的产品级迁移，需要独立设计——注意构建期边界规则要求 app 只依赖 `teampilot_agents_bundle`，不能直接 import 单个 agent 包，这也是 `ClaudeTerminalBehavior` / `ClaudeNativeCommands` 双份副本暂时必须共存的原因）；
 3. 继续小步兼容性/健壮性修复。
+
+## 48. Spec 10.25 验收记录（`AgentIdentityRef`：身份键控 API 双侧互认）
+
+日期 2026-11-15。BASE = `02c44f76c`（10.24）。**状态：`DONE`（全绿）**。
+
+### 48.1 问题：为什么「翻 registry」是 614 错误
+
+10.24 实测：`CliToolRegistry.tryGet/capability` 一旦只收 `AgentId`，每个持 `CliTool` 的调用点都要加 `.agentId` —— **614 错误 / 233 文件**，且大半落在注定被 agent 包取代的 `lib/services/cli/**`。
+
+但 registry 的真实契约是「按**身份字符串**查定义」，与键的运行时类型无关。之前几轮都把这条当作「必须二选一」，是判断失误。
+
+### 48.2 方案
+
+```dart
+// teampilot_common/src/agent_id.dart
+abstract interface class AgentIdentityRef { String get value; }
+final class AgentId implements AgentIdentityRef { … }      // 已有 value
+enum CliTool implements AgentIdentityRef { … }             // 已有 value 字段
+```
+
+`CliToolRegistry` / `CliBootstrap` 改为**按 `value` 键控**、参数收 `AgentIdentityRef`：
+
+- `_definitions: Map<String, CliToolDefinition>`；`register` 存 `definition.id.value`
+- `tryGet` / `capability<T>` / `capabilitiesOf<T>` / `providersOf<T>` / `supportsNativeTeam` / `memberAgentPresetStyle` / `supportsMemberAgentPreset` / `launchesAcpOnly` / `supportsTransport` / `lifecycleFor` / `launchSecurityFor` / `defaultOfficialProviderId` 全部改 `AgentIdentityRef`
+- `CliBootstrap._entries: Map<String, CliBootstrapEntry>`，`entry<T>(AgentIdentityRef)`；装配表键改 `CliTool.x.value`
+
+效果：**双侧零成本互认**，48 处 registry 调用点的 `legacyCliOf(...)` 直接消失；`CliToolDefinition.id` 可继续留在 legacy 侧——将来删枚举不再需要一次 233 文件的大翻，只需删 per-CLI 表。
+
+### 48.3 交付
+
+| commit | 内容 |
+|---|---|
+| `250f27177` | `refactor(identity): let identity-keyed APIs accept AgentId or CliTool` —— **45 文件** |
+
+同时把「只做身份查询、不做类型边界」的函数签名一并放宽，删掉二级桥：
+
+- `SimpleLaunchIdentity.resolve(officialProviderId:)` / `withOfficialDefaultProvider(resolveOfficialProvider:)` → `String? Function(AgentIdentityRef)`
+- `SessionPreferences.acpDefaultFor` / `withAcpDefault`、`SessionPreferencesCubit.acpDefaultFor` / `setAcpDefaultFor` → `AgentIdentityRef`
+- `AutomationDispatcher(acpDefaultFor:)` 及字段 → `bool Function(AgentIdentityRef)`
+- `landingAcpPolicyCli(policiesForAcp:)` → `Set<LaunchSecurityPolicy> Function(AgentIdentityRef)`
+- `launch_acp_policy.dart` 整文件（`MemberAcpSeed`、`acpForcedByCli`、`acpAvailabilityFor`、`resolveAcpOnTarget`、`canChooseAcpTransport`）→ `AgentIdentityRef?`
+- `readAcpDefault(context, cli)` → `AgentIdentityRef?`
+
+### 48.4 第 6 类问题：「静态合法但语义恒假」的比较
+
+`CliTool` 现在是 `AgentIdentityRef` 的子类型，于是 **`ref == CliTool.codex` 静态合法、运行时永远 false**——`unrelated_type_equality_checks` 不再报警。实际命中 2 处（`automation_dispatcher_test` 的 `acpDefaultFor: (cli) => cli == CliTool.codex`、`remote_cli_requirements_test` 的 `acpSeed`），都表现为「测试红但分析器绿」。修法统一为 `cli.value == 'codex'`。
+
+**扫描清单自此六类**，前五类有静态或运行时信号，第六类**只能 grep `== CliTool.` 后人工核对左侧类型**：
+
+| # | 形态 | 可发现性 |
+|---|---|---|
+| 1 | 编译错误（类型不兼容） | `flutter analyze` error |
+| 2 | 动态 matcher `expect(x, CliTool.y)` | 仅全量 suite |
+| 3 | 跨类型 `==` / `containsKey` | `unrelated_type_equality_checks` info |
+| 4 | `Object?` sentinel 参数的运行时 cast | 仅跑到该路径 |
+| 5 | const 集合键的 `==` 覆写约束 | analyze error |
+| 6 | **共享接口下的「静态合法但语义恒假」比较** | **无信号，需人工审计** |
+
+### 48.5 验证（实测）
+
+- `flutter analyze` **73 / 0**（基线 74；0 新增，顺手清掉 `session_preferences` 的 baseline `unnecessary_import`）。
+- 定向：models / services{automation,remote,cli,chat/launch} / cubits **+4034**；`cli_tool_registry_test` 新增「identity lookups accept AgentId and CliTool interchangeably」。
+- 全量 suite 前两次均 **EXIT=1**，唯一失败都是**加载阶段 `Shell subprocess crashed with segmentation fault`**（`ssh_profile_repository_test`、`theme/control_button_theme_test`；第二次换成 `cursor_title_attention_test`）——同一类 harness flake，逐文件单跑全绿。第三次 `/tmp/spec10-25-full-suite-rerun2.log` **EXIT=0**、`11:38 +12780 ~2: All tests passed!`、`[E]`0。
+- `legacyCliOf`：**204 → 152 处**；`CliTool`：1287 → 1251 处。
+
+### 48.6 结转
+
+`legacyCliOf` 剩 152 处，多为**类型边界**（`CliBrandIcon(cli:)`、`CliEffortPickerField(cli:)`、`CliBootstrapEntry` 具体类型、`CliTool` 型 DTO 字段）——这些要么随 per-CLI 表一起删，要么随对应 DTO 翻转。`CliTool` 1251 处主体仍是 `lib/services/cli/**` 的 per-CLI 实现。
+下一步可选：继续把剩余「只做身份查询」的签名放宽（逐个 grep `Function(CliTool` 分类），或开始端局：删 app 侧 per-CLI 实现、改由 agent 包提供。
