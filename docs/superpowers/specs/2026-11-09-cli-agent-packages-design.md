@@ -3412,3 +3412,62 @@ working-directory、submodule checkout、Windows 行为）。验证覆盖到 CI 
 - 全量 `/tmp/spec10-33-full-suite.log` **EXIT=0**、`14:13 +12960 ~2: All tests passed!`、`[E]`0 / failed 0（+3 新用例），一次通过无回归轮。
 - `flutter analyze` **76 / 0**（stash 前后 diff 空，0 新增）。
 - `HEAD..main = 0`、worktree clean、分支不 merge / 不 PR。
+
+## 58. Spec 10.34 验收记录（CLI 显示名双源一致性 gate）
+
+日期 2026-11-15。BASE = `0a7e3de0c`（10.33）。**状态：见 §58.5**。
+
+### 58.1 缺口：显示名有两套数据源
+
+CLI 用户可见名有两条独立来源：
+
+- `appProviderToolLabel(id)` / `cliDisplayName(def, l10n)` —— **同一组 l10n key**
+  （`appProvider_<lang>.i18n.json` 的 `toolClaude`…），**可本地化**，用于 provider /
+  config / launch 共 60+ 处。
+- `usageCliLabel(id)` → `AppAgentRegistry.metadata(id).displayName` —— **agent 包
+  硬编码英文**，不可本地化，用于 usage 页 5 处。
+
+二者对同一 CLI 应给同名，否则用户在配置页与统计页看到不同名字。实测 11 个内置
+身份，**4 个不一致**：
+
+| cli | agent displayName | l10n en | l10n zh |
+|---|---|---|---|
+| flashskyai | FlashSky | FlashSkyAI | FlashSkyAI |
+| gemini | Gemini | Gemini CLI | Gemini CLI |
+| grok | Grok | Grok CLI | Grok CLI |
+| qoder-cn | Qoder CN | Qoder CN | **Qoder 国内版** |
+
+**用户可见后果**：同一 app 内配置页 "Grok CLI" / 统计页 "Grok"；中文界面统计页对
+qoder-cn 显示英文 "Qoder CN" 而非 "Qoder 国内版"——**明确的 i18n 缺陷**。
+
+### 58.2 为什么不擅自统一
+
+`usageCliLabel == agent displayName` 被 `cli_brand_icon_test.dart` 显式锁成契约
+（agent 是 usage 权威，有意设计），其余 51 处用 l10n。**哪个名字对**（FlashSky vs
+FlashSkyAI、Gemini vs Gemini CLI，尤其 qoder-cn 中文该不该保留「国内版」）是产品
+决策，属 §49.5 双轨收敛。本批**不改任何显示值**，只把分歧显式化 + 防漂移。
+
+### 58.3 交付
+
+| commit | 内容 |
+|---|---|
+| `395c07053` | `test(cli): gate CLI display-name parity between l10n and agent metadata` —— 新增 1 测试文件 |
+
+`cli_display_name_parity_gate_test.dart`：遍历 `builtInIds`，断言
+`(enLabel==agent, zhLabel==agent)` == 期望表；非 known 必须 `(true,true)`，
+`_knownDivergence` 精确锁 4 处当前值。**双向抗腐化**：新增未登记分歧 → 红；known
+被修好（组合变化）→ 也红提醒移除。
+
+### 58.4 反向验证（两处 RED→GREEN）
+
+1. 改 codex agent displayName → "Codex CLI"（未登记不一致）→ 红；恢复绿。
+2. 改 gemini agent displayName → "Gemini CLI"（修好 known）→ 红（divergence changed）；
+   恢复 +2 绿。
+3. analyze 76/76（stash 前后 diff 空，0 新增）。
+
+### 58.5 验证（实测）
+
+- gate 单文件 **+2 全绿**；反向验证两处 RED→GREEN。
+- 全量 `/tmp/spec10-34-full-suite.log` **EXIT=0**、`13:59 +12962 ~2: All tests passed!`、`[E]`0 / failed 0（+2 新用例），一次通过无回归轮。
+- `flutter analyze` **76 / 0**（stash 前后 diff 空，0 新增）。
+- `HEAD..main = 0`、worktree clean、分支不 merge / 不 PR。
