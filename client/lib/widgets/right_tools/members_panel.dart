@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -72,7 +73,7 @@ class MembersPanel extends StatelessWidget {
   final TeamProfile team;
   final List<TeamMemberConfig> members;
   final Map<String, MemberPresence> memberPresence;
-  final Map<CliTool, List<AppProviderConfig>> providersByCli;
+  final Map<AgentId, List<AppProviderConfig>> providersByCli;
   final String selectedMemberId;
   final ValueChanged<String> onSelected;
 
@@ -243,7 +244,7 @@ class _MembersPanelTile extends StatelessWidget {
   final TeamProfile team;
   final TeamMemberConfig member;
   final Map<String, MemberPresence> memberPresence;
-  final Map<CliTool, List<AppProviderConfig>> providersByCli;
+  final Map<AgentId, List<AppProviderConfig>> providersByCli;
   final String selectedMemberId;
   final ValueChanged<String> onSelected;
   final Future<void> Function(
@@ -278,7 +279,7 @@ class _MembersPanelTile extends StatelessWidget {
     final memberCli = legacyCliOf(launch.cli);
     final catalogCli = _catalogCli(registry, memberCli);
     final memberProvider = _memberProvider(
-      providersByCli[catalogCli] ?? const [],
+      providersByCli[catalogCli.agentId] ?? const [],
       launch.provider,
     );
     final brandLabel =

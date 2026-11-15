@@ -64,7 +64,7 @@ void main() {
     expect(saved.endpointConfig.credentialSource, 'cli:cursor-mp-managed-1');
     expect(
       appCubit.state
-          .providersFor(CliTool.cursor)
+          .providersFor(const AgentId('cursor'))
           .any((row) => row.id == 'cursor-mp-managed-1'),
       isTrue,
     );
@@ -104,7 +104,7 @@ void main() {
     expect(loaded.endpointConfig.credentialSource, 'cli:cursor-account');
     expect(
       appCubit.state
-          .providersFor(CliTool.cursor)
+          .providersFor(const AgentId('cursor'))
           .any((row) => row.id.startsWith('cursor-mp-')),
       isFalse,
     );
@@ -137,7 +137,7 @@ void main() {
     expect(cubit.state.providerFor('managed-4'), isNull);
     expect(
       appCubit.state
-          .providersFor(CliTool.cursor)
+          .providersFor(const AgentId('cursor'))
           .any((row) => row.id == 'cursor-mp-managed-4'),
       isFalse,
     );
@@ -152,7 +152,11 @@ void main() {
   test('delete of a non-cli entry has no CLI side effects', () async {
     final appCubit = appCubit0();
     await appCubit.upsertProvider(
-      AppProviderConfig(id: 'cursor-keep', cli: AgentId('cursor'), name: 'Keep'),
+      AppProviderConfig(
+        id: 'cursor-keep',
+        cli: AgentId('cursor'),
+        name: 'Keep',
+      ),
     );
     final janitor = ManagedProviderCliRowJanitor(
       fs: fs,
@@ -181,7 +185,7 @@ void main() {
 
     expect(
       appCubit.state
-          .providersFor(CliTool.cursor)
+          .providersFor(const AgentId('cursor'))
           .any((row) => row.id == 'cursor-keep'),
       isTrue,
     );

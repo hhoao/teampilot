@@ -113,11 +113,11 @@ class AppProviderDetailPanel extends StatelessWidget {
             BlocBuilder<AppProviderCubit, AppProviderState>(
               buildWhen: (prev, next) {
                 final before = prev
-                    .providersFor(legacyCliOf(provider.cli))
+                    .providersFor(provider.cli)
                     .where((p) => p.id == provider.id)
                     .firstOrNull;
                 final after = next
-                    .providersFor(legacyCliOf(provider.cli))
+                    .providersFor(provider.cli)
                     .where((p) => p.id == provider.id)
                     .firstOrNull;
                 return before?.config != after?.config ||
@@ -126,7 +126,7 @@ class AppProviderDetailPanel extends StatelessWidget {
               builder: (context, state) {
                 final current =
                     state
-                        .providersFor(legacyCliOf(provider.cli))
+                        .providersFor(provider.cli)
                         .where((p) => p.id == provider.id)
                         .firstOrNull ??
                     provider;

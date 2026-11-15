@@ -1,4 +1,4 @@
-import '../../../models/app_provider_config.dart';
+import 'package:teampilot_common/agent_id.dart';
 import '../../../models/managed_provider.dart';
 import '../../../models/provider_usage_snapshot.dart';
 import '../../cli/codebuddy/provider/codebuddy_auth_store.dart';
@@ -50,7 +50,7 @@ class CodebuddyCreditsUsageAdapter implements ManagedProviderUsageAdapter {
     required DateTime now,
   }) async {
     final rowId = managedProviderCliRowId(
-      CliTool.codebuddy,
+      const AgentId('codebuddy'),
       provider.id.trim(),
     );
     final auth = await _store.readProviderAuth(rowId);

@@ -41,7 +41,7 @@ void main() {
       storage: home,
     );
     // The merged row: one catalog entry, bound to the Go subscription.
-    await repository.saveProviders(CliTool.opencode, const [
+    await repository.saveProviders(const AgentId('opencode'), const [
       AppProviderConfig(
         id: 'opencode',
         cli: AgentId('opencode'),

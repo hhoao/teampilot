@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -708,7 +709,7 @@ class _ScopedMembersPanelState extends State<_ScopedMembersPanel> {
   @override
   Widget build(BuildContext context) {
     final providersByCli = context
-        .select<AppProviderCubit, Map<CliTool, List<AppProviderConfig>>>(
+        .select<AppProviderCubit, Map<AgentId, List<AppProviderConfig>>>(
           (c) => c.state.providersByCli,
         );
     return MembersPanel(

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/app_provider_config.dart';
 import '../../../../models/team_config.dart';
 import '../../../../repositories/app_provider_repository.dart';
@@ -25,7 +26,10 @@ final class OpencodeProviderSettingsResolver {
   Future<AppProviderConfig?> findById(String? providerId) async {
     final trimmed = providerId?.trim() ?? '';
     if (trimmed.isEmpty) return null;
-    final direct = await _repository.findById(CliTool.opencode, trimmed);
+    final direct = await _repository.findById(
+      const AgentId('opencode'),
+      trimmed,
+    );
     if (direct != null) return direct;
     // Model picks carry the upstream namespace (`opencode-go`), which is not a
     // catalog row: one "OpenCode" row owns both the Go and the free Zen layer.
@@ -33,7 +37,9 @@ final class OpencodeProviderSettingsResolver {
         trimmed != OpencodeModelNamespace.zen) {
       return null;
     }
-    final providers = await _repository.loadProviders(CliTool.opencode);
+    final providers = await _repository.loadProviders(
+      const AgentId('opencode'),
+    );
     for (final provider in providers) {
       if (provider.id == OpencodeModelNamespace.zen ||
           opencodeSubscriptionKey(provider).isNotEmpty) {
@@ -65,7 +71,9 @@ final class OpencodeProviderSettingsResolver {
       if (await findById(fromMember) != null) return fromMember;
     }
 
-    final providers = await _repository.loadProviders(CliTool.opencode);
+    final providers = await _repository.loadProviders(
+      const AgentId('opencode'),
+    );
     if (providers.length == 1) return providers.first.id;
     return null;
   }
@@ -89,7 +97,9 @@ final class OpencodeProviderSettingsResolver {
 
   /// The single catalogued provider, if exactly one exists (standalone default).
   Future<AppProviderConfig?> resolveSole() async {
-    final providers = await _repository.loadProviders(CliTool.opencode);
+    final providers = await _repository.loadProviders(
+      const AgentId('opencode'),
+    );
     if (providers.length == 1) return providers.first;
     return null;
   }

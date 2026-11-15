@@ -1,4 +1,4 @@
-import '../../../models/agent_identity.dart';
+import 'package:teampilot/models/agent_identity.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -163,8 +163,8 @@ class _HomeNewTeamDialogState extends State<HomeNewTeamDialog> {
       return;
     }
     final appProviders = context.read<AppProviderCubit>().state;
-    final providers = appProviders.providersFor(catalogCli);
-    final global = appProviders.selectedProviderIdByCli[catalogCli];
+    final providers = appProviders.providersFor(catalogCli.agentId);
+    final global = appProviders.selectedProviderIdByCli[catalogCli.agentId];
     final next = global != null && providers.any((p) => p.id == global)
         ? global
         : providers.firstOrNull?.id ?? '';
@@ -655,7 +655,9 @@ class _NativeTeamOptionsCard extends StatelessWidget {
         : null;
     final providers = catalogCli == null
         ? const <AppProviderConfig>[]
-        : context.watch<AppProviderCubit>().state.providersFor(catalogCli);
+        : context.watch<AppProviderCubit>().state.providersFor(
+            catalogCli.agentId,
+          );
     final providerEntries = [
       ('', l10n.selectProvider),
       for (final provider in providers) (provider.id, provider.name),

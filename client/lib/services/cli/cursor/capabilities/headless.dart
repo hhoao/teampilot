@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../../models/app_provider_config.dart';
@@ -153,7 +154,7 @@ final class CursorHeadlessCapability
     final byId = await resolver.findById(ctx.providerId);
     if (byId != null) return byId;
 
-    final providers = await repository.loadProviders(CliTool.cursor);
+    final providers = await repository.loadProviders(const AgentId('cursor'));
     if (providers.length == 1) return providers.first;
     return null;
   }

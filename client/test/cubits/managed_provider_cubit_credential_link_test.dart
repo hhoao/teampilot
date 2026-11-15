@@ -68,7 +68,10 @@ void main() {
         ),
       );
       await managedCubit.upsert(
-        entry('m1', managedProviderLinkSourceValue(CliTool.claude, 'deepseek')),
+        entry(
+          'm1',
+          managedProviderLinkSourceValue(const AgentId('claude'), 'deepseek'),
+        ),
       );
       // The cycle-forming upsert was rejected: entry not persisted.
       expect(managedCubit.state.providerFor('m1'), isNull);
@@ -86,7 +89,10 @@ void main() {
       ),
     );
     await managedCubit.upsert(
-      entry('m1', managedProviderLinkSourceValue(CliTool.claude, 'deepseek')),
+      entry(
+        'm1',
+        managedProviderLinkSourceValue(const AgentId('claude'), 'deepseek'),
+      ),
     );
     expect(managedCubit.state.providerFor('m1'), isNotNull);
     expect(managedCubit.state.errorCode, isNull);

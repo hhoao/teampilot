@@ -59,11 +59,14 @@ void main() {
         fs: fs,
         basePath: '/tp',
         appProviderCubit: appCubit,
-      ).removeDedicatedRow(cli: CliTool.cursor, rowId: 'cursor-mp-managed-1');
+      ).removeDedicatedRow(
+        cli: const AgentId('cursor'),
+        rowId: 'cursor-mp-managed-1',
+      );
 
       expect(
         appCubit.state
-            .providersFor(CliTool.cursor)
+            .providersFor(const AgentId('cursor'))
             .any((row) => row.id == 'cursor-mp-managed-1'),
         isFalse,
       );
@@ -79,7 +82,7 @@ void main() {
       fs: fs,
       basePath: '/tp',
       appProviderCubit: appCubit,
-    ).removeDedicatedRow(cli: CliTool.codex, rowId: 'codex-mp-none');
+    ).removeDedicatedRow(cli: const AgentId('codex'), rowId: 'codex-mp-none');
     // No throw; nothing to assert beyond reaching here.
   });
 
@@ -100,7 +103,7 @@ void main() {
       ).sweep(entries: [entry('managed-live', 'cli:cursor-mp-managed-live')]);
 
       final remaining = appCubit.state
-          .providersFor(CliTool.cursor)
+          .providersFor(const AgentId('cursor'))
           .map((r) => r.id)
           .toSet();
       expect(remaining, {'cursor-mp-managed-live', 'cursor-other'});
@@ -133,7 +136,7 @@ void main() {
     );
     expect(
       appCubit.state
-          .providersFor(CliTool.cursor)
+          .providersFor(const AgentId('cursor'))
           .any((r) => r.id == 'cursor-account'),
       isFalse,
     );
@@ -165,7 +168,7 @@ void main() {
 
       expect(
         appCubit.state
-            .providersFor(CliTool.cursor)
+            .providersFor(const AgentId('cursor'))
             .any((r) => r.id == 'cursor-account'),
         isTrue,
       );
@@ -191,7 +194,7 @@ void main() {
 
     expect(
       appCubit.state
-          .providersFor(CliTool.cursor)
+          .providersFor(const AgentId('cursor'))
           .any((row) => row.id == 'cursor-mp-managed-late'),
       isFalse,
     );
@@ -219,7 +222,7 @@ void main() {
 
     expect(
       appCubit.state
-          .providersFor(CliTool.codebuddy)
+          .providersFor(const AgentId('codebuddy'))
           .any((row) => row.id == 'codebuddy-mp-managed-1'),
       isFalse,
     );
@@ -235,6 +238,6 @@ void main() {
       basePath: '/tp',
       appProviderCubit: appCubit,
     ).sweep(entries: const []);
-    expect(appCubit.state.providersFor(CliTool.cursor), isEmpty);
+    expect(appCubit.state.providersFor(const AgentId('cursor')), isEmpty);
   });
 }

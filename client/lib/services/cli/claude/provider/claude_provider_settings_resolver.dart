@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/app_provider_config.dart';
 import '../../../../models/cli_preset.dart';
 import '../../../../models/team_config.dart';
@@ -25,7 +26,10 @@ class ClaudeProviderSettingsResolver {
     final trimmed = providerId?.trim() ?? '';
     if (trimmed.isEmpty) return null;
 
-    final provider = await _repository.findById(CliTool.claude, trimmed);
+    final provider = await _repository.findById(
+      const AgentId('claude'),
+      trimmed,
+    );
     if (provider == null) return null;
     return _generator.buildClaudeSettings(provider);
   }
@@ -50,7 +54,10 @@ class ClaudeProviderSettingsResolver {
     for (final member in normalized.members) {
       final fromMember = member.provider.trim();
       if (fromMember.isNotEmpty) {
-        final provider = await _repository.findById(CliTool.claude, fromMember);
+        final provider = await _repository.findById(
+          const AgentId('claude'),
+          fromMember,
+        );
         if (provider != null) return fromMember;
       }
     }
@@ -84,6 +91,6 @@ class ClaudeProviderSettingsResolver {
   }
 
   Future<List<AppProviderConfig>> _listClaudeProviders() async {
-    return _repository.loadProviders(CliTool.claude);
+    return _repository.loadProviders(const AgentId('claude'));
   }
 }

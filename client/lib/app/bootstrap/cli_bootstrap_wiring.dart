@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../cubits/app_provider_cubit.dart';
 import '../../cubits/session_preferences_cubit.dart';
 import '../../models/app_provider_config.dart';
@@ -152,7 +153,7 @@ void wireCliBootstrap({
     if (geminiCredentialRefreshInFlight) return;
     geminiCredentialRefreshInFlight = true;
     appProviderCubit
-        .loadProvidersFor(CliTool.gemini)
+        .loadProvidersFor(const AgentId('gemini'))
         .then((providers) {
           final key = providers
               .where((p) => p.id == 'google')
@@ -170,7 +171,7 @@ void wireCliBootstrap({
     if (grokCredentialRefreshInFlight) return;
     grokCredentialRefreshInFlight = true;
     appProviderCubit
-        .loadProvidersFor(CliTool.grok)
+        .loadProvidersFor(const AgentId('grok'))
         .then((providers) {
           final key = providers
               .map((p) => p.apiKey.trim())
@@ -187,13 +188,13 @@ void wireCliBootstrap({
     if (claudeProviderRefreshInFlight) return;
     claudeProviderRefreshInFlight = true;
     appProviderCubit
-        .loadProvidersFor(CliTool.claude)
+        .loadProvidersFor(const AgentId('claude'))
         .then((providers) {
           cachedClaudeProvider = pickClaudeAcpProvider(
             providers: providers,
             selectedId: appProviderCubit
                 .state
-                .selectedProviderIdByCli[CliTool.claude],
+                .selectedProviderIdByCli[const AgentId('claude')],
           );
         })
         .catchError((Object _) {})
@@ -205,12 +206,13 @@ void wireCliBootstrap({
     if (codexProviderRefreshInFlight) return;
     codexProviderRefreshInFlight = true;
     appProviderCubit
-        .loadProvidersFor(CliTool.codex)
+        .loadProvidersFor(const AgentId('codex'))
         .then((providers) {
           cachedCodexProvider = pickCodexAcpProvider(
             providers: providers,
-            selectedId:
-                appProviderCubit.state.selectedProviderIdByCli[CliTool.codex],
+            selectedId: appProviderCubit
+                .state
+                .selectedProviderIdByCli[const AgentId('codex')],
           );
         })
         .catchError((Object _) {})

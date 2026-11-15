@@ -29,9 +29,9 @@ const _modelId = 'test-model';
 class _SeededAppProviderCubit extends AppProviderCubit {
   _SeededAppProviderCubit() : super(storage: buildTestHomeStorage()) {
     emit(
-      const AppProviderState(
+      AppProviderState(
         providersByCli: {
-          CliTool.claude: [
+          AgentId('claude'): [
             AppProviderConfig(
               id: _providerId,
               cli: AgentId('claude'),

@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import '../../models/app_provider_config.dart';
 import '../../repositories/app_provider_repository.dart';
 import '../cli/registry/capabilities/provider_capability.dart';
@@ -32,14 +33,14 @@ class LocalCredentialExporter {
     );
     final files = <CredentialFile>[];
 
-    final providersJson = await fs.readString(repo.providersPath(cli));
+    final providersJson = await fs.readString(repo.providersPath(cli.agentId));
     if (providersJson != null && providersJson.trim().isNotEmpty) {
       files.add(
         CredentialFile(relativePath: 'providers.json', content: providersJson),
       );
     }
 
-    final providers = await repo.loadProviders(cli);
+    final providers = await repo.loadProviders(cli.agentId);
     for (final provider in providers) {
       final exported = await _exportCredential(cli, provider);
       if (exported != null) files.add(exported);

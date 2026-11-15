@@ -33,8 +33,8 @@ void main() {
   test('load resolves linked apiKey in memory without persisting it', () async {
     linkedSecret = 'sk-live';
     final r = repo();
-    await r.saveProviders(CliTool.claude, [_linkedRow()]);
-    final loaded = await r.loadProviders(CliTool.claude);
+    await r.saveProviders(const AgentId('claude'), [_linkedRow()]);
+    final loaded = await r.loadProviders(const AgentId('claude'));
     expect(loaded.single.apiKey, 'sk-live');
     expect(loaded.single.credentialStatus, 'ready');
     // Disk keeps the linked row's key empty.
@@ -52,13 +52,13 @@ void main() {
       fs: fs,
       basePath: '/tp',
     );
-    await r.saveProviders(CliTool.claude, [_linkedRow()]);
+    await r.saveProviders(const AgentId('claude'), [_linkedRow()]);
     AppProviderRepository.installDefaultLinkedCredentialLookup(
       (id) async => id == 'm1' ? 'sk-static' : null,
     );
     addTearDown(AppProviderRepository.resetDefaultLinkedCredentialLookup);
 
-    final loaded = await r.loadProviders(CliTool.claude);
+    final loaded = await r.loadProviders(const AgentId('claude'));
     expect(loaded.single.apiKey, 'sk-static');
     expect(loaded.single.credentialStatus, 'ready');
   });
@@ -66,18 +66,18 @@ void main() {
   test('missing managed secret yields empty key and missing status', () async {
     linkedSecret = null; // entry or secret absent
     final r = repo();
-    await r.saveProviders(CliTool.claude, [_linkedRow()]);
-    final loaded = await r.loadProviders(CliTool.claude);
+    await r.saveProviders(const AgentId('claude'), [_linkedRow()]);
+    final loaded = await r.loadProviders(const AgentId('claude'));
     expect(loaded.single.apiKey, '');
     expect(loaded.single.credentialStatus, 'missing');
   });
 
   test('save strips a stale resolved key on a linked row', () async {
     final r = repo();
-    await r.saveProviders(CliTool.claude, [_linkedRow()]);
+    await r.saveProviders(const AgentId('claude'), [_linkedRow()]);
     // Simulate a caller handing back the in-memory-resolved row.
-    final loaded = await r.loadProviders(CliTool.claude);
-    await r.saveProviders(CliTool.claude, loaded);
+    final loaded = await r.loadProviders(const AgentId('claude'));
+    await r.saveProviders(const AgentId('claude'), loaded);
     final raw = await fs.readString('/tp/providers/claude/providers.json');
     expect(raw!.contains('"apiKey": "sk'), isFalse);
   });
@@ -91,11 +91,13 @@ void main() {
       category: AppProviderCategory.thirdParty,
       apiKey: 'sk-own',
     );
-    await r.saveProviders(CliTool.claude, [withKey]);
-    final loaded = await r.loadProviders(CliTool.claude);
+    await r.saveProviders(const AgentId('claude'), [withKey]);
+    final loaded = await r.loadProviders(const AgentId('claude'));
     // Blank key on an unlinked row preserves the stored secret (existing rule).
-    await r.saveProviders(CliTool.claude, [loaded.single.copyWith(apiKey: '')]);
-    final reloaded = await r.loadProviders(CliTool.claude);
+    await r.saveProviders(const AgentId('claude'), [
+      loaded.single.copyWith(apiKey: ''),
+    ]);
+    final reloaded = await r.loadProviders(const AgentId('claude'));
     expect(reloaded.single.apiKey, 'sk-own');
   });
 
@@ -109,7 +111,7 @@ void main() {
       basePath: '/tp',
       linkedCredentialLookup: (id) async => id == 'm1' ? 'sk-live' : null,
     );
-    await r.saveProviders(CliTool.flashskyai, [
+    await r.saveProviders(const AgentId('flashskyai'), [
       _linkedRow().copyWith(cli: AgentId('flashskyai'), baseUrl: 'https://x'),
     ]);
     final configFile = RuntimeLayout(

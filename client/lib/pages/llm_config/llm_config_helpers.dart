@@ -1,4 +1,3 @@
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -14,7 +13,7 @@ Future<String?> saveNewAppProvider(
 ) async {
   final appCubit = context.read<AppProviderCubit>();
 
-  final existing = appCubit.state.providersFor(legacyCliOf(draft.cli));
+  final existing = appCubit.state.providersFor(draft.cli);
   final baseId = draft.id.trim().isNotEmpty
       ? draft.id.trim()
       : AppProviderCubit.slugifyId(draft.name);

@@ -76,7 +76,7 @@ void main() {
       basePath: roots.appDataRoot,
       storage: testHomeStorage,
     );
-    await repository.saveProviders(CliTool.claude, [
+    await repository.saveProviders(const AgentId('claude'), [
       AppProviderConfig(
         id: providerId,
         cli: AgentId('claude'),

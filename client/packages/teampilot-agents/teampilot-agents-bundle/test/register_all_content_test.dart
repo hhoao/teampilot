@@ -68,4 +68,19 @@ void main() {
       );
     }
   });
+
+  test('builtInAgentIds lists every registered identity in id order', () {
+    // The const list is the pre-bootstrap enumeration source; it must stay in
+    // lockstep with the register() calls above.
+    final idLines = generated
+        .split('\n')
+        .where((line) => line.trimLeft().startsWith("common.AgentId('"))
+        .toList();
+    final ids = [
+      for (final line in idLines)
+        RegExp(r"common\.AgentId\('([^']+)'\)").firstMatch(line)!.group(1)!,
+    ];
+    expect(ids, _builtInIds);
+    expect(registerLines.length, ids.length);
+  });
 }

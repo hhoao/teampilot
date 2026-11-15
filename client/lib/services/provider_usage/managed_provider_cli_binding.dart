@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../models/app_provider_config.dart';
 import '../cli/claude/provider_presets.dart';
 import '../cli/codebuddy/provider_presets.dart';
@@ -14,18 +15,18 @@ import '../cli/cursor/provider_presets.dart';
 class ManagedProviderCliBinding {
   const ManagedProviderCliBinding();
 
-  static const _officialClis = <CliTool>{
-    CliTool.cursor,
-    CliTool.claude,
-    CliTool.codex,
-    CliTool.codebuddy,
+  static final _officialClis = <AgentId>{
+    AgentId('cursor'),
+    AgentId('claude'),
+    AgentId('codex'),
+    AgentId('codebuddy'),
   };
 
-  static const _officialTemplates = <CliTool, AppProviderConfig Function()>{
-    CliTool.cursor: _cursorTemplate,
-    CliTool.claude: _claudeTemplate,
-    CliTool.codex: _codexTemplate,
-    CliTool.codebuddy: _codebuddyTemplate,
+  static final _officialTemplates = <AgentId, AppProviderConfig Function()>{
+    AgentId('cursor'): _cursorTemplate,
+    AgentId('claude'): _claudeTemplate,
+    AgentId('codex'): _codexTemplate,
+    AgentId('codebuddy'): _codebuddyTemplate,
   };
 
   static AppProviderConfig _cursorTemplate() =>
@@ -44,7 +45,7 @@ class ManagedProviderCliBinding {
   ///
   /// Legacy shared sources (`cli:cursor-account`, …) and intent sources
   /// (`cli:cursor`) return null — only per-entry sources are valid here.
-  CliTool? cliForCredentialSource(String source) {
+  AgentId? cliForCredentialSource(String source) {
     final rowId = rowIdForCredentialSource(source);
     if (rowId == null) return null;
     for (final cli in _officialClis) {
@@ -64,7 +65,7 @@ class ManagedProviderCliBinding {
 
   /// CLI named by a preset intent source (`cli:cursor`, `cli:claude`,
   /// `cli:codex`). Row sources and unknown values return null.
-  CliTool? intentCliForSource(String source) {
+  AgentId? intentCliForSource(String source) {
     final trimmed = source.trim();
     for (final cli in _officialClis) {
       if (trimmed == 'cli:${cli.value}') return cli;
@@ -86,7 +87,7 @@ class ManagedProviderCliBinding {
   /// Dedicated CLI provider row for a managed-provider entry, or `null` for
   /// CLIs without an official preset.
   AppProviderConfig? rowTemplateFor(
-    CliTool cli,
+    AgentId cli,
     String managedProviderId,
     String managedProviderName,
   ) {
@@ -100,5 +101,5 @@ class ManagedProviderCliBinding {
   }
 }
 
-String managedProviderCliRowId(CliTool cli, String managedProviderId) =>
+String managedProviderCliRowId(AgentId cli, String managedProviderId) =>
     '${cli.value}-mp-${managedProviderId.trim()}';

@@ -17,7 +17,7 @@ void main() {
     await tester.pumpWidget(
       _wrapForm(
         AppProviderFormPage(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           onCancel: () {},
           onSaved: (_) {},
         ),
@@ -44,12 +44,12 @@ void main() {
   testWidgets('switching cli resets preset dropdown without crashing', (
     tester,
   ) async {
-    var cli = CliTool.codex;
+    var cli = const AgentId('codex');
 
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: const [
-          const AppLocalizationsCompatDelegate(),
+          AppLocalizationsCompatDelegate(),
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
@@ -80,7 +80,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(TpSelect<CliTool>).first);
+    await tester.tap(find.byType(TpSelect<AgentId>).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Claude Code').last);
     await tester.pumpAndSettle();
@@ -100,7 +100,7 @@ void main() {
     await tester.pumpWidget(
       _wrapForm(
         AppProviderFormPage(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           existing: const AppProviderConfig(
             id: 'test-provider',
             cli: AgentId('claude'),
@@ -146,7 +146,7 @@ void main() {
 Widget _wrapForm(Widget form) {
   return MaterialApp(
     localizationsDelegates: const [
-      const AppLocalizationsCompatDelegate(),
+      AppLocalizationsCompatDelegate(),
       GlobalMaterialLocalizations.delegate,
       GlobalWidgetsLocalizations.delegate,
       GlobalCupertinoLocalizations.delegate,

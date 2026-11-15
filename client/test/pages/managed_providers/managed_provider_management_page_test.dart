@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,7 +9,6 @@ import 'package:teampilot/cubits/managed_provider_cubit.dart';
 import 'package:teampilot/cubits/managed_provider_usage_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/managed_provider.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/provider_usage_snapshot.dart';
 import 'package:teampilot/pages/managed_providers/managed_provider_management_page.dart';
 import 'package:teampilot/widgets/settings/workspace_pane_header.dart';
@@ -1730,7 +1730,9 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
 
-    final cursorRows = appProviderCubit.state.providersFor(CliTool.cursor);
+    final cursorRows = appProviderCubit.state.providersFor(
+      const AgentId('cursor'),
+    );
     expect(cursorRows.any((row) => row.id.startsWith('cursor-mp-')), isTrue);
     final saved = providerCubit.state.providers.first;
     expect(saved.endpointConfig.credentialSource, startsWith('cli:cursor-mp-'));

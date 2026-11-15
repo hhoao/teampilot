@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 import '../../../../models/app_provider_config.dart';
 import '../../../../models/credential_action_result.dart';
@@ -584,7 +585,7 @@ final class CodexProviderCapability extends CatalogModelCapability
     final providers = await providerCatalogRepository(
       catalog,
       storage: storage ?? _missingHomeStorage(),
-    ).loadProviders(CliTool.codex);
+    ).loadProviders(const AgentId('codex'));
     if (providers.length == 1) return providers.first;
     return null;
   }

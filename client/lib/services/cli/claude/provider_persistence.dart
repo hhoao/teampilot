@@ -18,7 +18,7 @@ final class ClaudeProviderPersistence extends ProviderPersistenceStrategy
   final ClaudeProviderCredentialsService _credentials;
 
   @override
-  CliTool get cli => CliTool.claude;
+  AgentId get cli => const AgentId('claude');
 
   @override
   bool appliesToProbe(AppProviderConfig provider) =>

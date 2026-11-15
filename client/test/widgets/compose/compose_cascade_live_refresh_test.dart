@@ -192,7 +192,7 @@ void main() {
       appProviderCubit,
       AppProviderState(
         providersByCli: {
-          CliTool.claude: [
+          const AgentId('claude'): [
             const AppProviderConfig(
               id: 'deepseek-id',
               cli: AgentId('claude'),

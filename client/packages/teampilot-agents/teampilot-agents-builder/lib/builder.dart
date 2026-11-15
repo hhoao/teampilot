@@ -25,10 +25,10 @@ final class _AgentAggregator extends Builder {
 
   @override
   Future<void> build(BuildStep step) async {
-    final manifestLibrary =
-        await step.resolver.libraryFor(step.inputId);
-    final manifestAnnotation =
-        _manifestChecker.firstAnnotationOf(manifestLibrary);
+    final manifestLibrary = await step.resolver.libraryFor(step.inputId);
+    final manifestAnnotation = _manifestChecker.firstAnnotationOf(
+      manifestLibrary,
+    );
     if (manifestAnnotation == null) {
       throw StateError(
         '${step.inputId}: missing @AgentManifest on the library directive',
@@ -42,8 +42,9 @@ final class _AgentAggregator extends Builder {
 
     final manifestSource = await step.readAsString(step.inputId);
     final barrelByPackage = <String, String>{};
-    for (final match in RegExp(r"import\s+'package:([a-z0-9_]+)/([^']+)'")
-        .allMatches(manifestSource)) {
+    for (final match in RegExp(
+      r"import\s+'package:([a-z0-9_]+)/([^']+)'",
+    ).allMatches(manifestSource)) {
       final package = match.group(1)!;
       if (!package.startsWith('teampilot_agent_') ||
           package == 'teampilot_agent_api') {
@@ -58,8 +59,9 @@ final class _AgentAggregator extends Builder {
       final declaringUri = _packageUri(library);
       if (declaringUri == null) continue;
       final declaringPackage = Uri.parse(declaringUri).pathSegments.first;
-      for (final annotated
-          in LibraryReader(library).annotatedWith(_agentChecker)) {
+      for (final annotated in LibraryReader(
+        library,
+      ).annotatedWith(_agentChecker)) {
         final element = annotated.element;
         if (element is! ClassElement) {
           throw StateError(
@@ -95,11 +97,7 @@ final class _AgentAggregator extends Builder {
             'to agent_manifest.dart.',
           );
         }
-        found.add(_Found(
-          id: id,
-          className: element.name!,
-          importUri: barrel,
-        ));
+        found.add(_Found(id: id, className: element.name!, importUri: barrel));
       }
     }
 
@@ -115,8 +113,12 @@ final class _AgentAggregator extends Builder {
     };
 
     final buffer = StringBuffer('// GENERATED CODE - DO NOT MODIFY BY HAND\n')
-      ..writeln("import 'package:teampilot_agent_api/teampilot_agent_api.dart' as api;")
-      ..writeln("import 'package:teampilot_common/teampilot_common.dart' as common;");
+      ..writeln(
+        "import 'package:teampilot_agent_api/teampilot_agent_api.dart' as api;",
+      )
+      ..writeln(
+        "import 'package:teampilot_common/teampilot_common.dart' as common;",
+      );
     for (final uri in importUris) {
       buffer.writeln("import '$uri' as ${aliasByUri[uri]};");
     }
@@ -131,7 +133,18 @@ final class _AgentAggregator extends Builder {
         '  registry.register(${aliasByUri[f.importUri]}.${f.className}(context));',
       );
     }
-    buffer.writeln('}');
+    buffer
+      ..writeln('}')
+      ..writeln()
+      ..writeln('/// Every agent identity registered by [registerAllAgents],')
+      ..writeln('/// in id order. Usable before the registry is configured.')
+      ..writeln(
+        'const List<common.AgentId> builtInAgentIds = <common.AgentId>[',
+      );
+    for (final f in found) {
+      buffer.writeln("  common.AgentId('${f.id}'),");
+    }
+    buffer.writeln('];');
 
     await step.writeAsString(
       AssetId(step.inputId.package, 'lib/register_all.g.dart'),

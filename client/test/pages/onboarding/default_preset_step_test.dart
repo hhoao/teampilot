@@ -88,10 +88,10 @@ void main() {
     (tester) async {
       await _pumpDefaultPresetStep(
         tester,
-        providerState: const AppProviderState(
+        providerState: AppProviderState(
           providersByCli: {
-            CliTool.claude: [],
-            CliTool.codex: [
+            AgentId('claude'): [],
+            AgentId('codex'): [
               AppProviderConfig(
                 id: 'codex-openai',
                 cli: AgentId('codex'),
@@ -122,9 +122,9 @@ void main() {
     (tester) async {
       await _pumpDefaultPresetStep(
         tester,
-        providerState: const AppProviderState(
+        providerState: AppProviderState(
           providersByCli: {
-            CliTool.claude: [
+            AgentId('claude'): [
               AppProviderConfig(
                 id: 'packy',
                 cli: AgentId('claude'),
@@ -149,9 +149,9 @@ void main() {
   ) async {
     await _pumpDefaultPresetStep(
       tester,
-      providerState: const AppProviderState(
+      providerState: AppProviderState(
         providersByCli: {
-          CliTool.claude: [
+          AgentId('claude'): [
             AppProviderConfig(
               id: 'packy',
               cli: AgentId('claude'),
@@ -160,7 +160,7 @@ void main() {
               defaultModel: 'claude-sonnet-4-6',
             ),
           ],
-          CliTool.codex: [
+          AgentId('codex'): [
             AppProviderConfig(
               id: 'codex-openai',
               cli: AgentId('codex'),
@@ -188,9 +188,9 @@ void main() {
     'shows model and effort when preset provider id is empty but providers exist',
     (tester) async {
       final providerCubit = _SeededAppProviderCubit(
-        const AppProviderState(
+        AppProviderState(
           providersByCli: {
-            CliTool.claude: [
+            AgentId('claude'): [
               AppProviderConfig(
                 id: 'packy',
                 cli: AgentId('claude'),

@@ -52,7 +52,7 @@ void main() {
       appProviderCubit: appCubit,
     ).clearLinksFor('m1');
 
-    final rows = appCubit.state.providersFor(CliTool.claude);
+    final rows = appCubit.state.providersFor(const AgentId('claude'));
     expect(rows.singleWhere((p) => p.id == 'deepseek').credentialLink, '');
     expect(rows.singleWhere((p) => p.id == 'other').credentialLink, 'm2');
   });
@@ -61,6 +61,6 @@ void main() {
     await ManagedProviderLinkJanitor(
       appProviderCubit: appCubit,
     ).clearLinksFor('nobody');
-    expect(appCubit.state.providersFor(CliTool.claude), isEmpty);
+    expect(appCubit.state.providersFor(const AgentId('claude')), isEmpty);
   });
 }

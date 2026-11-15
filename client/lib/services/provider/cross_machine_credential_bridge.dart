@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../models/app_provider_config.dart';
 import '../cli/registry/config_profile/config_profile_context.dart';
 import '../chat/launch/staging/manifest/work_plane_paths.dart';
@@ -187,7 +188,7 @@ abstract final class CrossMachineCredentialBridge {
     final providers = await providerCatalogRepository(
       catalog,
       storage: storage,
-    ).loadProviders(CliTool.claude);
+    ).loadProviders(const AgentId('claude'));
     final provider = providers.where((p) => p.id == providerId).firstOrNull;
     if (provider == null) return CredentialBindingKind.linked;
     return resolveCredentialBinding(provider);

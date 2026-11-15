@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../models/app_provider_config.dart';
 import 'provider/codex_config_sidecar.dart';
 import 'provider/codex_official_provider.dart';
@@ -15,7 +16,7 @@ final class CodexProviderPersistence extends ProviderPersistenceStrategy
   final CodexProviderCredentialsService _credentials;
 
   @override
-  CliTool get cli => CliTool.codex;
+  AgentId get cli => const AgentId('codex');
 
   @override
   bool appliesToProbe(AppProviderConfig provider) =>

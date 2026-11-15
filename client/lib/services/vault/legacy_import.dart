@@ -1,7 +1,7 @@
-import '../../models/app_provider_config.dart';
+import 'package:teampilot_common/agent_id.dart';
+import '../cli/registry/agent_ports/app_agent_registry.dart';
 import '../../models/managed_provider.dart';
 import '../../models/ssh_profile.dart';
-import '../../models/team_config.dart';
 import '../../repositories/app_provider_repository.dart';
 import '../../repositories/managed_provider_repository.dart';
 import '../../repositories/ssh_credential_store.dart';
@@ -143,7 +143,7 @@ class VaultLegacyImportService {
     var failed = false;
     failed = !await _guard('github', _importGithub) || failed;
     failed = !await _guard('ssh', _importSsh) || failed;
-    for (final cli in CliTool.values) {
+    for (final cli in AppAgentRegistry.instance.builtInIds) {
       failed =
           !await _guard(
             'appProvider:${cli.value}',
@@ -335,7 +335,7 @@ class VaultLegacyImportService {
     );
   }
 
-  Future<void> _importProviders(CliTool cli) async {
+  Future<void> _importProviders(AgentId cli) async {
     // Copy before mutating: with `reconcileCredentials: false` the repository
     // may hand back its own cached list, and a failed save must not leave the
     // cache claiming a reference that never reached disk.

@@ -90,7 +90,7 @@ void main() {
         adapterId: 'http-json',
         endpointConfig: ManagedProviderEndpointConfig(
           credentialSource: managedProviderLinkSourceValue(
-            CliTool.claude,
+            const AgentId('claude'),
             'deepseek',
           ),
         ),
@@ -114,7 +114,7 @@ void main() {
       ),
     );
     expect(saved, isFalse);
-    expect(guardedCubit.state.providersFor(CliTool.claude), isEmpty);
+    expect(guardedCubit.state.providersFor(const AgentId('claude')), isEmpty);
 
     // The same row without a conflicting managed entry persists fine.
     final ok = await guardedCubit.upsertProvider(
@@ -126,7 +126,10 @@ void main() {
       ),
     );
     expect(ok, isTrue);
-    expect(guardedCubit.state.providersFor(CliTool.claude), isNotEmpty);
+    expect(
+      guardedCubit.state.providersFor(const AgentId('claude')),
+      isNotEmpty,
+    );
     await managedRepo.delete('m1');
   });
 
@@ -140,10 +143,14 @@ void main() {
     );
     addTearDown(allCliCubit.close);
 
-    await repository.saveProviders(CliTool.claude, const [
-      AppProviderConfig(id: 'claude-a', cli: AgentId('claude'), name: 'Claude A'),
+    await repository.saveProviders(const AgentId('claude'), const [
+      AppProviderConfig(
+        id: 'claude-a',
+        cli: AgentId('claude'),
+        name: 'Claude A',
+      ),
     ]);
-    await repository.saveProviders(CliTool.codex, const [
+    await repository.saveProviders(const AgentId('codex'), const [
       AppProviderConfig(id: 'codex-a', cli: AgentId('codex'), name: 'Codex A'),
     ]);
 
@@ -156,10 +163,13 @@ void main() {
       containsAll([CliTool.claude, CliTool.codex]),
     );
     expect(
-      allCliCubit.state.providersFor(CliTool.claude).single.id,
+      allCliCubit.state.providersFor(const AgentId('claude')).single.id,
       'claude-a',
     );
-    expect(allCliCubit.state.providersFor(CliTool.codex).single.id, 'codex-a');
+    expect(
+      allCliCubit.state.providersFor(const AgentId('codex')).single.id,
+      'codex-a',
+    );
     expect(allCliCubit.state.statusMessage, contains('Imported'));
   });
 
@@ -204,7 +214,7 @@ void main() {
       );
       await cubit.upsertProvider(draft);
 
-      final saved = cubit.state.providersFor(CliTool.codex).single;
+      final saved = cubit.state.providersFor(const AgentId('codex')).single;
       expect(saved.credentialStatus, 'ready');
       expect(saved.credentialUpdatedAt, 123);
     },
@@ -236,7 +246,7 @@ void main() {
     await cubit.upsertProvider(revoked);
 
     expect(
-      cubit.state.providersFor(CliTool.codex).single.credentialStatus,
+      cubit.state.providersFor(const AgentId('codex')).single.credentialStatus,
       'missing',
     );
   });
@@ -249,7 +259,7 @@ void main() {
         name: 'Claude Provider',
       ),
     );
-    await cubit.setSelectedCli(CliTool.codex);
+    await cubit.setSelectedCli(const AgentId('codex'));
     await cubit.upsertProvider(
       const AppProviderConfig(
         id: 'codex-provider',
@@ -258,12 +268,12 @@ void main() {
       ),
     );
 
-    await cubit.setSelectedCli(CliTool.claude);
-    expect(cubit.state.selectedCli, CliTool.claude);
+    await cubit.setSelectedCli(const AgentId('claude'));
+    expect(cubit.state.selectedCli, const AgentId('claude'));
     expect(cubit.state.selectedId, 'claude-provider');
 
-    await cubit.setSelectedCli(CliTool.codex);
-    expect(cubit.state.selectedCli, CliTool.codex);
+    await cubit.setSelectedCli(const AgentId('codex'));
+    expect(cubit.state.selectedCli, const AgentId('codex'));
     expect(cubit.state.selectedId, 'codex-provider');
   });
 
@@ -286,7 +296,9 @@ void main() {
       ),
     );
 
-    final saved = (await repository.loadProviders(CliTool.flashskyai)).single;
+    final saved = (await repository.loadProviders(
+      const AgentId('flashskyai'),
+    )).single;
     final models = saved.config['models'] as Map;
     final model = models['deepseek-chat'] as Map;
     expect(model['provider'], 'deepseek');
@@ -366,7 +378,7 @@ void main() {
       );
 
       final saved = autoCubit.state
-          .providersFor(CliTool.claude)
+          .providersFor(const AgentId('claude'))
           .firstWhere((p) => p.id == 'captured');
       expect(saved.apiKey, isEmpty);
       expect(saved.credentialLink, startsWith('vault:'));
@@ -403,7 +415,7 @@ void main() {
     );
     expect(await autoCubit.upsertProvider(linked), isTrue);
     final saved = autoCubit.state
-        .providersFor(CliTool.claude)
+        .providersFor(const AgentId('claude'))
         .firstWhere((p) => p.id == 'linked');
     expect(saved.credentialLink, 'm1');
     expect(saved.apiKey, 'resolved-in-memory');
@@ -418,7 +430,7 @@ void main() {
     );
     expect(await autoCubit.upsertProvider(unlinked), isTrue);
     final persisted = autoCubit.state
-        .providersFor(CliTool.claude)
+        .providersFor(const AgentId('claude'))
         .firstWhere((p) => p.id == 'unlinked');
     expect(persisted.apiKey, 'plain');
     expect(await vault.list(), isEmpty);
@@ -447,7 +459,7 @@ void main() {
     final resolved = linked.copyWith(apiKey: 'resolved', credentialLink: '');
     await autoCubit.upsertProvider(resolved);
     final saved = autoCubit.state
-        .providersFor(CliTool.claude)
+        .providersFor(const AgentId('claude'))
         .firstWhere((p) => p.id == 'linked');
     expect(saved.apiKey, isEmpty);
   });
@@ -485,7 +497,7 @@ void main() {
       'codex-key',
     });
 
-    await autoCubit.setSelectedCli(CliTool.claude);
+    await autoCubit.setSelectedCli(const AgentId('claude'));
     await autoCubit.deleteProvider('shared');
     expect((await vault.list()).single.fields['apiKey'], 'codex-key');
   });
@@ -543,7 +555,7 @@ void main() {
     );
     await autoCubit.upsertProvider(row, captureVaultCredentials: true);
     final entryId = autoCubit.state
-        .providersFor(CliTool.claude)
+        .providersFor(const AgentId('claude'))
         .firstWhere((p) => p.id == 'keep')
         .credentialLink
         .substring('vault:'.length);
@@ -578,13 +590,13 @@ void main() {
       await autoCubit.upsertProvider(draft, captureVaultCredentials: true),
       isTrue,
     );
-    final saved = autoCubit.state.providersFor(CliTool.claude).single;
+    final saved = autoCubit.state.providersFor(const AgentId('claude')).single;
     final entryId = saved.credentialLink.substring('vault:'.length);
     expect(await vault.get(entryId), isNotNull);
 
-    await autoCubit.removeProviderRow(CliTool.claude, 'row');
+    await autoCubit.removeProviderRow(const AgentId('claude'), 'row');
 
-    expect(autoCubit.state.providersFor(CliTool.claude), isEmpty);
+    expect(autoCubit.state.providersFor(const AgentId('claude')), isEmpty);
     expect(await vault.get(entryId), isNull);
   });
 
@@ -610,7 +622,7 @@ void main() {
       await autoCubit.upsertProvider(draft, captureVaultCredentials: true),
       isFalse,
     );
-    expect(autoCubit.state.providersFor(CliTool.claude), isEmpty);
+    expect(autoCubit.state.providersFor(const AgentId('claude')), isEmpty);
   });
 }
 
@@ -635,7 +647,7 @@ class _ThrowingSaveRepository extends AppProviderRepository {
   bool failSaves = false;
 
   @override
-  Future<void> saveProviders(CliTool cli, List<AppProviderConfig> providers) {
+  Future<void> saveProviders(AgentId cli, List<AppProviderConfig> providers) {
     if (failSaves) throw StateError('save failed');
     return super.saveProviders(cli, providers);
   }

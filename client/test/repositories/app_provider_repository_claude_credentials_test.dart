@@ -67,7 +67,7 @@ void main() {
       }),
     );
 
-    await repository.saveProviders(CliTool.claude, [
+    await repository.saveProviders(const AgentId('claude'), [
       const AppProviderConfig(
         id: 'work',
         cli: AgentId('claude'),
@@ -113,7 +113,7 @@ void main() {
       '{"claudeAiOauth":{"accessToken":"work"}}',
     );
 
-    final providers = await repository.loadProviders(CliTool.claude);
+    final providers = await repository.loadProviders(const AgentId('claude'));
     expect(providers.single.hasCredentialsReady, isTrue);
     expect(
       fs.symlinks[fs.pathContext.join(
@@ -157,7 +157,7 @@ void main() {
         '{"claudeAiOauth":{"accessToken":"global"}}',
       );
 
-      final providers = await repository.loadProviders(CliTool.claude);
+      final providers = await repository.loadProviders(const AgentId('claude'));
       expect(providers.single.hasCredentialsReady, isFalse);
       expect(
         (await fs.stat(
@@ -205,7 +205,7 @@ void main() {
       );
 
       final providers = await repository.loadProviders(
-        CliTool.claude,
+        const AgentId('claude'),
         importCredentialsFromGlobal: true,
       );
       expect(providers.single.hasCredentialsReady, isTrue);
@@ -262,7 +262,7 @@ void main() {
         '{"claudeAiOauth":{"accessToken":"global"}}',
       );
 
-      await repository.loadProviders(CliTool.claude);
+      await repository.loadProviders(const AgentId('claude'));
 
       final bytes = await fs.readBytes(
         fs.pathContext.join(

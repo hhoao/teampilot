@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../models/app_provider_config.dart';
 import '../../models/credential_probe.dart';
 import '../../models/credential_action_result.dart';
@@ -19,7 +20,7 @@ class AppProviderRepositoryException implements Exception {
 /// Persists refreshed providers for [cli] (used by credential probing to
 /// write back updated credential status).
 typedef SaveProviders =
-    Future<void> Function(CliTool cli, List<AppProviderConfig> providers);
+    Future<void> Function(AgentId cli, List<AppProviderConfig> providers);
 
 typedef CredentialProbeFn =
     Future<CredentialProbe> Function(AppProviderConfig provider);
@@ -61,7 +62,7 @@ abstract class ProviderPersistenceStrategy {
   const ProviderPersistenceStrategy();
 
   /// CLI this strategy handles.
-  CliTool get cli;
+  AgentId get cli;
 
   /// Reconcile providers just loaded from disk (default: no change).
   Future<List<AppProviderConfig>> reconcileLoaded(
@@ -145,7 +146,7 @@ mixin CredentialProbeSupport on ProviderPersistenceStrategy {
 /// Removes `providers/<cli>/<id>` directories no longer backed by a provider.
 Future<void> removeStaleProviderDirs(
   ProviderPersistenceContext ctx,
-  CliTool cli,
+  AgentId cli,
   List<AppProviderConfig> providers,
 ) async {
   final path = ctx.fs.pathContext;

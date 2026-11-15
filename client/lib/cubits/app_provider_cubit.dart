@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -5,12 +6,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../models/app_provider_config.dart';
 import '../models/credential_action_result.dart';
 import '../models/llm_config.dart';
-import '../models/team_config.dart';
 import '../repositories/app_provider_repository.dart';
 import '../services/storage/home_storage.dart';
 import '../repositories/managed_provider_repository.dart';
 import '../services/provider/credential_binding.dart';
 import '../services/cli/registry/capabilities/provider_capability.dart';
+import '../services/cli/registry/agent_ports/app_agent_registry.dart';
 import '../services/cli/registry/cli_tool_registry.dart';
 import '../services/provider/credential_login_progress.dart';
 import '../services/provider/provider_import_service.dart';
@@ -22,7 +23,7 @@ import '../utils/logging/logger.dart';
 
 class AppProviderState extends Equatable {
   const AppProviderState({
-    this.selectedCli = kDefaultCli,
+    this.selectedCli = kDefaultAgentId,
     this.providersByCli = const {},
     this.selectedProviderIdByCli = const {},
     this.isLoading = false,
@@ -32,9 +33,9 @@ class AppProviderState extends Equatable {
     this.credentialLoginVerificationUri,
   });
 
-  final CliTool selectedCli;
-  final Map<CliTool, List<AppProviderConfig>> providersByCli;
-  final Map<CliTool, String?> selectedProviderIdByCli;
+  final AgentId selectedCli;
+  final Map<AgentId, List<AppProviderConfig>> providersByCli;
+  final Map<AgentId, String?> selectedProviderIdByCli;
   final bool isLoading;
   final String statusMessage;
   final String? credentialLoginProviderId;
@@ -44,7 +45,7 @@ class AppProviderState extends Equatable {
   List<AppProviderConfig> get providers =>
       providersByCli[selectedCli] ?? const [];
 
-  List<AppProviderConfig> providersFor(CliTool cli) =>
+  List<AppProviderConfig> providersFor(AgentId cli) =>
       providersByCli[cli] ?? const [];
 
   String? get selectedId => selectedProviderIdByCli[selectedCli];
@@ -59,9 +60,9 @@ class AppProviderState extends Equatable {
   }
 
   AppProviderState copyWith({
-    CliTool? selectedCli,
-    Map<CliTool, List<AppProviderConfig>>? providersByCli,
-    Map<CliTool, String?>? selectedProviderIdByCli,
+    AgentId? selectedCli,
+    Map<AgentId, List<AppProviderConfig>>? providersByCli,
+    Map<AgentId, String?>? selectedProviderIdByCli,
     bool? isLoading,
     String? statusMessage,
     String? credentialLoginProviderId,
@@ -180,12 +181,12 @@ class AppProviderCubit extends Cubit<AppProviderState> {
   Future<void> load({bool reconcileCredentials = true}) async {
     final sw = Stopwatch()..start();
     emit(state.copyWith(isLoading: true, statusMessage: ''));
-    final byCli = <CliTool, List<AppProviderConfig>>{};
-    final selectedByCli = Map<CliTool, String?>.from(
+    final byCli = <AgentId, List<AppProviderConfig>>{};
+    final selectedByCli = Map<AgentId, String?>.from(
       state.selectedProviderIdByCli,
     );
     final loaded = await Future.wait(
-      CliTool.values.map((cli) async {
+      AppAgentRegistry.instance.builtInIds.map((cli) async {
         final providers = await _repository.loadProviders(
           cli,
           reconcileCredentials: reconcileCredentials,
@@ -221,11 +222,11 @@ class AppProviderCubit extends Cubit<AppProviderState> {
   Future<void> reconcileCredentials() async {
     if (state.providersByCli.isEmpty) return;
     final sw = Stopwatch()..start();
-    final byCli = Map<CliTool, List<AppProviderConfig>>.from(
+    final byCli = Map<AgentId, List<AppProviderConfig>>.from(
       state.providersByCli,
     );
     final reconciled = await Future.wait(
-      CliTool.values.map((cli) async {
+      AppAgentRegistry.instance.builtInIds.map((cli) async {
         final current = byCli[cli];
         if (current == null) return (cli, current);
         final providers = await _repository.reconcileProviders(cli, current);
@@ -267,7 +268,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     return true;
   }
 
-  Future<void> setSelectedCli(CliTool cli) async {
+  Future<void> setSelectedCli(AgentId cli) async {
     if (cli == state.selectedCli && state.providersByCli.containsKey(cli)) {
       return;
     }
@@ -330,7 +331,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
                 entry.endpointConfig.credentialSource,
               );
         if (backLink != null &&
-            backLink.cli.agentId == cli &&
+            backLink.cli == cli &&
             backLink.providerId == trimmedId) {
           return false;
         }
@@ -367,8 +368,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
       }
     }
     final current =
-        state.providersByCli[legacyCli] ??
-        await _repository.loadProviders(legacyCli);
+        state.providersByCli[cli] ?? await _repository.loadProviders(cli);
     final now = DateTime.now().toUtc().millisecondsSinceEpoch;
     final existing = current.where((p) => p.id == trimmedId).firstOrNull;
     if (!captureVaultCredentials &&
@@ -417,7 +417,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
       next,
     ]..sort((a, b) => a.name.compareTo(b.name));
     try {
-      await _repository.saveProviders(legacyCli, list);
+      await _repository.saveProviders(cli, list);
     } on Object {
       final result = captured;
       if (result != null) {
@@ -431,11 +431,11 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     }
     emit(
       state.copyWith(
-        selectedCli: legacyCli,
-        providersByCli: {...state.providersByCli, legacyCli: list},
+        selectedCli: cli,
+        providersByCli: {...state.providersByCli, cli: list},
         selectedProviderIdByCli: {
           ...state.selectedProviderIdByCli,
-          legacyCli: trimmedId,
+          cli: trimmedId,
         },
         statusMessage: 'Saved ${next.name}.',
       ),
@@ -489,12 +489,12 @@ class AppProviderCubit extends Cubit<AppProviderState> {
   }
 
   /// Providers for [cli], loading from the repository on first access.
-  Future<List<AppProviderConfig>> loadProvidersFor(CliTool cli) async =>
+  Future<List<AppProviderConfig>> loadProvidersFor(AgentId cli) async =>
       state.providersByCli[cli] ?? await _repository.loadProviders(cli);
 
   /// Removes one provider row for an explicit CLI (unlike [deleteProvider],
   /// which operates on the currently selected CLI).
-  Future<void> removeProviderRow(CliTool cli, String providerId) async {
+  Future<void> removeProviderRow(AgentId cli, String providerId) async {
     final trimmed = providerId.trim();
     if (trimmed.isEmpty) return;
     final current = await loadProvidersFor(cli);
@@ -544,8 +544,9 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     String? homeDirectory,
   }) async {
     final legacyCli = legacyCliOf(provider.cli);
-    final capability = CliToolRegistry.builtIn()
-        .capability<ProviderCapability>(legacyCli);
+    final capability = CliToolRegistry.builtIn().capability<ProviderCapability>(
+      legacyCli,
+    );
     if (capability == null || !capability.appliesTo(provider)) {
       return CredentialActionResult.unsupported();
     }
@@ -567,11 +568,11 @@ class AppProviderCubit extends Cubit<AppProviderState> {
         ),
       );
       if (!result.ok) {
-        await _refreshCredentialStatus(legacyCli, provider.id);
+        await _refreshCredentialStatus(provider.cli, provider.id);
         return result;
       }
       final refreshed = await _refreshCredentialStatus(
-        legacyCli,
+        provider.cli,
         provider.id,
       );
       if (!refreshed) {
@@ -591,8 +592,9 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     AppProviderConfig provider,
     CredentialBindingKind binding,
   ) async {
-    final capability = CliToolRegistry.builtIn()
-        .capability<ProviderCapability>(legacyCliOf(provider.cli));
+    final capability = CliToolRegistry.builtIn().capability<ProviderCapability>(
+      legacyCliOf(provider.cli),
+    );
     if (capability == null || !capability.supportsCredentialBinding) {
       return false;
     }
@@ -658,7 +660,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
 
   Future<bool> loginCursorProvider(String providerId) async {
     final provider = state
-        .providersFor(CliTool.cursor)
+        .providersFor(const AgentId('cursor'))
         .where((p) => p.id == providerId)
         .firstOrNull;
     if (provider == null) return false;
@@ -673,7 +675,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     bool replace = false,
   }) async {
     final provider = state
-        .providersFor(CliTool.cursor)
+        .providersFor(const AgentId('cursor'))
         .where((p) => p.id == providerId)
         .firstOrNull;
     if (provider == null) return false;
@@ -690,7 +692,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     bool replace = false,
   }) async {
     final provider = state
-        .providersFor(CliTool.cursor)
+        .providersFor(const AgentId('cursor'))
         .where((p) => p.id == providerId)
         .firstOrNull;
     if (provider == null) return false;
@@ -708,7 +710,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     bool replace = false,
   }) async {
     final provider = state
-        .providersFor(CliTool.cursor)
+        .providersFor(const AgentId('cursor'))
         .where((p) => p.id == providerId)
         .firstOrNull;
     if (provider == null) return false;
@@ -722,7 +724,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
 
   Future<bool> revokeCursorProvider(String providerId) async {
     final provider = state
-        .providersFor(CliTool.cursor)
+        .providersFor(const AgentId('cursor'))
         .where((p) => p.id == providerId)
         .firstOrNull;
     if (provider == null) return false;
@@ -732,9 +734,9 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     ).then((result) => result.ok);
   }
 
-  Future<bool> _refreshCredentialStatus(CliTool cli, String providerId) async {
+  Future<bool> _refreshCredentialStatus(AgentId cli, String providerId) async {
     final capability = CliToolRegistry.builtIn().capability<ProviderCapability>(
-      cli,
+      legacyCliOf(cli),
     );
     if (capability == null) return false;
     final provider = state
@@ -750,7 +752,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     final cli = state.selectedCli;
     emit(state.copyWith(isLoading: true, statusMessage: ''));
     final result = await _importServiceForRequest().importForCli(
-      cli,
+      legacyCliOf(cli),
       onlyIfEmpty: false,
     );
     await _reloadProvidersAfterImport(
@@ -774,11 +776,11 @@ class AppProviderCubit extends Cubit<AppProviderState> {
   Future<void> _reloadProvidersAfterImport({
     required String statusMessage,
   }) async {
-    final byCli = <CliTool, List<AppProviderConfig>>{};
-    final selectedByCli = Map<CliTool, String?>.from(
+    final byCli = <AgentId, List<AppProviderConfig>>{};
+    final selectedByCli = Map<AgentId, String?>.from(
       state.selectedProviderIdByCli,
     );
-    for (final item in CliTool.values) {
+    for (final item in AppAgentRegistry.instance.builtInIds) {
       final providers = await _repository.loadProviders(
         item,
         importCredentialsFromGlobal: true,
@@ -810,7 +812,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     Map<String, LlmModelConfig> models,
   ) async {
     final provider = state
-        .providersFor(CliTool.flashskyai)
+        .providersFor(const AgentId('flashskyai'))
         .where((p) => p.id == providerId)
         .firstOrNull;
     if (provider == null) return;

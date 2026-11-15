@@ -93,7 +93,7 @@ class TeamConfigLaunchValidator {
     if (id.isEmpty) return false;
     final provider = await AppProviderRepository(
       storage: storage,
-    ).findById(cli, id);
+    ).findById(cli.agentId, id);
     if (provider == null) return false;
     return provider.isOfficial ||
         provider.category == AppProviderCategory.official;
@@ -139,10 +139,10 @@ class TeamConfigLaunchValidator {
         continue;
       }
       if (await _needsModel(
-      legacyCliOf(resolved.cli),
-      resolved.provider,
-      resolved.model,
-    )) {
+        legacyCliOf(resolved.cli),
+        resolved.provider,
+        resolved.model,
+      )) {
         issues.add(
           _memberIssue(TeamConfigIssueKind.memberModelMissing, member),
         );

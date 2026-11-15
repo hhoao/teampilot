@@ -262,7 +262,7 @@ class SessionChatComposeSection extends StatelessWidget {
         : sameCliPresets.where((p) => p.id == selectedPresetId).firstOrNull;
     final providerList = seatSelect<AppProviderCubit, List<AppProviderConfig>>(
       context,
-      (c) => c.state.providersFor(lockedCli),
+      (c) => c.state.providersFor(lockedCli.agentId),
     );
     final modelLabel = session.isSimple
         ? simpleLaunchChipLabel(

@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:meta/meta.dart';
 
 import '../utils/logging/logger.dart';
@@ -84,9 +84,9 @@ class AppProviderRepository {
 
   final Map<String, List<AppProviderConfig>> _diskCache = {};
 
-  String _diskCacheKey(CliTool cli) => '$_basePath:${cli.value}';
+  String _diskCacheKey(AgentId cli) => '$_basePath:${cli.value}';
 
-  void _invalidateDiskCache([CliTool? cli]) {
+  void _invalidateDiskCache([AgentId? cli]) {
     if (cli != null) {
       _diskCache.remove(_diskCacheKey(cli));
     } else {
@@ -122,18 +122,24 @@ class AppProviderRepository {
         basePath: _basePath,
       );
 
-  String providersPath(CliTool cli) =>
+  String providersPath(AgentId cli) =>
       _fs.pathContext.join(_basePath, 'providers', cli.value, 'providers.json');
 
   /// Per-CLI persistence strategies (credential probing + native config),
   /// wired with this repository's collaborators. Replaces the former per-CLI
   /// `switch` blocks; each CLI's logic lives in its own strategy file.
-  late final Map<CliTool, ProviderPersistenceStrategy> _strategies = {
-    CliTool.claude: ClaudeProviderPersistence(credentials: _claudeCredentials),
-    CliTool.cursor: CursorProviderPersistence(credentials: _cursorCredentials),
-    CliTool.codex: CodexProviderPersistence(credentials: _codexCredentials),
-    CliTool.opencode: const OpencodeProviderPersistence(),
-    CliTool.flashskyai: const FlashskyaiProviderPersistence(),
+  late final Map<AgentId, ProviderPersistenceStrategy> _strategies = {
+    const AgentId('claude'): ClaudeProviderPersistence(
+      credentials: _claudeCredentials,
+    ),
+    const AgentId('cursor'): CursorProviderPersistence(
+      credentials: _cursorCredentials,
+    ),
+    const AgentId('codex'): CodexProviderPersistence(
+      credentials: _codexCredentials,
+    ),
+    const AgentId('opencode'): const OpencodeProviderPersistence(),
+    const AgentId('flashskyai'): const FlashskyaiProviderPersistence(),
   };
 
   ProviderPersistenceContext get _persistenceContext =>
@@ -154,7 +160,7 @@ class AppProviderRepository {
   }
 
   Future<List<AppProviderConfig>> loadProviders(
-    CliTool cli, {
+    AgentId cli, {
     bool importCredentialsFromGlobal = false,
     bool reconcileCredentials = true,
   }) async {
@@ -173,7 +179,7 @@ class AppProviderRepository {
 
   /// Re-runs credential reconciliation for providers already loaded from disk.
   Future<List<AppProviderConfig>> reconcileProviders(
-    CliTool cli,
+    AgentId cli,
     List<AppProviderConfig> providers, {
     bool importCredentialsFromGlobal = false,
   }) async {
@@ -190,7 +196,7 @@ class AppProviderRepository {
     );
   }
 
-  Future<List<AppProviderConfig>> _loadProvidersFromDisk(CliTool cli) async {
+  Future<List<AppProviderConfig>> _loadProvidersFromDisk(AgentId cli) async {
     final cached = _diskCache[_diskCacheKey(cli)];
     if (cached != null) return cached;
 
@@ -223,7 +229,7 @@ class AppProviderRepository {
   }
 
   Future<void> saveProviders(
-    CliTool cli,
+    AgentId cli,
     List<AppProviderConfig> providers,
   ) async {
     final path = providersPath(cli);
@@ -234,7 +240,7 @@ class AppProviderRepository {
     final merged = [
       for (final provider in providers)
         _mergePreservedSecrets(
-          provider.copyWith(cli: cli.agentId),
+          provider.copyWith(cli: cli),
           previousById[provider.id],
         ),
     ]..sort((a, b) => a.name.compareTo(b.name));
@@ -263,7 +269,7 @@ class AppProviderRepository {
     await _strategies[cli]?.reconcileSaved(_persistenceContext, resolved);
   }
 
-  Future<AppProviderConfig?> findById(CliTool cli, String id) async {
+  Future<AppProviderConfig?> findById(AgentId cli, String id) async {
     final trimmed = id.trim();
     if (trimmed.isEmpty) return null;
     final all = await loadProviders(cli);
@@ -340,7 +346,7 @@ class AppProviderRepository {
   }
 
   List<AppProviderConfig> _decodeCatalog(
-    CliTool cli,
+    AgentId cli,
     Map<String, Object?> json,
   ) {
     final raw = json['providers'];
@@ -352,9 +358,7 @@ class AppProviderRepository {
       final map = Map<String, Object?>.from(entry.value as Map);
       map.putIfAbsent('id', () => entry.key as String);
       map['cli'] = cli.value;
-      providers.add(
-        AppProviderConfig.fromJson(map, cliFallback: cli.agentId),
-      );
+      providers.add(AppProviderConfig.fromJson(map, cliFallback: cli));
     }
     providers.sort((a, b) => a.name.compareTo(b.name));
     return providers;

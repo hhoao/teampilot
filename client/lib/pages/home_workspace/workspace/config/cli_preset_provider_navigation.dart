@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -19,7 +20,7 @@ void openCliPresetProviderConfig(
   final navigator = Navigator.of(context);
   final usePush = useAndroidHubNavigation(context);
   final homeProviders = HomeGlobalView.providers.homeLocation;
-  final path = usePush ? llmCliRoute(cli) : homeProviders;
+  final path = usePush ? llmCliRoute(cli.agentId) : homeProviders;
 
   for (var i = 0; i < dialogPops; i++) {
     if (!navigator.canPop()) break;
@@ -59,8 +60,8 @@ void _selectProviderCli(GoRouter router, CliTool cli) {
     final ctx = router.routerDelegate.navigatorKey.currentContext;
     if (ctx == null) return;
     final cubit = ctx.read<AppProviderCubit>();
-    if (cubit.state.selectedCli != cli) {
-      cubit.setSelectedCli(cli);
+    if (cubit.state.selectedCli != cli.agentId) {
+      cubit.setSelectedCli(cli.agentId);
     }
   });
 }

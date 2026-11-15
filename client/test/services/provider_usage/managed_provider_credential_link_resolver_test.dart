@@ -36,7 +36,7 @@ class _FakeSecureKeyValueStore implements SecureKeyValueStore {
   }
 }
 
-ManagedProvider _linkedEntry(CliTool cli, String providerId) => ManagedProvider(
+ManagedProvider _linkedEntry(AgentId cli, String providerId) => ManagedProvider(
   id: 'm1',
   name: 'M1',
   kind: ManagedProviderKind.apiBalance,
@@ -96,7 +96,7 @@ void main() {
       appProviders: repo,
     );
     final scope = await resolver.resolve(
-      _linkedEntry(CliTool.claude, 'deepseek'),
+      _linkedEntry(const AgentId('claude'), 'deepseek'),
     );
     expect(scope, isNotNull);
     expect(scope!.valueFor('apiKey'), 'sk-123');
@@ -109,13 +109,13 @@ void main() {
     );
     // No provider row at all.
     expect(
-      await resolver.resolve(_linkedEntry(CliTool.claude, 'nope')),
+      await resolver.resolve(_linkedEntry(const AgentId('claude'), 'nope')),
       isNull,
     );
     // Provider row exists but key is blank.
     await seedProvider(const AgentId('claude'), 'empty', '', writeKey: false);
     expect(
-      await resolver.resolve(_linkedEntry(CliTool.claude, 'empty')),
+      await resolver.resolve(_linkedEntry(const AgentId('claude'), 'empty')),
       isNull,
     );
   });
@@ -142,7 +142,9 @@ void main() {
         ManagedProviderSecretStore(_FakeSecureKeyValueStore()),
       );
       expect(
-        await resolver.resolve(_linkedEntry(CliTool.claude, 'deepseek')),
+        await resolver.resolve(
+          _linkedEntry(const AgentId('claude'), 'deepseek'),
+        ),
         isNull,
       );
     },

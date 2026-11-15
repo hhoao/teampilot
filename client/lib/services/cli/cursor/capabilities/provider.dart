@@ -461,7 +461,7 @@ final class CursorProviderCapability extends CatalogModelCapability
     final providers = await providerCatalogRepository(
       ctx.catalog,
       storage: storage ?? _missingHomeStorage(),
-    ).loadProviders(CliTool.cursor);
+    ).loadProviders(const AgentId('cursor'));
     if (providers.length == 1) return providers.first;
     return null;
   }

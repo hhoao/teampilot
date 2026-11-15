@@ -1,5 +1,7 @@
+import '../../services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -39,9 +41,9 @@ class AppProviderFormPage extends StatefulWidget {
     super.key,
   });
 
-  final CliTool cli;
+  final AgentId cli;
   final AppProviderConfig? existing;
-  final ValueChanged<CliTool>? onCliChanged;
+  final ValueChanged<AgentId>? onCliChanged;
   final VoidCallback onCancel;
   final ValueChanged<AppProviderConfig> onSaved;
 
@@ -89,7 +91,9 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
       CliToolRegistry.builtIn();
 
   ProviderCapability _formCap([BuildContext? context]) {
-    final cap = _registry(context).capability<ProviderCapability>(widget.cli);
+    final cap = _registry(
+      context,
+    ).capability<ProviderCapability>(legacyCliOf(widget.cli));
     assert(cap != null, '${widget.cli.value} missing ProviderCapability');
     return cap!;
   }
@@ -244,7 +248,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
     final config = _formCap().buildConfig(_formInput());
     final draft = AppProviderConfig(
       id: baseId,
-      cli: widget.cli.agentId,
+      cli: widget.cli,
       name: name,
       notes: _notesCtl.text.trim(),
       websiteUrl: _websiteCtl.text.trim(),
@@ -270,7 +274,9 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
       credentialUpdatedAt: widget.existing?.credentialUpdatedAt ?? 0,
       unknownFields: widget.existing?.unknownFields ?? const {},
     );
-    final bindingCap = _registry().capability<ProviderCapability>(widget.cli);
+    final bindingCap = _registry().capability<ProviderCapability>(
+      legacyCliOf(widget.cli),
+    );
     if (bindingCap != null &&
         bindingCap.supportsCredentialBinding &&
         bindingCap.appliesTo(draft)) {
@@ -297,8 +303,8 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
         if (decoded is! Map) return null;
         return AppProviderConfig.fromJson(
           Map<String, Object?>.from(decoded),
-          cliFallback: widget.cli.agentId,
-        ).copyWith(cli: widget.cli.agentId);
+          cliFallback: widget.cli,
+        ).copyWith(cli: widget.cli);
       } on Object {
         return null;
       }
@@ -340,15 +346,14 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
                 if (!_isEditing && widget.onCliChanged != null)
                   SizedBox(
                     width: 180,
-                    child: TpSelect<CliTool>(
-                      items: CliTool.values,
+                    child: TpSelect<AgentId>(
+                      items: AppAgentRegistry.instance.builtInIds,
                       initialItem: widget.cli,
-                      itemLabel: (cli) =>
-                          l10n.appProviderToolLabel(cli.agentId),
+                      itemLabel: (cli) => l10n.appProviderToolLabel(cli),
                       itemBuilder: (context, cli) => cliDropdownRow(
                         context,
-                        cli: cli,
-                        label: l10n.appProviderToolLabel(cli.agentId),
+                        cli: legacyCliOf(cli),
+                        label: l10n.appProviderToolLabel(cli),
                       ),
                       onChanged: (cli) {
                         if (cli != null && cli != widget.cli) {
@@ -564,7 +569,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
                   ),
                   const SizedBox(height: 12),
                   _DefaultModelField(
-                    cli: widget.cli,
+                    cli: legacyCliOf(widget.cli),
                     draftProvider: _buildNormalDraft,
                     controller: _defaultModelCtl,
                     label: l10n.defaultModel,
@@ -572,7 +577,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
                   ),
                   const SizedBox(height: 12),
                   ProviderModelsEditor(
-                    cli: widget.cli,
+                    cli: legacyCliOf(widget.cli),
                     draftProvider: _buildNormalDraft,
                     models: _config['models'] is Map
                         ? Map<String, Object?>.from(_config['models'] as Map)
@@ -595,7 +600,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
                     _FieldLabel(l10n.provider.effortLevel),
                     const SizedBox(height: 6),
                     CliEffortPickerField(
-                      cli: widget.cli,
+                      cli: legacyCliOf(widget.cli),
                       value: _codexEffort,
                       provider: _buildNormalDraft(),
                       model: _defaultModelCtl.text,
@@ -654,7 +659,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
   bool _usesCredentialSetup(BuildContext context) {
     final capability = _registry(
       context,
-    ).capability<ProviderCapability>(widget.cli);
+    ).capability<ProviderCapability>(legacyCliOf(widget.cli));
     if (capability == null) return false;
     final draft = _buildNormalDraft();
     if (capability.appliesTo(draft)) return true;
@@ -665,7 +670,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
   bool _showsCredentialBinding(BuildContext context) {
     final capability = _registry(
       context,
-    ).capability<ProviderCapability>(widget.cli);
+    ).capability<ProviderCapability>(legacyCliOf(widget.cli));
     if (capability == null) return false;
     return capability.supportsCredentialBinding &&
         capability.appliesTo(_buildNormalDraft());
@@ -674,7 +679,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
   bool _showsProviderEffortPicker(BuildContext context) {
     final capability = _registry(
       context,
-    ).capability<ProviderCapability>(widget.cli);
+    ).capability<ProviderCapability>(legacyCliOf(widget.cli));
     if (capability == null) return false;
     final draft = _buildNormalDraft();
     if (capability.providerPickerPlacement(draft) !=
@@ -687,7 +692,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
   bool _hidesApiKeyFields(BuildContext context) {
     final capability = _registry(
       context,
-    ).capability<ProviderCapability>(widget.cli);
+    ).capability<ProviderCapability>(legacyCliOf(widget.cli));
     if (capability == null) return false;
     final draft = _buildNormalDraft();
     if (capability.hidesApiKeyFields(draft)) return true;

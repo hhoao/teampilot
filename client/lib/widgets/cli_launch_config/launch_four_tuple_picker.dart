@@ -182,7 +182,7 @@ class _LaunchFourTuplePickerState extends State<LaunchFourTuplePicker> {
       registry: registry,
       providersByCli: {
         for (final cli in widget.cliItems)
-          cli: providerState.providersFor(cli).toList(growable: false),
+          cli: providerState.providersFor(cli.agentId).toList(growable: false),
       },
       cliItems: widget.cliItems,
     );

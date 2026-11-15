@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../models/app_provider_config.dart';
 import '../../../repositories/provider_persistence/provider_persistence_strategy.dart';
 import 'opencode_config.dart';
@@ -10,7 +11,7 @@ final class OpencodeProviderPersistence extends ProviderPersistenceStrategy {
   const OpencodeProviderPersistence();
 
   @override
-  CliTool get cli => CliTool.opencode;
+  AgentId get cli => const AgentId('opencode');
 
   @override
   Future<List<AppProviderConfig>> reconcileLoaded(

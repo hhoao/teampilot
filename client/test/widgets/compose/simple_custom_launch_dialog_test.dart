@@ -19,9 +19,9 @@ class _SeededAppProviderCubit extends AppProviderCubit {
   }
 }
 
-const _claudeProviders = AppProviderState(
+final _claudeProviders = AppProviderState(
   providersByCli: {
-    CliTool.claude: [
+    AgentId('claude'): [
       AppProviderConfig(
         id: 'claude-official',
         cli: AgentId('claude'),

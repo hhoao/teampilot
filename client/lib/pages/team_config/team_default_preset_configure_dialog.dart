@@ -205,7 +205,7 @@ class _TeamDefaultPresetConfigureDialogState
     final providers = context
         .watch<AppProviderCubit>()
         .state
-        .providersFor(_catalogCli)
+        .providersFor(_catalogCli.agentId)
         .toList(growable: false);
     final mixed = team.teamMode == TeamMode.mixed;
     final cliItems = mixed

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:collection/collection.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -8,7 +9,6 @@ import '../../cubits/managed_provider_cubit.dart';
 import '../../cubits/managed_provider_usage_cubit.dart';
 import '../../cubits/session_preferences_cubit.dart';
 import '../../cubits/vault_cubit.dart';
-import '../../models/team_config.dart';
 import '../../models/vault_reference.dart';
 import '../../repositories/app_provider_repository.dart';
 import '../../repositories/managed_provider_repository.dart';
@@ -111,7 +111,7 @@ ManagedProviderWiring wireManagedProviders({
       },
       (entryId) async {
         final perCli = await Future.wait([
-          for (final cli in CliTool.values)
+          for (final cli in AppAgentRegistry.instance.builtInIds)
             AppProviderRepository(
               storage: storage,
             ).loadProviders(cli, reconcileCredentials: false),

@@ -217,7 +217,7 @@ void main() {
           fs: fs,
           storage: fakeHomeStorage(filesystem: fs),
         );
-        await repository.saveProviders(CliTool.cursor, [
+        await repository.saveProviders(const AgentId('cursor'), [
           const AppProviderConfig(
             id: 'work',
             cli: AgentId('cursor'),

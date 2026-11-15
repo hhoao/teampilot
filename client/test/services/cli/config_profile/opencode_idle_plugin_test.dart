@@ -309,7 +309,7 @@ void main() {
         basePath: base.path,
         fs: fs,
         storage: fakeHomeStorage(),
-      ).saveProviders(CliTool.opencode, const [
+      ).saveProviders(const AgentId('opencode'), const [
         AppProviderConfig(
           id: 'team-openai',
           cli: AgentId('opencode'),

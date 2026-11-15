@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -51,7 +52,7 @@ void main() {
                     width: 1000,
                     height: 1400,
                     child: AppProviderFormPage(
-                      cli: CliTool.codex,
+                      cli: const AgentId('codex'),
                       onCancel: () {},
                       onSaved: (draft) => saved = draft,
                     ),
@@ -65,9 +66,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Pick the official preset so the credential action bar is shown.
-      await tester.tap(
-        find.byKey(const ValueKey('app-provider-preset-codex')),
-      );
+      await tester.tap(find.byKey(const ValueKey('app-provider-preset-codex')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('OpenAI Official').last);
       await tester.pumpAndSettle();
@@ -78,7 +77,7 @@ void main() {
       // so no timer is left pending when the test tears down.
       await tester.pump(const Duration(seconds: 10));
       await tester.pumpAndSettle();
-      final rows = cubit.state.providersFor(CliTool.codex);
+      final rows = cubit.state.providersFor(const AgentId('codex'));
       expect(rows, hasLength(1));
       final createdId = rows.single.id;
 

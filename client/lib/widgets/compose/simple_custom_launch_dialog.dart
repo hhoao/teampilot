@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -204,7 +205,7 @@ class _SimpleCustomLaunchDialogState extends State<_SimpleCustomLaunchDialog> {
     final providers = context
         .watch<AppProviderCubit>()
         .state
-        .providersFor(catalogCli)
+        .providersFor(catalogCli.agentId)
         .toList(growable: false);
     final cliItems = registry.launchable
         .map((d) => d.id)

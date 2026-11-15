@@ -230,7 +230,11 @@ class TeamInfoSectionState extends State<TeamInfoSection> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            teamCliDisplayLabel(context, l10n, legacyCliOf(widget.team.cli)),
+                            teamCliDisplayLabel(
+                              context,
+                              l10n,
+                              legacyCliOf(widget.team.cli),
+                            ),
                             style: TpTextStyles.of(context).md,
                           ),
                         ),
@@ -355,7 +359,7 @@ class TeamDefaultPresetRow extends StatelessWidget {
       final providers = context
           .watch<AppProviderCubit>()
           .state
-          .providersFor(legacyCliOf(activePreset.cli))
+          .providersFor(activePreset.cli)
           .toList(growable: false);
       final prov = activePreset.provider.trim();
       if (prov.isNotEmpty) {
@@ -386,7 +390,7 @@ class TeamDefaultPresetRow extends StatelessWidget {
       final providers = context
           .watch<AppProviderCubit>()
           .state
-          .providersFor(catalogCli)
+          .providersFor(catalogCli.agentId)
           .toList(growable: false);
       final prov = currentTeam.providerForCli(catalogCli.agentId);
       if (prov.isNotEmpty) {

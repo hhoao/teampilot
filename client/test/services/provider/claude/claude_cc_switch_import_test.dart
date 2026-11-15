@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
@@ -108,7 +109,7 @@ void main() {
         );
         await service.importForCli(CliTool.claude, onlyIfEmpty: false);
 
-        final claude = await repository.loadProviders(CliTool.claude);
+        final claude = await repository.loadProviders(const AgentId('claude'));
         final current = claude.singleWhere((p) => p.id == currentId);
         expect(current.baseUrl, 'http://127.0.0.1:15721');
         expect(current.apiKey, ClaudeSettingsParser.proxyManagedToken);
@@ -176,7 +177,7 @@ void main() {
         );
         await service.importForCli(CliTool.claude, onlyIfEmpty: false);
 
-        final claude = await repository.loadProviders(CliTool.claude);
+        final claude = await repository.loadProviders(const AgentId('claude'));
         final other = claude.singleWhere(
           (p) => p.id == sanitizeImportedProviderId(otherRaw),
         );

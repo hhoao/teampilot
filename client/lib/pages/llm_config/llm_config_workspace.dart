@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import '../../services/cli/registry/capabilities/provider_capability.dart';
 import '../../services/cli/registry/cli_tool_registry.dart';
@@ -8,7 +9,6 @@ import 'package:go_router/go_router.dart';
 import '../../cubits/app_provider_cubit.dart';
 import '../../cubits/llm_config_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/app_provider_config.dart';
 import '../../services/app/platform_utils.dart';
 import '../../utils/ui/app_keys.dart';
 import '../../widgets/app_provider/app_provider_detail_panel.dart';
@@ -33,7 +33,7 @@ class LlmConfigWorkspace extends StatelessWidget {
     super.key,
   });
 
-  final CliTool? initialCli;
+  final AgentId? initialCli;
   final bool showAddProviderOnOpen;
   final bool showHeading;
 
@@ -83,7 +83,7 @@ class LlmProviderConfigPage extends StatelessWidget {
     super.key,
   });
 
-  final CliTool cli;
+  final AgentId cli;
   final String providerName;
 
   @override
@@ -123,7 +123,9 @@ class LlmProviderConfigPage extends StatelessWidget {
               },
               onShowModels: () {
                 if (CliToolRegistry.builtIn()
-                        .capability<ProviderCapability>(legacyCliOf(provider.cli))
+                        .capability<ProviderCapability>(
+                          legacyCliOf(provider.cli),
+                        )
                         ?.hasModelPanel ==
                     true) {
                   context.push(llmProviderModelsRoute(cli, provider.id));
@@ -137,7 +139,7 @@ class LlmProviderConfigPage extends StatelessWidget {
 class LlmProviderAddPage extends StatelessWidget {
   const LlmProviderAddPage({required this.cli, super.key});
 
-  final CliTool cli;
+  final AgentId cli;
 
   @override
   Widget build(BuildContext context) {
@@ -162,7 +164,7 @@ class LlmProviderAddPage extends StatelessWidget {
             final id = await saveNewAppProvider(context, draft);
             if (!context.mounted || id == null) return;
             appCubit.selectProvider(id);
-            context.go(llmProviderConfigRoute(legacyCliOf(draft.cli), id));
+            context.go(llmProviderConfigRoute(draft.cli, id));
           },
         ),
       ),
@@ -177,7 +179,7 @@ class LlmProviderEditPage extends StatelessWidget {
     super.key,
   });
 
-  final CliTool cli;
+  final AgentId cli;
   final String providerName;
 
   @override
@@ -224,7 +226,7 @@ class LlmProviderModelsPage extends StatelessWidget {
     super.key,
   });
 
-  final CliTool cli;
+  final AgentId cli;
   final String providerName;
 
   @override

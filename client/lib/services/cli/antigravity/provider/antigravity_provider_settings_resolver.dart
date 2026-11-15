@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/app_provider_config.dart';
 import '../../../../models/team_config.dart';
 import '../../../../repositories/app_provider_repository.dart';
@@ -18,7 +19,7 @@ final class AntigravityProviderSettingsResolver {
 
   final AppProviderRepository _repository;
 
-  static const _cli = CliTool.antigravity;
+  static const _cli = AgentId('antigravity');
 
   Future<AppProviderConfig?> findById(String? providerId) async {
     final trimmed = providerId?.trim() ?? '';

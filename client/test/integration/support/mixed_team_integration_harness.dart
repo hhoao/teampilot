@@ -118,7 +118,7 @@ class MixedTeamIntegrationHarness {
     await AppProviderRepository(
       basePath: testHomeStorage.paths.basePath,
       storage: testHomeStorage,
-    ).saveProviders(CliTool.claude, [
+    ).saveProviders(const AgentId('claude'), [
       AppProviderConfig(
         id: kMockLeaderProviderId,
         cli: AgentId('claude'),

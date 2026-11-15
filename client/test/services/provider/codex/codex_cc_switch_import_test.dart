@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
@@ -120,7 +121,7 @@ rmcp_client = true
         );
         await service.importForCli(CliTool.codex, onlyIfEmpty: false);
 
-        final codex = await repository.loadProviders(CliTool.codex);
+        final codex = await repository.loadProviders(const AgentId('codex'));
         final current = codex.singleWhere((p) => p.id == currentId);
         expect(current.baseUrl, 'http://127.0.0.1:15721/v1');
         expect(current.apiKey, 'sk-real-deepseek');
@@ -185,7 +186,7 @@ rmcp_client = true
       );
       await service.importForCli(CliTool.codex, onlyIfEmpty: false);
 
-      final codex = await repository.loadProviders(CliTool.codex);
+      final codex = await repository.loadProviders(const AgentId('codex'));
       final other = codex.singleWhere(
         (p) => p.id == sanitizeImportedProviderId(otherRaw),
       );

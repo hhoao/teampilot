@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -53,7 +54,7 @@ void main() {
   Widget wrapForm(Widget form) {
     return MaterialApp(
       localizationsDelegates: const [
-        const AppLocalizationsCompatDelegate(),
+        AppLocalizationsCompatDelegate(),
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
@@ -90,7 +91,7 @@ void main() {
       await tester.pumpWidget(
         wrapForm(
           AppProviderFormPage(
-            cli: CliTool.claude,
+            cli: const AgentId('claude'),
             onCancel: () {},
             onSaved: (provider) => saved = provider,
           ),

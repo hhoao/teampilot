@@ -43,7 +43,7 @@ AiFeatureSetting resolveAiFeatureSetting({
   final catalogCli = _catalogCli(registry, cli);
   final providers = catalogCli == null
       ? const <AppProviderConfig>[]
-      : appProviders.providersFor(legacyCliOf(catalogCli));
+      : appProviders.providersFor(catalogCli);
 
   final storedProviderId = stored?.providerId.trim() ?? '';
   final providerId =
@@ -80,7 +80,7 @@ String _defaultProviderId(
   AgentId cli,
   List<AppProviderConfig> providers,
 ) {
-  final global = appProviders.selectedProviderIdByCli[legacyCliOf(cli)];
+  final global = appProviders.selectedProviderIdByCli[cli];
   if (global != null && providers.any((p) => p.id == global)) {
     return global;
   }
@@ -95,7 +95,7 @@ List<AppProviderConfig> aiFeatureProvidersForCli(
 ) {
   final catalogCli = _catalogCli(registry, cli);
   if (catalogCli == null) return const [];
-  return appProviders.providersFor(legacyCliOf(catalogCli));
+  return appProviders.providersFor(catalogCli);
 }
 
 /// Whether the user has explicitly saved AI feature settings (preset or custom).

@@ -1,3 +1,4 @@
+import '../../services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -8,7 +9,6 @@ import '../../cubits/app_provider_cubit.dart';
 import '../../cubits/managed_provider_cubit.dart';
 import '../../cubits/managed_provider_usage_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/app_provider_config.dart';
 import '../../models/managed_provider.dart';
 import '../../models/managed_provider_editor_schema.dart';
 import '../../models/provider_usage_snapshot.dart';
@@ -590,7 +590,7 @@ class _ManagedProviderEditorPageState extends State<ManagedProviderEditorPage> {
     final options = <(String, String)>[
       ('', l10n.managedProviders.credentialLinkManual),
     ];
-    for (final cli in CliTool.values) {
+    for (final cli in AppAgentRegistry.instance.builtInIds) {
       for (final row in appCubit.state.providersFor(cli)) {
         if (!row.requiresApiKey) continue;
         if (row.credentialLink.trim() == _entryId) continue;

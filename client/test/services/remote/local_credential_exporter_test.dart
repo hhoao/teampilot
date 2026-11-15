@@ -24,7 +24,7 @@ void main() {
     'exports providers.json and linked credential files from home catalog',
     () async {
       final repo = AppProviderRepository(storage: testHomeStorage);
-      await repo.saveProviders(CliTool.claude, [
+      await repo.saveProviders(const AgentId('claude'), [
         AppProviderConfig(
           id: 'deepseek',
           cli: AgentId('claude'),

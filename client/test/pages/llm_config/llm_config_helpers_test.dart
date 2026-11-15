@@ -44,7 +44,10 @@ void main() {
   );
 
   Future<void> seed({List<AppProviderConfig> extra = const []}) async {
-    await repository.saveProviders(CliTool.codex, [officialRow, ...extra]);
+    await repository.saveProviders(const AgentId('codex'), [
+      officialRow,
+      ...extra,
+    ]);
     await cubit.load();
   }
 
@@ -97,7 +100,7 @@ void main() {
       final savedId = await saveDraft(tester, placeholder);
       expect(savedId, 'openai-official-2');
       expect(
-        cubit.state.providersFor(CliTool.codex).map((p) => p.id),
+        cubit.state.providersFor(const AgentId('codex')).map((p) => p.id),
         containsAll(['openai-official', 'openai-official-2']),
       );
     },
@@ -124,7 +127,7 @@ void main() {
       );
       expect(savedId, 'openai-official-2');
       expect(
-        cubit.state.providersFor(CliTool.codex).map((p) => p.id),
+        cubit.state.providersFor(const AgentId('codex')).map((p) => p.id),
         isNot(contains('openai-official-3')),
       );
     },
@@ -147,11 +150,11 @@ void main() {
     final savedId = await saveDraft(tester, customDraft);
     expect(savedId, 'openai-official-2');
     expect(
-      cubit.state.providersFor(CliTool.codex).map((p) => p.id),
+      cubit.state.providersFor(const AgentId('codex')).map((p) => p.id),
       containsAll(['openai-official', 'openai-official-2']),
     );
     final official = cubit.state
-        .providersFor(CliTool.codex)
+        .providersFor(const AgentId('codex'))
         .firstWhere((p) => p.id == 'openai-official');
     expect(official.isOfficial, isTrue);
   });

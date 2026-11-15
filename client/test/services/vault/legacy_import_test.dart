@@ -162,7 +162,7 @@ void main() {
     await sshCredentials.savePassword('p1', 'pw');
 
     final appProviders = AppProviderRepository(storage: h.storage, fs: h.fs);
-    await appProviders.saveProviders(CliTool.claude, const [
+    await appProviders.saveProviders(const AgentId('claude'), const [
       AppProviderConfig(
         id: 'openai',
         cli: AgentId('claude'),
@@ -213,7 +213,9 @@ void main() {
 
     expect((await sshProfiles.loadAll()).single.vaultEntryId, isNotNull);
     expect(await sshCredentials.loadPassword('p1'), isNull);
-    final provider = (await appProviders.loadProviders(CliTool.claude)).single;
+    final provider = (await appProviders.loadProviders(
+      const AgentId('claude'),
+    )).single;
     expect(provider.credentialLink, startsWith('vault:'));
     expect(provider.apiKey, isEmpty);
     final managed = (await managedRepo.load()).single;
@@ -245,7 +247,7 @@ void main() {
     final h = await _harness();
     await h.vault.markLegacyImported(1);
     final appProviders = AppProviderRepository(storage: h.storage);
-    await appProviders.saveProviders(CliTool.claude, [
+    await appProviders.saveProviders(const AgentId('claude'), [
       const AppProviderConfig(
         id: 'late',
         cli: AgentId('claude'),
@@ -257,7 +259,9 @@ void main() {
     final importer = _importer(h, appProviders: appProviders);
     await importer.runRepair();
 
-    final provider = (await appProviders.loadProviders(CliTool.claude)).single;
+    final provider = (await appProviders.loadProviders(
+      const AgentId('claude'),
+    )).single;
     expect(provider.credentialLink, startsWith('vault:'));
     expect(provider.apiKey, isEmpty);
     expect(
@@ -325,7 +329,7 @@ void main() {
     () async {
       final h = await _harness();
       final appProviders = AppProviderRepository(storage: h.storage, fs: h.fs);
-      await appProviders.saveProviders(CliTool.claude, const [
+      await appProviders.saveProviders(const AgentId('claude'), const [
         AppProviderConfig(
           id: 'openai',
           cli: AgentId('claude'),
@@ -341,7 +345,7 @@ void main() {
 
       await importer.runOnce();
       final provider = (await appProviders.loadProviders(
-        CliTool.claude,
+        const AgentId('claude'),
       )).single;
       expect(provider.credentialLink, isEmpty);
       expect(provider.apiKey, 'sk');
@@ -351,22 +355,24 @@ void main() {
 
   test('a failed provider save leaves no vault link in the cache', () async {
     final h = await _harness();
-    await AppProviderRepository(storage: h.storage, fs: h.fs).saveProviders(
-      CliTool.claude,
-      const [
-        AppProviderConfig(
-          id: 'openai',
-          cli: AgentId('claude'),
-          name: 'OpenAI',
-          apiKey: 'sk',
-        ),
-      ],
-    );
+    await AppProviderRepository(
+      storage: h.storage,
+      fs: h.fs,
+    ).saveProviders(const AgentId('claude'), const [
+      AppProviderConfig(
+        id: 'openai',
+        cli: AgentId('claude'),
+        name: 'OpenAI',
+        apiKey: 'sk',
+      ),
+    ]);
     final appProviders = _FailingSaveAppProviders(storage: h.storage, fs: h.fs);
     final importer = _importer(h, appProviders: appProviders);
 
     await importer.runOnce();
-    final provider = (await appProviders.loadProviders(CliTool.claude)).single;
+    final provider = (await appProviders.loadProviders(
+      const AgentId('claude'),
+    )).single;
     expect(provider.credentialLink, isEmpty);
     expect(provider.apiKey, 'sk');
     expect(h.vault.legacyImportVersion, 0);
@@ -608,7 +614,7 @@ void main() {
     );
     await sshCredentials.savePassword('bad', 'pw');
     final appProviders = AppProviderRepository(storage: h.storage, fs: h.fs);
-    await appProviders.saveProviders(CliTool.claude, const [
+    await appProviders.saveProviders(const AgentId('claude'), const [
       AppProviderConfig(
         id: 'openai',
         cli: AgentId('claude'),
@@ -625,7 +631,9 @@ void main() {
       appProviders: appProviders,
     ).runOnce();
 
-    final provider = (await appProviders.loadProviders(CliTool.claude)).single;
+    final provider = (await appProviders.loadProviders(
+      const AgentId('claude'),
+    )).single;
     expect(provider.credentialLink, startsWith('vault:'));
     expect(provider.apiKey, isEmpty);
     expect(await sshCredentials.loadPassword('bad'), 'pw');
@@ -832,7 +840,7 @@ class _FailingSaveAppProviders extends AppProviderRepository {
 
   @override
   Future<void> saveProviders(
-    CliTool cli,
+    AgentId cli,
     List<AppProviderConfig> providers,
   ) async {
     throw StateError('injected');

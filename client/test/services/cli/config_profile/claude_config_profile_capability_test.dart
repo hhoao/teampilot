@@ -67,7 +67,11 @@ void main() {
       storage: _homeStorageFor(base.path, fs),
     );
     const member = TeamMemberConfig(id: 'm1', name: 'Member', model: 'test');
-    const team = TeamProfile(id: 'team-a', name: 'agent', cli: AgentId('claude'));
+    const team = TeamProfile(
+      id: 'team-a',
+      name: 'agent',
+      cli: AgentId('claude'),
+    );
 
     final scope = resolveLaunchProfileScope(
       workspaceId: 'workspace-1',
@@ -206,7 +210,7 @@ void main() {
       basePath: base.path,
       storage: _homeStorageFor(base.path, fs),
     );
-    await repository.saveProviders(CliTool.claude, [
+    await repository.saveProviders(const AgentId('claude'), [
       const AppProviderConfig(
         id: 'leaky',
         cli: AgentId('claude'),
@@ -332,7 +336,7 @@ void main() {
       basePath: base.path,
       storage: _homeStorageFor(base.path, fs),
     );
-    await repository.saveProviders(CliTool.claude, [
+    await repository.saveProviders(const AgentId('claude'), [
       const AppProviderConfig(
         id: 'tiered',
         cli: AgentId('claude'),
@@ -438,7 +442,7 @@ void main() {
         storage: _homeStorageFor(base.path, fs, home: home),
         fs: fs,
       );
-      await repository.saveProviders(CliTool.claude, [
+      await repository.saveProviders(const AgentId('claude'), [
         const AppProviderConfig(
           id: 'leaky',
           cli: AgentId('claude'),
@@ -541,7 +545,7 @@ void main() {
         storage: _homeStorageFor(base.path, fs, home: home),
         fs: fs,
       );
-      await repository.saveProviders(CliTool.claude, [
+      await repository.saveProviders(const AgentId('claude'), [
         const AppProviderConfig(
           id: 'third',
           cli: AgentId('claude'),
@@ -653,7 +657,7 @@ void main() {
         storage: _homeStorageFor(base.path, fs),
         fs: fs,
       );
-      await repository.saveProviders(CliTool.claude, [
+      await repository.saveProviders(const AgentId('claude'), [
         const AppProviderConfig(
           id: 'third-party',
           cli: AgentId('claude'),
@@ -767,7 +771,7 @@ void main() {
           storage: _homeStorageFor(base.path, fs),
           fs: fs,
         );
-        await repository.saveProviders(CliTool.claude, [
+        await repository.saveProviders(const AgentId('claude'), [
           const AppProviderConfig(
             id: 'team-provider',
             cli: AgentId('claude'),

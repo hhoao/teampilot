@@ -1,3 +1,4 @@
+import 'package:teampilot/models/agent_identity.dart';
 import '../../models/app_provider_config.dart';
 import '../../repositories/app_provider_repository.dart';
 import '../cli/flashskyai/provider/flashskyai_provider_mirror.dart';
@@ -84,7 +85,7 @@ class ProviderImportService {
     ProviderCatalogSnapshot snapshot, {
     required bool onlyIfEmpty,
   }) async {
-    final existing = await _repository.loadProviders(cli);
+    final existing = await _repository.loadProviders(cli.agentId);
     if (onlyIfEmpty && existing.isNotEmpty) {
       return ProviderImportResult(cli: cli, skipped: existing.length);
     }
@@ -106,7 +107,7 @@ class ProviderImportService {
       }
       currentById[provider.id] = provider;
     }
-    await _repository.saveProviders(cli, currentById.values.toList());
+    await _repository.saveProviders(cli.agentId, currentById.values.toList());
 
     var mirrored = 0;
     var mirrorSkipped = 0;

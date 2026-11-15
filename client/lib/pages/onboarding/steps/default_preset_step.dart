@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -72,7 +73,7 @@ class OnboardingDefaultPresetStepState
   List<CliPreset> get _presets => context.read<CliPresetsCubit>().state.presets;
 
   List<AppProviderConfig> _providersForCli(CliTool cli) =>
-      context.read<AppProviderCubit>().state.providersFor(cli);
+      context.read<AppProviderCubit>().state.providersFor(cli.agentId);
 
   AppProviderConfig? _selectedProvider() {
     final providers = _providersForCli(_cli);
@@ -129,7 +130,8 @@ class OnboardingDefaultPresetStepState
       _effortId = '';
       final appProvider = context.read<AppProviderCubit>();
       final preferred =
-          appProvider.state.selectedProviderIdByCli[CliTool.claude]?.trim() ??
+          appProvider.state.selectedProviderIdByCli[const AgentId('claude')]
+              ?.trim() ??
           '';
       _selectProviderForCli(CliTool.claude, preferredProviderId: preferred);
     }

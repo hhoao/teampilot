@@ -101,7 +101,7 @@ class _MemberLaunchConfigRowBody extends StatelessWidget {
       ),
     );
     final providers = context.select<AppProviderCubit, List<AppProviderConfig>>(
-      (c) => c.state.providersFor(catalogCli).toList(growable: false),
+      (c) => c.state.providersFor(catalogCli.agentId).toList(growable: false),
     );
     final resolved = resolveMemberLaunch(
       team: team,
@@ -466,7 +466,7 @@ class _MemberLaunchConfigureDialogState
     final providers = context
         .watch<AppProviderCubit>()
         .state
-        .providersFor(catalogCli)
+        .providersFor(catalogCli.agentId)
         .toList(growable: false);
     final mixedMemberCliItems = mixed
         ? registry.launchable.map((d) => d.id.value).toList(growable: false)

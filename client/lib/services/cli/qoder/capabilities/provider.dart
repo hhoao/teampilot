@@ -1,5 +1,6 @@
 import 'dart:io' show Platform;
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../../../models/app_provider_config.dart';
@@ -578,7 +579,7 @@ final class QoderProviderCapability extends CatalogModelCapability
       basePath: ctx.catalog.basePath,
       fs: ctx.catalog.fs,
       storage: home,
-      cli: flavor.cli,
+      cli: flavor.cli.agentId,
     );
     final team = ctx.team;
     if (team != null) {

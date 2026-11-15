@@ -14,7 +14,7 @@ final class CursorProviderPersistence extends ProviderPersistenceStrategy
   final CursorProviderCredentialsService _credentials;
 
   @override
-  CliTool get cli => CliTool.cursor;
+  AgentId get cli => const AgentId('cursor');
 
   @override
   bool appliesToProbe(AppProviderConfig provider) =>

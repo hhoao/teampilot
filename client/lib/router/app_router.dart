@@ -1,11 +1,13 @@
 import 'dart:io';
 
+import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../cubits/config_cubit.dart';
-import '../models/app_provider_config.dart';
 import '../pages/config/config_workspace.dart';
 import '../pages/home_workspace/home_workspace_shell.dart';
 import '../pages/llm_config/llm_config_workspace.dart';
@@ -528,6 +530,9 @@ Widget _settingsChromeShell(
   );
 }
 
-CliTool _appProviderCliFromRoute(GoRouterState state) {
-  return CliTool.parse(state.pathParameters['cli']);
+AgentId _appProviderCliFromRoute(GoRouterState state) {
+  return decodeAgentId(
+    state.pathParameters['cli'],
+    fallback: kDefaultCli.value,
+  );
 }

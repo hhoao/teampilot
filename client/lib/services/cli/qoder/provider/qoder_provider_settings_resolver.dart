@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/app_provider_config.dart';
 import '../../../../models/team_config.dart';
 import '../../../../repositories/app_provider_repository.dart';
@@ -13,7 +14,7 @@ final class QoderProviderSettingsResolver {
     required HomeStorage storage,
     Filesystem? fs,
     AppProviderRepository? repository,
-    CliTool cli = CliTool.qoder,
+    AgentId cli = const AgentId('qoder'),
     String? toolKey,
   }) : _cli = cli,
        _toolKey = toolKey ?? cli.value,
@@ -22,7 +23,7 @@ final class QoderProviderSettingsResolver {
            AppProviderRepository(basePath: basePath, fs: fs, storage: storage);
 
   final AppProviderRepository _repository;
-  final CliTool _cli;
+  final AgentId _cli;
   final String _toolKey;
 
   Future<AppProviderConfig?> findById(String? providerId) async {

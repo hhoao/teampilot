@@ -10,9 +10,9 @@ import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 void main() {
   final registry = CliToolRegistry.builtIn();
 
-  const providers = AppProviderState(
+  final providers = AppProviderState(
     providersByCli: {
-      CliTool.claude: [
+      AgentId('claude'): [
         AppProviderConfig(
           id: 'claude-official',
           cli: AgentId('claude'),
@@ -27,7 +27,7 @@ void main() {
         ),
       ],
     },
-    selectedProviderIdByCli: {CliTool.claude: 'custom'},
+    selectedProviderIdByCli: {AgentId('claude'): 'custom'},
   );
 
   test('fills provider and model from global default when unset', () {

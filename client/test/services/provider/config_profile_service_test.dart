@@ -50,7 +50,7 @@ Future<void> _seedClaudeProvider(
       cwd: basePath,
     ),
   );
-  await repository.saveProviders(CliTool.claude, [
+  await repository.saveProviders(const AgentId('claude'), [
     AppProviderConfig(
       id: id,
       cli: AgentId('claude'),
@@ -79,7 +79,7 @@ Future<void> _seedCodexProvider(
       cwd: basePath,
     ),
   );
-  await repository.saveProviders(CliTool.codex, [
+  await repository.saveProviders(const AgentId('codex'), [
     AppProviderConfig(
       id: id,
       cli: AgentId('codex'),
@@ -1059,7 +1059,7 @@ base_url = "https://api.example.com/v1"
         basePath: homeBase.path,
         fs: homeFs,
         storage: fakeHomeStorage(),
-      ).saveProviders(CliTool.claude, [
+      ).saveProviders(const AgentId('claude'), [
         AppProviderConfig(
           id: 'deepseek',
           cli: AgentId('claude'),

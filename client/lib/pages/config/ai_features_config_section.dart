@@ -367,7 +367,11 @@ class _AiFeatureConfigureDialogState extends State<AiFeatureConfigureDialog> {
   void _applyProvider(String value) {
     final registry = CliToolRegistryScope.of(context);
     final appProviders = context.read<AppProviderCubit>().state;
-    final providers = aiFeatureProvidersForCli(_cli.agentId, appProviders, registry);
+    final providers = aiFeatureProvidersForCli(
+      _cli.agentId,
+      appProviders,
+      registry,
+    );
     final nextProvider = providers.where((p) => p.id == value).firstOrNull;
     final modelCap = registry.capability<ProviderCapability>(_cli);
     final nextModel =
@@ -392,7 +396,11 @@ class _AiFeatureConfigureDialogState extends State<AiFeatureConfigureDialog> {
       mode: PresetLaunchPickerMode.withCustomOption,
       eligiblePresets: eligiblePresets,
     );
-    final providers = aiFeatureProvidersForCli(_cli.agentId, appProviders, registry);
+    final providers = aiFeatureProvidersForCli(
+      _cli.agentId,
+      appProviders,
+      registry,
+    );
 
     return TpDialog(
       maxWidth: 680,
@@ -492,7 +500,7 @@ String _defaultProviderIdForCli(
   List<AppProviderConfig> providers,
   AppProviderState appProviders,
 ) {
-  final global = appProviders.selectedProviderIdByCli[cli];
+  final global = appProviders.selectedProviderIdByCli[cli.agentId];
   if (global != null && providers.any((p) => p.id == global)) {
     return global;
   }

@@ -1574,7 +1574,9 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
         registry: registry,
         providersByCli: {
           for (final cli in cliItems)
-            cli: providerCubit.state.providersFor(cli).toList(growable: false),
+            cli: providerCubit.state
+                .providersFor(cli.agentId)
+                .toList(growable: false),
         },
         cliItems: cliItems,
       );

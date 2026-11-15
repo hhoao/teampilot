@@ -1,3 +1,5 @@
+import '../../services/cli/registry/agent_ports/app_agent_registry.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import '../../services/cli/registry/capabilities/provider_capability.dart';
 import '../../services/cli/registry/cli_tool_registry.dart';
@@ -47,7 +49,7 @@ class _ProviderListHeaderState {
   });
 
   final bool isLoading;
-  final CliTool selectedCli;
+  final AgentId selectedCli;
 
   @override
   bool operator ==(Object other) {
@@ -253,8 +255,8 @@ class _ProviderListControls extends StatelessWidget {
   final VoidCallback onAdd;
   final Future<void> Function() onImport;
   final bool isLoading;
-  final CliTool selectedCli;
-  final ValueChanged<CliTool> onCliChanged;
+  final AgentId selectedCli;
+  final ValueChanged<AgentId> onCliChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -322,16 +324,20 @@ class _ProviderListControls extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-          child: TpSelect<CliTool>(
-            items: CliTool.values,
+          child: TpSelect<AgentId>(
+            items: AppAgentRegistry.instance.builtInIds,
             initialItem: selectedCli,
             itemLabel: (cli) {
-              final def = CliToolRegistryScope.maybeOf(context)?.tryGet(cli);
+              final def = CliToolRegistryScope.maybeOf(
+                context,
+              )?.tryGet(legacyCliOf(cli));
               return def == null ? cli.value : cliDisplayName(def, l10n);
             },
-            itemBuilder: cliDropdownItemBuilder(
+            itemBuilder: (context, cli) => cliDropdownRow(
+              context,
+              cli: legacyCliOf(cli),
+              label: l10n.appProviderToolLabel(cli),
               registry: CliToolRegistryScope.maybeOf(context),
-              l10n: l10n,
             ),
             onChanged: (cli) {
               if (cli != null) onCliChanged(cli);

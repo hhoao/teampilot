@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot/models/agent_identity.dart';
 import '../../../../models/app_provider_config.dart';
 import '../../../../models/launch_security_policy.dart';
 import '../../../../utils/logging/logger_utils.dart';
@@ -200,7 +201,7 @@ final class QoderHeadlessCapability
       basePath: basePath,
       fs: fs,
       storage: homeStorage,
-      cli: flavor.cli,
+      cli: flavor.cli.agentId,
     );
     final byId = await resolver.findById(ctx.providerId);
     if (byId != null) return byId;

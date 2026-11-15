@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../models/agent_identity.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -48,7 +49,7 @@ typedef HeadlessProcessRunner =
     });
 
 typedef HeadlessProviderResolver =
-    Future<AppProviderConfig?> Function(CliTool cli, String id);
+    Future<AppProviderConfig?> Function(AgentId cli, String id);
 
 typedef HeadlessExecutableResolver = Future<String?> Function(String name);
 
@@ -241,7 +242,7 @@ class HeadlessAiService {
       );
     }
 
-    final provider = await _resolveProvider(cli, setting.providerId);
+    final provider = await _resolveProvider(cli.agentId, setting.providerId);
     final model = setting.model.trim().isNotEmpty
         ? setting.model.trim()
         : (provider?.defaultModel.trim() ?? '');
@@ -405,7 +406,7 @@ class HeadlessAiService {
       );
     }
 
-    final provider = await _resolveProvider(cli, setting.providerId);
+    final provider = await _resolveProvider(cli.agentId, setting.providerId);
     final model = setting.model.trim().isNotEmpty
         ? setting.model.trim()
         : (provider?.defaultModel.trim() ?? '');

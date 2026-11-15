@@ -54,8 +54,7 @@ class _CliPresetEditDialogState extends State<CliPresetEditDialog> {
     super.initState();
     final p = widget.existing ?? widget.draft;
     _nameCtl = TextEditingController(text: p?.name ?? '');
-    _cli = widget.lockCli ??
-        (p == null ? kDefaultCli : legacyCliOf(p.cli));
+    _cli = widget.lockCli ?? (p == null ? kDefaultCli : legacyCliOf(p.cli));
     _providerId = p?.provider ?? '';
     _modelId = p?.model ?? '';
     _effortId = p?.effort ?? '';
@@ -114,7 +113,7 @@ class _CliPresetEditDialogState extends State<CliPresetEditDialog> {
     final providers = context
         .watch<AppProviderCubit>()
         .state
-        .providersFor(_cli)
+        .providersFor(_cli.agentId)
         .toList(growable: false);
     final selectedProvider = _selectedProvider(providers);
     final hideModelPicker = workspaceCliHidesModelPicker(

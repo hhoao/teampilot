@@ -1,3 +1,4 @@
+import '../../../services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -52,7 +53,10 @@ class _OnboardingProviderImportStepState
   }
 
   List<AppProviderConfig> _allProviders(AppProviderCubit cubit) {
-    return [for (final cli in CliTool.values) ...cubit.state.providersFor(cli)];
+    return [
+      for (final cli in AppAgentRegistry.instance.builtInIds)
+        ...cubit.state.providersFor(cli),
+    ];
   }
 
   Future<void> _import() async {

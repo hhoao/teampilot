@@ -39,7 +39,7 @@ void main() {
   });
 
   Future<void> seedProviders() async {
-    await repository.saveProviders(CliTool.claude, [
+    await repository.saveProviders(const AgentId('claude'), [
       const AppProviderConfig(
         id: 'official',
         cli: AgentId('claude'),

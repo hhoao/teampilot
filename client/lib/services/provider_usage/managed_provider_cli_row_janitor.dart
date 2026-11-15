@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import '../../models/app_provider_config.dart';
 import '../../models/managed_provider.dart';
 import '../../cubits/app_provider_cubit.dart';
@@ -23,10 +24,10 @@ class ManagedProviderCliRowJanitor {
        _basePath = basePath.trim(),
        _appProviderCubit = appProviderCubit;
 
-  static const _sharedRowIds = <CliTool, String>{
-    CliTool.cursor: 'cursor-account',
-    CliTool.claude: 'claude-official',
-    CliTool.codex: 'openai-official',
+  static final _sharedRowIds = <AgentId, String>{
+    AgentId('cursor'): 'cursor-account',
+    AgentId('claude'): 'claude-official',
+    AgentId('codex'): 'openai-official',
   };
 
   /// One-shot marker for the legacy shared-row deletion. Provider add-forms
@@ -35,11 +36,11 @@ class ManagedProviderCliRowJanitor {
   /// boot would wipe the re-added row and its OAuth credentials in a loop.
   static const _sweptMarkerFile = '.managed-provider-shared-rows-swept';
 
-  static const _clis = <CliTool>{
-    CliTool.cursor,
-    CliTool.claude,
-    CliTool.codex,
-    CliTool.codebuddy,
+  static final _clis = <AgentId>{
+    AgentId('cursor'),
+    AgentId('claude'),
+    AgentId('codex'),
+    AgentId('codebuddy'),
   };
 
   final Filesystem _fs;
@@ -49,7 +50,7 @@ class ManagedProviderCliRowJanitor {
   /// Removes [rowId] from [cli]'s catalog and deletes
   /// `providers/<cli>/<rowId>/` from disk (credentials included).
   Future<void> removeDedicatedRow({
-    required CliTool cli,
+    required AgentId cli,
     required String rowId,
   }) async {
     final cubit = _appProviderCubit;
@@ -112,7 +113,7 @@ class ManagedProviderCliRowJanitor {
     }
   }
 
-  Future<void> _removeProviderDir(CliTool cli, String rowId) async {
+  Future<void> _removeProviderDir(AgentId cli, String rowId) async {
     final dir = _fs.pathContext.join(
       _basePath,
       'providers',

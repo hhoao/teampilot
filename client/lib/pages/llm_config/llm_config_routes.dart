@@ -1,18 +1,18 @@
-import '../../models/app_provider_config.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 // LLM 配置页统一留白（8dp 网格）。
 
-String llmCliRoute(CliTool cli) => '/providers/${cli.value}';
+String llmCliRoute(AgentId cli) => '/providers/${cli.value}';
 
-String llmProviderAddRoute(CliTool cli) => '${llmCliRoute(cli)}/provider/add';
+String llmProviderAddRoute(AgentId cli) => '${llmCliRoute(cli)}/provider/add';
 
-String llmProviderConfigRoute(CliTool cli, String providerName) =>
+String llmProviderConfigRoute(AgentId cli, String providerName) =>
     '${llmCliRoute(cli)}/provider/${Uri.encodeComponent(providerName)}';
 
-String llmProviderEditRoute(CliTool cli, String providerName) =>
+String llmProviderEditRoute(AgentId cli, String providerName) =>
     '${llmProviderConfigRoute(cli, providerName)}/edit';
 
-String llmProviderModelsRoute(CliTool cli, String providerName) =>
+String llmProviderModelsRoute(AgentId cli, String providerName) =>
     '${llmProviderConfigRoute(cli, providerName)}/models';
 
 const double kLlmInsetH = 16;

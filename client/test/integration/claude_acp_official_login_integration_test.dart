@@ -74,7 +74,7 @@ void main() {
         basePath: root,
         fs: fs,
         storage: testHomeStorage,
-      ).saveProviders(CliTool.claude, [
+      ).saveProviders(const AgentId('claude'), [
         AppProviderConfig(
           id: providerId,
           cli: AgentId('claude'),

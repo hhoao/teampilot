@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../models/app_provider_config.dart';
 import '../../../models/llm_config.dart';
 import '../../storage/runtime_layout.dart';
@@ -9,7 +10,7 @@ final class FlashskyaiProviderPersistence extends ProviderPersistenceStrategy {
   const FlashskyaiProviderPersistence();
 
   @override
-  CliTool get cli => CliTool.flashskyai;
+  AgentId get cli => const AgentId('flashskyai');
 
   @override
   Future<void> reconcileSaved(

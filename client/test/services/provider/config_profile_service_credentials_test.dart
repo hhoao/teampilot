@@ -46,7 +46,7 @@ void main() {
   );
 
   Future<void> seedOfficialProvider(String id) async {
-    await repository.saveProviders(CliTool.claude, [
+    await repository.saveProviders(const AgentId('claude'), [
       AppProviderConfig(
         id: id,
         cli: AgentId('claude'),
@@ -58,7 +58,7 @@ void main() {
   }
 
   test('official launch links provider credentials into session dir', () async {
-    await repository.saveProviders(CliTool.claude, [
+    await repository.saveProviders(const AgentId('claude'), [
       AppProviderConfig(
         id: 'work',
         cli: AgentId('claude'),
@@ -171,7 +171,7 @@ void main() {
         home: home,
         storage: testHomeStorage,
       );
-      await repository.saveProviders(CliTool.claude, [
+      await repository.saveProviders(const AgentId('claude'), [
         const AppProviderConfig(
           id: 'leaky',
           cli: AgentId('claude'),

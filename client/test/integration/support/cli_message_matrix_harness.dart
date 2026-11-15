@@ -310,7 +310,7 @@ final class CliMessageMatrixHarness {
     await AppProviderRepository(
       basePath: testHomeStorage.paths.basePath,
       storage: testHomeStorage,
-    ).saveProviders(profile.tool, providers);
+    ).saveProviders(profile.tool.agentId, providers);
   }
 
   /// Builds ChatCubit (+ optional production-shaped AiHistoryCubit).

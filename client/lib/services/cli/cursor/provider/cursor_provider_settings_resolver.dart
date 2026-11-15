@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/app_provider_config.dart';
 import '../../../../models/team_config.dart';
 import '../../../../repositories/app_provider_repository.dart';
@@ -18,7 +19,7 @@ final class CursorProviderSettingsResolver {
   Future<AppProviderConfig?> findById(String? providerId) async {
     final trimmed = providerId?.trim() ?? '';
     if (trimmed.isEmpty) return null;
-    return _repository.findById(CliTool.cursor, trimmed);
+    return _repository.findById(const AgentId('cursor'), trimmed);
   }
 
   Future<String?> resolveProviderId(
@@ -44,7 +45,9 @@ final class CursorProviderSettingsResolver {
       if (provider != null) return fromMember;
     }
 
-    final cursorProviders = await _repository.loadProviders(CliTool.cursor);
+    final cursorProviders = await _repository.loadProviders(
+      const AgentId('cursor'),
+    );
     if (cursorProviders.length == 1) return cursorProviders.first.id;
     return null;
   }

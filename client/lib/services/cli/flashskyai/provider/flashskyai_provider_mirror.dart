@@ -26,7 +26,9 @@ class FlashskyaiProviderMirror {
   Future<FlashskyaiProviderMirrorResult> mirror(
     List<AppProviderConfig> providers,
   ) async {
-    final existing = await _repository.loadProviders(CliTool.flashskyai);
+    final existing = await _repository.loadProviders(
+      const AgentId('flashskyai'),
+    );
     final byId = {for (final provider in existing) provider.id: provider};
     final existingModelIds = <String>{
       for (final provider in existing) ..._modelIds(provider),
@@ -48,7 +50,10 @@ class FlashskyaiProviderMirror {
       added++;
     }
     if (added > 0) {
-      await _repository.saveProviders(CliTool.flashskyai, byId.values.toList());
+      await _repository.saveProviders(
+        const AgentId('flashskyai'),
+        byId.values.toList(),
+      );
     }
     return FlashskyaiProviderMirrorResult(added: added, skipped: skipped);
   }

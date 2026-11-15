@@ -29,9 +29,9 @@ void main() {
   });
 
   test('loads empty list when cli providers file is missing', () async {
-    expect(await repo.loadProviders(CliTool.claude), isEmpty);
-    expect(await repo.loadProviders(CliTool.codex), isEmpty);
-    expect(await repo.loadProviders(CliTool.flashskyai), isEmpty);
+    expect(await repo.loadProviders(const AgentId('claude')), isEmpty);
+    expect(await repo.loadProviders(const AgentId('codex')), isEmpty);
+    expect(await repo.loadProviders(const AgentId('flashskyai')), isEmpty);
   });
 
   test('saves and reloads providers under cli-specific catalogs', () async {
@@ -50,19 +50,19 @@ void main() {
       defaultModel: 'gpt-5.4',
     );
 
-    await repo.saveProviders(CliTool.claude, [claudeProvider]);
-    await repo.saveProviders(CliTool.codex, [codexProvider]);
+    await repo.saveProviders(const AgentId('claude'), [claudeProvider]);
+    await repo.saveProviders(const AgentId('codex'), [codexProvider]);
 
     expect(
       await File(p.join(root.path, 'providers', 'providers.json')).exists(),
       isFalse,
     );
     expect(
-      (await repo.loadProviders(CliTool.claude)).single.baseUrl,
+      (await repo.loadProviders(const AgentId('claude'))).single.baseUrl,
       'https://api.deepseek.com/anthropic',
     );
     expect(
-      (await repo.loadProviders(CliTool.codex)).single.baseUrl,
+      (await repo.loadProviders(const AgentId('codex'))).single.baseUrl,
       'https://api.deepseek.com/v1',
     );
   });
@@ -78,7 +78,7 @@ void main() {
 }
 ''');
 
-    expect(await repo.loadProviders(CliTool.claude), isEmpty);
+    expect(await repo.loadProviders(const AgentId('claude')), isEmpty);
   });
 
   test(
@@ -90,13 +90,13 @@ void main() {
         name: 'DeepSeek',
         apiKey: 'sk-secret',
       );
-      await repo.saveProviders(CliTool.claude, [original]);
+      await repo.saveProviders(const AgentId('claude'), [original]);
 
-      await repo.saveProviders(CliTool.claude, [
+      await repo.saveProviders(const AgentId('claude'), [
         original.copyWith(name: 'DeepSeek Renamed', apiKey: ''),
       ]);
 
-      final loaded = await repo.loadProviders(CliTool.claude);
+      final loaded = await repo.loadProviders(const AgentId('claude'));
       expect(loaded.single.apiKey, 'sk-secret');
       expect(loaded.single.name, 'DeepSeek Renamed');
     },
@@ -112,7 +112,7 @@ void main() {
       defaultModel: 'gpt-5.4',
     );
 
-    await repo.saveProviders(CliTool.codex, [provider]);
+    await repo.saveProviders(const AgentId('codex'), [provider]);
 
     expect(
       await File(
@@ -141,7 +141,7 @@ void main() {
         config: {'provider_type': 'openai'},
       );
 
-      await repo.saveProviders(CliTool.flashskyai, [provider]);
+      await repo.saveProviders(const AgentId('flashskyai'), [provider]);
 
       final appFile = File(
         p.join(root.path, 'cli-defaults', 'flashskyai', 'llm_config.json'),
@@ -176,16 +176,22 @@ void main() {
         cli: AgentId('claude'),
         name: 'Test Provider',
       );
-      await dynamicRepo.saveProviders(CliTool.claude, [provider]);
-      expect(await dynamicRepo.loadProviders(CliTool.claude), hasLength(1));
+      await dynamicRepo.saveProviders(const AgentId('claude'), [provider]);
+      expect(
+        await dynamicRepo.loadProviders(const AgentId('claude')),
+        hasLength(1),
+      );
 
       await storage.swap(testRuntimeContext(rootB.path));
 
-      expect(await dynamicRepo.loadProviders(CliTool.claude), isEmpty);
+      expect(await dynamicRepo.loadProviders(const AgentId('claude')), isEmpty);
 
       await storage.swap(testRuntimeContext(rootA.path));
 
-      expect(await dynamicRepo.loadProviders(CliTool.claude), hasLength(1));
+      expect(
+        await dynamicRepo.loadProviders(const AgentId('claude')),
+        hasLength(1),
+      );
     },
   );
 
@@ -197,7 +203,7 @@ void main() {
       apiKey: 'sk-test',
       baseUrl: 'https://api.deepseek.com/v1',
     );
-    await repo.saveProviders(CliTool.codex, [provider]);
+    await repo.saveProviders(const AgentId('codex'), [provider]);
 
     expect(
       await Directory(
@@ -206,7 +212,7 @@ void main() {
       isTrue,
     );
 
-    await repo.saveProviders(CliTool.codex, const []);
+    await repo.saveProviders(const AgentId('codex'), const []);
 
     expect(
       await Directory(

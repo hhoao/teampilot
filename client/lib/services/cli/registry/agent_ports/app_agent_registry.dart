@@ -23,6 +23,13 @@ final class AppAgentRegistry {
 
   AgentRegistry get registry => _registry;
 
+  /// Every built-in identity, in bundle order.
+  ///
+  /// Unlike `registry.all` this is a compile-time constant, so code paths that
+  /// run before [configure] (bootstrap, storage layout, vault import) can
+  /// enumerate agents without risking an empty registry.
+  List<AgentId> get builtInIds => builtInAgentIds;
+
   void configure({required HomeStorage storage}) {
     if (_configured) return;
     _configured = true;

@@ -121,7 +121,7 @@ class MemberLaunchInheritSummary extends StatelessWidget {
     if (bundle.sourcePreset != null) {
       final preset = bundle.sourcePreset!;
       final provider = providerConfigForPreset(
-        providers: providerState.providersFor(legacyCliOf(preset.cli)),
+        providers: providerState.providersFor(preset.cli),
         preset: preset,
       );
       return presetPickerSubtitle(
@@ -135,7 +135,7 @@ class MemberLaunchInheritSummary extends StatelessWidget {
     final def = registry.tryGet(legacyCliOf(bundle.cli));
     final cliName = def != null ? cliDisplayName(def, l10n) : bundle.cli.value;
     AppProviderConfig? provider;
-    for (final p in providerState.providersFor(legacyCliOf(bundle.cli))) {
+    for (final p in providerState.providersFor(bundle.cli)) {
       if (p.id == bundle.provider.trim()) {
         provider = p;
         break;

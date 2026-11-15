@@ -175,7 +175,7 @@ void main() {
 
       expect(teamCubit.state.selectedTeam!.activePresetId, presetId);
       expect(
-        appProviderCubit.state.selectedProviderIdByCli[CliTool.claude],
+        appProviderCubit.state.selectedProviderIdByCli[const AgentId('claude')],
         'deepseek',
       );
 

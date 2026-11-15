@@ -34,7 +34,7 @@ void main() {
     final providers = await AppProviderRepository(
       basePath: testHomeStorage.paths.basePath,
       storage: testHomeStorage,
-    ).loadProviders(CliTool.claude);
+    ).loadProviders(const AgentId('claude'));
     expect(providers, hasLength(1));
     expect(providers.single.id, kMatrixSimpleProviderId);
     expect(providers.single.apiKey, simpleScriptApiKey);

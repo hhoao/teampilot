@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/app_provider_config.dart';
 import '../../../../models/team_config.dart';
 import '../../../../repositories/app_provider_repository.dart';
@@ -22,7 +23,7 @@ final class CodebuddyProviderSettingsResolver {
   Future<AppProviderConfig?> findById(String? providerId) async {
     final trimmed = providerId?.trim() ?? '';
     if (trimmed.isEmpty) return null;
-    return _repository.findById(CliTool.codebuddy, trimmed);
+    return _repository.findById(const AgentId('codebuddy'), trimmed);
   }
 
   Future<String?> resolveProviderId(
@@ -46,7 +47,9 @@ final class CodebuddyProviderSettingsResolver {
       if (await findById(fromMember) != null) return fromMember;
     }
 
-    final providers = await _repository.loadProviders(CliTool.codebuddy);
+    final providers = await _repository.loadProviders(
+      const AgentId('codebuddy'),
+    );
     if (providers.length == 1) return providers.first.id;
     return null;
   }
@@ -72,7 +75,9 @@ final class CodebuddyProviderSettingsResolver {
   /// The single catalogued provider, if exactly one exists (standalone
   /// default).
   Future<AppProviderConfig?> resolveSole() async {
-    final providers = await _repository.loadProviders(CliTool.codebuddy);
+    final providers = await _repository.loadProviders(
+      const AgentId('codebuddy'),
+    );
     if (providers.length == 1) return providers.first;
     return null;
   }

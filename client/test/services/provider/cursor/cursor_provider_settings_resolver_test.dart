@@ -28,7 +28,7 @@ void main() {
   });
 
   Future<void> seedCursorProviders(List<AppProviderConfig> providers) async {
-    await repository.saveProviders(CliTool.cursor, providers);
+    await repository.saveProviders(const AgentId('cursor'), providers);
   }
 
   test('resolveProviderId prefers member provider over team binding', () async {
@@ -38,7 +38,11 @@ void main() {
         cli: AgentId('cursor'),
         name: 'Member',
       ),
-      const AppProviderConfig(id: 'team-p', cli: AgentId('cursor'), name: 'Team'),
+      const AppProviderConfig(
+        id: 'team-p',
+        cli: AgentId('cursor'),
+        name: 'Team',
+      ),
     ]);
 
     const team = TeamProfile(
@@ -60,7 +64,11 @@ void main() {
 
   test('resolveProviderId falls back to team cursor binding', () async {
     await seedCursorProviders([
-      const AppProviderConfig(id: 'team-p', cli: AgentId('cursor'), name: 'Team'),
+      const AppProviderConfig(
+        id: 'team-p',
+        cli: AgentId('cursor'),
+        name: 'Team',
+      ),
     ]);
 
     const team = TeamProfile(
@@ -131,7 +139,11 @@ void main() {
         name: 'Member',
         baseUrl: 'https://api.example.com',
       ),
-      const AppProviderConfig(id: 'team-p', cli: AgentId('cursor'), name: 'Team'),
+      const AppProviderConfig(
+        id: 'team-p',
+        cli: AgentId('cursor'),
+        name: 'Team',
+      ),
     ]);
 
     const team = TeamProfile(
@@ -155,7 +167,11 @@ void main() {
 
   test('findById ignores unknown provider ids', () async {
     await seedCursorProviders([
-      const AppProviderConfig(id: 'known', cli: AgentId('cursor'), name: 'Known'),
+      const AppProviderConfig(
+        id: 'known',
+        cli: AgentId('cursor'),
+        name: 'Known',
+      ),
     ]);
 
     expect(await resolver.findById('known'), isNotNull);

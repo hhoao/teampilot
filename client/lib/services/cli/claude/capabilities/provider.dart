@@ -855,7 +855,7 @@ final class ClaudeProviderCapability extends CatalogModelCapability
     final providers = await providerCatalogRepository(
       catalog,
       storage: storage ?? _missingHomeStorage(),
-    ).loadProviders(CliTool.claude);
+    ).loadProviders(const AgentId('claude'));
     if (providers.isEmpty) return null;
     if (providers.length == 1) return providers.first.id;
 
@@ -982,7 +982,7 @@ final class ClaudeProviderCapability extends CatalogModelCapability
     final providers = await providerCatalogRepository(
       catalog,
       storage: storage ?? _missingHomeStorage(),
-    ).loadProviders(CliTool.claude);
+    ).loadProviders(const AgentId('claude'));
     final provider = providers.where((p) => p.id == providerId).firstOrNull;
     if (provider == null) return CredentialBindingKind.linked;
     return resolveCredentialBinding(provider);
