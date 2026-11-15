@@ -3657,3 +3657,51 @@ tool/clitool_endgame_report.dart`（client/ 下）输出上述 JSON 报告。ana
 - 报告脚本扩展后 analyze 无 issue；`agentPackageCoverage` 输出与独立 `find|wc` 核对一致。
 - 改的是 `tool/` + 文档，零 lib/test 改动；analyze 76/76；全量 `/tmp/spec10-37-full-suite.log` **EXIT=0**、`14:03 +12963 ~2: All tests passed!`、`[E]`0，一次通过。
 - `HEAD..main = 0`、worktree clean、分支不 merge / 不 PR。
+
+## 62. 端局路径 3 第一刀：`SimpleLaunchIdentity` 全类 AgentId 化
+
+日期 2026-11-15。BASE = `dc81800d3`（10.37）。
+
+### 62.1 起点
+
+§60/§61 已把两条路成本量化。用户的持续「继续」视为对**路径 3（保留 app 侧、改
+类型）**的自主推进授权——它是行为等价重构（不改用户可见行为、全量 suite 可验证、
+本地分支可回滚），与前面各批同性质。选最小的自洽切片先验证模式。
+
+### 62.2 切片：`models/simple_launch_identity.dart`
+
+该类除 `resolve({CliTool? cli})` 外**已全 AgentId**：字段 `cli` 是 `AgentId`、
+`copyWith` / `withOfficialDefaultProvider` / `applyToMember` 都用 AgentId。仅
+`resolve` 的参数是 `CliTool?`，内部只用 `cli?.agentId`（即 value）。
+
+**改动**：`CliTool? cli` → `AgentId? cli`；`(cli?.agentId ?? kDefaultAgentId)` →
+`(cli ?? kDefaultAgentId)`。**行为等价**（`cli?.agentId` = `AgentId(cli.value)`）。
+
+调用方（7 处）：
+- `session_provisional_builder` / `landing_draft_resolver` 的两个 `cli: cli`（上游仍
+  `CliTool?`）→ `cli: cli?.agentId`（边界桥，最小改动）。
+- `landing_draft_resolver:70` `cli: legacyCliOf(identity.cli)` → `cli: identity.cli`
+  —— **消除 1 个 legacyCliOf 桥**（identity.cli 本就是 AgentId）。
+- `workspace_landing_generation_submit:82` `cli: legacyCliOf(resolvedGenerator!.cli)`
+  → `cli: resolvedGenerator!.cli` —— **再消除 1 个桥**。
+- `automation_dispatcher` 不传 cli，无需改。
+- `simple_launch_identity_test.dart` 7 处 `CliTool.x` → `AgentId('x')`；移除因此无用的
+  `team_config.dart` import。
+
+### 62.3 效果
+
+| 指标 | 前 | 后 |
+|---|---|---|
+| `CliTool` 引用（`\bCliTool\b`） | 762 | 760 |
+| `legacyCliOf(` | 152 | **151** |
+
+削减很小（这是最保守的第一刀，验证模式），但**证明端局可按「自洽切片 + analyze
+驱动 + 全量验证」推进**，无需一次 762 处。后续同样手法：找「除个别参数外已
+AgentId」的类/模块，逐个推边界、消 legacyCliOf。
+
+### 62.4 验证
+
+- `flutter analyze` **76 / 0**（stash 前后 diff 空：先引入 1 个 unused_import 已清）。
+- 定向 models/simple_launch / utils/workspace / chat/launch/session / automation /
+  pages/home_workspace/workspace **+402 全绿**。
+- 全量 suite 见交付汇报。
