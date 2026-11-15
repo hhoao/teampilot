@@ -211,7 +211,11 @@ void main() {
   });
 
   test('round trips cli and defaults to claude for legacy json', () {
-    const team = TeamProfile(id: 'team-1', name: 'hello', cli: AgentId('codex'));
+    const team = TeamProfile(
+      id: 'team-1',
+      name: 'hello',
+      cli: AgentId('codex'),
+    );
     final decoded = TeamProfile.fromJson(team.toJson());
     expect(decoded.cli, const AgentId('codex'));
 
@@ -255,6 +259,22 @@ void main() {
     expect(team.copyWith(name: 'x').loop, isTrue);
     expect(team.copyWith(loop: null, updateLoop: true).loop, isNull);
     expect(team.copyWith(loop: false, updateLoop: true).loop, isFalse);
+  });
+
+  // A nullable AgentId plus a default-false flag: `copyWith(cli: x)` alone
+  // silently keeps the old cli (updateCli defaults false). Every production
+  // caller passes `updateCli: true`; this pins that contract so a change to the
+  // flag's default or to `updateCli ? cli : this.cli` cannot regress silently.
+  test('copyWith updateCli applies or clears member cli only when set', () {
+    const m = TeamMemberConfig(id: 'm', name: 'a', cli: AgentId('claude'));
+
+    expect(m.copyWith(name: 'x').cli, const AgentId('claude'));
+    expect(m.copyWith(cli: AgentId('codex')).cli, const AgentId('claude'));
+    expect(
+      m.copyWith(cli: AgentId('codex'), updateCli: true).cli,
+      const AgentId('codex'),
+    );
+    expect(m.copyWith(cli: null, updateCli: true).cli, isNull);
   });
 
   test('TeamProfile round-trips pluginIds', () {
@@ -314,7 +334,10 @@ void main() {
     expect(inherit.cli, isNull);
     expect(inherit.inheritsTeamPreset, isTrue);
 
-    expect(TeamMemberConfig.fromJson(m.toJson()).cli, const AgentId('flashskyai'));
+    expect(
+      TeamMemberConfig.fromJson(m.toJson()).cli,
+      const AgentId('flashskyai'),
+    );
     expect(m.toJson()['cli'], 'flashskyai');
     expect(inherit.toJson().containsKey('cli'), isFalse);
   });
