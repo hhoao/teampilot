@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/widgets/cli/cli_brand_icon.dart';
 
@@ -14,7 +14,7 @@ void main() {
     final ids = AppAgentRegistry.instance.registry.all
         .map((d) => d.id.value)
         .toList();
-    expect(ids, hasLength(11));
+    expect(ids, hasLength(AppAgentRegistry.instance.builtInIds.length));
     for (final id in ids) {
       expect(
         agentFallbackIcon(id),
@@ -24,15 +24,18 @@ void main() {
     }
   });
 
-  test('cliToolIconData resolves every CliTool through the table', () {
-    for (final cli in CliTool.values) {
-      expect(
-        cliToolIconData(cli),
-        agentFallbackIcon(cli.value),
-        reason: '${cli.value} icon mismatch',
-      );
-    }
-  });
+  test(
+    'cliToolIconData resolves every built-in identity through the table',
+    () {
+      for (final id in AppAgentRegistry.instance.builtInIds) {
+        expect(
+          cliToolIconData(legacyCliOf(id)),
+          agentFallbackIcon(id.value),
+          reason: '${id.value} icon mismatch',
+        );
+      }
+    },
+  );
 
   test('unknown identities fall back to the generic terminal icon', () {
     expect(agentFallbackIcon('no-such-agent'), isNull);

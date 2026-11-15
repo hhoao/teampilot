@@ -72,7 +72,7 @@ class _ProviderCredentialActionBarState
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(
-          _sectionTitle(l10n, widget.provider.cli),
+          providerCredentialSectionTitle(l10n, widget.provider.cli),
           style: TpTextStyles.of(context).mdSemiboldTightSnug,
         ),
         const SizedBox(width: 8),
@@ -129,7 +129,11 @@ class _ProviderCredentialActionBarState
     required ProviderCapability capability,
     required ProviderCredentialActionSpec spec,
   }) {
-    final label = _actionLabel(context.l10n, widget.provider.cli, spec.kind);
+    final label = providerCredentialActionLabel(
+      context.l10n,
+      widget.provider.cli,
+      spec.kind,
+    );
     final onPressed = _running
         ? null
         : throttledOnPressed(
@@ -270,7 +274,7 @@ class _ProviderCredentialActionBarState
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['json'],
-      dialogTitle: _actionLabel(
+      dialogTitle: providerCredentialActionLabel(
         l10n,
         provider.cli,
         ProviderCredentialActionKind.importFile,
@@ -292,7 +296,7 @@ class _ProviderCredentialActionBarState
   Future<void> _importDirectory(AppProviderConfig provider) async {
     final l10n = context.l10n;
     final directory = await FilePicker.platform.getDirectoryPath(
-      dialogTitle: _actionLabel(
+      dialogTitle: providerCredentialActionLabel(
         l10n,
         provider.cli,
         ProviderCredentialActionKind.importDirectory,
@@ -317,7 +321,7 @@ class _ProviderCredentialActionBarState
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['json'],
-      dialogTitle: _actionLabel(
+      dialogTitle: providerCredentialActionLabel(
         l10n,
         provider.cli,
         ProviderCredentialActionKind.importDirectory,
@@ -374,14 +378,14 @@ class _ProviderCredentialActionBarState
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TpDialogHeader(
-              title: _actionLabel(
+              title: providerCredentialActionLabel(
                 l10n,
                 provider.cli,
                 ProviderCredentialActionKind.revoke,
               ),
             ),
             const SizedBox(height: 16),
-            Text(_revokeConfirmMessage(l10n, provider)),
+            Text(providerCredentialRevokeConfirmMessage(l10n, provider)),
             TpDialogActions(
               children: [
                 TextButton(
@@ -456,7 +460,7 @@ class ProviderCredentialStatusBadge extends StatelessWidget {
   }
 }
 
-String _sectionTitle(AppLocalizations l10n, AgentId cli) {
+String providerCredentialSectionTitle(AppLocalizations l10n, AgentId cli) {
   return switch (cli.value) {
     'claude' => l10n.claude.officialCredentialsTitle,
     'cursor' => l10n.appProvider.toolCursor,
@@ -473,7 +477,7 @@ String _sectionTitle(AppLocalizations l10n, AgentId cli) {
   };
 }
 
-String _actionLabel(
+String providerCredentialActionLabel(
   AppLocalizations l10n,
   AgentId cli,
   ProviderCredentialActionKind kind,
@@ -548,7 +552,7 @@ String _unauthenticatedLabel(AppLocalizations l10n) {
   return l10n.provider.credentialsUnauthenticated;
 }
 
-String _revokeConfirmMessage(
+String providerCredentialRevokeConfirmMessage(
   AppLocalizations l10n,
   AppProviderConfig provider,
 ) {
