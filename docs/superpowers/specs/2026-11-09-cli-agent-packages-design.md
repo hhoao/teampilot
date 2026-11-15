@@ -2935,3 +2935,39 @@ enum CliTool implements AgentIdentityRef { … }             // 已有 value 字
 3. 或**端局一次性翻转**（§47.1 实测 614 错误 / 233 文件，须单提交完成）。
 
 在此之前继续做小批次类型搬运是负收益，建议停在此检查点。
+
+## 50. Spec 10.27 验收记录（双轨身份集合契约 + `decode` 兜底可观测）
+
+日期 2026-11-15。BASE = `e4dcab23e`（10.26 + §49.5 方向判定）。**状态：`DONE`（全绿，一次通过）**。
+
+### 50.1 缺口
+
+§49.5 判定机械类型搬运到头，但勘察发现一个**不需产品决策、且是当前架构最大隐性风险**的缺口：项目里有三份各自独立的「11」——`CliTool.values.length == 11`（手写枚举）、`app.registry.all.length == 11`（运行时注册结果）、`builtInAgentIds`（10.23 由 builder 从 agent 包生成的编译期权威列表）——**没有任何测试把手写枚举与生成列表逐值锁住**。
+
+后果：新增 agent 包却漏加 `CliTool` 枚举值不会被 CI 发现，只会在运行时被 `cliToolOf` 返回 null、由 `legacyCliOf` 静默降级成 claude。10.18 只拴了 `kDefaultAgentId` vs `kDefaultCli` 一个常量，10.24 给 `legacyCliOf` 加的 assert 也只在 debug 生效且有兜底。
+
+### 50.2 交付
+
+| commit | 内容 |
+|---|---|
+| `e7d51a449` | `test(identity): lock the double-track identity set and make CliTool.decode fallback observable` —— **3 文件 +73/−3** |
+
+- **`team_config_cli_tool_test.dart`**：以 `AppAgentRegistry.instance.builtInIds` 为权威源，4 条契约 —— 每个生成身份都有枚举值且 `tryParse` 回环、每个枚举值都在生成列表、两集合完全相等且 `cliToolOf(id)` 对每个内置身份非空（**保证 10.24 的 `legacyCliOf` assert 前提成立**）、`CliTool.values.length == builtInIds.length`。两者顺序不同（枚举是历史顺序，生成列表按 id 字典序），一律 set 比较。
+- **`app_agent_registry_test.dart`**：`expect(app.registry.all.length, 11)` → 逐值断言 `registry.all.map(id.value)` 的集合等于 `app.builtInIds.map(id.value)` + 长度相等。这样「生成了但注册失败」也会被测到。
+- **`team_config.dart`**：`CliTool.decode` 原为 `tryParse(raw) ?? claude`，把**合法但未知**的 UI 值静默误标成 claude。加 debug `assert`（release 保留兜底），并明确区分两个 API 语义：`decode` 用于 app 自己产出的值（下拉项），`parse` 用于持久化容错（**不加** assert，避免旧数据破坏加载）。测试验证 `decode('not-a-cli')` 抛 `AssertionError` 而 `parse('not-a-cli')` 仍落 claude。
+
+### 50.3 §47.4 的教训被正确应用
+
+10.24 曾给 `decodeAgentId` 加「无法解析却回落」的 assert，随后撤回：`tryDecodeAgentId` 只校验字符格式，任何合法字符串都会作为身份返回，**根本不触发 fallback**，那条 assert 只会误伤合法输入。
+
+`CliTool.decode` 不同：`tryParse` 只在枚举命中时返回非空，未知值必然落到 fallback —— **assert 条件精确成立**，能区分「缺失」与「错误」。同一加固手法，是否成立取决于解析器的语义，不能照搬。
+
+### 50.4 验证（实测）
+
+- `flutter analyze` **76 / 0**（= 基线，0 新增）。
+- 定向：`team_config_cli_tool_test` + `app_agent_registry_test` + `agent_identity_test` **+24 全绿**。
+- 全量 `/tmp/spec10-27-full-suite.log` **EXIT=0**、`11:13 +12827 ~2: All tests passed!`、`[E]`0（+5 新用例）——同时是 `CliTool.decode` 那条 assert 的真实门禁：11 个 lib 调用点若有任何一个传入非枚举值会立刻红，实测零触发。
+
+### 50.5 结转
+
+契约锁住了「身份集合」，但**「同一未知字符串在两条解析路径语义不同」**仍是双轨固有代价：`tryDecodeAgentId('future-agent')` 保留 `AgentId('future-agent')`，而 `CliTool.decode('future-agent')` 落 claude。统一需要动持久化语义，属产品级决策，与 §49.5 三条路径并列。
