@@ -3801,3 +3801,84 @@ unused 后删除。**调用方 0 改动、0 连锁**。
 - `CliTool` 引用 752 → **746**（-6）。端局累计 762 → 746。
 - 全量 `/tmp/spec10-40-full-suite.log` **EXIT=0**、`15:40 +12963 ~2: All tests passed!`、`[E]`0，一次通过。
 - `HEAD..main = 0`、worktree clean、分支不 merge / 不 PR。
+
+## 65. 端局第四刀：放宽 5 文件 7 参数 + 剩余候选分类地图
+
+日期 2026-11-15。BASE = `584ba1408`（10.40）。
+
+### 65.1 本批动作
+
+延续 §63/§64 的「只做身份查询的 `CliTool` 参数 → `AgentIdentityRef`」模式（10.25
+端口，调用方零改动、行为等价）。脚本筛 65 个「`lits=0`、无 enum 操作、只
+`capability`/`.value`」候选，按连锁风险逐个用 `flutter analyze` 兜底：
+
+| 文件 | 放宽数 | cli 用途 |
+|---|---|---|
+| `install_job_enqueue` | 1 | `.value` |
+| `cc_switch_catalog_import` | 1 | `.value` |
+| `remote_credential_materializer` | 1 | `.value` |
+| `remember_remote_cli_path` | 2 | `.value` |
+| `team_generation_compatibility` | 2 | `capability` |
+
+合计 **7 处** `CliTool` 参数声明 → `AgentIdentityRef`。各加 `agent_id.dart` import、
+删 3 个因此 unused 的 `team_config.dart` import。`CliTool` 引用 746 → **739**，
+端局累计 762 → 739（-23 / 4 刀）。
+
+### 65.2 analyze 兜底回退的 7 个（揭示真实纠缠）
+
+脚本批量放宽 16 个候选后 `analyze` 报 12 个 error，逐个回退：
+
+- **透传给下游 `CliTool` 参数**（5）：`remote_preflight_cli_install`、
+  `resource_provisioning_service`、`team_pilot_usage_scan_target_provider`、
+  `session_history_context_builder`、`hook_seat_context_completer` —— 放宽上游参数
+  后，调用点把 `AgentIdentityRef` 喂给仍收 `CliTool` 的下游。要放宽需**连带下游**。
+- **数据类字段 / map 键**（2）：`local_cli_readiness_banner`（`Map<CliTool,…>` 键 +
+  透传）、`ai_feature_setting_resolver`（`defaultCli.agentId` 是 `CliTool` 扩展 getter，
+  `AgentIdentityRef` 无此 getter）。
+- **接口 override**（1）：`cli_installer_service.install` 放宽后，3 个 test fake 的
+  `install` override 仍收 `CliTool`（`invalid_override`）；且其 `_handler` typedef 也
+  收 `CliTool`，放宽要连带 test 闭包。为保持「零 test 改动」回退。
+
+### 65.3 剩余候选分类地图（本批最有价值的产出）
+
+系统筛出 65 个 `lits=0` 纯查询候选，按「单文件放宽是否会连锁」分四类：
+
+- **A 可独立放宽（本批模式，接近枯竭）**：文件里只有 `required CliTool cli` 命名
+  参数、且不透传给下游 `CliTool`。剩余约 20 个 `n≤4` 的散点。
+- **B 返回类型 / 函数类型（不能当参数改）**：`CliTool rewindCliFor(…)`、
+  `CliTool _memberCli(…)`、`CliTool memberCustomCatalogCli(…)`、
+  `Widget Function(…, CliTool cli)` —— 这些 `CliTool` 是**返回类型或函数类型参数**，
+  正则会误判为参数；放宽 = 改公共契约，须整链评估。
+- **C 数据类字段 / Exception 字段**：`ResourceAssemblyDiagnostic.cli`、
+  `ResourceAssemblyError.*`、`CliLaunchCapabilityException.cli`、
+  `PromptProviderContext.cli` —— 放宽要连带所有构造点与 `==`/`hashCode`（§61
+  prompt_hub 整链即此类）。
+- **D 枢纽透传链（端局下一阶段的主战场）**：`config_profile_service`(n=15)、
+  `chat_cubit`(n=16)、`session_preferences_cubit`(n=29)、`acp_runtime_attach`(15)、
+  `cli_step`(11)、`remote_cli_readiness`(12) —— 一个文件内十几处 `CliTool` 参数互相
+  透传，必须**以枢纽为中心自上而下一次性放宽整条链**，逐点放宽必被 analyze 挡回。
+
+**结论**：「独立参数放宽」四刀共 -23，但 A 类已近枯竭；继续用同一手法收益递减。
+剩余 ~739 处里，B/C/D 需要成片、按模块规划的重构（尤其 D 枢纽链），不再是「脚本
+筛 + analyze 兜底」能自动推进的。这与 §60/§61 的成本模型一致——机械替换易，
+类型边界的契约收口需逐模块设计。
+
+### 65.4 结转（下一批入口）
+
+1. `prompt_hub_service` 整链（§61 的 C 类）：`PromptProviderContext` +
+   `ResourceAssemblyError` + 各 assembler 的 `cli` 字段一起放宽，解锁被卡两批的结转。
+2. `cli_installer_service` + 3 个 test fake + `_handler` typedef 一起放宽。
+3. 选一个 D 类枢纽（如 `config_profile_service`，15 处）自上而下成片放宽。
+4. 剩余 A 类散点（`n≤4`）继续按本批手法清。
+
+### 65.5 交付与验证（实测）
+
+| commit | 内容 |
+|---|---|
+| `2d7819a79` | `refactor(identity): relax five more identity-only CliTool params (endgame slice 4)` —— 5 文件 +12/−10 |
+
+- `flutter analyze` **76 / 0**（stash 前后 diff 空，0 新增 / 0 消失）。
+- `CliTool` 引用 746 → **739**（-7），端局累计 762 → 739（-23 / 4 刀）。
+- 定向 install / provider / remote / chat/team_generation **+599 全绿**。
+- 全量 `/tmp/spec10-41-full-suite.log` **EXIT=0**、`14:41 +12963 ~2: All tests passed!`、`[E]`0 / failed 0，一次通过。
+- `HEAD..main = 0`、worktree clean、分支不 merge / 不 PR。
