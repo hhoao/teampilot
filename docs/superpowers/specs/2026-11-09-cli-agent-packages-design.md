@@ -4062,3 +4062,48 @@ URL 副作用），第三次全量 `/tmp/spec10-41-post-merge-run3.log` **EXIT=0
 - 全量 `/tmp/spec10-43-full-suite.log` **EXIT=0**、`15:08 +12975 ~2: All tests passed!`、`[E]`0 / failed 0，一次通过。
 - `pubspec.lock` build-hooks 副作用已恢复、`git diff --check` 干净。
 - `HEAD..main` 攒批不追（用户 2026-11-16 偏好）、worktree clean、分支不 merge / 不 PR。
+
+## 68. 端局第六刀：AcpSessionRuntimeApi.start 接口族翻转（抽象接口层第 1 族）
+
+日期 2026-11-16。BASE = `0f2eb027c`（10.43）。
+
+### 68.1 起点：突破 §67.2 的边界
+
+§67.2 实测 D 类枢纽放宽会连锁 36 处 `invalid_override`。用户「继续」授权按此方向立项。
+把「抽象接口层」拆成三个可独立编译验证的**接口族**逐一翻转，本批做第 1 族：
+**`AcpSessionRuntimeApi.start`**。
+
+### 68.2 翻转内容（26 文件：2 lib + 23 test + 1 wiring）
+
+| 层 | 文件 | 改动 |
+|---|---|---|
+| 接口 + 实现 | `acp_session_runtime.dart` | `typedef AcpLaunchPlanResolver = … Function(CliTool tool)` → `AgentIdentityRef`；`start({required CliTool tool})` 接口 + 实现 2 处 → `AgentIdentityRef`；`_unsupportedLaunchPlan(CliTool)` → `AgentIdentityRef` |
+| resolver 桥 | `acp_launch_wiring.dart` | `acpLaunchPlanResolver` 返回的闭包 `tool` 现为 `AgentIdentityRef`；`discoveredAdapterPath` 仍收 `CliTool`，故闭包内用 `CliTool.tryParse(tool.value)` 局部转回（未知身份→null：本地 adapter path 只对已知 CLI 有意义，语义正确），**不动** `discoveredAdapterPath` 那条会滚到 `chat_cubit`/`session_preferences_cubit` 的枢纽链 |
+| 23 个 fake | `_FakeAcpRuntime` / `_StubAcpRuntime` / `_RecordingAcpRuntime` / `_ControllableAcpRuntime` / `_PidRuntime` / `TestIdleAcpRuntime` 等（23 个 test 文件） | `start({required CliTool tool})` → `AgentIdentityRef` |
+
+`start` 内部对 tool 的依赖只有 `_launchPlanFor(tool)`（resolver，已放宽）与 `tool.value`
+（打印），`productionAcpSpawner` 不在 start 的 tool 流上，故无需连带。
+
+### 68.3 意义：证明抽象接口翻转模式可行
+
+这批 lib 侧 `CliTool` 引用只 -2（工具只统计 lib；23 处 fake 改动在 test），**重点是
+证明了「接口 + 所有实现 + 所有 test fake 一次性翻转、零 issue、定向全绿」的模式**——
+这正是 §67.2 判定「需专门立项」的难点。23 个 `implements AcpSessionRuntimeApi` 的 fake
+一次翻齐、无遗漏（analyze 0 error 即证明接口与所有 override 一致）。
+
+### 68.4 后续接口族（同法）
+
+- **族 2**：`CliSessionCapability.sessionConfigDir` / `sessionIsolatedHomeRoot`（`cli_session_capability.dart` 13 处 + per-CLI `CursorSessionLifecycleCapability` / `AntigravityCliSessionCapability` + `NoopCliSessionCapability`）。
+- **族 3**：`config_profile_service` 15 处 + 下游 `mcp_registry_service`/`runtime_layout`/`marketplace_shared_store`（族 1/2 完成后，其 `AcpSessionRuntimeApi.start` / capability 调用点已收 `AgentIdentityRef`）。
+
+### 68.5 验证（实测）
+
+- `flutter analyze` **76 / 0**（与基线一致，0 新增）。
+| commit | 内容 |
+|---|---|
+| `2f04b50fb` | `refactor(identity): flip AcpSessionRuntimeApi.start to AgentIdentityRef (interface family 1)` —— 25 文件（2 lib + 23 test） |
+
+- 定向 `test/services/acp` + `chat/launch` + `cubits/chat` + `pages/chat` **+1334 全绿**。
+- 全量首轮 `theme/tp_search_pill_test.dart: loading` 是并发 flake（单跑 +2 绿），重跑 `/tmp/spec10-44-full-suite-rerun.log` **EXIT=0**、`16:55 +12975 ~2: All tests passed!`、`[E]`0。
+- `pubspec.lock` 副作用已恢复、`git diff --check` 干净。
+- `HEAD..main` 攒批不追、worktree clean、分支不 merge / 不 PR。
