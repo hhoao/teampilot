@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../models/app_session.dart';
 import '../../../models/simple_launch_identity.dart';
 import '../../../models/session_continue_overrides.dart';
@@ -45,7 +46,7 @@ class SessionCreateRequest {
   final TeamProfile? team;
   final TeamMemberConfig? member;
   final SessionRepository? repo;
-  final CliTool? cli;
+  final AgentIdentityRef? cli;
 
   /// Simple launch: resolved identity (cli/provider/model/effort/expert/preset).
   final SimpleLaunchIdentity? simpleIdentity;

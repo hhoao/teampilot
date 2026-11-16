@@ -1,14 +1,13 @@
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
 
-import '../../models/team_config.dart';
 import 'agent_attention_state.dart';
 import 'agent_status_seat_lookup_port.dart';
 
 class _SeatRecord {
   const _SeatRecord({required this.cli, required this.skipPermissions});
 
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final bool skipPermissions;
 }
 
@@ -22,7 +21,7 @@ class AgentStatusSeatLookup implements AgentStatusSeatLookupPort {
   void registerSeat({
     required String sessionId,
     required String memberId,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required bool skipPermissions,
   }) {
     final key = agentSeatKey(sessionId: sessionId, memberId: memberId);

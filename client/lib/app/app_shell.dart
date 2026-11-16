@@ -1397,10 +1397,10 @@ Future<AppShell> buildAppShell({
       final l10n = lookupAppLocalizations(
         basicLocaleListResolution([locale], appLocalizationsSupportedLocales),
       );
-      final adapter = tool == CliTool.codex
+      final adapter = tool.value == CliTool.codex.value
           ? l10n.codex.acpLaunchFailedAdapter
           : l10n.acp.launchFailedAdapter;
-      final notLoggedIn = tool == CliTool.codex
+      final notLoggedIn = tool.value == CliTool.codex.value
           ? l10n.codex.acpChatNotLoggedIn
           : l10n.acp.chatNotLoggedIn;
       return AcpChatStrings(

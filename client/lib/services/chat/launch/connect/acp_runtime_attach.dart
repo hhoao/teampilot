@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:io';
 
 import 'package:teampilot/models/agent_identity.dart';
@@ -75,10 +76,10 @@ typedef AcpMemberLifecycleGate =
 ///
 /// Remote launches use the per-target absolute override (or `null` → the plain
 /// adapter name via PATH). Local launches use the boot-discovered map.
-String? Function(CliTool tool) acpAdapterPathResolverFor({
+String? Function(AgentIdentityRef tool) acpAdapterPathResolverFor({
   required bool remote,
   required String? remoteAdapterPath,
-  String Function(CliTool tool)? localResolver,
+  String Function(AgentIdentityRef tool)? localResolver,
 }) {
   if (remote) return (_) => remoteAdapterPath;
   final resolve = localResolver;
@@ -295,7 +296,7 @@ class AcpRuntimeAttach {
   /// Reads the per-target ACP adapter override for a remote launch. `null`
   /// keeps today's behavior (resolve the bare adapter name via remote PATH).
   Future<String?> _resolveRemoteAdapterPath(
-    CliTool cli,
+    AgentIdentityRef cli,
     RuntimeTarget launchTarget,
   ) async {
     final resolver = _host.acpAdapterPathOverride;
@@ -670,7 +671,7 @@ class AcpRuntimeAttach {
 
   AcpChatRuntimeCubit _cubit({
     required AppSession session,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required bool personal,
     required String? memberId,
     required RuntimeTarget launchTarget,
@@ -775,7 +776,7 @@ class AcpRuntimeAttach {
   Future<void> Function(String messageId, String userMessageId)?
   _turnCheckpointCallback({
     required AppSession session,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required String? memberId,
     required RuntimeTarget launchTarget,
   }) {
@@ -818,7 +819,7 @@ class AcpRuntimeAttach {
   /// (SSH / Termux) transcripts live on the work plane, which this watch does
   /// not read yet — those keep the `session/load` reconciliation.
   AcpBackgroundTranscriptSourceFactory? _backgroundTranscriptFactory(
-    CliTool cli, {
+    AgentIdentityRef cli, {
     required bool remote,
   }) {
     if (remote) return null;
@@ -837,7 +838,7 @@ class AcpRuntimeAttach {
   /// Same constraint as the transcript source: the agent's metadata lives on
   /// the machine the CLI runs on, so a remote seat keeps the replay watch.
   AcpBackgroundLivenessProbeFactory? _backgroundLivenessFactory(
-    CliTool cli, {
+    AgentIdentityRef cli, {
     required bool remote,
   }) {
     if (remote) return null;
@@ -863,7 +864,7 @@ class AcpRuntimeAttach {
     return workspace?.firstFolderPath ?? '';
   }
 
-  String _sessionToolDir(AppSession session, CliTool cli) {
+  String _sessionToolDir(AppSession session, AgentIdentityRef cli) {
     return _storage.context.layout.sessionRuntimeToolDir(
       session.workspaceId,
       session.sessionId,
@@ -873,7 +874,7 @@ class AcpRuntimeAttach {
 
   String _memberSessionToolDir(
     AppSession session,
-    CliTool cli,
+    AgentIdentityRef cli,
     String stagedDir,
   ) {
     final staged = stagedDir.trim();
@@ -931,7 +932,7 @@ class AcpRuntimeAttach {
   Map<String, Map<String, Object?>> _personalExtraMcp({
     required AppSession session,
     required Workspace workspace,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required RuntimeTarget launchTarget,
     required MemberAgentStatusEndpoint? agentStatus,
   }) {
@@ -970,7 +971,7 @@ class AcpRuntimeAttach {
 
   /// Merges the CLI's declared agent-status env once the plugin is staged.
   Map<String, String> _withAgentStatusEnvironment(
-    CliTool cli,
+    AgentIdentityRef cli,
     bool agentStatusStaged,
     Map<String, String> env,
   ) {
@@ -993,7 +994,7 @@ class AcpRuntimeAttach {
     required AppSession session,
     required RuntimeTarget launchTarget,
     required String memberId,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required bool skipPermissions,
   }) async {
     if (usesSshTransport(launchTarget.kind)) {
@@ -1104,7 +1105,7 @@ class AcpRuntimeAttach {
     required AppSession session,
     required RuntimeTarget launchTarget,
     required TeamMemberConfig member,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required SshMemberSession memberSession,
   }) async {
     final setup = _host.remoteBusSetup;
@@ -1135,7 +1136,7 @@ class AcpRuntimeAttach {
     required AppSession session,
     required TeamProfile? team,
     required TeamMemberConfig member,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required RuntimeTarget launchTarget,
     required Workspace workspace,
     RemoteBusBinding? mixedRemoteBinding,
@@ -1178,7 +1179,7 @@ class AcpRuntimeAttach {
 
   AcpChatTranscriptWriter _transcript(
     AppSession session, {
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required String? memberId,
     required bool personal,
   }) {

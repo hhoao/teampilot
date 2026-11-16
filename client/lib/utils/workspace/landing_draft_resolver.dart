@@ -3,7 +3,6 @@ import 'package:teampilot/models/agent_identity.dart';
 import '../../models/cli_preset.dart';
 import '../../models/landing_launch_context.dart';
 import '../../models/simple_launch_identity.dart';
-import '../../models/team_config.dart';
 import '../../services/cli/preset_resolver.dart';
 import '../../services/cli/registry/cli_tool_registry.dart';
 import '../../services/home_workspace/landing_prefs_store.dart';
@@ -17,7 +16,7 @@ bool landingDraftIsCustom(LandingLaunchContext draft) =>
 SimpleLaunchIdentity resolveLandingSimpleLaunchIdentity({
   required List<CliPreset> presets,
   String? presetId,
-  CliTool? cli,
+  AgentIdentityRef? cli,
   String? provider,
   String? model,
   String? effort,

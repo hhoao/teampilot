@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:collection/collection.dart';
 
 import '../../../models/workspace_folder.dart';
@@ -302,7 +303,7 @@ class SessionDataStore {
     String sessionTeamId = '',
     List<TeamMemberConfig> rosterMembers = const [],
     Map<String, CliTool> memberClis = const {},
-    CliTool? cli,
+    AgentIdentityRef? cli,
     String? workingDirectory,
     String? fixedSessionId,
     List<SessionMemberBinding>? members,

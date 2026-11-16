@@ -1,7 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -26,7 +25,7 @@ import 'claude_acp_launch_switch.dart';
 
 /// Final ACP flag for the landing surface.
 bool willLaunchAcp({
-  required CliTool? cli,
+  required AgentIdentityRef? cli,
   required bool requested,
   required String targetId,
 }) => resolveAcpOnTarget(cli: cli, targetId: targetId, requested: requested);
@@ -34,7 +33,7 @@ bool willLaunchAcp({
 /// Whether Landing should show the ACP Ask / Full access permission chip.
 bool showLandingAcpPermissionChip({
   required bool isPersonal,
-  required CliTool? cli,
+  required AgentIdentityRef? cli,
   required bool requested,
   required String targetId,
   List<SessionMemberBinding> stampedMembers = const [],
@@ -105,23 +104,23 @@ List<SessionMemberBinding> stampedLandingMembers({
 }
 
 /// Personal uses [launchCli]; mixed prefers an ACP member whose policies include ask.
-CliTool? landingAcpPolicyCli({
+AgentIdentityRef? landingAcpPolicyCli({
   required bool isPersonal,
-  required CliTool? launchCli,
+  required AgentIdentityRef? launchCli,
   required List<SessionMemberBinding> stampedMembers,
   required Set<LaunchSecurityPolicy> Function(AgentIdentityRef cli)
   policiesForAcp,
 }) {
   if (isPersonal) return launchCli;
-  CliTool? fallback;
+  AgentIdentityRef? fallback;
   for (final member in stampedMembers) {
     final cli = member.cli;
     if (!member.acp || cli == null) continue;
-    fallback ??= legacyCliOf(cli);
+    fallback ??= cli;
     final policies = policiesForAcp(cli);
     if (policies.contains(LaunchSecurityPolicy.ask) &&
         policies.contains(LaunchSecurityPolicy.fullAccess)) {
-      return legacyCliOf(cli);
+      return cli;
     }
   }
   return fallback;
@@ -129,7 +128,7 @@ CliTool? landingAcpPolicyCli({
 
 ComposePermissionControl? buildLandingAcpComposePermissionControl({
   required bool isPersonal,
-  required CliTool? launchCli,
+  required AgentIdentityRef? launchCli,
   required bool requested,
   required List<SessionMemberBinding> stampedMembers,
   required LaunchSecurityPolicy current,
@@ -166,7 +165,7 @@ ComposePermissionControl? buildLandingAcpComposePermissionControl({
 ComposePermissionControl? landingAcpPermissionControl({
   required BuildContext context,
   required bool isPersonal,
-  required CliTool? launchCli,
+  required AgentIdentityRef? launchCli,
   required AppLocalizations l10n,
   TeamProfile? selectedTeam,
   Workspace? workspace,

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -793,7 +794,7 @@ class SessionRepository {
     String workflowId = '',
     List<TeamMemberConfig> rosterMembers = const [],
     Map<String, CliTool> memberClis = const {},
-    CliTool? cli,
+    AgentIdentityRef? cli,
     String? provider,
     String? model,
     String? effort,

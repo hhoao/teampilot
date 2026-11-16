@@ -298,7 +298,7 @@ class _MaterializeRepo extends Fake implements SessionRepository {
     String workflowId = '',
     List<TeamMemberConfig> rosterMembers = const [],
     Map<String, CliTool> memberClis = const {},
-    CliTool? cli,
+    AgentIdentityRef? cli,
     String? provider,
     String? model,
     String? effort,

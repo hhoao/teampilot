@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../models/app_session.dart';
 import '../../../models/simple_launch_identity.dart';
 import '../../../models/session_continue_overrides.dart';
@@ -27,7 +28,7 @@ class SessionPersistParams {
   /// Team-generation workflow id when [purpose] is teamGeneration.
   final String workflowId;
   final List<TeamMemberConfig> rosterMembers;
-  final CliTool? cli;
+  final AgentIdentityRef? cli;
 
   /// Simple launch: denormalized identity written to [AppSession].
   final SimpleLaunchIdentity? simpleIdentity;

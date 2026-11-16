@@ -1,5 +1,5 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../io/filesystem.dart';
-import '../../../../models/team_config.dart';
 import '../../../ssh/ssh_member_session.dart';
 import '../../session/chat_tab.dart';
 import '../mcp/teammate_bus_mcp_gateway_port.dart';
@@ -14,7 +14,7 @@ abstract interface class RemoteMemberBusSetupPort {
   Future<RemoteBusBinding> mountAndBindMixed({
     required ChatTab tab,
     required String memberId,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required SshMemberSession memberSession,
     required TeammateBusMcpGatewayPort gateway,
     required Filesystem storageFs,
@@ -43,7 +43,7 @@ class RemoteMemberBusSetup implements RemoteMemberBusSetupPort {
   Future<RemoteBusBinding> mountAndBindMixed({
     required ChatTab tab,
     required String memberId,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required SshMemberSession memberSession,
     required TeammateBusMcpGatewayPort gateway,
     required Filesystem storageFs,

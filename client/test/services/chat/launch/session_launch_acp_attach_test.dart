@@ -194,7 +194,7 @@ void main() {
         cliTeamName: '',
       );
       tabStore.registerSession(tab);
-      CliTool? seenTool;
+      AgentIdentityRef? seenTool;
       final host = _Host(
         tabStore,
         acpStrings: (tool) {
@@ -422,10 +422,10 @@ class _Host implements SessionLaunchHost {
   @override
   final TabMemberMaterializer memberMaterializer;
 
-  final AcpChatStrings? Function(CliTool)? acpStrings;
+  final AcpChatStrings? Function(AgentIdentityRef)? acpStrings;
 
   @override
-  AcpChatStrings? Function(CliTool tool)? get acpChatStrings => acpStrings;
+  AcpChatStrings? Function(AgentIdentityRef tool)? get acpChatStrings => acpStrings;
 
   @override
   SessionLifecycleService get lifecycle => _FakeLifecycle();

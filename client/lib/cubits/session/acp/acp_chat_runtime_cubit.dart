@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -242,7 +243,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
 
   final AcpSessionRuntimeApi _runtime;
   final String sessionId;
-  final CliTool tool;
+  final AgentIdentityRef tool;
   final String seatMemberId;
 
   /// Launch identity persisted on the session (provider row + model ref).

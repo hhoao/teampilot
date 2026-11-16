@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:teampilot/models/agent_identity.dart';
@@ -147,7 +148,7 @@ class ChatCubit extends Cubit<ChatState>
         defaultTerminalSessionFactory,
     PostFrameScheduler? postFrameScheduler,
     bool Function()? autoLaunchAllMembersOnConnect,
-    String Function(CliTool tool)? discoveredAcpAdapterPath,
+    String Function(AgentIdentityRef tool)? discoveredAcpAdapterPath,
     Future<String?> Function(String targetId, String cliValue)?
     acpAdapterPathOverride,
     bool Function()? reclaimIdleTerminalsEnabled,
@@ -778,7 +779,7 @@ class ChatCubit extends Cubit<ChatState>
   final PostFrameScheduler _postFrameScheduler;
   final bool _awaitPublicLaunchCompletion;
   final bool Function()? _autoLaunchAllMembersOnConnect;
-  final String Function(CliTool tool)? _discoveredAcpAdapterPath;
+  final String Function(AgentIdentityRef tool)? _discoveredAcpAdapterPath;
   final Future<String?> Function(String targetId, String cliValue)?
   _acpAdapterPathOverride;
   final bool Function()? _reclaimIdleTerminalsEnabled;
@@ -1130,7 +1131,7 @@ class ChatCubit extends Cubit<ChatState>
       _autoLaunchAllMembersOnConnect;
 
   @override
-  String Function(CliTool tool)? get discoveredAcpAdapterPath =>
+  String Function(AgentIdentityRef tool)? get discoveredAcpAdapterPath =>
       _discoveredAcpAdapterPath;
 
   @override
@@ -1194,10 +1195,10 @@ class ChatCubit extends Cubit<ChatState>
   /// shell (which owns the locale); null until then — the launch service
   /// falls back to diagnostic strings.
   @override
-  AcpChatStrings? Function(CliTool tool)? get acpChatStrings =>
+  AcpChatStrings? Function(AgentIdentityRef tool)? get acpChatStrings =>
       _acpChatStringsResolver;
-  AcpChatStrings? Function(CliTool tool)? _acpChatStringsResolver;
-  set acpChatStringsResolver(AcpChatStrings? Function(CliTool tool)? value) =>
+  AcpChatStrings? Function(AgentIdentityRef tool)? _acpChatStringsResolver;
+  set acpChatStringsResolver(AcpChatStrings? Function(AgentIdentityRef tool)? value) =>
       _acpChatStringsResolver = value;
 
   /// Drops cached Phase A provision for [workspace] (e.g. after folder/target edits).
@@ -2675,7 +2676,7 @@ class ChatCubit extends Cubit<ChatState>
     List<TeamMemberConfig> rosterMembers = const [],
     Map<String, CliTool> memberClis = const {},
     TeamProfile? team,
-    CliTool? cli,
+    AgentIdentityRef? cli,
     String? workingDirectory,
     String? fixedSessionId,
   }) async {

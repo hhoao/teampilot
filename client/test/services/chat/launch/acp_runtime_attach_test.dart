@@ -811,14 +811,19 @@ class _FakeAgentStatusGateway implements TeammateBusMcpGatewayPort {
 class _FakeSeatLookup implements AgentStatusSeatLookupPort {
   final registeredSeats =
       <
-        ({String sessionId, String memberId, CliTool cli, bool skipPermissions})
+        ({
+          String sessionId,
+          String memberId,
+          AgentIdentityRef cli,
+          bool skipPermissions,
+        })
       >[];
 
   @override
   void registerSeat({
     required String sessionId,
     required String memberId,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required bool skipPermissions,
   }) {
     registeredSeats.add((
@@ -1316,7 +1321,7 @@ class _RecordingRemoteBusSetup implements RemoteMemberBusSetupPort {
   Future<RemoteBusBinding> mountAndBindMixed({
     required ChatTab tab,
     required String memberId,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required SshMemberSession memberSession,
     required TeammateBusMcpGatewayPort gateway,
     required Filesystem storageFs,

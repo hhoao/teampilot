@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:teampilot/models/agent_identity.dart';
@@ -316,7 +317,7 @@ Future<void> createAndOpenWorkspaceConversation(
   Workspace workspace, {
   required bool isPersonal,
   String sessionTeamId = '',
-  CliTool? cli,
+  AgentIdentityRef? cli,
   String? workingDirectory,
 }) async {
   // Silent create always lands on Chat (preference ignored).
@@ -879,7 +880,7 @@ SessionCreateRequest buildWorkspaceConversationCreateRequest({
   TeamProfile? team,
   TeamMemberConfig? member,
   SessionRepository? repo,
-  CliTool? cli,
+  AgentIdentityRef? cli,
   SimpleLaunchIdentity? simpleIdentity,
   String? workingDirectory,
   String emptyDisplayTitleFallback = 'New Chat',
@@ -926,7 +927,7 @@ Future<SessionOpenStatus?> _requestCreateWorkspaceConversation(
   Workspace workspace, {
   required bool isPersonal,
   String sessionTeamId = '',
-  CliTool? cli,
+  AgentIdentityRef? cli,
   SimpleLaunchIdentity? simpleIdentity,
   String? workingDirectory,
   String? fixedSessionId,
@@ -1012,7 +1013,7 @@ Future<void> createSessionInWorktree(
   required bool isPersonal,
   required String worktreePath,
   String sessionTeamId = '',
-  CliTool? cli,
+  AgentIdentityRef? cli,
 }) => createAndOpenWorkspaceConversation(
   context,
   workspace,
@@ -1025,7 +1026,7 @@ Future<void> createSessionInWorktree(
 SimpleLaunchIdentity _resolveSimpleLaunchIdentity(
   BuildContext context, {
   String? presetId,
-  CliTool? cli,
+  AgentIdentityRef? cli,
   String? provider,
   String? model,
   String? effort,
@@ -1045,7 +1046,7 @@ SimpleLaunchIdentity _resolveSimpleLaunchIdentity(
 Future<SimpleLaunchIdentity> _resolvePersonalLaunchIdentity(
   BuildContext context, {
   required Workspace workspace,
-  CliTool? cli,
+  AgentIdentityRef? cli,
   String? expertKey,
 }) async {
   final presets = context.read<CliPresetsCubit>().state.presets;

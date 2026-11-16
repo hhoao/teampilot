@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -98,7 +99,7 @@ AcpLaunchPlanResolver acpLaunchPlanResolver(
 ///   rethrown as a normal error — a timeout must NOT burn another candidate.
 AcpConnectionSpawner productionAcpSpawner({
   required CliToolRegistry registry,
-  required CliTool tool,
+  required AgentIdentityRef tool,
   required String workingDirectory,
   required AcpFrameLogger logger,
   AcpTransportStarter? transportStarter,

@@ -1,6 +1,6 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../models/app_session.dart';
 import '../../../models/member_remote_provision_progress.dart';
-import '../../../models/team_config.dart';
 import '../launch/staging/session_connect_orchestrator.dart';
 import '../../acp/acp_chat_strings.dart';
 import '../../agent_status/agent_status_seat_lookup_port.dart';
@@ -126,10 +126,10 @@ abstract interface class SessionLaunchHost
   /// Localized copy for terminal-less ACP chat sessions (gemini phase 1).
   /// Null in tests / before the app shell wires l10n — the launch service
   /// falls back to bare diagnostic strings.
-  AcpChatStrings? Function(CliTool tool)? get acpChatStrings => null;
+  AcpChatStrings? Function(AgentIdentityRef tool)? get acpChatStrings => null;
 
   /// Boot-time located ACP adapter paths for spawn (null in tests).
-  String Function(CliTool tool)? get discoveredAcpAdapterPath => null;
+  String Function(AgentIdentityRef tool)? get discoveredAcpAdapterPath => null;
 
   /// Per-target ACP adapter path override (`targets.json`), used to spawn a
   /// remote adapter by absolute path. Null in tests / when not wired.

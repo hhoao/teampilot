@@ -1,10 +1,10 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import '../../../../models/app_session.dart';
 import '../../../../models/runtime_target.dart';
 import '../../../../models/simple_launch_identity.dart';
 import '../../../../models/workspace.dart';
 import '../../../../models/workspace_folder.dart';
-import '../../../../models/team_config.dart';
 import '../../../cli/registry/cli_tool_registry.dart';
 import '../../../storage/work_target_canonicalizer.dart';
 import 'launch_acp_policy.dart';
@@ -15,7 +15,7 @@ AppSession buildProvisionalSession({
   required Workspace workspace,
   required bool isPersonal,
   required bool usesPosixPaths,
-  CliTool? cli,
+  AgentIdentityRef? cli,
   SimpleLaunchIdentity? simpleIdentity,
   String? workingDirectory,
   String sessionTeamId = '',
