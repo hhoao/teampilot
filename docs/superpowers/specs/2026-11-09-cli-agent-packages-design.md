@@ -4250,3 +4250,65 @@ override 这四类，会让一个看似干净的参数放宽溢出到大量调�
 - 定向 `pages/home_workspace/workspace` + `utils` **+435 全绿**（`ai_generation` 无测试文件）。
 - 全量 `/tmp/spec10-47-full-suite.log` **EXIT=0**、`14:13 +12975 ~2`、`[E]`0，一次通过。
 - `pubspec.lock` 副作用已恢复、`git diff --check` 干净、worktree clean、`HEAD..main` 攒批不追。
+
+## 72. 端局第十刀：`AgentIdentityRef.agentId` extension 杠杆 + 三散点
+
+日期 2026-11-16。BASE = `9be06fdb8`（10.47）。端局累计 762 → 624。
+
+### 72.1 高杠杆：让 `AgentIdentityRef` 也暴露 `.agentId`
+
+§71 里 55 个 error 的大头是 `.agentId` 残留——它是 `extension CliToolAgentId
+on CliTool` 独有的。本批给 `AgentIdentityRef` 补一个**同义** extension：
+
+```dart
+extension AgentIdentityRefAgentId on AgentIdentityRef {
+  AgentId get agentId => AgentId(value);
+}
+```
+
+- 对 `CliTool` 接收者，更具体的 `CliToolAgentId` 优先 → 行为完全不变。
+- 对放宽后的 `AgentIdentityRef` 参数，`.agentId`（转成 `AgentId` 喂给
+  AgentId-keyed 仓库/`capability`）现在可用，**不再需要 `legacyCliOf` 或改 `.agentId` 调用**。
+- analyze 76/0 不变（纯新增、等价）。
+
+**效果**：重试 §71 那 23 个被 `.agentId` 挡回的文件，error 从 **55 → 38**（消化 17 个）。
+
+### 72.2 剩余 38 个 error 全是四类结构性溢出（机械放宽的硬边界）
+
+带 extension 后仍报错的，全部落在 §71.3 归纳的四类，脚本无法预判、需专门设计：
+
+| 类型 | 例子 | 处理代价 |
+|---|---|---|
+| 函数类型 `Function(CliTool)` | `chat_session_wiring`/`launch_factory` 的 `localCliPath`/`loadLocalCredentials`；5 处 `bool Function(CliTool)` test | 改所有传入闭包 |
+| Map key / 返回类型 | `Map<CliTool,String>` 路径缓存；`catalogCliForTeam`/`_catalogCli` 返回 `CliTool` | 改 Map 泛型 + 全部构造点 |
+| 透传下游 `CliTool` 参数 | `acp_runtime_attach`(7)、`workspace_provisioner`、`chat_cubit` 等 | 逐层连带 |
+| 接口/test-fake override | `SessionRepository.createSession`、`CliInstallerService.install`、`SessionConnectPreparationPort.supportsPtyTransport` 的 fake | 连带改 test |
+
+### 72.3 本批实际保留（3 文件 5 处 + extension）
+
+`ai_feature_setting_resolver`(1)、`session_history_context_builder`(2)、
+`local_credential_exporter`(2)——这三个带 extension 后 0 连锁。`CliTool` 引用
+627 → **624**；加 1 个 extension。
+
+削减数字小，但 **extension 是基础设施级收益**：后续再放宽任何含 `.agentId` 的
+函数体都不必再造桥；它是把「`.agentId` 残留」这一类溢出从 4 类里永久消除。
+
+### 72.4 边界结论（更新 §71.3）
+
+机械放宽的三类溢出里，`.agentId` 已由本批 extension 消除。剩余「函数类型 / Map /
+接口 override」三类仍会溢出，且它们指向同一根因：**`CliTool` 枚举本身仍是被传递
+的值类型**（Map 键、回调签名、DTO 返回）。彻底收敛需把 per-CLI 的 `CliTool.x`
+字面量替换为 `AgentId` 常量、`CliToolDefinition.id`/`ProviderCapability.catalogCli`
+返回类型翻 `AgentIdentityRef`、`CliBrandIcon`/`Map<CliTool>` 改用 AgentId——即
+§49.5 路径 3 的最终主体，属独立大项目。
+
+### 72.5 验证（实测）
+
+- `flutter analyze` **76 / 0**。
+| commit | 内容 |
+|---|---|
+| `03e5dcdcb` | `refactor(identity): add AgentIdentityRef.agentId extension; widen three scattered params` —— 4 文件 |
+
+- 定向 `chat/conversation` + `remote` **+221 全绿**。
+- 全量 `/tmp/spec10-48-full-suite.log` **EXIT=0**、`14:01 +12975 ~2`、`[E]`0，一次通过。
+- `pubspec.lock` 副作用已恢复、`git diff --check` 干净、worktree clean、`HEAD..main` 攒批不追。
