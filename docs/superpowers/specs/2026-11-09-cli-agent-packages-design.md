@@ -4640,7 +4640,7 @@ detectedPaths）+ 2 处局部 `<CliTool,String>{}` + `_locateRemoteAll()→Map<C
   静态 `AgentIdentityRef` 与运行期 `CliTool` 混用的 Map 比较必须按实际键写断言。
 | commit | 内容 |
 |---|---|
-| `<code>` | `refactor(identity): widen the remote CLI readiness/discovery/installer chain` —— 10 lib + 6 test |
+| `eb807064b` | `refactor(identity): widen the remote CLI readiness/discovery/installer chain` —— 10 lib + 6 test |
 
 - 全量 `/tmp/spec10-55-full-suite.log` **EXIT=0**、`10:16 +12975 ~2: All tests passed!`、`[E]`0。
 - 环境插曲：首轮定向在 `flutter test` 隐式 `pub get` 时 `pub.dev` TLS 失败
