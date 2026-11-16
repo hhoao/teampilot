@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -41,7 +42,7 @@ typedef AcpConnectionSpawner =
 /// registry's AcpCapability already imports `services/acp`, so a reverse
 /// import would be a cycle. Production passes
 /// `CliToolRegistry.builtIn().capability<AcpCapability>`.
-typedef AcpLaunchPlanResolver = AcpLaunchPlan? Function(CliTool tool);
+typedef AcpLaunchPlanResolver = AcpLaunchPlan? Function(AgentIdentityRef tool);
 
 /// The per-CLI ACP launch declaration the runtime needs to spawn the agent.
 ///
@@ -152,7 +153,7 @@ abstract interface class AcpSessionRuntimeApi {
   ///
   /// [mcpServers] is forwarded to `session/new`. Personal callers omit it.
   Future<void> start({
-    required CliTool tool,
+    required AgentIdentityRef tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,
@@ -296,7 +297,7 @@ class AcpSessionRuntime
   /// to the [start] argument. Not cleared at the start of [start].
   LaunchSecurityPolicy? _overridePolicy;
 
-  static AcpLaunchPlan? _unsupportedLaunchPlan(CliTool tool) => null;
+  static AcpLaunchPlan? _unsupportedLaunchPlan(AgentIdentityRef tool) => null;
 
   /// `Process.start` executable-not-found (ENOENT / ERROR_FILE_NOT_FOUND)
   /// or a [PathNotFoundException].
@@ -319,7 +320,7 @@ class AcpSessionRuntime
   /// open — this runtime is one-shot; [close] first.
   @override
   Future<void> start({
-    required CliTool tool,
+    required AgentIdentityRef tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,

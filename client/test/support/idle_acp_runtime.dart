@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:acpd/acpd.dart' as acpd;
 
 import 'package:teampilot/cubits/session/acp/acp_chat_runtime_cubit.dart';
@@ -21,7 +22,7 @@ class TestIdleAcpRuntime implements AcpSessionRuntimeApi {
 
   @override
   Future<void> start({
-    required CliTool tool,
+    required AgentIdentityRef tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,

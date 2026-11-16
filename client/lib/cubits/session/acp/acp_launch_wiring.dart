@@ -73,7 +73,13 @@ AcpLaunchPlanResolver acpLaunchPlanResolver(
 }) {
   return (tool) => capabilityToPlan(
     registry.capability<AcpCapability>(tool),
-    discoveredAdapterPath: () => discoveredAdapterPath?.call(tool),
+    discoveredAdapterPath: () {
+      // Adapter-path discovery is a legacy-CLI concept (a local per-CLI
+      // adapter binary); an identity with no CliTool counterpart has no such
+      // adapter path, so fall through to the capability's own executable.
+      final legacy = CliTool.tryParse(tool.value);
+      return legacy == null ? null : discoveredAdapterPath?.call(legacy);
+    },
   );
 }
 

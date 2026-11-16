@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -211,7 +212,7 @@ class _FakeAcpRuntime
 
   @override
   Future<void> start({
-    required CliTool tool,
+    required AgentIdentityRef tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,

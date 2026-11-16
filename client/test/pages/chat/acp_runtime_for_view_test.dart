@@ -17,7 +17,7 @@ import 'package:teampilot/services/chat/session/chat_tab_info.dart';
 class _FakeAcpRuntime implements AcpSessionRuntimeApi {
   @override
   Future<void> start({
-    required CliTool tool,
+    required AgentIdentityRef tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,
