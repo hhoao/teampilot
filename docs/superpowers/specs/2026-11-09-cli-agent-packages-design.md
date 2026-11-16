@@ -4003,3 +4003,62 @@ URL 副作用），第三次全量 `/tmp/spec10-41-post-merge-run3.log` **EXIT=0
 - 全量 `/tmp/spec10-42-full-suite.log` **EXIT=0**、`14:31 +12975 ~2: All tests passed!`、`[E]`0 / failed 0（+5 = 前面 merge 的 main 用例），一次通过无 flake。
 - `pubspec.lock` 的 pub 镜像 URL build-hooks 副作用已 `git checkout --` 恢复（不入库）。
 - `HEAD..main = 1`（按用户新偏好攒批、不追）、worktree clean、分支不 merge / 不 PR。
+
+## 67. 端局：prompt_hub 解锁 + D 类枢纽边界实测（Spec 10.43）
+
+日期 2026-11-16。BASE = `fabed6cfb`（10.42）。
+
+### 67.1 交付：prompt_hub_service 解锁（清掉 3 批结转）
+
+§61 起 `prompt_hub_service.provisionForCli({required CliTool cli})` 因下游
+`PromptProviderContext(cli:)` / `ResourceAssemblyError.unsupported(cli:)` 是 `CliTool`
+字段而卡了 3 批（10.37/10.41 两次放宽被 analyze 挡回）。10.42 把整个 resource 装配链
+放宽到 `AgentIdentityRef` 后，这 1 处**零连锁**放宽完成：`CliTool cli` →
+`AgentIdentityRef cli`，删因此 unused 的 `team_config.dart` import。`refs` 710 → **709**。
+
+### 67.2 实测：D 类枢纽 + 抽象接口层是机械放宽的终点
+
+尝试把 §65 分类地图的 D 类枢纽 `config_profile_service.dart`（15 处）连同直接下游
+（`cli_session_capability` 13、`mcp_registry_service` 12、`runtime_layout`、
+`marketplace_shared_store`、`acp_session_runtime`、`noop_cli_session_capability` 等共
+9 文件 / **54 处**）一次性放宽，`flutter analyze` 报 **36 个 error**，全部是
+`invalid_override`：
+
+| 抽象接口 | 连锁实现 |
+|---|---|
+| `AcpSessionRuntimeApi.start({required CliTool tool})` | **20+ 个 test fake** `_FakeAcpRuntime` / `_StubAcpRuntime` / `_RecordingAcpRuntime` / `_ControllableAcpRuntime` / `_PidRuntime` / `TestIdleAcpRuntime` 的 `start` override |
+| `CliSessionCapability.sessionConfigDir` / `sessionIsolatedHomeRoot` | per-CLI 实现 `CursorSessionLifecycleCapability` / `AntigravityCliSessionCapability` 等 override |
+| `NoopCliSessionCapability.*` | 同上 |
+
+另有 5 处 `argument_type_not_assignable`（`config_profile_service` 把放宽后的 cli 传给
+仍收 `CliTool` 的 `tool:` / `launchCli` 位置参数）。
+
+**结论**：D 类枢纽的放宽不是「多改几个参数」，而是必须**接口层 + 所有 per-CLI 实现
++ 所有 test fake 一次性整体翻转**，涉及 20+ test 文件。这正是 §60/§61 成本模型里
+「阶段 C / 路径 1↔3 分岔」的实体，也是 §54.4「有意保留的 CliTool 型 DTO 边界」。
+它超出「脚本筛 + analyze 兜底、行为等价、可回滚」的小批次范畴，需要专门立项、
+分多批、且要动大量测试。**本批整体回退这 9 文件，不硬闯。**
+
+### 67.3 端局阶段判断（基于 762→709 实测）
+
+| 阶段 | 状态 |
+|---|---|
+| A 独立参数放宽 | 枯竭（19 个剩余候选几乎全是透传/接口 override 连锁，§65） |
+| B 返回类型 / 函数类型 | 需改公共契约，逐点评估 |
+| C 数据类/Context 字段（resource 链） | **10.42 已整链完成（-29）** |
+| D 枢纽 + 抽象接口层 | **边界已实测**：36 处 override 连锁，需整体翻转（20+ test + per-CLI 实现） |
+| per-CLI 实现（services/cli/*，229 处） | §54.4 有意保留；路径 1 需先迁 ~315 文件（§61） |
+
+`CliTool` 762 → **709**（-53 / 6 刀）。可「脚本筛 + analyze 兜底、零 test 改动」的
+机械空间已基本做尽；剩余 709 处的收敛是「抽象接口层整体翻转」这个产品/架构级大工程。
+
+### 67.4 交付与验证（实测）
+
+| commit | 内容 |
+|---|---|
+| `1515b3f0d` | `refactor(identity): unlock prompt_hub after the resource chain widening` —— 1 文件 |
+
+- `flutter analyze` **76 / 0**（回退 9 文件后 issue 集合回基线）。
+- 全量 `/tmp/spec10-43-full-suite.log` **EXIT=0**、`15:08 +12975 ~2: All tests passed!`、`[E]`0 / failed 0，一次通过。
+- `pubspec.lock` build-hooks 副作用已恢复、`git diff --check` 干净。
+- `HEAD..main` 攒批不追（用户 2026-11-16 偏好）、worktree clean、分支不 merge / 不 PR。
