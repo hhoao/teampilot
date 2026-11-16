@@ -4648,3 +4648,97 @@ detectedPaths）+ 2 处局部 `<CliTool,String>{}` + `_locateRemoteAll()→Map<C
   重建 `.dart_tool/package_config.json` 后恢复（`pubspec.lock` 的镜像 URL 差异已
   `git checkout --` 丢弃，不入库）。
 - `HEAD..main` 攒批不追、分支不 merge / 不 PR。
+
+## 81. 端局收官：共享 compose 下拉去 CliTool 化 + CliToolDefinition.id 翻 AgentIdentityRef
+
+日期 2026-11-16。BASE = `19e6a8174`（10.55）。端局累计 762 → 408。
+
+### 81.1 为什么这一步之前做不动
+
+§80.3 实测 6 个对话框一次放宽报 19 error：它们都经过三个**带 enum 语义**的共享组件——
+`CliLaunchCustomFields`（`CliTool.decode(value)`、`TpSelect<CliTool>`）、
+`LaunchFourTuplePicker`（`List<CliTool>` + `CliTool.decode`）、`SimpleLaunchFourTuple.cli`。
+所以顺序必须是：先把这三个组件的**数据类型**改成 `AgentIdentityRef`（下拉值仍用字符串，
+id 由 registry 解析），再放宽 6 个对话框，最后翻 `CliToolDefinition.id`。
+
+### 81.2 四个阶段（一次性完成）
+
+| 阶段 | 改动 |
+|---|---|
+| A 前置 | `CliLaunchCapabilityException.cli`（诊断 DTO）；`cliDropdownRow` + `cliDropdownItemBuilder` 返回 `Widget Function(BuildContext, AgentIdentityRef)`（参数变宽对现有调用方向安全）；`teamShowsEffortPicker(cli:)`；`ProviderModelPickerField.cli` / `CliEffortPickerField.cli` |
+| B 表单组件 | `CliLaunchCustomFields` 的 `catalogCli` / `cliItems` / `onCliChanged` + 两个 `TpSelect` 泛型；`launch_profile_cubit` 7 个参数（`addTeam`/`addClonedTeam`/`setTeamActivePreset`/`updateTeamCustomLaunch`/`setMemberActivePreset`/`_teamCliAllowed`）；`ai_features_config_section` / `team_default_preset_configure_dialog` / `simple_custom_launch_dialog` 三个消费方 |
+| C 级联目录 | `CascadeSelection.cli`、`ComposeCascadeCliGroup.cli`、`CascadeCatalogListenable.attach`、`resolveComposeCascadeCliGroups` 的 `providersByCli`/`cliItems`、`refreshComposeCascadeCatalog(cli:)`、`simpleLaunchChipLabel(cli:)`、`_PresetCliMenuIcon.cli`、`SimpleLaunchFourTuple.cli`、`buildComposeModelCascadeMenuSpecs` 的 `onModelsOpened`/`modelLabel`/`modelTooltip` 回调；`LaunchFourTuplePicker.cliItems`；`tupleFromCascadeSelection` 去掉 `legacyCliOf`（直接用 `preset.cli`）；`launchDraftSelectingCustom(cli:)`；`workspace_landing_generate_settings_dialog`（`_nativeCli`/`_PoolRow.cli`/`List` items/`TpSelect`）；`home_workspace_new_team_dialog`（record `cli`/`_cli`/`_providerCatalogCli`/`ValueChanged`/`TpCompactSelect`）；`cli_launch_arg_assembler` |
+| D 契约翻转 | **`CliToolDefinition.id` → `AgentIdentityRef`** + 11 个 per-CLI 实现（9 个 `const AgentId('x')`、qoder 用 `_flavor.cli` 自身）；`importForCli` / `applySnapshot` / `ProviderImportResult.cli`；`AcpAdapterDiscovery` 的本地/远程 `located` map；`team_hub_clone_options_dialog`（`TeamHubCloneOptions.cli`）+ `TeamHubCubit.clone`/`TeamCloneService.clone`/`ClonedTeamCreator`/`TeamLandingSelection.resolveHub`/`TeamLandingCloner` |
+
+`CliTool` 引用 504 → **408（-96）**——端局单批最大，超过 10.42 的 -29 与 10.46 的 -41 之和。
+端局累计 **762 → 408（-354 / 18 刀，砍掉 46%）**。
+
+### 81.3 安全性：registry 是 value-keyed，翻转 `id` 不改变查找
+
+`CliToolRegistry` 的存储与查找全部按 `id.value`：
+
+```dart
+final _definitions = <String, CliToolDefinition>{};
+CliToolDefinition? tryGet(AgentIdentityRef id) => _definitions[id.value];
+T? capability<T extends CliCapability>(AgentIdentityRef id) => _definitions[id.value]?.…
+```
+
+所以 `id` 从 `CliTool.claude` 变成 `const AgentId('claude')` 不改变任何 `tryGet`/`capability`/
+`providersOf` 的结果。另外专门检查了**分析器抓不到的静默语义变化**：
+
+- `grep '\.id == CliTool\.'` / `CliTool.x == ….id` / `switch (….id)` —— **0 处**。
+  若存在，`AgentId('x') == CliTool.x` 为 false 会静默改变行为；确认没有这种情况。
+- **但 `Set.contains` 是分析器抓不到的静默陷阱**：`Set<CliTool>.contains(AgentId('claude'))`
+  静态合法（`contains(Object?)`），运行时因 `hashCode` 不同恒为 false。首轮定向失败的
+  1179 例全部来自 `built_in_cli_tools` 的两个注册期断言（`allowed.every(nativeIds.contains)`
+  / `presetIds.contains`）——`allowed` 是 `Set<CliTool>`、`nativeIds` 变成 `Set<AgentId>`
+  后断言恒失败，`CliToolRegistry.builtIn()` 直接抛 `StateError`，波及所有用它的测试。
+  修复：这两个断言与 `launch_four_tuple_picker` 的 `allowedClis.contains(legacyCliOf(...))`
+  全部改成**按 `value` 比较**（`Set<String>`）。
+
+- **同一类问题的第二个实例：`SessionPreferencesCubit` 的路径/版本缓存**。10.52 把它们的
+  静态类型放宽成 `Map<AgentIdentityRef, String>`，但运行时 key 由注入方决定（测试注入
+  `CliTool`、启动发现注入 `AgentId`）；`CliReadinessCard` 用 `AgentId` 查询 `CliTool` 键的
+  map 时静默 miss，导致 `cli_config_section_test` 16 例把「已安装」判成「未安装」而渲染
+  Install 按钮。本批把 4 个内部 map 改为**按 `String`（`cli.value`）键控**：
+  `_locatedExecutables` / `_locatedAcpAdapters` / `_installedVersions` / `_latestVersions`
+  （tuple key 变为 `(String, CliBinaryKind)`），对外的 `Map<AgentIdentityRef,…>` 参数/返回
+  不变。这符合 `AgentId` 文档「Keyed lookups use value, never the runtime type」。
+
+- 测试侧：11 个文件的期望值从 `CliTool.x` 改为 `const AgentId('x')`（异常 `cli` 字段、
+  `launchable.map(id)` 断言、id 列表 `unorderedEquals`、native/launchable 集合、发现结果
+  map 的下标、`SimpleLaunchFourTuple.cli`、`TeamHubCloneOptions.cli`）。
+
+- **读取侧统一兜底**：新增
+
+  ```dart
+  extension AgentIdentityMapLookup<V> on Map<AgentIdentityRef, V> {
+    V? lookupByValue(AgentIdentityRef cli) { … 按 entry.key.value 比较 … }
+  }
+  ```
+
+  用于「发现缓存由 `AgentId` 键构建、调用方仍持 `CliTool`」的读取点
+  （`RemoteCliReadinessService._locateAdapterWithRun`、readiness banner 的 adapter 定位）。
+  之后的铁律：**身份 map 的写入/读取都按 `value`，不要依赖运行时 key 类型**。
+
+### 81.4 验证
+
+| commit | 内容 |
+|---|---|
+| `bf1ea6393` | `refactor(identity): widen compose catalog and flip CliToolDefinition.id` —— 38 lib + 23 test |
+
+- 全量 `/tmp/spec10-56-full-suite2.log` **EXIT=0**、`10:11 +12975 ~2: All tests passed!`、`[E]`0
+  （首轮 12 例失败全部是 identity map 的运行时 key 与期望值类型不一致，修复后重跑一次通过；
+  其中 `built_in_cli_tools` 的注册期断言会让 `CliToolRegistry.builtIn()` 直接抛错，一次波及 1179 例）。
+- `flutter analyze` **76 / 0**（15 个因放宽变 unused 的 import 已精确删除）。
+- 定向（cli / team / provider / cubits / compose / team_hub / team_config / config /
+  onboarding / workspace）见交付汇报。
+- `HEAD..main` 攒批不追、分支不 merge / 不 PR。
+
+### 81.5 剩余（下一阶段）
+
+408 处主要是：`CliTool` 枚举自身定义与 `values`/`decode`（保留：它仍是「可枚举的内置 CLI」的
+表达）、session/team 持久化模型（`TeamProfile.cli` 等已是 `AgentId`，但 `Map<CliTool,…>` 兼容
+路径仍在）、per-CLI capability 内部少量字面量、以及 `ProviderCapability.catalogCli`
+（per-CLI provider 自报目录 CLI，仍是 `CliTool get`）。这些不再是"脚本筛 + analyze"能推进的
+点，而是按产品需要逐个决策（例如 `CliTool` 是否最终删除）。
