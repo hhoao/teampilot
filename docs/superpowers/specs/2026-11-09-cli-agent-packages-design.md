@@ -4145,3 +4145,48 @@ URL 副作用），第三次全量 `/tmp/spec10-41-post-merge-run3.log` **EXIT=0
 （`config_profile_service` 15 处 + `mcp_registry_service` / `runtime_layout` /
 `marketplace_shared_store`）此前受族 1/2 的接口 `CliTool` 牵连，现在族 1/2 已收
 `AgentIdentityRef`，族 3 的连锁应显著减少——下一批验证。
+
+## 70. 端局第八刀：D 类枢纽 config_profile_service 链翻转（抽象接口层第 3 族，最大单批）
+
+日期 2026-11-16。BASE = `c8c8bc68d`（10.45）。
+
+### 70.1 起点：族 1/2 之后再攻 §67.2 的 D 类枢纽
+
+§67.2 曾把 `config_profile_service` + 8 下游成片放宽，报 **36 个 invalid_override**。
+族 1（`AcpSessionRuntimeApi.start`）、族 2（`CliSessionCapability`）翻完后，这些
+override 连锁已消化；本批重试，**error 从 36 降到 8**，再连带 4 个 helper 后归零。
+
+### 70.2 翻转内容（10 文件、-41 处 lib）
+
+| 文件 | 处数 | cli 用途 |
+|---|---|---|
+| `config_profile_service.dart` | 15 | `.value` / 透传 / `legacyCliOf`（D 类枢纽） |
+| `mcp_registry_service.dart` | 11 | `assembleForTeam`/`providersForX` 的 cli → `McpProviderContext`（已放宽） |
+| `marketplace_shared_store.dart` | 6 | `ensureSessionMarketplacesLinked(tool:)` + `pluginCapabilityForTool` |
+| `runtime_layout.dart` | 1 | `WorkspaceCliCache.bindingFor(tool)` |
+| `acp_launch_environment.dart` | 1 | 传给 `start`（族 1 已放宽） |
+| `claude_flavor_registry_writer.dart` | 1 | `tool.value` |
+| `plugin_capability.dart` | 2(+1) | `PluginCapabilityContext.tool` 字段 + `pluginCapabilityForTool` |
+| `plugin_cli_support.dart` | 1 | `PluginProvisionContext.tool` 字段 |
+| `workspace_cli_cache.dart` | 1 | `bindingFor(CliTool)` → `AgentIdentityRef` |
+| `provider_capability.dart` | 2 | `sessionHomeContextFromLaunch` 参数 + `SessionHomeContext.tool` 字段（`catalogCli` 抽象 getter **保留**，协变返回） |
+
+`CliTool` 引用 687 → **646（-41）**——单批最大。端局累计 **762 → 646（-116 / 9 刀）**。
+
+### 70.3 关键：顺序决定成败
+
+同一批改动，§67.2 报 36 error、本批 0 error，差别只在**族 1/2 先把
+`AcpSessionRuntimeApi.start` 与 `CliSessionCapability` 收成 `AgentIdentityRef`**。
+接口族要「自底向上」翻：先翻被依赖最深的 capability/runtime 接口，再翻它们的
+调用枢纽，否则每批都会被 override 连锁挡住。这是本轮最可复用的经验。
+
+### 70.4 验证（实测）
+
+- `flutter analyze` **76 / 0**（先有 4 个 unused/unnecessary import，删后回基线）。
+| commit | 内容 |
+|---|---|
+| `bb51f719b` | `refactor(identity): flip the config_profile launch chain to AgentIdentityRef (interface family 3)` —— 10 文件 |
+
+- 定向 `chat/launch` + `mcp` + `plugin` + `cli/registry` + `repositories` **+1377 全绿**。
+- 全量 `/tmp/spec10-46-full-suite.log` **EXIT=0**、`14:04 +12975 ~2`、`[E]`0，一次通过无 flake。
+- `pubspec.lock` 副作用已恢复、`git diff --check` 干净、worktree clean、`HEAD..main` 攒批不追。
