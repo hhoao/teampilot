@@ -10,15 +10,18 @@ import 'package:teampilot/services/cli/registry/cli_bootstrap.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/provider/credential_lease_endpoint.dart';
 import 'package:teampilot/services/provider/oauth_credential_authority.dart';
+import 'package:teampilot/services/provider/session_provider_registry.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 
 final class _CountingRefresher implements CredentialRefresher {
   int calls = 0;
+  String? lastRefreshToken;
 
   @override
   Future<CredentialRefreshOutcome> refresh(String refreshToken) async {
     calls++;
+    lastRefreshToken = refreshToken;
     return RefreshSucceeded(
       accessToken: 'fresh-$calls',
       refreshToken: 'rt-$calls',
@@ -56,9 +59,13 @@ void main() {
           }),
         ),
       );
+      // Mirrors wireCliBootstrap: adapter writes the session->provider record
+      // at materialize time, endpoint reads it on every lease request.
+      final sessionProviderRegistry = SessionProviderRegistry();
       final adapter = GrokCredentialAdapter(
         authority: authority,
-        sessionProviderId: (_) => 'xai',
+        sessionProviderId: sessionProviderRegistry.providerFor,
+        onSessionMaterialized: sessionProviderRegistry.register,
         now: () => now,
       );
       final entry = GrokBootstrapEntry(
@@ -67,7 +74,7 @@ void main() {
         adapter: adapter,
         leaseEndpoint: CredentialLeaseEndpoint(
           authority: authority,
-          sessionProviderId: (_) => 'xai',
+          sessionProviderId: sessionProviderRegistry.providerFor,
         ),
       );
 
@@ -92,6 +99,18 @@ void main() {
       expect(capability, same(adapter));
 
       // onAuthRequired -> recover(forceRefresh: true) -> lease -> refresh.
+      // The endpoint is no longer backed by a hardcoded 'xai' stub: a session
+      // that never went through materialize is unknown and must be refused.
+      expect(
+        (await entry.leaseEndpoint.serve(
+          sessionId: 'never-launched',
+          busToken: 'bus-token',
+          providerId: 'xai',
+          forceRefresh: false,
+        )).statusCode,
+        401,
+      );
+
       expect(refresher.calls, 0);
       final recovered = await capability!.onAuthRequired(
         providerId: 'xai',
@@ -103,6 +122,30 @@ void main() {
         1,
         reason: 'forceRefresh must reach the refresher via the real assembly',
       );
+
+      // A custom provider row: recovery arrives with the model provider name
+      // ('xai') but must refresh the credential id this seat registered
+      // ('work'), otherwise multi-account seats recover the wrong account.
+      await authority.importFromLogin(
+        'work',
+        utf8.encode(
+          jsonEncode({
+            'scope': {
+              'key': 'access-work',
+              'refresh_token': 'rt-work',
+              'expires_at': '2026-11-14T11:30:00Z',
+            },
+          }),
+        ),
+      );
+      sessionProviderRegistry.register('session-1', 'work');
+      final recoveredCustom = await capability.onAuthRequired(
+        providerId: 'xai',
+        sessionId: 'session-1',
+      );
+      expect(recoveredCustom, isTrue);
+      expect(refresher.calls, 2);
+      expect(refresher.lastRefreshToken, 'rt-work');
     },
   );
 }
