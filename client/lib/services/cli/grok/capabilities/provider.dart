@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:io' show Platform;
 
 import 'package:flutter/widgets.dart';
@@ -368,7 +369,7 @@ final class GrokProviderCapability extends CatalogModelCapability
     final configDir = delegate.sessionToolDir(
       ctx.scope.workspaceId,
       ctx.scope.sessionId,
-      CliTool.grok.value,
+      const AgentId('grok').value,
       memberId: ctx.memberId ?? ctx.scope.memberId,
     );
     await delegate.fs.ensureDir(configDir);

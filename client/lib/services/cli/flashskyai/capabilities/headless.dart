@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert' show jsonDecode;
 import 'dart:io';
 
@@ -53,7 +54,7 @@ final class FlashskyaiHeadlessCapability
   Iterable<CliLaunchArgContribution> buildHeadlessLaunchArgs(
     CliHeadlessLaunchContext ctx,
   ) sync* {
-    final interactive = interactiveContextForHeadless(ctx, CliTool.flashskyai);
+    final interactive = interactiveContextForHeadless(ctx, const AgentId('flashskyai'));
     yield CliLaunchArgContribution(
       key: 'flashskyai-headless-command',
       phase: LaunchArgPhase.command,

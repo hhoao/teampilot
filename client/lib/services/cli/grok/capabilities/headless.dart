@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -60,7 +61,7 @@ final class GrokHeadlessCapability
   Iterable<CliLaunchArgContribution> buildHeadlessLaunchArgs(
     CliHeadlessLaunchContext ctx,
   ) sync* {
-    final interactive = interactiveContextForHeadless(ctx, CliTool.grok);
+    final interactive = interactiveContextForHeadless(ctx, const AgentId('grok'));
     final model = ctx.model.trim();
     if (model.isNotEmpty) {
       yield CliLaunchArgContribution(

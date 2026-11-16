@@ -1,10 +1,10 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import '../../../agent_runtime/runtime_event.dart';
 import '../../../agent_status/member_agent_status_endpoint.dart';
 import '../../../../models/hook_entry.dart';
 import '../../../../models/hook_event.dart';
 import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
-import '../../../../models/team_config.dart';
 import '../config_profile/agent_status_hooks.dart';
 import '../cli_capability.dart';
 
@@ -41,7 +41,7 @@ abstract interface class RuntimeEventCapability implements CliCapability {
 /// its own files. Native event names are kept in the endpoint query so a hook
 /// payload which omits its event name is still normalized correctly.
 List<HookEntry> managedRuntimeEventHookEntries({
-  required CliTool cli,
+  required AgentIdentityRef cli,
   required RuntimeEventHookContext context,
 }) {
   const events = [

@@ -4,7 +4,6 @@ import '../../../agent_status/agent_status_event.dart';
 import '../../../agent_status/agent_status_tool_input.dart';
 import '../../../agent_runtime/runtime_event.dart';
 import '../../../../models/hook_entry.dart';
-import '../../../../models/team_config.dart';
 import '../../registry/capabilities/chat_interaction_capability.dart';
 import '../../registry/capabilities/runtime_event_capability.dart';
 
@@ -87,7 +86,7 @@ final class CursorChatInteraction
 
   @override
   List<HookEntry> managedHookEntries(RuntimeEventHookContext context) =>
-      managedRuntimeEventHookEntries(cli: CliTool.cursor, context: context);
+      managedRuntimeEventHookEntries(cli: const AgentId('cursor'), context: context);
 
   @override
   bool get supportsStructuredAsk => false;

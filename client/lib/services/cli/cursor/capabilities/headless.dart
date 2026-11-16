@@ -69,7 +69,7 @@ final class CursorHeadlessCapability
   Iterable<CliLaunchArgContribution> buildHeadlessLaunchArgs(
     CliHeadlessLaunchContext ctx,
   ) sync* {
-    final interactive = interactiveContextForHeadless(ctx, CliTool.cursor);
+    final interactive = interactiveContextForHeadless(ctx, const AgentId('cursor'));
     yield CliLaunchArgContribution(
       key: 'cursor-headless-command',
       phase: LaunchArgPhase.command,

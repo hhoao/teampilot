@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
@@ -309,7 +310,7 @@ final class AntigravityProviderCapability extends CatalogModelCapability
     final toolDir = paths.sessionToolDir(
       ctx.workspaceId,
       ctx.sessionId,
-      CliTool.antigravity.value,
+      const AgentId('antigravity').value,
       memberId: ctx.memberId,
     );
     final home = pc.join(toolDir, 'home');

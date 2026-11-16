@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import '../../../../models/team_config.dart';
 import 'cli_headless_launch_context.dart';
@@ -7,7 +8,7 @@ import 'cli_launch_context.dart';
 /// session/workspace/security/user-argument encodings remain single-sourced.
 CliLaunchContext interactiveContextForHeadless(
   CliHeadlessLaunchContext context,
-  CliTool cli,
+  AgentIdentityRef cli,
 ) {
   return CliLaunchContext(
     team: TeamProfile(

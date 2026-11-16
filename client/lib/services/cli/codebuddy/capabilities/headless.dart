@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -53,7 +54,7 @@ final class CodebuddyHeadlessCapability
   Iterable<CliLaunchArgContribution> buildHeadlessLaunchArgs(
     CliHeadlessLaunchContext ctx,
   ) sync* {
-    final interactive = interactiveContextForHeadless(ctx, CliTool.codebuddy);
+    final interactive = interactiveContextForHeadless(ctx, const AgentId('codebuddy'));
     yield CliLaunchArgContribution(
       key: 'codebuddy-headless-command',
       phase: LaunchArgPhase.command,

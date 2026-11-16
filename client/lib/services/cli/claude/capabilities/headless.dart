@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert' show jsonDecode;
 import 'dart:io';
 
@@ -58,7 +59,7 @@ final class ClaudeHeadlessCapability
   Iterable<CliLaunchArgContribution> buildHeadlessLaunchArgs(
     CliHeadlessLaunchContext ctx,
   ) sync* {
-    final interactive = interactiveContextForHeadless(ctx, CliTool.claude);
+    final interactive = interactiveContextForHeadless(ctx, const AgentId('claude'));
     yield CliLaunchArgContribution(
       key: 'claude-headless-command',
       phase: LaunchArgPhase.command,

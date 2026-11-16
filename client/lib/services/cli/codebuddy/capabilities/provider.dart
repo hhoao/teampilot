@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
@@ -397,7 +398,7 @@ final class CodebuddyProviderCapability extends CatalogModelCapability
     final configDir = delegate.sessionToolDir(
       ctx.scope.workspaceId,
       ctx.scope.sessionId,
-      CliTool.codebuddy.value,
+      const AgentId('codebuddy').value,
       memberId: ctx.scope.memberId,
     );
     await delegate.fs.ensureDir(configDir);
@@ -538,7 +539,7 @@ Future<void> _writeSettings(
   return delegate.writeSettingsFile(
     settingsPath,
     settings,
-    tool: CliTool.codebuddy.value,
+    tool: const AgentId('codebuddy').value,
     teamId: ctx.team?.id,
     workspaceId: ctx.workspaceId,
   );

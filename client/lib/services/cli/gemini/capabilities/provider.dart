@@ -211,7 +211,7 @@ final class GeminiProviderCapability extends CatalogModelCapability
     final configDir = delegate.sessionToolDir(
       ctx.scope.workspaceId,
       ctx.scope.sessionId,
-      CliTool.gemini.value,
+      const AgentId('gemini').value,
       memberId: ctx.scope.memberId,
     );
     await delegate.fs.ensureDir(configDir);

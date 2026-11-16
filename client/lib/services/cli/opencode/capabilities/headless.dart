@@ -1,8 +1,8 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-import '../../../../models/team_config.dart';
 import '../../../storage/home_storage.dart';
 import '../../registry/capabilities/headless_capability.dart';
 import '../../registry/headless/headless_provision_support.dart';
@@ -54,7 +54,7 @@ final class OpencodeHeadlessCapability
   Iterable<CliLaunchArgContribution> buildHeadlessLaunchArgs(
     CliHeadlessLaunchContext ctx,
   ) sync* {
-    final interactive = interactiveContextForHeadless(ctx, CliTool.opencode);
+    final interactive = interactiveContextForHeadless(ctx, const AgentId('opencode'));
     yield* const OpencodeStandaloneLaunch().buildLaunchArgs(interactive);
     yield CliLaunchArgContribution(
       key: 'opencode-headless-command',

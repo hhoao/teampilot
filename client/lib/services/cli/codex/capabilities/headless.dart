@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -52,7 +53,7 @@ final class CodexHeadlessCapability
   Iterable<CliLaunchArgContribution> buildHeadlessLaunchArgs(
     CliHeadlessLaunchContext ctx,
   ) sync* {
-    final interactive = interactiveContextForHeadless(ctx, CliTool.codex);
+    final interactive = interactiveContextForHeadless(ctx, const AgentId('codex'));
     final resume = ctx.resumeSessionId?.trim() ?? '';
     final fixed = ctx.fixedSessionId?.trim() ?? '';
     if (fixed.isNotEmpty) {

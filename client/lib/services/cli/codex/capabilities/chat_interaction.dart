@@ -2,7 +2,6 @@ import 'package:teampilot_common/agent_id.dart';
 import '../../../agent_status/agent_status_event.dart';
 import '../../../agent_runtime/runtime_event.dart';
 import '../../../../models/hook_entry.dart';
-import '../../../../models/team_config.dart';
 import '../../registry/capabilities/chat_interaction_capability.dart';
 import '../../registry/capabilities/claude_family_agent_status_normalizer.dart';
 import '../../registry/capabilities/runtime_event_capability.dart';
@@ -42,7 +41,7 @@ final class CodexChatInteraction
 
   @override
   List<HookEntry> managedHookEntries(RuntimeEventHookContext context) =>
-      managedRuntimeEventHookEntries(cli: CliTool.codex, context: context);
+      managedRuntimeEventHookEntries(cli: const AgentId('codex'), context: context);
 
   @override
   bool get supportsStructuredAsk => true;
