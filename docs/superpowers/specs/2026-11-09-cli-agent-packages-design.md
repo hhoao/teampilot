@@ -4107,3 +4107,41 @@ URL 副作用），第三次全量 `/tmp/spec10-41-post-merge-run3.log` **EXIT=0
 - 全量首轮 `theme/tp_search_pill_test.dart: loading` 是并发 flake（单跑 +2 绿），重跑 `/tmp/spec10-44-full-suite-rerun.log` **EXIT=0**、`16:55 +12975 ~2: All tests passed!`、`[E]`0。
 - `pubspec.lock` 副作用已恢复、`git diff --check` 干净。
 - `HEAD..main` 攒批不追、worktree clean、分支不 merge / 不 PR。
+
+## 69. 端局第七刀：CliSessionCapability 接口族翻转（抽象接口层第 2 族）
+
+日期 2026-11-16。BASE = `08485da69`（10.44）。
+
+### 69.1 翻转内容（4 文件、20 处 lib）
+
+| 文件 | 改动 |
+|---|---|
+| `cli_session_capability.dart` | 接口 `sessionConfigDir` / `sessionIsolatedHomeRoot`（2）、`DefaultCliConfigLayout` 默认实现（2）、`_sessionCapabilityFor`（1）、3 个 helper `sessionConfigDirForTool` / `sessionIsolatedHomeRootForTool` / `sessionMemberHomePreparedForResourceWrites`、4 个数据类字段 `CliSessionPersistContext.tool` 等（4）——共 13 处 `CliTool` → `AgentIdentityRef` |
+| `noop_cli_session_capability.dart` | 2 处 |
+| `cursor/capabilities/session_lifecycle.dart` | `CursorSessionLifecycleCapability` 2 个 override |
+| `antigravity/capabilities/session.dart` | `AntigravityCliSessionCapability` 3 处 |
+
+**一次收敛、0 连锁**：`_sessionCapabilityFor` 用 `capability<CliSessionCapability>(tool)`（已收
+`AgentIdentityRef`）+ fallback；helpers 纯透传；4 个数据类字段的构造点传的都是 `CliTool`
+（满足放宽后接口，零改动）；cursor/antigravity 的 override 内部只用 `tool.value`。
+`CliTool` 引用 709 → **687（-20）**。
+
+### 69.2 验证（实测）
+
+- `flutter analyze` **76 / 0**（先出现 1 个 `antigravity/session.dart` 的 unused
+  `team_config.dart` import，删除后回基线；stash diff 时 `pubspec.lock` build-hooks
+  副作用又挡了一次 pop，恢复后重 pop）。
+| commit | 内容 |
+|---|---|
+| `c8c8bc68d` | `refactor(identity): flip CliSessionCapability family to AgentIdentityRef (interface family 2)` —— 4 文件 |
+
+- 定向 `cli/registry` + `cli/cursor` + `cli/antigravity` + `chat/launch` **+1090 全绿**。
+- 全量 `/tmp/spec10-45-full-suite.log` **EXIT=0**、`14:05 +12975 ~2`、`[E]`0，一次通过无 flake。
+- `pubspec.lock` 副作用已恢复、`git diff --check` 干净、worktree clean、`HEAD..main` 攒批不追。
+
+### 69.3 接口族进度
+
+族 1（AcpSessionRuntimeApi.start）、族 2（CliSessionCapability）已完成。族 3
+（`config_profile_service` 15 处 + `mcp_registry_service` / `runtime_layout` /
+`marketplace_shared_store`）此前受族 1/2 的接口 `CliTool` 牵连，现在族 1/2 已收
+`AgentIdentityRef`，族 3 的连锁应显著减少——下一批验证。
