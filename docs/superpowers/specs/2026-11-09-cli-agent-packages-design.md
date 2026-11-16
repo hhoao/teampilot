@@ -4542,3 +4542,46 @@ detectedPaths）+ 2 处局部 `<CliTool,String>{}` + `_locateRemoteAll()→Map<C
 - 定向 `test/pages/onboarding` **+25 全绿**。
 - 全量 `/tmp/spec10-53-full-suite.log` **EXIT=0**、`14:0x +12975`、`[E]`0，一次通过。
 - `pubspec.lock` 副作用已恢复、`git diff --check` 干净、worktree clean、`HEAD..main` 攒批不追。
+
+## 79. 端局第十六刀：discovery/plugin/compose 散点（阶段 3 子批 3a）
+
+日期 2026-11-16。BASE = `ed0d7b19d`（10.53）。端局累计 762 → 536。
+
+### 79.1 动作
+
+批量尝试放宽 14 个剩余 UI/服务文件，19 error 后回退 7 个有下游 CliTool 依赖的
+（`cli_executable_discovery` 的 `locateRemoteClis` 返回 `Map<CliTool>` 会连锁
+`app_shell`/`app_settings_wiring` 的函数类型；`home_workspace_new_team_dialog`/
+`workspace_landing_generate_settings_dialog`/`ai_features_config_section`/
+`team_default_preset_configure_dialog`/`cli_launch_arg_assembler`/
+`simple_custom_launch_dialog` 含 `List<CliTool>` 返回/参数与 CliTool 变量）。
+
+保留 5 个放宽后零 error 的：
+
+| 文件 | 改动 |
+|---|---|
+| `cli_local_discovery_bootstrap.dart` | `locateCli`/`locateAdapters` 函数类型 + `probe(CliTool)` → `AgentIdentityRef`（Map 协变、闭包返回 Map<CliTool> 仍兼容） |
+| `acp_adapter_discovery.dart` | `locateLocal()` 返回 `Map<AgentIdentityRef,String>` |
+| `unbound_compose_body.dart` | 1 处 cli 参数 |
+| `marketplace_shared_store` / `plugin_cli_support` | 1 处 cli 参数 |
+
+`CliTool` 引用 544 → **536（-8）**。
+
+### 79.2 剩余（阶段 3 子批 3b）
+
+`cli_executable_discovery`（`locateRemoteClis` 返回 Map）+ `app_shell`/`app_settings_wiring`
+的闭包函数类型是一组；`home_workspace_new_team_dialog` / `workspace_landing_generate_settings_dialog`
+/ `team_default_preset_configure_dialog` / `ai_features_config_section` /
+`cli_launch_arg_assembler` / `simple_custom_launch_dialog` 的 `List<CliTool>` 容器是另一组。
+再之后才翻 `CliToolDefinition.id`（此时 `d.id` 的消费方已基本收 AgentIdentityRef）。
+
+### 79.3 验证（实测）
+
+- `flutter analyze` **76 / 0**（删 5 个 unused import）。
+| commit | 内容 |
+|---|---|
+| `35f24a079` | `refactor(identity): widen discovery/plugin/compose scattered CliTool params` —— 5 文件 |
+
+- 定向 `services/cli` + `services/plugin` + `pages/home_workspace/workspace` **+1783 全绿**。
+- 全量 `/tmp/spec10-54-full-suite.log` **EXIT=0**、`14:0x +12975`、`[E]`0，一次通过。
+- `pubspec.lock` 副作用已恢复、`git diff --check` 干净、worktree clean、`HEAD..main` 攒批不追。
