@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import '../../../models/team_config.dart';
 import '../../../models/team_generation_settings.dart';
@@ -48,7 +49,7 @@ final class TeamGenerationCompatibility {
 
   final CliToolRegistry registry;
 
-  TeamGenerationCompatibilityResult evaluateGenerator({required CliTool cli}) {
+  TeamGenerationCompatibilityResult evaluateGenerator({required AgentIdentityRef cli}) {
     final issues = <TeamGenerationIssue>[];
     final definition = registry.tryGet(cli);
     if (definition == null || !definition.isLaunchSupported) {
@@ -75,7 +76,7 @@ final class TeamGenerationCompatibility {
 
   TeamGenerationCompatibilityResult evaluateTeamPool({
     required TeamMode mode,
-    required CliTool nativeCli,
+    required AgentIdentityRef nativeCli,
     required List<EffectiveGenerateModelPoolEntry> pool,
   }) {
     if (pool.isEmpty) {

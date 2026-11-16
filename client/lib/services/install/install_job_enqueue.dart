@@ -1,9 +1,9 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import '../../models/install_job/install_cancel_policy.dart';
 import '../../models/install_job/install_job_scope.dart';
 import '../../models/install_job/install_job_spec.dart';
-import '../../models/team_config.dart';
 import '../cli/cli_installer_service.dart';
 import '../cli/git_installer.dart';
 import '../cli/registry/installer/acp_adapter_installer.dart';
@@ -12,7 +12,7 @@ import 'install_job_registry.dart';
 
 extension InstallJobEnqueue on InstallJobRegistry {
   Future<CliInstallResult> installCli({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required InstallJobScope scope,
     required String title,
     String? subtitle,

@@ -1,4 +1,4 @@
-import '../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
 import '../io/filesystem.dart';
 import '../chat/launch/staging/manifest/launch_manifest_paths.dart';
 import 'materialization_manifest.dart';
@@ -25,7 +25,7 @@ class RemoteCredentialMaterializer {
   final MaterializationManifest manifest;
 
   Future<void> materialize({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required Filesystem workFs,
     required String machineRoot,
     required String localRoot,
