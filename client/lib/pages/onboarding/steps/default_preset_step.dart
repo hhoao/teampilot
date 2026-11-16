@@ -39,7 +39,7 @@ class OnboardingDefaultPresetStepState
     extends State<OnboardingDefaultPresetStep> {
   final _formKey = GlobalKey<TpFormState>();
   String? _presetId;
-  late CliTool _cli;
+  late AgentIdentityRef _cli;
   late String _providerId;
   late String _modelId;
   late String _effortId;
@@ -72,7 +72,7 @@ class OnboardingDefaultPresetStepState
 
   List<CliPreset> get _presets => context.read<CliPresetsCubit>().state.presets;
 
-  List<AppProviderConfig> _providersForCli(CliTool cli) =>
+  List<AppProviderConfig> _providersForCli(AgentIdentityRef cli) =>
       context.read<AppProviderCubit>().state.providersFor(cli.agentId);
 
   AppProviderConfig? _selectedProvider() {
@@ -86,7 +86,7 @@ class OnboardingDefaultPresetStepState
 
   /// Keeps [_providerId]/[_modelId] aligned with an available provider for [cli].
   void _selectProviderForCli(
-    CliTool cli, {
+    AgentIdentityRef cli, {
     String preferredProviderId = '',
     String preferredModelId = '',
   }) {
@@ -133,7 +133,8 @@ class OnboardingDefaultPresetStepState
           appProvider.state.selectedProviderIdByCli[const AgentId('claude')]
               ?.trim() ??
           '';
-      _selectProviderForCli(CliTool.claude, preferredProviderId: preferred);
+      _selectProviderForCli(const AgentId('claude'),
+          preferredProviderId: preferred);
     }
     setState(() {});
   }
@@ -223,7 +224,7 @@ class OnboardingDefaultPresetStepState
             (def.id.value, cliDisplayName(def, l10n)),
         ],
         itemBuilder: (context, value) {
-          final cli = CliTool.decode(value);
+          final cli = AgentId(value);
           final def = registry.tryGet(cli);
           return Row(
             children: [
@@ -245,7 +246,7 @@ class OnboardingDefaultPresetStepState
         onChanged: (value) {
           if (value == null) return;
           setState(() {
-            _cli = CliTool.decode(value);
+            _cli = AgentId(value);
             _effortId = '';
             _selectProviderForCli(_cli);
           });

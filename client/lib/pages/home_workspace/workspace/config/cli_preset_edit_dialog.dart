@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -33,7 +34,7 @@ class CliPresetEditDialog extends StatefulWidget {
 
   /// When non-null, the CLI dropdown is disabled and forced to this value.
   /// Used in native mode to lock presets to the team CLI.
-  final CliTool? lockCli;
+  final AgentIdentityRef? lockCli;
 
   bool get isEditing => existing != null;
 
@@ -44,7 +45,7 @@ class CliPresetEditDialog extends StatefulWidget {
 class _CliPresetEditDialogState extends State<CliPresetEditDialog> {
   final _formKey = GlobalKey<TpFormState>();
   late final TextEditingController _nameCtl;
-  late CliTool _cli;
+  late AgentIdentityRef _cli;
   late String _providerId;
   late String _modelId;
   late String _effortId;
@@ -54,7 +55,7 @@ class _CliPresetEditDialogState extends State<CliPresetEditDialog> {
     super.initState();
     final p = widget.existing ?? widget.draft;
     _nameCtl = TextEditingController(text: p?.name ?? '');
-    _cli = widget.lockCli ?? (p == null ? kDefaultCli : legacyCliOf(p.cli));
+    _cli = widget.lockCli ?? (p == null ? kDefaultCli : p.cli);
     _providerId = p?.provider ?? '';
     _modelId = p?.model ?? '';
     _effortId = p?.effort ?? '';
@@ -170,21 +171,21 @@ class _CliPresetEditDialogState extends State<CliPresetEditDialog> {
                       return;
                     }
                     setState(() {
-                      _cli = CliTool.decode(value);
+                      _cli = AgentId(value);
                       _providerId = '';
                       _modelId = '';
                       _effortId = '';
                     });
                   },
                   itemLabel: (value) {
-                    final def = registry.tryGet(CliTool.decode(value));
+                    final def = registry.tryGet(AgentId(value));
                     return def == null ? value : cliDisplayName(def, l10n);
                   },
                   itemBuilder: (context, value) => cliDropdownRow(
                     context,
-                    cli: CliTool.decode(value),
+                    cli: AgentId(value),
                     label: cliDisplayName(
-                      registry.tryGet(CliTool.decode(value))!,
+                      registry.tryGet(AgentId(value))!,
                       l10n,
                     ),
                     registry: registry,

@@ -63,7 +63,7 @@ void wireCliBootstrap({
     fs: homeStorage.fs,
     basePath: homeStorage.paths.basePath,
     resolveClaudeExecutable: () =>
-        sessionPreferencesCubit.resolveExecutable(CliTool.claude),
+        sessionPreferencesCubit.resolveExecutable(const AgentId('claude')),
     resolveHomeDirectory: () => homeStorage.home,
     hostRunner: credentialHostRunner,
   );
@@ -72,7 +72,7 @@ void wireCliBootstrap({
     fs: homeStorage.fs,
     basePath: homeStorage.paths.basePath,
     resolveCursorExecutable: () =>
-        sessionPreferencesCubit.resolveExecutable(CliTool.cursor),
+        sessionPreferencesCubit.resolveExecutable(const AgentId('cursor')),
     hostRunner: credentialHostRunner,
   );
   final codexCredentialsService = CodexProviderCredentialsService(
@@ -80,7 +80,7 @@ void wireCliBootstrap({
     fs: homeStorage.fs,
     basePath: homeStorage.paths.basePath,
     resolveCodexExecutable: () =>
-        sessionPreferencesCubit.resolveExecutable(CliTool.codex),
+        sessionPreferencesCubit.resolveExecutable(const AgentId('codex')),
     hostRunner: credentialHostRunner,
   );
   final opencodeModelsService = OpencodeModelsService(storage: homeStorage);
@@ -131,7 +131,7 @@ void wireCliBootstrap({
 
   cliToolRegistry.configure(
     CliBootstrap({
-      CliTool.claude.value: ClaudeBootstrapEntry(
+      'claude': ClaudeBootstrapEntry(
         credentialsService: claudeCredentialsService,
         acpAuthSource: () => claudeAcpAuthForProvider(
           cachedClaudeProvider,
@@ -143,34 +143,34 @@ void wireCliBootstrap({
           cacheDirectory: 'claude_models',
         ),
       ),
-      CliTool.cursor.value: CursorBootstrapEntry(
+      'cursor': CursorBootstrapEntry(
         credentialsService: cursorCredentialsService,
         agentModelsService: CursorAgentModelsService(storage: homeStorage),
       ),
-      CliTool.codex.value: CodexBootstrapEntry(
+      'codex': CodexBootstrapEntry(
         credentialsService: codexCredentialsService,
         acpAuthSource: () => codexAcpAuthForProvider(cachedCodexProvider),
         codexPathSource: () =>
-            sessionPreferencesCubit.resolveExecutable(CliTool.codex),
+            sessionPreferencesCubit.resolveExecutable(const AgentId('codex')),
         modelsService: ApiModelCatalogService(
           storage: homeStorage,
           protocol: ApiModelCatalogProtocol.openAi,
           cacheDirectory: 'codex_models',
         ),
       ),
-      CliTool.opencode.value: OpencodeBootstrapEntry(
+      'opencode': OpencodeBootstrapEntry(
         modelsService: opencodeModelsService,
       ),
-      CliTool.gemini.value: GeminiBootstrapEntry(
+      'gemini': GeminiBootstrapEntry(
         credentialSource: () => cachedGeminiApiKey,
       ),
-      CliTool.grok.value: GrokBootstrapEntry(
+      'grok': GrokBootstrapEntry(
         credentialSource: () => cachedGrokApiKey,
         authority: grokAuthority,
         adapter: grokAdapter,
         leaseEndpoint: grokLeaseEndpoint,
       ),
-      CliTool.antigravity.value: AntigravityBootstrapEntry(
+      'antigravity': AntigravityBootstrapEntry(
         storage: homeStorage,
         acpInstaller: AntigravityAcpAdapterInstaller(
           storage: homeStorage,
