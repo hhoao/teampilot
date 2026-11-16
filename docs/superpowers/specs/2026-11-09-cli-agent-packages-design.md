@@ -4190,3 +4190,63 @@ override 连锁已消化；本批重试，**error 从 36 降到 8**，再连带 
 - 定向 `chat/launch` + `mcp` + `plugin` + `cli/registry` + `repositories` **+1377 全绿**。
 - 全量 `/tmp/spec10-46-full-suite.log` **EXIT=0**、`14:04 +12975 ~2`、`[E]`0，一次通过无 flake。
 - `pubspec.lock` 副作用已恢复、`git diff --check` 干净、worktree clean、`HEAD..main` 攒批不追。
+
+## 71. 端局第九刀：UI/工具层 4 个独立散点（并记录「批量放宽失控」的模式边界）
+
+日期 2026-11-16。BASE = `8ac335887`（10.46）。端局累计 762 → 627。
+
+### 71.1 先试「一批放 29 个干净文件」→ 55 error，全部回退
+
+§70 之后判断「参数型 297 / 字面量 170 / 字段 54 / 返回类型 24」。脚本筛出 **29 个
+「纯参数、无 Map/字段/get/字面量」的干净文件**，想一次放宽做大批。结果 `analyze`
+报 **55 个 error**，全部回退。失败模式揭示三类**脚本无法预判**的连锁：
+
+1. **`.agentId` 残留**：`.agentId` 是 `CliTool` 独有 extension（`AgentIdentityRef` 无）。
+   放宽参数后，函数体里原有的 `cli.agentId` / `x.agentId` 立即 `undefined_getter`
+   ——落在 `app_shell` / `launch_profile_cubit` / `team_config_helpers` /
+   `session_repository` / `local_credential_exporter` 等十几处。
+2. **函数类型参数（`Function(CliTool)`）溢出**：放宽 `remote_app_data_materializer` 的
+   `Future<List<CredentialFile>> Function(CliTool)` 到 `AgentIdentityRef` 后，
+   `chat_session_wiring` 里 `loadLocalCredentials: (cli) => …` 的闭包参数被推断成
+   `AgentIdentityRef`，连带 `resolveExecutable(CliTool)` 等报错——**函数类型放宽会
+   溢出到所有传入方**，和 Map key 泛型一样不可控。
+3. **透传 + 接口 override**：`session_launch_service` 透传给下游 `CliTool` 参数、
+   `SupportsPtyTransport`/`CliInstallerService.install` 的 test fake override。
+
+### 71.2 精选「改了不溢出」的 4 个（19 处）
+
+从 29 个里取「改了不引发任何 error」的，再逐个 `analyze` 剔除 2 个溢出源
+（`session_launch_service` 透传、`remote_app_data_materializer` 函数类型），最终保留：
+
+| 文件 | 处数 | 用途 |
+|---|---|---|
+| `utils/ui/app_keys.dart` | 10 | Key 生成，`cli.value` |
+| `workspace_cli_config_helpers.dart` | 4 | capability / `.value` |
+| `workspace_cli_effort_helpers.dart` | 3 | capability |
+| `headless_ai_service.dart` | 2 | capability / `.value` |
+
+`CliTool` 引用 646 → **627（-19）**。
+
+### 71.3 边界结论（关键）
+
+「参数型」不等于「可放宽」：**函数类型参数、Map/Set 泛型、`.agentId` 使用、接口
+override 这四类，会让一个看似干净的参数放宽溢出到大量调用方/test**。这正是
+「脚本筛 + analyze 兜底」在剩余 627 处收益骤降的原因——不再有「整文件一次翻、
+零连锁」的干净簇；剩下的每个文件都要么透传、要么含 `.agentId`/函数类型/泛型、
+要么是 §54.4 的 DTO 边界（`CliToolDefinition.id`/`ProviderCapability.catalogCli`
+仍是 `CliTool get`、`CliBrandIcon(cli:)`、`Map<CliTool,String>` 路径缓存）。
+
+要继续实质削减，需要的是**产品级决策**（把 `CliTool` 枚举值本身替换为 `AgentId`
+常量族、registry 契约 `id`/`catalogCli` 翻 `AgentIdentityRef`、图标映射改 AgentId），
+而非再拆机械小批。
+
+### 71.4 验证（实测）
+
+- `flutter analyze` **76 / 0**（保留 4 文件、删 1 个 unused import 后回基线）。
+| commit | 内容 |
+|---|---|
+| `e06a1513c` | `refactor(identity): widen four independent UI/tooling CliTool params` —— 4 文件 |
+
+- 定向 `pages/home_workspace/workspace` + `utils` **+435 全绿**（`ai_generation` 无测试文件）。
+- 全量 `/tmp/spec10-47-full-suite.log` **EXIT=0**、`14:13 +12975 ~2`、`[E]`0，一次通过。
+- `pubspec.lock` 副作用已恢复、`git diff --check` 干净、worktree clean、`HEAD..main` 攒批不追。
