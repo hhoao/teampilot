@@ -1136,7 +1136,7 @@ final class ClaudeProviderCapability extends CatalogModelCapability
     final isLead = TeamMemberNaming.isTeamLead(member);
     if (!promptAlreadyMaterialized) {
       final promptContribution = await const PromptHubService().provisionForCli(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         ctx: PromptMaterializeContext(
           paths: delegate,
           scope: scope,
@@ -1232,7 +1232,7 @@ final class ClaudeProviderCapability extends CatalogModelCapability
         hookLibraryProvider ?? UserHookContributionProvider(entries: userHooks),
       ];
       final assembledHooks = await completer.assemble(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         member: member,
         providers: hookProviders,
       );
@@ -1384,7 +1384,7 @@ final class ClaudeProviderCapability extends CatalogModelCapability
     const capability = ClaudeProviderCapability();
     return resolveLaunchEffort(
       capability: capability,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       context: EffortResolveContext(team: team, member: member, model: model),
     );
   }

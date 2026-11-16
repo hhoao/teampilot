@@ -328,7 +328,7 @@ final class CursorProviderCapability extends CatalogModelCapability
     // CURSOR_CONFIG_DIR alone does NOT relocate the `.cursor` data dir.
     final home = await sessionMemberHomePreparedForResourceWrites(
       fs: paths.fs,
-      tool: CliTool.cursor,
+      tool: const AgentId('cursor'),
       layout: paths.layout,
       workspaceId: ctx.scope.workspaceId,
       sessionId: ctx.scope.sessionId,
@@ -407,7 +407,7 @@ final class CursorProviderCapability extends CatalogModelCapability
       final agentStatus = ctx.agentStatus;
       final completer = const HookSeatContextCompleter();
       final assembledHooks = await completer.assemble(
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
         member: member,
         providers: [
           if (agentStatus != null)
@@ -487,7 +487,7 @@ final class CursorProviderCapability extends CatalogModelCapability
       final memberId = ctx.scope.memberId?.trim() ?? '';
       final agentHome = await sessionMemberHomePreparedForResourceWrites(
         fs: paths.fs,
-        tool: CliTool.cursor,
+        tool: const AgentId('cursor'),
         layout: paths.layout,
         workspaceId: ctx.scope.workspaceId,
         sessionId: ctx.scope.sessionId,
@@ -556,7 +556,7 @@ final class CursorProviderCapability extends CatalogModelCapability
         // 并警告（bus stop 经 completer stop 条目生效，与旧 overlay 一致）。
         final completer = const HookSeatContextCompleter();
         final assembledHooks = await completer.assemble(
-          cli: CliTool.cursor,
+          cli: const AgentId('cursor'),
           member: member,
           providers: [
             if (mixed) const BusAwarenessHookContributionProvider(),
@@ -600,7 +600,7 @@ final class CursorProviderCapability extends CatalogModelCapability
     // effectively unreachable) — still HOME-isolate for consistency.
     final home = await sessionMemberHomePreparedForResourceWrites(
       fs: paths.fs,
-      tool: CliTool.cursor,
+      tool: const AgentId('cursor'),
       layout: paths.layout,
       workspaceId: ctx.scope.workspaceId,
       sessionId: ctx.scope.sessionId,

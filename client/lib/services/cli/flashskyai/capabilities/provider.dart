@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 import '../../../../models/app_provider_config.dart';
 import '../../../../models/credential_action_result.dart';
@@ -466,7 +467,7 @@ final class FlashskyaiProviderCapability extends CatalogModelCapability
       );
       const completer = HookSeatContextCompleter();
       final assembledHooks = await completer.assemble(
-        cli: CliTool.flashskyai,
+        cli: const AgentId('flashskyai'),
         providers: [
           if (extensionHooks.isNotEmpty)
             ExtensionHookContributionProvider(settingsHooks: extensionHooks),
@@ -529,7 +530,7 @@ final class FlashskyaiProviderCapability extends CatalogModelCapability
     final isLead = TeamMemberNaming.isTeamLead(member);
     if (!promptAlreadyMaterialized) {
       final promptContribution = await const PromptHubService().provisionForCli(
-        cli: CliTool.flashskyai,
+        cli: const AgentId('flashskyai'),
         ctx: PromptMaterializeContext(
           paths: delegate,
           scope: scope,
@@ -576,7 +577,7 @@ final class FlashskyaiProviderCapability extends CatalogModelCapability
         workspaceId: simple ? scope.workspaceId : null,
       );
       final assembledHooks = await completer.assemble(
-        cli: CliTool.flashskyai,
+        cli: const AgentId('flashskyai'),
         member: member,
         providers: [
           if (mixed) const BusAwarenessHookContributionProvider(),
@@ -708,7 +709,7 @@ final class FlashskyaiProviderCapability extends CatalogModelCapability
     const capability = FlashskyaiProviderCapability();
     return resolveLaunchEffort(
       capability: capability,
-      cli: CliTool.flashskyai,
+      cli: const AgentId('flashskyai'),
       context: EffortResolveContext(team: team, member: member, model: model),
     );
   }

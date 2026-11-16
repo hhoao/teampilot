@@ -381,7 +381,7 @@ String resolveContextModel(EffortResolveContext context) {
 /// Launch precedence: member → team → provider config → capability default.
 String resolveLaunchEffort({
   required ProviderCapability capability,
-  required CliTool cli,
+  required AgentIdentityRef cli,
   required EffortResolveContext context,
 }) {
   final model = resolveContextModel(context);

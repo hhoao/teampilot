@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../../../models/app_provider_config.dart';
@@ -376,7 +377,7 @@ final class OpencodeProviderCapability extends CatalogModelCapability
     Iterable<HookContributionProvider> resourceHookProviders = const [],
   }) async {
     final result = await const HookSeatContextCompleter().assemble(
-      cli: CliTool.opencode,
+      cli: const AgentId('opencode'),
       supportsHttp: false,
       member: member,
       providers: [
@@ -528,7 +529,7 @@ final class OpencodeProviderCapability extends CatalogModelCapability
 
     if (!ctx.promptAlreadyMaterialized) {
       final promptContribution = await const PromptHubService().provisionForCli(
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         ctx: PromptMaterializeContext(
           paths: paths,
           scope: ctx.scope,
@@ -760,7 +761,7 @@ final class OpencodeProviderCapability extends CatalogModelCapability
     const capability = OpencodeProviderCapability();
     return resolveLaunchEffort(
       capability: capability,
-      cli: CliTool.opencode,
+      cli: const AgentId('opencode'),
       context: EffortResolveContext(
         team: team,
         member: member,

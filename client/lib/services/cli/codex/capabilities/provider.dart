@@ -440,7 +440,7 @@ final class CodexProviderCapability extends CatalogModelCapability
         final agentStatus = ctx.agentStatus;
         final completer = const HookSeatContextCompleter();
         final assembledHooks = await completer.assemble(
-          cli: CliTool.codex,
+          cli: const AgentId('codex'),
           member: member,
           providers: [
             if (mixed) const BusAwarenessHookContributionProvider(),
@@ -533,7 +533,7 @@ final class CodexProviderCapability extends CatalogModelCapability
 
     if (!ctx.promptAlreadyMaterialized) {
       await const PromptHubService().provisionForCli(
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         ctx: PromptMaterializeContext(
           paths: paths,
           scope: ctx.scope,
@@ -602,7 +602,7 @@ final class CodexProviderCapability extends CatalogModelCapability
     final capability = CodexProviderCapability();
     return resolveLaunchEffort(
       capability: capability,
-      cli: CliTool.codex,
+      cli: const AgentId('codex'),
       context: EffortResolveContext(
         team: team,
         member: member,
