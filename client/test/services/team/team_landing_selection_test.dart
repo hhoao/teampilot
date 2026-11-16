@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/discoverable_team.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -100,7 +101,7 @@ void main() {
 
   test('resolveHub forwards teamMode/cli overrides to the cloner', () async {
     TeamMode? seenMode;
-    CliTool? seenCli;
+    AgentIdentityRef? seenCli;
     final selection = TeamLandingSelection(
       cloneTeam: (t, {teamMode, cli}) async {
         seenMode = teamMode;

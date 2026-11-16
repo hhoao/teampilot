@@ -28,7 +28,7 @@ class _SpyProviderImportService extends ProviderImportService {
       );
 
   var importAllCalls = 0;
-  final importForCliCalls = <CliTool>[];
+  final importForCliCalls = <AgentIdentityRef>[];
 
   @override
   Future<List<ProviderImportResult>> importAllCatalogClis({
@@ -43,7 +43,7 @@ class _SpyProviderImportService extends ProviderImportService {
 
   @override
   Future<ProviderImportResult> importForCli(
-    CliTool cli, {
+    AgentIdentityRef cli, {
     required bool onlyIfEmpty,
   }) async {
     importForCliCalls.add(cli);

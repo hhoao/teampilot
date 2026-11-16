@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -20,7 +21,7 @@ class SimpleCustomLaunchResult {
     required this.effort,
   });
 
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final String provider;
   final String model;
   final String effort;
@@ -32,7 +33,7 @@ class SimpleCustomLaunchResult {
 /// Continue: [lockCli] true, CLI field hidden; seed [initialCli] from the session.
 Future<SimpleCustomLaunchResult?> showSimpleCustomLaunchDialog(
   BuildContext context, {
-  required CliTool? initialCli,
+  required AgentIdentityRef? initialCli,
   required String initialProvider,
   required String initialModel,
   required String initialEffort,
@@ -144,7 +145,7 @@ class _SimpleCustomLaunchDialog extends StatefulWidget {
     required this.lockCli,
   });
 
-  final CliTool? initialCli;
+  final AgentIdentityRef? initialCli;
   final String initialProvider;
   final String initialModel;
   final String initialEffort;
@@ -156,7 +157,7 @@ class _SimpleCustomLaunchDialog extends StatefulWidget {
 }
 
 class _SimpleCustomLaunchDialogState extends State<_SimpleCustomLaunchDialog> {
-  late CliTool? _cli;
+  late AgentIdentityRef? _cli;
   late String _providerId;
   late String _modelId;
   late String _effortId;
@@ -174,7 +175,7 @@ class _SimpleCustomLaunchDialogState extends State<_SimpleCustomLaunchDialog> {
 
   bool get _canConfirm => _cli != null;
 
-  CliTool get _catalogCli => _cli ?? kDefaultCli;
+  AgentIdentityRef get _catalogCli => _cli ?? kDefaultCli;
 
   AppProviderConfig? _selectedProvider(Iterable<AppProviderConfig> providers) {
     for (final provider in providers) {

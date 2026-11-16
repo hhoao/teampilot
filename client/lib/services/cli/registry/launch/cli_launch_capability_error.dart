@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/team_config.dart';
 
 String describeLaunchSecurityPolicy(LaunchSecurityPolicy policy) {
@@ -17,7 +18,7 @@ final class CliLaunchCapabilityException implements Exception {
     this.conflictingContributionKey,
   });
 
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final String contributionKey;
   final String reason;
   final String? exclusiveGroup;

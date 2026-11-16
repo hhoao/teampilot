@@ -1,5 +1,4 @@
 import 'package:teampilot_common/agent_id.dart';
-import '../../models/team_config.dart';
 import '../../utils/logging/logger.dart';
 import 'acp_adapter_locator.dart';
 import 'registry/capabilities/acp_settings_capability.dart';
@@ -17,7 +16,7 @@ class AcpAdapterDiscovery {
     bool Function(String path)? fileExists,
     bool? isWindows,
   }) async {
-    final located = <CliTool, String>{};
+    final located = <AgentIdentityRef, String>{};
     for (final def in _registry.launchable) {
       final settings = _registry.capability<AcpSettingsCapability>(def.id);
       if (settings == null ||
@@ -52,7 +51,7 @@ class AcpAdapterDiscovery {
   Future<Map<AgentIdentityRef, String>> locateRemote({
     required SshCommandRunner run,
   }) async {
-    final located = <CliTool, String>{};
+    final located = <AgentIdentityRef, String>{};
     for (final def in _registry.launchable) {
       final settings = _registry.capability<AcpSettingsCapability>(def.id);
       final name = settings?.adapterExecutableName?.trim() ?? '';

@@ -38,7 +38,7 @@ class _ToolWithLifecycleOverride implements CliToolDefinition {
   final CliSessionCapability _lifecycle;
 
   @override
-  CliTool get id => _inner.id;
+  AgentIdentityRef get id => _inner.id;
 
   @override
   bool get isLaunchSupported => _inner.isLaunchSupported;

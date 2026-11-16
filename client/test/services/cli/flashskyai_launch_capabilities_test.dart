@@ -150,7 +150,7 @@ void main() {
         ),
         throwsA(
           isA<CliLaunchCapabilityException>()
-              .having((error) => error.cli, 'cli', CliTool.flashskyai)
+              .having((error) => error.cli, 'cli', const AgentId('flashskyai'))
               .having(
                 (error) => error.contributionKey,
                 'contributionKey',

@@ -1,5 +1,5 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/registry/capabilities/hook_capability.dart';
 import 'package:teampilot/services/cli/registry/capabilities/mcp_capability.dart';
 import 'package:teampilot/services/cli/registry/capabilities/prompt_capability.dart';
@@ -15,7 +15,7 @@ import 'package:teampilot/services/cli/registry/cli_tool_definition.dart';
 Iterable<CliToolDefinition> _launchable(CliToolRegistry registry) =>
     registry.launchable;
 
-Set<String> _expectedPromptProviderIds(CliTool cli) {
+Set<String> _expectedPromptProviderIds(AgentIdentityRef cli) {
   return {cli.value, workspaceBaseInfoProviderId};
 }
 

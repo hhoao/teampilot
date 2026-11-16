@@ -17,7 +17,7 @@ void main() {
       registry.capability<ProviderCapability>(CliTool.opencode),
       isNotNull,
     );
-    expect(registry.launchable.map((d) => d.id), contains(CliTool.opencode));
+    expect(registry.launchable.map((d) => d.id), contains(const AgentId('opencode')));
   });
 
   test('LaunchCommandBuilder builds opencode args end-to-end', () {

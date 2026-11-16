@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/team_config.dart';
 import '../capabilities/cli_launch_security_capability.dart';
 import '../cli_capability.dart';
@@ -78,7 +79,7 @@ final class CliLaunchArgAssembler {
   }
 
   List<String> _assemble({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required Iterable<CliCapability> capabilities,
     required void Function(CliCapability) validate,
     required Iterable<CliLaunchArgContribution> Function(CliCapability)

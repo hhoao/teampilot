@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:teampilot/models/agent_identity.dart';
@@ -28,7 +29,7 @@ SimpleLaunchFourTuple? tupleFromCascadeSelection({
     for (final preset in presets) {
       if (preset.id == value) {
         return SimpleLaunchFourTuple(
-          cli: legacyCliOf(preset.cli),
+          cli: preset.cli,
           providerId: preset.provider,
           modelId: preset.model,
           effort: preset.effort,
@@ -52,7 +53,7 @@ class LaunchFourTuplePicker extends StatefulWidget {
   });
 
   final SimpleLaunchFourTuple? value;
-  final List<CliTool> cliItems;
+  final List<AgentIdentityRef> cliItems;
   final List<CliPreset> presets;
   final ValueChanged<SimpleLaunchFourTuple> onChanged;
   final bool showManagePresets;
@@ -171,10 +172,10 @@ class _LaunchFourTuplePickerState extends State<LaunchFourTuplePicker> {
   Widget _buildPicker(BuildContext context) {
     final l10n = context.l10n;
     final registry = _registry!;
-    final allowedClis = widget.cliItems.toSet();
+    final allowedCliValues = {for (final cli in widget.cliItems) cli.value};
     final availablePresets = presetsByRecentUse(
       widget.presets
-          .where((preset) => allowedClis.contains(legacyCliOf(preset.cli)))
+          .where((preset) => allowedCliValues.contains(preset.cli.value))
           .toList(growable: false),
     );
     final providerState = context.watch<AppProviderCubit>().state;

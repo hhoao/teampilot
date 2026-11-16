@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:teampilot/models/agent_identity.dart';
@@ -52,7 +53,7 @@ class TeamDefaultPresetConfigureDialog extends StatefulWidget {
 
 class _TeamDefaultPresetConfigureDialogState
     extends State<TeamDefaultPresetConfigureDialog> {
-  late CliTool _catalogCli;
+  late AgentIdentityRef _catalogCli;
   late String _providerId;
   late String _modelId;
   late String _effortId;
@@ -74,7 +75,7 @@ class _TeamDefaultPresetConfigureDialogState
 
   TeamProfile get _baselineTeam => widget.team;
 
-  void _applyCatalogCliChange(CliTool cli) {
+  void _applyCatalogCliChange(AgentIdentityRef cli) {
     final nextProviderId = _baselineTeam.providerForCli(cli.agentId);
     setState(() {
       _catalogCli = cli;
@@ -124,7 +125,7 @@ class _TeamDefaultPresetConfigureDialogState
   }
 
   void _applyPresetChoice(String token) {
-    CliTool? syncCli;
+    AgentIdentityRef? syncCli;
     for (final preset in context.read<CliPresetsCubit>().state.presets) {
       if (preset.id == token) {
         syncCli = legacyCliOf(preset.cli);
@@ -163,7 +164,7 @@ class _TeamDefaultPresetConfigureDialogState
           );
           return;
         }
-        CliTool? syncCli;
+        AgentIdentityRef? syncCli;
         for (final preset in context.read<CliPresetsCubit>().state.presets) {
           if (preset.id == _presetToken) {
             syncCli = legacyCliOf(preset.cli);
@@ -210,7 +211,7 @@ class _TeamDefaultPresetConfigureDialogState
     final mixed = team.teamMode == TeamMode.mixed;
     final cliItems = mixed
         ? registry.launchable.map((d) => d.id).toList(growable: false)
-        : <CliTool>[];
+        : <AgentIdentityRef>[];
     final providerState = context.watch<AppProviderCubit>().state;
 
     return TpDialog(

@@ -67,7 +67,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(result, isNotNull);
       expect(result!.teamMode, TeamMode.mixed);
-      expect(result!.cli, CliTool.codex);
+      expect(result!.cli, const AgentId('codex'));
       expect(find.text('Clone options'), findsNothing);
     },
   );

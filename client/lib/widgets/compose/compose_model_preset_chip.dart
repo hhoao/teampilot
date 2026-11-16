@@ -1,4 +1,4 @@
-import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -20,7 +20,7 @@ const double kComposeCascadePresetsMaxHeight = 320;
 enum ComposeModelPresetChipAction { manage, savePreset }
 
 sealed class CascadeSelection {
-  final CliTool cli;
+  final AgentIdentityRef cli;
 
   /// Provider catalog row id (what the session/preset persists as `provider`).
   final String providerId;
@@ -103,7 +103,7 @@ class ComposeCascadeProvider {
 }
 
 class ComposeCascadeCliGroup {
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final List<ComposeCascadeProvider> providers;
   const ComposeCascadeCliGroup({required this.cli, required this.providers});
 }
@@ -118,7 +118,7 @@ final class CascadeCatalogListenable extends ChangeNotifier {
   final CliToolRegistry _registry;
   final Set<ProviderCapability> _capabilities = <ProviderCapability>{};
 
-  void attach(Iterable<CliTool> clis) {
+  void attach(Iterable<AgentIdentityRef> clis) {
     detach();
     for (final cli in clis) {
       final capability = _registry.capability<ProviderCapability>(cli);
@@ -149,8 +149,8 @@ final class CascadeCatalogListenable extends ChangeNotifier {
 /// agent does not serve, and picking one only fails on the next turn.
 List<ComposeCascadeCliGroup> resolveComposeCascadeCliGroups({
   required CliToolRegistry registry,
-  required Map<CliTool, List<AppProviderConfig>> providersByCli,
-  required List<CliTool> cliItems,
+  required Map<AgentIdentityRef, List<AppProviderConfig>> providersByCli,
+  required List<AgentIdentityRef> cliItems,
   Map<String, List<String>> liveModelsByNamespace = const {},
 }) {
   final groups = <ComposeCascadeCliGroup>[];
@@ -246,7 +246,7 @@ List<ComposeCascadeCliGroup> resolveComposeCascadeCliGroups({
 
 Future<void> refreshComposeCascadeCatalog(
   BuildContext context, {
-  required CliTool cli,
+  required AgentIdentityRef cli,
   required String providerId,
   required AppProviderConfig? provider,
 }) async {
@@ -298,7 +298,7 @@ SimpleLaunchFourTuple? decodeComposeCascadeValue(Object? value) {
 }
 
 class SimpleLaunchFourTuple {
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final String providerId;
   final String namespace;
   final String modelId;
@@ -338,14 +338,14 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
   required String managePresetsLabel,
   required List<ComposeCascadeCliGroup> cliGroups,
   required bool groupByCli,
-  void Function(CliTool cli, String providerId, AppProviderConfig config)?
+  void Function(AgentIdentityRef cli, String providerId, AppProviderConfig config)?
   onModelsOpened,
 
   /// Optional friendly label for a model id; ids stay the persisted value.
-  String Function(CliTool cli, String providerId, String modelId)? modelLabel,
+  String Function(AgentIdentityRef cli, String providerId, String modelId)? modelLabel,
 
   /// Optional hover text (capabilities / credit multiplier).
-  String? Function(CliTool cli, String providerId, String modelId)?
+  String? Function(AgentIdentityRef cli, String providerId, String modelId)?
   modelTooltip,
   bool showSavePreset = true,
   bool showManagePresets = true,
@@ -495,7 +495,7 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
               for (final preset in presets)
                 TpActionMenuSpec.item(
                   value: preset.id,
-                  iconWidget: _PresetCliMenuIcon(cli: legacyCliOf(preset.cli)),
+                  iconWidget: _PresetCliMenuIcon(cli: preset.cli),
                   label: preset.name,
                   selected: preset.id == selectedPresetId,
                 ),
@@ -545,7 +545,7 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
 /// identifies the tool (same visual pattern as presets that show only a name).
 String simpleLaunchChipLabel({
   required String? presetName,
-  required CliTool? cli,
+  required AgentIdentityRef? cli,
   required String? provider,
   required String? model,
   required String emptyLabel,
@@ -566,7 +566,7 @@ String simpleLaunchChipLabel({
 class _PresetCliMenuIcon extends StatelessWidget {
   const _PresetCliMenuIcon({required this.cli});
 
-  final CliTool cli;
+  final AgentIdentityRef cli;
 
   @override
   Widget build(BuildContext context) {

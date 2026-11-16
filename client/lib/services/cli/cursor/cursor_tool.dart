@@ -1,8 +1,8 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'capabilities/acp.dart';
 import '../registry/capabilities/acp_settings_capability.dart';
 import 'capabilities/provider.dart';
 import '../registry/capabilities/provider_capability.dart';
-import '../../../models/team_config.dart';
 import '../registry/capabilities/cli_transport_capability.dart';
 import '../registry/cli_capability.dart';
 import '../registry/cli_tool_definition.dart';
@@ -100,7 +100,7 @@ final class CursorCliTool implements CliToolDefinition {
   final CliTransportCapability transport;
 
   @override
-  CliTool get id => CliTool.cursor;
+  AgentIdentityRef get id => const AgentId('cursor');
 
   @override
   bool get isLaunchSupported => true;

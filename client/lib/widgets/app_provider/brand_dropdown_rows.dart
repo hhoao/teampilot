@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import '../../models/app_provider_config.dart';
 
@@ -44,7 +45,7 @@ class BrandDropdownRow extends StatelessWidget {
 
 Widget cliDropdownRow(
   BuildContext context, {
-  required CliTool cli,
+  required AgentIdentityRef cli,
   required String label,
   CliToolRegistry? registry,
   TextStyle? style,
@@ -87,7 +88,7 @@ Widget providerDropdownRow(
   return BrandDropdownRow(label: label, style: style, leading: leading);
 }
 
-Widget Function(BuildContext context, CliTool cli) cliDropdownItemBuilder({
+Widget Function(BuildContext context, AgentIdentityRef cli) cliDropdownItemBuilder({
   required CliToolRegistry? registry,
   required dynamic l10n,
 }) {

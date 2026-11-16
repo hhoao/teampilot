@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/registry/capabilities/cli_executable_capability.dart';
@@ -103,7 +104,7 @@ void main() {
           .where((d) => registry.memberAgentPresetStyle(d.id) != null)
           .map((d) => d.id)
           .toSet(),
-      {CliTool.claude, CliTool.flashskyai},
+      {const AgentId('claude'), const AgentId('flashskyai')},
     );
     expect(
       registry.memberAgentPresetStyle(CliTool.claude),
@@ -119,14 +120,14 @@ void main() {
     final registry = CliToolRegistry();
     registerBuiltInCliTools(registry);
     expect(registry.nativeTeamLaunchable.map((d) => d.id).toSet(), {
-      CliTool.claude,
-      CliTool.flashskyai,
+      const AgentId('claude'),
+      const AgentId('flashskyai'),
     });
     expect(registry.supportsNativeTeam(CliTool.codex), isFalse);
 
     expect(
       CliToolRegistry.builtIn().nativeTeamLaunchable.map((d) => d.id).toSet(),
-      {CliTool.claude, CliTool.flashskyai},
+      {const AgentId('claude'), const AgentId('flashskyai')},
     );
   });
 

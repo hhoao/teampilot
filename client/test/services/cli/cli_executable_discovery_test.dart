@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -29,11 +30,11 @@ void main() {
           },
     );
 
-    expect(located[CliTool.claude], '/usr/local/bin/claude');
-    expect(located[CliTool.flashskyai], '/usr/local/bin/flashskyai');
-    expect(located[CliTool.codex], '/usr/local/bin/codex');
-    expect(located[CliTool.opencode], '/usr/local/bin/opencode');
-    expect(located[CliTool.cursor], '/usr/local/bin/cursor-agent');
+    expect(located[const AgentId('claude')], '/usr/local/bin/claude');
+    expect(located[const AgentId('flashskyai')], '/usr/local/bin/flashskyai');
+    expect(located[const AgentId('codex')], '/usr/local/bin/codex');
+    expect(located[const AgentId('opencode')], '/usr/local/bin/opencode');
+    expect(located[const AgentId('cursor')], '/usr/local/bin/cursor-agent');
   });
 
   test('locateLocal can skip login-shell fallback', () async {
@@ -74,7 +75,7 @@ void main() {
       },
     );
 
-    expect(located, {CliTool.claude: '/remote/bin/claude'});
+    expect(located, {const AgentId('claude'): '/remote/bin/claude'});
     expect(commands.any((command) => command.contains('claude')), isTrue);
   });
 

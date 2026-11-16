@@ -1,6 +1,6 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'capabilities/provider.dart';
 import '../registry/capabilities/provider_capability.dart';
-import '../../../models/team_config.dart';
 import 'capabilities/session.dart';
 import '../registry/capabilities/cli_transport_capability.dart';
 import '../registry/cli_capability.dart';
@@ -95,7 +95,7 @@ final class FlashskyaiCliTool implements CliToolDefinition {
   final CliTransportCapability transport;
 
   @override
-  CliTool get id => CliTool.flashskyai;
+  AgentIdentityRef get id => const AgentId('flashskyai');
 
   @override
   bool get isLaunchSupported => true;

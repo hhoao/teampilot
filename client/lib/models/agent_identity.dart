@@ -77,3 +77,19 @@ CliTool legacyCliOf(AgentId id) {
   );
   return tool ?? kDefaultCli;
 }
+
+/// Value-based lookup for identity-keyed maps.
+///
+/// `Map` lookups use the key's `==`/`hashCode`; `CliTool.==` is enum identity,
+/// so a map built with `AgentId` keys misses a `CliTool` query and vice versa.
+/// Discovery caches are built from registry ids (`AgentId`) while some callers
+/// still hold a `CliTool`; resolve those by [AgentIdentityRef.value], which the
+/// `AgentId` contract documents as the canonical key.
+extension AgentIdentityMapLookup<V> on Map<AgentIdentityRef, V> {
+  V? lookupByValue(AgentIdentityRef cli) {
+    for (final entry in entries) {
+      if (entry.key.value == cli.value) return entry.value;
+    }
+    return null;
+  }
+}

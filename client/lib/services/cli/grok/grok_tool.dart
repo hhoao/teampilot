@@ -1,4 +1,4 @@
-import '../../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
 import '../registry/capabilities/acp_capability.dart';
 import '../registry/capabilities/acp_settings_capability.dart';
 import '../registry/capabilities/ai_history_capability.dart';
@@ -103,7 +103,7 @@ final class GrokCliTool implements CliToolDefinition {
   final CliTransportCapability transport;
 
   @override
-  CliTool get id => CliTool.grok;
+  AgentIdentityRef get id => const AgentId('grok');
 
   @override
   bool get isLaunchSupported => true;

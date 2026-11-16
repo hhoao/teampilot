@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -48,11 +49,11 @@ void main() {
     expect(
       launchable,
       containsAll({
-        CliTool.claude,
-        CliTool.codex,
-        CliTool.opencode,
-        CliTool.cursor,
-        CliTool.flashskyai,
+        const AgentId('claude'),
+        const AgentId('codex'),
+        const AgentId('opencode'),
+        const AgentId('cursor'),
+        const AgentId('flashskyai'),
       }),
     );
 

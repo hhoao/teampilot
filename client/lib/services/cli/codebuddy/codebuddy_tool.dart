@@ -1,4 +1,4 @@
-import '../../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
 import '../registry/capabilities/cli_transport_capability.dart';
 import '../registry/capabilities/acp_capability.dart';
 import '../registry/capabilities/acp_settings_capability.dart';
@@ -99,7 +99,7 @@ final class CodebuddyCliTool implements CliToolDefinition {
   final CliTransportCapability transport;
 
   @override
-  CliTool get id => CliTool.codebuddy;
+  AgentIdentityRef get id => const AgentId('codebuddy');
 
   @override
   bool get isLaunchSupported => true;

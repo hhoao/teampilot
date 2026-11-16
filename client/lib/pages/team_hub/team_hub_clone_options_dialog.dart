@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -14,7 +15,7 @@ class TeamHubCloneOptions {
   const TeamHubCloneOptions({required this.teamMode, required this.cli});
 
   final TeamMode teamMode;
-  final CliTool cli;
+  final AgentIdentityRef cli;
 }
 
 /// Resolves the effective teamMode/cli for cloning [team].
@@ -29,7 +30,7 @@ Future<TeamHubCloneOptions?> resolveTeamHubCloneOptions(
   if (team.teamModeDeclared && team.cliDeclared) {
     return TeamHubCloneOptions(
       teamMode: team.teamMode,
-      cli: legacyCliOf(team.cli),
+      cli: team.cli,
     );
   }
   return showTpDialog<TeamHubCloneOptions>(
@@ -51,7 +52,7 @@ class TeamHubCloneOptionsDialog extends StatefulWidget {
 
 class _TeamHubCloneOptionsDialogState extends State<TeamHubCloneOptionsDialog> {
   late TeamMode _mode;
-  late CliTool _cli;
+  late AgentIdentityRef _cli;
 
   @override
   void initState() {
@@ -110,7 +111,7 @@ class _TeamHubCloneOptionsDialogState extends State<TeamHubCloneOptionsDialog> {
           if (!team.cliDeclared) ...[
             _SectionLabel(title: l10n.team.cliLabel),
             const SizedBox(height: 8),
-            TpCompactSelect<CliTool>(
+            TpCompactSelect<AgentIdentityRef>(
               value: _cli,
               entries: [
                 for (final def in clis) (def.id, cliDisplayName(def, l10n)),

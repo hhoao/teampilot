@@ -1,4 +1,4 @@
-import '../../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
 import '../registry/cli_capability.dart';
 import '../registry/cli_tool_definition.dart';
 import '../registry/capabilities/acp_capability.dart';
@@ -91,7 +91,7 @@ final class GeminiCliTool implements CliToolDefinition {
   final CliTransportCapability transport;
 
   @override
-  CliTool get id => CliTool.gemini;
+  AgentIdentityRef get id => const AgentId('gemini');
 
   @override
   bool get isLaunchSupported => true;

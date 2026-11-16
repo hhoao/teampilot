@@ -7,7 +7,7 @@ void main() {
     final registry = CliToolRegistry.builtIn();
     for (final tool in registry.launchable) {
       final cap = registry.capability<TerminalBehaviorCapability>(tool.id);
-      expect(cap, isNotNull, reason: tool.id.name);
+      expect(cap, isNotNull, reason: tool.id.value);
       expect(cap!.supportsTurnInterrupt, isTrue);
       expect(cap.interruptPlan.steps, ['\x03']);
     }

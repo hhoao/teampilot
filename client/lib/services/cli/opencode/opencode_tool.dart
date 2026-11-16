@@ -1,6 +1,6 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../registry/capabilities/provider_capability.dart';
 import 'capabilities/provider.dart';
-import '../../../models/team_config.dart';
 import 'capabilities/session.dart';
 import '../registry/capabilities/cli_transport_capability.dart';
 import '../registry/cli_capability.dart';
@@ -108,7 +108,7 @@ final class OpencodeCliTool implements CliToolDefinition {
   final CliTransportCapability transport;
 
   @override
-  CliTool get id => CliTool.opencode;
+  AgentIdentityRef get id => const AgentId('opencode');
 
   @override
   bool get isLaunchSupported => true;

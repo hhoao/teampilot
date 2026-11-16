@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 
@@ -99,7 +100,7 @@ String teamCliDisplayLabel(
 
 bool teamShowsEffortPicker(
   BuildContext context, {
-  required CliTool cli,
+  required AgentIdentityRef cli,
   required EffortPickerPlacement placement,
   String model = '',
 }) {

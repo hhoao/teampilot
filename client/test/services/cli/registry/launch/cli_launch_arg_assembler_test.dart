@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/registry/capabilities/cli_launch_security_capability.dart';
@@ -33,7 +34,7 @@ void main() {
         () => assembler.assemble(tool, unsupportedContext),
         throwsA(
           isA<CliLaunchCapabilityException>()
-              .having((error) => error.cli, 'cli', cli)
+              .having((error) => error.cli.value, 'cli', cli.value)
               .having(
                 (error) => error.contributionKey,
                 'contributionKey',
@@ -64,7 +65,7 @@ void main() {
       () => assembler.assembleHeadless(tool, headlessContext),
       throwsA(
         isA<CliLaunchCapabilityException>()
-            .having((error) => error.cli, 'cli', CliTool.codex)
+            .having((error) => error.cli, 'cli', const AgentId('codex'))
             .having(
               (error) => error.contributionKey,
               'contributionKey',

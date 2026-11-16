@@ -135,9 +135,9 @@ void main() {
       for (final definition in registry.nativeTeamLaunchable) definition.id,
     };
 
-    expect(nativeIds, contains(CliTool.claude));
-    expect(nativeIds, isNot(contains(CliTool.codex)));
-    expect(nativeIds, isNot(contains(CliTool.cursor)));
+    expect(nativeIds, contains(const AgentId('claude')));
+    expect(nativeIds, isNot(contains(const AgentId('codex'))));
+    expect(nativeIds, isNot(contains(const AgentId('cursor'))));
   });
 
   test(
@@ -153,7 +153,7 @@ void main() {
 
       // Product rule: pool is native-filtered; generator is not.
       expect(launchable.difference(native), isNotEmpty);
-      expect(launchable, contains(CliTool.codex));
+      expect(launchable, contains(const AgentId('codex')));
     },
   );
 

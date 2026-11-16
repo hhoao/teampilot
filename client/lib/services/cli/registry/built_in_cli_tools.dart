@@ -291,32 +291,32 @@ void _verifyRequired<T extends CliCapability>(CliToolRegistry registry) {
 }
 
 void _verifyMemberAgentPresetRegistration(CliToolRegistry registry) {
-  const allowed = {CliTool.claude, CliTool.flashskyai};
+  const allowed = {'claude', 'flashskyai'};
   final presetIds = {
     for (final def in registry.all.where(
       (d) => registry.memberAgentPresetStyle(d.id) != null,
     ))
-      def.id,
+      def.id.value,
   };
   if (presetIds.length != allowed.length ||
       !allowed.every(presetIds.contains)) {
     throw StateError(
       'Member agent preset is limited to CLIs exposing an agent preset '
       'style via TeamBehaviorCapability; '
-      'got ${presetIds.map((c) => c.value).join(', ')}',
+      'got ${presetIds.join(', ')}',
     );
   }
 }
 
 void _verifyNativeTeamRegistration(CliToolRegistry registry) {
-  const allowed = {CliTool.claude, CliTool.flashskyai};
-  final nativeIds = {for (final def in registry.nativeTeamLaunchable) def.id};
+  const allowed = {'claude', 'flashskyai'};
+  final nativeIds = {for (final def in registry.nativeTeamLaunchable) def.id.value};
   if (nativeIds.length != allowed.length ||
       !allowed.every(nativeIds.contains)) {
     throw StateError(
       'Native team mode is limited to CLIs exposing native team support via '
       'TeamBehaviorCapability; '
-      'got ${nativeIds.map((c) => c.value).join(', ')}',
+      'got ${nativeIds.join(', ')}',
     );
   }
 }

@@ -1,10 +1,10 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'capabilities/acp.dart';
 import 'capabilities/acp_adapter_installer.dart';
 import '../registry/capabilities/acp_settings_capability.dart';
 import '../registry/capabilities/cli_transport_capability.dart';
 import 'capabilities/provider.dart';
 import '../registry/capabilities/provider_capability.dart';
-import '../../../models/team_config.dart';
 import 'capabilities/session.dart';
 import '../registry/cli_capability.dart';
 import '../registry/cli_tool_definition.dart';
@@ -115,7 +115,7 @@ final class ClaudeCliTool implements CliToolDefinition {
   final CliTransportCapability transport;
 
   @override
-  CliTool get id => CliTool.claude;
+  AgentIdentityRef get id => const AgentId('claude');
 
   @override
   bool get isLaunchSupported => true;

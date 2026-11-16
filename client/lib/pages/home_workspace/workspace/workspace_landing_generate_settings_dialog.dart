@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -60,7 +61,7 @@ class _GenerateSettingsDialog extends StatefulWidget {
 
 class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
   TeamMode _teamMode = TeamMode.mixed;
-  CliTool _nativeCli = kDefaultCli;
+  AgentIdentityRef _nativeCli = kDefaultCli;
   bool _retainBuilderSession = false;
   final List<_PoolRow> _rows = [];
   final _minimumMemberCountController = TextEditingController();
@@ -141,11 +142,11 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
   CliToolRegistry get _registry =>
       CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
 
-  List<CliTool> get _launchableCliItems => [
+  List<AgentIdentityRef> get _launchableCliItems => [
     for (final definition in _registry.launchable) definition.id,
   ];
 
-  List<CliTool> get _nativeCliItems {
+  List<AgentIdentityRef> get _nativeCliItems {
     final items = [
       for (final definition in _registry.nativeTeamLaunchable) definition.id,
     ]..sort((a, b) => a.value.compareTo(b.value));
@@ -153,7 +154,7 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
   }
 
   /// Pool pickers only — native mode locks to [\_nativeCli].
-  List<CliTool> get _poolCliItems =>
+  List<AgentIdentityRef> get _poolCliItems =>
       _teamMode == TeamMode.native ? [_nativeCli] : _launchableCliItems;
 
   bool _isVisibleRow(_PoolRow row) =>
@@ -322,7 +323,7 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
                     SizedBox(height: spacing.md),
                     _SectionLabel(l10n.team.generateNativeCli),
                     SizedBox(height: spacing.sm),
-                    TpSelect<CliTool>(
+                    TpSelect<AgentIdentityRef>(
                       key: ValueKey(
                         'native-cli-${_nativeCliItems.map((c) => c.value).join(',')}',
                       ),
@@ -621,7 +622,7 @@ class _PoolRow {
   }) : tags = tags ?? [];
 
   String id;
-  CliTool cli;
+  AgentIdentityRef cli;
   String provider;
   String model;
   String effort;

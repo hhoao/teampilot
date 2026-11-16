@@ -1,5 +1,5 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
-import '../../models/app_provider_config.dart';
 import '../../repositories/app_provider_repository.dart';
 import '../cli/flashskyai/provider/flashskyai_provider_mirror.dart';
 import '../cli/registry/capabilities/provider_capability.dart';
@@ -17,7 +17,7 @@ class ProviderImportResult {
     this.sources = const [],
   });
 
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final int added;
   final int updated;
   final int skipped;
@@ -59,7 +59,7 @@ class ProviderImportService {
       );
 
   Future<ProviderImportResult> importForCli(
-    CliTool cli, {
+    AgentIdentityRef cli, {
     required bool onlyIfEmpty,
   }) async {
     final cap = _cliRegistry.capability<ProviderCapability>(cli);
@@ -81,7 +81,7 @@ class ProviderImportService {
   }
 
   Future<ProviderImportResult> applySnapshot(
-    CliTool cli,
+    AgentIdentityRef cli,
     ProviderCatalogSnapshot snapshot, {
     required bool onlyIfEmpty,
   }) async {

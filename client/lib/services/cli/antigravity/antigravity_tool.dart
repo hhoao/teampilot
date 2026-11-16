@@ -1,4 +1,4 @@
-import '../../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
 import '../registry/capabilities/acp_capability.dart';
 import '../registry/capabilities/acp_settings_capability.dart';
 import '../registry/capabilities/ai_history_capability.dart';
@@ -98,7 +98,7 @@ final class AntigravityCliTool implements CliToolDefinition {
   final CliTransportCapability transport;
 
   @override
-  CliTool get id => CliTool.antigravity;
+  AgentIdentityRef get id => const AgentId('antigravity');
 
   @override
   bool get isLaunchSupported => true;

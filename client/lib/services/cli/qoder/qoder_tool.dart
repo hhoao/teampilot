@@ -1,4 +1,4 @@
-import '../../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
 import '../registry/capabilities/acp_capability.dart';
 import '../registry/capabilities/acp_settings_capability.dart';
 import '../registry/capabilities/ai_history_capability.dart';
@@ -130,7 +130,7 @@ final class QoderCliTool implements CliToolDefinition {
   final CliTransportCapability transport;
 
   @override
-  CliTool get id => _flavor.cli;
+  AgentIdentityRef get id => _flavor.cli;
 
   @override
   bool get isLaunchSupported => true;

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -16,8 +17,8 @@ void main() {
 
       final firstLaunchable = firstRegistry.launchable.toList();
       expect(
-        firstLaunchable.map((definition) => definition.id),
-        unorderedEquals(CliTool.values),
+        firstLaunchable.map((definition) => definition.id.value),
+        unorderedEquals(CliTool.values.map((cli) => cli.value)),
       );
 
       for (final definition in firstLaunchable) {
@@ -67,7 +68,7 @@ CliToolRegistry _newBuiltInRegistry() {
   return registry;
 }
 
-CliLaunchContext _contextFor(CliTool cli) {
+CliLaunchContext _contextFor(AgentIdentityRef cli) {
   return CliLaunchContext(
     team: TeamProfile(
       id: 'launch-contract-team',

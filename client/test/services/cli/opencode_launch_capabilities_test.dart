@@ -141,7 +141,7 @@ void main() {
         ),
         throwsA(
           isA<CliLaunchCapabilityException>()
-              .having((error) => error.cli, 'cli', CliTool.opencode)
+              .having((error) => error.cli, 'cli', const AgentId('opencode'))
               .having(
                 (error) => error.contributionKey,
                 'contributionKey',

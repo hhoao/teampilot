@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/app_provider_config.dart';
@@ -23,7 +24,7 @@ class CliEffortPickerField extends StatelessWidget {
     super.key,
   });
 
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final String value;
   final ValueChanged<String> onChanged;
   final TeamProfile? team;

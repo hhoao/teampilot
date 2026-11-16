@@ -1,3 +1,4 @@
+import '../../models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
 import '../../models/cli_binary_kind.dart';
 import '../../models/runtime_target.dart';
@@ -460,7 +461,7 @@ class RemoteCliReadinessService {
     final located = await AcpAdapterDiscovery(
       registry: registry,
     ).locateRemote(run: run);
-    return located[cli];
+    return located.lookupByValue(cli);
   }
 }
 

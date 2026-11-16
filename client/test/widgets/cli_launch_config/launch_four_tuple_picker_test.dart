@@ -33,7 +33,7 @@ void main() {
       ],
     );
 
-    expect(tuple?.cli, CliTool.claude);
+    expect(tuple?.cli, const AgentId('claude'));
     expect(tuple?.providerId, 'anthropic');
     expect(tuple?.modelId, 'claude-sonnet');
     expect(tuple?.effort, 'high');

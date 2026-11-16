@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n_extensions.dart';
@@ -55,7 +56,7 @@ class CliLaunchCustomFields extends StatelessWidget {
     super.key,
   });
 
-  final CliTool catalogCli;
+  final AgentIdentityRef catalogCli;
   final List<AppProviderConfig> providers;
   final String providerId;
   final String modelId;
@@ -65,10 +66,10 @@ class CliLaunchCustomFields extends StatelessWidget {
   final ValueChanged<String> onModelChanged;
   final ValueChanged<String> onEffortChanged;
   final CliLaunchCliFieldKind cliFieldKind;
-  final List<CliTool> cliItems;
+  final List<AgentIdentityRef> cliItems;
   final List<String> mixedMemberCliItems;
   final String? cliToken;
-  final ValueChanged<CliTool>? onCliChanged;
+  final ValueChanged<AgentIdentityRef>? onCliChanged;
   final ValueChanged<String>? onMixedCliTokenChanged;
   final String? cliSubtitle;
   final TeamProfile? team;
@@ -205,7 +206,7 @@ class CliLaunchCustomFields extends StatelessWidget {
       CliLaunchCliFieldKind.toolList => TpPreferenceRow(
         title: l10n.ai.featureCliLabel,
         trailing: cliLaunchConfigDropdown(
-          TpSelect<CliTool>(
+          TpSelect<AgentIdentityRef>(
             items: cliItems,
             initialItem: catalogCli,
             decoration: dropdownDeco,
@@ -225,7 +226,7 @@ class CliLaunchCustomFields extends StatelessWidget {
         title: l10n.team.cliLabel,
         subtitle: cliSubtitle,
         trailing: cliLaunchConfigDropdown(
-          TpSelect<CliTool>(
+          TpSelect<AgentIdentityRef>(
             items: cliItems,
             initialItem: catalogCli,
             decoration: dropdownDeco,

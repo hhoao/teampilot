@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/team_hub_cubit.dart';
 import 'package:teampilot/models/catalog/catalog_types.dart';
@@ -124,7 +125,7 @@ void main() {
 
   test('clone forwards teamMode/cli overrides to the cloner', () async {
     TeamMode? seenMode;
-    CliTool? seenCli;
+    AgentIdentityRef? seenCli;
     final spy = TeamHubCubit(
       source: source,
       loadFavorites: () async => const {},

@@ -156,7 +156,7 @@ void main() {
         ),
         throwsA(
           isA<CliLaunchCapabilityException>()
-              .having((error) => error.cli, 'cli', CliTool.claude)
+              .having((error) => error.cli, 'cli', const AgentId('claude'))
               .having(
                 (error) => error.contributionKey,
                 'contributionKey',

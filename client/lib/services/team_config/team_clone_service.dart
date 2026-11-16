@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/foundation.dart';
 
@@ -28,7 +29,7 @@ typedef ExpertSlotCloner =
 typedef ClonedTeamCreator =
     Future<String?> Function({
       required String name,
-      required CliTool cli,
+      required AgentIdentityRef cli,
       required TeamMode teamMode,
       required List<TeamRosterSlot> roster,
       required List<String> skillIds,
@@ -134,7 +135,7 @@ class TeamCloneService {
     DiscoverableTeam team, {
     void Function(CloneProgress)? onProgress,
     TeamMode? teamMode,
-    CliTool? cli,
+    AgentIdentityRef? cli,
   }) async {
     final failed = <DependencyFailure>[];
     final total =

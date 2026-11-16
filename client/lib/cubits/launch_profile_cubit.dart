@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:teampilot/models/agent_identity.dart';
@@ -301,7 +302,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
 
   Future<bool> addTeam(
     String name, {
-    CliTool cli = kDefaultCli,
+    AgentIdentityRef cli = kDefaultCli,
     TeamMode teamMode = TeamMode.native,
     Map<String, String> providerIdsByTool = const {},
     List<TeamRosterSlot>? roster,
@@ -368,7 +369,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
   /// clash) and skill/plugin/MCP ids are carried over.
   Future<String?> addClonedTeam({
     required String name,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     TeamMode teamMode = TeamMode.native,
     required List<TeamRosterSlot> roster,
     List<String> skillIds = const [],
@@ -640,7 +641,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
   /// Returns the persisted team, or `null` when no team is selected.
   Future<TeamProfile?> setTeamActivePreset(
     String? presetId, {
-    CliTool? syncCli,
+    AgentIdentityRef? syncCli,
   }) async {
     final team = state.selectedTeam;
     if (team == null) return null;
@@ -661,8 +662,8 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
   /// Completes after the selected profile is persisted (no hub rematerialize).
   /// Returns the persisted team, or `null` when no team is selected.
   Future<TeamProfile?> updateTeamCustomLaunch({
-    required CliTool catalogCli,
-    CliTool? defaultCli,
+    required AgentIdentityRef catalogCli,
+    AgentIdentityRef? defaultCli,
     required String providerId,
     required String model,
     required String effort,
@@ -694,7 +695,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
   Future<TeamProfile?> setMemberActivePreset(
     String memberId,
     String? presetId, {
-    CliTool? syncCli,
+    AgentIdentityRef? syncCli,
   }) async {
     final team = state.selectedTeam;
     if (team == null) return null;
@@ -793,7 +794,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
     await saveTeamProfiles(teams);
   }
 
-  bool _teamCliAllowed({required CliTool cli, required TeamMode teamMode}) {
+  bool _teamCliAllowed({required AgentIdentityRef cli, required TeamMode teamMode}) {
     final registry = CliToolRegistry.builtIn();
     final def = registry.tryGet(cli);
     if (def == null || !def.isLaunchSupported) return false;

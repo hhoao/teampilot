@@ -234,7 +234,7 @@ void main() {
 
   test('explicit teamMode/cli overrides the manifest values', () async {
     TeamMode? createdMode;
-    CliTool? createdCli;
+    AgentIdentityRef? createdCli;
     final service = TeamCloneService(
       installSkill: (d) async => 's',
       installPlugin: (d) async => 'p',

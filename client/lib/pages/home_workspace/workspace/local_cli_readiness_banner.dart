@@ -1,3 +1,4 @@
+import '../../../models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
@@ -150,7 +151,7 @@ class _LocalCliReadinessBannerState extends State<LocalCliReadinessBanner> {
       final path = requirement.kind == CliBinaryKind.adapter
           ? (await AcpAdapterDiscovery(
                   registry: registry,
-                ).locateLocal())[requirement.cli]?.trim() ??
+                ).locateLocal()).lookupByValue(requirement.cli)?.trim() ??
                 ''
           : (await CliExecutableDiscovery(
                   registry: registry,

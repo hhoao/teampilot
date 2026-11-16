@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/acp_adapter_discovery.dart';
@@ -17,8 +18,8 @@ void main() {
       fileExists: (p) => p == '/opt/bin/claude-agent-acp',
       isWindows: false,
     );
-    expect(located[CliTool.claude], '/opt/bin/claude-agent-acp');
-    expect(located.containsKey(CliTool.codex), isFalse);
+    expect(located[const AgentId('claude')], '/opt/bin/claude-agent-acp');
+    expect(located.containsKey(const AgentId('codex')), isFalse);
     expect(located.containsKey(CliTool.cursor), isFalse);
   });
 
@@ -42,7 +43,7 @@ void main() {
       isWindows: false,
     );
     expect(
-      located[CliTool.antigravity],
+      located[const AgentId('antigravity')],
       '/data/toolchain/antigravity-acp/agy_acp_server.par',
     );
   });
@@ -61,8 +62,8 @@ void main() {
       },
     );
 
-    expect(located[CliTool.claude], '/home/u/.local/bin/claude-agent-acp');
-    expect(located.containsKey(CliTool.codex), isFalse);
+    expect(located[const AgentId('claude')], '/home/u/.local/bin/claude-agent-acp');
+    expect(located.containsKey(const AgentId('codex')), isFalse);
     expect(located.containsKey(CliTool.cursor), isFalse);
   });
 }

@@ -91,7 +91,7 @@ LandingLaunchContext landingDraftSelectingPreset(
 /// Confirm custom launch and clear preset provenance.
 LandingLaunchContext landingDraftSelectingCustom(
   LandingLaunchContext draft, {
-  required CliTool cli,
+  required AgentIdentityRef cli,
   required String provider,
   required String model,
   required String effort,

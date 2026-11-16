@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'dart:async';
 
@@ -37,7 +38,7 @@ enum _TeamCreationMethod { custom, ai }
 typedef _NewTeamDialogResult = ({
   String name,
   TeamMode mode,
-  CliTool cli,
+  AgentIdentityRef cli,
   Map<String, String> providerIdsByTool,
   List<TeamRosterSlot>? roster,
   String description,
@@ -89,7 +90,7 @@ class _HomeNewTeamDialogState extends State<HomeNewTeamDialog> {
   late final TextEditingController _nameController;
   _TeamCreationMethod _creationMethod = _TeamCreationMethod.custom;
   TeamMode? _mode;
-  CliTool _cli = kDefaultCli;
+  AgentIdentityRef _cli = kDefaultCli;
   String _providerId = '';
   final _formKey = GlobalKey<TpFormState>();
   bool _didSeedProvider = false;
@@ -137,7 +138,7 @@ class _HomeNewTeamDialogState extends State<HomeNewTeamDialog> {
     return context.l10n.homeWorkspace.newTeam;
   }
 
-  CliTool? _providerCatalogCli(CliTool cli) {
+  AgentIdentityRef? _providerCatalogCli(AgentIdentityRef cli) {
     final registry = CliToolRegistryScope.maybeOf(context);
     if (registry == null) return null;
     return registry.capability<ProviderCapability>(cli) != null ? cli : null;
@@ -156,7 +157,7 @@ class _HomeNewTeamDialogState extends State<HomeNewTeamDialog> {
     _syncDefaultProviderForCli(fallback);
   }
 
-  void _syncDefaultProviderForCli(CliTool cli) {
+  void _syncDefaultProviderForCli(AgentIdentityRef cli) {
     final catalogCli = _providerCatalogCli(cli);
     if (catalogCli == null) {
       if (_providerId.isNotEmpty) setState(() => _providerId = '');
@@ -639,9 +640,9 @@ class _NativeTeamOptionsCard extends StatelessWidget {
     required this.onProviderChanged,
   });
 
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final String providerId;
-  final ValueChanged<CliTool> onCliChanged;
+  final ValueChanged<AgentIdentityRef> onCliChanged;
   final ValueChanged<String?> onProviderChanged;
 
   @override
@@ -675,7 +676,7 @@ class _NativeTeamOptionsCard extends StatelessWidget {
             title: l10n.team.cliLabel,
             subtitle: l10n.team.cliSubtitle,
             titleLeading: CliBrandIcon(cli: cli, size: 28, borderRadius: 7),
-            trailing: TpCompactSelect<CliTool>(
+            trailing: TpCompactSelect<AgentIdentityRef>(
               value: cli,
               entries: [
                 for (final def in nativeTeamClis)

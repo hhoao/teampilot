@@ -44,7 +44,7 @@ class _ToolWithExtraCapability implements CliToolDefinition {
   final CliCapability _extra;
 
   @override
-  CliTool get id => _inner.id;
+  AgentIdentityRef get id => _inner.id;
 
   @override
   bool get isLaunchSupported => _inner.isLaunchSupported;

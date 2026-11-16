@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../models/team_config.dart';
 import '../../models/agent_identity.dart';
 import 'package:flutter/material.dart';
@@ -279,12 +280,12 @@ class AiFeatureConfigureDialog extends StatefulWidget {
 
 class _AiFeatureConfigureDialogState extends State<AiFeatureConfigureDialog> {
   late String? _activePresetId;
-  late CliTool _cli;
+  late AgentIdentityRef _cli;
   late String _providerId;
   late String _modelId;
   late String _effortId;
 
-  List<CliTool> _cliItems(CliToolRegistry registry) => [
+  List<AgentIdentityRef> _cliItems(CliToolRegistry registry) => [
     // Temporary gate: Antigravity's headless calls cannot provision provider
     // credentials into the isolated config dir yet, so offering it here would
     // produce unauthenticated runs. Remove once the headless provisioning
@@ -333,7 +334,7 @@ class _AiFeatureConfigureDialogState extends State<AiFeatureConfigureDialog> {
     Navigator.of(context).pop();
   }
 
-  void _applyCli(CliTool nextCli) {
+  void _applyCli(AgentIdentityRef nextCli) {
     final registry = CliToolRegistryScope.of(context);
     final appProviders = context.read<AppProviderCubit>().state;
     final nextProviders = aiFeatureProvidersForCli(
@@ -496,7 +497,7 @@ class _AiFeatureConfigureDialogState extends State<AiFeatureConfigureDialog> {
 }
 
 String _defaultProviderIdForCli(
-  CliTool cli,
+  AgentIdentityRef cli,
   List<AppProviderConfig> providers,
   AppProviderState appProviders,
 ) {
