@@ -532,7 +532,7 @@ class HeadlessAiService {
     }
   }
 
-  String _credentialsMessage(CliTool cli, List<String> warnings) {
+  String _credentialsMessage(AgentIdentityRef cli, List<String> warnings) {
     if (warnings.contains('claude_credentials_missing') ||
         warnings.contains('codex_credentials_missing') ||
         warnings.contains('opencode_credentials_missing') ||
@@ -549,7 +549,7 @@ class HeadlessAiService {
   }
 
   String _resolveEffort(
-    CliTool cli,
+    AgentIdentityRef cli,
     String model,
     AppProviderConfig? provider,
     String requested,

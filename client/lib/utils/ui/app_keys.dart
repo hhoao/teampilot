@@ -1,48 +1,48 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/widgets.dart';
 
-import '../../models/team_config.dart';
 
 class AppKeys {
   const AppKeys._();
 
   /// Path field finder key for [cli] (`{value}-cli-executable-path-field`).
-  static Key cliExecutablePathFieldFor(CliTool cli) =>
+  static Key cliExecutablePathFieldFor(AgentIdentityRef cli) =>
       Key('${cli.value}-cli-executable-path-field');
 
   /// Install button finder key for [cli] (`{value}-cli-install-button`).
-  static Key cliInstallButtonFor(CliTool cli) =>
+  static Key cliInstallButtonFor(AgentIdentityRef cli) =>
       Key('${cli.value}-cli-install-button');
 
   /// Upgrade button finder key for [cli] (`{value}-cli-upgrade-button`).
-  static Key cliUpgradeButtonFor(CliTool cli) =>
+  static Key cliUpgradeButtonFor(AgentIdentityRef cli) =>
       Key('${cli.value}-cli-upgrade-button');
 
   /// Personal ACP switch finder key (`{value}-personal-acp-switch`).
-  static Key personalAcpSwitchFor(CliTool cli) =>
+  static Key personalAcpSwitchFor(AgentIdentityRef cli) =>
       Key('${cli.value}-personal-acp-switch');
 
   /// ACP adapter install button (`{value}-acp-adapter-install-button`).
-  static Key acpAdapterInstallButtonFor(CliTool cli) =>
+  static Key acpAdapterInstallButtonFor(AgentIdentityRef cli) =>
       Key('${cli.value}-acp-adapter-install-button');
 
   /// ACP adapter locate button (`{value}-acp-adapter-locate-button`).
-  static Key acpAdapterLocateButtonFor(CliTool cli) =>
+  static Key acpAdapterLocateButtonFor(AgentIdentityRef cli) =>
       Key('${cli.value}-acp-adapter-locate-button');
 
   /// ACP adapter upgrade button (`{value}-acp-adapter-upgrade-button`).
-  static Key acpAdapterUpgradeButtonFor(CliTool cli) =>
+  static Key acpAdapterUpgradeButtonFor(AgentIdentityRef cli) =>
       Key('${cli.value}-acp-adapter-upgrade-button');
 
   /// ACP adapter path field (`{value}-acp-adapter-path-field`).
-  static Key acpAdapterPathFieldFor(CliTool cli) =>
+  static Key acpAdapterPathFieldFor(AgentIdentityRef cli) =>
       Key('${cli.value}-acp-adapter-path-field');
 
   /// ACP adapter browse button (`{value}-acp-adapter-browse-button`).
-  static Key acpAdapterBrowseButtonFor(CliTool cli) =>
+  static Key acpAdapterBrowseButtonFor(AgentIdentityRef cli) =>
       Key('${cli.value}-acp-adapter-browse-button');
 
   /// ACP adapter reset button (`{value}-acp-adapter-path-reset-button`).
-  static Key acpAdapterResetButtonFor(CliTool cli) =>
+  static Key acpAdapterResetButtonFor(AgentIdentityRef cli) =>
       Key('${cli.value}-acp-adapter-path-reset-button');
 
   static const sectionBarChatChip = Key('section-bar-chat-chip');

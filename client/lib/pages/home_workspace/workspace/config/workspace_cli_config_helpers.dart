@@ -1,15 +1,16 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/app_provider_config.dart';
 import '../../../../services/cli/registry/capabilities/provider_capability.dart';
 import '../../../../services/cli/registry/cli_tool_registry.dart';
 
 bool workspaceCliSupportsProviderCatalog(
-  CliTool cli,
+  AgentIdentityRef cli,
   CliToolRegistry registry,
 ) => registry.capability<ProviderCapability>(cli) != null;
 
 List<String> workspaceCliModelCandidates({
   required CliToolRegistry registry,
-  required CliTool cli,
+  required AgentIdentityRef cli,
   required String providerId,
   required AppProviderConfig? appProvider,
   required String currentModel,
@@ -25,7 +26,7 @@ List<String> workspaceCliModelCandidates({
 
 String workspaceCliDefaultModelForProvider(
   CliToolRegistry registry,
-  CliTool cli,
+  AgentIdentityRef cli,
   AppProviderConfig? provider, {
   required String providerId,
 }) {
@@ -36,7 +37,7 @@ String workspaceCliDefaultModelForProvider(
 
 bool workspaceCliHidesModelPicker(
   CliToolRegistry registry,
-  CliTool cli,
+  AgentIdentityRef cli,
   AppProviderConfig? provider,
 ) {
   if (provider == null) return true;
