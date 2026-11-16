@@ -1,5 +1,5 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../cli/registry/cli_tool_registry.dart';
-import '../../models/team_config.dart';
 import 'providers/hook_contribution_provider.dart';
 import 'providers/mcp_contribution_provider.dart';
 import 'providers/prompt_contribution_provider.dart';
@@ -44,7 +44,7 @@ class ResourceProviderSet {
 
   /// Composes CLI-definition providers followed by explicitly injected ones.
   static ResourceProviderSet fromRegistryAndInjected({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required CliToolRegistry registry,
     ResourceProviderSet injected = empty,
   }) {

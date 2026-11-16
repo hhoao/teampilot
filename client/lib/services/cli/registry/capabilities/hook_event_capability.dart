@@ -7,15 +7,15 @@ import 'package:teampilot_common/teampilot_common.dart';
 abstract final class HookEventCapability {
   HookEventCapability._();
 
-  static HookCliSupport support(HookEvent event, AgentId cli) =>
+  static HookCliSupport support(HookEvent event, AgentIdentityRef cli) =>
       AppAgentRegistry.instance
           .capability<HookSupportCapability>(cli.value)
           ?.support(event) ??
       const HookCliSupport(supported: false);
 
-  static bool supports(HookEvent event, AgentId cli) =>
+  static bool supports(HookEvent event, AgentIdentityRef cli) =>
       support(event, cli).supported;
 
-  static String? nativeEvent(HookEvent event, AgentId cli) =>
+  static String? nativeEvent(HookEvent event, AgentIdentityRef cli) =>
       support(event, cli).nativeEvent;
 }

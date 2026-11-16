@@ -1,4 +1,4 @@
-import '../../../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 /// Resource kinds assembled by the typed contribution pipeline.
 enum ResourceContributionKind { prompt, skill, mcp, hook }
@@ -26,7 +26,7 @@ class ResourceAssemblyDiagnostic {
 
   final ResourceAssemblyDiagnosticSeverity severity;
   final ResourceContributionKind resourceKind;
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final String providerId;
   final String? sourceId;
 
@@ -90,7 +90,7 @@ class ResourceAssemblyError extends ResourceAssemblyDiagnostic {
 
   const ResourceAssemblyError.provider({
     required ResourceContributionKind resourceKind,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required String providerId,
     String? sourceId,
     required String message,
@@ -109,7 +109,7 @@ class ResourceAssemblyError extends ResourceAssemblyDiagnostic {
 
   const ResourceAssemblyError.conflict({
     required ResourceContributionKind resourceKind,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required String providerId,
     String? sourceId,
     String? previousProviderId,
@@ -128,7 +128,7 @@ class ResourceAssemblyError extends ResourceAssemblyDiagnostic {
 
   const ResourceAssemblyError.unsupported({
     required ResourceContributionKind resourceKind,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required String providerId,
     String? sourceId,
     required String message,

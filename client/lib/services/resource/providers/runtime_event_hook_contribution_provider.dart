@@ -1,4 +1,3 @@
-import 'package:teampilot/models/agent_identity.dart';
 import '../../agent_status/member_agent_status_endpoint.dart';
 import '../../cli/registry/capabilities/runtime_event_capability.dart';
 import '../../cli/registry/cli_tool_registry.dart';
@@ -49,6 +48,6 @@ final class RuntimeEventHookContributionProvider
   }
 
   bool _isSupported(HookEntry entry, HookProviderContext context) =>
-      HookEventCapability.supports(entry.event, context.cli.agentId) &&
+      HookEventCapability.supports(entry.event, context.cli) &&
       (entry.action is! HttpHookAction || context.supportsHttp);
 }

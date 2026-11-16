@@ -1,4 +1,3 @@
-import 'package:teampilot/models/agent_identity.dart';
 import '../../../models/hook_entry.dart';
 import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
 import '../../cli/registry/config_profile/hook_seat_context_completer.dart';
@@ -38,7 +37,7 @@ class EndpointHookContributionProvider implements HookContributionProvider {
   ];
 
   bool _isSupported(HookEntry entry, HookProviderContext context) {
-    if (!HookEventCapability.supports(entry.event, context.cli.agentId)) {
+    if (!HookEventCapability.supports(entry.event, context.cli)) {
       return false;
     }
     return entry.action is! HttpHookAction || context.supportsHttp;

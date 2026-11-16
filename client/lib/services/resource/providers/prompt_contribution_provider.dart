@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import '../../../models/team_config.dart';
@@ -20,7 +21,7 @@ class PromptProviderContext {
     this.workspaceBaseInfo = WorkspaceBaseInfoPromptInputs.empty,
   }) : additionalDirectories = List.unmodifiable(additionalDirectories);
 
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final LaunchProfileScope? scope;
   final TeamMemberConfig? member;
   final bool forceTeamLeadDelegateMode;

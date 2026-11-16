@@ -1,6 +1,6 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
-import '../../../models/team_config.dart';
 import '../contribution/resource_assembly_error.dart';
 import '../contribution/resource_assembly_result.dart';
 import '../contribution/resource_origin.dart';
@@ -68,7 +68,7 @@ final class PromptAssembler {
     }
   }
 
-  void _validateId(PromptContribution contribution, CliTool cli) {
+  void _validateId(PromptContribution contribution, AgentIdentityRef cli) {
     if (contribution.id.trim().isNotEmpty) return;
     throw ResourceAssemblyException([
       ResourceAssemblyError.provider(
@@ -85,7 +85,7 @@ final class PromptAssembler {
     required List<_PromptSectionBuilder> sections,
     required List<ResourceAssemblyDiagnostic> diagnostics,
     required PromptContribution contribution,
-    required CliTool cli,
+    required AgentIdentityRef cli,
   }) {
     final role = contribution.mergeRole;
     if (role == PromptMergeRole.append) {

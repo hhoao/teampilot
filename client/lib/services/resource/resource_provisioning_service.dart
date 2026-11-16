@@ -1,9 +1,9 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../cli/registry/capabilities/plugin_capability.dart';
 import '../cli/registry/capabilities/skill_capability.dart';
 import '../cli/registry/cli_tool_registry.dart';
 import '../io/filesystem.dart';
 import '../storage/home_storage.dart';
-import '../../models/team_config.dart';
 import 'contribution/resource_assembly_error.dart';
 import 'resource_materializer.dart';
 import 'resource_resolver.dart';
@@ -36,7 +36,7 @@ class ResourceProvisioningService {
 
   Future<ResourceProvisionResult> provisionForLaunch({
     required ResourceScope scope,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required String configDir,
     required ResourceCatalog catalog,
   }) async {

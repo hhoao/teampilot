@@ -1,4 +1,3 @@
-import 'package:teampilot/models/agent_identity.dart';
 import '../../../models/hook_event.dart';
 import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
 import '../../cli/registry/config_profile/hook_seat_context_completer.dart';
@@ -20,7 +19,7 @@ final class BusAwarenessHookContributionProvider
   Iterable<HookContribution> provide(HookProviderContext context) {
     final member = context.member;
     if (member == null || !member.isValid) return const [];
-    if (!HookEventCapability.supports(HookEvent.sessionStart, context.cli.agentId)) {
+    if (!HookEventCapability.supports(HookEvent.sessionStart, context.cli)) {
       return const [];
     }
     final entries = const HookSeatContextCompleter().busAwarenessHooks(

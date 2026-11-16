@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:teampilot/models/agent_identity.dart';
 import '../../../models/hook_entry.dart';
 import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
 import '../contribution/resource_assembly_error.dart';
@@ -44,7 +43,7 @@ final class HookAssembler {
       for (final contribution in batch.contributions) {
         final support = HookEventCapability.support(
           contribution.entry.event,
-          context.cli.agentId,
+          context.cli,
         );
         if (!support.supported) {
           final diagnostic = ResourceAssemblyError.unsupported(

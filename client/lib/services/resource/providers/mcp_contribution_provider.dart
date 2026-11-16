@@ -1,7 +1,7 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import '../../../models/mcp_server_spec.dart';
-import '../../../models/team_config.dart';
 import '../../cli/registry/config_profile/config_profile_scope.dart';
 import '../contribution/resource_assembly_error.dart';
 import '../contribution/resource_origin.dart';
@@ -24,7 +24,7 @@ class McpProviderContext {
        credentials = Map.unmodifiable(credentials),
        mcpServerIds = List.unmodifiable(mcpServerIds);
 
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final LaunchProfileScope? scope;
   final List<String> mcpServerIds;
   final List<McpServerSpec> extraServers;

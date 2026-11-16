@@ -1,7 +1,7 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import '../../../models/mcp_server_spec.dart';
-import '../../../models/team_config.dart';
 import '../contribution/resource_assembly_error.dart';
 import '../contribution/resource_assembly_result.dart';
 import '../contribution/resource_origin.dart';
@@ -140,7 +140,7 @@ final class McpAssembler {
     }
   }
 
-  void _validate(McpContribution contribution, CliTool cli) {
+  void _validate(McpContribution contribution, AgentIdentityRef cli) {
     if (contribution.sourceId.trim().isNotEmpty &&
         contribution.server.name.trim().isNotEmpty) {
       return;

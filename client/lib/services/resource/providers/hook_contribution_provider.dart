@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -23,7 +24,7 @@ class HookProviderContext {
     this.sourceId,
   }) : endpoints = Map.unmodifiable(endpoints);
 
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final TeamMemberConfig? member;
   final bool supportsHttp;
   final Map<String, String> endpoints;

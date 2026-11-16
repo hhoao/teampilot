@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -313,7 +314,7 @@ void main() {
         CliTool.opencode,
         CliTool.cursor,
       ];
-      final selected = <CliTool>[];
+      final selected = <AgentIdentityRef>[];
 
       for (final cli in launchable) {
         final fs = InMemoryFilesystem();
@@ -798,7 +799,7 @@ final class _CountingMcpProvider implements McpContributionProvider {
 
 final class _McpSelectionProvider implements McpContributionProvider {
   _McpSelectionProvider(this.onSelected);
-  final void Function(CliTool cli) onSelected;
+  final void Function(AgentIdentityRef cli) onSelected;
 
   @override
   String get providerId => 'actual-cli-mcp';

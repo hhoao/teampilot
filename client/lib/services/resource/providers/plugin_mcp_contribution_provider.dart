@@ -1,9 +1,9 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 import 'dart:convert';
 
 import '../../../models/mcp_server_spec.dart';
 import '../../../models/plugin.dart';
-import '../../../models/team_config.dart';
 import '../../io/filesystem.dart';
 import '../contribution/resource_assembly_error.dart';
 import '../contribution/resource_origin.dart';
@@ -129,7 +129,7 @@ final class PluginMcpContributionProvider
   }
 
   ResourceAssemblyDiagnostic _warning(
-    CliTool cli,
+    AgentIdentityRef cli,
     String sourceId,
     String message,
   ) => ResourceAssemblyDiagnostic(

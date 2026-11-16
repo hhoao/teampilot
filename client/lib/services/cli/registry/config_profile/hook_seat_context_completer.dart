@@ -24,7 +24,7 @@ class HookSeatContextCompleter {
   const HookSeatContextCompleter();
 
   Future<HookAssemblyResult> assemble({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required Iterable<HookContributionProvider> providers,
     bool supportsHttp = true,
     TeamMemberConfig? member,
@@ -74,7 +74,7 @@ class HookSeatContextCompleter {
   /// uses a plugin).
   List<HookEntry> busAwarenessHooks({
     required TeamMemberConfig member,
-    required CliTool cli,
+    required AgentIdentityRef cli,
   }) {
     final hook = CliToolRegistry.builtIn().capability<HookCapability>(cli);
     if (hook == null || !hook.supportsEvent(HookEvent.sessionStart)) {

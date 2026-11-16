@@ -1,6 +1,6 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
-import '../../../models/team_config.dart';
 import '../contribution/resource_assembly_error.dart';
 import '../contribution/resource_assembly_result.dart';
 import '../contribution/resource_origin.dart';
@@ -121,7 +121,7 @@ final class SkillAssembler {
     }
   }
 
-  void _validate(SkillContribution contribution, CliTool cli) {
+  void _validate(SkillContribution contribution, AgentIdentityRef cli) {
     if (contribution.id.trim().isEmpty) {
       throw ResourceAssemblyException([
         ResourceAssemblyError.provider(
@@ -147,7 +147,7 @@ final class SkillAssembler {
   }
 
   ResourceAssemblyDiagnostic _warning({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required SkillContribution contribution,
     required String message,
   }) => ResourceAssemblyDiagnostic(

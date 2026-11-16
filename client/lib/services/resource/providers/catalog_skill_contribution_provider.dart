@@ -1,7 +1,7 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import '../../../models/skill.dart';
-import '../../../models/team_config.dart';
 import '../contribution/resource_assembly_error.dart';
 import '../contribution/resource_origin.dart';
 import '../resource_scope.dart';
@@ -85,7 +85,7 @@ final class CatalogSkillContributionProvider
   }
 
   ResourceAssemblyDiagnostic _warning({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required String sourceId,
     required String message,
   }) => ResourceAssemblyDiagnostic(

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../models/team_config.dart';
 import '../catalog/providers/managed_catalog_skill_provider.dart';
 import '../storage/home_storage.dart';
@@ -24,7 +25,7 @@ class ResourceResolver {
   /// Delegates one neutral skill assembly for a launch.
   Future<SkillAssemblyResult> assemble({
     required ResourceScope scope,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required ResourceCatalog catalog,
   }) {
     final providers = <SkillContributionProvider>[
@@ -43,7 +44,7 @@ class ResourceResolver {
   Future<EffectiveResourceSet> resolve({
     required ResourceScope scope,
     required ResourceCatalog catalog,
-    CliTool cli = kDefaultCli,
+    AgentIdentityRef cli = kDefaultCli,
   }) async {
     final assembled = await assemble(scope: scope, cli: cli, catalog: catalog);
     final refs = <ResourceRef>[];

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert';
 
 import '../../models/config_bundle.dart';
@@ -61,7 +62,7 @@ class CliResourceProvisionContext {
   }) : members = List.unmodifiable(members),
        additionalDirectories = List.unmodifiable(additionalDirectories);
 
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final ResourceScope scope;
   final ConfigBundle runtimeBundle;
   final Filesystem fs;
@@ -866,7 +867,7 @@ final class CliResourceProvisioner {
       diagnostic.severity == ResourceAssemblyDiagnosticSeverity.warning;
 
   List<ResourceAssemblyDiagnostic> _materializeWarnings(
-    CliTool cli,
+    AgentIdentityRef cli,
     List<String> errors,
   ) => [
     for (final error in errors)
@@ -880,7 +881,7 @@ final class CliResourceProvisioner {
   ];
 
   List<ResourceAssemblyDiagnostic> _hookWarnings(
-    CliTool cli,
+    AgentIdentityRef cli,
     List<String> values,
   ) => [
     for (final value in values)
@@ -895,7 +896,7 @@ final class CliResourceProvisioner {
 
   ResourceAssemblyError _unsupported(
     ResourceContributionKind kind,
-    CliTool cli,
+    AgentIdentityRef cli,
   ) => ResourceAssemblyError.unsupported(
     resourceKind: kind,
     cli: cli,
@@ -906,7 +907,7 @@ final class CliResourceProvisioner {
 
   ResourceAssemblyError _providerFailure(
     ResourceContributionKind kind,
-    CliTool cli,
+    AgentIdentityRef cli,
     Object error,
     StackTrace stackTrace,
   ) => ResourceAssemblyError.provider(
@@ -921,7 +922,7 @@ final class CliResourceProvisioner {
 
   ResourceAssemblyError _materializerFailure(
     ResourceContributionKind kind,
-    CliTool cli,
+    AgentIdentityRef cli,
     Object error,
     StackTrace stackTrace, {
     String? message,

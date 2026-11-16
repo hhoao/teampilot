@@ -1,6 +1,6 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
-import '../../../models/team_config.dart';
 import '../../io/filesystem.dart';
 import '../contribution/resource_assembly_error.dart';
 import '../contribution/resource_origin.dart';
@@ -16,7 +16,7 @@ class SkillProviderContext {
     this.sourceId,
   });
 
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final ResourceScope? scope;
   final Filesystem? filesystem;
   final String? targetConfigDir;
