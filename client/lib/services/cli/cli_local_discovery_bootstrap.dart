@@ -1,13 +1,13 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../cubits/session_preferences_cubit.dart';
 import '../../models/cli_binary_kind.dart';
-import '../../models/team_config.dart';
 
 /// Returns located entry counts for boot logging.
 Future<({int cliCount, int adapterCount, int toolchainCount})>
 runLocalCliDiscovery({
   required SessionPreferencesCubit cubit,
-  required Future<Map<CliTool, String>> Function() locateCli,
-  required Future<Map<CliTool, String>> Function() locateAdapters,
+  required Future<Map<AgentIdentityRef, String>> Function() locateCli,
+  required Future<Map<AgentIdentityRef, String>> Function() locateAdapters,
   required Future<Map<String, String>> Function() locateToolchains,
   required Future<String?> Function(String path) probeInstalled,
 }) async {
@@ -21,7 +21,7 @@ runLocalCliDiscovery({
   // probing below is cosmetic and must not delay first submit.
   cubit.markLocalDiscoveryCompleted();
 
-  Future<void> probe(CliTool cli, CliBinaryKind kind, String path) async {
+  Future<void> probe(AgentIdentityRef cli, CliBinaryKind kind, String path) async {
     final version = await probeInstalled(path);
     cubit.mergeBinaryVersion(cli: cli, kind: kind, installed: version);
   }

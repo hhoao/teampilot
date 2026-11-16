@@ -18,7 +18,7 @@ import 'plugin_repo_service.dart';
 
 /// Tools whose plugin provisioning consumes marketplaces from the session
 /// CONFIG_DIR (`{config}/plugins/marketplaces`).
-Iterable<CliTool> get marketplaceConsumerTools => CliToolRegistry.builtIn()
+Iterable<AgentIdentityRef> get marketplaceConsumerTools => CliToolRegistry.builtIn()
     .withCapability<PluginCapability>()
     .where(
       (def) =>

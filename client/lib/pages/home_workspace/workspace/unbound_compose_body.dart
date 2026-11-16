@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import '../../../widgets/home_storage_scope.dart';
 import 'dart:async';
@@ -1523,7 +1524,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
   }) {
     if (_conversationMode != _LandingConversationMode.simple) return null;
     final preset = presets.where((p) => p.id == _selectedPresetId).firstOrNull;
-    final CliTool? cli =
+    final AgentIdentityRef? cli =
         (preset == null ? null : legacyCliOf(preset.cli)) ??
         _selectedCli ??
         (_selectedPresetId?.trim().isNotEmpty == true

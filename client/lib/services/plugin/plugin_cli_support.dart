@@ -1,6 +1,5 @@
 import 'package:teampilot_common/agent_id.dart';
 import '../../models/plugin.dart';
-import '../../models/team_config.dart';
 import '../cli/registry/capabilities/plugin_capability.dart';
 import '../cli/registry/cli_tool_registry.dart';
 
@@ -30,7 +29,7 @@ Set<PluginComponentKind> presentPluginComponentKinds(PluginCapabilities caps) {
 
 PluginCliSupportStatus analyzePluginCliSupport({
   required PluginCapabilities capabilities,
-  required CliTool tool,
+  required AgentIdentityRef tool,
   CliToolRegistry? registry,
 }) {
   final present = presentPluginComponentKinds(capabilities);

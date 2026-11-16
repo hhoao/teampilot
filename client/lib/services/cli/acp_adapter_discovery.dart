@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../models/team_config.dart';
 import '../../utils/logging/logger.dart';
 import 'acp_adapter_locator.dart';
@@ -11,7 +12,7 @@ class AcpAdapterDiscovery {
 
   final CliToolRegistry _registry;
 
-  Future<Map<CliTool, String>> locateLocal({
+  Future<Map<AgentIdentityRef, String>> locateLocal({
     Map<String, String>? environment,
     bool Function(String path)? fileExists,
     bool? isWindows,
@@ -48,7 +49,7 @@ class AcpAdapterDiscovery {
 
   /// Locates separate ACP adapters (Claude / Codex) on a remote host over
   /// [run]. Entries are omitted when the probe cannot resolve an absolute path.
-  Future<Map<CliTool, String>> locateRemote({
+  Future<Map<AgentIdentityRef, String>> locateRemote({
     required SshCommandRunner run,
   }) async {
     final located = <CliTool, String>{};
