@@ -1,6 +1,6 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:teampilot_common/teampilot_common.dart';
@@ -527,7 +527,7 @@ final class SessionUsageCubit extends Cubit<SessionUsageState> {
 
   /// True when Cursor account rows can change what the page shows.
   bool get _showsCursorRows =>
-      state.cli == null || state.cli == CliTool.cursor.agentId;
+      state.cli == null || state.cli == const AgentId('cursor');
 
   /// Fetches Cursor account usage for the current range, then reloads the
   /// events so the dashboard picks the new rows up.

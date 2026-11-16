@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
@@ -5,7 +6,6 @@ import 'package:shared_ui/shared_ui.dart';
 
 import '../../../cubits/session_usage_cubit.dart';
 import '../../../l10n/l10n_extensions.dart';
-import '../../../models/team_config.dart';
 import '../../../widgets/cli/cli_brand_icon.dart';
 import '../usage_format.dart';
 import 'usage_date_range_picker.dart';
@@ -35,7 +35,7 @@ class UsageFilterBar extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             _CliFilter(state: state, cubit: cubit),
-            if (state.cli == CliTool.cursor.agentId && state.cursorAccounts.isNotEmpty)
+            if (state.cli == const AgentId('cursor') && state.cursorAccounts.isNotEmpty)
               _CursorAccountFilter(state: state, cubit: cubit),
           ],
         ),

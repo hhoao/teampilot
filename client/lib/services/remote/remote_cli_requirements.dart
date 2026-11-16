@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:collection/collection.dart';
 
 import '../../models/cli_binary_kind.dart';
@@ -25,7 +26,7 @@ class RemoteCliRequirement {
   });
 
   final RuntimeTarget target;
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final String hostLabel;
   final CliBinaryKind kind;
 
@@ -33,7 +34,7 @@ class RemoteCliRequirement {
 }
 
 /// True when [cli]'s ACP mode needs a separate adapter binary.
-bool cliUsesSeparateAcpAdapter(CliTool cli) {
+bool cliUsesSeparateAcpAdapter(AgentIdentityRef cli) {
   final settings = CliToolRegistry.builtIn().capability<AcpSettingsCapability>(
     cli,
   );
@@ -155,7 +156,7 @@ RuntimeTarget? sshTargetForProjectFolder({
 List<RemoteCliRequirement> remoteCliRequirementsForSimpleLaunch({
   required Workspace workspace,
   required String projectFolderPath,
-  required CliTool cli,
+  required AgentIdentityRef cli,
   required List<RuntimeTarget> selectableTargets,
   required RuntimeTarget home,
   required bool usesPosixPaths,

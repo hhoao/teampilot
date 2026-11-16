@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:collection/collection.dart';
 
 import '../../../../models/cli_binary_kind.dart';
@@ -19,7 +20,7 @@ import '../session/launch_acp_policy.dart';
 class LocalBinaryRequirement {
   const LocalBinaryRequirement(this.cli, {this.kind = CliBinaryKind.cli});
 
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final CliBinaryKind kind;
 
   /// Stable identity for dedupe / banner keys.
@@ -82,7 +83,7 @@ List<LocalBinaryRequirement> localBinaryRequirementsForPlacement({
 List<LocalBinaryRequirement> localBinaryRequirementsForSimpleLaunch({
   required Workspace workspace,
   required String projectFolderPath,
-  required CliTool cli,
+  required AgentIdentityRef cli,
   required bool requestedAcp,
   required RuntimeTarget home,
   required bool usesPosixPaths,
