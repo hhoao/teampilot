@@ -4312,3 +4312,55 @@ extension AgentIdentityRefAgentId on AgentIdentityRef {
 - 定向 `chat/conversation` + `remote` **+221 全绿**。
 - 全量 `/tmp/spec10-48-full-suite.log` **EXIT=0**、`14:01 +12975 ~2`、`[E]`0，一次通过。
 - `pubspec.lock` 副作用已恢复、`git diff --check` 干净、worktree clean、`HEAD..main` 攒批不追。
+
+## 73. 端局第十一刀：重构 per-CLI 实现（阶段 0——先放宽 per-CLI 依赖的 helper）
+
+日期 2026-11-16。BASE = `3b4890e9e`（10.48）。用户选定「重构 per-CLI 实现」方向。端局累计 762 → 606。
+
+### 73.1 阶段 A 实测：直接翻 `CliToolDefinition.id` → 50 error，回退
+
+先试最直接的一步：`CliToolDefinition.id`（`CliTool get id;`）→ `AgentIdentityRef`，11 个
+per-CLI 的 `CliTool get id => CliTool.xxx` → `AgentIdentityRef get id => const AgentId('xxx')`，
+`importForCli` 放宽。`analyze` 报 **50 error**，全部是 `definition.id` 的**UI 消费方连锁**：
+`registry.launchable` 的 `d.id` 变成 `AgentIdentityRef`，传给期望 `CliTool` 的
+`List<CliTool>`/`Map<CliTool,…>`/`CliBrandIcon(cli:)`（cli_step / unbound_compose_body /
+home_workspace_new_team_dialog / workspace_landing_generate_settings_dialog /
+team_hub_clone_options_dialog 等）。
+
+**结论**：`CliToolDefinition.id` 的翻转是「per-CLI 重构」的**收官步**（要连带所有 UI
+消费方 + 图标映射），不是起手步。故回退，改为**自底向上**：先放宽 per-CLI 实现高频
+依赖的 helper，让 per-CLI 的字面量可以先落地。
+
+### 73.2 本批：放宽 2 个 helper + 换 11 处 per-CLI 字面量 + 5 处 `.value`（17 文件、-18）
+
+| 组 | 改动 |
+|---|---|
+| helper 放宽 | `managedRuntimeEventHookEntries(cli: CliTool)` → `AgentIdentityRef`（内部 `cli.agentId`/`.value`，靠 10.48 的 extension）；`interactiveContextForHeadless(ctx, CliTool cli)` → `AgentIdentityRef`（内部 `cli.agentId`） |
+| per-CLI 字面量 | claude/flashskyai/codex/cursor 的 `managedRuntimeEventHookEntries(cli: CliTool.x)` → `const AgentId('x')`；opencode/grok/claude/flashskyai/codex/cursor/codebuddy 的 `interactiveContextForHeadless(ctx, CliTool.x)` → `const AgentId('x')` |
+| `.value` | grok/gemini/antigravity/codebuddy 的 `CliTool.x.value` → `const AgentId('x').value` |
+
+`CliTool` 引用 624 → **606（-18）**。**这是 `per-CLI 实现不再硬编码 CliTool` 的第一块**：
+per-CLI 的 chat_interaction / headless 路径已用 `AgentId` 表达自己的身份。
+
+### 73.3 per-CLI 重构的分层路线（基于 50-error 实测）
+
+- **阶段 0（本批，DONE）**：放宽 per-CLI 依赖的 helper（runtime_event、headless_context）
+  → per-CLI 的 chat/headless 字面量可用 AgentId。
+- **阶段 1**：继续放宽 per-CLI 依赖的其余 helper（`provider.dart` 的 `tool:` 目标、
+  `session_lifecycle_paths` 等），把 provider capability 内的字面量也换掉。
+- **阶段 2**：`ProviderCapability.catalogCli`（`CliTool get catalogCli`）→ `AgentIdentityRef`
+  （per-CLI provider 实现返回 AgentId）。
+- **阶段 3（收官）**：`CliToolDefinition.id` → AgentIdentityRef + **连带所有 UI 消费方**
+  （`registry.launchable`、`CliBrandIcon` 图标映射改按 value/AgentId、`Map<CliTool>` 缓存）。
+  这是 50-error 那步，必须与 UI 一起做。
+
+### 73.4 验证（实测）
+
+- `flutter analyze` **76 / 0**（删 5 个 unused `team_config` import 后回基线）。
+| commit | 内容 |
+|---|---|
+| `fd91645d0` | `refactor(identity): relax two per-CLI helpers; use AgentId in per-CLI chat/headless` —— 17 文件 |
+
+- 定向 `test/services/cli` **+1513 全绿**。
+- 全量 `/tmp/spec10-49-full-suite.log` **EXIT=0**、`14:0x +12975`、`[E]`0，一次通过。
+- `pubspec.lock` 副作用已恢复、`git diff --check` 干净、worktree clean、`HEAD..main` 攒批不追。
