@@ -8,7 +8,7 @@ import '../../../models/cli_preset.dart';
 import '../../../models/session_member_binding.dart';
 import '../../../models/workspace_icon_ref.dart';
 import '../../../models/team_config.dart'
-    show CliTool, TeamMemberConfig, TeamProfile;
+    show TeamMemberConfig, TeamProfile;
 import '../../../repositories/launch_profile_repository.dart';
 import '../../../repositories/session_repository.dart';
 import '../../catalog/workspace_catalog.dart' show ChatDataSnapshot;
@@ -302,7 +302,7 @@ class SessionDataStore {
     SessionRepository repo, {
     String sessionTeamId = '',
     List<TeamMemberConfig> rosterMembers = const [],
-    Map<String, CliTool> memberClis = const {},
+    Map<String, AgentIdentityRef> memberClis = const {},
     AgentIdentityRef? cli,
     String? workingDirectory,
     String? fixedSessionId,
@@ -474,7 +474,7 @@ class SessionDataStore {
     SessionRepository repo, {
     String sessionTeamId = '',
     List<TeamMemberConfig> rosterMembers = const [],
-    Map<String, CliTool> memberClis = const {},
+    Map<String, AgentIdentityRef> memberClis = const {},
     TeamProfile? team,
     List<CliPreset> globalPresets = const [],
     String display = '',
@@ -484,7 +484,7 @@ class SessionDataStore {
     final workspace = await repo.createWorkspace(folders, display: display);
     final trimmedTeam = sessionTeamId.trim();
     final resolvedClis = trimmedTeam.isEmpty
-        ? const <String, CliTool>{}
+        ? const <String, AgentIdentityRef>{}
         : memberClis.isNotEmpty
         ? memberClis
         : team != null

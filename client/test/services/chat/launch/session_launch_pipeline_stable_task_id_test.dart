@@ -393,7 +393,7 @@ class _CapturingSessionRepository extends Fake implements SessionRepository {
     SessionPurpose purpose = SessionPurpose.normal,
     String workflowId = '',
     List<TeamMemberConfig> rosterMembers = const [],
-    Map<String, CliTool> memberClis = const {},
+    Map<String, AgentIdentityRef> memberClis = const {},
     AgentIdentityRef? cli,
     String? provider,
     String? model,

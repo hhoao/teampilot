@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:collection/collection.dart';
@@ -373,7 +374,7 @@ class WorkspaceCatalog {
     List<WorkspaceFolder> folders, {
     String sessionTeamId = '',
     List<TeamMemberConfig> rosterMembers = const [],
-    Map<String, CliTool> memberClis = const {},
+    Map<String, AgentIdentityRef> memberClis = const {},
     TeamProfile? team,
     List<CliPreset> globalPresets = const [],
     String display = '',
@@ -448,7 +449,7 @@ class WorkspaceCatalog {
     _hydratedWorkspaceIds.add(workspace.workspaceId);
     final trimmedTeam = sessionTeamId.trim();
     final resolvedClis = trimmedTeam.isEmpty
-        ? const <String, CliTool>{}
+        ? const <String, AgentIdentityRef>{}
         : memberClis.isNotEmpty
         ? memberClis
         : team != null
@@ -486,7 +487,7 @@ class WorkspaceCatalog {
     String workspaceId, {
     String sessionTeamId = '',
     List<TeamMemberConfig> rosterMembers = const [],
-    Map<String, CliTool> memberClis = const {},
+    Map<String, AgentIdentityRef> memberClis = const {},
     CliTool? cli,
     String? provider,
     String? model,

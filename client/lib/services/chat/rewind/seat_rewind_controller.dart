@@ -1,7 +1,7 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../models/app_session.dart';
-import '../../../models/team_config.dart';
 import '../../../repositories/session_repository.dart';
 import '../../../utils/logging/logger.dart';
 import 'edit/edit_operation.dart';
@@ -20,7 +20,7 @@ import 'seat_rewind_store.dart';
 abstract interface class SeatRewindHost {
   bool get rewindIsClosed;
   AppSession? rewindSessionFor(String sessionId);
-  CliTool rewindCliFor(AppSession session, String memberId);
+  AgentIdentityRef rewindCliFor(AppSession session, String memberId);
   bool rewindIsAcp(AppSession session, String memberId);
   SeatProcess rewindSeatProcess(AppSession session, String memberId);
   ForkSessionCreator rewindForkCreator(

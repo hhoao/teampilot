@@ -1588,7 +1588,7 @@ class ChatCubit extends Cubit<ChatState>
     attention.clearWorkingIfWorking(sessionId: sessionId, memberId: memberId);
   }
 
-  CliTool _cliForPtySeat(AppSession session, String memberId) {
+  AgentIdentityRef _cliForPtySeat(AppSession session, String memberId) {
     return SessionMemberCliResolver.resolve(
       persistedSession: session,
       team: _activeTeam,
@@ -1649,11 +1649,15 @@ class ChatCubit extends Cubit<ChatState>
       isAcpChatSession(session) || isAcpChatSeat(session, memberId);
 
   @override
-  CliTool ptyCliFor(AppSession session, String memberId) =>
+  AgentIdentityRef ptyCliFor(AppSession session, String memberId) =>
       _cliForPtySeat(session, memberId);
 
   @override
-  String? ptyNativeSessionId(AppSession session, String memberId, CliTool cli) {
+  String? ptyNativeSessionId(
+    AppSession session,
+    String memberId,
+    AgentIdentityRef cli,
+  ) {
     return session.isSimple
         ? session.nativeSessionIds[cli.value]
         : session.bindingFor(memberId)?.nativeSessionIds[cli.value];
@@ -2674,7 +2678,7 @@ class ChatCubit extends Cubit<ChatState>
     SessionRepository repo, {
     String sessionTeamId = '',
     List<TeamMemberConfig> rosterMembers = const [],
-    Map<String, CliTool> memberClis = const {},
+    Map<String, AgentIdentityRef> memberClis = const {},
     TeamProfile? team,
     AgentIdentityRef? cli,
     String? workingDirectory,
@@ -2682,7 +2686,7 @@ class ChatCubit extends Cubit<ChatState>
   }) async {
     final trimmedTeam = sessionTeamId.trim();
     final resolvedClis = trimmedTeam.isEmpty
-        ? const <String, CliTool>{}
+        ? const <String, AgentIdentityRef>{}
         : memberClis.isNotEmpty
         ? memberClis
         : team != null
@@ -2722,7 +2726,7 @@ class ChatCubit extends Cubit<ChatState>
     SessionRepository repo, {
     String sessionTeamId = '',
     List<TeamMemberConfig> rosterMembers = const [],
-    Map<String, CliTool> memberClis = const {},
+    Map<String, AgentIdentityRef> memberClis = const {},
     TeamProfile? team,
     String display = '',
     bool allowDuplicate = false,
@@ -3477,7 +3481,7 @@ class ChatCubit extends Cubit<ChatState>
     return _tabStore.getOpenTabBySessionId(sessionId)?.persistedSession;
   }
 
-  CliTool _cliForRewindSeat(AppSession session, String memberId) {
+  AgentIdentityRef _cliForRewindSeat(AppSession session, String memberId) {
     if (session.isSimple) {
       final pinned = session.cli;
     return pinned == null ? _cliForPtySeat(session, memberId) : legacyCliOf(pinned);
@@ -3495,7 +3499,7 @@ class ChatCubit extends Cubit<ChatState>
       _sessionForRewind(sessionId);
 
   @override
-  CliTool rewindCliFor(AppSession session, String memberId) =>
+  AgentIdentityRef rewindCliFor(AppSession session, String memberId) =>
       _cliForRewindSeat(session, memberId);
 
   @override

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:uuid/uuid.dart';
 
@@ -30,7 +31,7 @@ TeamSessionMemberPlan buildTeamSessionMemberPlan({
   required Workspace workspace,
   required String teamId,
   required List<TeamMemberConfig> rosterMembers,
-  required Map<String, CliTool> memberClis,
+  required Map<String, AgentIdentityRef> memberClis,
   String Function()? allocateTaskId,
 }) {
   final trimmedTeam = teamId.trim();

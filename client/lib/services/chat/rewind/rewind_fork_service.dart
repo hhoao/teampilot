@@ -1,4 +1,4 @@
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/services/chat/rewind/rewind_work_gate.dart';
 import 'package:teampilot/services/chat/rewind/seat_rewind_paths.dart';
 import 'package:teampilot/services/chat/rewind/seat_rewind_store.dart';
@@ -16,7 +16,7 @@ abstract interface class SeatProcess {
 abstract interface class ForkSessionCreator {
   Future<String> createPersonal({
     required String workspaceId,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required String display,
     required String? workingDirectory,
     required String? nativeSessionId,
@@ -79,7 +79,7 @@ final class RewindForkService {
     required String destWorkTree,
     required ForkSessionCreator sessions,
     required String workspaceId,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required String display,
     required String? workingDirectory,
   }) async {

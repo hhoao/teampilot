@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -192,7 +193,7 @@ final class _FakeForkSessionCreator implements ForkSessionCreator {
   @override
   Future<String> createPersonal({
     required String workspaceId,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required String display,
     required String? workingDirectory,
     required String? nativeSessionId,

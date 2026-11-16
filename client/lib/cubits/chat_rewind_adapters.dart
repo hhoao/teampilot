@@ -117,7 +117,7 @@ final class _CubitForkSessionCreator implements ForkSessionCreator {
   @override
   Future<String> createPersonal({
     required String workspaceId,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required String display,
     required String? workingDirectory,
     required String? nativeSessionId,
