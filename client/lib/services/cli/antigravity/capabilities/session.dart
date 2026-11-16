@@ -1,6 +1,6 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 
-import '../../../../models/team_config.dart';
 import '../../../io/filesystem.dart';
 import '../../../storage/runtime_layout.dart';
 import '../../registry/capabilities/noop_cli_session_capability.dart';
@@ -10,7 +10,7 @@ final class AntigravityCliSessionCapability extends NoopCliSessionCapability {
 
   String _home(
     RuntimeLayout layout,
-    CliTool tool, {
+    AgentIdentityRef tool, {
     required String workspaceId,
     required String sessionId,
     String? memberId,
@@ -27,7 +27,7 @@ final class AntigravityCliSessionCapability extends NoopCliSessionCapability {
   @override
   String? sessionIsolatedHomeRoot(
     RuntimeLayout layout,
-    CliTool tool, {
+    AgentIdentityRef tool, {
     required String workspaceId,
     required String sessionId,
     String? memberId,
@@ -43,7 +43,7 @@ final class AntigravityCliSessionCapability extends NoopCliSessionCapability {
   @override
   String sessionConfigDir(
     RuntimeLayout layout,
-    CliTool tool, {
+    AgentIdentityRef tool, {
     required String workspaceId,
     required String sessionId,
     String? memberId,

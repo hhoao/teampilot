@@ -65,7 +65,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
   @override
   String sessionConfigDir(
     RuntimeLayout layout,
-    CliTool tool, {
+    AgentIdentityRef tool, {
     required String workspaceId,
     required String sessionId,
     String? memberId,
@@ -81,7 +81,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
   @override
   String? sessionIsolatedHomeRoot(
     RuntimeLayout layout,
-    CliTool tool, {
+    AgentIdentityRef tool, {
     required String workspaceId,
     required String sessionId,
     String? memberId,

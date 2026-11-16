@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../../models/team_config.dart';
@@ -39,7 +40,7 @@ base class NoopCliSessionCapability implements CliSessionCapability {
   @override
   String sessionConfigDir(
     RuntimeLayout layout,
-    CliTool tool, {
+    AgentIdentityRef tool, {
     required String workspaceId,
     required String sessionId,
     String? memberId,
@@ -56,7 +57,7 @@ base class NoopCliSessionCapability implements CliSessionCapability {
   @override
   String? sessionIsolatedHomeRoot(
     RuntimeLayout layout,
-    CliTool tool, {
+    AgentIdentityRef tool, {
     required String workspaceId,
     required String sessionId,
     String? memberId,

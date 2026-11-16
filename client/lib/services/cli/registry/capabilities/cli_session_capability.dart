@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../../models/team_config.dart';
@@ -43,7 +44,7 @@ class CliSessionPersistContext {
   final String workspaceId;
   final String sessionId;
   final String? memberId;
-  final CliTool tool;
+  final AgentIdentityRef tool;
   final ConfigProfileDelegate paths;
   final TeamProfile? team;
   final MemberBusIdleEndpoint? busIdle;
@@ -72,7 +73,7 @@ class CliSessionInitContext {
   final String workspaceId;
   final String sessionId;
   final String memberId;
-  final CliTool tool;
+  final AgentIdentityRef tool;
   final ConfigProfileDelegate paths;
   final TeamProfile? team;
   final MemberBusIdleEndpoint? busIdle;
@@ -105,7 +106,7 @@ class CliSessionGateContext {
   final String workspaceId;
   final String sessionId;
   final String memberId;
-  final CliTool tool;
+  final AgentIdentityRef tool;
   final ConfigProfileDelegate? paths;
   final TeamProfile? team;
   final MemberBusIdleEndpoint? busIdle;
@@ -129,7 +130,7 @@ class CliSessionFinalizeContext {
   final String workspaceId;
   final String sessionId;
   final String? memberId;
-  final CliTool tool;
+  final AgentIdentityRef tool;
   final ConfigProfileDelegate paths;
   final TeamProfile? team;
   final MemberBusIdleEndpoint? busIdle;
@@ -221,7 +222,7 @@ abstract interface class CliSessionCapability implements CliCapability {
   /// of `if (cli == …)` branches scattered across services.
   String sessionConfigDir(
     RuntimeLayout layout,
-    CliTool tool, {
+    AgentIdentityRef tool, {
     required String workspaceId,
     required String sessionId,
     String? memberId,
@@ -234,7 +235,7 @@ abstract interface class CliSessionCapability implements CliCapability {
   /// (most CLIs use [sessionConfigDir] only).
   String? sessionIsolatedHomeRoot(
     RuntimeLayout layout,
-    CliTool tool, {
+    AgentIdentityRef tool, {
     required String workspaceId,
     required String sessionId,
     String? memberId,
@@ -289,7 +290,7 @@ final class DefaultCliConfigLayout implements CliSessionCapability {
   @override
   String sessionConfigDir(
     RuntimeLayout layout,
-    CliTool tool, {
+    AgentIdentityRef tool, {
     required String workspaceId,
     required String sessionId,
     String? memberId,
@@ -304,7 +305,7 @@ final class DefaultCliConfigLayout implements CliSessionCapability {
   @override
   String? sessionIsolatedHomeRoot(
     RuntimeLayout layout,
-    CliTool tool, {
+    AgentIdentityRef tool, {
     required String workspaceId,
     required String sessionId,
     String? memberId,
@@ -327,7 +328,7 @@ final class DefaultCliConfigLayout implements CliSessionCapability {
 }
 
 CliSessionCapability _sessionCapabilityFor(
-  CliTool tool, {
+  AgentIdentityRef tool, {
   CliToolRegistry? registry,
 }) {
   return (registry ?? CliToolRegistry.builtIn())
@@ -339,7 +340,7 @@ CliSessionCapability _sessionCapabilityFor(
 /// falling back to [DefaultCliConfigLayout] when the CLI registers no session
 /// capability.
 String sessionConfigDirForTool(
-  CliTool tool,
+  AgentIdentityRef tool,
   RuntimeLayout layout, {
   required String workspaceId,
   required String sessionId,
@@ -360,7 +361,7 @@ String sessionConfigDirForTool(
 
 /// Isolated member home root for resource/prompt/hook writers, if any.
 String? sessionIsolatedHomeRootForTool(
-  CliTool tool,
+  AgentIdentityRef tool,
   RuntimeLayout layout, {
   required String workspaceId,
   required String sessionId,
@@ -382,7 +383,7 @@ String? sessionIsolatedHomeRootForTool(
 /// Resolves and prepares isolated member home before Phase-A resource writes.
 Future<String?> sessionMemberHomePreparedForResourceWrites({
   required Filesystem fs,
-  required CliTool tool,
+  required AgentIdentityRef tool,
   required RuntimeLayout layout,
   required String workspaceId,
   required String sessionId,
@@ -405,7 +406,7 @@ Future<String?> sessionMemberHomePreparedForResourceWrites({
 
 /// Hook materialization paths for [tool] via [CliSessionCapability].
 SessionHookMaterializationPaths hookMaterializationPathsForTool(
-  CliTool tool, {
+  AgentIdentityRef tool, {
   required p.Context pathContext,
   required String memberToolDir,
   String? memberHome,
