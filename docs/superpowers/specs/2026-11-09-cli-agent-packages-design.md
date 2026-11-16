@@ -3704,7 +3704,9 @@ AgentId」的类/模块，逐个推边界、消 legacyCliOf。
 - `flutter analyze` **76 / 0**（stash 前后 diff 空：先引入 1 个 unused_import 已清）。
 - 定向 models/simple_launch / utils/workspace / chat/launch/session / automation /
   pages/home_workspace/workspace **+402 全绿**。
-- 全量 suite 见交付汇报。
+- 全量 `/tmp/spec10-42-full-suite.log` **EXIT=0**、`14:31 +12975 ~2: All tests passed!`、`[E]`0 / failed 0（+5 = 前面 merge 的 main 用例），一次通过无 flake。
+- `pubspec.lock` 的 pub 镜像 URL build-hooks 副作用已 `git checkout --` 恢复（不入库）。
+- `HEAD..main = 1`（按用户新偏好攒批、不追）、worktree clean、分支不 merge / 不 PR。
 
 ## 63. 端局第二刀：批量放宽「只做身份查询」的 CliTool 参数到 AgentIdentityRef
 
@@ -3938,3 +3940,66 @@ URL 副作用），第三次全量 `/tmp/spec10-41-post-merge-run3.log` **EXIT=0
   `HEAD..main = 0`、worktree clean、分支不 merge / 不 PR。
 - 生成物 sha `11eeb395…`（§54.8 正确值）未变。
 - 端局累计 `CliTool` 引用 762 → **739**（-23 / 4 刀）。
+
+## 66. 端局第五刀：整个 resource 装配链一次性 AgentIdentityRef 化（成片切片）
+
+日期 2026-11-16。BASE = `cbb29ffbc`（10.41 + 两次 merge main）。
+
+### 66.1 起点：改节奏
+
+用户反馈「先做你的需求、main 改动多些再合并、而且做多一些」。前四刀每批只削
+2–8 处，且每批追 merge main（几次撞上双轨语义冲突 + 并发全量 flake）。本批改：
+**做一个成片、自洽的大切片**，且**不追 main**（`HEAD..main=1` 留着攒批）。
+
+### 66.2 切片：resource 装配链（被卡 3 批的 prompt_hub 整链的下半段）
+
+§61/§65 反复标记 `prompt_hub_service` 因下游 `PromptProviderContext(cli:)` /
+`ResourceAssemblyError.unsupported(cli:)` 是 `CliTool` 字段而卡住。那些字段属于
+`lib/services/resource/` 整个装配链：4 类 ProviderContext（prompt/skill/mcp/hook）、
+`ResourceAssemblyDiagnostic/Error`、`CliResourceProvisionContext`、4 个 assembler、
+`CliResourceProvisioner`(6)、`ResourceResolver`、`ResourceProviderSet`、
+`ResourceProvisioningService`、14 个 contribution provider —— 共 **~30 处 `CliTool`**。
+
+**关键前置**：链里 4 处 `context.cli.agentId`（`.agentId` 是 `CliTool` 独有 extension）
+把 cli 转成 `AgentId` 喂给 `HookEventCapability.supports/support`（收 `AgentId`、内部
+只用 `.value`）。先把 `HookEventCapability.support/supports/nativeEvent` 的 `AgentId cli`
+放宽到 `AgentIdentityRef`，这 4 处就能直接传 `context.cli`、消掉 `.agentId` 桥。
+
+### 66.3 交付（24 文件）
+
+| 组 | 文件 | 内容 |
+|---|---|---|
+| 前置放宽 | `hook_event_capability.dart` | 3 个签名 `AgentId cli` → `AgentIdentityRef`（调用方零改动，CliTool/AgentId 都满足） |
+| resource 链 | 16 个 `resource/**` 文件 | 所有 `final/required CliTool cli` 字段与参数 → `AgentIdentityRef`（含 `ResourceAssemblyDiagnostic.cli`、4 个 Context 字段、`ResourceResolver` 的 `CliTool cli = kDefaultCli` 默认值） |
+| 消桥 | 4 个 hook provider/assembler | `context.cli.agentId` → `context.cli` |
+| 连带 | `hook_seat_context_completer.dart` | `assemble` / `busAwarenessHooks` 的 `required CliTool cli` → `AgentIdentityRef`（capability/构造 Context 用） |
+| 连带 | `cli_resource_provisioner_test.dart` | test fake `onSelected` 回调 `Function(CliTool)` → `Function(AgentIdentityRef)`、`selected` 列表同步 |
+
+- 各文件加 `agent_id.dart` import、删 16 个变 unused 的 `team_config.dart` /
+  `agent_identity.dart` import；`hook_event_capability` 已由 `teampilot_common.dart`
+  导出，故它不需要额外 import（多删 1 个 `unnecessary_import`）。
+- 外部构造点（`config_profile_service` 3 处、`mcp_registry_service`、`prompt_hub_service`、
+  `hook_seat_context_completer`、`resource_resolver`）传的都是 `CliTool`，满足放宽后的
+  `AgentIdentityRef` 字段 → **零改动**。analyze 6 个 error 全部为链内下游，逐个连带后清零。
+
+### 66.4 效果
+
+| 指标 | 前 | 后 |
+|---|---|---|
+| `CliTool` 引用（`\bCliTool\b`） | 739 | **710（-29）** |
+| `lib/services/resource/**` 的 `CliTool` | ~30 | **0（整目录归零）** |
+| resource 里的 `.agentId` 桥 | 4 | **0** |
+| 端局累计（5 刀） | 762 | **710（-52）** |
+
+单批削减是前四刀（2/8/6/7）的 3–14 倍。`prompt_hub_service` 的下游障碍已清，
+**下一刀可整链放宽它**（连同 `config_profile_service` 这个 D 类枢纽）。
+
+### 66.5 验证（实测）
+
+- `flutter analyze` **76 / 0**：stash 前后 issue 集合**完全一致（76/76，0 新增 /
+  0 消失）**（含一次 `pubspec.lock` build-hooks 副作用导致 stash pop 冲突、恢复后
+  重 pop 的处理）。
+- 定向 resource / cli/registry / chat/launch / catalog **+1156 全绿**。
+- 全量 `/tmp/spec10-42-full-suite.log` **EXIT=0**、`14:31 +12975 ~2: All tests passed!`、`[E]`0 / failed 0（+5 = 前面 merge 的 main 用例），一次通过无 flake。
+- `pubspec.lock` 的 pub 镜像 URL build-hooks 副作用已 `git checkout --` 恢复（不入库）。
+- `HEAD..main = 1`（按用户新偏好攒批、不追）、worktree clean、分支不 merge / 不 PR。
