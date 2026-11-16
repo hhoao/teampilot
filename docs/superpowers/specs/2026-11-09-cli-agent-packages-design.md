@@ -4431,3 +4431,43 @@ per-CLI 的 chat_interaction / headless 路径已用 `AgentId` 表达自己的�
 - 定向 `widgets/cli` + `services/cli` **+1523 全绿**。
 - 全量 `/tmp/spec10-51-full-suite.log` **EXIT=0**、`14:0x +12975`、`[E]`0，一次通过。
 - `pubspec.lock` 副作用已恢复、`git diff --check` 干净、worktree clean、`HEAD..main` 攒批不追。
+
+## 76. 阶段 3（收官）实测记录：翻 `CliToolDefinition.id` 仍 49 error，留作独立项目
+
+日期 2026-11-16。BASE = `1d55b0ed7`（10.51）。
+
+### 76.1 实测
+
+CliBrandIcon 已放宽（10.51）后，重试阶段 3（`CliToolDefinition.id` +
+11 per-CLI 实现 → `AgentIdentityRef`）：`analyze` 报 **49 error**（比最初的 50 只少 1，
+因为 CliBrandIcon 那类只占少数）。分布：
+
+| 文件 | error 数 | 根因 |
+|---|---|---|
+| `pages/onboarding/steps/cli_step.dart` | **16** | `def.id` 变 AgentIdentityRef 后传给本地 `Map<CliTool,…>`（`_detectedPaths`/`_persistDebouncers`）+ `_controllerFor(CliTool)` / `_persistPath(CliTool)` 等一串收 CliTool 的函数，并调用 `prefs.configuredExecutablePath(CliTool)` |
+| `cli/registry/launch/cli_launch_arg_assembler.dart` | 3 | 收 CliTool |
+| `cli/acp_adapter_discovery.dart` | 3 | 返回 `Iterable<CliTool>` |
+| `provider/provider_import_service.dart` | 2 | `importForCli` 内部下游 |
+| 其余 15+ 文件 + test | 各 1–2 | `List<CliTool>`/`Map<CliTool>`/元组键/`CliTool` 参数 |
+
+**关键**：cli_step 的 16 error 会继续滚到 `session_preferences_cubit` 的
+`Map<CliTool, String>` 路径缓存（29 处 CliTool）——即阶段 3 收官 = cli_step +
+session_preferences_cubit + 十余个 UI 文件 + test 的**多文件协同**。
+
+### 76.2 结论：阶段 3 是独立收官项目，本系列停在 584
+
+`CliToolDefinition.id` → AgentIdentityRef 本身不难（接口 + 11 实现），难的是它会把
+`registry.launchable` / `definition.id` 的**所有消费方**（onboarding、team-config、
+compose、workspace 十余个页面 + `session_preferences_cubit` 缓存）从 `CliTool` 拽到
+`AgentIdentityRef`，且这些是「Map/List/元组容器 + 收 CliTool 的 widget 参数」的连锁，
+无法用「脚本筛 + analyze 兜底」一批收敛（实测 49 error 分散）。
+
+**本系列在此收于 `CliTool` 引用 584（762 → 584，-178 / 13 刀）**。阶段 3 若要做，应作为
+一个独立的收官项目：先放宽 `session_preferences_cubit` 的 `Map<CliTool>` 缓存 + cli_step
+的本地 CliTool 集合，再一次性翻 `CliToolDefinition.id` + 其余 UI。本文档的 §73.3 已给出
+四阶段路线，阶段 0/1 已完成、阶段 2/3 待做。
+
+### 76.3 验证
+
+- 回退阶段 3 后 `flutter analyze` **76 / 0**、`CliTool` 引用 **584**、worktree clean。
+- 分支不 merge / 不 PR；`HEAD..main` 攒批（用户偏好）。
