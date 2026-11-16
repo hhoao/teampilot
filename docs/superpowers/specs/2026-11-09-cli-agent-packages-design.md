@@ -4873,3 +4873,54 @@ catalog，值只被读 `.agentId`。`ptyCliFor`/`rewindCliFor` 是 rewind 侧的
 `ResolvedLaunchMembers` 消费点 → 再翻 UI getter（`session_tab_cli`/`_lockedCli`/
 `_resolveSeatCli`/`memberAgentPresetCli`）→ 最后才是 resolver/preset 的返回类型。
 顺序反了就会像 §83.3 那样一次冒出 35+ error。
+
+## 85. 端局第二十二刀：member/preset CLI 解析层（自底向上，整层翻完）
+
+日期 2026-11-16。BASE = `f1d3a8b6c`（10.84）。端局累计 762 → 260。
+
+### 85.1 顺序：先宽下层，再宽上层
+
+按 §84.3 的次序，先把「会接收 AgentIdentityRef 的参数」全部就位，最后才翻
+`SessionMemberCliResolver.resolve` / `preset_resolver` 的返回类型——这样同一批
+在 §83.3 是 **35 error**，按序后收敛为 19，再逐个修完：
+
+| 层 | 文件 |
+|---|---|
+| 连接/启动 | `session_shell_connector`（4 参数）、`shell_launch_typedefs.CliExecutableResolver`、`chat_session_shell_factory`（`executableFor`/`_resolveExecutableFor`/`newSession`/`_startupDeadlineFor`/`cliForMember`）、`session_launch_service`（`supportsPtyTransport`、`ResolvedLaunchMembers.cli`、`_discardIdleShellIfMismatched`） |
+| 运行时 | `tab_session_runtime_coordinator`/`tab_session_idle_watch` 的 `memberCli` 回调、`tab_member_pty_delivery._memberCli`、`session_lifecycle_service`（`_memberLaunchCli`/`_resolveResume`/`CliExecutableResolver` 字段）、`session_persistence_writer`、`session_preset_follow_sync`、`session_continue_overrides_controller` |
+| 需求/DTO | `TerminalObservationSeat.cli`、`TerminalObservationAttach.cli`、`AcpUnsupportedTargetLaunchBlock.cli`、`MemberConfigContext.cli`、`MemberConfigDetail.cli`、`SessionRepository`/`WorkspaceCatalog.ensureMemberBinding`、`workbench_tab_projection`/`TabInfo`/tab chip 的 `cli` |
+| 解析层 | `SessionMemberCliResolver.resolve`（返回 + `cliForMember` 回调）、`preset_resolver` 的 `memberLaunchCli`/`sessionMemberLaunchCli`/`stagedMemberLaunchCli`/`cliForPresetId`/`presetsForCli`（删 4 处 `legacyCliOf` 桥） |
+| UI getter | `session_tab_cli.resolveSessionTabCli`、`session_chat_view`/`session_chat_compose_section._lockedCli`、`agent_permission_attention_banner._resolveSeatCli`/`_withStrings(seatCli:)`、`team_config_helpers.memberAgentPresetCli`/`supportsPreset`、`MemberAgentPresetField.cli`、`_CascadeCatalogLive.cli`、`unbound_compose_body._cliForDraft` |
+
+`CliTool` 引用 324 → **260（-64）**。端局累计 **762 → 260（-502 / 22 刀，砍掉 66%）**。
+
+### 85.2 测试侧
+
+9 个测试文件更新。两类断言分开处理：
+
+- **运行时值确实变成 `AgentId` 的**（`session_member_cli_locks`、`preset_resolver.cliForPresetId`、
+  `MemberConfigDetail.cli`、chrome 的 `sessionMemberLaunchCli` 结果）→ 期望写成 `const AgentId('x')`。
+- **运行时值随输入而异的**（`session_tab_cli`、launch gate 的 `missing.cli`、
+  `session_member_cli_resolver`、`launch_command_builder` 的异常 `cli`）→ 一律比较
+  `.value`，避免绑定到某一种运行时类型。
+
+另修 2 处**静默比较**：`team_config_agent_preset_visibility_test` 的 fake
+`supports(cli) => cli == CliTool.x` 与 `chat_cubit_test` 的
+`cli == CliTool.claude ? …` 闭包——参数已是 `AgentIdentityRef`，均改成 `.value` 比较。
+
+### 85.3 验证
+
+- `flutter analyze` **76 / 0**（13 个变 unused 的 import 已删）。
+| commit | 内容 |
+|---|---|
+| `734a27f32` | `refactor(identity): widen the member/preset CLI resolution layer` —— 34 lib + 13 test |
+
+- 定向 `services/chat` + `cubits` + `pages/chat` + `pages/team_config` +
+  `pages/home_workspace/workspace` + `pages/workbench` + `services/terminal` +
+  `services/cli` + `widgets/cli` **+5200 全绿**（首轮 21 例失败全是 identity 断言/2 处
+  静默 `== CliTool`，修完后逐文件通过）。
+- 全量 `/tmp/spec10-60-full-suite3.log` **EXIT=0**、`15:05 +12975 ~2: All tests passed!`、`[E]`0。
+  首轮因 `pubspec.lock` 恢复后 `flutter test` 隐式 `pub get` 撞 `pub.dev` TLS（EXIT=69），
+  `dart pub get --offline` 重建后恢复；第二轮剩 2 个 `remote_cli_requirements*` 断言，
+  改成 `.value` 比较后第三轮一次通过。
+- `pubspec.lock` 副作用已恢复、`git diff --check` 干净、worktree clean、`HEAD..main` 攒批不追。
