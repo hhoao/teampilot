@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -11,7 +12,6 @@ import '../../../cubits/termux_cubit.dart';
 import '../../../l10n/l10n_extensions.dart';
 import '../../../models/install_job/install_job_key.dart';
 import '../../../models/ssh_profile.dart';
-import '../../../models/team_config.dart';
 import '../../../services/app/connection_mode_service.dart';
 import '../../../services/cli/cli_executable_discovery.dart';
 import '../../../services/cli/remote_cli_locator.dart';
@@ -38,9 +38,9 @@ class OnboardingCliStep extends StatefulWidget {
 }
 
 class _OnboardingCliStepState extends State<OnboardingCliStep> {
-  final _controllers = <CliTool, TextEditingController>{};
-  final _persistDebouncers = <CliTool, Timer>{};
-  final _detectedPaths = <CliTool, String?>{};
+  final _controllers = <AgentIdentityRef, TextEditingController>{};
+  final _persistDebouncers = <AgentIdentityRef, Timer>{};
+  final _detectedPaths = <AgentIdentityRef, String?>{};
   final _detecting = ValueNotifier(false);
   final _busy = ValueNotifier(false);
   var _hasStartedDetect = false;
@@ -89,14 +89,14 @@ class _OnboardingCliStepState extends State<OnboardingCliStep> {
 
   List<CliToolDefinition> get _launchable => _registry.launchable.toList();
 
-  TextEditingController _controllerFor(CliTool cli) =>
+  TextEditingController _controllerFor(AgentIdentityRef cli) =>
       _controllers.putIfAbsent(cli, TextEditingController.new);
 
-  bool _supportsInstall(CliTool cli) =>
+  bool _supportsInstall(AgentIdentityRef cli) =>
       _registry.capability<CliExecutableCapability>(cli)?.supportsInstaller ??
       false;
 
-  InstallJobKey _installJobKey(CliTool cli) {
+  InstallJobKey _installJobKey(AgentIdentityRef cli) {
     final connectionMode = context.read<ConnectionModeService>();
     final profile = connectionMode.isTermuxMode
         ? _termuxProfile(context)
@@ -138,7 +138,7 @@ class _OnboardingCliStepState extends State<OnboardingCliStep> {
 
       final mode = context.read<ConnectionModeService>();
       final discovery = CliExecutableDiscovery(registry: _registry);
-      final Map<CliTool, String> located;
+      final Map<AgentIdentityRef, String> located;
       if (mode.isRemoteWorkPlane) {
         final profile = mode.isTermuxMode
             ? _termuxProfile(context)
@@ -157,7 +157,7 @@ class _OnboardingCliStepState extends State<OnboardingCliStep> {
       }
       if (!mounted) return;
 
-      final toPersist = <CliTool, String>{};
+      final toPersist = <AgentIdentityRef, String>{};
       var pathsChanged = false;
       for (final def in _launchable) {
         final cli = def.id;
@@ -186,14 +186,14 @@ class _OnboardingCliStepState extends State<OnboardingCliStep> {
     }
   }
 
-  Future<void> _persistPath(CliTool cli, String value) {
+  Future<void> _persistPath(AgentIdentityRef cli, String value) {
     return context.read<SessionPreferencesCubit>().setCliExecutablePathFor(
       cli,
       value,
     );
   }
 
-  Future<void> _install(CliTool cli) async {
+  Future<void> _install(AgentIdentityRef cli) async {
     if (_busy.value || !_supportsInstall(cli)) return;
     _syncBusy();
     setState(() => _detectError = null);
@@ -389,7 +389,7 @@ SshProfile? _termuxProfile(BuildContext context) {
   return config == null ? null : termuxTransportProfile(config);
 }
 
-Future<Map<CliTool, String>> _locateRemoteAll(
+Future<Map<AgentIdentityRef, String>> _locateRemoteAll(
   SshProfile profile,
   SshClientFactory clientFactory,
   CliExecutableDiscovery discovery,
