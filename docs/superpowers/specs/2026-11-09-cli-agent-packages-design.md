@@ -4924,3 +4924,43 @@ catalog，值只被读 `.agentId`。`ptyCliFor`/`rewindCliFor` 是 rewind 侧的
   `dart pub get --offline` 重建后恢复；第二轮剩 2 个 `remote_cli_requirements*` 断言，
   改成 `.value` 比较后第三轮一次通过。
 - `pubspec.lock` 副作用已恢复、`git diff --check` 干净、worktree clean、`HEAD..main` 攒批不追。
+
+## 86. 端局第二十三刀：preset 编辑下拉去 `CliTool.decode` + bootstrap 字面量
+
+日期 2026-11-16。BASE = `dcd994395`（10.85）。端局累计 762 → 233。
+
+### 86.1 两个 UI 下拉
+
+`default_preset_step` 与 `cli_preset_edit_dialog` 的下拉是 `TpSelect<String>` /
+`TpCompactSelect<String>`，选中值用 `CliTool.decode(value)` 解回枚举。改为
+`AgentId(value)` 并把 `_cli` / `lockCli` / `_providersForCli` / `_selectProviderForCli`
+统一成 `AgentIdentityRef`——`registry.tryGet`、`CliBrandIcon`、`cliDropdownRow`、
+`providersFor(cli.agentId)` 都已收 `AgentIdentityRef`。`cli_preset_edit_dialog`
+初始化删掉 `legacyCliOf(p.cli)`（直接 `p.cli`）。
+
+连带宽度：`CliPresetsCubit.addPreset/updatePreset(cli:)`、
+`openCliPresetProviderConfig(cli:)` 与其内部 `_selectProviderCli`。
+
+### 86.2 bootstrap 的 `.value` 字面量
+
+`cli_bootstrap_wiring` 的 11 处 `CliTool.x.value` 是两类纯字符串：
+`CliBootstrap` 的 map key 与 `resolveExecutable` 参数。
+
+- key：`CliTool.claude.value:` → `'claude':`（qoderCn → `'qoder-cn'`）
+- 参数：`resolveExecutable(CliTool.codex)` → `resolveExecutable(const AgentId('codex'))`
+
+这与 `AgentId` 的「no constants for concrete agents」一致：内置 id 就是字符串。
+
+`CliTool` 引用 260 → **233（-27）**。端局累计 **762 → 233（-529 / 23 刀，砍掉 69%）**。
+
+### 86.3 验证
+
+- `flutter analyze` **76 / 0**（2 个 unused import 已删）。
+| commit | 内容 |
+|---|---|
+| `d6ce3263a` | `refactor(identity): drop CliTool.decode from preset dropdowns; stringify bootstrap ids` —— 5 lib |
+
+- 定向 `app` + `cubits` + `pages/onboarding` + `pages/home_workspace/workspace/config` +
+  `services/cli` **+3102 全绿**。
+- 全量 `/tmp/spec10-61-full-suite.log` **EXIT=0**、`15:10 +12975 ~2: All tests passed!`、`[E]`0，一次通过。
+- `pubspec.lock` 副作用已恢复、`git diff --check` 干净、worktree clean、`HEAD..main` 攒批不追。
