@@ -3882,3 +3882,47 @@ unused 后删除。**调用方 0 改动、0 连锁**。
 - 定向 install / provider / remote / chat/team_generation **+599 全绿**。
 - 全量 `/tmp/spec10-41-full-suite.log` **EXIT=0**、`14:41 +12963 ~2: All tests passed!`、`[E]`0 / failed 0，一次通过。
 - `HEAD..main = 0`、worktree clean、分支不 merge / 不 PR。
+
+### 65.6 合并 main（grok credential 后续 + preview release，5 提交）
+
+提交代码后 main 前进 5 提交：`grok` lease provider per session / 恢复 seat 注册
+credential id、`preview` release 渠道、workspace 同 tab 深链路由重同步、version bump
+`4.0.0-preview.1`。6 个交集文件（`cli_bootstrap_wiring` / `config_profile_service` /
+`provider_capability` / `config_profile_context` / `pubspec.yaml` /
+`grok_session_credential_assembly_test`），**merge 无文本冲突**。
+
+按 §54.7 复查语义冲突：
+- `flutter analyze` **0 error**；归一化 issue 集合与合并前**完全一致（76/76，0 新增 /
+  0 消失）**——main 新代码没落到已放宽的类型边界上。
+- main 新增/改动的 lib 文件（`session_provider_registry`、`config_profile_service`、
+  `provider_capability`、`config_profile_context`、`grok_credential_adapter`）身份
+  处理复核：`config_profile_service` 仍是 §65.3 标记的 D 类枢纽（15 处 CliTool
+  参数，main 只加 2 行 provider 逻辑、未动类型）；`config_profile_context.presetCli`
+  仍走 `legacyCliOf(preset.cli)`（10.24 桥）；**无新增 `cliToolOf(...) ?? kDefaultCli`
+  的 capability 查询降级**（全库 7 处残留均为 §54.9 澄清过的 DTO 字段 / 空值默认）。
+- grok/provider 定向首轮一个文件「加载失败」是并发偶发 flake：单文件重跑 **+3 全绿**、
+  整目录重跑 **+468 全绿**、PIPE=0，非代码问题。
+
+合并后全量 suite 见 §65.7。
+
+### 65.7 合并后全量门禁：一次并发加载 flake + 重跑
+
+合并后全量首轮 `/tmp/spec10-41-post-merge.log` **EXIT=1**、`14:39 +12969 ~2 -1`，
+唯一失败 `terminal_with_history_scrollbar_test.dart: loading`（**加载阶段**，与 merge
+改动 grok/config_profile/类型放宽毫无关系）。单文件重跑 **+1 全绿、PIPE=0**，与
+§65.6 那个 `rtk_test: loading` 同类——`run_tests.dart` 并发跑大量 widget 测试时
+偶发的共享缓存加载失败（呼应 AGENTS.md「concurrent direct runs corrupt shared
+build cache」），非代码缺陷：归一化 analyze 76/76、0 error、grok 定向 +468 全绿。
+重跑 `/tmp/spec10-41-post-merge-rerun.log` 仍 **EXIT=1**、`+12969 ~2 -2`，
+这次是**另外 2 个不同文件** `workspace_landing_directory_resolver_test` /
+`resource_kind_test` 的 `loading` 失败（`[E]`2）——单跑两文件 **+10 全绿、PIPE=0**。
+
+**根因诊断**：`dart run tool/test_status.dart` 显示三次全量失败文件每次都不同、
+全是加载阶段；`ps` 找到另一个会话残留的 `test_status.dart --wait-for
+20261116T101416730…`（`/tmp/opencode/wait_full.log`）进程，卡在 build hooks 已
+24 分钟（所等 ID 已不在 recent 列表、并未实际跑全量）。叠加本会话短时间内连跑
+3 个全量 + 多个定向，共享 `.dart_tool` / kernel 缓存偶发加载竞争——即 AGENTS.md
+警告的「concurrent runs corrupt shared build cache」的**环境 flake**，非代码回归：
+合并前全量 `584ba140` 已绿、merge 后 analyze 0 error / 归一化 76/76、grok+provider
+定向 +468 绿、所有失败文件单跑全绿。诊断后提交文档消除 dirty，第三次全量
+（干净环境）结果见交付汇报。
