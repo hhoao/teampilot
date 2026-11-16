@@ -4833,3 +4833,43 @@ catalog，值只被读 `.agentId`。`ptyCliFor`/`rewindCliFor` 是 rewind 侧的
 
 已整体回退（保持 332 干净）。这是下一刀的范围：**member/preset CLI 解析层**，
 需要连带这些 UI/launch 的 getter 与 requirement DTO；预计 -25~-35，属中等批次。
+
+## 84. 端局第二十一刀：binary requirement DTO + usage 比较（自底向上第一小步）
+
+日期 2026-11-16。BASE = `64052ebc3`（10.58）。端局累计 762 → 324。
+
+### 84.1 为什么先做这一层
+
+§83.3 记录的「member/preset CLI 解析返回类型」是跨 15 文件的连锁。按 §70.3 的教训
+**自底向上**：先翻「需求 DTO / 叶子判定」这一层，等上层解析放宽时它们已经就绪。
+
+| 文件 | 改动 |
+|---|---|
+| `local_binary_requirements.dart` | `LocalBinaryRequirement.cli` 字段 + builder 参数 |
+| `remote_cli_requirements.dart` | `RemoteCliRequirement.cli` 字段、`cliUsesSeparateAcpAdapter(cli)`、builder 参数 |
+| `workspace_landing_launch_gate.dart` | `typedef LocalBinaryKnown = bool Function(AgentIdentityRef cli, CliBinaryKind kind)`（provider 闭包里的 `prefs.hasKnown*` 早已收 AgentIdentityRef） |
+| `session_usage_cubit` / `usage_filter_bar` | `state.cli == CliTool.cursor.agentId` → `state.cli == const AgentId('cursor')`（等价，均为 `AgentId('cursor')`） |
+
+`CliTool` 引用 332 → **324（-8）**。端局累计 **762 → 324（-438 / 21 刀，砍掉 57%）**。
+
+### 84.2 验证
+
+- `flutter analyze` **76 / 0**（2 个 unused import 已删）。
+| commit | 内容 |
+|---|---|
+| `5633e9eda` | `refactor(identity): widen binary requirement DTOs and readiness gate callback` —— 5 lib |
+
+- 定向 `services/remote` + `services/chat/launch` + `pages/usage` +
+  `pages/home_workspace/workspace` + `cubits` **+2216 全绿**。
+- 全量 `/tmp/spec10-59-full-suite-rerun2.log` **EXIT=0**、`15:04 +12975 ~2: All tests passed!`、`[E]`0。
+  前两次全量各遇到 1 个与本次改动无关的环境 flake：首轮 `session_working_spinner_test` 加载
+  失败（Shell subprocess error），次轮 `embedded_ssh_server_test` 端口 49556 被占
+  （Address already in use）；两者单跑均全绿，第三轮一次通过。
+- `pubspec.lock` 副作用已恢复、`git diff --check` 干净、worktree clean、`HEAD..main` 攒批不追。
+
+### 84.3 下一小步（自底向上第二层）
+
+`session_shell_connector`（9 个 `cli:` 参数）+ `session_launch_service` 的
+`ResolvedLaunchMembers` 消费点 → 再翻 UI getter（`session_tab_cli`/`_lockedCli`/
+`_resolveSeatCli`/`memberAgentPresetCli`）→ 最后才是 resolver/preset 的返回类型。
+顺序反了就会像 §83.3 那样一次冒出 35+ error。
