@@ -4742,3 +4742,46 @@ T? capability<T extends CliCapability>(AgentIdentityRef id) => _definitions[id.v
 路径仍在）、per-CLI capability 内部少量字面量、以及 `ProviderCapability.catalogCli`
 （per-CLI provider 自报目录 CLI，仍是 `CliTool get`）。这些不再是"脚本筛 + analyze"能推进的
 点，而是按产品需要逐个决策（例如 `CliTool` 是否最终删除）。
+
+## 82. 端局第十九刀：ACP 会话/创建链 + 聊天宿主身份面
+
+日期 2026-11-16。BASE = `19a0498e4`（10.56）。端局累计 762 → 357。
+
+### 82.1 成片范围
+
+`CliToolDefinition.id` 翻转后，ACP 聊天与 session 创建链上的 `CliTool` 参数成为下一个
+「整块可翻」的层：它们都从 `session.cli`（已是 `AgentId`）或 registry id 派生，
+下游只做 capability 查询、`.value` 路径拼接、字符串映射。
+
+| 层 | 改动 |
+|---|---|
+| ACP attach | `acp_runtime_attach.dart` 13 个内部 `CliTool cli` → `AgentIdentityRef`；`attachAcpRuntime` 删掉 `legacyCliOf(session.cli!)` 桥，直接用 `session.cli!` |
+| ACP spawn/strings | `productionAcpSpawner(tool:)`、`AcpChatRuntimeCubit.tool` 字段、`composeRuntimeExtraMcpServers(cli:)`；`acpAdapterPathResolverFor` 与其 `localResolver`、`SessionLaunchHost.discoveredAcpAdapterPath`、`ChatCubit` 的 3 处同名类型 |
+| 接口族 | `AgentStatusSeatLookupPort.registerSeat`（port + impl + `_SeatRecord.cli` + 2 个 test fake/记录类型）；`RemoteMemberBusSetup.mountAndBindMixed`（2 个声明 + test fake）；`acpChatStrings`（host getter + chat_cubit 3 处 + app_shell 闭包） |
+| UI 组合 | `acp_compose_permission.dart` 全部 `cli`/`launchCli` 参数 + `landingAcpPolicyCli` 返回 `AgentIdentityRef?`，删除两处 `legacyCliOf`；`workspace_session_actions.dart` 6 个 `CliTool? cli` 参数 |
+| 会话创建 | `SessionCreateRequest.cli`、`ChatCubit.createSession(cli:)`、`SessionDataStore.createSession(cli:)`、`SessionPersistParams.cli`、`buildProvisionalSession(cli:)`、`SessionRepository.createSession(cli:)` + 3 个 test fake |
+
+`CliTool` 引用 408 → **357（-51）**。端局累计 **762 → 357（-405 / 19 刀，砍掉 53%）**。
+
+### 82.2 一处必须显式改的静默比较
+
+`app_shell` 的 `acpChatStringsResolver` 在参数放宽后从 `CliTool` 变成 `AgentIdentityRef`，
+原来的 `tool == CliTool.codex` 会恒为 false（`AgentId.==` 只认 `AgentId`）——已改为
+`tool.value == CliTool.codex.value`。这是「放宽参数前先查函数体里的 `== CliTool.x`」的
+固定动作；本批其余比较点（`qoder_flavor.isCn`、`session_usage`/`usage_filter_bar` 的
+`state.cli == CliTool.cursor.agentId`）经核查两侧同为 enum/AgentId，无需改。
+
+### 82.3 验证
+
+| commit | 内容 |
+|---|---|
+| `1b76b0d95` | `refactor(identity): widen the ACP attach and session-create chains` —— 18 lib + 5 test |
+
+- `flutter analyze` **76 / 0**（4 个变 unused 的 import 已精确删除）。
+- 定向 `services/chat` + `cubits` + `pages/home_workspace/workspace` +
+  `services/agent_status` + `services/cli` **+4842 全绿**。
+- 全量首轮 1 例失败：`chat_cubit_rewind_fork_fix_test` 的「personal PTY stop … waits
+  until it exits」时序断言（expected 1 / actual 0），单跑该文件 +12 全绿 → 判定并发 flake；
+  重跑 `/tmp/spec10-57-full-suite-rerun.log` **EXIT=0**、`15:04 +12975 ~2: All tests passed!`、`[E]`0。
+- `pubspec.lock` 副作用已恢复、`git diff --check` 干净。
+- `HEAD..main` 攒批不追、worktree clean、分支不 merge / 不 PR。
