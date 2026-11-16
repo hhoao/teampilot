@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../models/team_config.dart';
 import '../cli/registry/agent_ports/app_agent_registry.dart';
 import 'dart:io';
@@ -346,7 +347,7 @@ class RuntimeLayout {
   Future<void> ensureSessionInheritsCliCache({
     required String workspaceId,
     required String sessionId,
-    required CliTool tool,
+    required AgentIdentityRef tool,
     String? providerId,
     String? memberId,
   }) async {

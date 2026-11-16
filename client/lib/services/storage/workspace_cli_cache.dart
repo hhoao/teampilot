@@ -3,7 +3,6 @@ import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.d
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
-import '../../models/team_config.dart';
 import 'runtime_layout.dart';
 
 final class WorkspaceCliCache {
@@ -41,7 +40,7 @@ final class WorkspaceCliCache {
     required String toolRel,
   }) => _ctx.join(layout.workspaceConfigToolDir(workspaceId, tool), toolRel);
 
-  static List<CliCacheBinding> bindingFor(CliTool tool) =>
+  static List<CliCacheBinding> bindingFor(AgentIdentityRef tool) =>
       AppAgentRegistry.instance
           .capability<CacheLayoutCapability>(tool.value)
           ?.bindings ??

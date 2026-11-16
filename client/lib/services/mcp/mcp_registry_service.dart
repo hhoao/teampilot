@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../models/mcp_registry_source.dart';
 import '../../models/plugin.dart';
 import '../../models/mcp_server_spec.dart';
@@ -50,7 +51,7 @@ class McpRegistryService {
     required String workspaceId,
     required String teamId,
     required String sessionId,
-    CliTool cli = kDefaultCli,
+    AgentIdentityRef cli = kDefaultCli,
     String? memberId,
     Map<String, Map<String, Object?>>? extraServers,
     Iterable<String> pluginIds = const [],
@@ -109,7 +110,7 @@ class McpRegistryService {
     required String workspaceId,
     required String sessionId,
     required List<String> mcpServerIds,
-    CliTool cli = kDefaultCli,
+    AgentIdentityRef cli = kDefaultCli,
     Map<String, Map<String, Object?>>? extraServers,
     Iterable<String> pluginIds = const [],
     Iterable<String> projectMcpRoots = const [],
@@ -158,7 +159,7 @@ class McpRegistryService {
   }
 
   Future<McpRegistryAssembly> assembleForTeam({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required String teamId,
     Map<String, Map<String, Object?>>? extraServers,
     Iterable<String> pluginIds = const [],
@@ -172,7 +173,7 @@ class McpRegistryService {
   );
 
   Future<McpResourceProviders> providersForTeam({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required String teamId,
     Map<String, Map<String, Object?>>? extraServers,
     Iterable<String> pluginIds = const [],
@@ -186,7 +187,7 @@ class McpRegistryService {
   );
 
   Future<McpRegistryAssembly> assembleForSimple({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required Iterable<String> mcpServerIds,
     Map<String, Map<String, Object?>>? extraServers,
     Iterable<String> pluginIds = const [],
@@ -200,7 +201,7 @@ class McpRegistryService {
   );
 
   Future<McpResourceProviders> providersForSimple({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required Iterable<String> mcpServerIds,
     Map<String, Map<String, Object?>>? extraServers,
     Iterable<String> pluginIds = const [],
@@ -214,7 +215,7 @@ class McpRegistryService {
   );
 
   Future<McpRegistryAssembly> _assemble({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     String? snapshotPath,
     Iterable<String> mcpServerIds = const [],
     Map<String, Map<String, Object?>>? extraServers,
@@ -240,7 +241,7 @@ class McpRegistryService {
   }
 
   Future<McpResourceProviders> _prepareProviders({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     String? snapshotPath,
     Iterable<String> mcpServerIds = const [],
     Map<String, Map<String, Object?>>? extraServers,
@@ -306,7 +307,7 @@ class McpRegistryService {
   }
 
   Future<void> _writeToTool({
-    required CliTool tool,
+    required AgentIdentityRef tool,
     required String workspaceId,
     required String sessionId,
     required List<McpServerSpec> specs,
@@ -326,7 +327,7 @@ class McpRegistryService {
   }
 
   Future<void> _mergeAppCredentials({
-    required CliTool tool,
+    required AgentIdentityRef tool,
     required String workspaceId,
     required String sessionId,
     String? memberId,
@@ -349,7 +350,7 @@ class McpRegistryService {
   }
 
   String _sessionConfigDir({
-    required CliTool tool,
+    required AgentIdentityRef tool,
     required String workspaceId,
     required String sessionId,
     String? memberId,

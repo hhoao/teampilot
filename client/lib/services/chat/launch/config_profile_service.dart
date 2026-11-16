@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:teampilot/models/agent_identity.dart';
@@ -251,7 +252,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
     required String teamId,
     required String cliTeamName,
     required TeamProfile? team,
-    required CliTool defaultCli,
+    required AgentIdentityRef defaultCli,
     required List<TeamMemberConfig> members,
     required String? materializedMemberId,
     required ConfigBundle runtimeBundle,
@@ -365,7 +366,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
 
   Future<ResourceProviderSet> _launchHookProviders({
     required ConfigProfileDelegate delegate,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required LaunchProfileScope scope,
     required TeamProfile? team,
     required TeamMemberConfig? member,
@@ -473,13 +474,13 @@ class ConfigProfileService implements ConfigProfileDelegate {
   }
 
   Future<
-    ({TeamMemberConfig? member, List<TeamMemberConfig> members, CliTool cli})
+    ({TeamMemberConfig? member, List<TeamMemberConfig> members, AgentIdentityRef cli})
   >
   _resolveTeamLaunchRoster({
     required TeamProfile? team,
     required TeamMemberConfig? member,
     required List<TeamMemberConfig> members,
-    required CliTool cli,
+    required AgentIdentityRef cli,
   }) async {
     if (team == null) {
       return (member: member, members: members, cli: cli);
@@ -558,7 +559,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
     required String workspaceId,
     required String sessionId,
     required ConfigBundle runtimeBundle,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     String? memberId,
     TeamProfile? team,
     String? executable,
@@ -632,7 +633,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
   }) => _infra.sessionToolDir(workspaceId, sessionId, tool, memberId: memberId);
 
   String _launchResourceConfigDir({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required String workspaceId,
     required String sessionId,
     String? memberId,
@@ -651,7 +652,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
 
   Future<String?> _preparedSessionMemberHome({
     required Filesystem fs,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required String workspaceId,
     required String sessionId,
     String? memberId,
@@ -670,7 +671,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
   }
 
   SessionHookMaterializationPaths _hookMaterializationPaths({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required String memberToolDir,
     required TeamMemberConfig? member,
     required String? memberHome,
@@ -687,7 +688,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
 
   Future<void> ensureTeamProfile(
     String teamId, {
-    CliTool cli = kDefaultCli,
+    AgentIdentityRef cli = kDefaultCli,
   }) async {
     final trimmed = teamId.trim();
     if (trimmed.isEmpty) return;
@@ -698,7 +699,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
     String workspaceId,
     String sessionId,
     String teamId, {
-    CliTool cli = kDefaultCli,
+    AgentIdentityRef cli = kDefaultCli,
     TeamProfile? team,
     ConfigBundle? runtimeBundle,
     String? memberId,
@@ -849,7 +850,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
 
   Future<void> ensureWorkspaceProfile(
     String workspaceId, {
-    CliTool cli = kDefaultCli,
+    AgentIdentityRef cli = kDefaultCli,
   }) async {
     final trimmed = workspaceId.trim();
     if (trimmed.isEmpty) return;
@@ -861,7 +862,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
   /// Simple mode skips `identities-runtime/` — only workspace inherit + trust.
   Future<void> provisionWorkspace({
     required String workspaceId,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     Iterable<String> trustedDirectories = const [],
   }) async {
     final trimmedWorkspaceId = workspaceId.trim();
@@ -893,7 +894,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
     required String workspaceId,
     required String sessionId,
     required ConfigBundle runtimeBundle,
-    CliTool cli = kDefaultCli,
+    AgentIdentityRef cli = kDefaultCli,
     Map<String, Map<String, Object?>>? extraMcpServers,
     Iterable<String> projectMcpRoots = const [],
     ConfigProfileDelegate? promptPaths,
@@ -1358,7 +1359,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
     required String sessionId,
     required String teamId,
     String cliTeamName = '',
-    CliTool cli = kDefaultCli,
+    AgentIdentityRef cli = kDefaultCli,
     List<TeamMemberConfig> members = const [],
     TeamMemberConfig? member,
     String workingDirectory = '',
@@ -1674,7 +1675,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
     required String sessionId,
     required String teamId,
     String cliTeamName = '',
-    CliTool cli = kDefaultCli,
+    AgentIdentityRef cli = kDefaultCli,
     List<TeamMemberConfig> members = const [],
     TeamMemberConfig? member,
     String workingDirectory = '',

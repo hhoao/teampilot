@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:io';
 
 import 'package:acpd/acpd.dart' as acpd;
@@ -18,7 +19,7 @@ import '../session/shell_launch_spec.dart';
 typedef AcpRuntimeFactory =
     AcpSessionRuntimeApi Function({
       required AcpFrameLogger logger,
-      required CliTool tool,
+      required AgentIdentityRef tool,
     });
 
 /// Injected simple-connect contribution env for tests.

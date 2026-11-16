@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 
 import '../../models/plugin.dart';
@@ -68,14 +69,14 @@ class MarketplaceSharedStore {
     '${m.name.trim()}@${m.branch.trim()}',
   );
 
-  String flavorDirFor(CliTool tool, PluginMarketplace m) => _ctx.join(
+  String flavorDirFor(AgentIdentityRef tool, PluginMarketplace m) => _ctx.join(
     flavorRoot,
     tool.value,
     m.owner.trim(),
     '${m.name.trim()}@${m.branch.trim()}',
   );
 
-  static String _flavorLockKey(CliTool tool, PluginMarketplace m) =>
+  static String _flavorLockKey(AgentIdentityRef tool, PluginMarketplace m) =>
       '${tool.value}|${m.owner}/${m.name}@${m.branch}';
 
   static String _linkLockKey(String dest) => 'link|$dest';
@@ -116,7 +117,7 @@ class MarketplaceSharedStore {
   /// projection + stamp). Returns the flavor dir, or `null` when no cache is
   /// available.
   Future<String?> ensureShared({
-    required CliTool tool,
+    required AgentIdentityRef tool,
     required PluginMarketplace marketplace,
     required PluginManifestPaths paths,
   }) async {
@@ -171,7 +172,7 @@ class MarketplaceSharedStore {
   /// CLI clone or a TeamPilot materialization) is left to the sweep.
   Future<String?> ensureSessionLinked({
     required String configDir,
-    required CliTool tool,
+    required AgentIdentityRef tool,
     required PluginMarketplace marketplace,
     required PluginManifestPaths paths,
   }) async {
@@ -221,7 +222,7 @@ class MarketplaceSharedStore {
   /// Best-effort: a failing marketplace is logged and skipped.
   Future<void> ensureSessionMarketplacesLinked({
     required String configDir,
-    required CliTool tool,
+    required AgentIdentityRef tool,
   }) async {
     final paths = pluginCapabilityForTool(tool)?.manifestPaths;
     if (paths == null) return;
@@ -401,6 +402,6 @@ class _MarketplaceCandidate {
   });
 
   final String dest;
-  final CliTool tool;
+  final AgentIdentityRef tool;
   final PluginMarketplace marketplace;
 }

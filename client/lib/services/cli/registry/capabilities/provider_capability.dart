@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/widgets.dart';
 
@@ -464,7 +465,7 @@ class SessionHomeContext {
   final String teamId;
   final String sessionId;
   final LaunchProfileScope scope;
-  final CliTool tool;
+  final AgentIdentityRef tool;
   final TeamProfile? team;
   final TeamMemberConfig? member;
   final List<TeamMemberConfig> members;
@@ -533,7 +534,7 @@ class SessionHomeContribution {
 /// Converts a launch context into session-home inputs for [materializeSessionHome].
 SessionHomeContext sessionHomeContextFromLaunch(
   ConfigProfileLaunchContext ctx,
-  CliTool tool, {
+  AgentIdentityRef tool, {
   String? resolvedProviderId,
   String? credentialBasePath,
 }) {

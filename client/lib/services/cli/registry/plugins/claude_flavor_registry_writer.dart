@@ -1,7 +1,7 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert';
 
 import '../../../../models/plugin.dart';
-import '../../../../models/team_config.dart';
 import '../capabilities/plugin_manifest_paths.dart';
 import '../../../io/filesystem.dart';
 import '../../../storage/app_paths.dart';
@@ -26,7 +26,7 @@ class ClaudeFlavorRegistryWriter {
   Future<void> write({
     required String configDir,
     required String memberPluginsDir,
-    required CliTool tool,
+    required AgentIdentityRef tool,
     required List<String> enabledIds,
     required PluginManifestPaths paths,
     required List<Plugin> catalog,

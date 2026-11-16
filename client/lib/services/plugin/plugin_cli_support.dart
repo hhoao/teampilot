@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../models/plugin.dart';
 import '../../models/team_config.dart';
 import '../cli/registry/capabilities/plugin_capability.dart';
@@ -12,7 +13,7 @@ class PluginCliSupportStatus {
     this.dropped = const {},
   });
 
-  final CliTool tool;
+  final AgentIdentityRef tool;
   final PluginCliSupportLevel level;
   final Set<PluginComponentKind> dropped;
 }

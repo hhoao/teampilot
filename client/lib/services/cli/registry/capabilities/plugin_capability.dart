@@ -1,8 +1,8 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../../models/plugin.dart';
 import '../../../../models/mcp_server_spec.dart';
-import '../../../../models/team_config.dart';
 import '../../../io/filesystem.dart';
 import '../../../host/host_one_shot_runner.dart';
 import '../../../storage/runtime_layout.dart';
@@ -43,7 +43,7 @@ class PluginProvisionContext {
   final List<String> enabledPluginIds;
   final List<Plugin> installedCatalog;
   final RuntimeLayout layout;
-  final CliTool tool;
+  final AgentIdentityRef tool;
   final String? memberProvisionJson;
   final List<McpServerSpec> assembledMcpServers;
 
@@ -117,7 +117,7 @@ const cursorPluginManifestPaths = PluginManifestPaths(
 );
 
 PluginCapability? pluginCapabilityForTool(
-  CliTool tool, {
+  AgentIdentityRef tool, {
   CliToolRegistry? registry,
 }) =>
     (registry ?? CliToolRegistry.builtIn()).capability<PluginCapability>(tool);
