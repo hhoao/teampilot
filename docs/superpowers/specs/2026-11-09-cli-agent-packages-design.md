@@ -3924,5 +3924,17 @@ build cache」），非代码缺陷：归一化 analyze 76/76、0 error、grok �
 3 个全量 + 多个定向，共享 `.dart_tool` / kernel 缓存偶发加载竞争——即 AGENTS.md
 警告的「concurrent runs corrupt shared build cache」的**环境 flake**，非代码回归：
 合并前全量 `584ba140` 已绿、merge 后 analyze 0 error / 归一化 76/76、grok+provider
-定向 +468 绿、所有失败文件单跑全绿。诊断后提交文档消除 dirty，第三次全量
-（干净环境）结果见交付汇报。
+定向 +468 绿、所有失败文件单跑全绿。诊断后提交文档消除 dirty、恢复被 build hooks 改写的 `pubspec.lock`（pub 镜像
+URL 副作用），第三次全量 `/tmp/spec10-41-post-merge-run3.log` **EXIT=0**、
+`14:35 +12970 ~2: All tests passed!`、`[E]`0 / failed 0（+7 = main 新用例），
+**干净绿灯**。三次全量里唯一一次真实代码结果是绿的，另两次的失败文件全部单跑
+全绿——确证是并发加载 flake、非回归。
+
+### 65.8 最终状态
+
+- 交付：`2d7819a79`（代码 5 文件）、`9c696bf5e`（spec §65.1-65.5）、
+  `1f88fbaf6`（spec §65.6-65.7）、本 commit（§65.7 结果 / §65.8）。
+- merge commit `293ac3e40`（grok credential 后续 + preview release，5 提交），
+  `HEAD..main = 0`、worktree clean、分支不 merge / 不 PR。
+- 生成物 sha `11eeb395…`（§54.8 正确值）未变。
+- 端局累计 `CliTool` 引用 762 → **739**（-23 / 4 刀）。
