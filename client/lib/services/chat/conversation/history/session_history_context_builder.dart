@@ -1,9 +1,9 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../cli/registry/capabilities/ai_history_capability.dart';
 import '../../../cli/registry/capabilities/cli_session_capability.dart';
 import '../../../cli/registry/cli_tool_registry.dart';
 
 import '../../../../models/app_session.dart';
-import '../../../../models/team_config.dart';
 import '../../../../utils/logging/logger.dart';
 import '../../../io/filesystem.dart';
 import '../../../storage/runtime_layout.dart';
@@ -22,7 +22,7 @@ final class SessionHistoryContextBuilder {
     required String appDataRoot,
     required AppSession session,
     required String memberId,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     String? workingDirectory,
     String? teamId,
     String? persistedNativeId,
@@ -131,7 +131,7 @@ final class SessionHistoryContextBuilder {
 
   Map<String, String> _envForCli({
     required RuntimeLayout layout,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required String workspaceId,
     required String sessionId,
     String? memberId,

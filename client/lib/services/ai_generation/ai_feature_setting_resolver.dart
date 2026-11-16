@@ -17,7 +17,7 @@ AiFeatureSetting resolveAiFeatureSetting({
   required AppProviderState appProviders,
   required CliToolRegistry registry,
   List<CliPreset> globalPresets = const [],
-  CliTool defaultCli = kDefaultCli,
+  AgentIdentityRef defaultCli = kDefaultCli,
 }) {
   final presetId = stored?.activePresetId?.trim();
   if (presetId != null && presetId.isNotEmpty) {

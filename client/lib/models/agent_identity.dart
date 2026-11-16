@@ -45,6 +45,17 @@ extension CliToolAgentId on CliTool {
   AgentId get agentId => AgentId(value);
 }
 
+/// The canonical [AgentId] of any [AgentIdentityRef].
+///
+/// Mirrors [CliToolAgentId] so that params widened from `CliTool` to
+/// [AgentIdentityRef] can still read `.agentId` (e.g. passing it to
+/// AgentId-keyed repositories) without reintroducing a `legacyCliOf` bridge.
+/// For a `CliTool` receiver the more specific [CliToolAgentId] extension wins,
+/// so both produce the same `AgentId(value)`.
+extension AgentIdentityRefAgentId on AgentIdentityRef {
+  AgentId get agentId => AgentId(value);
+}
+
 /// Migration bridge: the legacy enum for an [AgentId], or `null` when the
 /// identity has no [CliTool] counterpart (not possible for the 11 built-ins,
 /// but keeps the boundary total).

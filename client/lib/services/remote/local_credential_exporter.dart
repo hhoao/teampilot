@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import '../../models/app_provider_config.dart';
 import '../../repositories/app_provider_repository.dart';
@@ -24,7 +25,7 @@ class LocalCredentialExporter {
   String get _basePath => _basePathOverride ?? _storage.appDataRoot;
   String get _home => _homeOverride ?? _storage.home;
 
-  Future<List<CredentialFile>> export(CliTool cli) async {
+  Future<List<CredentialFile>> export(AgentIdentityRef cli) async {
     final fs = _storage.fs;
     final repo = AppProviderRepository(
       storage: _storage,
@@ -50,7 +51,7 @@ class LocalCredentialExporter {
   }
 
   Future<CredentialFile?> _exportCredential(
-    CliTool cli,
+    AgentIdentityRef cli,
     AppProviderConfig provider,
   ) async {
     final cap = CliToolRegistry.builtIn().capability<ProviderCapability>(cli);
