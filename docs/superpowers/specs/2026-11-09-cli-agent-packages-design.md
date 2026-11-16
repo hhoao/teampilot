@@ -4785,3 +4785,34 @@ T? capability<T extends CliCapability>(AgentIdentityRef id) => _definitions[id.v
   重跑 `/tmp/spec10-57-full-suite-rerun.log` **EXIT=0**、`15:04 +12975 ~2: All tests passed!`、`[E]`0。
 - `pubspec.lock` 副作用已恢复、`git diff --check` 干净。
 - `HEAD..main` 攒批不追、worktree clean、分支不 merge / 不 PR。
+
+## 83. 端局第二十刀：session 成员 CLI 锁 + rewind/fork 端口
+
+日期 2026-11-16。BASE = `90d22bf8e`（10.57）。端局累计 762 → 332。
+
+### 83.1 范围
+
+`Map<String, CliTool> memberClis` 是 session 创建时按 **roster type id** 锁定的 CLI
+（`memberClis[type.id]!.agentId`）。它贯穿 plan / coordinator / data store / repository /
+catalog，值只被读 `.agentId`。`ptyCliFor`/`rewindCliFor` 是 rewind 侧的两个 host 端口，
+返回值只用于 `policy.evaluate(cli:)`（已是 `AgentIdentityRef`）与 fork 请求。
+
+| 组 | 改动 |
+|---|---|
+| memberClis | `session_member_cli_locks`（返回 + 累积 map）、`team_session_member_plan`、`session_repository.createSession`、`session_data_store`（3 处）、`workspace_catalog`、`chat_cubit`（2 处 + `const <String,CliTool>{}`）→ `Map<String, AgentIdentityRef>`；4 个 test fake 同步 |
+| rewind 端口 | `SeatPtyCheckpointTracker.ptyCliFor` / `ptyNativeSessionId`、`SeatRewindController.rewindCliFor` → `AgentIdentityRef`；`ChatCubit._cliForPtySeat` / `ptyCliFor` / `_cliForRewindSeat` / `rewindCliFor` 返回类型与 `ptyNativeSessionId` 参数 |
+| fork | `ForkSessionCreator.createPersonal(cli:)`、`RewindForkService.fork(cli:)`（+ `_CubitForkSessionCreator` 实现、1 个 test fake） |
+
+`CliTool` 引用 357 → **332（-25）**。端局累计 **762 → 332（-430 / 20 刀，砍掉 56%）**。
+
+### 83.2 验证
+
+- `flutter analyze` **76 / 0**（3 个变 unused 的 import + 1 个 `unused_shown_name` 已清理）。
+| commit | 内容 |
+|---|---|
+| `99b7c02b8` | `refactor(identity): widen session member CLI locks and rewind/fork ports` —— 10 lib + 5 test |
+
+- 定向 `services/chat` + `cubits` + `services/catalog` + `pages/home_workspace/workspace`
+  **+3280 全绿**。
+- 全量 `/tmp/spec10-58-full-suite.log` **EXIT=0**、`15:05 +12975 ~2: All tests passed!`、`[E]`0，一次通过。
+- `pubspec.lock` 副作用已恢复、`git diff --check` 干净、worktree clean、`HEAD..main` 攒批不追。
