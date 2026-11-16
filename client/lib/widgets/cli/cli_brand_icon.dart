@@ -1,5 +1,5 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
-import '../../models/team_config.dart';
 
 import '../../services/cli/registry/agent_ports/app_agent_registry.dart';
 import '../../services/cli/registry/cli_tool_definition.dart';
@@ -7,7 +7,7 @@ import '../app_provider/provider_brand_icon.dart';
 import '../app_provider/provider_icon_registry.dart';
 
 /// Bundled provider icon id for a CLI, when not using the TeamPilot mark.
-String? cliBrandIconKey(CliTool cli) =>
+String? cliBrandIconKey(AgentIdentityRef cli) =>
     AppAgentRegistry.instance.metadata(cli.value)?.iconKey;
 
 /// Fallback Material icon per agent identity (`AgentId.value`), used when no
@@ -32,7 +32,7 @@ const Map<String, IconData> _agentFallbackIcons = {
 /// identity must appear here.
 IconData? agentFallbackIcon(String agentId) => _agentFallbackIcons[agentId];
 
-IconData cliToolIconData(CliTool cli) =>
+IconData cliToolIconData(AgentIdentityRef cli) =>
     agentFallbackIcon(cli.value) ?? Icons.terminal_outlined;
 
 /// Renders a CLI brand mark (TeamPilot logo, bundled vendor icon, or fallback).
@@ -47,7 +47,7 @@ class CliBrandIcon extends StatelessWidget {
     super.key,
   });
 
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final CliToolDefinition? definition;
   final String? label;
   final double size;
