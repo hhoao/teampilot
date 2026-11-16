@@ -4512,3 +4512,33 @@ compose、workspace 十余个页面 + `session_preferences_cubit` 缓存）从 `
 - 定向 `session_preferences_cubit_test` + `session_preferences_test` + `cli_local_discovery_bootstrap_test` **+52 全绿**。
 - 全量 `/tmp/spec10-52-full-suite.log` **EXIT=0**、`14:0x +12975`、`[E]`0，一次通过。
 - `pubspec.lock` 副作用已恢复、`git diff --check` 干净、worktree clean、`HEAD..main` 攒批不追。
+
+## 78. 端局第十五刀：cli_step 放宽（阶段 3 子批 2）
+
+日期 2026-11-16。BASE = `c97ca205f`（10.52）。端局累计 762 → 544。
+
+### 78.1 关键洞察：放宽 cli_step 不依赖翻 id
+
+阶段 3 报 47 error 后，发现 `CliToolDefinition.id` **不必先翻**：cli_step 自己的
+`Map<CliTool,…>` 缓存和 `_controllerFor/_supportsInstall/_installJobKey/_persistPath/_install(CliTool)`
+可以**独立**放宽到 `AgentIdentityRef`——因为 `def.id`（仍返回 `CliTool`）是
+`AgentIdentityRef` 的**子类型**，传给放宽后的参数完全合法（Dart 协变）。这样 cli_step
+无需翻 id、无需碰任何其它文件即可收敛。
+
+### 78.2 改动（1 文件、-11）
+
+`pages/onboarding/steps/cli_step.dart`：3 个 `Map<CliTool,…>`（controllers / debouncers /
+detectedPaths）+ 2 处局部 `<CliTool,String>{}` + `_locateRemoteAll()→Map<CliTool,String>` +
+5 个 `_*(CliTool)` 方法参数 → `AgentIdentityRef`。`def.id`（CliTool）传入 OK。
+删 unused `team_config.dart` import。`CliTool` 引用 555 → **544（-11）**。
+
+### 78.3 验证（实测）
+
+- `flutter analyze` **76 / 0**。
+| commit | 内容 |
+|---|---|
+| `ed0d7b19d` | `refactor(identity): widen cli_step onboarding caches to AgentIdentityRef` —— 1 文件 |
+
+- 定向 `test/pages/onboarding` **+25 全绿**。
+- 全量 `/tmp/spec10-53-full-suite.log` **EXIT=0**、`14:0x +12975`、`[E]`0，一次通过。
+- `pubspec.lock` 副作用已恢复、`git diff --check` 干净、worktree clean、`HEAD..main` 攒批不追。
