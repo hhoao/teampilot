@@ -1,4 +1,4 @@
-import '../../../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
 import '../../../resource/assemblers/prompt_assembler.dart';
 import '../../../resource/contribution/resource_assembly_error.dart';
 import '../capabilities/prompt_capability.dart';
@@ -14,7 +14,7 @@ class PromptHubService {
   final PromptAssembler assembler;
 
   Future<PromptMaterializeResult> provisionForCli({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required PromptMaterializeContext ctx,
     PromptCapability? capability,
     Iterable<PromptContributionProvider>? providers,
