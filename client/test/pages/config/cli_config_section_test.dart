@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -71,7 +72,7 @@ class _DelayedCliInstallerService extends CliInstallerService {
 
   @override
   Future<CliInstallResult> install({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required CliInstallMode mode,
     sshProfile,
     onProgress,
@@ -826,7 +827,7 @@ class _FakeRemoteReadiness extends RemoteCliReadinessService {
   @override
   Future<RemoteCliReadiness> probe({
     required RuntimeTarget target,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     CliBinaryKind kind = CliBinaryKind.cli,
   }) async {
     probedKinds.add(kind);

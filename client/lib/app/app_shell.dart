@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -665,7 +666,7 @@ Future<AppShell> buildAppShell({
       '[boot] ssh profile migration failed; continuing with current targets',
     );
   }
-  Future<Map<CliTool, String>> locateRemoteClis(SshProfile profile) async {
+  Future<Map<AgentIdentityRef, String>> locateRemoteClis(SshProfile profile) async {
     try {
       await sshClientFactory.ensureStorageConnected(profile);
       return await cliExecutableDiscovery.locateRemote(

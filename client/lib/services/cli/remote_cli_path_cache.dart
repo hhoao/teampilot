@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert';
 
 import 'package:logger/logger.dart';
@@ -44,7 +45,7 @@ class RemoteCliPathCache {
   }
 
   /// Persists [paths] for [profileId], preserving other profiles' entries.
-  Future<void> save(String profileId, Map<CliTool, String> paths) async {
+  Future<void> save(String profileId, Map<AgentIdentityRef, String> paths) async {
     try {
       final json = await _readAll();
       json[profileId] = {for (final e in paths.entries) e.key.value: e.value};

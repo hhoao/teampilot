@@ -4585,3 +4585,66 @@ detectedPaths）+ 2 处局部 `<CliTool,String>{}` + `_locateRemoteAll()→Map<C
 - 定向 `services/cli` + `services/plugin` + `pages/home_workspace/workspace` **+1783 全绿**。
 - 全量 `/tmp/spec10-54-full-suite.log` **EXIT=0**、`14:0x +12975`、`[E]`0，一次通过。
 - `pubspec.lock` 副作用已恢复、`git diff --check` 干净、worktree clean、`HEAD..main` 攒批不追。
+
+## 80. 端局第十七刀：remote CLI readiness / discovery / installer 链整链放宽（阶段 3 子批 3b-1）
+
+日期 2026-11-16。BASE = `a9e89103c`（10.54）。端局累计 762 → 504。
+
+### 80.1 一次成片的连通链
+
+`RemoteCliReadiness` 这条链此前被 `CliTool` 贯穿：sealed 结果类、`RemoteCliReadinessService`
+的 probe/locate/install 全部参数、`CliExecutableDiscovery` 的 locate 家族、`RemoteCliInstaller`、
+`buildRemotePreflightCliInstall`、`CliInstallerService.install`、SSH 侧的
+`RemoteCliPathsLocator`/`RemoteCliPathHandler` typedef、`RemoteCliPathCache.save`，
+以及消费它的 `CliReadinessCard` 字段与 readiness banner 的 `_installAdapter`。
+
+全部内部只做 `cli.value`、`capability<T>(cli)`、`cliPathOverride(target.id, cli.value)`
+和 registry 元数据查询，没有 enum 特有操作——**一次整链放宽、零行为变化**。
+
+### 80.2 改动（10 lib + 6 test 文件）
+
+| 组 | 文件 | 改动 |
+|---|---|---|
+| discovery | `cli_executable_discovery.dart` | `_local/_remoteDiscoverable` → `Iterable<AgentIdentityRef>`；`locateLocal`/`locateRemote` 返回 `Map<AgentIdentityRef,String>`；`locateLocalCli`/`_locateLocalCli`/`locateRemoteCli` 参数 |
+| app 接线 | `app_shell.dart` | `locateRemoteClis` 闭包返回 `Future<Map<AgentIdentityRef,String>>` |
+| SSH 缓存 | `ssh_profile_cubit.dart`、`remote_cli_path_cache.dart` | 两个 typedef（locator/handler）+ `save()` 形参 |
+| readiness | `remote_cli_readiness.dart` | sealed 结果类 `cli` 字段 + 12 处 probe/locate/install 参数 |
+| installer | `remote_cli_installer.dart`、`remote_preflight_cli_install.dart`、`cli_installer_service.dart` | 异常 `cli` 字段、`locate`/`ensure`/`build*`/`install` 形参 |
+| UI 消费 | `cli_readiness_card.dart`、`local_cli_readiness_banner.dart` | 卡片 `cli` 字段 + `_installAdapter(cli)` |
+| test | 6 个测试文件 | probe/install fake 的 override、`onProbe` 回调、`Map`/`capturedCli` 类型；断言改用 `AgentId('claude')`（`AgentId` 与 `CliTool` 的 `==` 不互通，故显式换常量） |
+
+`CliTool` 引用 536 → **504（-32）**，端局累计 **762 → 504（-258 / 17 刀）**。
+
+### 80.3 同时实测并回退：6 个共享 compose 下拉的页面
+
+`home_workspace_new_team_dialog` / `workspace_landing_generate_settings_dialog` /
+`team_default_preset_configure_dialog` / `ai_features_config_section` /
+`cli_launch_arg_assembler` / `simple_custom_launch_dialog` 一次性放宽后报 19 error：
+它们都汇聚到共享组件 `CliLaunchCustomFields`（`catalogCli: CliTool` + `TpSelect<CliTool>`
++ `onCliChanged: ValueChanged<CliTool>`）、`LaunchFourTuplePicker`（`List<CliTool>` +
+`CliTool.decode(value)`）、`SimpleLaunchFourTuple.cli`。这些组件把下拉字符串
+`CliTool.decode(value)` 解回枚举，**具有 enum 语义**，不是纯查询。已整体回退。
+
+**结论**：下一切片是「共享 compose 下拉去 CliTool 化」——把 `CliLaunchCustomFields` /
+`LaunchFourTuplePicker` 的下拉值改成 `AgentIdentityRef` + 一个 identity 解析器
+（`registry.tryGet(ref)` 或 `legacyCliOf` 只在需要 `CliToolDefinition` 时用），
+之后这 6 个页面即可一次收口。
+
+### 80.4 验证
+
+- `flutter analyze` **76 / 0**（删 7 个变 unused 的 import）。
+- 定向（7 组目录/文件，1m59s）首轮 **1633 例、3 处失败**，全部是断言里的
+  `AgentId('claude')` 与运行时实际键 `CliTool.claude` 不相等——**放宽 Map 的静态 key
+  类型不会转换已有的运行时 key**（locator 返回的 Map 仍以 `CliTool` 实例为键）。
+  把断言恢复为 `CliTool.claude` 后两文件 +26 全绿。这条对后续「翻 id」很重要：
+  静态 `AgentIdentityRef` 与运行期 `CliTool` 混用的 Map 比较必须按实际键写断言。
+| commit | 内容 |
+|---|---|
+| `<code>` | `refactor(identity): widen the remote CLI readiness/discovery/installer chain` —— 10 lib + 6 test |
+
+- 全量 `/tmp/spec10-55-full-suite.log` **EXIT=0**、`10:16 +12975 ~2: All tests passed!`、`[E]`0。
+- 环境插曲：首轮定向在 `flutter test` 隐式 `pub get` 时 `pub.dev` TLS 失败
+  （本机走代理、仓库 lock 用的是 `pub.flutter-io.cn`）；`dart pub get --offline`
+  重建 `.dart_tool/package_config.json` 后恢复（`pubspec.lock` 的镜像 URL 差异已
+  `git checkout --` 丢弃，不入库）。
+- `HEAD..main` 攒批不追、分支不 merge / 不 PR。

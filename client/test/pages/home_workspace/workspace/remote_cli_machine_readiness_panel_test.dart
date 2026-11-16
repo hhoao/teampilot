@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -75,7 +76,7 @@ class _FakeReadiness extends RemoteCliReadinessService {
   @override
   Future<RemoteCliReadiness> probe({
     required RuntimeTarget target,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     CliBinaryKind kind = CliBinaryKind.cli,
   }) async => RemoteCliMissing(targetId: target.id, cli: cli);
 }

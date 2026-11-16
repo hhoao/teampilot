@@ -1,10 +1,10 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
 import '../../models/ssh_profile.dart';
-import '../../models/team_config.dart';
 import 'cli_tool_locator.dart';
 import 'installer_types.dart';
 import 'registry/capabilities/cli_executable_capability.dart';
@@ -56,7 +56,7 @@ class CliInstallerService {
   void Function(Process process)? _onProcessStarted;
 
   Future<CliInstallResult> install({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required CliInstallMode mode,
     SshProfile? sshProfile,
     CliInstallProgressCallback? onProgress,

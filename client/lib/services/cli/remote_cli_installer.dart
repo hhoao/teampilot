@@ -1,4 +1,4 @@
-import '../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
 import '../../utils/logging/logger.dart';
 import 'installer_types.dart';
 import 'remote_cli_locator.dart';
@@ -22,7 +22,7 @@ enum RemoteCliUnavailableReason {
 
 class RemoteCliUnavailableException implements Exception {
   RemoteCliUnavailableException(this.cli, this.reason);
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final RemoteCliUnavailableReason reason;
 
   @override
@@ -51,7 +51,7 @@ class RemoteCliInstaller {
 
   /// Locate only (manual override or remote probes). Never installs.
   Future<String?> locate({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required SshCommandRunner run,
     String manualPathOverride = '',
   }) {
@@ -64,7 +64,7 @@ class RemoteCliInstaller {
 
   /// Locate → optional install. Used for **user-driven** Machines install only.
   Future<String> ensure({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required SshCommandRunner run,
     required bool optIn,
     required bool supportsInstaller,

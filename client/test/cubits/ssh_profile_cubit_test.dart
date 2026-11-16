@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -154,7 +155,7 @@ void main() {
       ),
     );
 
-    CliTool? appliedCli;
+    AgentIdentityRef? appliedCli;
     String? appliedPath;
     final cubit = SshProfileCubit(
       profileRepository: repository,
@@ -230,7 +231,7 @@ void main() {
     await cache.save('p1', const {CliTool.claude: '/remote/bin/claude'});
 
     var locateCalls = 0;
-    final applied = <CliTool, String>{};
+    final applied = <AgentIdentityRef, String>{};
     final cubit = SshProfileCubit(
       profileRepository: repo,
       credentialStore: InMemorySshCredentialStore(),
@@ -261,7 +262,7 @@ void main() {
       filePath: '/app-data/remote-cli-paths.json',
     );
 
-    final applied = <CliTool, String>{};
+    final applied = <AgentIdentityRef, String>{};
     final cubit = SshProfileCubit(
       profileRepository: repo,
       credentialStore: InMemorySshCredentialStore(),
@@ -413,7 +414,7 @@ void main() {
         remoteCliPathCache: cache,
         locateRemoteCliPaths: locator.call,
         onRemoteCliLocated: (cli, path) async {
-          applied.add('${cli.name}:$path');
+          applied.add('${cli.value}:$path');
         },
         enableRemoteCliDiscovery: () => true,
       );
@@ -496,7 +497,7 @@ void main() {
         credentialStore: InMemorySshCredentialStore(),
         locateRemoteCliPaths: locator.call,
         onRemoteCliLocated: (cli, path) async {
-          applied.add('${cli.name}:$path');
+          applied.add('${cli.value}:$path');
         },
         enableRemoteCliDiscovery: () => true,
       );

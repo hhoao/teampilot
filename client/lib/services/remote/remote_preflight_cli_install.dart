@@ -1,5 +1,5 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../models/ssh_profile.dart';
-import '../../models/team_config.dart';
 import '../cli/cli_installer_service.dart';
 import '../cli/remote_cli_installer.dart';
 import '../cli/registry/capabilities/cli_executable_capability.dart';
@@ -15,7 +15,7 @@ import '../host/host_execution_environment.dart';
 RemoteInstallAction buildRemotePreflightCliInstall({
   required CliToolRegistry registry,
   required SshProfile profile,
-  required CliTool cli,
+  required AgentIdentityRef cli,
   String? Function()? preferredNodePath,
 }) {
   return ({required run, required onProgress}) async {

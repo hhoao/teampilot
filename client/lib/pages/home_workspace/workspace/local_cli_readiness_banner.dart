@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -8,7 +9,6 @@ import '../../../cubits/session_preferences_cubit.dart';
 import '../../../l10n/l10n_extensions.dart';
 import '../../../models/cli_binary_kind.dart';
 import '../../../models/install_job/install_job_scope.dart';
-import '../../../models/team_config.dart';
 import '../../../services/chat/launch/pre_send/local_binary_requirements.dart';
 import '../../../services/cli/acp_adapter_discovery.dart';
 import '../../../services/cli/cli_executable_discovery.dart';
@@ -108,7 +108,7 @@ class _LocalCliReadinessBannerState extends State<LocalCliReadinessBanner> {
     InstallJobRegistry jobs,
     SessionPreferencesCubit cubit,
     CliToolRegistry registry,
-    CliTool cli,
+    AgentIdentityRef cli,
     AppLocalizations l10n,
   ) async {
     final installer = registry

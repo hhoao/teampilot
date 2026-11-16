@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
@@ -12,7 +13,6 @@ import '../../models/install_job/install_cancel_policy.dart';
 import '../../models/install_job/install_job_key.dart';
 import '../../models/install_job/install_job_spec.dart';
 import '../../models/runtime_target.dart';
-import '../../models/team_config.dart';
 import '../../services/app/connection_mode_service.dart';
 import '../../services/cli/acp_adapter_discovery.dart';
 import '../../services/cli/installer_types.dart';
@@ -73,7 +73,7 @@ class CliReadinessCard extends StatefulWidget {
     super.key,
   });
 
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final SessionPreferencesCubit cubit;
   final CliVersionProbe? versionProbe;
 

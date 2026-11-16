@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -19,7 +20,7 @@ class _FakeCliInstallerService extends CliInstallerService {
   _FakeCliInstallerService(this._handler) : super(isWindowsOverride: false);
 
   final Future<CliInstallResult> Function({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required CliInstallMode mode,
     SshProfile? sshProfile,
     CliInstallProgressCallback? onProgress,
@@ -30,7 +31,7 @@ class _FakeCliInstallerService extends CliInstallerService {
 
   @override
   Future<CliInstallResult> install({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required CliInstallMode mode,
     SshProfile? sshProfile,
     CliInstallProgressCallback? onProgress,
@@ -64,7 +65,7 @@ class _AdapterRecordingService extends CliInstallerService {
 
   @override
   Future<CliInstallResult> install({
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required CliInstallMode mode,
     SshProfile? sshProfile,
     CliInstallProgressCallback? onProgress,
@@ -163,7 +164,7 @@ void main() {
     });
 
     test('run installs locally and returns CliInstallResult', () async {
-      CliTool? capturedCli;
+      AgentIdentityRef? capturedCli;
       CliInstallMode? capturedMode;
       final runner = CliInstallJobRunner(
         installerFactory: () => _FakeCliInstallerService(({
