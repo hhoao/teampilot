@@ -706,7 +706,7 @@ class WorkspaceCatalog {
   ensureMemberBinding(
     String sessionId,
     String rosterMemberId, {
-    required CliTool cli,
+    required AgentIdentityRef cli,
     String? typeId,
   }) async {
     final binding = await _withSession(sessionId, (current) async {

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../session/chat_tab.dart';
 import '../../session/session_continue_overrides_controller.dart';
 import '../../session/session_data_store.dart';
@@ -8,7 +9,6 @@ import '../../session/tab_port.dart';
 import '../session_launch_host.dart';
 import '../../../../models/app_session.dart';
 import '../../../../models/session_member_binding.dart';
-import '../../../../models/team_config.dart';
 import '../../../../repositories/session_repository.dart';
 import '../../../../utils/logging/logger.dart';
 import 'session_preset_follow_sync.dart';
@@ -50,7 +50,7 @@ class SessionPersistenceWriter {
     required AppSession session,
     required bool isPersonal,
     required String memberId,
-    CliTool? lockedCli,
+    AgentIdentityRef? lockedCli,
   }) async {
     final presets = _environment.lifecycle.globalPresets;
     final patched = isPersonal

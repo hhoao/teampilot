@@ -40,6 +40,6 @@ void main() {
     );
     expect(requirements, hasLength(1));
     expect(requirements.single.target.id, 'termux:default');
-    expect(requirements.single.cli, CliTool.claude);
+    expect(requirements.single.cli.value, CliTool.claude.value);
   });
 }

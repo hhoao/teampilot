@@ -1,9 +1,9 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
-import '../../../../models/team_config.dart';
 import '../../../io/filesystem.dart';
 import '../../member_config/member_config_detail.dart';
 import '../cli_capability.dart';
@@ -25,7 +25,7 @@ class MemberConfigContext {
     required this.fs,
   });
 
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final String configDir;
   final MemberConfigSourceLayer sourceLayer;
 

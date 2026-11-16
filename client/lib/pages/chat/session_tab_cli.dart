@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import '../../models/cli_preset.dart';
 import '../../models/team_config.dart';
@@ -8,7 +9,7 @@ import '../../services/chat/session/session_member_cli_resolver.dart';
 import '../../utils/team/team_member_naming.dart';
 
 /// CLI brand shown on a workspace session tab.
-CliTool resolveSessionTabCli({
+AgentIdentityRef resolveSessionTabCli({
   required ChatTab tab,
   required List<AppSession> sessions,
   required bool isPersonal,
@@ -46,7 +47,7 @@ CliTool resolveSessionTabCli({
             globalPresets: globalPresets,
           );
         }
-        return legacyCliOf(t.cli);
+        return t.cli;
       },
     );
   }

@@ -1,8 +1,8 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import '../../../../models/app_session.dart';
 import '../../../../models/cli_preset.dart';
 import '../../../../models/session_continue_overrides.dart';
-import '../../../../models/team_config.dart';
 import '../../../../repositories/session_repository.dart';
 import '../../../../utils/workspace/landing_draft_resolver.dart';
 import '../../../cli/preset_resolver.dart';
@@ -51,7 +51,7 @@ AppSession? staleFollowingTeamSession({
   required AppSession session,
   required String memberId,
   required List<CliPreset> presets,
-  CliTool? lockedCli,
+  AgentIdentityRef? lockedCli,
 }) {
   if (session.isSimple) return null;
   final id = memberId.trim();

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:teampilot/models/agent_identity.dart';
@@ -80,7 +81,7 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
     required AgentAttentionCubit attention,
     required AppSession session,
     required String selectedMemberId,
-    required CliTool seatCli,
+    required AgentIdentityRef seatCli,
     CliToolRegistry? registry,
   }) {
     final seatId = attentionMemberId(
@@ -385,7 +386,7 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
   }
 
   /// Seat CLI — same lock resolution as compose / turn interrupt.
-  CliTool _resolveSeatCli(BuildContext context, {required String seatId}) {
+  AgentIdentityRef _resolveSeatCli(BuildContext context, {required String seatId}) {
     if (session.isSimple || session.sessionTeam.trim().isEmpty) {
       return session.cli == null ? kDefaultCli : legacyCliOf(session.cli!);
     }
@@ -448,7 +449,7 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
   Widget _withStrings(
     BuildContext context,
     Widget child, {
-    required CliTool seatCli,
+    required AgentIdentityRef seatCli,
   }) {
     return AiMessageStringsScope(
       strings: aiMessageStringsFromL10n(

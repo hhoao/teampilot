@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -34,7 +35,6 @@ import 'terminal_session_link_providers.dart';
 import 'terminal_transport_starter.dart';
 import '../chat/runtime/pty/terminal_activity_tracker.dart';
 import '../chat/team_bus/bus_user_line_capture.dart';
-import '../../models/team_config.dart';
 import '../../models/workspace_shell_launch_plan.dart';
 import '../workspace_dnd/runtime_target.dart';
 import '../../utils/logging/logger.dart';
@@ -529,7 +529,7 @@ class TerminalSession {
     required bool isWorkspaceShell,
     required String startupExecutable,
     TerminalObservationAttach? observation,
-    CliTool? launchCli,
+    AgentIdentityRef? launchCli,
     TerminalBehaviorCapability? policy,
     void Function(String line)? onFirstUserLineSubmitted,
     void Function(String line)? onEveryUserLineSubmitted,
@@ -593,7 +593,7 @@ class TerminalSession {
     }
   }
 
-  Iterable<CliCapability> _cliCapabilities(CliTool? cli) {
+  Iterable<CliCapability> _cliCapabilities(AgentIdentityRef? cli) {
     if (cli == null) return const [];
     return CliToolRegistry.builtIn().tryGet(cli)?.capabilities ?? const [];
   }

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:teampilot/models/agent_identity.dart';
@@ -542,7 +543,7 @@ class _FakePreparation implements SessionConnectPreparationPort {
   bool isValid(SessionConnectJob job) => valid;
 
   @override
-  bool supportsPtyTransport(CliTool cli) => ptySupported;
+  bool supportsPtyTransport(AgentIdentityRef cli) => ptySupported;
 
   @override
   void rollback(SessionConnectJob job, AppSession session) {

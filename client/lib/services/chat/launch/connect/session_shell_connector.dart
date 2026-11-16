@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:teampilot/models/agent_identity.dart';
@@ -879,7 +880,7 @@ class SessionShellConnector implements SessionShellConnectPort {
   Future<RemoteBusBinding> _bindMixedRemoteBus({
     required ChatTab tab,
     required String memberId,
-    required CliTool launchCli,
+    required AgentIdentityRef launchCli,
     required RuntimeTarget launchTarget,
     required SshMemberSession memberSshSession,
     required RemoteMemberBusSetupPort setup,
@@ -934,7 +935,7 @@ class SessionShellConnector implements SessionShellConnectPort {
     required Map<String, Map<String, Object?>> extra,
     required AppSession session,
     required String memberId,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required RuntimeKind launchKind,
     required RemoteBusBinding? mixedRemoteBinding,
     required MemberAgentStatusEndpoint? agentStatus,
@@ -963,7 +964,7 @@ class SessionShellConnector implements SessionShellConnectPort {
     required String sessionId,
     required String memberId,
     required RuntimeTarget launchTarget,
-    required CliTool launchCli,
+    required AgentIdentityRef launchCli,
     required SshMemberSession? memberSshSession,
     required RemoteBusBinding? mixedRemoteBinding,
     required List<String> launchWarnings,
@@ -1029,7 +1030,7 @@ class SessionShellConnector implements SessionShellConnectPort {
   void _registerAgentStatusSeat({
     required String sessionId,
     required String memberId,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required bool skipPermissions,
     required MemberAgentStatusEndpoint? agentStatus,
   }) {

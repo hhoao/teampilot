@@ -97,7 +97,7 @@ void main() {
       ),
       throwsA(
         isA<CliLaunchCapabilityException>()
-            .having((error) => error.cli, 'cli', CliTool.codex)
+            .having((error) => error.cli.value, 'cli', CliTool.codex.value)
             .having(
               (error) => error.contributionKey,
               'contribution key',
@@ -136,7 +136,7 @@ void main() {
       ),
       throwsA(
         isA<CliLaunchCapabilityException>()
-            .having((error) => error.cli, 'cli', CliTool.codex)
+            .having((error) => error.cli.value, 'cli', CliTool.codex.value)
             .having(
               (error) => error.contributionKey,
               'contribution key',
@@ -171,7 +171,7 @@ void main() {
       ),
       throwsA(
         isA<CliLaunchCapabilityException>()
-            .having((error) => error.cli, 'cli', CliTool.codex)
+            .having((error) => error.cli.value, 'cli', CliTool.codex.value)
             .having(
               (error) => error.contributionKey,
               'contribution key',
@@ -201,7 +201,7 @@ void main() {
       ),
       throwsA(
         isA<CliLaunchCapabilityException>()
-            .having((error) => error.cli, 'cli', CliTool.codex)
+            .having((error) => error.cli.value, 'cli', CliTool.codex.value)
             .having(
               (error) => error.contributionKey,
               'contributionKey',

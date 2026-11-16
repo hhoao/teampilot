@@ -132,7 +132,7 @@ void main() {
         'home',
         '.cursor',
       );
-      expect(detail.cli, CliTool.cursor);
+      expect(detail.cli, const AgentId('cursor'));
       expect(detail.resolvedDir, expected);
       expect(detail.sourceLayer, MemberConfigSourceLayer.runtime);
     },

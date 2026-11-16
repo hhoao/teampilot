@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import '../../../../models/runtime_target.dart' as rt;
 import '../../../../models/runtime_target.dart'
@@ -59,7 +60,7 @@ class ChatSessionShellFactory {
 
   SshProfile? profileFor(rt.RuntimeTarget target) => _profileFor(target);
 
-  String executableFor(CliTool cli) => _resolveExecutableFor(cli);
+  String executableFor(AgentIdentityRef cli) => _resolveExecutableFor(cli);
 
   SshProfile? profileById(String id) => _sshProfileById?.call(id);
 
@@ -86,10 +87,10 @@ class ChatSessionShellFactory {
 
   int get _scrollbackLines => _terminalScrollbackLinesResolver?.call() ?? 10000;
 
-  String _resolveExecutableFor(CliTool cli) =>
+  String _resolveExecutableFor(AgentIdentityRef cli) =>
       _cliExecutableResolver?.call(cli) ?? _executableResolver();
 
-  CliTool cliForMember(
+  AgentIdentityRef cliForMember(
     TeamProfile team,
     String memberId, {
     List<CliPreset> globalPresets = const [],
@@ -106,7 +107,10 @@ class ChatSessionShellFactory {
     return legacyCliOf(team.cli);
   }
 
-  TerminalSession newSession(CliTool cli, {rt.RuntimeTarget? workTarget}) {
+  TerminalSession newSession(
+    AgentIdentityRef cli, {
+    rt.RuntimeTarget? workTarget,
+  }) {
     final executable = _resolveExecutableFor(cli);
     final scrollback = _scrollbackLines;
     final target = _effectiveTarget(workTarget);
@@ -198,7 +202,7 @@ class ChatSessionShellFactory {
         : codec.encodeLegacy(spec, useLoginShell: useLoginShell);
   }
 
-  Duration _startupDeadlineFor(CliTool cli) {
+  Duration _startupDeadlineFor(AgentIdentityRef cli) {
     return CliToolRegistry.builtIn()
             .capability<TerminalBehaviorCapability>(cli)
             ?.startupDeadline ??

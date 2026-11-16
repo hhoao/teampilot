@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/foundation.dart';
 
@@ -83,7 +84,7 @@ class SessionLifecycleService {
     WorkspaceProjectConfigRepository? projectConfigRepository,
     SessionRuntimePlanBuilder? runtimePlanBuilder,
     RuntimeTarget Function()? homeTarget,
-    String Function(CliTool cli)? cliExecutableResolver,
+    String Function(AgentIdentityRef cli)? cliExecutableResolver,
     String Function()? toolchainNodeResolver,
     SessionResourceProviderResolver? resourceProviderResolver,
     this.sshProfileById,
@@ -132,7 +133,7 @@ class SessionLifecycleService {
   final List<CliPreset> Function()? _loadPresets;
   final WorkspaceProjectConfigRepository? _projectConfigRepository;
   final RuntimeTarget Function() _homeTarget;
-  final String Function(CliTool cli)? _cliExecutableResolver;
+  final String Function(AgentIdentityRef cli)? _cliExecutableResolver;
 
   /// Resolves the effective node executable (user-configured, then startup
   /// discovery). Used to prepend node's bin dir so `#!/usr/bin/env node`
@@ -1622,7 +1623,7 @@ class SessionLifecycleService {
   /// docs/session-resume-architecture.md.
   Future<_ResumeResolution> _resolveResume({
     required RuntimeContext roots,
-    required CliTool? cli,
+    required AgentIdentityRef? cli,
     required String taskId,
     required Map<String, String> env,
     required List<String> transcriptRoots,
@@ -1759,7 +1760,7 @@ class SessionLifecycleService {
 
   List<CliPreset> get _globalPresets => _loadPresets?.call() ?? const [];
 
-  CliTool _memberLaunchCli(
+  AgentIdentityRef _memberLaunchCli(
     TeamProfile team,
     TeamMemberConfig member, {
     AppSession? session,

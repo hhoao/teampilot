@@ -594,16 +594,16 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
 
   /// CLI that will receive the composed prompt: the selected preset's CLI
   /// (simple) or the team lead's CLI (team).
-  CliTool? _cliForDraft({
+  AgentIdentityRef? _cliForDraft({
     required List<CliPreset> presets,
     required TeamProfile? selectedTeam,
   }) {
-    CliTool? cli;
+    AgentIdentityRef? cli;
     if (_conversationMode == _LandingConversationMode.simple) {
       final preset = presets
           .where((p) => p.id == _selectedPresetId)
           .firstOrNull;
-      cli = preset == null ? _selectedCli : legacyCliOf(preset.cli);
+      cli = preset == null ? _selectedCli : preset.cli;
     } else if (selectedTeam != null) {
       final lead = selectedTeam.members
           .where(TeamMemberNaming.isTeamLead)

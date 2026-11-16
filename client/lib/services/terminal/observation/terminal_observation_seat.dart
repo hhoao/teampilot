@@ -1,5 +1,5 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../agent_status/agent_attention_port.dart';
-import '../../../models/team_config.dart';
 import '../../cli/registry/capabilities/terminal_behavior_capability.dart';
 import '../../chat/runtime/pty/terminal_activity_tracker.dart';
 import '../../chat/runtime/pty/terminal_launch_phase.dart';
@@ -23,7 +23,7 @@ final class TerminalObservationSeat {
 
   final String sessionId;
   final String memberId;
-  final CliTool? cli;
+  final AgentIdentityRef? cli;
   TerminalLaunchPhase phase;
   final TerminalActivityTracker? activityTracker;
   final AgentAttentionPort? attention;

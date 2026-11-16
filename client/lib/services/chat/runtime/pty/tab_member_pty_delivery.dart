@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import '../../../../models/cli_preset.dart';
 import '../../../../models/team_config.dart';
@@ -486,7 +487,7 @@ final class TabMemberPtyDelivery {
     return false;
   }
 
-  CliTool _memberCli(String sessionId, String memberId) {
+  AgentIdentityRef _memberCli(String sessionId, String memberId) {
     final tab = _tabStore.getOpenTabBySessionId(sessionId);
     return SessionMemberCliResolver.resolve(
       persistedSession: tab?.persistedSession,

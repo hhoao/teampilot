@@ -50,7 +50,7 @@ void main() {
 
     expect(requirements, hasLength(1));
     expect(requirements.single.target.id, 'ssh:host-a');
-    expect(requirements.single.cli, CliTool.codex);
+    expect(requirements.single.cli.value, CliTool.codex.value);
     expect(requirements.single.hostLabel, 'Build host');
   });
 
@@ -143,7 +143,7 @@ void main() {
 
       expect(requirements, hasLength(1));
       expect(requirements.single.target.id, 'ssh:host-a');
-      expect(requirements.single.cli, CliTool.codex);
+      expect(requirements.single.cli.value, CliTool.codex.value);
     });
 
     test('returns empty for local project folder', () {
@@ -173,7 +173,7 @@ void main() {
       expect(requirements, hasLength(2));
       expect(requirements[0].kind, CliBinaryKind.cli);
       expect(requirements[1].kind, CliBinaryKind.adapter);
-      expect(requirements[1].cli, CliTool.claude);
+      expect(requirements[1].cli.value, CliTool.claude.value);
       expect(requirements.map((r) => r.cacheKey).toSet(), hasLength(2));
     });
 

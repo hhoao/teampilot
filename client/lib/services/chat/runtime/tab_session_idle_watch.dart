@@ -1,8 +1,8 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../../../models/team_config.dart';
 import 'pty/pty_quiet_turn_end.dart';
 import 'member_turn_idle_sync.dart';
 import '../../../utils/logging/logger.dart';
@@ -17,7 +17,7 @@ final class TabSessionIdleWatch {
     required ChatTabStore tabStore,
     required TabMemberCoordinationFactory coordinationFactory,
     required bool Function() isClosed,
-    CliTool? Function(ChatTab tab, String memberId)? memberCli,
+    AgentIdentityRef? Function(ChatTab tab, String memberId)? memberCli,
     VoidCallback? onAfterTick,
     void Function(String sessionId, String memberId)? onAfterTurnStarted,
     Future<void> Function(String sessionId, String memberId)? onBeforeTurnEnded,
@@ -34,7 +34,7 @@ final class TabSessionIdleWatch {
   final ChatTabStore _tabStore;
   final TabMemberCoordinationFactory _coordinationFactory;
   final bool Function() _isClosed;
-  final CliTool? Function(ChatTab tab, String memberId)? _memberCli;
+  final AgentIdentityRef? Function(ChatTab tab, String memberId)? _memberCli;
   final VoidCallback? _onAfterTick;
   final void Function(String sessionId, String memberId)? _onAfterTurnStarted;
   final Future<void> Function(String sessionId, String memberId)?

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../agent_status/agent_attention_port.dart';
 import '../../../models/team_config.dart';
 
@@ -14,7 +15,7 @@ final class TerminalObservationAttach {
 
   final String sessionId;
   final String memberId;
-  final CliTool? cli;
+  final AgentIdentityRef? cli;
   final AgentAttentionPort? attention;
   final bool Function()? skipPermissions;
 }

@@ -75,7 +75,7 @@ final class AcpUnsupportedTargetLaunchBlock
     required this.targetId,
   });
 
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final String targetId;
 }
 
@@ -269,7 +269,7 @@ class WorkspaceLandingLaunchGate {
   }
 
   WorkspaceLandingLaunchBlock? _unsupportedFor({
-    required CliTool? cli,
+    required AgentIdentityRef? cli,
     required String targetId,
   }) {
     if (cli == null) return null;

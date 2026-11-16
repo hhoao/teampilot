@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:teampilot/models/agent_identity.dart';
@@ -206,7 +207,7 @@ class SessionLaunchService
   /// ACP-only seats have no shell to fall back to; the executor settles the
   /// connect as failed instead of spawning a PTY for a CLI that never uses one.
   @override
-  bool supportsPtyTransport(CliTool cli) {
+  bool supportsPtyTransport(AgentIdentityRef cli) {
     // Antigravity has no useful PTY fallback. Gemini/CodeBuddy are ACP-only
     // but keep their existing attach-decline behavior.
     return _h.cliRegistry.capability<AcpNoPtyFallbackCapability>(cli) == null;
@@ -277,7 +278,7 @@ class SessionLaunchService
     final sw = Stopwatch()..start();
     final teamId = params.sessionTeamId.trim();
     final memberClis = teamId.isEmpty
-        ? const <String, CliTool>{}
+        ? const <String, AgentIdentityRef>{}
         : resolveSessionMemberCliLocks(
             team: request.team!,
             rosterMembers: params.rosterMembers,
@@ -711,7 +712,7 @@ class SessionLaunchService
   TerminalSession _shellForLaunch({
     required ChatTab tab,
     required String shellKey,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required AppSession session,
     String? rosterMemberId,
   }) {
@@ -737,7 +738,7 @@ class SessionLaunchService
   void _discardIdleShellIfMismatched({
     required ChatTab tab,
     required String shellKey,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required bool needsRemoteLaunch,
     String? sessionId,
   }) {

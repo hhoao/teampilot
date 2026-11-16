@@ -353,11 +353,11 @@ void main() {
   test('cliForPresetId resolves CLI from global preset id', () {
     expect(
       cliForPresetId('preset-cursor', const [claudePreset, cursorPreset]),
-      CliTool.cursor,
+      const AgentId('cursor'),
     );
     expect(
       cliForPresetId('preset-claude', const [claudePreset, cursorPreset]),
-      CliTool.claude,
+      const AgentId('claude'),
     );
     expect(cliForPresetId('missing', const [claudePreset]), isNull);
     expect(cliForPresetId('', const [claudePreset]), isNull);

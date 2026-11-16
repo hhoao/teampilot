@@ -1,7 +1,7 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n_extensions.dart';
-import '../../models/team_config.dart';
 import '../../services/cli/flashskyai/agent_catalog_service.dart';
 import '../../services/cli/registry/capabilities/team_behavior_capability.dart';
 import '../../services/cli/registry/cli_tool_registry_scope.dart';
@@ -22,7 +22,7 @@ class MemberAgentPresetField extends StatelessWidget {
     this.fieldKeyPrefix = 'member',
   });
 
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final String agent;
   final List<String> userAgentIds;
   final ValueChanged<String> onAgentChanged;

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:teampilot/models/agent_identity.dart';
@@ -1222,7 +1223,7 @@ class _SessionChatViewState extends State<SessionChatView> {
     return team.members.where((m) => m.id == mid).firstOrNull;
   }
 
-  CliTool _lockedCli({
+  AgentIdentityRef _lockedCli({
     required AppSession session,
     required TeamProfile? team,
     required List<CliPreset> presets,

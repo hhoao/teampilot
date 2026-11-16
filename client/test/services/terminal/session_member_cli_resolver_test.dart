@@ -33,7 +33,7 @@ void main() {
         cliForMember: cliForMember,
       );
 
-      expect(cli, CliTool.cursor);
+      expect(cli.value, CliTool.cursor.value);
     });
 
     test('personal session without pinned cli falls back to claude', () {
@@ -48,7 +48,7 @@ void main() {
         cliForMember: cliForMember,
       );
 
-      expect(cli, CliTool.claude);
+      expect(cli.value, CliTool.claude.value);
     });
 
     test('team session resolves member override', () {
@@ -73,7 +73,7 @@ void main() {
         cliForMember: cliForMember,
       );
 
-      expect(cli, CliTool.cursor);
+      expect(cli.value, CliTool.cursor.value);
     });
 
     test('team session falls back to team cli for unknown member', () {
@@ -96,7 +96,7 @@ void main() {
         cliForMember: cliForMember,
       );
 
-      expect(cli, CliTool.codex);
+      expect(cli.value, CliTool.codex.value);
     });
 
     test('team session prefers binding.cli over live profile', () {
@@ -129,7 +129,7 @@ void main() {
         cliForMember: cliForMember,
       );
 
-      expect(cli, CliTool.claude);
+      expect(cli.value, CliTool.claude.value);
     });
 
     test('team session without binding.cli uses cliForMember', () {
@@ -158,7 +158,7 @@ void main() {
         cliForMember: cliForMember,
       );
 
-      expect(cli, CliTool.opencode);
+      expect(cli.value, CliTool.opencode.value);
     });
   });
 }

@@ -236,7 +236,7 @@ void main() {
         team: liveTeam,
         member: liveTeam.members.first,
       );
-      expect(lockedCli, CliTool.claude);
+      expect(lockedCli, const AgentId('claude'));
 
       final presets = [
         claudePreset(id: 'claude-p'),

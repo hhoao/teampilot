@@ -396,7 +396,9 @@ void main() {
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
         cliExecutableResolver: (cli) =>
-            cli == CliTool.claude ? '/opt/bin/claude' : 'flashskyai',
+            cli.value == CliTool.claude.value
+                ? '/opt/bin/claude'
+                : 'flashskyai',
         terminalSessionFactory:
             ({required String executable, int scrollbackLines = 10000}) {
               executables.add(executable);
@@ -1111,7 +1113,7 @@ void main() {
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
           cliExecutableResolver: (cli) =>
-              cli == CliTool.claude ? 'claude' : 'flashskyai',
+              cli.value == CliTool.claude.value ? 'claude' : 'flashskyai',
           sessionRepository: repo,
           terminalSessionFactory:
               ({required String executable, int scrollbackLines = 10000}) {

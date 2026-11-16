@@ -1100,7 +1100,7 @@ class SessionRepository {
   Future<SessionMemberBinding> ensureMemberBinding(
     String sessionId,
     String rosterMemberId, {
-    required CliTool cli,
+    required AgentIdentityRef cli,
     String? typeId,
     String? workspaceId,
   }) {

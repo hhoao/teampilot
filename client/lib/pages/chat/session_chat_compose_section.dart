@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:teampilot/models/agent_identity.dart';
@@ -801,7 +802,7 @@ class SessionChatComposeSection extends StatelessWidget {
 
   // -- Locked CLI ----------------------------------------------------------
 
-  static CliTool _lockedCli({
+  static AgentIdentityRef _lockedCli({
     required AppSession session,
     required TeamProfile? team,
     required List<CliPreset> presets,
@@ -964,7 +965,7 @@ class SessionChatComposeSection extends StatelessWidget {
     required AppSession session,
     required TeamProfile? team,
     required List<CliPreset> sameCliPresets,
-    required CliTool lockedCli,
+    required AgentIdentityRef lockedCli,
     required String selectedMemberId,
     AcpChatRuntimeCubit? acpRuntime,
   }) async {
@@ -1007,7 +1008,7 @@ class SessionChatComposeSection extends StatelessWidget {
     required AppSession session,
     required TeamProfile? team,
     required List<CliPreset> sameCliPresets,
-    required CliTool lockedCli,
+    required AgentIdentityRef lockedCli,
     required String selectedMemberId,
     required AcpChatRuntimeCubit? acpRuntime,
     required Object? value,
@@ -1415,7 +1416,7 @@ class _CascadeCatalogLive extends StatefulWidget {
   });
 
   final CliToolRegistry registry;
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final bool enabled;
   final WidgetBuilder builder;
 

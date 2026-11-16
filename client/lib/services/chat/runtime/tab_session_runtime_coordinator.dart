@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../models/cli_preset.dart';
@@ -49,7 +50,7 @@ class TabSessionRuntimeCoordinator {
     void Function(String sessionId, String memberId)? onAfterTurnStarted,
     Future<void> Function(String sessionId, String memberId)? onBeforeTurnEnded,
     void Function(String sessionId, String memberId)? onAfterTurnEnded,
-    CliTool? Function(ChatTab tab, String memberId)? memberCli,
+    AgentIdentityRef? Function(ChatTab tab, String memberId)? memberCli,
     String? Function()? activeSessionId,
     Map<String, MemberPresence> Function()? presence,
     bool Function(String sessionId)? sessionBusyFromAttention,

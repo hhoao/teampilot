@@ -1,7 +1,7 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 
 import '../../cubits/workbench/workbench_tab.dart';
-import '../../models/team_config.dart';
 
 enum AppSection { chat, runs, config }
 
@@ -41,7 +41,7 @@ class TabInfo {
   final IconData icon;
 
   /// When set, renders [CliBrandIcon] instead of [icon].
-  final CliTool? cli;
+  final AgentIdentityRef? cli;
 
   /// Color of the 3px left accent bar. When null, falls back to
   /// [ColorScheme.primary].

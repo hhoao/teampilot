@@ -192,7 +192,7 @@ void main() {
       expect(block, isA<RemoteCliMissingLaunchBlock>());
       final missing = (block! as RemoteCliMissingLaunchBlock).missing;
       expect(missing, hasLength(1));
-      expect(missing.single.cli, CliTool.codex);
+      expect(missing.single.cli.value, CliTool.codex.value);
     });
   });
 
@@ -335,7 +335,7 @@ void main() {
       );
 
       expect(block, isA<LocalCliMissingLaunchBlock>());
-      expect(block!.missing.single.cli, CliTool.codex);
+      expect(block!.missing.single.cli.value, CliTool.codex.value);
       expect(block.missing.single.kind, CliBinaryKind.cli);
     });
 
@@ -364,7 +364,7 @@ void main() {
       );
 
       expect(block, isA<LocalCliMissingLaunchBlock>());
-      expect(block!.missing.single.cli, CliTool.claude);
+      expect(block!.missing.single.cli.value, CliTool.claude.value);
       expect(block.missing.single.kind, CliBinaryKind.adapter);
     });
 
@@ -412,7 +412,7 @@ void main() {
       );
 
       expect(block, isA<LocalCliMissingLaunchBlock>());
-      expect(block!.missing.single.cli, CliTool.codex);
+      expect(block!.missing.single.cli.value, CliTool.codex.value);
     });
 
     test('adds the ACP adapter for a mixed-team local member', () {
@@ -442,7 +442,7 @@ void main() {
           );
 
       expect(block, isA<LocalCliMissingLaunchBlock>());
-      expect(block!.missing.single.cli, CliTool.claude);
+      expect(block!.missing.single.cli.value, CliTool.claude.value);
       expect(block.missing.single.kind, CliBinaryKind.adapter);
     });
 
@@ -472,7 +472,7 @@ void main() {
           );
 
       expect(block, isA<LocalCliMissingLaunchBlock>());
-      expect(block!.missing.single.cli, CliTool.claude);
+      expect(block!.missing.single.cli.value, CliTool.claude.value);
       expect(block.missing.single.kind, CliBinaryKind.adapter);
     });
 

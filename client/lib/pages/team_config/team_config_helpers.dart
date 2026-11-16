@@ -30,7 +30,7 @@ bool memberSupportsAgentPreset(BuildContext context, CliTool cli) {
 bool computeMemberShowsAgentPreset({
   required TeamProfile team,
   required TeamMemberConfig member,
-  required bool Function(CliTool cli) supportsPreset,
+  required bool Function(AgentIdentityRef cli) supportsPreset,
   List<CliPreset> globalPresets = const [],
 }) {
   if (team.teamMode == TeamMode.mixed &&
@@ -67,13 +67,13 @@ bool memberShowsAgentPresetUi(
 }
 
 /// CLI backing [memberShowsAgentPresetUi] when true.
-CliTool? memberAgentPresetCli({
+AgentIdentityRef? memberAgentPresetCli({
   required TeamProfile team,
   required TeamMemberConfig member,
   List<CliPreset> globalPresets = const [],
 }) {
   if (member.usesCustomConfig && team.teamMode == TeamMode.mixed) {
-    return member.cli == null ? null : legacyCliOf(member.cli!);
+    return member.cli;
   }
   return memberLaunchCli(
     team: team,

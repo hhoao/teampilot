@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -145,7 +146,7 @@ class WorkbenchGroupHost extends StatelessWidget {
     ];
     // Simple-mode presets are session/landing-scoped, not identity-scoped, so
     // the personal fallback CLI is always null here (mirrors the old shell).
-    final sessionCli = <String, CliTool?>{
+    final sessionCli = <String, AgentIdentityRef?>{
       for (final id in sessionIds)
         id: () {
           final runtimeTab = tabById[id];

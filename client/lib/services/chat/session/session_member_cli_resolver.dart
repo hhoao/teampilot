@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import '../../../models/app_session.dart';
 import '../../../models/cli_preset.dart';
@@ -11,11 +12,11 @@ import '../../../models/team_config.dart';
 abstract final class SessionMemberCliResolver {
   SessionMemberCliResolver._();
 
-  static CliTool resolve({
+  static AgentIdentityRef resolve({
     required AppSession? persistedSession,
     required TeamProfile? team,
     required String memberId,
-    required CliTool Function(
+    required AgentIdentityRef Function(
       TeamProfile team,
       String memberId, {
       List<CliPreset> globalPresets,
@@ -26,11 +27,11 @@ abstract final class SessionMemberCliResolver {
     final isPersonal =
         persistedSession == null || persistedSession.sessionTeam.trim().isEmpty;
     if (isPersonal) {
-      return legacyCliOf(persistedSession?.cli ?? kDefaultCli.agentId);
+      return persistedSession?.cli ?? kDefaultCli.agentId;
     }
-    if (team == null) return kDefaultCli;
+    if (team == null) return kDefaultCli.agentId;
     final locked = persistedSession.bindingFor(memberId)?.cli;
-    if (locked != null) return legacyCliOf(locked);
+    if (locked != null) return locked;
     return cliForMember(team, memberId, globalPresets: globalPresets);
   }
 }

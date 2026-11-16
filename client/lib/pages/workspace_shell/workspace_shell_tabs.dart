@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -6,7 +7,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_ui/shared_ui.dart';
 import '../../models/git_compare.dart';
-import '../../models/team_config.dart';
 
 import '../../cubits/agent_attention_cubit.dart';
 import '../../cubits/chat_cubit.dart';
@@ -475,7 +475,7 @@ class WorkbenchStripTabChip extends StatefulWidget {
   /// Double-tap: promote when preview, toggle pin otherwise.
   final VoidCallback? onDoubleTap;
   final IconData icon;
-  final CliTool? cli;
+  final AgentIdentityRef? cli;
   final Color? accentColor;
 
   @override
@@ -613,7 +613,7 @@ class WorkbenchStripTabChipState extends State<WorkbenchStripTabChip> {
 class _WorkbenchStripLeading extends StatelessWidget {
   const _WorkbenchStripLeading({required this.cli, required this.icon});
 
-  final CliTool? cli;
+  final AgentIdentityRef? cli;
   final IconData icon;
 
   @override

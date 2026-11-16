@@ -4,8 +4,9 @@ import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/pages/team_config/team_config_helpers.dart';
 
 void main() {
-  bool supports(CliTool cli) =>
-      cli == CliTool.claude || cli == CliTool.flashskyai;
+  bool supports(AgentIdentityRef cli) =>
+      cli.value == CliTool.claude.value ||
+      cli.value == CliTool.flashskyai.value;
 
   test('mixed mode hides agent preset until member CLI is chosen', () {
     const mixedTeam = TeamProfile(

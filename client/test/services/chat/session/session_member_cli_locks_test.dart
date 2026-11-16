@@ -30,8 +30,8 @@ void main() {
       );
 
       expect(locks.keys.toSet(), {'lead', 'builder'});
-      expect(locks['lead'], CliTool.claude);
-      expect(locks['builder'], CliTool.codex);
+      expect(locks['lead'], const AgentId('claude'));
+      expect(locks['builder'], const AgentId('codex'));
       expect(locks.containsKey('builder-0'), isFalse);
       expect(locks.containsKey('builder-1'), isFalse);
     });
@@ -54,7 +54,7 @@ void main() {
           rosterMembers: team.members,
         );
 
-        expect(locks, {'worker': CliTool.cursor});
+        expect(locks, {'worker': const AgentId('cursor')});
       },
     );
 

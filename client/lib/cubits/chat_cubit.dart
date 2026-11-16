@@ -3590,7 +3590,7 @@ class ChatCubit extends Cubit<ChatState>
     required String sessionId,
     required CliPreset preset,
     String? memberId,
-    required CliTool lockedCli,
+    required AgentIdentityRef lockedCli,
   }) async {
     final repo = _sessionRepository;
     if (repo == null) return false;

@@ -49,7 +49,7 @@ void main() {
       isPersonal: true,
       personalFallbackCli: CliTool.opencode,
     );
-    expect(resolved, CliTool.codex);
+    expect(resolved.value, CliTool.codex.value);
   });
 
   test('personal tab falls back to active preset cli', () {
@@ -59,7 +59,7 @@ void main() {
       isPersonal: true,
       personalFallbackCli: CliTool.opencode,
     );
-    expect(resolved, CliTool.opencode);
+    expect(resolved.value, CliTool.opencode.value);
   });
 
   test('team tab uses selected member cli override in mixed mode', () {
@@ -69,7 +69,7 @@ void main() {
       isPersonal: false,
       team: team,
     );
-    expect(resolved, CliTool.cursor);
+    expect(resolved.value, CliTool.cursor.value);
   });
 
   test('team tab falls back to team cli for lead', () {
@@ -79,7 +79,7 @@ void main() {
       isPersonal: false,
       team: team,
     );
-    expect(resolved, CliTool.claude);
+    expect(resolved.value, CliTool.claude.value);
   });
 
   test('team tab prefers binding.cli over live member override', () {
@@ -109,7 +109,7 @@ void main() {
       isPersonal: false,
       team: liveTeam,
     );
-    expect(resolved, CliTool.claude);
+    expect(resolved.value, CliTool.claude.value);
   });
 
   test('team tab uses builder-0 binding cli not lead or live type', () {
@@ -146,6 +146,6 @@ void main() {
       isPersonal: false,
       team: replicaTeam,
     );
-    expect(resolved, CliTool.opencode);
+    expect(resolved.value, CliTool.opencode.value);
   });
 }
