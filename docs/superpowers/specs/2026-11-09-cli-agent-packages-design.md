@@ -4400,3 +4400,34 @@ per-CLI 的 chat_interaction / headless 路径已用 `AgentId` 表达自己的�
 - 定向 `test/services/cli` **+1513 全绿**。
 - 全量 `/tmp/spec10-50-full-suite.log` **EXIT=0**、`14:02 +12975`、`[E]`0，一次通过。
 - `pubspec.lock` 副作用已恢复、`git diff --check` 干净、worktree clean、`HEAD..main` 攒批不追。
+
+## 75. 端局第十三刀：CliBrandIcon 按 AgentIdentityRef 放宽（UI 收官关键准备）
+
+日期 2026-11-16。BASE = `34af85503`（10.50）。端局累计 762 → 584。
+
+### 75.1 发现：图标映射本来就是按 value 键控
+
+`cli_brand_icon.dart` 的图标表是 `Map<String, IconData>`（按 `AgentId.value` 键控），
+`cliBrandIconKey` / `cliToolIconData` 内部都只读 `cli.value`。`CliTool` 只是入口类型。
+所以「UI 层无法接受 AgentIdentityRef」这个顾虑不成立——放宽零成本。
+
+### 75.2 改动
+
+把 `CliBrandIcon.cli` 字段、`cliBrandIconKey(cli)`、`cliToolIconData(cli)` 的
+`CliTool` → `AgentIdentityRef`。23 个现有 `CliBrandIcon(cli: …)` 调用点传 `CliTool`
+仍满足（零改动）。删因此 unused 的 `team_config.dart` import。
+
+`CliTool` 引用 587 → **584（-3）**，但**真正的价值是解锁阶段 3 收官**：`CliToolDefinition.id`
+翻成 `AgentIdentityRef` 后，UI 层 `CliBrandIcon(cli: d.id)` 就能直接接收，不再需要把
+`d.id` 转回 `CliTool`。§73.1 的 50-error 里「`CliBrandIcon` 类型不符」这一大类由此消除。
+
+### 75.3 验证（实测）
+
+- `flutter analyze` **76 / 0**。
+| commit | 内容 |
+|---|---|
+| `1d55b0ed7` | `refactor(identity): widen CliBrandIcon to AgentIdentityRef (UI endgame prep)` —— 1 文件 |
+
+- 定向 `widgets/cli` + `services/cli` **+1523 全绿**。
+- 全量 `/tmp/spec10-51-full-suite.log` **EXIT=0**、`14:0x +12975`、`[E]`0，一次通过。
+- `pubspec.lock` 副作用已恢复、`git diff --check` 干净、worktree clean、`HEAD..main` 攒批不追。
