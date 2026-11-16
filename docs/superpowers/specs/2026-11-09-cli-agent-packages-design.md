@@ -4364,3 +4364,39 @@ per-CLI 的 chat_interaction / headless 路径已用 `AgentId` 表达自己的�
 - 定向 `test/services/cli` **+1513 全绿**。
 - 全量 `/tmp/spec10-49-full-suite.log` **EXIT=0**、`14:0x +12975`、`[E]`0，一次通过。
 - `pubspec.lock` 副作用已恢复、`git diff --check` 干净、worktree clean、`HEAD..main` 攒批不追。
+
+## 74. 端局第十二刀：per-CLI provider 字面量批量换 AgentId（阶段 1）
+
+日期 2026-11-16。BASE = `fd91645d0`（10.49）。端局累计 762 → 587。
+
+### 74.1 阶段 1：per-CLI 的 resource/hook 路径字面量
+
+10.45 已把 `sessionMemberHomePreparedForResourceWrites`、`HookSeatContextCompleter.assemble`
+放宽到 `AgentIdentityRef`。所以 per-CLI `provider.dart` 里 `tool: CliTool.x` /
+`cli: CliTool.x`（传给这两个目标）可直接换 `const AgentId('x')`。
+
+本批对 5 个 per-CLI provider（claude/codex/cursor/flashskyai/opencode）批量替换
+**18 处** `tool:/cli: CliTool.x` → `const AgentId('x')`；analyze 兜底抓到 4 处传给
+`resolveLaunchEffort(cli: CliTool)`，把该 helper 也放宽到 `AgentIdentityRef`（内部只
+`cli.agentId`，靠 10.48 extension）。
+
+- 不碰 `CliTool get catalogCli => CliTool.x`（接口返回，§73 阶段 2 才翻）。
+- `CliTool` 引用 606 → **587（-19）**。per-CLI 的 provider/hook/resource 路径已用
+  `AgentId` 表达自身身份。
+
+### 74.2 进度（per-CLI 重构 4 阶段）
+
+阶段 0（10.49 runtime_event/headless helper）、阶段 1（本批 provider 字面量）完成。
+剩余阶段 2（`ProviderCapability.catalogCli` → AgentIdentityRef）、阶段 3（`CliToolDefinition.id`
++ UI 消费方收官，即 §73.1 的 50-error 那步）。
+
+### 74.3 验证（实测）
+
+- `flutter analyze` **76 / 0**。
+| commit | 内容 |
+|---|---|
+| `34af85503` | `refactor(identity): use AgentId in per-CLI provider paths (stage 1)` —— 6 文件 |
+
+- 定向 `test/services/cli` **+1513 全绿**。
+- 全量 `/tmp/spec10-50-full-suite.log` **EXIT=0**、`14:02 +12975`、`[E]`0，一次通过。
+- `pubspec.lock` 副作用已恢复、`git diff --check` 干净、worktree clean、`HEAD..main` 攒批不追。
