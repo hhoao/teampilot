@@ -4471,3 +4471,44 @@ compose、workspace 十余个页面 + `session_preferences_cubit` 缓存）从 `
 
 - 回退阶段 3 后 `flutter analyze` **76 / 0**、`CliTool` 引用 **584**、worktree clean。
 - 分支不 merge / 不 PR；`HEAD..main` 攒批（用户偏好）。
+
+## 77. 端局第十四刀：session_preferences_cubit 全面放宽（阶段 3 子批 1，cubit 缓存）
+
+日期 2026-11-16。BASE = `6d3ff49e0`（10.51 + §76 记录）。端局累计 762 → 555。
+
+### 77.1 阶段 3 收官的第一子批
+
+§76 判定阶段 3（翻 `CliToolDefinition.id`）的 49 error 会滚到 `session_preferences_cubit`
+的 `Map<CliTool, String>` 路径缓存。本批先把这块**根**放宽。
+
+### 77.2 改动（1 文件、-29）
+
+`session_preferences_cubit.dart`：
+- 13 处 `Map<CliTool, String>` / `Map<(CliTool, CliBinaryKind), String>` → `AgentIdentityRef`
+  （构造参数 2、字段 2、内部 Map 2、方法参数 3、静态工厂参数+返回 4）。
+- 14 处 `CliTool cli` 方法参数 → `AgentIdentityRef`（`discoveredExecutablePath` /
+  `configuredAcpAdapterPath` / `resolveAcpAdapterPath` / `hasKnownCliExecutable` /
+  `resolveExecutable([AgentIdentityRef cli = kDefaultCli])` 等）。
+- 2 处局部 `<CliTool, String>{}` → `<AgentIdentityRef, String>{}`。
+
+**为什么零连锁**：Dart 泛型协变 —— 传入方传 `Map<CliTool,String>`（如
+`{widget.cli: path}`）是 `Map<AgentIdentityRef,String>` 的子类型，**静态兼容**；本类无
+「返回 `Map<CliTool>` 的 getter」；方法内部 `map[cli]` / `capability(cli)` 对 AgentIdentityRef↔CliTool
+都成立。`CliTool` 引用 584 → **555（-29）**。
+
+### 77.3 效果：为翻 `CliToolDefinition.id` 扫清根障碍
+
+`session_preferences_cubit` 是 cli_step 等页面传 `def.id` 的终点之一（路径缓存）。
+放宽它后，阶段 3 的 49 error 中「滚到 cubit 缓存」的部分消除，剩余是 cli_step 本地
+`Map<CliTool>` + 十余个 UI 页面的容器/参数。下一子批处理 cli_step。
+
+### 77.4 验证（实测）
+
+- `flutter analyze` **76 / 0**。
+| commit | 内容 |
+|---|---|
+| `c97ca205f` | `refactor(identity): widen session_preferences_cubit CLI-path cache to AgentIdentityRef` —— 1 文件 |
+
+- 定向 `session_preferences_cubit_test` + `session_preferences_test` + `cli_local_discovery_bootstrap_test` **+52 全绿**。
+- 全量 `/tmp/spec10-52-full-suite.log` **EXIT=0**、`14:0x +12975`、`[E]`0，一次通过。
+- `pubspec.lock` 副作用已恢复、`git diff --check` 干净、worktree clean、`HEAD..main` 攒批不追。
