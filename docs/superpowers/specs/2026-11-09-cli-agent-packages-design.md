@@ -4816,3 +4816,20 @@ catalog，值只被读 `.agentId`。`ptyCliFor`/`rewindCliFor` 是 rewind 侧的
   **+3280 全绿**。
 - 全量 `/tmp/spec10-58-full-suite.log` **EXIT=0**、`15:05 +12975 ~2: All tests passed!`、`[E]`0，一次通过。
 - `pubspec.lock` 副作用已恢复、`git diff --check` 干净、worktree clean、`HEAD..main` 攒批不追。
+
+### 83.3 实测并暂缓：member/preset CLI 解析返回类型
+
+尝试把 `SessionMemberCliResolver.resolve`、`preset_resolver` 的
+`memberLaunchCli` / `sessionMemberLaunchCli` / `stagedMemberLaunchCli` /
+`cliForPresetId` 返回类型改成 `AgentIdentityRef`（并删 `legacyCliOf` 桥）：
+`flutter analyze` 报 **35 error / 15 文件**——`session_tab_cli.resolveSessionTabCli`、
+`session_chat_view/session_chat_compose_section._lockedCli`、
+`agent_permission_attention_banner._resolveSeatCli`、`team_config_helpers.memberAgentPresetCli`、
+`chat_session_shell_factory.cliForMember`、`tab_member_pty_delivery._memberCli`、
+`session_lifecycle_service._memberLaunchCli`、`ResolvedLaunchMembers.cli` 的返回类型，
+以及 `session_shell_connector`(9)、`local_binary_requirements`(3)、
+`remote_cli_requirements`(3)、`session_launch_service`(3)、`member_config_inspector`(2)、
+`workspace_landing_launch_gate`、`terminal_session`、几处 `CliTool?` 闭包。
+
+已整体回退（保持 332 干净）。这是下一刀的范围：**member/preset CLI 解析层**，
+需要连带这些 UI/launch 的 getter 与 requirement DTO；预计 -25~-35，属中等批次。
