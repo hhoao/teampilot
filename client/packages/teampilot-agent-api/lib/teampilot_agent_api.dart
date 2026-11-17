@@ -62,3 +62,6 @@ export 'src/hook/hook_script_host.dart';
 export 'src/claude_family/claude_family_hook_writer.dart';
 export 'src/mcp/teambus_prompt.dart';
 export 'src/mcp/member_bus_idle_endpoint.dart';
+export 'src/history/jsonl_decode_worker.dart';
+export 'src/history/ai_transcript_tail_reader.dart';
+export 'src/acp/projects_jsonl_background_transcript.dart';
