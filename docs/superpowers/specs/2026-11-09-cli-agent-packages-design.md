@@ -5446,3 +5446,33 @@ abstract final class AgentLog {
 类型判定，可以把判定函数本身放进 common，ssh 类型留在 app）。
 
 搬这 6 个之前必须先定这两处，否则会做出"能编译但悄悄不记日志"的实现。
+
+### 89.18 第十四刀：两个宿主钩子 + claude/flashskyai history
+
+上一刀说的两个钩子落成后，history 一次前进了两个：
+
+```dart
+// teampilot-agent-api/src/agent_hooks.dart
+abstract final class AgentLog {
+  static AgentLogger current = const NoopAgentLogger();
+  static void install(AgentLogger logger) => current = logger;
+}
+
+abstract final class AgentHostHooks {
+  static bool Function(Object error) isTransportFailure = (_) => false;
+}
+```
+
+宿主在 `AppAgentPorts.build` 里装真绑定（`AppAgentLogger` + `isStorageTransportFailure`），
+所以生产行为不变；包里的 const 能力把默认值从「构造时取 app 符号」改成
+**懒解析**（`static final _defaultSideResolver = ... AgentLog.current ...`）。
+
+**一个测试细节**：`host_wiring_test` 原来在 `main()` 顶层就构造能力，
+此时 `setUpAll` 还没跑、钩子还是 no-op。改成 `setUpAll` 装分类器 + 在 test body
+里取 resolver（`static final` 是首次访问才求值）。
+
+搬走：`ClaudeAiHistoryCapability`（133 行 + 各 facade）、`FlashskyaiAiHistoryCapability`。
+history 到 **6/10**。剩 antigravity（要 `edit_codecs`）、codex（`storage_failure` 直用）、
+cursor（`terminal_file`）、opencode（`tool_output_backfill_enricher`）。
+
+- 定向 `cli` + `chat/session` + `chat/conversation` → **+2091 全绿**。
