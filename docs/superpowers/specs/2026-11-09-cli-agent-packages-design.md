@@ -5427,4 +5427,22 @@ Future<AiHistoryPage?> parse({
 | `utils/logging/logger.dart`（60） | 依赖 `error_log_service` + `filesystem`，需要 api 的日志端口 |
 | `storage/storage_failure.dart`（57） | 依赖 ssh worker 协议类型 |
 
-cursor / opencode 的 `side_resolver` 用了后两个；claude 的没有。
+实际上 6 个全都要：claude / flashskyai 的能力类在 **const 默认值**里就写了
+`logger: AppAgentLogger()`，`pageFilesystem` 之外这是第二处宿主耦合。
+
+建议的实现（下一刀）：给 api 加一个进程级日志钩子，宿主启动时装一次：
+
+```dart
+abstract final class AgentLog {
+  static AgentLogger current = const NoopAgentLogger();
+  static void install(AgentLogger logger) => current = logger;
+}
+```
+
+这样包里的 const 能力直接 `AgentLog.current.warning(...)`，不需要把 logger 穿进
+50 个构造器。`isStorageTransportFailure` 同理：`AgentPorts` 加
+`bool Function(Object error) isTransportFailure`，或干脆把
+`storage_failure` 的错误判定下沉到 common（它只需要 `is SshTransportClose` 这类
+类型判定，可以把判定函数本身放进 common，ssh 类型留在 app）。
+
+搬这 6 个之前必须先定这两处，否则会做出"能编译但悄悄不记日志"的实现。
