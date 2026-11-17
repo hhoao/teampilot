@@ -5305,3 +5305,32 @@ facade 的 `show` 列表漏了它 → `undefined_identifier`。搬文件时用
 下一刀处理。
 
 - 定向 `test/services/cli` + `test/services/hook` → **+1572 全绿**。
+
+### 89.13 第九刀：4 个 hook writer + 表格归位
+
+上一刀留下的问题是：writer 在 render 时用 `HookEventCapability.nativeEvent()`
+回查 registry。真正要的只是**自己的 hook 表**。
+
+改法：每个 agent 定义里内联的 `HookSupportCapability({...})` 抽成命名常量
+（`xHookSupport`），定义与 writer 共用：
+
+```dart
+// teampilot-agent-<cli>/lib/src/hook_support.dart
+const grokHookSupport = HookSupportCapability({...});
+```
+
+- antigravity / codebuddy / codex / grok 的 writer 进包；
+- `codex_http_hook_script`（217 行）跟着进 codex 包（只要 api 的 endpoint + dialect）；
+- `ClaudeFamilyHookWriter` 进 api（claude family 共享实现），`hookSupport` 改成
+  **必填构造参数**，不再硬编码 `AgentId('claude')`。
+
+cursor / flashskyai / qoder 留着：前者和 `stop_idle_hook` 都要
+`TeammateBusMcpHandler`（宿主 MCP HTTP handler），qoder 还要按 flavor
+（qoder / qoder-cn）选表。
+
+**一个必须记住的验证坑**：root `flutter analyze` **排除 `packages/**`**，所以
+api 里漏一个 import 时 app 侧全绿、测试却在 load 阶段集体失败（这次 98 个文件
+`Type 'HookSupportCapability' not found`），而且每个失败都要重试编译，一次 scoped
+run 跑了 30 分钟。**每次动包都必须单独跑 `dart analyze`（api + 改过的 agent 包）。**
+
+- 定向 `cli` + `hook` + `resource` → **+1667 全绿**。
