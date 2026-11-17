@@ -5334,3 +5334,22 @@ api 里漏一个 import 时 app 侧全绿、测试却在 load 阶段集体失败
 run 跑了 30 分钟。**每次动包都必须单独跑 `dart analyze`（api + 改过的 agent 包）。**
 
 - 定向 `cli` + `hook` + `resource` → **+1667 全绿**。
+
+### 89.14 第十刀：hook 家族收官（8/8）
+
+最后三个 writer 各卡在一个小东西上，而且都不是"端口"级的：
+
+| CLI | 真正需要的 | 处置 |
+|---|---|---|
+| cursor | `TeammateBusMcpHandler.stopRedirectReason`（只是渲染好的字符串） | 常量下沉 api：`teammateBusStopRedirectReason`，handler 变成转发 |
+| flashskyai | `stop_idle_hook` + 同一个常量 | `stop_idle_hook`（83 行）进包；它只要 `MemberBusIdleEndpoint`（也下沉 api） |
+| qoder | 按 flavor 选表；cn 表在 `qoder-cn` 包 | `QoderHookWriter` 改为**宿主注入表**：`qoder_tool` 依 `flavor.isCn` 传 `qoderHookSupport` / `qoderCnHookSupport`；qoder-cn 定义的内联表抽成常量 |
+
+顺带：`TeamBusPrompt`（纯 formatter）与 `MemberBusIdleEndpoint` 进 api。
+
+**顺手记一条**：这次 `git checkout --` 把三个 writer 还原成 app 版后，出现了
+101 个 `unnecessary_import`（包移动后重复的 import）和 12 个
+`annotate_overrides`（`Filesystem` 开始实现 `AgentWritableFileSystem` 后，
+原本不算 override 的成员现在要标注）。都按 analyzer 位置批量修掉了。
+
+- 定向 `cli` + `hook` + `chat` → **+3007 全绿**。
