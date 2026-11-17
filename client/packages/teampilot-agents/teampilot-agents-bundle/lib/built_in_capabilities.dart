@@ -30,6 +30,7 @@ export 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart'
     show
         CodebuddyAcpCapability,
         CodebuddyAcpTranslator,
+        CodebuddyAiHistoryCapability,
         CodebuddyHookWriter,
         CodebuddyMcpCapability,
         CodebuddySessionUsageCapability,
@@ -41,8 +42,8 @@ export 'package:teampilot_agent_codex/teampilot_agent_codex.dart'
         CodexAcpCapability,
         CodexAcpTranslator,
         CodexChatInteraction,
-        CodexHookWriter,
         CodexHttpHookScript,
+        CodexHookWriter,
         CodexNativeCommands,
         CodexRootRollout,
         CodexSessionUsageCapability,
@@ -56,25 +57,26 @@ export 'package:teampilot_agent_cursor/teampilot_agent_cursor.dart'
     show
         CursorChatInteraction,
         CursorHookWriter,
-        mergeCursorHooksConfig,
         CursorMcpCapability,
         CursorNativeCommands,
-        cursorHookSupport;
+        cursorHookSupport,
+        mergeCursorHooksConfig;
 export 'package:teampilot_agent_flashskyai/teampilot_agent_flashskyai.dart'
     show
         FlashskyaiChatInteraction,
-        flashskyaiStopIdleScriptFileName,
         FlashskyaiHookWriter,
-        flashskyaiStopIdleScript,
-        flashskyaiStopIdleScriptForHttp,
-        mergeFlashskyaiStopIdleHook,
         FlashskyaiNativeCommands,
         FlashskyaiTerminalBehavior,
-        flashskyaiHookSupport;
+        flashskyaiHookSupport,
+        flashskyaiStopIdleScript,
+        flashskyaiStopIdleScriptFileName,
+        flashskyaiStopIdleScriptForHttp,
+        mergeFlashskyaiStopIdleHook;
 export 'package:teampilot_agent_gemini/teampilot_agent_gemini.dart'
     show
         GeminiAcpCapability,
         GeminiAcpTranslator,
+        GeminiAiHistoryCapability,
         GeminiHookWriter,
         GeminiMcpCapability,
         GeminiNativeCommands,
@@ -85,6 +87,7 @@ export 'package:teampilot_agent_grok/teampilot_agent_grok.dart'
         GrokAcpNoPtyFallback,
         GrokAcpTranslator,
         GrokAcpUsageLog,
+        GrokAiHistoryCapability,
         GrokConstants,
         GrokHookWriter,
         GrokNativeCommands,
@@ -103,6 +106,7 @@ export 'package:teampilot_agent_opencode/teampilot_agent_opencode.dart'
         opencodeEnableQuestionToolEnvKey;
 export 'package:teampilot_agent_qoder/teampilot_agent_qoder.dart'
     show
+        QoderAiHistoryCapability,
         QoderFlavor,
         QoderHookWriter,
         QoderMcpCapability,

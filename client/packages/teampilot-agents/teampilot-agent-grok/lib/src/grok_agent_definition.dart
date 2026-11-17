@@ -6,6 +6,7 @@ import 'session_usage.dart';
 import 'acp.dart';
 import 'hook_support.dart';
 import 'hook_writer.dart';
+import 'ai_history_capability.dart';
 
 @TeampilotAgent(
   id: 'grok',
@@ -23,6 +24,7 @@ final class GrokAgentDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => const [
+    GrokAiHistoryCapability(),
     GrokHookWriter(),
     GrokAcpCapability(),
     GrokSessionUsageCapability(),

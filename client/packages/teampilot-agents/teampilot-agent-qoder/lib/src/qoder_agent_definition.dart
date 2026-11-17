@@ -5,6 +5,7 @@ import 'mcp.dart';
 import 'session_usage.dart';
 import 'hook_support.dart';
 import 'hook_writer.dart';
+import 'ai_history_capability.dart';
 
 @TeampilotAgent(
   id: 'qoder',
@@ -22,6 +23,7 @@ final class QoderAgentDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => const [
+    QoderAiHistoryCapability(),
     QoderHookWriter(hookSupport: qoderHookSupport),
     QoderSessionUsageCapability(),
     QoderMcpCapability(),

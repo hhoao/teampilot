@@ -4,3 +4,4 @@ export 'src/qoder_flavor.dart';
 export 'src/session_usage.dart';
 export 'src/hook_support.dart';
 export 'src/hook_writer.dart';
+export 'src/ai_history_capability.dart';
