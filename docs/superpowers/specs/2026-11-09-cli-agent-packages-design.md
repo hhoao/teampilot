@@ -5364,3 +5364,34 @@ api/common facade，可以原样搬：codebuddy / gemini / grok / qoder。
 `ai_transcript.dart` / `side_resolver.dart`，这些又牵着 app 的 history 引擎
 （`ai_transcript_tail_reader`、`projects_jsonl_background_transcript` 等），
 下一刀处理。
+
+### 89.16 第十二刀：transcript 读取引擎下沉 + 剩下的墙
+
+下沉三个宿主无关的引擎：
+
+| 文件 | 行数 | 依赖 |
+|---|---|---|
+| `jsonl_decode_worker` | 333 | 仅 `dart:*` + foundation |
+| `ai_transcript_tail_reader` | 260 | `AgentFileSystem` + 历史契约 |
+| `projects_jsonl_background_transcript` | 91 | 同上 + common 的 ACP 类型 |
+
+**剩下的 6 个 history 卡在 `jsonl_page_worker`（429 行）**：它在 isolate 里按
+`cli` id 硬 import 并分发到 `claude/compatible_jsonl`、`codex/ai_transcript`、
+`cursor/ai_transcript` 三个 per-CLI 解码器。把它搬进 api 会让契约包认识每个 CLI
+（§5.1 禁止），所以需要先改成**解码器注册表**：
+
+```dart
+typedef JsonlEventDecoder = Object? Function(Map<String, Object?> row);
+
+// api：worker 只认注册表，不认识任何 CLI
+final class JsonlPageWorker {
+  const JsonlPageWorker({required Map<String, JsonlEventDecoder> decoders});
+}
+```
+
+要点：隔离区只能接收**顶层函数**（不带捕获），所以注册表的值必须是各包导出的
+顶层 `decodeXxx` 函数；注册表本身由宿主（app）从 bundle 组装后传入。这样
+api 保持零 per-CLI 知识，agent 包各自拥有解码器。
+
+这条做完后 claude/codex/cursor/antigravity/flashskyai/opencode 六个 history
+（含各自的 `ai_transcript` / `side_resolver`，约 1.1k 行）可以一起进包。
