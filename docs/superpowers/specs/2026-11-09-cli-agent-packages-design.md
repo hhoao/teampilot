@@ -5024,3 +5024,53 @@ catalog，值只被读 `.agentId`。`ptyCliFor`/`rewindCliFor` 是 rewind 侧的
 | commit | 内容 |
 |---|---|
 | `d4b6c2295` | `refactor(identity): delete the CliTool enum; AgentId is the only identity` —— 171 lib + 378 test |
+
+## 88. 合并 main（收尾）
+
+日期 2026-11-17。BASE = `5556db7e8`（10.87）。`HEAD..main` 9 → **0**。
+
+### 88.1 带进来的东西
+
+main 的 9 个提交：preview.8、plugin marketplace 自动采纳、codex 远端插件目录
+共享、compose draft 持久化容错、Client Build Verify 修复、`flutter_alacritty`
+子模块（Gradle 9 exec）等。
+
+**文本冲突只有 2 个**，都是同一个根因——main 的新代码还在写已删除的 `CliTool`：
+
+| 文件 | 解法 |
+|---|---|
+| `services/storage/workspace_cli_cache.dart` | 保留我们的 `bindingFor(AgentIdentityRef)`（走 agent 包的 `CacheLayoutCapability`），同时保留 main 的 5 个 `*CacheRel` 常量（storage 测试按名字引用） |
+| `services/plugin/marketplace_shared_store.dart` | 整体取 main 的 local-marketplace 采纳逻辑，把 `tool` 入参/字段改回 `AgentIdentityRef`；目录扫描保留 `isBuiltInAgentId()` 门 |
+
+### 88.2 真正的坑是非文本的：绑定搬进包之后，上游新增的绑定会静默丢失
+
+main 的「共享 codex 远端插件目录」是往 **app 层 switch** 里加第三条镜像。我们的
+`bindingFor` 已经改成委派给 agent 包，所以合并后语法全对、`analyze` 全绿，但
+`WorkspaceCliCache.bindingFor(codex)` 解析出**空表**，session 继承不到共享目录——
+只由两个测试抓到（`runtime_layout_test` 的 remote catalog 继承、`workspace_cli_cache_test`）。
+
+修法：`CodexAgentDefinition` 的 `CacheLayoutCapability` 补上
+`remote-plugin-catalog → cache/remote_plugin_catalog`，并把
+`cache_layout_equivalence_test` 的冻结表加同样一行（这是**有意的行为变更**，
+冻结表就是用来逼人显式确认的）。
+
+**教训**：删掉「按 CLI 分派」的代码之后，上游新增分派分支不会产生编译错误，
+只会产生「少了一条能力」。合并这类上游改动时，要专门 diff 被删 switch 的
+每个分支，而不是只看 `analyze`。
+
+### 88.3 验证
+
+- `flutter analyze --no-fatal-infos --no-fatal-warnings` → **69 / 0**。
+- 全量 `run_tests.dart` → **`14:22 +12974 ~2: All tests passed!`**、`[E]` 0。
+- `pubspec.yaml` = main + 我们 3 个 path 包；`pubspec.lock` 保留我们较新的解析
+  （analyzer 14.7 vs main 14.3），main 未新增依赖。
+- 子模块 `flutter_alacritty` → `da4422dfc`（内层 `rust_lib_flutter_alacritty`
+  → `444d1c4`）。
+- worktree clean、`HEAD..main` = 0。
+
+| commit | 内容 |
+|---|---|
+| `25d8e77a2` | merge commit（2 个冲突的解法） |
+| `a6b77dda1` | `fix(codex): declare the remote plugin catalog cache binding` |
+| `bf95a7222` | `docs: name the cursor agent identity instead of the deleted CliTool enum` |
+| `4ca096fe7` | `test(storage): freeze the codex remote plugin catalog binding` |
