@@ -5216,3 +5216,30 @@ opencode 的那个还牵着 `agent_status_plugin.dart`，留下一刀。
 会红。测试里应该用 `HookEventCapability.supportFor(...)` 拿真表。
 
 - 定向 `cli` + `agent_status` + `chat` + `resource` + `turn_completion` → **+3222 全绿**。
+
+### 89.9 第五刀：usage 契约 + 共享 reader + 4 个 session_usage
+
+`SessionUsageCapability` 的实现只用到 `stat` / `listDirRecursive` / `readString`
+——都在 `AgentFileSystem` 里，所以这一族本来就该能搬。真正卡住的是三件事：
+
+1. **模型还在 app**：`SessionUsageEvent` 在 `lib/models/session_usage.dart`，
+   它用 `decodeAgentId` / `kDefaultAgentId`。于是先把
+   `kLegacyAgentIdAliases` / `kDefaultAgentId` / `tryDecodeAgentId` /
+   `decodeAgentId` 下沉到 common，`SessionUsageEvent` 跟着走。
+   common 加 `equatable`（纯 Dart，合规）；`@immutable` 去掉（common 零 Flutter）。
+2. **共享阅读器**：`jsonl_usage_cursor_reader`（147 行）只有 3 个 CLI 之外的人也在用，
+   下沉到 api 的 `src/usage/`。
+3. **端口不够宽**：`UsageScanContext.fs` 一开始写成 `AgentFileSystem`（只读），
+   测试里 `ctx.fs.writeString(...)` 直接编译不过。这证明需要一个**写/链接面**：
+   新增 `AgentWritableFileSystem`（rename/write/append/symlink/copy/tempDir），
+   `Filesystem` 本来就全都有，零改动；只读 fake 仍可只实现 `AgentFileSystem`，
+   在真需要写的地方**编译期**就暴露，而不是运行时静默。
+
+随后 antigravity / claude / gemini / codebuddy 的 usage 进包。
+grok（要 `grok_constants`）、codex（要 `root_rollout`）、qoder（要 `qoder_flavor`）、
+opencode（要 `sqlite_worker_pool`）留下一刀。
+
+**教训**：估"这族能不能搬"时，先 `grep` 实现的 `fs.` 调用集合，别凭接口大小猜。
+这一族 8 个实现一共只用 3 个只读方法。
+
+- 定向 `test/services/cli` + `test/services/usage` → **+1593 全绿**。
