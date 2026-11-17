@@ -5395,3 +5395,36 @@ api 保持零 per-CLI 知识，agent 包各自拥有解码器。
 
 这条做完后 claude/codex/cursor/antigravity/flashskyai/opencode 六个 history
 （含各自的 `ai_transcript` / `side_resolver`，约 1.1k 行）可以一起进包。
+
+### 89.17 第十三刀：解掉 jsonl_page_worker 的 CLI 知识
+
+上一刀说的注册表，最后没用"表"，而是**随请求传解码器**——更简单也更快：
+
+```dart
+Future<AiHistoryPage?> parse({
+  required String adapterId,
+  required AiTranscriptLineAppend lineAppend,   // 由调用方给
+  ...
+});
+```
+
+隔离区**可以**接收顶层函数（不带捕获），所以 `_JsonlPageRequest` 直接带上
+`lineAppend`，resident worker 在 isolate 里用它建 parser。这样：
+
+- api 的 worker 零 per-CLI 知识，也没有可变全局状态；
+- `JsonlTranscriptPageReader` 本来就在构造时拿到 `lineAppend`（之前只是没用上），
+  现在原样往下传；
+- 两个直接调 `parse` 的测试补一行参数即可。
+
+顺带 `jsonl_transcript_page_parser`（299）和 `jsonl_transcript_page_reader`（316）
+也进了 api。
+
+**history 最后的 6 个**（antigravity/claude/codex/cursor/flashskyai/opencode）还差：
+
+| 依赖 | 说明 |
+|---|---|
+| `pageFilesystem` 字段类型 | app `Filesystem` → `AgentFileSystem` |
+| `utils/logging/logger.dart`（60） | 依赖 `error_log_service` + `filesystem`，需要 api 的日志端口 |
+| `storage/storage_failure.dart`（57） | 依赖 ssh worker 协议类型 |
+
+cursor / opencode 的 `side_resolver` 用了后两个；claude 的没有。
