@@ -12,6 +12,7 @@ import 'package:teampilot/services/chat/team_bus/bus_user_line_capture.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
 import 'package:teampilot/services/workbench/workbench_chat_bridge.dart';
 import 'package:teampilot/services/workbench/workbench_strip_navigator.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import '../../support/in_memory_filesystem.dart';
@@ -81,7 +82,9 @@ void main() {
         workspaceId,
         sessionTeam: _team.id,
         rosterMembers: _team.members,
-        memberClis: {for (final m in _team.members) m.id: CliTool.claude},
+        memberClis: {
+          for (final m in _team.members) m.id: const AgentId('claude'),
+        },
       )).session;
       sessionIds.add(session.sessionId);
       await chat.requestOpenSession(

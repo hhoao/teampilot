@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/cli/claude/capabilities/history/ai_history_capability.dart';
@@ -9,9 +8,11 @@ import 'package:teampilot/services/cli/registry/capabilities/ai_history_capabili
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/storage/runtime_layout.dart';
-import '../../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
+import 'package:teampilot_common/agent_id.dart';
+
+import '../../../support/in_memory_filesystem.dart';
 
 void main() {
   late Directory tmp;
@@ -46,7 +47,7 @@ void main() {
       ]);
       final source = (await repo.createSession(
         workspace.workspaceId,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       )).session;
       // clientPinned: the source transcript lives under its own sessionId.
       final bucket = RuntimeLayout.workspaceBucketForPrimaryPath(

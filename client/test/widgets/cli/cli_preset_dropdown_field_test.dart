@@ -6,7 +6,6 @@ import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/cubits/cli_presets_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/cli_preset.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/repositories/cli_presets_repository.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
@@ -93,7 +92,7 @@ void main() {
         cubit,
         const CliPresetDropdownField(
           selectedPresetId: 'p-claude',
-          cliFilter: CliTool.codex,
+          cliFilter: AgentId('codex'),
           onChanged: _noop,
         ),
       ),
@@ -121,7 +120,7 @@ void main() {
         cubit,
         const CliPresetDropdownField(
           selectedPresetId: 'p-claude',
-          cliFilter: CliTool.gemini,
+          cliFilter: AgentId('gemini'),
           emptyHint: 'No presets available for this CLI.',
           onChanged: _noop,
         ),

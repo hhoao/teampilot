@@ -100,7 +100,7 @@ class MixedTeamIntegrationHarness {
     _forceHttpMcp();
     final server = MockModelGatewayServer.scenarios(
       scenarios ?? pingPongMixedClaudeScenarios(),
-      toolNames: CliTestProfiles.forTool(CliTool.claude).toolName,
+      toolNames: CliTestProfiles.forTool(const AgentId('claude')).toolName,
       adapters: [AnthropicMessagesAdapter()],
     );
     _mockServer = server;

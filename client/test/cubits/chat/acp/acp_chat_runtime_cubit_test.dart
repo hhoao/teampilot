@@ -1,7 +1,7 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:fake_async/fake_async.dart';
@@ -352,7 +352,7 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
       launchProvider: launchProvider,
       launchModel: launchModel,
       chunkCoalesceWindow: chunkCoalesceWindow,
@@ -431,7 +431,7 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
       attention: attention,
       seatMemberId: 'lead',
     )..ensureStrings(_testStrings);
@@ -1409,28 +1409,31 @@ void main() {
       });
     });
 
-    test('coalesce window still folds thought/text switches onto two parts', () {
-      fakeAsync((async) {
-        final cubit = bootCubit(chunkCoalesceWindow: window);
-        startCubit(cubit);
-        async.flushMicrotasks();
+    test(
+      'coalesce window still folds thought/text switches onto two parts',
+      () {
+        fakeAsync((async) {
+          final cubit = bootCubit(chunkCoalesceWindow: window);
+          startCubit(cubit);
+          async.flushMicrotasks();
 
-        runtime.emit(chunk('a', thought: true));
-        runtime.emit(chunk('1'));
-        runtime.emit(chunk('b', thought: true));
-        runtime.emit(chunk('2'));
-        async.flushMicrotasks();
-        async.elapse(window);
+          runtime.emit(chunk('a', thought: true));
+          runtime.emit(chunk('1'));
+          runtime.emit(chunk('b', thought: true));
+          runtime.emit(chunk('2'));
+          async.flushMicrotasks();
+          async.elapse(window);
 
-        final parts = cubit.state.messages.single.parts;
-        expect(parts, hasLength(2));
-        expect((parts[0] as AiReasoningPart).text, 'ab');
-        expect((parts[1] as AiTextPart).text, '12');
+          final parts = cubit.state.messages.single.parts;
+          expect(parts, hasLength(2));
+          expect((parts[0] as AiReasoningPart).text, 'ab');
+          expect((parts[1] as AiTextPart).text, '12');
 
-        unawaited(cubit.close());
-        async.flushMicrotasks();
-      });
-    });
+          unawaited(cubit.close());
+          async.flushMicrotasks();
+        });
+      },
+    );
 
     test('flushes buffered text before a tool call arrives', () {
       fakeAsync((async) {
@@ -2453,7 +2456,7 @@ void main() {
       final cubit = AcpChatRuntimeCubit(
         runtime: runtime,
         sessionId: 's1',
-        tool: CliTool.gemini,
+        tool: const AgentId('gemini'),
         transcript: transcript,
         onTurnCheckpoint: (id, _) async => checkpoints.add(id),
       )..ensureStrings(_testStrings);
@@ -3120,13 +3123,21 @@ void main() {
     const path = '/tp/acp-transcript.jsonl';
     final transcript = AcpChatTranscriptWriter(fs: fs, path: path);
     await transcript.saveMessages([
-      AiMessage(id: 'u1', role: AiRole.user, parts: [AiTextPart(text: 'hi')]),
+      AiMessage(
+        id: 'u1',
+        role: AiRole.user,
+        parts: [AiTextPart(text: 'hi')],
+      ),
       AiMessage(
         id: 'a1',
         role: AiRole.assistant,
         parts: [AiTextPart(text: 'hello')],
       ),
-      AiMessage(id: 'u2', role: AiRole.user, parts: [AiTextPart(text: 'next')]),
+      AiMessage(
+        id: 'u2',
+        role: AiRole.user,
+        parts: [AiTextPart(text: 'next')],
+      ),
       AiMessage(
         id: 'a2',
         role: AiRole.assistant,
@@ -3185,7 +3196,11 @@ void main() {
     const path = '/tp/acp-transcript.jsonl';
     final transcript = AcpChatTranscriptWriter(fs: fs, path: path);
     await transcript.saveMessages([
-      AiMessage(id: 'u1', role: AiRole.user, parts: [AiTextPart(text: 'hi')]),
+      AiMessage(
+        id: 'u1',
+        role: AiRole.user,
+        parts: [AiTextPart(text: 'hi')],
+      ),
       AiMessage(
         id: 'a1',
         role: AiRole.assistant,
@@ -3336,7 +3351,7 @@ void main() {
       final cubit = AcpChatRuntimeCubit(
         runtime: runtime,
         sessionId: 's1',
-        tool: CliTool.gemini,
+        tool: const AgentId('gemini'),
         backgroundSyncInterval: const Duration(milliseconds: 10),
         backgroundSyncWindow: const Duration(minutes: 1),
       )..ensureStrings(_testStrings);
@@ -3651,7 +3666,7 @@ void main() {
       final cubit = AcpChatRuntimeCubit(
         runtime: runtime,
         sessionId: 's1',
-        tool: CliTool.claude,
+        tool: const AgentId('claude'),
         seatLeases: leases,
         backgroundTranscriptFactory:
             ({required String sessionToolDir, required String sessionId}) {
@@ -3694,7 +3709,7 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.claude,
+      tool: const AgentId('claude'),
       seatLeases: leases,
       backgroundTranscriptFactory:
           ({required String sessionToolDir, required String sessionId}) =>
@@ -3746,7 +3761,7 @@ void main() {
       final cubit = AcpChatRuntimeCubit(
         runtime: runtime,
         sessionId: 's1',
-        tool: CliTool.claude,
+        tool: const AgentId('claude'),
         seatLeases: leases,
         backgroundTranscriptFactory:
             ({required String sessionToolDir, required String sessionId}) =>
@@ -3820,7 +3835,7 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.claude,
+      tool: const AgentId('claude'),
       seatLeases: leases,
       holdsLeaseForOutOfTurnRun: true,
       backgroundSyncInterval: const Duration(hours: 1),
@@ -3861,7 +3876,7 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.claude,
+      tool: const AgentId('claude'),
       seatLeases: leases,
       backgroundTranscriptFactory:
           ({required String sessionToolDir, required String sessionId}) =>
@@ -3987,7 +4002,7 @@ void main() {
       final cubit = AcpChatRuntimeCubit(
         runtime: runtime,
         sessionId: 's1',
-        tool: CliTool.gemini,
+        tool: const AgentId('gemini'),
         seatLeases: leases,
         backgroundSyncInterval: const Duration(milliseconds: 10),
         backgroundSyncWindow: const Duration(minutes: 1),
@@ -4064,7 +4079,7 @@ void main() {
       final cubit = AcpChatRuntimeCubit(
         runtime: runtime,
         sessionId: 's1',
-        tool: CliTool.gemini,
+        tool: const AgentId('gemini'),
         seatLeases: leases,
         backgroundSyncInterval: const Duration(milliseconds: 10),
         backgroundSyncWindow: const Duration(minutes: 1),
@@ -4152,7 +4167,7 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
       seatLeases: leases,
       backgroundSyncInterval: const Duration(milliseconds: 10),
       backgroundSyncWindow: const Duration(minutes: 1),
@@ -4217,7 +4232,7 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
       seatLeases: leases,
       backgroundSyncInterval: const Duration(milliseconds: 10),
       backgroundSyncWindow: const Duration(minutes: 1),
@@ -4264,7 +4279,7 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
       seatLeases: leases,
       backgroundSyncInterval: const Duration(milliseconds: 10),
       backgroundSyncWindow: const Duration(minutes: 1),
@@ -4355,7 +4370,7 @@ void main() {
     final pidCubit = AcpChatRuntimeCubit(
       runtime: _PidAcpRuntime(4242),
       sessionId: 's1',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
     );
 
     expect(pidCubit.agentPid, 4242);
@@ -4367,7 +4382,7 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
     );
 
     expect(cubit.agentPid, isNull);
@@ -4528,31 +4543,36 @@ void main() {
     await cubit.close();
   });
 
-  test('auth_required retry that cannot launch ends with launchFailed', () async {
-    runtime.startError = acpd.RpcError(
-      code: acpd.ErrorCode.authRequired.code,
-      message: 'auth required',
-    );
-    final cubit = bootCubit(
-      authRecovery: (sessionId) async {
-        // Lease renewed, but the retried process fails to launch: the user
-        // does not need to sign in, so this is not a login problem.
-        runtime.startError = AcpLaunchException(reason: acpLaunchFailedAdapter);
-        return true;
-      },
-    );
+  test(
+    'auth_required retry that cannot launch ends with launchFailed',
+    () async {
+      runtime.startError = acpd.RpcError(
+        code: acpd.ErrorCode.authRequired.code,
+        message: 'auth required',
+      );
+      final cubit = bootCubit(
+        authRecovery: (sessionId) async {
+          // Lease renewed, but the retried process fails to launch: the user
+          // does not need to sign in, so this is not a login problem.
+          runtime.startError = AcpLaunchException(
+            reason: acpLaunchFailedAdapter,
+          );
+          return true;
+        },
+      );
 
-    await cubit.start(
-      executable: 'grok',
-      sessionToolDir: '/tmp/grok',
-      workingDirectory: '/workspace',
-    );
+      await cubit.start(
+        executable: 'grok',
+        sessionToolDir: '/tmp/grok',
+        workingDirectory: '/workspace',
+      );
 
-    expect(cubit.state.phase, AcpChatPhase.ended);
-    expect(cubit.state.error?.kind, AcpChatErrorKind.launchFailed);
-    expect(cubit.state.error?.message, 'Failed to start the agent');
-    await cubit.close();
-  });
+      expect(cubit.state.phase, AcpChatPhase.ended);
+      expect(cubit.state.error?.kind, AcpChatErrorKind.launchFailed);
+      expect(cubit.state.error?.message, 'Failed to start the agent');
+      await cubit.close();
+    },
+  );
 
   test('auth_required ends with authRequired when login is needed', () async {
     runtime.startError = acpd.RpcError(

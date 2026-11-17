@@ -2,34 +2,40 @@ import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
-  AppSession session({CliTool? cli, String team = '', bool? acp}) => AppSession(
-    sessionId: 's1',
-    workspaceId: 'w1',
-    createdAt: 1,
-    cli: cli?.agentId,
-    sessionTeam: team,
-    acp: acp,
-  );
+  AppSession session({AgentIdentityRef? cli, String team = '', bool? acp}) =>
+      AppSession(
+        sessionId: 's1',
+        workspaceId: 'w1',
+        createdAt: 1,
+        cli: cli?.agentId,
+        sessionTeam: team,
+        acp: acp,
+      );
 
   test('gemini simple is ACP', () {
-    expect(isAcpChatSession(session(cli: CliTool.gemini)), isTrue);
+    expect(isAcpChatSession(session(cli: const AgentId('gemini'))), isTrue);
   });
 
   test('claude simple default is not ACP', () {
-    expect(isAcpChatSession(session(cli: CliTool.claude)), isFalse);
+    expect(isAcpChatSession(session(cli: const AgentId('claude'))), isFalse);
   });
 
   test('claude simple with acp is ACP', () {
-    expect(isAcpChatSession(session(cli: CliTool.claude, acp: true)), isTrue);
+    expect(
+      isAcpChatSession(session(cli: const AgentId('claude'), acp: true)),
+      isTrue,
+    );
   });
 
   test('teamed claude with acp true is not ACP', () {
     expect(
-      isAcpChatSession(session(cli: CliTool.claude, team: 't1', acp: true)),
+      isAcpChatSession(
+        session(cli: const AgentId('claude'), team: 't1', acp: true),
+      ),
       isFalse,
     );
   });
@@ -48,7 +54,7 @@ void main() {
     expect(isAcpChatSeat(mixed, 'missing'), isFalse);
     expect(isAcpChatSession(mixed), isFalse);
 
-    final simple = session(cli: CliTool.claude, acp: true);
+    final simple = session(cli: const AgentId('claude'), acp: true);
     expect(isAcpChatSeat(simple, simple.sessionId), isFalse);
     expect(isAcpChatSession(simple), isTrue);
   });

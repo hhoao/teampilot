@@ -1,8 +1,9 @@
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../../models/runtime_target.dart';
 import '../../../../models/ssh_profile.dart';
-import '../../../../models/team_config.dart';
 import '../../../../utils/logging/logger.dart';
 import '../../../cli/installer_types.dart';
 import '../../../cli/registry/cli_tool_registry.dart';
@@ -62,7 +63,7 @@ class WorkspaceProvisioner {
   final LocalCredentialsLoader loadLocalCredentials;
   final Future<ConfigProfileService> Function(RuntimeContext workContext)
   configProfileFactory;
-  final Future<String> Function(CliTool cli) localCliPath;
+  final Future<String> Function(AgentIdentityRef cli) localCliPath;
   final RemoteResourceLinker? linkResources;
   final RemoteRelayProvisioner? provisionRelay;
 
@@ -72,7 +73,7 @@ class WorkspaceProvisioner {
   Future<WorkspaceProvisionResult> getProvision({
     required RuntimeTarget target,
     required String workspaceId,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     Iterable<String> trustedDirectories = const [],
     void Function(CliInstallProgress progress)? onProgress,
   }) async {
@@ -160,7 +161,7 @@ class WorkspaceProvisioner {
   /// Locate-only. Never installs — install from Machines UI.
   Future<String> getCliLocation({
     required RuntimeTarget target,
-    required CliTool cli,
+    required AgentIdentityRef cli,
   }) async {
     if (!usesSshTransport(target.kind)) {
       return localCliPath(cli);

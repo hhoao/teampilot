@@ -7,9 +7,10 @@ import 'package:teampilot/services/cli/cursor/provider/cursor_home_layout.dart';
 import 'package:teampilot/services/cli/cursor/provider/cursor_home_provisioner.dart';
 import 'package:teampilot/services/cli/registry/capabilities/runtime_event_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/in_memory_filesystem.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 
 /// Investigative: does simple-mode cursor actually install a `stop`
 /// agent-status hook, and does the generated script POST to
@@ -41,7 +42,7 @@ void main() {
     await CursorHomeProvisioner(fs: fs, layout: layout).writeHooks(
       memberHome: memberHome,
       entries: CliToolRegistry.builtIn()
-          .capability<RuntimeEventCapability>(CliTool.cursor)!
+          .capability<RuntimeEventCapability>(const AgentId('cursor'))!
           .managedHookEntries(
             RuntimeEventHookContext(endpoint: endpoint, memberId: member.id),
           ),

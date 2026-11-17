@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/chat/launch/workspace/remote_app_data_materializer.dart';
 import 'package:teampilot/services/remote/remote_credential_materializer.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/in_memory_filesystem.dart';
 
@@ -31,7 +31,7 @@ void main() {
       homeRoot: '/home',
       workFs: fs.workFs,
       machineRoot: '/remote',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       workspaceId: 'w1',
       optInCredentials: true,
     );
@@ -56,7 +56,7 @@ void main() {
       homeRoot: '/home',
       workFs: fs.workFs,
       machineRoot: '/remote',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       workspaceId: 'w1',
       optInCredentials: false,
     );
@@ -91,7 +91,7 @@ void main() {
         homeRoot: '/home',
         workFs: fs.workFs,
         machineRoot: '/remote',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         workspaceId: 'w1',
         optInCredentials: false,
       );
@@ -130,7 +130,7 @@ void main() {
       homeRoot: '/home',
       workFs: workFs,
       machineRoot: '/remote',
-      cli: CliTool.opencode,
+      cli: const AgentId('opencode'),
       workspaceId: 'w1',
       optInCredentials: false,
     );
@@ -156,7 +156,7 @@ void main() {
       homeRoot: '/home',
       workFs: fs.workFs,
       machineRoot: '/remote',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       workspaceId: 'w1',
       optInCredentials: false,
     );

@@ -8,6 +8,8 @@ import 'package:teampilot/services/resource/assemblers/prompt_assembler.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../support/in_memory_filesystem.dart';
 
 void main() {
@@ -19,7 +21,7 @@ void main() {
       responsibilities: 'You are the reviewer.',
     );
     final specs = await const CodexPromptCapability().provide(
-      PromptProviderContext(cli: CliTool.codex, member: member),
+      PromptProviderContext(cli: const AgentId('codex'), member: member),
     );
 
     expect(specs, isNotEmpty);
@@ -92,7 +94,7 @@ void main() {
 
 Future<PromptDocument> _document(TeamMemberConfig member) async {
   return (await PromptAssembler().assemble(
-    context: PromptProviderContext(cli: CliTool.codex, member: member),
+    context: PromptProviderContext(cli: const AgentId('codex'), member: member),
     providers: [const CodexPromptCapability()],
   )).document;
 }

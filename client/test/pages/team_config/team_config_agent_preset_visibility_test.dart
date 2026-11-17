@@ -5,8 +5,8 @@ import 'package:teampilot/pages/team_config/team_config_helpers.dart';
 
 void main() {
   bool supports(AgentIdentityRef cli) =>
-      cli.value == CliTool.claude.value ||
-      cli.value == CliTool.flashskyai.value;
+      cli.value == const AgentId('claude').value ||
+      cli.value == const AgentId('flashskyai').value;
 
   test('mixed mode hides agent preset until member CLI is chosen', () {
     const mixedTeam = TeamProfile(
@@ -54,7 +54,11 @@ void main() {
   });
 
   test('native mode follows team CLI for agent preset visibility', () {
-    const nativeClaude = TeamProfile(id: 't', name: 'T', cli: AgentId('claude'));
+    const nativeClaude = TeamProfile(
+      id: 't',
+      name: 'T',
+      cli: AgentId('claude'),
+    );
     const nativeCodex = TeamProfile(id: 't', name: 'T', cli: AgentId('codex'));
     const member = TeamMemberConfig(id: 'm', name: 'dev');
 

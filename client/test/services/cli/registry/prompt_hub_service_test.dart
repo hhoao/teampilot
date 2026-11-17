@@ -10,6 +10,8 @@ import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot/services/cli/registry/member_role_provision.dart';
 import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../support/in_memory_filesystem.dart';
 
 void main() {
@@ -18,7 +20,7 @@ void main() {
     () async {
       final registry = CliToolRegistry();
       final result = await PromptHubService(registry: registry).provisionForCli(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         ctx: const PromptMaterializeContext(),
       );
       expect(result.written, isFalse);
@@ -53,7 +55,7 @@ void main() {
     );
 
     final result = await const PromptHubService().provisionForCli(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       ctx: PromptMaterializeContext(
         paths: service,
         scope: scope,
@@ -95,7 +97,7 @@ void main() {
     );
 
     final result = await const PromptHubService().provisionForCli(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       ctx: PromptMaterializeContext(
         paths: service,
         scope: scope,

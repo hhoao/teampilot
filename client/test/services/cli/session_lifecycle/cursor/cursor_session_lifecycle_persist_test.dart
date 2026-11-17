@@ -50,7 +50,7 @@ void main() {
     return CliSessionPersistContext(
       workspaceId: workspaceId,
       sessionId: sessionId,
-      tool: CliTool.cursor,
+      tool: const AgentId('cursor'),
       paths: pathsDelegate,
       team: team ?? mixedCursorTeam(),
       workingDirectory: workingDirectory,

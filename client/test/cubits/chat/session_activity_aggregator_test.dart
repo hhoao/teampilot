@@ -1,6 +1,6 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/session/acp/acp_chat_runtime_cubit.dart';
@@ -201,7 +201,7 @@ void main() {
     tab.acpRuntime = AcpChatRuntimeCubit(
       runtime: _StubAcpRuntime(),
       sessionId: 'acp-1',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
     )..ensureStrings(_testAcpStrings);
     return tab;
   }

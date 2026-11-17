@@ -13,10 +13,10 @@ void main() {
   group('resolveAcpOnTarget', () {
     test('true for desktop Claude, Cursor, Codex and OpenCode', () {
       for (final cli in [
-        CliTool.claude,
-        CliTool.cursor,
-        CliTool.codex,
-        CliTool.opencode,
+        const AgentId('claude'),
+        const AgentId('cursor'),
+        const AgentId('codex'),
+        const AgentId('opencode'),
       ]) {
         expect(
           resolveAcpOnTarget(cli: cli, requested: true, targetId: 'local'),
@@ -29,7 +29,7 @@ void main() {
     test('false when not requested, null, or on WSL', () {
       expect(
         resolveAcpOnTarget(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           requested: false,
           targetId: 'local',
         ),
@@ -37,7 +37,7 @@ void main() {
       );
       expect(
         resolveAcpOnTarget(
-          cli: CliTool.gemini,
+          cli: const AgentId('gemini'),
           requested: true,
           targetId: 'ssh:prod',
         ),
@@ -50,7 +50,7 @@ void main() {
       );
       expect(
         resolveAcpOnTarget(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           requested: true,
           targetId: 'wsl:Ubuntu',
         ),
@@ -66,7 +66,7 @@ void main() {
       final request = buildWorkspaceConversationCreateRequest(
         workspace: workspace,
         isPersonal: true,
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         acp: true,
       );
       expect(request.acp, isTrue);
@@ -76,7 +76,7 @@ void main() {
       final request = buildWorkspaceConversationCreateRequest(
         workspace: workspace,
         isPersonal: true,
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         acp: true,
       );
       expect(request.acp, isTrue);
@@ -86,7 +86,7 @@ void main() {
       final request = buildWorkspaceConversationCreateRequest(
         workspace: workspace,
         isPersonal: true,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         acp: true,
       );
       expect(request.acp, isTrue);
@@ -96,7 +96,7 @@ void main() {
       final request = buildWorkspaceConversationCreateRequest(
         workspace: workspace,
         isPersonal: true,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       );
       expect(request.acp, isFalse);
     });
@@ -119,7 +119,7 @@ void main() {
         final request = buildWorkspaceConversationCreateRequest(
           workspace: workspace,
           isPersonal: true,
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           acp: true,
         );
         expect(request.acp, isTrue);
@@ -148,7 +148,7 @@ void main() {
       final request = buildWorkspaceConversationCreateRequest(
         workspace: workspace,
         isPersonal: false,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       );
       expect(request.acp, isFalse);
       expect(request.seedClaudeMemberAcp, isTrue);
@@ -161,7 +161,7 @@ void main() {
   group('resolveMemberBindingAcp', () {
     test('follows requested on local / ssh / termux; Gemini always', () {
       bool resolve({
-        CliTool? cli = CliTool.claude,
+        AgentIdentityRef? cli = const AgentId('claude'),
         bool requested = true,
         String targetId = 'local',
       }) => resolveMemberBindingAcp(
@@ -172,11 +172,14 @@ void main() {
 
       expect(resolve(), isTrue);
       expect(resolve(requested: false), isFalse);
-      expect(resolve(cli: CliTool.codex), isTrue);
-      expect(resolve(cli: CliTool.gemini, requested: false), isTrue);
-      expect(resolve(cli: CliTool.opencode), isTrue);
-      expect(resolve(cli: CliTool.opencode, requested: false), isFalse);
-      expect(resolve(cli: CliTool.flashskyai), isFalse);
+      expect(resolve(cli: const AgentId('codex')), isTrue);
+      expect(resolve(cli: const AgentId('gemini'), requested: false), isTrue);
+      expect(resolve(cli: const AgentId('opencode')), isTrue);
+      expect(
+        resolve(cli: const AgentId('opencode'), requested: false),
+        isFalse,
+      );
+      expect(resolve(cli: const AgentId('flashskyai')), isFalse);
       expect(resolve(targetId: 'ssh:prod'), isTrue);
       expect(resolve(targetId: 'termux:default'), isTrue);
     });
@@ -203,8 +206,12 @@ void main() {
   });
 
   group('stampMemberAcp', () {
-    SessionMemberBinding member(CliTool cli, String id) =>
-        SessionMemberBinding(rosterMemberId: id, taskId: 'task-$id', cli: cli.agentId);
+    SessionMemberBinding member(AgentIdentityRef cli, String id) =>
+        SessionMemberBinding(
+          rosterMemberId: id,
+          taskId: 'task-$id',
+          cli: cli.agentId,
+        );
 
     List<SessionMemberBinding> stamp({
       required List<SessionMemberBinding> members,
@@ -228,14 +235,14 @@ void main() {
     test('Claude follows seed on mixed local and stays false when off', () {
       expect(
         stamp(
-          members: [member(CliTool.claude, 'lead')],
+          members: [member(const AgentId('claude'), 'lead')],
           seedClaude: true,
         ).single.acp,
         isTrue,
       );
       expect(
         stamp(
-          members: [member(CliTool.claude, 'lead')],
+          members: [member(const AgentId('claude'), 'lead')],
           seedClaude: false,
         ).single.acp,
         isFalse,
@@ -245,7 +252,7 @@ void main() {
     test('Gemini is true even when both Claude and Codex seeds are false', () {
       expect(
         stamp(
-          members: [member(CliTool.gemini, 'gem')],
+          members: [member(const AgentId('gemini'), 'gem')],
           seedClaude: false,
           seedCodex: false,
           seedCursor: false,
@@ -257,14 +264,14 @@ void main() {
     test('Cursor follows seedCursorMemberAcp', () {
       expect(
         stamp(
-          members: [member(CliTool.cursor, 'cursor')],
+          members: [member(const AgentId('cursor'), 'cursor')],
           seedCursor: true,
         ).single.acp,
         isTrue,
       );
       expect(
         stamp(
-          members: [member(CliTool.cursor, 'cursor')],
+          members: [member(const AgentId('cursor'), 'cursor')],
           seedCursor: false,
         ).single.acp,
         isFalse,
@@ -274,14 +281,14 @@ void main() {
     test('OpenCode follows seedOpencodeMemberAcp', () {
       expect(
         stamp(
-          members: [member(CliTool.opencode, 'oc')],
+          members: [member(const AgentId('opencode'), 'oc')],
           seedOpencode: true,
         ).single.acp,
         isTrue,
       );
       expect(
         stamp(
-          members: [member(CliTool.opencode, 'oc')],
+          members: [member(const AgentId('opencode'), 'oc')],
           seedOpencode: false,
         ).single.acp,
         isFalse,
@@ -291,21 +298,21 @@ void main() {
     test('SSH and native seats follow the seed; WSL seats do not', () {
       expect(
         stamp(
-          members: [member(CliTool.claude, 'lead')],
+          members: [member(const AgentId('claude'), 'lead')],
           targets: const {'lead': 'ssh:prod'},
         ).single.acp,
         isTrue,
       );
       expect(
         stamp(
-          members: [member(CliTool.gemini, 'gem')],
+          members: [member(const AgentId('gemini'), 'gem')],
           targets: const {'gem': 'ssh:prod'},
         ).single.acp,
         isTrue,
       );
       expect(
         stamp(
-          members: [member(CliTool.claude, 'wsl')],
+          members: [member(const AgentId('claude'), 'wsl')],
           targets: const {'wsl': 'wsl:Ubuntu'},
         ).single.acp,
         isFalse,
@@ -315,8 +322,8 @@ void main() {
     test('ACP seats receive acpPermission seed; PTY seats omit it', () {
       final mixed = stamp(
         members: [
-          member(CliTool.claude, 'lead'),
-          member(CliTool.flashskyai, 'pty'),
+          member(const AgentId('claude'), 'lead'),
+          member(const AgentId('flashskyai'), 'pty'),
         ],
         seedClaude: true,
         acpPermission: LaunchSecurityPolicy.ask,
@@ -335,7 +342,7 @@ void main() {
         workspaceId: 'w1',
         createdAt: 1,
         sessionTeam: 't1',
-        members: const [
+        members: [
           SessionMemberBinding(
             rosterMemberId: 'lead',
             taskId: 't',
@@ -360,7 +367,7 @@ void main() {
         workspaceId: 'w1',
         createdAt: 1,
         sessionTeam: 't1',
-        members: const [
+        members: [
           SessionMemberBinding(
             rosterMemberId: 'lead',
             taskId: 't',
@@ -385,7 +392,7 @@ void main() {
         workspaceId: 'w1',
         createdAt: 1,
         sessionTeam: 't1',
-        members: const [
+        members: [
           SessionMemberBinding(
             rosterMemberId: 'lead',
             taskId: 't',

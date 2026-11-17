@@ -38,7 +38,7 @@ void main() {
     acp = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: sessionId,
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
       attention: attention,
     );
     await acp.start(

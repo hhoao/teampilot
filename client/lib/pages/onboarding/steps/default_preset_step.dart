@@ -4,6 +4,7 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_ui/shared_ui.dart';
 
 import '../../../cubits/app_provider_cubit.dart';
 import '../../../cubits/cli_presets_cubit.dart';
@@ -11,7 +12,6 @@ import '../../../cubits/launch_profile_cubit.dart';
 import '../../../l10n/l10n_extensions.dart';
 import '../../../models/app_provider_config.dart';
 import '../../../models/cli_preset.dart';
-import '../../../models/team_config.dart';
 import '../../../services/app/onboarding_service.dart';
 import '../../../services/cli/registry/cli_display_name.dart';
 import '../../../services/cli/registry/cli_tool_registry_scope.dart';
@@ -23,7 +23,6 @@ import '../../home_workspace/workspace/config/cli_preset_provider_navigation.dar
 import '../../home_workspace/workspace/config/workspace_cli_config_helpers.dart';
 import '../../home_workspace/workspace/config/workspace_cli_effort_helpers.dart';
 import 'onboarding_step_scaffold.dart';
-import 'package:shared_ui/shared_ui.dart';
 
 class OnboardingDefaultPresetStep extends StatefulWidget {
   const OnboardingDefaultPresetStep({super.key, this.isActive = true});
@@ -48,7 +47,7 @@ class OnboardingDefaultPresetStepState
   @override
   void initState() {
     super.initState();
-    _cli = kDefaultCli;
+    _cli = kDefaultAgentId;
     _providerId = '';
     _modelId = '';
     _effortId = '';
@@ -107,10 +106,10 @@ class OnboardingDefaultPresetStepState
 
   void _loadFieldsFromPreset(CliPreset preset) {
     _presetId = preset.id;
-    _cli = legacyCliOf(preset.cli);
+    _cli = preset.cli;
     _effortId = preset.effort;
     _selectProviderForCli(
-      legacyCliOf(preset.cli),
+      preset.cli,
       preferredProviderId: preset.provider,
       preferredModelId: preset.model,
     );
@@ -126,15 +125,17 @@ class OnboardingDefaultPresetStepState
       _loadFieldsFromPreset(initialPreset);
     } else {
       _presetId = null;
-      _cli = kDefaultCli;
+      _cli = kDefaultAgentId;
       _effortId = '';
       final appProvider = context.read<AppProviderCubit>();
       final preferred =
           appProvider.state.selectedProviderIdByCli[const AgentId('claude')]
               ?.trim() ??
           '';
-      _selectProviderForCli(const AgentId('claude'),
-          preferredProviderId: preferred);
+      _selectProviderForCli(
+        const AgentId('claude'),
+        preferredProviderId: preferred,
+      );
     }
     setState(() {});
   }
@@ -181,7 +182,7 @@ class OnboardingDefaultPresetStepState
         }
       }
       created ??= presetsCubit.state.presets
-          .where((p) => p.name == name && legacyCliOf(p.cli) == _cli)
+          .where((p) => p.name == name && p.cli == _cli)
           .firstOrNull;
       if (created == null) return;
       presetId = created.id;

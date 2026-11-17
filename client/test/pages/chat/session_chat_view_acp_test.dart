@@ -54,7 +54,6 @@ import 'package:teampilot/pages/chat/operator_history_send.dart'
     show OperatorMailboxQueuedEvent;
 import 'package:teampilot/pages/chat/session_chat_view.dart';
 import 'package:teampilot/pages/chat/session_history_thread.dart';
-import '../../support/compose_field_test_utils.dart';
 import 'package:teampilot/services/acp/acp_chat_transcript_replay.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
@@ -73,6 +72,7 @@ import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/theme/app_theme.dart';
 import 'package:teampilot/widgets/compose/workspace_compose_card.dart';
 import 'package:teampilot/widgets/follow_up/follow_up_queue_strip.dart';
+import '../../support/compose_field_test_utils.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
@@ -592,7 +592,7 @@ void main() {
       final cubit = AcpChatRuntimeCubit(
         runtime: runtime,
         sessionId: 's1',
-        tool: CliTool.gemini,
+        tool: const AgentId('gemini'),
       );
       addTearDown(() async {
         await cubit.close();
@@ -745,10 +745,7 @@ void main() {
         reason: 'ACP must never use the PTY transcript loader',
       );
       final adopted = verify(
-        () => seat.adoptExternalMessages(
-          captureAny(),
-          dropPendings: false,
-        ),
+        () => seat.adoptExternalMessages(captureAny(), dropPendings: false),
       ).captured;
       expect(adopted, isNotEmpty);
       final messages = adopted.last as List<AiMessage>;
@@ -763,10 +760,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       final adopted = verify(
-        () => seat.adoptExternalMessages(
-          captureAny(),
-          dropPendings: false,
-        ),
+        () => seat.adoptExternalMessages(captureAny(), dropPendings: false),
       ).captured;
       expect(adopted, isNotEmpty, reason: 'the loading state must be released');
       expect(adopted.last as List<AiMessage>, isEmpty);
@@ -797,9 +791,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       verifyNever(() => seat.adoptExternalMessages(any()));
-      verifyNever(
-        () => seat.adoptExternalMessages(any(), dropPendings: false),
-      );
+      verifyNever(() => seat.adoptExternalMessages(any(), dropPendings: false));
     },
   );
 
@@ -824,9 +816,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       verifyNever(() => seat.adoptExternalMessages(any()));
-      verifyNever(
-        () => seat.adoptExternalMessages(any(), dropPendings: false),
-      );
+      verifyNever(() => seat.adoptExternalMessages(any(), dropPendings: false));
     },
   );
 
@@ -862,7 +852,7 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
     );
     addTearDown(() async {
       await cubit.close();
@@ -942,7 +932,7 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
     );
     addTearDown(() async {
       await cubit.close();
@@ -996,7 +986,7 @@ void main() {
       final cubit = AcpChatRuntimeCubit(
         runtime: runtime,
         sessionId: 's1',
-        tool: CliTool.gemini,
+        tool: const AgentId('gemini'),
       );
       addTearDown(() async {
         await cubit.close();
@@ -1041,7 +1031,7 @@ void main() {
       final cubit = AcpChatRuntimeCubit(
         runtime: runtime,
         sessionId: 's1',
-        tool: CliTool.gemini,
+        tool: const AgentId('gemini'),
       );
       addTearDown(() async {
         await cubit.close();
@@ -1090,7 +1080,7 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
     );
     addTearDown(() async {
       await cubit.close();
@@ -1152,7 +1142,7 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
     );
     addTearDown(() async {
       await cubit.close();
@@ -1203,7 +1193,7 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's-mixed',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
       seatMemberId: 'lead',
     );
     addTearDown(() async {

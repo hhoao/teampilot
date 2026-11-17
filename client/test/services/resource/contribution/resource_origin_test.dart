@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/resource/contribution/resource_assembly_error.dart';
 import 'package:teampilot/services/resource/contribution/resource_assembly_result.dart';
 import 'package:teampilot/services/resource/contribution/resource_origin.dart';
 import 'package:teampilot/services/resource/cli_resource_provisioner.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   test('ContributionOrigin compares by all provenance fields', () {
@@ -32,17 +32,17 @@ void main() {
   });
 
   test('ResourceAssemblyException carries multiple structured diagnostics', () {
-    const diagnostics = [
+    final diagnostics = [
       ResourceAssemblyError.provider(
         resourceKind: ResourceContributionKind.prompt,
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         providerId: 'workspace-prompts',
         sourceId: 'readme',
         message: 'provider failed',
       ),
       ResourceAssemblyError.conflict(
         resourceKind: ResourceContributionKind.mcp,
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         providerId: 'team-mcp',
         message: 'conflicting server',
       ),
@@ -59,7 +59,7 @@ void main() {
     const errors = <ResourceAssemblyError>[
       ResourceAssemblyError.unsupported(
         resourceKind: ResourceContributionKind.skill,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         providerId: 'catalog',
         message: 'skill unsupported',
       ),
@@ -78,13 +78,13 @@ void main() {
   test('ResourceAssemblyError equality includes error kind', () {
     const provider = ResourceAssemblyError.provider(
       resourceKind: ResourceContributionKind.prompt,
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       providerId: 'provider',
       message: 'same fields',
     );
     const conflict = ResourceAssemblyError.conflict(
       resourceKind: ResourceContributionKind.prompt,
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       providerId: 'provider',
       message: 'same fields',
     );
@@ -99,14 +99,14 @@ void main() {
       const warning = ResourceAssemblyDiagnostic(
         severity: ResourceAssemblyDiagnosticSeverity.warning,
         resourceKind: ResourceContributionKind.skill,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         providerId: 'catalog',
         message: 'optional skill skipped',
       );
       const error = ResourceAssemblyDiagnostic(
         severity: ResourceAssemblyDiagnosticSeverity.error,
         resourceKind: ResourceContributionKind.hook,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         providerId: 'managed-hooks',
         message: 'required hook missing',
       );
@@ -126,7 +126,7 @@ void main() {
     const diagnostic = ResourceAssemblyDiagnostic(
       severity: ResourceAssemblyDiagnosticSeverity.warning,
       resourceKind: ResourceContributionKind.hook,
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       providerId: 'hook-materializer',
       message: 'optional hook skipped',
     );

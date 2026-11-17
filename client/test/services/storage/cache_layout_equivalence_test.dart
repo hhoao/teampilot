@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agents_bundle/register_all.g.dart';
 
 /// Frozen expectation table copied verbatim from the removed
 /// `WorkspaceCliCache.bindingFor` switch (Spec 10.4 T3). Kept independent of
@@ -51,7 +51,7 @@ void main() {
   setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
 
   test('every cli cache layout matches the frozen legacy table', () {
-    for (final cli in CliTool.values) {
+    for (final cli in builtInAgentIds) {
       final expected = _expected[cli.value];
       expect(
         expected,

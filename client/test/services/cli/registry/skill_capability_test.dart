@@ -1,9 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/codex/capabilities/skill.dart';
 import 'package:teampilot/services/cli/opencode/capabilities/skill.dart';
 import 'package:teampilot/services/cli/registry/capabilities/skill_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agents_bundle/register_all.g.dart';
 
 void main() {
   // CliToolRegistry.builtIn() exists and calls registerBuiltInCliTools internally.
@@ -11,7 +12,7 @@ void main() {
 
   test('every launchable CLI exposes a SkillCapability', () {
     final registry = buildRegistry();
-    for (final cli in CliTool.values) {
+    for (final cli in builtInAgentIds) {
       final cap = registry.capability<SkillCapability>(cli);
       expect(cap, isNotNull, reason: '$cli must expose SkillCapability');
     }
@@ -20,10 +21,14 @@ void main() {
   test('cursor uses "skills-cursor"; others use "skills"', () {
     final registry = buildRegistry();
     expect(
-      registry.capability<SkillCapability>(CliTool.cursor)!.skillsSubdir,
+      registry
+          .capability<SkillCapability>(const AgentId('cursor'))!
+          .skillsSubdir,
       'skills-cursor',
     );
-    for (final cli in CliTool.values.where((c) => c != CliTool.cursor)) {
+    for (final cli in builtInAgentIds.where(
+      (c) => c != const AgentId('cursor'),
+    )) {
       expect(
         registry.capability<SkillCapability>(cli)!.skillsSubdir,
         'skills',
@@ -34,7 +39,7 @@ void main() {
 
   test('every launchable CLI links skills as directories', () {
     final registry = buildRegistry();
-    for (final cli in CliTool.values) {
+    for (final cli in builtInAgentIds) {
       expect(
         registry.capability<SkillCapability>(cli)!.skillsRepresentation,
         ResourceRepresentation.linkedDirectory,
@@ -99,11 +104,11 @@ void main() {
     test('all launch CLIs expose SkillCapability', () {
       final registry = CliToolRegistry.builtIn();
       for (final cli in [
-        CliTool.claude,
-        CliTool.flashskyai,
-        CliTool.codex,
-        CliTool.opencode,
-        CliTool.cursor,
+        const AgentId('claude'),
+        const AgentId('flashskyai'),
+        const AgentId('codex'),
+        const AgentId('opencode'),
+        const AgentId('cursor'),
       ]) {
         expect(
           registry.capability<SkillCapability>(cli),
@@ -116,17 +121,17 @@ void main() {
     test(r'only codex uses the $ prefix', () {
       final registry = CliToolRegistry.builtIn();
       for (final cli in [
-        CliTool.claude,
-        CliTool.flashskyai,
-        CliTool.opencode,
-        CliTool.cursor,
+        const AgentId('claude'),
+        const AgentId('flashskyai'),
+        const AgentId('opencode'),
+        const AgentId('cursor'),
       ]) {
         final cap = registry.capability<SkillCapability>(cli);
         expect(cap?.skillInvocationPrefix, '/', reason: '$cli');
       }
       expect(
         registry
-            .capability<SkillCapability>(CliTool.codex)
+            .capability<SkillCapability>(const AgentId('codex'))
             ?.skillInvocationPrefix,
         r'$',
       );
@@ -134,7 +139,7 @@ void main() {
 
     test('opencode tool wires the space-prefixed syntax', () {
       final cap = CliToolRegistry.builtIn().capability<SkillCapability>(
-        CliTool.opencode,
+        const AgentId('opencode'),
       );
       expect(cap, isA<OpencodeSkillCapability>());
       expect(

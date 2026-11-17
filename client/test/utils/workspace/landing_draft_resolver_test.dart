@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/cli_preset.dart';
 import 'package:teampilot/models/landing_launch_context.dart';
 import 'package:teampilot/models/simple_launch_identity.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/home_workspace/landing_prefs_store.dart';
@@ -225,7 +224,7 @@ void main() {
       final identity = resolveLandingSimpleLaunchIdentity(
         presets: const [preset],
         presetId: 'preset-1',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         provider: 'claude-official',
         model: 'opus',
         effort: 'low',
@@ -244,7 +243,7 @@ void main() {
       final identity = resolveLandingSimpleLaunchIdentity(
         presets: const [preset],
         presetId: null,
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         provider: 'openai-official',
         model: 'o3',
         effort: 'medium',
@@ -345,7 +344,7 @@ void main() {
 
       final next = landingDraftSelectingCustom(
         base,
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         provider: 'openai-official',
         model: 'o3',
         effort: 'medium',
@@ -360,7 +359,7 @@ void main() {
   });
 
   group('enrichSimpleLaunchIdentityFromPreset', () {
-    const presets = [
+    final presets = [
       CliPreset(
         id: 'cursor-composer',
         name: 'Composer 2.5',

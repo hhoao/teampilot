@@ -1,9 +1,8 @@
 import 'package:teampilot_common/agent_id.dart';
-import '../../../services/cli/registry/agent_ports/app_agent_registry.dart';
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_ui/shared_ui.dart';
 
+import '../../../services/cli/registry/agent_ports/app_agent_registry.dart';
 import '../../../cubits/session_usage_cubit.dart';
 import '../../../l10n/l10n_extensions.dart';
 import '../../../widgets/cli/cli_brand_icon.dart';
@@ -35,7 +34,8 @@ class UsageFilterBar extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             _CliFilter(state: state, cubit: cubit),
-            if (state.cli == const AgentId('cursor') && state.cursorAccounts.isNotEmpty)
+            if (state.cli == const AgentId('cursor') &&
+                state.cursorAccounts.isNotEmpty)
               _CursorAccountFilter(state: state, cubit: cubit),
           ],
         ),
@@ -115,7 +115,7 @@ class _CliFilter extends StatelessWidget {
                       selected: state.cli == cli,
                       onTap: () => cubit.setCli(cli),
                       icon: CliBrandIcon(
-                        cli: legacyCliOf(cli),
+                        cli: cli,
                         size: context.tpIconSizes.md,
                         borderRadius: 4,
                         showBorder: false,

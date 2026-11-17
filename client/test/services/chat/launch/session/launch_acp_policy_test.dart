@@ -1,13 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/chat/launch/session/launch_acp_policy.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   test('dual-transport CLI follows requested on local/ssh/termux', () {
     for (final target in ['local', 'ssh:box', 'termux:default']) {
       expect(
         resolveAcpOnTarget(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           targetId: target,
           requested: true,
         ),
@@ -16,7 +16,7 @@ void main() {
       );
       expect(
         resolveAcpOnTarget(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           targetId: target,
           requested: false,
         ),
@@ -28,11 +28,11 @@ void main() {
 
   test('ACP-only CLIs are forced when the target supports ACP', () {
     for (final cli in [
-      CliTool.gemini,
-      CliTool.codebuddy,
-      CliTool.qoder,
-      CliTool.antigravity,
-      CliTool.grok,
+      const AgentId('gemini'),
+      const AgentId('codebuddy'),
+      const AgentId('qoder'),
+      const AgentId('antigravity'),
+      const AgentId('grok'),
     ]) {
       expect(
         resolveAcpOnTarget(cli: cli, targetId: 'ssh:box', requested: false),
@@ -49,12 +49,12 @@ void main() {
 
   test('WSL has no exec channel', () {
     expect(
-      acpAvailabilityFor(cli: CliTool.gemini, targetId: 'wsl:Ubuntu'),
+      acpAvailabilityFor(cli: const AgentId('gemini'), targetId: 'wsl:Ubuntu'),
       AcpAvailability.unsupported,
     );
     expect(
       resolveAcpOnTarget(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         targetId: 'wsl:Ubuntu',
         requested: true,
       ),
@@ -65,7 +65,7 @@ void main() {
   test('CLI without ACP is unsupported', () {
     expect(
       resolveAcpOnTarget(
-        cli: CliTool.flashskyai,
+        cli: const AgentId('flashskyai'),
         targetId: 'local',
         requested: true,
       ),
@@ -79,24 +79,27 @@ void main() {
 
   test('canChooseAcpTransport is true only for optional', () {
     expect(
-      canChooseAcpTransport(cli: CliTool.claude, targetId: 'ssh:box'),
+      canChooseAcpTransport(cli: const AgentId('claude'), targetId: 'ssh:box'),
       isTrue,
     );
     expect(
-      canChooseAcpTransport(cli: CliTool.gemini, targetId: 'ssh:box'),
+      canChooseAcpTransport(cli: const AgentId('gemini'), targetId: 'ssh:box'),
       isFalse,
     );
     expect(
-      canChooseAcpTransport(cli: CliTool.claude, targetId: 'wsl:Ubuntu'),
+      canChooseAcpTransport(
+        cli: const AgentId('claude'),
+        targetId: 'wsl:Ubuntu',
+      ),
       isFalse,
     );
   });
 
   test('acpForcedByCli is capability-only', () {
-    expect(acpForcedByCli(CliTool.gemini), isTrue);
-    expect(acpForcedByCli(CliTool.antigravity), isTrue);
-    expect(acpForcedByCli(CliTool.grok), isTrue);
-    expect(acpForcedByCli(CliTool.claude), isFalse);
+    expect(acpForcedByCli(const AgentId('gemini')), isTrue);
+    expect(acpForcedByCli(const AgentId('antigravity')), isTrue);
+    expect(acpForcedByCli(const AgentId('grok')), isTrue);
+    expect(acpForcedByCli(const AgentId('claude')), isFalse);
     expect(acpForcedByCli(null), isFalse);
   });
 }

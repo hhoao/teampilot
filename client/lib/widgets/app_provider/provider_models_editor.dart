@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:shared_ui/shared_ui.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../l10n/l10n_extensions.dart';
 import '../../models/app_provider_config.dart';
 import '../../services/cli/registry/capabilities/provider_capability.dart';
 import '../../services/cli/registry/cli_tool_registry.dart';
 import '../../services/cli/registry/cli_tool_registry_scope.dart';
-import 'package:shared_ui/shared_ui.dart';
 
 /// One model row stored under `provider.config['models']`.
 @immutable
@@ -68,7 +69,7 @@ class ProviderModelsEditor extends StatelessWidget {
     super.key,
   });
 
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final AppProviderConfig Function() draftProvider;
   final Map<String, Object?>? models;
   final String defaultModel;

@@ -1,10 +1,10 @@
 import 'package:teampilot_common/agent_id.dart';
-import '../../../models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../models/agent_identity.dart';
 import '../../../cubits/ai_feature_settings_cubit.dart';
 import '../../../cubits/app_provider_cubit.dart';
 import '../../../l10n/l10n_extensions.dart';
@@ -61,7 +61,7 @@ class _GenerateSettingsDialog extends StatefulWidget {
 
 class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
   TeamMode _teamMode = TeamMode.mixed;
-  AgentIdentityRef _nativeCli = kDefaultCli;
+  AgentIdentityRef _nativeCli = kDefaultAgentId;
   bool _retainBuilderSession = false;
   final List<_PoolRow> _rows = [];
   final _minimumMemberCountController = TextEditingController();
@@ -98,7 +98,7 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
       globalPresets: widget.presets,
     );
     _generator = SimpleLaunchFourTuple(
-      cli: cliToolOf(resolved.cli) ?? kDefaultCli,
+      cli: resolved.cli,
       providerId: resolved.providerId,
       modelId: resolved.model,
       effort: resolved.effort,
@@ -115,10 +115,10 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
     final nativeClis = _nativeCliItems;
     setState(() {
       _teamMode = settings.teamMode;
-      final effectiveNative = legacyCliOf(settings.nativeCli);
+      final effectiveNative = settings.nativeCli;
       _nativeCli = nativeClis.contains(effectiveNative)
           ? effectiveNative
-          : (nativeClis.firstOrNull ?? kDefaultCli);
+          : (nativeClis.firstOrNull ?? kDefaultAgentId);
       _retainBuilderSession = settings.retainBuilderSession;
       _minimumMemberCountController.text = '${settings.minimumMemberCount}';
       _rows
@@ -127,7 +127,7 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
           for (final entry in settings.modelPool)
             _PoolRow(
               id: entry.id,
-              cli: legacyCliOf(entry.cli),
+              cli: entry.cli,
               provider: entry.provider,
               model: entry.model,
               effort: entry.effort,
@@ -221,7 +221,7 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
       if (firstMatching != null) {
         _nativeCli = firstMatching.cli;
       } else if (!nativeClis.contains(_nativeCli)) {
-        _nativeCli = nativeClis.firstOrNull ?? kDefaultCli;
+        _nativeCli = nativeClis.firstOrNull ?? kDefaultAgentId;
       }
     });
   }

@@ -34,7 +34,7 @@ void main() {
   test('personal Claude acp true persists true', () async {
     final session = (await repo.createSession(
       workspaceId,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       acp: true,
     )).session;
     expect(session.acp, isTrue);
@@ -43,7 +43,7 @@ void main() {
   test('personal Claude acp true persists ask permission', () async {
     final session = (await repo.createSession(
       workspaceId,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       acp: true,
       acpPermission: LaunchSecurityPolicy.ask,
     )).session;
@@ -59,7 +59,7 @@ void main() {
   test('personal Claude default persists false', () async {
     final session = (await repo.createSession(
       workspaceId,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
     )).session;
     expect(session.acp, isFalse);
   });
@@ -76,7 +76,7 @@ void main() {
 
       final pty = (await repo.createSession(
         workspaceId,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       )).session;
       final ptyRaw = sessionJson(pty.sessionId);
       expect(ptyRaw.containsKey('acp'), isTrue);
@@ -85,7 +85,7 @@ void main() {
 
       final acp = (await repo.createSession(
         workspaceId,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         acp: true,
       )).session;
       expect(sessionJson(acp.sessionId)['acp'], isTrue);
@@ -94,7 +94,7 @@ void main() {
         workspaceId,
         sessionTeam: 'team-explicit-acp',
         rosterMembers: const [TeamMemberConfig(id: 'lead', name: 'Lead')],
-        memberClis: const {'lead': CliTool.claude},
+        memberClis: {'lead': const AgentId('claude')},
         seedClaudeMemberAcp: false,
       )).session;
       final mixedRaw = sessionJson(mixed.sessionId);
@@ -110,7 +110,7 @@ void main() {
   test('personal Claude acp false persists fullAccess permission', () async {
     final session = (await repo.createSession(
       workspaceId,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       acp: false,
       acpPermission: LaunchSecurityPolicy.ask,
     )).session;
@@ -121,7 +121,7 @@ void main() {
   test('personal Gemini persists true even when acp is false', () async {
     final session = (await repo.createSession(
       workspaceId,
-      cli: CliTool.gemini,
+      cli: const AgentId('gemini'),
       acp: false,
     )).session;
     expect(session.acp, isTrue);
@@ -130,7 +130,7 @@ void main() {
   test('personal CodeBuddy persists true even when acp is false', () async {
     final session = (await repo.createSession(
       workspaceId,
-      cli: CliTool.codebuddy,
+      cli: const AgentId('codebuddy'),
       acp: false,
     )).session;
     expect(session.acp, isTrue);
@@ -142,7 +142,7 @@ void main() {
     ]);
     final session = (await repo.createSession(
       wsl.workspaceId,
-      cli: CliTool.gemini,
+      cli: const AgentId('gemini'),
       acp: false,
     )).session;
     expect(session.acp, isFalse);
@@ -154,7 +154,7 @@ void main() {
     ]);
     final session = (await repo.createSession(
       remote.workspaceId,
-      cli: CliTool.antigravity,
+      cli: const AgentId('antigravity'),
       acp: false,
     )).session;
     expect(session.acp, isTrue);
@@ -167,7 +167,7 @@ void main() {
     ]);
     final session = (await repo.createSession(
       mixed.workspaceId,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       workingDirectory: '/remote',
       acp: true,
     )).session;
@@ -178,7 +178,7 @@ void main() {
   test('personal Gemini acp false + acpPermission ask persists ask', () async {
     final session = (await repo.createSession(
       workspaceId,
-      cli: CliTool.gemini,
+      cli: const AgentId('gemini'),
       acp: false,
       acpPermission: LaunchSecurityPolicy.ask,
     )).session;
@@ -198,10 +198,10 @@ void main() {
       workspaceId,
       sessionTeam: 'team-1',
       rosterMembers: const [TeamMemberConfig(id: 'team-lead', name: 'Lead')],
-      memberClis: const {'team-lead': CliTool.claude},
-      cli: CliTool.gemini,
+      memberClis: {'team-lead': const AgentId('claude')},
+      cli: const AgentId('gemini'),
       acp: true,
-      members: const [
+      members: [
         SessionMemberBinding(
           rosterMemberId: 'team-lead',
           taskId: 'task-lead',
@@ -221,7 +221,7 @@ void main() {
         workspaceId,
         sessionTeam: 'team-1',
         rosterMembers: const [TeamMemberConfig(id: 'gem', name: 'Gem')],
-        memberClis: const {'gem': CliTool.gemini},
+        memberClis: {'gem': const AgentId('gemini')},
       );
       final loaded = await repo.loadSessionsForWorkspace(workspaceId);
       final session = loaded.singleWhere(
@@ -238,7 +238,7 @@ void main() {
       workspaceId,
       sessionTeam: 'team-claude-on',
       rosterMembers: const [TeamMemberConfig(id: 'lead', name: 'Lead')],
-      memberClis: const {'lead': CliTool.claude},
+      memberClis: {'lead': const AgentId('claude')},
     )).session;
     expect(on.acp, isFalse);
     expect(on.members.single.acp, isTrue);
@@ -247,7 +247,7 @@ void main() {
       workspaceId,
       sessionTeam: 'team-claude-off',
       rosterMembers: const [TeamMemberConfig(id: 'lead', name: 'Lead')],
-      memberClis: const {'lead': CliTool.claude},
+      memberClis: {'lead': const AgentId('claude')},
       seedClaudeMemberAcp: false,
     )).session;
     expect(off.members.single.acp, isFalse);
@@ -258,7 +258,7 @@ void main() {
       workspaceId,
       sessionTeam: 'team-codex-on',
       rosterMembers: const [TeamMemberConfig(id: 'lead', name: 'Lead')],
-      memberClis: const {'lead': CliTool.codex},
+      memberClis: {'lead': const AgentId('codex')},
     )).session;
     expect(on.acp, isFalse);
     expect(on.members.single.acp, isTrue);
@@ -267,7 +267,7 @@ void main() {
       workspaceId,
       sessionTeam: 'team-codex-off',
       rosterMembers: const [TeamMemberConfig(id: 'lead', name: 'Lead')],
-      memberClis: const {'lead': CliTool.codex},
+      memberClis: {'lead': const AgentId('codex')},
       seedCodexMemberAcp: false,
     )).session;
     expect(off.members.single.acp, isFalse);
@@ -280,7 +280,7 @@ void main() {
         workspaceId,
         sessionTeam: 'team-claude-ask',
         rosterMembers: const [TeamMemberConfig(id: 'lead', name: 'Lead')],
-        memberClis: const {'lead': CliTool.claude},
+        memberClis: {'lead': const AgentId('claude')},
         acpPermission: LaunchSecurityPolicy.ask,
       );
       expect(created.session.acp, isFalse);
@@ -306,7 +306,7 @@ void main() {
       workspaceId,
       sessionTeam: 'team-1',
       rosterMembers: const [TeamMemberConfig(id: 'gem', name: 'Gem')],
-      memberClis: const {'gem': CliTool.gemini},
+      memberClis: {'gem': const AgentId('gemini')},
     )).session;
     expect(session.acp, isFalse);
     expect(session.members.single.acp, isTrue);

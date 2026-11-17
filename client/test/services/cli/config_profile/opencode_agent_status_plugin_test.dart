@@ -20,6 +20,7 @@ import 'package:teampilot/services/resource/providers/runtime_event_hook_contrib
 import 'package:teampilot/services/storage/runtime_layout.dart';
 import 'package:teampilot/services/cli/registry/cli_bootstrap.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+
 import '../../../support/in_memory_filesystem.dart';
 
 void main() {
@@ -34,7 +35,7 @@ void main() {
     OpencodeProviderCapability capability,
     ConfigProfileLaunchContext ctx,
   ) => capability.materializeSessionHome(
-    sessionHomeContextFromLaunch(ctx, CliTool.opencode),
+    sessionHomeContextFromLaunch(ctx, const AgentId('opencode')),
   );
 
   Map<String, Object?> mergeRuntimePlugin(
@@ -56,7 +57,10 @@ void main() {
               memberId: memberId,
             )
             .provide(
-              HookProviderContext(cli: CliTool.opencode, supportsHttp: false),
+              HookProviderContext(
+                cli: const AgentId('opencode'),
+                supportsHttp: false,
+              ),
             )
             .map((contribution) => contribution.entry)
             .toList();

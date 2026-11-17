@@ -1,4 +1,5 @@
 import 'package:teampilot_common/agent_id.dart';
+
 import '../../../agent_status/agent_status_event.dart';
 import '../../../agent_runtime/runtime_event.dart';
 import '../../../../models/hook_entry.dart';
@@ -43,7 +44,10 @@ final class ClaudeChatInteraction
 
   @override
   List<HookEntry> managedHookEntries(RuntimeEventHookContext context) =>
-      managedRuntimeEventHookEntries(cli: const AgentId('claude'), context: context);
+      managedRuntimeEventHookEntries(
+        cli: const AgentId('claude'),
+        context: context,
+      );
 
   @override
   bool get supportsStructuredAsk => true;

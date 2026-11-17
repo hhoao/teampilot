@@ -23,11 +23,11 @@ import 'package:teampilot/widgets/compose/compose_menu_chip.dart';
 import 'package:teampilot/widgets/compose/compose_model_preset_chip.dart';
 import 'package:teampilot/widgets/compose/compose_permission_chip.dart';
 import 'package:teampilot/widgets/compose/workspace_compose_card.dart';
+import 'package:teampilot/services/storage/home_storage.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
-import 'package:teampilot/services/storage/home_storage.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Acceptance coverage for session history continue chrome (design §Acceptance).
 void main() {
@@ -86,7 +86,7 @@ void main() {
         ]);
         final created = (await repo.createSession(
           workspace.workspaceId,
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           provider: 'anthropic',
           model: 'claude-sonnet',
           effort: 'high',
@@ -96,7 +96,7 @@ void main() {
         final patched = controller.patchPreset(
           session: created,
           preset: claudePreset(),
-          lockedCli: CliTool.claude,
+          lockedCli: const AgentId('claude'),
         );
         expect(patched, isNotNull);
         await controller.persistPreset(repo: repo, patched: patched!);
@@ -152,7 +152,7 @@ void main() {
         session: session,
         preset: claudePreset(),
         memberId: 'builder-0',
-        lockedCli: CliTool.claude,
+        lockedCli: const AgentId('claude'),
       );
       expect(patched, isNotNull);
 
@@ -190,7 +190,7 @@ void main() {
       ]);
       final created = (await repo.createSession(
         workspace.workspaceId,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         presetId: 'preset-a',
         provider: 'anthropic',
         model: 'claude-sonnet',
@@ -199,7 +199,7 @@ void main() {
       final patched = controller.patchPreset(
         session: created,
         preset: claudePreset().copyWith(cli: AgentId('codex')),
-        lockedCli: CliTool.claude,
+        lockedCli: const AgentId('claude'),
       );
       expect(patched, isNull);
 
@@ -215,7 +215,11 @@ void main() {
         name: 'Team',
         cli: AgentId('cursor'),
         members: [
-          TeamMemberConfig(id: 'team-lead', name: 'Lead', cli: AgentId('cursor')),
+          TeamMemberConfig(
+            id: 'team-lead',
+            name: 'Lead',
+            cli: AgentId('cursor'),
+          ),
         ],
       );
       final session = AppSession(
@@ -338,7 +342,7 @@ void main() {
       ]);
       final session = (await repo.createSession(
         workspace.workspaceId,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         provider: 'anthropic',
         model: 'claude-sonnet',
         presetId: 'preset-a',
@@ -349,7 +353,7 @@ void main() {
         await cubit.setSessionContinuePreset(
           sessionId: session.sessionId,
           preset: claudePreset(),
-          lockedCli: CliTool.claude,
+          lockedCli: const AgentId('claude'),
         ),
         isTrue,
       );
@@ -394,7 +398,7 @@ void main() {
         ]);
         final session = (await repo.createSession(
           workspace.workspaceId,
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           provider: 'anthropic',
           model: 'claude-sonnet',
           effort: 'high',

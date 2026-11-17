@@ -1,13 +1,14 @@
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/ai_history/tool_call_categories.dart';
 import 'package:teampilot/services/cli/registry/capabilities/ai_history_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agents_bundle/register_all.g.dart';
 
 void main() {
   final registry = CliToolRegistry.builtIn();
-  final clis = CliTool.values.where((c) => registry.tryGet(c) != null);
+  final clis = builtInAgentIds.where((c) => registry.tryGet(c) != null);
 
   AiToolCallPart tool(String name) =>
       AiToolCallPart(toolCallId: '1', toolName: name);
@@ -60,7 +61,7 @@ void main() {
 
   test('cursor maps execute to command', () {
     final resolver = registry
-        .capability<AiHistoryCapability>(CliTool.cursor)!
+        .capability<AiHistoryCapability>(const AgentId('cursor'))!
         .categoryResolver;
     expect(resolver.resolve(tool('execute')), AiToolCallCategory.command);
   });

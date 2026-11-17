@@ -23,10 +23,10 @@ import 'package:teampilot/services/chat/conversation/compose/compose_draft.dart'
 import 'package:teampilot/services/chat/conversation/compose/compose_draft_cache.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_draft_store.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 
 import '../support/post_frame_test_harness.dart';
 import '../support/in_memory_filesystem.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 
 String _executable() => 'flashskyai';
 
@@ -396,9 +396,9 @@ void main() {
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
         cliExecutableResolver: (cli) =>
-            cli.value == CliTool.claude.value
-                ? '/opt/bin/claude'
-                : 'flashskyai',
+            cli.value == const AgentId('claude').value
+            ? '/opt/bin/claude'
+            : 'flashskyai',
         terminalSessionFactory:
             ({required String executable, int scrollbackLines = 10000}) {
               executables.add(executable);
@@ -491,7 +491,7 @@ void main() {
             workspace: workspace,
             isPersonal: true,
             repo: repo,
-            cli: CliTool.claude,
+            cli: const AgentId('claude'),
           ),
         );
 
@@ -525,7 +525,9 @@ void main() {
           sessionTeam: team.id,
           rosterMembers: team.members,
 
-          memberClis: {for (final m in team.members) m.id: CliTool.claude},
+          memberClis: {
+            for (final m in team.members) m.id: const AgentId('claude'),
+          },
         )).session;
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
@@ -583,7 +585,9 @@ void main() {
           rosterMembers: team.members,
           seedClaudeMemberAcp: false,
 
-          memberClis: {for (final m in team.members) m.id: CliTool.claude},
+          memberClis: {
+            for (final m in team.members) m.id: const AgentId('claude'),
+          },
         )).session;
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
@@ -656,14 +660,18 @@ void main() {
           sessionTeam: team.id,
           rosterMembers: team.members,
 
-          memberClis: {for (final m in team.members) m.id: CliTool.claude},
+          memberClis: {
+            for (final m in team.members) m.id: const AgentId('claude'),
+          },
         )).session;
         final sessionB = (await repo.createSession(
           workspaceB.workspaceId,
           sessionTeam: team.id,
           rosterMembers: team.members,
 
-          memberClis: {for (final m in team.members) m.id: CliTool.claude},
+          memberClis: {
+            for (final m in team.members) m.id: const AgentId('claude'),
+          },
         )).session;
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
@@ -733,7 +741,9 @@ void main() {
         sessionTeam: team.id,
         rosterMembers: team.members,
 
-        memberClis: {for (final m in team.members) m.id: CliTool.claude},
+        memberClis: {
+          for (final m in team.members) m.id: const AgentId('claude'),
+        },
       )).session;
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
@@ -867,7 +877,9 @@ void main() {
           sessionTeam: team.id,
           rosterMembers: team.members,
 
-          memberClis: {for (final m in team.members) m.id: CliTool.claude},
+          memberClis: {
+            for (final m in team.members) m.id: const AgentId('claude'),
+          },
         )).session;
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
@@ -1105,7 +1117,9 @@ void main() {
           sessionTeam: team.id,
           rosterMembers: team.members,
 
-          memberClis: {for (final m in team.members) m.id: CliTool.claude},
+          memberClis: {
+            for (final m in team.members) m.id: const AgentId('claude'),
+          },
         )).session;
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
@@ -1113,7 +1127,9 @@ void main() {
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
           cliExecutableResolver: (cli) =>
-              cli.value == CliTool.claude.value ? 'claude' : 'flashskyai',
+              cli.value == const AgentId('claude').value
+              ? 'claude'
+              : 'flashskyai',
           sessionRepository: repo,
           terminalSessionFactory:
               ({required String executable, int scrollbackLines = 10000}) {
@@ -1169,7 +1185,9 @@ void main() {
         rosterMembers: team.members,
         seedClaudeMemberAcp: false,
 
-        memberClis: {for (final m in team.members) m.id: CliTool.claude},
+        memberClis: {
+          for (final m in team.members) m.id: const AgentId('claude'),
+        },
       )).session;
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
@@ -1251,7 +1269,9 @@ void main() {
           rosterMembers: team.members,
           seedClaudeMemberAcp: false,
 
-          memberClis: {for (final m in team.members) m.id: CliTool.claude},
+          memberClis: {
+            for (final m in team.members) m.id: const AgentId('claude'),
+          },
         )).session;
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
@@ -1338,7 +1358,9 @@ void main() {
           rosterMembers: team.members,
           seedClaudeMemberAcp: false,
 
-          memberClis: {for (final m in team.members) m.id: CliTool.claude},
+          memberClis: {
+            for (final m in team.members) m.id: const AgentId('claude'),
+          },
         )).session;
         final cubit = ChatCubit(
           executableResolver: () => 'true',
@@ -1414,7 +1436,9 @@ void main() {
           sessionTeam: team.id,
           rosterMembers: team.members,
 
-          memberClis: {for (final m in team.members) m.id: CliTool.claude},
+          memberClis: {
+            for (final m in team.members) m.id: const AgentId('claude'),
+          },
         );
 
         final postFrame = PostFrameTestHarness();

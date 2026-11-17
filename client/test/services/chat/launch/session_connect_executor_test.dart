@@ -1,6 +1,6 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/session/session_open_request.dart';
@@ -60,7 +60,7 @@ void main() {
   test(
     'simple claude acp session attaches ACP and skips shell stages',
     () async {
-      job = _job(cli: CliTool.claude, acp: true, simple: true);
+      job = _job(cli: const AgentId('claude'), acp: true, simple: true);
 
       await executor.execute(job);
 
@@ -71,7 +71,7 @@ void main() {
   );
 
   test('simple claude PTY session falls through to the shell', () async {
-    job = _job(cli: CliTool.claude, acp: false, simple: true);
+    job = _job(cli: const AgentId('claude'), acp: false, simple: true);
 
     await executor.execute(job);
 
@@ -82,7 +82,7 @@ void main() {
   test(
     'simple codex acp session attaches ACP and skips shell stages',
     () async {
-      job = _job(cli: CliTool.codex, acp: true, simple: true);
+      job = _job(cli: const AgentId('codex'), acp: true, simple: true);
 
       await executor.execute(job);
 
@@ -93,7 +93,7 @@ void main() {
   );
 
   test('simple codex PTY session falls through to the shell', () async {
-    job = _job(cli: CliTool.codex, acp: false, simple: true);
+    job = _job(cli: const AgentId('codex'), acp: false, simple: true);
 
     await executor.execute(job);
 
@@ -230,7 +230,7 @@ void main() {
     // Opening an ACP session with "start terminal on open" off must not spawn
     // the agent: staging is enough, the runtime attaches on the first send.
     job = _job(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       acp: true,
       simple: true,
       connectShell: false,
@@ -368,7 +368,7 @@ void main() {
 SessionConnectJob _job({
   bool connectShell = true,
   bool propagateErrors = false,
-  CliTool? cli,
+  AgentIdentityRef? cli,
   bool acp = false,
   bool simple = false,
   List<TeamMemberConfig>? members,
@@ -501,7 +501,7 @@ class _FakePreparation implements SessionConnectPreparationPort {
     return (
       team: job.team,
       member: resolvedMember ?? job.member!,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
     );
   }
 

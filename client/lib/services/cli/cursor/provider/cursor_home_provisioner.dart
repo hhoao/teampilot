@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../../models/hook_entry.dart';
 import '../../../../models/team_config.dart';
 import '../../../catalog/catalog_mcp_policy.dart';
@@ -56,7 +58,7 @@ final class CursorHomeProvisioner {
   Iterable<PromptContributionProvider> get _promptProviders => [
     _promptProvision as PromptContributionProvider,
     ...CliToolRegistry.builtIn()
-        .providersOf<PromptContributionProvider>(CliTool.cursor)
+        .providersOf<PromptContributionProvider>(const AgentId('cursor'))
         .whereType<WorkspaceBaseInfoCapability>(),
   ];
 
@@ -106,7 +108,7 @@ final class CursorHomeProvisioner {
       await _mergeCatalogReadPermissions(memberHome);
       if (promptAlreadyMaterialized) return;
       await const PromptHubService().provisionForCli(
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
         capability: _promptProvision,
         providers: _promptProviders,
         ctx: PromptMaterializeContext(
@@ -167,7 +169,7 @@ final class CursorHomeProvisioner {
     );
     await _stampLaunchModel(memberHome, member.model);
     await const PromptHubService().provisionForCli(
-      cli: CliTool.cursor,
+      cli: const AgentId('cursor'),
       capability: _promptProvision,
       providers: _promptProviders,
       ctx: PromptMaterializeContext(
@@ -304,7 +306,7 @@ final class CursorHomeProvisioner {
     await layout.ensureSessionInheritsCliCache(
       workspaceId: workspace,
       sessionId: session,
-      tool: CliTool.cursor,
+      tool: const AgentId('cursor'),
       providerId: providerId,
       memberId: memberId,
     );
@@ -337,7 +339,7 @@ final class CursorHomeProvisioner {
       entries: [
         ...const HookSeatContextCompleter().busAwarenessHooks(
           member: member,
-          cli: CliTool.cursor,
+          cli: const AgentId('cursor'),
         ),
         ...const HookSeatContextCompleter().busIdleHooks(
           idle: busIdle,

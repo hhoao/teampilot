@@ -5,13 +5,13 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
-import 'package:teampilot/models/app_provider_config.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/cli/codex/provider/codex_cc_switch_import.dart';
 import 'package:teampilot/services/cli/codex/provider/codex_toml_parser.dart';
 import 'package:teampilot/services/provider/provider_import_service.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
+
 import '../../../support/post_frame_test_harness.dart';
 
 void main() {
@@ -119,7 +119,7 @@ rmcp_client = true
           repository: repository,
           storage: buildTestHomeStorage(),
         );
-        await service.importForCli(CliTool.codex, onlyIfEmpty: false);
+        await service.importForCli(const AgentId('codex'), onlyIfEmpty: false);
 
         final codex = await repository.loadProviders(const AgentId('codex'));
         final current = codex.singleWhere((p) => p.id == currentId);
@@ -184,7 +184,7 @@ rmcp_client = true
         repository: repository,
         storage: buildTestHomeStorage(),
       );
-      await service.importForCli(CliTool.codex, onlyIfEmpty: false);
+      await service.importForCli(const AgentId('codex'), onlyIfEmpty: false);
 
       final codex = await repository.loadProviders(const AgentId('codex'));
       final other = codex.singleWhere(

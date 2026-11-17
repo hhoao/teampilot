@@ -344,7 +344,7 @@ gemini-3.8-flash-medium  Gemini 3.8 Flash (Medium)
             paths: service,
             catalog: service,
           ),
-          CliTool.antigravity,
+          const AgentId('antigravity'),
         ),
       );
     }

@@ -15,6 +15,7 @@ import 'package:teampilot/services/resource/assemblers/prompt_assembler.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot/services/storage/runtime_layout.dart';
+
 import '../../../support/in_memory_filesystem.dart';
 
 void main() {
@@ -22,7 +23,7 @@ void main() {
     OpencodeProviderCapability capability,
     ConfigProfileLaunchContext ctx,
   ) => capability.materializeSessionHome(
-    sessionHomeContextFromLaunch(ctx, CliTool.opencode),
+    sessionHomeContextFromLaunch(ctx, const AgentId('opencode')),
   );
 
   test(
@@ -60,7 +61,11 @@ void main() {
   });
 
   test('external directories remain config-only and are not argv flags', () {
-    const team = TeamProfile(id: 'team', name: 'Team', cli: AgentId('opencode'));
+    const team = TeamProfile(
+      id: 'team',
+      name: 'Team',
+      cli: AgentId('opencode'),
+    );
     const member = TeamMemberConfig(
       id: 'member',
       name: 'Member',
@@ -141,7 +146,7 @@ void main() {
         responsibilities: 'You are the reviewer.',
       );
       final specs = await const OpencodePromptCapability().provide(
-        PromptProviderContext(cli: CliTool.opencode, member: member),
+        PromptProviderContext(cli: const AgentId('opencode'), member: member),
       );
 
       expect(specs, isNotEmpty);
@@ -162,7 +167,7 @@ void main() {
     );
     final specs = await const OpencodePromptCapability().provide(
       PromptProviderContext(
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         member: member,
         mixed: true,
         additionalDirectories: ['/abs/missing/repo'],
@@ -376,7 +381,7 @@ Future<PromptDocument> _document({
 }) async {
   return (await PromptAssembler().assemble(
     context: PromptProviderContext(
-      cli: CliTool.opencode,
+      cli: const AgentId('opencode'),
       member: member,
       mixed: mixed,
       additionalDirectories: additionalDirectories,

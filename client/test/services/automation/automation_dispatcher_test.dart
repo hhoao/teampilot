@@ -226,7 +226,7 @@ void main() {
       workspaceId: 'ws1',
       sessionTeam: 'team-1',
       createdAt: 1,
-      members: const [
+      members: [
         SessionMemberBinding(
           rosterMemberId: 'builder-1',
           typeId: 'builder',

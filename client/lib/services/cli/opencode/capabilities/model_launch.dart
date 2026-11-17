@@ -1,4 +1,5 @@
-import '../../../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../registry/launch/cli_launch_arg_contribution.dart';
 import '../../registry/launch/cli_launch_arg_provider.dart';
 import '../../registry/launch/cli_launch_capability_error.dart';
@@ -32,7 +33,7 @@ final class OpencodeModelLaunch implements CliLaunchArgProvider {
     final model = context.member.model.trim();
     if (provider.isNotEmpty && model.isEmpty) {
       throw const CliLaunchCapabilityException(
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         contributionKey: 'opencode-model',
         reason: 'OpenCode requires a model when a provider is selected.',
       );

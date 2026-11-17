@@ -1,6 +1,6 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -177,10 +177,13 @@ ComposePermissionControl? landingAcpPermissionControl({
       ? stampedLandingMembers(
           team: selectedTeam,
           workspace: workspace,
-          seedClaudeMemberAcp: readAcpDefault(context, CliTool.claude),
-          seedCodexMemberAcp: readAcpDefault(context, CliTool.codex),
-          seedCursorMemberAcp: readAcpDefault(context, CliTool.cursor),
-          seedOpencodeMemberAcp: readAcpDefault(context, CliTool.opencode),
+          seedClaudeMemberAcp: readAcpDefault(context, const AgentId('claude')),
+          seedCodexMemberAcp: readAcpDefault(context, const AgentId('codex')),
+          seedCursorMemberAcp: readAcpDefault(context, const AgentId('cursor')),
+          seedOpencodeMemberAcp: readAcpDefault(
+            context,
+            const AgentId('opencode'),
+          ),
           globalPresets: presets,
           acpPermission: current,
         )

@@ -1,6 +1,6 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/session/acp/acp_chat_runtime_cubit.dart';
@@ -204,7 +204,7 @@ Future<AcpChatRuntimeCubit> _readyCubit() async {
   final cubit = AcpChatRuntimeCubit(
     runtime: _FakeAcpRuntime(),
     sessionId: 'sess',
-    tool: CliTool.gemini,
+    tool: const AgentId('gemini'),
   );
   await cubit.start(
     executable: 'gemini',
@@ -217,7 +217,7 @@ Future<AcpChatRuntimeCubit> _readyCubit() async {
 AcpChatRuntimeCubit _launchingCubit() => AcpChatRuntimeCubit(
   runtime: _FakeAcpRuntime(),
   sessionId: 'sess',
-  tool: CliTool.gemini,
+  tool: const AgentId('gemini'),
 );
 
 Future<AcpChatRuntimeCubit> _endedCubit() async {

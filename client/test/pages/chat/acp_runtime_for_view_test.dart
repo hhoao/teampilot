@@ -77,7 +77,7 @@ AcpChatRuntimeCubit _cubit(String sessionId, {String seatMemberId = 'acp'}) {
   return AcpChatRuntimeCubit(
     runtime: _FakeAcpRuntime(),
     sessionId: sessionId,
-    tool: CliTool.gemini,
+    tool: const AgentId('gemini'),
     seatMemberId: seatMemberId,
   );
 }

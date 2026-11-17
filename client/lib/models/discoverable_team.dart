@@ -464,7 +464,7 @@ class DiscoverableTeam {
   /// teamMode as declared in the manifest; null when not written.
   final TeamMode? _teamMode;
 
-  /// Effective CLI: declared value or [CliTool.claude].
+  /// Effective CLI: declared value or [const AgentId('claude')].
   AgentId get cli => _cli ?? kDefaultAgentId;
 
   /// Effective team mode: declared value or [TeamMode.native].

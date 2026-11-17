@@ -61,7 +61,11 @@ void main() {
   test('Cursor filters blank directories and normalizes WSL paths', () {
     expect(
       _assemble(
-        team: const TeamProfile(id: 'team', name: 'Team', cli: AgentId('cursor')),
+        team: const TeamProfile(
+          id: 'team',
+          name: 'Team',
+          cli: AgentId('cursor'),
+        ),
         member: const TeamMemberConfig(id: 'member', name: 'Member'),
         workingDirectory: r'C:\work\root',
         additionalDirectories: const [' ', r'D:\repo\one', '', r'E:\repo\two'],
@@ -82,7 +86,11 @@ void main() {
   test('Cursor omits --model; picker id is stamped into cli-config only', () {
     expect(
       _assemble(
-        team: const TeamProfile(id: 'team', name: 'Team', cli: AgentId('cursor')),
+        team: const TeamProfile(
+          id: 'team',
+          name: 'Team',
+          cli: AgentId('cursor'),
+        ),
         member: const TeamMemberConfig(
           id: 'member',
           name: 'Member',
@@ -93,7 +101,11 @@ void main() {
     );
     expect(
       _assemble(
-        team: const TeamProfile(id: 'team', name: 'Team', cli: AgentId('cursor')),
+        team: const TeamProfile(
+          id: 'team',
+          name: 'Team',
+          cli: AgentId('cursor'),
+        ),
         member: const TeamMemberConfig(
           id: 'member',
           name: 'Member',
@@ -104,7 +116,11 @@ void main() {
     );
     expect(
       _assemble(
-        team: const TeamProfile(id: 'team', name: 'Team', cli: AgentId('cursor')),
+        team: const TeamProfile(
+          id: 'team',
+          name: 'Team',
+          cli: AgentId('cursor'),
+        ),
         member: const TeamMemberConfig(
           id: 'member',
           name: 'Member',
@@ -118,7 +134,11 @@ void main() {
   test('Cursor permission provider emits --force only for full access', () {
     expect(
       _assemble(
-        team: const TeamProfile(id: 'team', name: 'Team', cli: AgentId('cursor')),
+        team: const TeamProfile(
+          id: 'team',
+          name: 'Team',
+          cli: AgentId('cursor'),
+        ),
         member: const TeamMemberConfig(id: 'member', name: 'Member'),
       ),
       ['--force'],
@@ -192,7 +212,7 @@ void main() {
           isA<CliLaunchCapabilityException>().having(
             (error) => error.cli,
             'cli',
-            CliTool.cursor,
+            const AgentId('cursor'),
           ),
         ),
       );
@@ -276,7 +296,7 @@ CliToolRegistry _registryWithEmptyCursorTool() {
 
 final class _EmptyCursorTool implements CliToolDefinition {
   @override
-  CliTool get id => CliTool.cursor;
+  AgentIdentityRef get id => const AgentId('cursor');
 
   @override
   bool get isLaunchSupported => true;

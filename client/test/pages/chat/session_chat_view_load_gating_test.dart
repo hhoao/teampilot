@@ -111,14 +111,16 @@ void _stubCubit<TState>(Cubit<TState> cubit, TState state) {
   when(() => cubit.stream).thenAnswer((_) => Stream<TState>.empty());
 }
 
-AppSession _session(String sessionId, {CliTool cli = CliTool.claude}) =>
-    AppSession(
-      sessionId: sessionId,
-      workspaceId: 'ws-1',
-      folders: const [WorkspaceFolder(path: '/work')],
-      cli: cli.agentId,
-      createdAt: 1,
-    );
+AppSession _session(
+  String sessionId, {
+  AgentIdentityRef cli = const AgentId('claude'),
+}) => AppSession(
+  sessionId: sessionId,
+  workspaceId: 'ws-1',
+  folders: const [WorkspaceFolder(path: '/work')],
+  cli: cli.agentId,
+  createdAt: 1,
+);
 
 class _Harness {
   _Harness(this.tester) {
@@ -499,7 +501,7 @@ void main() {
   ) async {
     final h = _Harness(tester)
       ..hasDocument = false
-      ..hydratedDocument = _session('s1', cli: CliTool.cursor);
+      ..hydratedDocument = _session('s1', cli: const AgentId('cursor'));
     await h.pump(session: _session('s1'), active: true);
     verify(() => h.chatCubit.hydrateSessionDocument('ws-1', 's1')).called(1);
     final loaded =
@@ -525,7 +527,7 @@ void main() {
       // document, otherwise the previous codex transcript is never located.
       final h = _Harness(tester)
         ..hasDocument = true
-        ..hydratedDocument = _session('s1', cli: CliTool.cursor);
+        ..hydratedDocument = _session('s1', cli: const AgentId('cursor'));
       await h.pump(session: _session('s1'), active: true);
       verify(() => h.chatCubit.hydrateSessionDocument('ws-1', 's1')).called(1);
       final loaded =

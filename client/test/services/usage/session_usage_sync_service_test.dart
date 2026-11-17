@@ -2,7 +2,6 @@ import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/session_usage.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/registry/capabilities/session_usage_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_definition.dart';
@@ -12,6 +11,7 @@ import 'package:teampilot/services/usage/usage_cursor_store.dart';
 import 'package:teampilot/services/usage/usage_scan_target_provider.dart';
 import 'package:teampilot/services/usage/usage_store.dart';
 import 'package:teampilot/services/usage/usage_sync_control.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/in_memory_filesystem.dart';
 
@@ -28,7 +28,7 @@ final class _FakeTool implements CliToolDefinition {
   _FakeTool(this.id, this.capabilities);
 
   @override
-  final CliTool id;
+  final AgentIdentityRef id;
   @override
   final List<CliCapability> capabilities;
   @override
@@ -195,7 +195,7 @@ SessionUsageEvent _event(String id) => SessionUsageEvent(
 
 UsageScanContext _ctx({String sessionId = 's1'}) => UsageScanContext(
   fs: InMemoryFilesystem(pathContext: p.Context(style: p.Style.posix)),
-  cli: CliTool.claude,
+  cli: const AgentId('claude'),
   env: const {},
   transcriptRoots: const [],
   taskId: 'task',
@@ -220,7 +220,7 @@ void main() {
   test('discovers, scans, stores, and advances cursors', () async {
     final capability = _FakeCapability(sources: [_source('a'), _source('b')]);
     final registry = CliToolRegistry()
-      ..register(_FakeTool(CliTool.claude, [capability]));
+      ..register(_FakeTool(const AgentId('claude'), [capability]));
     final store = _FakeStore();
     final cursors = _FakeCursors();
     final service = SessionUsageSyncService(
@@ -244,7 +244,7 @@ void main() {
   test('re-running scans again and keeps cursors', () async {
     final capability = _FakeCapability(sources: [_source('a')]);
     final registry = CliToolRegistry()
-      ..register(_FakeTool(CliTool.claude, [capability]));
+      ..register(_FakeTool(const AgentId('claude'), [capability]));
     final cursors = _FakeCursors();
     final service = SessionUsageSyncService(
       targets: _FakeTargets([_ctx()]),
@@ -266,7 +266,7 @@ void main() {
       failOn: 'bad',
     );
     final registry = CliToolRegistry()
-      ..register(_FakeTool(CliTool.claude, [capability]));
+      ..register(_FakeTool(const AgentId('claude'), [capability]));
     final store = _FakeStore();
     final service = SessionUsageSyncService(
       targets: _FakeTargets([_ctx()]),
@@ -286,7 +286,7 @@ void main() {
     final progress = <UsageSyncProgress>[];
     final capability = _FakeCapability(sources: [_source('a'), _source('b')]);
     final registry = CliToolRegistry()
-      ..register(_FakeTool(CliTool.claude, [capability]));
+      ..register(_FakeTool(const AgentId('claude'), [capability]));
 
     final result = await SessionUsageSyncService(
       targets: _FakeTargets([_ctx()]),
@@ -307,7 +307,7 @@ void main() {
   test('cancels before discovery starts', () async {
     final capability = _FakeCapability(sources: [_source('a')]);
     final registry = CliToolRegistry()
-      ..register(_FakeTool(CliTool.claude, [capability]));
+      ..register(_FakeTool(const AgentId('claude'), [capability]));
     final control = UsageSyncControl()..cancel();
 
     final result = await SessionUsageSyncService(
@@ -328,7 +328,7 @@ void main() {
       delay: const Duration(milliseconds: 50),
     );
     final registry = CliToolRegistry()
-      ..register(_FakeTool(CliTool.claude, [capability]));
+      ..register(_FakeTool(const AgentId('claude'), [capability]));
     final cursors = _FakeCursors();
     final store = _FakeStore();
 
@@ -351,7 +351,7 @@ void main() {
   test('honours the target concurrency cap', () async {
     final capability = _PerContextCapability();
     final registry = CliToolRegistry()
-      ..register(_FakeTool(CliTool.claude, [capability]));
+      ..register(_FakeTool(const AgentId('claude'), [capability]));
     final contexts = [for (var i = 0; i < 4; i++) _ctx(sessionId: 's$i')];
 
     await SessionUsageSyncService(
@@ -368,7 +368,7 @@ void main() {
   test('does not advance the cursor when the store fails', () async {
     final capability = _FakeCapability(sources: [_source('a')]);
     final registry = CliToolRegistry()
-      ..register(_FakeTool(CliTool.claude, [capability]));
+      ..register(_FakeTool(const AgentId('claude'), [capability]));
     final cursors = _FakeCursors();
 
     final result = await SessionUsageSyncService(
@@ -385,7 +385,7 @@ void main() {
   test('prunes cursors for sources that disappeared', () async {
     final capability = _FakeCapability(sources: [_source('a')]);
     final registry = CliToolRegistry()
-      ..register(_FakeTool(CliTool.claude, [capability]));
+      ..register(_FakeTool(const AgentId('claude'), [capability]));
     final cursors = _FakeCursors()
       ..saved['stale'] = const UsageCursor(byteOffset: 9);
 

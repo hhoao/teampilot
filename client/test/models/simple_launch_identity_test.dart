@@ -104,7 +104,10 @@ void main() {
   });
 
   test('resolve leaves provider empty without an injected resolver', () {
-    expect(SimpleLaunchIdentity.resolve(cli: AgentId('claude')).provider, isEmpty);
+    expect(
+      SimpleLaunchIdentity.resolve(cli: AgentId('claude')).provider,
+      isEmpty,
+    );
   });
 
   test('withOfficialDefaultProvider back-fills only an empty provider', () {

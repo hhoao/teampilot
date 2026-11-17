@@ -613,7 +613,7 @@ List<HookContributionProvider> sessionHomeHookProviders(
 /// 查询,不再散落 `if (cli == …)` 分支。
 abstract interface class ProviderCapability implements CliCapability {
   // ---- ProviderCatalogCapability ----
-  CliTool get catalogCli;
+  AgentIdentityRef get catalogCli;
 
   /// Preferred official catalog id used when a Simple launch provider is unset.
   /// Null when the CLI has no official catalog row (flashskyai).

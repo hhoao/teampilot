@@ -38,7 +38,9 @@ class AgentStatusSeatLookup implements AgentStatusSeatLookupPort {
   }
 
   AgentId? resolveCli(String sessionId, String memberId) =>
-      _seats[agentSeatKey(sessionId: sessionId, memberId: memberId)]?.cli.agentId;
+      _seats[agentSeatKey(sessionId: sessionId, memberId: memberId)]
+          ?.cli
+          .agentId;
 
   bool resolveSkipPermissions(String sessionId, String memberId) =>
       _seats[agentSeatKey(sessionId: sessionId, memberId: memberId)]

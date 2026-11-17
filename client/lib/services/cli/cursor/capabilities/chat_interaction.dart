@@ -1,4 +1,5 @@
 import 'package:teampilot_common/agent_id.dart';
+
 import '../../../agent_status/agent_attention_state.dart';
 import '../../../agent_status/agent_status_event.dart';
 import '../../../agent_status/agent_status_tool_input.dart';
@@ -86,7 +87,10 @@ final class CursorChatInteraction
 
   @override
   List<HookEntry> managedHookEntries(RuntimeEventHookContext context) =>
-      managedRuntimeEventHookEntries(cli: const AgentId('cursor'), context: context);
+      managedRuntimeEventHookEntries(
+        cli: const AgentId('cursor'),
+        context: context,
+      );
 
   @override
   bool get supportsStructuredAsk => false;

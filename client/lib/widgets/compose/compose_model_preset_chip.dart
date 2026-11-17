@@ -1,6 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_ui/shared_ui.dart';
 
 import '../../cubits/session_preferences_cubit.dart';
 import '../../models/app_provider_config.dart';
@@ -10,7 +11,6 @@ import '../../services/cli/registry/cli_tool_registry.dart';
 import '../../services/cli/registry/cli_tool_registry_scope.dart';
 import '../../utils/logging/logger_utils.dart';
 import '../cli/cli_brand_icon.dart';
-import 'package:shared_ui/shared_ui.dart';
 
 /// Fixed max-height applied to the scrollable presets group in the cascade
 /// menu so a long preset list doesn't push provider/actions out of view.
@@ -338,11 +338,16 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
   required String managePresetsLabel,
   required List<ComposeCascadeCliGroup> cliGroups,
   required bool groupByCli,
-  void Function(AgentIdentityRef cli, String providerId, AppProviderConfig config)?
+  void Function(
+    AgentIdentityRef cli,
+    String providerId,
+    AppProviderConfig config,
+  )?
   onModelsOpened,
 
   /// Optional friendly label for a model id; ids stay the persisted value.
-  String Function(AgentIdentityRef cli, String providerId, String modelId)? modelLabel,
+  String Function(AgentIdentityRef cli, String providerId, String modelId)?
+  modelLabel,
 
   /// Optional hover text (capabilities / credit multiplier).
   String? Function(AgentIdentityRef cli, String providerId, String modelId)?

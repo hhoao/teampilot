@@ -1,7 +1,8 @@
 import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../models/app_session.dart';
 import '../../models/automation.dart';
-import '../../models/team_config.dart';
 import '../../utils/session/app_session_sort.dart';
 import '../../utils/session/session_archive_filter.dart';
 
@@ -20,9 +21,9 @@ AppSession? findBoundSession(String? sessionId, List<AppSession> sessions) {
 ///
 /// Team launch prompts have no preset picker, and an unavailable bound session
 /// cannot supply a CLI — both return null (no filtering).
-CliTool? bindingCliFilter(AppSession? boundSession) {
+AgentIdentityRef? bindingCliFilter(AppSession? boundSession) {
   if (boundSession == null || !boundSession.isSimple) return null;
-  return legacyCliOf(boundSession.cli ?? kDefaultCli.agentId);
+  return boundSession.cli ?? kDefaultAgentId;
 }
 
 /// Sessions the automation can be rebound to, in sidebar order.

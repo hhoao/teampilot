@@ -1,3 +1,5 @@
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../models/app_session.dart';
 import '../../../models/team_config.dart';
 import '../../../models/workspace.dart';
@@ -17,7 +19,7 @@ final class PersonalSessionConnect extends SessionConnectRequest {
   PersonalSessionConnect({required this.workspaceId, this.cliOverride});
 
   final String workspaceId;
-  final CliTool? cliOverride;
+  final AgentIdentityRef? cliOverride;
 }
 
 /// Connect an already-open review tab for a specific persisted session.

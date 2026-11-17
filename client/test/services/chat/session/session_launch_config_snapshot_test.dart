@@ -48,7 +48,7 @@ void main() {
           ),
         ],
       );
-      const bindings = [
+      final bindings = [
         SessionMemberBinding(
           rosterMemberId: 'team-lead-0',
           typeId: 'team-lead',
@@ -77,7 +77,7 @@ void main() {
         sessionId: 's1',
         workspaceId: 'w1',
         sessionTeam: 'team',
-        members: const [
+        members: [
           SessionMemberBinding(
             rosterMemberId: 'team-lead-0',
             typeId: 'team-lead',
@@ -135,7 +135,7 @@ void main() {
         sessionId: 's1',
         workspaceId: 'w1',
         sessionTeam: 'team',
-        members: const [
+        members: [
           SessionMemberBinding(
             rosterMemberId: 'team-lead-0',
             typeId: 'team-lead',
@@ -185,7 +185,7 @@ void main() {
         sessionId: 's1',
         workspaceId: 'w1',
         sessionTeam: 'team',
-        members: const [
+        members: [
           SessionMemberBinding(
             rosterMemberId: 'team-lead-0',
             typeId: 'team-lead',

@@ -2,12 +2,13 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_ui/shared_ui.dart';
+
 import '../../../../cubits/app_provider_cubit.dart';
 import '../../../../cubits/cli_presets_cubit.dart';
 import '../../../../l10n/l10n_extensions.dart';
 import '../../../../models/app_provider_config.dart';
 import '../../../../models/cli_preset.dart';
-import '../../../../models/team_config.dart';
 import 'cli_preset_provider_navigation.dart';
 import '../../../../services/cli/registry/cli_display_name.dart';
 import '../../../../services/cli/registry/cli_tool_registry_scope.dart';
@@ -16,7 +17,6 @@ import '../../../../widgets/app_provider/cli_effort_picker_field.dart';
 import '../../../../widgets/app_provider/provider_model_picker_field.dart';
 import 'workspace_cli_config_helpers.dart';
 import 'workspace_cli_effort_helpers.dart';
-import 'package:shared_ui/shared_ui.dart';
 
 class CliPresetEditDialog extends StatefulWidget {
   const CliPresetEditDialog({
@@ -55,7 +55,7 @@ class _CliPresetEditDialogState extends State<CliPresetEditDialog> {
     super.initState();
     final p = widget.existing ?? widget.draft;
     _nameCtl = TextEditingController(text: p?.name ?? '');
-    _cli = widget.lockCli ?? (p == null ? kDefaultCli : p.cli);
+    _cli = widget.lockCli ?? (p == null ? kDefaultAgentId : p.cli);
     _providerId = p?.provider ?? '';
     _modelId = p?.model ?? '';
     _effortId = p?.effort ?? '';

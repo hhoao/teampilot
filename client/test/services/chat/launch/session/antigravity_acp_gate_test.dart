@@ -2,7 +2,6 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/pages/home_workspace/workspace/acp_compose_permission.dart';
@@ -35,7 +34,7 @@ void main() {
         workspace: workspace,
         isPersonal: true,
         usesPosixPaths: true,
-        cli: CliTool.antigravity,
+        cli: const AgentId('antigravity'),
       );
       expect(session.acp, isTrue);
     });
@@ -46,7 +45,7 @@ void main() {
         workspace: workspace,
         isPersonal: false,
         usesPosixPaths: true,
-        cli: CliTool.antigravity,
+        cli: const AgentId('antigravity'),
         sessionTeamId: 'team-1',
       );
       expect(session.acp, isFalse);
@@ -55,7 +54,7 @@ void main() {
     test('willLaunchAcp accepts local and SSH, rejects WSL', () {
       expect(
         willLaunchAcp(
-          cli: CliTool.antigravity,
+          cli: const AgentId('antigravity'),
           requested: false,
           targetId: 'local',
         ),
@@ -63,7 +62,7 @@ void main() {
       );
       expect(
         willLaunchAcp(
-          cli: CliTool.antigravity,
+          cli: const AgentId('antigravity'),
           requested: false,
           targetId: 'ssh:prod',
         ),
@@ -71,7 +70,7 @@ void main() {
       );
       expect(
         willLaunchAcp(
-          cli: CliTool.antigravity,
+          cli: const AgentId('antigravity'),
           requested: false,
           targetId: 'wsl:Ubuntu',
         ),

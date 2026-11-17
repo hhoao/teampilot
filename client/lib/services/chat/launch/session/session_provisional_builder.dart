@@ -1,5 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
+
 import '../../../../models/app_session.dart';
 import '../../../../models/runtime_target.dart';
 import '../../../../models/simple_launch_identity.dart';
@@ -48,7 +49,7 @@ AppSession buildProvisionalSession({
   // Personal-only by contract: team ACP lives on the member seats
   // (`isAcpChatSeat`), never on the session, so a team session is always
   // `acp: false` even when the caller requests it.
-  final launchCli = identity == null ? cli : legacyCliOf(identity.cli);
+  final launchCli = identity == null ? cli : identity.cli;
   final targetId = folders.isEmpty
       ? WorkspaceFolder.localTargetId
       : folders.first.targetId;

@@ -46,9 +46,7 @@ class SimpleLaunchIdentity {
     String? presetId,
     String? Function(AgentIdentityRef cli)? officialProviderId,
   }) {
-    final resolvedCli = preset == null
-        ? (cli ?? kDefaultAgentId)
-        : preset.cli;
+    final resolvedCli = preset == null ? (cli ?? kDefaultAgentId) : preset.cli;
     final fromPresetId = preset?.id.trim() ?? '';
     final resolvedPresetId = (presetId?.trim().isNotEmpty ?? false)
         ? presetId!.trim()

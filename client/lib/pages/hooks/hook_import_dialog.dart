@@ -2,11 +2,11 @@ import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../cubits/hook_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/hook_entry.dart';
-import '../../models/team_config.dart';
 import '../../services/hook/hook_repository.dart';
 import '../../services/hook/import/hook_import_service.dart';
 
@@ -35,7 +35,7 @@ class HookImportDialog extends StatefulWidget {
 
 class _HookImportDialogState extends State<HookImportDialog> {
   final _jsonController = TextEditingController();
-  CliTool _cli = kDefaultCli;
+  AgentIdentityRef _cli = kDefaultAgentId;
   HookImportResult? _result;
   final _selected = <String>{};
   final _existingIds = <String>{};
@@ -145,17 +145,14 @@ class _HookImportDialogState extends State<HookImportDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TpFormField<CliTool>(
+        TpFormField<AgentIdentityRef>(
           initialValue: _cli,
           label: Text(l10n.hook.importCli),
-          builder: (state) => TpSelect<CliTool>(
+          builder: (state) => TpSelect<AgentIdentityRef>(
             key: const Key('hook-import-cli'),
             // Driven by the parser's supported identities, not a second
             // hard-coded list, so a new dialect always becomes selectable.
-            items: [
-              for (final id in HookImportParser.supportedCliIds)
-                legacyCliOf(id),
-            ],
+            items: [for (final id in HookImportParser.supportedCliIds) id],
             initialItem: _cli,
             searchable: false,
             // Product display name (e.g. "Qoder CN"), not the enum's internal

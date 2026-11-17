@@ -8,6 +8,7 @@ import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_contributi
 import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_provider.dart';
 import 'package:teampilot/services/cli/registry/launch/cli_launch_context.dart';
 import 'package:teampilot/services/cli/registry/launch/user_extra_args_provider.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   final context = CliLaunchContext(
@@ -86,7 +87,7 @@ final class _FakeCliTool implements CliToolDefinition {
   final List<CliCapability> _capabilities;
 
   @override
-  CliTool get id => CliTool.claude;
+  AgentIdentityRef get id => const AgentId('claude');
 
   @override
   bool get isLaunchSupported => true;

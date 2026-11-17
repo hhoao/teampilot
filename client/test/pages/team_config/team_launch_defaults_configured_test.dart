@@ -31,7 +31,7 @@ void main() {
         teamLaunchDefaultsConfigured(
           team: team,
           presets: const [codexPreset],
-          catalogCli: CliTool.claude,
+          catalogCli: const AgentId('claude'),
         ),
         isTrue,
       );
@@ -51,7 +51,7 @@ void main() {
       teamLaunchDefaultsConfigured(
         team: team,
         presets: const [codexPreset],
-        catalogCli: CliTool.claude,
+        catalogCli: const AgentId('claude'),
       ),
       isFalse,
     );

@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -31,8 +30,9 @@ import 'package:teampilot/services/cli/registry/member_role_provision.dart';
 import 'package:teampilot/services/cli/registry/config_profile/team_lead_delegate_settings_merge.dart';
 import 'package:teampilot/services/team_config/team_lead_settings_merge.dart';
 import 'package:teampilot/models/config_bundle.dart';
-import '../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
+
+import '../../support/in_memory_filesystem.dart';
 
 Future<void> _seedClaudeProvider(
   String basePath, {
@@ -275,7 +275,7 @@ void main() {
   );
 
   test('ensureTeamProfile creates bare team scope dir only', () async {
-    await service.ensureTeamProfile('team-a', cli: CliTool.flashskyai);
+    await service.ensureTeamProfile('team-a', cli: const AgentId('flashskyai'));
 
     final teamRoot = Directory(
       p.join(base.path, 'identities-runtime', 'team-a'),
@@ -294,7 +294,7 @@ void main() {
       sessionId: configProfileAdhocSessionId,
       teamId: 'team-a',
       cliTeamName: 'team-a',
-      cli: CliTool.flashskyai,
+      cli: const AgentId('flashskyai'),
       workingDirectory: '/workspace/flashskyai',
       runtimeBundle: const ConfigBundle(),
     )).environment;
@@ -373,7 +373,7 @@ requires_openai_auth = true
       workspaceId: _testWorkspaceId,
       sessionId: configProfileAdhocSessionId,
       teamId: 'team-a',
-      cli: CliTool.codex,
+      cli: const AgentId('codex'),
       team: TeamProfile(
         id: 'team-a',
         name: 'team-a',
@@ -426,7 +426,7 @@ base_url = "https://api.example.com/v1"
         sessionId: 'sess-mixed-codex',
         teamId: 'team-a',
         cliTeamName: 'sess-mixed-codex',
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         team: TeamProfile(
           id: 'team-a',
           name: 'team-a',
@@ -497,7 +497,7 @@ base_url = "https://api.example.com/v1"
       sessionId: sessionId,
       teamId: 'team-a',
       cliTeamName: sessionId,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       members: const [lead],
       member: lead,
       workingDirectory: '/workspace',
@@ -553,7 +553,7 @@ base_url = "https://api.example.com/v1"
         sessionId: sessionId,
         teamId: team.id,
         cliTeamName: sessionId,
-        cli: legacyCliOf(team.cli),
+        cli: team.cli,
         members: const [lead],
         member: lead,
         team: team,
@@ -615,7 +615,7 @@ base_url = "https://api.example.com/v1"
         sessionId: sessionId,
         teamId: 'team-a',
         cliTeamName: sessionId,
-        cli: CliTool.flashskyai,
+        cli: const AgentId('flashskyai'),
         members: const [lead],
         member: lead,
         workingDirectory: '/workspace',
@@ -679,7 +679,7 @@ base_url = "https://api.example.com/v1"
         sessionId: sessionId,
         teamId: team.id,
         cliTeamName: sessionId,
-        cli: legacyCliOf(team.cli),
+        cli: team.cli,
         members: const [lead],
         member: lead,
         team: team,
@@ -728,7 +728,7 @@ base_url = "https://api.example.com/v1"
         sessionId: sessionId,
         teamId: 'team-a',
         cliTeamName: sessionId,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         members: const [
           TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
           dev,
@@ -768,7 +768,7 @@ base_url = "https://api.example.com/v1"
       sessionId: sessionId,
       teamId: 'team-a',
       cliTeamName: sessionId,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       members: const [
         TeamMemberConfig(
           id: 'team-lead',
@@ -861,7 +861,7 @@ base_url = "https://api.example.com/v1"
       sessionId: sessionId,
       teamId: 'team-a',
       cliTeamName: sessionId,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       members: members,
       workingDirectory: '/ws',
       runtimeBundle: const ConfigBundle(),
@@ -882,7 +882,7 @@ base_url = "https://api.example.com/v1"
       sessionId: sessionId,
       teamId: 'team-a',
       cliTeamName: sessionId,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       members: members,
       workingDirectory: '/ws',
       team: const TeamProfile(
@@ -918,7 +918,7 @@ base_url = "https://api.example.com/v1"
         sessionId: sessionId,
         teamId: 'team-a',
         cliTeamName: sessionId,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         members: const [
           TeamMemberConfig(id: 'team-lead', name: 'team-lead', model: 'opus'),
           TeamMemberConfig(id: 'developer', name: 'developer', model: 'sonnet'),
@@ -986,7 +986,7 @@ base_url = "https://api.example.com/v1"
         basePath: base.path,
         fs: LocalFilesystem(),
         layout: RuntimeLayout(teampilotRoot: base.path, fs: LocalFilesystem()),
-        loadGlobalPresets: () async => const [
+        loadGlobalPresets: () async => [
           CliPreset(
             id: presetId,
             name: 'DeepSeek',
@@ -1010,7 +1010,7 @@ base_url = "https://api.example.com/v1"
         sessionId: sessionId,
         teamId: 'superpowers-quartet',
         cliTeamName: sessionId,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         members: const [builder],
         member: builder,
         team: const TeamProfile(
@@ -1101,7 +1101,7 @@ base_url = "https://api.example.com/v1"
         sessionId: sessionId,
         teamId: 'team-a',
         cliTeamName: sessionId,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         members: const [
           TeamMemberConfig(
             id: 'builder',
@@ -1162,7 +1162,7 @@ base_url = "https://api.example.com/v1"
         workspaceId: _testWorkspaceId,
         sessionId: configProfileAdhocSessionId,
         teamId: 'team-a',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         members: const [TeamMemberConfig(id: 'developer', name: 'developer')],
         runtimeBundle: const ConfigBundle(),
       );
@@ -1185,7 +1185,7 @@ base_url = "https://api.example.com/v1"
       sessionId: 'sess-1',
       teamId: 'team-a',
       cliTeamName: 'sess-1',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       members: const [TeamMemberConfig(id: 'developer', name: 'developer')],
       runtimeBundle: const ConfigBundle(),
     );
@@ -1231,7 +1231,7 @@ base_url = "https://api.example.com/v1"
         sessionId: sessionId,
         teamId: 'team-a',
         cliTeamName: sessionId,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         workingDirectory: '/workspace/new',
         additionalDirectories: const ['/workspace/extra'],
         runtimeBundle: const ConfigBundle(),
@@ -1284,7 +1284,7 @@ base_url = "https://api.example.com/v1"
         sessionId: sessionId,
         teamId: 'team-a',
         cliTeamName: sessionId,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         workingDirectory: r'C:\Users\haung\Documents',
         runtimeBundle: const ConfigBundle(),
       );
@@ -1325,7 +1325,7 @@ base_url = "https://api.example.com/v1"
         sessionId: sessionId,
         teamId: 'team-a',
         cliTeamName: sessionId,
-        cli: CliTool.flashskyai,
+        cli: const AgentId('flashskyai'),
         workingDirectory: r'C:\Users\haung\Documents',
         runtimeBundle: const ConfigBundle(),
       );
@@ -1387,7 +1387,7 @@ base_url = "https://api.example.com/v1"
             paths: service,
             catalog: service,
           ),
-          CliTool.claude,
+          const AgentId('claude'),
         ),
       );
 

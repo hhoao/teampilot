@@ -1,11 +1,11 @@
 import 'package:teampilot_common/agent_id.dart';
+
 import '../../models/agent_identity.dart';
 import '../../cubits/app_provider_cubit.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/ai_feature_setting.dart';
 import '../../models/app_provider_config.dart';
 import '../../models/cli_preset.dart';
-import '../../models/team_config.dart';
 import '../cli/registry/capabilities/provider_capability.dart';
 import '../cli/registry/cli_display_name.dart';
 import '../cli/registry/cli_tool_registry.dart';
@@ -17,7 +17,7 @@ AiFeatureSetting resolveAiFeatureSetting({
   required AppProviderState appProviders,
   required CliToolRegistry registry,
   List<CliPreset> globalPresets = const [],
-  AgentIdentityRef defaultCli = kDefaultCli,
+  AgentIdentityRef defaultCli = kDefaultAgentId,
 }) {
   final presetId = stored?.activePresetId?.trim();
   if (presetId != null && presetId.isNotEmpty) {

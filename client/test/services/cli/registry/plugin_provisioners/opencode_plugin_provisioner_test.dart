@@ -2,11 +2,11 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/mcp_server_spec.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/opencode/capabilities/provider.dart';
 import 'package:teampilot/services/cli/registry/capabilities/plugin_capability.dart';
 import 'package:teampilot/services/cli/opencode/capabilities/plugin.dart';
 import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../../support/in_memory_filesystem.dart';
 
@@ -302,7 +302,7 @@ Future<void> _provision(
       enabledPluginIds: const [],
       installedCatalog: const [],
       layout: RuntimeLayout(teampilotRoot: '/tp', fs: fs),
-      tool: CliTool.opencode,
+      tool: const AgentId('opencode'),
       assembledMcpServers: assembledMcpServers,
     ),
   );

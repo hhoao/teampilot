@@ -1,4 +1,5 @@
 import 'package:teampilot_common/agent_id.dart';
+
 import 'cli_tool_locator.dart';
 import 'registry/capabilities/cli_executable_capability.dart';
 import 'registry/cli_tool_registry.dart';
@@ -18,9 +19,10 @@ class CliExecutableDiscovery {
         (cli) => _registry.capability<CliExecutableCapability>(cli) != null,
       );
 
-  Iterable<AgentIdentityRef> get _remoteDiscoverable => _localDiscoverable.where(
-    (cli) => _registry.capability<CliExecutableCapability>(cli) != null,
-  );
+  Iterable<AgentIdentityRef> get _remoteDiscoverable =>
+      _localDiscoverable.where(
+        (cli) => _registry.capability<CliExecutableCapability>(cli) != null,
+      );
 
   Future<Map<AgentIdentityRef, String>> locateLocal({
     ProcessRunner runner = cliToolDefaultProcessRun,

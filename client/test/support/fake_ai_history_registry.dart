@@ -1,5 +1,4 @@
 import 'package:ai_message_core/ai_message_core.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/registry/capabilities/ai_history_capability.dart';
 import 'package:teampilot/services/cli/registry/capabilities/history/subagent_side_resolver.dart';
 import 'package:teampilot/services/cli/registry/capabilities/history/tool_result_enricher.dart';
@@ -8,6 +7,7 @@ import 'package:teampilot/services/cli/registry/cli_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_definition.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/chat/conversation/history/session_history_context.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 /// Minimal [AiHistoryCapability] for loader/locator tests.
 final class FakeAiHistoryCapability implements AiHistoryCapability {
@@ -95,7 +95,7 @@ class _FakeHistoryCliTool implements CliToolDefinition {
   final AiHistoryCapability _history;
 
   @override
-  final CliTool id;
+  final AgentIdentityRef id;
 
   @override
   bool get isLaunchSupported => true;
@@ -106,7 +106,7 @@ class _FakeHistoryCliTool implements CliToolDefinition {
 
 /// Registers a single CLI with the given history capability.
 CliToolRegistry fakeAiHistoryRegistry({
-  required CliTool cli,
+  required AgentIdentityRef cli,
   required AiTranscriptAdapter adapter,
   Future<AiTranscriptBundle?> Function(SessionHistoryContext ctx)? locate,
   SubagentSideResolver subagentSideResolver = const NullSubagentSideResolver(),

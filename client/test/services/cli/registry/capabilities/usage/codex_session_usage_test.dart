@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/session_usage.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/codex/capabilities/usage/session_usage.dart';
 import 'package:teampilot/services/cli/registry/capabilities/session_usage_capability.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../../../support/in_memory_filesystem.dart';
 
@@ -14,7 +14,7 @@ const _thread = '11111111-1111-1111-1111-111111111111';
 
 UsageScanContext _ctx() => UsageScanContext(
   fs: InMemoryFilesystem(pathContext: p.Context(style: p.Style.posix)),
-  cli: CliTool.codex,
+  cli: const AgentId('codex'),
   env: const {'CODEX_HOME': _home},
   transcriptRoots: const [],
   taskId: 'task-1',

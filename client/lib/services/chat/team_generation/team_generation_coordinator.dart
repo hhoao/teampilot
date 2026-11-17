@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../models/cli_preset.dart';
 import '../../../models/simple_launch_identity.dart';
-import '../../../models/team_config.dart';
 import '../../../models/team_generation_settings.dart';
 import '../../../models/workspace.dart';
 import 'generated_team_plan_validator.dart';
@@ -111,7 +111,7 @@ final class TeamGenerationCoordinator {
     required String originalPrompt,
 
     /// Resolved generator CLI; null means the AI feature is not configured.
-    CliTool? generatorCli,
+    AgentIdentityRef? generatorCli,
   }) async {
     final issues = <TeamGenerationPreflightIssue>[];
     void addIssue(String code) {
@@ -141,7 +141,7 @@ final class TeamGenerationCoordinator {
     }
     final poolResult = _compatibility.evaluateTeamPool(
       mode: snapshot.teamMode,
-      nativeCli: legacyCliOf(snapshot.nativeCli),
+      nativeCli: snapshot.nativeCli,
       pool: snapshot.modelPool,
     );
     for (final issue in poolResult.issues) {

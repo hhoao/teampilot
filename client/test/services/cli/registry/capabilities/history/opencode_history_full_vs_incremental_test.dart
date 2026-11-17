@@ -9,7 +9,6 @@ import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
@@ -377,10 +376,16 @@ void main() {
           appDataRoot: base.path,
           session: session,
           memberId: '',
-          cli: CliTool.opencode,
+          cli: const AgentId('opencode'),
         );
-        final b1 = await locator.locate(ctx: locateCtx, cli: CliTool.opencode);
-        final b2 = await locator.locate(ctx: locateCtx, cli: CliTool.opencode);
+        final b1 = await locator.locate(
+          ctx: locateCtx,
+          cli: const AgentId('opencode'),
+        );
+        final b2 = await locator.locate(
+          ctx: locateCtx,
+          cli: const AgentId('opencode'),
+        );
         expect(
           identical(b1, b2),
           isTrue,

@@ -1,10 +1,10 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert' show jsonDecode;
 import 'dart:io';
 
-import '../../../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 
+import '../../../../models/team_config.dart';
 import '../../../storage/home_storage.dart';
 import '../../registry/capabilities/headless_capability.dart';
 import '../../registry/capabilities/workspace_base_info_capability.dart';
@@ -54,7 +54,10 @@ final class FlashskyaiHeadlessCapability
   Iterable<CliLaunchArgContribution> buildHeadlessLaunchArgs(
     CliHeadlessLaunchContext ctx,
   ) sync* {
-    final interactive = interactiveContextForHeadless(ctx, const AgentId('flashskyai'));
+    final interactive = interactiveContextForHeadless(
+      ctx,
+      const AgentId('flashskyai'),
+    );
     yield CliLaunchArgContribution(
       key: 'flashskyai-headless-command',
       phase: LaunchArgPhase.command,
@@ -64,7 +67,7 @@ final class FlashskyaiHeadlessCapability
       interactive,
     );
     yield* CliToolRegistry.builtIn()
-        .capability<WorkspaceBaseInfoCapability>(CliTool.flashskyai)!
+        .capability<WorkspaceBaseInfoCapability>(const AgentId('flashskyai'))!
         .buildLaunchArgs(interactive);
     yield* const FlashskyaiModelLaunch().buildLaunchArgs(interactive);
     yield* const FlashskyaiPermissionLaunch().buildLaunchArgs(interactive);

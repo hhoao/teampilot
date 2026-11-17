@@ -118,9 +118,9 @@ void main() {
       team: hub('o/r/s'),
       teams: const [],
       teamMode: TeamMode.mixed,
-      cli: CliTool.opencode,
+      cli: const AgentId('opencode'),
     );
     expect(seenMode, TeamMode.mixed);
-    expect(seenCli, CliTool.opencode);
+    expect(seenCli, const AgentId('opencode'));
   });
 }

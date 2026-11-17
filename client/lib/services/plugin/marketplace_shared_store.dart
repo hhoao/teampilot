@@ -1,8 +1,8 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
+import 'package:teampilot/models/agent_identity.dart';
 
 import '../../models/plugin.dart';
-import '../../models/team_config.dart';
 import '../../utils/lock_pool.dart';
 import '../../utils/logging/logger.dart';
 import '../cli/registry/capabilities/plugin_capability.dart';
@@ -18,16 +18,17 @@ import 'plugin_repo_service.dart';
 
 /// Tools whose plugin provisioning consumes marketplaces from the session
 /// CONFIG_DIR (`{config}/plugins/marketplaces`).
-Iterable<AgentIdentityRef> get marketplaceConsumerTools => CliToolRegistry.builtIn()
-    .withCapability<PluginCapability>()
-    .where(
-      (def) =>
-          CliToolRegistry.builtIn()
-              .capability<PluginCapability>(def.id)
-              ?.consumesMarketplaces ==
-          true,
-    )
-    .map((def) => def.id);
+Iterable<AgentIdentityRef> get marketplaceConsumerTools =>
+    CliToolRegistry.builtIn()
+        .withCapability<PluginCapability>()
+        .where(
+          (def) =>
+              CliToolRegistry.builtIn()
+                  .capability<PluginCapability>(def.id)
+                  ?.consumesMarketplaces ==
+              true,
+        )
+        .map((def) => def.id);
 
 /// Single owner of **shared** marketplace materialization.
 ///
@@ -331,8 +332,8 @@ class MarketplaceSharedStore {
     }
     for (final configRoot in configRoots) {
       final toolName = _ctx.basename(configRoot);
-      final tool = CliTool.tryParse(toolName);
-      if (tool == null) continue;
+      if (!isBuiltInAgentId(toolName)) continue;
+      final tool = tryDecodeAgentId(toolName)!;
       final marketsDir = _ctx.join(configRoot, 'plugins', 'marketplaces');
       if (!(await fs.stat(marketsDir)).isDirectory) continue;
       for (final entry in await fs.listDir(marketsDir)) {

@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/widgets.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../../models/app_provider_config.dart';
 import '../../../../models/credential_action_result.dart';
@@ -170,7 +171,7 @@ final class QoderProviderCapability extends CatalogModelCapability
   }
 
   @override
-  CliTool get catalogCli => flavor.cli;
+  AgentIdentityRef get catalogCli => flavor.cli;
 
   @override
   String? get defaultOfficialProviderId => flavor.providerId;

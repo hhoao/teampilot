@@ -1,7 +1,6 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
-import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../models/runtime_target.dart';
@@ -302,7 +301,7 @@ class SessionLaunchService
       memberClis: memberClis,
       cli: params.simpleIdentity == null
           ? params.cli
-          : legacyCliOf(params.simpleIdentity!.cli),
+          : params.simpleIdentity!.cli,
       provider: params.simpleIdentity?.provider,
       model: params.simpleIdentity?.model,
       effort: params.simpleIdentity?.effort,
@@ -395,7 +394,7 @@ class SessionLaunchService
         name: session.sessionId,
         cli: cli,
       );
-      return (team: null, member: member, cli: legacyCliOf(cli));
+      return (team: null, member: member, cli: cli);
     }
     final team = request.team!;
     final member = request.member!;
@@ -899,9 +898,7 @@ class SessionLaunchService
         () => _h.shellFactory.newSession(cli),
       );
     }
-    return tab.resumeSession ??= _h.shellFactory.newSession(
-      legacyCliOf(team.cli),
-    );
+    return tab.resumeSession ??= _h.shellFactory.newSession(team.cli);
   }
 
   Future<void> connectWorkspaceSession(

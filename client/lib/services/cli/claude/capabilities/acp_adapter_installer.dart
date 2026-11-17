@@ -12,7 +12,7 @@ final class ClaudeAcpAdapterInstaller extends NpmInstallerCapability {
 
   static const package = '@agentclientprotocol/claude-agent-acp';
 
-  /// Install-job target id (kept distinct from any `CliTool.value`).
+  /// Install-job target id (kept distinct from any agent identity value).
   static const jobTarget = 'adapter:claude-agent-acp';
 
   @override

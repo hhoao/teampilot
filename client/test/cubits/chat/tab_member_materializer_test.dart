@@ -575,7 +575,7 @@ class _AcpSeatHarness {
       sessionTeam: 'team-1',
       cliTeamName: 'team-runtime',
       createdAt: 0,
-      members: const [
+      members: [
         SessionMemberBinding(
           rosterMemberId: 'worker',
           taskId: 't1',
@@ -621,7 +621,7 @@ class _AcpSeatHarness {
     return AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 'sess-1',
-      tool: CliTool.claude,
+      tool: const AgentId('claude'),
       seatMemberId: memberId,
     );
   }
@@ -632,7 +632,7 @@ class _RecordingPromptCubit extends AcpChatRuntimeCubit {
     : super(
         runtime: _StubAcpRuntime(),
         sessionId: 'sess-1',
-        tool: CliTool.claude,
+        tool: const AgentId('claude'),
         seatMemberId: memberId,
       );
 

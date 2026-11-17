@@ -101,7 +101,7 @@ void main() {
         name: 'Reviewer',
         activePresetId: 'cursor-preset',
       );
-      const presets = [
+      final presets = [
         CliPreset(
           id: 'cursor-preset',
           name: 'Cursor',

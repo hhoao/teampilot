@@ -10,6 +10,7 @@ import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_config.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import 'connected_recording_shell.dart';
 import 'integration_prerequisites.dart';
@@ -85,7 +86,7 @@ openMixedSessionWithShells({
     rosterMembers: kIdleBusyMixedTeam.members,
 
     memberClis: {
-      for (final m in kIdleBusyMixedTeam.members) m.id: CliTool.claude,
+      for (final m in kIdleBusyMixedTeam.members) m.id: const AgentId('claude'),
     },
   )).session;
 

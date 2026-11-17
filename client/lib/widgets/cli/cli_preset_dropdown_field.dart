@@ -1,14 +1,13 @@
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_ui/shared_ui.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../cubits/cli_presets_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/cli_preset.dart';
-import '../../models/team_config.dart';
 import '../../services/cli/preset_resolver.dart';
 import '../../services/cli/registry/cli_tool_registry_scope.dart';
-import 'package:shared_ui/shared_ui.dart';
 import 'cli_brand_icon.dart';
 
 /// Dropdown for choosing a global CLI preset (provider/model/CLI bundle).
@@ -27,7 +26,7 @@ class CliPresetDropdownField extends StatelessWidget {
   final String? label;
 
   /// When set, only presets for this CLI are offered (bound-session scoping).
-  final CliTool? cliFilter;
+  final AgentIdentityRef? cliFilter;
 
   /// Shown instead of the generic empty hint when [cliFilter] matches nothing.
   final String? emptyHint;
@@ -107,7 +106,7 @@ class _CliPresetDropdownItem extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         CliBrandIcon(
-          cli: legacyCliOf(preset.cli),
+          cli: preset.cli,
           definition: def,
           size: 22,
           borderRadius: 6,

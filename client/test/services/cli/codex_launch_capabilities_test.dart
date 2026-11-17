@@ -21,7 +21,11 @@ void main() {
   test('fresh Codex launches preserve model and full-access arguments', () {
     expect(
       _assemble(
-        team: const TeamProfile(id: 'team', name: 'Team', cli: AgentId('codex')),
+        team: const TeamProfile(
+          id: 'team',
+          name: 'Team',
+          cli: AgentId('codex'),
+        ),
         member: const TeamMemberConfig(
           id: 'member',
           name: 'Member',
@@ -66,7 +70,11 @@ void main() {
     () {
       expect(
         _assemble(
-          team: const TeamProfile(id: 'team', name: 'Team', cli: AgentId('codex')),
+          team: const TeamProfile(
+            id: 'team',
+            name: 'Team',
+            cli: AgentId('codex'),
+          ),
           member: const TeamMemberConfig(id: 'member', name: 'Member'),
           workingDirectory: r'C:\work\root',
           additionalDirectories: const [
@@ -94,7 +102,11 @@ void main() {
   test('model provider emits the Codex -m pair', () {
     expect(
       _assemble(
-        team: const TeamProfile(id: 'team', name: 'Team', cli: AgentId('codex')),
+        team: const TeamProfile(
+          id: 'team',
+          name: 'Team',
+          cli: AgentId('codex'),
+        ),
         member: const TeamMemberConfig(
           id: 'member',
           name: 'Member',
@@ -113,7 +125,11 @@ void main() {
   test('permission provider emits both bypass flags for full access', () {
     expect(
       _assemble(
-        team: const TeamProfile(id: 'team', name: 'Team', cli: AgentId('codex')),
+        team: const TeamProfile(
+          id: 'team',
+          name: 'Team',
+          cli: AgentId('codex'),
+        ),
         member: const TeamMemberConfig(id: 'member', name: 'Member'),
       ),
       [
@@ -132,7 +148,11 @@ void main() {
     ]) {
       expect(
         () => _assemble(
-          team: const TeamProfile(id: 'team', name: 'Team', cli: AgentId('codex')),
+          team: const TeamProfile(
+            id: 'team',
+            name: 'Team',
+            cli: AgentId('codex'),
+          ),
           member: const TeamMemberConfig(id: 'member', name: 'Member'),
           launchSecurityPolicy: policy,
         ),
@@ -272,7 +292,7 @@ CliToolRegistry _registryWithEmptyCodexTool() {
 
 final class _EmptyCodexTool implements CliToolDefinition {
   @override
-  CliTool get id => CliTool.codex;
+  AgentIdentityRef get id => const AgentId('codex');
 
   @override
   bool get isLaunchSupported => true;

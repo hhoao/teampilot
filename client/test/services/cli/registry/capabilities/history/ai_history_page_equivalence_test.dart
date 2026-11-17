@@ -4,7 +4,6 @@ import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/claude/capabilities/history/ai_history_capability.dart';
 import 'package:teampilot/services/cli/codex/capabilities/history/ai_history_capability.dart';
 import 'package:teampilot/services/cli/cursor/capabilities/history/ai_history_capability.dart';
@@ -18,8 +17,9 @@ import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/conversation/history/jsonl_transcript_page_reader.dart';
 import 'package:teampilot/services/chat/conversation/history/session_history_context.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
-import '../../../../../support/test_runtime_context.dart';
+import 'package:teampilot_common/agent_id.dart';
 
+import '../../../../../support/test_runtime_context.dart';
 import '../../../../../support/in_memory_filesystem.dart';
 import '../../../../../support/opencode_v2_sqlite.dart';
 
@@ -42,11 +42,11 @@ void main() {
       final registry = CliToolRegistry.builtIn();
 
       for (final cli in [
-        CliTool.claude,
-        CliTool.codex,
-        CliTool.cursor,
-        CliTool.flashskyai,
-        CliTool.opencode,
+        const AgentId('claude'),
+        const AgentId('codex'),
+        const AgentId('cursor'),
+        const AgentId('flashskyai'),
+        const AgentId('opencode'),
       ]) {
         final history = registry.capability<AiHistoryCapability>(cli);
         expect(history, isNotNull, reason: '$cli must expose history');

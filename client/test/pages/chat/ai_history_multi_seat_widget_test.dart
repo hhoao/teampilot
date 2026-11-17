@@ -7,7 +7,6 @@ import 'package:teampilot/cubits/ai_history_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
@@ -76,7 +75,7 @@ void main() {
       ),
       locator: locator,
       registry: fakeAiHistoryRegistry(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         adapter: _SessionMapAdapter(() => messagesBySession),
       ),
       resolveCacheToken: (_) async {
@@ -229,7 +228,7 @@ void main() {
         ),
         locator: locator,
         registry: fakeAiHistoryRegistry(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           adapter: _SessionMapAdapter(() => messagesBySession),
           subagentSideResolver: resolver,
           subagentToolNames: const {'agent', 'task'},

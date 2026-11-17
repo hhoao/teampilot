@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
@@ -533,6 +532,6 @@ Widget _settingsChromeShell(
 AgentId _appProviderCliFromRoute(GoRouterState state) {
   return decodeAgentId(
     state.pathParameters['cli'],
-    fallback: kDefaultCli.value,
+    fallback: kDefaultAgentId.value,
   );
 }

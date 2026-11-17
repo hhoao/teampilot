@@ -4,7 +4,6 @@ import 'package:teampilot/services/chat/session/session_continue_overrides_contr
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/cli_preset.dart';
 import 'package:teampilot/models/session_continue_overrides.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 
 void main() {
@@ -43,7 +42,7 @@ void main() {
       final patched = controller.patchPreset(
         session: simpleSession(),
         preset: claudePreset(),
-        lockedCli: CliTool.claude,
+        lockedCli: const AgentId('claude'),
       );
 
       expect(patched, isNotNull);
@@ -57,7 +56,7 @@ void main() {
       final patched = controller.patchPreset(
         session: simpleSession(),
         preset: claudePreset().copyWith(cli: AgentId('codex')),
-        lockedCli: CliTool.claude,
+        lockedCli: const AgentId('claude'),
       );
 
       expect(patched, isNull);
@@ -83,7 +82,7 @@ void main() {
           session: session,
           preset: claudePreset(),
           memberId: 'builder-0',
-          lockedCli: CliTool.claude,
+          lockedCli: const AgentId('claude'),
         );
 
         expect(patched, isNotNull);

@@ -7,12 +7,12 @@ import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/cubits/member_presence_cubit.dart';
 import 'package:teampilot/models/member_presence.dart';
 import 'package:teampilot/models/session_activity.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/agent_status/agent_attention_state.dart';
 import 'package:teampilot/services/agent_status/agent_status_event.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../support/post_frame_test_harness.dart';
 import '../support/in_memory_filesystem.dart';
@@ -81,7 +81,7 @@ void main() {
       ]);
       final session = (await repo.createSession(
         workspace.workspaceId,
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
       )).session;
       await cubit.loadWorkspaceData(repo);
 
@@ -194,7 +194,7 @@ void main() {
         ]);
         final session = (await repo.createSession(
           workspace.workspaceId,
-          cli: CliTool.cursor,
+          cli: const AgentId('cursor'),
         )).session;
         await cubit.loadWorkspaceData(repo);
 

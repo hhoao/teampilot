@@ -1,3 +1,5 @@
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../../models/team_config.dart';
 import '../../registry/launch/cli_launch_arg_contribution.dart';
 import '../../registry/launch/cli_launch_arg_provider.dart';
@@ -33,7 +35,7 @@ final class CodexPermissionLaunch implements CliLaunchArgProvider {
 
   CliLaunchCapabilityException _unsupportedPolicy() =>
       const CliLaunchCapabilityException(
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         contributionKey: 'codex-permission',
         reason: 'Codex does not support this launch security policy tuple.',
         exclusiveGroup: 'codex-permission-mode',

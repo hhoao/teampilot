@@ -1,5 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
+
 import '../../../../models/app_provider_config.dart';
 import '../../../../models/credential_action_result.dart';
 import '../../../../models/credential_probe.dart';
@@ -53,7 +54,7 @@ final class FlashskyaiProviderCapability extends CatalogModelCapability
 
   // ---- ProviderCatalogCapability ----
   @override
-  CliTool get catalogCli => CliTool.flashskyai;
+  AgentIdentityRef get catalogCli => const AgentId('flashskyai');
 
   @override
   String? get defaultOfficialProviderId => null;
@@ -475,7 +476,7 @@ final class FlashskyaiProviderCapability extends CatalogModelCapability
       );
       final entries = assembledHooks.entries;
       final hookWriter = CliToolRegistry.builtIn().capability<HookCapability>(
-        CliTool.flashskyai,
+        const AgentId('flashskyai'),
       );
       if (hookWriter != null && entries.isNotEmpty) {
         final hooksDir = delegate.joinWork(memberToolDir, 'hooks');
@@ -607,7 +608,7 @@ final class FlashskyaiProviderCapability extends CatalogModelCapability
       );
       final entries = assembledHooks.entries;
       final hookWriter = CliToolRegistry.builtIn().capability<HookCapability>(
-        CliTool.flashskyai,
+        const AgentId('flashskyai'),
       );
       if (hookWriter != null && entries.isNotEmpty) {
         final hooksDir = delegate.joinWork(memberToolDir, 'hooks');

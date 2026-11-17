@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 import 'agent_identity.dart';
-import 'team_config.dart';
 
 @immutable
 class CliPreset {
@@ -22,7 +21,7 @@ class CliPreset {
     return CliPreset(
       id: json['id'] as String? ?? '',
       name: json['name'] as String? ?? '',
-      cli: decodeAgentId(json['cli'], fallback: kDefaultCli.value),
+      cli: decodeAgentId(json['cli'], fallback: kDefaultAgentId.value),
       provider: json['provider'] as String? ?? '',
       model: json['model'] as String? ?? '',
       effort: json['effort'] as String? ?? '',

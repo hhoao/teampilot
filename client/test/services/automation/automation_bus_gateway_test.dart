@@ -55,7 +55,7 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: session.sessionId,
-      tool: CliTool.claude,
+      tool: const AgentId('claude'),
     );
     cubits.add(cubit);
     if (attach) tab.acpRuntime = cubit;
@@ -166,7 +166,7 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: session.sessionId,
-      tool: CliTool.cursor,
+      tool: const AgentId('cursor'),
     );
     cubits.add(cubit);
     await cubit.start(

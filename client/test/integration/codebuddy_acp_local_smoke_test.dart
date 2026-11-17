@@ -6,12 +6,12 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/session/acp/acp_launch_wiring.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/acp/acp_frame_logger.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
 import 'package:teampilot/services/cli/codebuddy/codebuddy_tool.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 /// End-to-end local smoke for the CodeBuddy CLI over ACP.
 ///
@@ -38,7 +38,7 @@ void main() {
     final runtime = AcpSessionRuntime(
       spawner: productionAcpSpawner(
         registry: registry,
-        tool: CliTool.codebuddy,
+        tool: const AgentId('codebuddy'),
         workingDirectory: temp.path,
         logger: logger,
         handshakeTimeout: const Duration(seconds: 60),
@@ -49,7 +49,7 @@ void main() {
 
     try {
       await runtime.start(
-        tool: CliTool.codebuddy,
+        tool: const AgentId('codebuddy'),
         executable: executable,
         sessionToolDir: temp.path,
         workingDirectory: temp.path,

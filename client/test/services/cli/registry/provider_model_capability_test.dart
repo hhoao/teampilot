@@ -5,6 +5,7 @@ import 'package:teampilot/services/cli/registry/capabilities/provider_capability
 import 'package:teampilot/services/cli/opencode/capabilities/provider.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/cli/claude/capabilities/provider.dart';
+import 'package:teampilot_agents_bundle/register_all.g.dart';
 
 void main() {
   test('backgroundModelFromProvider returns the role-flagged model id', () {
@@ -155,7 +156,7 @@ void main() {
 
   test('built-in registry registers ProviderModelCapability for every cli', () {
     final registry = CliToolRegistry.builtIn();
-    for (final cli in CliTool.values) {
+    for (final cli in builtInAgentIds) {
       expect(
         registry.capability<ProviderCapability>(cli),
         isNotNull,

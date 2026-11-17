@@ -11,6 +11,7 @@ import 'package:teampilot/services/cli/registry/capabilities/provider_capability
 import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 
@@ -19,7 +20,7 @@ void main() {
     CodebuddyProviderCapability capability,
     ConfigProfileLaunchContext ctx,
   ) => capability.materializeSessionHome(
-    sessionHomeContextFromLaunch(ctx, CliTool.codebuddy),
+    sessionHomeContextFromLaunch(ctx, const AgentId('codebuddy')),
   );
 
   test('materializes CODEBUDDY_CONFIG_DIR and the provider model', () async {
@@ -443,7 +444,10 @@ void main() {
       'codebuddy',
     );
     // Region cached by an international account in an earlier launch.
-    final cacheEntry = CodebuddyRegion.cacheEntryPath(fs.pathContext, configDir);
+    final cacheEntry = CodebuddyRegion.cacheEntryPath(
+      fs.pathContext,
+      configDir,
+    );
     await fs.ensureDir(p.dirname(cacheEntry));
     await fs.writeString(cacheEntry, 'external');
 
@@ -502,7 +506,10 @@ void main() {
       'runtime',
       'codebuddy',
     );
-    final cacheEntry = CodebuddyRegion.cacheEntryPath(fs.pathContext, configDir);
+    final cacheEntry = CodebuddyRegion.cacheEntryPath(
+      fs.pathContext,
+      configDir,
+    );
     await fs.ensureDir(p.dirname(cacheEntry));
     await fs.writeString(cacheEntry, 'internal');
 

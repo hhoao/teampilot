@@ -105,7 +105,7 @@ void main() {
         sessionId: 'tn-1',
         teamId: 'tn',
         cliTeamName: 'tn-1',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         team: const TeamProfile(
           id: 'tn',
           name: 'TN',
@@ -121,7 +121,7 @@ void main() {
         sessionId: 'tm-1',
         teamId: 'tm',
         cliTeamName: 'tm-1',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         member: mixedMember,
         team: const TeamProfile(
           id: 'tm',

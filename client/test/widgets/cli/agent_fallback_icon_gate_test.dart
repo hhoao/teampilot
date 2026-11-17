@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/widgets/cli/cli_brand_icon.dart';
 
@@ -29,7 +28,7 @@ void main() {
     () {
       for (final id in AppAgentRegistry.instance.builtInIds) {
         expect(
-          cliToolIconData(legacyCliOf(id)),
+          cliToolIconData(id),
           agentFallbackIcon(id.value),
           reason: '${id.value} icon mismatch',
         );

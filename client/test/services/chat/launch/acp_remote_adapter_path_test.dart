@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/chat/launch/connect/acp_runtime_attach.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   test('remote resolver returns the injected absolute adapter path', () {
@@ -9,7 +9,10 @@ void main() {
       remoteAdapterPath: '/home/u/.local/bin/claude-agent-acp',
       localResolver: (tool) => '/local/${tool.value}',
     );
-    expect(resolver(CliTool.claude), '/home/u/.local/bin/claude-agent-acp');
+    expect(
+      resolver(const AgentId('claude')),
+      '/home/u/.local/bin/claude-agent-acp',
+    );
   });
 
   test('remote resolver returns null when no override was found', () {
@@ -18,7 +21,7 @@ void main() {
       remoteAdapterPath: null,
       localResolver: (tool) => '/local/${tool.value}',
     );
-    expect(resolver(CliTool.claude), isNull);
+    expect(resolver(const AgentId('claude')), isNull);
   });
 
   test('local resolver returns the boot-discovered adapter path', () {
@@ -27,6 +30,6 @@ void main() {
       remoteAdapterPath: '/ignored',
       localResolver: (tool) => '/local/${tool.value}',
     );
-    expect(resolver(CliTool.claude), '/local/claude');
+    expect(resolver(const AgentId('claude')), '/local/claude');
   });
 }

@@ -5,13 +5,13 @@ import 'package:teampilot/cubits/session/session_phase.dart';
 import 'package:teampilot/cubits/session/session_pod.dart';
 import 'package:teampilot/models/failed_message_record.dart';
 import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_loader.dart';
 import 'package:teampilot/services/chat/conversation/history/failed_message_store.dart';
 import 'package:teampilot/services/chat/conversation/history/session_history_context_builder.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../support/fake_ai_history_registry.dart';
 import '../support/post_frame_test_harness.dart';
@@ -34,7 +34,10 @@ AiHistoryLoader _stubLoader() => AiHistoryLoader(
     appDataRoot: '/tmp/pod-registry',
     paths: AppPaths('/tmp/pod-registry'),
   ),
-  registry: fakeAiHistoryRegistry(cli: CliTool.claude, adapter: _FakeAdapter()),
+  registry: fakeAiHistoryRegistry(
+    cli: const AgentId('claude'),
+    adapter: _FakeAdapter(),
+  ),
 );
 
 void main() {

@@ -1,8 +1,7 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/cli_executable_discovery.dart';
 import 'package:teampilot/services/cli/registry/capabilities/cli_executable_capability.dart';
 
@@ -82,7 +81,7 @@ void main() {
   test('locateRemoteCli resolves a single CLI', () async {
     final discovery = CliExecutableDiscovery();
     final located = await discovery.locateRemoteCli(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       run: (_) async =>
           const SshCommandResult(exitCode: 0, stdout: '/remote/bin/claude\n'),
     );
@@ -93,7 +92,7 @@ void main() {
   test('locateLocalCli returns path for one CLI', () async {
     final discovery = CliExecutableDiscovery();
     final path = await discovery.locateLocalCli(
-      CliTool.claude,
+      const AgentId('claude'),
       runner:
           (
             executable,
@@ -114,7 +113,7 @@ void main() {
   test('locateLocalCli prefers OpenCode official ~/.opencode/bin', () async {
     final discovery = CliExecutableDiscovery();
     final path = await discovery.locateLocalCli(
-      CliTool.opencode,
+      const AgentId('opencode'),
       includeShellFallback: false,
       runner:
           (
@@ -150,7 +149,7 @@ void main() {
   test('locateLocalCli returns null when missing', () async {
     final discovery = CliExecutableDiscovery();
     final path = await discovery.locateLocalCli(
-      CliTool.codex,
+      const AgentId('codex'),
       includeShellFallback: false,
       runner:
           (

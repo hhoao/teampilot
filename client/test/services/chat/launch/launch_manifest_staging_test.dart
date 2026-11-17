@@ -58,7 +58,7 @@ void main() {
     const providerId = 'deepseek-provider';
     final lifecycle = SessionLifecycleService(
       appDataBasePath: testHomeStorage.paths.basePath,
-      loadPresets: () => const [
+      loadPresets: () => [
         CliPreset(
           id: presetId,
           name: 'DeepSeek',
@@ -105,7 +105,7 @@ void main() {
       sessionId: sessionId,
       teamId: 'team-a',
       cliTeamName: sessionId,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       members: const [builder],
       member: builder,
       team: const TeamProfile(
@@ -162,7 +162,7 @@ void main() {
         sessionId: sessionId,
         teamId: 'team-a',
         cliTeamName: sessionId,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         members: const [developer],
         member: developer,
         team: const TeamProfile(

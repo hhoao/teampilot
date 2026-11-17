@@ -1,8 +1,7 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/chat/rewind/rewind_fork_service.dart';
 import 'package:teampilot/services/chat/rewind/seat_rewind_paths.dart';
 import 'package:teampilot/services/chat/rewind/seat_rewind_store.dart';
@@ -73,11 +72,7 @@ void main() {
       commit: first.commit,
     );
 
-    expect(seat.events, [
-      'stopAndWait',
-      'recordNativeSessionId:',
-      'relaunch',
-    ]);
+    expect(seat.events, ['stopAndWait', 'recordNativeSessionId:', 'relaunch']);
   });
 
   test('restore failure does not relaunch', () async {
@@ -123,7 +118,7 @@ void main() {
           destWorkTree: '$tmp/dest-work',
           sessions: sessions,
           workspaceId: 'ws',
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           display: 'claude fork',
           workingDirectory: '/proj',
         ),

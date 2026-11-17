@@ -24,9 +24,9 @@ import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
 import 'package:teampilot/services/commands/command_bus.dart';
 import 'package:teampilot/theme/app_theme.dart';
 import 'package:teampilot/widgets/compose/compose_model_preset_chip.dart';
+import 'package:teampilot/services/storage/home_storage.dart';
 
 import '../../support/post_frame_test_harness.dart';
-import 'package:teampilot/services/storage/home_storage.dart';
 
 class _FakeRefreshableCapability implements RefreshableProviderModelCapability {
   final ChangeNotifier updates = ChangeNotifier();
@@ -89,7 +89,7 @@ class _FakeDefinition implements CliToolDefinition {
   final ProviderCapability capability;
 
   @override
-  CliTool get id => CliTool.claude;
+  AgentIdentityRef get id => const AgentId('claude');
 
   @override
   bool get isLaunchSupported => true;
@@ -122,7 +122,7 @@ void _stubCubit<TState>(Cubit<TState> cubit, TState state) {
 
 void main() {
   setUp(() {
-    registerFallbackValue(CliTool.claude);
+    registerFallbackValue(const AgentId('claude'));
     setUpTestAppStorage();
   });
   tearDown(tearDownTestAppStorage);
@@ -141,7 +141,7 @@ void main() {
               onPressed: () {
                 refreshComposeCascadeCatalog(
                   context,
-                  cli: CliTool.claude,
+                  cli: const AgentId('claude'),
                   providerId: 'prov-1',
                   provider: const AppProviderConfig(
                     id: 'prov-1',

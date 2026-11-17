@@ -1,7 +1,7 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,7 +45,7 @@ void main() {
   test(
     'in-flight commitTurn settles before the tip is resolved and restored',
     () async {
-      final env = await _openPersonal(cli: CliTool.claude);
+      final env = await _openPersonal(cli: const AgentId('claude'));
       final layout = testHomeStorage.context.layout;
       final workTree = layout.workspace.sessionRuntimeDir(
         env.session.workspaceId,
@@ -101,7 +101,7 @@ void main() {
             parts: [AiTextPart(text: 'two')],
           ),
         ],
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       );
 
       final started = Completer<void>();
@@ -169,7 +169,7 @@ void main() {
   test(
     'ACP rewind closes the runtime once and restores only after close finishes',
     () async {
-      final env = await _openPersonal(acp: true, cli: CliTool.claude);
+      final env = await _openPersonal(acp: true, cli: const AgentId('claude'));
       final seeded = await _seedPersonal(
         session: env.session,
         kind: SeatRewindKind.personalAcp,
@@ -178,7 +178,7 @@ void main() {
       final acp = _GatedAcpCubit(
         runtime: _FakeAcpRuntime(),
         sessionId: env.session.sessionId,
-        tool: CliTool.claude,
+        tool: const AgentId('claude'),
       );
       await acp.start(
         executable: 'claude',
@@ -209,7 +209,7 @@ void main() {
   test(
     'rewind records the checkpoint native session id before relaunch',
     () async {
-      final env = await _openPersonal(cli: CliTool.claude);
+      final env = await _openPersonal(cli: const AgentId('claude'));
       final seeded = await _seedPersonal(
         session: env.session,
         kind: SeatRewindKind.personalPty,
@@ -218,7 +218,7 @@ void main() {
         siblingTurns: true,
       );
       env.tab.persistedSession = env.tab.persistedSession!.withNativeSessionId(
-        CliTool.claude.value,
+        const AgentId('claude').value,
         'live-native',
       );
       env.cubit.replaceSessionSnapshot(env.tab.persistedSession!);
@@ -235,7 +235,7 @@ void main() {
         env.session.sessionId,
       );
       expect(
-        loaded!.nativeSessionIds[CliTool.claude.value],
+        loaded!.nativeSessionIds[const AgentId('claude').value],
         'checkpoint-native',
       );
     },
@@ -244,7 +244,7 @@ void main() {
   test(
     'personal PTY stop disconnects resumeSession and waits until it exits',
     () async {
-      final env = await _openPersonal(cli: CliTool.claude);
+      final env = await _openPersonal(cli: const AgentId('claude'));
       final seeded = await _seedPersonal(
         session: env.session,
         kind: SeatRewindKind.personalPty,
@@ -301,7 +301,7 @@ void main() {
   );
 
   test('switch failure sets cubit error and busy clears', () async {
-    final env = await _openPersonal(cli: CliTool.claude);
+    final env = await _openPersonal(cli: const AgentId('claude'));
     await _seedPersonal(session: env.session, kind: SeatRewindKind.personalPty);
 
     await expectLater(
@@ -322,7 +322,7 @@ void main() {
   test(
     'switchSeatVersion restores the branch tip, not the version commit',
     () async {
-      final env = await _openPersonal(cli: CliTool.claude);
+      final env = await _openPersonal(cli: const AgentId('claude'));
       final seeded = await _seedPersonal(
         session: env.session,
         kind: SeatRewindKind.personalPty,
@@ -348,7 +348,7 @@ void main() {
   );
 
   test('loadSeatBranches groups sibling turns into versions', () async {
-    final env = await _openPersonal(cli: CliTool.claude);
+    final env = await _openPersonal(cli: const AgentId('claude'));
     final seeded = await _seedPersonal(
       session: env.session,
       kind: SeatRewindKind.personalPty,
@@ -384,7 +384,7 @@ void main() {
   });
 
   test('rewindActionsAllowed is false when git is not on PATH', () async {
-    final env = await _openPersonal(cli: CliTool.claude);
+    final env = await _openPersonal(cli: const AgentId('claude'));
     env.cubit.debugGitOnPath = false;
     expect(
       env.cubit.rewindActionsAllowed(env.session, env.session.sessionId),
@@ -418,7 +418,7 @@ Future<void> _expectForkCleansUp({required String throwOn}) async {
   ]);
   final session = (await repo.createSession(
     workspace.workspaceId,
-    cli: CliTool.claude,
+    cli: const AgentId('claude'),
   )).session;
   await cubit.loadWorkspaceData(repo);
   cubit.activateWorkspaceTab(
@@ -470,7 +470,7 @@ Future<void> _expectForkCleansUp({required String throwOn}) async {
   expect(after, before);
 }
 
-Future<_Env> _openPersonal({CliTool? cli, bool acp = false}) async {
+Future<_Env> _openPersonal({AgentIdentityRef? cli, bool acp = false}) async {
   final repo = SessionRepository(storage: testHomeStorage);
   final postFrame = PostFrameTestHarness();
   final cubit = _HarnessCubit(repo: repo, postFrame: postFrame);
@@ -528,7 +528,7 @@ Future<_Env> _openMixed() async {
     workspace.workspaceId,
     sessionTeam: team.id,
     rosterMembers: team.members,
-    memberClis: {for (final m in team.members) m.id: CliTool.claude},
+    memberClis: {for (final m in team.members) m.id: const AgentId('claude')},
   )).session;
   await cubit.loadWorkspaceData(repo);
   cubit.activateWorkspaceTab(
@@ -703,7 +703,7 @@ final class _HarnessCubit extends ChatCubit {
         break;
       }
     }
-    nativeAtRelaunch = session?.nativeSessionIds[CliTool.claude.value];
+    nativeAtRelaunch = session?.nativeSessionIds[const AgentId('claude').value];
     relaunchCalls.add(
       'retry:$sessionId:${tabStore.getOpenTabBySessionId(sessionId)?.selectedMemberId ?? ''}',
     );

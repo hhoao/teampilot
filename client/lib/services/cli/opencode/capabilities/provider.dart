@@ -114,7 +114,7 @@ final class OpencodeProviderCapability extends CatalogModelCapability
 
   // ---- ProviderCatalogCapability ----
   @override
-  CliTool get catalogCli => CliTool.opencode;
+  AgentIdentityRef get catalogCli => const AgentId('opencode');
 
   @override
   String? get defaultOfficialProviderId => 'opencode';
@@ -455,7 +455,7 @@ final class OpencodeProviderCapability extends CatalogModelCapability
       if (fromMember.isEmpty) {
         fromMember =
             CliToolRegistry.builtIn().defaultOfficialProviderId(
-              CliTool.opencode,
+              const AgentId('opencode'),
             ) ??
             '';
       }

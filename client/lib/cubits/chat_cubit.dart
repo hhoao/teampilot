@@ -1,7 +1,6 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
-import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:collection/collection.dart';
 import 'package:file_picker/file_picker.dart';
@@ -262,15 +261,18 @@ class ChatCubit extends Cubit<ChatState>
         _attentionJobsEnqueued++;
         final run = _attentionChain ?? Future<void>.value();
         late final Future<void> job;
-        job = run.catchError((Object _, StackTrace _) {}).then((_) async {
-          if (isClosed) return;
-          await _endMemberTurnsForNewlyDoneSeats(prior, next);
-          if (!isClosed) _updateSessionActivities();
-        }).whenComplete(() {
-          if (identical(_attentionChain, job)) {
-            _attentionChain = null;
-          }
-        });
+        job = run
+            .catchError((Object _, StackTrace _) {})
+            .then((_) async {
+              if (isClosed) return;
+              await _endMemberTurnsForNewlyDoneSeats(prior, next);
+              if (!isClosed) _updateSessionActivities();
+            })
+            .whenComplete(() {
+              if (identical(_attentionChain, job)) {
+                _attentionChain = null;
+              }
+            });
         _attentionChain = job;
       });
     }
@@ -335,10 +337,8 @@ class ChatCubit extends Cubit<ChatState>
       sessionId: sessionId,
       run: _runSeatEdit,
       watchdog: seatEditWatchdog,
-      transportFor: (memberId) => seatEditTransportFor?.call(
-        sessionId: sessionId,
-        memberId: memberId,
-      ),
+      transportFor: (memberId) =>
+          seatEditTransportFor?.call(sessionId: sessionId, memberId: memberId),
     ),
   );
 
@@ -491,9 +491,11 @@ class ChatCubit extends Cubit<ChatState>
   /// caches, so a local seat reads the home context + `gitOnPath` directly.
   late final SeatRewindPolicy _rewindPolicy = SeatRewindPolicy(
     workTargetFor: _workTargetForRewind,
-    contextFor: (target) => _seatRuntimeResolver.peek(target.id) ??
+    contextFor: (target) =>
+        _seatRuntimeResolver.peek(target.id) ??
         (target.kind == RuntimeKind.local ? _storage.context : null),
-    capabilityFor: (target) => _rewindCapability.peek(target.id) ??
+    capabilityFor: (target) =>
+        _rewindCapability.peek(target.id) ??
         (target.kind == RuntimeKind.local
             ? RewindCapability(available: _gitAvailableForRewind())
             : RewindCapability.unavailable),
@@ -1198,8 +1200,9 @@ class ChatCubit extends Cubit<ChatState>
   AcpChatStrings? Function(AgentIdentityRef tool)? get acpChatStrings =>
       _acpChatStringsResolver;
   AcpChatStrings? Function(AgentIdentityRef tool)? _acpChatStringsResolver;
-  set acpChatStringsResolver(AcpChatStrings? Function(AgentIdentityRef tool)? value) =>
-      _acpChatStringsResolver = value;
+  set acpChatStringsResolver(
+    AcpChatStrings? Function(AgentIdentityRef tool)? value,
+  ) => _acpChatStringsResolver = value;
 
   /// Drops cached Phase A provision for [workspace] (e.g. after folder/target edits).
   void invalidateWorkspaceProvision(Workspace workspace) {
@@ -3484,7 +3487,7 @@ class ChatCubit extends Cubit<ChatState>
   AgentIdentityRef _cliForRewindSeat(AppSession session, String memberId) {
     if (session.isSimple) {
       final pinned = session.cli;
-    return pinned == null ? _cliForPtySeat(session, memberId) : legacyCliOf(pinned);
+      return pinned ?? _cliForPtySeat(session, memberId);
     }
     return _cliForPtySeat(session, memberId);
   }

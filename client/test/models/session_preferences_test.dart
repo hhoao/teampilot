@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/launch_security_policy.dart';
 import 'package:teampilot/models/session_preferences.dart';
 import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   group('SessionPreferences', () {
@@ -106,21 +107,25 @@ void main() {
 
     test('personalAcpDefaults defaults true and round-trips', () {
       final defaults = SessionPreferences();
-      expect(defaults.acpDefaultFor(CliTool.claude), isTrue);
-      expect(defaults.acpDefaultFor(CliTool.gemini), isTrue);
+      expect(defaults.acpDefaultFor(const AgentId('claude')), isTrue);
+      expect(defaults.acpDefaultFor(const AgentId('gemini')), isTrue);
       expect(
-        SessionPreferences.fromJson(const {}).acpDefaultFor(CliTool.codex),
+        SessionPreferences.fromJson(
+          const {},
+        ).acpDefaultFor(const AgentId('codex')),
         isTrue,
       );
 
-      final off = defaults.withAcpDefault(CliTool.cursor, false);
-      expect(off.acpDefaultFor(CliTool.cursor), isFalse);
-      expect(off.acpDefaultFor(CliTool.claude), isTrue);
+      final off = defaults.withAcpDefault(const AgentId('cursor'), false);
+      expect(off.acpDefaultFor(const AgentId('cursor')), isFalse);
+      expect(off.acpDefaultFor(const AgentId('claude')), isTrue);
       expect(off.toJson()['personalAcpDefaults'], {
-        CliTool.cursor.value: false,
+        const AgentId('cursor').value: false,
       });
       expect(
-        SessionPreferences.fromJson(off.toJson()).acpDefaultFor(CliTool.cursor),
+        SessionPreferences.fromJson(
+          off.toJson(),
+        ).acpDefaultFor(const AgentId('cursor')),
         isFalse,
       );
     });
@@ -132,10 +137,10 @@ void main() {
         'cursorPersonalAcpDefault': false,
         'opencodePersonalAcpDefault': true,
       });
-      expect(migrated.acpDefaultFor(CliTool.claude), isFalse);
-      expect(migrated.acpDefaultFor(CliTool.codex), isTrue);
-      expect(migrated.acpDefaultFor(CliTool.cursor), isFalse);
-      expect(migrated.acpDefaultFor(CliTool.opencode), isTrue);
+      expect(migrated.acpDefaultFor(const AgentId('claude')), isFalse);
+      expect(migrated.acpDefaultFor(const AgentId('codex')), isTrue);
+      expect(migrated.acpDefaultFor(const AgentId('cursor')), isFalse);
+      expect(migrated.acpDefaultFor(const AgentId('opencode')), isTrue);
       expect(
         migrated.toJson().containsKey('claudePersonalAcpDefault'),
         isFalse,

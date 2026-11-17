@@ -64,7 +64,7 @@ void main() {
       workspaceId: workspaceId,
       sessionId: sessionId,
       memberId: memberId,
-      tool: CliTool.cursor,
+      tool: const AgentId('cursor'),
       paths: pathsDelegate,
       team: team ?? mixedCursorTeam(),
       busIdle: busIdle,
@@ -94,7 +94,7 @@ void main() {
       CliSessionPersistContext(
         workspaceId: workspaceId,
         sessionId: sessionId,
-        tool: CliTool.cursor,
+        tool: const AgentId('cursor'),
         paths: pathsDelegate,
         team: mixedCursorTeam(),
         workingDirectory: workingDirectory,

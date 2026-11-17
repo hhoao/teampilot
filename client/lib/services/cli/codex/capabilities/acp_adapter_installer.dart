@@ -12,7 +12,7 @@ final class CodexAcpAdapterInstaller extends NpmInstallerCapability {
 
   static const package = '@agentclientprotocol/codex-acp';
 
-  /// Install-job target id (kept distinct from any `CliTool.value`).
+  /// Install-job target id (kept distinct from any agent identity value).
   static const jobTarget = 'adapter:codex-acp';
 
   @override

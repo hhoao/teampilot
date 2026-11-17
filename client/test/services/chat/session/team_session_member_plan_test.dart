@@ -3,6 +3,7 @@ import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/chat/launch/session/team_session_member_plan.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   var seq = 0;
@@ -24,9 +25,9 @@ void main() {
         TeamMemberConfig(id: 'team-lead', name: 'Lead'),
         TeamMemberConfig(id: 'builder', name: 'Builder'),
       ],
-      memberClis: const {
-        'team-lead': CliTool.claude,
-        'builder': CliTool.claude,
+      memberClis: {
+        'team-lead': const AgentId('claude'),
+        'builder': const AgentId('claude'),
       },
       allocateTaskId: () => 'task-${seq++}',
     );
@@ -58,9 +59,9 @@ void main() {
         TeamMemberConfig(id: 'team-lead', name: 'Lead'),
         TeamMemberConfig(id: 'builder', name: 'Builder', replicas: 2),
       ],
-      memberClis: const {
-        'team-lead': CliTool.claude,
-        'builder': CliTool.claude,
+      memberClis: {
+        'team-lead': const AgentId('claude'),
+        'builder': const AgentId('claude'),
       },
       allocateTaskId: () => 'task-${seq++}',
     );

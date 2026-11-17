@@ -101,7 +101,7 @@ void main() {
         sessionId: 't-1',
         teamId: 't',
         cliTeamName: 't-1',
-        cli: CliTool.flashskyai,
+        cli: const AgentId('flashskyai'),
         team: const TeamProfile(
           id: 't',
           name: 'T',

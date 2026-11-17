@@ -5,7 +5,6 @@ import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/cli_binary_kind.dart';
 import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/pages/home_workspace/workspace/remote_cli_machine_readiness_panel.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
@@ -28,10 +27,10 @@ void main() {
     await tester.pumpWidget(
       _wrap(
         RemoteCliMachineReadinessPanel(
-          fixedRequirements: const [
+          fixedRequirements: [
             RemoteCliRequirement(
               target: target,
-              cli: CliTool.claude,
+              cli: const AgentId('claude'),
               hostLabel: 'Build host',
               kind: CliBinaryKind.adapter,
             ),

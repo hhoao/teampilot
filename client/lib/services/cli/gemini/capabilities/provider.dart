@@ -56,7 +56,7 @@ final class GeminiProviderCapability extends CatalogModelCapability
 
   // ---- ProviderCatalogCapability ----
   @override
-  CliTool get catalogCli => CliTool.gemini;
+  AgentIdentityRef get catalogCli => const AgentId('gemini');
 
   @override
   String? get defaultOfficialProviderId => 'google';
@@ -80,7 +80,7 @@ final class GeminiProviderCapability extends CatalogModelCapability
 
   // ---- ProviderFormCapability ----
   @override
-  List<AppProviderPreset> get presets => const [
+  List<AppProviderPreset> get presets => [
     AppProviderPreset(
       id: 'google',
       label: 'Google AI Studio',

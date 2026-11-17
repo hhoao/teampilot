@@ -1,14 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/mcp_server_spec.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/resource/assemblers/mcp_assembler.dart';
 import 'package:teampilot/services/resource/contribution/resource_assembly_error.dart';
 import 'package:teampilot/services/resource/contribution/resource_origin.dart';
 import 'package:teampilot/services/resource/providers/mcp_contribution_provider.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   const assembler = McpAssembler();
-  final context = McpProviderContext(cli: CliTool.claude);
+  final context = McpProviderContext(cli: const AgentId('claude'));
 
   test('higher layers replace lower layers by stable server key', () async {
     final result = await assembler.assemble(
@@ -133,7 +133,7 @@ void main() {
       () => assembler.assemble(
         context: McpProviderContext(
           sourceId: 'source-context',
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
         ),
         providers: [_Provider.failure('provider-fails')],
       ),

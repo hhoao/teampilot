@@ -24,67 +24,6 @@ const Map<String, String> kLegacyAgentIdAliases = {
   'qoder_cn': 'qoder-cn',
 };
 
-/// Backend CLI identity (`flashskyai`, `codex`, `claude`, `opencode`,
-/// `cursor`, `gemini`, `codebuddy`, `antigravity`, `qoder`, or `qoder-cn`).
-///
-/// Behavior (launch support, display name, provider catalog, etc.) lives in
-/// [CliToolRegistry] capabilities — not on this enum.
-enum CliTool implements AgentIdentityRef {
-  claude('claude'),
-  codex('codex'),
-  flashskyai('flashskyai'),
-  opencode('opencode'),
-  cursor('cursor'),
-  gemini('gemini'),
-  codebuddy('codebuddy'),
-  antigravity('antigravity'),
-  qoder('qoder'),
-  qoderCn('qoder-cn'),
-  grok('grok');
-
-  const CliTool(this.value);
-
-  @override
-  final String value;
-
-  /// Decodes a value that is expected to name a registered CLI (e.g. a
-  /// dropdown item). Unlike [parse], an unrecognized non-empty value is a
-  /// programming error: silently relabelling it as claude would hide a missing
-  /// enum value. Debug builds trip the assert; release keeps the fallback.
-  static CliTool decode(Object? raw) {
-    final parsed = tryParse(raw?.toString());
-    assert(
-      parsed != null || raw == null || raw.toString().trim().isEmpty,
-      'CliTool.decode("$raw") matched no registered CLI; falling back to '
-      'claude. Add the identity to CliTool or use parse() for persisted data.',
-    );
-    return parsed ?? claude;
-  }
-
-  static CliTool? tryParse(String? raw) {
-    final trimmed = raw?.trim().toLowerCase();
-    if (trimmed == null || trimmed.isEmpty) return null;
-    final normalized = kLegacyAgentIdAliases[trimmed] ?? trimmed;
-    for (final cli in CliTool.values) {
-      if (cli.value == normalized) return cli;
-    }
-    return null;
-  }
-
-  /// Tolerant decode for persisted data: an unknown or missing value falls
-  /// back to [fallback] (or claude) so one unreadable row cannot break loading.
-  /// Prefer [decode] for values the app itself produced (dropdown items).
-  static CliTool parse(Object? raw, {CliTool? fallback}) {
-    return tryParse(raw?.toString()) ?? fallback ?? CliTool.claude;
-  }
-}
-
-/// Single source of truth for the "default CLI" fallback. Tied to the
-/// generated `AgentManifest(defaultId:)` via the contract test in
-/// `app_agent_registry_test.dart`. The `CliTool -> AgentId` identity migration
-/// (Spec 10.5+) replaces this constant with an `AgentId`.
-const CliTool kDefaultCli = CliTool.claude;
-
 /// 团队协调模式：native = 单 CLI 原生团队（须注册 [TeamBehaviorCapability]）；
 /// mixed = 混合 CLI 走 TeamBus。
 enum TeamMode {
@@ -465,8 +404,8 @@ class TeamProfile implements LaunchProfile {
       providerIdsByTool: _decodeProviderIdsByTool(json['providerIdsByTool']),
       modelsByTool: _decodeProviderIdsByTool(json['modelsByTool']),
       cli: json.containsKey('cli')
-          ? decodeAgentId(json['cli'], fallback: kDefaultCli.value)
-          : kDefaultCli.agentId,
+          ? decodeAgentId(json['cli'], fallback: kDefaultAgentId.value)
+          : kDefaultAgentId,
       teamMode: TeamMode.decode(json['teamMode']),
       createdAt: (json['createdAt'] as num?)?.toInt() ?? 0,
       sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,

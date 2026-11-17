@@ -55,7 +55,7 @@ void main() {
     shell.activityTracker.markActive();
 
     final presence = await service.compute(
-      teamCli: CliTool.flashskyai,
+      teamCli: const AgentId('flashskyai'),
       members: const [TeamMemberConfig(id: 'team-lead', name: 'team-lead')],
       cliTeamName: 't-1',
       memberToolConfigDir: null,
@@ -79,7 +79,7 @@ void main() {
       );
 
       final booting = await service.compute(
-        teamCli: CliTool.flashskyai,
+        teamCli: const AgentId('flashskyai'),
         members: const [TeamMemberConfig(id: 'dev', name: 'developer')],
         cliTeamName: 't-1',
         memberToolConfigDir: null,
@@ -93,7 +93,7 @@ void main() {
       expect(shell.activityTracker.isWorking, isTrue);
 
       final working = await service.compute(
-        teamCli: CliTool.flashskyai,
+        teamCli: const AgentId('flashskyai'),
         members: const [TeamMemberConfig(id: 'dev', name: 'developer')],
         cliTeamName: 't-1',
         memberToolConfigDir: null,
@@ -113,7 +113,7 @@ void main() {
     bus.markMemberRunning('waiter');
 
     final atPrompt = await service.compute(
-      teamCli: CliTool.claude,
+      teamCli: const AgentId('claude'),
       members: const [TeamMemberConfig(id: 'waiter', name: 'waiter')],
       cliTeamName: 't-1',
       memberToolConfigDir: '/tmp/cfg',
@@ -132,7 +132,7 @@ void main() {
 
     shell.activityTracker.reset();
     final booting = await service.compute(
-      teamCli: CliTool.claude,
+      teamCli: const AgentId('claude'),
       members: const [TeamMemberConfig(id: 'waiter', name: 'waiter')],
       cliTeamName: 't-1',
       memberToolConfigDir: '/tmp/cfg',
@@ -158,7 +158,7 @@ void main() {
       ),
     );
     final idle = await service.compute(
-      teamCli: CliTool.claude,
+      teamCli: const AgentId('claude'),
       members: const [TeamMemberConfig(id: 'waiter', name: 'waiter')],
       cliTeamName: 't-1',
       memberToolConfigDir: '/tmp/cfg',
@@ -181,7 +181,7 @@ void main() {
     final bus = TeamBus(launcher: FakeMemberLauncher());
 
     final presence = await service.compute(
-      teamCli: CliTool.codex,
+      teamCli: const AgentId('codex'),
       members: const [TeamMemberConfig(id: 'offline', name: 'offline')],
       cliTeamName: 't-1',
       memberToolConfigDir: null,
@@ -201,7 +201,7 @@ void main() {
     () async {
       final service = MemberPresenceService(storage: fakeHomeStorage());
       final presence = await service.compute(
-        teamCli: CliTool.cursor,
+        teamCli: const AgentId('cursor'),
         members: const [TeamMemberConfig(id: 'team-lead', name: 'Lead')],
         cliTeamName: 't-1',
         memberToolConfigDir: '/tmp/cfg',
@@ -230,7 +230,7 @@ void main() {
   test('mixed ACP launching seat is connecting, not offline', () async {
     final service = MemberPresenceService(storage: fakeHomeStorage());
     final presence = await service.compute(
-      teamCli: CliTool.cursor,
+      teamCli: const AgentId('cursor'),
       members: const [TeamMemberConfig(id: 'architect', name: 'Architect')],
       cliTeamName: 't-1',
       memberToolConfigDir: null,
@@ -257,7 +257,7 @@ void main() {
     );
 
     final presence = await service.compute(
-      teamCli: CliTool.cursor,
+      teamCli: const AgentId('cursor'),
       members: const [TeamMemberConfig(id: 'builder-0', name: 'Builder')],
       cliTeamName: 't-1',
       memberToolConfigDir: '/tmp/cfg',

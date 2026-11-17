@@ -1,7 +1,9 @@
 import 'package:path/path.dart' as p;
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agents_bundle/register_all.g.dart';
+import 'package:teampilot/models/agent_identity.dart';
 
 import '../../../models/runtime_target.dart';
-import '../../../models/team_config.dart';
 import '../../../models/workspace.dart';
 import '../../cli/cli_executable_discovery.dart';
 import '../../cli/cli_tool_locator.dart';
@@ -48,11 +50,11 @@ final class RuntimeTeamTargetProbeRunner implements TeamTargetProbeRunner {
       return _unavailable(targetId, 'target_not_found');
     }
 
-    final cliTools = <CliTool>{};
+    final cliTools = <AgentIdentityRef>{};
     for (final value in cliValues) {
-      final cli = CliTool.values.firstWhere(
+      final cli = builtInAgentIds.firstWhere(
         (candidate) => candidate.value == value,
-        orElse: () => kDefaultCli,
+        orElse: () => kDefaultAgentId,
       );
       if (_registry.tryGet(cli) != null && cli.value == value) {
         cliTools.add(cli);
@@ -82,7 +84,7 @@ final class RuntimeTeamTargetProbeRunner implements TeamTargetProbeRunner {
 
   Future<TeamTargetProbe> _probeLocal(
     RuntimeTarget target,
-    Set<CliTool> cliTools,
+    Set<AgentIdentityRef> cliTools,
   ) async {
     final probes = <TeamTargetCliProbe>[];
     for (final cli in cliTools) {
@@ -133,7 +135,7 @@ final class RuntimeTeamTargetProbeRunner implements TeamTargetProbeRunner {
 
   Future<TeamTargetProbe> _probeWsl(
     RuntimeTarget target,
-    Set<CliTool> cliTools,
+    Set<AgentIdentityRef> cliTools,
   ) async {
     final host = _wslRunnerFactory(target);
     final probes = <TeamTargetCliProbe>[];
@@ -167,7 +169,7 @@ final class RuntimeTeamTargetProbeRunner implements TeamTargetProbeRunner {
 
   Future<TeamTargetProbe> _probeRemote(
     RuntimeTarget target,
-    Set<CliTool> cliTools,
+    Set<AgentIdentityRef> cliTools,
   ) async {
     final readiness = _remoteReadiness;
     if (readiness == null) {

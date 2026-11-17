@@ -1,6 +1,6 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -65,7 +65,7 @@ class _TeamDefaultPresetConfigureDialogState
   @override
   void initState() {
     super.initState();
-    _catalogCli = legacyCliOf(widget.team.cli);
+    _catalogCli = widget.team.cli;
     _providerId = widget.team.providerForCli(_catalogCli.agentId);
     _modelId = widget.team.modelForCli(_catalogCli.agentId);
     _effortId = widget.team.effortForCli(_catalogCli.agentId);
@@ -118,7 +118,7 @@ class _TeamDefaultPresetConfigureDialogState
     );
     for (final preset in allPresets) {
       if (preset.id == _presetToken) {
-        _catalogCli = legacyCliOf(preset.cli);
+        _catalogCli = preset.cli;
         break;
       }
     }
@@ -128,7 +128,7 @@ class _TeamDefaultPresetConfigureDialogState
     AgentIdentityRef? syncCli;
     for (final preset in context.read<CliPresetsCubit>().state.presets) {
       if (preset.id == token) {
-        syncCli = legacyCliOf(preset.cli);
+        syncCli = preset.cli;
         break;
       }
     }
@@ -167,7 +167,7 @@ class _TeamDefaultPresetConfigureDialogState
         AgentIdentityRef? syncCli;
         for (final preset in context.read<CliPresetsCubit>().state.presets) {
           if (preset.id == _presetToken) {
-            syncCli = legacyCliOf(preset.cli);
+            syncCli = preset.cli;
             break;
           }
         }
@@ -324,7 +324,7 @@ class _TeamDefaultPresetConfigureDialogState
                           context: context,
                           builder: (_) => CliPresetsManageDialog(
                             lockCli: team.teamMode == TeamMode.native
-                                ? legacyCliOf(team.cli)
+                                ? team.cli
                                 : null,
                           ),
                         );

@@ -7,6 +7,7 @@ import 'package:teampilot/models/session_usage.dart';
 import 'package:teampilot/models/session_usage_dashboard.dart';
 import 'package:teampilot/models/session_usage_pricing.dart';
 import 'package:teampilot/services/usage/usage_data_worker.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 SessionUsageEvent _event({
   required String id,
@@ -144,25 +145,28 @@ void main() {
   });
 
   group('InlineUsageDataWorker', () {
-    test('load builds a dashboard and compute reuses the loaded events', () async {
-      final worker = InlineUsageDataWorker();
-      addTearDown(worker.close);
-      final source = UsageSource.fromEvents([
-        _event(id: 'a', output: 1, cli: const AgentId('claude')),
-        _event(id: 'b', output: 2, cli: const AgentId('codex')),
-      ]);
+    test(
+      'load builds a dashboard and compute reuses the loaded events',
+      () async {
+        final worker = InlineUsageDataWorker();
+        addTearDown(worker.close);
+        final source = UsageSource.fromEvents([
+          _event(id: 'a', output: 1, cli: const AgentId('claude')),
+          _event(id: 'b', output: 2, cli: const AgentId('codex')),
+        ]);
 
-      final initial = await worker.load(_load(source));
-      expect(initial.summary.requests, 2);
+        final initial = await worker.load(_load(source));
+        expect(initial.summary.requests, 2);
 
-      final filtered = await worker.compute(
-        const UsageFilter(cli: AgentId('codex')),
-        1000,
-      );
+        final filtered = await worker.compute(
+          const UsageFilter(cli: AgentId('codex')),
+          1000,
+        );
 
-      expect(filtered.summary.requests, 1);
-      expect(filtered.summary.totalTokens, 12);
-    });
+        expect(filtered.summary.requests, 1);
+        expect(filtered.summary.totalTokens, 12);
+      },
+    );
 
     test('compute with new pricing reprices without a reload', () async {
       final worker = InlineUsageDataWorker();
@@ -170,11 +174,7 @@ void main() {
       final source = UsageSource.fromEvents([_event(id: 'a', output: 0)]);
       final pricing = UsagePricingCatalog(
         userRules: const [
-          UsagePriceRule(
-            model: 'm',
-            inputPerMillion: 1,
-            outputPerMillion: 0,
-          ),
+          UsagePriceRule(model: 'm', inputPerMillion: 1, outputPerMillion: 0),
         ],
       );
 

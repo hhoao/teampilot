@@ -1,6 +1,6 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot_agent_api/ports.dart';
@@ -307,12 +307,12 @@ void main() {
     'uses the requested real CLI capability for every launchable CLI',
     () async {
       final registry = CliToolRegistry.builtIn();
-      const launchable = [
-        CliTool.claude,
-        CliTool.flashskyai,
-        CliTool.codex,
-        CliTool.opencode,
-        CliTool.cursor,
+      final launchable = [
+        const AgentId('claude'),
+        const AgentId('flashskyai'),
+        const AgentId('codex'),
+        const AgentId('opencode'),
+        const AgentId('cursor'),
       ];
       final selected = <AgentIdentityRef>[];
 
@@ -352,12 +352,12 @@ void main() {
       final fs = InMemoryFilesystem();
       final registry = _registry([
         const OpencodeHookWriter(),
-      ], id: CliTool.opencode);
+      ], id: const AgentId('opencode'));
       final report = await CliResourceProvisioner(fs: fs, registry: registry)
           .provision(
             _context(
               fs: fs,
-              cli: CliTool.opencode,
+              cli: const AgentId('opencode'),
               injected: ResourceProviderSet(
                 hooks: [
                   RuntimeEventHookContributionProvider(
@@ -384,12 +384,14 @@ void main() {
     'codex agent-status hooks wrap scripts with bash so they do not need +x',
     () async {
       final fs = InMemoryFilesystem();
-      final registry = _registry([const CodexHookWriter()], id: CliTool.codex);
+      final registry = _registry([
+        const CodexHookWriter(),
+      ], id: const AgentId('codex'));
       final report = await CliResourceProvisioner(fs: fs, registry: registry)
           .provision(
             _context(
               fs: fs,
-              cli: CliTool.codex,
+              cli: const AgentId('codex'),
               injected: ResourceProviderSet(
                 hooks: [
                   RuntimeEventHookContributionProvider(
@@ -459,7 +461,7 @@ void main() {
             registry: _registry([_WritingHookCapability()]),
           ).provision(
             CliResourceProvisionContext(
-              cli: CliTool.claude,
+              cli: const AgentId('claude'),
               scope: const SimpleResourceScope(bundle: ConfigBundle()),
               runtimeBundle: const ConfigBundle(),
               fs: fs,
@@ -605,7 +607,7 @@ void main() {
           ]),
         ).provision(
           CliResourceProvisionContext(
-            cli: CliTool.claude,
+            cli: const AgentId('claude'),
             scope: const SimpleResourceScope(bundle: ConfigBundle()),
             runtimeBundle: const ConfigBundle(),
             fs: fs,
@@ -650,7 +652,7 @@ void main() {
 
 CliResourceProvisionContext _context({
   required InMemoryFilesystem fs,
-  CliTool cli = CliTool.claude,
+  AgentIdentityRef cli = const AgentId('claude'),
   String configDir = '/config',
   ResourceProviderSet injected = ResourceProviderSet.empty,
 }) => CliResourceProvisionContext(
@@ -666,15 +668,15 @@ CliResourceProvisionContext _context({
 
 CliToolRegistry _registry(
   List<CliCapability> capabilities, {
-  CliTool id = CliTool.claude,
+  AgentIdentityRef id = const AgentId('claude'),
 }) => CliToolRegistry()..register(_Tool(capabilities, id: id));
 
 final class _Tool implements CliToolDefinition {
-  const _Tool(this.capabilities, {this.id = CliTool.claude});
+  const _Tool(this.capabilities, {this.id = const AgentId('claude')});
   @override
   final List<CliCapability> capabilities;
   @override
-  final CliTool id;
+  final AgentIdentityRef id;
   @override
   bool get isLaunchSupported => true;
 }

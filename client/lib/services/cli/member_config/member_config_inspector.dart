@@ -1,3 +1,5 @@
+import 'package:teampilot/models/agent_identity.dart';
+
 import '../preset_resolver.dart';
 import '../../../models/cli_preset.dart';
 import '../../../models/team_config.dart';
@@ -97,7 +99,7 @@ class MemberConfigInspector {
       final memberId = team.teamMode == TeamMode.mixed
           ? ClaudeTeamRosterService.safeClaudePathSegment(member.id)
           : null;
-      final cli = CliTool.tryParse(tool);
+      final cli = isBuiltInAgentId(tool) ? tryDecodeAgentId(tool) : null;
       final runtimeDir = cli != null
           ? sessionConfigDirForTool(
               cli,

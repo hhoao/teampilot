@@ -5,7 +5,7 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mock_model_gateway/scenarios/mixed_collab_3plus.dart';
 import 'package:mock_model_gateway/scenarios/simple_3turn.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../support/post_frame_test_harness.dart';
 import 'support/bus_mail_assertions.dart';
@@ -25,7 +25,7 @@ void main() {
       if (flashskyaiPath == null) return;
 
       final harness = CliMessageMatrixHarness.forCli(
-        CliTool.flashskyai,
+        const AgentId('flashskyai'),
         mode: CliMatrixMode.simple,
         cliPath: flashskyaiPath,
       );
@@ -99,7 +99,7 @@ void main() {
       if (flashskyaiPath == null) return;
 
       final harness = CliMessageMatrixHarness.forCli(
-        CliTool.flashskyai,
+        const AgentId('flashskyai'),
         mode: CliMatrixMode.mixed,
         recipe: CliMatrixRecipe.mixedCollab3Plus,
         cliPath: flashskyaiPath,
@@ -220,7 +220,7 @@ void main() {
       if (flashskyaiPath == null) return;
 
       final harness = CliMessageMatrixHarness.forCli(
-        CliTool.flashskyai,
+        const AgentId('flashskyai'),
         mode: CliMatrixMode.native,
         recipe: CliMatrixRecipe.nativeCollab3Plus,
         cliPath: flashskyaiPath,

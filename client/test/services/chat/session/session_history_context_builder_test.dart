@@ -5,13 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/cli/codex/provider/codex_session_config_dir.dart';
 import 'package:teampilot/services/cli/cursor/provider/cursor_session_config_dir.dart';
 import 'package:teampilot/services/chat/conversation/history/session_history_context_builder.dart';
 import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/post_frame_test_harness.dart';
 
@@ -40,7 +40,7 @@ void main() {
 
   AppSession simpleSession({
     String id = 'session-1',
-    CliTool cli = CliTool.claude,
+    AgentIdentityRef cli = const AgentId('claude'),
     AppSessionLaunchState launchState = AppSessionLaunchState.started,
     Map<String, String> nativeSessionIds = const {},
     String folder = '/work/project',
@@ -65,7 +65,7 @@ void main() {
       appDataRoot: base.path,
       session: session,
       memberId: '',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       workingDirectory: cwd,
     );
 
@@ -87,7 +87,7 @@ void main() {
 
   test('never-launched session still points at would-be tool dirs', () {
     final session = simpleSession(
-      cli: CliTool.codex,
+      cli: const AgentId('codex'),
       launchState: AppSessionLaunchState.created,
     );
 
@@ -97,7 +97,7 @@ void main() {
       appDataRoot: base.path,
       session: session,
       memberId: '',
-      cli: CliTool.codex,
+      cli: const AgentId('codex'),
       workingDirectory: session.firstFolderPath,
     );
 
@@ -111,7 +111,7 @@ void main() {
   });
 
   test('builder does not create session runtime dirs', () {
-    final session = simpleSession(cli: CliTool.opencode);
+    final session = simpleSession(cli: const AgentId('opencode'));
     final toolDir = layout.sessionRuntimeToolDir(
       'ws-1',
       'session-1',
@@ -124,7 +124,7 @@ void main() {
       appDataRoot: base.path,
       session: session,
       memberId: '',
-      cli: CliTool.opencode,
+      cli: const AgentId('opencode'),
       workingDirectory: session.firstFolderPath,
     );
 
@@ -132,14 +132,14 @@ void main() {
   });
 
   test('codex sets CODEX_HOME to session tool dir', () {
-    final session = simpleSession(cli: CliTool.codex);
+    final session = simpleSession(cli: const AgentId('codex'));
     final ctx = builder.build(
       fs: fs,
       layout: layout,
       appDataRoot: base.path,
       session: session,
       memberId: '',
-      cli: CliTool.codex,
+      cli: const AgentId('codex'),
       workingDirectory: session.firstFolderPath,
     );
 
@@ -154,14 +154,14 @@ void main() {
   });
 
   test('opencode sets OPENCODE_DB to session opencode.db', () {
-    final session = simpleSession(cli: CliTool.opencode);
+    final session = simpleSession(cli: const AgentId('opencode'));
     final ctx = builder.build(
       fs: fs,
       layout: layout,
       appDataRoot: base.path,
       session: session,
       memberId: '',
-      cli: CliTool.opencode,
+      cli: const AgentId('opencode'),
       workingDirectory: session.firstFolderPath,
     );
 
@@ -176,7 +176,7 @@ void main() {
 
   test('cursor sets CURSOR_CONFIG_DIR and HOME for isolated .cursor', () {
     final session = simpleSession(
-      cli: CliTool.cursor,
+      cli: const AgentId('cursor'),
       nativeSessionIds: const {'cursor': 'chat-abc'},
     );
     final ctx = builder.build(
@@ -185,7 +185,7 @@ void main() {
       appDataRoot: base.path,
       session: session,
       memberId: '',
-      cli: CliTool.cursor,
+      cli: const AgentId('cursor'),
       workingDirectory: session.firstFolderPath,
     );
 
@@ -222,7 +222,7 @@ void main() {
       appDataRoot: base.path,
       session: session,
       memberId: 'builder-0',
-      cli: CliTool.codex,
+      cli: const AgentId('codex'),
       workingDirectory: '/work/project',
       teamId: 'team-a',
     );
@@ -269,7 +269,7 @@ void main() {
         appDataRoot: base.path,
         session: session,
         memberId: 'missing',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         workingDirectory: '/work/project',
         teamId: 'team-a',
       ),
@@ -298,7 +298,7 @@ void main() {
         appDataRoot: base.path,
         session: session,
         memberId: 'builder-0',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         workingDirectory: '/work/project',
       ),
       throwsA(
@@ -326,7 +326,7 @@ void main() {
         appDataRoot: base.path,
         session: session,
         memberId: '',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         workingDirectory: '/work/project',
       ),
       throwsA(

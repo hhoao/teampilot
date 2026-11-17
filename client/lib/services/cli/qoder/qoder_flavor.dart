@@ -1,4 +1,4 @@
-import '../../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 /// Distribution-specific Qoder CLI identity.
 ///
@@ -20,7 +20,7 @@ final class QoderFlavor {
     required this.allowMachineAuthFallback,
   });
 
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final String executableName;
   final String displayName;
   final String providerId;
@@ -44,7 +44,7 @@ final class QoderFlavor {
   final bool allowMachineAuthFallback;
 
   static const global = QoderFlavor(
-    cli: CliTool.qoder,
+    cli: AgentId('qoder'),
     executableName: 'qodercli',
     displayName: 'Qoder CLI',
     providerId: 'qoder',
@@ -58,7 +58,7 @@ final class QoderFlavor {
   );
 
   static const cn = QoderFlavor(
-    cli: CliTool.qoderCn,
+    cli: AgentId('qoder-cn'),
     executableName: 'qoderclicn',
     displayName: 'Qoder CLI CN',
     providerId: 'qoder-cn',
@@ -71,5 +71,5 @@ final class QoderFlavor {
     allowMachineAuthFallback: false,
   );
 
-  bool get isCn => cli == CliTool.qoderCn;
+  bool get isCn => cli == const AgentId('qoder-cn');
 }

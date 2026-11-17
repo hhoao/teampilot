@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -18,8 +17,9 @@ import 'package:teampilot/services/host/host_execution_environment.dart';
 import 'package:teampilot/services/host/script_file_hook_provisioner.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
 import 'package:teampilot/models/config_bundle.dart';
-import '../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
+
+import '../../support/in_memory_filesystem.dart';
 
 const _testWorkspaceId = 'workspace-1';
 
@@ -98,7 +98,7 @@ void main() {
         sessionId: configProfileAdhocSessionId,
         teamId: 'team-a',
         cliTeamName: 'team-a',
-        cli: CliTool.flashskyai,
+        cli: const AgentId('flashskyai'),
         runtimeBundle: const ConfigBundle(),
       );
 
@@ -152,7 +152,7 @@ void main() {
         sessionId: configProfileAdhocSessionId,
         teamId: team.id,
         cliTeamName: team.id,
-        cli: legacyCliOf(team.cli),
+        cli: team.cli,
         members: team.members,
         member: member,
         team: team,
@@ -177,7 +177,7 @@ void main() {
         sessionId: configProfileAdhocSessionId,
         teamId: 'team-b',
         cliTeamName: 'team-b',
-        cli: CliTool.flashskyai,
+        cli: const AgentId('flashskyai'),
         runtimeBundle: const ConfigBundle(),
       );
 

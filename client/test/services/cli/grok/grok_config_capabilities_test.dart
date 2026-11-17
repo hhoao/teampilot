@@ -6,7 +6,6 @@ import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.d
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/hook_entry.dart';
 import 'package:teampilot/models/session_usage.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/grok/capabilities/hook_writer.dart';
 import 'package:teampilot/services/cli/grok/capabilities/mcp.dart';
 import 'package:teampilot/services/cli/grok/capabilities/usage/session_usage.dart';
@@ -117,26 +116,28 @@ void main() {
   });
 
   group('auth store', () {
-    test('hasLoginAuth / hasProviderAuth detect non-empty files only',
-        () async {
-      final fs = InMemoryFilesystem();
-      final store = GrokAuthStore(
-        fs: fs,
-        basePath: '/tp',
-        pathContext: fs.pathContext,
-        machineHome: '/home/test',
-      );
-      expect(await store.hasLoginAuth('xai'), isFalse);
-      expect(await store.hasProviderAuth('xai'), isFalse);
+    test(
+      'hasLoginAuth / hasProviderAuth detect non-empty files only',
+      () async {
+        final fs = InMemoryFilesystem();
+        final store = GrokAuthStore(
+          fs: fs,
+          basePath: '/tp',
+          pathContext: fs.pathContext,
+          machineHome: '/home/test',
+        );
+        expect(await store.hasLoginAuth('xai'), isFalse);
+        expect(await store.hasProviderAuth('xai'), isFalse);
 
-      await fs.ensureDir(store.loginConfigDir('xai'));
-      await fs.ensureDir(store.providerAuthDir('xai'));
-      await fs.atomicWrite(store.loginAuthPath('xai'), '{"k":1}');
-      await fs.atomicWrite(store.providerAuthPath('xai'), '');
+        await fs.ensureDir(store.loginConfigDir('xai'));
+        await fs.ensureDir(store.providerAuthDir('xai'));
+        await fs.atomicWrite(store.loginAuthPath('xai'), '{"k":1}');
+        await fs.atomicWrite(store.providerAuthPath('xai'), '');
 
-      expect(await store.hasLoginAuth('xai'), isTrue);
-      expect(await store.hasProviderAuth('xai'), isFalse);
-    });
+        expect(await store.hasLoginAuth('xai'), isTrue);
+        expect(await store.hasProviderAuth('xai'), isFalse);
+      },
+    );
 
     test('clearLoginAuth also removes the lock file', () async {
       final fs = InMemoryFilesystem();
@@ -161,7 +162,7 @@ void main() {
   group('usage', () {
     UsageScanContext ctx() => UsageScanContext(
       fs: InMemoryFilesystem(pathContext: p.Context(style: p.Style.posix)),
-      cli: CliTool.grok,
+      cli: const AgentId('grok'),
       env: const {GrokConstants.homeEnvKey: '/runtime/grok'},
       transcriptRoots: const [],
       taskId: 'task-1',

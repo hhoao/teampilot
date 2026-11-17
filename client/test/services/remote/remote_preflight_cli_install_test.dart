@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/ssh_profile.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/claude/capabilities/acp_adapter_installer.dart';
 import 'package:teampilot/services/cli/installer_types.dart';
 import 'package:teampilot/services/cli/registry/capabilities/cli_executable_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/remote/remote_preflight_cli_install.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 bool _isTermuxProbe(String command) =>
     command.startsWith('sh -c') &&
@@ -42,7 +42,7 @@ void main() {
       final install = buildRemotePreflightCliInstall(
         registry: CliToolRegistry.builtIn(),
         profile: profile,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       );
 
       final path = await install(
@@ -95,7 +95,7 @@ void main() {
       final install = buildRemotePreflightCliInstall(
         registry: CliToolRegistry.builtIn(),
         profile: profile,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       );
 
       await expectLater(

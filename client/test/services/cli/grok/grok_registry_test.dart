@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/registry/built_in_cli_tools.dart';
 import 'package:teampilot/services/cli/registry/capabilities/acp_capability.dart';
 import 'package:teampilot/services/cli/registry/capabilities/cli_executable_capability.dart';
@@ -8,20 +7,23 @@ import 'package:teampilot/services/cli/registry/capabilities/headless_capability
 import 'package:teampilot/services/cli/registry/capabilities/plugin_capability.dart';
 import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   test('grok registers every required capability', () {
     final registry = CliToolRegistry();
     registerBuiltInCliTools(registry);
-    final def = registry.tryGet(CliTool.grok);
+    final def = registry.tryGet(const AgentId('grok'));
     expect(def, isNotNull);
     expect(def!.isLaunchSupported, isTrue);
 
-    final exe = registry.capability<CliExecutableCapability>(CliTool.grok)!;
+    final exe = registry.capability<CliExecutableCapability>(
+      const AgentId('grok'),
+    )!;
     expect(exe.defaultExecutableName, 'grok');
     expect(exe.supportsInstaller, isTrue);
 
-    final acp = registry.capability<AcpCapability>(CliTool.grok)!;
+    final acp = registry.capability<AcpCapability>(const AgentId('grok'))!;
     expect(acp.launchArgCandidates('/usr/bin/grok'), [
       ['/usr/bin/grok', 'agent', 'stdio'],
     ]);
@@ -34,25 +36,33 @@ void main() {
     );
 
     expect(
-      registry.capability<CliTransportCapability>(CliTool.grok)!.supported,
+      registry
+          .capability<CliTransportCapability>(const AgentId('grok'))!
+          .supported,
       {CliTransport.acp},
     );
-    expect(registry.launchesAcpOnly(CliTool.grok), isTrue);
-    expect(registry.supportsNativeTeam(CliTool.grok), isFalse);
-    expect(registry.supportsMemberAgentPreset(CliTool.grok), isFalse);
+    expect(registry.launchesAcpOnly(const AgentId('grok')), isTrue);
+    expect(registry.supportsNativeTeam(const AgentId('grok')), isFalse);
+    expect(registry.supportsMemberAgentPreset(const AgentId('grok')), isFalse);
     expect(
-      registry.capability<AcpNoPtyFallbackCapability>(CliTool.grok),
+      registry.capability<AcpNoPtyFallbackCapability>(const AgentId('grok')),
       isNotNull,
     );
-    expect(registry.capability<AcpUsageLogCapability>(CliTool.grok), isNotNull);
-    expect(registry.capability<HeadlessCapability>(CliTool.grok), isNotNull);
+    expect(
+      registry.capability<AcpUsageLogCapability>(const AgentId('grok')),
+      isNotNull,
+    );
+    expect(
+      registry.capability<HeadlessCapability>(const AgentId('grok')),
+      isNotNull,
+    );
   });
 
   test('grok provider presets expose the official xAI row', () {
     final registry = CliToolRegistry();
     registerBuiltInCliTools(registry);
     final provider =
-        registry.capability<ProviderCapability>(CliTool.grok)!
+        registry.capability<ProviderCapability>(const AgentId('grok'))!
             as CatalogModelCapability;
     expect(provider.defaultOfficialProviderId, 'xai');
     final preset = provider.presets.single;
@@ -65,7 +75,9 @@ void main() {
   test('grok plugin supports the expected components', () {
     final registry = CliToolRegistry();
     registerBuiltInCliTools(registry);
-    final plugin = registry.capability<PluginCapability>(CliTool.grok)!;
+    final plugin = registry.capability<PluginCapability>(
+      const AgentId('grok'),
+    )!;
     expect(plugin.runtimeOwnership, PluginRuntimeOwnership.teamPilot);
     expect(plugin.memberPluginsSubpath, ['plugins']);
     expect(plugin.supported, {

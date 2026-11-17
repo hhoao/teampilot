@@ -1,6 +1,6 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -809,9 +809,9 @@ class SessionChatComposeSection extends StatelessWidget {
     required String selectedMemberId,
   }) {
     if (session.isSimple) {
-      return session.cli == null ? kDefaultCli : legacyCliOf(session.cli!);
+      return session.cli == null ? kDefaultAgentId : session.cli!;
     }
-    if (team == null) return kDefaultCli;
+    if (team == null) return kDefaultAgentId;
     final memberId = _effectiveMemberId(session, selectedMemberId, team);
     final member = _selectedMember(team, memberId);
     return SessionMemberCliResolver.resolve(
@@ -835,7 +835,7 @@ class SessionChatComposeSection extends StatelessWidget {
             globalPresets: globalPresets,
           );
         }
-        return legacyCliOf(t.cli);
+        return t.cli;
       },
     );
   }
@@ -881,7 +881,7 @@ class SessionChatComposeSection extends StatelessWidget {
           TpActionMenuSpec.item(
             value: preset.id,
             iconWidget: CliBrandIcon(
-              cli: legacyCliOf(preset.cli),
+              cli: preset.cli,
               size: TpActionMenuMetrics.iconSize(context),
               borderRadius: 4,
               showBorder: false,
@@ -1070,7 +1070,7 @@ class SessionChatComposeSection extends StatelessWidget {
       return;
     }
     if (value == ComposeModelPresetChipAction.savePreset) {
-      final cli = legacyCliOf(session.cli ?? kDefaultCli.agentId);
+      final cli = session.cli ?? kDefaultAgentId;
       showDialog<void>(
         context: context,
         builder: (_) => CliPresetEditDialog(

@@ -4,11 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/agent_status/agent_attention_state.dart';
 import 'package:teampilot/services/agent_status/agent_status_event.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../integration/support/session_idle_busy_harness.dart';
 import '../support/post_frame_test_harness.dart';
@@ -40,7 +40,7 @@ void main() {
     ]);
     final session = (await repo.createSession(
       workspace.workspaceId,
-      cli: CliTool.cursor,
+      cli: const AgentId('cursor'),
     )).session;
     await cubit.loadWorkspaceData(repo);
     await cubit.requestOpenSession(

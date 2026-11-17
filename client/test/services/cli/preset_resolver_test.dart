@@ -264,13 +264,13 @@ void main() {
     final items = presetsForCli(const [
       claudePreset,
       cursorPreset,
-    ], CliTool.codex);
+    ], const AgentId('codex'));
     expect(items, isEmpty);
 
     final claudeItems = presetsForCli(const [
       claudePreset,
       cursorPreset,
-    ], CliTool.claude);
+    ], const AgentId('claude'));
     expect(claudeItems, const [claudePreset]);
   });
 
@@ -340,7 +340,11 @@ void main() {
   });
 
   test('teamPresetPickerItems filters by team cli for native teams', () {
-    const team = TeamProfile(id: 'team', name: 'Native', cli: AgentId('claude'));
+    const team = TeamProfile(
+      id: 'team',
+      name: 'Native',
+      cli: AgentId('claude'),
+    );
 
     final items = teamPresetPickerItems(
       team: team,

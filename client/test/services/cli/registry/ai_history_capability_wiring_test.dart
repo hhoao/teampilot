@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/registry/capabilities/ai_history_capability.dart';
 import 'package:teampilot/services/cli/claude/capabilities/history/ai_history_capability.dart';
 import 'package:teampilot/services/cli/codex/capabilities/history/ai_history_capability.dart';
@@ -12,6 +11,8 @@ import 'package:teampilot/services/cli/cursor/capabilities/history/terminal_tool
 import 'package:teampilot/services/cli/opencode/capabilities/history/tool_output_backfill_enricher.dart';
 import 'package:teampilot/services/cli/registry/capabilities/history/tool_result_enricher.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agents_bundle/register_all.g.dart';
 
 void main() {
   test('history capabilities expose toolResultEnricher', () {
@@ -57,11 +58,11 @@ void main() {
   test('all launch CLIs expose AiHistoryCapability', () {
     final registry = CliToolRegistry.builtIn();
     for (final cli in [
-      CliTool.claude,
-      CliTool.flashskyai,
-      CliTool.codex,
-      CliTool.opencode,
-      CliTool.cursor,
+      const AgentId('claude'),
+      const AgentId('flashskyai'),
+      const AgentId('codex'),
+      const AgentId('opencode'),
+      const AgentId('cursor'),
     ]) {
       expect(
         registry.capability<AiHistoryCapability>(cli),
@@ -72,10 +73,10 @@ void main() {
   });
 
   test(
-    'every CliTool registers non-empty resolvers via AiHistoryCapability',
+    'every AgentIdentityRef registers non-empty resolvers via AiHistoryCapability',
     () {
       final registry = CliToolRegistry.builtIn();
-      for (final cli in CliTool.values) {
+      for (final cli in builtInAgentIds) {
         final cap = registry.capability<AiHistoryCapability>(cli);
         expect(cap, isNotNull, reason: '$cli');
         expect(cap!.editResolver, isNotNull, reason: '$cli editResolver');

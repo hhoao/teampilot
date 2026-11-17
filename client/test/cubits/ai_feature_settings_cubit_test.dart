@@ -9,7 +9,11 @@ void main() {
     final repo = InMemoryAppSettingsRepository();
     await repo.saveAiFeatureSetting(
       AiFeatureId.commitMessage,
-      const AiFeatureSetting(cli: AgentId('claude'), providerId: 'p', model: 'm'),
+      const AiFeatureSetting(
+        cli: AgentId('claude'),
+        providerId: 'p',
+        model: 'm',
+      ),
     );
     final cubit = AiFeatureSettingsCubit(repository: repo);
 
@@ -31,7 +35,11 @@ void main() {
 
     await cubit.updateSetting(
       AiFeatureId.teamGenerate,
-      const AiFeatureSetting(cli: AgentId('codex'), providerId: 'p', model: 'm'),
+      const AiFeatureSetting(
+        cli: AgentId('codex'),
+        providerId: 'p',
+        model: 'm',
+      ),
     );
 
     expect(

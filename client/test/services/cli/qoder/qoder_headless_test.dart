@@ -38,7 +38,7 @@ HeadlessLaunchContext _run({
 
 List<String> _assemble(HeadlessLaunchContext ctx) =>
     const CliLaunchArgAssembler().assembleHeadless(
-      CliToolRegistry.builtIn().tryGet(CliTool.qoder)!,
+      CliToolRegistry.builtIn().tryGet(const AgentId('qoder'))!,
       ctx,
     );
 

@@ -1,5 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot/models/agent_identity.dart';
+
 import '../catalog/providers/managed_catalog_skill_provider.dart';
 import '../storage/home_storage.dart';
 import 'assemblers/skill_assembler.dart';
@@ -44,7 +45,7 @@ class ResourceResolver {
   Future<EffectiveResourceSet> resolve({
     required ResourceScope scope,
     required ResourceCatalog catalog,
-    AgentIdentityRef cli = kDefaultCli,
+    AgentIdentityRef cli = kDefaultAgentId,
   }) async {
     final assembled = await assemble(scope: scope, cli: cli, catalog: catalog);
     final refs = <ResourceRef>[];

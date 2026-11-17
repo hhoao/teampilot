@@ -1,11 +1,12 @@
 import 'package:acpd/acpd.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/acp/acp_agent_translator.dart';
 import 'package:teampilot/services/cli/opencode/capabilities/acp.dart';
 import 'package:teampilot/services/cli/opencode/capabilities/provider.dart';
 import 'package:teampilot/services/cli/registry/capabilities/acp_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agents_bundle/register_all.g.dart';
 
 void main() {
   test('launchArgCandidates is opencode acp', () {
@@ -79,8 +80,8 @@ void main() {
     expect(cap.agentStatusEnvironment, {
       opencodeEnableQuestionToolEnvKey: 'true',
     });
-    for (final cli in CliTool.values) {
-      if (cli == CliTool.opencode) continue;
+    for (final cli in builtInAgentIds) {
+      if (cli == const AgentId('opencode')) continue;
       final acp = CliToolRegistry.builtIn().capability<AcpCapability>(cli);
       expect(acp?.agentStatusEnvironment ?? const {}, isEmpty, reason: '$cli');
     }

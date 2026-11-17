@@ -4,11 +4,11 @@ import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/session_usage.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/antigravity/capabilities/usage.dart';
 import 'package:teampilot/services/cli/registry/built_in_cli_tools.dart';
 import 'package:teampilot/services/cli/registry/capabilities/session_usage_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 
@@ -19,7 +19,7 @@ UsageScanContext _ctx({
   List<String> transcriptRoots = const [],
 }) => UsageScanContext(
   fs: InMemoryFilesystem(pathContext: p.Context(style: p.Style.posix)),
-  cli: CliTool.antigravity,
+  cli: const AgentId('antigravity'),
   env: env,
   transcriptRoots: transcriptRoots,
   taskId: 'task-1',
@@ -176,7 +176,7 @@ void main() {
     registerBuiltInCliTools(registry);
 
     expect(
-      registry.capability<SessionUsageCapability>(CliTool.antigravity),
+      registry.capability<SessionUsageCapability>(const AgentId('antigravity')),
       isNotNull,
     );
   });

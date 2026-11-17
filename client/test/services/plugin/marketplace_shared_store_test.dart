@@ -4,12 +4,12 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/plugin.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/registry/capabilities/plugin_manifest_paths.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/plugin/marketplace_shared_store.dart';
 import 'package:teampilot/services/plugin/plugin_repo_disk_cache_service.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/in_memory_filesystem.dart';
 
@@ -161,7 +161,7 @@ void main() {
         createCache();
         await store.ensureSessionLinked(
           configDir: configDir(),
-          tool: CliTool.claude,
+          tool: const AgentId('claude'),
           marketplace: marketplace,
           paths: claudePluginManifestPaths,
         );
@@ -189,7 +189,7 @@ void main() {
       createCache();
       await store.ensureSessionLinked(
         configDir: configDir(),
-        tool: CliTool.flashskyai,
+        tool: const AgentId('flashskyai'),
         marketplace: marketplace,
         paths: flashskyaiPluginManifestPaths,
       );
@@ -218,7 +218,7 @@ void main() {
         }
         createCache();
         await store.ensureShared(
-          tool: CliTool.claude,
+          tool: const AgentId('claude'),
           marketplace: marketplace,
           paths: claudePluginManifestPaths,
         );
@@ -240,7 +240,7 @@ void main() {
         await cacheFile.writeAsString(jsonEncode({'changed': true}));
 
         await store.ensureShared(
-          tool: CliTool.claude,
+          tool: const AgentId('claude'),
           marketplace: marketplace,
           paths: claudePluginManifestPaths,
         );
@@ -262,13 +262,13 @@ void main() {
         await store.ensureSessionLinked(
           configDir: configDir(),
           marketplace: marketplace,
-          tool: CliTool.claude,
+          tool: const AgentId('claude'),
           paths: claudePluginManifestPaths,
         );
         await store.ensureSessionLinked(
           configDir: configDir(),
           marketplace: marketplace,
-          tool: CliTool.claude,
+          tool: const AgentId('claude'),
           paths: claudePluginManifestPaths,
         );
         expect(Link(dest('claude')).existsSync(), isTrue);
@@ -278,7 +278,7 @@ void main() {
         await store.ensureSessionLinked(
           configDir: configDir('sess-real'),
           marketplace: marketplace,
-          tool: CliTool.claude,
+          tool: const AgentId('claude'),
           paths: claudePluginManifestPaths,
         );
         expect(Link(dest('claude', 'sess-real')).existsSync(), isFalse);
@@ -321,7 +321,7 @@ void main() {
         await memStore.ensureSessionLinked(
           configDir: memConfig,
           marketplace: marketplace,
-          tool: CliTool.claude,
+          tool: const AgentId('claude'),
           paths: claudePluginManifestPaths,
         );
         final memDest = memPath.join(
@@ -380,7 +380,7 @@ void main() {
 
         await store.ensureSessionMarketplacesLinked(
           configDir: configDir(),
-          tool: CliTool.claude,
+          tool: const AgentId('claude'),
         );
         expect(Link(dest('claude')).existsSync(), isTrue);
         expect(Link(dest('claude')).targetSync(), flavorDir('claude'));

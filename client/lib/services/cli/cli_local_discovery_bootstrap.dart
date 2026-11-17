@@ -1,4 +1,5 @@
 import 'package:teampilot_common/agent_id.dart';
+
 import '../../cubits/session_preferences_cubit.dart';
 import '../../models/cli_binary_kind.dart';
 
@@ -21,7 +22,11 @@ runLocalCliDiscovery({
   // probing below is cosmetic and must not delay first submit.
   cubit.markLocalDiscoveryCompleted();
 
-  Future<void> probe(AgentIdentityRef cli, CliBinaryKind kind, String path) async {
+  Future<void> probe(
+    AgentIdentityRef cli,
+    CliBinaryKind kind,
+    String path,
+  ) async {
     final version = await probeInstalled(path);
     cubit.mergeBinaryVersion(cli: cli, kind: kind, installed: version);
   }

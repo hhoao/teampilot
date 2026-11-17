@@ -23,8 +23,8 @@ import 'package:teampilot/services/chat/launch/launch_factory.dart';
 import 'package:teampilot/services/chat/launch/session/session_launch_coordinator.dart';
 import 'package:teampilot/services/chat/launch/session/session_launch_workspace_index.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
-
 import 'package:teampilot/services/terminal/terminal_session.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/fake_terminal_session.dart';
 import '../../../support/in_memory_filesystem.dart';
@@ -139,7 +139,7 @@ void main() {
       final selected = service.shellForLaunch(job, session, (
         team: null,
         member: const TeamMemberConfig(id: 'session-1', name: 'Personal'),
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       ));
 
       expect(selected, same(shell));
@@ -196,7 +196,7 @@ void main() {
       final selected = service.shellForLaunch(job, session, (
         team: null,
         member: const TeamMemberConfig(id: 'session-1', name: 'Personal'),
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       ));
 
       expect(selected, same(shell));

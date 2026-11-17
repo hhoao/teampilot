@@ -6,6 +6,7 @@ import 'package:teampilot/services/cli/registry/capabilities/hook_capability.dar
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/cli/registry/member_role_provision.dart';
 import 'package:teampilot/services/chat/team_bus/bus_awareness_prompt.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   const lead = TeamMemberConfig(id: 'team-lead', name: 'Team Lead');
@@ -55,7 +56,7 @@ void main() {
         pushDelivery: false,
       );
       final payload = CliToolRegistry.builtIn()
-          .capability<HookCapability>(CliTool.claude)!
+          .capability<HookCapability>(const AgentId('claude'))!
           .sessionStartStdoutPayload(additionalContext: context);
       expect(payload['additional_context'], isNull);
       final hook = payload['hookSpecificOutput'] as Map;
@@ -70,7 +71,7 @@ void main() {
       pushDelivery: true,
     );
     final payload = CliToolRegistry.builtIn()
-        .capability<HookCapability>(CliTool.cursor)!
+        .capability<HookCapability>(const AgentId('cursor'))!
         .sessionStartStdoutPayload(additionalContext: context);
     expect(payload['additional_context'], context);
     expect(payload.containsKey('hookSpecificOutput'), isFalse);

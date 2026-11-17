@@ -4,9 +4,9 @@ import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/session_usage.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/claude/capabilities/usage/session_usage.dart';
 import 'package:teampilot/services/cli/registry/capabilities/session_usage_capability.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../../../support/in_memory_filesystem.dart';
 
@@ -14,7 +14,7 @@ const _root = '/tp/cli-defaults/claude';
 
 UsageScanContext _ctx({String nativeId = 'native-1'}) => UsageScanContext(
   fs: InMemoryFilesystem(pathContext: p.Context(style: p.Style.posix)),
-  cli: CliTool.claude,
+  cli: const AgentId('claude'),
   env: const {},
   transcriptRoots: const [_root],
   taskId: 'task-1',

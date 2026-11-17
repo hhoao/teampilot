@@ -169,7 +169,7 @@ void main() {
     expect(result.roster.first.id, TeamMemberNaming.teamLeadName);
     final worker = result.roster.firstWhere((slot) => slot.id == 'worker-1');
     expect(worker.overridesPresetId, 'codex-fast');
-    expect(worker.cli, CliTool.codex);
+    expect(worker.cli, const AgentId('codex'));
     expect(result.destinationLaunch, isNotNull);
     expect(result.destinationLaunch!.leadTargetId, 'local');
   });

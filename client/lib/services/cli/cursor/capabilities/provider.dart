@@ -67,7 +67,7 @@ final class CursorProviderCapability extends CatalogModelCapability
 
   // ---- ProviderCatalogCapability ----
   @override
-  CliTool get catalogCli => CliTool.cursor;
+  AgentIdentityRef get catalogCli => const AgentId('cursor');
 
   @override
   String? get defaultOfficialProviderId => null;
@@ -452,7 +452,9 @@ final class CursorProviderCapability extends CatalogModelCapability
     var providerId = ctx.member?.provider.trim() ?? '';
     if (providerId.isEmpty) {
       providerId =
-          CliToolRegistry.builtIn().defaultOfficialProviderId(CliTool.cursor) ??
+          CliToolRegistry.builtIn().defaultOfficialProviderId(
+            const AgentId('cursor'),
+          ) ??
           '';
     }
     var provider = await resolver.findById(providerId);

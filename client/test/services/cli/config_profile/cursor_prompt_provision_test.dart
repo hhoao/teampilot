@@ -8,6 +8,8 @@ import 'package:teampilot/services/resource/assemblers/prompt_assembler.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../support/in_memory_filesystem.dart';
 
 void main() {
@@ -21,7 +23,7 @@ void main() {
         responsibilities: 'You are the reviewer.',
       );
       final specs = await const CursorPromptCapability().provide(
-        PromptProviderContext(cli: CliTool.cursor, member: member),
+        PromptProviderContext(cli: const AgentId('cursor'), member: member),
       );
 
       expect(specs, isNotEmpty);
@@ -89,7 +91,7 @@ Future<PromptDocument> _document(
 }) async {
   return (await PromptAssembler().assemble(
     context: PromptProviderContext(
-      cli: CliTool.cursor,
+      cli: const AgentId('cursor'),
       member: member,
       mixed: mixed,
       pushDelivery: pushDelivery,

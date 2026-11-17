@@ -1,4 +1,6 @@
 import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../models/app_session.dart';
 import '../../../models/cli_preset.dart';
 import '../../../models/member_presence.dart';
@@ -58,7 +60,7 @@ class MemberPresenceService {
   final CliToolRegistry _cliToolRegistry;
 
   Future<Map<String, MemberPresence>> compute({
-    required CliTool teamCli,
+    required AgentIdentityRef teamCli,
     required List<TeamMemberConfig> members,
     required String cliTeamName,
     required String? memberToolConfigDir,

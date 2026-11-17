@@ -1,5 +1,4 @@
 import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../models/discoverable_team.dart';
@@ -208,7 +207,7 @@ class TeamCloneService {
 
     final teamId = await createTeam(
       name: team.name,
-      cli: cli ?? legacyCliOf(team.cli),
+      cli: cli ?? team.cli,
       teamMode: teamMode ?? team.teamMode,
       roster: roster,
       skillIds: skillIds,

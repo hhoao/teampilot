@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
@@ -50,7 +49,7 @@ void main() {
   Future<AppSession> installCursorFixture() async {
     final sessionId = 'sess-cursor-warm';
     final toolRoot = sessionConfigDirForTool(
-      CliTool.cursor,
+      const AgentId('cursor'),
       layout,
       workspaceId: 'ws-1',
       sessionId: sessionId,
@@ -61,7 +60,7 @@ void main() {
       workspaceId: 'ws-1',
       folders: const [WorkspaceFolder(path: '/work/project')],
       cli: AgentId('cursor'),
-      nativeSessionIds: {CliTool.cursor.value: chatId},
+      nativeSessionIds: {const AgentId('cursor').value: chatId},
       createdAt: 1,
       updatedAt: 1,
     );
@@ -102,7 +101,7 @@ void main() {
     () async {
       final session = await installCursorFixture();
       final toolRoot = sessionConfigDirForTool(
-        CliTool.cursor,
+        const AgentId('cursor'),
         layout,
         workspaceId: 'ws-1',
         sessionId: session.sessionId,
@@ -169,7 +168,7 @@ void main() {
     await loader.debugAwaitTailWarm(sessionId: session.sessionId, memberId: '');
 
     final toolRoot = sessionConfigDirForTool(
-      CliTool.cursor,
+      const AgentId('cursor'),
       layout,
       workspaceId: 'ws-1',
       sessionId: session.sessionId,

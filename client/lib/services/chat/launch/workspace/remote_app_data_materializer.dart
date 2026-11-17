@@ -1,6 +1,7 @@
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../cli/registry/capabilities/plugin_capability.dart';
 import '../../../cli/registry/cli_tool_registry.dart';
-import '../../../../models/team_config.dart';
 import '../../../../utils/logging/logger.dart';
 import '../../../io/filesystem.dart';
 import '../../../remote/materialization_manifest.dart';
@@ -11,7 +12,7 @@ import '../../../remote/work_machine_materializer.dart';
 /// services produce them locally). Injected so the work-machine materialize is
 /// unit-testable without touching real credential stores.
 typedef LocalCredentialsLoader =
-    Future<List<CredentialFile>> Function(CliTool cli);
+    Future<List<CredentialFile>> Function(AgentIdentityRef cli);
 
 /// Seeds home `cli-defaults/opencode` plugin deps (local npm). Injected so
 /// materialize tests can assert call order without a real `npm install`.
@@ -28,7 +29,7 @@ typedef RemoteResourceLinker =
     Future<void> Function({
       required Filesystem workFs,
       required String machineRoot,
-      required CliTool cli,
+      required AgentIdentityRef cli,
       required String workspaceId,
     });
 
@@ -38,7 +39,7 @@ typedef RemoteRelayProvisioner =
     Future<void> Function({
       required Filesystem workFs,
       required String machineRoot,
-      required CliTool cli,
+      required AgentIdentityRef cli,
     });
 
 /// Composes the full work-machine app-data materialize (P3c §3.3): ancestry +
@@ -64,7 +65,7 @@ class RemoteAppDataMaterializer {
     required String homeRoot,
     required Filesystem workFs,
     required String machineRoot,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required String workspaceId,
     required bool optInCredentials,
   }) async {

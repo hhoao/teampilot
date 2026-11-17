@@ -145,9 +145,9 @@ void main() {
     await spy.clone(
       _t('A', 'AI', 1),
       teamMode: TeamMode.native,
-      cli: CliTool.cursor,
+      cli: const AgentId('cursor'),
     );
     expect(seenMode, TeamMode.native);
-    expect(seenCli, CliTool.cursor);
+    expect(seenCli, const AgentId('cursor'));
   });
 }

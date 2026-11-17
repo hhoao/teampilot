@@ -9,6 +9,8 @@ import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot/services/cli/registry/member_role_provision.dart';
 import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../support/in_memory_filesystem.dart';
 
 void main() {
@@ -22,7 +24,7 @@ void main() {
         responsibilities: 'You are the reviewer.',
       );
       final specs = await const FlashskyaiPromptCapability().provide(
-        PromptProviderContext(cli: CliTool.flashskyai, member: member),
+        PromptProviderContext(cli: const AgentId('flashskyai'), member: member),
       );
 
       expect(specs, isNotEmpty);
@@ -89,7 +91,10 @@ void main() {
 
 Future<PromptDocument> _document(TeamMemberConfig member) async {
   return (await PromptAssembler().assemble(
-    context: PromptProviderContext(cli: CliTool.flashskyai, member: member),
+    context: PromptProviderContext(
+      cli: const AgentId('flashskyai'),
+      member: member,
+    ),
     providers: [const FlashskyaiPromptCapability()],
   )).document;
 }

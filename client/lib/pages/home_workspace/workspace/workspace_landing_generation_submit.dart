@@ -1,4 +1,3 @@
-import '../../../models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -68,9 +67,7 @@ Future<bool> submitWorkspaceLandingGeneration(
   final preflight = await coordinator.preflight(
     workspace: workspace,
     originalPrompt: trimmed,
-    generatorCli: resolvedGenerator == null
-        ? null
-        : legacyCliOf(resolvedGenerator.cli),
+    generatorCli: resolvedGenerator?.cli,
   );
   if (preflight.issues.isNotEmpty) {
     if (context.mounted) {

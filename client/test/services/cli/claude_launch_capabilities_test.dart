@@ -110,7 +110,11 @@ void main() {
 
   test('Claude omits --dir and keeps the primary workspace as process cwd', () {
     final args = _assemble(
-      team: const TeamProfile(id: 'team-1', name: 'agent', cli: AgentId('claude')),
+      team: const TeamProfile(
+        id: 'team-1',
+        name: 'agent',
+        cli: AgentId('claude'),
+      ),
       member: member,
       workingDirectory: '/home/hhoa/git/agent',
     );
@@ -121,7 +125,11 @@ void main() {
 
   test('Claude normalizes WSL paths and repeats additional directories', () {
     final args = _assemble(
-      team: const TeamProfile(id: 'team-1', name: 'agent', cli: AgentId('claude')),
+      team: const TeamProfile(
+        id: 'team-1',
+        name: 'agent',
+        cli: AgentId('claude'),
+      ),
       member: member,
       workingDirectory: r'C:\work\agent',
       additionalDirectories: const [r'D:\repo\a', '', r'D:\repo\b'],

@@ -1,3 +1,5 @@
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../../models/team_config.dart';
 import '../../registry/launch/cli_launch_capability_error.dart';
 import '../../registry/launch/cli_launch_context.dart';
@@ -27,7 +29,7 @@ final class OpencodePermissionLaunch
     if (policy == LaunchSecurityPolicy.fullAccess) return;
 
     throw const CliLaunchCapabilityException(
-      cli: CliTool.opencode,
+      cli: AgentId('opencode'),
       contributionKey: 'opencode-permission',
       reason:
           'OpenCode cannot represent this launch security policy through its '

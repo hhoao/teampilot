@@ -1,6 +1,6 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/install_job/install_cancel_policy.dart';
 import 'package:teampilot/models/install_job/install_job_context.dart';
@@ -8,7 +8,6 @@ import 'package:teampilot/models/install_job/install_job_key.dart';
 import 'package:teampilot/models/install_job/install_job_scope.dart';
 import 'package:teampilot/models/install_job/install_job_spec.dart';
 import 'package:teampilot/models/ssh_profile.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/claude/capabilities/acp_adapter_installer.dart';
 import 'package:teampilot/services/cli/cli_installer_service.dart';
 import 'package:teampilot/services/cli/codex/capabilities/acp_adapter_installer.dart';
@@ -126,7 +125,7 @@ void main() {
   });
 
   group('CliInstallJobRunner', () {
-    test('supports cliExecutable keys with known CliTool targets', () {
+    test('supports cliExecutable keys with known AgentIdentityRef targets', () {
       final runner = CliInstallJobRunner(
         installerFactory: () => _FakeCliInstallerService(({
           required cli,
@@ -191,7 +190,7 @@ void main() {
       );
       final result = await runner.run(_spec(key), InstallJobContext());
 
-      expect(capturedCli, CliTool.claude);
+      expect(capturedCli, const AgentId('claude'));
       expect(capturedMode, CliInstallMode.local);
       expect(result.success, isTrue);
       expect(result.executablePath, '/usr/local/bin/claude');

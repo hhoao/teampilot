@@ -1,6 +1,6 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:path/path.dart' as p;
 
@@ -273,7 +273,9 @@ class ConfigProfileService implements ConfigProfileDelegate {
           : null;
       final memberCli = team == null
           ? defaultCli
-          : legacyCliOf(mixed ? (member.cli ?? team.cli) : team.cli);
+          : mixed
+          ? (member.cli ?? team.cli)
+          : team.cli;
       final scope = resolveLaunchProfileScope(
         workspaceId: workspaceId,
         teamId: teamId,
@@ -474,7 +476,11 @@ class ConfigProfileService implements ConfigProfileDelegate {
   }
 
   Future<
-    ({TeamMemberConfig? member, List<TeamMemberConfig> members, AgentIdentityRef cli})
+    ({
+      TeamMemberConfig? member,
+      List<TeamMemberConfig> members,
+      AgentIdentityRef cli,
+    })
   >
   _resolveTeamLaunchRoster({
     required TeamProfile? team,
@@ -507,11 +513,9 @@ class ConfigProfileService implements ConfigProfileDelegate {
       }
     }
     final effectiveCli = resolvedMember != null && resolvedMember.isValid
-        ? legacyCliOf(
-            team.teamMode == TeamMode.mixed
-                ? resolvedMember.cli ?? team.cli
-                : team.cli,
-          )
+        ? (team.teamMode == TeamMode.mixed
+              ? resolvedMember.cli ?? team.cli
+              : team.cli)
         : cli;
     return (member: resolvedMember, members: launchMembers, cli: effectiveCli);
   }
@@ -688,7 +692,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
 
   Future<void> ensureTeamProfile(
     String teamId, {
-    AgentIdentityRef cli = kDefaultCli,
+    AgentIdentityRef cli = kDefaultAgentId,
   }) async {
     final trimmed = teamId.trim();
     if (trimmed.isEmpty) return;
@@ -699,7 +703,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
     String workspaceId,
     String sessionId,
     String teamId, {
-    AgentIdentityRef cli = kDefaultCli,
+    AgentIdentityRef cli = kDefaultAgentId,
     TeamProfile? team,
     ConfigBundle? runtimeBundle,
     String? memberId,
@@ -850,7 +854,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
 
   Future<void> ensureWorkspaceProfile(
     String workspaceId, {
-    AgentIdentityRef cli = kDefaultCli,
+    AgentIdentityRef cli = kDefaultAgentId,
   }) async {
     final trimmed = workspaceId.trim();
     if (trimmed.isEmpty) return;
@@ -894,7 +898,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
     required String workspaceId,
     required String sessionId,
     required ConfigBundle runtimeBundle,
-    AgentIdentityRef cli = kDefaultCli,
+    AgentIdentityRef cli = kDefaultAgentId,
     Map<String, Map<String, Object?>>? extraMcpServers,
     Iterable<String> projectMcpRoots = const [],
     ConfigProfileDelegate? promptPaths,
@@ -1139,7 +1143,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
     }
 
     final warnings = <String>[];
-    final cli = legacyCliOf(member.cli ?? kDefaultCli.agentId);
+    final cli = member.cli ?? kDefaultAgentId;
     // Path keys only — Simple has no team identity; teamId mirrors workspaceId
     // so sessionToolDir / append-prompt helpers keep a stable scope.
     final scope = LaunchProfileScope(
@@ -1230,7 +1234,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
       workTeampilotRoot: workTeampilotRoot,
     );
 
-    final cli = legacyCliOf(member.cli ?? kDefaultCli.agentId);
+    final cli = member.cli ?? kDefaultAgentId;
     final simpleScope = LaunchProfileScope(
       workspaceId: workspaceId.trim(),
       teamId: workspaceId.trim(),
@@ -1344,7 +1348,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
       workspaceId: workspaceId,
       sessionId: sessionId,
       runtimeBundle: runtimeBundle,
-      cli: legacyCliOf(member.cli ?? kDefaultCli.agentId),
+      cli: member.cli ?? kDefaultAgentId,
     );
     return staged.outcome;
   }
@@ -1359,7 +1363,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
     required String sessionId,
     required String teamId,
     String cliTeamName = '',
-    AgentIdentityRef cli = kDefaultCli,
+    AgentIdentityRef cli = kDefaultAgentId,
     List<TeamMemberConfig> members = const [],
     TeamMemberConfig? member,
     String workingDirectory = '',
@@ -1675,7 +1679,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
     required String sessionId,
     required String teamId,
     String cliTeamName = '',
-    AgentIdentityRef cli = kDefaultCli,
+    AgentIdentityRef cli = kDefaultAgentId,
     List<TeamMemberConfig> members = const [],
     TeamMemberConfig? member,
     String workingDirectory = '',

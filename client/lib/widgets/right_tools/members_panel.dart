@@ -2,6 +2,8 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_ui/shared_ui.dart';
+
 import '../../cubits/cli_presets_cubit.dart';
 import '../../cubits/member_presence_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
@@ -19,7 +21,6 @@ import '../../services/cli/registry/cli_tool_registry_scope.dart';
 import '../../theme/workspace_surface_layers.dart';
 import '../../utils/ui/app_keys.dart';
 import '../../utils/team/members_machine_groups.dart';
-import 'package:shared_ui/shared_ui.dart';
 import '../app_provider/provider_brand_icon.dart';
 import '../cli/cli_brand_icon.dart';
 import '../member_presence_indicator.dart';
@@ -276,7 +277,7 @@ class _MembersPanelTile extends StatelessWidget {
       member: member,
       globalPresets: presets,
     );
-    final memberCli = legacyCliOf(launch.cli);
+    final memberCli = launch.cli;
     final catalogCli = _catalogCli(registry, memberCli);
     final memberProvider = _memberProvider(
       providersByCli[catalogCli.agentId] ?? const [],
@@ -376,12 +377,15 @@ class _MachineSectionHeader extends StatelessWidget {
 
 enum _MemberMenuAction { viewDetail, switchTo, open, openConfigDir, launchAll }
 
-CliTool _catalogCli(CliToolRegistry? registry, CliTool memberCli) {
+AgentIdentityRef _catalogCli(
+  CliToolRegistry? registry,
+  AgentIdentityRef memberCli,
+) {
   if (registry != null &&
       registry.capability<ProviderCapability>(memberCli) != null) {
     return memberCli;
   }
-  return kDefaultCli;
+  return kDefaultAgentId;
 }
 
 AppProviderConfig? _memberProvider(
@@ -398,7 +402,7 @@ AppProviderConfig? _memberProvider(
 
 String _cliDisplayLabel(
   CliToolRegistry? registry,
-  CliTool cli,
+  AgentIdentityRef cli,
   AppLocalizations l10n,
 ) {
   final def = registry?.tryGet(cli);

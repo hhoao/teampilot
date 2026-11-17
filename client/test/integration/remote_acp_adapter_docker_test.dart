@@ -8,13 +8,13 @@ import 'package:teampilot/cubits/session/acp/acp_transport_wiring.dart';
 import 'package:teampilot/models/cli_binary_kind.dart';
 import 'package:teampilot/models/runtime_target.dart';
 import 'package:teampilot/models/ssh_profile.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/repositories/ssh_known_host_repository.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/cli/remote_cli_locator.dart';
 import 'package:teampilot/services/remote/remote_cli_readiness.dart';
 import 'package:teampilot/services/ssh/ssh_client_factory.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import 'support/docker_ssh_server.dart';
 
@@ -87,7 +87,7 @@ void main() {
     //    landing/panel "Required CLIs on this machine" row appear).
     final missing = await service.probe(
       target: target,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       kind: CliBinaryKind.adapter,
     );
     expect(
@@ -99,7 +99,7 @@ void main() {
     // 2. User-driven install bootstraps Node + npm-installs the adapter.
     final installed = await service.install(
       target: target,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       kind: CliBinaryKind.adapter,
     );
     expect(
@@ -120,7 +120,7 @@ void main() {
     // 3. Re-probe must reuse the stored override without re-locating.
     final ready = await service.probe(
       target: target,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       kind: CliBinaryKind.adapter,
     );
     expect(ready, isA<RemoteCliReady>());

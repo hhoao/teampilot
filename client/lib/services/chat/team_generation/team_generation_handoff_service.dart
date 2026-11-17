@@ -1,4 +1,6 @@
 import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../models/team_config.dart';
 import '../../../models/workspace.dart';
 import '../../agent_runtime/runtime_event.dart';
@@ -261,7 +263,7 @@ final class TeamGenerationHandoffService {
     );
   }
 
-  CliTool _leadCli(TeamProfile team) => legacyCliOf(team.cli);
+  AgentIdentityRef _leadCli(TeamProfile team) => team.cli;
 
   String _deliveryIdFor(TeamGenerationJob job, String workflowId) {
     final receipt = job.receipts['promptDelivery'];

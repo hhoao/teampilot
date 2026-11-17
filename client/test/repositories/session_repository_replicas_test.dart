@@ -41,9 +41,9 @@ void main() {
           TeamMemberConfig(id: 'builder', name: 'Builder', replicas: 2),
         ],
 
-        memberClis: const {
-          'team-lead': CliTool.claude,
-          'builder': CliTool.claude,
+        memberClis: {
+          'team-lead': const AgentId('claude'),
+          'builder': const AgentId('claude'),
         },
       )).session;
       expect(session.members.map((b) => b.rosterMemberId), [
@@ -95,9 +95,9 @@ void main() {
           TeamMemberConfig(id: 'builder', name: 'Builder', replicas: 1),
         ],
 
-        memberClis: const {
-          'team-lead': CliTool.claude,
-          'builder': CliTool.claude,
+        memberClis: {
+          'team-lead': const AgentId('claude'),
+          'builder': const AgentId('claude'),
         },
       )).session;
 
@@ -160,7 +160,9 @@ void main() {
         sessionTeam: 'team-a',
         rosterMembers: staleTeam.members,
 
-        memberClis: {for (final m in staleTeam.members) m.id: CliTool.claude},
+        memberClis: {
+          for (final m in staleTeam.members) m.id: const AgentId('claude'),
+        },
       )).session;
 
       expect(session.members.map((b) => b.rosterMemberId).toList(), [
@@ -207,7 +209,10 @@ void main() {
           TeamMemberConfig(id: 'dev', name: 'Dev', replicas: 2),
         ],
 
-        memberClis: const {'team-lead': CliTool.claude, 'dev': CliTool.claude},
+        memberClis: {
+          'team-lead': const AgentId('claude'),
+          'dev': const AgentId('claude'),
+        },
       )).session;
 
       expect(session.members.map((b) => b.rosterMemberId), ['team-lead']);
@@ -242,7 +247,10 @@ void main() {
           TeamMemberConfig(id: 'dev', name: 'Dev', replicas: 2),
         ],
 
-        memberClis: const {'team-lead': CliTool.claude, 'dev': CliTool.claude},
+        memberClis: {
+          'team-lead': const AgentId('claude'),
+          'dev': const AgentId('claude'),
+        },
       )).session;
 
       expect(session.memberTargets, {
@@ -280,7 +288,10 @@ void main() {
           TeamMemberConfig(id: 'dev', name: 'Dev', replicas: 2),
         ],
 
-        memberClis: const {'team-lead': CliTool.claude, 'dev': CliTool.claude},
+        memberClis: {
+          'team-lead': const AgentId('claude'),
+          'dev': const AgentId('claude'),
+        },
       )).session;
 
       expect(session.memberTargets, {
@@ -321,7 +332,7 @@ void main() {
           TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
         ],
 
-        memberClis: const {'team-lead': CliTool.claude},
+        memberClis: {'team-lead': const AgentId('claude')},
       ),
       throwsA(
         isA<StateError>().having(

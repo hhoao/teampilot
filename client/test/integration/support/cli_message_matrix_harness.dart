@@ -37,6 +37,7 @@ import 'package:teampilot/services/chat/team_bus/team_message.dart';
 import 'package:teampilot/services/chat/runtime/pty/pending_user_message.dart';
 import 'package:teampilot/services/terminal/terminal_export.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import 'bus_mail_assertions.dart';
@@ -132,7 +133,7 @@ final class CliMessageMatrixHarness {
        cliPath = cliPath ?? profile.resolveBinary() ?? profile.binaryName;
 
   factory CliMessageMatrixHarness.forCli(
-    CliTool tool, {
+    AgentIdentityRef tool, {
     required CliMatrixMode mode,
     RosterShape shape = RosterShape.singleton,
     CliMatrixRecipe? recipe,
@@ -255,7 +256,7 @@ final class CliMessageMatrixHarness {
         if (profile.providerType != null) 'provider_type': profile.providerType,
         // Custom opencode ids are not in the built-in catalog — npm tells
         // OpenCode which SDK to use (same as OpenAI Compatible preset).
-        if (profile.tool == CliTool.opencode)
+        if (profile.tool == const AgentId('opencode'))
           'npm': '@ai-sdk/openai-compatible',
         // flashskyai --provider requires --model; key must exist in llm_config
         // and must be unique across providers (merge overwrites same keys).
@@ -1198,7 +1199,7 @@ final class CliMessageMatrixHarness {
   /// [BusBridgeLocator]. Other CLIs force HTTP so matrix cells do not depend
   /// on a runnable bridge binary in the test runner.
   void _configureBusBridge() {
-    if (profile.tool == CliTool.opencode) {
+    if (profile.tool == const AgentId('opencode')) {
       _forceStdioBusBridge();
     } else {
       _forceHttpMcp();

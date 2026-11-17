@@ -15,7 +15,6 @@ import 'package:teampilot/services/cli/registry/cli_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_definition.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/chat/runtime/pty/terminal_activity_tracker.dart';
 import 'package:teampilot/services/chat/conversation/approvals/ask_user_question_answer_service.dart';
 import 'package:teampilot/services/chat/runtime/pty/terminal_launch_controller.dart';
@@ -52,7 +51,7 @@ class _StubTool implements CliToolDefinition {
   _StubTool({required this.id, required this.chatCap});
 
   @override
-  final CliTool id;
+  final AgentIdentityRef id;
 
   final ChatInteractionCapability chatCap;
 
@@ -66,7 +65,10 @@ class _StubTool implements CliToolDefinition {
 CliToolRegistry _ptyRegistry() {
   final registry = CliToolRegistry();
   registry.register(
-    _StubTool(id: CliTool.claude, chatCap: const ClaudeChatInteraction()),
+    _StubTool(
+      id: const AgentId('claude'),
+      chatCap: const ClaudeChatInteraction(),
+    ),
   );
   return registry;
 }
@@ -74,7 +76,10 @@ CliToolRegistry _ptyRegistry() {
 CliToolRegistry _opencodeRegistry() {
   final registry = CliToolRegistry();
   registry.register(
-    _StubTool(id: CliTool.opencode, chatCap: const OpencodeChatInteraction()),
+    _StubTool(
+      id: const AgentId('opencode'),
+      chatCap: const OpencodeChatInteraction(),
+    ),
   );
   return registry;
 }

@@ -23,6 +23,7 @@ import 'package:teampilot/services/usage/session_usage_sync_service.dart';
 import 'package:teampilot/services/usage/usage_data_worker.dart';
 import 'package:teampilot/services/usage/usage_sync_control.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 final _nowMs = DateTime.now().millisecondsSinceEpoch;
 
@@ -130,7 +131,12 @@ void main() {
     final cubit = SessionUsageCubit(
       loadUsageSource: () async => UsageSource.fromEvents([
         _event(),
-        _event(id: 'r2', sessionId: 's2', cli: const AgentId('codex'), input: 20),
+        _event(
+          id: 'r2',
+          sessionId: 's2',
+          cli: const AgentId('codex'),
+          input: 20,
+        ),
       ]),
       syncAll: () async => const UsageSyncResult(),
       loadSessions: () async => [
@@ -212,7 +218,12 @@ void main() {
     final cubit = SessionUsageCubit(
       loadUsageSource: () async => UsageSource.fromEvents([
         _event(),
-        _event(id: 'r2', sessionId: 's2', cli: const AgentId('codex'), input: 20),
+        _event(
+          id: 'r2',
+          sessionId: 's2',
+          cli: const AgentId('codex'),
+          input: 20,
+        ),
       ]),
       syncAll: () async => const UsageSyncResult(),
       loadSessions: () async => [
@@ -280,7 +291,12 @@ void main() {
     final cubit = SessionUsageCubit(
       loadUsageSource: () async => UsageSource.fromEvents([
         _event(),
-        _event(id: 'r2', sessionId: 's2', cli: const AgentId('codex'), input: 20),
+        _event(
+          id: 'r2',
+          sessionId: 's2',
+          cli: const AgentId('codex'),
+          input: 20,
+        ),
       ]),
       syncAll: () async => const UsageSyncResult(),
       loadSessions: () async => [
@@ -466,7 +482,12 @@ void main() {
     final cubit = SessionUsageCubit(
       loadUsageSource: () async => UsageSource.fromEvents([
         _event(),
-        _event(id: 'r2', sessionId: 's2', cli: const AgentId('codex'), input: 20),
+        _event(
+          id: 'r2',
+          sessionId: 's2',
+          cli: const AgentId('codex'),
+          input: 20,
+        ),
       ]),
       syncAll: () async => const UsageSyncResult(),
       loadSessions: () async => [
@@ -766,7 +787,11 @@ void main() {
     );
 
     cubit.setQuery('Alpha');
-    expect(cubit.state.isComputing, isTrue, reason: 'compute should be in flight');
+    expect(
+      cubit.state.isComputing,
+      isTrue,
+      reason: 'compute should be in flight',
+    );
     await tester.pump();
     await tester.pump();
 

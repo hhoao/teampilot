@@ -45,7 +45,11 @@ void main() {
           teamMode: TeamMode.mixed,
           cli: AgentId('claude'),
           members: [
-            TeamMemberConfig(id: 'worker', name: 'Worker', cli: AgentId('cursor')),
+            TeamMemberConfig(
+              id: 'worker',
+              name: 'Worker',
+              cli: AgentId('cursor'),
+            ),
           ],
         );
 
@@ -81,7 +85,7 @@ void main() {
 
   group('copyCliFromSourceBinding', () {
     test('prefers same rosterMemberId, else any same typeId, else null', () {
-      const source = [
+      final source = [
         SessionMemberBinding(
           rosterMemberId: 'builder-0',
           taskId: 't0',

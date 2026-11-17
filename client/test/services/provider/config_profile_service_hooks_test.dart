@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/hook_entry.dart';
 import 'package:teampilot/models/hook_event.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/registry/config_profile/config_profile_context.dart';
 import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
 import 'package:teampilot/services/io/filesystem.dart';
@@ -9,6 +8,7 @@ import 'package:teampilot/services/resource/providers/hook_contribution_provider
 import 'package:teampilot/services/resource/providers/hook_library_contribution_provider.dart';
 import 'package:teampilot/services/resource/resource_provider_set.dart';
 import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/cursor_lifecycle_test_paths.dart';
 import '../../support/in_memory_filesystem.dart';
@@ -85,7 +85,7 @@ void main() {
         ),
       ],
     );
-    final home = sessionHomeContextFromLaunch(ctx, CliTool.claude);
+    final home = sessionHomeContextFromLaunch(ctx, const AgentId('claude'));
 
     expect(
       home.resourceProviders.hooks.map((provider) => provider.providerId),
@@ -96,7 +96,7 @@ void main() {
   test('session-home adapter carries the coordinator prompt marker', () {
     final home = sessionHomeContextFromLaunch(
       buildCtx(promptAlreadyMaterialized: true),
-      CliTool.claude,
+      const AgentId('claude'),
     );
 
     expect(home.promptAlreadyMaterialized, isTrue);

@@ -1,7 +1,7 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
@@ -666,7 +666,9 @@ Future<AppShell> buildAppShell({
       '[boot] ssh profile migration failed; continuing with current targets',
     );
   }
-  Future<Map<AgentIdentityRef, String>> locateRemoteClis(SshProfile profile) async {
+  Future<Map<AgentIdentityRef, String>> locateRemoteClis(
+    SshProfile profile,
+  ) async {
     try {
       await sshClientFactory.ensureStorageConnected(profile);
       return await cliExecutableDiscovery.locateRemote(
@@ -1290,7 +1292,7 @@ Future<AppShell> buildAppShell({
       resolveSession: catalogRuntime.resolveSession,
     );
     final grokBootstrap = cliToolRegistry.bootstrap?.entry<GrokBootstrapEntry>(
-      CliTool.grok,
+      const AgentId('grok'),
     );
     if (grokBootstrap != null) {
       teammateBusMcpGateway.attachCredentialLeaseEndpoint(
@@ -1397,10 +1399,10 @@ Future<AppShell> buildAppShell({
       final l10n = lookupAppLocalizations(
         basicLocaleListResolution([locale], appLocalizationsSupportedLocales),
       );
-      final adapter = tool.value == CliTool.codex.value
+      final adapter = tool.value == const AgentId('codex').value
           ? l10n.codex.acpLaunchFailedAdapter
           : l10n.acp.launchFailedAdapter;
-      final notLoggedIn = tool.value == CliTool.codex.value
+      final notLoggedIn = tool.value == const AgentId('codex').value
           ? l10n.codex.acpChatNotLoggedIn
           : l10n.acp.chatNotLoggedIn;
       return AcpChatStrings(
@@ -2228,7 +2230,7 @@ Future<AppShell> buildAppShell({
       }
       if (connectionModeService.isLocalMode) {
         sessionAuthority!.clear();
-        sessionActivitySource.start(sessionAuthority!);
+        sessionActivitySource.start(sessionAuthority);
       } else {
         sessionActivitySource.stop();
       }
@@ -2370,7 +2372,7 @@ Future<AppShell> buildAppShell({
       sessionRemoteActivityCubit: sessionRemoteActivityCubit,
       sessionProtocolController: sessionProtocolController,
       sessionActivitySource: sessionActivitySource,
-      sessionAuthority: sessionAuthority!,
+      sessionAuthority: sessionAuthority,
       sessionLifecycleHandler: sessionLifecycleHandler,
       agentAttentionCubit: agentAttentionCubit,
       seatLeaseCubit: seatLeaseCubit,

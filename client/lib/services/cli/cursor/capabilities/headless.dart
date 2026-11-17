@@ -69,7 +69,10 @@ final class CursorHeadlessCapability
   Iterable<CliLaunchArgContribution> buildHeadlessLaunchArgs(
     CliHeadlessLaunchContext ctx,
   ) sync* {
-    final interactive = interactiveContextForHeadless(ctx, const AgentId('cursor'));
+    final interactive = interactiveContextForHeadless(
+      ctx,
+      const AgentId('cursor'),
+    );
     yield CliLaunchArgContribution(
       key: 'cursor-headless-command',
       phase: LaunchArgPhase.command,
@@ -77,7 +80,7 @@ final class CursorHeadlessCapability
     );
     yield* const CursorSessionSelectionLaunch().buildLaunchArgs(interactive);
     yield* CliToolRegistry.builtIn()
-        .capability<WorkspaceBaseInfoCapability>(CliTool.cursor)!
+        .capability<WorkspaceBaseInfoCapability>(const AgentId('cursor'))!
         .buildLaunchArgs(interactive);
     yield* const CursorModelLaunch().buildLaunchArgs(interactive);
     yield* const CursorPermissionLaunch().buildLaunchArgs(interactive);

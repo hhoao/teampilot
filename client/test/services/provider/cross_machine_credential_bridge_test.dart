@@ -148,7 +148,7 @@ void main() {
     final dest = work.pathContext.join(
       work.basePath,
       'providers',
-      CliTool.codex.value,
+      const AgentId('codex').value,
       'openai',
       CodexAuthArtifacts.authFileName,
     );
@@ -264,7 +264,7 @@ void main() {
       final providerDir = work.fs.pathContext.join(
         work.basePath,
         'providers',
-        CliTool.opencode.value,
+        const AgentId('opencode').value,
         'official',
       );
       final dest = layout.providerAuthJsonPath(providerDir);
@@ -316,7 +316,7 @@ void main() {
       final dest = work.joinWork(
         work.basePath,
         'providers',
-        CliTool.codex.value,
+        const AgentId('codex').value,
         'openai',
         CodexAuthArtifacts.authFileName,
       );

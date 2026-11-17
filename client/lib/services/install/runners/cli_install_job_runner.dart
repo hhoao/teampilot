@@ -1,9 +1,10 @@
+import 'package:teampilot/models/agent_identity.dart';
+
 import '../../../models/install_job/install_job_context.dart';
 import '../../../models/install_job/install_job_key.dart';
 import '../../../models/install_job/install_job_scope.dart';
 import '../../../models/install_job/install_job_spec.dart';
 import '../../../models/ssh_profile.dart';
-import '../../../models/team_config.dart';
 import '../../cli/claude/capabilities/acp_adapter_installer.dart';
 import '../../cli/cli_installer_service.dart';
 import '../../cli/codex/capabilities/acp_adapter_installer.dart';
@@ -31,14 +32,15 @@ final class CliInstallJobRunner implements InstallJobRunner {
   @override
   bool supports(InstallJobKey key) {
     if (key.kind != kind) return false;
-    return _adapterFor(key.target) != null ||
-        CliTool.tryParse(key.target) != null;
+    return _adapterFor(key.target) != null || isBuiltInAgentId(key.target);
   }
 
   @override
   Future<T> run<T>(InstallJobSpec<T> spec, InstallJobContext ctx) async {
     final adapter = _adapterFor(spec.key.target);
-    final cli = CliTool.tryParse(spec.key.target);
+    final cli = isBuiltInAgentId(spec.key.target)
+        ? tryDecodeAgentId(spec.key.target)
+        : null;
     if (adapter == null && cli == null) {
       throw StateError('Unknown CLI target: ${spec.key.target}');
     }

@@ -5,6 +5,7 @@ import 'package:teampilot/services/cli/cursor/capabilities/session_lifecycle.dar
 import 'package:teampilot/services/cli/registry/capabilities/cli_session_capability.dart';
 import 'package:teampilot/services/cli/registry/capabilities/noop_cli_session_capability.dart';
 import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 
@@ -18,7 +19,7 @@ void main() {
               workspaceId: 'w',
               sessionId: 's',
               memberId: 'm',
-              tool: CliTool.claude,
+              tool: AgentId('claude'),
             ),
           )
           .allowed,
@@ -35,11 +36,11 @@ void main() {
     expect(
       cap.sessionConfigDir(
         layout,
-        CliTool.claude,
+        const AgentId('claude'),
         workspaceId: 'w',
         sessionId: 's',
       ),
-      layout.sessionRuntimeToolDir('w', 's', CliTool.claude.value),
+      layout.sessionRuntimeToolDir('w', 's', const AgentId('claude').value),
     );
   });
 
@@ -52,7 +53,7 @@ void main() {
     expect(
       cap.sessionIsolatedHomeRoot(
         layout,
-        CliTool.cursor,
+        const AgentId('cursor'),
         workspaceId: 'w',
         sessionId: 's',
         memberId: 'm1',
@@ -61,7 +62,7 @@ void main() {
         layout.sessionRuntimeToolDir(
           'w',
           's',
-          CliTool.cursor.value,
+          const AgentId('cursor').value,
           memberId: 'm1',
         ),
         'home',
@@ -70,12 +71,12 @@ void main() {
     expect(
       cap.sessionIsolatedHomeRoot(
         layout,
-        CliTool.cursor,
+        const AgentId('cursor'),
         workspaceId: 'w',
         sessionId: 's',
       ),
       layout.pathContext.join(
-        layout.sessionRuntimeToolDir('w', 's', CliTool.cursor.value),
+        layout.sessionRuntimeToolDir('w', 's', const AgentId('cursor').value),
         'home',
       ),
     );

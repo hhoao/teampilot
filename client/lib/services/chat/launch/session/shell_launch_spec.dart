@@ -38,7 +38,7 @@ class LaunchPlan {
   /// CLIs (native id == [taskId]) and when nothing new was resolved.
   final String? nativeSessionIdToPersist;
 
-  /// Resolved CLI [CliTool.value] for this launch; keys
+  /// Resolved agent identity value for this launch; keys
   /// [nativeSessionIdToPersist] on the session/binding.
   final String? toolValue;
 

@@ -11,8 +11,10 @@ import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/repositories/workspace_index_store.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
-import '../../support/post_frame_test_harness.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
+import 'package:teampilot_common/agent_id.dart';
+
+import '../../support/post_frame_test_harness.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -209,7 +211,7 @@ void main() {
         rosterMembers: const [
           TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
         ],
-        memberClis: const {'team-lead': CliTool.claude},
+        memberClis: {'team-lead': const AgentId('claude')},
       );
       expect(
         catalog

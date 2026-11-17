@@ -10,7 +10,6 @@ import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/models/mcp_registry_source.dart';
 import 'package:teampilot/models/mcp_server.dart';
 import 'package:teampilot/models/mcp_server_spec.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/mcp/profile_mcp_linker_service.dart';
 import 'package:teampilot/services/cli/registry/capabilities/mcp_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_definition.dart';
@@ -22,6 +21,8 @@ import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/services/cli/registry/cli_bootstrap.dart';
 import 'package:path/path.dart' as p;
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../support/in_memory_filesystem.dart';
 
 HomeStorage _storageFor(Directory root) => HomeStorage.forTesting(
@@ -328,7 +329,7 @@ void main() {
         workspaceId: 'workspace-empty-snapshot',
         sessionId: 'session-empty-snapshot',
         teamId: teamId,
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
         memberId: 'member-empty-snapshot',
         extraServers: const {
           'extra': {'type': 'stdio', 'command': 'extra-command'},
@@ -403,7 +404,7 @@ final class _CursorTestTool implements CliToolDefinition {
   final McpCapability writer;
 
   @override
-  CliTool get id => CliTool.cursor;
+  AgentIdentityRef get id => const AgentId('cursor');
 
   @override
   bool get isLaunchSupported => true;

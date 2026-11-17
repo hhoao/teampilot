@@ -1,7 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/cli_presets_cubit.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/repositories/cli_presets_repository.dart';
 
 import '../support/in_memory_filesystem.dart';
@@ -33,7 +32,7 @@ void main() {
 
     await cubit.addPreset(
       name: 'New Preset',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       provider: 'p1',
       model: 'm1',
       effort: 'high',
@@ -59,7 +58,7 @@ void main() {
     await cubit.load();
     await cubit.addPreset(
       name: 'Old',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       provider: 'p',
       model: 'm',
     );
@@ -68,7 +67,7 @@ void main() {
     await cubit.updatePreset(
       id: id,
       name: 'Updated',
-      cli: CliTool.flashskyai,
+      cli: const AgentId('flashskyai'),
       provider: 'p2',
       model: 'm2',
       effort: 'low',
@@ -86,7 +85,7 @@ void main() {
     await cubit.load();
     await cubit.addPreset(
       name: 'Cursor',
-      cli: CliTool.cursor,
+      cli: const AgentId('cursor'),
       provider: 'cursor-account',
       model: 'composer-2.5',
     );
@@ -95,7 +94,7 @@ void main() {
     await cubit.updatePreset(
       id: id,
       name: 'Cursor',
-      cli: CliTool.codex,
+      cli: const AgentId('codex'),
       provider: 'other-account',
       model: 'gpt-5',
     );
@@ -109,7 +108,7 @@ void main() {
     await cubit.load();
     await cubit.addPreset(
       name: 'To Delete',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       provider: 'p',
       model: 'm',
     );
@@ -124,7 +123,7 @@ void main() {
     await cubit.load();
     await cubit.addPreset(
       name: '  ',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       provider: 'p',
       model: 'm',
     );
@@ -136,7 +135,7 @@ void main() {
     await cubit.load();
     await cubit.addPreset(
       name: 'Used',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       provider: 'p',
       model: 'm',
     );
@@ -157,7 +156,7 @@ void main() {
     await cubit.load();
     await cubit.addPreset(
       name: 'Keep',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       provider: 'p',
       model: 'm',
     );

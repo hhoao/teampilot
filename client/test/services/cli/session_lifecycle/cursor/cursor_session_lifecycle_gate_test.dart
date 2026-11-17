@@ -101,7 +101,7 @@ void main() {
         workspaceId: workspaceId,
         sessionId: sessionId,
         memberId: memberId,
-        tool: CliTool.cursor,
+        tool: const AgentId('cursor'),
         team: gateTeam(),
         busIdle: endpoint ?? busIdle,
       ),

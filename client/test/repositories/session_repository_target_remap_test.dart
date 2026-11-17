@@ -5,6 +5,8 @@ import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/workspace/target_liveness.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../support/in_memory_filesystem.dart';
 
 class _FixedLiveness implements TargetLiveness {
@@ -45,7 +47,10 @@ void main() {
         TeamMemberConfig(id: 'dev', name: 'Dev'),
       ],
 
-      memberClis: const {'team-lead': CliTool.claude, 'dev': CliTool.claude},
+      memberClis: {
+        'team-lead': const AgentId('claude'),
+        'dev': const AgentId('claude'),
+      },
     )).session;
     expect(session.folders.any((f) => f.targetId == 'ssh:old'), isTrue);
     expect(session.memberTargets['dev'], 'ssh:old');
@@ -177,7 +182,7 @@ void main() {
         ws.workspaceId,
         sessionTeam: 'team-a',
         rosterMembers: const [TeamMemberConfig(id: 'dev', name: 'Dev')],
-        memberClis: const {'dev': CliTool.claude},
+        memberClis: {'dev': const AgentId('claude')},
       )).session;
       expect(hit.memberTargets['dev'], 'ssh:old');
 

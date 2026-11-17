@@ -6,13 +6,13 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
 import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_shell_launch_plan.dart';
 import 'package:teampilot/services/agent_status/agent_attention_state.dart';
 import 'package:teampilot/services/chat/team_bus/bus_user_line_capture.dart';
 import 'package:teampilot/services/chat/runtime/pty/pending_user_message.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
 import 'package:teampilot/services/terminal/terminal_transport.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/flush_terminal_engine.dart';
 import '../../support/rust_lib_test_init.dart';
@@ -111,7 +111,7 @@ void main() {
       observation: TerminalObservationAttach(
         sessionId: 's1',
         memberId: 'm1',
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
         attention: attention,
         skipPermissions: () => false,
       ),
@@ -132,7 +132,7 @@ void main() {
       observation: const TerminalObservationAttach(
         sessionId: 's1',
         memberId: 'm1',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
       ),
     );
     await waitUntilTransportReady();

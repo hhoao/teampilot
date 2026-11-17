@@ -1,8 +1,8 @@
+import 'dart:io' show Platform;
+
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/foundation.dart';
-
-import 'dart:io' show Platform;
 
 import '../../../models/workspace.dart';
 import '../../../models/app_session.dart';
@@ -496,7 +496,7 @@ class SessionLifecycleService {
               member: launchMember,
               globalPresets: _loadPresets?.call() ?? const [],
             )
-          : legacyCliOf(team.cli),
+          : team.cli,
       members: runtimeRosterMembers(team),
       member: launchMember.isValid ? launchMember : null,
       workingDirectory: workingDirectory.isNotEmpty
@@ -619,14 +619,14 @@ class SessionLifecycleService {
         ? (session.cli ??
               memberForLaunch.cli ??
               activePreset?.cli ??
-              kDefaultCli.agentId)
+              kDefaultAgentId)
         : (team != null
               ? _memberLaunchCli(
                   team,
                   memberForLaunch,
                   session: session,
                 ).agentId
-              : (memberForLaunch.cli ?? kDefaultCli.agentId));
+              : (memberForLaunch.cli ?? kDefaultAgentId));
     final tools = [cli.value];
     final teamId = (team?.id ?? plan.teamId ?? session.sessionTeam).trim();
 
@@ -686,7 +686,7 @@ class SessionLifecycleService {
 
     final resume = await _resolveResume(
       roots: roots,
-      cli: legacyCliOf(cli),
+      cli: cli,
       taskId: taskId,
       env: launchEnv,
       transcriptRoots: rootsForResume,
@@ -791,14 +791,14 @@ class SessionLifecycleService {
         ? (session.cli ??
               memberForLaunch.cli ??
               activePreset?.cli ??
-              kDefaultCli.agentId)
+              kDefaultAgentId)
         : (team != null
               ? _memberLaunchCli(
                   team,
                   memberForLaunch,
                   session: session,
                 ).agentId
-              : (memberForLaunch.cli ?? kDefaultCli.agentId));
+              : (memberForLaunch.cli ?? kDefaultAgentId));
     final tools = [cli.value];
     final teamId = (team?.id ?? plan.teamId ?? session.sessionTeam).trim();
     final transcriptRoots = isSimple
@@ -838,7 +838,7 @@ class SessionLifecycleService {
 
     final resume = await _resolveResume(
       roots: roots,
-      cli: legacyCliOf(cli),
+      cli: cli,
       taskId: taskId,
       env: launchEnv,
       transcriptRoots: rootsForResume,
@@ -1009,7 +1009,7 @@ class SessionLifecycleService {
         name: plan.cliTeamName.trim().isNotEmpty
             ? plan.cliTeamName.trim()
             : session.sessionId,
-        cli: session.cli ?? member.cli ?? kDefaultCli.agentId,
+        cli: session.cli ?? member.cli ?? kDefaultAgentId,
         members: [member],
         skillIds: runtimePlan.runtimeBundle.skillIds,
         pluginIds: runtimePlan.runtimeBundle.pluginIds,
@@ -1306,7 +1306,7 @@ class SessionLifecycleService {
   Future<bool> hasCliState(
     AppSession session, {
     String? teamId,
-    CliTool? cli,
+    AgentIdentityRef? cli,
     SessionMemberBinding? memberBinding,
     Workspace? workspace,
   }) async {
@@ -1322,9 +1322,9 @@ class SessionLifecycleService {
         : session.sessionId.trim();
     final cliSessionId =
         memberBinding?.taskId.trim() ?? session.sessionId.trim();
-    CliTool? resolvedCli;
+    AgentIdentityRef? resolvedCli;
     if (isPersonal) {
-      resolvedCli = legacyCliOf(session.cli ?? kDefaultCli.agentId);
+      resolvedCli = session.cli ?? kDefaultAgentId;
     } else {
       resolvedCli = cli;
     }
@@ -1470,7 +1470,7 @@ class SessionLifecycleService {
       loadInstalledSkills: _loadInstalledSkills,
       loadGlobalPresets: () async => _loadPresets?.call() ?? const [],
       hostOneShotRunner: hostOneShotRunnerForContext(roots),
-      cliExecutable: _cliExecutableResolver?.call(CliTool.codex),
+      cliExecutable: _cliExecutableResolver?.call(const AgentId('codex')),
       preferredNodePath: _toolchainNodeResolver,
     );
   }
@@ -1689,7 +1689,7 @@ class SessionLifecycleService {
     required String runtimeSessionId,
     required String cliSessionId,
     String? fallbackSessionId,
-    CliTool? cli,
+    AgentIdentityRef? cli,
     String? workspaceId,
   }) async {
     final id = cliSessionId.trim();

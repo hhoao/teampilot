@@ -15,10 +15,10 @@ import 'package:teampilot/services/cli/registry/cli_tool_definition.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import '../../support/in_memory_filesystem.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 
 final class _DenyGateLifecycle extends NoopCliSessionCapability {
   var initializeCalls = 0;
@@ -58,7 +58,7 @@ class _ToolWithExtraCapability implements CliToolDefinition {
 }
 
 CliToolRegistry _registryWithLifecycle(
-  CliTool cli,
+  AgentIdentityRef cli,
   CliSessionCapability lifecycle,
 ) {
   final registry = CliToolRegistry();
@@ -138,7 +138,7 @@ void main() {
         sessionRepository: repo,
         lifecycleService: SessionLifecycleService(
           cliToolRegistry: _registryWithLifecycle(
-            CliTool.claude,
+            const AgentId('claude'),
             denyLifecycle,
           ),
           storage: testHomeStorage,
@@ -171,7 +171,9 @@ void main() {
         sessionTeam: team.id,
         rosterMembers: team.members,
 
-        memberClis: {for (final m in team.members) m.id: CliTool.claude},
+        memberClis: {
+          for (final m in team.members) m.id: const AgentId('claude'),
+        },
       )).session;
       await cubit.loadWorkspaceData(repo);
 

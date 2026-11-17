@@ -1,4 +1,3 @@
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
@@ -9,15 +8,15 @@ import 'package:teampilot/services/chat/session/session_member_cli_resolver.dart
 
 void main() {
   group('SessionMemberCliResolver', () {
-    CliTool cliForMember(
+    AgentIdentityRef cliForMember(
       TeamProfile team,
       String memberId, {
       List<CliPreset> globalPresets = const [],
     }) {
       for (final m in team.members) {
-        if (m.id == memberId) return legacyCliOf(m.cli ?? team.cli);
+        if (m.id == memberId) return m.cli ?? team.cli;
       }
-      return legacyCliOf(team.cli);
+      return team.cli;
     }
 
     test('personal session uses pinned cli', () {
@@ -33,7 +32,7 @@ void main() {
         cliForMember: cliForMember,
       );
 
-      expect(cli.value, CliTool.cursor.value);
+      expect(cli.value, const AgentId('cursor').value);
     });
 
     test('personal session without pinned cli falls back to claude', () {
@@ -48,7 +47,7 @@ void main() {
         cliForMember: cliForMember,
       );
 
-      expect(cli.value, CliTool.claude.value);
+      expect(cli.value, const AgentId('claude').value);
     });
 
     test('team session resolves member override', () {
@@ -57,7 +56,11 @@ void main() {
         name: 'Team',
         cli: AgentId('claude'),
         members: [
-          TeamMemberConfig(id: 'worker', name: 'Worker', cli: AgentId('cursor')),
+          TeamMemberConfig(
+            id: 'worker',
+            name: 'Worker',
+            cli: AgentId('cursor'),
+          ),
         ],
       );
 
@@ -73,7 +76,7 @@ void main() {
         cliForMember: cliForMember,
       );
 
-      expect(cli.value, CliTool.cursor.value);
+      expect(cli.value, const AgentId('cursor').value);
     });
 
     test('team session falls back to team cli for unknown member', () {
@@ -96,7 +99,7 @@ void main() {
         cliForMember: cliForMember,
       );
 
-      expect(cli.value, CliTool.codex.value);
+      expect(cli.value, const AgentId('codex').value);
     });
 
     test('team session prefers binding.cli over live profile', () {
@@ -105,7 +108,11 @@ void main() {
         name: 'Team',
         cli: AgentId('cursor'),
         members: [
-          TeamMemberConfig(id: 'team-lead', name: 'Lead', cli: AgentId('cursor')),
+          TeamMemberConfig(
+            id: 'team-lead',
+            name: 'Lead',
+            cli: AgentId('cursor'),
+          ),
         ],
       );
       final session = AppSession(
@@ -129,7 +136,7 @@ void main() {
         cliForMember: cliForMember,
       );
 
-      expect(cli.value, CliTool.claude.value);
+      expect(cli.value, const AgentId('claude').value);
     });
 
     test('team session without binding.cli uses cliForMember', () {
@@ -138,7 +145,11 @@ void main() {
         name: 'Team',
         cli: AgentId('cursor'),
         members: [
-          TeamMemberConfig(id: 'worker', name: 'Worker', cli: AgentId('opencode')),
+          TeamMemberConfig(
+            id: 'worker',
+            name: 'Worker',
+            cli: AgentId('opencode'),
+          ),
         ],
       );
       final session = AppSession(
@@ -158,7 +169,7 @@ void main() {
         cliForMember: cliForMember,
       );
 
-      expect(cli.value, CliTool.opencode.value);
+      expect(cli.value, const AgentId('opencode').value);
     });
   });
 }

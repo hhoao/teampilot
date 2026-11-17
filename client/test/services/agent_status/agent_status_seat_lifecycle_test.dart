@@ -1,7 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/agent_status/agent_status_seat_lookup.dart';
 import 'package:teampilot/services/agent_status/member_agent_status_endpoint_resolver.dart';
 import 'package:teampilot/services/chat/team_bus/remote/member_bus_mcp_config.dart';
@@ -21,7 +20,7 @@ void main() {
       lookup.registerSeat(
         sessionId: 'sess-1',
         memberId: 'm1',
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         skipPermissions: false,
       );
       expect(lookup.resolveCli('sess-1', 'm1'), const AgentId('opencode'));
@@ -30,7 +29,7 @@ void main() {
       lookup.registerSeat(
         sessionId: 'sess-1',
         memberId: 'm2',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         skipPermissions: true,
       );
       expect(lookup.resolveSkipPermissions('sess-1', 'm2'), isTrue);

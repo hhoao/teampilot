@@ -91,7 +91,7 @@ void main() {
 
       final hydrated = hydrateTeamGenerationSettings(
         settings: loaded,
-        presets: const [
+        presets: [
           CliPreset(
             id: 'strong',
             name: 'Strong',

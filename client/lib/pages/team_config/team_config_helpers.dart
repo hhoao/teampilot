@@ -14,13 +14,16 @@ import '../../services/cli/registry/cli_tool_registry.dart';
 import '../../services/cli/registry/cli_tool_registry_scope.dart';
 import '../../widgets/cli_launch_config/team_launch_config_kind.dart';
 
-CliTool? catalogCliForTeam(BuildContext context, CliTool cli) {
+AgentIdentityRef? catalogCliForTeam(
+  BuildContext context,
+  AgentIdentityRef cli,
+) {
   final registry = CliToolRegistryScope.maybeOf(context);
   if (registry == null) return null;
   return registry.capability<ProviderCapability>(cli) != null ? cli : null;
 }
 
-bool memberSupportsAgentPreset(BuildContext context, CliTool cli) {
+bool memberSupportsAgentPreset(BuildContext context, AgentIdentityRef cli) {
   final registry = CliToolRegistryScope.maybeOf(context);
   if (registry == null) return false;
   return registry.supportsMemberAgentPreset(cli);
@@ -85,7 +88,7 @@ AgentIdentityRef? memberAgentPresetCli({
 String teamCliDisplayLabel(
   BuildContext context,
   AppLocalizations l10n,
-  CliTool cli,
+  AgentIdentityRef cli,
 ) {
   final def = CliToolRegistryScope.maybeOf(context)?.tryGet(cli);
   if (def != null) {
@@ -139,9 +142,7 @@ String presetPickerSubtitle({
   AppProviderConfig? provider,
 }) {
   final def = registry.tryGet(preset.cli);
-  final cliName = def != null
-      ? cliDisplayName(def, l10n)
-      : legacyCliOf(preset.cli).value;
+  final cliName = def != null ? cliDisplayName(def, l10n) : preset.cli.value;
   final providerName = provider?.name.trim().isNotEmpty == true
       ? provider!.name.trim()
       : preset.provider.trim();
@@ -158,7 +159,7 @@ String presetPickerSubtitle({
 bool teamLaunchDefaultsConfigured({
   required TeamProfile team,
   required List<CliPreset> presets,
-  required CliTool catalogCli,
+  required AgentIdentityRef catalogCli,
 }) {
   if (team.activePresetId != null) {
     for (final preset in presets) {
@@ -190,7 +191,7 @@ String teamCustomLaunchConfigLine({
   required AppLocalizations l10n,
   required CliToolRegistry registry,
   required TeamProfile team,
-  required CliTool catalogCli,
+  required AgentIdentityRef catalogCli,
   AppProviderConfig? provider,
   required bool hidesModelPicker,
 }) {

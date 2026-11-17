@@ -17,7 +17,6 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/cli_preset.dart';
 import 'package:teampilot/models/landing_launch_context.dart';
 import 'package:teampilot/models/session_preferences.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/pages/home_workspace/workspace/unbound_compose_body.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_draft_cache.dart';
@@ -72,7 +71,7 @@ void main() {
 
   Future<void> pumpCompose(
     WidgetTester tester, {
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required bool preferenceDefault,
     bool codexPreferenceDefault = false,
     required List<LandingLaunchContext> submitted,
@@ -100,8 +99,8 @@ void main() {
       SessionPreferencesState(
         preferences: SessionPreferences(
           personalAcpDefaults: {
-            CliTool.claude.value: preferenceDefault,
-            CliTool.codex.value: codexPreferenceDefault,
+            const AgentId('claude').value: preferenceDefault,
+            const AgentId('codex').value: codexPreferenceDefault,
           },
         ),
       ),
@@ -174,7 +173,7 @@ void main() {
   ) async {
     await pumpCompose(
       tester,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       preferenceDefault: true,
       submitted: [],
     );
@@ -187,7 +186,7 @@ void main() {
   ) async {
     await pumpCompose(
       tester,
-      cli: CliTool.codex,
+      cli: const AgentId('codex'),
       preferenceDefault: true,
       submitted: [],
     );
@@ -198,7 +197,7 @@ void main() {
     final submitted = <LandingLaunchContext>[];
     await pumpCompose(
       tester,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       preferenceDefault: true,
       submitted: submitted,
     );
@@ -213,7 +212,7 @@ void main() {
     final submitted = <LandingLaunchContext>[];
     await pumpCompose(
       tester,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       preferenceDefault: false,
       submitted: submitted,
     );
@@ -225,7 +224,7 @@ void main() {
     final submitted = <LandingLaunchContext>[];
     await pumpCompose(
       tester,
-      cli: CliTool.codex,
+      cli: const AgentId('codex'),
       preferenceDefault: false,
       codexPreferenceDefault: true,
       submitted: submitted,
@@ -238,7 +237,7 @@ void main() {
     final submitted = <LandingLaunchContext>[];
     await pumpCompose(
       tester,
-      cli: CliTool.codex,
+      cli: const AgentId('codex'),
       preferenceDefault: true,
       codexPreferenceDefault: false,
       submitted: submitted,

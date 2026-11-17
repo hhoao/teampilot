@@ -1,8 +1,9 @@
 import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
+
 import '../../models/mcp_registry_source.dart';
 import '../../models/plugin.dart';
 import '../../models/mcp_server_spec.dart';
-import '../../models/team_config.dart';
 import '../cli/registry/capabilities/mcp_capability.dart';
 import '../cli/registry/cli_tool_registry.dart';
 import '../cli/registry/capabilities/cli_session_capability.dart';
@@ -51,7 +52,7 @@ class McpRegistryService {
     required String workspaceId,
     required String teamId,
     required String sessionId,
-    AgentIdentityRef cli = kDefaultCli,
+    AgentIdentityRef cli = kDefaultAgentId,
     String? memberId,
     Map<String, Map<String, Object?>>? extraServers,
     Iterable<String> pluginIds = const [],
@@ -110,7 +111,7 @@ class McpRegistryService {
     required String workspaceId,
     required String sessionId,
     required List<String> mcpServerIds,
-    AgentIdentityRef cli = kDefaultCli,
+    AgentIdentityRef cli = kDefaultAgentId,
     Map<String, Map<String, Object?>>? extraServers,
     Iterable<String> pluginIds = const [],
     Iterable<String> projectMcpRoots = const [],
@@ -345,7 +346,7 @@ class McpRegistryService {
         memberId: memberId,
         teamId: teamId,
       ),
-      fallbackAppConfigDir: layout.appToolRoot(CliTool.claude.value),
+      fallbackAppConfigDir: layout.appToolRoot(const AgentId('claude').value),
     );
   }
 

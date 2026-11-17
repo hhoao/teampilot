@@ -1,10 +1,11 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
+
 import '../../../models/app_session.dart';
 import '../../../models/cli_preset.dart';
 import '../../../models/team_config.dart';
 
-/// Resolves the effective [CliTool] for a session member's terminal behavior.
+/// Resolves the effective [AgentIdentityRef] for a session member's terminal behavior.
 ///
 /// Personal sessions (no team) use the pinned [AppSession.cli]. Team sessions
 /// prefer [SessionMemberBinding.cli] when set, else [cliForMember] (live
@@ -27,9 +28,9 @@ abstract final class SessionMemberCliResolver {
     final isPersonal =
         persistedSession == null || persistedSession.sessionTeam.trim().isEmpty;
     if (isPersonal) {
-      return persistedSession?.cli ?? kDefaultCli.agentId;
+      return persistedSession?.cli ?? kDefaultAgentId;
     }
-    if (team == null) return kDefaultCli.agentId;
+    if (team == null) return kDefaultAgentId;
     final locked = persistedSession.bindingFor(memberId)?.cli;
     if (locked != null) return locked;
     return cliForMember(team, memberId, globalPresets: globalPresets);

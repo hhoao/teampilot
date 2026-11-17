@@ -1,4 +1,5 @@
-import '../../../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../registry/launch/cli_launch_arg_contribution.dart';
 import '../../registry/launch/cli_launch_capability_error.dart';
 import '../../registry/launch/cli_launch_context.dart';
@@ -14,7 +15,7 @@ final class OpencodeSessionSelectionLaunch extends SessionSelectionArgProvider {
   ) {
     if (selection.kind == SessionSelectionKind.fixed) {
       throw const CliLaunchCapabilityException(
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         contributionKey: 'opencode-session-selection',
         reason:
             'OpenCode supports selecting a resumable session but not fixed '

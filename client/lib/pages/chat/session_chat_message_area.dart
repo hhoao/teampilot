@@ -17,7 +17,6 @@ import '../../cubits/seat_lease_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/app_session.dart';
 import '../../models/member_remote_provision_progress.dart';
-import '../../models/team_config.dart';
 import '../../models/workspace.dart';
 import '../../models/workspace_launch_context.dart';
 import '../../widgets/home_storage_scope.dart';
@@ -166,7 +165,7 @@ class SessionChatMessageArea extends StatelessWidget {
 
     final registry = CliToolRegistryScope.of(context);
     final toolResolvers = registry.capability<AiHistoryCapability>(
-      session.cli ?? kDefaultCli.agentId,
+      session.cli ?? kDefaultAgentId,
     );
 
     return Expanded(

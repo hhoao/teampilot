@@ -1,3 +1,5 @@
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../models/app_provider_config.dart';
 import '../../../models/team_config.dart';
 import '../../chat/team_bus/mcp/teammate_bus_mcp_config.dart';
@@ -452,7 +454,7 @@ Map<String, Object?> mergeOpencodeSecurityPolicy(
   if (policy == LaunchSecurityPolicy.cliDefault) return config;
   if (policy != LaunchSecurityPolicy.fullAccess) {
     throw const CliLaunchCapabilityException(
-      cli: CliTool.opencode,
+      cli: AgentId('opencode'),
       contributionKey: 'opencode-permission',
       reason:
           'OpenCode cannot represent this launch security policy through its '

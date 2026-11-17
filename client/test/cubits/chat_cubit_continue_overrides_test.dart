@@ -59,7 +59,7 @@ void main() {
         ]);
         final session = (await repo.createSession(
           workspace.workspaceId,
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           provider: 'anthropic',
           model: 'claude-sonnet',
           effort: 'high',
@@ -70,7 +70,7 @@ void main() {
         final ok = await cubit.setSessionContinuePreset(
           sessionId: session.sessionId,
           preset: claudePreset(),
-          lockedCli: CliTool.claude,
+          lockedCli: const AgentId('claude'),
         );
 
         expect(ok, isTrue);
@@ -92,7 +92,7 @@ void main() {
       ]);
       final session = (await repo.createSession(
         workspace.workspaceId,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         presetId: 'preset-a',
       )).session;
       await cubit.loadWorkspaceData(repo);
@@ -100,7 +100,7 @@ void main() {
       final ok = await cubit.setSessionContinuePreset(
         sessionId: session.sessionId,
         preset: claudePreset().copyWith(cli: AgentId('codex')),
-        lockedCli: CliTool.claude,
+        lockedCli: const AgentId('claude'),
       );
 
       expect(ok, isFalse);
@@ -129,9 +129,9 @@ void main() {
           },
         ),
 
-        memberClis: const {
-          'builder-0': CliTool.claude,
-          'reviewer-0': CliTool.claude,
+        memberClis: {
+          'builder-0': const AgentId('claude'),
+          'reviewer-0': const AgentId('claude'),
         },
       )).session;
       await cubit.loadWorkspaceData(repo);
@@ -140,7 +140,7 @@ void main() {
         sessionId: session.sessionId,
         preset: claudePreset(),
         memberId: 'builder-0',
-        lockedCli: CliTool.claude,
+        lockedCli: const AgentId('claude'),
       );
 
       expect(ok, isTrue);

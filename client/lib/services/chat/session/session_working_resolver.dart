@@ -1,4 +1,5 @@
 import 'package:teampilot/models/agent_identity.dart';
+
 import 'chat_tab.dart';
 import '../../../models/app_session.dart';
 import '../../../models/cli_preset.dart';
@@ -123,7 +124,7 @@ final class SessionWorkingResolver {
     return TeamProfile(
       id: session?.sessionTeam.trim() ?? '',
       name: '',
-      cli: session?.cli ?? kDefaultCli.agentId,
+      cli: session?.cli ?? kDefaultAgentId,
       teamMode: hasBus ? TeamMode.mixed : TeamMode.native,
     );
   }

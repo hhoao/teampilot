@@ -1,6 +1,7 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert';
 import 'dart:io';
+
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../../models/credential_lease.dart';
 import '../../../../models/team_config.dart';
@@ -61,7 +62,10 @@ final class GrokHeadlessCapability
   Iterable<CliLaunchArgContribution> buildHeadlessLaunchArgs(
     CliHeadlessLaunchContext ctx,
   ) sync* {
-    final interactive = interactiveContextForHeadless(ctx, const AgentId('grok'));
+    final interactive = interactiveContextForHeadless(
+      ctx,
+      const AgentId('grok'),
+    );
     final model = ctx.model.trim();
     if (model.isNotEmpty) {
       yield CliLaunchArgContribution(
@@ -246,7 +250,10 @@ final class GrokHeadlessCapability
     // the failure class — never the cause, which may quote token material.
     try {
       try {
-        return await target.lease(providerId: providerId, sessionId: 'headless');
+        return await target.lease(
+          providerId: providerId,
+          sessionId: 'headless',
+        );
       } on CredentialUnavailableException {
         if (!await target.importLegacyAuthJson(providerId)) return null;
         try {

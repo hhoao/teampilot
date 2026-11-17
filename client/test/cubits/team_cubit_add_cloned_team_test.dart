@@ -12,11 +12,11 @@ import 'package:teampilot/repositories/launch_profile_repository.dart';
 import 'package:teampilot/services/expert_hub/composite_expert_hub_source.dart';
 import 'package:teampilot/services/expert_hub/expert_hub_catalog.dart';
 import 'package:teampilot/services/expert_hub/expert_hub_source.dart';
+import 'package:teampilot/services/expert_hub/local_expert_store.dart';
+import 'package:teampilot/services/storage/app_paths.dart';
 
 import '../support/post_frame_test_harness.dart';
 import '../support/in_memory_filesystem.dart';
-import 'package:teampilot/services/expert_hub/local_expert_store.dart';
-import 'package:teampilot/services/storage/app_paths.dart';
 
 const _leadSlot = TeamRosterSlot(
   id: 'team-lead',
@@ -62,7 +62,7 @@ void main() {
 
       final id = await cubit.addClonedTeam(
         name: 'Research Squad',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         teamMode: TeamMode.mixed,
         roster: const [_leadSlot],
         skillIds: const ['anthropics/skills:deep-research'],
@@ -96,12 +96,12 @@ void main() {
 
     final first = await cubit.addClonedTeam(
       name: 'Squad',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       roster: const [_leadSlot],
     );
     final second = await cubit.addClonedTeam(
       name: 'Squad',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       roster: const [_leadSlot],
     );
 
@@ -137,7 +137,7 @@ void main() {
 
       final id = await cubit.addClonedTeam(
         name: 'gstack Requirement Dev',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         roster: const [_registrySlot],
       );
 

@@ -1,6 +1,6 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:uuid/uuid.dart';
 
@@ -256,7 +256,7 @@ class SessionShellConnector implements SessionShellConnectPort {
       memberId: isPersonal ? null : (rosterMemberId ?? launchMember?.id),
     );
     final launchCli = isPersonal
-        ? legacyCliOf(activeSession.simpleIdentity.cli)
+        ? activeSession.simpleIdentity.cli
         : sessionMemberLaunchCli(
             session: activeSession,
             team: team!,

@@ -11,6 +11,7 @@ import 'package:teampilot/services/cli/registry/capabilities/workspace_base_info
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/resource/contribution/resource_origin.dart';
 import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 
@@ -37,7 +38,7 @@ void main() {
       responsibilities: 'You are the reviewer.',
     );
     final specs = await const AntigravityPromptCapability().provide(
-      PromptProviderContext(cli: CliTool.antigravity, member: member),
+      PromptProviderContext(cli: const AgentId('antigravity'), member: member),
     );
 
     expect(specs, isNotEmpty);
@@ -49,13 +50,13 @@ void main() {
 
   test('provider is empty for a null or invalid member', () async {
     final withoutMember = await const AntigravityPromptCapability().provide(
-      PromptProviderContext(cli: CliTool.antigravity),
+      PromptProviderContext(cli: const AgentId('antigravity')),
     );
     expect(withoutMember, isEmpty);
 
     final invalid = await const AntigravityPromptCapability().provide(
       PromptProviderContext(
-        cli: CliTool.antigravity,
+        cli: const AgentId('antigravity'),
         member: const TeamMemberConfig(id: 'x', name: ''),
       ),
     );
@@ -149,20 +150,24 @@ void main() {
     final registry = CliToolRegistry.builtIn();
 
     expect(
-      registry.capability<PromptCapability>(CliTool.antigravity),
+      registry.capability<PromptCapability>(const AgentId('antigravity')),
       isA<AntigravityPromptCapability>(),
     );
     expect(
-      registry.capability<WorkspaceBaseInfoCapability>(CliTool.antigravity),
+      registry.capability<WorkspaceBaseInfoCapability>(
+        const AgentId('antigravity'),
+      ),
       isA<AntigravityWorkspaceBaseInfo>(),
     );
     expect(
-      registry.capability<NativeCommandCapability>(CliTool.antigravity),
+      registry.capability<NativeCommandCapability>(
+        const AgentId('antigravity'),
+      ),
       isA<AntigravityNativeCommands>(),
     );
     expect(
       registry
-          .capability<NativeCommandCapability>(CliTool.antigravity)!
+          .capability<NativeCommandCapability>(const AgentId('antigravity'))!
           .commands,
       isEmpty,
     );

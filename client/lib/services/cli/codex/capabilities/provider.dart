@@ -1,5 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
+
 import '../../../../models/app_provider_config.dart';
 import '../../../../models/credential_action_result.dart';
 import '../../../../models/credential_probe.dart';
@@ -107,7 +108,7 @@ final class CodexProviderCapability extends CatalogModelCapability
 
   // ---- ProviderCatalogCapability ----
   @override
-  CliTool get catalogCli => CliTool.codex;
+  AgentIdentityRef get catalogCli => const AgentId('codex');
 
   @override
   String? get defaultOfficialProviderId => null;
@@ -408,7 +409,7 @@ final class CodexProviderCapability extends CatalogModelCapability
       if (fromMember.isEmpty) {
         fromMember =
             CliToolRegistry.builtIn().defaultOfficialProviderId(
-              CliTool.codex,
+              const AgentId('codex'),
             ) ??
             '';
       }

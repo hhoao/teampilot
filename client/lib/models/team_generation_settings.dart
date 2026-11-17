@@ -1,11 +1,10 @@
 import 'dart:convert';
 
 import 'package:teampilot_common/agent_id.dart';
-
-import 'agent_identity.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
+import 'agent_identity.dart';
 import '../services/cli/registry/capabilities/team_behavior_capability.dart';
 import '../services/cli/registry/cli_tool_registry.dart';
 import 'cli_preset.dart';
@@ -239,7 +238,10 @@ final class TeamGenerationSettings {
     return TeamGenerationSettings(
       schemaVersion: _schemaVersionFromJson(json['schemaVersion']),
       teamMode: TeamMode.decode(json['teamMode']),
-      nativeCli: decodeAgentId(json['nativeCli'], fallback: kDefaultCli.value),
+      nativeCli: decodeAgentId(
+        json['nativeCli'],
+        fallback: kDefaultAgentId.value,
+      ),
       retainBuilderSession: json['retainBuilderSession'] == true,
       minimumMemberCount: _minimumMemberCountFromJson(
         json['minimumMemberCount'],
@@ -389,7 +391,7 @@ final class TeamGenerationSettingsSnapshot {
     }
 
     AgentId decodeCli() =>
-        decodeAgentId(json['nativeCli'], fallback: kDefaultCli.value);
+        decodeAgentId(json['nativeCli'], fallback: kDefaultAgentId.value);
     final rawPool = json['modelPool'];
     return TeamGenerationSettingsSnapshot(
       revision: json['revision'] as String? ?? '',
@@ -424,7 +426,7 @@ final class TeamGenerationSettingsSnapshot {
       preset: CliPreset(
         id: presetId,
         name: presetMap['name'] as String? ?? '',
-        cli: decodeAgentId(presetMap['cli'], fallback: kDefaultCli.value),
+        cli: decodeAgentId(presetMap['cli'], fallback: kDefaultAgentId.value),
         provider: presetMap['provider'] as String? ?? '',
         model: presetMap['model'] as String? ?? '',
         effort: presetMap['effort'] as String? ?? '',

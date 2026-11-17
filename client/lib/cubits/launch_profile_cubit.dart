@@ -1,6 +1,6 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -302,7 +302,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
 
   Future<bool> addTeam(
     String name, {
-    AgentIdentityRef cli = kDefaultCli,
+    AgentIdentityRef cli = kDefaultAgentId,
     TeamMode teamMode = TeamMode.native,
     Map<String, String> providerIdsByTool = const {},
     List<TeamRosterSlot>? roster,
@@ -358,7 +358,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
     await saveTeamProfiles(teams);
     await _provisioner.ensureTeamProfile(
       materialized.id,
-      cli: legacyCliOf(materialized.cli),
+      cli: materialized.cli,
     );
     unawaited(_sync.syncPluginsForSelected());
     return true;
@@ -430,7 +430,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
     await saveTeamProfiles(teams);
     await _provisioner.ensureTeamProfile(
       materialized.id,
-      cli: legacyCliOf(materialized.cli),
+      cli: materialized.cli,
     );
     unawaited(_sync.syncPluginsForSelected());
     return materialized.id;
@@ -794,7 +794,10 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
     await saveTeamProfiles(teams);
   }
 
-  bool _teamCliAllowed({required AgentIdentityRef cli, required TeamMode teamMode}) {
+  bool _teamCliAllowed({
+    required AgentIdentityRef cli,
+    required TeamMode teamMode,
+  }) {
     final registry = CliToolRegistry.builtIn();
     final def = registry.tryGet(cli);
     if (def == null || !def.isLaunchSupported) return false;

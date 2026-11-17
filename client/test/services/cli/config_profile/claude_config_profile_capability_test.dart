@@ -36,7 +36,7 @@ void main() {
     ClaudeProviderCapability capability,
     ConfigProfileLaunchContext ctx,
   ) => capability.materializeSessionHome(
-    sessionHomeContextFromLaunch(ctx, CliTool.claude),
+    sessionHomeContextFromLaunch(ctx, const AgentId('claude')),
   );
 
   test('mergeApprovedCustomApiKeyMetadata stores last-20 suffix', () {

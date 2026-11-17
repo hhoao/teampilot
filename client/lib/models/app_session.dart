@@ -186,10 +186,7 @@ class AppSession {
     LaunchSecurityPolicy acpPermission = LaunchSecurityPolicy.fullAccess,
   }) {
     final trimmedTeam = sessionTeam.trim();
-    final resolvedAcp =
-        acp ??
-        (trimmedTeam.isEmpty &&
-            acpForcedByCli(cli == null ? null : legacyCliOf(cli)));
+    final resolvedAcp = acp ?? (trimmedTeam.isEmpty && acpForcedByCli(cli));
     return AppSession._(
       sessionId: sessionId,
       workspaceId: workspaceId,
@@ -391,12 +388,12 @@ class AppSession {
   /// Denormalized Simple launch identity. Throws if this is a team session.
   /// Provider is returned as stored; legacy rows with an empty provider can be
   /// back-filled via [SimpleLaunchIdentity.withOfficialDefaultProvider] at the
-  /// connect seam (the model never switches on [CliTool]).
+  /// connect seam (the model never switches on [AgentIdentityRef]).
   SimpleLaunchIdentity get simpleIdentity {
     if (!isSimple) {
       throw StateError('simpleIdentity requires a Simple (unteamed) session');
     }
-    final resolvedCli = cli ?? kDefaultCli.agentId;
+    final resolvedCli = cli ?? kDefaultAgentId;
     return SimpleLaunchIdentity(
       cli: resolvedCli,
       provider: provider.trim(),

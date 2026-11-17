@@ -1,6 +1,6 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:ai_message_ui/ai_message_ui.dart';
@@ -331,10 +331,7 @@ class _SessionChatViewState extends State<SessionChatView> {
         );
         return;
       }
-      _seat?.applyExternalTranscriptDelta(
-        chunk.payload,
-        dropPendings: false,
-      );
+      _seat?.applyExternalTranscriptDelta(chunk.payload, dropPendings: false);
     });
     unawaited(_loadWorkspaceProjectBundle());
   }
@@ -441,10 +438,7 @@ class _SessionChatViewState extends State<SessionChatView> {
     // non-forced seat releases its loading state with an empty snapshot.
     if (messages == null || (messages.isEmpty && hasContent)) {
       if (!force && !hasContent) {
-        seat.adoptExternalMessages(
-          const <AiMessage>[],
-          dropPendings: false,
-        );
+        seat.adoptExternalMessages(const <AiMessage>[], dropPendings: false);
       }
       return;
     }
@@ -1229,9 +1223,9 @@ class _SessionChatViewState extends State<SessionChatView> {
     required List<CliPreset> presets,
   }) {
     if (session.isSimple) {
-      return session.cli == null ? kDefaultCli : legacyCliOf(session.cli!);
+      return session.cli == null ? kDefaultAgentId : session.cli!;
     }
-    if (team == null) return kDefaultCli;
+    if (team == null) return kDefaultAgentId;
     final memberId = _effectiveMemberId(team);
     final member = _selectedMember(team);
     return SessionMemberCliResolver.resolve(
@@ -1255,7 +1249,7 @@ class _SessionChatViewState extends State<SessionChatView> {
             globalPresets: globalPresets,
           );
         }
-        return legacyCliOf(t.cli);
+        return t.cli;
       },
     );
   }

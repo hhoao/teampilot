@@ -1,15 +1,15 @@
-import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot/models/agent_identity.dart';
-import '../../../widgets/home_storage_scope.dart';
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_ui/shared_ui.dart';
-import '../../../widgets/app_toast/app_toast.dart';
 
+import '../../../widgets/home_storage_scope.dart';
+import '../../../widgets/app_toast/app_toast.dart';
 import '../../../cubits/app_provider_cubit.dart';
 import '../../../cubits/chat_cubit.dart';
 import '../../../cubits/ai_feature_settings_cubit.dart';
@@ -140,7 +140,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
   var _conversationMode = _LandingConversationMode.simple;
   var _generateLaunch = false;
   String? _selectedPresetId;
-  CliTool? _selectedCli;
+  AgentIdentityRef? _selectedCli;
   String? _selectedProvider;
   String? _selectedModel;
   String? _selectedEffort;
@@ -609,7 +609,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
           .where(TeamMemberNaming.isTeamLead)
           .firstOrNull;
       cli = lead == null
-          ? legacyCliOf(selectedTeam.cli)
+          ? selectedTeam.cli
           : memberLaunchCli(
               team: selectedTeam,
               member: lead,
@@ -800,7 +800,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     _generateLaunch = draft.generateLaunch;
     _selectedTeamId = draft.teamId;
     _selectedPresetId = draft.presetId;
-    _selectedCli = draft.cli == null ? null : legacyCliOf(draft.cli!);
+    _selectedCli = draft.cli;
     _selectedProvider = draft.provider;
     _selectedModel = draft.model;
     _selectedEffort = draft.effort;
@@ -1261,7 +1261,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     final draft = CliPreset(
       id: '',
       name: '',
-      cli: (_selectedCli ?? kDefaultCli).agentId,
+      cli: (_selectedCli ?? kDefaultAgentId).agentId,
       provider: _selectedProvider ?? '',
       model: _selectedModel ?? '',
       effort: _selectedEffort ?? '',
@@ -1525,13 +1525,11 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     if (_conversationMode != _LandingConversationMode.simple) return null;
     final preset = presets.where((p) => p.id == _selectedPresetId).firstOrNull;
     final AgentIdentityRef? cli =
-        (preset == null ? null : legacyCliOf(preset.cli)) ??
+        (preset?.cli) ??
         _selectedCli ??
         (_selectedPresetId?.trim().isNotEmpty == true
             ? null
-            : (presets.firstOrNull == null
-                  ? null
-                  : legacyCliOf(presets.firstOrNull!.cli)));
+            : presets.firstOrNull?.cli);
     if (cli == null) return null;
     final icons = context.tpIconSizes;
     return CliBrandIcon(

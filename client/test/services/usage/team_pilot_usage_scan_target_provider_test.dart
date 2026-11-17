@@ -31,7 +31,7 @@ void main() {
     final targets = await provider.targets();
 
     expect(targets, hasLength(1));
-    expect(targets.single.cli, CliTool.claude);
+    expect(targets.single.cli, const AgentId('claude'));
     expect(targets.single.sessionId, 's1');
     expect(targets.single.memberId, '');
     expect(targets.single.taskId, 's1');
@@ -43,7 +43,9 @@ void main() {
     const team = TeamProfile(
       id: 'team1',
       name: 'Team 1',
-      members: [TeamMemberConfig(id: 'dev', name: 'Dev', cli: AgentId('codex'))],
+      members: [
+        TeamMemberConfig(id: 'dev', name: 'Dev', cli: AgentId('codex')),
+      ],
     );
     final session = AppSession(
       sessionId: 's1',
@@ -51,7 +53,7 @@ void main() {
       sessionTeam: 'team1',
       cli: AgentId('claude'),
       folders: const [WorkspaceFolder(path: '/home/me/proj')],
-      members: const [
+      members: [
         SessionMemberBinding(
           rosterMemberId: 'dev',
           taskId: 'task-dev',
@@ -69,7 +71,7 @@ void main() {
     final targets = await provider.targets();
 
     expect(targets, hasLength(1));
-    expect(targets.single.cli, CliTool.codex);
+    expect(targets.single.cli, const AgentId('codex'));
     expect(targets.single.memberId, 'dev');
     expect(targets.single.teamId, 'team1');
     expect(targets.single.taskId, 'task-dev');
@@ -95,7 +97,7 @@ void main() {
     final targets = await provider.targets();
 
     expect(targets, hasLength(1));
-    expect(targets.single.cli, CliTool.claude);
+    expect(targets.single.cli, const AgentId('claude'));
     expect(targets.single.memberId, '');
   });
 

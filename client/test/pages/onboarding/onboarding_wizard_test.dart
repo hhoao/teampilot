@@ -30,6 +30,7 @@ import 'package:teampilot/services/app/connection_mode_service.dart';
 import 'package:teampilot/services/app/onboarding_service.dart';
 import 'package:teampilot/services/storage/launch_profile_provisioner.dart';
 import 'package:teampilot/theme/app_typography_scale.dart';
+
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
 
@@ -137,7 +138,7 @@ void main() {
       final presetsCubit = CliPresetsCubit(repository: presetsRepo);
       await presetsCubit.addPreset(
         name: 'Default',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         provider: 'deepseek',
         model: 'deepseek-chat',
       );

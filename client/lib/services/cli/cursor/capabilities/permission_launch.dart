@@ -1,3 +1,5 @@
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../../models/team_config.dart';
 import '../../registry/launch/cli_launch_arg_contribution.dart';
 import '../../registry/launch/cli_launch_arg_provider.dart';
@@ -22,7 +24,7 @@ final class CursorPermissionLaunch implements CliLaunchArgProvider {
     }
 
     throw const CliLaunchCapabilityException(
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       contributionKey: 'cursor-permission',
       reason: 'Cursor does not support this launch security policy tuple.',
       exclusiveGroup: 'cursor-permission-mode',

@@ -19,7 +19,7 @@ void main() {
     expect(
       resolveLaunchEffort(
         capability: capability,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         context: EffortResolveContext(
           team: team,
           member: member,
@@ -42,7 +42,7 @@ void main() {
     expect(
       resolveLaunchEffort(
         capability: capability,
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         context: EffortResolveContext(team: team, model: 'gpt-5.4'),
       ),
       'minimal',
@@ -50,7 +50,7 @@ void main() {
     expect(
       resolveLaunchEffort(
         capability: capability,
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         context: const EffortResolveContext(model: 'gpt-5.4'),
       ),
       'high',
@@ -76,7 +76,7 @@ void main() {
       expect(
         resolveLaunchEffort(
           capability: capability,
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           context: const EffortResolveContext(model: 'sonnet'),
         ),
         'high',
@@ -85,7 +85,9 @@ void main() {
       final set = team.withEffortForCli(AgentId('claude'), 'low');
       expect(set.effortForCli(AgentId('claude')), 'low');
       expect(
-        set.withEffortForCli(AgentId('claude'), '').effortForCli(AgentId('claude')),
+        set
+            .withEffortForCli(AgentId('claude'), '')
+            .effortForCli(AgentId('claude')),
         '',
       );
     },

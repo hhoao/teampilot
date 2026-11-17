@@ -104,7 +104,7 @@ void main() {
       workspaceId: 'workspace-1',
       sessionId: 'session-a',
       cliTeamName: 'session-a',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       team: teamWithProvider('team-a', 'work'),
       runtimeBundle: const ConfigBundle(),
     );
@@ -113,7 +113,7 @@ void main() {
       workspaceId: 'workspace-1',
       sessionId: 'session-b',
       cliTeamName: 'session-b',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       team: teamWithProvider('team-b', 'personal'),
       runtimeBundle: const ConfigBundle(),
     );
@@ -152,7 +152,7 @@ void main() {
       workspaceId: 'workspace-1',
       sessionId: 'session-a',
       cliTeamName: 'session-a',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       team: teamWithProvider('team-a', 'work'),
       runtimeBundle: const ConfigBundle(),
     );
@@ -201,7 +201,7 @@ void main() {
         workspaceId: 'workspace-1',
         sessionId: 'session-a',
         cliTeamName: 'session-a',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         team: TeamProfile(
           id: 'team-a',
           name: 'team-a',

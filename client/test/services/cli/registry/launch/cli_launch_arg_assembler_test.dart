@@ -11,6 +11,7 @@ import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_provider.d
 import 'package:teampilot/services/cli/registry/launch/cli_launch_capability_error.dart';
 import 'package:teampilot/services/cli/registry/launch/cli_launch_context.dart';
 import 'package:teampilot/services/cli/registry/launch/cli_headless_launch_context.dart';
+import 'package:teampilot_agents_bundle/register_all.g.dart';
 
 void main() {
   const assembler = CliLaunchArgAssembler();
@@ -27,7 +28,7 @@ void main() {
       launchSecurityPolicy: LaunchSecurityPolicy.askReadOnlyTrusted,
     );
 
-    for (final cli in CliTool.values) {
+    for (final cli in builtInAgentIds) {
       final tool = registry.tryGet(cli)!;
 
       expect(
@@ -52,7 +53,7 @@ void main() {
   });
 
   test('rejects undeclared headless launch security policies', () {
-    final tool = CliToolRegistry.builtIn().tryGet(CliTool.codex)!;
+    final tool = CliToolRegistry.builtIn().tryGet(const AgentId('codex'))!;
     const headlessContext = CliHeadlessLaunchContext(
       prompt: 'hello',
       model: '',
@@ -314,7 +315,7 @@ final class FakeCliTool implements CliToolDefinition {
   final bool includeLaunchSecurity;
 
   @override
-  CliTool get id => CliTool.claude;
+  AgentIdentityRef get id => const AgentId('claude');
 
   @override
   bool get isLaunchSupported => true;

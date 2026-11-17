@@ -1,10 +1,12 @@
 import 'dart:async';
-import 'package:teampilot/models/agent_identity.dart';
-import '../../widgets/settings/configured_status_badge.dart';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
+import 'package:teampilot_common/agent_id.dart';
+
+import '../../widgets/settings/configured_status_badge.dart';
 
 import '../../cubits/app_provider_cubit.dart';
 import '../../cubits/cli_presets_cubit.dart';
@@ -131,7 +133,7 @@ class TeamInfoSectionState extends State<TeamInfoSection> {
         : (widget.team.loop! ? 'true' : 'false');
     final showTeamCliRow = widget.team.teamMode != TeamMode.mixed;
     final catalogCli = showTeamCliRow
-        ? catalogCliForTeam(context, legacyCliOf(widget.team.cli))
+        ? catalogCliForTeam(context, widget.team.cli)
         : null;
     final showDelegateRow =
         catalogCli != null &&
@@ -143,7 +145,7 @@ class TeamInfoSectionState extends State<TeamInfoSection> {
     final showForceWaitRow = widget.team.teamMode == TeamMode.mixed;
     final showTeamEffort = teamShowsEffortPicker(
       context,
-      cli: legacyCliOf(widget.team.cli),
+      cli: widget.team.cli,
       placement: EffortPickerPlacement.team,
     );
     final teamEffort = widget.team.effortForCli(widget.team.cli);
@@ -218,11 +220,11 @@ class TeamInfoSectionState extends State<TeamInfoSection> {
                     body: Row(
                       children: [
                         CliBrandIcon(
-                          cli: legacyCliOf(widget.team.cli),
+                          cli: widget.team.cli,
                           label: teamCliDisplayLabel(
                             context,
                             l10n,
-                            legacyCliOf(widget.team.cli),
+                            widget.team.cli,
                           ),
                           size: 28,
                           borderRadius: 7,
@@ -230,11 +232,7 @@ class TeamInfoSectionState extends State<TeamInfoSection> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            teamCliDisplayLabel(
-                              context,
-                              l10n,
-                              legacyCliOf(widget.team.cli),
-                            ),
+                            teamCliDisplayLabel(context, l10n, widget.team.cli),
                             style: TpTextStyles.of(context).md,
                           ),
                         ),
@@ -259,7 +257,7 @@ class TeamInfoSectionState extends State<TeamInfoSection> {
                     title: l10n.team.effortLevel,
                     subtitle: l10n.team.effortLevelSubtitle,
                     body: CliEffortPickerField(
-                      cli: legacyCliOf(widget.team.cli),
+                      cli: widget.team.cli,
                       value: teamEffort,
                       team: widget.team,
                       decoration: TpSelectDecorations.themed(context),
@@ -340,7 +338,7 @@ class TeamDefaultPresetRow extends StatelessWidget {
         .state
         .teams
         .firstWhere((t) => t.id == team.id, orElse: () => team);
-    final catalogCli = legacyCliOf(currentTeam.cli);
+    final catalogCli = currentTeam.cli;
     final activePreset = currentTeam.activePresetId != null
         ? _findPreset(presets, currentTeam.activePresetId!)
         : null;
@@ -353,9 +351,9 @@ class TeamDefaultPresetRow extends StatelessWidget {
     AppProviderConfig? selectedProvider;
     var hidesModelPicker = false;
     String configLine;
-    CliTool displayCli = catalogCli;
+    AgentIdentityRef displayCli = catalogCli;
     if (activePreset != null) {
-      displayCli = legacyCliOf(activePreset.cli);
+      displayCli = activePreset.cli;
       final providers = context
           .watch<AppProviderCubit>()
           .state
@@ -372,7 +370,7 @@ class TeamDefaultPresetRow extends StatelessWidget {
       }
       hidesModelPicker = workspaceCliHidesModelPicker(
         registry,
-        legacyCliOf(activePreset.cli),
+        activePreset.cli,
         selectedProvider,
       );
       configLine = teamLaunchSummaryLine(

@@ -53,10 +53,11 @@ import 'package:teampilot/services/storage/workspace_layout.dart';
 import 'package:teampilot/theme/app_theme.dart';
 import 'package:teampilot/widgets/compose/compose_trigger_field.dart';
 
+import 'package:teampilot/services/storage/home_storage.dart';
+import 'package:teampilot_common/agent_id.dart';
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
 import '../../support/compose_field_test_utils.dart';
-import 'package:teampilot/services/storage/home_storage.dart';
 
 /// `SessionChatMessageArea` reads the non-nullable `sessionScrollAnchors`
 /// field, so the mock must provide a real empty map instead of mocktail's
@@ -353,7 +354,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  AppSession session(String id, {CliTool cli = CliTool.claude}) => AppSession(
+  AppSession session(
+    String id, {
+    AgentIdentityRef cli = const AgentId('claude'),
+  }) => AppSession(
     sessionId: id,
     workspaceId: 'ws-1',
     folders: const [WorkspaceFolder(path: '/work')],
@@ -437,7 +441,7 @@ void main() {
 
       await pumpSession(
         tester,
-        session: session('s3', cli: CliTool.opencode),
+        session: session('s3', cli: const AgentId('opencode')),
         projectConfigRepository: repository,
         pluginState: const PluginState(
           installed: [

@@ -1,7 +1,6 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
-import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:collection/collection.dart';
 import 'package:uuid/uuid.dart';
 
@@ -330,7 +329,7 @@ class AutomationDispatcher {
           workspace: workspace,
           isPersonal: true,
           repo: _sessionRepository,
-          cli: legacyCliOf(simpleIdentity.cli),
+          cli: simpleIdentity.cli,
           simpleIdentity: simpleIdentity,
           expertKey: expertKey,
           workingDirectory: workingDirectory,

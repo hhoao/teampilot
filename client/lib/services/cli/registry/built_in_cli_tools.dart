@@ -1,4 +1,6 @@
-import '../../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agents_bundle/register_all.g.dart';
+
 import '../../../services/cli/claude/claude_bootstrap_entry.dart';
 import '../../../services/cli/claude/capabilities/acp.dart';
 import '../../../services/cli/claude/capabilities/acp_adapter_installer.dart';
@@ -65,14 +67,22 @@ void registerBuiltInCliTools(
   CliToolRegistry registry, {
   CliBootstrap? bootstrap,
 }) {
-  final claudeEntry = bootstrap?.entry<ClaudeBootstrapEntry>(CliTool.claude);
-  final codexEntry = bootstrap?.entry<CodexBootstrapEntry>(CliTool.codex);
-  final opencodeEntry = bootstrap?.entry<OpencodeBootstrapEntry>(
-    CliTool.opencode,
+  final claudeEntry = bootstrap?.entry<ClaudeBootstrapEntry>(
+    const AgentId('claude'),
   );
-  final cursorEntry = bootstrap?.entry<CursorBootstrapEntry>(CliTool.cursor);
-  final geminiEntry = bootstrap?.entry<GeminiBootstrapEntry>(CliTool.gemini);
-  final grokEntry = bootstrap?.entry<GrokBootstrapEntry>(CliTool.grok);
+  final codexEntry = bootstrap?.entry<CodexBootstrapEntry>(
+    const AgentId('codex'),
+  );
+  final opencodeEntry = bootstrap?.entry<OpencodeBootstrapEntry>(
+    const AgentId('opencode'),
+  );
+  final cursorEntry = bootstrap?.entry<CursorBootstrapEntry>(
+    const AgentId('cursor'),
+  );
+  final geminiEntry = bootstrap?.entry<GeminiBootstrapEntry>(
+    const AgentId('gemini'),
+  );
+  final grokEntry = bootstrap?.entry<GrokBootstrapEntry>(const AgentId('grok'));
   final storage = bootstrap?.storage;
 
   registry.register(
@@ -179,7 +189,7 @@ void registerBuiltInCliTools(
   );
 
   final antigravityEntry = bootstrap?.entry<AntigravityBootstrapEntry>(
-    CliTool.antigravity,
+    const AgentId('antigravity'),
   );
   registry.register(
     AntigravityCliTool(
@@ -241,25 +251,25 @@ void registerBuiltInCliTools(
   );
 
   assert(
-    CliTool.values.every((cli) => registry.tryGet(cli) != null),
-    'Every CliTool must have a registered definition',
+    builtInAgentIds.every((cli) => registry.tryGet(cli) != null),
+    'Every AgentIdentityRef must have a registered definition',
   );
   assert(
-    registry.all.length == CliTool.values.length,
-    'Registry must not contain extra definitions beyond CliTool.values',
+    registry.all.length == builtInAgentIds.length,
+    'Registry must not contain extra definitions beyond builtInAgentIds',
   );
   assert(
-    CliTool.values.every(
+    builtInAgentIds.every(
       (cli) => registry.capability<ProviderCapability>(cli) != null,
     ),
-    'Every CliTool must register ProviderCapability',
+    'Every AgentIdentityRef must register ProviderCapability',
   );
   assert(
-    CliTool.values.every(
+    builtInAgentIds.every(
       (cli) =>
           registry.capability<MemberConfigInspectionCapability>(cli) != null,
     ),
-    'Every CliTool must register MemberConfigInspectionCapability',
+    'Every AgentIdentityRef must register MemberConfigInspectionCapability',
   );
   _verifyRequired<CliSessionCapability>(registry);
   _verifyRequired<TeamBehaviorCapability>(registry);
@@ -271,7 +281,7 @@ void registerBuiltInCliTools(
   _verifyRequired<WorkspaceBaseInfoCapability>(registry);
   _verifyRequired<CliTransportCapability>(registry);
   assert(
-    CliTool.values.every((cli) {
+    builtInAgentIds.every((cli) {
       final transport = registry.capability<CliTransportCapability>(cli);
       return transport != null &&
           transport.supports(CliTransport.acp) ==
@@ -285,8 +295,8 @@ void registerBuiltInCliTools(
 
 void _verifyRequired<T extends CliCapability>(CliToolRegistry registry) {
   assert(
-    CliTool.values.every((cli) => registry.capability<T>(cli) != null),
-    'Every CliTool must register ${T.toString()}',
+    builtInAgentIds.every((cli) => registry.capability<T>(cli) != null),
+    'Every AgentIdentityRef must register ${T.toString()}',
   );
 }
 
@@ -310,7 +320,9 @@ void _verifyMemberAgentPresetRegistration(CliToolRegistry registry) {
 
 void _verifyNativeTeamRegistration(CliToolRegistry registry) {
   const allowed = {'claude', 'flashskyai'};
-  final nativeIds = {for (final def in registry.nativeTeamLaunchable) def.id.value};
+  final nativeIds = {
+    for (final def in registry.nativeTeamLaunchable) def.id.value,
+  };
   if (nativeIds.length != allowed.length ||
       !allowed.every(nativeIds.contains)) {
     throw StateError(

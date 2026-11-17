@@ -40,7 +40,11 @@ void main() {
       final session = _mixedSession();
       final team = _mixedTeam();
       final member = _lead();
-      final resolved = (team: team, member: member, cli: CliTool.claude);
+      final resolved = (
+        team: team,
+        member: member,
+        cli: const AgentId('claude'),
+      );
       final job = _restoreJob(session, team, member);
 
       // Initial attach (create path) populates the mixed seat runtime.
@@ -104,7 +108,7 @@ void main() {
       await harness.service.onConnectResult(job, session, (
         team: team,
         member: member,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       ), ConnectShellResult.failed);
 
       expect(
@@ -185,7 +189,7 @@ AppSession _mixedSession() => AppSession(
   sessionId: 's1',
   workspaceId: 'w1',
   sessionTeam: 'team-1',
-  members: const [
+  members: [
     SessionMemberBinding(
       rosterMemberId: 'lead',
       taskId: 'task-lead',

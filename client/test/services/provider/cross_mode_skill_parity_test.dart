@@ -73,7 +73,7 @@ void main() {
         sessionId: 'tn-1',
         teamId: 'tn',
         cliTeamName: 'tn-1',
-        cli: CliTool.flashskyai,
+        cli: const AgentId('flashskyai'),
         team: const TeamProfile(
           id: 'tn',
           name: 'TN',
@@ -89,7 +89,7 @@ void main() {
         sessionId: 'tm-1',
         teamId: 'tm',
         cliTeamName: 'tm-1',
-        cli: CliTool.flashskyai,
+        cli: const AgentId('flashskyai'),
         member: mixedMember,
         team: const TeamProfile(
           id: 'tm',

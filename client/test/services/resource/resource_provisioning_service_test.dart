@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/config_bundle.dart';
 import 'package:teampilot/models/plugin.dart';
 import 'package:teampilot/models/skill.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/registry/capabilities/skill_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_definition.dart';
@@ -14,6 +13,7 @@ import 'package:teampilot/services/resource/resource_materializer.dart';
 import 'package:teampilot/services/resource/resource_provisioning_service.dart';
 import 'package:teampilot/services/resource/resource_scope.dart'; // ResourceScope + ResourceCatalog
 
+import 'package:teampilot_common/agent_id.dart';
 import '../../support/post_frame_test_harness.dart';
 
 void main() {
@@ -44,7 +44,7 @@ void main() {
         scope: const SimpleResourceScope(
           bundle: ConfigBundle(skillIds: ['demo']),
         ),
-        cli: CliTool.flashskyai,
+        cli: const AgentId('flashskyai'),
         configDir: configDir,
         catalog: ResourceCatalog(
           skills: [
@@ -88,7 +88,7 @@ void main() {
 
     await service.provisionForLaunch(
       scope: const SimpleResourceScope(bundle: ConfigBundle()),
-      cli: CliTool.flashskyai,
+      cli: const AgentId('flashskyai'),
       configDir: configDir,
       catalog: ResourceCatalog(
         skills: const [],
@@ -159,7 +159,7 @@ void main() {
 
       await service.provisionForLaunch(
         scope: scope,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         configDir: configDir,
         catalog: catalog,
       );
@@ -169,7 +169,7 @@ void main() {
 
       await service.provisionForLaunch(
         scope: scope,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         configDir: configDir,
         catalog: catalog,
       );
@@ -204,7 +204,7 @@ void main() {
           scope: const SimpleResourceScope(
             bundle: ConfigBundle(skillIds: ['demo']),
           ),
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           configDir: fs.pathContext.join(tmp, 'config'),
           catalog: ResourceCatalog(
             skills: [
@@ -261,7 +261,7 @@ void main() {
           scope: const SimpleResourceScope(
             bundle: ConfigBundle(skillIds: ['demo']),
           ),
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           configDir: fs.pathContext.join(tmp, 'config'),
           catalog: ResourceCatalog(
             skills: [
@@ -299,7 +299,7 @@ final class _TestCliTool implements CliToolDefinition {
   final Iterable<CliCapability> capabilities;
 
   @override
-  CliTool get id => CliTool.claude;
+  AgentIdentityRef get id => const AgentId('claude');
 
   @override
   bool get isLaunchSupported => true;

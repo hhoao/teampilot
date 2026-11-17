@@ -35,7 +35,7 @@ void main() {
       final groups = resolveComposeCascadeCliGroups(
         registry: registry,
         providersByCli: {
-          CliTool.claude: [
+          const AgentId('claude'): [
             provider(
               'official',
               name: 'Claude Official',
@@ -48,7 +48,7 @@ void main() {
             ),
           ],
         },
-        cliItems: [CliTool.claude],
+        cliItems: [const AgentId('claude')],
       );
       expect(groups, hasLength(1));
       final p = groups.single.providers.single;
@@ -60,10 +60,10 @@ void main() {
     test('skips CLIs without providers or capability', () {
       final groups = resolveComposeCascadeCliGroups(
         registry: registry,
-        providersByCli: {CliTool.codex: []},
-        cliItems: [CliTool.codex, CliTool.claude],
+        providersByCli: {const AgentId('codex'): []},
+        cliItems: [const AgentId('codex'), const AgentId('claude')],
       );
-      expect(groups.where((g) => g.cli == CliTool.codex), isEmpty);
+      expect(groups.where((g) => g.cli == const AgentId('codex')), isEmpty);
     });
 
     test('live agent models replace the catalog groups', () {
@@ -77,9 +77,9 @@ void main() {
       final groups = resolveComposeCascadeCliGroups(
         registry: registry,
         providersByCli: {
-          CliTool.opencode: [bound],
+          const AgentId('opencode'): [bound],
         },
-        cliItems: [CliTool.opencode],
+        cliItems: [const AgentId('opencode')],
         liveModelsByNamespace: const {
           'opencode-go': ['hy3'],
           'opencode': ['big-pickle'],
@@ -103,9 +103,9 @@ void main() {
       final groups = resolveComposeCascadeCliGroups(
         registry: registry,
         providersByCli: {
-          CliTool.opencode: [bound],
+          const AgentId('opencode'): [bound],
         },
-        cliItems: [CliTool.opencode],
+        cliItems: [const AgentId('opencode')],
         liveModelsByNamespace: const {
           'opencode-go': ['hy3'],
         },
@@ -137,9 +137,9 @@ void main() {
       final groups = resolveComposeCascadeCliGroups(
         registry: registry,
         providersByCli: {
-          CliTool.claude: [zebra, official(), alpha],
+          const AgentId('claude'): [zebra, official(), alpha],
         },
-        cliItems: [CliTool.claude],
+        cliItems: [const AgentId('claude')],
       );
       expect(groups.single.providers.map((p) => p.id).toList(), [
         'a',
@@ -170,7 +170,7 @@ void main() {
       () {
         final groups = [
           ComposeCascadeCliGroup(
-            cli: CliTool.claude,
+            cli: const AgentId('claude'),
             providers: [
               cascadeProvider(
                 id: 'p1',
@@ -240,7 +240,7 @@ void main() {
       Object? captured;
       final groups = [
         ComposeCascadeCliGroup(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           providers: [
             ComposeCascadeProvider(
               id: 'prov-1',
@@ -277,8 +277,8 @@ void main() {
       final providerSpec = specs.firstWhere((s) => s.isSubmenu);
       expect(providerSpec.label, 'Prov');
       providerSpec.onOpen?.call();
-      final tuple = captured! as (CliTool, String, AppProviderConfig);
-      expect(tuple.$1, CliTool.claude);
+      final tuple = captured! as (AgentIdentityRef, String, AppProviderConfig);
+      expect(tuple.$1, const AgentId('claude'));
       expect(tuple.$2, 'prov-1');
       expect(identical(tuple.$3, config), isTrue);
 
@@ -299,8 +299,8 @@ void main() {
         savePresetLabel: 'Save',
         managePresetsLabel: 'Manage',
         cliGroups: [
-          ComposeCascadeCliGroup(cli: CliTool.claude, providers: []),
-          ComposeCascadeCliGroup(cli: CliTool.codex, providers: []),
+          ComposeCascadeCliGroup(cli: const AgentId('claude'), providers: []),
+          ComposeCascadeCliGroup(cli: const AgentId('codex'), providers: []),
         ],
         groupByCli: true,
       );
@@ -335,7 +335,7 @@ void main() {
         managePresetsLabel: 'Manage',
         cliGroups: [
           ComposeCascadeCliGroup(
-            cli: CliTool.claude,
+            cli: const AgentId('claude'),
             providers: [
               cascadeProvider(
                 id: 'p1',
@@ -423,7 +423,7 @@ void main() {
         managePresetsLabel: 'Manage',
         cliGroups: [
           ComposeCascadeCliGroup(
-            cli: CliTool.claude,
+            cli: const AgentId('claude'),
             providers: [
               ComposeCascadeProvider(
                 id: 'p1',
@@ -456,7 +456,7 @@ void main() {
     test('decodeComposeCascadeValue maps picks and ignores actions', () {
       final effort = decodeComposeCascadeValue(
         CascadeEffortPick(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           providerId: 'p',
           modelId: 'm',
           effort: 'high',
@@ -464,7 +464,11 @@ void main() {
       )!;
       expect(effort.effort, 'high');
       final model = decodeComposeCascadeValue(
-        CascadeModelPick(cli: CliTool.claude, providerId: 'p', modelId: 'm'),
+        CascadeModelPick(
+          cli: const AgentId('claude'),
+          providerId: 'p',
+          modelId: 'm',
+        ),
       )!;
       expect(model.effort, isEmpty);
       expect(
@@ -473,7 +477,10 @@ void main() {
       );
       expect(
         decodeComposeCascadeValue(
-          CascadeCustomModelRequest(cli: CliTool.claude, providerId: 'p'),
+          CascadeCustomModelRequest(
+            cli: const AgentId('claude'),
+            providerId: 'p',
+          ),
         ),
         isNull,
       );
@@ -482,7 +489,7 @@ void main() {
     test('grouped provider renders one submenu per upstream namespace', () {
       final groups = [
         ComposeCascadeCliGroup(
-          cli: CliTool.opencode,
+          cli: const AgentId('opencode'),
           providers: [
             ComposeCascadeProvider(
               id: 'opencode',

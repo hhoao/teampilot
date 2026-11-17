@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/models/hook_entry.dart';
 import 'package:teampilot/models/hook_event.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/agent_status/member_agent_status_endpoint.dart';
 import 'package:teampilot/services/cli/codex/provider/codex_hook_writer.dart';
 import 'package:teampilot/services/cli/codex/provider/codex_toml_parser.dart';
@@ -19,6 +18,7 @@ import 'package:teampilot/services/host/host_script_dialect.dart';
 import 'package:teampilot/services/host/host_script_runner.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
 import 'package:teampilot/services/chat/team_bus/member_bus_idle_endpoint.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
@@ -191,7 +191,7 @@ void main() {
     // Full assembly chain so the capability-matrix gate cannot silently drop
     // the lifecycle entries before the writer sees them.
     final assembled = await const HookAssembler().assemble(
-      context: HookProviderContext(cli: CliTool.codex),
+      context: HookProviderContext(cli: const AgentId('codex')),
       providers: [
         RuntimeEventHookContributionProvider(
           endpoint: endpoint,
@@ -265,7 +265,7 @@ void main() {
 
 List<HookEntry> _runtimeHooks(MemberAgentStatusEndpoint endpoint) =>
     CliToolRegistry.builtIn()
-        .capability<RuntimeEventCapability>(CliTool.codex)!
+        .capability<RuntimeEventCapability>(const AgentId('codex'))!
         .managedHookEntries(
           RuntimeEventHookContext(endpoint: endpoint, memberId: 'm1'),
         );

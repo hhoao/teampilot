@@ -1,4 +1,5 @@
-import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../l10n/app_localizations.dart';
 import '../../models/app_provider_config.dart';
 import '../../models/cli_preset.dart';
@@ -10,11 +11,14 @@ import '../home_workspace/workspace/config/workspace_cli_config_helpers.dart';
 
 /// Catalog CLI for provider/model pickers when member uses **custom** config.
 /// Requires [member.cli] on mixed teams (no team fallback).
-CliTool memberCustomCatalogCli(TeamProfile team, TeamMemberConfig member) {
+AgentIdentityRef memberCustomCatalogCli(
+  TeamProfile team,
+  TeamMemberConfig member,
+) {
   if (team.teamMode == TeamMode.mixed) {
-    return legacyCliOf(member.cli ?? team.cli);
+    return member.cli ?? team.cli;
   }
-  return legacyCliOf(team.cli);
+  return team.cli;
 }
 
 bool memberLaunchIsConfigured({
@@ -35,11 +39,7 @@ bool memberLaunchIsConfigured({
     return false;
   }
   if (resolved.provider.trim().isEmpty) return false;
-  return workspaceCliHidesModelPicker(
-        registry,
-        legacyCliOf(resolved.cli),
-        provider,
-      ) ||
+  return workspaceCliHidesModelPicker(registry, resolved.cli, provider) ||
       resolved.model.trim().isNotEmpty;
 }
 

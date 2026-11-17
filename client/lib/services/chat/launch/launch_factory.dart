@@ -1,8 +1,9 @@
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../models/runtime_target.dart';
 import '../../../models/ssh_profile.dart';
-import '../../../models/team_config.dart';
 import 'session_launch_service.dart';
 import '../../../repositories/ssh_credential_store.dart';
 import '../../../repositories/ssh_known_host_repository.dart';
@@ -55,7 +56,7 @@ SessionConnectOrchestrator buildSessionConnectOrchestrator({
   required Future<void> Function(String targetId, String cliValue, String path)
   setCliPathOverride,
   required LocalCredentialsLoader loadLocalCredentials,
-  required Future<String> Function(CliTool cli) localCliPath,
+  required Future<String> Function(AgentIdentityRef cli) localCliPath,
   required SessionRuntimePlanBuilder runtimePlanBuilder,
   RemoteResourceLinker? linkResources,
   RemoteRelayProvisioner? provisionRelay,
@@ -102,7 +103,7 @@ SessionConnectOrchestrator buildSessionConnectOrchestrator({
 SessionConnectOrchestrator buildDefaultSessionConnectOrchestrator({
   required SessionLifecycleService lifecycle,
   required HomeStorage storage,
-  required Future<String> Function(CliTool cli) localCliPath,
+  required Future<String> Function(AgentIdentityRef cli) localCliPath,
   SessionRuntimePlanBuilder? runtimePlanBuilder,
   SshClientFactory? sshClientFactory,
   SshProfile? Function(String profileId)? profileById,

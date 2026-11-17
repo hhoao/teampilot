@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
@@ -34,7 +33,7 @@ void main() {
     repo = SessionRepository(rootDir: tmp.path, storage: _repoStorage(tmp, fs));
   });
 
-  Future<AppSession> seedSimpleSession(CliTool cli) async {
+  Future<AppSession> seedSimpleSession(AgentIdentityRef cli) async {
     final workspace = await repo.createWorkspace([
       WorkspaceFolder(path: '/tmp/my-workspace'),
     ]);
@@ -63,7 +62,7 @@ void main() {
   }
 
   test('duplicates a simple claude session with a history fork', () async {
-    final source = await seedSimpleSession(CliTool.claude);
+    final source = await seedSimpleSession(const AgentId('claude'));
     final transcriptPath = await writeClaudeTranscript(
       source,
       source.sessionId,
@@ -111,7 +110,7 @@ void main() {
   });
 
   test('carries persisted postCaptured native ids across the fork', () async {
-    final source = await seedSimpleSession(CliTool.codex);
+    final source = await seedSimpleSession(const AgentId('codex'));
     await repo.recordNativeSessionId(
       source.sessionId,
       tool: 'codex',
@@ -161,7 +160,7 @@ void main() {
     ]);
     final source = (await repo.createSession(
       workspace.workspaceId,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       provider: 'anthropic',
       model: 'claude-sonnet-4-5',
       effort: 'high',
@@ -190,7 +189,7 @@ void main() {
   });
 
   test('skips the copy silently when the CLI never launched', () async {
-    final source = await seedSimpleSession(CliTool.claude);
+    final source = await seedSimpleSession(const AgentId('claude'));
     final fork = await repo.duplicateSession(
       source.sessionId,
       display: 'Fresh fork',
@@ -205,7 +204,7 @@ void main() {
   });
 
   test('rejects team sessions', () async {
-    final source = await seedSimpleSession(CliTool.claude);
+    final source = await seedSimpleSession(const AgentId('claude'));
     await repo.updateSessionTeam(source.sessionId, 'some-team');
     expect(
       () => repo.duplicateSession(source.sessionId, display: 'x'),

@@ -1,9 +1,9 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../io/filesystem.dart';
 import '../../../../models/session_usage.dart';
-import '../../../../models/team_config.dart';
 import '../cli_capability.dart';
 
 @immutable
@@ -23,7 +23,7 @@ class UsageScanContext {
   });
 
   final Filesystem fs;
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final Map<String, String> env;
   final List<String> transcriptRoots;
 

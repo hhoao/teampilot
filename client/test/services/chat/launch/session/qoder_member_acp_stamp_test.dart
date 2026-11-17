@@ -1,7 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/chat/launch/session/member_acp_stamp.dart';
 import 'package:teampilot/services/cli/registry/capabilities/cli_transport_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
@@ -21,16 +20,16 @@ void main() {
   // Qoder's ACP-only transport), so no per-test registry install is needed.
   test('qoder is registered ACP-only', () {
     final registry = CliToolRegistry.builtIn();
-    expect(registry.launchesAcpOnly(CliTool.qoder), isTrue);
+    expect(registry.launchesAcpOnly(const AgentId('qoder')), isTrue);
     final transport = registry.capability<CliTransportCapability>(
-      CliTool.qoder,
+      const AgentId('qoder'),
     );
     expect(transport?.supported, {CliTransport.acp});
   });
 
   test('local mixed qoder seat is stamped ACP without a preference', () {
     final stamped = stamp(
-      members: const [
+      members: [
         SessionMemberBinding(
           rosterMemberId: 'r1',
           taskId: 't1',
@@ -44,7 +43,7 @@ void main() {
 
   test('qoder seat stays off on WSL', () {
     final stamped = stamp(
-      members: const [
+      members: [
         SessionMemberBinding(
           rosterMemberId: 'r1',
           taskId: 't1',
@@ -58,7 +57,7 @@ void main() {
 
   test('qoder seat without a placement binding stays PTY', () {
     final stamped = stamp(
-      members: const [
+      members: [
         SessionMemberBinding(
           rosterMemberId: 'r1',
           taskId: 't1',
@@ -72,7 +71,7 @@ void main() {
 
   test('ssh qoder seat is stamped ACP', () {
     final stamped = stamp(
-      members: const [
+      members: [
         SessionMemberBinding(
           rosterMemberId: 'r1',
           taskId: 't1',
@@ -86,7 +85,7 @@ void main() {
 
   test('mixed qoder/codebuddy/claude team stamps only ACP-only seats', () {
     final stamped = stamp(
-      members: const [
+      members: [
         SessionMemberBinding(
           rosterMemberId: 'r1',
           taskId: 't1',

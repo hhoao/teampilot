@@ -134,7 +134,7 @@ void main() {
             catalog: service,
             agentStatus: _agentStatus,
           ),
-          CliTool.grok,
+          const AgentId('grok'),
         ),
       );
 
@@ -223,14 +223,14 @@ void main() {
           catalog: service,
           agentStatus: _agentStatus,
         ),
-        CliTool.grok,
+        const AgentId('grok'),
       ),
     );
 
     final expectedDir = service.sessionToolDir(
       'workspace-1',
       sessionId,
-      CliTool.grok.value,
+      const AgentId('grok').value,
     );
     expect(
       contribution.environment[GrokConstants.homeEnvKey],
@@ -291,12 +291,12 @@ void main() {
         paths: service,
         catalog: service,
       ),
-      CliTool.grok,
+      const AgentId('grok'),
     );
     final configDir = service.sessionToolDir(
       'workspace-1',
       scope.sessionId,
-      CliTool.grok.value,
+      const AgentId('grok').value,
     );
     await fs.ensureDir(configDir);
     await fs.atomicWrite(p.posix.join(configDir, 'auth.json'), 'stale');
@@ -384,7 +384,7 @@ void main() {
           teamId: 'team-a',
           sessionId: scope.sessionId,
           scope: scope,
-          tool: CliTool.grok,
+          tool: const AgentId('grok'),
           paths: workService,
           catalog: catalogService,
           members: const [member],
@@ -521,90 +521,95 @@ void main() {
     expect((await capability.probe(apiKeyRow)).isReady, isTrue);
   });
 
-
-  test('an OAuth seat drops a stale session auth.json and injects the shim',
-      () async {
-    final fs = InMemoryFilesystem();
-    final storage = fakeHomeStorage(filesystem: fs);
-    final service = ConfigProfileService(
-      basePath: '/tp',
-      fs: fs,
-      layout: RuntimeLayout(teampilotRoot: '/tp', fs: fs),
-      storage: storage,
-    );
-    final authority = OAuthCredentialAuthority(
-      fs: fs,
-      basePath: '/tp',
-      cliNamespace: 'grok',
-      refresher: _TestRefresher(),
-      now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
-    );
-    await authority.importFromLogin(
-      'xai',
-      utf8.encode(jsonEncode(_authJsonPayload())),
-    );
-    final capability = GrokProviderCapability(
-      storage: storage,
-      authority: authority,
-      adapter: GrokCredentialAdapter(
-        authority: authority,
-        sessionProviderId: (_) => 'xai',
+  test(
+    'an OAuth seat drops a stale session auth.json and injects the shim',
+    () async {
+      final fs = InMemoryFilesystem();
+      final storage = fakeHomeStorage(filesystem: fs);
+      final service = ConfigProfileService(
+        basePath: '/tp',
+        fs: fs,
+        layout: RuntimeLayout(teampilotRoot: '/tp', fs: fs),
+        storage: storage,
+      );
+      final authority = OAuthCredentialAuthority(
+        fs: fs,
+        basePath: '/tp',
+        cliNamespace: 'grok',
+        refresher: _TestRefresher(),
         now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
-      ),
-    );
+      );
+      await authority.importFromLogin(
+        'xai',
+        utf8.encode(jsonEncode(_authJsonPayload())),
+      );
+      final capability = GrokProviderCapability(
+        storage: storage,
+        authority: authority,
+        adapter: GrokCredentialAdapter(
+          authority: authority,
+          sessionProviderId: (_) => 'xai',
+          now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
+        ),
+      );
 
-    const member = TeamMemberConfig(id: 'm1', name: 'Member', provider: 'xai');
-    final scope = resolveLaunchProfileScope(
-      workspaceId: 'workspace-1',
-      teamId: 'team-a',
-      appSessionId: 'session-1',
-      cliTeamName: 'session-1',
-    );
-    final ctx = sessionHomeContextFromLaunch(
-      ConfigProfileLaunchContext(
+      const member = TeamMemberConfig(
+        id: 'm1',
+        name: 'Member',
+        provider: 'xai',
+      );
+      final scope = resolveLaunchProfileScope(
         workspaceId: 'workspace-1',
         teamId: 'team-a',
-        sessionId: scope.sessionId,
-        scope: scope,
-        member: member,
-        members: const [member],
-        workingDirectory: '/workspace/workspace',
-        paths: service,
-        catalog: service,
-        agentStatus: _agentStatus,
-      ),
-      CliTool.grok,
-    );
-    final configDir = service.sessionToolDir(
-      'workspace-1',
-      scope.sessionId,
-      CliTool.grok.value,
-    );
-    await fs.ensureDir(configDir);
-    await fs.atomicWrite(p.posix.join(configDir, 'auth.json'), 'stale');
-    await fs.atomicWrite(
-      p.posix.join(configDir, GrokConstants.authMarkerFileName),
-      'stale',
-    );
-
-    final contribution = await capability.materializeSessionHome(ctx);
-
-    expect(
-      (await fs.stat(p.posix.join(configDir, 'auth.json'))).exists,
-      isFalse,
-      reason: 'an OAuth seat must not inherit a previous launch token',
-    );
-    expect(
-      (await fs.stat(
+        appSessionId: 'session-1',
+        cliTeamName: 'session-1',
+      );
+      final ctx = sessionHomeContextFromLaunch(
+        ConfigProfileLaunchContext(
+          workspaceId: 'workspace-1',
+          teamId: 'team-a',
+          sessionId: scope.sessionId,
+          scope: scope,
+          member: member,
+          members: const [member],
+          workingDirectory: '/workspace/workspace',
+          paths: service,
+          catalog: service,
+          agentStatus: _agentStatus,
+        ),
+        const AgentId('grok'),
+      );
+      final configDir = service.sessionToolDir(
+        'workspace-1',
+        scope.sessionId,
+        const AgentId('grok').value,
+      );
+      await fs.ensureDir(configDir);
+      await fs.atomicWrite(p.posix.join(configDir, 'auth.json'), 'stale');
+      await fs.atomicWrite(
         p.posix.join(configDir, GrokConstants.authMarkerFileName),
-      )).exists,
-      isFalse,
-    );
-    expect(
-      contribution.environment[GrokConstants.authProviderCommandEnvKey],
-      isNotNull,
-    );
-  });
+        'stale',
+      );
+
+      final contribution = await capability.materializeSessionHome(ctx);
+
+      expect(
+        (await fs.stat(p.posix.join(configDir, 'auth.json'))).exists,
+        isFalse,
+        reason: 'an OAuth seat must not inherit a previous launch token',
+      );
+      expect(
+        (await fs.stat(
+          p.posix.join(configDir, GrokConstants.authMarkerFileName),
+        )).exists,
+        isFalse,
+      );
+      expect(
+        contribution.environment[GrokConstants.authProviderCommandEnvKey],
+        isNotNull,
+      );
+    },
+  );
 
   test('probe is ready while the access token is only expiring', () async {
     final fs = InMemoryFilesystem();
@@ -644,46 +649,48 @@ void main() {
     expect((await capability.probe(row)).isReady, isTrue);
   });
 
-  test('probe reports missing after the IdP rejects the refresh token',
-      () async {
-    final fs = InMemoryFilesystem();
-    final storage = fakeHomeStorage(filesystem: fs);
-    final authority = OAuthCredentialAuthority(
-      fs: fs,
-      basePath: '/tp',
-      cliNamespace: 'grok',
-      refresher: _RejectingRefresher(),
-      now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
-    );
-    await authority.importFromLogin(
-      'xai',
-      utf8.encode(
-        jsonEncode({
-          'scope': {
-            'key': 'stale',
-            'refresh_token': 'rt',
-            'expires_at': '2026-11-14T10:00:00Z',
-          },
-        }),
-      ),
-    );
-    await expectLater(
-      authority.lease(providerId: 'xai', sessionId: 's1'),
-      throwsA(isA<CredentialUnavailableException>()),
-    );
-    final capability = GrokProviderCapability(
-      storage: storage,
-      authority: authority,
-    );
+  test(
+    'probe reports missing after the IdP rejects the refresh token',
+    () async {
+      final fs = InMemoryFilesystem();
+      final storage = fakeHomeStorage(filesystem: fs);
+      final authority = OAuthCredentialAuthority(
+        fs: fs,
+        basePath: '/tp',
+        cliNamespace: 'grok',
+        refresher: _RejectingRefresher(),
+        now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
+      );
+      await authority.importFromLogin(
+        'xai',
+        utf8.encode(
+          jsonEncode({
+            'scope': {
+              'key': 'stale',
+              'refresh_token': 'rt',
+              'expires_at': '2026-11-14T10:00:00Z',
+            },
+          }),
+        ),
+      );
+      await expectLater(
+        authority.lease(providerId: 'xai', sessionId: 's1'),
+        throwsA(isA<CredentialUnavailableException>()),
+      );
+      final capability = GrokProviderCapability(
+        storage: storage,
+        authority: authority,
+      );
 
-    const row = AppProviderConfig(
-      id: 'xai',
-      cli: AgentId('grok'),
-      name: 'xAI',
-      isOfficial: true,
-    );
-    expect((await capability.probe(row)).isReady, isFalse);
-  });
+      const row = AppProviderConfig(
+        id: 'xai',
+        cli: AgentId('grok'),
+        name: 'xAI',
+        isOfficial: true,
+      );
+      expect((await capability.probe(row)).isReady, isFalse);
+    },
+  );
 
   group('credential actions', () {
     late InMemoryFilesystem fs;
@@ -740,8 +747,10 @@ void main() {
       );
 
       expect(result.ok, isFalse);
-      expect(await fs.readString('/tp/providers/grok/xai/credential.json'),
-          isNull);
+      expect(
+        await fs.readString('/tp/providers/grok/xai/credential.json'),
+        isNull,
+      );
     });
 
     test('importGlobal imports the machine auth.json', () async {
@@ -760,53 +769,55 @@ void main() {
       expect(await readCredential(), contains('rt'));
     });
 
-    test('materializeSessionHome fails before spawn without a credential',
-        () async {
-      final service = ConfigProfileService(
-        basePath: '/tp',
-        fs: fs,
-        layout: RuntimeLayout(teampilotRoot: '/tp', fs: fs),
-        storage: fakeHomeStorage(filesystem: fs),
-      );
-      const member = TeamMemberConfig(
-        id: 'm1',
-        name: 'Member',
-        provider: 'xai',
-      );
-      final scope = resolveLaunchProfileScope(
-        workspaceId: 'workspace-1',
-        teamId: 'team-a',
-        appSessionId: 'session-1',
-        cliTeamName: 'session-1',
-      );
+    test(
+      'materializeSessionHome fails before spawn without a credential',
+      () async {
+        final service = ConfigProfileService(
+          basePath: '/tp',
+          fs: fs,
+          layout: RuntimeLayout(teampilotRoot: '/tp', fs: fs),
+          storage: fakeHomeStorage(filesystem: fs),
+        );
+        const member = TeamMemberConfig(
+          id: 'm1',
+          name: 'Member',
+          provider: 'xai',
+        );
+        final scope = resolveLaunchProfileScope(
+          workspaceId: 'workspace-1',
+          teamId: 'team-a',
+          appSessionId: 'session-1',
+          cliTeamName: 'session-1',
+        );
 
-      await expectLater(
-        capability.materializeSessionHome(
-          sessionHomeContextFromLaunch(
-            ConfigProfileLaunchContext(
-              workspaceId: 'workspace-1',
-              teamId: 'team-a',
-              sessionId: scope.sessionId,
-              scope: scope,
-              member: member,
-              members: const [member],
-              workingDirectory: '/workspace/workspace',
-              paths: service,
-              catalog: service,
-              agentStatus: _agentStatus,
+        await expectLater(
+          capability.materializeSessionHome(
+            sessionHomeContextFromLaunch(
+              ConfigProfileLaunchContext(
+                workspaceId: 'workspace-1',
+                teamId: 'team-a',
+                sessionId: scope.sessionId,
+                scope: scope,
+                member: member,
+                members: const [member],
+                workingDirectory: '/workspace/workspace',
+                paths: service,
+                catalog: service,
+                agentStatus: _agentStatus,
+              ),
+              const AgentId('grok'),
             ),
-            CliTool.grok,
           ),
-        ),
-        throwsA(
-          isA<GrokCredentialUnavailableException>().having(
-            (error) => error.health,
-            'health',
-            CredentialHealth.missing,
+          throwsA(
+            isA<GrokCredentialUnavailableException>().having(
+              (error) => error.health,
+              'health',
+              CredentialHealth.missing,
+            ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   });
 
   test(
@@ -877,14 +888,17 @@ void main() {
               catalog: service,
               agentStatus: _agentStatus,
             ),
-            CliTool.grok,
+            const AgentId('grok'),
           ),
         );
         fail('expected a launch failure');
       } on GrokCredentialTransientException catch (error) {
         // The raw internal cause must not leak into the error text.
         expect(error.toString(), isNot(contains('SECRET_INTERNAL')));
-        expect(error.toString(), isNot(contains('CredentialTransientException')));
+        expect(
+          error.toString(),
+          isNot(contains('CredentialTransientException')),
+        );
       }
     },
   );

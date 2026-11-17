@@ -20,10 +20,10 @@ import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/runtime_layout.dart';
 import 'package:teampilot/services/cli/registry/cli_bootstrap.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/expert_hub/local_expert_store.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import '../../support/in_memory_filesystem.dart';
-import 'package:teampilot/services/expert_hub/local_expert_store.dart';
 
 class _FakeExpertResolver extends ExpertCapabilityResolver {
   _FakeExpertResolver()
@@ -226,7 +226,7 @@ void main() {
         sessionId: sessionId,
         teamId: 'team-t',
         cliTeamName: 'team-t',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         team: const TeamProfile(
           id: 'team-t',
           name: 'T',

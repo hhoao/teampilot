@@ -1,4 +1,5 @@
 import 'package:teampilot_common/agent_id.dart';
+
 import '../../../agent_status/agent_status_event.dart';
 import '../../../agent_runtime/runtime_event.dart';
 import '../../../../models/hook_entry.dart';
@@ -41,7 +42,10 @@ final class FlashskyaiChatInteraction
 
   @override
   List<HookEntry> managedHookEntries(RuntimeEventHookContext context) =>
-      managedRuntimeEventHookEntries(cli: const AgentId('flashskyai'), context: context);
+      managedRuntimeEventHookEntries(
+        cli: const AgentId('flashskyai'),
+        context: context,
+      );
 
   @override
   bool get supportsStructuredAsk => true;

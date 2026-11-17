@@ -8,6 +8,8 @@ import 'package:teampilot/services/cli/registry/capabilities/provider_capability
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../support/in_memory_filesystem.dart';
 
 void main() {
@@ -15,7 +17,7 @@ void main() {
     OpencodeProviderCapability capability,
     ConfigProfileLaunchContext ctx,
   ) => capability.materializeSessionHome(
-    sessionHomeContextFromLaunch(ctx, CliTool.opencode),
+    sessionHomeContextFromLaunch(ctx, const AgentId('opencode')),
   );
 
   test('contributeLaunch sets OPENCODE_DB to session opencode.db', () async {

@@ -1,5 +1,5 @@
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:collection/collection.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../models/cli_preset.dart';
 import '../../../models/team_config.dart';
@@ -53,7 +53,7 @@ final class RosterSlotPreview {
   final String activePresetId;
 
   /// Set only for a mixed explicit preset; otherwise null (inherit team cli).
-  final CliTool? cli;
+  final AgentIdentityRef? cli;
   final int replicas;
 }
 
@@ -284,7 +284,7 @@ final class GeneratedTeamPlanValidator {
           // Mixed explicit preset pins only the CLI; provider/model/effort
           // stay empty so presets remain the single source of truth.
           cli: frozen.teamMode == TeamMode.mixed && entry != null
-              ? legacyCliOf(entry.preset.cli)
+              ? entry.preset.cli
               : null,
           replicas: member.replicas,
         ),

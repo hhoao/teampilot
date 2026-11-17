@@ -5,13 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_activity.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/pages/chat/history_continue_delivery.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/chat/rewind/edit/edit_operation.dart';
 import 'package:teampilot/services/chat/rewind/seat_rewind_paths.dart';
 import 'package:teampilot/services/chat/rewind/seat_rewind_store.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../support/fake_terminal_session.dart';
 import '../support/fixed_resume_lifecycle_service.dart';
@@ -247,7 +247,7 @@ Future<_Env> _openPersonal() async {
   ]);
   final session = (await repo.createSession(
     workspace.workspaceId,
-    cli: CliTool.claude,
+    cli: const AgentId('claude'),
   )).session;
   await cubit.loadWorkspaceData(repo);
   cubit.activateWorkspaceTab(

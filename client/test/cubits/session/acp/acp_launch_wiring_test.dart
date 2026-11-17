@@ -7,7 +7,6 @@ import 'package:acpd_test/acpd_test.dart' as acpd_test;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/session/acp/acp_launch_wiring.dart';
 import 'package:teampilot/cubits/session/acp/acp_transport_wiring.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/acp/acp_agent_translator.dart';
 import 'package:teampilot/services/acp/acp_frame_logger.dart';
 import 'package:teampilot/services/acp/acp_proxy_forward_transport.dart';
@@ -16,6 +15,7 @@ import 'package:teampilot/services/acp/acp_transport.dart';
 import 'package:teampilot/services/cli/registry/capabilities/acp_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/ssh/ssh_forward_channel.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 class _FixedAuthCapability implements AcpCapability {
   _FixedAuthCapability(this.authenticateMethodId, {this.resolved});
@@ -216,7 +216,7 @@ void main() {
 
       final spawner = productionAcpSpawner(
         registry: CliToolRegistry.builtIn(),
-        tool: CliTool.opencode,
+        tool: const AgentId('opencode'),
         workingDirectory: '/remote/work',
         logger: AcpFrameLogger(),
         transportStarter: starter,
@@ -252,7 +252,7 @@ void main() {
 
     final spawner = productionAcpSpawner(
       registry: CliToolRegistry.builtIn(),
-      tool: CliTool.cursor,
+      tool: const AgentId('cursor'),
       workingDirectory: '/remote/work',
       logger: AcpFrameLogger(mirrorToLog: false),
       transportStarter:

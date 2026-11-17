@@ -1,10 +1,11 @@
-import 'package:teampilot_common/agent_id.dart';
-import '../../models/agent_identity.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
+
+import '../../models/agent_identity.dart';
 
 import '../../models/ai_feature_setting.dart';
 import '../../models/app_provider_config.dart';
@@ -187,7 +188,7 @@ class HeadlessAiService {
     HeadlessStreamRunner streamRun = headlessDefaultStreamRun,
     HeadlessProviderResolver? resolveProvider,
     HeadlessExecutableResolver? resolveExecutable,
-    HeadlessCapability? Function(CliTool)? resolveProvisionCapability,
+    HeadlessCapability? Function(AgentIdentityRef)? resolveProvisionCapability,
     Future<Directory> Function()? tempDirFactory,
   }) : _registry = registry ?? CliToolRegistry.builtIn(),
        _run = run,
@@ -209,7 +210,8 @@ class HeadlessAiService {
 
   /// Test seam to override (or disable, by returning null) per-CLI provisioning.
   /// Defaults to the CLI's [HeadlessCapability].
-  final HeadlessCapability? Function(CliTool)? _resolveProvisionCapability;
+  final HeadlessCapability? Function(AgentIdentityRef)?
+  _resolveProvisionCapability;
   final Future<Directory> Function() _tempDirFactory;
 
   Future<HeadlessAiResult> run({
@@ -226,7 +228,7 @@ class HeadlessAiService {
     bool useWslPaths = false,
     Duration timeout = const Duration(seconds: 90),
   }) async {
-    final cli = legacyCliOf(setting.cli);
+    final cli = setting.cli;
     final cap = _registry.capability<HeadlessCapability>(cli);
     if (cap == null || !cap.isSupported) {
       throw HeadlessAiException(
@@ -390,7 +392,7 @@ class HeadlessAiService {
     bool useWslPaths = false,
     Duration timeout = const Duration(seconds: 120),
   }) async {
-    final cli = legacyCliOf(setting.cli);
+    final cli = setting.cli;
     final cap = _registry.capability<HeadlessCapability>(cli);
     if (cap == null || !cap.isSupported) {
       throw HeadlessAiException(

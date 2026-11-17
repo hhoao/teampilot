@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/remote/remote_cli_readiness.dart';
 import 'package:teampilot/services/ssh/ssh_client_factory.dart';
 import 'package:teampilot/services/termux/termux_config.dart';
 import 'package:teampilot/services/termux/termux_transport_profile.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   group('RemoteCliReadinessService termux', () {
@@ -37,7 +37,10 @@ void main() {
     test('probe rejects local target', () async {
       final service = buildService();
       await expectLater(
-        service.probe(target: RuntimeTarget.local(), cli: CliTool.claude),
+        service.probe(
+          target: RuntimeTarget.local(),
+          cli: const AgentId('claude'),
+        ),
         throwsA(isA<ArgumentError>()),
       );
     });
@@ -48,11 +51,11 @@ void main() {
         final service = buildService();
         final result = await service.probe(
           target: RuntimeTarget.termux(),
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
         );
         expect(profileLookups, ['termux']);
         expect(result.targetId, RuntimeTarget.termuxDefaultId);
-        expect(result.cli, CliTool.claude);
+        expect(result.cli, const AgentId('claude'));
         expect(result, isA<RemoteCliFailed>());
       },
     );

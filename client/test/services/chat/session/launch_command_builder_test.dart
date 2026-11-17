@@ -26,7 +26,11 @@ void main() {
   );
 
   test('builds required flashskyai arguments for a member', () {
-    const team = TeamProfile(id: '1', name: 'agent', cli: AgentId('flashskyai'));
+    const team = TeamProfile(
+      id: '1',
+      name: 'agent',
+      cli: AgentId('flashskyai'),
+    );
 
     expect(
       LaunchCommandBuilder.buildArgumentsFromContext(
@@ -57,7 +61,10 @@ void main() {
   test('uses registered launch providers', () {
     final registry = CliToolRegistry()
       ..register(
-        _FakeLaunchTool(CliTool.flashskyai, const _FakeLaunchProvider()),
+        _FakeLaunchTool(
+          const AgentId('flashskyai'),
+          const _FakeLaunchProvider(),
+        ),
       );
 
     expect(
@@ -97,7 +104,11 @@ void main() {
       ),
       throwsA(
         isA<CliLaunchCapabilityException>()
-            .having((error) => error.cli.value, 'cli', CliTool.codex.value)
+            .having(
+              (error) => error.cli.value,
+              'cli',
+              const AgentId('codex').value,
+            )
             .having(
               (error) => error.contributionKey,
               'contribution key',
@@ -116,7 +127,7 @@ void main() {
     final registry = CliToolRegistry()
       ..register(
         const _FakeLaunchTool(
-          CliTool.codex,
+          AgentId('codex'),
           _FakeLaunchProvider(),
           isLaunchSupported: false,
         ),
@@ -136,7 +147,11 @@ void main() {
       ),
       throwsA(
         isA<CliLaunchCapabilityException>()
-            .having((error) => error.cli.value, 'cli', CliTool.codex.value)
+            .having(
+              (error) => error.cli.value,
+              'cli',
+              const AgentId('codex').value,
+            )
             .having(
               (error) => error.contributionKey,
               'contribution key',
@@ -153,7 +168,7 @@ void main() {
 
   test('rejects a tool with no launch argument providers', () {
     final registry = CliToolRegistry()
-      ..register(const _FakeLegacyTool(CliTool.codex));
+      ..register(const _FakeLegacyTool(AgentId('codex')));
 
     expect(
       () => LaunchCommandBuilder.buildArgumentsFromContext(
@@ -171,7 +186,11 @@ void main() {
       ),
       throwsA(
         isA<CliLaunchCapabilityException>()
-            .having((error) => error.cli.value, 'cli', CliTool.codex.value)
+            .having(
+              (error) => error.cli.value,
+              'cli',
+              const AgentId('codex').value,
+            )
             .having(
               (error) => error.contributionKey,
               'contribution key',
@@ -201,7 +220,11 @@ void main() {
       ),
       throwsA(
         isA<CliLaunchCapabilityException>()
-            .having((error) => error.cli.value, 'cli', CliTool.codex.value)
+            .having(
+              (error) => error.cli.value,
+              'cli',
+              const AgentId('codex').value,
+            )
             .having(
               (error) => error.contributionKey,
               'contributionKey',
@@ -307,7 +330,11 @@ void main() {
   });
 
   test('omits --dir when workingDirectory is empty', () {
-    const team = TeamProfile(id: '1', name: 'agent', cli: AgentId('flashskyai'));
+    const team = TeamProfile(
+      id: '1',
+      name: 'agent',
+      cli: AgentId('flashskyai'),
+    );
 
     expect(
       LaunchCommandBuilder.buildArgumentsFromContext(
@@ -360,7 +387,11 @@ void main() {
   });
 
   test('adds --dangerously-skip-permissions for fixed full access', () {
-    const team = TeamProfile(id: '1', name: 'agent', cli: AgentId('flashskyai'));
+    const team = TeamProfile(
+      id: '1',
+      name: 'agent',
+      cli: AgentId('flashskyai'),
+    );
     const risky = TeamMemberConfig(
       id: 'member-1',
       name: 'planner',
@@ -442,7 +473,11 @@ void main() {
   });
 
   test('preview honours the supplied executable path', () {
-    const team = TeamProfile(id: '1', name: 'agent', cli: AgentId('flashskyai'));
+    const team = TeamProfile(
+      id: '1',
+      name: 'agent',
+      cli: AgentId('flashskyai'),
+    );
     const planner = TeamMemberConfig(id: 'm', name: 'planner');
 
     expect(
@@ -698,7 +733,7 @@ final class _FakeLaunchTool implements CliToolDefinition {
   });
 
   @override
-  final CliTool id;
+  final AgentIdentityRef id;
 
   final CliLaunchArgProvider provider;
 
@@ -731,7 +766,7 @@ final class _FakeLegacyTool implements CliToolDefinition {
   const _FakeLegacyTool(this.id);
 
   @override
-  final CliTool id;
+  final AgentIdentityRef id;
 
   @override
   List<CliCapability> get capabilities => const [];

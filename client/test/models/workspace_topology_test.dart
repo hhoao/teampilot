@@ -61,7 +61,7 @@ void main() {
       'memberTargetsComplete reports every instance has a folder-backed target',
       () {
         // Completeness helper for UI progress — not the launch gate.
-        const members = [
+        final members = [
           TeamMemberConfig(id: 'lead', name: 'Lead', cli: AgentId('claude')),
           TeamMemberConfig(
             id: 'dev',
@@ -98,7 +98,7 @@ void main() {
     );
 
     test('member placement round-trips through member targets', () {
-      const members = [
+      final members = [
         TeamMemberConfig(id: 'lead', name: 'Lead', cli: AgentId('claude')),
         TeamMemberConfig(
           id: 'dev',

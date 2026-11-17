@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/services/storage/runtime_layout.dart';
 import 'package:teampilot/services/storage/workspace_cli_cache.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/in_memory_filesystem.dart';
 
@@ -22,7 +22,7 @@ void main() {
   test('global cursor plugins cache is under workspace/cache', () {
     expect(
       cache.globalEntryPath(
-        tool: CliTool.cursor.value,
+        tool: const AgentId('cursor').value,
         providerId: 'acct-1',
         cacheRel: 'plugins/cache',
       ),
@@ -32,7 +32,7 @@ void main() {
 
   test('workspace tool rel for cursor plugins is fake-home path', () {
     final binding = WorkspaceCliCache.bindingFor(
-      CliTool.cursor,
+      const AgentId('cursor'),
     ).singleWhere((b) => b.cacheRel == 'plugins/cache');
     expect(binding.toolRel, 'home/.cursor/plugins/cache');
   });

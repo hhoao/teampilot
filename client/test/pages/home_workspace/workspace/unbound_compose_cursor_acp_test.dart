@@ -17,7 +17,6 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/cli_preset.dart';
 import 'package:teampilot/models/landing_launch_context.dart';
 import 'package:teampilot/models/session_preferences.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/pages/home_workspace/workspace/unbound_compose_body.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_draft_cache.dart';
@@ -72,7 +71,7 @@ void main() {
 
   Future<void> pumpCompose(
     WidgetTester tester, {
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required bool cursorPersonalAcpDefault,
     required bool claudePersonalAcpDefault,
     required List<LandingLaunchContext> submitted,
@@ -100,8 +99,8 @@ void main() {
       SessionPreferencesState(
         preferences: SessionPreferences(
           personalAcpDefaults: {
-            CliTool.cursor.value: cursorPersonalAcpDefault,
-            CliTool.claude.value: claudePersonalAcpDefault,
+            const AgentId('cursor').value: cursorPersonalAcpDefault,
+            const AgentId('claude').value: claudePersonalAcpDefault,
           },
         ),
       ),
@@ -173,7 +172,7 @@ void main() {
     final submitted = <LandingLaunchContext>[];
     await pumpCompose(
       tester,
-      cli: CliTool.cursor,
+      cli: const AgentId('cursor'),
       cursorPersonalAcpDefault: true,
       claudePersonalAcpDefault: true,
       submitted: submitted,
@@ -189,7 +188,7 @@ void main() {
     final submitted = <LandingLaunchContext>[];
     await pumpCompose(
       tester,
-      cli: CliTool.cursor,
+      cli: const AgentId('cursor'),
       cursorPersonalAcpDefault: true,
       claudePersonalAcpDefault: false,
       submitted: submitted,
@@ -205,7 +204,7 @@ void main() {
     final submitted = <LandingLaunchContext>[];
     await pumpCompose(
       tester,
-      cli: CliTool.cursor,
+      cli: const AgentId('cursor'),
       cursorPersonalAcpDefault: false,
       claudePersonalAcpDefault: true,
       submitted: submitted,
@@ -220,7 +219,7 @@ void main() {
   ) async {
     await pumpCompose(
       tester,
-      cli: CliTool.cursor,
+      cli: const AgentId('cursor'),
       cursorPersonalAcpDefault: true,
       claudePersonalAcpDefault: false,
       submitted: [],

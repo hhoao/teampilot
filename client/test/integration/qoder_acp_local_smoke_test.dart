@@ -6,12 +6,12 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/cubits/session/acp/acp_launch_wiring.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/acp/acp_frame_logger.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
 import 'package:teampilot/services/cli/qoder/qoder_tool.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 /// End-to-end local smoke for the Qoder CLI over ACP.
 ///
@@ -53,7 +53,7 @@ void main() {
     final runtime = AcpSessionRuntime(
       spawner: productionAcpSpawner(
         registry: registry,
-        tool: CliTool.qoder,
+        tool: const AgentId('qoder'),
         workingDirectory: temp.path,
         logger: logger,
         handshakeTimeout: const Duration(seconds: 60),
@@ -64,7 +64,7 @@ void main() {
 
     try {
       await runtime.start(
-        tool: CliTool.qoder,
+        tool: const AgentId('qoder'),
         executable: executable,
         sessionToolDir: temp.path,
         workingDirectory: temp.path,

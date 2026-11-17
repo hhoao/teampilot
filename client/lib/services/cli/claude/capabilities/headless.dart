@@ -1,7 +1,7 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert' show jsonDecode;
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../../models/credential_link_result.dart';
@@ -59,7 +59,10 @@ final class ClaudeHeadlessCapability
   Iterable<CliLaunchArgContribution> buildHeadlessLaunchArgs(
     CliHeadlessLaunchContext ctx,
   ) sync* {
-    final interactive = interactiveContextForHeadless(ctx, const AgentId('claude'));
+    final interactive = interactiveContextForHeadless(
+      ctx,
+      const AgentId('claude'),
+    );
     yield CliLaunchArgContribution(
       key: 'claude-headless-command',
       phase: LaunchArgPhase.command,
@@ -67,7 +70,7 @@ final class ClaudeHeadlessCapability
     );
     yield* const ClaudeSessionSelectionLaunch().buildLaunchArgs(interactive);
     yield* CliToolRegistry.builtIn()
-        .capability<WorkspaceBaseInfoCapability>(CliTool.claude)!
+        .capability<WorkspaceBaseInfoCapability>(const AgentId('claude'))!
         .buildLaunchArgs(interactive);
     yield* const ClaudeModelLaunch().buildLaunchArgs(interactive);
     yield* const ClaudePermissionLaunch().buildLaunchArgs(interactive);

@@ -95,7 +95,7 @@ void main() {
         isA<CliLaunchCapabilityException>().having(
           (error) => error.cli,
           'cli',
-          CliTool.opencode,
+          const AgentId('opencode'),
         ),
       ),
     );
@@ -116,7 +116,7 @@ void main() {
         isA<CliLaunchCapabilityException>().having(
           (error) => error.cli,
           'cli',
-          CliTool.opencode,
+          const AgentId('opencode'),
         ),
       ),
     );
@@ -155,7 +155,11 @@ void main() {
 
   test('OpenCode permission provider rejects non-full access directly', () {
     final context = CliLaunchContext(
-      team: const TeamProfile(id: 'team', name: 'Team', cli: AgentId('opencode')),
+      team: const TeamProfile(
+        id: 'team',
+        name: 'Team',
+        cli: AgentId('opencode'),
+      ),
       member: const TeamMemberConfig(id: 'member', name: 'Member'),
       launchSecurityPolicy: LaunchSecurityPolicy.cliDefault,
     );
@@ -238,7 +242,11 @@ void main() {
 
   test('OpenCode launch rejects a tool without launch providers', () {
     final context = CliLaunchContext(
-      team: const TeamProfile(id: 'team', name: 'Team', cli: AgentId('opencode')),
+      team: const TeamProfile(
+        id: 'team',
+        name: 'Team',
+        cli: AgentId('opencode'),
+      ),
       member: const TeamMemberConfig(id: 'member', name: 'Member'),
       nativeAgentTeam: false,
       isSimpleSynthetic: true,
@@ -291,7 +299,7 @@ CliToolRegistry _registryWithEmptyOpencodeTool() {
 
 final class _EmptyOpencodeTool implements CliToolDefinition {
   @override
-  CliTool get id => CliTool.opencode;
+  AgentIdentityRef get id => const AgentId('opencode');
 
   @override
   bool get isLaunchSupported => true;

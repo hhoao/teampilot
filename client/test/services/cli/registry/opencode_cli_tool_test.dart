@@ -10,14 +10,17 @@ void main() {
   test('opencode tool is registered and launch-supported', () {
     final registry = CliToolRegistry.builtIn();
 
-    final tool = registry.tryGet(CliTool.opencode);
+    final tool = registry.tryGet(const AgentId('opencode'));
     expect(tool, isNotNull);
     expect(tool!.isLaunchSupported, isTrue);
     expect(
-      registry.capability<ProviderCapability>(CliTool.opencode),
+      registry.capability<ProviderCapability>(const AgentId('opencode')),
       isNotNull,
     );
-    expect(registry.launchable.map((d) => d.id), contains(const AgentId('opencode')));
+    expect(
+      registry.launchable.map((d) => d.id),
+      contains(const AgentId('opencode')),
+    );
   });
 
   test('LaunchCommandBuilder builds opencode args end-to-end', () {

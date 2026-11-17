@@ -1,9 +1,9 @@
 import 'package:teampilot_common/agent_id.dart';
+
 import '../../agent_status/agent_attention_port.dart';
-import '../../../models/team_config.dart';
 
 /// Seat identity passed into [TerminalSession.connect] so observation modules
-/// and CLI contributors can bind without the session knowing any [CliTool] UI.
+/// and CLI contributors can bind without the session knowing any [AgentIdentityRef] UI.
 final class TerminalObservationAttach {
   const TerminalObservationAttach({
     required this.sessionId,

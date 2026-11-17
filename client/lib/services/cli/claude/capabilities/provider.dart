@@ -106,7 +106,7 @@ final class ClaudeProviderCapability extends CatalogModelCapability
 
   // ---- ProviderCatalogCapability ----
   @override
-  CliTool get catalogCli => CliTool.claude;
+  AgentIdentityRef get catalogCli => const AgentId('claude');
 
   @override
   String? get defaultOfficialProviderId => null;
@@ -1241,7 +1241,7 @@ final class ClaudeProviderCapability extends CatalogModelCapability
       // completer 组装，统一 writer 渲染（bus idle Stop 现带 timeout 5，不再被
       // 无 timeout 的 registry 资产 Stop 去重压掉）。
       final hookWriter = CliToolRegistry.builtIn().capability<HookCapability>(
-        CliTool.claude,
+        const AgentId('claude'),
       );
       if (hookWriter != null && entries.isNotEmpty) {
         final hooksDir = delegate.joinWork(memberToolDir, 'hooks');

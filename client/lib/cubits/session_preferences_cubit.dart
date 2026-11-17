@@ -1,6 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:teampilot/models/agent_identity.dart';
 
 import '../models/cli_binary_kind.dart';
 import '../models/session_preferences.dart';
@@ -382,7 +383,7 @@ class SessionPreferencesCubit extends Cubit<SessionPreferencesState> {
   ///   1. user-configured path (if non-empty after trim)
   ///   2. path discovered at startup (if non-null and non-empty)
   ///   3. the CLI's command name (OS resolves via PATH)
-  String resolveExecutable([AgentIdentityRef cli = kDefaultCli]) {
+  String resolveExecutable([AgentIdentityRef cli = kDefaultAgentId]) {
     final user = _userExecutableFor(cli);
     final located = _locatedExecutables[cli.value];
     final preferred = _cliToolRegistry
@@ -412,7 +413,8 @@ class SessionPreferencesCubit extends Cubit<SessionPreferencesState> {
   }
 
   /// User-configured absolute path for [cli], or empty.
-  String configuredExecutablePath(AgentIdentityRef cli) => _userExecutableFor(cli);
+  String configuredExecutablePath(AgentIdentityRef cli) =>
+      _userExecutableFor(cli);
 
   /// True when [cli] has a configured or discovered absolute executable path.
   ///

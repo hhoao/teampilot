@@ -3,9 +3,6 @@ import 'package:teampilot_common/agent_id.dart';
 
 import 'agent_identity.dart';
 import 'credential_probe.dart';
-import 'team_config.dart';
-
-export 'team_config.dart' show CliTool;
 
 /// Provider category for presets and form behavior.
 enum AppProviderCategory {
@@ -75,7 +72,7 @@ class AppProviderConfig {
       id: id,
       cli: decodeAgentId(
         json['cli'],
-        fallback: cliFallback?.value ?? kDefaultCli.value,
+        fallback: cliFallback?.value ?? kDefaultAgentId.value,
       ),
       name: json['name'] as String? ?? id,
       notes: json['notes'] as String? ?? '',

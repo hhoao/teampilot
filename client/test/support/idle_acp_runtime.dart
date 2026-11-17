@@ -76,5 +76,5 @@ class TestIdleAcpRuntime implements AcpSessionRuntimeApi {
 AcpChatRuntimeCubit testAcpRuntimeCubit() => AcpChatRuntimeCubit(
   runtime: TestIdleAcpRuntime(),
   sessionId: '',
-  tool: CliTool.claude,
+  tool: const AgentId('claude'),
 );

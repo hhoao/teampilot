@@ -33,7 +33,7 @@ void main() {
     const cap = CodebuddyProviderCapability();
 
     test('official provider id and presets', () {
-      expect(cap.catalogCli, CliTool.codebuddy);
+      expect(cap.catalogCli, const AgentId('codebuddy'));
       expect(cap.defaultOfficialProviderId, 'codebuddy');
       expect(
         CodebuddyProviderPresets.all.map((p) => p.id),
@@ -260,7 +260,9 @@ void main() {
 
   test('skills use the Claude-family skills/ layout and / invocation', () {
     final registry = CliToolRegistry.builtIn();
-    final skill = registry.capability<SkillCapability>(CliTool.codebuddy);
+    final skill = registry.capability<SkillCapability>(
+      const AgentId('codebuddy'),
+    );
     expect(skill, isA<DefaultSkillCapability>());
     expect(skill!.skillsSubdir, 'skills');
     expect(skill.skillInvocationPrefix, '/');

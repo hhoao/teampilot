@@ -7,7 +7,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/cubits/session/acp/acp_launch_wiring.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/acp/acp_frame_logger.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
@@ -17,6 +16,7 @@ import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 /// End-to-end local smoke for Antigravity's ACP adapter (`agy_acp_server`).
 ///
@@ -60,7 +60,7 @@ void main() {
     final runtime = AcpSessionRuntime(
       spawner: productionAcpSpawner(
         registry: registry,
-        tool: CliTool.antigravity,
+        tool: const AgentId('antigravity'),
         workingDirectory: temp.path,
         logger: logger,
         handshakeTimeout: const Duration(seconds: 120),
@@ -76,7 +76,7 @@ void main() {
       final apiKey = Platform.environment['GEMINI_API_KEY']?.trim() ?? '';
       try {
         await runtime.start(
-          tool: CliTool.antigravity,
+          tool: const AgentId('antigravity'),
           executable: adapter,
           sessionToolDir: temp.path,
           workingDirectory: temp.path,

@@ -1,10 +1,12 @@
 import 'dart:async';
-import 'package:teampilot/models/agent_identity.dart';
-import '../../../widgets/settings/configured_status_badge.dart';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
+import 'package:teampilot_common/agent_id.dart';
+
+import '../../../widgets/settings/configured_status_badge.dart';
 
 import '../../../cubits/app_provider_cubit.dart';
 import '../../../cubits/chat_cubit.dart';
@@ -469,7 +471,7 @@ class _TeamPane extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final catalogCli = catalogCliForTeam(context, legacyCliOf(team.cli));
+    final catalogCli = catalogCliForTeam(context, team.cli);
     final showDelegateRow =
         catalogCli != null &&
         (CliToolRegistryScope.of(
@@ -532,7 +534,7 @@ class _TeamDefaultPresetSummary extends StatelessWidget {
     final styles = TpTextStyles.of(context);
     final registry = CliToolRegistryScope.of(context);
     final presets = context.watch<CliPresetsCubit>().state.presets;
-    final catalogCli = legacyCliOf(team.cli);
+    final catalogCli = team.cli;
     final activePreset = team.activePresetId != null
         ? presets.cast<CliPreset?>().firstWhere(
             (p) => p?.id == team.activePresetId,
@@ -548,9 +550,9 @@ class _TeamDefaultPresetSummary extends StatelessWidget {
     AppProviderConfig? selectedProvider;
     var hidesModelPicker = false;
     String configLine;
-    CliTool displayCli = catalogCli;
+    AgentIdentityRef displayCli = catalogCli;
     if (activePreset != null) {
-      displayCli = legacyCliOf(activePreset.cli);
+      displayCli = activePreset.cli;
       final providers = context
           .watch<AppProviderCubit>()
           .state
@@ -567,7 +569,7 @@ class _TeamDefaultPresetSummary extends StatelessWidget {
       }
       hidesModelPicker = workspaceCliHidesModelPicker(
         registry,
-        legacyCliOf(activePreset.cli),
+        activePreset.cli,
         selectedProvider,
       );
       configLine = teamLaunchSummaryLine(
@@ -794,7 +796,7 @@ class _MemberRow extends StatelessWidget {
     );
     final hidesModelPicker = workspaceCliHidesModelPicker(
       registry,
-      legacyCliOf(resolved.cli),
+      resolved.cli,
       selectedProvider,
     );
     final configLine = memberLaunchConfigLine(

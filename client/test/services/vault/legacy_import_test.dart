@@ -162,7 +162,7 @@ void main() {
     await sshCredentials.savePassword('p1', 'pw');
 
     final appProviders = AppProviderRepository(storage: h.storage, fs: h.fs);
-    await appProviders.saveProviders(const AgentId('claude'), const [
+    await appProviders.saveProviders(const AgentId('claude'), [
       AppProviderConfig(
         id: 'openai',
         cli: AgentId('claude'),
@@ -329,7 +329,7 @@ void main() {
     () async {
       final h = await _harness();
       final appProviders = AppProviderRepository(storage: h.storage, fs: h.fs);
-      await appProviders.saveProviders(const AgentId('claude'), const [
+      await appProviders.saveProviders(const AgentId('claude'), [
         AppProviderConfig(
           id: 'openai',
           cli: AgentId('claude'),
@@ -358,7 +358,7 @@ void main() {
     await AppProviderRepository(
       storage: h.storage,
       fs: h.fs,
-    ).saveProviders(const AgentId('claude'), const [
+    ).saveProviders(const AgentId('claude'), [
       AppProviderConfig(
         id: 'openai',
         cli: AgentId('claude'),
@@ -614,7 +614,7 @@ void main() {
     );
     await sshCredentials.savePassword('bad', 'pw');
     final appProviders = AppProviderRepository(storage: h.storage, fs: h.fs);
-    await appProviders.saveProviders(const AgentId('claude'), const [
+    await appProviders.saveProviders(const AgentId('claude'), [
       AppProviderConfig(
         id: 'openai',
         cli: AgentId('claude'),

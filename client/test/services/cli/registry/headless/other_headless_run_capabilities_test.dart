@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/registry/capabilities/headless_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_assembler.dart';
@@ -11,6 +10,7 @@ import 'package:teampilot/services/cli/cursor/capabilities/headless.dart';
 import 'package:teampilot/services/cli/cursor/provider/cursor_home_layout.dart';
 import 'package:teampilot/services/cli/cursor/provider/cursor_launch_environment.dart';
 import 'package:teampilot/services/cli/opencode/capabilities/headless.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 HeadlessRunContext ctx({String effort = '', String model = 'm'}) =>
     HeadlessRunContext(
@@ -26,7 +26,7 @@ void main() {
     expect(cap.isSupported, isTrue);
     final run = ctx(effort: 'high');
     final args = const CliLaunchArgAssembler().assembleHeadless(
-      CliToolRegistry.builtIn().tryGet(CliTool.codex)!,
+      CliToolRegistry.builtIn().tryGet(const AgentId('codex'))!,
       run,
     );
     expect(args.first, 'exec');
@@ -40,7 +40,7 @@ void main() {
   test('codex: promptViaStdin passes - as the prompt positional', () {
     const cap = CodexHeadlessCapability();
     final args = const CliLaunchArgAssembler().assembleHeadless(
-      CliToolRegistry.builtIn().tryGet(CliTool.codex)!,
+      CliToolRegistry.builtIn().tryGet(const AgentId('codex'))!,
       HeadlessRunContext(
         prompt: 'P',
         model: 'm',
@@ -58,7 +58,7 @@ void main() {
     const cap = CursorHeadlessCapability();
     final run = ctx();
     final args = const CliLaunchArgAssembler().assembleHeadless(
-      CliToolRegistry.builtIn().tryGet(CliTool.cursor)!,
+      CliToolRegistry.builtIn().tryGet(const AgentId('cursor'))!,
       run,
     );
     expect(args, containsAllInOrder(['-p', 'P']));
@@ -82,7 +82,7 @@ void main() {
   test('cursor: promptViaStdin omits the argv prompt', () {
     const cap = CursorHeadlessCapability();
     final args = const CliLaunchArgAssembler().assembleHeadless(
-      CliToolRegistry.builtIn().tryGet(CliTool.cursor)!,
+      CliToolRegistry.builtIn().tryGet(const AgentId('cursor'))!,
       HeadlessRunContext(
         prompt: 'P',
         model: 'm',
@@ -99,7 +99,7 @@ void main() {
     const cap = OpencodeHeadlessCapability();
     final run = ctx();
     final args = const CliLaunchArgAssembler().assembleHeadless(
-      CliToolRegistry.builtIn().tryGet(CliTool.opencode)!,
+      CliToolRegistry.builtIn().tryGet(const AgentId('opencode'))!,
       run,
     );
     expect(args, containsAllInOrder(['--standalone', 'run']));
@@ -114,7 +114,7 @@ void main() {
 
   test('flashskyai: -p print mode', () {
     final args = const CliLaunchArgAssembler().assembleHeadless(
-      CliToolRegistry.builtIn().tryGet(CliTool.flashskyai)!,
+      CliToolRegistry.builtIn().tryGet(const AgentId('flashskyai'))!,
       ctx(),
     );
     expect(args, containsAllInOrder(['-p', 'P']));

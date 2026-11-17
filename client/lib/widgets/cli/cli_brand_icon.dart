@@ -12,7 +12,7 @@ String? cliBrandIconKey(AgentIdentityRef cli) =>
 
 /// Fallback Material icon per agent identity (`AgentId.value`), used when no
 /// bundled provider icon exists. Keyed by identity string so a new agent only
-/// adds one entry here instead of editing a `switch (CliTool)`.
+/// adds one entry here instead of editing a `switch (AgentIdentityRef)`.
 const Map<String, IconData> _agentFallbackIcons = {
   'flashskyai': Icons.bolt_outlined,
   'claude': Icons.terminal_outlined,

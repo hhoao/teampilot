@@ -1,4 +1,5 @@
-import '../../../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../registry/launch/cli_launch_arg_contribution.dart';
 import '../../registry/launch/cli_launch_capability_error.dart';
 import '../../registry/launch/cli_launch_context.dart';
@@ -14,7 +15,7 @@ final class CursorSessionSelectionLaunch extends SessionSelectionArgProvider {
   ) {
     if (selection.kind == SessionSelectionKind.fixed) {
       throw const CliLaunchCapabilityException(
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         contributionKey: 'cursor-session-selection',
         reason: 'Cursor supports resuming a session but not fixed session ids.',
         exclusiveGroup: 'cursor-session-selection',

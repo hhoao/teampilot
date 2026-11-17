@@ -1,6 +1,6 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../../models/app_provider_config.dart';
@@ -53,12 +53,15 @@ final class CodexHeadlessCapability
   Iterable<CliLaunchArgContribution> buildHeadlessLaunchArgs(
     CliHeadlessLaunchContext ctx,
   ) sync* {
-    final interactive = interactiveContextForHeadless(ctx, const AgentId('codex'));
+    final interactive = interactiveContextForHeadless(
+      ctx,
+      const AgentId('codex'),
+    );
     final resume = ctx.resumeSessionId?.trim() ?? '';
     final fixed = ctx.fixedSessionId?.trim() ?? '';
     if (fixed.isNotEmpty) {
       throw const CliLaunchCapabilityException(
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         contributionKey: 'codex-headless-session',
         reason: 'Codex headless exec does not support fixed session ids.',
       );
@@ -88,7 +91,7 @@ final class CodexHeadlessCapability
       );
     }
     yield* CliToolRegistry.builtIn()
-        .capability<WorkspaceBaseInfoCapability>(CliTool.codex)!
+        .capability<WorkspaceBaseInfoCapability>(const AgentId('codex'))!
         .buildLaunchArgs(interactive);
     yield* const CodexPermissionLaunch().buildLaunchArgs(interactive);
     // `-` makes `codex exec` read the instructions from stdin.

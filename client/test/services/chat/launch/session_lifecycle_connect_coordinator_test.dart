@@ -38,7 +38,7 @@ void main() {
       final storage = fakeHomeStorage(filesystem: fs);
       final capturing = _CapturingLifecycle();
       final registry = CliToolRegistry()
-        ..register(_LifecycleTool(CliTool.cursor, capturing));
+        ..register(_LifecycleTool(const AgentId('cursor'), capturing));
       const profile = SshProfile(
         id: 'home-server',
         name: 'Home',
@@ -83,7 +83,7 @@ void main() {
         extra: const {},
         session: session,
         memberId: member.id,
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
         launchKind: RuntimeKind.ssh,
         cliRegistry: registry,
         catalogEndpoint: Uri.parse('http://127.0.0.1:9/catalog/mcp'),
@@ -196,7 +196,7 @@ class _LifecycleTool implements CliToolDefinition {
   const _LifecycleTool(this.id, this._lifecycle);
 
   @override
-  final CliTool id;
+  final AgentIdentityRef id;
   final CliSessionCapability _lifecycle;
 
   @override

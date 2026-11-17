@@ -12,6 +12,7 @@ import 'package:teampilot/services/resource/providers/endpoint_hook_contribution
 import 'package:teampilot/services/resource/providers/runtime_event_hook_contribution_provider.dart';
 import 'package:teampilot/services/resource/providers/bus_awareness_hook_contribution_provider.dart';
 import 'package:teampilot/services/chat/team_bus/member_bus_idle_endpoint.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
@@ -25,7 +26,7 @@ void main() {
       action: CommandHookAction.raw(' echo stop '),
     );
     final result = await assembler.assemble(
-      context: HookProviderContext(cli: CliTool.claude),
+      context: HookProviderContext(cli: const AgentId('claude')),
       providers: [
         _Provider('user-library', [
           _contribution(entry, ResourceOriginKind.workspace, 'user-hook'),
@@ -51,7 +52,7 @@ void main() {
 
   test('keeps distinct hooks on the same event in provider order', () async {
     final result = await assembler.assemble(
-      context: HookProviderContext(cli: CliTool.claude),
+      context: HookProviderContext(cli: const AgentId('claude')),
       providers: [
         _Provider('slow', [
           _contribution(
@@ -110,7 +111,7 @@ void main() {
 
     expect(
       () => assembler.assemble(
-        context: HookProviderContext(cli: CliTool.claude),
+        context: HookProviderContext(cli: const AgentId('claude')),
         providers: [
           _Provider('user-provider', [first]),
           _Provider('managed-provider', [second]),
@@ -172,7 +173,7 @@ void main() {
     );
 
     final result = await assembler.assemble(
-      context: HookProviderContext(cli: CliTool.claude),
+      context: HookProviderContext(cli: const AgentId('claude')),
       providers: [
         _Provider('required', [required]),
         _Provider('plugin', [optional], optional: true),
@@ -220,7 +221,7 @@ void main() {
       );
 
       final result = await assembler.assemble(
-        context: HookProviderContext(cli: CliTool.claude),
+        context: HookProviderContext(cli: const AgentId('claude')),
         providers: [
           _Provider('extension', [optional], optional: true),
           _Provider('required', [required]),
@@ -271,7 +272,7 @@ void main() {
       );
 
       final result = await assembler.assemble(
-        context: HookProviderContext(cli: CliTool.claude),
+        context: HookProviderContext(cli: const AgentId('claude')),
         providers: [
           _Provider('extension-provider', [first], optional: true),
           _Provider('plugin-provider', [second], optional: true),
@@ -305,7 +306,7 @@ void main() {
 
     expect(
       () => assembler.assemble(
-        context: HookProviderContext(cli: CliTool.opencode),
+        context: HookProviderContext(cli: const AgentId('opencode')),
         providers: [
           _Provider('user-library', [contribution]),
         ],
@@ -323,7 +324,10 @@ void main() {
   test('bus awareness contributes sessionStart for Claude', () async {
     const member = TeamMemberConfig(id: 'implementer', name: 'Implementer');
     final result = await assembler.assemble(
-      context: HookProviderContext(cli: CliTool.claude, member: member),
+      context: HookProviderContext(
+        cli: const AgentId('claude'),
+        member: member,
+      ),
       providers: [BusAwarenessHookContributionProvider()],
     );
     expect(result.entries.map((entry) => entry.event), [
@@ -336,7 +340,7 @@ void main() {
     const member = TeamMemberConfig(id: 'implementer', name: 'Implementer');
     final result = await assembler.assemble(
       context: HookProviderContext(
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         member: member,
         supportsHttp: false,
       ),
@@ -348,7 +352,7 @@ void main() {
 
   test('filters unsupported managed endpoint events for Cursor', () async {
     final result = await assembler.assemble(
-      context: HookProviderContext(cli: CliTool.cursor),
+      context: HookProviderContext(cli: const AgentId('cursor')),
       providers: [
         BusIdleHookContributionProvider(
           endpoint: const MemberBusIdleEndpoint(url: 'http://127.0.0.1:1/idle'),
@@ -365,7 +369,7 @@ void main() {
     () async {
       final result = await assembler.assemble(
         context: HookProviderContext(
-          cli: CliTool.opencode,
+          cli: const AgentId('opencode'),
           supportsHttp: false,
         ),
         providers: [
@@ -399,7 +403,7 @@ void main() {
   test('managed provider failure is fail closed', () {
     expect(
       () => assembler.assemble(
-        context: HookProviderContext(cli: CliTool.claude),
+        context: HookProviderContext(cli: const AgentId('claude')),
         providers: [_Provider.failure('managed')],
       ),
       throwsA(
@@ -416,7 +420,7 @@ void main() {
     'optional plugin failure is a warning and does not discard other hooks',
     () async {
       final result = await assembler.assemble(
-        context: HookProviderContext(cli: CliTool.claude),
+        context: HookProviderContext(cli: const AgentId('claude')),
         providers: [
           _Provider.failure('plugin', optional: true),
           _Provider('managed', [

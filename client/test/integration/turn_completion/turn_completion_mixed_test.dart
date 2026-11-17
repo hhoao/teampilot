@@ -40,7 +40,7 @@ Future<({String sessionId, ChatCubit cubit})> openCursorMixedSession({
     sessionTeam: kCursorMixedTeam.id,
     rosterMembers: kCursorMixedTeam.members,
     memberClis: {
-      for (final m in kCursorMixedTeam.members) m.id: CliTool.cursor,
+      for (final m in kCursorMixedTeam.members) m.id: const AgentId('cursor'),
     },
   )).session;
   await cubit.requestOpenSession(

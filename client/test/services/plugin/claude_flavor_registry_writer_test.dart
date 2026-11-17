@@ -4,13 +4,13 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/plugin.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/registry/capabilities/plugin_capability.dart';
 import 'package:teampilot/services/cli/registry/capabilities/plugin_manifest_paths.dart';
 import 'package:teampilot/services/cli/registry/plugins/claude_flavor_registry_writer.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/launch_manifest.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/manifest_filesystem.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/in_memory_filesystem.dart';
 
@@ -89,7 +89,7 @@ void main() {
       ).write(
         configDir: configDir,
         memberPluginsDir: memberPluginsDir,
-        tool: CliTool.claude,
+        tool: const AgentId('claude'),
         enabledIds: const ['owner/demo-plugin'],
         paths: claudePluginManifestPaths,
         catalog: catalog,
@@ -161,7 +161,7 @@ void main() {
       await ClaudeFlavorRegistryWriter(fs: staging, teampilotRoot: '/tp').write(
         configDir: '/session',
         memberPluginsDir: memberPluginsDir,
-        tool: CliTool.cursor,
+        tool: const AgentId('cursor'),
         enabledIds: const ['owner/demo-plugin'],
         paths: cursorPluginManifestPaths,
         catalog: [

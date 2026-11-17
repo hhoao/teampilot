@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/chat/rewind/rewind_capability.dart';
 import 'package:teampilot/services/chat/rewind/seat_rewind_policy.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/post_frame_test_harness.dart';
 
@@ -57,7 +57,7 @@ void main() {
     final result = policy().evaluate(
       session: session(),
       memberId: null,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       acp: true,
     );
 
@@ -70,7 +70,7 @@ void main() {
     final result = policy().evaluate(
       session: session(mixed: true),
       memberId: 'm1',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       acp: false,
     );
 
@@ -82,7 +82,7 @@ void main() {
     final result = policy(contextFor: (_) => null).evaluate(
       session: session(),
       memberId: null,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       acp: false,
     );
 
@@ -94,7 +94,7 @@ void main() {
     final result = policy(capability: RewindCapability.unavailable).evaluate(
       session: session(),
       memberId: null,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       acp: false,
     );
 
@@ -103,13 +103,14 @@ void main() {
   });
 
   test('ssh windows remote is denied (unsupportedBackend)', () {
-    final windows = RuntimeTarget.ssh('profile', label: 'SSH').copyWith(
-      remoteOs: RemoteOs.windows,
-    );
+    final windows = RuntimeTarget.ssh(
+      'profile',
+      label: 'SSH',
+    ).copyWith(remoteOs: RemoteOs.windows);
     final result = policy(target: windows).evaluate(
       session: session(),
       memberId: null,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       acp: false,
     );
 
@@ -118,13 +119,14 @@ void main() {
   });
 
   test('ssh posix remote with git available is allowed', () {
-    final posix = RuntimeTarget.ssh('profile', label: 'SSH').copyWith(
-      remoteOs: RemoteOs.posix,
-    );
+    final posix = RuntimeTarget.ssh(
+      'profile',
+      label: 'SSH',
+    ).copyWith(remoteOs: RemoteOs.posix);
     final result = policy(target: posix).evaluate(
       session: session(),
       memberId: null,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       acp: false,
     );
 
@@ -136,23 +138,24 @@ void main() {
   // ssh plane, so an ssh target with git must be eligible. Task 6 removed the
   // old mobile/remote denials; this keeps them from coming back.
   test('ssh work plane with git is eligible (mobile enablement)', () {
-    final result = policy(
-      target: const RuntimeTarget(
-        id: 'ssh:phone',
-        label: 'Phone',
-        kind: RuntimeKind.ssh,
-      ),
-      capability: const RewindCapability(
-        available: true,
-        version: '2.43',
-        pathspecFromFile: true,
-      ),
-    ).evaluate(
-      session: session(),
-      memberId: null,
-      cli: CliTool.claude,
-      acp: false,
-    );
+    final result =
+        policy(
+          target: const RuntimeTarget(
+            id: 'ssh:phone',
+            label: 'Phone',
+            kind: RuntimeKind.ssh,
+          ),
+          capability: const RewindCapability(
+            available: true,
+            version: '2.43',
+            pathspecFromFile: true,
+          ),
+        ).evaluate(
+          session: session(),
+          memberId: null,
+          cli: const AgentId('claude'),
+          acp: false,
+        );
     expect(result.allowed, isTrue);
   });
 }

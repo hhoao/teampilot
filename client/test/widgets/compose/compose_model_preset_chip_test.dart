@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/pages/home_workspace/workspace/workspace_chat_landing_palette.dart';
 import 'package:teampilot/widgets/compose/compose_menu_chip.dart';
 import 'package:teampilot/widgets/compose/compose_model_preset_chip.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 final _palette = WorkspaceChatLandingPalette(ColorScheme.light());
 
@@ -26,7 +26,7 @@ void main() {
       expect(
         simpleLaunchChipLabel(
           presetName: 'Work',
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           provider: 'claude-official',
           model: 'opus',
           emptyLabel: 'Use preset',
@@ -39,7 +39,7 @@ void main() {
       expect(
         simpleLaunchChipLabel(
           presetName: null,
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           provider: 'claude-official',
           model: 'opus',
           emptyLabel: 'Use preset',
@@ -52,7 +52,7 @@ void main() {
       expect(
         simpleLaunchChipLabel(
           presetName: null,
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           provider: 'claude-official',
           model: null,
           emptyLabel: 'Use preset',
@@ -65,7 +65,7 @@ void main() {
       expect(
         simpleLaunchChipLabel(
           presetName: null,
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           provider: null,
           model: null,
           emptyLabel: 'Use preset',

@@ -1,6 +1,5 @@
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot/models/hook_entry.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/services/hook/import/hook_import_parser.dart';
@@ -170,7 +169,7 @@ void main() {
     // The import dialog builds its CLI dropdown from supportedCliIds, while
     // parseJson dispatches through the private _dialects table. They must stay
     // in lockstep: an id listed here must have a dialect, and every id must
-    // map to a CliTool (the dropdown is TpSelect<CliTool>).
+    // map to an agent identity (the dropdown is TpSelect<AgentIdentityRef>).
     test('listed ids are distinct and each resolves a dialect', () async {
       final ids = HookImportParser.supportedCliIds;
       expect(ids.map((id) => id.value).toSet().length, ids.length);
@@ -181,7 +180,11 @@ void main() {
           isFalse,
           reason: '${id.value} is listed but has no dialect',
         );
-        expect(cliToolOf(id), isNotNull, reason: '${id.value} has no CliTool');
+        expect(
+          AppAgentRegistry.instance.builtInIds,
+          contains(id),
+          reason: '${id.value} has no registered agent',
+        );
       }
     });
 

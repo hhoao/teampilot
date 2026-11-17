@@ -261,8 +261,12 @@ void main() {
     );
 
     // team() 的 manifest 是 claude + mixed；覆盖成 codex + native 应优先。
-    await service.clone(team(), teamMode: TeamMode.native, cli: CliTool.codex);
+    await service.clone(
+      team(),
+      teamMode: TeamMode.native,
+      cli: const AgentId('codex'),
+    );
     expect(createdMode, TeamMode.native);
-    expect(createdCli, CliTool.codex);
+    expect(createdCli, const AgentId('codex'));
   });
 }

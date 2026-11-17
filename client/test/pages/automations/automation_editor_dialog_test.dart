@@ -31,15 +31,15 @@ import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
 import 'package:teampilot/services/expert_hub/composite_expert_hub_source.dart';
 import 'package:teampilot/services/expert_hub/expert_hub_source.dart';
 import 'package:shared_ui/shared_ui.dart';
+import 'package:teampilot/services/expert_hub/local_expert_store.dart';
+import 'package:teampilot/services/storage/app_paths.dart';
+import 'package:teampilot/services/storage/home_storage.dart';
 
 import '../../support/automation_test_fixtures.dart';
 import '../../support/desktop_app_harness.dart';
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
 import '../../support/stub_member_roster_service.dart';
-import 'package:teampilot/services/expert_hub/local_expert_store.dart';
-import 'package:teampilot/services/storage/app_paths.dart';
-import 'package:teampilot/services/storage/home_storage.dart';
 
 const _testPresetId = 'preset-test';
 
@@ -105,7 +105,7 @@ ChatCubit _chatCubitWithSessions(List<AppSession> sessions) {
 
 AppSession _simpleSession(
   String id, {
-  required CliTool cli,
+  required AgentIdentityRef cli,
   String display = 'Session',
 }) => AppSession(
   sessionId: id,
@@ -1439,7 +1439,7 @@ void main() {
     final chatCubit = _chatCubitWithSessions([
       _simpleSession(
         'sess-codex',
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         display: 'Codex session',
       ),
     ]);
@@ -1486,7 +1486,7 @@ void main() {
     final chatCubit = _chatCubitWithSessions([
       _simpleSession(
         'sess-codex',
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         display: 'Codex session',
       ),
     ]);
@@ -1540,12 +1540,12 @@ void main() {
     final chatCubit = _chatCubitWithSessions([
       _simpleSession(
         'sess-codex',
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         display: 'Codex session',
       ),
       _simpleSession(
         'sess-claude',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         display: 'Claude session',
       ),
     ]);
@@ -1600,7 +1600,7 @@ void main() {
     final chatCubit = _chatCubitWithSessions([
       _simpleSession(
         'sess-codex',
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         display: 'Codex session',
       ),
     ]);
@@ -1643,7 +1643,7 @@ void main() {
     final chatCubit = _chatCubitWithSessions([
       _simpleSession(
         'sess-codex',
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         display: 'Codex session',
       ),
     ]);

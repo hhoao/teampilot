@@ -15,7 +15,7 @@ void main() {
   test('CN capability exposes only the qoder-cn preset', () {
     const cap = QoderProviderCapability(flavor: QoderFlavor.cn);
 
-    expect(cap.catalogCli, CliTool.qoderCn);
+    expect(cap.catalogCli, const AgentId('qoder-cn'));
     expect(cap.defaultOfficialProviderId, 'qoder-cn');
     expect(cap.loginExecutableName, 'qoderclicn');
     expect(cap.presets, hasLength(1));
@@ -75,7 +75,7 @@ void main() {
           paths: service,
           catalog: service,
         ),
-        CliTool.qoderCn,
+        const AgentId('qoder-cn'),
       ),
     );
 

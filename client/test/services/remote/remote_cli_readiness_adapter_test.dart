@@ -2,12 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/cli_binary_kind.dart';
 import 'package:teampilot/models/runtime_target.dart';
 import 'package:teampilot/models/ssh_profile.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/remote_cli_installer.dart';
 import 'package:teampilot/services/cli/registry/capabilities/cli_executable_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/remote/remote_cli_readiness.dart';
 import 'package:teampilot/services/ssh/ssh_client_factory.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   const target = RuntimeTarget(
@@ -66,7 +66,7 @@ void main() {
 
       final result = await service.probe(
         target: target,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         kind: CliBinaryKind.adapter,
       );
 
@@ -85,7 +85,7 @@ void main() {
 
     final result = await service.probe(
       target: target,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       kind: CliBinaryKind.adapter,
     );
 
@@ -104,7 +104,7 @@ void main() {
 
     final result = await service.probe(
       target: target,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       kind: CliBinaryKind.adapter,
     );
 
@@ -124,7 +124,7 @@ void main() {
 
     final result = await service.install(
       target: target,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       kind: CliBinaryKind.adapter,
     );
 
@@ -145,7 +145,7 @@ void main() {
 
       final result = await service.install(
         target: target,
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
         kind: CliBinaryKind.adapter,
       );
 

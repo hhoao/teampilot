@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/registry/capabilities/headless_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/post_frame_test_harness.dart';
 
@@ -10,10 +10,10 @@ void main() {
 
   test('CLIs with real credential/config provisioning expose a capability', () {
     for (final cli in [
-      CliTool.claude,
-      CliTool.codex,
-      CliTool.opencode,
-      CliTool.flashskyai,
+      const AgentId('claude'),
+      const AgentId('codex'),
+      const AgentId('opencode'),
+      const AgentId('flashskyai'),
     ]) {
       expect(
         registry.capability<HeadlessCapability>(cli),
@@ -28,7 +28,9 @@ void main() {
     () async {
       setUpTestAppStorage();
       addTearDown(tearDownTestAppStorage);
-      final cap = registry.capability<HeadlessCapability>(CliTool.cursor);
+      final cap = registry.capability<HeadlessCapability>(
+        const AgentId('cursor'),
+      );
       expect(cap, isNotNull);
       final result = await cap!.provision(
         const HeadlessProvisionContext(

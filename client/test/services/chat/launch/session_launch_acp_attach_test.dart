@@ -235,7 +235,7 @@ void main() {
 
       await service.attachAcpRuntime(job, session);
 
-      expect(seenTool, CliTool.codex);
+      expect(seenTool, const AgentId('codex'));
       expect(tab.acpRuntime, isNotNull);
     },
   );
@@ -353,7 +353,7 @@ void main() {
       sessionId: 's1',
       workspaceId: 'w1',
       sessionTeam: team.id,
-      members: const [
+      members: [
         SessionMemberBinding(
           rosterMemberId: 'lead',
           taskId: 'task-lead',
@@ -382,7 +382,7 @@ void main() {
     final handled = await service.attachMemberAcpRuntime(job, session, (
       team: team,
       member: member,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
     ));
 
     expect(handled, isTrue);
@@ -425,7 +425,8 @@ class _Host implements SessionLaunchHost {
   final AcpChatStrings? Function(AgentIdentityRef)? acpStrings;
 
   @override
-  AcpChatStrings? Function(AgentIdentityRef tool)? get acpChatStrings => acpStrings;
+  AcpChatStrings? Function(AgentIdentityRef tool)? get acpChatStrings =>
+      acpStrings;
 
   @override
   SessionLifecycleService get lifecycle => _FakeLifecycle();

@@ -3,15 +3,15 @@ import 'dart:io';
 
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/claude/capabilities/history/compatible_jsonl.dart';
 import 'package:teampilot/services/cli/registry/capabilities/ai_history_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 /// Per-fixture expected consumed flags (true = produced or mutated a message).
-const _expectedConsumed = {
-  CliTool.claude: [true, true, true, true],
-  CliTool.codex: [
+final _expectedConsumed = {
+  const AgentId('claude'): [true, true, true, true],
+  const AgentId('codex'): [
     false, // session_meta
     false, // turn_context
     false, // user_message with environment_context
@@ -23,13 +23,13 @@ const _expectedConsumed = {
     false, // token_count
     false, // task_complete
   ],
-  CliTool.cursor: [
+  const AgentId('cursor'): [
     true, // user text
     true, // assistant tool_use
     true, // assistant text (merges into previous)
     false, // turn_ended
   ],
-  CliTool.flashskyai: [
+  const AgentId('flashskyai'): [
     true, // user text
     true, // assistant tool_use (adds msg_d32cf90b…)
     true, // assistant tool_use (merges into previous)
@@ -75,10 +75,10 @@ void main() {
   final registry = CliToolRegistry.builtIn();
 
   for (final (cli, fixture) in [
-    (CliTool.claude, 'claude/basic.jsonl'),
-    (CliTool.codex, 'codex/basic.jsonl'),
-    (CliTool.cursor, 'cursor/agent_transcript_no_tool_id.jsonl'),
-    (CliTool.flashskyai, 'flashskyai/streamed_tools.jsonl'),
+    (const AgentId('claude'), 'claude/basic.jsonl'),
+    (const AgentId('codex'), 'codex/basic.jsonl'),
+    (const AgentId('cursor'), 'cursor/agent_transcript_no_tool_id.jsonl'),
+    (const AgentId('flashskyai'), 'flashskyai/streamed_tools.jsonl'),
   ]) {
     test(
       '$cli: lineAppend replays fixture identically to full parse',
@@ -88,7 +88,7 @@ void main() {
         final bytes = utf8.encode(content);
         final adapterMessages = await capability.adapter.parse(
           AiTranscriptBundle(
-            adapterId: cli.name,
+            adapterId: cli.value,
             fragments: [AiTranscriptFragment(name: 't.jsonl', bytes: bytes)],
           ),
         );
@@ -155,7 +155,7 @@ void main() {
     'claude: tool_result-only event mutates without adding and is idempotent',
     () async {
       final capability = registry.capability<AiHistoryCapability>(
-        CliTool.claude,
+        const AgentId('claude'),
       )!;
       final messages = <AiMessage>[];
       var seq = 0;
@@ -220,7 +220,7 @@ void main() {
     'cursor: tool_result-only event mutates without adding and is idempotent',
     () async {
       final capability = registry.capability<AiHistoryCapability>(
-        CliTool.cursor,
+        const AgentId('cursor'),
       )!;
       final messages = <AiMessage>[];
       var seq = 0;
@@ -283,7 +283,7 @@ void main() {
     'claude: discarded id-less events do not consume fallback ids',
     () async {
       final capability = registry.capability<AiHistoryCapability>(
-        CliTool.claude,
+        const AgentId('claude'),
       )!;
       final messages = <AiMessage>[];
       var seq = 0;
@@ -302,7 +302,7 @@ void main() {
     'cursor: discarded id-less events do not consume fallback ids',
     () async {
       final capability = registry.capability<AiHistoryCapability>(
-        CliTool.cursor,
+        const AgentId('cursor'),
       )!;
       final messages = <AiMessage>[];
       var seq = 0;

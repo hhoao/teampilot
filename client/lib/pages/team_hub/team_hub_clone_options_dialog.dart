@@ -1,5 +1,4 @@
 import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_ui/shared_ui.dart';
 
@@ -28,10 +27,7 @@ Future<TeamHubCloneOptions?> resolveTeamHubCloneOptions(
   DiscoverableTeam team,
 ) async {
   if (team.teamModeDeclared && team.cliDeclared) {
-    return TeamHubCloneOptions(
-      teamMode: team.teamMode,
-      cli: team.cli,
-    );
+    return TeamHubCloneOptions(teamMode: team.teamMode, cli: team.cli);
   }
   return showTpDialog<TeamHubCloneOptions>(
     context: context,
@@ -58,7 +54,7 @@ class _TeamHubCloneOptionsDialogState extends State<TeamHubCloneOptionsDialog> {
   void initState() {
     super.initState();
     _mode = widget.team.teamMode;
-    _cli = legacyCliOf(widget.team.cli);
+    _cli = widget.team.cli;
   }
 
   void _confirm() => Navigator.of(

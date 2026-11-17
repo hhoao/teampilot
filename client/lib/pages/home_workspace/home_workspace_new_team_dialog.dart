@@ -1,13 +1,13 @@
-import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot/models/agent_identity.dart';
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
+
 import '../../services/workspace/workspace_pane_policy.dart';
 import '../../widgets/app_toast/app_toast.dart';
-
 import '../../cubits/ai_feature_settings_cubit.dart';
 import '../../cubits/app_provider_cubit.dart';
 import '../../cubits/cli_presets_cubit.dart';
@@ -90,7 +90,7 @@ class _HomeNewTeamDialogState extends State<HomeNewTeamDialog> {
   late final TextEditingController _nameController;
   _TeamCreationMethod _creationMethod = _TeamCreationMethod.custom;
   TeamMode? _mode;
-  AgentIdentityRef _cli = kDefaultCli;
+  AgentIdentityRef _cli = kDefaultAgentId;
   String _providerId = '';
   final _formKey = GlobalKey<TpFormState>();
   bool _didSeedProvider = false;
@@ -295,7 +295,7 @@ class _HomeNewTeamDialogState extends State<HomeNewTeamDialog> {
       setState(() {
         _genProgress = 1.0;
         _draft = draft;
-        _cli = legacyCliOf(setting.cli);
+        _cli = setting.cli;
         _providerId = setting.providerId;
       });
       // Auto-create the team from the streamed draft and close the dialog.

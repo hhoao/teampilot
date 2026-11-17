@@ -1,21 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_ui/shared_ui.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
+
 import '../../../../cubits/cli_presets_cubit.dart';
 import '../../../../l10n/l10n_extensions.dart';
 import '../../../../models/cli_preset.dart';
-import '../../../../models/team_config.dart';
 import '../../../../services/cli/registry/cli_display_name.dart';
 import '../../../../services/cli/registry/cli_tool_registry_scope.dart';
 import 'cli_preset_edit_dialog.dart';
 import 'cli_preset_provider_navigation.dart';
-import 'package:shared_ui/shared_ui.dart';
 
 class CliPresetsManageDialog extends StatelessWidget {
   const CliPresetsManageDialog({this.lockCli, super.key});
 
   /// When non-null, passed through to [CliPresetEditDialog] to lock the CLI
   /// dropdown. Used in native mode to restrict presets to the team CLI.
-  final CliTool? lockCli;
+  final AgentIdentityRef? lockCli;
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +70,7 @@ class CliPresetsManageDialog extends StatelessWidget {
   }
 
   void _openProviders(BuildContext context) {
-    openCliPresetProviderConfig(context, cli: lockCli ?? kDefaultCli);
+    openCliPresetProviderConfig(context, cli: lockCli ?? kDefaultAgentId);
   }
 
   void _openAddDialog(BuildContext context) {

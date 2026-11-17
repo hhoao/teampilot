@@ -38,7 +38,11 @@ void main() {
     final repo = InMemoryAppSettingsRepository();
     await repo.saveAiFeatureSetting(
       AiFeatureId.teamGenerate,
-      const AiFeatureSetting(cli: AgentId('codex'), providerId: 'p', model: 'm'),
+      const AiFeatureSetting(
+        cli: AgentId('codex'),
+        providerId: 'p',
+        model: 'm',
+      ),
     );
     final all = await repo.loadAiFeatureSettings();
     expect(all[AiFeatureId.teamGenerate]!.cli, const AgentId('codex'));

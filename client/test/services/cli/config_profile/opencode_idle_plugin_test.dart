@@ -15,6 +15,7 @@ import 'package:teampilot/services/cli/opencode/capabilities/idle_plugin.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_config.dart';
+
 import '../../../support/in_memory_filesystem.dart';
 
 void main() {
@@ -22,7 +23,7 @@ void main() {
     OpencodeProviderCapability capability,
     ConfigProfileLaunchContext ctx,
   ) => capability.materializeSessionHome(
-    sessionHomeContextFromLaunch(ctx, CliTool.opencode),
+    sessionHomeContextFromLaunch(ctx, const AgentId('opencode')),
   );
 
   Future<SessionHomeContribution> materializeOpenCode(
@@ -309,7 +310,7 @@ void main() {
         basePath: base.path,
         fs: fs,
         storage: fakeHomeStorage(),
-      ).saveProviders(const AgentId('opencode'), const [
+      ).saveProviders(const AgentId('opencode'), [
         AppProviderConfig(
           id: 'team-openai',
           cli: AgentId('opencode'),

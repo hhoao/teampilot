@@ -1,12 +1,11 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/cubits/ssh_profile_cubit.dart';
 import 'package:teampilot/models/ssh_profile.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/repositories/ssh_profile_repository.dart';
 import 'package:teampilot/repositories/vault_repository.dart';
@@ -17,6 +16,7 @@ import 'package:teampilot/services/vault/encrypted_vault_backend.dart';
 import 'package:teampilot/services/vault/keychain_vault_backend.dart';
 import 'package:teampilot/services/vault/vault_crypto.dart';
 import 'package:teampilot/services/vault/vault_service.dart';
+
 import '../support/test_runtime_context.dart';
 import '../support/in_memory_filesystem.dart';
 
@@ -161,8 +161,8 @@ void main() {
       profileRepository: repository,
       credentialStore: InMemorySshCredentialStore(),
       locateRemoteCliPaths: (_) async => {
-        CliTool.claude: '/remote/bin/claude',
-        CliTool.flashskyai: '/remote/bin/flashskyai',
+        const AgentId('claude'): '/remote/bin/claude',
+        const AgentId('flashskyai'): '/remote/bin/flashskyai',
       },
       onRemoteCliLocated: (cli, path) async {
         appliedCli = cli;
@@ -176,7 +176,7 @@ void main() {
     await cubit.selectProfile('p1');
     await flushDiscovery();
 
-    expect(appliedCli, CliTool.flashskyai);
+    expect(appliedCli, const AgentId('flashskyai'));
     expect(appliedPath, '/remote/bin/flashskyai');
   });
 
@@ -185,7 +185,8 @@ void main() {
     final cubit = SshProfileCubit(
       profileRepository: repo,
       credentialStore: InMemorySshCredentialStore(),
-      locateRemoteCliPaths: (_) => Completer<Map<CliTool, String>>().future,
+      locateRemoteCliPaths: (_) =>
+          Completer<Map<AgentIdentityRef, String>>().future,
       onRemoteCliLocated: (_, _) async {},
       enableRemoteCliDiscovery: () => true,
     );
@@ -205,7 +206,7 @@ void main() {
       credentialStore: InMemorySshCredentialStore(),
       locateRemoteCliPaths: (_) async {
         locateCalls++;
-        return const {CliTool.claude: '/remote/bin/claude'};
+        return {const AgentId('claude'): '/remote/bin/claude'};
       },
       onRemoteCliLocated: (_, _) async {},
       enableRemoteCliDiscovery: () => true,
@@ -228,7 +229,7 @@ void main() {
       fs: fs,
       filePath: '/app-data/remote-cli-paths.json',
     );
-    await cache.save('p1', const {CliTool.claude: '/remote/bin/claude'});
+    await cache.save('p1', {const AgentId('claude'): '/remote/bin/claude'});
 
     var locateCalls = 0;
     final applied = <AgentIdentityRef, String>{};
@@ -238,7 +239,7 @@ void main() {
       remoteCliPathCache: cache,
       locateRemoteCliPaths: (_) async {
         locateCalls++;
-        return const {CliTool.claude: '/fresh/claude'};
+        return {const AgentId('claude'): '/fresh/claude'};
       },
       onRemoteCliLocated: (cli, path) async {
         applied[cli] = path;
@@ -251,7 +252,7 @@ void main() {
     await flushDiscovery();
 
     expect(locateCalls, 0);
-    expect(applied, const {CliTool.claude: '/remote/bin/claude'});
+    expect(applied, {const AgentId('claude'): '/remote/bin/claude'});
   });
 
   test('discovery miss locates, caches, then applies', () async {
@@ -268,7 +269,7 @@ void main() {
       credentialStore: InMemorySshCredentialStore(),
       remoteCliPathCache: cache,
       locateRemoteCliPaths: (_) async {
-        return const {CliTool.claude: '/remote/bin/claude'};
+        return {const AgentId('claude'): '/remote/bin/claude'};
       },
       onRemoteCliLocated: (cli, path) async {
         applied[cli] = path;
@@ -280,9 +281,9 @@ void main() {
     await cubit.load();
     await flushDiscovery();
 
-    expect(applied, const {CliTool.claude: '/remote/bin/claude'});
-    expect(await cache.load('p1'), const {
-      CliTool.claude: '/remote/bin/claude',
+    expect(applied, {const AgentId('claude'): '/remote/bin/claude'});
+    expect(await cache.load('p1'), {
+      const AgentId('claude'): '/remote/bin/claude',
     });
   });
 
@@ -310,7 +311,7 @@ void main() {
         fs: InMemoryFilesystem(),
         filePath: '/app-data/remote-cli-paths.json',
       );
-      await cache.save('p1', const {CliTool.claude: '/remote/bin/claude'});
+      await cache.save('p1', {const AgentId('claude'): '/remote/bin/claude'});
 
       final cubit = SshProfileCubit(
         profileRepository: repository,
@@ -356,7 +357,7 @@ void main() {
       fs: InMemoryFilesystem(),
       filePath: '/app-data/remote-cli-paths.json',
     );
-    await cache.save('p1', const {CliTool.claude: '/remote/bin/claude'});
+    await cache.save('p1', {const AgentId('claude'): '/remote/bin/claude'});
 
     final cubit = SshProfileCubit(
       profileRepository: repository,
@@ -376,8 +377,8 @@ void main() {
       ),
     );
 
-    expect(await cache.load('p1'), const {
-      CliTool.claude: '/remote/bin/claude',
+    expect(await cache.load('p1'), {
+      const AgentId('claude'): '/remote/bin/claude',
     });
   });
 
@@ -440,8 +441,8 @@ void main() {
 
       // The old probe completes last with old-host paths: it must neither
       // save them into the (just invalidated) cache nor apply them.
-      locator.pending[0].complete(const {
-        CliTool.claude: '/old-host/bin/claude',
+      locator.pending[0].complete({
+        const AgentId('claude'): '/old-host/bin/claude',
       });
       await flushDiscovery();
 
@@ -449,14 +450,14 @@ void main() {
       expect(applied, isEmpty);
 
       // The fresh discovery for the new host applies normally.
-      locator.pending[1].complete(const {
-        CliTool.claude: '/new-host/bin/claude',
+      locator.pending[1].complete({
+        const AgentId('claude'): '/new-host/bin/claude',
       });
       await flushDiscovery();
 
       expect(applied, ['claude:/new-host/bin/claude']);
-      expect(await cache.load('p1'), const {
-        CliTool.claude: '/new-host/bin/claude',
+      expect(await cache.load('p1'), {
+        const AgentId('claude'): '/new-host/bin/claude',
       });
     },
   );
@@ -512,13 +513,13 @@ void main() {
       await cubit.selectProfile('p2');
       await flushDiscovery();
       expect(locator.pending, hasLength(2));
-      locator.pending[1].complete(const {CliTool.claude: '/p2/bin/claude'});
+      locator.pending[1].complete({const AgentId('claude'): '/p2/bin/claude'});
       await flushDiscovery();
 
       expect(applied, ['claude:/p2/bin/claude']);
 
       // p1's late result must not interleave or overwrite p2's applied paths.
-      locator.pending[0].complete(const {CliTool.claude: '/p1/bin/claude'});
+      locator.pending[0].complete({const AgentId('claude'): '/p1/bin/claude'});
       await flushDiscovery();
 
       expect(applied, ['claude:/p2/bin/claude']);
@@ -765,10 +766,10 @@ void main() {
 }
 
 class _ScriptedRemoteCliLocator {
-  final pending = <Completer<Map<CliTool, String>>>[];
+  final pending = <Completer<Map<AgentIdentityRef, String>>>[];
 
-  Future<Map<CliTool, String>> call(SshProfile profile) {
-    final completer = Completer<Map<CliTool, String>>();
+  Future<Map<AgentIdentityRef, String>> call(SshProfile profile) {
+    final completer = Completer<Map<AgentIdentityRef, String>>();
     pending.add(completer);
     return completer.future;
   }

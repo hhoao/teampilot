@@ -1,5 +1,5 @@
 import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot/models/agent_identity.dart';
+
 import '../../../../models/cli_binary_kind.dart';
 import '../../../../models/cli_preset.dart';
 import '../../../../models/landing_launch_context.dart';
@@ -18,10 +18,8 @@ import '../session/team_config_launch_validator.dart';
 import 'local_binary_requirements.dart';
 
 /// Answers whether a local binary is known (configured path or discovery).
-typedef LocalBinaryKnown = bool Function(
-  AgentIdentityRef cli,
-  CliBinaryKind kind,
-);
+typedef LocalBinaryKnown =
+    bool Function(AgentIdentityRef cli, CliBinaryKind kind);
 
 /// Why compose landing cannot start a team session yet.
 sealed class WorkspaceLandingLaunchBlock {
@@ -177,17 +175,15 @@ class WorkspaceLandingLaunchGate {
         ? localBinaryRequirementsForSimpleLaunch(
             workspace: workspace,
             projectFolderPath: draft.projectFolderPath ?? '',
-            cli: legacyCliOf(
-              resolveLandingSimpleLaunchIdentity(
-                presets: globalPresets,
-                presetId: draft.presetId,
-                cli: draft.cli == null ? null : legacyCliOf(draft.cli!),
-                provider: draft.provider,
-                model: draft.model,
-                effort: draft.effort,
-                expertKey: draft.expertKey,
-              ).cli,
-            ),
+            cli: resolveLandingSimpleLaunchIdentity(
+              presets: globalPresets,
+              presetId: draft.presetId,
+              cli: draft.cli,
+              provider: draft.provider,
+              model: draft.model,
+              effort: draft.effort,
+              expertKey: draft.expertKey,
+            ).cli,
             requestedAcp: draft.acp,
             home: _home,
             usesPosixPaths: _storage.usesPosixPaths,
@@ -221,17 +217,15 @@ class WorkspaceLandingLaunchGate {
     List<CliPreset> globalPresets = const [],
   }) {
     if (draft.isPersonal) {
-      final cli = legacyCliOf(
-        resolveLandingSimpleLaunchIdentity(
-          presets: globalPresets,
-          presetId: draft.presetId,
-          cli: draft.cli == null ? null : legacyCliOf(draft.cli!),
-          provider: draft.provider,
-          model: draft.model,
-          effort: draft.effort,
-          expertKey: draft.expertKey,
-        ).cli,
-      );
+      final cli = resolveLandingSimpleLaunchIdentity(
+        presets: globalPresets,
+        presetId: draft.presetId,
+        cli: draft.cli,
+        provider: draft.provider,
+        model: draft.model,
+        effort: draft.effort,
+        expertKey: draft.expertKey,
+      ).cli;
       final target = projectFolderTarget(
         workspace: workspace,
         projectFolderPath: draft.projectFolderPath ?? '',
@@ -370,7 +364,7 @@ class WorkspaceLandingLaunchGate {
     final identity = resolveLandingSimpleLaunchIdentity(
       presets: globalPresets,
       presetId: draft.presetId,
-      cli: draft.cli == null ? null : legacyCliOf(draft.cli!),
+      cli: draft.cli,
       provider: draft.provider,
       model: draft.model,
       effort: draft.effort,
@@ -378,7 +372,7 @@ class WorkspaceLandingLaunchGate {
     final requirements = remoteCliRequirementsForSimpleLaunch(
       workspace: workspace,
       projectFolderPath: projectFolderPath,
-      cli: legacyCliOf(identity.cli),
+      cli: identity.cli,
       requestedAcp: draft.acp,
       selectableTargets: selectableTargets,
       home: home,

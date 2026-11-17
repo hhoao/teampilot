@@ -25,7 +25,7 @@ void main() {
         AcpChatRuntimeCubit(
           runtime: runtime,
           sessionId: 'sess-acp',
-          tool: CliTool.claude,
+          tool: const AgentId('claude'),
         )..ensureStrings(
           const AcpChatStrings(
             launchFailedVersion: 'v',
@@ -250,7 +250,7 @@ AppSession _mixedAcpSession() => AppSession(
   sessionId: 'sess-mixed',
   workspaceId: 'ws',
   sessionTeam: 'team-1',
-  members: const [
+  members: [
     SessionMemberBinding(
       rosterMemberId: 'team-lead',
       taskId: 't1',

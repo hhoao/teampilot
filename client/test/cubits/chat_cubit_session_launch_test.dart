@@ -19,12 +19,12 @@ import 'package:teampilot/services/expert_hub/expert_member_materializer.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/storage/launch_profile_provisioner.dart';
 import 'package:teampilot/utils/team/team_member_naming.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 
 import '../support/fake_terminal_session.dart';
 import '../support/fixed_resume_lifecycle_service.dart';
 import '../support/post_frame_test_harness.dart';
 import '../support/test_runtime_context.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 
 String _testExecutable() => 'flashskyai';
 
@@ -78,7 +78,7 @@ void main() {
       rosterMembers: team.members,
       seedClaudeMemberAcp: false,
 
-      memberClis: {for (final m in team.members) m.id: CliTool.claude},
+      memberClis: {for (final m in team.members) m.id: const AgentId('claude')},
     )).session;
     final chatCubit = ChatCubit(
       executableResolver: _testExecutable,
@@ -279,7 +279,9 @@ void main() {
         rosterMembers: team.members,
         seedClaudeMemberAcp: false,
 
-        memberClis: {for (final m in team.members) m.id: CliTool.claude},
+        memberClis: {
+          for (final m in team.members) m.id: const AgentId('claude'),
+        },
       );
       final cubit = ChatCubit(
         executableResolver: _testExecutable,
@@ -345,7 +347,9 @@ void main() {
         rosterMembers: team.members,
         seedClaudeMemberAcp: false,
 
-        memberClis: {for (final m in team.members) m.id: CliTool.claude},
+        memberClis: {
+          for (final m in team.members) m.id: const AgentId('claude'),
+        },
       );
       final cubit = ChatCubit(
         executableResolver: _testExecutable,
@@ -475,7 +479,7 @@ void main() {
       rosterMembers: team.members,
       seedClaudeMemberAcp: false,
 
-      memberClis: {for (final m in team.members) m.id: CliTool.claude},
+      memberClis: {for (final m in team.members) m.id: const AgentId('claude')},
     );
     FakeTerminalSession? captured;
     final postFrame = PostFrameTestHarness();
@@ -530,7 +534,7 @@ void main() {
       rosterMembers: team.members,
       seedClaudeMemberAcp: false,
 
-      memberClis: {for (final m in team.members) m.id: CliTool.claude},
+      memberClis: {for (final m in team.members) m.id: const AgentId('claude')},
     )).session;
     await repo.markSessionLaunched(session.sessionId);
 
@@ -591,7 +595,9 @@ void main() {
         rosterMembers: team.members,
         seedClaudeMemberAcp: false,
 
-        memberClis: {for (final m in team.members) m.id: CliTool.claude},
+        memberClis: {
+          for (final m in team.members) m.id: const AgentId('claude'),
+        },
       )).session;
       await repo.markSessionLaunched(session.sessionId);
 
@@ -654,7 +660,9 @@ void main() {
         rosterMembers: team.members,
         seedClaudeMemberAcp: false,
 
-        memberClis: {for (final m in team.members) m.id: CliTool.claude},
+        memberClis: {
+          for (final m in team.members) m.id: const AgentId('claude'),
+        },
       );
       FakeTerminalSession? captured;
       final postFrame = PostFrameTestHarness();
@@ -703,8 +711,12 @@ void main() {
         name: 'Team',
         cli: AgentId('cursor'),
         teamMode: TeamMode.mixed,
-        members: const [
-          TeamMemberConfig(id: 'team-lead', name: 'Lead', cli: AgentId('cursor')),
+        members: [
+          TeamMemberConfig(
+            id: 'team-lead',
+            name: 'Lead',
+            cli: AgentId('cursor'),
+          ),
         ],
       );
       final workspace = await repo.createWorkspace([
@@ -714,7 +726,7 @@ void main() {
         workspace.workspaceId,
         sessionTeam: liveTeam.id,
         rosterMembers: liveTeam.members,
-        memberClis: {'team-lead': CliTool.claude},
+        memberClis: {'team-lead': const AgentId('claude')},
       )).session;
       expect(session.bindingFor('team-lead')?.cli, const AgentId('claude'));
 

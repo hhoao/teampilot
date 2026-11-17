@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/cli_preset.dart';
@@ -323,7 +322,7 @@ void main() {
       final supportedGenerator = await coordinator.preflight(
         workspace: workspace,
         originalPrompt: 'Build the release plan',
-        generatorCli: legacyCliOf(preset.cli),
+        generatorCli: preset.cli,
       );
       expect(supportedGenerator.ok, isTrue);
       final unsupportedCoordinator = TeamGenerationCoordinator(
@@ -343,7 +342,7 @@ void main() {
       final unsupportedGenerator = await unsupportedCoordinator.preflight(
         workspace: workspace,
         originalPrompt: 'Build the release plan',
-        generatorCli: legacyCliOf(preset.cli),
+        generatorCli: preset.cli,
       );
       expect(
         unsupportedGenerator.issues.map((issue) => issue.code),

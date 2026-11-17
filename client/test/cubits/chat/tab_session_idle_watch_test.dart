@@ -8,7 +8,6 @@ import 'package:teampilot/services/chat/session/chat_tab_info.dart';
 import 'package:teampilot/services/chat/runtime/tab_member_coordination_factory.dart';
 import 'package:teampilot/services/chat/runtime/tab_session_idle_watch.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/chat/session/session_working_resolver.dart';
 
 import '../../integration/support/connected_recording_shell.dart';
@@ -47,7 +46,7 @@ void main() {
       tabStore: store,
       coordinationFactory: coordination,
       isClosed: () => false,
-      memberCli: (_, __) => CliTool.cursor,
+      memberCli: (_, __) => const AgentId('cursor'),
       onAfterTurnEnded: (sid, mid) {
         endedSession = sid;
         endedMember = mid;
@@ -100,7 +99,7 @@ void main() {
         tabStore: store,
         coordinationFactory: coordination,
         isClosed: () => false,
-        memberCli: (_, __) => CliTool.cursor,
+        memberCli: (_, __) => const AgentId('cursor'),
         onBeforeTurnEnded: (_, __) {
           prepared++;
           return gate.future;
@@ -158,7 +157,7 @@ void main() {
       tabStore: store,
       coordinationFactory: coordination,
       isClosed: () => false,
-      memberCli: (_, __) => CliTool.claude,
+      memberCli: (_, __) => const AgentId('claude'),
       onAfterTurnEnded: (_, __) => turnEnded = true,
     );
 

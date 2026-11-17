@@ -1,5 +1,4 @@
 import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot/models/agent_identity.dart';
 import '../../../../models/runtime_target.dart' as rt;
 import '../../../../models/runtime_target.dart'
     show sshProfileIdOfId, usesSshTransport;
@@ -104,7 +103,7 @@ class ChatSessionShellFactory {
         );
       }
     }
-    return legacyCliOf(team.cli);
+    return team.cli;
   }
 
   TerminalSession newSession(

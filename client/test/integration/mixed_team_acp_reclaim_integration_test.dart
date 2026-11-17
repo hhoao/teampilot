@@ -50,7 +50,7 @@ void main() {
     final session = _mixedSession();
     final team = _mixedTeam();
     final member = _worker();
-    final resolved = (team: team, member: member, cli: CliTool.claude);
+    final resolved = (team: team, member: member, cli: const AgentId('claude'));
     final job = _restoreJob(session, team, member);
     harness.tab.persistedSession = session;
 
@@ -190,14 +190,17 @@ TeamProfile _mixedTeam() => const TeamProfile(
   ],
 );
 
-TeamMemberConfig _worker() =>
-    const TeamMemberConfig(id: 'worker-1', name: 'Worker', cli: AgentId('claude'));
+TeamMemberConfig _worker() => const TeamMemberConfig(
+  id: 'worker-1',
+  name: 'Worker',
+  cli: AgentId('claude'),
+);
 
 AppSession _mixedSession() => AppSession(
   sessionId: 's1',
   workspaceId: 'w1',
   sessionTeam: 'team-1',
-  members: const [
+  members: [
     SessionMemberBinding(
       rosterMemberId: 'worker-1',
       taskId: 'task-worker',

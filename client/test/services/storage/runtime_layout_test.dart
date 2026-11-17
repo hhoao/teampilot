@@ -2,12 +2,12 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/storage/runtime_layout.dart';
 import 'package:teampilot/services/storage/workspace_cli_cache.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/in_memory_filesystem.dart';
 
@@ -522,7 +522,7 @@ void main() {
         );
         final app = WorkspaceCliCache(
           layout: layout,
-        ).globalRoot(tool: CliTool.opencode.value);
+        ).globalRoot(tool: const AgentId('opencode').value);
         await Directory(app).create(recursive: true);
         await File(
           p.join(app, 'package.json'),
@@ -570,7 +570,7 @@ void main() {
         );
         final app = WorkspaceCliCache(
           layout: layout,
-        ).globalRoot(tool: CliTool.opencode.value);
+        ).globalRoot(tool: const AgentId('opencode').value);
         await Directory(app).create(recursive: true);
         await File(
           p.join(app, 'package.json'),
@@ -612,7 +612,7 @@ void main() {
         );
         final app = WorkspaceCliCache(
           layout: layout,
-        ).globalRoot(tool: CliTool.opencode.value);
+        ).globalRoot(tool: const AgentId('opencode').value);
         await Directory(app).create(recursive: true);
         final pkgSource = p.join(app, 'package.json');
         await File(
@@ -658,7 +658,7 @@ void main() {
         );
         final app = WorkspaceCliCache(
           layout: layout,
-        ).globalRoot(tool: CliTool.opencode.value);
+        ).globalRoot(tool: const AgentId('opencode').value);
         await Directory(app).create(recursive: true);
         await File(
           p.join(app, 'package.json'),
@@ -704,7 +704,7 @@ void main() {
         );
         final app = WorkspaceCliCache(
           layout: layout,
-        ).globalRoot(tool: CliTool.opencode.value);
+        ).globalRoot(tool: const AgentId('opencode').value);
         await Directory(app).create(recursive: true);
         await File(
           p.join(app, 'package.json'),
@@ -797,7 +797,7 @@ void main() {
         await layout.ensureSessionInheritsCliCache(
           workspaceId: 'proj-1',
           sessionId: 's1',
-          tool: CliTool.cursor,
+          tool: const AgentId('cursor'),
           providerId: 'acct-1',
         );
 
@@ -828,7 +828,7 @@ void main() {
       await layout.ensureSessionInheritsCliCache(
         workspaceId: 'proj-1',
         sessionId: 's1',
-        tool: CliTool.cursor,
+        tool: const AgentId('cursor'),
         providerId: 'acct-1',
       );
 
@@ -866,7 +866,7 @@ void main() {
       await layout.ensureSessionInheritsCliCache(
         workspaceId: 'proj-1',
         sessionId: 's1',
-        tool: CliTool.cursor,
+        tool: const AgentId('cursor'),
         providerId: 'acct-1',
       );
 
@@ -899,7 +899,7 @@ void main() {
       await layout.ensureSessionInheritsCliCache(
         workspaceId: 'proj-1',
         sessionId: 's1',
-        tool: CliTool.cursor,
+        tool: const AgentId('cursor'),
         providerId: 'acct-1',
       );
 

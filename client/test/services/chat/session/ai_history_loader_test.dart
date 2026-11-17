@@ -9,7 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
@@ -204,7 +203,7 @@ void main() {
     ).readAsBytes();
 
     final registry = fakeAiHistoryRegistry(
-      cli: CliTool.cursor,
+      cli: const AgentId('cursor'),
       adapter: const CursorAiTranscriptAdapter(),
       locate: (_) async => AiTranscriptBundle(
         adapterId: 'cursor',
@@ -404,7 +403,7 @@ void main() {
       locator: locator,
       useCapabilityToken: true,
       registry: fakeAiHistoryRegistry(
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         adapter: _HolderAdapter(
           () => [
             AiMessage(
@@ -422,7 +421,7 @@ void main() {
             transcriptRoots: const [],
             bucket: '',
           ),
-          cli: CliTool.opencode,
+          cli: const AgentId('opencode'),
         ),
         liveCacheToken: (_) async => token,
       ),
@@ -494,7 +493,7 @@ void main() {
         locator: locator,
         useCapabilityToken: true,
         registry: fakeAiHistoryRegistry(
-          cli: CliTool.opencode,
+          cli: const AgentId('opencode'),
           adapter: _HolderAdapter(() => List.of(holder)),
           locate: (_) => locator.locate(
             ctx: SessionHistoryContext(
@@ -504,7 +503,7 @@ void main() {
               transcriptRoots: const [],
               bucket: '',
             ),
-            cli: CliTool.opencode,
+            cli: const AgentId('opencode'),
           ),
           liveCacheToken: (_) async => token,
         ),
@@ -556,7 +555,7 @@ void main() {
 
   test('built-in registry exposes Claude AiHistoryCapability', () {
     final cap = CliToolRegistry.builtIn().capability<AiHistoryCapability>(
-      CliTool.claude,
+      const AgentId('claude'),
     );
     expect(cap, isNotNull);
     expect(cap!.adapter, isA<ClaudeAiTranscriptAdapter>());
@@ -603,7 +602,7 @@ void main() {
     // loader's enricher guard fires; the enricher output is what is returned.
     final enricher = _RecordingEnricher();
     final registry = fakeAiHistoryRegistry(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       adapter: _EchoAdapter(),
       toolResultEnricher: enricher,
       locate: (_) async => AiTranscriptBundle(
@@ -638,7 +637,7 @@ void main() {
     const jsonl =
         '{"type":"user","message":{"role":"user","content":[{"tool_use_id":"call_0","type":"tool_result","content":"tool output truncated","is_error":false}]},"toolUseResult":{"stdout":"pwd","stderr":"","exitCode":0}}\n';
     final registry = fakeAiHistoryRegistry(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       adapter: _EchoAdapter(),
       toolResultEnricher: enricher,
       locate: (_) async => AiTranscriptBundle(
@@ -673,7 +672,7 @@ void main() {
       const jsonl =
           '{"type":"user","message":{"role":"user","content":[{"tool_use_id":"call_0","type":"tool_result","content":"tool output truncated","is_error":false}]},"toolUseResult":{"stdout":"pwd","stderr":"","exitCode":0}}\n';
       final registry = fakeAiHistoryRegistry(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         adapter: _EchoAdapter(),
         toolResultEnricher: enricher,
         locate: (_) async => AiTranscriptBundle(
@@ -713,7 +712,7 @@ void main() {
       final session = simpleSession();
       final loader = buildLoader(
         registry: fakeAiHistoryRegistry(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           adapter: adapter,
           pageReader: _FakePageReader(latest: recent, older: older),
           locate: (_) async => const AiTranscriptBundle(
@@ -817,7 +816,7 @@ void main() {
         '{"type":"user","message":{"role":"user","content":[{"tool_use_id":"call_0","type":"tool_result","content":"tool output truncated","is_error":false}]},"toolUseResult":{"stdout":"pwd","stderr":"","exitCode":0}}\n';
     final enricher = ClaudeCompatibleToolResultEnricher();
     final registry = fakeAiHistoryRegistry(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       adapter: _EchoAdapter(),
       toolResultEnricher: enricher,
       locate: (_) async => AiTranscriptBundle(
@@ -880,7 +879,7 @@ void main() {
       ).writeAsString(terminal);
 
       final registry = fakeAiHistoryRegistry(
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
         adapter: const CursorAiTranscriptAdapter(),
         toolResultEnricher: const CursorTerminalToolResultEnricher(
           shellResolver: ConfigurableAiShellToolTargetResolver(
@@ -935,7 +934,7 @@ void main() {
       await Directory(p.dirname(hintPath)).create(recursive: true);
       await File(hintPath).writeAsString('full webfetch output\n第二行');
       final registry = fakeAiHistoryRegistry(
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         adapter: const _OpencodeMarkerAdapter(),
         toolResultEnricher: const OpencodeToolOutputBackfillEnricher(),
         locate: (_) async => AiTranscriptBundle(
@@ -971,7 +970,7 @@ void main() {
       final executor = _RecordingHistoryParseExecutor()
         ..messages = _toolResultMessages();
       final registry = fakeAiHistoryRegistry(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         adapter: _EchoAdapter(),
         toolResultEnricher: enricher,
         locate: (_) async => AiTranscriptBundle(
@@ -1004,7 +1003,7 @@ void main() {
     () async {
       final executor = _RecordingHistoryParseExecutor();
       final registry = fakeAiHistoryRegistry(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         adapter: const _ThrowingParseAdapter(),
         locate: (_) async => _largeBundle(),
       );
@@ -1029,7 +1028,7 @@ void main() {
       final executor = _RecordingHistoryParseExecutor()
         ..error = TimeoutException('worker timed out');
       final registry = fakeAiHistoryRegistry(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         adapter: const _ThrowingParseAdapter(),
         locate: (_) async => _largeBundle(),
       );
@@ -1062,7 +1061,7 @@ void main() {
       final executor = _RecordingHistoryParseExecutor()
         ..error = TimeoutException('full worker timed out');
       final registry = fakeAiHistoryRegistry(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         adapter: const _ThrowingParseAdapter(),
         lineAppend: (_, __, {required fallbackId}) {
           tailAppendCalls++;
@@ -1110,7 +1109,7 @@ void main() {
       final session = simpleSession();
       final loader = buildLoader(
         registry: fakeAiHistoryRegistry(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           adapter: const _ThrowingParseAdapter(),
           pageReader: _NullPageReader(),
           locate: (_) async => _largeBundle(),
@@ -1166,7 +1165,7 @@ void main() {
       final session = simpleSession();
       final loader = buildLoader(
         registry: fakeAiHistoryRegistry(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           adapter: const _ThrowingParseAdapter(),
           pageReader: _NullPageReader(),
           subagentSideResolver: resolver,
@@ -1230,7 +1229,7 @@ void main() {
       final session = simpleSession();
       final loader = buildLoader(
         registry: fakeAiHistoryRegistry(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           adapter: const _ThrowingParseAdapter(),
           pageReader: _NullPageReader(),
           toolResultEnricher: enricher,
@@ -1273,7 +1272,7 @@ void main() {
           return _largeBundle();
         }),
         registry: fakeAiHistoryRegistry(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           adapter: const _ThrowingParseAdapter(),
           pageReader: _NullPageReader(),
         ),
@@ -1320,7 +1319,7 @@ void main() {
         ..indexSnapshot = snapshot;
       final enricher = _RecordingIndexEnricher();
       final registry = fakeAiHistoryRegistry(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         adapter: const _ThrowingParseAdapter(),
         toolResultEnricher: enricher,
         locate: (_) async => _largeBundle(),
@@ -1347,7 +1346,7 @@ void main() {
         ..messages = _toolResultMessages();
       final enricher = _ReusableIndexEnricher();
       final registry = fakeAiHistoryRegistry(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         adapter: const _ThrowingParseAdapter(),
         toolResultEnricher: enricher,
         locate: (_) async => _largeBundle(),
@@ -1375,7 +1374,7 @@ void main() {
       );
       final enricher = _InvalidationRaceIndexEnricher();
       final registry = fakeAiHistoryRegistry(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         adapter: const _ThrowingParseAdapter(),
         toolResultEnricher: enricher,
         locate: (_) async => _largeBundle(),
@@ -1423,7 +1422,7 @@ void main() {
       );
       final enricher = _InvalidationRaceIndexEnricher();
       final registry = fakeAiHistoryRegistry(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         adapter: const _ThrowingParseAdapter(),
         toolResultEnricher: enricher,
         locate: (_) async => _largeBundle(),
@@ -1493,7 +1492,7 @@ void main() {
         ..messages = _toolResultMessages();
       final enricher = _CallerOnlyBundleEnricher();
       final registry = fakeAiHistoryRegistry(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         adapter: const _ThrowingParseAdapter(),
         toolResultEnricher: enricher,
         locate: (_) async => _largeBundle(),
@@ -1525,7 +1524,7 @@ void main() {
       final session = simpleSession();
       final enricher = _RecordingEnricher();
       final registry = fakeAiHistoryRegistry(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         adapter: _EchoAdapter(),
         toolResultEnricher: enricher,
         locate: (_) async => AiTranscriptBundle(
@@ -2004,9 +2003,9 @@ void main() {
 
       final resolver = _CountingSubagentSideResolver();
       final builtInCap = CliToolRegistry.builtIn()
-          .capability<AiHistoryCapability>(CliTool.claude)!;
+          .capability<AiHistoryCapability>(const AgentId('claude'))!;
       final registry = fakeAiHistoryRegistry(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         adapter: const ClaudeAiTranscriptAdapter(),
         locate: builtInCap.locate,
         subagentSideResolver: resolver,
@@ -2068,9 +2067,9 @@ void main() {
           },
         );
         final builtInCap = CliToolRegistry.builtIn()
-            .capability<AiHistoryCapability>(CliTool.claude)!;
+            .capability<AiHistoryCapability>(const AgentId('claude'))!;
         final registry = fakeAiHistoryRegistry(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           adapter: const ClaudeAiTranscriptAdapter(),
           locate: builtInCap.locate,
           subagentSideResolver: resolver,
@@ -2152,9 +2151,9 @@ void main() {
 
       final resolver = _CountingSubagentSideResolver();
       final builtInCap = CliToolRegistry.builtIn()
-          .capability<AiHistoryCapability>(CliTool.claude)!;
+          .capability<AiHistoryCapability>(const AgentId('claude'))!;
       final registry = fakeAiHistoryRegistry(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         adapter: const ClaudeAiTranscriptAdapter(),
         locate: builtInCap.locate,
         subagentSideResolver: resolver,
@@ -2239,9 +2238,9 @@ void main() {
         delegate: delegate,
       );
       final builtInCap = CliToolRegistry.builtIn()
-          .capability<AiHistoryCapability>(CliTool.claude)!;
+          .capability<AiHistoryCapability>(const AgentId('claude'))!;
       final registry = fakeAiHistoryRegistry(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         adapter: const ClaudeAiTranscriptAdapter(),
         locate: builtInCap.locate,
         subagentSideResolver: resolver,
@@ -2314,9 +2313,9 @@ void main() {
 
       final resolver = _CountingSubagentSideResolver();
       final builtInCap = CliToolRegistry.builtIn()
-          .capability<AiHistoryCapability>(CliTool.claude)!;
+          .capability<AiHistoryCapability>(const AgentId('claude'))!;
       final registry = fakeAiHistoryRegistry(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         adapter: const ClaudeAiTranscriptAdapter(),
         locate: builtInCap.locate,
         subagentSideResolver: resolver,
@@ -2477,7 +2476,7 @@ void main() {
         ),
       ),
       registry: fakeAiHistoryRegistry(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         adapter: adapter,
         pageReader: reader,
         locate: (_) async => const AiTranscriptBundle(
@@ -2570,7 +2569,7 @@ void main() {
           ),
         ),
         registry: fakeAiHistoryRegistry(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           adapter: adapter,
           pageReader: reader,
           locate: (_) async => const AiTranscriptBundle(
@@ -2635,7 +2634,7 @@ void main() {
           ),
         ),
         registry: fakeAiHistoryRegistry(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           adapter: adapter,
           pageReader: reader,
           locate: (_) async => const AiTranscriptBundle(
@@ -2695,7 +2694,7 @@ void main() {
           ),
         ),
         registry: fakeAiHistoryRegistry(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           adapter: adapter,
           pageReader: reader,
           locate: (_) async => const AiTranscriptBundle(
@@ -2753,7 +2752,7 @@ void main() {
           ),
         ),
         registry: fakeAiHistoryRegistry(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           adapter: adapter,
           pageReader: reader,
           locate: (_) async => const AiTranscriptBundle(
@@ -2806,7 +2805,7 @@ void main() {
       final loader = buildLoader(
         parseExecutor: executor,
         registry: fakeAiHistoryRegistry(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           adapter: const _ThrowingParseAdapter(),
           pageReader: _NullPageReader(),
           locate: (_) async => _largeBundle(),
@@ -3055,7 +3054,7 @@ class _SeatResolve {
 
   final SessionHistoryContext ctx;
   final AiHistoryCapability cap;
-  final CliTool cli;
+  final AgentIdentityRef cli;
 }
 
 Future<_SeatResolve> _resolveSeatForLoader(
@@ -3066,7 +3065,7 @@ Future<_SeatResolve> _resolveSeatForLoader(
 }) async {
   final reg = registry ?? CliToolRegistry.builtIn();
   final builder = const SessionHistoryContextBuilder();
-  final cli = session.cli == null ? CliTool.claude : legacyCliOf(session.cli!);
+  final cli = session.cli == null ? const AgentId('claude') : session.cli!;
   final cap = reg.capability<AiHistoryCapability>(cli);
   if (cap == null) {
     throw StateError('missing AiHistoryCapability for $cli');
@@ -3790,37 +3789,37 @@ Future<List<_LoaderFamily>> _loaderFixtureFamilies({
     await _installPinnedJsonlFamily(
       layout: layout,
       sessionFor: sessionFor,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       name: 'basic.jsonl',
     ),
     await _installPinnedJsonlFamily(
       layout: layout,
       sessionFor: sessionFor,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       name: 'streamed_turn.jsonl',
     ),
     await _installPinnedJsonlFamily(
       layout: layout,
       sessionFor: sessionFor,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       name: 'truncated_bash.jsonl',
     ),
     await _installPinnedJsonlFamily(
       layout: layout,
       sessionFor: sessionFor,
-      cli: CliTool.flashskyai,
+      cli: const AgentId('flashskyai'),
       name: 'basic.jsonl',
     ),
     await _installPinnedJsonlFamily(
       layout: layout,
       sessionFor: sessionFor,
-      cli: CliTool.flashskyai,
+      cli: const AgentId('flashskyai'),
       name: 'streamed_tools.jsonl',
     ),
     await _installPinnedJsonlFamily(
       layout: layout,
       sessionFor: sessionFor,
-      cli: CliTool.flashskyai,
+      cli: const AgentId('flashskyai'),
       name: 'edit_real.jsonl',
     ),
     await _installCodexFamily(
@@ -3874,18 +3873,21 @@ Future<List<_LoaderFamily>> _loaderFixtureFamilies({
   ];
 }
 
-String _sessionConfigDir(RuntimeLayout layout, CliTool cli, String sessionId) =>
-    sessionConfigDirForTool(
-      cli,
-      layout,
-      workspaceId: 'ws-1',
-      sessionId: sessionId,
-    );
+String _sessionConfigDir(
+  RuntimeLayout layout,
+  AgentIdentityRef cli,
+  String sessionId,
+) => sessionConfigDirForTool(
+  cli,
+  layout,
+  workspaceId: 'ws-1',
+  sessionId: sessionId,
+);
 
 Future<_LoaderFamily> _installPinnedJsonlFamily({
   required RuntimeLayout layout,
   required AppSession Function({String id}) sessionFor,
-  required CliTool cli,
+  required AgentIdentityRef cli,
   required String name,
 }) async {
   final label = '${cli.value}/$name';
@@ -3908,7 +3910,7 @@ Future<_LoaderFamily> _installCodexFamily({
 }) async {
   final label = 'codex/$name';
   final sessionId = 'sess-${label.replaceAll('/', '-')}';
-  final toolRoot = _sessionConfigDir(layout, CliTool.codex, sessionId);
+  final toolRoot = _sessionConfigDir(layout, const AgentId('codex'), sessionId);
   await _copyFile(
     'test/fixtures/session_history/codex/$name',
     p.join(
@@ -3924,7 +3926,7 @@ Future<_LoaderFamily> _installCodexFamily({
     label: label,
     session: sessionFor(id: sessionId).copyWith(
       cli: AgentId('codex'),
-      nativeSessionIds: {CliTool.codex.value: uuid},
+      nativeSessionIds: {const AgentId('codex').value: uuid},
     ),
   );
 }
@@ -3936,13 +3938,17 @@ Future<_LoaderFamily> _installCursorFamily({
 }) async {
   final label = 'cursor/$chatId';
   final sessionId = 'sess-${label.replaceAll('/', '-')}';
-  final toolRoot = _sessionConfigDir(layout, CliTool.cursor, sessionId);
+  final toolRoot = _sessionConfigDir(
+    layout,
+    const AgentId('cursor'),
+    sessionId,
+  );
   await _copyTree('test/fixtures/session_history/cursor', toolRoot);
   return (
     label: label,
     session: sessionFor(id: sessionId).copyWith(
       cli: AgentId('cursor'),
-      nativeSessionIds: {CliTool.cursor.value: chatId},
+      nativeSessionIds: {const AgentId('cursor').value: chatId},
     ),
   );
 }
@@ -3955,7 +3961,11 @@ Future<_LoaderFamily> _installOpencodeFamily({
   required String nativeId,
 }) async {
   final sessionId = 'sess-${label.replaceAll('/', '-')}';
-  final toolRoot = _sessionConfigDir(layout, CliTool.opencode, sessionId);
+  final toolRoot = _sessionConfigDir(
+    layout,
+    const AgentId('opencode'),
+    sessionId,
+  );
   await _writeOpencodeDbFromJsonTree(
     p.join(toolRoot, 'opencode.db'),
     storageRoot,
@@ -3964,7 +3974,7 @@ Future<_LoaderFamily> _installOpencodeFamily({
     label: label,
     session: sessionFor(id: sessionId).copyWith(
       cli: AgentId('opencode'),
-      nativeSessionIds: {CliTool.opencode.value: nativeId},
+      nativeSessionIds: {const AgentId('opencode').value: nativeId},
     ),
   );
 }

@@ -1,6 +1,5 @@
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/agent_status/agent_permission_request.dart';
 import 'package:teampilot/services/agent_status/ask_user_answer_pending_store.dart';
 import 'package:teampilot/services/agent_status/general_permission_request_gate.dart';
@@ -15,6 +14,8 @@ import 'package:teampilot/services/chat/runtime/pty/terminal_activity_tracker.da
 import 'package:teampilot/services/chat/conversation/approvals/ask_user_question_answer_service.dart';
 import 'package:teampilot/services/chat/runtime/pty/terminal_launch_controller.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../support/rust_lib_test_init.dart';
 import '../../support/in_memory_filesystem.dart';
 
@@ -45,7 +46,7 @@ class _StubTool implements CliToolDefinition {
   _StubTool({required this.id, required this.chatCap});
 
   @override
-  final CliTool id;
+  final AgentIdentityRef id;
 
   final ChatInteractionCapability chatCap;
 
@@ -58,7 +59,7 @@ class _StubTool implements CliToolDefinition {
 
 CliToolRegistry _registryWith(
   ChatInteractionCapability cap, {
-  CliTool cli = CliTool.claude,
+  AgentIdentityRef cli = const AgentId('claude'),
 }) {
   final registry = CliToolRegistry();
   registry.register(_StubTool(id: cli, chatCap: cap));
@@ -77,7 +78,7 @@ void main() {
       store: AskUserAnswerPendingStore(),
     );
     final result = await service.answer(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       sessionId: 'sess',
       memberId: 'member',
       shell: _FakeShell(connected: true),
@@ -101,7 +102,7 @@ void main() {
       store: AskUserAnswerPendingStore(),
     );
     final result = await service.answer(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       sessionId: 'sess',
       memberId: 'member',
       shell: _FakeShell(connected: true),
@@ -127,7 +128,7 @@ void main() {
       store: AskUserAnswerPendingStore(),
     );
     final result = await service.answer(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       sessionId: 'sess',
       memberId: 'member',
       shell: _FakeShell(connected: true),
@@ -155,7 +156,7 @@ void main() {
       store: AskUserAnswerPendingStore(),
     );
     final disconnected = await service.answer(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       sessionId: 'sess',
       memberId: 'member',
       shell: _FakeShell(connected: false),
@@ -170,7 +171,7 @@ void main() {
     expect(writes, isEmpty);
 
     final nullShell = await service.answer(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       sessionId: 'sess',
       memberId: 'member',
       shell: null,
@@ -189,7 +190,7 @@ void main() {
       store: AskUserAnswerPendingStore(),
     );
     final result = await service.cancel(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       sessionId: 'sess',
       memberId: 'member',
       shell: _FakeShell(connected: true),
@@ -204,7 +205,7 @@ void main() {
     final service = AskUserQuestionAnswerService(
       registry: _registryWith(
         const OpencodeChatInteraction(),
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
       ),
       store: store,
     );
@@ -213,7 +214,7 @@ void main() {
       ['option-a', 'option-b'],
     ];
     final result = await service.answer(
-      cli: CliTool.opencode,
+      cli: const AgentId('opencode'),
       sessionId: 'sess-a',
       memberId: 'member-1',
       shell: null,
@@ -238,12 +239,12 @@ void main() {
     final service = AskUserQuestionAnswerService(
       registry: _registryWith(
         const OpencodeChatInteraction(),
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
       ),
       store: store,
     );
     final result = await service.cancel(
-      cli: CliTool.opencode,
+      cli: const AgentId('opencode'),
       sessionId: 'sess-a',
       memberId: 'member-1',
       shell: null,
@@ -267,12 +268,12 @@ void main() {
     final service = AskUserQuestionAnswerService(
       registry: _registryWith(
         const OpencodeChatInteraction(),
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
       ),
       store: store,
     );
     final result = await service.answer(
-      cli: CliTool.opencode,
+      cli: const AgentId('opencode'),
       sessionId: 'sess-a',
       memberId: 'member-1',
       shell: null,
@@ -291,12 +292,12 @@ void main() {
     final service = AskUserQuestionAnswerService(
       registry: _registryWith(
         const OpencodeChatInteraction(),
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
       ),
       store: store,
     );
     final result = await service.answerPermission(
-      cli: CliTool.opencode,
+      cli: const AgentId('opencode'),
       sessionId: 'sess-a',
       memberId: 'member-1',
       requestId: 'perm-1',
@@ -321,12 +322,12 @@ void main() {
     final service = AskUserQuestionAnswerService(
       registry: _registryWith(
         const OpencodeChatInteraction(),
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
       ),
       store: store,
     );
     final result = await service.answerPermission(
-      cli: CliTool.opencode,
+      cli: const AgentId('opencode'),
       sessionId: 'sess-a',
       memberId: 'member-1',
       requestId: null,
@@ -344,12 +345,12 @@ void main() {
       final service = AskUserQuestionAnswerService(
         registry: _registryWith(
           const ClaudeChatInteraction(),
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
         ),
         store: store,
       );
       final result = await service.answerPermission(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         sessionId: 'sess-a',
         memberId: 'member-1',
         requestId: 'perm-1',
@@ -374,7 +375,7 @@ void main() {
     final service = AskUserQuestionAnswerService(generalPermissionGate: gate);
     final held = gate.wait(sessionId: 's', memberId: 'm');
     final result = await service.answerPermission(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       sessionId: 's',
       memberId: 'm',
       kind: AgentPermissionReplyKind.allowOnce,
@@ -390,7 +391,7 @@ void main() {
     final service = AskUserQuestionAnswerService(generalPermissionGate: gate);
     final held = gate.wait(sessionId: 's', memberId: 'm');
     await service.answerPermission(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       sessionId: 's',
       memberId: 'm',
       kind: AgentPermissionReplyKind.always,
@@ -412,7 +413,7 @@ void main() {
     final service = AskUserQuestionAnswerService(generalPermissionGate: gate);
     final held = gate.wait(sessionId: 's', memberId: 'm');
     final result = await service.answerPermission(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       sessionId: 's',
       memberId: 'm',
       kind: AgentPermissionReplyKind.reject,
@@ -428,7 +429,7 @@ void main() {
     final gate = GeneralPermissionRequestGate();
     final service = AskUserQuestionAnswerService(generalPermissionGate: gate);
     final result = await service.answerPermission(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       sessionId: 's',
       memberId: 'm',
       kind: AgentPermissionReplyKind.allowOnce,
@@ -442,7 +443,7 @@ void main() {
     final service = AskUserQuestionAnswerService(generalPermissionGate: gate);
     final held = gate.wait(sessionId: 's', memberId: 'm');
     final result = await service.releasePermission(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       sessionId: 's',
       memberId: 'm',
     );
@@ -454,7 +455,7 @@ void main() {
     final gate = GeneralPermissionRequestGate();
     final service = AskUserQuestionAnswerService(generalPermissionGate: gate);
     final result = await service.releasePermission(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       sessionId: 's',
       memberId: 'm',
     );
@@ -466,7 +467,7 @@ void main() {
     final store = AskUserAnswerPendingStore();
     final service = AskUserQuestionAnswerService(store: store);
     final result = await service.answerPermission(
-      cli: CliTool.opencode,
+      cli: const AgentId('opencode'),
       sessionId: 's',
       memberId: 'm',
       requestId: 'perm-1',
@@ -485,12 +486,12 @@ void main() {
     final service = AskUserQuestionAnswerService(
       registry: _registryWith(
         const CursorChatInteraction(),
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
       ),
       store: AskUserAnswerPendingStore(),
     );
     final answer = await service.answer(
-      cli: CliTool.cursor,
+      cli: const AgentId('cursor'),
       sessionId: 'sess',
       memberId: 'member',
       shell: _FakeShell(connected: true),
@@ -501,7 +502,7 @@ void main() {
     expect((answer as AskUserAnswerFailed).reason, 'unsupported');
 
     final cancel = await service.cancel(
-      cli: CliTool.cursor,
+      cli: const AgentId('cursor'),
       sessionId: 'sess',
       memberId: 'member',
       shell: _FakeShell(connected: true),

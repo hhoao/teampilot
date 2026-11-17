@@ -116,7 +116,7 @@ void main() {
           workspaceId: workspaceId,
           sessionId: sessionId,
           memberId: TeamMemberNaming.teamLeadName,
-          tool: CliTool.cursor,
+          tool: const AgentId('cursor'),
           paths: pathsDelegate,
           team: TeamProfile(
             id: cursorTestTeamId,
@@ -138,7 +138,7 @@ void main() {
           workspaceId: workspaceId,
           sessionId: sessionId,
           memberId: TeamMemberNaming.teamLeadName,
-          tool: CliTool.cursor,
+          tool: const AgentId('cursor'),
           paths: pathsDelegate,
           team: TeamProfile(
             id: cursorTestTeamId,
@@ -160,7 +160,7 @@ void main() {
           workspaceId: workspaceId,
           sessionId: sessionId,
           memberId: TeamMemberNaming.teamLeadName,
-          tool: CliTool.cursor,
+          tool: const AgentId('cursor'),
           paths: pathsDelegate,
           team: TeamProfile(
             id: cursorTestTeamId,

@@ -1,4 +1,5 @@
 import 'package:teampilot/models/agent_identity.dart';
+
 import '../../../../models/app_session.dart';
 import '../../../../models/cli_preset.dart';
 import '../../../../models/runtime_target.dart';
@@ -257,7 +258,7 @@ class SessionConnectOrchestrator {
     final isSimple = plan.mode == SessionRuntimeMode.simple;
     final member = plan.member;
     final cli = isSimple
-        ? (session.cli ?? member.cli ?? kDefaultCli.agentId)
+        ? (session.cli ?? member.cli ?? kDefaultAgentId)
         : sessionMemberLaunchCli(
             session: session,
             team: team!,
@@ -273,7 +274,7 @@ class SessionConnectOrchestrator {
       final provision = await workspaceProvision.ensureReady(
         target: launchTarget,
         workspaceId: workspace.workspaceId,
-        cli: legacyCliOf(cli),
+        cli: cli,
         trustedDirectories: [
           for (final folder in workspace.folders) folder.path,
         ],
@@ -285,9 +286,7 @@ class SessionConnectOrchestrator {
       workContext = await lifecycle.resolveWorkContextForTargetId(
         launchTarget.id,
       );
-      remoteCliPath = await workspaceProvision.provisioner.localCliPath(
-        legacyCliOf(cli),
-      );
+      remoteCliPath = await workspaceProvision.provisioner.localCliPath(cli);
     }
 
     void report(CliInstallPhase phase, {String? detail}) {
@@ -368,7 +367,7 @@ class SessionConnectOrchestrator {
         sessionId: session.sessionId,
         teamId: teamId,
         cliTeamName: runtimeTeamId,
-        cli: legacyCliOf(cli),
+        cli: cli,
         members: cliTeamRosterMembers(session, team),
         member: member,
         workingDirectory: workingDirectory,
@@ -441,7 +440,7 @@ class SessionConnectOrchestrator {
             ),
       sessionId: session.sessionId,
       runtimeBundle: plan.runtimeBundle,
-      cli: legacyCliOf(cli),
+      cli: cli,
       memberId: nativeMemberId,
       team: team,
       executable: remoteCliPath,

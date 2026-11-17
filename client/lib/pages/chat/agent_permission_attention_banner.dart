@@ -1,6 +1,6 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:ai_message_ui/ai_message_ui.dart';
@@ -386,9 +386,12 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
   }
 
   /// Seat CLI — same lock resolution as compose / turn interrupt.
-  AgentIdentityRef _resolveSeatCli(BuildContext context, {required String seatId}) {
+  AgentIdentityRef _resolveSeatCli(
+    BuildContext context, {
+    required String seatId,
+  }) {
     if (session.isSimple || session.sessionTeam.trim().isEmpty) {
-      return session.cli == null ? kDefaultCli : legacyCliOf(session.cli!);
+      return session.cli == null ? kDefaultAgentId : session.cli!;
     }
 
     TeamProfile? team;
@@ -401,7 +404,7 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
     } catch (_) {
       // Tests / partial trees may omit profile cubits — fall back below.
     }
-    if (team == null) return kDefaultCli;
+    if (team == null) return kDefaultAgentId;
 
     final memberId = selectedMemberId.trim().isNotEmpty
         ? selectedMemberId.trim()
@@ -426,7 +429,7 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
             globalPresets: globalPresets,
           );
         }
-        return legacyCliOf(t.cli);
+        return t.cli;
       },
     );
   }

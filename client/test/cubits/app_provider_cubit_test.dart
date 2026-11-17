@@ -18,6 +18,7 @@ import 'package:teampilot/services/vault/encrypted_vault_backend.dart';
 import 'package:teampilot/services/vault/keychain_vault_backend.dart';
 import 'package:teampilot/services/vault/vault_crypto.dart';
 import 'package:teampilot/services/vault/vault_service.dart';
+
 import '../support/in_memory_filesystem.dart';
 
 class _SpyProviderImportService extends ProviderImportService {
@@ -36,8 +37,8 @@ class _SpyProviderImportService extends ProviderImportService {
   }) async {
     importAllCalls++;
     return [
-      const ProviderImportResult(cli: CliTool.claude, added: 1),
-      const ProviderImportResult(cli: CliTool.codex, added: 1),
+      const ProviderImportResult(cli: AgentId('claude'), added: 1),
+      const ProviderImportResult(cli: AgentId('codex'), added: 1),
     ];
   }
 
@@ -143,14 +144,14 @@ void main() {
     );
     addTearDown(allCliCubit.close);
 
-    await repository.saveProviders(const AgentId('claude'), const [
+    await repository.saveProviders(const AgentId('claude'), [
       AppProviderConfig(
         id: 'claude-a',
         cli: AgentId('claude'),
         name: 'Claude A',
       ),
     ]);
-    await repository.saveProviders(const AgentId('codex'), const [
+    await repository.saveProviders(const AgentId('codex'), [
       AppProviderConfig(id: 'codex-a', cli: AgentId('codex'), name: 'Codex A'),
     ]);
 
@@ -160,7 +161,7 @@ void main() {
     expect(spy.importForCliCalls, isEmpty);
     expect(
       results.map((r) => r.cli),
-      containsAll([CliTool.claude, CliTool.codex]),
+      containsAll([const AgentId('claude'), const AgentId('codex')]),
     );
     expect(
       allCliCubit.state.providersFor(const AgentId('claude')).single.id,
@@ -329,7 +330,7 @@ void main() {
   );
 
   test('prospectiveIdForNewProvider uses preset id not display name', () {
-    const presets = [
+    final presets = [
       AppProviderPreset(
         id: 'opencode-go',
         label: 'OpenCode Go',

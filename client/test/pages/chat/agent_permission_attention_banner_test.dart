@@ -8,7 +8,6 @@ import 'package:teampilot/services/chat/session/chat_tab.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/pages/chat/agent_permission_attention_banner.dart';
 import 'package:teampilot/services/agent_status/agent_attention_state.dart';
@@ -17,6 +16,7 @@ import 'package:teampilot/services/agent_status/agent_status_event.dart';
 import 'package:teampilot/services/chat/conversation/approvals/ask_user_question_answer_service.dart';
 import 'package:teampilot/theme/app_typography_scale.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/post_frame_test_harness.dart';
 
@@ -76,7 +76,7 @@ class _PermissionRecordingChatCubit extends _RecordingChatCubit {
 
 AppSession _simpleSession({
   String id = 'sess-1',
-  CliTool cli = CliTool.claude,
+  AgentIdentityRef cli = const AgentId('claude'),
 }) {
   return AppSession(
     sessionId: id,
@@ -311,7 +311,10 @@ void main() {
   testWidgets('opencode permission.asked shows permission card', (
     tester,
   ) async {
-    final session = _simpleSession(id: 'sess-perm', cli: CliTool.opencode);
+    final session = _simpleSession(
+      id: 'sess-perm',
+      cli: const AgentId('opencode'),
+    );
     final chat = _RecordingChatCubit();
     addTearDown(chat.close);
     chat.tabStore.setActiveWorkspaceId(session.workspaceId);
@@ -359,7 +362,10 @@ void main() {
 
   testWidgets('claude PermissionRequest hook shows card and routes typed '
       'replies', (tester) async {
-    final session = _simpleSession(id: 'sess-claude-perm', cli: CliTool.claude);
+    final session = _simpleSession(
+      id: 'sess-claude-perm',
+      cli: const AgentId('claude'),
+    );
     final chat = _PermissionRecordingChatCubit();
     addTearDown(chat.close);
     chat.tabStore.setActiveWorkspaceId(session.workspaceId);
@@ -442,7 +448,7 @@ void main() {
   ) async {
     final session = _simpleSession(
       id: 'sess-claude-always',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
     );
     final chat = _PermissionRecordingChatCubit();
     addTearDown(chat.close);

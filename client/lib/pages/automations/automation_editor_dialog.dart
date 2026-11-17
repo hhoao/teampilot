@@ -1,10 +1,11 @@
 import 'dart:async';
 
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
+import 'package:shared_ui/shared_ui.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../cubits/automation_cubit.dart';
 import '../../cubits/chat_cubit.dart';
@@ -24,7 +25,6 @@ import '../../services/cli/preset_resolver.dart';
 import '../../widgets/home_storage_scope.dart';
 import '../../utils/workspace/landing_draft_resolver.dart';
 import '../../utils/workspace/workspace_path_utils.dart';
-import 'package:shared_ui/shared_ui.dart';
 import 'automation_editor_form_body.dart';
 import 'automation_schedule_picker.dart';
 import 'automation_session_picker.dart';
@@ -177,7 +177,7 @@ class _AutomationEditorDialogState extends State<AutomationEditorDialog> {
       ? null
       : findBoundSession(_boundSessionId, _workspaceSessions);
 
-  CliTool? get _boundCli =>
+  AgentIdentityRef? get _boundCli =>
       _isScheduledMessage ? null : bindingCliFilter(_boundSession);
 
   Automation? get _sessionMatchAutomation {
@@ -482,7 +482,7 @@ class _AutomationEditorDialogState extends State<AutomationEditorDialog> {
     if (targetCli == null) return;
     final presets = context.read<CliPresetsCubit>().state.presets;
     final current = presets.where((p) => p.id == _presetId).firstOrNull;
-    if (current != null && legacyCliOf(current.cli) == targetCli) return;
+    if (current != null && current.cli == targetCli) return;
     final replacement = presetsForCli(presets, targetCli).firstOrNull;
     if (replacement != null) _presetId = replacement.id;
   }
@@ -530,9 +530,7 @@ class _AutomationEditorDialogState extends State<AutomationEditorDialog> {
           .presets
           .where((p) => p.id == selectedPresetId)
           .firstOrNull;
-      if (boundCli != null &&
-          selected != null &&
-          legacyCliOf(selected.cli) != boundCli) {
+      if (boundCli != null && selected != null && selected.cli != boundCli) {
         form.fields['presetId']?.setError(l10n.automations.presetCliMismatch);
         return;
       }

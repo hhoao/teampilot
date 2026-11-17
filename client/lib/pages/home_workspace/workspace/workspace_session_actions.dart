@@ -1,16 +1,15 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
-import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_ui/shared_ui.dart';
-import '../../../widgets/app_toast/app_toast.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../widgets/app_toast/app_toast.dart';
 import '../../../services/chat/launch/session/member_input_ready_wait.dart';
 import '../../../cubits/chat_cubit.dart';
 import '../../../cubits/cli_presets_cubit.dart';
@@ -507,7 +506,7 @@ Future<bool> submitWorkspaceLandingMessage(
       ? _resolveSimpleLaunchIdentity(
           context,
           presetId: launch.presetId,
-          cli: launch.cli == null ? null : legacyCliOf(launch.cli!),
+          cli: launch.cli,
           provider: launch.provider,
           model: launch.model,
           effort: launch.effort,
@@ -941,10 +940,13 @@ Future<SessionOpenStatus?> _requestCreateWorkspaceConversation(
   final chatCubit = context.read<ChatCubit>();
   final repo = context.read<SessionRepository>();
   final l10n = context.l10n;
-  final seedClaudeMemberAcp = readAcpDefault(context, CliTool.claude);
-  final seedCodexMemberAcp = readAcpDefault(context, CliTool.codex);
-  final seedCursorMemberAcp = readAcpDefault(context, CliTool.cursor);
-  final seedOpencodeMemberAcp = readAcpDefault(context, CliTool.opencode);
+  final seedClaudeMemberAcp = readAcpDefault(context, const AgentId('claude'));
+  final seedCodexMemberAcp = readAcpDefault(context, const AgentId('codex'));
+  final seedCursorMemberAcp = readAcpDefault(context, const AgentId('cursor'));
+  final seedOpencodeMemberAcp = readAcpDefault(
+    context,
+    const AgentId('opencode'),
+  );
   final acpPermission = readAcpPermissionDefault(context);
   final team = isPersonal ? null : _teamProfileById(context, sessionTeamId);
 
@@ -970,7 +972,7 @@ Future<SessionOpenStatus?> _requestCreateWorkspaceConversation(
         team: team,
         member: isPersonal ? null : _teamLead(team),
         repo: repo,
-        cli: identity == null ? null : legacyCliOf(identity.cli),
+        cli: identity?.cli,
         simpleIdentity: identity,
         workingDirectory: workingDirectory,
         emptyDisplayTitleFallback: l10n.defaultNewChatSessionTitle,
@@ -1058,7 +1060,7 @@ Future<SimpleLaunchIdentity> _resolvePersonalLaunchIdentity(
   return resolveLandingSimpleLaunchIdentity(
     presets: presets,
     presetId: seeded.presetId,
-    cli: cli ?? (seeded.cli == null ? null : legacyCliOf(seeded.cli!)),
+    cli: cli ?? (seeded.cli),
     provider: seeded.provider,
     model: seeded.model,
     effort: seeded.effort,

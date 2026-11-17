@@ -15,7 +15,7 @@ void main() {
   test('codex registers AcpCapability that spawns the adapter', () {
     final registry = CliToolRegistry();
     registerBuiltInCliTools(registry);
-    final cap = registry.capability<AcpCapability>(CliTool.codex);
+    final cap = registry.capability<AcpCapability>(const AgentId('codex'));
     expect(cap, isNotNull);
     // Resolves via PATH / ~/.local/bin when installed; bare name otherwise.
     final exe = cap!.agentExecutable('/usr/bin/codex');
@@ -43,7 +43,7 @@ void main() {
       registerBuiltInCliTools(
         registry,
         bootstrap: CliBootstrap({
-          CliTool.codex.value: CodexBootstrapEntry(
+          const AgentId('codex').value: CodexBootstrapEntry(
             credentialsService: credentials,
             acpAuthSource: () {
               calls++;
@@ -54,7 +54,7 @@ void main() {
       );
       expect(calls, 0);
       final env = registry
-          .capability<AcpCapability>(CliTool.codex)!
+          .capability<AcpCapability>(const AgentId('codex'))!
           .buildEnvironment(sessionToolDir: '/s/tool', workingDirectory: '/w');
       expect(calls, 1);
       expect(env['CODEX_HOME'], '/s/tool');

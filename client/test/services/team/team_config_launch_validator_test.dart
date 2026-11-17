@@ -294,7 +294,11 @@ void main() {
         cli: AgentId('flashskyai'),
         teamMode: TeamMode.mixed,
         members: [
-          member('alice', cli: AgentId('claude'), provider: 'official-anthropic'),
+          member(
+            'alice',
+            cli: AgentId('claude'),
+            provider: 'official-anthropic',
+          ),
         ],
       );
 

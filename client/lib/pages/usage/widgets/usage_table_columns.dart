@@ -5,7 +5,6 @@ import 'package:shared_ui/shared_ui.dart';
 
 import '../../../l10n/l10n_extensions.dart';
 import '../../../models/session_usage_dashboard.dart';
-import '../../../models/team_config.dart';
 import '../../../widgets/cli/cli_brand_icon.dart';
 import '../usage_format.dart';
 
@@ -259,7 +258,7 @@ class _CliCell extends StatelessWidget {
           Tooltip(
             message: usageCliLabel(cli),
             child: CliBrandIcon(
-              cli: cliToolOf(cli) ?? kDefaultCli,
+              cli: cli,
               size: context.tpIconSizes.md,
               showBorder: false,
             ),

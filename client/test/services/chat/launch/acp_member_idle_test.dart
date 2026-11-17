@@ -47,7 +47,7 @@ void main() {
       final handled = await harness.service.attachMemberAcpRuntime(
         _memberJob(session, team, member),
         session,
-        (team: team, member: member, cli: CliTool.claude),
+        (team: team, member: member, cli: const AgentId('claude')),
       );
 
       final cubit = harness.tab.memberAcpRuntimes['lead'];
@@ -91,7 +91,7 @@ void main() {
       await harness.service.attachMemberAcpRuntime(
         _memberJob(session, team, member),
         session,
-        (team: team, member: member, cli: CliTool.claude),
+        (team: team, member: member, cli: const AgentId('claude')),
       );
 
       final cubit = harness.tab.memberAcpRuntimes['lead']!;
@@ -131,7 +131,7 @@ void main() {
     await harness.service.attachMemberAcpRuntime(
       _memberJob(session, team, member),
       session,
-      (team: team, member: member, cli: CliTool.claude),
+      (team: team, member: member, cli: const AgentId('claude')),
     );
 
     final cubit = harness.tab.memberAcpRuntimes['lead']!;
@@ -263,7 +263,7 @@ AppSession _mixedSession() => AppSession(
   sessionId: 's1',
   workspaceId: 'w1',
   sessionTeam: 'team-1',
-  members: const [
+  members: [
     SessionMemberBinding(
       rosterMemberId: 'lead',
       taskId: 'task-lead',

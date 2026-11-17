@@ -1,5 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
+
 import '../../models/cli_preset.dart';
 import '../../models/landing_launch_context.dart';
 import '../../models/simple_launch_identity.dart';
@@ -162,7 +163,7 @@ Future<void> persistLandingDraft(
       projectFolderPath: draft.projectFolderPath,
       expertKey: draft.expertKey,
       workingDirectoryPath: draft.workingDirectoryPath,
-      cli: draft.cli == null ? null : legacyCliOf(draft.cli!),
+      cli: draft.cli,
       provider: draft.provider,
       model: draft.model,
       effort: draft.effort,

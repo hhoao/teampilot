@@ -11,7 +11,7 @@ import 'package:teampilot/pages/chat/session_tab_cli.dart';
 void main() {
   ChatTab tab({
     required String id,
-    CliTool? sessionCli,
+    AgentIdentityRef? sessionCli,
     String memberId = 'team-lead',
     String sessionTeam = '',
     List<SessionMemberBinding> members = const [],
@@ -44,12 +44,12 @@ void main() {
 
   test('personal tab uses session cli when pinned', () {
     final resolved = resolveSessionTabCli(
-      tab: tab(id: 's1', sessionCli: CliTool.codex),
+      tab: tab(id: 's1', sessionCli: const AgentId('codex')),
       sessions: const [],
       isPersonal: true,
-      personalFallbackCli: CliTool.opencode,
+      personalFallbackCli: const AgentId('opencode'),
     );
-    expect(resolved.value, CliTool.codex.value);
+    expect(resolved.value, const AgentId('codex').value);
   });
 
   test('personal tab falls back to active preset cli', () {
@@ -57,9 +57,9 @@ void main() {
       tab: tab(id: 's1'),
       sessions: const [],
       isPersonal: true,
-      personalFallbackCli: CliTool.opencode,
+      personalFallbackCli: const AgentId('opencode'),
     );
-    expect(resolved.value, CliTool.opencode.value);
+    expect(resolved.value, const AgentId('opencode').value);
   });
 
   test('team tab uses selected member cli override in mixed mode', () {
@@ -69,7 +69,7 @@ void main() {
       isPersonal: false,
       team: team,
     );
-    expect(resolved.value, CliTool.cursor.value);
+    expect(resolved.value, const AgentId('cursor').value);
   });
 
   test('team tab falls back to team cli for lead', () {
@@ -79,7 +79,7 @@ void main() {
       isPersonal: false,
       team: team,
     );
-    expect(resolved.value, CliTool.claude.value);
+    expect(resolved.value, const AgentId('claude').value);
   });
 
   test('team tab prefers binding.cli over live member override', () {
@@ -109,7 +109,7 @@ void main() {
       isPersonal: false,
       team: liveTeam,
     );
-    expect(resolved.value, CliTool.claude.value);
+    expect(resolved.value, const AgentId('claude').value);
   });
 
   test('team tab uses builder-0 binding cli not lead or live type', () {
@@ -120,7 +120,11 @@ void main() {
       teamMode: TeamMode.mixed,
       members: [
         TeamMemberConfig(id: 'team-lead', name: 'Lead'),
-        TeamMemberConfig(id: 'builder', name: 'Builder', cli: AgentId('cursor')),
+        TeamMemberConfig(
+          id: 'builder',
+          name: 'Builder',
+          cli: AgentId('cursor'),
+        ),
       ],
     );
     final resolved = resolveSessionTabCli(
@@ -146,6 +150,6 @@ void main() {
       isPersonal: false,
       team: replicaTeam,
     );
-    expect(resolved.value, CliTool.opencode.value);
+    expect(resolved.value, const AgentId('opencode').value);
   });
 }

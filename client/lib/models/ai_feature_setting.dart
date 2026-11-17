@@ -1,6 +1,6 @@
-import 'agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
-import 'team_config.dart';
+
+import 'agent_identity.dart';
 
 /// AI features that have their own (CLI, provider, model, effort) config.
 enum AiFeatureId {
@@ -45,7 +45,7 @@ class AiFeatureSetting {
     final presetRaw = (json['activePresetId'] as String? ?? '').trim();
     return AiFeatureSetting(
       activePresetId: presetRaw.isEmpty ? null : presetRaw,
-      cli: decodeAgentId(json['cli'], fallback: kDefaultCli.value),
+      cli: decodeAgentId(json['cli'], fallback: kDefaultAgentId.value),
       providerId: (json['providerId'] as String? ?? '').trim(),
       model: (json['model'] as String? ?? '').trim(),
       effort: (json['effort'] as String? ?? '').trim(),

@@ -84,7 +84,7 @@ void main() {
       final handled = await harness.service.attachMemberAcpRuntime(
         _job(session, team, member),
         session,
-        (team: team, member: member, cli: CliTool.claude),
+        (team: team, member: member, cli: const AgentId('claude')),
       );
 
       expect(handled, isFalse);
@@ -109,7 +109,7 @@ void main() {
         harness.service.attachMemberAcpRuntime(
           _job(session, team, member),
           session,
-          (team: team, member: member, cli: CliTool.claude),
+          (team: team, member: member, cli: const AgentId('claude')),
         ),
         throwsA(
           isA<StateError>().having(
@@ -150,7 +150,7 @@ void main() {
       final handled = await harness.service.attachMemberAcpRuntime(
         _job(session, team, member),
         session,
-        (team: team, member: member, cli: CliTool.claude),
+        (team: team, member: member, cli: const AgentId('claude')),
       );
 
       expect(handled, isTrue);
@@ -175,7 +175,7 @@ void main() {
       final attach = harness.service.attachMemberAcpRuntime(
         _job(_mixedSession(acp: true), _mixedTeam(), _lead()),
         _mixedSession(acp: true),
-        (team: _mixedTeam(), member: _lead(), cli: CliTool.claude),
+        (team: _mixedTeam(), member: _lead(), cli: const AgentId('claude')),
       );
 
       await pumpEventQueue();
@@ -212,7 +212,7 @@ void main() {
         harness.service.attachMemberAcpRuntime(
           _job(session, team, member),
           session,
-          (team: team, member: member, cli: CliTool.claude),
+          (team: team, member: member, cli: const AgentId('claude')),
         ),
         throwsA(
           isA<StateError>().having(
@@ -249,7 +249,7 @@ void main() {
         harness.service.attachMemberAcpRuntime(
           _job(session, team, member),
           session,
-          (team: team, member: member, cli: CliTool.claude),
+          (team: team, member: member, cli: const AgentId('claude')),
         ),
         throwsA(
           isA<StateError>().having(
@@ -296,7 +296,7 @@ void main() {
       final handled = await harness.service.attachMemberAcpRuntime(
         _job(session, team, member),
         session,
-        (team: team, member: member, cli: CliTool.claude),
+        (team: team, member: member, cli: const AgentId('claude')),
       );
 
       expect(handled, isTrue);
@@ -412,7 +412,7 @@ void main() {
       final handled = await harness.service.attachMemberAcpRuntime(
         _job(session, team, member),
         session,
-        (team: team, member: member, cli: CliTool.claude),
+        (team: team, member: member, cli: const AgentId('claude')),
       );
 
       expect(handled, isTrue);
@@ -453,7 +453,7 @@ void main() {
       sessionId: 's1',
       workspaceId: 'w1',
       sessionTeam: 'team-1',
-      members: const [
+      members: [
         SessionMemberBinding(
           rosterMemberId: 'lead',
           taskId: 'task-lead',
@@ -470,7 +470,7 @@ void main() {
     final handled = await harness.service.attachMemberAcpRuntime(
       _job(session, team, member),
       session,
-      (team: team, member: member, cli: CliTool.claude),
+      (team: team, member: member, cli: const AgentId('claude')),
     );
 
     expect(handled, isTrue);
@@ -516,7 +516,7 @@ void main() {
         harness.service.attachMemberAcpRuntime(
           _job(session, team, member),
           session,
-          (team: team, member: member, cli: CliTool.claude),
+          (team: team, member: member, cli: const AgentId('claude')),
         ),
         throwsA(
           isA<StateError>().having(
@@ -608,7 +608,7 @@ void main() {
       final gateway = _FakeAgentStatusGateway();
       final lookup = _FakeSeatLookup();
       final harness = _Harness(gateway: gateway, seatLookup: lookup);
-      final session = _personalSession(cli: CliTool.opencode);
+      final session = _personalSession(cli: const AgentId('opencode'));
 
       final handled = await harness.service.attachAcpRuntime(
         _personalJob(session),
@@ -620,7 +620,7 @@ void main() {
       expect(gateway.registeredSessions, ['s1']);
       expect(lookup.registeredSeats.single.sessionId, 's1');
       expect(lookup.registeredSeats.single.memberId, 's1');
-      expect(lookup.registeredSeats.single.cli, CliTool.opencode);
+      expect(lookup.registeredSeats.single.cli, const AgentId('opencode'));
       expect(harness.runtime.baseEnv[opencodeEnableQuestionToolEnvKey], 'true');
     },
   );
@@ -629,7 +629,7 @@ void main() {
       'personal seat', () async {
     final gateway = _FakeAgentStatusGateway();
     final harness = _Harness(gateway: gateway);
-    final session = _personalSession(cli: CliTool.opencode);
+    final session = _personalSession(cli: const AgentId('opencode'));
     final workspace = Workspace(
       workspaceId: 'w1',
       createdAt: 1,
@@ -657,7 +657,7 @@ void main() {
     'attachAcpRuntime keeps the question tool off when no responder is wired',
     () async {
       final harness = _Harness();
-      final session = _personalSession(cli: CliTool.opencode);
+      final session = _personalSession(cli: const AgentId('opencode'));
 
       await harness.service.attachAcpRuntime(_personalJob(session), session);
 
@@ -709,7 +709,7 @@ void main() {
           openChannel: (_) async => throw UnimplementedError(),
         ),
       );
-      final session = _personalSession(cli: CliTool.opencode);
+      final session = _personalSession(cli: const AgentId('opencode'));
 
       await harness.service.attachAcpRuntime(_personalJob(session), session);
 
@@ -740,7 +740,7 @@ void main() {
       final handled = await harness.service.attachMemberAcpRuntime(
         _job(session, team, member),
         session,
-        (team: team, member: member, cli: CliTool.opencode),
+        (team: team, member: member, cli: const AgentId('opencode')),
       );
 
       expect(handled, isTrue);
@@ -748,7 +748,7 @@ void main() {
       expect(gateway.registeredSessions, ['s1']);
       expect(lookup.registeredSeats.single.sessionId, 's1');
       expect(lookup.registeredSeats.single.memberId, 'lead');
-      expect(lookup.registeredSeats.single.cli, CliTool.opencode);
+      expect(lookup.registeredSeats.single.cli, const AgentId('opencode'));
       expect(seen, isNotNull);
       expect(seen!.questionsOnly, isTrue);
       expect(seen!.sessionId, 's1');
@@ -964,7 +964,7 @@ AppSession _mixedSession({
 
 AppSession _personalSession({
   LaunchSecurityPolicy acpPermission = LaunchSecurityPolicy.fullAccess,
-  CliTool cli = CliTool.claude,
+  AgentIdentityRef cli = const AgentId('claude'),
 }) => AppSession(
   sessionId: 's1',
   workspaceId: 'w1',

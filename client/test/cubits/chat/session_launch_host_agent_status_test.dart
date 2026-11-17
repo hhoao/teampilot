@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
 import 'package:teampilot/services/chat/session/session_data_store.dart';
 import 'package:teampilot/services/chat/launch/session_launch_host.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/agent_runtime/agent_event_gateway.dart';
 import 'package:teampilot/services/agent_runtime/agent_runtime.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event.dart';
@@ -45,13 +44,13 @@ void main() {
         seats.registerSeat(
           sessionId: 's1',
           memberId: 'm1',
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           skipPermissions: false,
         );
         seats.registerSeat(
           sessionId: 's2',
           memberId: 'm1',
-          cli: CliTool.codex,
+          cli: const AgentId('codex'),
           skipPermissions: false,
         );
         pending.put(

@@ -2,6 +2,7 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/team_roster_slot.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/models/agent_identity.dart';
 
 void main() {
   test('round trips team config json with roster', () {
@@ -225,7 +226,7 @@ void main() {
   });
 
   test('opencode round-trips through json', () {
-    expect(CliTool.decode('opencode'), CliTool.opencode);
+    expect(decodeRegisteredAgentId('opencode'), const AgentId('opencode'));
 
     const team = TeamProfile(id: 't', name: 'T', cli: AgentId('opencode'));
     final decoded = TeamProfile.fromJson(team.toJson());

@@ -1,254 +1,351 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/hook_event.dart'; // HookEvent / HookCliSupport data types
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agents_bundle/register_all.g.dart';
 
 // Frozen copy of the pre-T3 108-entry static matrix, copied verbatim from BASE
 // 64beb0e70 (client/lib/models/hook_event.dart). Spec 10.3 deletes the matrix
 // from the app; this local copy keeps the equivalence gate substantive by
 // pinning every (event, cli) expected value for the 154-combo comparison below.
-const _legacyMatrix = {
+final _legacyMatrix = {
   HookEvent.sessionStart: {
-    CliTool.claude: HookCliSupport(
+    const AgentId('claude'): HookCliSupport(
       supported: true,
       nativeEvent: 'SessionStart',
     ),
-    CliTool.codebuddy: HookCliSupport(
+    const AgentId('codebuddy'): HookCliSupport(
       supported: true,
       nativeEvent: 'SessionStart',
     ),
-    CliTool.qoder: HookCliSupport(supported: true, nativeEvent: 'SessionStart'),
-    CliTool.qoderCn: HookCliSupport(
+    const AgentId('qoder'): HookCliSupport(
       supported: true,
       nativeEvent: 'SessionStart',
     ),
-    CliTool.flashskyai: HookCliSupport(
+    const AgentId('qoder-cn'): HookCliSupport(
       supported: true,
       nativeEvent: 'SessionStart',
     ),
-    CliTool.codex: HookCliSupport(supported: true, nativeEvent: 'SessionStart'),
-    CliTool.cursor: HookCliSupport(
+    const AgentId('flashskyai'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'SessionStart',
+    ),
+    const AgentId('codex'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'SessionStart',
+    ),
+    const AgentId('cursor'): HookCliSupport(
       supported: true,
       nativeEvent: 'sessionStart',
     ),
-    CliTool.antigravity: HookCliSupport(
+    const AgentId('antigravity'): HookCliSupport(
       supported: true,
       nativeEvent: 'SessionStart',
     ),
-    CliTool.grok: HookCliSupport(supported: true, nativeEvent: 'SessionStart'),
+    const AgentId('grok'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'SessionStart',
+    ),
   },
   HookEvent.sessionEnd: {
-    CliTool.claude: HookCliSupport(supported: true, nativeEvent: 'SessionEnd'),
-    CliTool.codebuddy: HookCliSupport(
+    const AgentId('claude'): HookCliSupport(
       supported: true,
       nativeEvent: 'SessionEnd',
     ),
-    CliTool.qoder: HookCliSupport(supported: true, nativeEvent: 'SessionEnd'),
-    CliTool.qoderCn: HookCliSupport(supported: true, nativeEvent: 'SessionEnd'),
-    CliTool.flashskyai: HookCliSupport(
+    const AgentId('codebuddy'): HookCliSupport(
       supported: true,
       nativeEvent: 'SessionEnd',
     ),
-    CliTool.codex: HookCliSupport(supported: true, nativeEvent: 'SessionEnd'),
-    CliTool.cursor: HookCliSupport(supported: true, nativeEvent: 'sessionEnd'),
-    CliTool.grok: HookCliSupport(supported: true, nativeEvent: 'SessionEnd'),
+    const AgentId('qoder'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'SessionEnd',
+    ),
+    const AgentId('qoder-cn'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'SessionEnd',
+    ),
+    const AgentId('flashskyai'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'SessionEnd',
+    ),
+    const AgentId('codex'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'SessionEnd',
+    ),
+    const AgentId('cursor'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'sessionEnd',
+    ),
+    const AgentId('grok'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'SessionEnd',
+    ),
   },
   HookEvent.userPromptSubmit: {
-    CliTool.claude: HookCliSupport(
+    const AgentId('claude'): HookCliSupport(
       supported: true,
       nativeEvent: 'UserPromptSubmit',
     ),
-    CliTool.codebuddy: HookCliSupport(
+    const AgentId('codebuddy'): HookCliSupport(
       supported: true,
       nativeEvent: 'UserPromptSubmit',
     ),
-    CliTool.qoder: HookCliSupport(
+    const AgentId('qoder'): HookCliSupport(
       supported: true,
       nativeEvent: 'UserPromptSubmit',
     ),
-    CliTool.qoderCn: HookCliSupport(
+    const AgentId('qoder-cn'): HookCliSupport(
       supported: true,
       nativeEvent: 'UserPromptSubmit',
     ),
-    CliTool.flashskyai: HookCliSupport(
+    const AgentId('flashskyai'): HookCliSupport(
       supported: true,
       nativeEvent: 'UserPromptSubmit',
     ),
-    CliTool.codex: HookCliSupport(
+    const AgentId('codex'): HookCliSupport(
       supported: true,
       nativeEvent: 'UserPromptSubmit',
     ),
-    CliTool.cursor: HookCliSupport(
+    const AgentId('cursor'): HookCliSupport(
       supported: true,
       nativeEvent: 'beforeSubmitPrompt',
     ),
-    CliTool.opencode: HookCliSupport(
+    const AgentId('opencode'): HookCliSupport(
       supported: true,
       approximate: true,
       nativeEvent: 'chat.message',
     ),
-    CliTool.antigravity: HookCliSupport(
+    const AgentId('antigravity'): HookCliSupport(
       supported: true,
       approximate: true,
       nativeEvent: 'PreInvocation',
     ),
-    CliTool.grok: HookCliSupport(
+    const AgentId('grok'): HookCliSupport(
       supported: true,
       nativeEvent: 'UserPromptSubmit',
     ),
   },
   HookEvent.preToolUse: {
-    CliTool.claude: HookCliSupport(supported: true, nativeEvent: 'PreToolUse'),
-    CliTool.codebuddy: HookCliSupport(
+    const AgentId('claude'): HookCliSupport(
       supported: true,
       nativeEvent: 'PreToolUse',
     ),
-    CliTool.qoder: HookCliSupport(supported: true, nativeEvent: 'PreToolUse'),
-    CliTool.qoderCn: HookCliSupport(supported: true, nativeEvent: 'PreToolUse'),
-    CliTool.flashskyai: HookCliSupport(
+    const AgentId('codebuddy'): HookCliSupport(
       supported: true,
       nativeEvent: 'PreToolUse',
     ),
-    CliTool.codex: HookCliSupport(supported: true, nativeEvent: 'PreToolUse'),
-    CliTool.cursor: HookCliSupport(supported: true, nativeEvent: 'preToolUse'),
-    CliTool.opencode: HookCliSupport(
+    const AgentId('qoder'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'PreToolUse',
+    ),
+    const AgentId('qoder-cn'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'PreToolUse',
+    ),
+    const AgentId('flashskyai'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'PreToolUse',
+    ),
+    const AgentId('codex'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'PreToolUse',
+    ),
+    const AgentId('cursor'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'preToolUse',
+    ),
+    const AgentId('opencode'): HookCliSupport(
       supported: true,
       approximate: true,
       nativeEvent: 'tool.execute.before',
     ),
-    CliTool.antigravity: HookCliSupport(
+    const AgentId('antigravity'): HookCliSupport(
       supported: true,
       nativeEvent: 'PreToolUse',
     ),
-    CliTool.grok: HookCliSupport(supported: true, nativeEvent: 'PreToolUse'),
+    const AgentId('grok'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'PreToolUse',
+    ),
   },
   HookEvent.postToolUse: {
-    CliTool.claude: HookCliSupport(supported: true, nativeEvent: 'PostToolUse'),
-    CliTool.codebuddy: HookCliSupport(
+    const AgentId('claude'): HookCliSupport(
       supported: true,
       nativeEvent: 'PostToolUse',
     ),
-    CliTool.qoder: HookCliSupport(supported: true, nativeEvent: 'PostToolUse'),
-    CliTool.qoderCn: HookCliSupport(
+    const AgentId('codebuddy'): HookCliSupport(
       supported: true,
       nativeEvent: 'PostToolUse',
     ),
-    CliTool.flashskyai: HookCliSupport(
+    const AgentId('qoder'): HookCliSupport(
       supported: true,
       nativeEvent: 'PostToolUse',
     ),
-    CliTool.codex: HookCliSupport(supported: true, nativeEvent: 'PostToolUse'),
-    CliTool.cursor: HookCliSupport(supported: true, nativeEvent: 'postToolUse'),
-    CliTool.opencode: HookCliSupport(
+    const AgentId('qoder-cn'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'PostToolUse',
+    ),
+    const AgentId('flashskyai'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'PostToolUse',
+    ),
+    const AgentId('codex'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'PostToolUse',
+    ),
+    const AgentId('cursor'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'postToolUse',
+    ),
+    const AgentId('opencode'): HookCliSupport(
       supported: true,
       approximate: true,
       nativeEvent: 'tool.execute.after',
     ),
-    CliTool.antigravity: HookCliSupport(
+    const AgentId('antigravity'): HookCliSupport(
       supported: true,
       nativeEvent: 'PostToolUse',
     ),
-    CliTool.grok: HookCliSupport(supported: true, nativeEvent: 'PostToolUse'),
+    const AgentId('grok'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'PostToolUse',
+    ),
   },
   HookEvent.postToolUseFailure: {
-    CliTool.claude: HookCliSupport(
+    const AgentId('claude'): HookCliSupport(
       supported: true,
       nativeEvent: 'PostToolUseFailure',
     ),
-    CliTool.codebuddy: HookCliSupport(
+    const AgentId('codebuddy'): HookCliSupport(
       supported: true,
       nativeEvent: 'PostToolUseFailure',
     ),
-    CliTool.qoder: HookCliSupport(
+    const AgentId('qoder'): HookCliSupport(
       supported: true,
       nativeEvent: 'PostToolUseFailure',
     ),
-    CliTool.qoderCn: HookCliSupport(
+    const AgentId('qoder-cn'): HookCliSupport(
       supported: true,
       nativeEvent: 'PostToolUseFailure',
     ),
-    CliTool.flashskyai: HookCliSupport(
+    const AgentId('flashskyai'): HookCliSupport(
       supported: true,
       nativeEvent: 'PostToolUseFailure',
     ),
-    CliTool.codex: HookCliSupport(
+    const AgentId('codex'): HookCliSupport(
       supported: true,
       nativeEvent: 'PostToolUseFailure',
     ),
-    CliTool.cursor: HookCliSupport(
+    const AgentId('cursor'): HookCliSupport(
       supported: true,
       nativeEvent: 'postToolUseFailure',
     ),
-    CliTool.grok: HookCliSupport(
+    const AgentId('grok'): HookCliSupport(
       supported: true,
       nativeEvent: 'PostToolUseFailure',
     ),
   },
   HookEvent.permissionRequest: {
-    CliTool.claude: HookCliSupport(
+    const AgentId('claude'): HookCliSupport(
       supported: true,
       nativeEvent: 'PermissionRequest',
     ),
-    CliTool.codebuddy: HookCliSupport(
+    const AgentId('codebuddy'): HookCliSupport(
       supported: true,
       nativeEvent: 'PermissionRequest',
     ),
-    CliTool.qoder: HookCliSupport(
+    const AgentId('qoder'): HookCliSupport(
       supported: true,
       nativeEvent: 'PermissionRequest',
     ),
-    CliTool.qoderCn: HookCliSupport(
+    const AgentId('qoder-cn'): HookCliSupport(
       supported: true,
       nativeEvent: 'PermissionRequest',
     ),
-    CliTool.flashskyai: HookCliSupport(
+    const AgentId('flashskyai'): HookCliSupport(
       supported: true,
       nativeEvent: 'PermissionRequest',
     ),
-    CliTool.codex: HookCliSupport(
+    const AgentId('codex'): HookCliSupport(
       supported: true,
       nativeEvent: 'PermissionRequest',
     ),
-    CliTool.opencode: HookCliSupport(
+    const AgentId('opencode'): HookCliSupport(
       supported: true,
       approximate: true,
       nativeEvent: 'permission.asked',
     ),
   },
   HookEvent.stop: {
-    CliTool.claude: HookCliSupport(supported: true, nativeEvent: 'Stop'),
-    CliTool.codebuddy: HookCliSupport(supported: true, nativeEvent: 'Stop'),
-    CliTool.qoder: HookCliSupport(supported: true, nativeEvent: 'Stop'),
-    CliTool.qoderCn: HookCliSupport(supported: true, nativeEvent: 'Stop'),
-    CliTool.flashskyai: HookCliSupport(supported: true, nativeEvent: 'Stop'),
-    CliTool.codex: HookCliSupport(supported: true, nativeEvent: 'Stop'),
-    CliTool.cursor: HookCliSupport(supported: true, nativeEvent: 'stop'),
-    CliTool.opencode: HookCliSupport(
+    const AgentId('claude'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'Stop',
+    ),
+    const AgentId('codebuddy'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'Stop',
+    ),
+    const AgentId('qoder'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'Stop',
+    ),
+    const AgentId('qoder-cn'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'Stop',
+    ),
+    const AgentId('flashskyai'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'Stop',
+    ),
+    const AgentId('codex'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'Stop',
+    ),
+    const AgentId('cursor'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'stop',
+    ),
+    const AgentId('opencode'): HookCliSupport(
       supported: true,
       approximate: true,
       nativeEvent: 'session.idle',
     ),
-    CliTool.antigravity: HookCliSupport(supported: true, nativeEvent: 'Stop'),
-    CliTool.grok: HookCliSupport(supported: true, nativeEvent: 'Stop'),
+    const AgentId('antigravity'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'Stop',
+    ),
+    const AgentId('grok'): HookCliSupport(supported: true, nativeEvent: 'Stop'),
   },
   HookEvent.stopFailure: {
-    CliTool.claude: HookCliSupport(supported: true, nativeEvent: 'StopFailure'),
-    CliTool.codebuddy: HookCliSupport(
+    const AgentId('claude'): HookCliSupport(
       supported: true,
       nativeEvent: 'StopFailure',
     ),
-    CliTool.qoder: HookCliSupport(supported: true, nativeEvent: 'StopFailure'),
-    CliTool.qoderCn: HookCliSupport(
+    const AgentId('codebuddy'): HookCliSupport(
       supported: true,
       nativeEvent: 'StopFailure',
     ),
-    CliTool.flashskyai: HookCliSupport(
+    const AgentId('qoder'): HookCliSupport(
       supported: true,
       nativeEvent: 'StopFailure',
     ),
-    CliTool.codex: HookCliSupport(supported: true, nativeEvent: 'StopFailure'),
-    CliTool.grok: HookCliSupport(supported: true, nativeEvent: 'StopFailure'),
+    const AgentId('qoder-cn'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'StopFailure',
+    ),
+    const AgentId('flashskyai'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'StopFailure',
+    ),
+    const AgentId('codex'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'StopFailure',
+    ),
+    const AgentId('grok'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'StopFailure',
+    ),
   },
   // SubagentStart is registered where the CLI exposes a native start hook
   // AND has no authoritative in-flight snapshot to reconcile against:
@@ -268,88 +365,127 @@ const _legacyMatrix = {
   //   attention axis would drag post-turn work back into "running" (see
   //   docs/superpowers/specs/2026-10-15-cross-cli-background-work-signal-design.md).
   HookEvent.subagentStart: {
-    CliTool.codex: HookCliSupport(
+    const AgentId('codex'): HookCliSupport(
       supported: true,
       nativeEvent: 'SubagentStart',
     ),
-    CliTool.flashskyai: HookCliSupport(
+    const AgentId('flashskyai'): HookCliSupport(
       supported: true,
       nativeEvent: 'SubagentStart',
     ),
-    CliTool.cursor: HookCliSupport(
+    const AgentId('cursor'): HookCliSupport(
       supported: true,
       nativeEvent: 'subagentStart',
     ),
-    CliTool.grok: HookCliSupport(supported: true, nativeEvent: 'SubagentStart'),
+    const AgentId('grok'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'SubagentStart',
+    ),
   },
   HookEvent.subagentStop: {
-    CliTool.claude: HookCliSupport(
+    const AgentId('claude'): HookCliSupport(
       supported: true,
       nativeEvent: 'SubagentStop',
     ),
-    CliTool.codebuddy: HookCliSupport(
+    const AgentId('codebuddy'): HookCliSupport(
       supported: true,
       nativeEvent: 'SubagentStop',
     ),
-    CliTool.qoder: HookCliSupport(supported: true, nativeEvent: 'SubagentStop'),
-    CliTool.qoderCn: HookCliSupport(
+    const AgentId('qoder'): HookCliSupport(
       supported: true,
       nativeEvent: 'SubagentStop',
     ),
-    CliTool.flashskyai: HookCliSupport(
+    const AgentId('qoder-cn'): HookCliSupport(
       supported: true,
       nativeEvent: 'SubagentStop',
     ),
-    CliTool.codex: HookCliSupport(supported: true, nativeEvent: 'SubagentStop'),
-    CliTool.cursor: HookCliSupport(
+    const AgentId('flashskyai'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'SubagentStop',
+    ),
+    const AgentId('codex'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'SubagentStop',
+    ),
+    const AgentId('cursor'): HookCliSupport(
       supported: true,
       nativeEvent: 'subagentStop',
     ),
-    CliTool.grok: HookCliSupport(supported: true, nativeEvent: 'SubagentStop'),
+    const AgentId('grok'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'SubagentStop',
+    ),
   },
   HookEvent.preCompact: {
-    CliTool.claude: HookCliSupport(supported: true, nativeEvent: 'PreCompact'),
-    CliTool.codebuddy: HookCliSupport(
+    const AgentId('claude'): HookCliSupport(
       supported: true,
       nativeEvent: 'PreCompact',
     ),
-    CliTool.qoder: HookCliSupport(supported: true, nativeEvent: 'PreCompact'),
-    CliTool.qoderCn: HookCliSupport(supported: true, nativeEvent: 'PreCompact'),
-    CliTool.flashskyai: HookCliSupport(
+    const AgentId('codebuddy'): HookCliSupport(
       supported: true,
       nativeEvent: 'PreCompact',
     ),
-    CliTool.codex: HookCliSupport(supported: true, nativeEvent: 'PreCompact'),
-    CliTool.cursor: HookCliSupport(supported: true, nativeEvent: 'preCompact'),
-    CliTool.grok: HookCliSupport(supported: true, nativeEvent: 'PreCompact'),
+    const AgentId('qoder'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'PreCompact',
+    ),
+    const AgentId('qoder-cn'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'PreCompact',
+    ),
+    const AgentId('flashskyai'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'PreCompact',
+    ),
+    const AgentId('codex'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'PreCompact',
+    ),
+    const AgentId('cursor'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'preCompact',
+    ),
+    const AgentId('grok'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'PreCompact',
+    ),
   },
   HookEvent.notification: {
-    CliTool.claude: HookCliSupport(
+    const AgentId('claude'): HookCliSupport(
       supported: true,
       nativeEvent: 'Notification',
     ),
-    CliTool.codebuddy: HookCliSupport(
+    const AgentId('codebuddy'): HookCliSupport(
       supported: true,
       nativeEvent: 'Notification',
     ),
-    CliTool.qoder: HookCliSupport(supported: true, nativeEvent: 'Notification'),
-    CliTool.qoderCn: HookCliSupport(
+    const AgentId('qoder'): HookCliSupport(
       supported: true,
       nativeEvent: 'Notification',
     ),
-    CliTool.flashskyai: HookCliSupport(
+    const AgentId('qoder-cn'): HookCliSupport(
       supported: true,
       nativeEvent: 'Notification',
     ),
-    CliTool.codex: HookCliSupport(supported: true, nativeEvent: 'Notification'),
-    CliTool.grok: HookCliSupport(supported: true, nativeEvent: 'Notification'),
+    const AgentId('flashskyai'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'Notification',
+    ),
+    const AgentId('codex'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'Notification',
+    ),
+    const AgentId('grok'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'Notification',
+    ),
   },
   HookEvent.shellCommandRequest: {
-    CliTool.codex: HookCliSupport(
+    const AgentId('codex'): HookCliSupport(
       supported: true,
       nativeEvent: 'ShellCommandRequest',
     ),
-    CliTool.cursor: HookCliSupport(
+    const AgentId('cursor'): HookCliSupport(
       supported: true,
       approximate: true,
       nativeEvent: 'beforeShellExecution',
@@ -362,7 +498,7 @@ void main() {
 
   test('every (event, cli) matches the frozen legacy matrix', () {
     for (final event in HookEvent.values) {
-      for (final cli in CliTool.values) {
+      for (final cli in builtInAgentIds) {
         final legacy =
             _legacyMatrix[event]?[cli] ??
             const HookCliSupport(supported: false);

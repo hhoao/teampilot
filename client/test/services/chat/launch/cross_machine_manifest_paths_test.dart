@@ -8,10 +8,10 @@ import 'package:teampilot/services/cli/cursor/provider/cursor_launch_environment
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/cli/registry/cli_bootstrap.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/models/config_bundle.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import '../../../support/post_frame_test_harness.dart';
-import 'package:teampilot/models/config_bundle.dart';
 
 void main() {
   setUp(() {
@@ -75,7 +75,7 @@ void main() {
         sessionId: sessionId,
         teamId: 'team-a',
         cliTeamName: sessionId,
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
         members: const [builder],
         member: builder,
         team: const TeamProfile(

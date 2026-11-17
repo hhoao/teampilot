@@ -14,7 +14,7 @@ void main() {
   test('claude registers AcpCapability that spawns the adapter', () {
     final registry = CliToolRegistry();
     registerBuiltInCliTools(registry);
-    final cap = registry.capability<AcpCapability>(CliTool.claude);
+    final cap = registry.capability<AcpCapability>(const AgentId('claude'));
     expect(cap, isNotNull);
     // Resolves via PATH / ~/.local/bin when installed; bare name otherwise.
     final exe = cap!.agentExecutable('/usr/bin/claude');
@@ -43,7 +43,7 @@ void main() {
       registerBuiltInCliTools(
         registry,
         bootstrap: CliBootstrap({
-          CliTool.claude.value: ClaudeBootstrapEntry(
+          const AgentId('claude').value: ClaudeBootstrapEntry(
             credentialsService: credentials,
             acpAuthSource: () {
               calls++;
@@ -54,7 +54,7 @@ void main() {
       );
       expect(calls, 0);
       final env = registry
-          .capability<AcpCapability>(CliTool.claude)!
+          .capability<AcpCapability>(const AgentId('claude'))!
           .buildEnvironment(sessionToolDir: '/s/tool', workingDirectory: '/w');
       expect(calls, 1);
       expect(env['CLAUDE_CONFIG_DIR'], '/s/tool');

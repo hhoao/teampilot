@@ -1,4 +1,3 @@
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/launch/connect/chat_session_shell_factory.dart';
 import 'package:teampilot/services/ssh/combined_ssh_profile_resolver.dart';
@@ -11,6 +10,8 @@ import 'package:teampilot/repositories/ssh_profile_repository.dart';
 import 'package:teampilot/services/cli/flashskyai/remote_flashskyai_command_builder.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
 import 'package:teampilot/services/terminal/terminal_transport_factory.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../support/in_memory_filesystem.dart';
 
 void main() {
@@ -29,7 +30,7 @@ void main() {
       defaultTargetResolver: RuntimeTarget.local,
     );
 
-    final session = factory.newSession(CliTool.claude);
+    final session = factory.newSession(const AgentId('claude'));
 
     expect(session, isA<TerminalSession>());
     expect(seenExecutable, 'exec-claude');
@@ -52,7 +53,7 @@ void main() {
       defaultTargetResolver: () => RuntimeTarget.ssh('p1', label: 'box'),
     );
 
-    final session = factory.newSession(CliTool.claude);
+    final session = factory.newSession(const AgentId('claude'));
 
     expect(session, isA<TerminalSession>());
     expect(seenExecutable, 'exec-claude');
@@ -78,7 +79,7 @@ void main() {
     );
 
     final session = factory.newSession(
-      CliTool.claude,
+      const AgentId('claude'),
       workTarget: RuntimeTarget.ssh('p1', label: 'box'),
     );
 
@@ -87,32 +88,34 @@ void main() {
     expect(session.usesRemoteTransport, isTrue);
   });
 
-  test('profileFor resolves a B-only workload id via the combined resolver',
-      () {
-    const workload = SshProfile(
-      id: 'workload',
-      name: 'box',
-      host: 'work.example.com',
-      username: 'u',
-    );
-    // The combined resolver fed by wireChatSession: B source has the host,
-    // the A source does not. A B-only workload host must resolve for remote
-    // sessions / provisioning (the Task 4 wiring gap).
-    final byId = combinedSshProfileResolver(
-      workloadById: (id) => id == 'workload' ? workload : null,
-      homeById: (_) => null,
-    );
-    final factory = ChatSessionShellFactory(
-      executableResolver: () => 'claude',
-      sshProfileById: byId,
-      sshProfileResolver: () => null,
-    );
+  test(
+    'profileFor resolves a B-only workload id via the combined resolver',
+    () {
+      const workload = SshProfile(
+        id: 'workload',
+        name: 'box',
+        host: 'work.example.com',
+        username: 'u',
+      );
+      // The combined resolver fed by wireChatSession: B source has the host,
+      // the A source does not. A B-only workload host must resolve for remote
+      // sessions / provisioning (the Task 4 wiring gap).
+      final byId = combinedSshProfileResolver(
+        workloadById: (id) => id == 'workload' ? workload : null,
+        homeById: (_) => null,
+      );
+      final factory = ChatSessionShellFactory(
+        executableResolver: () => 'claude',
+        sshProfileById: byId,
+        sshProfileResolver: () => null,
+      );
 
-    expect(
-      factory.profileFor(RuntimeTarget.ssh('workload', label: 'box')),
-      workload,
-    );
-  });
+      expect(
+        factory.profileFor(RuntimeTarget.ssh('workload', label: 'box')),
+        workload,
+      );
+    },
+  );
 
   test('profileFor keeps the selected SSH home fallback when by-id misses', () {
     const home = SshProfile(
@@ -150,7 +153,7 @@ void main() {
     );
     const team = TeamProfile(id: 't', name: 'T', members: []);
 
-    expect(factory.cliForMember(team, 'missing'), legacyCliOf(team.cli));
+    expect(factory.cliForMember(team, 'missing'), team.cli);
   });
 
   test('newSession uses Cursor 45s startup deadline', () {
@@ -160,7 +163,7 @@ void main() {
       defaultTargetResolver: RuntimeTarget.local,
     );
 
-    final session = factory.newSession(CliTool.cursor);
+    final session = factory.newSession(const AgentId('cursor'));
 
     expect(session.startupDeadline, const Duration(seconds: 45));
   });
@@ -175,7 +178,7 @@ void main() {
       defaultTargetResolver: RuntimeTarget.local,
     );
 
-    final session = factory.newSession(CliTool.cursor);
+    final session = factory.newSession(const AgentId('cursor'));
 
     expect(session, isA<_RunningFakeShell>());
     expect(session.isRunning, isTrue);

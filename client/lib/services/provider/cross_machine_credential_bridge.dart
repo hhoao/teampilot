@@ -1,4 +1,5 @@
 import 'package:teampilot_common/agent_id.dart';
+
 import '../../models/app_provider_config.dart';
 import '../cli/registry/config_profile/config_profile_context.dart';
 import '../chat/launch/staging/manifest/work_plane_paths.dart';
@@ -71,7 +72,7 @@ abstract final class CrossMachineCredentialBridge {
     final dest = work.joinWork(
       work.basePath,
       'providers',
-      CliTool.codex.value,
+      const AgentId('codex').value,
       providerId,
       CodexAuthArtifacts.authFileName,
     );
@@ -168,7 +169,7 @@ abstract final class CrossMachineCredentialBridge {
     final providerDir = work.fs.pathContext.join(
       work.basePath,
       'providers',
-      CliTool.opencode.value,
+      const AgentId('opencode').value,
       providerId,
     );
     final dest = layout.providerAuthJsonPath(providerDir);

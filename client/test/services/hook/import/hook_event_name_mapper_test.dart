@@ -61,8 +61,14 @@ void main() {
   );
 
   test('flashskyai shares claude table; opencode unsupported', () {
-    expect(HookEventNameMapper.map(AgentId('flashskyai'), 'Stop'), HookEvent.stop);
-    expect(HookEventNameMapper.map(const AgentId('opencode'), 'PreToolUse'), isNull);
+    expect(
+      HookEventNameMapper.map(AgentId('flashskyai'), 'Stop'),
+      HookEvent.stop,
+    );
+    expect(
+      HookEventNameMapper.map(const AgentId('opencode'), 'PreToolUse'),
+      isNull,
+    );
   });
 
   test('flashskyai maps SubagentStart; claude does not', () {

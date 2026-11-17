@@ -1,8 +1,9 @@
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:ai_message_core/ai_message_core.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agents_bundle/register_all.g.dart';
 
 import '../../../models/app_session.dart';
-import '../../../models/team_config.dart';
 import '../../cli/registry/capabilities/ai_history_capability.dart';
 import '../../cli/registry/cli_tool_registry.dart';
 import '../../io/filesystem.dart';
@@ -10,7 +11,6 @@ import '../conversation/history/ai_history_locator.dart';
 import '../conversation/history/session_history_context.dart';
 import '../conversation/history/session_history_context_builder.dart';
 import '../../storage/runtime_layout.dart';
-
 import 'isolated_transcript_doc.dart';
 import 'session_transcript_doc.dart';
 
@@ -50,10 +50,10 @@ class _Seat {
   });
 
   final String memberId;
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final String memberLabel;
 
-  _Seat copyWith({CliTool? cli}) =>
+  _Seat copyWith({AgentIdentityRef? cli}) =>
       _Seat(memberId: memberId, cli: cli ?? this.cli, memberLabel: memberLabel);
 }
 
@@ -244,13 +244,11 @@ class WorkspaceSessionContentIndex {
 
   /// Locates the seat's transcript with its resolved CLI, falling back to each
   /// remaining supported CLI (cheap stat probes) when the primary guess misses.
-  Future<({AiTranscriptBundle bundle, CliTool cli})?> _locateTranscript(
-    AppSession session,
-    _Seat seat,
-  ) async {
-    final tools = <CliTool>[
+  Future<({AiTranscriptBundle bundle, AgentIdentityRef cli})?>
+  _locateTranscript(AppSession session, _Seat seat) async {
+    final tools = <AgentIdentityRef>[
       seat.cli,
-      ...CliTool.values.where((t) => t != seat.cli),
+      ...builtInAgentIds.where((t) => t != seat.cli),
     ];
     for (final tool in tools) {
       final ctx = _buildContext(session, seat.copyWith(cli: tool));
@@ -278,17 +276,17 @@ class WorkspaceSessionContentIndex {
       return [
         _Seat(
           memberId: '',
-          cli: legacyCliOf(session.cli ?? kDefaultCli.agentId),
+          cli: session.cli ?? kDefaultAgentId,
           memberLabel: '',
         ),
       ];
     }
-    final teamCli = legacyCliOf(session.cli ?? kDefaultCli.agentId);
+    final teamCli = session.cli ?? kDefaultAgentId;
     return [
       for (final binding in session.members)
         _Seat(
           memberId: binding.rosterMemberId,
-          cli: binding.cli == null ? teamCli : legacyCliOf(binding.cli!),
+          cli: binding.cli == null ? teamCli : binding.cli!,
           memberLabel: binding.typeId.trim().isNotEmpty
               ? binding.typeId
               : binding.rosterMemberId,

@@ -19,7 +19,7 @@ void main() {
     CursorProviderCapability capability,
     ConfigProfileLaunchContext ctx,
   ) => capability.materializeSessionHome(
-    sessionHomeContextFromLaunch(ctx, CliTool.cursor),
+    sessionHomeContextFromLaunch(ctx, const AgentId('cursor')),
   );
 
   late CursorProviderCapability capability;

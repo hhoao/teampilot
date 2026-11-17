@@ -1,4 +1,5 @@
-import '../../../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../storage/runtime_context.dart';
 
 /// Workspace-level provision outcome cached per (target, workspace, cli).
@@ -21,7 +22,7 @@ class WorkspaceProvisionKey {
 
   final String targetId;
   final String workspaceId;
-  final CliTool cli;
+  final AgentIdentityRef cli;
 
   String get cacheKey => '$targetId|$workspaceId|${cli.value}';
 

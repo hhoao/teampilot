@@ -50,7 +50,7 @@ void main() {
 
     expect(requirements, hasLength(1));
     expect(requirements.single.target.id, 'ssh:host-a');
-    expect(requirements.single.cli.value, CliTool.codex.value);
+    expect(requirements.single.cli.value, const AgentId('codex').value);
     expect(requirements.single.hostLabel, 'Build host');
   });
 
@@ -73,7 +73,7 @@ void main() {
       id: 'team-acp',
       name: 'Team',
       cli: AgentId('claude'),
-      members: const [
+      members: [
         TeamMemberConfig(id: 'team-lead', name: 'Lead', cli: AgentId('claude')),
       ],
       createdAt: 1,
@@ -135,7 +135,7 @@ void main() {
       final requirements = remoteCliRequirementsForSimpleLaunch(
         workspace: workspace,
         projectFolderPath: '/remote',
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         selectableTargets: [localTarget, sshTarget],
         home: localHome,
         usesPosixPaths: false,
@@ -143,14 +143,14 @@ void main() {
 
       expect(requirements, hasLength(1));
       expect(requirements.single.target.id, 'ssh:host-a');
-      expect(requirements.single.cli.value, CliTool.codex.value);
+      expect(requirements.single.cli.value, const AgentId('codex').value);
     });
 
     test('returns empty for local project folder', () {
       final requirements = remoteCliRequirementsForSimpleLaunch(
         workspace: workspace,
         projectFolderPath: '/local',
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         selectableTargets: [localTarget, sshTarget],
         home: localHome,
         usesPosixPaths: false,
@@ -163,7 +163,7 @@ void main() {
       final requirements = remoteCliRequirementsForSimpleLaunch(
         workspace: workspace,
         projectFolderPath: '/remote',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         requestedAcp: true,
         selectableTargets: [localTarget, sshTarget],
         home: localHome,
@@ -173,7 +173,7 @@ void main() {
       expect(requirements, hasLength(2));
       expect(requirements[0].kind, CliBinaryKind.cli);
       expect(requirements[1].kind, CliBinaryKind.adapter);
-      expect(requirements[1].cli.value, CliTool.claude.value);
+      expect(requirements[1].cli.value, const AgentId('claude').value);
       expect(requirements.map((r) => r.cacheKey).toSet(), hasLength(2));
     });
 
@@ -181,7 +181,7 @@ void main() {
       final requirements = remoteCliRequirementsForSimpleLaunch(
         workspace: workspace,
         projectFolderPath: '/remote',
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
         requestedAcp: true,
         selectableTargets: [localTarget, sshTarget],
         home: localHome,

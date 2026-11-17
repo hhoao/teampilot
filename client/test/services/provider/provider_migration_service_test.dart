@@ -84,7 +84,7 @@ void main() {
     );
 
     final result = await service.importForCli(
-      CliTool.flashskyai,
+      const AgentId('flashskyai'),
       onlyIfEmpty: false,
     );
 
@@ -113,7 +113,7 @@ void main() {
         repository: repository,
       );
       final result = await service.importForCli(
-        CliTool.claude,
+        const AgentId('claude'),
         onlyIfEmpty: false,
       );
 
@@ -180,7 +180,7 @@ void main() {
       );
 
       final result = await service.importForCli(
-        CliTool.claude,
+        const AgentId('claude'),
         onlyIfEmpty: false,
       );
 
@@ -244,7 +244,7 @@ wire_api = "chat"
     );
 
     final result = await service.importForCli(
-      CliTool.codex,
+      const AgentId('codex'),
       onlyIfEmpty: false,
     );
 
@@ -303,7 +303,7 @@ wire_api = "chat"
       );
 
       final result = await service.importForCli(
-        CliTool.codex,
+        const AgentId('codex'),
         onlyIfEmpty: false,
       );
 
@@ -353,7 +353,7 @@ wire_api = "chat"
         repository: repository,
       );
       final result = await service.importForCli(
-        CliTool.cursor,
+        const AgentId('cursor'),
         onlyIfEmpty: false,
       );
 
@@ -399,7 +399,7 @@ wire_api = "chat"
       repository: repository,
     );
     final result = await service.importForCli(
-      CliTool.opencode,
+      const AgentId('opencode'),
       onlyIfEmpty: false,
     );
 

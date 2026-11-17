@@ -1,3 +1,5 @@
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../../models/team_config.dart';
 import '../../registry/launch/cli_launch_arg_contribution.dart';
 import '../../registry/launch/cli_launch_arg_provider.dart';
@@ -21,7 +23,7 @@ final class ClaudePermissionLaunch implements CliLaunchArgProvider {
       ];
     }
     throw const CliLaunchCapabilityException(
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       contributionKey: 'claude-permission',
       reason: 'Claude does not support this launch security policy tuple.',
       exclusiveGroup: 'claude-permission-mode',

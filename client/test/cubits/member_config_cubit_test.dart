@@ -9,6 +9,7 @@ import 'package:teampilot/services/cli/member_config/member_config_detail.dart';
 import 'package:teampilot/services/cli/member_config/member_config_inspector.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
+
 import '../support/in_memory_filesystem.dart';
 
 // Passes explicit non-null deps so the super constructor never reads
@@ -57,7 +58,7 @@ void main() {
     final cubit = MemberConfigCubit(
       inspector: _FakeInspector(
         const MemberConfigDetail(
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           sourceLayer: MemberConfigSourceLayer.team,
           resolvedDir: '/x',
         ),
@@ -82,7 +83,7 @@ void main() {
   test('emits error when inspector throws', () async {
     final cubit = MemberConfigCubit(
       inspector: _FakeInspector(
-        const MemberConfigDetail(cli: CliTool.claude),
+        const MemberConfigDetail(cli: AgentId('claude')),
         throwIt: true,
       ),
       storage: fakeHomeStorage(),

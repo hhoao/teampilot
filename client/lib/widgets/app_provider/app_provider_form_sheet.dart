@@ -1,14 +1,13 @@
-import '../../services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'dart:convert';
 
 import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
+
+import '../../services/cli/registry/agent_ports/app_agent_registry.dart';
 import '../app_toast/app_toast.dart';
 import '../tp_password_input.dart';
-
 import '../../cubits/app_provider_cubit.dart';
 import '../../cubits/managed_provider_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
@@ -348,7 +347,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
                       itemLabel: (cli) => l10n.appProviderToolLabel(cli),
                       itemBuilder: (context, cli) => cliDropdownRow(
                         context,
-                        cli: legacyCliOf(cli),
+                        cli: cli,
                         label: l10n.appProviderToolLabel(cli),
                       ),
                       onChanged: (cli) {
@@ -565,7 +564,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
                   ),
                   const SizedBox(height: 12),
                   _DefaultModelField(
-                    cli: legacyCliOf(widget.cli),
+                    cli: widget.cli,
                     draftProvider: _buildNormalDraft,
                     controller: _defaultModelCtl,
                     label: l10n.defaultModel,
@@ -573,7 +572,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
                   ),
                   const SizedBox(height: 12),
                   ProviderModelsEditor(
-                    cli: legacyCliOf(widget.cli),
+                    cli: widget.cli,
                     draftProvider: _buildNormalDraft,
                     models: _config['models'] is Map
                         ? Map<String, Object?>.from(_config['models'] as Map)
@@ -596,7 +595,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
                     _FieldLabel(l10n.provider.effortLevel),
                     const SizedBox(height: 6),
                     CliEffortPickerField(
-                      cli: legacyCliOf(widget.cli),
+                      cli: widget.cli,
                       value: _codexEffort,
                       provider: _buildNormalDraft(),
                       model: _defaultModelCtl.text,
@@ -858,7 +857,7 @@ class _DefaultModelField extends StatelessWidget {
     required this.onChanged,
   });
 
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final AppProviderConfig Function() draftProvider;
   final TextEditingController controller;
   final String label;

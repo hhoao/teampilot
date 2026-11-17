@@ -1,6 +1,6 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:io' show Platform;
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../../../models/app_provider_config.dart';
@@ -112,7 +112,7 @@ final class GrokProviderCapability extends CatalogModelCapability
   }
 
   @override
-  CliTool get catalogCli => CliTool.grok;
+  AgentIdentityRef get catalogCli => const AgentId('grok');
 
   @override
   String? get defaultOfficialProviderId => defaultProviderId;

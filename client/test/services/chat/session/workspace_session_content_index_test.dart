@@ -3,7 +3,6 @@ import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/chat/session/workspace_session_content_index.dart';
 import 'package:teampilot/services/storage/runtime_layout.dart';
@@ -217,7 +216,7 @@ void main() {
         folders: const [WorkspaceFolder(path: wsRoot)],
         sessionTeam: 'my-team',
         cli: AgentId('claude'),
-        members: const [
+        members: [
           SessionMemberBinding(
             rosterMemberId: 'dev-0',
             taskId: 'task-0',
@@ -255,7 +254,7 @@ void main() {
           ),
         ];
         final registry = fakeAiHistoryRegistry(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           adapter: _CountingParseAdapter(() => parseCalls++),
           locate: (_) async => const AiTranscriptBundle(
             adapterId: 'claude',

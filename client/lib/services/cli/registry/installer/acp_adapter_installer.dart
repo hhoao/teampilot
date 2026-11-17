@@ -8,7 +8,7 @@ import 'installer_context.dart';
 /// archive. Readiness UI and install jobs depend only on this contract so they
 /// never need to know how an adapter is acquired.
 abstract interface class AcpAdapterInstaller {
-  /// Stable install-job target id, distinct from any `CliTool.value`.
+  /// Stable install-job target id, distinct from any agent identity value.
   /// Claude/Codex keep their existing static `jobTarget` field.
   String get adapterJobTarget;
   String get executableName;

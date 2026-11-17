@@ -3,25 +3,25 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/registry/capabilities/team_behavior_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/runtime_target.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/team_bus/remote/relay_provisioner.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   group('TeamBehaviorCapability per CLI', () {
     final registry = CliToolRegistry.builtIn();
 
     test('long-blocking CLIs are true, cursor (doorbell) is false', () {
-      bool blocking(CliTool cli) => registry
+      bool blocking(AgentIdentityRef cli) => registry
           .capability<TeamBehaviorCapability>(cli)!
           .longBlockingWaitForMessage;
 
-      expect(blocking(CliTool.claude), isTrue);
-      expect(blocking(CliTool.flashskyai), isTrue);
-      expect(blocking(CliTool.codex), isTrue);
-      expect(blocking(CliTool.opencode), isTrue);
-      expect(blocking(CliTool.cursor), isFalse);
+      expect(blocking(const AgentId('claude')), isTrue);
+      expect(blocking(const AgentId('flashskyai')), isTrue);
+      expect(blocking(const AgentId('codex')), isTrue);
+      expect(blocking(const AgentId('opencode')), isTrue);
+      expect(blocking(const AgentId('cursor')), isFalse);
     });
   });
 

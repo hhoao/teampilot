@@ -204,7 +204,7 @@ void main() {
           TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
         ],
 
-        memberClis: const {'team-lead': CliTool.claude},
+        memberClis: {'team-lead': const AgentId('claude')},
       )).session;
 
       await repo.deleteSession(session.sessionId);
@@ -231,14 +231,14 @@ void main() {
       sessionTeam: 'T',
       rosterMembers: roster,
 
-      memberClis: {for (final m in roster) m.id: CliTool.claude},
+      memberClis: {for (final m in roster) m.id: const AgentId('claude')},
     )).session;
     final s2 = (await repo.createSession(
       workspace.workspaceId,
       sessionTeam: 'T',
       rosterMembers: roster,
 
-      memberClis: {for (final m in roster) m.id: CliTool.claude},
+      memberClis: {for (final m in roster) m.id: const AgentId('claude')},
     )).session;
 
     await repo.deleteWorkspace(workspace.workspaceId);
@@ -476,7 +476,7 @@ void main() {
         TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
       ],
 
-      memberClis: const {'team-lead': CliTool.claude},
+      memberClis: {'team-lead': const AgentId('claude')},
     )).session;
     expect(session.sessionTeam, 'team-config-id-1');
     expect(session.cliTeamName, 'team-config-id-1-1');
@@ -504,7 +504,7 @@ void main() {
       sessionTeam: 'team-a',
       rosterMembers: roster,
 
-      memberClis: {for (final m in roster) m.id: CliTool.claude},
+      memberClis: {for (final m in roster) m.id: const AgentId('claude')},
     )).session;
     expect(s.cliTeamName, 'team-a-1');
     expect(s.members.length, 2);
@@ -526,12 +526,12 @@ void main() {
       rosterMembers: const [
         TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
       ],
-      memberClis: const {'team-lead': CliTool.claude},
+      memberClis: {'team-lead': const AgentId('claude')},
     )).session;
     final binding = await repo.ensureMemberBinding(
       session.sessionId,
       'new-member',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
     );
     expect(binding.rosterMemberId, 'new-member');
     expect(binding.taskId, isNotEmpty);
@@ -559,7 +559,7 @@ void main() {
         rosterMembers: const [
           TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
         ],
-        memberClis: const {'team-lead': CliTool.claude},
+        memberClis: {'team-lead': const AgentId('claude')},
       )).session;
 
       final fs = await repo.fs();
@@ -568,7 +568,7 @@ void main() {
       final binding = await repo.ensureMemberBinding(
         session.sessionId,
         'developer',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       );
       expect(binding.rosterMemberId, 'developer');
     },
@@ -643,7 +643,7 @@ void main() {
       workspace.workspaceId,
       sessionTeam: 'team-a',
       rosterMembers: [const TeamMemberConfig(id: 'team-lead', name: 'Lead')],
-      memberClis: const {'team-lead': CliTool.claude},
+      memberClis: {'team-lead': const AgentId('claude')},
     )).session;
 
     expect(session.profileId, '');
@@ -723,9 +723,9 @@ void main() {
           TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
           TeamMemberConfig(id: 'builder', name: 'Builder', replicas: 2),
         ],
-        memberClis: const {
-          'team-lead': CliTool.claude,
-          'builder': CliTool.opencode,
+        memberClis: {
+          'team-lead': const AgentId('claude'),
+          'builder': const AgentId('opencode'),
         },
       )).session;
 
@@ -764,7 +764,7 @@ void main() {
             TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
             TeamMemberConfig(id: 'builder', name: 'Builder'),
           ],
-          memberClis: const {'team-lead': CliTool.claude},
+          memberClis: {'team-lead': const AgentId('claude')},
         ),
         throwsA(
           isA<ArgumentError>().having(
@@ -801,7 +801,7 @@ void main() {
             TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
             TeamMemberConfig(id: 'builder', name: 'Builder'),
           ],
-          memberClis: const {'team-lead': CliTool.claude},
+          memberClis: {'team-lead': const AgentId('claude')},
         ),
         throwsA(isA<ArgumentError>()),
       );
@@ -816,7 +816,7 @@ void main() {
         rosterMembers: const [
           TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
         ],
-        memberClis: const {'team-lead': CliTool.claude},
+        memberClis: {'team-lead': const AgentId('claude')},
       )).session;
       // Failed attempt must not have consumed the team counter.
       expect(ok.cliTeamName, 'team-a-1');
@@ -834,7 +834,7 @@ void main() {
     final workspace = await repo.createWorkspace([WorkspaceFolder(path: '/w')]);
     final session = (await repo.createSession(
       workspace.workspaceId,
-      memberClis: const {'team-lead': CliTool.cursor},
+      memberClis: {'team-lead': const AgentId('cursor')},
     )).session;
 
     expect(session.sessionTeam, '');
@@ -861,13 +861,13 @@ void main() {
         rosterMembers: const [
           TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
         ],
-        memberClis: const {'team-lead': CliTool.claude},
+        memberClis: {'team-lead': const AgentId('claude')},
       )).session;
 
       final first = await repo.ensureMemberBinding(
         session.sessionId,
         'new-member',
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
       );
       expect(first.cli, const AgentId('codex'));
       expect(
@@ -878,7 +878,7 @@ void main() {
       final second = await repo.ensureMemberBinding(
         session.sessionId,
         'new-member',
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
       );
       expect(second.cli, const AgentId('codex'));
       expect(
@@ -909,9 +909,9 @@ void main() {
         workspace.workspaceId,
         sessionTeam: 'team-a',
         rosterMembers: roster,
-        memberClis: const {
-          'team-lead': CliTool.cursor,
-          'worker': CliTool.opencode,
+        memberClis: {
+          'team-lead': const AgentId('cursor'),
+          'worker': const AgentId('opencode'),
         },
       )).session;
 
@@ -942,7 +942,10 @@ void main() {
         contains(clonedSession.sessionId),
       );
 
-      expect(clonedSession.bindingFor('team-lead')?.cli, const AgentId('cursor'));
+      expect(
+        clonedSession.bindingFor('team-lead')?.cli,
+        const AgentId('cursor'),
+      );
       expect(clonedSession.bindingFor('worker')?.cli, isNull);
     },
   );
@@ -1165,7 +1168,7 @@ void main() {
       ]);
       final session = (await repo.createSession(
         workspace.workspaceId,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         acp: true,
       )).session;
       expect(session.acp, isTrue);
@@ -1197,7 +1200,7 @@ void main() {
     ]);
     final session = (await repo.createSession(
       workspace.workspaceId,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
     )).session;
     expect(session.acp, isFalse);
     expect(session.acpPermission, LaunchSecurityPolicy.fullAccess);
@@ -1229,11 +1232,14 @@ void main() {
     final session = (await repo.createSession(
       workspace.workspaceId,
       sessionTeam: 'team-mixed',
-      rosterMembers: const [
+      rosterMembers: [
         TeamMemberConfig(id: 'lead', name: 'Lead', cli: AgentId('claude')),
         TeamMemberConfig(id: 'op', name: 'Op', cli: AgentId('opencode')),
       ],
-      memberClis: const {'lead': CliTool.claude, 'op': CliTool.opencode},
+      memberClis: {
+        'lead': const AgentId('claude'),
+        'op': const AgentId('opencode'),
+      },
       seedOpencodeMemberAcp: false,
     )).session;
     expect(session.acp, isFalse);

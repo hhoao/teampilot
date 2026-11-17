@@ -9,7 +9,6 @@ import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/cubits/cli_presets_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/cli_preset.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/pages/home_workspace/workspace/config/cli_presets_manage_dialog.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/repositories/cli_presets_repository.dart';
@@ -414,7 +413,7 @@ void main() {
       find.byKey(const Key('preset-cli-select')),
     );
     expect(editCli.enabled, isFalse);
-    expect(editCli.initialItem, CliTool.claude.value);
+    expect(editCli.initialItem, const AgentId('claude').value);
 
     final l10n = tester.element(find.byType(Scaffold).first).l10n;
     await tester.tap(find.widgetWithText(TextButton, l10n.cancel).last);

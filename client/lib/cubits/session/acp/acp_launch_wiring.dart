@@ -1,8 +1,9 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 import 'dart:convert';
 
-import '../../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
+
 import '../../../services/acp/acp_agent_translator.dart';
 import '../../../services/acp/acp_connection.dart';
 import '../../../services/acp/acp_frame_logger.dart';
@@ -70,15 +71,17 @@ AcpLaunchPlan? capabilityToPlan(
 /// Resolves the launch plan for [tool] from [registry] (runtime resolver).
 AcpLaunchPlanResolver acpLaunchPlanResolver(
   CliToolRegistry registry, {
-  String? Function(CliTool tool)? discoveredAdapterPath,
+  String? Function(AgentIdentityRef tool)? discoveredAdapterPath,
 }) {
   return (tool) => capabilityToPlan(
     registry.capability<AcpCapability>(tool),
     discoveredAdapterPath: () {
       // Adapter-path discovery is a legacy-CLI concept (a local per-CLI
-      // adapter binary); an identity with no CliTool counterpart has no such
+      // adapter binary); an identity with no AgentIdentityRef counterpart has no such
       // adapter path, so fall through to the capability's own executable.
-      final legacy = CliTool.tryParse(tool.value);
+      final legacy = isBuiltInAgentId(tool.value)
+          ? tryDecodeAgentId(tool.value)
+          : null;
       return legacy == null ? null : discoveredAdapterPath?.call(legacy);
     },
   );

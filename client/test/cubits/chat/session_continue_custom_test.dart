@@ -42,7 +42,7 @@ void main() {
         ]);
         final session = (await repo.createSession(
           workspace.workspaceId,
-          cli: CliTool.cursor,
+          cli: const AgentId('cursor'),
           provider: 'anthropic',
           model: 'claude-sonnet',
           effort: 'high',
@@ -84,7 +84,7 @@ void main() {
         rosterMembers: const [
           TeamMemberConfig(id: 'builder-0', name: 'Builder'),
         ],
-        memberClis: const {'builder-0': CliTool.claude},
+        memberClis: {'builder-0': const AgentId('claude')},
       )).session;
       await cubit.loadWorkspaceData(repo);
 

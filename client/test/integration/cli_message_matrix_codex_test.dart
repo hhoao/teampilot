@@ -5,7 +5,7 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mock_model_gateway/scenarios/mixed_collab_3plus.dart';
 import 'package:mock_model_gateway/scenarios/simple_3turn.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../support/post_frame_test_harness.dart';
 import 'support/bus_mail_assertions.dart';
@@ -19,7 +19,10 @@ void main() {
   tearDown(tearDownIntegrationAppStorage);
 
   test('codex native is N/A', () {
-    expect(CliTestProfiles.forTool(CliTool.codex).supportsNativeTeam, isFalse);
+    expect(
+      CliTestProfiles.forTool(const AgentId('codex')).supportsNativeTeam,
+      isFalse,
+    );
   });
 
   test(
@@ -30,7 +33,7 @@ void main() {
       if (codexPath == null) return;
 
       final harness = CliMessageMatrixHarness.forCli(
-        CliTool.codex,
+        const AgentId('codex'),
         mode: CliMatrixMode.simple,
         cliPath: codexPath,
       );
@@ -103,7 +106,7 @@ void main() {
       if (codexPath == null) return;
 
       final harness = CliMessageMatrixHarness.forCli(
-        CliTool.codex,
+        const AgentId('codex'),
         mode: CliMatrixMode.mixed,
         recipe: CliMatrixRecipe.mixedCollab3Plus,
         cliPath: codexPath,

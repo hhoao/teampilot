@@ -1,23 +1,25 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/registry/built_in_cli_tools.dart';
 import 'package:teampilot/services/cli/registry/capabilities/cli_executable_capability.dart';
 import 'package:teampilot/services/cli/registry/capabilities/cli_transport_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   test('gemini registers all required capabilities on the built-in registry', () {
-    // registerBuiltInCliTools asserts every CliTool (incl. gemini) registers
+    // registerBuiltInCliTools asserts every built-in identity (incl. gemini) registers
     // Provider / MemberConfigInspection / CliSession / TeamBehavior /
     // CliExecutable / TerminalBehavior / Plugin / ChatInteraction /
     // RuntimeEvent capabilities — reaching the expects below means they passed.
     final registry = CliToolRegistry();
     registerBuiltInCliTools(registry);
-    final def = registry.tryGet(CliTool.gemini);
+    final def = registry.tryGet(const AgentId('gemini'));
     expect(def, isNotNull, reason: 'gemini must be registered');
     expect(def!.isLaunchSupported, isTrue);
 
-    final exe = registry.capability<CliExecutableCapability>(CliTool.gemini);
+    final exe = registry.capability<CliExecutableCapability>(
+      const AgentId('gemini'),
+    );
     expect(exe, isNotNull);
     expect(exe!.defaultExecutableName, 'gemini');
     expect(exe.supportsInstaller, isTrue);
@@ -27,16 +29,16 @@ void main() {
     final registry = CliToolRegistry();
     registerBuiltInCliTools(registry);
     final transport = registry.capability<CliTransportCapability>(
-      CliTool.gemini,
+      const AgentId('gemini'),
     );
     expect(transport, isNotNull);
     expect(transport!.supported, {CliTransport.acp});
     expect(transport.defaultTransport, CliTransport.acp);
     expect(
-      registry.supportsTransport(CliTool.gemini, CliTransport.pty),
+      registry.supportsTransport(const AgentId('gemini'), CliTransport.pty),
       isFalse,
     );
-    expect(registry.launchesAcpOnly(CliTool.gemini), isTrue);
+    expect(registry.launchesAcpOnly(const AgentId('gemini')), isTrue);
   });
 
   test(
@@ -44,8 +46,11 @@ void main() {
     () {
       final registry = CliToolRegistry();
       registerBuiltInCliTools(registry);
-      expect(registry.supportsNativeTeam(CliTool.gemini), isFalse);
-      expect(registry.supportsMemberAgentPreset(CliTool.gemini), isFalse);
+      expect(registry.supportsNativeTeam(const AgentId('gemini')), isFalse);
+      expect(
+        registry.supportsMemberAgentPreset(const AgentId('gemini')),
+        isFalse,
+      );
     },
   );
 }

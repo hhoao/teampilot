@@ -6,6 +6,7 @@ import 'package:teampilot/services/cli/claude/provider/claude_provider_credentia
 import 'package:teampilot/services/remote/local_credential_exporter.dart';
 import 'package:teampilot/services/cli/registry/cli_bootstrap.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+
 import '../../support/post_frame_test_harness.dart';
 
 void main() {
@@ -49,7 +50,7 @@ void main() {
         basePath: testHomeStorage.appDataRoot,
         home: testHomeStorage.home,
         storage: testHomeStorage,
-      ).export(CliTool.claude);
+      ).export(const AgentId('claude'));
 
       expect(files.any((f) => f.relativePath == 'providers.json'), isTrue);
       expect(

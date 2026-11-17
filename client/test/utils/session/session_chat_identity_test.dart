@@ -1,13 +1,13 @@
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/utils/session/session_chat_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 AppSession _session({
   String display = 'old',
   int updatedAt = 1,
-  CliTool? cli,
+  AgentIdentityRef? cli,
   String presetId = '',
 }) => AppSession(
   sessionId: 's1',
@@ -33,7 +33,7 @@ void main() {
   test('identity changes when preset or cli changes', () {
     final a = SessionChatIdentity.fromSession(_session(presetId: 'p1'));
     final b = SessionChatIdentity.fromSession(
-      _session(presetId: 'p2', cli: CliTool.codex),
+      _session(presetId: 'p2', cli: const AgentId('codex')),
     );
     expect(a, isNot(b));
   });

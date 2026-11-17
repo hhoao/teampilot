@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../session/chat_tab_store.dart';
 import '../chat_state_port.dart';
@@ -406,7 +407,7 @@ class MemberConnectStage {
 
   Future<void> _connectPersonalSession({
     required String workspaceId,
-    CliTool? cliOverride,
+    AgentIdentityRef? cliOverride,
     SessionRepository? repo,
   }) async {
     final r = repo ?? _host.sessionRepository;

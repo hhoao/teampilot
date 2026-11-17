@@ -1,6 +1,6 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:ai_message_ui/ai_message_ui.dart';
 import 'package:flutter/material.dart';
@@ -121,7 +121,7 @@ void main() {
     cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
     );
   });
 

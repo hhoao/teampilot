@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/remote/materialization_manifest.dart';
 import 'package:teampilot/services/remote/remote_credential_materializer.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/in_memory_filesystem.dart';
 
@@ -22,7 +22,7 @@ void main() {
   test('opt-in off writes no credentials on the work machine', () async {
     final workFs = InMemoryFilesystem();
     await materializer(workFs).materialize(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       workFs: workFs,
       machineRoot: '/remote',
       localRoot: '/local',
@@ -40,7 +40,7 @@ void main() {
     () async {
       final workFs = InMemoryFilesystem();
       await materializer(workFs).materialize(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         workFs: workFs,
         machineRoot: '/remote',
         localRoot: '/local',
@@ -61,7 +61,7 @@ void main() {
       final workFs = _CountingFs();
       final m = materializer(workFs);
       await m.materialize(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         workFs: workFs,
         machineRoot: '/remote',
         localRoot: '/local',
@@ -72,7 +72,7 @@ void main() {
 
       // unchanged → skip
       await m.materialize(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         workFs: workFs,
         machineRoot: '/remote',
         localRoot: '/local',
@@ -83,7 +83,7 @@ void main() {
 
       // rotated → re-push
       await m.materialize(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         workFs: workFs,
         machineRoot: '/remote',
         localRoot: '/local',
@@ -99,7 +99,7 @@ void main() {
   test('windows-style relativePath is normalized for POSIX work fs', () async {
     final workFs = InMemoryFilesystem();
     await materializer(workFs).materialize(
-      cli: CliTool.cursor,
+      cli: const AgentId('cursor'),
       workFs: workFs,
       machineRoot: '/remote',
       localRoot: r'C:\tp',

@@ -15,15 +15,15 @@ import 'package:teampilot/services/cli/flashskyai/capabilities/provider.dart';
 import 'package:teampilot/services/cli/registry/cli_bootstrap.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
-import '../../../support/test_runtime_context.dart';
 import 'package:teampilot/services/chat/team_bus/member_bus_idle_endpoint.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/cli/claude/team_roster_service.dart';
 import 'package:teampilot/services/cli/cursor/provider/cursor_windows_home_junction.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
-
-import '../../../support/post_frame_test_harness.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
+
+import '../../../support/test_runtime_context.dart';
+import '../../../support/post_frame_test_harness.dart';
 
 RuntimeContext _roots(String basePath) => testRuntimeContext(basePath);
 
@@ -437,7 +437,7 @@ void main() {
       await service().hasCliState(
         session,
         teamId: 'team-a',
-        cli: CliTool.flashskyai,
+        cli: const AgentId('flashskyai'),
       ),
       isTrue,
     );
@@ -487,7 +487,7 @@ void main() {
         await service().hasCliState(
           session,
           teamId: 'team-a',
-          cli: CliTool.flashskyai,
+          cli: const AgentId('flashskyai'),
           memberBinding: binding,
         ),
         isTrue,

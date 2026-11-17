@@ -1,4 +1,3 @@
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:tp_sshd/tp_sshd.dart' show SSHHostInfo, TpExecCodec;
 
@@ -142,7 +141,7 @@ Future<ShellLaunchSpec> applyRemoteSshLaunchConstraints({
   if (!securityPolicy.requiresDangerousExecution) return spec;
   if (memberSession == null || profile == null) {
     throw CliLaunchCapabilityException(
-      cli: legacyCliOf(spec.launchContext.team.cli),
+      cli: spec.launchContext.team.cli,
       contributionKey: 'remote-ssh-security-prerequisites',
       reason:
           'A dangerous SSH launch requires both an active member session and '
@@ -158,7 +157,7 @@ Future<ShellLaunchSpec> applyRemoteSshLaunchConstraints({
   );
   if (runsAsRoot == null) {
     throw CliLaunchCapabilityException(
-      cli: legacyCliOf(spec.launchContext.team.cli),
+      cli: spec.launchContext.team.cli,
       contributionKey: 'remote-ssh-root-security',
       reason: embeddedTarget
           ? 'Unable to determine the remote SSH user identity: the embedded '
@@ -179,7 +178,7 @@ Future<ShellLaunchSpec> applyRemoteSshLaunchConstraints({
       : RemoteSshDockerStatus.confirmedNonContainer;
   if (dockerStatus == RemoteSshDockerStatus.unknown) {
     throw CliLaunchCapabilityException(
-      cli: legacyCliOf(spec.launchContext.team.cli),
+      cli: spec.launchContext.team.cli,
       contributionKey: 'remote-ssh-container-security',
       reason: embeddedTarget
           ? 'Unable to determine whether the remote SSH host is a Docker '
@@ -234,7 +233,7 @@ Future<ShellLaunchSpec> applyRemoteSshLaunchConstraints({
     }(),
     RemoteRootSecurityPolicy.dropDangerousPolicy =>
       throw CliLaunchCapabilityException(
-        cli: legacyCliOf(spec.launchContext.team.cli),
+        cli: spec.launchContext.team.cli,
         contributionKey: 'remote-ssh-root-security',
         reason:
             'Dangerous full-access SSH launches as root are unsupported '

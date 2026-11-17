@@ -60,7 +60,7 @@ class HookImportParser {
   /// dialog. Single source of truth: [_dialects] must have exactly these keys
   /// (enforced by `hook_import_parser_test.dart`), and the import dialog builds
   /// its CLI dropdown from this list instead of a second hard-coded copy.
-  static const List<AgentId> supportedCliIds = <AgentId>[
+  static List<AgentId> supportedCliIds = <AgentId>[
     AgentId('claude'),
     AgentId('codebuddy'),
     AgentId('qoder'),

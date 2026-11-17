@@ -4,17 +4,17 @@ import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/session_usage.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/qoder/capabilities/usage/session_usage.dart';
 import 'package:teampilot/services/cli/qoder/qoder_flavor.dart';
 import 'package:teampilot/services/cli/registry/capabilities/session_usage_capability.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../../../support/in_memory_filesystem.dart';
 
 const _root = '/tp/cli-defaults/qoder';
 
 UsageScanContext _ctx({
-  CliTool cli = CliTool.qoder,
+  AgentIdentityRef cli = const AgentId('qoder'),
   Map<String, String> env = const {'QODER_CONFIG_DIR': _root},
 }) => UsageScanContext(
   fs: InMemoryFilesystem(pathContext: p.Context(style: p.Style.posix)),
@@ -77,7 +77,7 @@ void main() {
     const root = '/tp/cli-cn';
     final ctx = UsageScanContext(
       fs: InMemoryFilesystem(pathContext: p.Context(style: p.Style.posix)),
-      cli: CliTool.qoderCn,
+      cli: const AgentId('qoder-cn'),
       env: const {'QODERCN_CONFIG_DIR': root},
       transcriptRoots: const [],
       taskId: 'task-1',
@@ -115,7 +115,7 @@ void main() {
 
     final empty = UsageScanContext(
       fs: InMemoryFilesystem(pathContext: p.Context(style: p.Style.posix)),
-      cli: CliTool.qoder,
+      cli: const AgentId('qoder'),
       env: const {'QODER_CONFIG_DIR': '/nowhere'},
       transcriptRoots: const [],
       taskId: 'task-1',
@@ -262,7 +262,7 @@ void main() {
 
   test('tags CN scans with the CN cli and request prefix', () async {
     final ctx = _ctx(
-      cli: CliTool.qoderCn,
+      cli: const AgentId('qoder-cn'),
       env: const {'QODERCN_CONFIG_DIR': _root},
     );
     const capability = QoderSessionUsageCapability(flavor: QoderFlavor.cn);

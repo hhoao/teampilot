@@ -127,7 +127,7 @@ void main() {
       final fs = InMemoryFilesystem();
       final contribution = (await providers.skills.single.provide(
         SkillProviderContext(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           filesystem: fs,
           targetConfigDir: '/builder/config',
         ),
@@ -140,7 +140,7 @@ void main() {
             extra: const {},
             session: session,
             memberId: session.sessionId,
-            cli: CliTool.claude,
+            cli: const AgentId('claude'),
             launchKind: RuntimeKind.local,
             cliRegistry: CliToolRegistry.builtIn(),
             catalogEndpoint: Uri.parse('http://127.0.0.1:4312/catalog/mcp'),

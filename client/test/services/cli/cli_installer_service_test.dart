@@ -3,9 +3,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/ssh_profile.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/cli_installer_service.dart';
 import 'package:teampilot/services/cli/cli_tool_locator.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 bool _isClaudeNpmInstall(String line) =>
     line.contains('npm install -g') &&
@@ -74,7 +74,7 @@ void main() {
     );
 
     final result = await installer.install(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       mode: CliInstallMode.local,
     );
 
@@ -116,7 +116,7 @@ void main() {
     );
 
     final result = await installer.install(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       mode: CliInstallMode.local,
     );
 
@@ -156,7 +156,7 @@ void main() {
       );
 
       final result = await installer.install(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         mode: CliInstallMode.local,
       );
 
@@ -189,7 +189,7 @@ void main() {
 
     var checks = 0;
     final result = await installer.install(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       mode: CliInstallMode.local,
       isCancelled: () => ++checks > 1,
     );
@@ -227,7 +227,7 @@ void main() {
     );
 
     final result = await installer.install(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       mode: CliInstallMode.local,
       onProgress: (progress) => phases.add(progress.phase),
     );
@@ -271,7 +271,7 @@ void main() {
     );
 
     final result = await installer.install(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       mode: CliInstallMode.local,
     );
 
@@ -317,7 +317,7 @@ void main() {
     );
 
     final result = await installer.install(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       mode: CliInstallMode.local,
     );
 
@@ -367,7 +367,7 @@ void main() {
     );
 
     final result = await installer.install(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       mode: CliInstallMode.local,
     );
 
@@ -408,7 +408,7 @@ void main() {
     );
 
     final result = await installer.install(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       mode: CliInstallMode.local,
     );
 
@@ -440,7 +440,7 @@ void main() {
     );
 
     final result = await installer.install(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       mode: CliInstallMode.local,
     );
 
@@ -481,7 +481,7 @@ void main() {
     );
 
     final result = await installer.install(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       mode: CliInstallMode.ssh,
       sshProfile: _profile,
     );
@@ -537,7 +537,7 @@ void main() {
     );
 
     final result = await installer.install(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       mode: CliInstallMode.ssh,
       sshProfile: _profile,
     );
@@ -588,7 +588,7 @@ void main() {
       );
 
       final result = await installer.install(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         mode: CliInstallMode.ssh,
         sshProfile: _profile,
       );
@@ -611,7 +611,7 @@ void main() {
     );
 
     final result = await installer.install(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       mode: CliInstallMode.ssh,
     );
 
@@ -643,7 +643,7 @@ void main() {
       );
 
       final result = await installer.install(
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
         mode: CliInstallMode.local,
       );
 
@@ -681,7 +681,7 @@ void main() {
     );
 
     final result = await installer.install(
-      cli: CliTool.cursor,
+      cli: const AgentId('cursor'),
       mode: CliInstallMode.local,
     );
 
@@ -726,7 +726,7 @@ void main() {
     );
 
     final result = await installer.install(
-      cli: CliTool.cursor,
+      cli: const AgentId('cursor'),
       mode: CliInstallMode.ssh,
       sshProfile: _profile,
     );
@@ -770,7 +770,7 @@ void main() {
       );
 
       final result = await installer.install(
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         mode: CliInstallMode.local,
       );
 
@@ -817,7 +817,7 @@ void main() {
     );
 
     final result = await installer.install(
-      cli: CliTool.opencode,
+      cli: const AgentId('opencode'),
       mode: CliInstallMode.ssh,
       sshProfile: _profile,
     );
@@ -879,7 +879,7 @@ void main() {
       );
 
       final result = await installer.install(
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         mode: CliInstallMode.local,
       );
 
@@ -918,7 +918,7 @@ void main() {
       );
 
       final result = await installer.install(
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         mode: CliInstallMode.local,
       );
 

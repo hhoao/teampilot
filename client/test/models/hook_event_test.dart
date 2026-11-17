@@ -20,7 +20,10 @@ void main() {
   group('HookEventCapability via registry', () {
     test('claude native event names are PascalCase', () {
       expect(
-        HookEventCapability.nativeEvent(HookEvent.preToolUse, AgentId('claude')),
+        HookEventCapability.nativeEvent(
+          HookEvent.preToolUse,
+          AgentId('claude'),
+        ),
         'PreToolUse',
       );
       expect(
@@ -64,14 +67,20 @@ void main() {
       // claude's Stop/SubagentStop carries an authoritative background_tasks
       // snapshot; counting children would drag post-turn work back to running.
       expect(
-        HookEventCapability.supports(HookEvent.subagentStart, AgentId('claude')),
+        HookEventCapability.supports(
+          HookEvent.subagentStart,
+          AgentId('claude'),
+        ),
         isFalse,
       );
     });
 
     test('cursor maps subagentStart to its camelCase native name', () {
       expect(
-        HookEventCapability.supports(HookEvent.subagentStart, AgentId('cursor')),
+        HookEventCapability.supports(
+          HookEvent.subagentStart,
+          AgentId('cursor'),
+        ),
         isTrue,
       );
       expect(
@@ -82,7 +91,10 @@ void main() {
         'subagentStart',
       );
       expect(
-        HookEventCapability.nativeEvent(HookEvent.subagentStop, AgentId('cursor')),
+        HookEventCapability.nativeEvent(
+          HookEvent.subagentStop,
+          AgentId('cursor'),
+        ),
         'subagentStop',
       );
     });

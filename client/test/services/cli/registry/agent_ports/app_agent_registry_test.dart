@@ -1,7 +1,6 @@
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
@@ -52,11 +51,11 @@ void main() {
     },
   );
 
-  test('kDefaultCli matches the generated registry defaultId', () {
+  test('kDefaultAgentId matches the generated registry defaultId', () {
     final app = AppAgentRegistry();
     app.configureForTestWithNoopPorts();
-    expect(app.registry.defaultId?.value, kDefaultCli.value);
-    expect(kDefaultAgentId.value, kDefaultCli.value);
+    expect(app.registry.defaultId?.value, kDefaultAgentId.value);
+    expect(app.builtInIds, contains(kDefaultAgentId));
   });
 }
 

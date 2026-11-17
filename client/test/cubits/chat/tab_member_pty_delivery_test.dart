@@ -10,7 +10,6 @@ import 'package:teampilot/services/chat/session/chat_tab_info.dart';
 import 'package:teampilot/services/chat/runtime/tab_member_coordination_factory.dart';
 import 'package:teampilot/services/chat/runtime/pty/tab_member_pty_delivery.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery_coordinator.dart';
@@ -369,7 +368,7 @@ void main() {
         shell: shell,
         commands: commands,
         onAfterTurnLatched: (_, _) {},
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       );
 
       await harness.delivery.deliverMemberStdin(
@@ -483,7 +482,7 @@ final class _DeliveryHarness {
     required PromptDeliveryCommands commands,
     required void Function(String sessionId, String memberId)
     onAfterTurnLatched,
-    CliTool cli = CliTool.codex,
+    AgentIdentityRef cli = const AgentId('codex'),
   }) {
     final tabStore = _connectedTabStore(shell, cli: cli);
     final coordinator = PromptDeliveryCoordinator(
@@ -557,7 +556,7 @@ final class _DeliveryHarness {
 
   static ChatTabStore _connectedTabStore(
     ConnectedRecordingShell shell, {
-    CliTool cli = CliTool.codex,
+    AgentIdentityRef cli = const AgentId('codex'),
   }) {
     final tabStore = ChatTabStore(storage: fakeHomeStorage());
     final tab =

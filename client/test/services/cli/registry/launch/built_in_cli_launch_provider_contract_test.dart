@@ -7,6 +7,7 @@ import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_contribution.dart';
 import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_provider.dart';
 import 'package:teampilot/services/cli/registry/launch/cli_launch_context.dart';
+import 'package:teampilot_agents_bundle/register_all.g.dart';
 
 void main() {
   test(
@@ -18,7 +19,7 @@ void main() {
       final firstLaunchable = firstRegistry.launchable.toList();
       expect(
         firstLaunchable.map((definition) => definition.id.value),
-        unorderedEquals(CliTool.values.map((cli) => cli.value)),
+        unorderedEquals(builtInAgentIds.map((cli) => cli.value)),
       );
 
       for (final definition in firstLaunchable) {

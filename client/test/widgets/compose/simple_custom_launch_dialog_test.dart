@@ -53,12 +53,12 @@ void main() {
 
   test('SimpleCustomLaunchResult holds four-tuple', () {
     const result = SimpleCustomLaunchResult(
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       provider: 'cursor-account',
       model: 'gpt',
       effort: 'high',
     );
-    expect(result.cli, CliTool.cursor);
+    expect(result.cli, const AgentId('cursor'));
     expect(result.provider, 'cursor-account');
     expect(result.model, 'gpt');
     expect(result.effort, 'high');
@@ -80,7 +80,7 @@ void main() {
               onPressed: () async {
                 result = await showSimpleCustomLaunchDialog(
                   context,
-                  initialCli: CliTool.claude,
+                  initialCli: const AgentId('claude'),
                   initialProvider: 'claude-official',
                   initialModel: 'sonnet',
                   initialEffort: '',
@@ -104,7 +104,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(result, isNotNull);
-    expect(result!.cli, CliTool.claude);
+    expect(result!.cli, const AgentId('claude'));
     expect(result!.provider, 'claude-official');
     expect(result!.model, 'sonnet');
     expect(result!.effort, '');
@@ -153,7 +153,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(result, isNotNull);
-      expect(result!.cli, CliTool.claude);
+      expect(result!.cli, const AgentId('claude'));
       expect(result!.provider, '');
       expect(result!.model, '');
       expect(result!.effort, '');

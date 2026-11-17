@@ -1,7 +1,8 @@
 import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
+
 import '../../../../models/hook_entry.dart';
 import '../../../../models/hook_event.dart';
-import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
 import '../../../../models/plugin.dart';
 import '../../../../models/team_config.dart';
 import 'team_lead_delegate_settings_merge.dart';
@@ -193,7 +194,10 @@ class HookSeatContextCompleter {
       if (event.name.toLowerCase() == lower) return event;
     }
     for (final event in HookEvent.values) {
-      final native = HookEventCapability.nativeEvent(event, const AgentId('claude'));
+      final native = HookEventCapability.nativeEvent(
+        event,
+        const AgentId('claude'),
+      );
       if (native?.toLowerCase() == lower) return event;
     }
     return null;

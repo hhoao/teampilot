@@ -1,5 +1,6 @@
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:equatable/equatable.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../../models/app_provider_config.dart';
 import '../../../../models/cli_preset.dart';
@@ -69,7 +70,7 @@ class TeamConfigValidation extends Equatable {
 /// Resolves whether [providerId] (in [cli]'s catalog) is an official provider.
 /// Official providers ship their own model, so model selection is optional.
 typedef OfficialProviderResolver =
-    Future<bool> Function(CliTool cli, String providerId);
+    Future<bool> Function(AgentIdentityRef cli, String providerId);
 
 /// Pre-launch check that a team has enough provider/model configuration to
 /// start a session. Uses [resolveMemberLaunch] per member launch mode.
@@ -85,7 +86,7 @@ class TeamConfigLaunchValidator {
   final OfficialProviderResolver _isOfficialProvider;
 
   static Future<bool> _defaultIsOfficialProvider(
-    CliTool cli,
+    AgentIdentityRef cli,
     String providerId,
     HomeStorage storage,
   ) async {
@@ -138,11 +139,7 @@ class TeamConfigLaunchValidator {
         );
         continue;
       }
-      if (await _needsModel(
-        legacyCliOf(resolved.cli),
-        resolved.provider,
-        resolved.model,
-      )) {
+      if (await _needsModel(resolved.cli, resolved.provider, resolved.model)) {
         issues.add(
           _memberIssue(TeamConfigIssueKind.memberModelMissing, member),
         );
@@ -174,7 +171,11 @@ class TeamConfigLaunchValidator {
 
   /// A model is required only when a non-official provider is configured but no
   /// model is selected. Official providers bundle their own model.
-  Future<bool> _needsModel(CliTool cli, String provider, String model) async {
+  Future<bool> _needsModel(
+    AgentIdentityRef cli,
+    String provider,
+    String model,
+  ) async {
     if (provider.trim().isEmpty) return false;
     if (model.trim().isNotEmpty) return false;
     return !await _isOfficialProvider(cli, provider);

@@ -6,13 +6,13 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/cubits/session/acp/acp_launch_wiring.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/acp/acp_frame_logger.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
 import 'package:teampilot/services/cli/qoder/qoder_flavor.dart';
 import 'package:teampilot/services/cli/qoder/qoder_tool.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 /// End-to-end local smoke for the Qoder CN CLI over ACP.
 ///
@@ -27,70 +27,74 @@ import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 ///   test/integration/qoder_cn_acp_local_smoke_test.dart
 /// ```
 void main() {
-  test('qoderclicn --acp completes initialize / session/new / prompt', () async {
-    final executable = await _which('qoderclicn');
-    final auth = Platform.environment['QODER_CN_AUTH_DIR'] ?? '';
-    final hasAuthPair =
-        auth.isNotEmpty &&
-        File(p.join(auth, 'user')).existsSync() &&
-        File(p.join(auth, 'machine_id')).existsSync();
-    if (executable == null || !hasAuthPair) {
-      markTestSkipped(
-        '[qoder-cn-acp] skipped: qoderclicn or QODER_CN_AUTH_DIR '
-        '({user,machine_id}) is missing',
-      );
-      return;
-    }
-
-    final temp = Directory.systemTemp.createTempSync('qoder-cn-acp-');
-    Directory(p.join(temp.path, '.auth')).createSync(recursive: true);
-    for (final name in const ['user', 'machine_id']) {
-      File(p.join(auth, name)).copySync(p.join(temp.path, '.auth', name));
-    }
-
-    final registry = CliToolRegistry()
-      ..register(QoderCliTool(flavor: QoderFlavor.cn));
-    final logger = AcpFrameLogger(mirrorToLog: false);
-    final runtime = AcpSessionRuntime(
-      spawner: productionAcpSpawner(
-        registry: registry,
-        tool: CliTool.qoderCn,
-        workingDirectory: temp.path,
-        logger: logger,
-        handshakeTimeout: const Duration(seconds: 60),
-      ),
-      logger: logger,
-      launchPlanFor: acpLaunchPlanResolver(registry),
-    );
-
-    try {
-      await runtime.start(
-        tool: CliTool.qoderCn,
-        executable: executable,
-        sessionToolDir: temp.path,
-        workingDirectory: temp.path,
-        baseEnv: {'PATH': Platform.environment['PATH'] ?? ''},
-      );
-      expect(runtime.isStarted, isTrue);
-
-      final reply = StringBuffer();
-      final updates = runtime.updates.listen((update) {
-        if (update is AcpMessageChunk && update.role == AcpRole.assistant) {
-          reply.write(update.content);
-        }
-      });
-      await runtime.prompt('Reply with exactly: pong');
-      await updates.cancel();
-      expect(reply.toString().toLowerCase(), contains('pong'));
-    } finally {
-      await runtime.close();
-      try {
-        temp.deleteSync(recursive: true);
-      } on FileSystemException {
-        // Best effort temp cleanup.
+  test(
+    'qoderclicn --acp completes initialize / session/new / prompt',
+    () async {
+      final executable = await _which('qoderclicn');
+      final auth = Platform.environment['QODER_CN_AUTH_DIR'] ?? '';
+      final hasAuthPair =
+          auth.isNotEmpty &&
+          File(p.join(auth, 'user')).existsSync() &&
+          File(p.join(auth, 'machine_id')).existsSync();
+      if (executable == null || !hasAuthPair) {
+        markTestSkipped(
+          '[qoder-cn-acp] skipped: qoderclicn or QODER_CN_AUTH_DIR '
+          '({user,machine_id}) is missing',
+        );
+        return;
       }
-    }
-  }, timeout: const Timeout(Duration(minutes: 3)));
+
+      final temp = Directory.systemTemp.createTempSync('qoder-cn-acp-');
+      Directory(p.join(temp.path, '.auth')).createSync(recursive: true);
+      for (final name in const ['user', 'machine_id']) {
+        File(p.join(auth, name)).copySync(p.join(temp.path, '.auth', name));
+      }
+
+      final registry = CliToolRegistry()
+        ..register(QoderCliTool(flavor: QoderFlavor.cn));
+      final logger = AcpFrameLogger(mirrorToLog: false);
+      final runtime = AcpSessionRuntime(
+        spawner: productionAcpSpawner(
+          registry: registry,
+          tool: const AgentId('qoder-cn'),
+          workingDirectory: temp.path,
+          logger: logger,
+          handshakeTimeout: const Duration(seconds: 60),
+        ),
+        logger: logger,
+        launchPlanFor: acpLaunchPlanResolver(registry),
+      );
+
+      try {
+        await runtime.start(
+          tool: const AgentId('qoder-cn'),
+          executable: executable,
+          sessionToolDir: temp.path,
+          workingDirectory: temp.path,
+          baseEnv: {'PATH': Platform.environment['PATH'] ?? ''},
+        );
+        expect(runtime.isStarted, isTrue);
+
+        final reply = StringBuffer();
+        final updates = runtime.updates.listen((update) {
+          if (update is AcpMessageChunk && update.role == AcpRole.assistant) {
+            reply.write(update.content);
+          }
+        });
+        await runtime.prompt('Reply with exactly: pong');
+        await updates.cancel();
+        expect(reply.toString().toLowerCase(), contains('pong'));
+      } finally {
+        await runtime.close();
+        try {
+          temp.deleteSync(recursive: true);
+        } on FileSystemException {
+          // Best effort temp cleanup.
+        }
+      }
+    },
+    timeout: const Timeout(Duration(minutes: 3)),
+  );
 }
 
 Future<String?> _which(String name) async {

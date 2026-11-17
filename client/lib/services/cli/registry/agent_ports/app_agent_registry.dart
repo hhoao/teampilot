@@ -12,7 +12,7 @@ import 'app_agent_ports.dart';
 /// This is a *second* registry alongside the legacy `CliToolRegistry`; the
 /// legacy path is untouched (dual-track). Callers that need agent-owned
 /// information (metadata / capabilities) go through here so the host stops
-/// enumerating `CliTool` in its own implementation.
+/// enumerating the built-in identities in its own implementation.
 final class AppAgentRegistry {
   AppAgentRegistry();
 

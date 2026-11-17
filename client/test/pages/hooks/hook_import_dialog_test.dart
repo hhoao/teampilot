@@ -7,7 +7,6 @@ import 'package:teampilot/cubits/hook_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/hook_definition.dart';
 import 'package:teampilot/models/hook_entry.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/pages/hooks/hook_import_dialog.dart';
 import 'package:teampilot/services/hook/hook_repository.dart';
 import 'package:teampilot/services/hook/import/hook_import_service.dart';
@@ -166,7 +165,7 @@ void main() {
     await tester.tap(find.text('import'));
     await tester.pumpAndSettle();
 
-    final select = tester.widget<TpSelect<CliTool>>(
+    final select = tester.widget<TpSelect<AgentIdentityRef>>(
       find.byKey(const Key('hook-import-cli')),
     );
     final label = select.itemLabel;

@@ -1,6 +1,6 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:io' show Platform;
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -131,7 +131,7 @@ final class CodebuddyProviderCapability extends CatalogModelCapability
 
   // ---- ProviderCatalogCapability ----
   @override
-  CliTool get catalogCli => CliTool.codebuddy;
+  AgentIdentityRef get catalogCli => const AgentId('codebuddy');
 
   @override
   String? get defaultOfficialProviderId => 'codebuddy';

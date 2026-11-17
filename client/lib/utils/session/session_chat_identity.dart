@@ -1,10 +1,10 @@
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/foundation.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../cubits/chat_state.dart';
 import '../../models/app_session.dart';
 import '../../models/session_continue_overrides.dart';
-import '../../models/team_config.dart';
 
 /// Launch / CLI identity for [SessionChatView] — excludes paint-only fields
 /// ([AppSession.display], timestamps, pin, sortOrder) so first-message title
@@ -29,7 +29,7 @@ class SessionChatIdentity {
   final String workspaceId;
   final String sessionTeam;
   final String profileId;
-  final CliTool? cli;
+  final AgentIdentityRef? cli;
   final String provider;
   final String model;
   final String effort;
@@ -45,7 +45,7 @@ class SessionChatIdentity {
       workspaceId: session.workspaceId,
       sessionTeam: session.sessionTeam,
       profileId: session.profileId,
-      cli: session.cli == null ? null : legacyCliOf(session.cli!),
+      cli: session.cli,
       provider: session.provider,
       model: session.model,
       effort: session.effort,

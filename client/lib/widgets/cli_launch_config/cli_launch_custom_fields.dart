@@ -1,5 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_ui/shared_ui.dart';
+import 'package:teampilot/models/agent_identity.dart';
 
 import '../../l10n/l10n_extensions.dart';
 import '../../models/app_provider_config.dart';
@@ -13,7 +15,6 @@ import '../../pages/team_config/team_config_helpers.dart';
 import '../../widgets/app_provider/brand_dropdown_rows.dart';
 import '../../widgets/app_provider/cli_effort_picker_field.dart';
 import '../../widgets/app_provider/provider_model_picker_field.dart';
-import 'package:shared_ui/shared_ui.dart';
 import 'cli_launch_config_dropdown.dart';
 
 /// How the effort picker resolves visibility and labels.
@@ -259,7 +260,7 @@ class CliLaunchCustomFields extends StatelessWidget {
             initialItem: cliToken,
             decoration: dropdownDeco,
             itemLabel: (value) {
-              final def = registry.tryGet(CliTool.decode(value));
+              final def = registry.tryGet(decodeRegisteredAgentId(value));
               return def == null ? value : cliDisplayName(def, l10n);
             },
             onChanged: (value) {
@@ -267,7 +268,7 @@ class CliLaunchCustomFields extends StatelessWidget {
               onMixedCliTokenChanged?.call(value);
             },
             itemBuilder: (ctx, value) {
-              final cli = CliTool.decode(value);
+              final cli = decodeRegisteredAgentId(value);
               final def = registry.tryGet(cli);
               return cliDropdownRow(
                 ctx,

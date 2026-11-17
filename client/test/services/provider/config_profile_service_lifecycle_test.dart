@@ -15,6 +15,7 @@ import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
 import 'package:teampilot/services/storage/runtime_layout.dart';
 import 'package:teampilot/utils/team/team_member_naming.dart';
+
 import '../../support/in_memory_filesystem.dart';
 
 final class _RecordingLifecycle extends NoopCliSessionCapability {
@@ -52,7 +53,7 @@ class _ToolWithLifecycleOverride implements CliToolDefinition {
 }
 
 CliToolRegistry _registryWithLifecycle(
-  CliTool cli,
+  AgentIdentityRef cli,
   CliSessionCapability lifecycle,
 ) {
   final registry = CliToolRegistry();
@@ -80,7 +81,7 @@ void main() {
         isWindowsHost: false,
         storageMode: StorageBackendMode.native,
       ),
-      cliRegistry: _registryWithLifecycle(CliTool.cursor, recording),
+      cliRegistry: _registryWithLifecycle(const AgentId('cursor'), recording),
       storage: fakeHomeStorage(),
     );
   });
@@ -103,7 +104,7 @@ void main() {
         workspaceId,
         sessionId,
         teamId,
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
         team: TeamProfile(
           id: teamId,
           name: 'Cursor Team',
@@ -123,7 +124,7 @@ void main() {
       expect(recording.lastPersistContext?.workspaceId, workspaceId);
       expect(recording.lastPersistContext?.sessionId, sessionId);
       expect(recording.lastPersistContext?.memberId, memberId);
-      expect(recording.lastPersistContext?.tool, CliTool.cursor);
+      expect(recording.lastPersistContext?.tool, const AgentId('cursor'));
     },
   );
 
@@ -135,7 +136,7 @@ void main() {
         'workspace-1',
         'session-1',
         'team-cursor',
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
         team: TeamProfile(
           id: 'team-cursor',
           name: 'Cursor Team',

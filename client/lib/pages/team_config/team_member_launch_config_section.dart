@@ -4,8 +4,9 @@ import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
-import '../../widgets/settings/configured_status_badge.dart';
+import 'package:teampilot_common/agent_id.dart';
 
+import '../../widgets/settings/configured_status_badge.dart';
 import '../../cubits/app_provider_cubit.dart';
 import '../../cubits/cli_presets_cubit.dart';
 import '../../cubits/launch_profile_cubit.dart';
@@ -118,7 +119,7 @@ class _MemberLaunchConfigRowBody extends StatelessWidget {
     }
     final hidesModelPicker = workspaceCliHidesModelPicker(
       registry,
-      legacyCliOf(resolved.cli),
+      resolved.cli,
       selectedProvider,
     );
     final configured = memberLaunchIsConfigured(
@@ -298,11 +299,11 @@ class _MemberLaunchConfigureDialogState
     _presetToken = memberLaunchPresetToken(widget.member);
   }
 
-  CliTool _customCatalogCli(TeamProfile team) {
+  AgentIdentityRef _customCatalogCli(TeamProfile team) {
     if (team.teamMode == TeamMode.mixed && _cliToken.isNotEmpty) {
-      return CliTool.decode(_cliToken);
+      return decodeRegisteredAgentId(_cliToken);
     }
-    return legacyCliOf(team.cli);
+    return team.cli;
   }
 
   void _applyConfigKind(MemberLaunchConfigKind kind) {
@@ -360,10 +361,10 @@ class _MemberLaunchConfigureDialogState
 
   /// Applies a preset choice when configuration type is [MemberLaunchConfigKind.preset].
   void _applyPresetChoice(String token, List<CliPreset> allPresets) {
-    CliTool? syncCli;
+    AgentIdentityRef? syncCli;
     for (final preset in allPresets) {
       if (preset.id == token) {
-        syncCli = legacyCliOf(preset.cli);
+        syncCli = preset.cli;
         break;
       }
     }
@@ -384,7 +385,7 @@ class _MemberLaunchConfigureDialogState
         case MemberLaunchConfigKind.custom:
           final mixed = widget.team.teamMode == TeamMode.mixed;
           final nextCli = mixed && _cliToken.isNotEmpty
-              ? CliTool.decode(_cliToken)
+              ? decodeRegisteredAgentId(_cliToken)
               : null;
           updated = await widget.cubit.updateMember(
             widget.member.id,
@@ -409,10 +410,10 @@ class _MemberLaunchConfigureDialogState
             );
             return;
           }
-          CliTool? syncCli;
+          AgentIdentityRef? syncCli;
           for (final preset in allPresets) {
             if (preset.id == _presetToken) {
-              syncCli = legacyCliOf(preset.cli);
+              syncCli = preset.cli;
               break;
             }
           }

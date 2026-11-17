@@ -1,9 +1,9 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:logger/logger.dart';
+import 'package:teampilot/models/agent_identity.dart';
 
-import '../../models/team_config.dart';
 import '../io/filesystem.dart';
 
 /// Device-local cache of remote CLI executable paths keyed by SSH profile id.
@@ -21,7 +21,7 @@ class RemoteCliPathCache {
   final Filesystem _fs;
 
   /// Cached paths for [profileId]; empty when absent, empty-valued, or corrupt.
-  Future<Map<CliTool, String>> load(String profileId) async {
+  Future<Map<AgentIdentityRef, String>> load(String profileId) async {
     try {
       final raw = await _fs.readString(filePath);
       if (raw == null || raw.isEmpty) return const {};
@@ -31,8 +31,8 @@ class RemoteCliPathCache {
       if (entry is! Map<String, Object?>) return const {};
       return {
         for (final e in entry.entries)
-          if (CliTool.tryParse(e.key) != null && e.value is String)
-            CliTool.tryParse(e.key)!: e.value as String,
+          if (isBuiltInAgentId(e.key) && e.value is String)
+            tryDecodeAgentId(e.key)!: e.value as String,
       };
     } on Object catch (error, stackTrace) {
       Logger().w(
@@ -45,7 +45,10 @@ class RemoteCliPathCache {
   }
 
   /// Persists [paths] for [profileId], preserving other profiles' entries.
-  Future<void> save(String profileId, Map<AgentIdentityRef, String> paths) async {
+  Future<void> save(
+    String profileId,
+    Map<AgentIdentityRef, String> paths,
+  ) async {
     try {
       final json = await _readAll();
       json[profileId] = {for (final e in paths.entries) e.key.value: e.value};

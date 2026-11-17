@@ -1,13 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/agent_status/agent_attention_state.dart';
 import 'package:teampilot/services/agent_status/agent_status_event.dart';
 import 'package:teampilot/services/agent_status/ask_user_question.dart';
 import 'package:teampilot/services/cli/registry/capabilities/chat_interaction_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 AgentStatusEvent? normalize({
-  required CliTool cli,
+  required AgentIdentityRef cli,
   required Map<String, Object?> body,
 }) => CliToolRegistry.builtIn()
     .capability<ChatInteractionCapability>(cli)
@@ -279,7 +279,7 @@ void main() {
   group('AgentStatusNormalizer AskUserQuestion payload', () {
     test('attaches questions to AskUserQuestion PreToolUse waiting', () {
       final e = normalize(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         body: {
           'hook_event_name': 'PreToolUse',
           'tool_name': 'AskUserQuestion',
@@ -303,7 +303,7 @@ void main() {
 
     test('does not attach questions for non-AskUserQuestion tools', () {
       final e = normalize(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         body: {
           'hook_event_name': 'PreToolUse',
           'tool_name': 'Bash',
@@ -316,7 +316,7 @@ void main() {
 
     test('PermissionRequest carries no questions', () {
       final e = normalize(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         body: {'hook_event_name': 'PermissionRequest', 'tool_name': 'Bash'},
       );
       expect(e?.state, AgentSeatAttention.waiting);

@@ -97,7 +97,7 @@ void main() {
 
     expect(result, isNotNull);
     expect(result!.teamMode, TeamMode.mixed);
-    expect(result!.cli, CliTool.claude);
+    expect(result!.cli, const AgentId('claude'));
   });
 
   testWidgets('dialog cancel returns null', (tester) async {

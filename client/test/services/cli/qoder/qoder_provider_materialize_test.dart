@@ -60,7 +60,7 @@ void main() {
           paths: service,
           catalog: service,
         ),
-        CliTool.qoder,
+        const AgentId('qoder'),
       ),
     );
 
@@ -130,7 +130,7 @@ void main() {
         teamId: 'team-a',
         sessionId: scope.sessionId,
         scope: scope,
-        tool: CliTool.qoder,
+        tool: const AgentId('qoder'),
         paths: workService,
         catalog: catalogService,
         members: const [member],
@@ -173,7 +173,7 @@ void main() {
         teamId: 'team-a',
         sessionId: scope.sessionId,
         scope: scope,
-        tool: CliTool.qoder,
+        tool: const AgentId('qoder'),
         paths: workService,
         catalog: catalogService,
         members: const [member],
@@ -236,7 +236,7 @@ void main() {
           paths: service,
           catalog: service,
         ),
-        CliTool.qoder,
+        const AgentId('qoder'),
       ),
     );
 
@@ -330,7 +330,7 @@ void main() {
           paths: service,
           catalog: service,
         ),
-        CliTool.qoder,
+        const AgentId('qoder'),
       ),
     );
 
@@ -417,7 +417,7 @@ void main() {
             paths: service,
             catalog: service,
           ),
-          CliTool.qoder,
+          const AgentId('qoder'),
         ),
       );
 

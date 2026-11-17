@@ -1,5 +1,5 @@
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:equatable/equatable.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../models/team_config.dart';
 import '../../../utils/team/team_member_naming.dart';
@@ -48,7 +48,7 @@ class TeamMemberFormShell extends Equatable {
 
   final String id;
   final TeamMode teamMode;
-  final CliTool cli;
+  final AgentIdentityRef cli;
   final int memberCount;
 
   @override
@@ -72,26 +72,26 @@ class MemberLaunchContext extends Equatable {
 
   final String teamId;
   final TeamMode teamMode;
-  final CliTool teamCli;
+  final AgentIdentityRef teamCli;
   final String? teamActivePresetId;
   final String memberId;
-  final CliTool? memberCli;
+  final AgentIdentityRef? memberCli;
   final String memberProvider;
   final String memberModel;
   final String memberEffort;
   final String? memberActivePresetId;
 
-  CliTool get catalogCli =>
+  AgentIdentityRef get catalogCli =>
       teamMode == TeamMode.mixed ? (memberCli ?? teamCli) : teamCli;
 
   factory MemberLaunchContext.from(TeamProfile team, TeamMemberConfig member) {
     return MemberLaunchContext(
       teamId: team.id,
       teamMode: team.teamMode,
-      teamCli: legacyCliOf(team.cli),
+      teamCli: team.cli,
       teamActivePresetId: team.activePresetId,
       memberId: member.id,
-      memberCli: member.cli == null ? null : legacyCliOf(member.cli!),
+      memberCli: member.cli,
       memberProvider: member.provider,
       memberModel: member.model,
       memberEffort: member.effort,
@@ -157,7 +157,7 @@ abstract final class LaunchProfileSelectors {
     return TeamMemberFormShell(
       id: team.id,
       teamMode: team.teamMode,
-      cli: legacyCliOf(team.cli),
+      cli: team.cli,
       memberCount: team.members.length,
     );
   }

@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/chat/launch/session/session_provisional_builder.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   final workspace = Workspace(
@@ -17,7 +17,7 @@ void main() {
       workspace: workspace,
       isPersonal: true,
       usesPosixPaths: true,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       acp: true,
     );
     expect(session.acp, isTrue);
@@ -29,7 +29,7 @@ void main() {
       workspace: workspace,
       isPersonal: true,
       usesPosixPaths: true,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
     );
     expect(session.acp, isFalse);
   });
@@ -40,7 +40,7 @@ void main() {
       workspace: workspace,
       isPersonal: true,
       usesPosixPaths: true,
-      cli: CliTool.gemini,
+      cli: const AgentId('gemini'),
       acp: false,
     );
     expect(session.acp, isTrue);
@@ -52,7 +52,7 @@ void main() {
       workspace: workspace,
       isPersonal: false,
       usesPosixPaths: true,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       sessionTeamId: 'team-1',
       acp: true,
     );
@@ -63,7 +63,7 @@ void main() {
       workspace: workspace,
       isPersonal: false,
       usesPosixPaths: true,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       sessionTeamId: 'team-1',
     );
     expect(defaulted.acp, isFalse);
@@ -75,7 +75,7 @@ void main() {
       workspace: workspace,
       isPersonal: false,
       usesPosixPaths: true,
-      cli: CliTool.gemini,
+      cli: const AgentId('gemini'),
       sessionTeamId: 'team-1',
     );
     expect(session.acp, isFalse);

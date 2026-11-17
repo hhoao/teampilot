@@ -1,4 +1,5 @@
 import 'package:teampilot_common/agent_id.dart';
+
 import 'team_config.dart';
 
 class SessionPreferences {
@@ -70,11 +71,11 @@ class SessionPreferences {
     );
   }
 
-  /// CLI executable paths keyed by [CliTool.value]. Empty value means fall
+  /// CLI executable paths keyed by [AgentIdentityRef.value]. Empty value means fall
   /// back to startup discovery, then the tool name on PATH.
   final Map<String, String> cliExecutablePaths;
 
-  /// ACP adapter executable paths keyed by [CliTool.value]. Empty value means
+  /// ACP adapter executable paths keyed by [AgentIdentityRef.value]. Empty value means
   /// fall back to startup discovery.
   final Map<String, String> acpAdapterPaths;
 
@@ -136,7 +137,7 @@ class SessionPreferences {
   /// background.
   final bool chatSubmitSwitchesToTerminal;
 
-  /// New-session ACP defaults keyed by [CliTool.value] (the JSON key keeps its
+  /// New-session ACP defaults keyed by [AgentIdentityRef.value] (the JSON key keeps its
   /// legacy `personalAcpDefaults` name). Missing key means "launch new sessions
   /// as ACP" — controlled from the CLI card's transport pill; existing sessions
   /// keep the runtime they were started with.

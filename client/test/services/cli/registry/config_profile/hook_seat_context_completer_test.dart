@@ -11,6 +11,7 @@ import 'package:teampilot/services/host/team_pilot_hook_scripts.dart';
 import 'package:teampilot/services/team_config/team_lead_settings_merge.dart';
 import 'package:teampilot/services/chat/team_bus/bus_awareness_prompt.dart';
 import 'package:teampilot/services/chat/team_bus/member_bus_idle_endpoint.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
@@ -45,7 +46,7 @@ void main() {
     const worker = TeamMemberConfig(id: 'implementer', name: 'Implementer');
     final entries = completer.busAwarenessHooks(
       member: worker,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
     );
     expect(entries, hasLength(1));
     final entry = entries.single;
@@ -65,7 +66,7 @@ void main() {
       action.scriptContent,
       BusAwarenessPrompt.sessionStartScript(
         payload: CliToolRegistry.builtIn()
-            .capability<HookCapability>(CliTool.claude)!
+            .capability<HookCapability>(const AgentId('claude'))!
             .sessionStartStdoutPayload(additionalContext: context),
       ),
     );
@@ -74,7 +75,10 @@ void main() {
   test('bus awareness is empty when the CLI has no sessionStart', () {
     const worker = TeamMemberConfig(id: 'implementer', name: 'Implementer');
     expect(
-      completer.busAwarenessHooks(member: worker, cli: CliTool.opencode),
+      completer.busAwarenessHooks(
+        member: worker,
+        cli: const AgentId('opencode'),
+      ),
       isEmpty,
     );
   });

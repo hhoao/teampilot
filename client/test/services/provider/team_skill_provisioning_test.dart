@@ -58,7 +58,7 @@ void main() {
         sessionId: 't1-1',
         teamId: 't1',
         cliTeamName: 't1-1',
-        cli: CliTool.flashskyai,
+        cli: const AgentId('flashskyai'),
         team: team,
         runtimeBundle: team.bundle,
       );

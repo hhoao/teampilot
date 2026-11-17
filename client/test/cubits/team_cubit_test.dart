@@ -20,12 +20,12 @@ import 'package:teampilot/services/expert_hub/expert_hub_catalog.dart';
 import 'package:teampilot/services/expert_hub/expert_hub_source.dart';
 import 'package:teampilot/models/team_roster_slot.dart';
 import 'package:teampilot/utils/team/team_member_naming.dart';
-
-import '../support/post_frame_test_harness.dart';
-import '../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/expert_hub/local_expert_store.dart';
 import 'package:teampilot/services/cli/registry/cli_bootstrap.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+
+import '../support/post_frame_test_harness.dart';
+import '../support/in_memory_filesystem.dart';
 
 const _soloRoster = [
   TeamRosterSlot(id: 'm', expertKey: 'teampilot/builtin/team-lead'),
@@ -429,7 +429,7 @@ void main() {
       ),
     );
 
-    expect(await cubit.addTeam('beta', cli: CliTool.codex), isFalse);
+    expect(await cubit.addTeam('beta', cli: const AgentId('codex')), isFalse);
     expect(cubit.state.teams, isEmpty);
     expect(
       cubit.state.statusMessage,
@@ -455,7 +455,11 @@ void main() {
     );
 
     expect(
-      await cubit.addTeam('beta', cli: CliTool.codex, teamMode: TeamMode.mixed),
+      await cubit.addTeam(
+        'beta',
+        cli: const AgentId('codex'),
+        teamMode: TeamMode.mixed,
+      ),
       isTrue,
     );
     expect(cubit.state.teams.single.cli, const AgentId('codex'));
@@ -485,7 +489,7 @@ void main() {
       expect(
         await cubit.addTeam(
           'mixed',
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           teamMode: TeamMode.mixed,
         ),
         isTrue,
@@ -495,7 +499,7 @@ void main() {
       await cubit.setMemberActivePreset(
         memberId,
         'preset-codex',
-        syncCli: CliTool.codex,
+        syncCli: const AgentId('codex'),
       );
 
       final member = cubit.state.selectedTeam!.members.firstWhere(
@@ -690,7 +694,10 @@ void main() {
     await cubit.load();
     await cubit.selectTeam(LaunchProfileProvisioner.defaultNativeTeamId);
 
-    await cubit.setTeamActivePreset('preset-1', syncCli: CliTool.claude);
+    await cubit.setTeamActivePreset(
+      'preset-1',
+      syncCli: const AgentId('claude'),
+    );
     await _drainAndCloseTeamCubit(cubit);
 
     final reloaded = await repo.loadTeamProfiles();
@@ -733,11 +740,14 @@ void main() {
       await cubit.load();
       await cubit.selectTeam(LaunchProfileProvisioner.defaultNativeTeamId);
 
-      await cubit.setTeamActivePreset('preset-await', syncCli: CliTool.claude);
+      await cubit.setTeamActivePreset(
+        'preset-await',
+        syncCli: const AgentId('claude'),
+      );
       expect(cubit.state.selectedTeam?.activePresetId, 'preset-await');
 
       await cubit.updateTeamCustomLaunch(
-        catalogCli: CliTool.claude,
+        catalogCli: const AgentId('claude'),
         providerId: 'deepseek',
         model: 'deepseek-chat',
         effort: 'high',
@@ -812,7 +822,10 @@ void main() {
       );
       repo.saveCount = 0;
 
-      await cubit.setTeamActivePreset('preset-fast', syncCli: CliTool.claude);
+      await cubit.setTeamActivePreset(
+        'preset-fast',
+        syncCli: const AgentId('claude'),
+      );
 
       expect(cubit.state.selectedTeam?.activePresetId, 'preset-fast');
       expect(repo.saveCount, 1);

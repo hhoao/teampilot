@@ -67,7 +67,7 @@ HeadlessLaunchContext _run({
 
 List<String> _assemble(HeadlessLaunchContext ctx) =>
     const CliLaunchArgAssembler().assembleHeadless(
-      CliToolRegistry.builtIn().tryGet(CliTool.grok)!,
+      CliToolRegistry.builtIn().tryGet(const AgentId('grok'))!,
       ctx,
     );
 
@@ -172,10 +172,8 @@ void main() {
       cap = GrokHeadlessCapability(storage: storage, authority: authority);
     });
 
-    Future<void> seedAuthority() => authority.importFromLogin(
-      'xai',
-      utf8.encode(_authJson()),
-    );
+    Future<void> seedAuthority() =>
+        authority.importFromLogin('xai', utf8.encode(_authJson()));
 
     HeadlessProvisionContext provisionCtx({
       String providerId = 'xai',
@@ -200,63 +198,67 @@ void main() {
       return auth.values.single as Map<String, Object?>;
     }
 
-    test('writes the default model and an access-token-only auth.json',
-        () async {
-      await seedAuthority();
-      const provider = AppProviderConfig(
-        id: 'xai',
-        cli: AgentId('grok'),
-        name: 'xAI',
-        isOfficial: true,
-        defaultModel: 'grok-4.6',
-      );
-      await fs.ensureDir(_configDir);
-      await fs.atomicWrite(
-        '$_configDir/config.toml',
-        '[telemetry]\nenabled = false\n',
-      );
+    test(
+      'writes the default model and an access-token-only auth.json',
+      () async {
+        await seedAuthority();
+        const provider = AppProviderConfig(
+          id: 'xai',
+          cli: AgentId('grok'),
+          name: 'xAI',
+          isOfficial: true,
+          defaultModel: 'grok-4.6',
+        );
+        await fs.ensureDir(_configDir);
+        await fs.atomicWrite(
+          '$_configDir/config.toml',
+          '[telemetry]\nenabled = false\n',
+        );
 
-      final result = await cap.provision(
-        provisionCtx(provider: provider, model: 'grok-4.5'),
-      );
+        final result = await cap.provision(
+          provisionCtx(provider: provider, model: 'grok-4.5'),
+        );
 
-      expect(result.credentialsReady, isTrue);
-      expect(result.warnings, isEmpty);
-      expect(result.extraEnvironment, isEmpty);
-      final config = await readConfig();
-      expect((config['models'] as Map)['default'], 'grok-4.5');
-      expect((config['telemetry'] as Map)['enabled'], isFalse);
-      final compat = config['compat'] as Map;
-      expect((compat['claude'] as Map)['mcps'], isFalse);
-      expect((compat['cursor'] as Map)['hooks'], isFalse);
+        expect(result.credentialsReady, isTrue);
+        expect(result.warnings, isEmpty);
+        expect(result.extraEnvironment, isEmpty);
+        final config = await readConfig();
+        expect((config['models'] as Map)['default'], 'grok-4.5');
+        expect((config['telemetry'] as Map)['enabled'], isFalse);
+        final compat = config['compat'] as Map;
+        expect((compat['claude'] as Map)['mcps'], isFalse);
+        expect((compat['cursor'] as Map)['hooks'], isFalse);
 
-      final scope = await readSessionScope();
-      expect(scope['key'], 'provider');
-      expect(scope['auth_mode'], 'Oidc');
-      // The refresh token must never cross to the per-run home.
-      expect(scope, isNot(contains('refresh_token')));
-      expect(
-        await fs.readString('$_configDir/auth.json'),
-        isNot(contains('refresh_token')),
-      );
-    });
+        final scope = await readSessionScope();
+        expect(scope['key'], 'provider');
+        expect(scope['auth_mode'], 'Oidc');
+        // The refresh token must never cross to the per-run home.
+        expect(scope, isNot(contains('refresh_token')));
+        expect(
+          await fs.readString('$_configDir/auth.json'),
+          isNot(contains('refresh_token')),
+        );
+      },
+    );
 
-    test('migrates the pre-Authority provider auth.json on the first run',
-        () async {
-      await fs.ensureDir('/tp/providers/grok/xai');
-      await fs.atomicWrite('/tp/providers/grok/xai/auth.json', _authJson());
+    test(
+      'migrates the pre-Authority provider auth.json on the first run',
+      () async {
+        await fs.ensureDir('/tp/providers/grok/xai');
+        await fs.atomicWrite('/tp/providers/grok/xai/auth.json', _authJson());
 
-      final result = await cap.provision(provisionCtx());
+        final result = await cap.provision(provisionCtx());
 
-      expect(result.credentialsReady, isTrue);
-      expect(result.warnings, isEmpty);
-      expect((await readSessionScope())['key'], 'provider');
-      expect(
-        await fs.readString('/tp/providers/grok/xai/auth.json'),
-        isNull,
-        reason: 'migration must delete the legacy RT copy',
-      );
-    });
+        expect(result.credentialsReady, isTrue);
+        expect(result.warnings, isEmpty);
+        expect((await readSessionScope())['key'], 'provider');
+        expect(
+          await fs.readString('/tp/providers/grok/xai/auth.json'),
+          isNull,
+          reason: 'migration must delete the legacy RT copy',
+        );
+      },
+    );
 
     test('an API key becomes XAI_API_KEY and skips auth.json', () async {
       const provider = AppProviderConfig(
@@ -286,72 +288,83 @@ void main() {
     });
   });
 
-  test('no provider row still provisions from the authority credential',
-      () async {
-    final fs = InMemoryFilesystem();
-    final storage = fakeHomeStorage(filesystem: fs);
-    final authority = OAuthCredentialAuthority(
-      fs: fs,
-      basePath: '/tp',
-      cliNamespace: 'grok',
-      refresher: _TestRefresher(),
-      now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
-    );
-    // The provider UI's importGlobal action moves ~/.grok/auth.json into the
-    // Authority; headless no longer reads the machine home directly.
-    await authority.importFromLogin('xai', utf8.encode(_authJson()));
-    final cap = GrokHeadlessCapability(storage: storage, authority: authority);
+  test(
+    'no provider row still provisions from the authority credential',
+    () async {
+      final fs = InMemoryFilesystem();
+      final storage = fakeHomeStorage(filesystem: fs);
+      final authority = OAuthCredentialAuthority(
+        fs: fs,
+        basePath: '/tp',
+        cliNamespace: 'grok',
+        refresher: _TestRefresher(),
+        now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
+      );
+      // The provider UI's importGlobal action moves ~/.grok/auth.json into the
+      // Authority; headless no longer reads the machine home directly.
+      await authority.importFromLogin('xai', utf8.encode(_authJson()));
+      final cap = GrokHeadlessCapability(
+        storage: storage,
+        authority: authority,
+      );
 
-    final result = await cap.provision(
-      const HeadlessProvisionContext(
-        provider: null,
-        providerId: 'xai',
-        model: '',
-        effort: '',
-        configDir: _configDir,
-      ),
-    );
+      final result = await cap.provision(
+        const HeadlessProvisionContext(
+          provider: null,
+          providerId: 'xai',
+          model: '',
+          effort: '',
+          configDir: _configDir,
+        ),
+      );
 
-    expect(result.credentialsReady, isTrue);
-    final auth = jsonDecode((await fs.readString('$_configDir/auth.json'))!)
-        as Map<String, Object?>;
-    final scope = auth.values.single as Map<String, Object?>;
-    expect(scope['key'], 'provider');
-    expect(scope, isNot(contains('refresh_token')));
-  });
+      expect(result.credentialsReady, isTrue);
+      final auth =
+          jsonDecode((await fs.readString('$_configDir/auth.json'))!)
+              as Map<String, Object?>;
+      final scope = auth.values.single as Map<String, Object?>;
+      expect(scope['key'], 'provider');
+      expect(scope, isNot(contains('refresh_token')));
+    },
+  );
 
-  test('a transient refresh failure is not ready and does not leak the cause',
-      () async {
-    final fs = InMemoryFilesystem();
-    final storage = fakeHomeStorage(filesystem: fs);
-    final authority = OAuthCredentialAuthority(
-      fs: fs,
-      basePath: '/tp',
-      cliNamespace: 'grok',
-      refresher: _TransientRefresher(),
-      now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
-    );
-    // Expired access token forces a refresh, which fails transiently.
-    await authority.importFromLogin(
-      'xai',
-      utf8.encode(_authJson(expiresAt: '2026-11-14T10:00:00Z')),
-    );
-    final cap = GrokHeadlessCapability(storage: storage, authority: authority);
+  test(
+    'a transient refresh failure is not ready and does not leak the cause',
+    () async {
+      final fs = InMemoryFilesystem();
+      final storage = fakeHomeStorage(filesystem: fs);
+      final authority = OAuthCredentialAuthority(
+        fs: fs,
+        basePath: '/tp',
+        cliNamespace: 'grok',
+        refresher: _TransientRefresher(),
+        now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
+      );
+      // Expired access token forces a refresh, which fails transiently.
+      await authority.importFromLogin(
+        'xai',
+        utf8.encode(_authJson(expiresAt: '2026-11-14T10:00:00Z')),
+      );
+      final cap = GrokHeadlessCapability(
+        storage: storage,
+        authority: authority,
+      );
 
-    final result = await cap.provision(
-      const HeadlessProvisionContext(
-        provider: null,
-        providerId: 'xai',
-        model: '',
-        effort: '',
-        configDir: _configDir,
-      ),
-    );
+      final result = await cap.provision(
+        const HeadlessProvisionContext(
+          provider: null,
+          providerId: 'xai',
+          model: '',
+          effort: '',
+          configDir: _configDir,
+        ),
+      );
 
-    expect(result.credentialsReady, isFalse);
-    expect(result.warnings, isNotEmpty);
-    // The raw internal cause must never reach the result / UI.
-    expect(result.warnings.join(' '), isNot(contains('SECRET_INTERNAL')));
-    expect(result.warnings.join(' '), isNot(contains('CredentialTransient')));
-  });
+      expect(result.credentialsReady, isFalse);
+      expect(result.warnings, isNotEmpty);
+      // The raw internal cause must never reach the result / UI.
+      expect(result.warnings.join(' '), isNot(contains('SECRET_INTERNAL')));
+      expect(result.warnings.join(' '), isNot(contains('CredentialTransient')));
+    },
+  );
 }

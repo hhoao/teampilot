@@ -1,4 +1,6 @@
 import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../models/app_session.dart';
 import '../../models/team_config.dart';
 import '../../utils/logging/logger.dart';
@@ -63,9 +65,7 @@ class TeamPilotUsageScanTargetProvider implements UsageScanTargetProvider {
 
   List<UsageScanContext> _targetsFor(AppSession session, TeamProfile? team) {
     if (session.isSimple || session.members.isEmpty) {
-      final cli = legacyCliOf(
-        session.cli ?? team?.cli ?? kDefaultCli.agentId,
-      );
+      final cli = session.cli ?? team?.cli ?? kDefaultAgentId;
       final context = _build(session: session, cli: cli, memberId: '');
       return context == null ? const [] : [context];
     }
@@ -78,15 +78,9 @@ class TeamPilotUsageScanTargetProvider implements UsageScanTargetProvider {
     for (final binding in session.members) {
       final memberId = binding.rosterMemberId.trim();
       if (memberId.isEmpty) continue;
-      final cli = binding.cli ??
-          rosterById[memberId]?.cli ??
-          session.cli;
+      final cli = binding.cli ?? rosterById[memberId]?.cli ?? session.cli;
       if (cli == null) continue;
-      final context = _build(
-        session: session,
-        cli: legacyCliOf(cli),
-        memberId: memberId,
-      );
+      final context = _build(session: session, cli: cli, memberId: memberId);
       if (context != null) out.add(context);
     }
     return out;
@@ -94,7 +88,7 @@ class TeamPilotUsageScanTargetProvider implements UsageScanTargetProvider {
 
   UsageScanContext? _build({
     required AppSession session,
-    required CliTool cli,
+    required AgentIdentityRef cli,
     required String memberId,
   }) {
     try {

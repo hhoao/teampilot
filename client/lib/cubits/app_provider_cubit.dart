@@ -312,7 +312,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     bool captureVaultCredentials = false,
   }) async {
     final cli = provider.cli;
-    final legacyCli = legacyCliOf(cli);
+    final legacyCli = cli;
     final trimmedId = provider.id.trim();
     if (trimmedId.isEmpty) return false;
     // Cycle guard: a provider's credentialLink must not target a managed
@@ -543,7 +543,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     bool replace = false,
     String? homeDirectory,
   }) async {
-    final legacyCli = legacyCliOf(provider.cli);
+    final legacyCli = provider.cli;
     final capability = CliToolRegistry.builtIn().capability<ProviderCapability>(
       legacyCli,
     );
@@ -752,7 +752,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     final cli = state.selectedCli;
     emit(state.copyWith(isLoading: true, statusMessage: ''));
     final result = await _importServiceForRequest().importForCli(
-      legacyCliOf(cli),
+      cli,
       onlyIfEmpty: false,
     );
     await _reloadProvidersAfterImport(

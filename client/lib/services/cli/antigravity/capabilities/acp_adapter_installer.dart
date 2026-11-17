@@ -55,7 +55,7 @@ String antigravityAcpArchiveUrl(String assetKey) {
 final class AntigravityAcpAdapterInstaller implements AcpAdapterInstaller {
   const AntigravityAcpAdapterInstaller({this.storage, this.binary});
 
-  /// Install-job target id (kept distinct from any `CliTool.value`).
+  /// Install-job target id (kept distinct from any agent identity value).
   static const jobTarget = 'adapter:antigravity-acp';
 
   final HomeStorage? storage;

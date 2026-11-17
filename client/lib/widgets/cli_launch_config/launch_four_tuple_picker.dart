@@ -1,6 +1,6 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -10,7 +10,6 @@ import '../../cubits/app_provider_cubit.dart';
 import '../../cubits/cli_presets_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/cli_preset.dart';
-import '../../models/team_config.dart';
 import '../../pages/home_workspace/workspace/config/cli_preset_edit_dialog.dart';
 import '../../pages/home_workspace/workspace/config/cli_presets_manage_dialog.dart';
 import '../../services/cli/preset_resolver.dart';
@@ -203,7 +202,7 @@ class _LaunchFourTuplePickerState extends State<LaunchFourTuplePicker> {
     );
     final iconCli =
         widget.value?.cli ??
-        (widget.cliItems.isEmpty ? kDefaultCli : widget.cliItems.first);
+        (widget.cliItems.isEmpty ? kDefaultAgentId : widget.cliItems.first);
     final specs = buildComposeModelCascadeMenuSpecs(
       presets: availablePresets,
       selectedPresetId: null,

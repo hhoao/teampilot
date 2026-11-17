@@ -52,7 +52,7 @@ void main() {
       );
       CliToolRegistry.builtIn().configure(
         CliBootstrap({
-          CliTool.claude.value: ClaudeBootstrapEntry(
+          const AgentId('claude').value: ClaudeBootstrapEntry(
             credentialsService: credentials,
             acpAuthSource: () => claudeAcpAuthForProvider(
               AppProviderConfig(
@@ -146,7 +146,7 @@ void main() {
       );
 
       final cap = CliToolRegistry.builtIn().capability<AcpCapability>(
-        CliTool.claude,
+        const AgentId('claude'),
       )!;
       expect(cap, isA<ClaudeAcpCapability>());
       final capabilityEnv = cap.buildEnvironment(

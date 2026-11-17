@@ -1,7 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
-import '../../models/app_provider_config.dart';
 
+import '../../models/app_provider_config.dart';
 import '../../services/cli/registry/cli_display_name.dart';
 import '../../services/cli/registry/cli_tool_registry.dart';
 import '../cli/cli_brand_icon.dart';
@@ -88,7 +88,8 @@ Widget providerDropdownRow(
   return BrandDropdownRow(label: label, style: style, leading: leading);
 }
 
-Widget Function(BuildContext context, AgentIdentityRef cli) cliDropdownItemBuilder({
+Widget Function(BuildContext context, AgentIdentityRef cli)
+cliDropdownItemBuilder({
   required CliToolRegistry? registry,
   required dynamic l10n,
 }) {

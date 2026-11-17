@@ -75,7 +75,7 @@ void main() {
   });
 
   test('resolves from active preset when set', () {
-    const presets = [
+    final presets = [
       CliPreset(
         id: 'p1',
         name: 'Fast',
@@ -135,7 +135,7 @@ void main() {
     });
 
     test('true for saved active preset', () {
-      const presets = [
+      final presets = [
         CliPreset(
           id: 'p1',
           name: 'Fast',

@@ -1,5 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
+
 import '../../models/cli_preset.dart';
 import '../../models/team_config.dart';
 import '../../services/chat/session/chat_tab.dart';
@@ -14,7 +15,7 @@ AgentIdentityRef resolveSessionTabCli({
   required List<AppSession> sessions,
   required bool isPersonal,
   TeamProfile? team,
-  CliTool? personalFallbackCli,
+  AgentIdentityRef? personalFallbackCli,
   List<CliPreset> globalPresets = const [],
 }) {
   final session = _sessionForTab(tab, sessions);
@@ -23,10 +24,10 @@ AgentIdentityRef resolveSessionTabCli({
   // session.cli — that field is Simple-only; use binding lock via resolver.
   if (isPersonal) {
     final pinned = session?.cli;
-    if (pinned != null) return legacyCliOf(pinned);
-    return personalFallbackCli ?? kDefaultCli;
+    if (pinned != null) return pinned;
+    return personalFallbackCli ?? kDefaultAgentId;
   }
-  if (team == null) return kDefaultCli;
+  if (team == null) return kDefaultAgentId;
 
   // Prefer selectedMemberId as instance id (e.g. builder-0) so bindingFor
   // hits the replica lock — never rewrite to lead when the selection is a

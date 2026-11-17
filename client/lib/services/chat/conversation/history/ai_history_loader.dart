@@ -1,10 +1,10 @@
-import '../../../cli/registry/agent_ports/app_agent_registry.dart';
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
-import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter/foundation.dart';
+
+import '../../../cli/registry/agent_ports/app_agent_registry.dart';
 
 import '../../../../models/app_session.dart';
 import '../../../../models/cli_preset.dart';
@@ -1474,7 +1474,7 @@ final class AiHistoryLoader {
             );
           }
         }
-        return legacyCliOf(t.cli);
+        return t.cli;
       },
     );
 

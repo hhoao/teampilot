@@ -13,7 +13,6 @@ import 'package:teampilot/cubits/session_preferences_cubit.dart';
 import 'package:teampilot/cubits/skill_cubit.dart';
 import 'package:teampilot/cubits/worktree_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/pages/home_workspace/workspace/local_cli_readiness_banner.dart';
@@ -25,6 +24,7 @@ import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
 import 'package:teampilot/services/commands/command_bus.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/theme/app_theme.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/post_frame_test_harness.dart';
 import '../../../support/compose_field_test_utils.dart';
@@ -49,7 +49,7 @@ void _stubCubit<TState>(Cubit<TState> cubit, TState state) {
 }
 
 Future<SessionPreferencesCubit> _prefsCubit({
-  Map<CliTool, String> locatedExecutables = const {},
+  Map<AgentIdentityRef, String> locatedExecutables = const {},
 }) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
@@ -178,7 +178,7 @@ void main() {
       tester,
       workspace: _localWorkspace(),
       sessionPreferencesCubit: await _prefsCubit(
-        locatedExecutables: const {CliTool.claude: '/usr/local/bin/claude'},
+        locatedExecutables: {const AgentId('claude'): '/usr/local/bin/claude'},
       ),
       onSubmit: () => submitted++,
     );

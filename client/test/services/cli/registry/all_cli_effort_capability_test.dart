@@ -10,20 +10,22 @@ import 'package:teampilot/services/cli/opencode/capabilities/provider.dart';
 void main() {
   test('built-in registry registers effort on CLIs that support it', () {
     final registry = CliToolRegistry.builtIn();
-    const withEffort = {
-      CliTool.claude,
-      CliTool.codex,
-      CliTool.opencode,
-      CliTool.flashskyai,
+    final withEffort = {
+      const AgentId('claude'),
+      const AgentId('codex'),
+      const AgentId('opencode'),
+      const AgentId('flashskyai'),
     };
     for (final tool in withEffort) {
       expect(
         registry.capability<ProviderCapability>(tool),
         isNotNull,
-        reason: tool.name,
+        reason: tool.value,
       );
     }
-    final cursor = registry.capability<ProviderCapability>(CliTool.cursor)!;
+    final cursor = registry.capability<ProviderCapability>(
+      const AgentId('cursor'),
+    )!;
     expect(cursor.teamPickerPlacement(), EffortPickerPlacement.hidden);
     expect(cursor.memberPickerPlacement(), EffortPickerPlacement.hidden);
     expect(cursor.isApplicable(model: 'gpt-5'), isFalse);

@@ -1,11 +1,10 @@
 import 'package:teampilot_common/agent_id.dart';
-import '../../models/team_config.dart';
-import '../../models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
-import '../../widgets/settings/configured_status_badge.dart';
 
+import '../../models/agent_identity.dart';
+import '../../widgets/settings/configured_status_badge.dart';
 import '../../cubits/ai_feature_settings_cubit.dart';
 import '../../cubits/app_provider_cubit.dart';
 import '../../cubits/cli_presets_cubit.dart';
@@ -120,7 +119,7 @@ class AiFeatureConfigRow extends StatelessWidget {
         .firstOrNull;
     final hidesModelPicker = workspaceCliHidesModelPicker(
       registry,
-      legacyCliOf(cli),
+      cli,
       provider,
     );
     final configured = aiFeatureIsConfigured(
@@ -156,7 +155,7 @@ class AiFeatureConfigRow extends StatelessWidget {
                     )
                   : cliDef != null
                   ? CliBrandIcon(
-                      cli: cliToolOf(cli) ?? kDefaultCli,
+                      cli: cli,
                       definition: cliDef,
                       label: cliDisplayName(cliDef, l10n),
                       size: 40,
@@ -302,7 +301,7 @@ class _AiFeatureConfigureDialogState extends State<AiFeatureConfigureDialog> {
   void initState() {
     super.initState();
     _activePresetId = widget.initial.activePresetId;
-    _cli = legacyCliOf(widget.initial.cli);
+    _cli = widget.initial.cli;
     _providerId = widget.initial.providerId;
     _modelId = widget.initial.model;
     _effortId = widget.initial.effort;

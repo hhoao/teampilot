@@ -1,12 +1,13 @@
+import 'package:teampilot_agents_bundle/register_all.g.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 import 'team_config.dart';
 
-/// Const form of [kDefaultCli]'s identity, usable as a default parameter value.
+/// The default agent identity, usable as a default parameter value.
 ///
-/// Mirrors `kDefaultCli` (which is a `CliTool` and therefore not const-foldable
-/// into an `AgentId`); the two are kept equal by the registry contract test.
+/// Tied to the generated `AgentManifest(defaultId:)` via the contract test in
+/// `app_agent_registry_test.dart`; that test is what keeps the two in sync.
 const AgentId kDefaultAgentId = AgentId('claude');
 
 /// Normalizes a persisted agent identity (trim + lowercase) and parses it as an
@@ -16,8 +17,8 @@ const AgentId kDefaultAgentId = AgentId('claude');
 /// decoding must stay tolerant of capitalization and surrounding whitespace.
 /// `AgentId.isValid` only checks the character set, NOT registry membership: a
 /// well-formed but unregistered identity (e.g. `'future-agent'`) is returned as
-/// a valid [AgentId] rather than rejected. Callers that need a registered CLI
-/// must go through `CliTool.tryParse` / `legacyCliOf` instead.
+/// a valid [AgentId] rather than rejected. Callers that must reject unknown
+/// identities should check `CliToolRegistry.tryGet` on the result.
 AgentId? tryDecodeAgentId(Object? raw) {
   final trimmed = raw?.toString().trim().toLowerCase() ?? '';
   if (trimmed.isEmpty) return null;
@@ -28,63 +29,63 @@ AgentId? tryDecodeAgentId(Object? raw) {
 /// Decodes a persisted agent identity, falling back to [fallback] **only** for
 /// missing or malformed (character-invalid) values.
 ///
-/// This is deliberately NOT equivalent to `CliTool.parse(...) ?? claude`: a
-/// well-formed but unregistered identity is kept verbatim here, whereas the
-/// legacy enum path collapses it to claude. See the double-track decode
-/// contract test in `agent_identity_test.dart` — that divergence is a known
-/// cost of the dual-track migration (design spec §50.5), not something to
-/// "fix" by silently snapping to the enum.
+/// An unknown-but-well-formed identity is kept verbatim rather than snapped to
+/// the default, so a newer build's agent name survives a round trip through an
+/// older build. See the double-track decode contract test in
+/// `agent_identity_test.dart`.
 AgentId decodeAgentId(Object? raw, {required String fallback}) =>
     tryDecodeAgentId(raw) ?? AgentId(fallback);
 
-/// Migration bridge: the legacy enum identity as an [AgentId].
+/// Whether [raw] names one of the bundled built-in agents.
 ///
-/// Temporary while `CliTool -> AgentId` proceeds subsystem by subsystem
-/// (Spec 10.6). Delete together with [CliTool].
-extension CliToolAgentId on CliTool {
-  AgentId get agentId => AgentId(value);
+/// Unlike [tryDecodeAgentId], a well-formed identity the agent bundle does not
+/// know is rejected. Use this where the value's origin is a directory name or a
+/// persisted cache that must only ever hold real agents.
+bool isBuiltInAgentId(Object? raw) {
+  // Accept an identity value as well as a persisted string: `Object?.toString()`
+  // on an [AgentId] yields `AgentId(opencode)`, which would silently never match.
+  final parsed = tryDecodeAgentId(raw is AgentIdentityRef ? raw.value : raw);
+  if (parsed == null) return false;
+  for (final id in builtInAgentIds) {
+    if (id.value == parsed.value) return true;
+  }
+  return false;
+}
+
+/// Decodes a value the app itself produced (e.g. a dropdown item).
+///
+/// Unlike [decodeAgentId], an unrecognized non-empty value is a programming
+/// error rather than a tolerated legacy row: silently relabelling it as the
+/// default would hide a missing agent. Debug builds trip the assert; release
+/// keeps the default.
+AgentId decodeRegisteredAgentId(Object? raw) {
+  final parsed = tryDecodeAgentId(raw);
+  final known = parsed != null && isBuiltInAgentId(parsed);
+  assert(
+    known || raw == null || raw.toString().trim().isEmpty,
+    'decodeRegisteredAgentId("$raw") matched no registered agent; falling '
+    'back to ${kDefaultAgentId.value}. Add the identity to the agent bundle '
+    'or use decodeAgentId() for persisted data.',
+  );
+  return known ? parsed : kDefaultAgentId;
 }
 
 /// The canonical [AgentId] of any [AgentIdentityRef].
 ///
-/// Mirrors [CliToolAgentId] so that params widened from `CliTool` to
-/// [AgentIdentityRef] can still read `.agentId` (e.g. passing it to
-/// AgentId-keyed repositories) without reintroducing a `legacyCliOf` bridge.
-/// For a `CliTool` receiver the more specific [CliToolAgentId] extension wins,
-/// so both produce the same `AgentId(value)`.
+/// Lets an [AgentIdentityRef] read `.agentId` (e.g. passing it to AgentId-keyed
+/// repositories) without an explicit `AgentId(ref.value)` at every call site.
 extension AgentIdentityRefAgentId on AgentIdentityRef {
   AgentId get agentId => AgentId(value);
 }
 
-/// Migration bridge: the legacy enum for an [AgentId], or `null` when the
-/// identity has no [CliTool] counterpart (not possible for the 11 built-ins,
-/// but keeps the boundary total).
-CliTool? cliToolOf(AgentId id) => CliTool.tryParse(id.value);
-
-/// Migration bridge for APIs that still take [CliTool] (the legacy
-/// `CliToolRegistry` capabilities).
-///
-/// Every built-in identity maps 1:1 today, so callers need no branch; an
-/// identity without a counterpart trips an `assert` in debug builds instead of
-/// being silently relabelled as [kDefaultCli]. Delete with [CliTool].
-CliTool legacyCliOf(AgentId id) {
-  final tool = cliToolOf(id);
-  assert(
-    tool != null,
-    'No legacy CliTool for agent "$id". The dual-track bridge must not be used '
-    'for an identity the legacy registry does not know; call the AgentId-native '
-    'path instead of silently routing to ${kDefaultCli.value}.',
-  );
-  return tool ?? kDefaultCli;
-}
-
 /// Value-based lookup for identity-keyed maps.
 ///
-/// `Map` lookups use the key's `==`/`hashCode`; `CliTool.==` is enum identity,
-/// so a map built with `AgentId` keys misses a `CliTool` query and vice versa.
-/// Discovery caches are built from registry ids (`AgentId`) while some callers
-/// still hold a `CliTool`; resolve those by [AgentIdentityRef.value], which the
-/// `AgentId` contract documents as the canonical key.
+/// `Map` lookups use the key's `==`/`hashCode`, and two distinct
+/// [AgentIdentityRef] implementations with the same [AgentIdentityRef.value]
+/// are not equal. Discovery caches are built from registry ids while a caller
+/// may hold an equal-valued identity from elsewhere; resolve those by
+/// [AgentIdentityRef.value], which the `AgentId` contract documents as the
+/// canonical key.
 extension AgentIdentityMapLookup<V> on Map<AgentIdentityRef, V> {
   V? lookupByValue(AgentIdentityRef cli) {
     for (final entry in entries) {

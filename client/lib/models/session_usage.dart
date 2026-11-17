@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 import 'agent_identity.dart';
-import 'team_config.dart';
 
 /// Wire meaning of [SessionUsageEvent.inputTokens].
 ///
@@ -117,7 +116,7 @@ class SessionUsageEvent extends Equatable {
   factory SessionUsageEvent.fromJson(Map<String, Object?> json) {
     return SessionUsageEvent(
       requestId: '${json['requestId'] ?? ''}',
-      cli: decodeAgentId(json['cli'], fallback: kDefaultCli.value),
+      cli: decodeAgentId(json['cli'], fallback: kDefaultAgentId.value),
       model: '${json['model'] ?? ''}',
       inputTokens: (json['inputTokens'] as num?)?.toInt() ?? 0,
       outputTokens: (json['outputTokens'] as num?)?.toInt() ?? 0,

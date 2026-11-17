@@ -4,9 +4,9 @@ import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/session_usage.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/codebuddy/capabilities/usage/session_usage.dart';
 import 'package:teampilot/services/cli/registry/capabilities/session_usage_capability.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../../../support/in_memory_filesystem.dart';
 
@@ -14,7 +14,7 @@ const _root = '/tp/cli-defaults/codebuddy';
 
 UsageScanContext _ctx() => UsageScanContext(
   fs: InMemoryFilesystem(pathContext: p.Context(style: p.Style.posix)),
-  cli: CliTool.codebuddy,
+  cli: const AgentId('codebuddy'),
   env: const {'CODEBUDDY_CONFIG_DIR': _root},
   transcriptRoots: const [],
   taskId: 'task-1',

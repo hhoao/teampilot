@@ -10,6 +10,7 @@ import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/chat/team_bus/agent_node.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import 'bus_mail_assertions.dart';
@@ -19,7 +20,6 @@ import 'docker_ssh_server.dart';
 import 'integration_prerequisites.dart';
 import 'mixed_team_idle_busy_assertions.dart';
 import 'mixed_team_integration_harness.dart';
-import 'package:teampilot/models/team_config.dart';
 
 /// L2 mixed-team scenarios: real Claude PTY + mock gateway + bus persistence.
 abstract final class MixedTeamTaskScenario {
@@ -289,7 +289,8 @@ abstract final class MixedTeamTaskScenario {
         rosterMembers: kItMixedClaudeTeam.members,
 
         memberClis: {
-          for (final m in kItMixedClaudeTeam.members) m.id: CliTool.claude,
+          for (final m in kItMixedClaudeTeam.members)
+            m.id: const AgentId('claude'),
         },
       )).session;
       session = (await repo.loadSessions()).firstWhere(
@@ -395,7 +396,8 @@ abstract final class MixedTeamTaskScenario {
         rosterMembers: kItMixedClaudeTeam.members,
 
         memberClis: {
-          for (final m in kItMixedClaudeTeam.members) m.id: CliTool.claude,
+          for (final m in kItMixedClaudeTeam.members)
+            m.id: const AgentId('claude'),
         },
       )).session;
       session = (await repo.loadSessions()).firstWhere(
@@ -510,7 +512,8 @@ abstract final class MixedTeamTaskScenario {
         rosterMembers: kItMixedClaudeTeam.members,
 
         memberClis: {
-          for (final m in kItMixedClaudeTeam.members) m.id: CliTool.claude,
+          for (final m in kItMixedClaudeTeam.members)
+            m.id: const AgentId('claude'),
         },
       )).session;
 

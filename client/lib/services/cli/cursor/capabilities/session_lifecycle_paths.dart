@@ -1,6 +1,6 @@
 import 'package:path/path.dart' as p;
+import 'package:teampilot_common/agent_id.dart';
 
-import '../../../../models/team_config.dart';
 import '../../../io/filesystem.dart';
 import '../provider/cursor_home_layout.dart';
 import '../provider/cursor_session_config_dir.dart';
@@ -132,7 +132,7 @@ final class CursorSessionLifecyclePaths {
     final memberHome =
         await sessionMemberHomePreparedForResourceWrites(
           fs: _fs,
-          tool: CliTool.cursor,
+          tool: const AgentId('cursor'),
           layout: _layout,
           workspaceId: _workspaceId,
           sessionId: _sessionId,

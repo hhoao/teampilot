@@ -134,7 +134,7 @@ void main() {
 
     await service.provisionWorkspace(
       workspaceId: workspaceId,
-      cli: CliTool.cursor,
+      cli: const AgentId('cursor'),
       trustedDirectories: [workspace],
     );
 

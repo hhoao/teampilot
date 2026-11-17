@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/hook_entry.dart';
 import 'package:teampilot/models/hook_event.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/flashskyai/capabilities/hook_writer.dart';
 import 'package:teampilot/services/cli/registry/capabilities/hook_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/hook/glue_script_builder.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   const writer = FlashskyaiHookWriter();
@@ -17,7 +17,9 @@ void main() {
 
   test('FlashskyAI registry uses its target-specific hook capability', () {
     expect(
-      CliToolRegistry.builtIn().capability<HookCapability>(CliTool.flashskyai),
+      CliToolRegistry.builtIn().capability<HookCapability>(
+        const AgentId('flashskyai'),
+      ),
       isA<FlashskyaiHookWriter>(),
     );
   });

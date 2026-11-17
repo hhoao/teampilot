@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../support/post_frame_test_harness.dart';
 
@@ -34,7 +34,7 @@ void main() {
     cubit.agentStatusSeatLookup!.registerSeat(
       sessionId: 'session',
       memberId: 'lead',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       skipPermissions: false,
     );
 

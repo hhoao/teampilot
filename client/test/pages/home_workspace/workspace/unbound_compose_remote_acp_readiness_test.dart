@@ -18,7 +18,6 @@ import 'package:teampilot/models/cli_preset.dart';
 import 'package:teampilot/models/runtime_target.dart';
 import 'package:teampilot/models/session_preferences.dart';
 import 'package:teampilot/models/ssh_profile.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/pages/home_workspace/workspace/unbound_compose_body.dart';
@@ -162,7 +161,9 @@ void main() {
       _stubCubit(appProviderCubit, const AppProviderState());
       _stubCubit(
         cliPresetsCubit,
-        CliPresetsState(presets: [_preset('preset-1', const AgentId('claude'))]),
+        CliPresetsState(
+          presets: [_preset('preset-1', const AgentId('claude'))],
+        ),
       );
       _stubCubit(launchProfileCubit, const LaunchProfileState());
       _stubCubit(pluginCubit, const PluginState());
@@ -170,7 +171,7 @@ void main() {
         sessionPreferencesCubit,
         SessionPreferencesState(
           preferences: SessionPreferences(
-            personalAcpDefaults: {CliTool.claude.value: true},
+            personalAcpDefaults: {const AgentId('claude').value: true},
           ),
         ),
       );

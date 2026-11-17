@@ -9,6 +9,7 @@ import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/chat/launch/session/session_preset_follow_sync.dart';
+
 import '../../../support/in_memory_filesystem.dart';
 
 void main() {
@@ -31,7 +32,7 @@ void main() {
           : const [TeamMemberConfig(id: 'builder-0', name: 'Builder')],
       memberClis: sessionTeam.isEmpty
           ? const {}
-          : const {'builder-0': CliTool.cursor},
+          : {'builder-0': const AgentId('cursor')},
       provider: 'old-account',
       model: 'old-model',
       effort: 'low',
@@ -149,7 +150,7 @@ void main() {
       session: session,
       memberId: 'builder-0',
       presets: const [cursorPreset],
-      lockedCli: CliTool.cursor,
+      lockedCli: const AgentId('cursor'),
     );
     expect(patched, isNotNull);
     final override = patched!.continueOverrides.memberOverrides['builder-0']!;
@@ -217,7 +218,7 @@ void main() {
         session: session,
         memberId: 'builder-0',
         presets: const [cursorPreset],
-        lockedCli: CliTool.cursor,
+        lockedCli: const AgentId('cursor'),
       ),
       isNull,
     );

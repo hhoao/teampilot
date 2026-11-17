@@ -11,6 +11,7 @@ import 'package:teampilot/services/event/async_dispatcher.dart';
 import 'package:teampilot/services/event/presence_event_bridge.dart';
 import 'package:teampilot/services/chat/runtime/member_presence_service.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../support/in_memory_filesystem.dart';
 import '../support/post_frame_test_harness.dart';
@@ -45,7 +46,7 @@ class _StubPresenceService extends MemberPresenceService {
 
   @override
   Future<Map<String, MemberPresence>> compute({
-    required CliTool teamCli,
+    required AgentIdentityRef teamCli,
     required List<TeamMemberConfig> members,
     required String cliTeamName,
     required String? memberToolConfigDir,

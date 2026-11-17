@@ -1,8 +1,8 @@
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/utils/session/home_sessions_paint_view.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 AppSession _session({
   String sessionId = 's1',
@@ -10,7 +10,7 @@ AppSession _session({
   String display = 'title',
   int createdAt = 1,
   int updatedAt = 2,
-  CliTool? cli,
+  AgentIdentityRef? cli,
   String provider = '',
 }) => AppSession(
   sessionId: sessionId,
@@ -24,9 +24,9 @@ AppSession _session({
 
 void main() {
   test('paint view ignores CLI and provider changes', () {
-    final a = HomeSessionsPaintView([_session(cli: CliTool.claude)]);
+    final a = HomeSessionsPaintView([_session(cli: const AgentId('claude'))]);
     final b = HomeSessionsPaintView([
-      _session(cli: CliTool.codex, provider: 'openai'),
+      _session(cli: const AgentId('codex'), provider: 'openai'),
     ]);
     expect(a, b);
   });

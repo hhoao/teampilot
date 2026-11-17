@@ -1,3 +1,5 @@
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../../models/team_config.dart';
 import '../../registry/launch/cli_launch_arg_contribution.dart';
 import '../../registry/launch/cli_launch_arg_provider.dart';
@@ -21,7 +23,7 @@ final class FlashskyaiPermissionLaunch implements CliLaunchArgProvider {
       ];
     }
     throw const CliLaunchCapabilityException(
-      cli: CliTool.flashskyai,
+      cli: AgentId('flashskyai'),
       contributionKey: 'flashskyai-permission',
       reason: 'FlashskyAI does not support this launch security policy tuple.',
       exclusiveGroup: 'flashskyai-permission-mode',

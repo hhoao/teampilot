@@ -1,6 +1,6 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:synchronized/synchronized.dart';
@@ -21,7 +21,6 @@ import '../../services/workspace/target_liveness.dart';
 import '../../utils/lock_pool.dart';
 import '../../utils/logging/logger.dart';
 import '../../utils/workspace/workspace_path_utils.dart';
-
 import 'chat_data_snapshot.dart';
 export 'chat_data_snapshot.dart';
 
@@ -488,7 +487,7 @@ class WorkspaceCatalog {
     String sessionTeamId = '',
     List<TeamMemberConfig> rosterMembers = const [],
     Map<String, AgentIdentityRef> memberClis = const {},
-    CliTool? cli,
+    AgentIdentityRef? cli,
     String? provider,
     String? model,
     String? effort,

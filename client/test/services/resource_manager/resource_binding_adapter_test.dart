@@ -90,7 +90,7 @@ class _PidRuntime implements AcpSessionRuntimeApi, AcpAgentProcessPidApi {
 AcpChatRuntimeCubit _cubit(int? pid) => AcpChatRuntimeCubit(
   runtime: _PidRuntime(pid),
   sessionId: 's1',
-  tool: CliTool.gemini,
+  tool: const AgentId('gemini'),
 )..ensureStrings(_testStrings);
 
 void main() {

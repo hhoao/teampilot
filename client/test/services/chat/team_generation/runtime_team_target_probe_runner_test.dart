@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/chat/team_generation/models/team_target_probe.dart';
 import 'package:teampilot/services/chat/team_generation/runtime_team_target_probe_runner.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   test(
@@ -49,7 +49,7 @@ void main() {
       );
 
       expect(result.status, TeamTargetProbeStatus.available);
-      final probe = result.probeFor(CliTool.claude.value);
+      final probe = result.probeFor(const AgentId('claude').value);
       expect(probe?.available, isTrue);
       expect(probe?.version, 'claude 1.2.3');
       expect(probe?.executableBasename, 'claude');

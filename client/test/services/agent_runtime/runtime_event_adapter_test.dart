@@ -1,7 +1,6 @@
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/hook_entry.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event.dart';
@@ -14,6 +13,7 @@ import 'package:teampilot/services/cli/opencode/capabilities/opencode_hook_write
 import 'package:teampilot/services/hook/glue_script_builder.dart';
 import 'package:teampilot/services/resource/providers/hook_contribution_provider.dart';
 import 'package:teampilot/services/resource/providers/runtime_event_hook_contribution_provider.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
@@ -23,25 +23,25 @@ void main() {
   final now = DateTime.utc(2026, 8, 25, 12);
 
   group('prompt event adapters', () {
-    final cases = <({CliTool cli, Map<String, Object?> raw})>[
+    final cases = <({AgentIdentityRef cli, Map<String, Object?> raw})>[
       (
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         raw: {'hook_event_name': 'UserPromptSubmit', 'prompt': 'claude'},
       ),
       (
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         raw: {'hook_event_name': 'UserPromptSubmit', 'prompt': 'codex'},
       ),
       (
-        cli: CliTool.flashskyai,
+        cli: const AgentId('flashskyai'),
         raw: {'hook_event_name': 'UserPromptSubmit', 'prompt': 'flashskyai'},
       ),
       (
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
         raw: {'hook_event_name': 'beforeSubmitPrompt', 'prompt': 'cursor'},
       ),
       (
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         raw: {'event': 'userMessageSubmitted', 'prompt': 'opencode'},
       ),
     ];
@@ -69,7 +69,7 @@ void main() {
         sessionId: 'session-1',
       ),
       memberId: 'member-1',
-    ).provide(HookProviderContext(cli: CliTool.codex)).toList();
+    ).provide(HookProviderContext(cli: const AgentId('codex'))).toList();
 
     expect(contributions, isNotEmpty);
     expect(
@@ -88,10 +88,10 @@ void main() {
       sessionId: 'session-1',
     );
     for (final cli in [
-      CliTool.claude,
-      CliTool.codex,
-      CliTool.flashskyai,
-      CliTool.cursor,
+      const AgentId('claude'),
+      const AgentId('codex'),
+      const AgentId('flashskyai'),
+      const AgentId('cursor'),
     ]) {
       final contributions = RuntimeEventHookContributionProvider(
         endpoint: endpoint,
@@ -122,7 +122,7 @@ void main() {
         memberId: 'member-1',
       );
       final assembly = await const HookSeatContextCompleter().assemble(
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         supportsHttp: false,
         providers: [provider],
       );

@@ -6,6 +6,7 @@ import 'package:teampilot/services/cli/registry/launch/cli_launch_context.dart';
 import 'package:teampilot/services/cli/registry/launch/workspace_access.dart';
 import 'package:teampilot/services/resource/contribution/prompt_document.dart';
 import 'package:teampilot/services/resource/providers/prompt_contribution_provider.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   const provider = _FakeWorkspaceBaseInfo();
@@ -67,7 +68,7 @@ void main() {
   test('base provide emits workspace-base-info when extras exist', () async {
     final contributions = await const _FakeWorkspaceBaseInfo().provide(
       PromptProviderContext(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         additionalDirectories: const ['/repo/a'],
       ),
     );
@@ -81,7 +82,7 @@ void main() {
   test('base provide is empty without extras or ssh MCP', () async {
     expect(
       await const _FakeWorkspaceBaseInfo().provide(
-        PromptProviderContext(cli: CliTool.claude),
+        PromptProviderContext(cli: const AgentId('claude')),
       ),
       isEmpty,
     );

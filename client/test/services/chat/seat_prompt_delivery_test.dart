@@ -22,7 +22,7 @@ void main() {
     sessionId: 'sess-mixed',
     workspaceId: 'ws',
     sessionTeam: 'team-1',
-    members: const [
+    members: [
       SessionMemberBinding(
         rosterMemberId: 'team-lead',
         taskId: 't1',

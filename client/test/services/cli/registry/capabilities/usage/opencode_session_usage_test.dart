@@ -5,11 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 import 'package:teampilot/models/session_usage.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/opencode/capabilities/sqlite_worker_pool.dart';
 import 'package:teampilot/services/cli/opencode/capabilities/usage/session_usage.dart';
 import 'package:teampilot/services/cli/registry/capabilities/session_usage_capability.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../../../support/opencode_v2_sqlite.dart';
 
@@ -30,7 +30,7 @@ void main() {
 
   UsageScanContext ctx() => UsageScanContext(
     fs: fs,
-    cli: CliTool.opencode,
+    cli: const AgentId('opencode'),
     env: {'OPENCODE_DB': dbPath},
     transcriptRoots: const [],
     taskId: 'task-1',

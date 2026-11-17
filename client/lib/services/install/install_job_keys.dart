@@ -11,7 +11,7 @@ abstract final class InstallJobKeys {
         scope: scope,
       );
 
-  /// Separate ACP adapter install (npm or binary archive; not a [CliTool]).
+  /// Separate ACP adapter install (npm or binary archive; not a [AgentIdentityRef]).
   static InstallJobKey acpAdapter(
     String target, {
     InstallJobScope scope = const InstallJobScopeLocal(),
@@ -21,7 +21,7 @@ abstract final class InstallJobKeys {
     scope: scope,
   );
 
-  /// Claude ACP adapter npm install (not a [CliTool]).
+  /// Claude ACP adapter npm install (not a [AgentIdentityRef]).
   static InstallJobKey claudeAcpAdapter({
     InstallJobScope scope = const InstallJobScopeLocal(),
   }) => InstallJobKey(
@@ -30,7 +30,7 @@ abstract final class InstallJobKeys {
     scope: scope,
   );
 
-  /// Codex ACP adapter npm install (not a [CliTool]).
+  /// Codex ACP adapter npm install (not a [AgentIdentityRef]).
   static InstallJobKey codexAcpAdapter({
     InstallJobScope scope = const InstallJobScopeLocal(),
   }) => InstallJobKey(

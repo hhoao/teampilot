@@ -2,12 +2,12 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/mcp_server_spec.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/antigravity/capabilities/mcp.dart';
 import 'package:teampilot/services/cli/registry/built_in_cli_tools.dart';
 import 'package:teampilot/services/cli/registry/capabilities/mcp_capability.dart';
 import 'package:teampilot/services/cli/registry/capabilities/skill_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 
@@ -77,10 +77,14 @@ void main() {
     final registry = CliToolRegistry();
     registerBuiltInCliTools(registry);
 
-    final mcp = registry.capability<McpCapability>(CliTool.antigravity);
+    final mcp = registry.capability<McpCapability>(
+      const AgentId('antigravity'),
+    );
     expect(mcp, isA<AntigravityMcpCapability>());
 
-    final skill = registry.capability<SkillCapability>(CliTool.antigravity);
+    final skill = registry.capability<SkillCapability>(
+      const AgentId('antigravity'),
+    );
     expect(skill?.skillsSubdir, 'skills');
   });
 }

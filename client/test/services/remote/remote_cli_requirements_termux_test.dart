@@ -40,6 +40,6 @@ void main() {
     );
     expect(requirements, hasLength(1));
     expect(requirements.single.target.id, 'termux:default');
-    expect(requirements.single.cli.value, CliTool.claude.value);
+    expect(requirements.single.cli.value, const AgentId('claude').value);
   });
 }

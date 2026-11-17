@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../utils/logging/logger.dart';
@@ -139,15 +138,11 @@ final class AgentEventGateway {
       if (ids.contains(nativeEventId)) return null;
     }
 
-    final legacyCli = cliToolOf(cli);
-    if (legacyCli == null) return null;
     final runtimeDraft = registry
-        .capability<RuntimeEventCapability>(legacyCli)
+        .capability<RuntimeEventCapability>(cli)
         ?.normalizeRuntimeEvent(body, seat, _clock());
     final hasStatus =
-        registry
-                .capability<ChatInteractionCapability>(legacyCli)
-                ?.normalize(body) !=
+        registry.capability<ChatInteractionCapability>(cli)?.normalize(body) !=
         null;
     final draft = runtimeDraft == null
         ? (hasStatus

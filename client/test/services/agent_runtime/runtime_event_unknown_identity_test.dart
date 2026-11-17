@@ -98,32 +98,35 @@ void main() {
   // projections; the remaining three responder projections share the same
   // capability lookup. Lock the invariant statically so none of them can
   // reintroduce the silent `cliToolOf(...) ?? kDefaultCli` downgrade.
-  test('runtime projections never downgrade event.cli to a legacy CliTool', () {
-    const projections = [
-      'lib/services/agent_runtime/runtime_event_projection.dart',
-      'lib/services/agent_runtime/seat_lease_projection.dart',
-    ];
-    for (final path in projections) {
-      final source = File(path).readAsStringSync();
-      for (final downgrade in [
-        'cliToolOf(',
-        'legacyCliOf(',
-        '?? kDefaultCli',
-        '?? kDefaultAgentId',
-      ]) {
+  test(
+    'runtime projections never downgrade event.cli to a legacy enum identity',
+    () {
+      const projections = [
+        'lib/services/agent_runtime/runtime_event_projection.dart',
+        'lib/services/agent_runtime/seat_lease_projection.dart',
+      ];
+      for (final path in projections) {
+        final source = File(path).readAsStringSync();
+        for (final downgrade in [
+          'cliToolOf(',
+          'legacyCliOf(',
+          '?? kDefaultCli',
+          '?? kDefaultAgentId',
+        ]) {
+          expect(
+            source.contains(downgrade),
+            isFalse,
+            reason:
+                '$path reintroduced "$downgrade": event.cli must be passed '
+                'straight to the registry, never converted or defaulted',
+          );
+        }
         expect(
-          source.contains(downgrade),
-          isFalse,
-          reason:
-              '$path reintroduced "$downgrade": event.cli must be passed '
-              'straight to the registry, never converted or defaulted',
+          source.contains('.capability<ChatInteractionCapability>('),
+          isTrue,
+          reason: '$path should still resolve capabilities by identity',
         );
       }
-      expect(
-        source.contains('.capability<ChatInteractionCapability>('),
-        isTrue,
-        reason: '$path should still resolve capabilities by identity',
-      );
-    }
-  });
+    },
+  );
 }

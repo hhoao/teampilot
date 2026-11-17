@@ -1,4 +1,5 @@
 import 'package:teampilot/models/agent_identity.dart';
+
 import '../../../models/cli_preset.dart';
 import '../../../models/team_config.dart';
 import '../session/session_working_resolver.dart';
@@ -124,13 +125,13 @@ final class TabMemberCoordinationFactory {
       return TeamProfile(
         id: '',
         name: '',
-        cli: session?.cli ?? kDefaultCli.agentId,
+        cli: session?.cli ?? kDefaultAgentId,
       );
     }
     return TeamProfile(
       id: session?.sessionTeam.trim() ?? '',
       name: '',
-      cli: session?.cli ?? kDefaultCli.agentId,
+      cli: session?.cli ?? kDefaultAgentId,
       teamMode: tab.teamBus != null ? TeamMode.mixed : TeamMode.native,
     );
   }

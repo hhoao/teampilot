@@ -9,6 +9,8 @@ import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot/services/cli/registry/member_role_provision.dart';
 import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../support/in_memory_filesystem.dart';
 
 void main() {
@@ -22,7 +24,7 @@ void main() {
         responsibilities: 'You are the reviewer.',
       );
       final specs = await const ClaudePromptCapability().provide(
-        PromptProviderContext(cli: CliTool.claude, member: member),
+        PromptProviderContext(cli: const AgentId('claude'), member: member),
       );
 
       expect(specs, isNotEmpty);
@@ -36,7 +38,7 @@ void main() {
   test('ClaudePromptCapability provider is empty for invalid member', () async {
     const member = TeamMemberConfig(id: 'x', name: '');
     final specs = await const ClaudePromptCapability().provide(
-      PromptProviderContext(cli: CliTool.claude, member: member),
+      PromptProviderContext(cli: const AgentId('claude'), member: member),
     );
     expect(specs, isEmpty);
   });
@@ -70,7 +72,7 @@ void main() {
 
     final contribution = await const ClaudePromptCapability().materialize(
       PromptMaterializeContext(paths: service, scope: scope, member: member),
-      document: await _document(member: member, cli: CliTool.claude),
+      document: await _document(member: member, cli: const AgentId('claude')),
     );
     final written = await fs.readString(
       contribution.environment[MemberRoleProvision
@@ -78,9 +80,12 @@ void main() {
     );
 
     final specs = (await const ClaudePromptCapability().provide(
-      PromptProviderContext(cli: CliTool.claude, member: member),
+      PromptProviderContext(cli: const AgentId('claude'), member: member),
     ));
-    final assembled = await _document(member: member, cli: CliTool.claude);
+    final assembled = await _document(
+      member: member,
+      cli: const AgentId('claude'),
+    );
     expect(assembled.contributions.single.content.trim(), written!.trim());
     expect(specs.single.content.trim(), written.trim());
   });
@@ -124,7 +129,7 @@ void main() {
         ),
         document: await _document(
           member: member,
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           forceTeamLeadDelegateMode: true,
           mixed: true,
         ),
@@ -136,7 +141,7 @@ void main() {
 
       final specs = await const ClaudePromptCapability().provide(
         PromptProviderContext(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           member: member,
           forceTeamLeadDelegateMode: true,
           mixed: true,
@@ -175,7 +180,7 @@ void main() {
 
     final contribution = await const ClaudePromptCapability().materialize(
       PromptMaterializeContext(paths: service, scope: scope, member: member),
-      document: await _document(member: member, cli: CliTool.claude),
+      document: await _document(member: member, cli: const AgentId('claude')),
     );
 
     expect(contribution.written, isTrue);
@@ -207,7 +212,7 @@ void main() {
 
 Future<PromptDocument> _document({
   required TeamMemberConfig member,
-  required CliTool cli,
+  required AgentIdentityRef cli,
   bool forceTeamLeadDelegateMode = false,
   bool mixed = false,
 }) async {

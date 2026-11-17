@@ -10,7 +10,6 @@ import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/chat/conversation/history/session_history_context.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
@@ -93,7 +92,7 @@ void main() {
       ),
       locator: locator,
       registry: fakeAiHistoryRegistry(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         adapter: _HolderAdapter(() => holderMessages),
       ),
       // SoftReload reuses loader cache when the token is unchanged (mtime/size
@@ -226,7 +225,7 @@ void main() {
       ),
       locator: _ScriptedLocator()..emitBundle = true,
       registry: fakeAiHistoryRegistry(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         adapter: adapter,
         pageReader: reader,
         locate: (_) async => _dummyBundle(),
@@ -322,7 +321,7 @@ void main() {
         ),
         locator: _ScriptedLocator()..emitBundle = true,
         registry: fakeAiHistoryRegistry(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           adapter: adapter,
           pageReader: reader,
           locate: (_) async => _dummyBundle(),
@@ -395,7 +394,7 @@ void main() {
         ),
         locator: _ScriptedLocator()..emitBundle = true,
         registry: fakeAiHistoryRegistry(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           adapter: adapter,
           pageReader: reader,
           locate: (_) async => _dummyBundle(),
@@ -466,7 +465,7 @@ void main() {
         ),
         locator: _ScriptedLocator()..emitBundle = true,
         registry: fakeAiHistoryRegistry(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           adapter: adapter,
           pageReader: reader,
           locate: (_) async => _dummyBundle(),
@@ -557,7 +556,7 @@ void main() {
         ),
         locator: _ScriptedLocator()..emitBundle = true,
         registry: fakeAiHistoryRegistry(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           adapter: adapter,
           pageReader: reader,
           locate: (_) async => _dummyBundle(),

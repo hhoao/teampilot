@@ -1,6 +1,6 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
@@ -105,7 +105,7 @@ final class AntigravityProviderCapability extends CatalogModelCapability
 
   // ---- ProviderCatalogCapability ----
   @override
-  CliTool get catalogCli => CliTool.antigravity;
+  AgentIdentityRef get catalogCli => const AgentId('antigravity');
 
   @override
   String? get defaultOfficialProviderId => 'antigravity';

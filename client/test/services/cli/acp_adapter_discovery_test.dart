@@ -1,6 +1,5 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/acp_adapter_discovery.dart';
 import 'package:teampilot/services/cli/antigravity/antigravity_tool.dart';
 import 'package:teampilot/services/cli/antigravity/capabilities/acp_settings.dart';
@@ -20,7 +19,7 @@ void main() {
     );
     expect(located[const AgentId('claude')], '/opt/bin/claude-agent-acp');
     expect(located.containsKey(const AgentId('codex')), isFalse);
-    expect(located.containsKey(CliTool.cursor), isFalse);
+    expect(located.containsKey(const AgentId('cursor')), isFalse);
   });
 
   test('locateLocal prefers a managed adapter installed path', () async {
@@ -62,9 +61,12 @@ void main() {
       },
     );
 
-    expect(located[const AgentId('claude')], '/home/u/.local/bin/claude-agent-acp');
+    expect(
+      located[const AgentId('claude')],
+      '/home/u/.local/bin/claude-agent-acp',
+    );
     expect(located.containsKey(const AgentId('codex')), isFalse);
-    expect(located.containsKey(CliTool.cursor), isFalse);
+    expect(located.containsKey(const AgentId('cursor')), isFalse);
   });
 }
 

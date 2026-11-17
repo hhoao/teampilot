@@ -1,6 +1,8 @@
 import 'dart:convert';
 
-import '../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
+
 import '../io/filesystem.dart';
 import '../storage/home_storage.dart';
 
@@ -30,7 +32,7 @@ class LandingPrefs {
   final String? projectFolderPath;
   final String? expertKey;
   final String? workingDirectoryPath;
-  final CliTool? cli;
+  final AgentIdentityRef? cli;
   final String? provider;
   final String? model;
   final String? effort;
@@ -88,7 +90,9 @@ class LandingPrefsStore {
           projectFolderPath: m['projectFolderPath'] as String?,
           expertKey: m['expertKey'] as String?,
           workingDirectoryPath: m['workingDirectoryPath'] as String?,
-          cli: m['cli'] != null ? CliTool.parse(m['cli']) : null,
+          cli: m['cli'] != null
+              ? decodeAgentId(m['cli'], fallback: kDefaultAgentId.value)
+              : null,
           provider: m['provider'] as String?,
           model: m['model'] as String?,
           effort: m['effort'] as String?,

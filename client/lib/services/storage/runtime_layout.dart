@@ -1,9 +1,9 @@
-import 'package:teampilot_common/agent_id.dart';
-import '../../models/team_config.dart';
-import '../cli/registry/agent_ports/app_agent_registry.dart';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
+
+import '../cli/registry/agent_ports/app_agent_registry.dart';
 
 import '../../utils/lock_pool.dart';
 import '../io/filesystem.dart';
@@ -12,7 +12,8 @@ import 'workspace_cli_cache.dart';
 import 'workspace_layout.dart';
 
 /// Tools with a `cli-defaults/{tool}/` tree (see [RuntimeLayout]).
-final List<String> runtimeLayoutDefaultTools = AppAgentRegistry.instance
+final List<String> runtimeLayoutDefaultTools = AppAgentRegistry
+    .instance
     .builtInIds
     .map((id) => id.value)
     .toList(growable: false);
@@ -336,7 +337,7 @@ class RuntimeLayout {
     await ensureSessionInheritsCliCache(
       workspaceId: workspaceId,
       sessionId: sessionId,
-      tool: CliTool.opencode,
+      tool: const AgentId('opencode'),
       memberId: memberId,
     );
   }
@@ -410,7 +411,7 @@ class RuntimeLayout {
     await ensureSessionInheritsCliCache(
       workspaceId: workspaceId,
       sessionId: sessionId,
-      tool: CliTool.codex,
+      tool: const AgentId('codex'),
       memberId: memberId,
     );
   }

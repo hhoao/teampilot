@@ -17,6 +17,7 @@ import 'package:teampilot/services/acp/acp_session_runtime.dart';
 import 'package:teampilot/services/acp/acp_transport.dart';
 import 'package:teampilot/services/cli/gemini/capabilities/acp.dart';
 import 'package:teampilot/services/cli/registry/member_role_provision.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   const sessionId = 'sess-1';
@@ -76,7 +77,7 @@ void main() {
 
   Future<void> startRuntime(AcpSessionRuntime runtime) {
     return runtime.start(
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
       executable: 'gemini',
       sessionToolDir: sessionToolDir,
       workingDirectory: cwd,
@@ -251,7 +252,7 @@ void main() {
     ];
     final runtime = makeRuntime((argv, env) async => conn);
     await runtime.start(
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
       executable: 'gemini',
       sessionToolDir: sessionToolDir,
       workingDirectory: cwd,
@@ -294,7 +295,7 @@ void main() {
       ),
     );
     await runtime.start(
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
       executable: 'gemini',
       sessionToolDir: sessionToolDir,
       workingDirectory: cwd,
@@ -347,7 +348,7 @@ void main() {
       ),
     );
     await runtime.start(
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
       executable: 'gemini',
       sessionToolDir: sessionToolDir,
       workingDirectory: cwd,
@@ -392,7 +393,7 @@ void main() {
         ),
       );
       await runtime.start(
-        tool: CliTool.gemini,
+        tool: const AgentId('gemini'),
         executable: 'gemini',
         sessionToolDir: sessionToolDir,
         workingDirectory: cwd,
@@ -542,7 +543,7 @@ void main() {
     }, launchPlanFor: (_) => plan);
 
     await runtime.start(
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
       executable: 'my-cli',
       sessionToolDir: sessionToolDir,
       workingDirectory: cwd,
@@ -682,7 +683,7 @@ void main() {
       acpd.RequestPermissionOutcome? outcome;
       final runtime = makeRuntime((argv, env) async => conn);
       await runtime.start(
-        tool: CliTool.gemini,
+        tool: const AgentId('gemini'),
         executable: 'gemini',
         sessionToolDir: sessionToolDir,
         workingDirectory: cwd,
@@ -712,7 +713,7 @@ void main() {
       acpd.RequestPermissionOutcome? outcome;
       final runtime = makeRuntime((argv, env) async => conn);
       await runtime.start(
-        tool: CliTool.gemini,
+        tool: const AgentId('gemini'),
         executable: 'gemini',
         sessionToolDir: sessionToolDir,
         workingDirectory: cwd,
@@ -791,7 +792,7 @@ void main() {
 
       final runtime = makeRuntime((argv, env) async => conn);
       final started = runtime.start(
-        tool: CliTool.gemini,
+        tool: const AgentId('gemini'),
         executable: 'gemini',
         sessionToolDir: sessionToolDir,
         workingDirectory: cwd,
@@ -829,7 +830,7 @@ void main() {
       final runtime = makeRuntime((argv, env) async => conn);
       runtime.setPermissionPolicy(LaunchSecurityPolicy.ask);
       await runtime.start(
-        tool: CliTool.gemini,
+        tool: const AgentId('gemini'),
         executable: 'gemini',
         sessionToolDir: sessionToolDir,
         workingDirectory: cwd,
@@ -950,7 +951,7 @@ void main() {
 
       final runtime = makeRuntime((argv, env) async => conn);
       await runtime.start(
-        tool: CliTool.gemini,
+        tool: const AgentId('gemini'),
         executable: 'gemini',
         sessionToolDir: sessionToolDir,
         workingDirectory: cwd,
@@ -991,7 +992,7 @@ void main() {
 
     final runtime = makeRuntime((argv, env) async => conn);
     await runtime.start(
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
       executable: 'gemini',
       sessionToolDir: sessionToolDir,
       workingDirectory: cwd,
@@ -1019,7 +1020,7 @@ void main() {
 
       final runtime = makeRuntime((argv, env) async => conn);
       await runtime.start(
-        tool: CliTool.gemini,
+        tool: const AgentId('gemini'),
         executable: 'gemini',
         sessionToolDir: sessionToolDir,
         workingDirectory: cwd,
@@ -1052,7 +1053,7 @@ void main() {
       final runtime = makeRuntime((argv, env) async => conn);
       await expectLater(
         runtime.start(
-          tool: CliTool.gemini,
+          tool: const AgentId('gemini'),
           executable: 'gemini',
           sessionToolDir: sessionToolDir,
           workingDirectory: cwd,
@@ -1080,7 +1081,7 @@ void main() {
 
     final runtime = makeRuntime((argv, env) async => conn);
     await runtime.start(
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
       executable: 'gemini',
       sessionToolDir: sessionToolDir,
       workingDirectory: cwd,
@@ -1102,7 +1103,7 @@ void main() {
 
     final runtime = makeRuntime((argv, env) async => conn);
     await runtime.start(
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
       executable: 'gemini',
       sessionToolDir: sessionToolDir,
       workingDirectory: cwd,
@@ -1132,7 +1133,7 @@ void main() {
 
       final runtime = makeRuntime((argv, env) async => conn);
       await runtime.start(
-        tool: CliTool.gemini,
+        tool: const AgentId('gemini'),
         executable: 'gemini',
         sessionToolDir: sessionToolDir,
         workingDirectory: cwd,
@@ -1158,7 +1159,7 @@ void main() {
 
     final runtime = makeRuntime((argv, env) async => conn);
     await runtime.start(
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
       executable: 'gemini',
       sessionToolDir: sessionToolDir,
       workingDirectory: cwd,
@@ -1195,7 +1196,7 @@ void main() {
       launchPlanFor: (_) => plan,
     );
     await runtime.start(
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
       executable: 'gemini',
       sessionToolDir: sessionToolDir,
       workingDirectory: cwd,

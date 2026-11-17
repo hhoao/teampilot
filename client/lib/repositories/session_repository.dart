@@ -1,7 +1,7 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:uuid/uuid.dart';
@@ -1483,7 +1483,7 @@ class SessionRepository {
           '(source ${source.sessionId} is teamed)',
         );
       }
-      final cli = source.cli ?? kDefaultCli.agentId;
+      final cli = source.cli ?? kDefaultAgentId;
       final tool = cli.value;
       final now = DateTime.now().millisecondsSinceEpoch;
       final newSessionId = const Uuid().v4();

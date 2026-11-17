@@ -22,7 +22,7 @@ void main() {
 
   test('startGateway + writeMockProviders for simple claude cell', () async {
     final harness = CliMessageMatrixHarness.forCli(
-      CliTool.claude,
+      const AgentId('claude'),
       mode: CliMatrixMode.simple,
     );
     addTearDown(harness.dispose);
@@ -49,7 +49,7 @@ void main() {
   test('homogeneous team builders pin row CLI on every member', () {
     for (final mode in [CliMatrixMode.native, CliMatrixMode.mixed]) {
       final harness = CliMessageMatrixHarness(
-        profile: CliTestProfiles.forTool(CliTool.opencode),
+        profile: CliTestProfiles.forTool(const AgentId('opencode')),
         mode: mode,
       );
       if (mode == CliMatrixMode.native) {
@@ -111,7 +111,7 @@ void main() {
 
   test('attachCatalogRuntime requires createCubit', () {
     final harness = CliMessageMatrixHarness.forCli(
-      CliTool.claude,
+      const AgentId('claude'),
       mode: CliMatrixMode.simple,
     );
     expect(harness.attachCatalogRuntime, throwsStateError);
@@ -119,7 +119,7 @@ void main() {
 
   test('shape defaults to singleton on harness', () {
     final harness = CliMessageMatrixHarness.forCli(
-      CliTool.claude,
+      const AgentId('claude'),
       mode: CliMatrixMode.native,
     );
     expect(harness.shape, RosterShape.singleton);
@@ -127,7 +127,7 @@ void main() {
 
   test('bootMemberIds uses pods for replicated shape', () {
     final h = CliMessageMatrixHarness.forCli(
-      CliTool.claude,
+      const AgentId('claude'),
       mode: CliMatrixMode.native,
       shape: RosterShape.replicated,
     );
@@ -141,7 +141,7 @@ void main() {
 
   test('bootMemberIds uses singleton pods', () {
     final h = CliMessageMatrixHarness.forCli(
-      CliTool.claude,
+      const AgentId('claude'),
       mode: CliMatrixMode.native,
     );
     final team = h.buildHomogeneousTeam();
@@ -149,7 +149,7 @@ void main() {
   });
 
   test('composeSeatAssistantMarkers are mode-aware', () {
-    final profile = CliTestProfiles.forTool(CliTool.claude);
+    final profile = CliTestProfiles.forTool(const AgentId('claude'));
     expect(
       CliMessageMatrixHarness(
         profile: profile,
@@ -210,7 +210,7 @@ void main() {
 
   test('mailbox Queued snapshot survives promote for timeline assert', () async {
     final harness = CliMessageMatrixHarness.forCli(
-      CliTool.claude,
+      const AgentId('claude'),
       mode: CliMatrixMode.mixed,
     );
     const mailId = 'mail-99';

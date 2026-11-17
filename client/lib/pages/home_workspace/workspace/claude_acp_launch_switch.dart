@@ -29,12 +29,12 @@ bool readAcpDefault(BuildContext context, AgentIdentityRef? cli) {
 /// Current settings default for "this CLI uses ACP"; true when the
 /// preferences cubit is not in scope (matches [SessionPreferences] default).
 bool readClaudeAcpDefault(BuildContext context) =>
-    readAcpDefault(context, CliTool.claude);
+    readAcpDefault(context, const AgentId('claude'));
 
 /// Current settings default for "this CLI uses ACP"; true when the
 /// preferences cubit is not in scope (matches [SessionPreferences] default).
 bool readCodexAcpDefault(BuildContext context) =>
-    readAcpDefault(context, CliTool.codex);
+    readAcpDefault(context, const AgentId('codex'));
 
 LaunchSecurityPolicy readAcpPermissionDefault(BuildContext context) {
   try {
