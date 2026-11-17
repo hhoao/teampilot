@@ -38,7 +38,7 @@ void main() {
   });
 
   test('codex binds the remote plugin catalog cache', () {
-    final binding = WorkspaceCliCache.bindingFor(CliTool.codex).singleWhere(
+    final binding = WorkspaceCliCache.bindingFor(const AgentId('codex')).singleWhere(
       (b) => b.cacheRel == WorkspaceCliCache.codexRemoteCatalogCacheRel,
     );
     expect(binding.toolRel, 'cache/remote_plugin_catalog');

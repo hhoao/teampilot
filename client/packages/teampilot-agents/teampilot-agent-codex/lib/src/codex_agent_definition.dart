@@ -76,6 +76,10 @@ final class CodexAgentDefinition implements AgentDefinition {
     CacheLayoutCapability([
       CliCacheBinding(cacheRel: 'tmp-plugins', toolRel: '.tmp/plugins'),
       CliCacheBinding(cacheRel: 'plugins-cache', toolRel: 'plugins/cache'),
+      CliCacheBinding(
+        cacheRel: 'remote-plugin-catalog',
+        toolRel: 'cache/remote_plugin_catalog',
+      ),
     ]),
   ];
 
