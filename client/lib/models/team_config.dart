@@ -5,6 +5,7 @@ export 'team_launch_config.dart';
 export 'launch_security_policy.dart';
 
 import 'agent_identity.dart';
+
 import 'team_roster_slot.dart';
 
 import '../utils/team/team_member_naming.dart';
@@ -13,16 +14,8 @@ import 'launch_profile_kind.dart';
 import 'workspace_icon_ref.dart';
 import 'launch_profile.dart';
 
-/// Legacy spellings of an identity that older builds could persist.
-///
-/// `qoder-cn` is the only identity whose canonical form differs from its enum
-/// name, so data written as `qoderCn` (enum `.name`), `qoder_cn` (package
-/// spelling) or `qodercn` (lowercased name) must still resolve instead of
-/// becoming a distinct, unknown identity and silently falling back.
-const Map<String, String> kLegacyAgentIdAliases = {
-  'qodercn': 'qoder-cn',
-  'qoder_cn': 'qoder-cn',
-};
+export 'package:teampilot_common/teampilot_common.dart'
+    show kLegacyAgentIdAliases;
 
 /// 团队协调模式：native = 单 CLI 原生团队（须注册 [TeamBehaviorCapability]）；
 /// mixed = 混合 CLI 走 TeamBus。

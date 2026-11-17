@@ -6,6 +6,7 @@ import 'native_commands.dart';
 import 'roster_activity_capability.dart';
 import 'terminal_behavior.dart';
 import 'chat_interaction.dart';
+import 'session_usage.dart';
 
 @TeampilotAgent(
   id: 'claude',
@@ -22,6 +23,7 @@ final class ClaudeAgentDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => [
+    ClaudeSessionUsageCapability(),
     ClaudeChatInteraction(),
     const ClaudeNativeCommands(),
     const CliTransportCapability(

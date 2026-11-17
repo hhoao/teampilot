@@ -3,6 +3,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'native_commands.dart';
 import 'mcp.dart';
+import 'session_usage.dart';
 
 @TeampilotAgent(
   id: 'antigravity',
@@ -20,6 +21,7 @@ final class AntigravityAgentDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => const [
+    AntigravitySessionUsageCapability(),
     AntigravityMcpCapability(),
     AntigravityNativeCommands(),
     HookSupportCapability({

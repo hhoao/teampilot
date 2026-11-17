@@ -42,6 +42,45 @@ abstract interface class AgentFileSystem {
   Future<void> removeRecursive(String path);
 }
 
+/// File-system operations that write, link or copy.
+///
+/// [AgentFileSystem] is the read surface every capability can rely on; this
+/// wider port adds the operations that config writers and cache mirrors need.
+/// The host `Filesystem` implements it directly, so a host instance is still
+/// the port implementation — a read-only fake keeps implementing only
+/// [AgentFileSystem] and fails loudly where it cannot write.
+abstract interface class AgentWritableFileSystem implements AgentFileSystem {
+  /// Whether writes cross a network/exec hop instead of the local disk.
+  bool get isRemote;
+
+  Future<void> rename(String from, String to);
+
+  Future<void> writeString(String path, String content);
+
+  Future<void> writeBytes(String path, List<int> bytes);
+
+  Future<void> appendBytes(String path, List<int> bytes);
+
+  Future<void> appendString(String path, String content);
+
+  Future<bool> createSymlink({
+    required String target,
+    required String linkPath,
+  });
+
+  /// Resolved target path when [linkPath] is a symlink; otherwise `null`.
+  Future<String?> readSymlinkTarget(String linkPath);
+
+  /// Canonical absolute path of [path] with all symlinks resolved, or `null`.
+  Future<String?> resolveSymlink(String path);
+
+  Future<void> copyTree({required String source, required String destination});
+
+  Future<void> copyFile(String source, String destination);
+
+  Future<String> createTempDir({String? prefix, String? parent});
+}
+
 /// Read-only projection of a host stat result.
 ///
 /// Implemented by the host's own stat type (`FsStat`), so reading a stat never

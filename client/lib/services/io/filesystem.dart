@@ -84,7 +84,7 @@ abstract interface class FsWatcher {
 /// Host filesystem surface, which *is* the agent [`AgentFileSystem`] port:
 /// agent packages receive an instance of this interface directly, with no
 /// adapter and no per-call copying of stat / dir-entry values.
-abstract interface class Filesystem implements AgentFileSystem {
+abstract interface class Filesystem implements AgentWritableFileSystem {
   @override
   p.Context get pathContext;
 

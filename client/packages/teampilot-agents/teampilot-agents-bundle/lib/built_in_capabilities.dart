@@ -17,7 +17,10 @@
 library;
 
 export 'package:teampilot_agent_antigravity/teampilot_agent_antigravity.dart'
-    show AntigravityMcpCapability, AntigravityNativeCommands;
+    show
+        AntigravityMcpCapability,
+        AntigravityNativeCommands,
+        AntigravitySessionUsageCapability;
 export 'package:teampilot_agent_codex/teampilot_agent_codex.dart'
     show
         CodexChatInteraction,
@@ -32,7 +35,10 @@ export 'package:teampilot_agent_flashskyai/teampilot_agent_flashskyai.dart'
         FlashskyaiNativeCommands,
         FlashskyaiTerminalBehavior;
 export 'package:teampilot_agent_gemini/teampilot_agent_gemini.dart'
-    show GeminiMcpCapability, GeminiNativeCommands;
+    show
+        GeminiMcpCapability,
+        GeminiNativeCommands,
+        GeminiSessionUsageCapability;
 export 'package:teampilot_agent_grok/teampilot_agent_grok.dart'
     show GrokNativeCommands;
 export 'package:teampilot_agent_opencode/teampilot_agent_opencode.dart'
@@ -44,8 +50,8 @@ export 'package:teampilot_agent_opencode/teampilot_agent_opencode.dart'
         opencodeAgentStatusPluginFileName,
         opencodeAgentStatusPluginSource;
 export 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart'
-    show CodebuddyMcpCapability;
+    show CodebuddyMcpCapability, CodebuddySessionUsageCapability;
 export 'package:teampilot_agent_qoder/teampilot_agent_qoder.dart'
     show QoderMcpCapability;
 export 'package:teampilot_agent_claude/teampilot_agent_claude.dart'
-    show ClaudeChatInteraction;
+    show ClaudeChatInteraction, ClaudeSessionUsageCapability;

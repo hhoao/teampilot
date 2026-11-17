@@ -16,3 +16,5 @@ export 'src/hook/hook_event.dart';
 export 'src/cache/cli_cache_binding.dart';
 export 'src/agent_runtime/runtime_event.dart';
 export 'src/agent_status/agent_status_hooks.dart';
+export 'src/agent_identity.dart';
+export 'src/models/session_usage.dart';
