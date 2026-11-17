@@ -5164,3 +5164,23 @@ package 定义同步声明这些能力（这样 `AgentRegistry.capability<T>` �
 |---|---|
 | `0d46d5f37` | 12 个 const 能力进包（terminal/native/team） |
 | `c6a70f764` | 共享 MCP 写入器进 api + gemini/antigravity 的 mcp 进包 |
+
+### 89.7 第三刀：MCP 管道下沉 + cursor/qoder/codebuddy 的 mcp
+
+`mcp_credentials_store`（241 行）、`mcp_oauth_server_key`（34）、
+`teammate_bus_mcp_config`（57）、`mcp_project_cleanup`（109）四个共享件搬进
+`teampilot-agent-api/src/mcp/`。它们都吃 `AgentFileSystem`，所以只能进 api。
+api 因此新增 `crypto: ^3.0.7`（`mcp_oauth_server_key` 本来就要 sha256）。
+
+随后 `CursorMcpCapability` / `QoderMcpCapability` / `CodebuddyMcpCapability` 进包。
+
+**一个坑**：`XxxMcpCapability.maybeRemoveStaleProjectTeammateBus(...)` 是接口方法，
+内部调用同名的自由函数——原来靠 `import ... as project_mcp` 前缀区分。前缀一丢就变成
+自递归且参数不匹配（`missing_required_argument` / `undefined_named_parameter`）。
+包内保留一个 `as mcp_api` 前缀导入来消歧。
+
+claude / codex / opencode 的 mcp 还牵着各自 provider 层
+（`mcp_credentials_store` 的调用方、`codex_home_provisioner`、`provider.dart`），
+留到 `provider` 那一刀一起搬。
+
+- 定向 `test/services/cli` + `mcp` + `plugin` + `chat` → **+3067 全绿**。
