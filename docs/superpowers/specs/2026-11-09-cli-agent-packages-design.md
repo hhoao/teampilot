@@ -5261,3 +5261,27 @@ opencode（要 `sqlite_worker_pool`）留下一刀。
 **注意**：`root_rollout` 里还有一个顶层 `final codexRolloutId = RegExp(...)`，
 facade 的 `show` 列表漏了它 → `undefined_identifier`。搬文件时用
 `grep -nE "^[A-Za-z_].*[ (=]"` 把**所有**顶层声明列出来，别只挑类型名。
+
+### 89.11 第七刀：ACP 契约 + 6 个 acp 实现
+
+`AcpCapability` 的依赖面出乎意料地窄：只要 `AcpAgentTranslator`（71 行，
+只依赖 `acpd`）和三个标记接口。所以：
+
+- api 新增 `acpd` 路径依赖（`../acpd/packages/acpd`，注意不是容器目录
+  `../acpd` —— 那个 pubspec 的 name 是 `acpd_workspace`，直接指会
+  `"name" field doesn't match expected name`）；
+- `AcpAgentTranslator` + `acpStopCancelled` / `acpStopAuthRequired` 进
+  `src/acp/`；`AcpCapability` / `AcpNoPtyFallbackCapability` /
+  `AcpUsageLogCapability` / `AcpCredentialSource` 进 `src/capabilities/`。
+
+搬了 antigravity / codebuddy / codex / gemini / grok / opencode **6 个**（共 9）。
+剩 claude（要 `member_role_provision`）、cursor（要 provider 层 auth artifacts +
+`LocalFilesystem`）、qoder（要 `acp_background_transcript`）。
+
+**踩了两次同一个坑**：facade 的 `show` 列表只写了主类，漏掉文件里其它顶层声明
+（`CodexAcpAuth` / `CodexAcpAuthSource` / 各 translator / `opencodeEnableQuestionToolEnvKey`）。
+现在改成脚本从包内文件**枚举全部顶层声明**再生成 facade；同时把
+`built_in_capabilities.dart` 改成**从一张表整文件重写**——用正则增量 upsert 会在
+`dart format` 把 `show` 拆行之后失效，产生同包的重复 export。
+
+- 定向 `cli` + `acp` + `chat` + `models` → **+3751**（一次 load 崩溃，单跑通过）。
