@@ -16,6 +16,8 @@ dependencies:
     path: ../teampilot-common
   ai_message_core:
     path: ../ai_message_core
+  acpd:
+    path: ../acpd/packages/acpd
 
 dev_dependencies:
   flutter_test:

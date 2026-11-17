@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  acpd:
+    path: ../../acpd/packages/acpd
   teampilot_agent_api:
     path: ../../teampilot-agent-api
   teampilot_common:

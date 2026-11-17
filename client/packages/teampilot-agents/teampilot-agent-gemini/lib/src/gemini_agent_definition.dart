@@ -4,6 +4,7 @@ import 'package:teampilot_common/teampilot_common.dart';
 import 'native_commands.dart';
 import 'mcp.dart';
 import 'session_usage.dart';
+import 'acp.dart';
 
 @TeampilotAgent(
   id: 'gemini',
@@ -21,6 +22,7 @@ final class GeminiAgentDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => const [
+    GeminiAcpCapability(),
     GeminiSessionUsageCapability(),
     GeminiMcpCapability(),
     GeminiNativeCommands(),

@@ -54,3 +54,5 @@ export 'src/chat/teammate_bus_mcp_gateway_port.dart';
 export 'src/hook/hook_entry.dart';
 export 'src/capabilities/session_usage_capability.dart';
 export 'src/usage/jsonl_usage_cursor_reader.dart';
+export 'src/capabilities/acp_capability.dart';
+export 'src/acp/acp_agent_translator.dart';

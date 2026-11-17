@@ -3,6 +3,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'mcp.dart';
 import 'session_usage.dart';
+import 'acp.dart';
 
 @TeampilotAgent(
   id: 'codebuddy',
@@ -20,6 +21,7 @@ final class CodebuddyAgentDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => const [
+    CodebuddyAcpCapability(),
     CodebuddySessionUsageCapability(),
     CodebuddyMcpCapability(),
     HookSupportCapability({

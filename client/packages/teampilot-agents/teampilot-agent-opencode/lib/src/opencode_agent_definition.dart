@@ -5,6 +5,7 @@ import 'terminal_behavior.dart';
 import 'native_commands.dart';
 import 'team_behavior.dart';
 import 'chat_interaction.dart';
+import 'acp.dart';
 
 @TeampilotAgent(
   id: 'opencode',
@@ -22,6 +23,7 @@ final class OpencodeAgentDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => const [
+    OpencodeAcpCapability(),
     OpencodeChatInteraction(),
     OpencodeTeamBehavior(),
     OpencodeNativeCommands(),

@@ -6,6 +6,7 @@ import 'native_commands.dart';
 import 'team_behavior.dart';
 import 'chat_interaction.dart';
 import 'session_usage.dart';
+import 'acp.dart';
 
 @TeampilotAgent(
   id: 'codex',
@@ -23,6 +24,7 @@ final class CodexAgentDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => const [
+    CodexAcpCapability(),
     CodexSessionUsageCapability(),
     CodexChatInteraction(),
     CodexTeamBehavior(),
