@@ -5285,3 +5285,23 @@ facade 的 `show` 列表漏了它 → `undefined_identifier`。搬文件时用
 `dart format` 把 `show` 拆行之后失效，产生同包的重复 export。
 
 - 定向 `cli` + `acp` + `chat` + `models` → **+3751**（一次 load 崩溃，单跑通过）。
+
+### 89.12 第八刀：hook 契约 + gemini 的 hook writer
+
+`HookCapability` 依赖三个 app 东西，逐个处理：
+
+1. **`HostScriptRunner`** —— 它同时负责 hook 命令字符串**和** installer argv
+   （`CliInstallerCommand`），后者是宿主/安装器关注点。所以不整体搬，而是抽一个窄端口
+   `HookScriptHost`（dialect / hookFileName / escapePath / commandStringForScriptFile），
+   `HostScriptRunner implements HookScriptHost`，`HookRenderContext.runner` 改成该端口。
+2. **`HostScriptDialect`** enum 搬进 api（app 文件变 facade）。
+3. **`GlueScriptBuilder`**（114 行，纯字符串）搬进 api。
+
+`HookCapability` / `HookRenderContext` / `HookWriteResult` / `BusProtocolHookDefaults`
+进 api；`GeminiHookWriter` 第一个进包（8 个里最小、且不查 registry）。
+
+其余 7 个 writer 都在 render 里调 `HookEventCapability.nativeEvent(...)` 查原生事件名，
+要走 runtime-event 那条路（把 `HookSupportCapability` 放进 `HookRenderContext`），
+下一刀处理。
+
+- 定向 `test/services/cli` + `test/services/hook` → **+1572 全绿**。
