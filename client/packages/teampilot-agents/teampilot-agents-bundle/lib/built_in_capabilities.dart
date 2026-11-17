@@ -56,6 +56,7 @@ export 'package:teampilot_agent_gemini/teampilot_agent_gemini.dart'
     show
         GeminiAcpCapability,
         GeminiAcpTranslator,
+        GeminiHookWriter,
         GeminiMcpCapability,
         GeminiNativeCommands,
         GeminiSessionUsageCapability;

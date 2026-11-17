@@ -56,3 +56,6 @@ export 'src/capabilities/session_usage_capability.dart';
 export 'src/usage/jsonl_usage_cursor_reader.dart';
 export 'src/capabilities/acp_capability.dart';
 export 'src/acp/acp_agent_translator.dart';
+export 'src/capabilities/hook_capability.dart';
+export 'src/hook/glue_script_builder.dart';
+export 'src/hook/hook_script_host.dart';

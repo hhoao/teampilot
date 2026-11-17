@@ -5,6 +5,7 @@ import 'native_commands.dart';
 import 'mcp.dart';
 import 'session_usage.dart';
 import 'acp.dart';
+import 'hook_writer.dart';
 
 @TeampilotAgent(
   id: 'gemini',
@@ -22,6 +23,7 @@ final class GeminiAgentDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => const [
+    GeminiHookWriter(),
     GeminiAcpCapability(),
     GeminiSessionUsageCapability(),
     GeminiMcpCapability(),
