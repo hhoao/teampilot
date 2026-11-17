@@ -47,3 +47,8 @@ export 'src/mcp/mcp_project_cleanup.dart';
 export 'src/mcp/mcp_credentials_store.dart';
 export 'src/mcp/mcp_oauth_server_key.dart';
 export 'src/mcp/teammate_bus_mcp_config.dart';
+export 'src/capabilities/runtime_event_capability.dart';
+export 'src/agent_status/member_agent_status_endpoint.dart';
+export 'src/chat/member_bus_mcp_config.dart';
+export 'src/chat/teammate_bus_mcp_gateway_port.dart';
+export 'src/hook/hook_entry.dart';

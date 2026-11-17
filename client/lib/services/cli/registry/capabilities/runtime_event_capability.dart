@@ -1,39 +1,12 @@
-import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot/models/agent_identity.dart';
-import '../../../agent_runtime/runtime_event.dart';
-import '../../../agent_status/member_agent_status_endpoint.dart';
-import '../../../../models/hook_entry.dart';
-import '../../../../models/hook_event.dart';
-import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
-import '../config_profile/agent_status_hooks.dart';
-import '../cli_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
-/// Session-scoped context supplied while a CLI contributes its runtime hooks.
-///
-/// This is deliberately control-plane data only: capabilities return
-/// [HookEntry] values and existing hook writers materialize them.
-final class RuntimeEventHookContext {
-  const RuntimeEventHookContext({
-    required this.endpoint,
-    required this.memberId,
-  });
+import 'hook_event_capability.dart';
 
-  final MemberAgentStatusEndpoint endpoint;
-  final String memberId;
-}
-
-/// Translates a CLI's native runtime payloads and contributes native hooks.
-abstract interface class RuntimeEventCapability implements CliCapability {
-  RuntimeEventEnvelopeDraft? normalizeRuntimeEvent(
-    Map<String, Object?> raw,
-    RuntimeSeatKey seat,
-    DateTime occurredAt,
-  );
-
-  RuntimeCorrelationStrength get promptCorrelationStrength;
-
-  List<HookEntry> managedHookEntries(RuntimeEventHookContext context);
-}
+// Contract lives in teampilot-agent-api (Spec 11 §89.8); the app-side file keeps
+// only the hook-entry builder that needs the live agent registry.
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show RuntimeEventCapability, RuntimeEventHookContext;
 
 /// Shared HookEntry shape for the existing endpoint contract.
 ///

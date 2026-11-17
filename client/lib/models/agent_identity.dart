@@ -4,6 +4,8 @@ import 'package:teampilot_common/teampilot_common.dart';
 
 import 'team_config.dart';
 
+export 'package:teampilot_common/agent_id.dart' show AgentIdentityRefAgentId;
+
 /// The default agent identity, usable as a default parameter value.
 ///
 /// Tied to the generated `AgentManifest(defaultId:)` via the contract test in
@@ -68,14 +70,6 @@ AgentId decodeRegisteredAgentId(Object? raw) {
     'or use decodeAgentId() for persisted data.',
   );
   return known ? parsed : kDefaultAgentId;
-}
-
-/// The canonical [AgentId] of any [AgentIdentityRef].
-///
-/// Lets an [AgentIdentityRef] read `.agentId` (e.g. passing it to AgentId-keyed
-/// repositories) without an explicit `AgentId(ref.value)` at every call site.
-extension AgentIdentityRefAgentId on AgentIdentityRef {
-  AgentId get agentId => AgentId(value);
 }
 
 /// Value-based lookup for identity-keyed maps.

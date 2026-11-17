@@ -40,3 +40,11 @@ final class AgentId implements AgentIdentityRef {
   @override
   String toString() => 'AgentId($value)';
 }
+
+/// The canonical [AgentId] of any [AgentIdentityRef].
+///
+/// Lets an [AgentIdentityRef] read `.agentId` (e.g. passing it to AgentId-keyed
+/// repositories) without an explicit `AgentId(ref.value)` at every call site.
+extension AgentIdentityRefAgentId on AgentIdentityRef {
+  AgentId get agentId => AgentId(value);
+}

@@ -14,3 +14,5 @@ export 'src/acp/acp_background_liveness.dart';
 export 'src/acp/acp_background_transcript.dart';
 export 'src/hook/hook_event.dart';
 export 'src/cache/cli_cache_binding.dart';
+export 'src/agent_runtime/runtime_event.dart';
+export 'src/agent_status/agent_status_hooks.dart';
