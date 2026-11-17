@@ -36,6 +36,12 @@ const Map<String, List<CliCacheBinding>> _expected = {
   'codex': [
     CliCacheBinding(cacheRel: 'tmp-plugins', toolRel: '.tmp/plugins'),
     CliCacheBinding(cacheRel: 'plugins-cache', toolRel: 'plugins/cache'),
+    // Added upstream with "share the codex remote plugin catalog cache";
+    // the binding moved into the codex agent package with the same rels.
+    CliCacheBinding(
+      cacheRel: 'remote-plugin-catalog',
+      toolRel: 'cache/remote_plugin_catalog',
+    ),
   ],
   'claude': [],
   'flashskyai': [],
