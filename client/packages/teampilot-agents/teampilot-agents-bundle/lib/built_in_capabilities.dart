@@ -36,7 +36,13 @@ export 'package:teampilot_agent_gemini/teampilot_agent_gemini.dart'
 export 'package:teampilot_agent_grok/teampilot_agent_grok.dart'
     show GrokNativeCommands;
 export 'package:teampilot_agent_opencode/teampilot_agent_opencode.dart'
-    show OpencodeNativeCommands, OpencodeTeamBehavior, OpencodeTerminalBehavior;
+    show
+        OpencodeChatInteraction,
+        OpencodeNativeCommands,
+        OpencodeTeamBehavior,
+        OpencodeTerminalBehavior,
+        opencodeAgentStatusPluginFileName,
+        opencodeAgentStatusPluginSource;
 export 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart'
     show CodebuddyMcpCapability;
 export 'package:teampilot_agent_qoder/teampilot_agent_qoder.dart'
