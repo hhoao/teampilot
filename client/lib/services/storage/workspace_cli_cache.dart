@@ -12,6 +12,15 @@ final class WorkspaceCliCache {
 
   static const sharedProviderKey = '_shared';
 
+  /// Cache rel paths of the mirrors each agent's `CacheLayoutCapability`
+  /// declares. Kept here as the one place storage tests can name them; the
+  /// bindings themselves live with the agent packages.
+  static const cursorPluginsCacheRel = 'plugins/cache';
+  static const cursorStatsigRel = 'statsig-cache.json';
+  static const codexTmpPluginsCacheRel = 'tmp-plugins';
+  static const codexPluginsCacheRel = 'plugins-cache';
+  static const codexRemoteCatalogCacheRel = 'remote-plugin-catalog';
+
   static String providerKey(String? providerId) {
     final trimmed = providerId?.trim() ?? '';
     return trimmed.isEmpty ? sharedProviderKey : trimmed;

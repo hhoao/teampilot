@@ -39,6 +39,9 @@ abstract final class MixedTeamPingPongScenario {
           for (final m in kItMixedClaudeTeam.members)
             m.id: const AgentId('claude'),
         },
+        // These scenarios drive real Claude PTYs. The repository default
+        // stamps Claude seats as ACP, which never opens a PTY.
+        seedClaudeMemberAcp: false,
       )).session;
 
       await cubit.requestOpenSession(
@@ -125,6 +128,9 @@ abstract final class MixedTeamPingPongScenario {
           for (final m in kItMixedClaudeTeam.members)
             m.id: const AgentId('claude'),
         },
+        // These scenarios drive real Claude PTYs. The repository default
+        // stamps Claude seats as ACP, which never opens a PTY.
+        seedClaudeMemberAcp: false,
       )).session;
       session = (await repo.loadSessions()).firstWhere(
         (s) => s.sessionId == session!.sessionId,
