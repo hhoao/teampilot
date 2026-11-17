@@ -5243,3 +5243,21 @@ opencode（要 `sqlite_worker_pool`）留下一刀。
 这一族 8 个实现一共只用 3 个只读方法。
 
 - 定向 `test/services/cli` + `test/services/usage` → **+1593 全绿**。
+
+### 89.10 第六刀：grok/codex/qoder 的 usage（7/8）
+
+每个实现都只差一个本 CLI 的小文件，先搬那个：
+
+| helper | 去处 | 说明 |
+|---|---|---|
+| `GrokConstants`（44 行） | grok 包 | 纯常量（路径/环境变量/默认模型） |
+| `root_rollout`（135 行） | codex 包 | rollout id 正则 + subagent 判定 |
+| `QoderFlavor`（75 行） | qoder 包 | global / cn 两张 flavor 表 |
+
+搬完 usage 到 **7/8**。剩 opencode：它的 scanner 要 `sqlite_worker_pool`（402 行，
+`dart:isolate` + `sqlite3_connection_pool`）和 `native_session_id`（要 `dart:io`
+的 `Directory`/`File`），需要先给 sqlite 路径一个宿主端口，不能直接搬。
+
+**注意**：`root_rollout` 里还有一个顶层 `final codexRolloutId = RegExp(...)`，
+facade 的 `show` 列表漏了它 → `undefined_identifier`。搬文件时用
+`grep -nE "^[A-Za-z_].*[ (=]"` 把**所有**顶层声明列出来，别只挑类型名。
