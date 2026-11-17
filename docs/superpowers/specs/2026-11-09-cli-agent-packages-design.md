@@ -4964,3 +4964,63 @@ catalog，值只被读 `.agentId`。`ptyCliFor`/`rewindCliFor` 是 rewind 侧的
   `services/cli` **+3102 全绿**。
 - 全量 `/tmp/spec10-61-full-suite.log` **EXIT=0**、`15:10 +12975 ~2: All tests passed!`、`[E]`0，一次通过。
 - `pubspec.lock` 副作用已恢复、`git diff --check` 干净、worktree clean、`HEAD..main` 攒批不追。
+
+## 87. 端局第二十四刀：删除 `CliTool` 枚举（收官）
+
+日期 2026-11-17。BASE = `772c919fd`（10.86）。端局累计 233 → **0**。
+
+### 87.1 删掉的东西
+
+| 删除 | 去处 |
+|---|---|
+| `enum CliTool`（`models/team_config.dart`，11 个成员） | `AgentId` 值类型 + `builtInAgentIds` |
+| `kDefaultCli` | `kDefaultAgentId`（`models/agent_identity.dart`，早已存在） |
+| `CliTool.decode/tryParse/parse` | `decodeRegisteredAgentId` / `tryDecodeAgentId` / `decodeAgentId` |
+| `CliToolAgentId.agentId`、`cliToolOf`、`legacyCliOf` 三个迁移桥 | 直接传 `AgentIdentityRef` |
+| `services/cli/registry/cli_tool_id.dart`（只剩 `show CliTool` 的转出） | 无人引用，删除 |
+| `models/app_provider_config.dart` 的 `export ... show CliTool` | 同上 |
+
+保留 `kLegacyAgentIdAliases`（`qodercn` / `qoder_cn` → `qoder-cn`）：它是持久化兼容，
+与枚举无关。
+
+### 87.2 四个只在删除后才暴露的语义坑
+
+1. **`.name` ≠ `.value`**。枚举时代 `CliTool.qoderCn.name == 'qoderCn'`，而 id 是
+   `'qoder-cn'`。凡是用 `.name` 当 id 的断言，改成 `.value`；凡是真的要枚举名的地方
+   （`cli_test_profile` 的 switch）改成 `switch (tool.value)` 并保留同一张映射表。
+2. **`CliTool.tryParse` 比 `tryDecodeAgentId` 严**。前者只认 11 个内置值，后者只校验
+   字符集（`^[a-z0-9_-]+$`）。凡是「这个字符串是不是一个真实 CLI」的地方——安装任务
+   `supports()`、`remote_cli_path_cache` 的缓存过滤、`member_config_inspector` 的目录
+   名、`marketplace_shared_store` 的配置根、ACP adapter 路径发现——必须换成新加的
+   `isBuiltInAgentId()`，否则未知 id 会被当成合法 agent 静默放行。首轮全量把这条打出来
+   2 个失败（`cli_install_job_runner_test`、`remote_cli_path_cache_test`）。
+3. **`AgentId` 重写了 `==`/`hashCode`，不能做 const map 的键**。枚举值可以，
+   `AgentId` 不行（`const_map_key_not_primitive_equality`）。测试里 188 处
+   `const {CliTool.x: ...}` 迁移后必须去掉 `const`（`final` 或裸字面量）。
+4. **`legacyCliOf(x)` 是恒等转换**。删桥后 `x == null ? null : legacyCliOf(x)` 退化成
+   `x == null ? null : x`，Dart 会报 `prefer_null_aware_operators` / `dead_null_aware`。
+   全部收敛为 `x` 或 `x?.p`（12 处）。
+
+### 87.3 迁移方式
+
+- `lib/`：89 个文件按 87.2 的规则脚本改写（字面量 → `const AgentId('x')`、
+  `values` → `builtInAgentIds`、类型位 → `AgentIdentityRef`），`flutter analyze` 逐轮收敛。
+  机械改写只产生 18 个语法/类型错误，全部手改。
+- `test/`：356 个文件同一套脚本；剩余 26 个错误拆成 3 组交给子 agent 并行处理
+  （`test/models`、`test/services`、`test/cubits+widgets+integration`），各自
+  `dart analyze` + 定向跑测后汇总。
+- `agent_identity_test` / `team_config_cli_tool_test` 里只测已删桥的用例删除，其余
+  改测 `tryDecodeAgentId` / `decodeAgentId` / `decodeRegisteredAgentId` 的现行为。
+
+### 87.4 验证
+
+- `flutter analyze --no-fatal-infos --no-fatal-warnings` → **70 / 0**（低于 76 基线；
+  删掉的 `unused_import` / `unnecessary_const` 已清理，新加 0 diagnostics）。
+- `flutter analyze` 对 `lib` 与 `test` 均 0 error；`grep -rn '\bCliTool\b' lib test` → **0**。
+- 全量 `run_tests.dart` → **`13:23 +12968 ~2: All tests passed!`**、`[E]` 0。
+  12968 = 12975 − 7（删掉的 7 个只测已删桥的用例）。
+- `pubspec.lock` 副作用已恢复、`git diff --check` 干净、worktree clean、`HEAD..main` 攒批不追。
+
+| commit | 内容 |
+|---|---|
+| `d4b6c2295` | `refactor(identity): delete the CliTool enum; AgentId is the only identity` —— 171 lib + 378 test |
