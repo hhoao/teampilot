@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
+import 'native_commands.dart';
 
 @TeampilotAgent(
   id: 'cursor',
@@ -18,6 +19,7 @@ final class CursorAgentDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => const [
+    CursorNativeCommands(),
     HookSupportCapability({
       HookEvent.sessionStart: HookCliSupport(
         supported: true,

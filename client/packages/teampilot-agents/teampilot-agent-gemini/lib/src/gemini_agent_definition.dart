@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
+import 'native_commands.dart';
 
 @TeampilotAgent(
   id: 'gemini',
@@ -18,6 +19,7 @@ final class GeminiAgentDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => const [
+    GeminiNativeCommands(),
     HookSupportCapability({}),
     // No shared-cache mirror: ACP sessions run terminal-less with an isolated
     // sessionToolDir and read no global cache dir (Spec 10.4).

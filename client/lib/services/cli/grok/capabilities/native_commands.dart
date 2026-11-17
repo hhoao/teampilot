@@ -1,16 +1,4 @@
-import '../../registry/capabilities/native_command_capability.dart';
-
-/// Curated Grok slash-command surface shared with TeamPilot's compose menu.
-final class GrokNativeCommands implements NativeCommandCapability {
-  const GrokNativeCommands();
-
-  @override
-  List<NativeCommand> get commands => const [
-    NativeCommand(
-      name: '/compact',
-      description: NativeCommandDescription.compact,
-    ),
-    NativeCommand(name: '/help', description: NativeCommandDescription.help),
-    NativeCommand(name: '/plan', description: NativeCommandDescription.plan),
-  ];
-}
+// Implementation lives in the agent package (Spec 11).
+// Facade keeps the legacy definition's relative import resolving.
+export 'package:teampilot_agents_bundle/built_in_capabilities.dart'
+    show GrokNativeCommands;

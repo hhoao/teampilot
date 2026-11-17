@@ -1,15 +1,4 @@
-import '../../registry/capabilities/native_command_capability.dart';
-
-final class OpencodeNativeCommands implements NativeCommandCapability {
-  const OpencodeNativeCommands();
-
-  @override
-  List<NativeCommand> get commands => const [
-    NativeCommand(
-      name: 'compact',
-      description: NativeCommandDescription.compact,
-      argumentHint: '[instructions]',
-    ),
-    NativeCommand(name: 'help', description: NativeCommandDescription.help),
-  ];
-}
+// Implementation lives in the agent package (Spec 11).
+// Facade keeps the legacy definition's relative import resolving.
+export 'package:teampilot_agents_bundle/built_in_capabilities.dart'
+    show OpencodeNativeCommands;

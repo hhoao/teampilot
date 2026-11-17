@@ -1,6 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
+import 'terminal_behavior.dart';
+import 'native_commands.dart';
+import 'team_behavior.dart';
 
 @TeampilotAgent(
   id: 'opencode',
@@ -18,6 +21,9 @@ final class OpencodeAgentDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => const [
+    OpencodeTeamBehavior(),
+    OpencodeNativeCommands(),
+    OpencodeTerminalBehavior(),
     HookSupportCapability({
       HookEvent.userPromptSubmit: HookCliSupport(
         supported: true,

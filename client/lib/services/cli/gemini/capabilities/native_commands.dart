@@ -1,9 +1,4 @@
-import '../../registry/capabilities/native_command_capability.dart';
-
-/// Gemini has no curated TeamPilot native-command surface in this phase.
-final class GeminiNativeCommands implements NativeCommandCapability {
-  const GeminiNativeCommands();
-
-  @override
-  List<NativeCommand> get commands => const [];
-}
+// Implementation lives in the agent package (Spec 11).
+// Facade keeps the legacy definition's relative import resolving.
+export 'package:teampilot_agents_bundle/built_in_capabilities.dart'
+    show GeminiNativeCommands;

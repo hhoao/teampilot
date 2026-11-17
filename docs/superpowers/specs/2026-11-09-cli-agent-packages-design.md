@@ -5074,3 +5074,74 @@ main 的「共享 codex 远端插件目录」是往 **app 层 switch** 里加第
 | `a6b77dda1` | `fix(codex): declare the remote plugin catalog cache binding` |
 | `bf95a7222` | `docs: name the cursor agent identity instead of the deleted CliTool enum` |
 | `4ca096fe7` | `test(storage): freeze the codex remote plugin catalog binding` |
+
+## 89. 第二阶段开工：per-CLI 实现搬进 agent 包（第一刀）
+
+日期 2026-11-17。BASE = `28207bd3e`。
+
+### 89.1 现状：契约已经走了一半，实现还没走
+
+`teampilot-agent-api` 已经拥有 12 个能力契约（native_command、cli_transport、
+team_behavior、roster_activity、mcp、chat_interaction、cli_launch_security、
+terminal_behavior、acp_background_liveness/transcript、hook_support、cache_layout）
+加上 history / claude_family / launch / terminal 的整套类型；app 的
+`services/cli/registry/capabilities/*.dart` 对它们是一行 re-export facade。
+
+**还没搬的 11 个**（都还牵着 app 类型，app 侧仍是真实现）：
+`provider`、`session`、`executable`、`prompt`、`workspace_base_info`、`plugin`、
+`skill`、`hook`（writer）、`session_usage`、`runtime_event`、`acp`。
+它们各自还要连带 `Filesystem`、`GlueScriptBuilder`、resource contribution、
+`AppLocalizations`、installer 等 app 类型，是逐个子项目的工作量。
+
+包侧现状：11 个包合计 ~1.2k 行（主要是 `AgentDefinition` + metadata + 少量能力），
+app 侧 per-CLI 目录 ~45k 行。
+
+### 89.2 决策：先搬「const + 无端口」的能力，用 bundle 做桥
+
+app 不能 import `teampilot_agent_*`（§4.2）。第一阶段的做法有两条路：
+（a）让 `CliToolRegistry` 变成 `AgentRegistry` 的 facade（§7 的 legacy adapter）；
+（b）让 bundle 转出能力类，app 侧文件缩成一行 facade。
+
+选 (b)：`CliToolRegistry` 仍是组合根，但**实现只有一份**。理由：
+- 不需要新的宿主端口/生命周期决策，零运行时语义变化；
+- 与已经存在的 11 个 contract facade 完全同构，读代码时一眼看懂；
+- `registerBuiltInTools` 在测试里没有 `AgentContext` 也能跑（这些类是 const 的）。
+
+新增 `teampilot-agents-bundle/lib/built_in_capabilities.dart`，只转出
+**const、不依赖 `AgentContext.ports`** 的能力；需要端口的能力等契约搬进 api 之后，
+再走 (a) 的 registry 解析。
+
+### 89.3 这一刀搬了 12 个类
+
+| 能力 | CLI | 结果 |
+|---|---|---|
+| `terminal_behavior` | codex / flashskyai / opencode | 包内 `src/terminal_behavior.dart`，app 文件变 facade |
+| `native_commands` | antigravity / codex / cursor / flashskyai / gemini / grok / opencode | 同上 |
+| `team_behavior` | codex / opencode | 同上 |
+
+package 定义同步声明这些能力（这样 `AgentRegistry.capability<T>` 也能查到）。
+`ClaudeNativeCommands` / `ClaudeTerminalBehavior` / `ClaudeRosterActivityCapability`
+本来就是包里的，本刀没有动。
+
+### 89.4 下一刀的顺序
+
+1. `mcp`：gemini 只依赖 common + api，可直接搬；其余 8 个先要把
+   `registry/mcp_writers/metadata_mcp_merge.dart`、`services/mcp/mcp_credentials_store.dart`
+   这类共享写入器下沉到 common（它们是跨 CLI 共享实现，本来就该在 common）。
+2. `chat_interaction`：文件里同时实现 `RuntimeEventCapability`（app-only），
+   要先把 `runtime_event_capability` 搬进 api（它依赖 `HookEntry`/`HookEvent`，已在 common）。
+3. `hook`（writer）：依赖 `GlueScriptBuilder`/`HostScriptRunner`，需要先把
+   `hookRuntime` 端口签名从 no-op 长成真实现（Spec 1/1B 当时明确留的待办）。
+4. `executable` → `session` → `prompt`/`workspace_base_info` → `plugin`/`skill`
+   → `session_usage` → `acp` → `provider`（最大，放最后）。
+
+每刀固定动作：包内实现 → 包定义声明 → bundle 转出 → app 文件变 facade →
+`dart analyze`（app + 每个包）→ 定向测试 → 全量。
+
+### 89.5 验证
+
+- app `flutter analyze` → **69 / 0**（与 §88 同基线）。
+- 7 个 agent 包 `dart analyze` → 全 `No issues found!`；bundle 仍是 11 个
+  pre-existing info/warning。
+- 定向 `test/services/cli` + `test/services/terminal` + `test/services/chat/launch`
+  + `test/pages/config/cli_config_section_test.dart` → **+2267 全绿**。
