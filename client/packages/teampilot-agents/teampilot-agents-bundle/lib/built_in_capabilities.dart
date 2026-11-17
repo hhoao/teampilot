@@ -21,7 +21,7 @@ export 'package:teampilot_agent_antigravity/teampilot_agent_antigravity.dart'
 export 'package:teampilot_agent_codex/teampilot_agent_codex.dart'
     show CodexNativeCommands, CodexTeamBehavior, CodexTerminalBehavior;
 export 'package:teampilot_agent_cursor/teampilot_agent_cursor.dart'
-    show CursorNativeCommands;
+    show CursorMcpCapability, CursorNativeCommands;
 export 'package:teampilot_agent_flashskyai/teampilot_agent_flashskyai.dart'
     show FlashskyaiNativeCommands, FlashskyaiTerminalBehavior;
 export 'package:teampilot_agent_gemini/teampilot_agent_gemini.dart'
@@ -30,3 +30,7 @@ export 'package:teampilot_agent_grok/teampilot_agent_grok.dart'
     show GrokNativeCommands;
 export 'package:teampilot_agent_opencode/teampilot_agent_opencode.dart'
     show OpencodeNativeCommands, OpencodeTeamBehavior, OpencodeTerminalBehavior;
+export 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart'
+    show CodebuddyMcpCapability;
+export 'package:teampilot_agent_qoder/teampilot_agent_qoder.dart'
+    show QoderMcpCapability;

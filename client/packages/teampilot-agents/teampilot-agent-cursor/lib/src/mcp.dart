@@ -1,0 +1,66 @@
+import 'dart:convert';
+
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+import 'package:teampilot_common/teampilot_common.dart';
+
+/// Writes `<cursorConfigDir>/mcp.json` with Claude-shaped `mcpServers`.
+final class CursorMcpCapability implements McpCapability {
+  const CursorMcpCapability();
+
+  static const mcpFileName = 'mcp.json';
+
+  @override
+  Future<void> write({
+    required AgentFileSystem fs,
+    required String configDir,
+    required List<McpServerSpec> servers,
+  }) async {
+    final mcpPath = fs.pathContext.join(configDir, mcpFileName);
+    final stat = await fs.stat(mcpPath);
+    Map<String, Object?> existing;
+    if (stat.isFile) {
+      final text = await fs.readString(mcpPath);
+      existing = text == null || text.trim().isEmpty
+          ? <String, Object?>{}
+          : (jsonDecode(text) as Map).cast<String, Object?>();
+    } else {
+      existing = <String, Object?>{};
+    }
+
+    final mergedMcp = <String, Object?>{
+      ...((existing['mcpServers'] as Map?)?.cast<String, Object?>() ??
+          const <String, Object?>{}),
+      ...ClaudeShapeMcpJson.mcpServersMap(servers),
+    };
+    existing['mcpServers'] = mergedMcp;
+
+    await fs.ensureDir(fs.pathContext.dirname(mcpPath));
+    await fs.atomicWrite(
+      mcpPath,
+      const JsonEncoder.withIndent('  ').convert(existing),
+    );
+  }
+
+  @override
+  Future<void> mergeAppCredentials({
+    required AgentFileSystem fs,
+    required String appConfigDir,
+    required String sessionConfigDir,
+    String? fallbackAppConfigDir,
+  }) async {
+    await McpCredentialsStore(fs: fs).mergeInto(
+      fromConfigDir: appConfigDir,
+      toConfigDir: sessionConfigDir,
+      fallbackFromConfigDir: fallbackAppConfigDir,
+    );
+  }
+
+  @override
+  Future<void> maybeRemoveStaleProjectTeammateBus({
+    required AgentFileSystem fs,
+    Map<String, Map<String, Object?>>? extraServers,
+    required String workingDirectory,
+    Iterable<String> additionalDirectories = const [],
+  }) async {}
+}

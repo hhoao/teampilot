@@ -43,3 +43,7 @@ export 'src/capabilities/hook_support_capability.dart';
 export 'src/capabilities/cache_layout_capability.dart';
 export 'src/claude_family/mcp_shape_json.dart';
 export 'src/claude_family/metadata_mcp_merge.dart';
+export 'src/mcp/mcp_project_cleanup.dart';
+export 'src/mcp/mcp_credentials_store.dart';
+export 'src/mcp/mcp_oauth_server_key.dart';
+export 'src/mcp/teammate_bus_mcp_config.dart';
