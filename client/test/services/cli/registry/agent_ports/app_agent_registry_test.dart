@@ -1,4 +1,3 @@
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';

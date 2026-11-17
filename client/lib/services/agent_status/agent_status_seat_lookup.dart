@@ -1,4 +1,3 @@
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 import 'agent_attention_state.dart';

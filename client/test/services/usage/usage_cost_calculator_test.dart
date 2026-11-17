@@ -1,6 +1,5 @@
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/session_usage.dart';
 import 'package:teampilot/models/session_usage_pricing.dart';
 import 'package:teampilot/services/usage/usage_cost_calculator.dart';
 

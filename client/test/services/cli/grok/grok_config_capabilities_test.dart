@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/hook_entry.dart';
-import 'package:teampilot/models/session_usage.dart';
 import 'package:teampilot/services/cli/grok/capabilities/hook_writer.dart';
 import 'package:teampilot/services/cli/grok/capabilities/mcp.dart';
 import 'package:teampilot/services/cli/grok/capabilities/usage/session_usage.dart';

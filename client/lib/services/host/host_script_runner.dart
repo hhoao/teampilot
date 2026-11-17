@@ -2,7 +2,6 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../cli/installer_types.dart';
 import 'host_execution_environment.dart';
-import 'host_script_dialect.dart';
 
 /// Builds hook command strings and installer argv for [HostExecutionEnvironment].
 final class HostScriptRunner implements HookScriptHost {

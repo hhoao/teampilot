@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../session/chat_tab_store.dart';

@@ -1,4 +1,3 @@
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/utils/session/session_chat_identity.dart';

@@ -1,7 +1,6 @@
 import 'dart:io' show Platform;
 
 import 'package:teampilot_common/agent_id.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../../../models/app_provider_config.dart';

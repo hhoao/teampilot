@@ -1,5 +1,4 @@
 import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n_extensions.dart';

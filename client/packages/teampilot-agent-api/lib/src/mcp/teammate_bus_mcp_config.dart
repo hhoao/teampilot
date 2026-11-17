@@ -1,3 +1,5 @@
+import 'teambus_prompt.dart';
+
 /// 单个 teammate-bus MCP server 的配置 dict（claude/flashskyai 的 http 远程格式）。
 ///
 /// opencode 用不同的 schema（顶层 `mcp` + `type: "remote"`），见
@@ -55,3 +57,14 @@ const teammateBusMcpSessionHeader = 'X-Session';
 /// 远程成员经反向隧道连回 bus 时携带的 per-session token header 名（HTTP-over-tunnel
 /// 的 cursor 用；长阻塞 CLI 走 raw-socket relay 时 token 在握手帧里）。
 const teammateBusTokenHeader = 'X-Bus-Token';
+
+/// Stop-hook 拦截语：把成员推回 `wait_for_message`，不让它结束 turn。
+const _stopRedirectReasonBody =
+    'Do not stop. Call wait_for_message — it blocks until you '
+    'have something to do and returns either teammate/operator messages or a '
+    'task claimed for you from the work queue. You coordinate through the '
+    'bus, not by ending your turn.';
+
+/// Rendered `<teambus type="stop_reason">` payload the stop hooks return.
+String get teammateBusStopRedirectReason =>
+    TeamBusPrompt.format(type: 'stop_reason', content: _stopRedirectReasonBody);

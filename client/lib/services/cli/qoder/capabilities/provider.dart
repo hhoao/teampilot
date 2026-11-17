@@ -1,6 +1,5 @@
 import 'dart:io' show Platform;
 
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/widgets.dart';
 import 'package:teampilot_common/agent_id.dart';
 

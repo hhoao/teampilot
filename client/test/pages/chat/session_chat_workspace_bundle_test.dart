@@ -1,4 +1,3 @@
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:ai_message_core/ai_message_core.dart'
     show ExternalStoreAiThreadRuntime;
 import 'package:flutter/material.dart';

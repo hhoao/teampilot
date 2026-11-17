@@ -1,5 +1,4 @@
 import 'package:teampilot_agents_bundle/register_all.g.dart';
-import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 export 'package:teampilot_common/teampilot_common.dart'

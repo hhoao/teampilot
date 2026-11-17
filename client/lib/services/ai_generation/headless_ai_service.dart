@@ -5,8 +5,6 @@ import 'dart:io';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 
-import '../../models/agent_identity.dart';
-
 import '../../models/ai_feature_setting.dart';
 import '../../models/app_provider_config.dart';
 import '../../models/launch_security_policy.dart';

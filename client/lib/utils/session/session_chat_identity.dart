@@ -1,4 +1,3 @@
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/foundation.dart';
 import 'package:teampilot_common/agent_id.dart';
 

@@ -60,3 +60,5 @@ export 'src/capabilities/hook_capability.dart';
 export 'src/hook/glue_script_builder.dart';
 export 'src/hook/hook_script_host.dart';
 export 'src/claude_family/claude_family_hook_writer.dart';
+export 'src/mcp/teambus_prompt.dart';
+export 'src/mcp/member_bus_idle_endpoint.dart';

@@ -1,7 +1,6 @@
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/session_usage.dart';
 import 'package:teampilot/services/cli/registry/capabilities/session_usage_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_definition.dart';
@@ -11,7 +10,6 @@ import 'package:teampilot/services/usage/usage_cursor_store.dart';
 import 'package:teampilot/services/usage/usage_scan_target_provider.dart';
 import 'package:teampilot/services/usage/usage_store.dart';
 import 'package:teampilot/services/usage/usage_sync_control.dart';
-import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/in_memory_filesystem.dart';
 

@@ -93,6 +93,7 @@ abstract interface class Filesystem implements AgentWritableFileSystem {
   /// Remote planes pay one round-trip per operation: launch staging batches a
   /// manifest into a single remote script, and same-host trees are copied with
   /// a server-side `cp` instead of streaming their bytes through this process.
+  @override
   bool get isRemote;
 
   @override
@@ -101,13 +102,16 @@ abstract interface class Filesystem implements AgentWritableFileSystem {
   Future<void> ensureDir(String path);
   @override
   Future<void> removeRecursive(String path);
+  @override
   Future<void> rename(String from, String to);
 
   @override
   Future<String?> readString(String path);
   @override
   Future<List<int>?> readBytes(String path);
+  @override
   Future<void> writeString(String path, String content);
+  @override
   Future<void> writeBytes(String path, List<int> bytes);
 
   /// Up to [length] bytes from [offset]. Null if missing. Shorter at EOF.
@@ -115,6 +119,7 @@ abstract interface class Filesystem implements AgentWritableFileSystem {
   Future<List<int>?> readBytesRange(String path, int offset, int length);
 
   /// Create if missing; append [bytes] at end.
+  @override
   Future<void> appendBytes(String path, List<int> bytes);
 
   @override
@@ -122,27 +127,34 @@ abstract interface class Filesystem implements AgentWritableFileSystem {
   @override
   Future<List<FsDirEntry>> listDir(String path);
 
+  @override
   Future<bool> createSymlink({
     required String target,
     required String linkPath,
   });
 
   /// Resolved target path when [linkPath] is a symlink; otherwise `null`.
+  @override
   Future<String?> readSymlinkTarget(String linkPath);
 
   /// Canonical absolute path of [path] with all symlinks resolved, or `null`
   /// when it cannot be resolved.
+  @override
   Future<String?> resolveSymlink(String path);
 
+  @override
   Future<void> copyTree({required String source, required String destination});
 
+  @override
   Future<void> copyFile(String source, String destination);
 
   @override
   Future<List<FsDirEntry>> listDirRecursive(String path);
 
+  @override
   Future<String> createTempDir({String? prefix, String? parent});
 
+  @override
   Future<void> appendString(String path, String content);
 }
 

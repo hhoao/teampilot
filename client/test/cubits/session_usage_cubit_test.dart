@@ -4,7 +4,6 @@ import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/session_usage_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/session_usage.dart';
 import 'package:teampilot/models/session_usage_dashboard.dart';
 import 'package:teampilot/models/session_usage_pricing.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -311,7 +310,8 @@ void main() {
     final syncCompleter = Completer<UsageSyncResult>();
     var syncCount = 0;
     final cubit = SessionUsageCubit(
-      loadUsageSource: () async => UsageSource.fromEvents(const <SessionUsageEvent>[]),
+      loadUsageSource: () async =>
+          UsageSource.fromEvents(const <SessionUsageEvent>[]),
       syncAll: () {
         syncCount++;
         return syncCompleter.future;
@@ -361,7 +361,8 @@ void main() {
     final syncCompleter = Completer<UsageSyncResult>();
     var syncCount = 0;
     final cubit = SessionUsageCubit(
-      loadUsageSource: () async => UsageSource.fromEvents(const <SessionUsageEvent>[]),
+      loadUsageSource: () async =>
+          UsageSource.fromEvents(const <SessionUsageEvent>[]),
       syncAll: () {
         syncCount++;
         return syncCompleter.future;
@@ -494,7 +495,9 @@ void main() {
     final cubit = SessionUsageCubit(
       loadUsageSource: () async {
         loadCount++;
-        return UsageSource.fromEvents([_event(model: 'custom', input: 1000000, output: 0)]);
+        return UsageSource.fromEvents([
+          _event(model: 'custom', input: 1000000, output: 0),
+        ]);
       },
       syncAll: () async => const UsageSyncResult(),
       loadPricing: () async => const UsagePricingLoad(rules: []),
@@ -520,7 +523,8 @@ void main() {
 
   test('pricing save failure keeps the old catalog', () async {
     final cubit = SessionUsageCubit(
-      loadUsageSource: () async => UsageSource.fromEvents([_event(model: 'custom')]),
+      loadUsageSource: () async =>
+          UsageSource.fromEvents([_event(model: 'custom')]),
       syncAll: () async => const UsageSyncResult(),
       loadPricing: () async => const UsagePricingLoad(rules: []),
       savePricing: (_) async => throw StateError('read-only'),

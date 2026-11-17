@@ -8,7 +8,6 @@ import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/cubits/session_usage_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/session_usage.dart';
 import 'package:teampilot/models/session_usage_dashboard.dart';
 import 'package:teampilot/models/session_usage_pricing.dart';
 import 'package:teampilot/models/team_config.dart';
@@ -23,7 +22,6 @@ import 'package:teampilot/services/usage/session_usage_sync_service.dart';
 import 'package:teampilot/services/usage/usage_data_worker.dart';
 import 'package:teampilot/services/usage/usage_sync_control.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
-import 'package:teampilot_common/agent_id.dart';
 
 final _nowMs = DateTime.now().millisecondsSinceEpoch;
 

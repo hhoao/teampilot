@@ -1,5 +1,3 @@
-import 'package:teampilot_common/agent_id.dart';
-import '../../models/session_usage.dart';
 import '../../models/session_usage_dashboard.dart';
 import '../../models/session_usage_pricing.dart';
 import 'package:teampilot_common/teampilot_common.dart';
@@ -398,4 +396,3 @@ double? _heatmapHitRate(_HeatmapAccumulator bucket) {
   final base = bucket.freshInput + bucket.cacheRead;
   return base == 0 ? null : bucket.cacheRead / base;
 }
-
