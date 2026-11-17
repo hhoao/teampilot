@@ -40,7 +40,7 @@ export 'package:teampilot_agent_gemini/teampilot_agent_gemini.dart'
         GeminiNativeCommands,
         GeminiSessionUsageCapability;
 export 'package:teampilot_agent_grok/teampilot_agent_grok.dart'
-    show GrokNativeCommands;
+    show GrokConstants, GrokNativeCommands, GrokSessionUsageCapability;
 export 'package:teampilot_agent_opencode/teampilot_agent_opencode.dart'
     show
         OpencodeChatInteraction,
@@ -52,6 +52,14 @@ export 'package:teampilot_agent_opencode/teampilot_agent_opencode.dart'
 export 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart'
     show CodebuddyMcpCapability, CodebuddySessionUsageCapability;
 export 'package:teampilot_agent_qoder/teampilot_agent_qoder.dart'
-    show QoderMcpCapability;
+    show QoderFlavor, QoderMcpCapability, QoderSessionUsageCapability;
 export 'package:teampilot_agent_claude/teampilot_agent_claude.dart'
     show ClaudeChatInteraction, ClaudeSessionUsageCapability;
+export 'package:teampilot_agent_codex/teampilot_agent_codex.dart'
+    show
+        CodexRootRollout,
+        codexRolloutId,
+        isCodexSubagentSessionMeta,
+        pickCodexRootRollout;
+export 'package:teampilot_agent_codex/teampilot_agent_codex.dart'
+    show CodexSessionUsageCapability;

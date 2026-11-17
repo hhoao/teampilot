@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'native_commands.dart';
+import 'session_usage.dart';
 
 @TeampilotAgent(
   id: 'grok',
@@ -19,6 +20,7 @@ final class GrokAgentDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => const [
+    GrokSessionUsageCapability(),
     GrokNativeCommands(),
     HookSupportCapability({
       HookEvent.sessionStart: HookCliSupport(
