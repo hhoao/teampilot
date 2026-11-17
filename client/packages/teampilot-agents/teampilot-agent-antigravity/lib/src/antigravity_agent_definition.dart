@@ -5,6 +5,8 @@ import 'native_commands.dart';
 import 'mcp.dart';
 import 'session_usage.dart';
 import 'acp.dart';
+import 'hook_support.dart';
+import 'hook_writer.dart';
 
 @TeampilotAgent(
   id: 'antigravity',
@@ -22,30 +24,12 @@ final class AntigravityAgentDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => const [
+    AntigravityHookWriter(),
     AntigravityAcpCapability(),
     AntigravitySessionUsageCapability(),
     AntigravityMcpCapability(),
     AntigravityNativeCommands(),
-    HookSupportCapability({
-      HookEvent.sessionStart: HookCliSupport(
-        supported: true,
-        nativeEvent: 'SessionStart',
-      ),
-      HookEvent.userPromptSubmit: HookCliSupport(
-        supported: true,
-        approximate: true,
-        nativeEvent: 'PreInvocation',
-      ),
-      HookEvent.preToolUse: HookCliSupport(
-        supported: true,
-        nativeEvent: 'PreToolUse',
-      ),
-      HookEvent.postToolUse: HookCliSupport(
-        supported: true,
-        nativeEvent: 'PostToolUse',
-      ),
-      HookEvent.stop: HookCliSupport(supported: true, nativeEvent: 'Stop'),
-    }),
+    antigravityHookSupport,
     CacheLayoutCapability([]),
   ];
 

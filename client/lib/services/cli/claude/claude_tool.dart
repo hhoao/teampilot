@@ -1,3 +1,4 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'capabilities/acp.dart';
 import 'capabilities/acp_adapter_installer.dart';
@@ -82,7 +83,8 @@ final class ClaudeCliTool implements CliToolDefinition {
     ),
 
     HookCapability? hookWriter,
-  }) : hookWriter = hookWriter ?? const ClaudeFamilyHookWriter();
+  }) : hookWriter =
+           hookWriter ?? ClaudeFamilyHookWriter(hookSupport: claudeHookSupport);
 
   final ProviderCapability provider;
   final HookCapability hookWriter;

@@ -1,3 +1,4 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import '../../../../models/hook_entry.dart';
 import '../../../../models/hook_event.dart';
@@ -23,8 +24,10 @@ final class QoderHookWriter
   final String denyReason;
   final QoderFlavor flavor;
 
-  ClaudeFamilyHookWriter get _delegate =>
-      ClaudeFamilyHookWriter(denyReason: denyReason);
+  ClaudeFamilyHookWriter get _delegate => ClaudeFamilyHookWriter(
+    denyReason: denyReason,
+    hookSupport: qoderHookSupport,
+  );
 
   @override
   String? nativeEvent(HookEvent event) =>

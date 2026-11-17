@@ -19,17 +19,21 @@ export 'package:teampilot_agent_antigravity/teampilot_agent_antigravity.dart'
     show
         AntigravityAcpCapability,
         AntigravityAcpTranslator,
+        AntigravityHookWriter,
         AntigravityMcpCapability,
         AntigravityNativeCommands,
-        AntigravitySessionUsageCapability;
+        AntigravitySessionUsageCapability,
+        antigravityHookSupport;
 export 'package:teampilot_agent_claude/teampilot_agent_claude.dart'
-    show ClaudeChatInteraction, ClaudeSessionUsageCapability;
+    show ClaudeChatInteraction, ClaudeSessionUsageCapability, claudeHookSupport;
 export 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart'
     show
         CodebuddyAcpCapability,
         CodebuddyAcpTranslator,
+        CodebuddyHookWriter,
         CodebuddyMcpCapability,
-        CodebuddySessionUsageCapability;
+        CodebuddySessionUsageCapability,
+        codebuddyHookSupport;
 export 'package:teampilot_agent_codex/teampilot_agent_codex.dart'
     show
         CodexAcpAuth,
@@ -37,21 +41,30 @@ export 'package:teampilot_agent_codex/teampilot_agent_codex.dart'
         CodexAcpCapability,
         CodexAcpTranslator,
         CodexChatInteraction,
+        CodexHookWriter,
+        CodexHttpHookScript,
         CodexNativeCommands,
         CodexRootRollout,
         CodexSessionUsageCapability,
         CodexTeamBehavior,
         CodexTerminalBehavior,
+        codexHookSupport,
         codexRolloutId,
         isCodexSubagentSessionMeta,
         pickCodexRootRollout;
 export 'package:teampilot_agent_cursor/teampilot_agent_cursor.dart'
-    show CursorChatInteraction, CursorMcpCapability, CursorNativeCommands;
+    show
+        CursorChatInteraction,
+        mergeCursorHooksConfig,
+        CursorMcpCapability,
+        CursorNativeCommands,
+        cursorHookSupport;
 export 'package:teampilot_agent_flashskyai/teampilot_agent_flashskyai.dart'
     show
         FlashskyaiChatInteraction,
         FlashskyaiNativeCommands,
-        FlashskyaiTerminalBehavior;
+        FlashskyaiTerminalBehavior,
+        flashskyaiHookSupport;
 export 'package:teampilot_agent_gemini/teampilot_agent_gemini.dart'
     show
         GeminiAcpCapability,
@@ -67,8 +80,10 @@ export 'package:teampilot_agent_grok/teampilot_agent_grok.dart'
         GrokAcpTranslator,
         GrokAcpUsageLog,
         GrokConstants,
+        GrokHookWriter,
         GrokNativeCommands,
-        GrokSessionUsageCapability;
+        GrokSessionUsageCapability,
+        grokHookSupport;
 export 'package:teampilot_agent_opencode/teampilot_agent_opencode.dart'
     show
         OpencodeAcpCapability,
@@ -81,4 +96,8 @@ export 'package:teampilot_agent_opencode/teampilot_agent_opencode.dart'
         opencodeAgentStatusPluginSource,
         opencodeEnableQuestionToolEnvKey;
 export 'package:teampilot_agent_qoder/teampilot_agent_qoder.dart'
-    show QoderFlavor, QoderMcpCapability, QoderSessionUsageCapability;
+    show
+        QoderFlavor,
+        QoderMcpCapability,
+        QoderSessionUsageCapability,
+        qoderHookSupport;

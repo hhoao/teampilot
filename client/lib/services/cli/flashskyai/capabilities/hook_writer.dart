@@ -1,3 +1,4 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/hook_entry.dart';
 import '../../../../models/hook_event.dart';
@@ -20,8 +21,10 @@ final class FlashskyaiHookWriter
 
   final String denyReason;
 
-  ClaudeFamilyHookWriter get _delegate =>
-      ClaudeFamilyHookWriter(denyReason: denyReason);
+  ClaudeFamilyHookWriter get _delegate => ClaudeFamilyHookWriter(
+    denyReason: denyReason,
+    hookSupport: flashskyaiHookSupport,
+  );
 
   @override
   String? nativeEvent(HookEvent event) =>

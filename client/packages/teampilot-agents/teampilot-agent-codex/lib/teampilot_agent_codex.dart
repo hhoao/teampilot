@@ -6,3 +6,6 @@ export 'src/chat_interaction.dart';
 export 'src/root_rollout.dart';
 export 'src/session_usage.dart';
 export 'src/acp.dart';
+export 'src/hook_writer.dart';
+export 'src/hook_support.dart';
+export 'src/codex_http_hook_script.dart';

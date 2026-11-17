@@ -59,3 +59,4 @@ export 'src/acp/acp_agent_translator.dart';
 export 'src/capabilities/hook_capability.dart';
 export 'src/hook/glue_script_builder.dart';
 export 'src/hook/hook_script_host.dart';
+export 'src/claude_family/claude_family_hook_writer.dart';

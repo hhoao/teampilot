@@ -1,3 +1,4 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/models/hook_entry.dart';
@@ -28,7 +29,7 @@ HookRenderContext bashCtx(String hooksDir) => HookRenderContext(
 
 void main() {
   setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
-  const writer = ClaudeFamilyHookWriter();
+  const writer = ClaudeFamilyHookWriter(hookSupport: claudeHookSupport);
 
   test(
     'raw preToolUse deny hook renders glue + native event + policy json',
