@@ -5184,3 +5184,35 @@ claude / codex / opencode 的 mcp 还牵着各自 provider 层
 留到 `provider` 那一刀一起搬。
 
 - 定向 `test/services/cli` + `mcp` + `plugin` + `chat` → **+3067 全绿**。
+
+### 89.8 第四刀：runtime-event / agent-status 数据族下沉 + 4 个 chat_interaction
+
+这一刀把一个**接口**搬走不够——`RuntimeEventCapability` 的实现要
+`RuntimeEventEnvelope`、`HookEntry`、`MemberAgentStatusEndpoint` 和「原生事件名
+查询」四样东西。
+
+| 去处 | 内容 |
+|---|---|
+| common | `RuntimeEventEnvelope*` / `RuntimeSeatKey` / `RuntimeEventKind` / `RuntimeCorrelationStrength`；`agentStatusHookUrl`；`AgentIdentityRef.agentId` 扩展 |
+| api | `HookEntry` 族、`MemberAgentStatusEndpoint`、`RemoteBusBinding` / `buildMemberBusMcpConfig`、`TeammateBusMcpGatewayPort`、`RuntimeEventCapability` + `RuntimeEventHookContext` + `managedRuntimeEventHookEntries` |
+| 留在 app | 无（`runtime_event_capability.dart` 变 facade） |
+
+**两处判断**：
+
+1. `HookEntry` 进 **api 而不是 common**：它要 `@immutable` / `mapEquals`，而
+   common 的契约是「纯 Dart、零 Flutter」。共享件放哪一层，看它**需不需要 Flutter**，
+   不是看它是不是"数据"。
+2. `managedRuntimeEventHookEntries` 原来通过 `HookEventCapability`（app registry）
+   查原生事件名，所以搬不走。改法是让 `RuntimeEventHookContext` 带上
+   `HookSupportCapability`——宿主每次启动解析一次，构建器变成纯函数。app 侧只留一个
+   `HookEventCapability.supportFor(cli)` 作为唯一解析点。
+
+随后 `ClaudeChatInteraction` / `CodexChatInteraction` / `FlashskyaiChatInteraction` /
+`CursorChatInteraction`（这四个同时实现 `RuntimeEventCapability`）进包。
+opencode 的那个还牵着 `agent_status_plugin.dart`，留下一刀。
+
+**坑**：把测试里的 `const HookSupportCapability({})` 当占位符会让原生事件名退化成
+`event.name`（`preToolUse` 而不是 codex 的 `PreToolUse`），`codex_hook_writer_test`
+会红。测试里应该用 `HookEventCapability.supportFor(...)` 拿真表。
+
+- 定向 `cli` + `agent_status` + `chat` + `resource` + `turn_completion` → **+3222 全绿**。
