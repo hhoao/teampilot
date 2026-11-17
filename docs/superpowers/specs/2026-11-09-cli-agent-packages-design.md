@@ -5353,3 +5353,14 @@ run 跑了 30 分钟。**每次动包都必须单独跑 `dart analyze`（api + �
 原本不算 override 的成员现在要标注）。都按 analyzer 位置批量修掉了。
 
 - 定向 `cli` + `hook` + `chat` → **+3007 全绿**。
+
+### 89.15 第十一刀：4 个 ai_history（10 里的第一批）
+
+历史契约早已在 api（`src/history/*`），10 个 per-CLI 文件里只有 4 个**只**依赖
+api/common facade，可以原样搬：codebuddy / gemini / grok / qoder。
+包需要直接依赖 `ai_message_core`（它们自己解析消息）。
+
+另外 6 个（antigravity/claude/codex/cursor/flashskyai/opencode）还各自带
+`ai_transcript.dart` / `side_resolver.dart`，这些又牵着 app 的 history 引擎
+（`ai_transcript_tail_reader`、`projects_jsonl_background_transcript` 等），
+下一刀处理。
