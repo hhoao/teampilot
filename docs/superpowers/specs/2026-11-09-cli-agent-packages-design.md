@@ -5123,11 +5123,22 @@ package 定义同步声明这些能力（这样 `AgentRegistry.capability<T>` �
 `ClaudeNativeCommands` / `ClaudeTerminalBehavior` / `ClaudeRosterActivityCapability`
 本来就是包里的，本刀没有动。
 
-### 89.4 下一刀的顺序
+### 89.4 第二刀：共享 MCP 写入器 + gemini/antigravity 的 mcp
 
-1. `mcp`：gemini 只依赖 common + api，可直接搬；其余 8 个先要把
-   `registry/mcp_writers/metadata_mcp_merge.dart`、`services/mcp/mcp_credentials_store.dart`
-   这类共享写入器下沉到 common（它们是跨 CLI 共享实现，本来就该在 common）。
+`metadata_mcp_merge`（38 行）和 `ClaudeShapeMcpJson`（28 行）是 claude family 的
+**共享实现**，3+ 个 CLI 直接复用。它们要 `AgentFileSystem`，所以不能进
+`teampilot-common`（common 在 api 之下，不能反向依赖）；正确位置是
+`teampilot-agent-api/src/claude_family/`。app 侧两个文件变 facade。
+
+随后 `GeminiMcpCapability` / `AntigravityMcpCapability` 进包。其余 6 个 MCP 实现
+还牵着 `mcp_credentials_store`（app 服务）或 `mcp_project_cleanup`（依赖
+`team_bus` 的 MCP 配置），要等这些共享件下沉后再搬。
+
+### 89.5 下一刀的顺序
+
+1. `mcp` 剩下的 6 个：先下沉 `services/mcp/mcp_credentials_store.dart` 与
+   `claude/capabilities/mcp_project_cleanup.dart`。共享写入器里凡是要
+   `AgentFileSystem` 的都放 api（common 在 api 之下），只有纯数据/纯函数的才放 common。
 2. `chat_interaction`：文件里同时实现 `RuntimeEventCapability`（app-only），
    要先把 `runtime_event_capability` 搬进 api（它依赖 `HookEntry`/`HookEvent`，已在 common）。
 3. `hook`（writer）：依赖 `GlueScriptBuilder`/`HostScriptRunner`，需要先把
@@ -5138,10 +5149,18 @@ package 定义同步声明这些能力（这样 `AgentRegistry.capability<T>` �
 每刀固定动作：包内实现 → 包定义声明 → bundle 转出 → app 文件变 facade →
 `dart analyze`（app + 每个包）→ 定向测试 → 全量。
 
-### 89.5 验证
+### 89.6 验证
 
 - app `flutter analyze` → **69 / 0**（与 §88 同基线）。
 - 7 个 agent 包 `dart analyze` → 全 `No issues found!`；bundle 仍是 11 个
   pre-existing info/warning。
 - 定向 `test/services/cli` + `test/services/terminal` + `test/services/chat/launch`
   + `test/pages/config/cli_config_section_test.dart` → **+2267 全绿**。
+- 第二刀后：`test/services/cli` + `test/services/mcp` + `test/services/plugin` →
+  **+1632 全绿**；`teampilot-agent-api` / `teampilot-common` 均 0 error
+  （common 7 个 pre-existing info）。
+
+| commit | 内容 |
+|---|---|
+| `0d46d5f37` | 12 个 const 能力进包（terminal/native/team） |
+| `c6a70f764` | 共享 MCP 写入器进 api + gemini/antigravity 的 mcp 进包 |
