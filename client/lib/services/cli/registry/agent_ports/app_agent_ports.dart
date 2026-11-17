@@ -5,6 +5,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 import '../../../storage/home_storage.dart';
+import '../../../storage/storage_failure.dart';
 import 'app_agent_logger.dart';
 
 /// Builds the host-side `AgentPorts` for the production registry.
@@ -22,6 +23,8 @@ final class AppAgentPorts {
   AppAgentPorts._();
 
   static AgentPorts build({required HomeStorage storage}) {
+    AgentLog.install(const AppAgentLogger());
+    AgentHostHooks.isTransportFailure = isStorageTransportFailure;
     return AgentPorts(
       fileSystem: storage.fs,
       logger: const AppAgentLogger(),

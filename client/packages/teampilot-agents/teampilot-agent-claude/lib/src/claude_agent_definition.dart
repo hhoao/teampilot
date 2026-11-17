@@ -8,6 +8,7 @@ import 'terminal_behavior.dart';
 import 'chat_interaction.dart';
 import 'session_usage.dart';
 import 'hook_support.dart';
+import 'ai_history_capability.dart';
 
 @TeampilotAgent(
   id: 'claude',
@@ -24,6 +25,7 @@ final class ClaudeAgentDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => [
+    ClaudeAiHistoryCapability(),
     ClaudeSessionUsageCapability(),
     ClaudeChatInteraction(),
     const ClaudeNativeCommands(),

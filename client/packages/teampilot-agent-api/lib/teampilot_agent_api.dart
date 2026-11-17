@@ -68,3 +68,4 @@ export 'src/acp/projects_jsonl_background_transcript.dart';
 export 'src/history/jsonl_page_worker.dart';
 export 'src/history/jsonl_transcript_page_parser.dart';
 export 'src/history/jsonl_transcript_page_reader.dart';
+export 'src/agent_hooks.dart';

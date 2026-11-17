@@ -3,41 +3,44 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/services/cli/claude/capabilities/history/ai_history_capability.dart';
 import 'package:teampilot/services/cli/flashskyai/capabilities/history/ai_history_capability.dart';
+import 'package:teampilot/services/storage/storage_failure.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
+  // The host installs its classifier once at boot (`AppAgentPorts.build`);
+  // the capability defaults read it lazily.
+  setUpAll(() => AgentHostHooks.isTransportFailure = isStorageTransportFailure);
+
   // Both hosts must inject `isStorageTransportFailure` into their default
   // side resolver. 1B-7 once silently dropped that wiring; this test makes
   // a missing (or always-false) classifier a hard failure.
-  final hosts = <String, SubagentSideResolver>{
-    'claude': const ClaudeAiHistoryCapability().subagentSideResolver,
-    'flashskyai': const FlashskyaiAiHistoryCapability().subagentSideResolver,
-  };
-
-  for (final entry in hosts.entries) {
-    test(
-      '${entry.key} default resolver propagates transport failures',
-      () async {
-        final ctx = SessionHistoryContext(
-          fs: const _TransportClosedFs(),
-          taskId: 't1',
-          env: const {},
-          transcriptRoots: const ['/root'],
-          bucket: 'b',
-        );
-        await expectLater(
-          entry.value.resolve(
-            part: AiToolCallPart(toolCallId: 'c1', toolName: 'agent'),
-            ctx: ctx,
-            parentHandle: null,
-            rootTranscriptPath: '/root/projects/b/t1.jsonl',
-          ),
-          throwsA(isA<StateError>()),
-        );
-      },
-    );
+  for (final name in const ['claude', 'flashskyai']) {
+    test('$name default resolver propagates transport failures', () async {
+      final resolver = _hosts()[name]!;
+      final ctx = SessionHistoryContext(
+        fs: const _TransportClosedFs(),
+        taskId: 't1',
+        env: const {},
+        transcriptRoots: const ['/root'],
+        bucket: 'b',
+      );
+      await expectLater(
+        resolver.resolve(
+          part: AiToolCallPart(toolCallId: 'c1', toolName: 'agent'),
+          ctx: ctx,
+          parentHandle: null,
+          rootTranscriptPath: '/root/projects/b/t1.jsonl',
+        ),
+        throwsA(isA<StateError>()),
+      );
+    });
   }
 }
+
+Map<String, SubagentSideResolver> _hosts() => {
+  'claude': const ClaudeAiHistoryCapability().subagentSideResolver,
+  'flashskyai': const FlashskyaiAiHistoryCapability().subagentSideResolver,
+};
 
 /// `isStorageTransportFailure` matches the literal 'transport is closed'
 /// (services/storage/storage_failure.dart), so a plain StateError with that

@@ -5,3 +5,5 @@ export 'src/chat_interaction.dart';
 export 'src/hook_support.dart';
 export 'src/stop_idle_hook.dart';
 export 'src/hook_writer.dart';
+export 'src/ai_history_capability.dart';
+export 'src/ai_transcript.dart';

@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  ai_message_core:
+    path: ../../ai_message_core
   teampilot_agent_api:
     path: ../../teampilot-agent-api
   teampilot_common:
