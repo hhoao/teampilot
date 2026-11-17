@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/conversation/history/jsonl_decode_worker.dart';
 import 'package:teampilot/services/chat/conversation/history/jsonl_page_worker.dart';
 import 'package:teampilot/services/chat/conversation/history/jsonl_transcript_page_parser.dart';
+import 'package:teampilot/services/cli/claude/capabilities/history/compatible_jsonl.dart';
 
 void main() {
   tearDown(() {
@@ -15,6 +16,7 @@ void main() {
   test('page worker decodes and assembles with the selected adapter', () async {
     final page = await JsonlPageWorker.instance.parse(
       adapterId: 'claude',
+      lineAppend: appendClaudeJsonlEvent,
       lines: [
         JsonlTranscriptLine(
           offset: 0,

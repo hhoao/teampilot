@@ -68,6 +68,7 @@ void main() {
 
     final page = await JsonlPageWorker.instance.parse(
       adapterId: 'claude',
+      lineAppend: appendClaudeJsonlEvent,
       lines: lines,
       sourceToken: 'fixture-token',
       rebuilt: true,
