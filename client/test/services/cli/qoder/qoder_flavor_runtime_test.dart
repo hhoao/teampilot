@@ -1,3 +1,4 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/models/hook_event.dart';
@@ -18,7 +19,7 @@ void main() {
     expect(history.adapter.id, 'qoder');
     expect(history.tailFallbackPrefix, 'qoder');
 
-    const writer = QoderHookWriter();
+    const writer = QoderHookWriter(hookSupport: qoderHookSupport);
     expect(writer.nativeEvent(HookEvent.sessionStart), 'SessionStart');
   });
 

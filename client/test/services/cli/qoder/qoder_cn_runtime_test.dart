@@ -1,3 +1,4 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/models/hook_event.dart';
@@ -44,7 +45,10 @@ void main() {
   });
 
   test('CN hook writer uses Claude-family event names', () {
-    const cap = QoderHookWriter(flavor: QoderFlavor.cn);
+    const cap = QoderHookWriter(
+      flavor: QoderFlavor.cn,
+      hookSupport: qoderHookSupport,
+    );
     expect(cap.nativeEvent(HookEvent.sessionStart), 'SessionStart');
     expect(cap.nativeEvent(HookEvent.preToolUse), 'PreToolUse');
     expect(cap.nativeEvent(HookEvent.subagentStart), isNull);

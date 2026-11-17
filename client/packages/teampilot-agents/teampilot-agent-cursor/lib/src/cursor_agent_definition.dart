@@ -5,6 +5,7 @@ import 'native_commands.dart';
 import 'mcp.dart';
 import 'chat_interaction.dart';
 import 'hook_support.dart';
+import 'hook_writer.dart';
 
 @TeampilotAgent(
   id: 'cursor',
@@ -22,6 +23,7 @@ final class CursorAgentDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => const [
+    CursorHookWriter(),
     CursorChatInteraction(),
     CursorMcpCapability(),
     CursorNativeCommands(),

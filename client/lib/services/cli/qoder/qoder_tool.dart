@@ -1,3 +1,4 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_common/agent_id.dart';
 import '../registry/capabilities/acp_capability.dart';
 import '../registry/capabilities/acp_settings_capability.dart';
@@ -90,7 +91,12 @@ final class QoderCliTool implements CliToolDefinition {
        userExtraArgs = userExtraArgs,
        prompt = prompt ?? QoderPromptCapability(flavor: flavor),
        mcp = mcp,
-       hookWriter = hookWriter ?? QoderHookWriter(flavor: flavor),
+       hookWriter =
+           hookWriter ??
+           QoderHookWriter(
+             flavor: flavor,
+             hookSupport: flavor.isCn ? qoderCnHookSupport : qoderHookSupport,
+           ),
        workspaceBaseInfo = workspaceBaseInfo,
        launchSecurity = launchSecurity,
        headless = headless ?? QoderHeadlessCapability(flavor: flavor),

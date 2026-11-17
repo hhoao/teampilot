@@ -55,6 +55,7 @@ export 'package:teampilot_agent_codex/teampilot_agent_codex.dart'
 export 'package:teampilot_agent_cursor/teampilot_agent_cursor.dart'
     show
         CursorChatInteraction,
+        CursorHookWriter,
         mergeCursorHooksConfig,
         CursorMcpCapability,
         CursorNativeCommands,
@@ -62,6 +63,11 @@ export 'package:teampilot_agent_cursor/teampilot_agent_cursor.dart'
 export 'package:teampilot_agent_flashskyai/teampilot_agent_flashskyai.dart'
     show
         FlashskyaiChatInteraction,
+        flashskyaiStopIdleScriptFileName,
+        FlashskyaiHookWriter,
+        flashskyaiStopIdleScript,
+        flashskyaiStopIdleScriptForHttp,
+        mergeFlashskyaiStopIdleHook,
         FlashskyaiNativeCommands,
         FlashskyaiTerminalBehavior,
         flashskyaiHookSupport;
@@ -98,6 +104,9 @@ export 'package:teampilot_agent_opencode/teampilot_agent_opencode.dart'
 export 'package:teampilot_agent_qoder/teampilot_agent_qoder.dart'
     show
         QoderFlavor,
+        QoderHookWriter,
         QoderMcpCapability,
         QoderSessionUsageCapability,
         qoderHookSupport;
+export 'package:teampilot_agent_qoder_cn/teampilot_agent_qoder_cn.dart'
+    show qoderCnHookSupport;
