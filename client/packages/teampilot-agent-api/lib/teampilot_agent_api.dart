@@ -41,3 +41,5 @@ export 'src/capabilities/acp_background_liveness_capability.dart';
 export 'src/capabilities/acp_background_transcript_capability.dart';
 export 'src/capabilities/hook_support_capability.dart';
 export 'src/capabilities/cache_layout_capability.dart';
+export 'src/claude_family/mcp_shape_json.dart';
+export 'src/claude_family/metadata_mcp_merge.dart';
