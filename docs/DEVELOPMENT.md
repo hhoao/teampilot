@@ -432,7 +432,8 @@ Claude Code skips the interactive "use this API key?" gate on first launch.
 
 **Cursor L2:** blocked — public `cursor-agent` has no loopback model redirect
 (auth is Cursor cloud only). Do not expect green Cursor matrix cells until a
-public redirect exists; spike notes live on `CliTestProfile` for `CliTool.cursor`.
+public redirect exists; spike notes live on `CliTestProfile` for the
+`cursor` agent identity.
 
 **Completion status (2026-08-04, `feat/matrix-roster-shape`):** see
 [MATRIX.md](MATRIX.md) — cells are **CLI × Mode × RosterShape**; claude
