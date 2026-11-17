@@ -30,7 +30,11 @@ final class RuntimeEventHookContributionProvider
     );
     if (capability == null) return const [];
     final entries = capability.managedHookEntries(
-      RuntimeEventHookContext(endpoint: endpoint, memberId: memberId),
+      RuntimeEventHookContext(
+        endpoint: endpoint,
+        memberId: memberId,
+        hookSupport: HookEventCapability.supportFor(context.cli),
+      ),
     );
     return [
       for (final entry in entries)

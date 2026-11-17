@@ -6,6 +6,7 @@ import 'package:teampilot/services/agent_status/member_agent_status_endpoint.dar
 import 'package:teampilot/services/cli/codex/provider/codex_hook_writer.dart';
 import 'package:teampilot/services/cli/codex/provider/codex_toml_parser.dart';
 import 'package:teampilot/services/cli/registry/capabilities/hook_capability.dart';
+import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
 import 'package:teampilot/services/cli/registry/capabilities/runtime_event_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/cli/registry/config_profile/hook_seat_context_completer.dart';
@@ -18,6 +19,7 @@ import 'package:teampilot/services/host/host_script_dialect.dart';
 import 'package:teampilot/services/host/host_script_runner.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
 import 'package:teampilot/services/chat/team_bus/member_bus_idle_endpoint.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 void main() {
@@ -267,5 +269,9 @@ List<HookEntry> _runtimeHooks(MemberAgentStatusEndpoint endpoint) =>
     CliToolRegistry.builtIn()
         .capability<RuntimeEventCapability>(const AgentId('codex'))!
         .managedHookEntries(
-          RuntimeEventHookContext(endpoint: endpoint, memberId: 'm1'),
+          RuntimeEventHookContext(
+            endpoint: endpoint,
+            memberId: 'm1',
+            hookSupport: HookEventCapability.supportFor(const AgentId('codex')),
+          ),
         );

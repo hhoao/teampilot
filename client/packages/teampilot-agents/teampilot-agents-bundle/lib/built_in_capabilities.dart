@@ -19,11 +19,18 @@ library;
 export 'package:teampilot_agent_antigravity/teampilot_agent_antigravity.dart'
     show AntigravityMcpCapability, AntigravityNativeCommands;
 export 'package:teampilot_agent_codex/teampilot_agent_codex.dart'
-    show CodexNativeCommands, CodexTeamBehavior, CodexTerminalBehavior;
+    show
+        CodexChatInteraction,
+        CodexNativeCommands,
+        CodexTeamBehavior,
+        CodexTerminalBehavior;
 export 'package:teampilot_agent_cursor/teampilot_agent_cursor.dart'
-    show CursorMcpCapability, CursorNativeCommands;
+    show CursorChatInteraction, CursorMcpCapability, CursorNativeCommands;
 export 'package:teampilot_agent_flashskyai/teampilot_agent_flashskyai.dart'
-    show FlashskyaiNativeCommands, FlashskyaiTerminalBehavior;
+    show
+        FlashskyaiChatInteraction,
+        FlashskyaiNativeCommands,
+        FlashskyaiTerminalBehavior;
 export 'package:teampilot_agent_gemini/teampilot_agent_gemini.dart'
     show GeminiMcpCapability, GeminiNativeCommands;
 export 'package:teampilot_agent_grok/teampilot_agent_grok.dart'
@@ -34,3 +41,5 @@ export 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart'
     show CodebuddyMcpCapability;
 export 'package:teampilot_agent_qoder/teampilot_agent_qoder.dart'
     show QoderMcpCapability;
+export 'package:teampilot_agent_claude/teampilot_agent_claude.dart'
+    show ClaudeChatInteraction;

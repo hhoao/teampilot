@@ -3,6 +3,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'terminal_behavior.dart';
 import 'native_commands.dart';
+import 'chat_interaction.dart';
 
 @TeampilotAgent(
   id: 'flashskyai',
@@ -20,6 +21,7 @@ final class FlashskyaiAgentDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => const [
+    FlashskyaiChatInteraction(),
     FlashskyaiNativeCommands(),
     FlashskyaiTerminalBehavior(),
     HookSupportCapability({

@@ -18,4 +18,9 @@ abstract final class HookEventCapability {
 
   static String? nativeEvent(HookEvent event, AgentIdentityRef cli) =>
       support(event, cli).nativeEvent;
+
+  /// The agent's full hook table (empty when the identity has no support).
+  static HookSupportCapability supportFor(AgentIdentityRef cli) =>
+      AppAgentRegistry.instance.capability<HookSupportCapability>(cli.value) ??
+      const HookSupportCapability({});
 }

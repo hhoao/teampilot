@@ -2,3 +2,4 @@ export 'src/claude_agent_definition.dart';
 export 'src/native_commands.dart';
 export 'src/roster_activity_capability.dart';
 export 'src/terminal_behavior.dart';
+export 'src/chat_interaction.dart';
