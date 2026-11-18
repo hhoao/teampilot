@@ -7,6 +7,7 @@ import 'session_usage.dart';
 import 'acp.dart';
 import 'hook_writer.dart';
 import 'ai_history_capability.dart';
+import 'prompt.dart';
 
 @TeampilotAgent(
   id: 'gemini',
@@ -24,6 +25,7 @@ final class GeminiAgentDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => const [
+    GeminiPromptCapability(),
     GeminiAiHistoryCapability(),
     GeminiHookWriter(),
     GeminiAcpCapability(),

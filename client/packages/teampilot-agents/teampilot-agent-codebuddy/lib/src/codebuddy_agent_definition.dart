@@ -7,6 +7,7 @@ import 'acp.dart';
 import 'hook_support.dart';
 import 'hook_writer.dart';
 import 'ai_history_capability.dart';
+import 'prompt.dart';
 
 @TeampilotAgent(
   id: 'codebuddy',
@@ -24,6 +25,7 @@ final class CodebuddyAgentDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => const [
+    CodebuddyPromptCapability(),
     CodebuddyAiHistoryCapability(),
     CodebuddyHookWriter(),
     CodebuddyAcpCapability(),

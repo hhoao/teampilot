@@ -18,6 +18,8 @@ library;
 export 'package:teampilot_agent_antigravity/teampilot_agent_antigravity.dart'
     show
         AntigravityAcpCapability,
+        AntigravityPromptCapability,
+        AntigravityPromptPaths,
         AntigravityAiHistoryCapability,
         AntigravityAcpTranslator,
         AntigravityHookWriter,
@@ -40,6 +42,7 @@ export 'package:teampilot_agent_claude/teampilot_agent_claude.dart'
 export 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart'
     show
         CodebuddyAcpCapability,
+        CodebuddyPromptCapability,
         CodebuddyAcpTranslator,
         CodebuddyAiHistoryCapability,
         CodebuddyHookWriter,
@@ -49,6 +52,7 @@ export 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart'
 export 'package:teampilot_agent_codex/teampilot_agent_codex.dart'
     show
         CodexAcpAuth,
+        CodexPromptCapability,
         CodexAiHistoryCapability,
         CodexAcpAuthSource,
         CodexAcpCapability,
@@ -77,6 +81,7 @@ export 'package:teampilot_agent_cursor/teampilot_agent_cursor.dart'
 export 'package:teampilot_agent_flashskyai/teampilot_agent_flashskyai.dart'
     show
         FlashskyaiAiHistoryCapability,
+        FlashskyaiPromptCapability,
         FlashskyaiChatInteraction,
         FlashskyaiHookWriter,
         FlashskyaiTeamBehavior,
@@ -90,6 +95,7 @@ export 'package:teampilot_agent_flashskyai/teampilot_agent_flashskyai.dart'
 export 'package:teampilot_agent_gemini/teampilot_agent_gemini.dart'
     show
         GeminiAcpCapability,
+        GeminiPromptCapability,
         GeminiAcpTranslator,
         GeminiAiHistoryCapability,
         GeminiHookWriter,
@@ -99,6 +105,7 @@ export 'package:teampilot_agent_gemini/teampilot_agent_gemini.dart'
 export 'package:teampilot_agent_grok/teampilot_agent_grok.dart'
     show
         GrokAcpCapability,
+        GrokPromptCapability,
         GrokAcpNoPtyFallback,
         GrokAcpTranslator,
         GrokAcpUsageLog,
@@ -111,6 +118,7 @@ export 'package:teampilot_agent_grok/teampilot_agent_grok.dart'
 export 'package:teampilot_agent_opencode/teampilot_agent_opencode.dart'
     show
         OpencodeAcpCapability,
+        OpencodePromptCapability,
         OpencodeAcpTranslator,
         OpencodeChatInteraction,
         OpencodeNativeCommands,
@@ -122,6 +130,7 @@ export 'package:teampilot_agent_opencode/teampilot_agent_opencode.dart'
 export 'package:teampilot_agent_qoder/teampilot_agent_qoder.dart'
     show
         QoderAcpBackgroundTranscriptSource,
+        QoderPromptCapability,
         QoderAcpCapability,
         QoderAcpTranslator,
         QoderAiHistoryCapability,
