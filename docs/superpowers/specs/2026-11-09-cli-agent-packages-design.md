@@ -5476,3 +5476,19 @@ history 到 **6/10**。剩 antigravity（要 `edit_codecs`）、codex（`storage
 cursor（`terminal_file`）、opencode（`tool_output_backfill_enricher`）。
 
 - 定向 `cli` + `chat/session` + `chat/conversation` → **+2091 全绿**。
+
+### 89.19 第十五刀：antigravity + codex history（8/10）
+
+两个都只差自己的一个小文件：
+
+| CLI | blocker | 处置 |
+|---|---|---|
+| antigravity | `tool_call_resolvers`（164 行） | 进包；它用的 `edit_codecs/*` 早就是 common 的 re-export |
+| codex | `side_resolver` 直用 `isStorageTransportFailure` | 换成宿主钩子 `AgentHostHooks.isTransportFailure`，`ai_transcript`/`side_resolver` 一起进包 |
+
+剩两个，各自的 blocker 都是"另一个子系统"：
+
+- **cursor** → `CursorWindowsHomeJunction`（要 `storage/windows_cli_runtime_junction`）
+- **opencode** → sqlite worker pool + `native_session_id`（`dart:io` 直接建库）
+
+- 定向 `cli` + `chat/session` → **+1933 全绿**。
