@@ -83,3 +83,4 @@ export 'src/launch/cli_launch_arg_provider.dart';
 export 'src/claude_family/member_role_provision.dart';
 export 'src/resource/resource_origin.dart';
 export 'src/launch/config_profile_scope.dart';
+export 'src/prompt/prompt_path_delegate.dart';

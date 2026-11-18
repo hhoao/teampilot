@@ -1,26 +1,12 @@
 import 'package:path/path.dart' as p;
 
 import '../../../../cli/registry/config_profile/config_profile_context.dart';
-import '../../../../io/filesystem.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'launch_manifest_paths.dart';
 
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show WorkPlanePaths, PromptPathDelegate;
 export 'launch_manifest_paths.dart';
-
-/// Work-plane path helpers for [ConfigProfileDelegate] (session runtime writes).
-extension WorkPlanePaths on ConfigProfileDelegate {
-  p.Context get workPathContext =>
-      workPathContextFor(readDelegate: fs, workTeampilotRoot: basePath);
-
-  String joinWork(
-    String part1, [
-    String? part2,
-    String? part3,
-    String? part4,
-    String? part5,
-  ]) => joinWorkPath(fs, workPathContext, part1, part2, part3, part4, part5);
-
-  String normalizeWork(String path) => normalizeWorkPath(fs, path);
-}
 
 /// Launch-time work-plane helpers on [ConfigProfileLaunchContext].
 extension WorkPlaneLaunchContext on ConfigProfileLaunchContext {
@@ -39,7 +25,7 @@ extension WorkPlaneLaunchContext on ConfigProfileLaunchContext {
 
 /// Normalizes a path before direct SFTP / work-fs writes (non-manifest).
 Future<void> writeWorkString(
-  Filesystem workFs,
+  AgentWritableFileSystem workFs,
   String path,
   String content,
 ) async {
@@ -47,13 +33,13 @@ Future<void> writeWorkString(
 }
 
 Future<void> writeWorkBytes(
-  Filesystem workFs,
+  AgentWritableFileSystem workFs,
   String path,
   List<int> bytes,
 ) async {
   await workFs.writeBytes(normalizeWorkPath(workFs, path), bytes);
 }
 
-Future<void> ensureWorkDir(Filesystem workFs, String path) async {
+Future<void> ensureWorkDir(AgentWritableFileSystem workFs, String path) async {
   await workFs.ensureDir(normalizeWorkPath(workFs, path));
 }
