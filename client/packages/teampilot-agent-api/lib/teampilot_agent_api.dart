@@ -95,3 +95,8 @@ export 'src/launch/session_runtime_paths.dart';
 export 'src/models/runtime_target.dart';
 export 'src/models/cli_preset.dart';
 export 'src/models/app_provider_config.dart';
+export 'src/models/catalog/catalog_types.dart';
+export 'src/models/skill_pack_instruction.dart';
+export 'src/models/skill.dart';
+export 'src/models/discoverable_team.dart';
+export 'src/models/discoverable_member.dart';
