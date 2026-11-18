@@ -5594,3 +5594,43 @@ class PromptMaterializeContext {
 prompt 家族剩下唯一的卡点仍是 `ConfigProfileDelegate`，按 §89.23 的拆分计划走。
 
 - 定向 `cli` + `chat/launch` → **+1871**；全量 **+12974 全绿**。
+
+### 89.25 第二十刀：prompt 路径契约 + prompt 契约
+
+按 §89.23 的拆分计划走完前三步：
+
+| 去处 | 内容 |
+|---|---|
+| common | `posixPathContext` / `pathContextForDataRoot`（`AppPaths` 改为转发） |
+| api | `PromptPathDelegate`（basePath/home/fs/pathContext/sessionToolDir）、`WorkPlanePaths` 扩展、`workPathContextFor`/`normalizeWorkPath`/`joinWorkPath`/`normalizeWorkEnvironment` |
+| app | `ConfigProfileDelegate implements PromptPathDelegate`；旧的 work_plane/manifest 帮助函数变 facade |
+
+**返回类型协变救了大局**：`ConfigProfileDelegate.fs` 仍是具体 `Filesystem`，
+但它同时满足 `AgentWritableFileSystem get fs`，所以不需要改任何实现类。
+
+### 89.26 第二十一刀：prompt 契约与 resource 词汇
+
+`PromptCapability` 本身只差"resource 层的 prompt 词汇"，一起下沉：
+`PromptDocument`/`PromptSection`/`PromptScope`/`PromptMergeRole`/`PromptContribution`、
+`ResourceAssemblyResult`/`ResourceAssemblyDiagnostic`/`ResourceAssemblyError`、
+`PromptContributionProvider`、`WorkspaceBaseInfoPromptInputs` + `WorkspaceRemoteFolderInfo`
+（`SessionSshMcpTarget` 的工厂留在宿主，变成 `WorkspaceRemoteFolderInfoTarget.fromTarget`）。
+
+`PromptMaterializeContext.paths` 的类型改成 `PromptPathDelegate`。
+`CursorRoleRuleWriter` 的 fs 放宽到 `AgentWritableFileSystem`。
+
+### 89.27 第二十二刀：10 个 prompt 全部进包
+
+| 批次 | CLI | 附加动作 |
+|---|---|---|
+| 第一批 8 个 | antigravity / codebuddy / codex / flashskyai / gemini / grok / opencode / qoder | 无 |
+| cursor | — | `CursorHomeLayout`、`CursorRoleRuleWriter` 进包，fs 放宽 |
+| claude | — | `ClaudeTeamRosterService` 进包（fs 放宽） |
+
+**家族进度：prompt 10/10。**
+
+一个踩坑：批量往 bundle 里塞符号时用了 `ClaudeSessionUsageCapability,` 当锚点，
+`replace` 把锚点本身吃掉，导致该导出丢失——已修，并记在这里：
+**改 bundle 的 show 列表后要 grep 一遍锚点是否还在。**
+
+- 定向 `cli` + `chat/launch` → **+1871 全绿**。
