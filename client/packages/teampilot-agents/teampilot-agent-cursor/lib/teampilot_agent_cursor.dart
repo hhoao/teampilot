@@ -8,3 +8,5 @@ export 'src/team_behavior.dart';
 export 'src/prompt.dart';
 export 'src/cursor_home_layout.dart';
 export 'src/cursor_role_rule_writer.dart';
+export 'src/cursor_session_config_dir.dart';
+export 'src/cursor_windows_home_junction.dart';

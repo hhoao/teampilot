@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 
@@ -23,7 +24,7 @@ final List<String> runtimeLayoutDefaultTools = AppAgentRegistry
 /// See [docs/workspace-storage-layout.md] for the full tree. [WorkspaceLayout]
 /// owns UI metadata; this class owns `cli-defaults/`, `identities-runtime/`, and
 /// session/runtime inheritance under each workspace session.
-class RuntimeLayout {
+class RuntimeLayout implements SessionRuntimePaths {
   RuntimeLayout({
     required this.teampilotRoot,
     required Filesystem fs,
