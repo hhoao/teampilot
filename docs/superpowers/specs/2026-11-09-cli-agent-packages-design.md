@@ -5531,3 +5531,21 @@ app 侧全部变成一行 facade，**上百个 import 点零改动**。
 - `launch_security_policy` 早就是 common 的 facade，不该复制，直接还原。
 
 - 定向 `models` + `team_hub` + `expert_hub` + `cubits` + `repositories` → **+2467 全绿**。
+
+### 89.22 第十八刀：launch 契约 + member_role_provision + claude 的 acp/team
+
+`TeamProfile` 一到 api，这一串就松了：
+
+| 去处 | 内容 |
+|---|---|
+| api | `CliLaunchContext`、`CliLaunchArgProvider`（改成 `AgentCapability`）、`member_role_provision`（`Filesystem` → `AgentWritableFileSystem`） |
+| claude 包 | `acp`、`acp_background_transcript`、`team_behavior` |
+| cursor / flashskyai 包 | `team_behavior` |
+
+`member_role_provision` 放在 api 的 `claude_family/`：claude/qoder/opencode/grok 的 prompt、
+claude 的 provider/team_roster、app 的 launch builder 都在用，属于跨 CLI 共享实现。
+
+**家族进度**：team_behavior **5/5**、acp **8/9**。只剩 cursor 的 acp（Windows junction +
+`LocalFilesystem`）。
+
+- 定向 `cli` + `chat/launch` → **+1871 全绿**；全量 **+12974 全绿**。
