@@ -5634,3 +5634,25 @@ prompt 家族剩下唯一的卡点仍是 `ConfigProfileDelegate`，按 §89.23 �
 **改 bundle 的 show 列表后要 grep 一遍锚点是否还在。**
 
 - 定向 `cli` + `chat/launch` → **+1871 全绿**。
+
+### 89.28 第二十三刀：Windows junction + SessionRuntimePaths
+
+`WindowsCliRuntimeJunction`（338 行）本身是通用的（spec 驱动 + 路径数学），
+进 api。它藏了两处宿主行为，抽成钩子：
+
+| 钩子 | 原来是什么 |
+|---|---|
+| `AgentHostHooks.diskFileSystem` | `filesystemDisk(fs)`（解 overlay，判断"真在磁盘上"） |
+| `AgentHostHooks.isSymlinkStat` | `FsStat.isSymlink`（`AgentFileStat` 故意不带 link 概念） |
+
+宿主在 `AppAgentPorts.build` 里装真实现，生产行为不变。
+
+`CursorSessionConfigDir` 只用了 `pathContext` + `sessionRuntimeToolDir`，所以加一个窄接口
+`SessionRuntimePaths`，`RuntimeLayout implements` 它，cursor 的两个路径 helper
+进 cursor 包。
+
+**仍未解锁**（各自还有一个 app 依赖）：
+
+- cursor ACP → `LocalFilesystem` + `cursor_auth_artifacts`
+- cursor history → `CursorLaunchEnvironment`（拖 `launch_command_builder`）
+- opencode → sqlite worker pool
