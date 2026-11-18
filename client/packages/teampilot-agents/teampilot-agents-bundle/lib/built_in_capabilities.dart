@@ -113,6 +113,9 @@ export 'package:teampilot_agent_opencode/teampilot_agent_opencode.dart'
         opencodeEnableQuestionToolEnvKey;
 export 'package:teampilot_agent_qoder/teampilot_agent_qoder.dart'
     show
+        QoderAcpBackgroundTranscriptSource,
+        QoderAcpCapability,
+        QoderAcpTranslator,
         QoderAiHistoryCapability,
         QoderFlavor,
         QoderHookWriter,

@@ -5,3 +5,5 @@ export 'src/session_usage.dart';
 export 'src/hook_support.dart';
 export 'src/hook_writer.dart';
 export 'src/ai_history_capability.dart';
+export 'src/acp.dart';
+export 'src/acp_background_transcript.dart';
