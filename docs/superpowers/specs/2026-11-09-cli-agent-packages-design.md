@@ -5504,3 +5504,30 @@ qoder 的 ACP 之前卡在 `acp_background_transcript`，但它要的东西上�
 - cursor → Windows junction + `LocalFilesystem`
 
 - 定向 `cli` + `acp` → **+1794 全绿**。
+
+### 89.21 第十七刀：TeamProfile 模型簇下沉（阶段二最大的一块）
+
+`TeamProfile` 是剩下的共同前置：launch args、session、prompt、workspace base info、
+claude 的 ACP 全都要它。它带 `@immutable`，**不能**进零 Flutter 的 common，
+所以进 api（api 已经是"模型形态契约"的家）。
+
+搬了 9 个文件（~1.3k 行）：
+
+```
+team_config (741) / team_roster_slot (195) / team_member_naming (105)
+default_team_roster (33) / team_launch_config (56) / launch_profile (20)
+launch_profile_kind (19) / config_bundle (70) / workspace_icon_ref (79)
+```
+
+app 侧全部变成一行 facade，**上百个 import 点零改动**。
+
+两个细节：
+
+- `kBuiltinTeamHubKeyPrefix` 下沉 common（roster 和 expert-hub 模板都要用它派生
+  key），`builtin_team_templates` 改成 re-export，避免两份常量并存。
+- facade 的 `show` 列表**必须带 extension 名**（`TeamLaunchConfig on TeamProfile`
+  + 顶层 `teamLaunchShape`），否则扩展方法在所有调用点消失——这次漏了，4623 个
+  错误里有一半是这个。
+- `launch_security_policy` 早就是 common 的 facade，不该复制，直接还原。
+
+- 定向 `models` + `team_hub` + `expert_hub` + `cubits` + `repositories` → **+2467 全绿**。
