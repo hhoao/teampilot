@@ -5656,3 +5656,21 @@ prompt 家族剩下唯一的卡点仍是 `ConfigProfileDelegate`，按 §89.23 �
 - cursor ACP → `LocalFilesystem` + `cursor_auth_artifacts`
 - cursor history → `CursorLaunchEnvironment`（拖 `launch_command_builder`）
 - opencode → sqlite worker pool
+
+### 89.29 第二十四刀：cursor history（9/10）
+
+`CursorLaunchEnvironment` 只用了 `LaunchCommandBuilder.normalizePathForCli`，
+而 api 早就有同名顶层函数——换掉就断开了对 `launch_command_builder` 的依赖。
+
+然后整条链路进包：`tool_call_resolvers`、`terminal_file`、
+`terminal_tool_result_enricher`、`ai_transcript`、`side_resolver`、能力类本身。
+
+**一个自动改名事故**：批量把 `Filesystem ` 换成 `AgentWritableFileSystem ` 时，
+`bool get requiresFilesystem => true` 里的 `Filesystem =>` 也被命中了，getter 变
+`requiresAgentWritableFileSystem`，编译期报"未实现接口成员"。教训：**大范围字符串替换
+必须避开标识符内部位置**，用词边界正则而不是裸子串。
+
+另一个：facade 生成器只抓 class 会漏掉顶层函数（`appendCursorJsonlEvent`、
+`locateCursorTranscriptPath`），要连函数一起抓。
+
+- 定向 `cli` + `chat/session` → **+1933 全绿**。
