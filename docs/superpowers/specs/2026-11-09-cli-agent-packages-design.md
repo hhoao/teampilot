@@ -5584,3 +5584,13 @@ class PromptMaterializeContext {
 可以把该 getter 拆到实现类上，或用 api 的小接口替代。
 
 已先行下沉 `ContributionOrigin` / `ResourceOriginKind`（零依赖的纯类型，10 个 prompt 都要）。
+
+### 89.24 第十九刀：`LaunchProfileScope` 进 api
+
+`config_profile_scope.dart`（67 行）此前只为 `ClaudeTeamRosterService.safeClaudePathSegment`
+绕了一圈——那只是 `TeamMemberNaming.safePathSegment` 的转发。改成直接调用后整文件无宿主依赖，
+进 api。`PromptMaterializeContext.scope`（`LaunchProfileScope`）现在是 api 类型。
+
+prompt 家族剩下唯一的卡点仍是 `ConfigProfileDelegate`，按 §89.23 的拆分计划走。
+
+- 定向 `cli` + `chat/launch` → **+1871**；全量 **+12974 全绿**。
