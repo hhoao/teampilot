@@ -7,6 +7,7 @@ import 'chat_interaction.dart';
 import 'hook_support.dart';
 import 'hook_writer.dart';
 import 'team_behavior.dart';
+import 'prompt.dart';
 
 @TeampilotAgent(
   id: 'cursor',
@@ -24,6 +25,7 @@ final class CursorAgentDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => const [
+    CursorPromptCapability(),
     CursorTeamBehavior(),
     CursorHookWriter(),
     CursorChatInteraction(),

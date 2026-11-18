@@ -9,3 +9,5 @@ export 'src/ai_history_capability.dart';
 export 'src/acp.dart';
 export 'src/acp_background_transcript.dart';
 export 'src/team_behavior.dart';
+export 'src/prompt.dart';
+export 'src/team_roster_service.dart';

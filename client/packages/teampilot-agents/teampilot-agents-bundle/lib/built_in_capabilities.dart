@@ -36,7 +36,9 @@ export 'package:teampilot_agent_claude/teampilot_agent_claude.dart'
         ClaudeAcpAuth,
         ClaudeAiHistoryCapability,
         ClaudeChatInteraction,
+        ClaudePromptCapability,
         ClaudeSessionUsageCapability,
+        ClaudeTeamRosterService,
         ClaudeTeamBehavior,
         claudeHookSupport;
 export 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart'
@@ -73,6 +75,10 @@ export 'package:teampilot_agent_cursor/teampilot_agent_cursor.dart'
     show
         CursorChatInteraction,
         CursorHookWriter,
+        CursorRoleRuleWriter,
+        CursorHomePlatform,
+        CursorHomeLayout,
+        CursorPromptCapability,
         CursorTeamBehavior,
         CursorMcpCapability,
         CursorNativeCommands,

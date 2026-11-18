@@ -11,6 +11,7 @@ import 'hook_support.dart';
 import 'ai_history_capability.dart';
 import 'acp.dart';
 import 'team_behavior.dart';
+import 'prompt.dart';
 
 @TeampilotAgent(
   id: 'claude',
@@ -27,6 +28,7 @@ final class ClaudeAgentDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => [
+    ClaudePromptCapability(),
     ClaudeTeamBehavior(),
     ClaudeAcpCapability(),
     ClaudeAiHistoryCapability(),
