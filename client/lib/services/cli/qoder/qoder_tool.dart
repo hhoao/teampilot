@@ -25,20 +25,14 @@ import '../registry/cli_capability.dart';
 import '../registry/cli_tool_definition.dart';
 import '../registry/launch/user_extra_args_provider.dart';
 import '../registry/resources/default_resource_capability.dart';
-import 'capabilities/acp.dart';
 import 'capabilities/defaults.dart';
 import 'capabilities/executable.dart';
 import 'capabilities/executable_cn.dart';
 import 'capabilities/headless.dart';
-import 'capabilities/history/ai_history_capability.dart';
-import 'capabilities/hook_writer.dart';
-import 'capabilities/mcp.dart';
 import 'capabilities/plugin.dart';
 import 'capabilities/prompt.dart';
 import 'capabilities/provider.dart';
 import 'capabilities/session.dart';
-import 'capabilities/usage/session_usage.dart';
-import 'qoder_flavor.dart';
 
 /// Qoder CLI (`qodercli` or `qoderclicn`), ACP-only.
 final class QoderCliTool implements CliToolDefinition {

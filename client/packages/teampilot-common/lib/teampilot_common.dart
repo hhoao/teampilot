@@ -18,3 +18,4 @@ export 'src/agent_runtime/runtime_event.dart';
 export 'src/agent_status/agent_status_hooks.dart';
 export 'src/agent_identity.dart';
 export 'src/models/session_usage.dart';
+export 'src/team/builtin_keys.dart';

@@ -20,7 +20,6 @@ import 'capabilities/terminal_behavior.dart';
 import '../registry/capabilities/team_behavior_capability.dart';
 import '../registry/capabilities/cli_session_capability.dart';
 import '../registry/capabilities/headless_capability.dart';
-import 'capabilities/history/ai_history_capability.dart';
 import '../registry/capabilities/session_usage_capability.dart';
 import 'capabilities/headless.dart';
 import '../registry/capabilities/member_config_inspection_capability.dart';
