@@ -7,3 +7,4 @@ export 'src/stop_idle_hook.dart';
 export 'src/hook_writer.dart';
 export 'src/ai_history_capability.dart';
 export 'src/ai_transcript.dart';
+export 'src/team_behavior.dart';

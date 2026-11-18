@@ -27,9 +27,15 @@ export 'package:teampilot_agent_antigravity/teampilot_agent_antigravity.dart'
         antigravityHookSupport;
 export 'package:teampilot_agent_claude/teampilot_agent_claude.dart'
     show
+        ClaudeAcpBackgroundTranscriptSource,
+        ClaudeAcpCapability,
+        ClaudeAcpTranslator,
+        ClaudeAcpAuthSource,
+        ClaudeAcpAuth,
         ClaudeAiHistoryCapability,
         ClaudeChatInteraction,
         ClaudeSessionUsageCapability,
+        ClaudeTeamBehavior,
         claudeHookSupport;
 export 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart'
     show
@@ -63,6 +69,7 @@ export 'package:teampilot_agent_cursor/teampilot_agent_cursor.dart'
     show
         CursorChatInteraction,
         CursorHookWriter,
+        CursorTeamBehavior,
         CursorMcpCapability,
         CursorNativeCommands,
         cursorHookSupport,
@@ -72,6 +79,7 @@ export 'package:teampilot_agent_flashskyai/teampilot_agent_flashskyai.dart'
         FlashskyaiAiHistoryCapability,
         FlashskyaiChatInteraction,
         FlashskyaiHookWriter,
+        FlashskyaiTeamBehavior,
         FlashskyaiNativeCommands,
         FlashskyaiTerminalBehavior,
         flashskyaiHookSupport,

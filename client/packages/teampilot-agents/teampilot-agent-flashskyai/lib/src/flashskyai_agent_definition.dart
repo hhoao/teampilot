@@ -7,6 +7,7 @@ import 'chat_interaction.dart';
 import 'hook_support.dart';
 import 'hook_writer.dart';
 import 'ai_history_capability.dart';
+import 'team_behavior.dart';
 
 @TeampilotAgent(
   id: 'flashskyai',
@@ -24,6 +25,7 @@ final class FlashskyaiAgentDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => const [
+    FlashskyaiTeamBehavior(),
     FlashskyaiAiHistoryCapability(),
     FlashskyaiHookWriter(),
     FlashskyaiChatInteraction(),

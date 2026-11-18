@@ -1,8 +1,3 @@
-import '../cli_capability.dart';
-import 'cli_launch_arg_contribution.dart';
-import 'cli_launch_context.dart';
-
-/// Capability that contributes semantic fragments to a CLI launch argv.
-abstract interface class CliLaunchArgProvider implements CliCapability {
-  Iterable<CliLaunchArgContribution> buildLaunchArgs(CliLaunchContext context);
-}
+// Contract lives in teampilot-agent-api (Spec 11 §89.22).
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show CliLaunchArgProvider;

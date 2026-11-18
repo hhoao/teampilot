@@ -78,3 +78,6 @@ export 'src/models/team_roster_slot.dart';
 export 'src/models/team_member_naming.dart';
 export 'src/models/default_team_roster.dart';
 export 'src/models/team_launch_config.dart';
+export 'src/launch/cli_launch_context.dart';
+export 'src/launch/cli_launch_arg_provider.dart';
+export 'src/claude_family/member_role_provision.dart';
