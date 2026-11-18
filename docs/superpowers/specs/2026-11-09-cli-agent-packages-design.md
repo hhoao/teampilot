@@ -5492,3 +5492,15 @@ cursor（`terminal_file`）、opencode（`tool_output_backfill_enricher`）。
 - **opencode** → sqlite worker pool + `native_session_id`（`dart:io` 直接建库）
 
 - 定向 `cli` + `chat/session` → **+1933 全绿**。
+
+### 89.20 第十六刀：qoder ACP（7/9）
+
+qoder 的 ACP 之前卡在 `acp_background_transcript`，但它要的东西上一刀已经都在了：
+`ProjectsJsonlBackgroundTranscriptSource`（api）+ `appendClaudeJsonlEvent`（common）。
+所以 36 行的 transcript source 和 155 行的 ACP 一起进包，qoder 加 `acpd` 依赖。
+
+剩 ACP 两个，都是"另一个子系统"：
+- claude → `member_role_provision`（371 行，依赖 `TeamProfile`）
+- cursor → Windows junction + `LocalFilesystem`
+
+- 定向 `cli` + `acp` → **+1794 全绿**。
