@@ -40,6 +40,12 @@ abstract final class AgentHostHooks {
   /// the host installs a classifier that understands its own stat type.
   static bool Function(AgentFileStat stat) isSymlinkStat = (_) => false;
 
+  /// Whether [fs] is the host's own disk (vs SFTP / WSL / overlay).
+  ///
+  /// Local backends can read a live SQLite store in place; remote ones need a
+  /// snapshot. Defaults to false (the safe, copy-based path).
+  static bool Function(AgentFileSystem fs) isLocalFileSystem = (_) => false;
+
   /// The host's real-disk filesystem, for capability code that must write
   /// outside any injected (possibly remote or overlay) backend.
   static AgentWritableFileSystem Function() localFileSystem =

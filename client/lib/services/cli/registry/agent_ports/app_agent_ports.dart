@@ -31,6 +31,7 @@ final class AppAgentPorts {
         fs is Filesystem ? filesystemDisk(fs) : fs;
     AgentHostHooks.isSymlinkStat = (stat) => stat is FsStat && stat.isSymlink;
     AgentHostHooks.localFileSystem = LocalFilesystem.new;
+    AgentHostHooks.isLocalFileSystem = (fs) => fs is LocalFilesystem;
     return AgentPorts(
       fileSystem: storage.fs,
       logger: const AppAgentLogger(),

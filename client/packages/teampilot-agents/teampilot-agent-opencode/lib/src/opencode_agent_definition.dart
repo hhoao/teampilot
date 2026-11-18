@@ -7,6 +7,8 @@ import 'team_behavior.dart';
 import 'chat_interaction.dart';
 import 'acp.dart';
 import 'prompt.dart';
+import 'ai_history_capability.dart';
+import 'session_usage.dart';
 
 @TeampilotAgent(
   id: 'opencode',
@@ -24,6 +26,8 @@ final class OpencodeAgentDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => const [
+    OpencodeSessionUsageCapability(),
+    OpencodeAiHistoryCapability(),
     OpencodePromptCapability(),
     OpencodeAcpCapability(),
     OpencodeChatInteraction(),
