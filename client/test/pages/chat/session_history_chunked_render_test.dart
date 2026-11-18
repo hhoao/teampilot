@@ -115,8 +115,10 @@ void main() {
     expect(find.byType(AiMessageView).evaluate().length, lessThanOrEqualTo(4));
   });
 
-  testWidgets('fill arms after the open idle window', (tester) async {
-    final store = ExternalStoreAiThreadRuntime()..setMessages(_bigThread());
+  testWidgets('the armed fill never shifts content above the viewport', (
+    tester,
+  ) async {
+    final store = ExternalStoreAiThreadRuntime()..setMessages(_manyShortTurns());
     await tester.pumpWidget(_harness(store));
     await _pumpOpen(tester);
 
@@ -126,10 +128,33 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     viewport = _viewport(tester);
     expect(viewport.allowFill, isTrue);
-    for (var i = 0; i < 30; i++) {
+
+    // The gate is open, but the open is over: filling here would grow the
+    // document above the viewport and paint a frame at a shifted offset.
+    final atRest = find.byType(AiMessageView).evaluate().length;
+    await _pumpFrames(tester, 30);
+    expect(find.byType(AiMessageView).evaluate().length, atRest);
+
+    // Scrolling into history mounts turns as they reach the viewport instead
+    // of measuring a band above it: replacing an estimate with the real height
+    // above the offset shifts the frame, which the host can only undo later.
+    final position = _position(tester);
+    final gesture = await tester.startGesture(const Offset(300, 100));
+    await gesture.moveBy(const Offset(0, 40));
+    await tester.pump();
+    var pixels = position.pixels;
+    for (var i = 0; i < 12; i++) {
+      await gesture.moveBy(const Offset(0, 40));
       await tester.pump(const Duration(milliseconds: 16));
+      expect(position.isScrollingNotifier.value, isTrue);
+      // The finger only ever scrolls towards history; the offset may be
+      // clamped further that way, but it must never jump back towards the tip.
+      expect(position.pixels, lessThanOrEqualTo(pixels + 0.5));
+      pixels = position.pixels;
     }
-    expect(find.byType(AiMessageView).evaluate().length, greaterThan(4));
+    await gesture.up();
+    await _pumpFrames(tester, 4);
+    expect(find.byType(AiMessageView).evaluate().length, greaterThan(atRest));
   });
 
   testWidgets('runtime swap re-shuts the open fill gate', (tester) async {
@@ -186,7 +211,22 @@ void main() {
     await tester.pumpWidget(_harness(store));
     await _pumpOpen(tester);
     await tester.pump(const Duration(milliseconds: 600));
-    await _pumpFrames(tester, 30);
+    // Let the opened window measure before dragging: a shrink during the first
+    // drag frame is read as a layout clamp and keeps stick-to-end armed.
+    await _pumpFrames(tester, 10);
+
+    // Scroll back into the oversized message: slices mount as they reach the
+    // viewport, so a long drag is what brings a second slice of `a0` in.
+    final gesture = await tester.startGesture(const Offset(300, 100));
+    // The first move is consumed by drag recognition, the rest are the scroll.
+    await gesture.moveBy(const Offset(0, 60));
+    await tester.pump();
+    for (var i = 0; i < 12; i++) {
+      await gesture.moveBy(const Offset(0, 60));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await gesture.up();
+    await _pumpFrames(tester, 4);
 
     final views = tester
         .widgetList<AiMessageView>(find.byType(AiMessageView))
@@ -198,11 +238,11 @@ void main() {
     for (final view in views) {
       expect(view.partRange, isNotNull);
     }
-    // The slices tile the message without gaps or overlaps.
+    // The slices tile their stretch of the message without gaps or overlaps.
     final ranges = views.map((view) => view.partRange!).toList()
       ..sort((a, b) => a.start.compareTo(b.start));
-    expect(ranges.first.start, 0);
-    expect(ranges.last.end, 120);
+    expect(ranges.first.start, greaterThanOrEqualTo(0));
+    expect(ranges.last.end, lessThanOrEqualTo(120));
     for (var i = 1; i < ranges.length; i++) {
       expect(ranges[i].start, ranges[i - 1].end);
     }
@@ -247,7 +287,7 @@ void main() {
     expect(_position(tester).pixels, 2000);
   });
 
-  testWidgets('fill measuring above the viewport does not abort a drag', (
+  testWidgets('dragging into history never disposes the gesture or jumps', (
     tester,
   ) async {
     final store = ExternalStoreAiThreadRuntime()
@@ -258,10 +298,6 @@ void main() {
     final position = _position(tester);
     expect(position.maxScrollExtent, greaterThan(0));
 
-    // This drag is what opens the fill gate; while the finger is down the fill
-    // mounts and measures the turns above the viewport — measured heights are
-    // much shorter than their estimates, so every one of them asks the host
-    // for a scroll correction.
     final gesture = await tester.startGesture(const Offset(300, 100));
     await tester.pump();
     // Drag down: the finger scrolls back into history. The first move is
@@ -270,46 +306,26 @@ void main() {
     await tester.pump();
     await gesture.moveBy(const Offset(0, 80));
     await tester.pump();
-    final top = position.pixels;
-    final maxAtDrag = position.maxScrollExtent;
-    for (var i = 0; i < 8; i++) {
+    final afterDrag = position.pixels;
+    expect(afterDrag, lessThanOrEqualTo(position.maxScrollExtent));
+
+    // Turns mount only as they reach the viewport, so no measurement replaces
+    // an estimate above the offset. The host therefore never asks for a
+    // correction — a correction applied mid-gesture would `jumpTo` →
+    // `goIdle()` and dispose the drag.
+    var pixels = afterDrag;
+    for (var i = 0; i < 30; i++) {
       await tester.pump(const Duration(milliseconds: 16));
-      // A correction applied mid-gesture would `jumpTo` → `goIdle()` and
-      // dispose the drag.
       expect(position.isScrollingNotifier.value, isTrue);
+      // Estimating too large only lets the layout clamp the offset further
+      // towards history; it never moves back towards the tip.
+      expect(position.pixels, lessThanOrEqualTo(pixels + 0.5));
+      pixels = position.pixels;
     }
-
-    // The fill really measured turns above the viewport — each one asks for a
-    // correction...
-    expect(position.maxScrollExtent, lessThan(maxAtDrag));
-    // ...and the drag is still alive. With an unconditional correction the
-    // first one calls `jumpTo` → `goIdle()` and disposes the gesture.
-    expect(position.isScrollingNotifier.value, isTrue);
-    // The offset only moved because the layout clamped it to the shrinking
-    // extent; it never jumped back towards the tip.
-    final leftAt = position.pixels;
-    expect(leftAt, lessThanOrEqualTo(top + 0.5));
-    expect(leftAt, greaterThan(0));
-
-    // Hold the finger down until the fill has measured every turn above the
-    // viewport: nothing is measured after the release, so only the retried
-    // correction can move the offset then.
-    await _pumpFrames(tester, 60);
-    expect(position.isScrollingNotifier.value, isTrue);
-    final heldEnd = position.maxScrollExtent;
-    expect(heldEnd, lessThan(maxAtDrag));
 
     await gesture.up();
     await tester.pump();
     await _pumpFrames(tester, 4);
-
-    // Ending the gesture retries the deferred correction instead of dropping
-    // it: the offset converges once, back onto the reading gap the drag opened
-    // (the layout had clamped it away), and never jumps past it.
-    expect(position.maxScrollExtent, heldEnd);
-    final settled = position.pixels;
-    expect(settled, lessThanOrEqualTo(leftAt + 0.5));
-    expect(settled, greaterThanOrEqualTo(leftAt - (maxAtDrag - heldEnd) - 0.5));
-    expect(heldEnd - settled, closeTo(80, 2));
+    expect(position.pixels, lessThanOrEqualTo(afterDrag + 0.5));
   });
 }

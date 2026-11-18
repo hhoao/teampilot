@@ -58,10 +58,11 @@ DevTools 导出（`test27.json`，debug 构建，240Hz）显示：
 | 决策点 | 结论 |
 |---|---|
 | 虚拟化粒度 | turn 内部再按节点切 chunk，chunk 成为虚拟项 |
-| 切点位置 | 只在 `groupMessageParts` 节点边界切；CoT 不劈叉 |
+| 切点位置 | 只在 `groupMessageParts` 节点边界切；CoT 不劈叉；超大 text part 在其内部的 markdown 块/顶层行边界再切，围栏代码块内部绝不切 |
 | 折叠 | 不做 |
-| 打开填充 | 首帧只挂视口 + overscan；用户滚动后或挂载后约 500 ms 空闲才开始补 |
-| 填充节奏 | 每帧最多 1 个 chunk，由实测帧耗时决定是否继续 |
+| 打开填充 | 首帧只挂可见尾部窗口（钉住末尾时不取 overscan）；用户滚动后或挂载后约 500 ms 空闲才开闸 |
+| 填充方向 | chunked 模式只向尾部（视口下方）预取；悬停在视口之上的 chunk 绝不提前挂载 |
+| 填充节奏 | 仅在滚动进行中、且未钉住末尾时推进；每帧最多 1 个 chunk，由实测帧耗时决定是否继续 |
 | 后台 tab | `_foreground == false` 时不填充 |
 | 对外契约 | `onVisibleRange` 仍上报逻辑 turn 下标；`messageBuilder` 保留 |
 
@@ -80,6 +81,8 @@ class ThreadChunk {
   final String messageId;
   final int partStart;      // 节点对齐
   final int partEnd;
+  final int startOffset;    // 首 part 的字符起点（仅 text 片内切时 > 0）
+  final int endOffset;      // 尾 part 的字符终点（-1 = 直到 part 末尾）
 }
 ```
 
@@ -87,29 +90,43 @@ class ThreadChunk {
 
 - 只切 `AiRole.assistant` 消息；user/system 消息保持整条一个 chunk。
 - 用 `groupMessageParts(parts, shouldFold: null)` 得到最粗节点边界；在该边界上累计
-  `estimateNodeHeight` 估算高度，达到约半屏（或 24 个节点，先到为准）切一段。
-  粗边界必然是实际渲染（可能更细）的节点边界，因此不会产生重复 CoT 头。
-- `estimateNodeHeight` 为纯函数：text 按字符数 / 估计每行字符数 × 行高，CoT header
-  固定高度，tool 节点固定预览高度。首帧后由现有 `TurnHeightCache` 实测修正。
+  `estimateNodeHeight` 估算高度，达到一屏内预算（约 800 px）或 12 个节点（先到为准）
+  切一段。粗边界必然是实际渲染（可能更细）的节点边界，因此不会产生重复 CoT 头。
+- 节点边界切不动一个"文档级"的超大 text part（它本身就是一个节点）。因此
+  `AiTextPart` 先按行扫描成可切单元：围栏之外的空行之后是强切点，围栏之外的顶层
+  非缩进行起点是弱切点；按强切点打包成约 500 px 的片段，仍超过 750 px 的片段再在最
+  近的弱切点细分。片段以 `(startOffset, endOffset)` 表达，切片因此可以落在一个 part
+  内部；围栏代码块（``` / ~~~）内部永远不切，避免渲染出半截代码块。
+- `estimateNodeHeight` 为纯函数：text 按列宽估算行数（CJK 字符按 2 列）再乘行高，
+  CoT header 固定 34 px，tool 节点固定预览高度。上限只作保护（200000 px），不做
+  实用封顶：估算决定未测量切片在视口中的占位，压低上限会把一个 70k px 的 part 承诺
+  成 12k px，实测时再一次性纠正 60k px。首帧后由现有 `TurnHeightCache` 实测修正。
+  估算偏大只会让布局把偏移向尾部收缩，偏小则会在实测时把视口上方内容推高——两者都
+  会产生肉眼可见的位移，因此 CJK 正文必须按双宽估算。
 - 流式尾段：最后一个 chunk 的 `partEnd` 随 part 追加增长，`id` 不变；内容 identity
   变化只失效该 chunk 的高度缓存与 body 缓存。
 
-"每帧挂载量有界"只对能被节点边界切开的正文成立，有两个例外：单个超大的顶层 part
-（它自身就是一个节点，无法再切），以及一段不可拆分的 reasoning/tool run。后者在
-`groupMessageParts` 里折叠成一个 chain 节点（渲染为一个 header），估算只按 1 个节点、
-约 34 px 计入，但整段 run 的所有 part 都落在同一个 chunk 里；因此当消息以这样一段
-run 收尾时，末段 chunk 会携带整段 run（"CoT 不劈叉"的代价）。口径上只承诺逐帧有界，
-不承诺单段 part 数小。
+"每帧挂载量有界"对能被节点边界或片段边界切开的正文成立，剩下的唯一例外是不可拆分
+的单段结构：一段由 `groupMessageParts` 折叠成单个 chain 节点的 reasoning/tool run
+（估算按 1 个节点约 34 px，但整段 part 都落在同一个 chunk 里），以及单个超过目标的
+围栏代码块（围栏内不切）。口径上只承诺逐帧有界，不承诺单段 part 数小。
 
 ### 2. 视口（`virtual_thread_viewport.dart`）
 
 - `_turns` → `_chunks`；高度缓存、`clampUnmeasuredMounts`、retain、offstage cache、
-  `FrozenSize` 全部以 chunk 为单位。
+  `FrozenSize` 全部以 chunk 为单位。分块结果经 `MessageChunkCache` 复用，消息列表
+  重建时不会重新切分未变化的轮次。
+- 每个 chunk 自带一个 `RepaintBoundary` 图层（滚动时移动图层而不是重录所有切片），
+  放在 `FrozenSize` 内部：`FrozenSize` 持有列表级 GlobalKey，若在它外面再包一层无
+  key 的 widget，列表增删时 key 匹配失败，整个切片子树会被反复 deactivate/activate
+  （动画期间表现为无谓的 rebuild）。
 - 新增可选 `chunkMessageBuilder(BuildContext, AiMessage, AiPartRange)`；`AiPartRange`
-  是 ai_message_ui 内的值类型 `(start, end)`（半开区间），为空时每个消息退回整条
-  `messageBuilder`（旧行为，包外用法不破）。
+  是 ai_message_ui 内的值类型 `(start, end, startOffset, endOffset)`（part 半开区间，
+  offset 表达 part 内的字符切片），为空时每个消息退回整条 `messageBuilder`（旧行为，
+  包外用法不破）。
 - 内容 identity = 消息 identity + `[partStart, partEnd)` + `buildKey` 命中情况；
   `_identityByTurnId` 按逻辑 turn 记录，turn 内容变化时失效该轮所有 chunk 的 body 与高度。
+  范围或 offset 变化时同时失效该 chunk 的实测高度。
 - 对外映射：
   - `onVisibleRange` 上报 `chunk.turnIndex`，保持 `owningUserTurnId` 等消费方语义不变。
   - `revealMessageId` 定位到包含该消息的第一个 chunk，用 chunk 高度求 offset。
@@ -119,16 +136,33 @@ run 收尾时，末段 chunk 会携带整段 run（"CoT 不劈叉"的代价）�
 ### 3. 渲染（`ai_message_view.dart` / `ai_message_parts.dart`）
 
 - `AiMessageView` 新增可选 `partRange`；只把 `message.parts[start..end]` 传给
-  `AiMessageParts`，后者现有的节点缓存与分组逻辑不变。
-- chrome 由消息自身判断：`start > 0` 时隐藏头像、时间戳、操作栏；`end < parts.length`
-  时去掉底部 `messageSpacing`。首末段拼接后与现状视觉一致。
-- 跨段选择/复制不受影响（`SelectionArea` 位于 chunk 外层）。
+  `AiMessageParts`，后者现有的节点缓存与分组逻辑不变。带 offset 时，首/尾为 text
+  part 的切片先裁出子串再渲染（`SelectionArea` 在外层，跨段选择不受影响）。
+- chrome 由消息自身判断：`start > 0 || startOffset > 0` 时隐藏状态条、时间戳、操作栏；
+  `end < parts.length || endOffset >= 0` 时去掉底部 `messageSpacing`；续接在同一个
+  text part 内的切片也不加顶部 part 间距。首末段拼接后与现状视觉一致。
 
 ### 4. 打开与填充预算
 
-- 保留"先占位 → 跳到末尾 → 再挂载"（`_mountTurns`）路径；首帧只挂视口 + overscan。
+- 保留"先占位 → 跳到末尾 → 再挂载"（`_mountTurns`）路径；首帧只挂可见尾部窗口。
 - `fillDataWindow` 的启动条件改为：首次用户滚动后，或首帧挂载完成后约 500 ms 内没有
   用户交互（一次性定时器，交互则取消）；每次最多补 1 个 chunk。
+- **填充只在滚动进行中推进**（chunked 模式）：`allowFill` 只是闸门，真正推进还要求
+  `ScrollPosition.isScrollingNotifier` 为 true（拖动 / fling / 惯性）且未钉住末尾。
+  静止时后台挂载 chunk 会实测出与估算不同的高度，改变视口上方文档高度；而贴底的重新
+  定位只能发生在 post-frame 回调里（晚于 paint），于是每帧都先画出偏移后的画面再弹回，
+  表现为打开后持续上下抖动。
+- **chunked 模式的预取只在尾部**：视口下方多挂 overscan + 填充的 chunk 是安全的——
+  它们都在偏移之下，实测高度变化只影响 `paddingBottom`，不会移动已画出的内容。
+  视口上方则相反：挂载一个未测量的 chunk 就是把估算换成实测，`paddingTop` 一变，
+  整屏内容立刻平移（日志里单次偏差可达数百到数千 px），宿主只能在下一帧事后纠正。
+  因此 chunked 模式下 `aboveOverscan` 恒为 0，填充也只向 `lastIndex` 方向扩展；
+  用户向上滚动时，chunk 只在真正进入视口时才挂载。retain 保留的、已经测量过的上方
+  chunk 不受影响（它们不再产生纠正）。
+- **钉住末尾时不做任何预取**：`suppressMeasureScrollCorrection`（stick-to-end /
+  锚点恢复）为 true 时 overscan 取 0，只挂可见尾部窗口。
+- **开闸后不再按冷启动预算裁剪窗口**：`clampUnmeasuredMounts` 只用于未开闸的冷打开，
+  否则用户滚到历史深处时窗口会被截断在视口之内，滚动变得一顿一顿。
 - 新增 `MountBudget`（ai_message_ui 内部）：
   - 用 `SchedulerBinding.addTimingsCallback` 维护最近帧 build+raster 的 p90；
   - `hasHeadroom`（p90 < 软预算，默认 12 ms）时允许继续填充，超预算暂停；

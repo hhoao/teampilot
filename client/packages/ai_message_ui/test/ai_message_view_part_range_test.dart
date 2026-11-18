@@ -105,4 +105,64 @@ void main() {
     await tester.pump();
     expect(find.text('Message cancelled'), findsOneWidget);
   });
+
+  testWidgets('offsets render only their own characters of a text part', (
+    tester,
+  ) async {
+    const long = AiMessage(
+      id: 'a2',
+      role: AiRole.assistant,
+      parts: [AiTextPart(text: 'alpha beta gamma')],
+    );
+    await tester.pumpWidget(
+      _harness(
+        long,
+        const AiPartRange(start: 0, end: 1, startOffset: 6, endOffset: 10),
+      ),
+    );
+    await tester.pump();
+    final parts = tester.widget<AiMessageParts>(find.byType(AiMessageParts));
+    expect((parts.parts.single as AiTextPart).text, 'beta');
+  });
+
+  testWidgets('chrome ignores slices that end or continue inside a part', (
+    tester,
+  ) async {
+    const incomplete = AiMessage(
+      id: 'a3',
+      role: AiRole.assistant,
+      status: AiMessageStatus.cancelled,
+      parts: [AiTextPart(text: 'one two three four')],
+    );
+
+    // Head slice: banner, no action bar.
+    await tester.pumpWidget(
+      _harness(incomplete, const AiPartRange(start: 0, end: 1, endOffset: 8)),
+    );
+    await tester.pump();
+    expect(find.text('Message cancelled'), findsOneWidget);
+    expect(find.text('10:00'), findsNothing);
+
+    // Middle slice: no banner, no action bar.
+    await tester.pumpWidget(
+      _harness(
+        incomplete,
+        const AiPartRange(start: 0, end: 1, startOffset: 8, endOffset: 14),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Message cancelled'), findsNothing);
+    expect(find.text('10:00'), findsNothing);
+
+    // Tail slice: action bar, banner stays with the head.
+    await tester.pumpWidget(
+      _harness(
+        incomplete,
+        const AiPartRange(start: 0, end: 1, startOffset: 14),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Message cancelled'), findsNothing);
+    expect(find.text('10:00'), findsOneWidget);
+  });
 }

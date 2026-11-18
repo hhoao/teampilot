@@ -104,7 +104,42 @@ void main() {
     expect(log.built.any((k) => k.startsWith('a0#')), isTrue);
   });
 
-  testWidgets('allowFill stays closed, then fills one chunk per frame', (
+  testWidgets('a pinned open never mounts slices at rest', (tester) async {
+    // Short parts put every slice's estimate far below its 400 px body, so a
+    // single background mount would grow the document above the viewport and
+    // paint a frame at a shifted offset (the reported open bounce).
+    final controller = ScrollController();
+    final log = _ChunkLog();
+    final allowFill = ValueNotifier(true);
+    await tester.pumpWidget(
+      _harness(
+        messages: [_user('u0'), _bigAssistant('a0', 300), _user('u1')],
+        controller: controller,
+        log: log,
+        allowFill: allowFill,
+        anchorEnd: true,
+        chunkTargetNodes: 2,
+      ),
+    );
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final settled = log.built.length;
+    expect(settled, lessThanOrEqualTo(6));
+    // No overscan ring above the visible tail: the head slice is not mounted.
+    expect(log.built, isNot(contains('a0#0')));
+
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(
+      log.built.length,
+      settled,
+      reason: 'the pinned open kept filling above the viewport: ${log.built}',
+    );
+  });
+
+  testWidgets('fill stays closed at rest, then advances while scrolling', (
     tester,
   ) async {
     final controller = ScrollController();
@@ -116,21 +151,87 @@ void main() {
         controller: controller,
         log: log,
         allowFill: allowFill,
-        anchorEnd: true,
+        stickToEnd: false,
       ),
     );
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 16));
     }
+    // Cold anchored window, then the head window once pixels are known.
     final closed = log.built.length;
-    expect(closed, lessThanOrEqualTo(4));
+    expect(closed, lessThanOrEqualTo(8));
 
+    // Gate open but nothing is moving: the overscan ring mounts once, then the
+    // window must stop growing — background fill here measures slices offscreen
+    // while the reader sits still.
     allowFill.value = true;
-    for (var i = 0; i < 40; i++) {
+    for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 16));
     }
-    expect(log.built.length, greaterThan(closed));
+    final armed = log.built.length;
+    expect(armed, lessThanOrEqualTo(closed + 10));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(log.built.length, armed);
+
+    // A real scroll is the signal that background growth is safe.
+    final gesture = await tester.startGesture(const Offset(300, 300));
+    await gesture.moveBy(const Offset(0, -40));
+    await tester.pump();
+    for (var i = 0; i < 40; i++) {
+      await gesture.moveBy(const Offset(0, -2));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await gesture.up();
+    expect(log.built.length, greaterThan(armed));
     expect(log.built.any((k) => k == 'a0#0'), isTrue);
+  });
+
+  testWidgets('arming the fill gate adds at most one unmeasured slice', (
+    tester,
+  ) async {
+    final controller = ScrollController();
+    final log = _ChunkLog();
+    final allowFill = ValueNotifier(false);
+    await tester.pumpWidget(
+      _harness(
+        messages: [_user('u0'), _bigAssistant('a0', 300), _user('u1')],
+        controller: controller,
+        log: log,
+        allowFill: allowFill,
+        stickToEnd: false,
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final closed = log.built.length;
+
+    // Arming fills the overscan ring below the viewport, but a ring of cold
+    // slices must not land in one frame: each sliced chunk is only measured
+    // post-frame, so mounting the whole ring in one build pays all of their
+    // layout before paint. The fill walks measured slices freely and spreads
+    // cold ones one per frame.
+    allowFill.value = true;
+    var previous = log.built.length;
+    var maxPerFrame = 0;
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      final added = log.built.length - previous;
+      if (added > maxPerFrame) maxPerFrame = added;
+      previous = log.built.length;
+    }
+    expect(
+      log.built.length,
+      greaterThan(closed),
+      reason: 'arming the gate mounted nothing',
+    );
+    expect(
+      maxPerFrame,
+      lessThanOrEqualTo(2),
+      reason: 'one frame mounted $maxPerFrame slices: ${log.built.sublist(closed)}',
+    );
   });
 
   testWidgets('a far jump with the gate shut mounts only the new window', (

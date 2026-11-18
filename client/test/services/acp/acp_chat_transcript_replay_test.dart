@@ -308,6 +308,78 @@ void main() {
     ]);
   });
 
+  test('async decode replays on a background isolate', () async {
+    final jsonl = encodeAcpChatTranscript([
+      const AiMessage(
+        id: 'acp-u-1',
+        role: AiRole.user,
+        parts: [AiTextPart(text: 'hi')],
+      ),
+      AiMessage(
+        id: 'acp-a-1',
+        role: AiRole.assistant,
+        parts: const [
+          AiReasoningPart(text: 'thinking'),
+          AiTextPart(text: 'answer'),
+          AiToolCallPart(
+            toolCallId: 'TodoWrite',
+            toolName: 'TodoWrite',
+            category: AiToolCallCategory.task,
+            status: AiToolCallStatus.complete,
+            args: {
+              'todos': [
+                {'id': 'a', 'content': 'Task A', 'status': 'pending'},
+              ],
+            },
+          ),
+        ],
+      ),
+    ]);
+
+    final decoded = await decodeAcpChatTranscriptResultAsync(jsonl);
+
+    expect(decoded.messages, hasLength(2));
+    final parts = decoded.messages.last.parts;
+    expect((parts[0] as AiReasoningPart).text, 'thinking');
+    expect((parts[1] as AiTextPart).text, 'answer');
+    expect(
+      (parts[2] as AiToolCallPart).args?['todos'],
+      [
+        {'id': 'a', 'content': 'Task A', 'status': 'pending'},
+      ],
+    );
+  });
+
+  test('transcripts above the inline threshold decode off-isolate', () async {
+    // The small payload above travels the inline branch. This one crosses
+    // [kAcpInlineDecodeBytes] so Isolate.run actually runs and its result
+    // (including decoded tool args) has to survive the isolate boundary.
+    final bigText = 'x' * (kAcpInlineDecodeBytes + 64);
+    final jsonl = encodeAcpChatTranscript([
+      AiMessage(
+        id: 'acp-a-big',
+        role: AiRole.assistant,
+        parts: [
+          AiTextPart(text: bigText),
+          const AiToolCallPart(
+            toolCallId: 'read-1',
+            toolName: 'Read',
+            status: AiToolCallStatus.complete,
+            args: {'path': '/tmp/a', 'offset': 3},
+          ),
+        ],
+      ),
+    ]);
+    expect(jsonl.length, greaterThan(kAcpInlineDecodeBytes));
+
+    final decoded = await decodeAcpChatTranscriptResultAsync(jsonl);
+
+    expect(decoded.messages, hasLength(1));
+    final parts = decoded.messages.single.parts;
+    expect((parts[0] as AiTextPart).text, bigText);
+    expect((parts[1] as AiToolCallPart).args?['path'], '/tmp/a');
+  });
+
   test('round-trips generate_image filePath in args', () {
     final original = [
       AiMessage(

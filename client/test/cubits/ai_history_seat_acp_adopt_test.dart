@@ -154,6 +154,23 @@ void main() {
     },
   );
 
+  test('re-adopting an unchanged transcript does not emit', () async {
+    seat.markExternalLoading();
+    seat.adoptExternalMessages(nMessages(4));
+    var emissions = 0;
+    final sub = seat.stream.listen((_) => emissions++);
+    addTearDown(sub.cancel);
+
+    // The poll re-parses the file, so equal content arrives as new instances.
+    seat.adoptExternalMessages(nMessages(4));
+    await Future<void>.delayed(Duration.zero);
+    expect(emissions, 0);
+
+    seat.adoptExternalMessages(nMessages(5));
+    await Future<void>.delayed(Duration.zero);
+    expect(emissions, 1);
+  });
+
   test('mergeExternalMessages replaces by id and appends new ids', () {
     seat.markExternalLoading();
     seat.adoptExternalMessages(nMessages(3));

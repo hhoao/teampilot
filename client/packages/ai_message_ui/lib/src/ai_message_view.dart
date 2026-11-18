@@ -152,16 +152,20 @@ class _AiMessageViewState extends State<AiMessageView> {
     final scheme = Theme.of(context).colorScheme;
     final message = widget.message;
     final raw = widget.partRange;
-    final start = (raw?.start ?? 0).clamp(0, message.parts.length);
-    final end = (raw?.end ?? message.parts.length).clamp(
+    final total = message.parts.length;
+    final start = (raw?.start ?? 0).clamp(0, total);
+    final end = (raw?.end ?? total).clamp(start, total);
+    final startOffset = raw?.startOffset ?? 0;
+    final endOffset = raw?.endOffset ?? -1;
+    final isFirstSlice = raw?.startsAtMessageStart ?? true;
+    final isLastSlice = end >= total && endOffset < 0;
+    final visibleParts = _sliceParts(
+      message.parts,
       start,
-      message.parts.length,
+      end,
+      startOffset,
+      endOffset,
     );
-    final isFirstSlice = start == 0;
-    final isLastSlice = end >= message.parts.length;
-    final visibleParts = isFirstSlice && isLastSlice
-        ? message.parts
-        : message.parts.sublist(start, end);
     final parts = AiMessageRoleScope(
       role: message.role,
       child: AiMessageStreamingScope(
@@ -193,7 +197,9 @@ class _AiMessageViewState extends State<AiMessageView> {
       padding: EdgeInsets.only(
         top:
             (isUser && isFirstSlice ? aiTheme.userMessageTopInset : 0) +
-            (isFirstSlice ? 0 : aiTheme.partSpacing),
+            // A slice continuing inside a text part is the same paragraph
+            // block: no inter-part gap belongs between the two halves.
+            (isFirstSlice || startOffset > 0 ? 0 : aiTheme.partSpacing),
         bottom: (actionsUnderBubble || !isLastSlice)
             ? 0
             : aiTheme.messageSpacing,
@@ -298,6 +304,44 @@ class _AiMessageViewState extends State<AiMessageView> {
       child: body,
     );
   }
+}
+
+/// Applies [AiPartRange] offsets: slices of an oversized text part render only
+/// their own characters, so consecutive slices read as one continuous block.
+List<AiMessagePart> _sliceParts(
+  List<AiMessagePart> parts,
+  int start,
+  int end,
+  int startOffset,
+  int endOffset,
+) {
+  final fullRange = start == 0 && startOffset == 0 && end >= parts.length;
+  if (fullRange && endOffset < 0) return parts;
+  final out = parts.sublist(start, end);
+  if (out.isEmpty) return out;
+  if (out.length == 1) {
+    if (out.single case final AiTextPart part) {
+      final from = startOffset.clamp(0, part.text.length);
+      final to = endOffset < 0
+          ? part.text.length
+          : endOffset.clamp(from, part.text.length);
+      out[0] = AiTextPart(text: part.text.substring(from, to));
+    }
+    return out;
+  }
+  if (startOffset > 0 && out.first is AiTextPart) {
+    final text = (out.first as AiTextPart).text;
+    out[0] = AiTextPart(
+      text: text.substring(startOffset.clamp(0, text.length)),
+    );
+  }
+  if (endOffset >= 0 && out.last is AiTextPart) {
+    final text = (out.last as AiTextPart).text;
+    out[out.length - 1] = AiTextPart(
+      text: text.substring(0, endOffset.clamp(0, text.length)),
+    );
+  }
+  return out;
 }
 
 class _StatusBanner extends StatelessWidget {

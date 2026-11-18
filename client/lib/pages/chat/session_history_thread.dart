@@ -919,8 +919,9 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     // while the turn streams, so the newest reasoning line stays visible. Once
     // assistant prose starts, the turn ends, or history is opened cold, fold
     // back to the summary row.
-    final isFirstSlice = range.start == 0;
-    final isLastSlice = range.end >= ai.parts.length;
+    final isFirstSlice = range.startsAtMessageStart;
+    final isLastSlice = range.end >= ai.parts.length && range.endOffset < 0;
+    final wholeMessage = isFirstSlice && isLastSlice;
     final liveThinkingTail =
         ai.id == realTipId &&
         _liveTurnActive(widget.liveChrome) &&
@@ -937,9 +938,9 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       locale: Localizations.localeOf(context).languageCode,
     );
     final messageChild = AiMessageView(
-      key: ValueKey('${ai.id}@${range.start}'),
+      key: ValueKey('${ai.id}@${range.start}+${range.startOffset}'),
       message: ai,
-      partRange: isFirstSlice && isLastSlice ? null : range,
+      partRange: wholeMessage ? null : range,
       timestampText: timestampText,
       actionBarHoverEnabled: _hoverEffectsEnabled,
       actionBarReveal:
@@ -1093,7 +1094,8 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
   /// Opens the viewport fill gate ([VirtualThreadViewport.allowFill]).
   ///
   /// Arming is one-way: once the user has scrolled (or the open idle window
-  /// elapsed) the loaded window keeps filling in the background.
+  /// elapsed) the viewport may fill — but only while a scroll is actually in
+  /// progress, so nothing grows above the viewport at rest.
   void _armFill() {
     if (_fillArmed) return;
     _fillArmTimer?.cancel();
@@ -1480,8 +1482,23 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
   /// offset stays put. A scroll-controller listener only fires on offset
   /// changes, so that growth reaches the host through metrics alone.
   bool _onScrollMetrics(ScrollMetricsNotification notification) {
-    if (!_stickToEnd || !_foreground) return false;
+    // Nested scrollables (reasoning auto-follow, tool output panes) report
+    // their own metrics; only the transcript's metrics move the tip.
+    if (notification.depth != 0) return false;
     final metrics = notification.metrics;
+    // The offset only changes on scroll ticks, so a streamed append below the
+    // viewport grows the extent without refreshing the reading gap. Record the
+    // current gap when the extent *grew* (the last tick's baseline is the
+    // pre-growth extent): a shrink may have clamped the offset to the new tip,
+    // and its post-clamp gap says nothing about where the reader was — the
+    // pre-clamp gap is what a measure correction restores, see
+    // [_moveOffsetForMeasureDelta].
+    if (_pendingMeasureCorrection == null &&
+        metrics.maxScrollExtent > _extentBaseline + _bottomEpsilon &&
+        metrics.pixels + _bottomEpsilon >= _lastPixels) {
+      _gapFromEnd = math.max(0.0, metrics.maxScrollExtent - metrics.pixels);
+    }
+    if (!_stickToEnd || !_foreground) return false;
     if (metrics.maxScrollExtent - metrics.pixels <= _bottomEpsilon) {
       return false;
     }

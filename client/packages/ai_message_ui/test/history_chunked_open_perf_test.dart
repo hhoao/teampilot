@@ -76,14 +76,14 @@ AiMessage _tailReasoningBigMessage() {
   return AiMessage(id: 'a2', role: AiRole.assistant, parts: parts);
 }
 
-/// Nodes per slice is [kChunkTargetNodes] (24), so 1229 parts cannot legitimately
+/// Nodes per slice is [kChunkTargetNodes] (12), so 1229 parts cannot legitimately
 /// collapse into a handful of slices. This fixture chunks into 26 slices today;
 /// 20 is far above "one chunk per turn" while loose enough to survive chunk-size
 /// tuning. Deliberately *not* derived from `buildMessageChunks`.
 const int _minExpectedSlices = 20;
 
-/// The fill mounts one slice per frame (26 here) plus measurement / budget
-/// backoff slack.
+/// The fill mounts one slice per frame (with measurement / budget backoff
+/// slack) and has to walk the whole message from the opened window.
 const int _maxFillFrames = 400;
 
 /// Every distinct part `[start, end)` the recorded ranges cover.
@@ -151,11 +151,16 @@ void _expectExactPartition(List<AiPartRange> ranges, int partsLength) {
 /// `allowFill` must not hand the viewport new message objects (that would
 /// invalidate cached bodies and re-invoke the builder for a rebuild production
 /// never does).
+///
+/// [pinned] models the host's stick-to-end pin ([suppressMeasureScrollCorrection]
+/// stays true until the user scrolls). Flipping it to false is the user's first
+/// scroll releasing the pin — the only regime where the fill advances.
 Future<List<AiPartRange>> _pumpOpenHarness(
   WidgetTester tester,
   AiMessage assistant, {
   required ScrollController controller,
   required ValueNotifier<bool> allowFill,
+  ValueNotifier<bool>? pinned,
 }) async {
   // A builder-invocation counter cannot prove "all slices mounted": the user
   // message also routes here and one slice may never mount.
@@ -168,6 +173,9 @@ Future<List<AiPartRange>> _pumpOpenHarness(
     ),
     assistant,
   ];
+  final listenable = pinned == null
+      ? allowFill
+      : Listenable.merge([allowFill, pinned]);
 
   await tester.pumpWidget(
     MaterialApp(
@@ -175,9 +183,9 @@ Future<List<AiPartRange>> _pumpOpenHarness(
         height: 800,
         child: SingleChildScrollView(
           controller: controller,
-          child: ValueListenableBuilder<bool>(
-            valueListenable: allowFill,
-            builder: (_, allow, __) => VirtualThreadViewport(
+          child: ListenableBuilder(
+            listenable: listenable,
+            builder: (_, __) => VirtualThreadViewport(
               messages: messages,
               scrollController: controller,
               anchorEnd: true,
@@ -185,8 +193,8 @@ Future<List<AiPartRange>> _pumpOpenHarness(
               estimateHeight: 100,
               mountTurns: true,
               fillDataWindow: true,
-              allowFill: allow,
-              suppressMeasureScrollCorrection: true,
+              allowFill: allowFill.value,
+              suppressMeasureScrollCorrection: pinned?.value ?? true,
               messageBuilder: (_, m) =>
                   SizedBox(height: 100, child: Text(m.id)),
               chunkMessageBuilder: (_, m, range) {
@@ -206,6 +214,26 @@ Future<List<AiPartRange>> _pumpOpenHarness(
   return assistantRanges;
 }
 
+/// Holds a drag — the only regime in which the fill may advance — until
+/// [ranges] tile the whole message. The pointer moves just enough to start the
+/// drag activity and then rests: the fill walks one slice per frame, while a
+/// moving scroll would keep moving the visible window away from it.
+Future<void> _fillByScrolling(
+  WidgetTester tester, {
+  required List<AiPartRange> ranges,
+  required int partsLength,
+}) async {
+  final gesture = await tester.startGesture(const Offset(300, 400));
+  await gesture.moveBy(const Offset(0, -40));
+  await tester.pump();
+  for (var frame = 0; frame < _maxFillFrames; frame++) {
+    await tester.pump(const Duration(milliseconds: 16));
+    if (_partitionsExactly(ranges, partsLength)) break;
+  }
+  await gesture.up();
+  await tester.pump();
+}
+
 void main() {
   testWidgets('1229-part turn opens without mounting it whole', (tester) async {
     final assistant = _realisticBigMessage();
@@ -213,14 +241,17 @@ void main() {
 
     final controller = ScrollController();
     final allowFill = ValueNotifier(false);
+    final pinned = ValueNotifier(true);
     addTearDown(controller.dispose);
     addTearDown(allowFill.dispose);
+    addTearDown(pinned.dispose);
 
     final assistantRanges = await _pumpOpenHarness(
       tester,
       assistant,
       controller: controller,
       allowFill: allowFill,
+      pinned: pinned,
     );
 
     // Open frame, observed after first layout. Route through the chunk builder
@@ -248,11 +279,27 @@ void main() {
 
     final openFrameParts = _coveredParts(assistantRanges);
 
+    // The gate opens while the thread is still pinned: nothing may mount, or
+    // the post-paint re-pin paints a shifted frame (the open bounce).
     allowFill.value = true;
-    for (var frame = 0; frame < _maxFillFrames; frame++) {
+    for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 16));
-      if (_partitionsExactly(assistantRanges, partsLength)) break;
     }
+    expect(
+      _coveredParts(assistantRanges),
+      openFrameParts,
+      reason: 'the pinned open filled above the viewport: $assistantRanges',
+    );
+
+    // The user's first scroll releases the pin and wakes the fill. The open
+    // ranges stay logged: those slices keep their cached bodies and are not
+    // rebuilt when the fill walks back over them.
+    pinned.value = false;
+    await _fillByScrolling(
+      tester,
+      ranges: assistantRanges,
+      partsLength: partsLength,
+    );
 
     final slices = _distinctSorted(assistantRanges);
     expect(
@@ -295,14 +342,17 @@ void main() {
 
     final controller = ScrollController();
     final allowFill = ValueNotifier(false);
+    final pinned = ValueNotifier(true);
     addTearDown(controller.dispose);
     addTearDown(allowFill.dispose);
+    addTearDown(pinned.dispose);
 
     final assistantRanges = await _pumpOpenHarness(
       tester,
       assistant,
       controller: controller,
       allowFill: allowFill,
+      pinned: pinned,
     );
 
     // The open frame stays bounded here too (viewport + 1 chunk): the tail run
@@ -319,11 +369,24 @@ void main() {
           'open frame mounted more than viewport + 1 chunk: $assistantRanges',
     );
 
+    // Pinned at the end: the tail window stops mounting until a real scroll.
+    final openFrameParts = _coveredParts(assistantRanges);
     allowFill.value = true;
-    for (var frame = 0; frame < _maxFillFrames; frame++) {
+    for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 16));
-      if (_partitionsExactly(assistantRanges, partsLength)) break;
     }
+    expect(
+      _coveredParts(assistantRanges),
+      openFrameParts,
+      reason: 'the pinned open filled above the viewport: $assistantRanges',
+    );
+
+    pinned.value = false;
+    await _fillByScrolling(
+      tester,
+      ranges: assistantRanges,
+      partsLength: partsLength,
+    );
 
     final slices = _distinctSorted(assistantRanges);
     expect(

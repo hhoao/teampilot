@@ -44,6 +44,7 @@ import 'acp_seat_message_sync.dart';
 import 'session_chat_voice_controller.dart';
 import '../../services/chat/conversation/follow_up/follow_up_queue.dart';
 import '../../services/chat/conversation/history/acp_seat_transcript_reader.dart';
+import '../../services/io/filesystem.dart';
 import '../../services/ssh/ssh_connection_gate.dart';
 import '../../services/chat/conversation/history/ai_history_live_refresh_controller.dart';
 import '../../services/chat/conversation/history/failed_message_store.dart';
@@ -193,6 +194,14 @@ class _SessionChatViewState extends State<SessionChatView> {
   /// against re-reading the file on every refresh/rebuild for an unattached
   /// runtime (history-only open, reclaimed runtime).
   String? _acpSnapshotSeatKey;
+  FsStat? _acpSnapshotStat;
+
+  /// Seat key of the transcript read currently in flight, if any.
+  ///
+  /// The 2s poll can overlap a slow read; letting both finish lets an older
+  /// snapshot adopt last while the newer stamp is already stored, freezing the
+  /// view until the file changes again.
+  String? _acpSnapshotReadKey;
   Timer? _acpSnapshotPoll;
   StreamSubscription<SessionContentInvalidation>? _contentInvalidationSub;
   StreamSubscription<SessionContentStreamChunk>? _contentStreamSub;
@@ -382,57 +391,93 @@ class _SessionChatViewState extends State<SessionChatView> {
       selectedMemberId: widget.selectedMemberId,
     );
     if (!force && _acpSnapshotSeatKey == key) return;
+    if (_acpSnapshotSeatKey != key) _acpSnapshotStat = null;
     _acpSnapshotSeatKey = key;
     // A reclaimed runtime leaves its transcript on the seat; re-reading the
     // file would only replace identical content and drop pendings. A poll must
     // bypass this because the file may have grown after the first snapshot.
     if (!force && seat.loadedMessages.isNotEmpty) return;
-    if (!force) seat.markExternalLoading();
-    List<AiMessage>? messages;
+    // The poll can overlap a slow read; overlapping reads could land out of
+    // order (an older snapshot adopting last with the newest stamp already
+    // stored), freezing the view until the file changes again.
+    if (_acpSnapshotReadKey == key) return;
+    _acpSnapshotReadKey = key;
     try {
-      messages = await AcpSeatTranscriptReader(storage: homeStorageOf(context))
-          .load(
-            session: source,
-            memberId: widget.selectedMemberId,
-            personal: isAcpChatSession(source),
+      if (!force) seat.markExternalLoading();
+      final reader = AcpSeatTranscriptReader(storage: homeStorageOf(context));
+      final personal = isAcpChatSession(source);
+      // A poll re-reads and decodes the whole transcript; on a large session
+      // that costs about a second per tick. The file only changes when a turn
+      // lands, so an unchanged stamp (size + mtime) skips the read entirely.
+      // The stamp is captured before the read: content newer than the stamp is
+      // re-read by the next poll, older content is never skipped. Seeding it on
+      // the first load also spares the first poll a redundant full decode.
+      FsStat? stamp;
+      try {
+        stamp = await reader.stat(
+          session: source,
+          memberId: widget.selectedMemberId,
+          personal: personal,
+        );
+      } on Object {
+        stamp = null;
+      }
+      if (force &&
+          seat.loadedMessages.isNotEmpty &&
+          stamp != null &&
+          sameAcpSnapshotStamp(stamp, _acpSnapshotStat)) {
+        return;
+      }
+      List<AiMessage>? messages;
+      try {
+        messages = await reader.load(
+          session: source,
+          memberId: widget.selectedMemberId,
+          personal: personal,
+        );
+      } on Object catch (error, stackTrace) {
+        _acpSnapshotStat = null;
+        if (isSshProfileDown(error)) {
+          // The poll will retry after the coordinator brings the gate up; the
+          // cached transcript stays on screen meanwhile.
+          appLogger.d(
+            '[acp-history] transcript snapshot waiting for transport '
+            'session=${widget.session.sessionId} '
+            'member=${widget.selectedMemberId}',
+            error: error,
+            stackTrace: stackTrace,
           );
-    } on Object catch (error, stackTrace) {
-      if (isSshProfileDown(error)) {
-        // The poll will retry after the coordinator brings the gate up; the
-        // cached transcript stays on screen meanwhile.
-        appLogger.d(
-          '[acp-history] transcript snapshot waiting for transport '
-          'session=${widget.session.sessionId} '
-          'member=${widget.selectedMemberId}',
-          error: error,
-          stackTrace: stackTrace,
-        );
-      } else {
-        appLogger.w(
-          '[acp-history] transcript snapshot read failed '
-          'session=${widget.session.sessionId} '
-          'member=${widget.selectedMemberId}',
-          error: error,
-          stackTrace: stackTrace,
-        );
+        } else {
+          appLogger.w(
+            '[acp-history] transcript snapshot read failed '
+            'session=${widget.session.sessionId} '
+            'member=${widget.selectedMemberId}',
+            error: error,
+            stackTrace: stackTrace,
+          );
+        }
       }
-    }
-    // The runtime may have attached while the read was in flight — it owns the
-    // transcript from then on (and may already have newer live turns).
-    if (!mounted || _seat != seat || widget.acpRuntime != null) return;
-    final hasContent = seat.loadedMessages.isNotEmpty;
-    // On a mobile SSH home the poll reads the transcript remotely: a dropped
-    // connection (or a transient empty/missing snapshot) is not "no messages".
-    // Publishing an empty snapshot would wipe the thread the user is reading;
-    // keep the cached transcript and let the next poll retry. Only a cold,
-    // non-forced seat releases its loading state with an empty snapshot.
-    if (messages == null || (messages.isEmpty && hasContent)) {
-      if (!force && !hasContent) {
-        seat.adoptExternalMessages(const <AiMessage>[]);
+      if (messages != null) _acpSnapshotStat = stamp;
+      // The runtime may have attached while the read was in flight — it owns
+      // the transcript from then on (and may already have newer live turns).
+      if (!mounted || _seat != seat || widget.acpRuntime != null) return;
+      final hasContent = seat.loadedMessages.isNotEmpty;
+      // On a mobile SSH home the poll reads the transcript remotely: a dropped
+      // connection (or a transient empty/missing snapshot) is not "no
+      // messages". Publishing an empty snapshot would wipe the thread the user
+      // is reading; keep the cached transcript and let the next poll retry.
+      // Only a cold, non-forced seat releases its loading state with an empty
+      // snapshot.
+      if (messages == null || (messages.isEmpty && hasContent)) {
+        if (!force && !hasContent) {
+          seat.adoptExternalMessages(const <AiMessage>[]);
+        }
+        return;
       }
-      return;
+      seat.adoptExternalMessages(messages);
+    } finally {
+      if (_acpSnapshotReadKey == key) _acpSnapshotReadKey = null;
     }
-    seat.adoptExternalMessages(messages);
   }
 
   Future<void> _loadWorkspaceProjectBundle() async {

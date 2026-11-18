@@ -72,7 +72,7 @@ class AcpChatTranscriptWriter {
   Future<List<AiMessage>> loadMessages() async {
     await _pending;
     final raw = await _fs.readString(path);
-    final result = decodeAcpChatTranscriptResult(raw);
+    final result = await decodeAcpChatTranscriptResultAsync(raw);
     if ((raw != null && raw.trim().isNotEmpty) && result.messages.isEmpty) {
       appLogger.w('[acp-transcript] ignored unreadable transcript path=$path');
     }

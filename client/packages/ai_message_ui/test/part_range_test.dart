@@ -12,6 +12,17 @@ void main() {
     expect(a, isNot(const AiPartRange(start: 2, end: 6)));
   });
 
+  test('offsets distinguish slices of the same part', () {
+    const head = AiPartRange(start: 0, end: 1, endOffset: 40);
+    const tail = AiPartRange(start: 0, end: 1, startOffset: 40);
+    const whole = AiPartRange(start: 0, end: 1);
+    expect(head, isNot(tail));
+    expect(head, isNot(whole));
+    expect(head.startsAtMessageStart, isTrue);
+    expect(tail.startsAtMessageStart, isFalse);
+    expect(whole.startsAtMessageStart, isTrue);
+  });
+
   test('grouped node part counts cover every part exactly once', () {
     final parts = <AiMessagePart>[
       const AiReasoningPart(text: 'r1'),

@@ -942,6 +942,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
     if (isClosed) return;
     // Cubit ids (`acp-u-<uuid>`) never match PTY pending ids (`pending:<uuid>`).
     // Rematching a leftover landing overlay would paint a second user bubble.
+    final hadPendings = _pendingQueue.isNotEmpty;
     _dropAllPendings(removePersisted: true);
     _cliMessages = List.unmodifiable(messages);
     final sessionId = state.sessionId ?? '';
@@ -960,6 +961,8 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
     );
     final oldLength = _allMessages.length;
     final oldVisible = _visibleCount;
+    final unchanged =
+        messages.length == oldLength && _sameMessageInstances(_allMessages, messages);
     _allMessages = messages;
     final newLength = _allMessages.length;
     _committedLength = newLength;
@@ -972,7 +975,24 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
       _emitEmptyOrPendingReady(sessionId, memberId);
       return;
     }
+    // The ACP poll re-reads the whole transcript every couple of seconds. When
+    // nothing changed, emitting a fresh state would rebuild every open chat
+    // view for nothing — and several seats polling at the same tick would land
+    // their rebuilds in one frame.
+    if (unchanged && !hadPendings) return;
     _emitReadyWindow(sessionId, memberId);
+  }
+
+  /// Whether [next] holds exactly the instances already in [previous].
+  ///
+  /// [reuseHistoryMessageIdentity] returns the previous instance for every
+  /// content-equal message, so identity here means "the transcript did not
+  /// change".
+  bool _sameMessageInstances(List<AiMessage> previous, List<AiMessage> next) {
+    for (var i = 0; i < next.length; i++) {
+      if (!identical(next[i], previous[i])) return false;
+    }
+    return true;
   }
 
   /// Merges changed message patches by id without dropping the rest of the

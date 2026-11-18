@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 
 import 'package:ai_message_core/ai_message_core.dart';
 
@@ -165,6 +166,26 @@ AcpTranscriptDecodeResult decodeAcpChatTranscriptResult(String? jsonl) {
 
 List<AiMessage> decodeAcpChatTranscript(String? jsonl) =>
     decodeAcpChatTranscriptResult(jsonl).messages;
+
+/// Transcripts below this size decode inline: the isolate round trip costs
+/// more than the parse, and widget tests pump fake time that an isolate's
+/// completion never reaches.
+const int kAcpInlineDecodeBytes = 256 * 1024;
+
+/// [decodeAcpChatTranscriptResult] on a background isolate.
+///
+/// A long session's transcript reaches tens of MB; replaying its JSON costs
+/// about a second, and the chat poll runs it while the transcript is on screen
+/// (once per commit after the stat-stamp check). Decoding off the UI isolate
+/// leaves the frame loop free while the new snapshot lands.
+Future<AcpTranscriptDecodeResult> decodeAcpChatTranscriptResultAsync(
+  String? jsonl,
+) async {
+  if (jsonl == null || jsonl.length < kAcpInlineDecodeBytes) {
+    return decodeAcpChatTranscriptResult(jsonl);
+  }
+  return Isolate.run(() => decodeAcpChatTranscriptResult(jsonl));
+}
 
 /// Result of folding a v2 delta into an already-loaded transcript.
 final class AcpChatTranscriptDeltaResult {
