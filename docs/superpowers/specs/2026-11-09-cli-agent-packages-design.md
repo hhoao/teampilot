@@ -5687,3 +5687,25 @@ prompt 家族剩下唯一的卡点仍是 `ConfigProfileDelegate`，按 §89.23 �
 **ACP 家族 9/9 完成。**
 
 - 定向 `acp` + `cli/cursor` → **+327 全绿**。
+
+### 89.31 第二十六刀：opencode → history 10/10、usage 8/8
+
+最后一个跨家族的阻塞点。
+
+`native_session_id` 里有两处宿主特判：
+
+```dart
+if (fs is! Filesystem) return null;          // 端口值必须是宿主真 fs
+if (fs is LocalFilesystem) { …live DB… } else { …snapshot… }
+```
+
+第一处其实多余——快照路径只用 `readBytes` / `stat`（都是端口方法），删掉即可。
+第二处换成钩子 `AgentHostHooks.isLocalFileSystem`（宿主装 `fs is LocalFilesystem`，
+默认 false = 走安全的复制路径）。
+
+`sqlite_worker_pool`（402 行，纯 `dart:isolate` + sqlite3 + meta）原样进包，
+opencode 包加 `sqlite3` / `sqlite3_connection_pool` / `path` / `meta` / `ai_message_core` 依赖。
+
+**history 10/10、usage 8/8 完成。**
+
+- 定向 `cli/opencode` + `chat/session` + `chat/conversation` → **+632 全绿**。
