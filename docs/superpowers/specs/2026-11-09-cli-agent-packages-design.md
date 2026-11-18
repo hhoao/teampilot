@@ -5549,3 +5549,38 @@ claude 的 provider/team_roster、app 的 launch builder 都在用，属于跨 C
 `LocalFilesystem`）。
 
 - 定向 `cli` + `chat/launch` → **+1871 全绿**；全量 **+12974 全绿**。
+
+### 89.23 prompt 家族的墙：`ConfigProfileDelegate`
+
+试着把 10 个 prompt 搬走，发现全部卡在同一处：
+
+```dart
+// registry/capabilities/prompt_capability.dart（真实现，不是 facade）
+abstract interface class PromptCapability implements CliCapability {
+  Future<PromptMaterializeResult> materialize(
+    PromptMaterializeContext ctx, { required PromptDocument document });
+}
+
+class PromptMaterializeContext {
+  final ConfigProfileDelegate? paths;   // ← 卡点
+  final LaunchProfileScope? scope;
+  ...
+}
+```
+
+`ConfigProfileDelegate extends ConfigProfilePaths`，而 `ConfigProfilePaths` 用
+`Filesystem` / `RuntimeLayout`（app 的 508 行宿主路径模型）。
+
+下一刀应该做**接口/实现拆分**，而不是整个搬：
+
+| 类型 | 处置 |
+|---|---|
+| `ConfigProfilePaths` | 进 api，`Filesystem` → `AgentWritableFileSystem` |
+| `ConfigProfileDelegate` | 进 api（纯接口） |
+| `LaunchProfileScope` + `resolveLaunchProfileScope` | 进 api（`config_profile_scope.dart` 已基本无宿主依赖，只需去掉 `ClaudeTeamRosterService.safeClaudePathSegment` 那一处 —— 可以把这个纯函数下沉 common） |
+| `ConfigProfileContext`（实现） | 留在 app |
+
+`RuntimeLayout` 先不搬：它在 `ConfigProfilePaths` 里只作为 `layout` getter 的返回类型，
+可以把该 getter 拆到实现类上，或用 api 的小接口替代。
+
+已先行下沉 `ContributionOrigin` / `ResourceOriginKind`（零依赖的纯类型，10 个 prompt 都要）。
