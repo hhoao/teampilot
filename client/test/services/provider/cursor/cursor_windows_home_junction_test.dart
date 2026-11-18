@@ -7,11 +7,21 @@ import 'package:teampilot/services/chat/launch/staging/manifest/manifest_executo
 import 'package:teampilot/services/chat/launch/staging/manifest/manifest_filesystem.dart';
 import 'package:teampilot/services/cli/cursor/provider/cursor_session_config_dir.dart';
 import 'package:teampilot/services/cli/cursor/provider/cursor_windows_home_junction.dart';
+import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/storage/windows_cli_runtime_junction.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 
 void main() {
+  // The host installs these in AppAgentPorts.build; the junction reads them
+  // through AgentHostHooks so it can live in api.
+  setUpAll(() {
+    AgentHostHooks.diskFileSystem = (fs) =>
+        fs is Filesystem ? filesystemDisk(fs) : fs;
+    AgentHostHooks.isSymlinkStat = (stat) => stat is FsStat && stat.isSymlink;
+  });
+
   group('WindowsCliRuntimeJunction', () {
     const cursorSpec = WindowsCliRuntimeJunctionSpec(
       toolId: 'cursor',

@@ -29,6 +29,10 @@ final class WindowsCliRuntimeJunctionSpec {
 /// Windows-only junction helper for isolated CLI runtime homes that would
 /// exceed `MAX_PATH` under the canonical TeamPilot session tree.
 ///
+/// Two behaviours come from the host through [AgentHostHooks]
+/// (`diskFileSystem`, `isSymlinkStat`); the host installs them at boot, and
+/// tests that exercise migration must install them in `setUpAll` too.
+///
 /// Physical layout:
 /// `%LOCALAPPDATA%/com.hhoa.teampilot/cli-runtime-homes/{toolId}/{hash}/{homeSegment}`
 abstract final class WindowsCliRuntimeJunction {
@@ -194,7 +198,10 @@ abstract final class WindowsCliRuntimeJunction {
     }
   }
 
-  static Future<void> _removePhysicalTree(AgentWritableFileSystem fs, String physicalHome) {
+  static Future<void> _removePhysicalTree(
+    AgentWritableFileSystem fs,
+    String physicalHome,
+  ) {
     return () async {
       try {
         await fs.removeRecursive(physicalHome);
@@ -242,7 +249,9 @@ abstract final class WindowsCliRuntimeJunction {
     if (!overlayStat.exists || !overlayStat.isDirectory) return;
     if (await _isJunctionTo(fs, canonicalHome, physicalHome)) return;
 
-    final diskStat = await AgentHostHooks.diskFileSystem(fs).stat(canonicalHome);
+    final diskStat = await AgentHostHooks.diskFileSystem(
+      fs,
+    ).stat(canonicalHome);
     if (diskStat.exists && diskStat.isDirectory) {
       final probe = spec.occupancyProbeRelativePath?.trim() ?? '';
       if (probe.isNotEmpty) {
