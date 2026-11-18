@@ -9,6 +9,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  ai_message_core:
+    path: ../../ai_message_core
+  path: ^1.9.0
   acpd:
     path: ../../acpd/packages/acpd
   teampilot_agent_api:

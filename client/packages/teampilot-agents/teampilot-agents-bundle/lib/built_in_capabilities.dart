@@ -18,6 +18,7 @@ library;
 export 'package:teampilot_agent_antigravity/teampilot_agent_antigravity.dart'
     show
         AntigravityAcpCapability,
+        AntigravityAiHistoryCapability,
         AntigravityAcpTranslator,
         AntigravityHookWriter,
         AntigravityMcpCapability,
@@ -42,6 +43,7 @@ export 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart'
 export 'package:teampilot_agent_codex/teampilot_agent_codex.dart'
     show
         CodexAcpAuth,
+        CodexAiHistoryCapability,
         CodexAcpAuthSource,
         CodexAcpCapability,
         CodexAcpTranslator,

@@ -7,6 +7,7 @@ import 'session_usage.dart';
 import 'acp.dart';
 import 'hook_support.dart';
 import 'hook_writer.dart';
+import 'ai_history_capability.dart';
 
 @TeampilotAgent(
   id: 'antigravity',
@@ -24,6 +25,7 @@ final class AntigravityAgentDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => const [
+    AntigravityAiHistoryCapability(),
     AntigravityHookWriter(),
     AntigravityAcpCapability(),
     AntigravitySessionUsageCapability(),

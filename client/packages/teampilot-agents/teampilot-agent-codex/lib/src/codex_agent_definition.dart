@@ -9,6 +9,7 @@ import 'session_usage.dart';
 import 'acp.dart';
 import 'hook_support.dart';
 import 'hook_writer.dart';
+import 'ai_history_capability.dart';
 
 @TeampilotAgent(
   id: 'codex',
@@ -26,6 +27,7 @@ final class CodexAgentDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => const [
+    CodexAiHistoryCapability(),
     CodexHookWriter(),
     CodexAcpCapability(),
     CodexSessionUsageCapability(),
