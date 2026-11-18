@@ -75,6 +75,12 @@ export 'package:teampilot_agent_cursor/teampilot_agent_cursor.dart'
     show
         CursorChatInteraction,
         CursorHookWriter,
+        CursorAuthArtifacts,
+        cursorTerminalStillRunning,
+        cursorSubagentTranscriptEnded,
+        CursorBackgroundLivenessProbe,
+        CursorAcpCapability,
+        CursorAcpTranslator,
         SharedToolCallResolvers,
         AiHistoryCapability,
         isCursorResultMissing,

@@ -17,3 +17,6 @@ export 'src/terminal_file.dart';
 export 'src/terminal_tool_result_enricher.dart';
 export 'src/tool_call_resolvers.dart';
 export 'src/cursor_launch_environment.dart';
+export 'src/acp.dart';
+export 'src/acp_background_liveness.dart';
+export 'src/cursor_auth_artifacts.dart';

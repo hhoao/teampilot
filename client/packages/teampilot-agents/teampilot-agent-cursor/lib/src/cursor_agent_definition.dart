@@ -9,6 +9,7 @@ import 'hook_writer.dart';
 import 'team_behavior.dart';
 import 'prompt.dart';
 import 'ai_history_capability.dart';
+import 'acp.dart';
 
 @TeampilotAgent(
   id: 'cursor',
@@ -26,6 +27,7 @@ final class CursorAgentDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => const [
+    CursorAcpCapability(),
     CursorAiHistoryCapability(),
     CursorPromptCapability(),
     CursorTeamBehavior(),

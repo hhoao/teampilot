@@ -39,6 +39,14 @@ abstract final class AgentHostHooks {
   /// `AgentFileStat` deliberately has no link notion (most backends do not);
   /// the host installs a classifier that understands its own stat type.
   static bool Function(AgentFileStat stat) isSymlinkStat = (_) => false;
+
+  /// The host's real-disk filesystem, for capability code that must write
+  /// outside any injected (possibly remote or overlay) backend.
+  static AgentWritableFileSystem Function() localFileSystem =
+      _noLocalFileSystem;
+
+  static AgentWritableFileSystem _noLocalFileSystem() =>
+      throw UnsupportedError('The host did not install a local filesystem');
 }
 
 /// Logger that drops everything; the default before the host installs one.
