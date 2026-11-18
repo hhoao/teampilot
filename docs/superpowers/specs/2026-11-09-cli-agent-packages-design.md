@@ -5674,3 +5674,16 @@ prompt 家族剩下唯一的卡点仍是 `ConfigProfileDelegate`，按 §89.23 �
 `locateCursorTranscriptPath`），要连函数一起抓。
 
 - 定向 `cli` + `chat/session` → **+1933 全绿**。
+
+### 89.30 第二十五刀：cursor ACP（ACP 9/9 收官）
+
+卡点只有一个：`fs ?? LocalFilesystem()`——能力在没拿到 fs 时要退回宿主真磁盘。
+
+新增钩子 `AgentHostHooks.localFileSystem`（宿主在 `AppAgentPorts.build` 装
+`LocalFilesystem.new`；包在宿主未启动时调用会抛 `UnsupportedError`，而不是静默降级）。
+
+随后进包：cursor `acp`、`acp_background_liveness`（探针）、`cursor_auth_artifacts`。
+
+**ACP 家族 9/9 完成。**
+
+- 定向 `acp` + `cli/cursor` → **+327 全绿**。
