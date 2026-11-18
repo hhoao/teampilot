@@ -10,6 +10,11 @@ on:
         description: "Git ref to build (branch / tag / sha). Leave empty for current."
         required: false
         default: ""
+      preview:
+        description: "Publish a prerelease. Does not replace the Latest release."
+        required: false
+        type: boolean
+        default: false
 
 defaults:
   run:
@@ -21,13 +26,54 @@ env:
   TEAMPILOT_GITHUB_OAUTH_CLIENT_ID: ${{ secrets.TEAMPILOT_GITHUB_OAUTH_CLIENT_ID }}
 
 jobs:
+  plan:
+    name: Decide release channel
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.channel.outputs.tag }}
+      prerelease: ${{ steps.channel.outputs.prerelease }}
+      make_latest: ${{ steps.channel.outputs.make_latest }}
+      publish: ${{ steps.channel.outputs.publish }}
+      sha: ${{ steps.channel.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref || github.ref }}
+          fetch-depth: 0
+          submodules: false
+
+      - name: Resolve tag and channel
+        id: channel
+        # Workflow defaults run inside client/. This step reads the repo root.
+        working-directory: ${{ github.workspace }}
+        env:
+          RELEASE_EVENT: ${{ github.event_name }}
+          RELEASE_REF: ${{ github.ref }}
+          RELEASE_REF_NAME: ${{ github.ref_name }}
+          RELEASE_INPUT_REF: ${{ github.event.inputs.ref }}
+          RELEASE_PREVIEW: ${{ github.event.inputs.preview }}
+        run: |
+          set -euo pipefail
+          version=$(grep -E '^version:' client/pubspec.yaml | head -1 | sed 's/version:[[:space:]]*//')
+          export PUBSPEC_VERSION="$version"
+          export TAGS
+          TAGS="$(git tag -l)"
+          bash .github/scripts/release_channel.sh >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "Resolved release channel:"
+          cat "$GITHUB_OUTPUT"
+
   build-linux:
     name: Build Linux (deb + AppImage)
+    needs: plan
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.inputs.ref || github.ref }}
+          # Depth 1 asks GitHub for each submodule commit as a shallow ref.
+          # That fails when the commit is not a branch tip.
+          fetch-depth: 0
           submodules: recursive
 
       - uses: dtolnay/rust-toolchain@stable
@@ -93,11 +139,15 @@ jobs:
 
   build-macos:
     name: Build macOS (DMG)
+    needs: plan
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.inputs.ref || github.ref }}
+          # Depth 1 asks GitHub for each submodule commit as a shallow ref.
+          # That fails when the commit is not a branch tip.
+          fetch-depth: 0
           submodules: recursive
 
       - uses: dtolnay/rust-toolchain@stable
@@ -108,6 +158,9 @@ jobs:
           cache: true
 
       - uses: ./.github/actions/apply-flutter-patches
+
+      - name: Install OpenSSL 3
+        run: brew install openssl@3
 
       - name: Install fastforge + appdmg
         working-directory: .
@@ -156,11 +209,15 @@ jobs:
 
   build-windows:
     name: Build Windows (MSIX + EXE + ZIP)
+    needs: plan
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.inputs.ref || github.ref }}
+          # Depth 1 asks GitHub for each submodule commit as a shallow ref.
+          # That fails when the commit is not a branch tip.
+          fetch-depth: 0
           submodules: recursive
 
       - uses: dtolnay/rust-toolchain@stable
@@ -225,6 +282,21 @@ jobs:
             throw 'Missing repository secret TEAMPILOT_GITHUB_OAUTH_CLIENT_ID'
           }
 
+      # The Windows crypto shim links a static OpenSSL. The runner image has
+      # vcpkg, but not this triplet, until we install it.
+      - name: Install OpenSSL (vcpkg static)
+        shell: pwsh
+        run: |
+          $root = if ($env:VCPKG_INSTALLATION_ROOT) { $env:VCPKG_INSTALLATION_ROOT } else { 'C:\vcpkg' }
+          & "$root\vcpkg.exe" install openssl:x64-windows-static
+          $prefix = Join-Path $root 'installed\x64-windows-static'
+          $header = Join-Path $prefix 'include\openssl\evp.h'
+          if (-not (Test-Path -LiteralPath $header)) {
+            throw "OpenSSL headers missing: $header"
+          }
+          "OPENSSL_ROOT_DIR=$prefix" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "OPENSSL_USE_STATIC_LIBS=TRUE" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
       # Use pwsh (not bash): dart pub global shims are fastforge.bat on Windows;
       # Git Bash does not resolve .bat → "fastforge: command not found".
       - name: Package Windows (ZIP + MSIX)
@@ -286,19 +358,24 @@ jobs:
 
   build-android:
     name: Build Android (APK arm + arm64)
+    needs: plan
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.inputs.ref || github.ref }}
+          # Depth 1 asks GitHub for each submodule commit as a shallow ref.
+          # That fails when the commit is not a branch tip.
+          fetch-depth: 0
           submodules: recursive
 
       - uses: dtolnay/rust-toolchain@stable
 
+      # AGP 9.3 lint calls List.removeLast. JDK 17 does not have that method.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
 
       - uses: subosito/flutter-action@v2
         with:
@@ -353,11 +430,8 @@ jobs:
 
   release:
     name: Publish GitHub Release
-    needs: [build-linux, build-macos, build-windows, build-android]
-    if: >-
-      startsWith(github.ref, 'refs/tags/') ||
-      (github.event_name == 'workflow_dispatch' &&
-       startsWith(github.event.inputs.ref, 'v'))
+    needs: [plan, build-linux, build-macos, build-windows, build-android]
+    if: needs.plan.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -367,6 +441,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ needs.plan.outputs.sha }}
           fetch-depth: 0
 
       - uses: actions/download-artifact@v4
@@ -430,6 +505,17 @@ jobs:
               sys.exit(1)
           PY
 
+      - name: Point notes at this release tag
+        run: |
+          set -euo pipefail
+          tag="${{ needs.plan.outputs.tag }}"
+          sha="${{ needs.plan.outputs.sha }}"
+          if ! git rev-parse -q --verify "refs/tags/${tag}" >/dev/null; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$tag" -m "Release $tag" "$sha"
+          fi
+
       - name: Generate release notes (Conventional Commits)
         id: git-cliff
         uses: orhun/git-cliff-action@v4
@@ -442,7 +528,10 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.ref || github.ref_name }}
+          tag_name: ${{ needs.plan.outputs.tag }}
+          target_commitish: ${{ needs.plan.outputs.sha }}
+          prerelease: ${{ needs.plan.outputs.prerelease == 'true' }}
+          make_latest: ${{ needs.plan.outputs.make_latest }}
           files: release-files/*
           body_path: ${{ steps.git-cliff.outputs.changelog }}
           fail_on_unmatched_files: true

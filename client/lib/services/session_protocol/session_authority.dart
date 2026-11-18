@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import '../../utils/logging/logger.dart';
+import '../attention/attention_event.dart';
+import '../attention/attention_log.dart';
 import 'session_control_port.dart';
 import 'session_models.dart';
 
@@ -12,13 +14,37 @@ import 'session_models.dart';
 /// results. It never touches PTYs directly; control goes through
 /// [SessionControlPort].
 final class SessionAuthority {
-  SessionAuthority({
-    required this.authorityId,
+  factory SessionAuthority({
+    required String authorityId,
     required SessionControlPort controlPort,
     int? epoch,
+    AttentionLog? attentionLog,
+    DateTime Function()? clock,
+  }) {
+    final resolvedEpoch =
+        attentionLog?.epoch ?? epoch ?? DateTime.now().millisecondsSinceEpoch;
+    return SessionAuthority._(
+      authorityId: authorityId,
+      controlPort: controlPort,
+      epoch: resolvedEpoch,
+      attentionLog: attentionLog ??
+          AttentionLog(
+            authorityId: authorityId,
+            epoch: resolvedEpoch,
+            clock: clock,
+          ),
+      clock: clock,
+    );
+  }
+
+  SessionAuthority._({
+    required this.authorityId,
+    required SessionControlPort controlPort,
+    required this.epoch,
+    required AttentionLog attentionLog,
     DateTime Function()? clock,
   }) : _controlPort = controlPort,
-       epoch = epoch ?? DateTime.now().millisecondsSinceEpoch,
+       _attentionLog = attentionLog,
        _clock = clock ?? DateTime.now;
 
   final String authorityId;
@@ -32,6 +58,11 @@ final class SessionAuthority {
   final Map<String, int> _contentSeq = {};
   final Map<String, int> _contentDeltaSeq = {};
   final Map<String, int> _sessionListRevisions = {};
+  final Map<String, Map<String, SessionOperation>> _operations = {};
+
+  /// Finished operations stay readable this long so a reconnecting client can
+  /// still learn the outcome instead of losing it.
+  static const operationRetention = Duration(minutes: 5);
 
   final StreamController<SessionDelta> _deltas =
       StreamController<SessionDelta>.broadcast();
@@ -41,14 +72,16 @@ final class SessionAuthority {
       StreamController<SessionContentDelta>.broadcast();
   final StreamController<SessionListDelta> _sessionLists =
       StreamController<SessionListDelta>.broadcast();
-  final StreamController<SessionAttention> _attention =
-      StreamController<SessionAttention>.broadcast();
+
+  final AttentionLog _attentionLog;
+
+  AttentionLog get attentionLog => _attentionLog;
 
   Stream<SessionDelta> get deltas => _deltas.stream;
   Stream<SessionContentInvalidated> get content => _content.stream;
   Stream<SessionContentDelta> get contentDeltas => _contentDeltas.stream;
   Stream<SessionListDelta> get sessionLists => _sessionLists.stream;
-  Stream<SessionAttention> get attention => _attention.stream;
+  Stream<AttentionEvent> get attention => _attentionLog.appended;
 
   List<SessionSnapshot> snapshots() {
     final ids = _sessions.keys.toList()..sort();
@@ -68,6 +101,7 @@ final class SessionAuthority {
       epoch: epoch,
       revision: _revisions[sessionId] ?? 0,
       seats: ordered,
+      operations: _orderedOperations(sessionId),
       authorityId: authorityId,
       workspaceId: _workspaceIds[sessionId] ?? '',
     );
@@ -109,6 +143,7 @@ final class SessionAuthority {
       revision: revision,
       seats: normalized.values.toList()
         ..sort((a, b) => a.memberId.compareTo(b.memberId)),
+      operations: _orderedOperations(trimmed),
       workspaceId: _workspaceIds[trimmed] ?? '',
     );
     if (!_deltas.isClosed) _deltas.add(delta);
@@ -126,6 +161,7 @@ final class SessionAuthority {
     _contentSeq.clear();
     _contentDeltaSeq.clear();
     _sessionListRevisions.clear();
+    _operations.clear();
   }
 
   SessionDelta? removeSession(String sessionId) {
@@ -135,6 +171,7 @@ final class SessionAuthority {
     final workspaceId = _workspaceIds.remove(trimmed) ?? '';
     _contentDeltaSeq.removeWhere((key, _) => key.startsWith('$trimmed|'));
     _contentSeq.remove(trimmed);
+    _operations.remove(trimmed);
     final base = _revisions[trimmed] ?? 0;
     final revision = base + 1;
     _revisions[trimmed] = revision;
@@ -295,6 +332,10 @@ final class SessionAuthority {
       );
     }
     switch (intent.op) {
+      case 'turn.edit':
+        return _handleTurnEdit(intent, session);
+      case 'op.cancel':
+        return _handleOperationCancel(intent);
       case 'turn.cancel':
         final memberId = intent.memberId.trim();
         SessionSeatActivity? target;
@@ -349,6 +390,217 @@ final class SessionAuthority {
           code: 'unsupported_op',
         );
     }
+  }
+
+  Future<SessionIntentResult> _handleTurnEdit(
+    SessionIntent intent,
+    SessionSnapshot session,
+  ) async {
+    final opId = intent.operationId.trim();
+    final memberId = intent.memberId.trim();
+    final messageId = intent.userMessageId.trim();
+    final text = intent.text.trim();
+    if (opId.isEmpty || memberId.isEmpty || messageId.isEmpty || text.isEmpty) {
+      return SessionIntentResult(
+        id: intent.id,
+        status: SessionIntentStatus.rejected,
+        epoch: epoch,
+        revision: session.revision,
+        code: 'turn_edit_payload_invalid',
+      );
+    }
+    // A replayed intent (same client-generated opId) must not start a second
+    // restore: the caller only needs to know it was accepted.
+    if (session.operation(opId) != null) {
+      return SessionIntentResult(
+        id: intent.id,
+        status: SessionIntentStatus.applied,
+        epoch: epoch,
+        revision: session.revision,
+      );
+    }
+    SessionSeatActivity? seat;
+    for (final candidate in session.seats) {
+      if (candidate.memberId == memberId) {
+        seat = candidate;
+        break;
+      }
+    }
+    if (seat == null) {
+      return SessionIntentResult(
+        id: intent.id,
+        status: SessionIntentStatus.rejected,
+        epoch: epoch,
+        revision: session.revision,
+        code: 'seat_not_found',
+      );
+    }
+    final expectedTurn = intent.expectedTurnId?.trim() ?? '';
+    if (expectedTurn.isNotEmpty && (seat.turnId ?? '') != expectedTurn) {
+      return SessionIntentResult(
+        id: intent.id,
+        status: SessionIntentStatus.rejected,
+        epoch: epoch,
+        revision: session.revision,
+        code: 'turn_moved',
+      );
+    }
+    try {
+      await _controlPort.editTurn(
+        sessionId: intent.sessionId,
+        memberId: memberId,
+        operationId: opId,
+        userMessageId: messageId,
+        text: text,
+      );
+      return SessionIntentResult(
+        id: intent.id,
+        status: SessionIntentStatus.applied,
+        epoch: epoch,
+        revision: _revisions[intent.sessionId] ?? session.revision,
+      );
+    } on Object catch (error, stackTrace) {
+      appLogger.w(
+        '[session-authority] turn.edit failed session=${intent.sessionId} '
+        'member=$memberId op=$opId',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return SessionIntentResult(
+        id: intent.id,
+        status: SessionIntentStatus.rejected,
+        epoch: epoch,
+        revision: session.revision,
+        code: 'control_failed',
+        message: '$error',
+      );
+    }
+  }
+
+  Future<SessionIntentResult> _handleOperationCancel(SessionIntent intent) async {
+    final opId = intent.operationId.trim();
+    final session = snapshot(intent.sessionId);
+    final operation = opId.isEmpty ? null : session?.operation(opId);
+    if (operation == null) {
+      return SessionIntentResult(
+        id: intent.id,
+        status: SessionIntentStatus.noop,
+        epoch: epoch,
+        revision: session?.revision ?? _revisions[intent.sessionId] ?? 0,
+        code: 'unknown_operation',
+      );
+    }
+    if (operation.isTerminal) {
+      return SessionIntentResult(
+        id: intent.id,
+        status: SessionIntentStatus.noop,
+        epoch: epoch,
+        revision: session!.revision,
+        code: 'already_terminal',
+      );
+    }
+    try {
+      await _controlPort.cancelEdit(
+        sessionId: operation.sessionId,
+        memberId: operation.memberId,
+        operationId: opId,
+      );
+      return SessionIntentResult(
+        id: intent.id,
+        status: SessionIntentStatus.applied,
+        epoch: epoch,
+        revision: session!.revision,
+      );
+    } on Object catch (error, stackTrace) {
+      appLogger.w(
+        '[session-authority] op.cancel failed session=${operation.sessionId} '
+        'op=$opId',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return SessionIntentResult(
+        id: intent.id,
+        status: SessionIntentStatus.rejected,
+        epoch: epoch,
+        revision: session!.revision,
+        code: 'control_failed',
+        message: '$error',
+      );
+    }
+  }
+
+  List<SessionOperation> _orderedOperations(String sessionId) {
+    final ops = _operations[sessionId];
+    if (ops == null || ops.isEmpty) return const [];
+    final ordered = ops.values.toList()
+      ..sort((a, b) => a.startedAt.compareTo(b.startedAt));
+    return ordered;
+  }
+
+  void _pruneOperations(String sessionId) {
+    final ops = _operations[sessionId];
+    if (ops == null || ops.isEmpty) return;
+    final cutoff = _clock()
+        .subtract(operationRetention)
+        .millisecondsSinceEpoch;
+    ops.removeWhere(
+      (_, op) => op.isTerminal && op.updatedAt > 0 && op.updatedAt < cutoff,
+    );
+    if (ops.isEmpty) _operations.remove(sessionId);
+  }
+
+  String _operationKey(SessionOperation operation) => [
+    operation.kind,
+    operation.phase,
+    operation.errorCode,
+    operation.memberId,
+    operation.messageId,
+  ].join('|');
+
+  /// Merges one delegated operation into the session state and broadcasts it.
+  ///
+  /// Returns null when the session is unknown or the operation is unchanged, so
+  /// a phase recompute that produces the same value never spams the wire.
+  SessionDelta? publishOperation(SessionOperation operation) {
+    final sessionId = operation.sessionId.trim();
+    final seats = _sessions[sessionId];
+    if (seats == null) return null;
+    final ops = _operations.putIfAbsent(sessionId, () => {});
+    final now = _clock().millisecondsSinceEpoch;
+    final stored = SessionOperation(
+      id: operation.id,
+      kind: operation.kind,
+      sessionId: sessionId,
+      memberId: operation.memberId,
+      messageId: operation.messageId,
+      phase: operation.phase,
+      startedAt: operation.startedAt > 0 ? operation.startedAt : now,
+      // The authority owns the clock: retention must not depend on a device's
+      // timestamp (or on test fixtures).
+      updatedAt: now,
+      errorCode: operation.errorCode,
+    );
+    final previous = ops[stored.id];
+    if (previous != null && _operationKey(previous) == _operationKey(stored)) {
+      return null;
+    }
+    ops[stored.id] = stored;
+    _pruneOperations(sessionId);
+    final base = _revisions[sessionId] ?? 0;
+    final revision = base + 1;
+    _revisions[sessionId] = revision;
+    final delta = SessionDelta(
+      sessionId: sessionId,
+      epoch: epoch,
+      baseRevision: base,
+      revision: revision,
+      seats: seats.values.toList()
+        ..sort((a, b) => a.memberId.compareTo(b.memberId)),
+      operations: _orderedOperations(sessionId),
+      workspaceId: _workspaceIds[sessionId] ?? '',
+    );
+    if (!_deltas.isClosed) _deltas.add(delta);
+    return delta;
   }
 
   SessionContentInvalidated publishContentInvalidated({
@@ -415,23 +667,26 @@ final class SessionAuthority {
     return event;
   }
 
-  SessionAttention publishAttention({
+  Future<AttentionEvent> publishAttention({
     required String sessionId,
-    required String kind,
-    required String id,
+    required AttentionKind kind,
     String memberId = '',
     String? turnId,
+    String workspaceId = '',
+    String title = '',
+    String message = '',
+    Map<String, Object?> payload = const {},
   }) {
-    final event = SessionAttention(
-      id: id,
+    return _attentionLog.append(
       sessionId: sessionId,
-      kind: kind,
-      createdAt: _clock().toUtc(),
       memberId: memberId,
+      kind: kind,
       turnId: turnId,
+      workspaceId: workspaceId,
+      title: title,
+      message: message,
+      payload: payload,
     );
-    if (!_attention.isClosed) _attention.add(event);
-    return event;
   }
 
   Future<void> dispose() async {
@@ -439,7 +694,7 @@ final class SessionAuthority {
     await _content.close();
     await _contentDeltas.close();
     await _sessionLists.close();
-    await _attention.close();
+    await _attentionLog.close();
   }
 
   Map<String, SessionSeatActivity> _normalize(

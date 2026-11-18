@@ -13,7 +13,8 @@ import 'package:teampilot/cubits/ai_history_cubit.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/services/chat/session/chat_tab_store.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
-import 'package:teampilot/cubits/branch_edit_controller.dart';
+import 'package:teampilot/services/chat/rewind/edit/edit_operation.dart';
+import 'package:teampilot/services/chat/rewind/edit/seat_edit_coordinator.dart';
 import 'package:teampilot/cubits/cli_presets_cubit.dart';
 import 'package:teampilot/cubits/editor_cubit.dart';
 import 'package:teampilot/cubits/expert_hub_cubit.dart';
@@ -59,12 +60,14 @@ import '../../support/compose_field_test_utils.dart';
 /// field, so the mock must provide a real empty map instead of mocktail's
 /// implicit null.
 class _MockChatCubit extends Mock implements ChatCubit {
-  final BranchEditController _branchEdit = BranchEditController(
+  final SeatEditCoordinator _seatEdit = SeatEditCoordinator(
+    sessionId: 's1',
+    run: _noopRun,
     watchdog: Duration.zero,
   );
 
   @override
-  BranchEditController branchEditFor(String sessionId) => _branchEdit;
+  SeatEditCoordinator seatEditFor(String sessionId) => _seatEdit;
 
   @override
   Future<AppSession?> hydrateSessionDocument(
@@ -596,6 +599,39 @@ void main() {
     );
   });
 
+  testWidgets('a failed persisted-draft clear still delivers the message', (
+    tester,
+  ) async {
+    installTestHomeStorage(
+      filesystem: _FailingDraftClearFilesystem(),
+      paths: const AppPaths('/compose-draft-test'),
+      home: '/compose-draft-test',
+      cwd: '/compose-draft-test',
+    );
+    final session = _session('s-clear-fails');
+    var submitted = 0;
+    await pumpSession(
+      tester,
+      session: session,
+      onSubmit: (_) async {
+        submitted++;
+        return const HistoryContinueSubmitResult(
+          ok: true,
+          channel: HistoryContinueChannel.pty,
+        );
+      },
+    );
+
+    await enterComposeText(tester, 'send even if cleanup fails');
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
+    await tester.pumpAndSettle();
+
+    expect(submitted, 1);
+    expect(_composeField(tester).controller!.text, isEmpty);
+    expect(composeDraftCache.sessionDraft(session.sessionId), isNull);
+  });
+
   testWidgets('Retry redelivers a failed bubble through the session callback', (
     tester,
   ) async {
@@ -773,6 +809,19 @@ AppSession _session(String sessionId) => AppSession(
   createdAt: 1,
 );
 
+/// Fails only the empty-document write that a draft clear produces, so typing
+/// still persists and the submit-time persistent clear throws.
+class _FailingDraftClearFilesystem extends InMemoryFilesystem {
+  @override
+  Future<void> atomicWrite(String path, String content) {
+    if (path.endsWith('compose-drafts.json') &&
+        content.contains('"sessions":{}')) {
+      throw StateError('draft clear failed');
+    }
+    return super.atomicWrite(path, content);
+  }
+}
+
 ExtendedTextField _composeField(WidgetTester tester) =>
     composeFieldWidget(tester);
 
@@ -784,3 +833,12 @@ Future<void> _flushRealIo(WidgetTester tester, {int rounds = 6}) async {
     await tester.pump();
   }
 }
+
+Future<void> _noopRun({
+  required String sessionId,
+  required String memberId,
+  required String userMessageId,
+  required String text,
+  required void Function(EditPhase phase) onPhase,
+  required bool Function() aborted,
+}) async {}

@@ -27,6 +27,7 @@ import 'cubits/app_update_cubit.dart';
 import 'cubits/board_cubit.dart';
 import 'cubits/automation_cubit.dart';
 import 'cubits/ssh_connection_cubit.dart';
+import 'cubits/ssh_workload_profile_cubit.dart';
 import 'cubits/termux_cubit.dart';
 import 'cubits/chat_cubit.dart';
 import 'cubits/floating_workspace/floating_panel_visibility.dart';
@@ -47,6 +48,7 @@ import 'repositories/session_repository.dart';
 import 'repositories/workspace_project_config_repository.dart';
 import 'repositories/ssh_credential_store.dart';
 import 'repositories/ssh_known_host_repository.dart';
+import 'repositories/combined_ssh_profile_repository.dart';
 import 'repositories/ssh_profile_repository.dart';
 import 'router/app_router.dart';
 import 'services/cli/registry/cli_tool_registry_scope.dart';
@@ -92,6 +94,7 @@ import 'services/terminal/workspace_terminal_run_service.dart';
 import 'services/notification/desktop_system_notifier.dart';
 import 'services/notification/notification_recorder.dart';
 import 'services/notification/session_idle_notification_tap.dart';
+import 'widgets/notification/background_attention_keeper.dart';
 import 'widgets/notification/session_idle_notification_listener.dart';
 import 'widgets/ssh/ssh_connection_binder.dart';
 import 'widgets/termux/termux_work_ops_message_binder.dart';
@@ -614,6 +617,14 @@ void main() async {
                     RepositoryProvider<SshProfileRepository>.value(
                       value: shell.sshProfileRepo,
                     ),
+                    // Work-plane execution view (B-first + A-fallback point
+                    // lookup). Workspace folder/machine liveness resolves
+                    // `ssh:<id>` workload hosts through this; the A provider
+                    // above stays the device-local home-binding catalog for
+                    // Remote Connections / onboarding / pairing / the + menu.
+                    RepositoryProvider<CombinedSshProfileRepository>.value(
+                      value: shell.combinedSshProfileRepo,
+                    ),
                     RepositoryProvider<VaultService>.value(
                       value: shell.vaultService,
                     ),
@@ -782,6 +793,9 @@ void main() async {
                         value: shell.remoteDownloadCatalogCubit,
                       ),
                       BlocProvider.value(value: shell.sshProfileCubit),
+                      BlocProvider<SshWorkloadProfileCubit>.value(
+                        value: shell.sshWorkloadProfileCubit,
+                      ),
                       BlocProvider.value(value: shell.vaultCubit),
                       BlocProvider.value(value: shell.sshConnectionCubit),
                       BlocProvider.value(value: shell.termuxCubit),
@@ -797,8 +811,12 @@ void main() async {
                     child: CliToolRegistryScope(
                       registry: shell.cliToolRegistry,
                       child: SshConnectionBinder(
-                        child: const SessionIdleNotificationListener(
-                          child: ShortcutDispatcherHost(child: TeamPilotApp()),
+                        child: BackgroundAttentionKeeper(
+                          child: const SessionIdleNotificationListener(
+                            child: ShortcutDispatcherHost(
+                              child: TeamPilotApp(),
+                            ),
+                          ),
                         ),
                       ),
                     ),

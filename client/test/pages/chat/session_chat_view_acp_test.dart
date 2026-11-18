@@ -24,7 +24,8 @@ import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/cubits/session/acp/acp_chat_runtime_cubit.dart';
 import 'package:teampilot/services/chat/session/chat_tab_store.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
-import 'package:teampilot/cubits/branch_edit_controller.dart';
+import 'package:teampilot/services/chat/rewind/edit/edit_operation.dart';
+import 'package:teampilot/services/chat/rewind/edit/seat_edit_coordinator.dart';
 import 'package:teampilot/cubits/cli_presets_cubit.dart';
 import 'package:teampilot/cubits/editor_cubit.dart';
 import 'package:teampilot/cubits/expert_hub_cubit.dart';
@@ -91,12 +92,14 @@ class _FailingReadFilesystem extends InMemoryFilesystem {
 /// field, so the mock must provide a real empty map instead of mocktail's
 /// implicit null.
 class _MockChatCubit extends Mock implements ChatCubit {
-  final BranchEditController _branchEdit = BranchEditController(
+  final SeatEditCoordinator _seatEdit = SeatEditCoordinator(
+    sessionId: 's1',
+    run: _noopRun,
     watchdog: Duration.zero,
   );
 
   @override
-  BranchEditController branchEditFor(String sessionId) => _branchEdit;
+  SeatEditCoordinator seatEditFor(String sessionId) => _seatEdit;
 
   @override
   final Map<String, double> sessionScrollAnchors = {};
@@ -145,6 +148,9 @@ class _FakeAcpRuntime implements AcpSessionRuntimeApi {
       StreamController<AgentPermissionRequest>.broadcast();
   final clientRequestsController =
       StreamController<AcpPendingClientRequest>.broadcast();
+  final updatesController = StreamController<AcpSessionUpdate>.broadcast();
+
+  void emit(AcpSessionUpdate update) => updatesController.add(update);
 
   ({AgentPermissionReplyKind kind, AgentPermissionAlwaysOption? always})?
   lastAnswer;
@@ -179,7 +185,7 @@ class _FakeAcpRuntime implements AcpSessionRuntimeApi {
   final prompts = <String>[];
 
   @override
-  Stream<AcpSessionUpdate> get updates => const Stream.empty();
+  Stream<AcpSessionUpdate> get updates => updatesController.stream;
 
   @override
   Stream<AgentPermissionRequest> get permissionRequests =>
@@ -304,6 +310,9 @@ void main() {
     when(() => seat.markExternalLoading()).thenReturn(null);
     when(() => seat.adoptExternalMessages(any())).thenReturn(null);
     when(
+      () => seat.adoptExternalMessages(any(), dropPendings: false),
+    ).thenReturn(null);
+    when(
       () => seat.hydratePendingUsers(
         store: any(named: 'store'),
         workspaceId: any(named: 'workspaceId'),
@@ -350,6 +359,8 @@ void main() {
     bool memberWorking = false,
     InMemoryFollowUpQueueStore? followUpQueueStore,
     AppSession? hydratedSession,
+    bool routeActive = true,
+    ValueNotifier<bool>? routeActiveNotifier,
   }) async {
     final workspace = Workspace(
       workspaceId: 'ws-1',
@@ -423,6 +434,19 @@ void main() {
     ).thenReturn(seat);
 
     final theme = buildDarkTheme();
+    Widget buildView(bool active) => SessionChatView(
+      session: session,
+      workspace: workspace,
+      selectedMemberId: selectedMemberId,
+      acpRuntime: acpRuntime,
+      routeActive: active,
+      onSubmit:
+          onSubmit ??
+          (_) async => const HistoryContinueSubmitResult(
+            ok: true,
+            channel: HistoryContinueChannel.pty,
+          ),
+    );
     await tester.pumpWidget(
       MultiRepositoryProvider(
         providers: [
@@ -458,18 +482,12 @@ void main() {
               home: TpTheme(
                 data: TpThemeData.fromColorScheme(theme.colorScheme, scale: 1),
                 child: Scaffold(
-                  body: SessionChatView(
-                    session: session,
-                    workspace: workspace,
-                    selectedMemberId: selectedMemberId,
-                    acpRuntime: acpRuntime,
-                    onSubmit:
-                        onSubmit ??
-                        (_) async => const HistoryContinueSubmitResult(
-                          ok: true,
-                          channel: HistoryContinueChannel.pty,
+                  body: routeActiveNotifier == null
+                      ? buildView(routeActive)
+                      : ValueListenableBuilder<bool>(
+                          valueListenable: routeActiveNotifier,
+                          builder: (_, active, _) => buildView(active),
                         ),
-                  ),
                 ),
               ),
             ),
@@ -738,7 +756,10 @@ void main() {
         reason: 'ACP must never use the PTY transcript loader',
       );
       final adopted = verify(
-        () => seat.adoptExternalMessages(captureAny()),
+        () => seat.adoptExternalMessages(
+          captureAny(),
+          dropPendings: false,
+        ),
       ).captured;
       expect(adopted, isNotEmpty);
       final messages = adopted.last as List<AiMessage>;
@@ -753,7 +774,10 @@ void main() {
 
       expect(tester.takeException(), isNull);
       final adopted = verify(
-        () => seat.adoptExternalMessages(captureAny()),
+        () => seat.adoptExternalMessages(
+          captureAny(),
+          dropPendings: false,
+        ),
       ).captured;
       expect(adopted, isNotEmpty, reason: 'the loading state must be released');
       expect(adopted.last as List<AiMessage>, isEmpty);
@@ -784,6 +808,9 @@ void main() {
 
       expect(tester.takeException(), isNull);
       verifyNever(() => seat.adoptExternalMessages(any()));
+      verifyNever(
+        () => seat.adoptExternalMessages(any(), dropPendings: false),
+      );
     },
   );
 
@@ -808,6 +835,9 @@ void main() {
 
       expect(tester.takeException(), isNull);
       verifyNever(() => seat.adoptExternalMessages(any()));
+      verifyNever(
+        () => seat.adoptExternalMessages(any(), dropPendings: false),
+      );
     },
   );
 
@@ -1299,4 +1329,75 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(loads, isNotEmpty);
   });
+
+  testWidgets('an inactive ACP route defers runtime publishing to the seat', (
+    tester,
+  ) async {
+    final runtime = _FakeAcpRuntime();
+    final cubit = AcpChatRuntimeCubit(
+      runtime: runtime,
+      sessionId: 's1',
+      tool: CliTool.gemini,
+    );
+    addTearDown(() async {
+      await cubit.close();
+      await runtime.permissionsController.close();
+      await runtime.clientRequestsController.close();
+      await runtime.updatesController.close();
+    });
+    await tester.runAsync(() async {
+      await cubit.start(
+        executable: 'gemini',
+        sessionToolDir: '/tmp/tool',
+        workingDirectory: '/w',
+      );
+    });
+
+    final active = ValueNotifier<bool>(false);
+    addTearDown(active.dispose);
+    await pumpSession(
+      tester,
+      session: session('s1'),
+      acpRuntime: cubit,
+      routeActiveNotifier: active,
+    );
+    clearInteractions(seat);
+
+    await tester.runAsync(() async {
+      runtime.emit(
+        const AcpToolCallUpdate(
+          toolCallId: 't-bg',
+          title: 'Bash',
+          status: AcpToolCallStatus.inProgress,
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+    });
+    await tester.pump();
+
+    expect(cubit.state.messages, isNotEmpty, reason: 'the turn did stream');
+    verifyNever(() => seat.markExternalLoading());
+    verifyNever(() => seat.adoptExternalMessages(any()));
+    verifyNever(() => seat.adoptExternalMessages(any(), dropPendings: false));
+    verifyNever(() => seat.setAwaitingAssistant(any()));
+
+    active.value = true;
+    await tester.pumpAndSettle();
+
+    expect(
+      cubit.state.messages,
+      isNotEmpty,
+      reason: 'the activation catch-up publishes the missed state',
+    );
+    verify(() => seat.adoptExternalMessages(any())).called(greaterThan(0));
+  });
 }
+
+Future<void> _noopRun({
+  required String sessionId,
+  required String memberId,
+  required String userMessageId,
+  required String text,
+  required void Function(EditPhase phase) onPhase,
+  required bool Function() aborted,
+}) async {}

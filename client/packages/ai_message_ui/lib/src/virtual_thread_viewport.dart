@@ -68,14 +68,17 @@ class VirtualThreadViewport extends StatefulWidget {
     /// and rendered through this builder instead of [messageBuilder].
     this.chunkMessageBuilder,
 
-    /// Fill gate: when false, scheduling of the incremental fill is skipped, so
-    /// only the visible/overscan window is mounted (hosts open with this off).
-    /// In chunked mode an open gate still only fills while the list is being
-    /// scrolled and is not pinned to the end.
+    /// When false, [fillDataWindow] stops growing the mount window. Hosts pass
+    /// false while the viewport is offstage: it cannot lay out or paint there,
+    /// so extra mounted turns are pure deferred work for the return frame.
+    /// Growth resumes on the next build with `allowFill: true`. In chunked mode
+    /// an open gate still only fills while the list is being scrolled and is not
+    /// pinned to the end.
     this.allowFill = true,
 
     /// Cut point for [buildMessageChunks] — nodes per slice.
     this.chunkTargetNodes = kChunkTargetNodes,
+
 
     /// Injectable clock (tests); defaults to [DateTime.now].
     this.clock,

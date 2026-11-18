@@ -18,6 +18,19 @@ List<AiMessage> _messages(int count) {
   );
 }
 
+/// Alternating roles: consecutive assistant messages coalesce into one turn,
+/// so a same-role list would mount as a single giant turn body.
+List<AiMessage> _turnMessages(int count) {
+  return List.generate(
+    count,
+    (i) => AiMessage(
+      id: 'm$i',
+      role: i.isEven ? AiRole.user : AiRole.assistant,
+      parts: [AiTextPart(text: 'msg $i')],
+    ),
+  );
+}
+
 /// Mirrors how the workbench stacks open sessions: every host stays mounted,
 /// and the one that is not in front is wrapped in [TpKeepAliveLayer] +
 /// `TickerMode(enabled: false)` (see `KeepAliveSessionStack`).
@@ -95,6 +108,10 @@ double _messageTop(WidgetTester tester, String messageId) {
   );
   return (element.renderObject! as RenderBox).localToGlobal(Offset.zero).dy;
 }
+
+/// Messages currently mounted in the viewport, foreground or not.
+int _mountedMessages(WidgetTester tester) =>
+    find.byType(AiMessageView, skipOffstage: false).evaluate().length;
 
 void main() {
   testWidgets('backgrounded thread re-sticks to the tip when the tab returns', (
@@ -225,5 +242,72 @@ void main() {
     await _pumpFrames(tester);
 
     expect(_position(tester).pixels, closeTo(before, 2));
+  });
+
+  testWidgets('a backgrounded thread does not grow its mounted window', (
+    tester,
+  ) async {
+    final runtime = ExternalStoreAiThreadRuntime()
+      ..setMessages(_turnMessages(40));
+    await tester.pumpWidget(_harness(runtime: runtime, active: true));
+    await _pumpFrames(tester);
+
+    await tester.pumpWidget(_harness(runtime: runtime, active: false));
+    await _pumpFrames(tester);
+    final away = _mountedMessages(tester);
+
+    runtime.setMessages(_turnMessages(200));
+    await _pumpFrames(tester);
+
+    expect(
+      _mountedMessages(tester),
+      lessThanOrEqualTo(away + 16),
+      reason: 'a thread that is not in front cannot lay out or paint, so '
+          'mounting more turns only accumulates work for the return frame '
+          '(bounded by the retained window plus overscan on one edge)',
+    );
+  });
+
+  testWidgets('returning to the tab resumes filling below the viewport', (
+    tester,
+  ) async {
+    final runtime = ExternalStoreAiThreadRuntime()
+      ..setMessages(_turnMessages(200));
+    await tester.pumpWidget(_harness(runtime: runtime, active: true));
+    await _pumpFrames(tester);
+
+    // Read history mid-thread: at the tip the tail is fully mounted, so the
+    // fill has nothing left to do there — the window has to sit above the tip
+    // for the return to have room to grow.
+    _position(tester).jumpTo(600);
+    await _pumpFrames(tester, frames: 5);
+
+    await tester.pumpWidget(_harness(runtime: runtime, active: false));
+    await _pumpFrames(tester);
+    final away = _mountedMessages(tester);
+
+    await tester.pumpWidget(_harness(runtime: runtime, active: true));
+    await _pumpFrames(tester, frames: 5);
+
+    // Fill runs only while the list is moving — growth at rest lays out
+    // offscreen slices under a still picture — so the return is exercised with
+    // a slow drag. The tail behind the reader is what the fill walks, one
+    // slice per frame: a latched gate would stop at what actually became
+    // visible.
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(Scrollable).first),
+    );
+    for (var i = 0; i < 100; i++) {
+      await gesture.moveBy(const Offset(0, 2));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await gesture.up();
+    await _pumpFrames(tester, frames: 10);
+
+    expect(
+      _mountedMessages(tester),
+      greaterThan(away + 40),
+      reason: 'the gate must only defer while offstage',
+    );
   });
 }

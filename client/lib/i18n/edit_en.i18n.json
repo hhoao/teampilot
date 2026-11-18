@@ -1,9 +1,10 @@
 {
-  "edit": "Edit",
   "cancel": "Cancel",
+  "edit": "Edit",
   "memberSubtitle": "Edit provider, model, optional agent preset, and command arguments.",
   "modelTitle": "Edit {name: String}",
   "provider": "Edit provider",
+  "retry": "Retry",
   "send": "Send",
   "teamSubtitle": "Edit team identity, working directory, and launch order.",
   "userMessage": "Edit message",

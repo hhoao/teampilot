@@ -18,6 +18,57 @@ class SessionIdleNotificationService {
   final DesktopSystemNotifier _desktop;
   final NotificationRecorder? _recorder;
 
+  /// Records a remote authority's idle attention in the in-app center and,
+  /// when the user enabled the OS notification preference and is not looking
+  /// at that session, shows a system notification.
+  ///
+  /// Unlike [notifySessionsBecameIdle], the in-app record is never skipped:
+  /// the remote session may not be an open tab on this device, so the center
+  /// is the only place the user can find the event after the fact.
+  Future<void> notifyRemoteSessionIdle({
+    required String title,
+    required String message,
+    required String badge,
+    required String payload,
+    bool systemNotificationEnabled = true,
+    bool isViewingSession = false,
+  }) async {
+    _recorder?.record(
+      title: title,
+      message: message,
+      variant: TpToastVariant.success,
+      payload: payload,
+    );
+
+    if (!systemNotificationEnabled) {
+      appLogger.i('[session-idle-notify] remote skipped: disabled');
+      return;
+    }
+
+    try {
+      final focused = await _desktop.isAppFocused();
+      if (focused && isViewingSession) {
+        appLogger.i('[session-idle-notify] remote skipped: focused on session');
+        return;
+      }
+      await _desktop.showNotification(
+        title: title,
+        body: message,
+        subtitle: badge,
+        payload: payload,
+      );
+      appLogger.i(
+        '[session-idle-notify] remote shown title=$title focused=$focused',
+      );
+    } on Object catch (error, stackTrace) {
+      appLogger.w(
+        '[session-idle-notify] remote OS notification failed title=$title',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
   Future<void> notifySessionsBecameIdle({
     required Iterable<String> sessionIds,
     required List<AppSession> sessions,
