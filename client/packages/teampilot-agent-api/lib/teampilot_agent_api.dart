@@ -92,3 +92,6 @@ export 'src/resource/resource_assembly_error.dart';
 export 'src/resource/prompt_contribution_provider.dart';
 export 'src/host/windows_cli_runtime_junction.dart';
 export 'src/launch/session_runtime_paths.dart';
+export 'src/models/runtime_target.dart';
+export 'src/models/cli_preset.dart';
+export 'src/models/app_provider_config.dart';
