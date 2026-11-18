@@ -5709,3 +5709,27 @@ opencode 包加 `sqlite3` / `sqlite3_connection_pool` / `path` / `meta` / `ai_me
 **history 10/10、usage 8/8 完成。**
 
 - 定向 `cli/opencode` + `chat/session` + `chat/conversation` → **+632 全绿**。
+
+### 89.32 第二十七刀：provider 的模型层
+
+`ProviderCapability`（805 行）的 import 里有 16 个 app 模块，所以它得从**模型**往上搬。
+
+本轮进 api 的纯模型：
+
+| 文件 | 行数 |
+|---|---|
+| `RuntimeTarget`（+ `RuntimeKind` / `RemoteOs` / 3 个 id 解析函数） | 136 |
+| `CliPreset` | 113 |
+| `AppProviderConfig` | 266 |
+
+### 89.33 第二十八刀：catalog / skill / discoverable 模型
+
+`DiscoverableMember` 依赖 `DiscoverableTeam` → `Skill`/`SkillPackInstruction`/`CatalogTypes`，
+这一整串都是 Flutter/equatable 模型，一起进 api（共 ~1.2k 行）。
+
+至此 provider 的**模型层**完整落在 api；剩下的是服务层：
+`ConfigProfileService`、`ResourceProviderSet`、`CredentialBinding`、
+`RemoteCredentialMaterializer`、`ExtensionProvisioner` —— 这些才是 `ProviderCapability`
+真正的依赖，下一段单独处理。
+
+- 定向 `models` + `provider` + `team_hub` + `expert_hub` → **+634 全绿**。
