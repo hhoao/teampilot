@@ -90,3 +90,4 @@ export 'src/resource/prompt_document.dart';
 export 'src/resource/resource_assembly_result.dart';
 export 'src/resource/resource_assembly_error.dart';
 export 'src/resource/prompt_contribution_provider.dart';
+export 'src/host/windows_cli_runtime_junction.dart';

@@ -20,9 +20,25 @@ abstract final class AgentHostHooks {
   /// Whether a filesystem error means the transport died and must propagate
   /// instead of being read as "nothing there". `false` is correct for a
   /// local-only backend.
-  static bool Function(Object error) isTransportFailure = _neverTransportFailure;
+  static bool Function(Object error) isTransportFailure =
+      _neverTransportFailure;
 
   static bool _neverTransportFailure(Object error) => false;
+
+  /// Unwraps a write overlay so existence checks see the real disk.
+  ///
+  /// The app installs its overlay-aware version; identity is correct for a
+  /// backend without overlays.
+  static AgentFileSystem Function(AgentFileSystem fs) diskFileSystem =
+      _sameFileSystem;
+
+  static AgentFileSystem _sameFileSystem(AgentFileSystem fs) => fs;
+
+  /// Whether a stat describes a symlink rather than its target.
+  ///
+  /// `AgentFileStat` deliberately has no link notion (most backends do not);
+  /// the host installs a classifier that understands its own stat type.
+  static bool Function(AgentFileStat stat) isSymlinkStat = (_) => false;
 }
 
 /// Logger that drops everything; the default before the host installs one.

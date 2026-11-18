@@ -5,6 +5,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 import '../../../storage/home_storage.dart';
+import '../../../io/filesystem.dart';
 import '../../../storage/storage_failure.dart';
 import 'app_agent_logger.dart';
 
@@ -25,6 +26,9 @@ final class AppAgentPorts {
   static AgentPorts build({required HomeStorage storage}) {
     AgentLog.install(const AppAgentLogger());
     AgentHostHooks.isTransportFailure = isStorageTransportFailure;
+    AgentHostHooks.diskFileSystem = (fs) =>
+        fs is Filesystem ? filesystemDisk(fs) : fs;
+    AgentHostHooks.isSymlinkStat = (stat) => stat is FsStat && stat.isSymlink;
     return AgentPorts(
       fileSystem: storage.fs,
       logger: const AppAgentLogger(),
