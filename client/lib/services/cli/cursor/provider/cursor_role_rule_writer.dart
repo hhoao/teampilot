@@ -8,11 +8,13 @@ import 'cursor_home_layout.dart';
 /// Cursor has no `--system-prompt` flag; persona lives in an always-applied
 /// rule under the session fake HOME (simple and mixed).
 final class CursorRoleRuleWriter {
-  CursorRoleRuleWriter({required Filesystem fs, CursorHomeLayout? layout})
-    : _fs = fs,
-      _layout = layout ?? CursorHomeLayout(pathContext: fs.pathContext);
+  CursorRoleRuleWriter({
+    required AgentWritableFileSystem fs,
+    CursorHomeLayout? layout,
+  }) : _fs = fs,
+       _layout = layout ?? CursorHomeLayout(pathContext: fs.pathContext);
 
-  final Filesystem _fs;
+  final AgentWritableFileSystem _fs;
   final CursorHomeLayout _layout;
 
   /// Formats [body] as a Cursor rule with `alwaysApply: true` frontmatter.

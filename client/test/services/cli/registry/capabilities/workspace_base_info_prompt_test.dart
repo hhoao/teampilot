@@ -24,7 +24,7 @@ void main() {
   });
 
   test('compose remote section when ssh MCP injected', () {
-    final remote = WorkspaceRemoteFolderInfo.fromTarget(
+    final remote = WorkspaceRemoteFolderInfoTarget.fromTarget(
       SessionSshMcpTarget(
         profile: const SshProfile(
           id: 'home-server',

@@ -1,6 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show
+        WorkspaceBaseInfoPromptInputs,
+        WorkspaceRemoteFolderInfo,
+        WorkspaceRemoteFolderInfoTarget;
 import 'package:teampilot/models/ssh_profile.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/ssh/mcp/session_ssh_mcp_constants.dart';
@@ -14,46 +21,6 @@ import '../launch/cli_launch_arg_contribution.dart';
 import '../launch/cli_launch_arg_provider.dart';
 import '../launch/cli_launch_context.dart';
 import '../launch/workspace_access.dart';
-
-@immutable
-class WorkspaceRemoteFolderInfo {
-  const WorkspaceRemoteFolderInfo({
-    required this.profileId,
-    required this.name,
-    required this.endpoint,
-    required this.folderPaths,
-  });
-
-  factory WorkspaceRemoteFolderInfo.fromTarget(SessionSshMcpTarget target) {
-    final profile = target.profile;
-    return WorkspaceRemoteFolderInfo(
-      profileId: profile.id,
-      name: profile.name,
-      endpoint: '${profile.username}@${profile.host}:${profile.port}',
-      folderPaths: target.folderPaths,
-    );
-  }
-
-  final String profileId;
-  final String name;
-  final String endpoint;
-  final List<String> folderPaths;
-}
-
-@immutable
-class WorkspaceBaseInfoPromptInputs {
-  const WorkspaceBaseInfoPromptInputs({
-    this.sshMcpInjected = false,
-    this.remoteFolders = const [],
-    this.customPromptSections = const [],
-  });
-
-  static const empty = WorkspaceBaseInfoPromptInputs();
-
-  final bool sshMcpInjected;
-  final List<WorkspaceRemoteFolderInfo> remoteFolders;
-  final List<String> customPromptSections;
-}
 
 @immutable
 class WorkspaceSeatSnapshot {
@@ -75,7 +42,8 @@ class WorkspaceSeatSnapshot {
 List<WorkspaceRemoteFolderInfo> workspaceRemoteFoldersFromTargets(
   Iterable<SessionSshMcpTarget> targets,
 ) => [
-  for (final target in targets) WorkspaceRemoteFolderInfo.fromTarget(target),
+  for (final target in targets)
+    WorkspaceRemoteFolderInfoTarget.fromTarget(target),
 ];
 
 WorkspaceBaseInfoPromptInputs workspaceBaseInfoPromptInputs({
@@ -204,5 +172,18 @@ abstract base class WorkspaceBaseInfoCapabilityBase
         ),
       ),
     ];
+  }
+}
+
+/// Builds the prompt input from an SSH MCP target (host-side adaptation).
+extension WorkspaceRemoteFolderInfoTarget on WorkspaceRemoteFolderInfo {
+  static WorkspaceRemoteFolderInfo fromTarget(SessionSshMcpTarget target) {
+    final profile = target.profile;
+    return WorkspaceRemoteFolderInfo(
+      profileId: profile.id,
+      name: profile.name,
+      endpoint: '${profile.username}@${profile.host}:${profile.port}',
+      folderPaths: target.folderPaths,
+    );
   }
 }
