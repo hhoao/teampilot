@@ -6201,3 +6201,26 @@ decorate 表里登记、provider.dart 进包。
 - `PassthroughProviderFormDefaults`、`withCredentialBinding` 进 api（纯逻辑）
 - `SessionHomeMaterializer implements AgentCapability`（可按类型查）
 - `config_profile_service` 的优雅查找（未拆的 CLI 走 fallback，行为不变）
+
+### 89.46 第三十六刀：`decorate` 钩子 + gemini provider 进包（1/10）
+
+**钩子**（30 行）：`CliToolRegistry.decorate(cli, extra)` 用一个
+`_DecoratedCliTool` 包住已注册的 definition，把宿主能力追加到 `capabilities` 尾部。
+一个 CLI 仍然只有一条 registry 记录，`capability<T>()` 两半都能查到。
+
+**gemini 落地**（模板）：
+
+1. `materializeSessionHome` 从 `GeminiProviderCapability` 抽出，成为 app 侧的
+   `GeminiSessionHomeMaterializer`（`capabilities/provider_session_home.dart`）
+2. `provider.dart`（235 行）整文件进包
+3. `GeminiCliTool` 多一个 `sessionHomeMaterializer` 字段并放进 `capabilities`
+   —— **注意**：`config_profile_service` 读的是 `CliToolRegistry`，也就是遗留
+   `GeminiCliTool` 这条注册路径，所以 materializer 挂在这里就够；`decorate` 留给
+   以后"定义完全由包提供"的 CLI
+4. `config_profile_service` 优先按类型查 materializer，查不到再退回 `cap is …`，
+   未拆的 9 个 CLI 行为不变
+
+剩下 9 个按 §89.44 的顺序重复即可（antigravity → grok → codebuddy → qoder →
+codex → cursor → flashskyai → opencode → claude）。
+
+- 定向 `cli` + `chat/launch` + `provider` → **+2277 全绿**；全量 **+12974 全绿**。
