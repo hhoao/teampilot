@@ -6296,3 +6296,52 @@ history/usage/acp）+ provider 契约已经在 api，包边界已经清晰；再
   `ProviderHostStorage` 并把各 `*AuthStore`/`*SettingsResolver` 搬走，见 §89.47
 - mcp 6/9（claude/codex/opencode 依赖各自 provider）
 - headless 1/10（其余依赖 `HomeStorage`）
+
+### 89.49–89.51 迁移 `lib/services/cli/<cli>/`（进行中，本阶段 4 刀）
+
+目标：`lib/services/cli/<cli>/` 目录全部消失，只剩 `registry/` 等共享目录。
+
+| 刀 | 内容 |
+|---|---|
+| 49 | `RuntimeLayout` / `WorkspaceLayout` / `WorkspaceCliCache` / `LockPool` → api；app 在 `AppAgentRegistry` 安装两个静态钩子（工具列表、cache bindings）。新增可选端口 `AgentSymlinkFileSystem` / `AgentSymlinkStat`，`lstat` 缺失时降级为 `stat` |
+| 50 | **44 个文件**批量进包：各家 provider presets、model/effort catalog、transcript 解析、launch model、antigravity/grok 的 `defaults.dart`。app 路径变成 `export 'package:teampilot_agent_x/...'` 单行（**不带 show 列表**——带 show 会漏名字，这是第四次踩） |
+| 51 | `WorkspaceAccess`、`PluginManifestPaths`、`InteractiveCliLoginCapability`、`SessionCredentialCapability` 进 api；`CredentialLease/Health` + 两个异常进 api models |
+
+#### 本阶段的判据（可复用）
+
+一个 app 侧 CLI 文件能整块进包 ⟺ **它 import 的每一个相对路径目标都已经是"纯 facade"**。
+用脚本判定：目标文件 ≤10 行且只含 `export`。移动时：
+
+- 相对 import → 目标在移动集内则保持不变（子路径保持）；否则换成 api/common barrel
+- `package:teampilot/...` → 同上
+- `package:teampilot_agents_bundle/...` → **不可移动**（说明这个 app 文件本身就是 bundle 的再导出）
+- `Filesystem` → `AgentWritableFileSystem`（纯文本替换，接口协变）
+
+#### 目前进度
+
+| CLI | 剩余（非 facade 文件 / 行） |
+|---|---|
+| antigravity | 14 / 2362 |
+| claude | 21 / 4295 |
+| codebuddy | 12 / 2504 |
+| codex | 30 / 4010 |
+| cursor | 27 / 5557 |
+| flashskyai | 15 / 1745 |
+| gemini | 7 / 445 |
+| grok | 14 / 2376 |
+| opencode | 28 / 4386 |
+| qoder | 13 / 2646 |
+
+合计约 **30k 行**，全部卡在下面五个契约/服务上（不是"再来一遍模板"）：
+
+1. **`CliExecutableCapability`** → 连带 `installer_types` / `installer_context` / `npm_installer` / `acp_adapter_installer` / `termux` / `node_install` / `remote_cli_locator`，并且签名里有 `AppLocalizations`（要换成 `labelKey` + app 侧解析）
+2. **`CliSessionCapability`**（423 行）→ 需要 `WorkPlaneScriptRunner`、`ConfigProfileContext`、`CliToolRegistry` 三个宿主类型
+3. **`PluginCapability` / `SkillCapability`** → 需要 `HostOneShotRunner`、`ResourceMaterializer`、`MemberConfigDetail`
+4. **`WorkspaceBaseInfoCapability`** → 需要 `SshProfile`、`WorkspaceFolder`、`session_ssh_mcp_*`
+5. **各 CLI 的 `provider.dart` + `provider/**`** → 需要 `HomeStorage` 视图、`AppProviderRepository` 端口、登录对话框（Flutter UI）
+
+#### 建议的下一批（顺序）
+
+1. 给 api 加 `AgentHomeStorage`（rootPath + fs）和 `AppProviderCatalog`，`HomeStorage` / `AppProviderRepository` 一行 `implements`——**这一刀解锁全部 10 个 `provider/` 目录**
+2. 把 `CliExecutableCapability` 的 `label(AppLocalizations)` 换成 `String get labelKey`，app 侧 `cliDisplayName` 用 switch 解析——解锁 installer 层
+3. 再按 §89.50 的脚本把剩余文件批量搬
