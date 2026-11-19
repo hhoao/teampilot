@@ -5847,3 +5847,23 @@ cd client && dart run tool/run_tests.dart          # 全量
 2. **provider 是否继续搬**：它是 805 行的多职责核心件，搬完能收掉 mcp 4 个实现，
    但代价是 4 刀、且会引入更多钩子。也可以**接受 mcp 留 4 个在 app**，
    把阶段二收在"九族全绿"这个点上。
+
+### 89.36 第二十九刀：grok mcp（mcp 6/9）+ 两次失败的尝试
+
+grok 的 mcp 只需要 `toml` 包 + 已在 api/common 的类型，不依赖 provider 契约，
+104 行直接进包（grok 包加 `toml: ^0.18.0`，与 app 版本一致）。
+
+**mcp 6/9**，剩下 claude / codex / opencode 三个都卡在 provider。
+
+#### 两次试过但撤掉的方案（别再试）
+
+1. **先搬 resource 层**：`ResourceProviderSet`（95 行）看着能搬，但它的四个消费者
+   全 import `hook_seat_context_completer`（205 行 / 18 个 import，含
+   `cli_tool_registry`、`hook_assembler`、`team_pilot_hook_scripts`）。
+   搬它 = 顺带搬半个 registry。
+2. **按行号切分 `provider_capability.dart`**：805 行里 `CatalogModelCapability`
+   继承 `ProviderCapability`，`EffortResolveContext` 又反向引用它，按行段切会把
+   互相引用的类型拆散（第一次 13 个错误，第二次切开后 `ProviderCredentialActionKind`
+   落到错误的文件）。真要拆必须按**依赖顺序**重写，不是切行。
+
+两者都已 `git checkout` 撤回，树是干净的。
