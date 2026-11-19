@@ -5733,3 +5733,54 @@ opencode 包加 `sqlite3` / `sqlite3_connection_pool` / `path` / `meta` / `ai_me
 真正的依赖，下一段单独处理。
 
 - 定向 `models` + `provider` + `team_hub` + `expert_hub` → **+634 全绿**。
+
+### 89.34 现状盘点与 provider 的施工图
+
+**14 个包全部 0 error / 0 warning**（`dart analyze` 逐个跑；root analyze 不覆盖 `packages/**`）。
+
+阶段二至此：**76 个能力类**进包，**105 个共享件**下沉，
+九个家族全绿（terminal / native / acp / team / chat+runtime / hook / prompt / history / usage），
+只剩 **mcp 5/9**，全部卡在 `ProviderCapability`。
+
+#### `ProviderCapability` 为什么不能一刀切
+
+805 行里混了六种职责，还带 Flutter UI（`buildExtraSection(BuildContext, …)`）：
+
+```
+ProviderCatalogSnapshot / ProviderCatalogLoadContext / ProviderModelGroup / ModelCatalogSource
+ProviderFormInput / ProviderFormSectionProps        ← 表单 UI
+EffortResolveContext                                 ← 模型档位
+SessionHomeContext / SessionHomeContribution         ← 会话 home 物化
+CredentialFile / CredentialBindingKind               ← 凭据
+```
+
+导入面 16 个 app 模块，其中真正的硬依赖是：
+
+| 依赖 | 现状 |
+|---|---|
+| `ResourceProviderSet` + hook 贡献 provider | app，`resource/` 层 |
+| `ConfigProfileDelegate` | 已在 api（`PromptPathDelegate` 是它的子集，可复用思路） |
+| `ExtensionProvisioner` | app，扩展安装期 |
+| `RuntimeLayout` | app（`SessionRuntimePaths` 已抽窄接口） |
+| `CredentialFile` / 绑定 | 小，可先搬 |
+
+#### 建议顺序（4 刀）
+
+1. **resource 层**：`ResourceProviderSet`、`HookContributionProvider`、
+   `HookLibraryContributionProvider` 进 api（它们只依赖 provider 配置模型，已在 api）。
+2. **凭据小件**：`CredentialFile`、`CredentialBindingKind`、`resolveCredentialBinding`
+   的纯部分进 api；`CredentialBinding` 的 registry 查询改成宿主注入。
+3. **上下文三件**：`SessionHomeContext`/`SessionHomeContribution`、`EffortResolveContext`、
+   `ProviderCatalogLoadContext`（`Filesystem` → `AgentFileSystem`）进 api。
+4. **`ProviderCapability` 本体**：搬 805 行 + `CatalogModelCapability`，
+   各 CLI 的 `provider.dart` 随后逐个进包（claude 1200+ 行最大，建议最后）。
+
+mcp 的 4 个实现排在第 4 刀之后。
+
+#### 已确立的三条复用经验（写给下一段）
+
+1. **窄接口优于搬大对象**：`PromptPathDelegate`、`SessionRuntimePaths` 都让宿主实现类
+   一行 `implements` 就通过，实现零改动。
+2. **宿主行为做成钩子**（`AgentLog` / `AgentHostHooks`），但**默认值必须最保守**，
+   并在文档里写明"不经启动流程的调用方要自己装"。
+3. **facade 的 `show` 列表要连扩展和顶层函数一起生成**，否则调用点会成片消失。
