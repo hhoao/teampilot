@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
 import '../../models/runtime_target.dart';
 import '../io/filesystem.dart';
 import 'app_paths.dart';
@@ -29,7 +31,7 @@ class StoragePlaneChange {
 /// visible to new operations — the [retire] callback (wired from the app shell
 /// to the runtime-context registry / SSH client factory) is drain-safe by
 /// contract (Task 5: tracked in-flight ops, deferred transport close).
-class HomeStorage {
+class HomeStorage implements AgentHomeStorage {
   HomeStorage(RuntimeContext context, {this.retire}) : _current = context;
 
   /// Invoked with the outgoing context after a swap published the new one.
@@ -49,6 +51,9 @@ class HomeStorage {
   AppPaths get paths => _current.paths;
 
   String get home => _current.home;
+
+  @override
+  String get rootPath => _current.paths.basePath;
 
   /// Default workspace for new workspaces and CLI sessions (native: app Documents).
   String get cwd => _current.cwd;

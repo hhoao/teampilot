@@ -1,3 +1,4 @@
+import '../../../../repositories/app_provider_repository.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -193,8 +194,10 @@ final class GrokHeadlessCapability
     final provider =
         ctx.provider ??
         await GrokProviderSettingsResolver(
-          basePath: basePath,
-          storage: storage!,
+          catalog: AppProviderRepository(
+            basePath: basePath,
+            storage: storage!,
+          ),
         ).findById(ctx.providerId);
     final model = ctx.model.trim().isNotEmpty
         ? ctx.model.trim()

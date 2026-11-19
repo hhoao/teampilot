@@ -12,6 +12,7 @@ import '../../../../utils/logging/logger_utils.dart';
 import '../../../io/filesystem.dart';
 import '../../../provider/oauth_credential_authority.dart';
 import '../../../storage/home_storage.dart';
+import '../../../../repositories/app_provider_repository.dart';
 import '../../registry/capabilities/interactive_login_capability.dart';
 import '../../registry/config_profile/config_profile_context.dart';
 import '../../registry/capabilities/provider_capability.dart';
@@ -457,9 +458,11 @@ final class GrokProviderCapability extends CatalogModelCapability
     final home = storage;
     if (home == null) return null;
     final resolver = GrokProviderSettingsResolver(
-      basePath: ctx.catalog.basePath,
-      fs: ctx.catalog.fs,
-      storage: home,
+      catalog: AppProviderRepository(
+        basePath: ctx.catalog.basePath,
+        fs: ctx.catalog.fs,
+        storage: home,
+      ),
     );
     final team = ctx.team;
     if (team != null) {

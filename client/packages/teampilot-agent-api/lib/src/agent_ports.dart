@@ -1,6 +1,8 @@
 import 'package:path/path.dart' as p;
 import 'package:teampilot_common/teampilot_common.dart';
 
+import 'models/app_provider_config.dart';
+
 abstract interface class AgentStorage {
   String homeDirectory();
   Map<String, Object?>? readJson(String path);
@@ -149,6 +151,31 @@ abstract interface class AgentLogger {
   void warning(String message, {Object? error, StackTrace? stackTrace});
 }
 
+/// Host home plane a moved CLI implementation may touch.
+///
+/// Deliberately narrow: the app's `HomeStorage` implements it, but packages only
+/// get paths + a filesystem, never the control plane (SSH clients, swaps).
+abstract interface class AgentHomeStorage {
+  /// TeamPilot app-data root (`AppPaths.basePath`).
+  String get rootPath;
+
+  /// Per-CLI runtime filesystem (local disk or remote work plane).
+  AgentWritableFileSystem get fs;
+
+  /// User home on the machine the CLI runs on.
+  String get home;
+}
+
+/// Read side of the provider catalog (`AppProviderRepository`).
+///
+/// Provider implementations resolve the member/team/default provider through
+/// this port instead of reaching into the app repository.
+abstract interface class AppProviderCatalog {
+  Future<List<AppProviderConfig>> loadProviders(AgentId cli);
+
+  Future<AppProviderConfig?> findById(AgentId cli, String providerId);
+}
+
 /// Host-side ports injected into every agent definition.
 final class AgentPorts {
   const AgentPorts({
@@ -160,6 +187,8 @@ final class AgentPorts {
     this.hookRuntime,
     this.localization,
     this.logger,
+    this.homeStorage,
+    this.providerCatalog,
   });
 
   final AgentStorage? storage;
@@ -170,6 +199,8 @@ final class AgentPorts {
   final AgentHookRuntime? hookRuntime;
   final AgentLocalization? localization;
   final AgentLogger? logger;
+  final AgentHomeStorage? homeStorage;
+  final AppProviderCatalog? providerCatalog;
 
   List<String> missing() => [
     if (storage == null) 'storage',

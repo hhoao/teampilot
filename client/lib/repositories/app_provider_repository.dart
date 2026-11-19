@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 
 import 'package:teampilot_common/agent_id.dart';
@@ -27,7 +28,7 @@ export 'provider_persistence/provider_persistence_strategy.dart'
 typedef LinkedCredentialLookup =
     Future<String?> Function(String managedProviderId);
 
-class AppProviderRepository {
+class AppProviderRepository implements AppProviderCatalog {
   /// Process-wide lookup used by repositories created outside the app shell
   /// (CLI launch resolvers, cross-machine bridges).
   ///
