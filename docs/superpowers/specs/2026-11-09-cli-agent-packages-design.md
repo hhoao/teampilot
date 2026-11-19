@@ -6165,3 +6165,39 @@ cursor → flashskyai → opencode → claude（1555 行）。
 
 **在此之前不要动 mcp**：claude/codex/opencode 的 mcp 实现都 import 各自的
 `provider.dart`（claude 的还跨界 import flashskyai 的），provider 不进包，mcp 就搬不动。
+
+### 89.45 第 6 步试跑：gemini 走通了，但撤回（注册源冲突）
+
+把 gemini 的 `provider.dart`（235 行，最小一个）完整搬进包、materializer 拆到 app 侧，
+`flutter analyze` 0 error，`test/services/cli` + `chat/launch` 全绿。**但撤回**，原因：
+
+生产有**两条注册路径**：
+
+```
+lib/services/cli/registry/built_in_cli_tools.dart   → GeminiCliTool(...)      // 遗留
+packages/.../register_all.g.dart                     → GeminiAgentDefinition(...) // 目标态
+```
+
+如果 package 定义生效（register 覆盖），那么 app 侧的 `GeminiSessionHomeMaterializer`
+**没有任何地方能注册它**——materializer 需要宿主类型，只能放 app，而注册列表在包里。
+
+`config_profile_service` 新加的 fallback（`cap is SessionHomeMaterializer`）只能救
+"没拆"的 CLI，救不了"拆了但没注册"的。
+
+#### 解法（下一刀，二选一）
+
+1. **让宿主追加能力**：给 `CliToolRegistry` 加
+   `void decorate(AgentIdentityRef cli, Iterable<CliCapability> extra)`（内部用装饰器包住
+   原 definition 的 capabilities），app 在 `registerAll` 之后补注册各 CLI 的 materializer。
+   改动小、语义清晰，10 个 CLI 的 materializer 都走这条路。
+2. **把 `SessionHomeContext` 搬进 api**：需要 `ConfigProfileDelegate` →
+   `RuntimeLayout`（508 行 + `AppAgentRegistry` + `LockPool` + `WorkspaceLayout`）。
+
+选 1。做完后 §89.44 的 10 个 CLI 可以逐个搬，每个只需：拆 materializer、在 app 的
+decorate 表里登记、provider.dart 进包。
+
+#### 已保留的改动
+
+- `PassthroughProviderFormDefaults`、`withCredentialBinding` 进 api（纯逻辑）
+- `SessionHomeMaterializer implements AgentCapability`（可按类型查）
+- `config_profile_service` 的优雅查找（未拆的 CLI 走 fallback，行为不变）
