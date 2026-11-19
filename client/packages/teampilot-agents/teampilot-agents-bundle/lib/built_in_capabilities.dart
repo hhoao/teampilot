@@ -22,6 +22,7 @@ export 'package:teampilot_agent_antigravity/teampilot_agent_antigravity.dart'
         AntigravityPromptPaths,
         AntigravityAiHistoryCapability,
         AntigravityAcpTranslator,
+        AntigravityHeadlessCapability,
         AntigravityHookWriter,
         AntigravityMcpCapability,
         AntigravityNativeCommands,

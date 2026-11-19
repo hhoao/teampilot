@@ -7,3 +7,4 @@ export 'src/hook_writer.dart';
 export 'src/hook_support.dart';
 export 'src/ai_history_capability.dart';
 export 'src/prompt.dart';
+export 'src/headless.dart';

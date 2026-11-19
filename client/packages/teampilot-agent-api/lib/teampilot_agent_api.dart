@@ -100,3 +100,4 @@ export 'src/models/skill_pack_instruction.dart';
 export 'src/models/skill.dart';
 export 'src/models/discoverable_team.dart';
 export 'src/models/discoverable_member.dart';
+export 'src/capabilities/headless_capability.dart';
