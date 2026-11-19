@@ -1,3 +1,5 @@
+import '../cli/registry/capabilities/hook_event_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert';
 
@@ -819,6 +821,7 @@ final class CliResourceProvisioner {
           filesystem: _fs,
           hooksDirectory: context.hooksDir,
           scope: context.launchScope,
+          hookSupport: HookEventCapability.supportFor(context.cli),
         ),
         providers: providers.hooks,
       );

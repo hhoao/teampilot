@@ -3,6 +3,8 @@ import 'package:teampilot/services/cli/registry/capabilities/hook_event_capabili
 import '../../cli/registry/config_profile/hook_seat_context_completer.dart';
 import '../contribution/resource_origin.dart';
 import 'hook_contribution_provider.dart';
+import '../../cli/registry/cli_tool_registry.dart';
+import '../../cli/registry/capabilities/hook_capability.dart';
 
 /// Mixed TeamBus SessionStart awareness (Superpowers-style additionalContext).
 ///
@@ -24,7 +26,7 @@ final class BusAwarenessHookContributionProvider
     }
     final entries = const HookSeatContextCompleter().busAwarenessHooks(
       member: member,
-      cli: context.cli,
+      hook: CliToolRegistry.builtIn().capability<HookCapability>(context.cli),
     );
     return [
       for (final entry in entries)

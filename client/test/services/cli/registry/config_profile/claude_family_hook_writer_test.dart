@@ -14,6 +14,7 @@ import 'package:teampilot/services/host/team_pilot_hook_scripts.dart';
 import 'package:teampilot/services/hook/glue_script_builder.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
 import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 
 HookRenderContext bashCtx(String hooksDir) => HookRenderContext(
   hooksDir: hooksDir,
@@ -130,7 +131,9 @@ void main() {
     const worker = TeamMemberConfig(id: 'implementer', name: 'Implementer');
     final entries = const HookSeatContextCompleter().busAwarenessHooks(
       member: worker,
-      cli: const AgentId('claude'),
+      hook: CliToolRegistry.builtIn().capability<HookCapability>(
+        const AgentId('claude'),
+      ),
     );
     final result = writer.render(entries: entries, ctx: bashCtx('/s/hooks'));
     expect(result.warnings, isEmpty);

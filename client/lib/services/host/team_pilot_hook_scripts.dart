@@ -1,8 +1,3 @@
-/// Base hook script names (without `.sh` / `.ps1` extension).
-abstract final class TeamPilotHookScripts {
-  TeamPilotHookScripts._();
-
-  static const teamLeadSelf = 'teampilot-deny-team-lead-self-message';
-  static const teamLeadDelegate = 'teampilot-team-lead-delegate-only';
-  static const rtkRewrite = 'rtk-rewrite';
-}
+// Model lives in teampilot-agent-api (Spec 11 §89.41).
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show TeamPilotHookScripts;

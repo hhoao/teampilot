@@ -13,6 +13,7 @@ import 'package:teampilot/services/resource/providers/runtime_event_hook_contrib
 import 'package:teampilot/services/resource/providers/bus_awareness_hook_contribution_provider.dart';
 import 'package:teampilot/services/chat/team_bus/member_bus_idle_endpoint.dart';
 import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
   setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
@@ -306,7 +307,12 @@ void main() {
 
     expect(
       () => assembler.assemble(
-        context: HookProviderContext(cli: const AgentId('opencode')),
+        context: HookProviderContext(
+          cli: const AgentId('opencode'),
+          // opencode has no hook table: assembly must fail closed on an
+          // unsupported event instead of dropping it silently.
+          hookSupport: const HookSupportCapability({}),
+        ),
         providers: [
           _Provider('user-library', [contribution]),
         ],

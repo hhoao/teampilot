@@ -46,7 +46,9 @@ void main() {
     const worker = TeamMemberConfig(id: 'implementer', name: 'Implementer');
     final entries = completer.busAwarenessHooks(
       member: worker,
-      cli: const AgentId('claude'),
+      hook: CliToolRegistry.builtIn().capability<HookCapability>(
+        const AgentId('claude'),
+      ),
     );
     expect(entries, hasLength(1));
     final entry = entries.single;
@@ -77,7 +79,9 @@ void main() {
     expect(
       completer.busAwarenessHooks(
         member: worker,
-        cli: const AgentId('opencode'),
+        hook: CliToolRegistry.builtIn().capability<HookCapability>(
+          const AgentId('opencode'),
+        ),
       ),
       isEmpty,
     );

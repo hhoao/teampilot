@@ -42,6 +42,7 @@ class HookSeatContextCompleter {
       filesystem: filesystem,
       hooksDirectory: hooksDirectory,
       scope: scope,
+      hookSupport: HookEventCapability.supportFor(cli),
     ),
     providers: providers,
   );
@@ -75,9 +76,8 @@ class HookSeatContextCompleter {
   /// uses a plugin).
   List<HookEntry> busAwarenessHooks({
     required TeamMemberConfig member,
-    required AgentIdentityRef cli,
+    required HookCapability? hook,
   }) {
-    final hook = CliToolRegistry.builtIn().capability<HookCapability>(cli);
     if (hook == null || !hook.supportsEvent(HookEvent.sessionStart)) {
       return const [];
     }

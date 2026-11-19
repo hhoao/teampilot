@@ -1,8 +1,3 @@
-/// Merges team-lead delegate-only PreToolUse hook into Claude Code settings.
-class TeamLeadDelegateSettingsMerge {
-  const TeamLeadDelegateSettingsMerge();
-
-  /// Pipe-separated PreToolUse matcher (Claude Code hook syntax).
-  static const blockedToolsMatcher =
-      'Bash|Edit|Write|NotebookEdit|PowerShell|Skill|ExecuteExtraTool|REPL|workflow|EnterWorktree|ExitWorktree|RemoteTrigger|CronCreate';
-}
+// Implementation lives in teampilot-agent-api (Spec 11 §89.41).
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show TeamLeadDelegateSettingsMerge;

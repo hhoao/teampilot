@@ -339,7 +339,9 @@ final class CursorHomeProvisioner {
       entries: [
         ...const HookSeatContextCompleter().busAwarenessHooks(
           member: member,
-          cli: const AgentId('cursor'),
+          hook: CliToolRegistry.builtIn().capability<HookCapability>(
+            const AgentId('cursor'),
+          ),
         ),
         ...const HookSeatContextCompleter().busIdleHooks(
           idle: busIdle,
