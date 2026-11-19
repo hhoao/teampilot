@@ -6345,3 +6345,25 @@ history/usage/acp）+ provider 契约已经在 api，包边界已经清晰；再
 1. 给 api 加 `AgentHomeStorage`（rootPath + fs）和 `AppProviderCatalog`，`HomeStorage` / `AppProviderRepository` 一行 `implements`——**这一刀解锁全部 10 个 `provider/` 目录**
 2. 把 `CliExecutableCapability` 的 `label(AppLocalizations)` 换成 `String get labelKey`，app 侧 `cliDisplayName` 用 switch 解析——解锁 installer 层
 3. 再按 §89.50 的脚本把剩余文件批量搬
+
+### 89.52 端口先行：`AgentHomeStorage` / `AppProviderCatalog` + 两批实搬
+
+| 提交 | 内容 |
+|---|---|
+| `b8dfd038f` | api 新增 `AgentHomeStorage`（`rootPath`/`fs`/`home`）与 `AppProviderCatalog`（`loadProviders`/`findById`）；app 的 `HomeStorage`、`AppProviderRepository` **一行 `implements`** 即满足。grok 的 `GrokAuthStore`（纯路径助手）与 `GrokProviderSettingsResolver`（改收 catalog 端口）进包，两个调用点改为构造 `AppProviderRepository` |
+| `d44e5c79a` | `WorkspaceBaseInfoCapability` + base + prompt composer 进 api（两个 SSH 模型助手留 app）；**8 个 CLI 的 `workspace_base_info.dart` 全部进包** |
+
+#### 端口设计的两条经验
+
+1. **端口用"字段级"而不是"服务级"**：`AgentHomeStorage` 只暴露 `rootPath/fs/home` 三个成员，
+   而 `HomeStorage` 有 swap、generation、SSH 上下文。给三个成员，包内代码够用，宿主不用改行为。
+2. **实现类直接 `implements` 端口**，不写适配器：`HomeStorage.fs` 是 `Filesystem`（`AgentWritableFileSystem` 的子类型），
+   返回类型协变，零转换。
+
+#### 剩余最大的两块
+
+- `provider.dart` + `provider/**`：现在缺 `OAuthCredentialAuthority`（控制面）、`ConfigProfileContext`、
+  登录对话框（Widget）。前两个各需要一个小端口（`lease/status/recover/revoke`、`sessionHome 输入`）。
+- `CliSessionCapability`（423 行）：缺 `WorkPlaneScriptRunner`（接口 2 个方法，可先搬接口，
+  `SshWorkPlaneScriptRunner` 留 app 实现）与 5 个以 `CliToolRegistry` 为可选参数的 helper
+  （把 helper 改成收 `CliSessionCapability?` 或 lookup 函数即可）。
