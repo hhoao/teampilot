@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 import '../../../models/team_config.dart';
 import 'built_in_cli_tools.dart';
@@ -11,7 +12,7 @@ import 'cli_bootstrap.dart';
 import 'cli_capability.dart';
 import 'cli_tool_definition.dart';
 
-class CliToolRegistry {
+class CliToolRegistry implements ResourceProviderLookup {
   CliToolRegistry._();
 
   static CliToolRegistry? _builtIn;

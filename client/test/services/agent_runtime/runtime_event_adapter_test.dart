@@ -13,6 +13,7 @@ import 'package:teampilot/services/hook/glue_script_builder.dart';
 import 'package:teampilot/services/resource/providers/hook_contribution_provider.dart';
 import 'package:teampilot/services/resource/providers/runtime_event_hook_contribution_provider.dart';
 import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
   setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
@@ -122,6 +123,8 @@ void main() {
       );
       final assembly = await const HookSeatContextCompleter().assemble(
         cli: const AgentId('opencode'),
+        // No table: assembly must not filter for this plugin flow test.
+        hookSupport: null,
         supportsHttp: false,
         providers: [provider],
       );
