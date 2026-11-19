@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 
 import 'package:teampilot_common/agent_id.dart';
@@ -263,7 +264,7 @@ final class AntigravityProviderCapability extends CatalogModelCapability
   // ---- CredentialExportCapability ----
   @override
   Future<CredentialFile?> exportCredential({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String basePath,
     required String home,
     required AppProviderConfig provider,
@@ -457,7 +458,7 @@ final class AntigravityProviderCapability extends CatalogModelCapability
 /// maps merge recursively so `auth.type` does not drop sibling `auth` keys.
 /// [remove] deletes top-level keys the patch no longer owns.
 Future<void> _mergeJson(
-  Filesystem fs,
+  AgentWritableFileSystem fs,
   String path,
   Map<String, Object?> patch, {
   Iterable<String> remove = const [],

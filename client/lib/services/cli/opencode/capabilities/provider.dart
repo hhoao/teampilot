@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/widgets.dart';
 
@@ -45,6 +46,7 @@ import 'awareness_plugin.dart';
 import 'idle_plugin.dart';
 import 'opencode_hook_writer.dart';
 import '../provider/opencode_provider_form_section.dart';
+import '../../registry/capabilities/provider_session_home.dart';
 
 export '../opencode_config.dart';
 
@@ -98,7 +100,10 @@ List<String> _catalogModelsFor(
 /// OpenCode provider 全栈:目录/表单/模型(实时 models.dev)/凭证/effort。
 final class OpencodeProviderCapability extends CatalogModelCapability
     with PassthroughProviderFormDefaults
-    implements ProviderCapability, RefreshableProviderModelCapability {
+    implements
+        ProviderCapability,
+        SessionHomeMaterializer,
+        RefreshableProviderModelCapability {
   const OpencodeProviderCapability({
     OpencodeModelsService? modelsService,
     this.storage,
@@ -294,7 +299,7 @@ final class OpencodeProviderCapability extends CatalogModelCapability
   // ---- CredentialExportCapability ----
   @override
   Future<CredentialFile?> exportCredential({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String basePath,
     required String home,
     required AppProviderConfig provider,

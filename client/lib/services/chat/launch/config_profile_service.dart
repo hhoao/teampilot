@@ -62,6 +62,7 @@ import '../../cli/registry/config_profile/config_profile_context.dart';
 import '../../cli/registry/config_profile/hook_seat_context_completer.dart';
 import '../../provider/config_profile_infrastructure.dart';
 import '../../cli/registry/capabilities/hook_event_capability.dart';
+import '../../cli/registry/capabilities/provider_session_home.dart';
 
 export '../../cli/registry/config_profile/config_profile_context.dart';
 export '../../cli/registry/config_profile/config_profile_scope.dart';
@@ -1164,30 +1165,31 @@ class ConfigProfileService implements ConfigProfileDelegate {
 
     SessionHomeContribution contribution;
     try {
-      contribution = await cap.materializeSessionHome(
-        sessionHomeContextFromLaunch(
-          ConfigProfileLaunchContext(
-            workspaceId: trimmedWorkspaceId,
-            teamId: '',
-            sessionId: trimmedSessionId,
-            scope: scope,
-            team: null,
-            member: member,
-            members: [member],
-            workingDirectory: workingDirectory,
-            additionalDirectories: additionalDirectories,
-            paths: this,
-            catalog: catalog,
-            busIdle: busIdle,
-            agentStatus: agentStatus,
-            resourceProviders: resourceProviders,
-            promptAlreadyMaterialized: true,
-            hooksAlreadyMaterialized: true,
-            workPlaneOs: _infra.storage.context.target.remoteOs,
-          ),
-          cli,
-        ),
-      );
+      contribution = await (cap as SessionHomeMaterializer)
+          .materializeSessionHome(
+            sessionHomeContextFromLaunch(
+              ConfigProfileLaunchContext(
+                workspaceId: trimmedWorkspaceId,
+                teamId: '',
+                sessionId: trimmedSessionId,
+                scope: scope,
+                team: null,
+                member: member,
+                members: [member],
+                workingDirectory: workingDirectory,
+                additionalDirectories: additionalDirectories,
+                paths: this,
+                catalog: catalog,
+                busIdle: busIdle,
+                agentStatus: agentStatus,
+                resourceProviders: resourceProviders,
+                promptAlreadyMaterialized: true,
+                hooksAlreadyMaterialized: true,
+                workPlaneOs: _infra.storage.context.target.remoteOs,
+              ),
+              cli,
+            ),
+          );
     } on Object catch (e, st) {
       // Let the exception propagate — silently returning an empty environment
       // produces a broken session.  The caller surfaces the error as a proper
@@ -1629,32 +1631,33 @@ class ConfigProfileService implements ConfigProfileDelegate {
 
     SessionHomeContribution contribution;
     try {
-      contribution = await cap.materializeSessionHome(
-        sessionHomeContextFromLaunch(
-          ConfigProfileLaunchContext(
-            workspaceId: trimmedWorkspaceId,
-            teamId: scope.teamId,
-            sessionId: scope.sessionId,
-            scope: scope,
-            team: team,
-            member: launchMember,
-            members: launchMembers,
-            workingDirectory: workingDirectory,
-            additionalDirectories: additionalDirectories,
-            paths: staging,
-            catalog: catalog,
-            leadSessionId: leadSessionId,
-            busIdle: busIdle,
-            agentStatus: agentStatus,
-            memberId: memberId,
-            resourceProviders: ResourceProviderSet.empty,
-            promptAlreadyMaterialized: true,
-            hooksAlreadyMaterialized: true,
-            workPlaneOs: _infra.storage.context.target.remoteOs,
-          ),
-          launchCli,
-        ),
-      );
+      contribution = await (cap as SessionHomeMaterializer)
+          .materializeSessionHome(
+            sessionHomeContextFromLaunch(
+              ConfigProfileLaunchContext(
+                workspaceId: trimmedWorkspaceId,
+                teamId: scope.teamId,
+                sessionId: scope.sessionId,
+                scope: scope,
+                team: team,
+                member: launchMember,
+                members: launchMembers,
+                workingDirectory: workingDirectory,
+                additionalDirectories: additionalDirectories,
+                paths: staging,
+                catalog: catalog,
+                leadSessionId: leadSessionId,
+                busIdle: busIdle,
+                agentStatus: agentStatus,
+                memberId: memberId,
+                resourceProviders: ResourceProviderSet.empty,
+                promptAlreadyMaterialized: true,
+                hooksAlreadyMaterialized: true,
+                workPlaneOs: _infra.storage.context.target.remoteOs,
+              ),
+              launchCli,
+            ),
+          );
     } on Object catch (e, st) {
       // Let the exception propagate — silently returning an empty environment
       // produces a broken session that starts without CLI config, settings, or

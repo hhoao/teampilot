@@ -122,3 +122,4 @@ export 'src/resource/mcp_contribution_provider.dart';
 export 'src/resource/resource_scope.dart';
 export 'src/resource/resource_provider_lookup.dart';
 export 'src/resource/resource_provider_set.dart';
+export 'src/capabilities/provider_capability.dart';

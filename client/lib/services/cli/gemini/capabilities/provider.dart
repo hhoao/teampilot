@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
@@ -9,6 +10,7 @@ import '../../../provider/credential_binding.dart';
 import '../../../provider/passthrough_provider_form_capability.dart';
 import '../../../remote/remote_credential_materializer.dart';
 import '../../registry/capabilities/provider_capability.dart';
+import '../../registry/capabilities/provider_session_home.dart';
 
 /// Static built-in Gemini model catalog.
 ///
@@ -51,7 +53,7 @@ final class _GeminiCatalogSource implements ModelCatalogSource {
 /// process through the ACP environment (GeminiAcpCapability).
 final class GeminiProviderCapability extends CatalogModelCapability
     with PassthroughProviderFormDefaults
-    implements ProviderCapability {
+    implements ProviderCapability, SessionHomeMaterializer {
   const GeminiProviderCapability();
 
   // ---- ProviderCatalogCapability ----
@@ -169,7 +171,7 @@ final class GeminiProviderCapability extends CatalogModelCapability
   // ---- CredentialExportCapability ----
   @override
   Future<CredentialFile?> exportCredential({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String basePath,
     required String home,
     required AppProviderConfig provider,

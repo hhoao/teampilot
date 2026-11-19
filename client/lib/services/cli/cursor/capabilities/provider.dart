@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
@@ -30,6 +31,7 @@ import '../provider/cursor_provider_credentials_service.dart';
 import '../provider/cursor_provider_settings_resolver.dart';
 import '../provider/cursor_workspace_trust_provisioner.dart';
 import '../provider_presets.dart';
+import '../../registry/capabilities/provider_session_home.dart';
 
 /// Live `cursor-agent models` catalog (cached per provider account).
 final class CursorAgentCatalogSource implements ModelCatalogSource {
@@ -47,7 +49,10 @@ final class CursorAgentCatalogSource implements ModelCatalogSource {
 /// Cursor provider 全栈:目录/表单/模型(实时目录)/凭证/导出。
 final class CursorProviderCapability extends CatalogModelCapability
     with PassthroughProviderFormDefaults
-    implements ProviderCapability, RefreshableProviderModelCapability {
+    implements
+        ProviderCapability,
+        SessionHomeMaterializer,
+        RefreshableProviderModelCapability {
   const CursorProviderCapability({
     CursorAgentModelsService? modelsService,
     CursorProviderCredentialsService? credentials,
@@ -279,7 +284,7 @@ final class CursorProviderCapability extends CatalogModelCapability
   // ---- CredentialExportCapability ----
   @override
   Future<CredentialFile?> exportCredential({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String basePath,
     required String home,
     required AppProviderConfig provider,
@@ -291,7 +296,7 @@ final class CursorProviderCapability extends CatalogModelCapability
     );
     final probe = await CursorProviderCredentialsService(
       storage: storage ?? _missingHomeStorage(),
-      fs: fs,
+      fs: fs as Filesystem,
       basePath: basePath,
     ).probe(provider.id);
     if (!probe.isReady) return null;

@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
@@ -41,6 +42,7 @@ import '../provider/codex_provider_credentials_service.dart';
 import '../provider/codex_provider_settings_resolver.dart';
 import '../../../provider/api_model_catalog_service.dart';
 import '../provider_presets.dart';
+import '../../registry/capabilities/provider_session_home.dart';
 
 abstract final class CodexFormExtraKeys {
   static const effort = 'effort';
@@ -84,7 +86,10 @@ final class CodexCatalogSource implements ModelCatalogSource {
 /// Codex provider 全栈:目录/表单/模型/凭证/effort。
 final class CodexProviderCapability extends CatalogModelCapability
     with PassthroughProviderFormDefaults
-    implements ProviderCapability, RefreshableProviderModelCapability {
+    implements
+        ProviderCapability,
+        SessionHomeMaterializer,
+        RefreshableProviderModelCapability {
   CodexProviderCapability({
     ApiModelCatalogService? modelsService,
     CodexProviderCredentialsService? credentials,
@@ -308,14 +313,14 @@ final class CodexProviderCapability extends CatalogModelCapability
   // ---- CredentialExportCapability ----
   @override
   Future<CredentialFile?> exportCredential({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String basePath,
     required String home,
     required AppProviderConfig provider,
   }) async {
     final path = CodexProviderCredentialsService(
       storage: storage ?? _missingHomeStorage(),
-      fs: fs,
+      fs: fs as Filesystem,
       basePath: basePath,
     ).credentialPath(provider.id);
     final content = await fs.readString(path);

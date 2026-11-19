@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:io' show Platform;
 
 import 'package:flutter/widgets.dart';
@@ -431,7 +432,7 @@ final class QoderProviderCapability extends CatalogModelCapability
 
   @override
   Future<CredentialFile?> exportCredential({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String basePath,
     required String home,
     required AppProviderConfig provider,

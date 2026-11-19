@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 
 import 'package:teampilot_common/agent_id.dart';
@@ -53,6 +54,7 @@ import '../provider/claude_provider_form_section.dart';
 import '../provider/claude_provider_settings_resolver.dart';
 import '../provider_presets.dart';
 import '../team_roster_service.dart';
+import '../../registry/capabilities/provider_session_home.dart';
 
 const _apiKeyFields = ['ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_API_KEY'];
 
@@ -86,7 +88,10 @@ final class ClaudeCatalogSource implements ModelCatalogSource {
 
 /// Claude provider 全栈:目录/表单/模型/凭证/effort/home 材料化。
 final class ClaudeProviderCapability extends CatalogModelCapability
-    implements ProviderCapability, RefreshableProviderModelCapability {
+    implements
+        ProviderCapability,
+        SessionHomeMaterializer,
+        RefreshableProviderModelCapability {
   const ClaudeProviderCapability({
     ApiModelCatalogService? modelsService,
     ClaudeProviderCredentialsService? credentials,
@@ -364,7 +369,7 @@ final class ClaudeProviderCapability extends CatalogModelCapability
   // ---- CredentialExportCapability ----
   @override
   Future<CredentialFile?> exportCredential({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String basePath,
     required String home,
     required AppProviderConfig provider,
@@ -372,7 +377,7 @@ final class ClaudeProviderCapability extends CatalogModelCapability
     final binding = resolveCredentialBinding(provider);
     final svc = ClaudeProviderCredentialsService(
       storage: storage ?? _missingHomeStorage(),
-      fs: fs,
+      fs: fs as Filesystem,
       basePath: basePath,
       resolveHomeDirectory: () => home,
     );

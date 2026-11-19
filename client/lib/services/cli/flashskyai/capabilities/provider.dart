@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
@@ -40,11 +41,12 @@ import '../../../resource/providers/managed_hook_contribution_provider.dart';
 import '../../../resource/providers/hook_contribution_provider.dart';
 import '../provider/flashskyai_live_import.dart';
 import '../provider_presets.dart';
+import '../../registry/capabilities/provider_session_home.dart';
 
 /// Flashskyai provider 全栈:目录/表单/模型/effort(无凭证概念)。
 final class FlashskyaiProviderCapability extends CatalogModelCapability
     with PassthroughProviderFormDefaults
-    implements ProviderCapability {
+    implements ProviderCapability, SessionHomeMaterializer {
   const FlashskyaiProviderCapability({this.storage});
 
   /// Home control-plane storage injected at registry construction; required
@@ -179,7 +181,7 @@ final class FlashskyaiProviderCapability extends CatalogModelCapability
   // ---- CredentialExportCapability ----
   @override
   Future<CredentialFile?> exportCredential({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String basePath,
     required String home,
     required AppProviderConfig provider,
