@@ -1,10 +1,10 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 import 'dart:io' show Directory, File;
 
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../../../models/app_provider_config.dart';
-import '../../../io/filesystem.dart';
 import '../../codex/provider/codex_cc_switch_import.dart';
 import 'claude_live_import.dart';
 import 'claude_settings_parser.dart';
@@ -62,7 +62,7 @@ class ClaudeCcSwitchImport {
   const ClaudeCcSwitchImport();
 
   Future<ClaudeRuntimeSnapshot> loadRuntime({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     required String home,
   }) async {
     final store = fs;
@@ -93,7 +93,7 @@ class ClaudeCcSwitchImport {
   }
 
   Future<List<CcSwitchClaudeCatalogRow>> loadCatalog({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     required String home,
   }) async {
     final store = fs;
@@ -244,7 +244,7 @@ WHERE app_type = ?
   }
 
   Future<String> _readCurrentClaudeProviderId(
-    Filesystem store,
+    AgentFileSystem store,
     String homeDir,
   ) async {
     final ctx = store.pathContext;
@@ -260,7 +260,7 @@ WHERE app_type = ?
   }
 
   Future<String> _readCurrentClaudeProviderIdFromDb(
-    Filesystem store,
+    AgentFileSystem store,
     String homeDir,
   ) async {
     final ctx = store.pathContext;
@@ -292,7 +292,7 @@ WHERE app_type = ?
   }
 
   Future<Map<String, Object?>?> _readJsonObject(
-    Filesystem store,
+    AgentFileSystem store,
     String path,
   ) async {
     try {

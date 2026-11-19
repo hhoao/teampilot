@@ -1,9 +1,9 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 
 import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/app_provider_config.dart';
 import '../../registry/capabilities/provider_capability.dart';
-import '../../../io/filesystem.dart';
 import 'codex_cc_switch_import.dart';
 import 'codex_toml_parser.dart';
 import '../../../storage/storage_failure.dart';
@@ -139,7 +139,7 @@ abstract final class CodexLiveImport {
 }
 
 Future<Map<String, Object?>?> _readJsonObject(
-  Filesystem fs,
+  AgentFileSystem fs,
   String path,
 ) async {
   try {

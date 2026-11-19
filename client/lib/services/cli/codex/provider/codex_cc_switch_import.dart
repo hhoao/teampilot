@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 import 'dart:io' show Directory, File;
 
@@ -5,7 +6,6 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../../../models/app_provider_config.dart';
-import '../../../io/filesystem.dart';
 import 'codex_toml_parser.dart';
 
 /// Live `~/.codex` files plus resolved CC Switch current provider id.
@@ -59,7 +59,7 @@ class CodexCcSwitchImport {
   const CodexCcSwitchImport();
 
   Future<CodexRuntimeSnapshot> loadRuntime({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     required String home,
   }) async {
     final store = fs;
@@ -101,7 +101,7 @@ class CodexCcSwitchImport {
   }
 
   Future<List<CcSwitchCodexCatalogRow>> loadCatalog({
-    required Filesystem fs,
+    required AgentFileSystem fs,
     required String home,
   }) async {
     final store = fs;
@@ -302,7 +302,7 @@ WHERE app_type = ?
   }
 
   Future<String> _readCurrentCodexProviderId(
-    Filesystem store,
+    AgentFileSystem store,
     String homeDir,
   ) async {
     final path = store.pathContext.join(homeDir, '.cc-switch', 'config.json');
@@ -313,7 +313,7 @@ WHERE app_type = ?
   }
 
   Future<String> _readCurrentCodexProviderIdFromDb(
-    Filesystem store,
+    AgentFileSystem store,
     String homeDir,
   ) async {
     final ctx = store.pathContext;
@@ -350,7 +350,7 @@ WHERE app_type = ?
   }
 
   Future<Map<String, Object?>?> _readJsonObject(
-    Filesystem store,
+    AgentFileSystem store,
     String path,
   ) async {
     try {

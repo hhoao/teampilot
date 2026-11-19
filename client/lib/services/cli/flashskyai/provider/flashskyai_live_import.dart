@@ -1,9 +1,9 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 
 import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/app_provider_config.dart';
 import '../../registry/capabilities/provider_capability.dart';
-import '../../../io/filesystem.dart';
 import '../../../provider/llm_config_path_resolver.dart';
 import '../../../../models/llm_config.dart';
 import '../../codex/provider/codex_cc_switch_import.dart';
@@ -77,7 +77,7 @@ abstract final class FlashskyaiLiveImport {
   }
 }
 
-Future<LlmConfig> _loadLlmConfig(Filesystem fs, String path) async {
+Future<LlmConfig> _loadLlmConfig(AgentFileSystem fs, String path) async {
   final content = await fs.readString(path);
   if (content == null || content.isEmpty) {
     return const LlmConfig();

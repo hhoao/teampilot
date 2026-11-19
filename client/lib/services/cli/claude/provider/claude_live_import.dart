@@ -1,9 +1,9 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 
 import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/app_provider_config.dart';
 import '../../registry/capabilities/provider_capability.dart';
-import '../../../io/filesystem.dart';
 import '../../codex/provider/codex_cc_switch_import.dart';
 import 'claude_cc_switch_import.dart';
 import 'claude_official_provider.dart';
@@ -58,7 +58,7 @@ abstract final class ClaudeLiveImport {
   }
 
   static Future<List<AppProviderConfig>> _loadExtraProfiles(
-    Filesystem fs,
+    AgentFileSystem fs,
     String homeDirectory,
     int now,
   ) async {
@@ -151,7 +151,7 @@ abstract final class ClaudeLiveImport {
 }
 
 Future<Map<String, Object?>?> _readJsonObject(
-  Filesystem fs,
+  AgentFileSystem fs,
   String path,
 ) async {
   try {

@@ -4,7 +4,14 @@ import 'package:flutter/widgets.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 export 'package:teampilot_agent_api/teampilot_agent_api.dart'
-    show EffortPickerPlacement, EffortResolveContext, resolveContextModel;
+    show
+        EffortPickerPlacement,
+        EffortResolveContext,
+        ModelCatalogSource,
+        ProviderCatalogLoadContext,
+        ProviderCatalogSnapshot,
+        ProviderModelGroup,
+        resolveContextModel;
 
 import '../../../../models/app_provider_config.dart';
 import '../../../../models/cli_preset.dart';
@@ -24,48 +31,6 @@ import '../config_profile/config_profile_context.dart';
 import '../../../resource/providers/hook_contribution_provider.dart';
 import '../../../resource/providers/hook_library_contribution_provider.dart';
 import '../../../resource/resource_provider_set.dart';
-
-/// Providers discovered from the user's global CLI install.
-class ProviderCatalogSnapshot {
-  const ProviderCatalogSnapshot({
-    this.providers = const [],
-    this.sources = const [],
-    this.mirrorToFlashskyai = false,
-  });
-
-  final List<AppProviderConfig> providers;
-  final List<String> sources;
-
-  /// When true, [ProviderImportService] mirrors new ids into the flashskyai catalog.
-  final bool mirrorToFlashskyai;
-}
-
-/// Inputs for scanning live CLI config on the user's machine.
-class ProviderCatalogLoadContext {
-  const ProviderCatalogLoadContext({
-    required this.fs,
-    required this.homeDirectory,
-    this.cwd = '',
-    this.usePosixPaths = true,
-    this.flashskyaiExecutablePath,
-    this.platformEnv = const {},
-    this.now,
-  });
-
-  final Filesystem fs;
-  final String homeDirectory;
-  final String cwd;
-  final bool usePosixPaths;
-  final String? flashskyaiExecutablePath;
-
-  /// Platform env overrides (e.g. `APPDATA` for Windows live-import tests).
-  final Map<String, String> platformEnv;
-
-  /// Fixed timestamp for tests; defaults to UTC now in production.
-  final int? now;
-
-  int resolvedNow() => now ?? DateTime.now().toUtc().millisecondsSinceEpoch;
-}
 
 /// Credential actions exposed in provider add/edit/detail UI.
 enum ProviderCredentialActionKind {
@@ -273,33 +238,6 @@ String resolveDefaultProviderModel(
 /// One bucket of [ProviderCapability.modelCandidates] for hierarchical pickers
 /// (e.g. OpenCode: `opencode-go` / `opencode`).
 ///
-/// The menu level is labeled with [namespace] itself: it is the exact prefix
-/// written into `model: "<namespace>/<model>"`, so nothing is renamed between
-/// what the picker shows and what the launch writes.
-@immutable
-class ProviderModelGroup {
-  const ProviderModelGroup({required this.namespace, required this.models});
-
-  /// Upstream provider namespace these models are requested from.
-  final String namespace;
-
-  final List<String> models;
-}
-
-/// One composable source of built-in candidate model ids for a provider.
-///
-/// The provider record itself (`defaultModel` + `config['models']`) is always
-/// merged on top of these by [CatalogModelCapability], so a source only
-/// contributes the CLI's *built-in* knowledge (a fixed catalog, a brand list,
-/// or a live `cursor-agent models` fetch). Adding a CLI = declaring its
-/// [CatalogModelCapability.catalogSources].
-abstract interface class ModelCatalogSource {
-  List<String> modelsFor({
-    required AppProviderConfig? provider,
-    required String providerId,
-  });
-}
-
 /// [ProviderCapability] whose model candidates are the union of its
 /// [catalogSources] plus the provider record and the current value.
 abstract base class CatalogModelCapability implements ProviderCapability {

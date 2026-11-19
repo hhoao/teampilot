@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert';
 import 'dart:io' show Directory, File;
@@ -14,7 +15,7 @@ final class CcSwitchCatalogImport {
 
   Future<List<CcSwitchCatalogRow>> loadRows({
     required AgentIdentityRef cli,
-    required Filesystem fs,
+    required AgentFileSystem fs,
     required String homeDirectory,
   }) async {
     final home = homeDirectory.trim();
