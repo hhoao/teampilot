@@ -132,6 +132,8 @@ export 'package:teampilot_agent_gemini/teampilot_agent_gemini.dart'
         GeminiPromptCapability,
         GeminiAcpTranslator,
         GeminiAiHistoryCapability,
+        GeminiProviderCapability,
+        GeminiModelCatalog,
         GeminiHookWriter,
         GeminiMcpCapability,
         GeminiNativeCommands,

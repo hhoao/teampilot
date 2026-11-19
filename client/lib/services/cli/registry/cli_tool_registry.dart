@@ -48,6 +48,20 @@ class CliToolRegistry implements ResourceProviderLookup {
 
   CliToolDefinition? tryGet(AgentIdentityRef id) => _definitions[id.value];
 
+  /// Appends host-owned capabilities to an already registered CLI.
+  ///
+  /// Some contracts (session-home materialization) need host types and can
+  /// only live in the app, while the CLI definition is owned by its agent
+  /// package. Wrapping keeps a single registry entry per CLI, so
+  /// `capability<T>()` finds both halves.
+  void decorate(AgentIdentityRef id, Iterable<CliCapability> extra) {
+    final def = _definitions[id.value];
+    if (def == null) {
+      throw StateError('decorate: ${id.value} is not registered');
+    }
+    _definitions[id.value] = _DecoratedCliTool(def, extra.toList());
+  }
+
   T? capability<T extends CliCapability>(AgentIdentityRef id) {
     final def = _definitions[id.value];
     if (def == null) return null;
@@ -123,4 +137,22 @@ class CliToolRegistry implements ResourceProviderLookup {
   /// [ProviderCapability.defaultOfficialProviderId]).
   String? defaultOfficialProviderId(AgentIdentityRef cli) =>
       capability<ProviderCapability>(cli)?.defaultOfficialProviderId;
+}
+
+/// A registered definition plus host-owned capabilities.
+final class _DecoratedCliTool implements CliToolDefinition {
+  _DecoratedCliTool(this._inner, this._extra);
+
+  final CliToolDefinition _inner;
+  final List<CliCapability> _extra;
+
+  @override
+  AgentIdentityRef get id => _inner.id;
+  @override
+  bool get isLaunchSupported => _inner.isLaunchSupported;
+  @override
+  Iterable<CliCapability> get capabilities => [
+    ..._inner.capabilities,
+    ..._extra,
+  ];
 }

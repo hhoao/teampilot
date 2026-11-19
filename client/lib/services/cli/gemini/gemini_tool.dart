@@ -20,6 +20,8 @@ import '../registry/capabilities/skill_capability.dart';
 import '../registry/capabilities/team_behavior_capability.dart';
 import '../registry/capabilities/terminal_behavior_capability.dart';
 import '../registry/capabilities/workspace_base_info_capability.dart';
+import '../registry/capabilities/provider_session_home.dart';
+import 'capabilities/provider_session_home.dart';
 import '../registry/launch/user_extra_args_provider.dart';
 import '../registry/resources/default_resource_capability.dart';
 import 'capabilities/acp.dart';
@@ -47,6 +49,7 @@ final class GeminiCliTool implements CliToolDefinition {
     this.executable = const GeminiExecutableCapability(),
     this.session = const GeminiCliSessionCapability(),
     this.provider = const GeminiProviderCapability(),
+    this.sessionHomeMaterializer = const GeminiSessionHomeMaterializer(),
     this.terminalBehavior = const GeminiTerminalBehavior(),
     this.memberConfigInspection = const DefaultMemberConfigInspection(),
     this.plugin = const GeminiPluginCapability(),
@@ -72,6 +75,7 @@ final class GeminiCliTool implements CliToolDefinition {
   final CliExecutableCapability executable;
   final CliSessionCapability session;
   final ProviderCapability provider;
+  final SessionHomeMaterializer sessionHomeMaterializer;
   final TerminalBehaviorCapability terminalBehavior;
   final MemberConfigInspectionCapability memberConfigInspection;
   final PluginCapability plugin;
@@ -101,6 +105,7 @@ final class GeminiCliTool implements CliToolDefinition {
     executable,
     session,
     provider,
+    sessionHomeMaterializer,
     teamBehavior,
     terminalBehavior,
     memberConfigInspection,
