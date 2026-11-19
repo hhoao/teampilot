@@ -13,13 +13,7 @@ import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/ssh/mcp/session_ssh_mcp_constants.dart';
 import 'package:teampilot/services/ssh/mcp/session_ssh_mcp_targets.dart';
 
-import '../../../resource/contribution/prompt_document.dart';
-import '../../../resource/contribution/resource_origin.dart';
-import '../../../resource/providers/prompt_contribution_provider.dart';
 import '../cli_capability.dart';
-import '../launch/cli_launch_arg_contribution.dart';
-import '../launch/cli_launch_arg_provider.dart';
-import '../launch/cli_launch_context.dart';
 import '../launch/workspace_access.dart';
 
 @immutable

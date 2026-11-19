@@ -2,18 +2,13 @@ import 'dart:io';
 
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/services/cli/registry/cli_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_launch_security_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_definition.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_contribution.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_provider.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_launch_context.dart';
 import 'package:teampilot/services/cli/registry/launch/cli_launch_capability_error.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/chat/launch/connect/launch_command_builder.dart';
 import 'package:teampilot/services/chat/launch/session/shell_launch_spec.dart';
 import 'package:teampilot/services/cli/claude/capabilities/provider.dart';
 import 'package:teampilot/services/cli/registry/member_role_provision.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

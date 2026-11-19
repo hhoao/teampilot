@@ -2,34 +2,20 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../../../models/app_provider_config.dart';
 import '../../../../models/credential_action_result.dart';
 import '../../../../models/credential_probe.dart';
-import '../../../../models/hook_entry.dart';
-import '../../../../models/team_config.dart';
-import '../../../../services/provider/credential_binding.dart';
-import '../../../../utils/team/team_member_naming.dart';
-import '../../../agent_status/member_agent_status_endpoint.dart';
-import '../../../hook/glue_script_builder.dart';
 import '../../../catalog/catalog_mcp_policy.dart';
 import '../../../ssh/mcp/session_ssh_mcp_policy.dart';
 import '../../../io/filesystem.dart';
-import '../../../chat/launch/staging/manifest/work_plane_paths.dart';
 import '../../../provider/cross_machine_credential_bridge.dart';
-import '../../../provider/passthrough_provider_form_capability.dart';
 import '../../../provider/workspace_trust_provisioner.dart';
-import '../../../remote/remote_credential_materializer.dart';
 import '../../registry/member_role_provision.dart';
 import '../../../storage/home_storage.dart';
-import '../../../chat/team_bus/member_bus_idle_endpoint.dart';
 import '../../claude/provider/claude_effort_catalog.dart';
 import '../../registry/capabilities/claude_family_hook_registry.dart';
-import '../../registry/capabilities/hook_capability.dart';
-import '../../registry/capabilities/prompt_capability.dart';
 import '../../registry/capabilities/provider_capability.dart';
 import '../../registry/cli_tool_registry.dart';
 import '../../registry/config_profile/config_profile_context.dart';
-import '../../registry/config_profile/hook_seat_context_completer.dart';
 import '../../registry/hook/managed_hook_provisioner.dart';
 import '../../registry/prompt/prompt_hub_service.dart';
 import '../../../resource/providers/runtime_event_hook_contribution_provider.dart';
@@ -38,10 +24,8 @@ import '../../../resource/providers/bus_awareness_hook_contribution_provider.dar
 import '../../../resource/providers/extension_hook_contribution_provider.dart';
 import '../../../resource/providers/hook_library_contribution_provider.dart';
 import '../../../resource/providers/managed_hook_contribution_provider.dart';
-import '../../../resource/providers/hook_contribution_provider.dart';
 import '../provider/flashskyai_live_import.dart';
 import '../provider_presets.dart';
-import '../../registry/capabilities/provider_session_home.dart';
 
 /// Flashskyai provider 全栈:目录/表单/模型/effort(无凭证概念)。
 final class FlashskyaiProviderCapability extends CatalogModelCapability

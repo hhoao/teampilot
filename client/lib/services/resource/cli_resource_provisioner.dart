@@ -3,33 +3,17 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert';
 
-import '../../models/config_bundle.dart';
-import '../../models/hook_entry.dart';
 import '../../models/mcp_server_spec.dart';
-import '../../models/team_config.dart';
-import '../cli/registry/capabilities/hook_capability.dart';
-import '../cli/registry/capabilities/mcp_capability.dart';
-import '../cli/registry/capabilities/prompt_capability.dart';
 import '../cli/registry/capabilities/skill_capability.dart';
-import '../cli/registry/capabilities/workspace_base_info_capability.dart';
 import '../cli/registry/cli_tool_registry.dart';
 import '../cli/registry/config_profile/config_profile_context.dart';
-import '../hook/glue_script_builder.dart';
 import '../host/host_execution_environment.dart';
 import '../cli/registry/hook/managed_hook_provisioner.dart';
 import '../io/filesystem.dart';
 import '../storage/runtime_layout.dart';
-import 'assemblers/hook_assembler.dart';
 import 'assemblers/mcp_assembler.dart';
 import 'assemblers/prompt_assembler.dart';
 import 'assemblers/skill_assembler.dart';
-import 'contribution/resource_assembly_error.dart';
-import 'contribution/resource_assembly_result.dart';
-import 'providers/hook_contribution_provider.dart';
-import 'providers/mcp_contribution_provider.dart';
-import 'providers/skill_contribution_provider.dart';
-import 'resource_provider_set.dart';
-import 'resource_scope.dart';
 
 /// All target paths and launch data needed by one actual CLI member.
 ///

@@ -5,14 +5,10 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
-import '../../../../models/app_provider_config.dart';
 import '../../../../models/credential_action_result.dart';
 import '../../../../models/credential_probe.dart';
 import '../../../../widgets/home_storage_scope.dart';
 import '../../../io/filesystem.dart';
-import '../../../provider/credential_binding.dart';
-import '../../../provider/passthrough_provider_form_capability.dart';
-import '../../../remote/remote_credential_materializer.dart';
 import '../../../remote/remote_profile_context.dart';
 import '../../../ssh/ssh_client_factory.dart';
 import '../../../storage/home_storage.dart';

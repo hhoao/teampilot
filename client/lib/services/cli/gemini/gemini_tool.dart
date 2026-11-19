@@ -20,7 +20,6 @@ import '../registry/capabilities/skill_capability.dart';
 import '../registry/capabilities/team_behavior_capability.dart';
 import '../registry/capabilities/terminal_behavior_capability.dart';
 import '../registry/capabilities/workspace_base_info_capability.dart';
-import '../registry/capabilities/provider_session_home.dart';
 import 'capabilities/provider_session_home.dart';
 import '../registry/launch/user_extra_args_provider.dart';
 import '../registry/resources/default_resource_capability.dart';

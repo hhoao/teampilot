@@ -30,7 +30,6 @@ import 'capabilities/executable.dart';
 import 'capabilities/executable_cn.dart';
 import 'capabilities/headless.dart';
 import 'capabilities/plugin.dart';
-import 'capabilities/prompt.dart';
 import 'capabilities/provider.dart';
 import 'capabilities/session.dart';
 

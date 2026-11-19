@@ -2,11 +2,9 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 
 import 'package:teampilot_common/agent_id.dart';
-import '../../../../models/app_provider_config.dart';
 import '../opencode_config.dart';
 import '../opencode_go_layer.dart';
 import '../provider_presets.dart';
-import '../../registry/capabilities/provider_capability.dart';
 import '../../codex/provider/codex_cc_switch_import.dart';
 import 'opencode_auth_artifacts.dart';
 import 'opencode_credential_materializer.dart';

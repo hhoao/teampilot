@@ -8,7 +8,6 @@ import 'package:teampilot/services/chat/launch/staging/manifest/manifest_filesys
 import 'package:teampilot/services/cli/cursor/provider/cursor_session_config_dir.dart';
 import 'package:teampilot/services/cli/cursor/provider/cursor_windows_home_junction.dart';
 import 'package:teampilot/services/io/filesystem.dart';
-import 'package:teampilot/services/storage/windows_cli_runtime_junction.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../../support/in_memory_filesystem.dart';

@@ -4,18 +4,12 @@ import 'dart:io' show Platform;
 import 'package:flutter/widgets.dart';
 import 'package:teampilot_common/agent_id.dart';
 
-import '../../../../models/app_provider_config.dart';
 import '../../../../models/credential_action_result.dart';
 import '../../../../models/credential_probe.dart';
-import '../../../../models/team_config.dart';
 import '../../../../utils/logging/logger_utils.dart';
-import '../../../../utils/team/team_member_naming.dart';
 import '../../../../widgets/home_storage_scope.dart';
 import '../../../chat/launch/staging/manifest/work_plane_paths.dart';
 import '../../../io/filesystem.dart';
-import '../../../provider/credential_binding.dart';
-import '../../../provider/passthrough_provider_form_capability.dart';
-import '../../../remote/remote_credential_materializer.dart';
 import '../../../storage/home_storage.dart';
 import '../../registry/capabilities/interactive_login_capability.dart';
 import '../../registry/capabilities/provider_capability.dart';

@@ -6,7 +6,6 @@ export 'package:teampilot_agent_api/teampilot_agent_api.dart'
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
-import '../cli/registry/capabilities/provider_capability.dart';
 import '../cli/registry/cli_tool_registry.dart';
 
 /// Resolves the binding for [provider]: an explicit config key wins; otherwise

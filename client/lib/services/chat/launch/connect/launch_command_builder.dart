@@ -4,17 +4,13 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import '../../../cli/preset_resolver.dart';
-import '../../../../models/team_config.dart';
 import '../../../cli/registry/launch/cli_launch_arg_assembler.dart';
-import '../../../cli/registry/launch/cli_launch_arg_provider.dart';
 import '../../../cli/registry/launch/cli_launch_context.dart' as launch_context;
 import '../../../cli/registry/launch/cli_launch_capability_error.dart';
 import '../../../cli/registry/launch/user_extra_args_provider.dart'
     as launch_args;
 import '../session/shell_launch_spec.dart';
 import '../../../cli/registry/cli_tool_registry.dart';
-import '../../../cli/registry/capabilities/team_behavior_capability.dart';
-import '../../../cli/registry/capabilities/provider_capability.dart';
 import '../../../cli/cli_invocation.dart';
 import '../../../cli/registry/member_role_provision.dart';
 

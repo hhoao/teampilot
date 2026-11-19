@@ -1,17 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
-import 'package:teampilot/models/hook_entry.dart';
 import 'package:teampilot/models/hook_event.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/resource/assemblers/hook_assembler.dart';
-import 'package:teampilot/services/resource/contribution/resource_assembly_error.dart';
-import 'package:teampilot/services/resource/contribution/resource_origin.dart';
-import 'package:teampilot/services/resource/providers/hook_contribution_provider.dart';
-import 'package:teampilot/services/agent_status/member_agent_status_endpoint.dart';
 import 'package:teampilot/services/resource/providers/endpoint_hook_contribution_provider.dart';
 import 'package:teampilot/services/resource/providers/runtime_event_hook_contribution_provider.dart';
 import 'package:teampilot/services/resource/providers/bus_awareness_hook_contribution_provider.dart';
-import 'package:teampilot/services/chat/team_bus/member_bus_idle_endpoint.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 

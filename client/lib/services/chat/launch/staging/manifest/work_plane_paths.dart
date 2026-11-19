@@ -2,7 +2,6 @@ import 'package:path/path.dart' as p;
 
 import '../../../../cli/registry/config_profile/config_profile_context.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'launch_manifest_paths.dart';
 
 export 'package:teampilot_agent_api/teampilot_agent_api.dart'
     show WorkPlanePaths, PromptPathDelegate;

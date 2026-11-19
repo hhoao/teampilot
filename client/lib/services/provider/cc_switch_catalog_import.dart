@@ -5,7 +5,6 @@ import 'dart:io' show Directory, File;
 
 import 'package:sqlite3/sqlite3.dart';
 
-import '../../models/app_provider_config.dart';
 import '../io/filesystem.dart';
 import '../cli/codex/provider/codex_cc_switch_import.dart';
 

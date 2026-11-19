@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/models/hook_event.dart';
 import 'package:teampilot/services/cli/qoder/capabilities/headless.dart';
-import 'package:teampilot/services/cli/qoder/capabilities/prompt.dart';
 
 void main() {
   setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());

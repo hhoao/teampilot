@@ -3,19 +3,11 @@ import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 
-import '../../../../models/cli_preset.dart';
-import '../../../../models/discoverable_member.dart';
-import '../../../../models/runtime_target.dart';
-import '../../../../models/team_config.dart';
 import '../../../extension/extension_provisioner.dart';
 import '../../../io/filesystem.dart';
 import '../../../host/host_execution_environment.dart';
 import '../../../provider/provider_catalog_access.dart';
 import '../../../storage/runtime_layout.dart';
-import '../../../agent_status/member_agent_status_endpoint.dart';
-import '../../../chat/team_bus/member_bus_idle_endpoint.dart';
-import '../../../resource/resource_provider_set.dart';
-import 'config_profile_scope.dart';
 
 export 'config_profile_scope.dart';
 

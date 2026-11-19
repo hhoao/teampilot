@@ -2,8 +2,6 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 
 import 'package:teampilot_common/agent_id.dart';
-import '../../../../models/app_provider_config.dart';
-import '../../registry/capabilities/provider_capability.dart';
 import '../../../provider/llm_config_path_resolver.dart';
 import '../../../../models/llm_config.dart';
 import '../../codex/provider/codex_cc_switch_import.dart';

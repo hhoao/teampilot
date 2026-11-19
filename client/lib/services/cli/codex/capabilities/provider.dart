@@ -2,28 +2,17 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../../../models/app_provider_config.dart';
 import '../../../../models/credential_action_result.dart';
 import '../../../../models/credential_probe.dart';
-import '../../../../models/team_config.dart';
 import '../../../../utils/workspace/trusted_project_paths.dart';
-import '../../../hook/glue_script_builder.dart';
-import '../../../chat/launch/staging/manifest/work_plane_paths.dart';
-import '../../../mcp/mcp_credentials_store.dart';
-import '../../../provider/credential_binding.dart';
 import '../../../provider/cross_machine_credential_bridge.dart';
-import '../../../provider/passthrough_provider_form_capability.dart';
 import '../../../provider/provider_catalog_access.dart';
 import '../../../provider/workspace_trust_provisioner.dart';
 import '../../../io/filesystem.dart';
-import '../../../remote/remote_credential_materializer.dart';
 import '../../../storage/home_storage.dart';
-import '../../registry/capabilities/hook_capability.dart';
-import '../../registry/capabilities/prompt_capability.dart';
 import '../../registry/capabilities/provider_capability.dart';
 import '../../registry/cli_tool_registry.dart';
 import '../../registry/config_profile/config_profile_context.dart';
-import '../../registry/config_profile/hook_seat_context_completer.dart';
 import '../../registry/hook/managed_hook_provisioner.dart';
 import '../../registry/prompt/prompt_hub_service.dart';
 import '../../../resource/providers/runtime_event_hook_contribution_provider.dart';
@@ -42,7 +31,6 @@ import '../provider/codex_provider_credentials_service.dart';
 import '../provider/codex_provider_settings_resolver.dart';
 import '../../../provider/api_model_catalog_service.dart';
 import '../provider_presets.dart';
-import '../../registry/capabilities/provider_session_home.dart';
 
 abstract final class CodexFormExtraKeys {
   static const effort = 'effort';

@@ -62,7 +62,6 @@ import '../../cli/registry/config_profile/config_profile_context.dart';
 import '../../cli/registry/config_profile/hook_seat_context_completer.dart';
 import '../../provider/config_profile_infrastructure.dart';
 import '../../cli/registry/capabilities/hook_event_capability.dart';
-import '../../cli/registry/capabilities/provider_session_home.dart';
 
 export '../../cli/registry/config_profile/config_profile_context.dart';
 export '../../cli/registry/config_profile/config_profile_scope.dart';
