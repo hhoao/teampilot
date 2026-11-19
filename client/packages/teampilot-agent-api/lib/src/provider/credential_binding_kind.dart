@@ -23,3 +23,10 @@ enum CredentialBindingKind {
 
 /// Config key under [AppProviderConfig.config] for [CredentialBindingKind].
 const credentialBindingConfigKey = 'credentialBinding';
+
+Map<String, Object?> withCredentialBinding(
+  Map<String, Object?> config,
+  CredentialBindingKind binding,
+) {
+  return {...config, credentialBindingConfigKey: binding.value};
+}

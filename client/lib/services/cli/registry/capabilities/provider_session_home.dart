@@ -188,7 +188,7 @@ List<HookContributionProvider> sessionHomeHookProviders(
 ///
 /// Stays host-side (it needs [ConfigProfileDelegate] and the host layout);
 /// the rest of [ProviderCapability] lives in api.
-abstract interface class SessionHomeMaterializer {
+abstract interface class SessionHomeMaterializer implements AgentCapability {
   Future<SessionHomeContribution> materializeSessionHome(
     SessionHomeContext ctx,
   );

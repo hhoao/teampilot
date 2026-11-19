@@ -24,13 +24,6 @@ CredentialBindingKind resolveCredentialBinding(
   return capability?.defaultBinding(provider) ?? CredentialBindingKind.isolated;
 }
 
-Map<String, Object?> withCredentialBinding(
-  Map<String, Object?> config,
-  CredentialBindingKind binding,
-) {
-  return {...config, credentialBindingConfigKey: binding.value};
-}
-
 String globalClaudeCredentialPath(String homeDirectory, dynamic pathContext) {
   return pathContext.join(homeDirectory.trim(), '.claude', '.credentials.json');
 }

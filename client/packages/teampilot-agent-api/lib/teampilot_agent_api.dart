@@ -123,3 +123,4 @@ export 'src/resource/resource_scope.dart';
 export 'src/resource/resource_provider_lookup.dart';
 export 'src/resource/resource_provider_set.dart';
 export 'src/capabilities/provider_capability.dart';
+export 'src/provider/passthrough_provider_form_capability.dart';

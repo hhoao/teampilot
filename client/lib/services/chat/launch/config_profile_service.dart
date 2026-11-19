@@ -1165,31 +1165,38 @@ class ConfigProfileService implements ConfigProfileDelegate {
 
     SessionHomeContribution contribution;
     try {
-      contribution = await (cap as SessionHomeMaterializer)
-          .materializeSessionHome(
-            sessionHomeContextFromLaunch(
-              ConfigProfileLaunchContext(
-                workspaceId: trimmedWorkspaceId,
-                teamId: '',
-                sessionId: trimmedSessionId,
-                scope: scope,
-                team: null,
-                member: member,
-                members: [member],
-                workingDirectory: workingDirectory,
-                additionalDirectories: additionalDirectories,
-                paths: this,
-                catalog: catalog,
-                busIdle: busIdle,
-                agentStatus: agentStatus,
-                resourceProviders: resourceProviders,
-                promptAlreadyMaterialized: true,
-                hooksAlreadyMaterialized: true,
-                workPlaneOs: _infra.storage.context.target.remoteOs,
-              ),
-              cli,
-            ),
-          );
+      final SessionHomeMaterializer? materializer =
+          _cliRegistry.capability<SessionHomeMaterializer>(cli) ??
+          (cap is SessionHomeMaterializer
+              ? cap as SessionHomeMaterializer
+              : null);
+      if (materializer == null) {
+        throw StateError('No session-home materializer for ${cli.value}');
+      }
+      contribution = await materializer.materializeSessionHome(
+        sessionHomeContextFromLaunch(
+          ConfigProfileLaunchContext(
+            workspaceId: trimmedWorkspaceId,
+            teamId: '',
+            sessionId: trimmedSessionId,
+            scope: scope,
+            team: null,
+            member: member,
+            members: [member],
+            workingDirectory: workingDirectory,
+            additionalDirectories: additionalDirectories,
+            paths: this,
+            catalog: catalog,
+            busIdle: busIdle,
+            agentStatus: agentStatus,
+            resourceProviders: resourceProviders,
+            promptAlreadyMaterialized: true,
+            hooksAlreadyMaterialized: true,
+            workPlaneOs: _infra.storage.context.target.remoteOs,
+          ),
+          cli,
+        ),
+      );
     } on Object catch (e, st) {
       // Let the exception propagate — silently returning an empty environment
       // produces a broken session.  The caller surfaces the error as a proper
@@ -1631,33 +1638,40 @@ class ConfigProfileService implements ConfigProfileDelegate {
 
     SessionHomeContribution contribution;
     try {
-      contribution = await (cap as SessionHomeMaterializer)
-          .materializeSessionHome(
-            sessionHomeContextFromLaunch(
-              ConfigProfileLaunchContext(
-                workspaceId: trimmedWorkspaceId,
-                teamId: scope.teamId,
-                sessionId: scope.sessionId,
-                scope: scope,
-                team: team,
-                member: launchMember,
-                members: launchMembers,
-                workingDirectory: workingDirectory,
-                additionalDirectories: additionalDirectories,
-                paths: staging,
-                catalog: catalog,
-                leadSessionId: leadSessionId,
-                busIdle: busIdle,
-                agentStatus: agentStatus,
-                memberId: memberId,
-                resourceProviders: ResourceProviderSet.empty,
-                promptAlreadyMaterialized: true,
-                hooksAlreadyMaterialized: true,
-                workPlaneOs: _infra.storage.context.target.remoteOs,
-              ),
-              launchCli,
-            ),
-          );
+      final SessionHomeMaterializer? materializer =
+          _cliRegistry.capability<SessionHomeMaterializer>(cli) ??
+          (cap is SessionHomeMaterializer
+              ? cap as SessionHomeMaterializer
+              : null);
+      if (materializer == null) {
+        throw StateError('No session-home materializer for ${cli.value}');
+      }
+      contribution = await materializer.materializeSessionHome(
+        sessionHomeContextFromLaunch(
+          ConfigProfileLaunchContext(
+            workspaceId: trimmedWorkspaceId,
+            teamId: scope.teamId,
+            sessionId: scope.sessionId,
+            scope: scope,
+            team: team,
+            member: launchMember,
+            members: launchMembers,
+            workingDirectory: workingDirectory,
+            additionalDirectories: additionalDirectories,
+            paths: staging,
+            catalog: catalog,
+            leadSessionId: leadSessionId,
+            busIdle: busIdle,
+            agentStatus: agentStatus,
+            memberId: memberId,
+            resourceProviders: ResourceProviderSet.empty,
+            promptAlreadyMaterialized: true,
+            hooksAlreadyMaterialized: true,
+            workPlaneOs: _infra.storage.context.target.remoteOs,
+          ),
+          launchCli,
+        ),
+      );
     } on Object catch (e, st) {
       // Let the exception propagate — silently returning an empty environment
       // produces a broken session that starts without CLI config, settings, or
