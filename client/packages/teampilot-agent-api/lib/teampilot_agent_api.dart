@@ -105,3 +105,4 @@ export 'src/provider/credential_file.dart';
 export 'src/provider/credential_binding_kind.dart';
 export 'src/provider/effort_types.dart';
 export 'src/provider/catalog_types.dart';
+export 'src/provider/model_helpers.dart';
