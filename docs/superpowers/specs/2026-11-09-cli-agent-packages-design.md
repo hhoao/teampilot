@@ -6056,3 +6056,34 @@ unsupported by the CLI` 立刻红——那条测试正是在钉"空表要 fail c
 建议和 provider 一起改，避免两次触碰同一批代码。
 
 - 定向 `cli` + `resource` + `hook` → **+1667 全绿**。
+
+### 89.42 第三十四刀：provider 施工图第 2、3 步完成
+
+| 步骤 | 内容 |
+|---|---|
+| 2 ✅ | `HookSeatContextCompleter` 进 api；`assemble()` 收 `hookSupport`（7 个调用点各传自己的表）；`_parseEventName` 从"查 claude 表"改成 PascalCase 推导（claude 家族的原生名正好是 `preToolUse → PreToolUse`）；`hook_event_capability` / `cli_tool_registry` 从 completer 里彻底消失 |
+| 2 ✅ | `ResourceScope`、skill/mcp 贡献 provider 一起进 api |
+| 3 ✅ | `ResourceProviderSet` 进 api；它的 registry 依赖抽成 `ResourceProviderLookup`（`CliToolRegistry implements`），**7 个调用点零改动** |
+
+#### 第 5 步试了一次，撤回来了 —— 原因是新发现
+
+`ProviderCapability`（550 行）能编进 api，但 app 侧炸出 93 个错误，根因只有一个：
+
+```dart
+final ConfigProfileDelegate paths;   // 原来是这个（宽）
+final PromptPathDelegate paths;      // 缩窄后
+```
+
+各 CLI 的 `provider.dart` 在 `materializeSessionHome` 里把 `ctx.paths` 直接当
+`ConfigProfileDelegate` 用（`_provisionWorkspaceTrust(delegate: ctx.paths)` 之类）。
+缩窄类型就把这条路断了。
+
+**所以第 5 步的真正前置是：`ConfigProfilePaths` / `ConfigProfileDelegate` 进 api**
+（或者再拆一个比 `PromptPathDelegate` 更宽、但比 `ConfigProfileDelegate` 窄的
+`SessionHomeDelegate`）。而它们带 `RuntimeLayout get layout`（508 行、依赖
+`app_agent_registry` + `lock_pool` + `launch_command_builder`）。
+
+这条路要么先搬 `RuntimeLayout`，要么把 `layout` getter 从接口上摘掉。**这是
+provider 剩下的唯一硬骨头**，已经不属于"搬文件"范畴。
+
+撤回干净：`git checkout` + 删 api 副本，`flutter analyze` 0 error，定向 1717 全绿。
