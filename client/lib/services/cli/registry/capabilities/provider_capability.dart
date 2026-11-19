@@ -1,6 +1,11 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show EffortPickerPlacement, EffortResolveContext, resolveContextModel;
+
 import '../../../../models/app_provider_config.dart';
 import '../../../../models/cli_preset.dart';
 import '../../../../models/credential_action_result.dart';
@@ -349,32 +354,6 @@ abstract base class CatalogModelCapability implements ProviderCapability {
     provider: provider,
     providerId: providerId,
   );
-}
-
-/// Where effort is configured in TeamPilot UI.
-enum EffortPickerPlacement { hidden, team, member, provider }
-
-/// Inputs for catalog filtering and launch resolution.
-class EffortResolveContext {
-  const EffortResolveContext({
-    this.team,
-    this.member,
-    this.provider,
-    this.model = '',
-  });
-
-  final TeamProfile? team;
-  final TeamMemberConfig? member;
-  final AppProviderConfig? provider;
-  final String model;
-}
-
-String resolveContextModel(EffortResolveContext context) {
-  final explicit = context.model.trim();
-  if (explicit.isNotEmpty) return explicit;
-  final memberModel = context.member?.model.trim() ?? '';
-  if (memberModel.isNotEmpty) return memberModel;
-  return context.provider?.defaultModel.trim() ?? '';
 }
 
 /// Launch precedence: member → team → provider config → capability default.

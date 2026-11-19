@@ -101,3 +101,6 @@ export 'src/models/skill.dart';
 export 'src/models/discoverable_team.dart';
 export 'src/models/discoverable_member.dart';
 export 'src/capabilities/headless_capability.dart';
+export 'src/provider/credential_file.dart';
+export 'src/provider/credential_binding_kind.dart';
+export 'src/provider/effort_types.dart';
