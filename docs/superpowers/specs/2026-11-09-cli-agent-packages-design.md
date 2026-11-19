@@ -5956,3 +5956,37 @@ class ProviderCredentialFiles {
 停在当前状态是自洽的：九族全绿、14 个包零告警、mcp 6/9、headless 1/10。
 剩下的能力（headless 9、mcp 3、session、plugin、skill 等）全部经由 provider，
 **不做 provider 就都留在 app**，这在架构上仍然成立（app 拥有装配层）。
+
+### 89.39 第三十一刀：provider 施工图第 1 步 + 第 4 步的叶子
+
+按 §89.38 执行，完成两个可独立验收的部分：
+
+| 步骤 | 内容 | 结果 |
+|---|---|---|
+| 1 | `CredentialFile`、`CredentialBindingKind`、`credentialBindingConfigKey`、`withCredentialBinding` | 进 api；`resolveCredentialBinding`（要 registry）留 app |
+| 4a | `EffortPickerPlacement`、`EffortResolveContext`、`resolveContextModel` | 进 api；`resolveLaunchEffort`（收 `ProviderCapability`）留 app |
+| 4b | `ProviderCatalogSnapshot`、`ProviderCatalogLoadContext`、`ProviderModelGroup`、`ModelCatalogSource` | 进 api |
+
+**关键判据（这次没翻车的原因）**：只搬"**不引用 `ProviderCapability`**"的叶子。
+`ProviderCatalogSnapshot` 等四个是纯数据，所以能整块抽出来；而
+`ProviderFormSectionProps`、`CatalogModelCapability`、`SessionHomeContext`
+里都有 `ProviderCapability` 出现，必须等本体搬。
+
+#### 一个连带的收窄
+
+`ProviderCatalogLoadContext.fs` 变成 `AgentFileSystem` 后，四个 live-import
+（claude/codex/flashskyai/opencode）和它们的 cc-switch importer 的 `fs` 参数
+必须一起放宽——这是"字段类型下沉"必然带来的连带面，**每次只影响一层调用者**
+（这次 6 个文件、8 处签名），可控。
+
+#### 又一次子串匹配事故
+
+`if 'catalog_types' not in barrel` 判断命中了已存在的
+`src/models/catalog/catalog_types.dart`，导致 `src/provider/catalog_types.dart`
+没被导出，报"ProviderCatalogSnapshot isn't a type"。
+
+**这已经是第四类同源错误**（facade show 漏名字、裸子串改名、锚点被吃掉、
+子串判断命中了别的路径）。统一规则：**判断"是否已导出"必须用完整路径
+`export 'src/xxx/yyy.dart';` 做包含匹配，不能用文件名片段。**
+
+- 定向 `provider` + `cli` → **+1919 全绿**；全量 **+12974 全绿**。
