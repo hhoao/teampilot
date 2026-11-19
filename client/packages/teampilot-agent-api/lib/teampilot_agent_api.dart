@@ -133,3 +133,4 @@ export 'src/capabilities/plugin_manifest_paths.dart';
 export 'src/capabilities/interactive_login_capability.dart';
 export 'src/capabilities/session_credential_capability.dart';
 export 'src/models/credential_lease.dart';
+export 'src/capabilities/workspace_base_info_capability.dart';

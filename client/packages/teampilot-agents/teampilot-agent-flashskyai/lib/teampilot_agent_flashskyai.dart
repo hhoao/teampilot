@@ -12,3 +12,4 @@ export 'src/prompt.dart';
 export 'src/provider_presets.dart';
 export 'src/capabilities/model_launch.dart';
 export 'src/capabilities/prompt_launch.dart';
+export 'src/capabilities/workspace_base_info.dart';

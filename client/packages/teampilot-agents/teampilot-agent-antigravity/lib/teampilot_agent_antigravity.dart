@@ -11,3 +11,4 @@ export 'src/headless.dart';
 export 'src/provider_presets.dart';
 export 'src/capabilities/tool_call_resolvers.dart';
 export 'src/provider/antigravity_model_catalog.dart';
+export 'src/capabilities/workspace_base_info.dart';

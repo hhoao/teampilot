@@ -23,3 +23,4 @@ export 'src/provider/opencode_data_layout.dart';
 export 'src/provider/opencode_model_catalog.dart';
 export 'src/provider/opencode_effort_catalog.dart';
 export 'src/provider/opencode_auth_artifacts.dart';
+export 'src/capabilities/workspace_base_info.dart';

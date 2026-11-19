@@ -26,3 +26,4 @@ export 'src/provider/cursor_agent_models_parser.dart';
 export 'src/provider/cursor_launch_model.dart';
 export 'src/provider/cursor_home_agent_status_overlay.dart';
 export 'src/provider/cursor_workspace_trust.dart';
+export 'src/capabilities/workspace_base_info.dart';
