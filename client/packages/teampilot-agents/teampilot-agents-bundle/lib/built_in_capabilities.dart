@@ -138,6 +138,7 @@ export 'package:teampilot_agent_gemini/teampilot_agent_gemini.dart'
 export 'package:teampilot_agent_grok/teampilot_agent_grok.dart'
     show
         GrokAcpCapability,
+        GrokMcpCapability,
         GrokPromptCapability,
         GrokAcpNoPtyFallback,
         GrokAcpTranslator,

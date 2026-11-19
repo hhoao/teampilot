@@ -9,6 +9,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  toml: ^0.18.0
   ai_message_core:
     path: ../../ai_message_core
   acpd:
