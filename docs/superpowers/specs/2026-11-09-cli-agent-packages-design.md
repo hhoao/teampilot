@@ -5867,3 +5867,20 @@ grok 的 mcp 只需要 `toml` 包 + 已在 api/common 的类型，不依赖 prov
    落到错误的文件）。真要拆必须按**依赖顺序**重写，不是切行。
 
 两者都已 `git checkout` 撤回，树是干净的。
+
+### 89.37 第三十刀：headless 契约 + antigravity headless
+
+`HeadlessCapability`（113 行）只用 api 已有的类型（`AppProviderConfig`、
+`LaunchSecurityPolicy`、`CliHeadlessLaunchContext`），所以契约 + 一个实现一起进包。
+
+**其余 headless 全都要 `HomeStorage`**（不是可选字段——它被传进
+`HeadlessProvisionContext` 做路径与 fs 解析）：
+
+```dart
+headless: CodexHeadlessCapability(storage: storage)   // built_in_cli_tools.dart
+```
+
+搬它们需要先给 api 一个"home storage 视图"（teampilotRoot + fs + 路径方法）。
+和 provider 一样，属于宿主抽象层，不是文件搬家。
+
+至此 headless 1/10。
