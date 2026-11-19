@@ -5884,3 +5884,75 @@ headless: CodexHeadlessCapability(storage: storage)   // built_in_cli_tools.dart
 和 provider 一样，属于宿主抽象层，不是文件搬家。
 
 至此 headless 1/10。
+
+### 89.38 provider 的接口设计（下一个回合从这里开始，不要再试切文件）
+
+三次尝试（§89.36、§89.37）都证明：`provider` 不是文件搬家问题，是**接口切分**问题。
+下面是把地形量完之后的方案，按这个做，每一步都可编译、可回退。
+
+#### 一、先认清依赖方向
+
+```
+headless ─┐
+mcp ──────┼──> ProviderCapability ──> ResourceProviderSet ──> hook_seat_context_completer
+session ──┘                          ──> ConfigProfilePaths
+                                     ──> HomeStorage
+```
+
+**所有剩余能力都汇到 ProviderCapability**，没有旁路。所以顺序只能是
+"provider 的上下文类型先窄化 → ProviderCapability 才能搬 → 下游自然解锁"。
+
+#### 二、三个新窄接口（放进 api）
+
+```dart
+// 1. session-home 落盘需要的路径面（ConfigProfilePaths 的子集）
+abstract interface class SessionHomePaths {
+  String get basePath;
+  String get home;
+  AgentWritableFileSystem get fs;
+  p.Context get pathContext;
+  String sessionToolDir(String workspaceId, String sessionId, String tool, {String? memberId});
+  String joinWork(String part1, [String? part2, String? part3, String? part4, String? part5]);
+}
+
+// 2. 资源 provider 集合的只读视图（替代 ResourceProviderSet 直接暴露）
+abstract interface class ResourceProviderView {
+  List<PromptContributionProvider> get prompts;   // 已在 api
+  List<HookContributionProvider> get hooks;       // 需同时搬 hook 贡献 provider
+}
+
+// 3. 凭据导出：只传值，不传宿主服务
+class ProviderCredentialFiles {
+  const ProviderCredentialFiles({required this.files});
+  final List<CredentialFile> files;   // CredentialFile 已在 api 侧可搬
+}
+```
+
+`ConfigProfileDelegate` 已经有 `fs/home/basePath/pathContext/sessionToolDir`，
+加 `implements SessionHomePaths` 即可（和 `PromptPathDelegate` 完全同款）。
+
+#### 三、需要一起搬的最小集合（顺序固定）
+
+| 步骤 | 内容 | 验收 |
+|---|---|---|
+| 1 | `CredentialFile`、`CredentialBindingKind` | app analyze 0 err |
+| 2 | `resource/providers/hook_contribution_provider.dart` + `hook_library_contribution_provider.dart`（先把 `hook_seat_context_completer` 的依赖改成 api 类型） | 同上 |
+| 3 | `ResourceProviderSet`（`fromRegistryAndInjected` 改成 app 侧顶层函数） | 7 处调用点改名 |
+| 4 | `ProviderCatalogSnapshot/LoadContext/ModelGroup/ModelCatalogSource` + `EffortResolveContext` + `SessionHome*` | 这些**互相独立**，可以逐个大文件里抽出来 |
+| 5 | `ProviderCapability` + `CatalogModelCapability` | 805 行整体进 api |
+| 6 | 各 CLI 的 `provider.dart`（claude 1200+ 行最后） | 每 CLI 单独提交 |
+
+#### 四、两个已知的坑（别再踩）
+
+- **不要按行号切 `provider_capability.dart`**：`CatalogModelCapability` 继承
+  `ProviderCapability`、`EffortResolveContext` 反向引用它。第 4 步的抽取要在
+  **同一个文件内先做依赖排序**，再按"叶子在前"的顺序搬。
+- **`hook_seat_context_completer` 是 hub**（18 个 import）。不要先搬它的消费者，
+  它自己要先瘦身：把 `CliToolRegistry` 查询改成构造函数注入的
+  `Map<AgentIdentityRef, HookSupportCapability>`。
+
+#### 五、如果决定不做
+
+停在当前状态是自洽的：九族全绿、14 个包零告警、mcp 6/9、headless 1/10。
+剩下的能力（headless 9、mcp 3、session、plugin、skill 等）全部经由 provider，
+**不做 provider 就都留在 app**，这在架构上仍然成立（app 拥有装配层）。
