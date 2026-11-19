@@ -6087,3 +6087,45 @@ final PromptPathDelegate paths;      // 缩窄后
 provider 剩下的唯一硬骨头**，已经不属于"搬文件"范畴。
 
 撤回干净：`git checkout` + 删 api 副本，`flutter analyze` 0 error，定向 1717 全绿。
+
+### 89.43 第三十五刀：`ProviderCapability` 进 api（施工图第 5 步）
+
+上一轮发现 `materializeSessionHome` 是唯一的硬墙：它的参数 `SessionHomeContext`
+带 `ConfigProfileDelegate`（进而带 `RuntimeLayout`）。两条路都不便宜：
+
+- 搬 `RuntimeLayout`（508 行 + `AppAgentRegistry` + `LockPool` + `WorkspaceLayout`）
+- 或者把接口瘦身
+
+选了第三条——**把那个方法从接口上摘掉**：
+
+```dart
+// api
+abstract interface class ProviderCapability implements AgentCapability {
+  … catalog / form / model / credential / effort …
+}
+
+// app（新文件 provider_session_home.dart）
+class SessionHomeContext { final ConfigProfileDelegate paths; … }
+abstract interface class SessionHomeMaterializer {
+  Future<SessionHomeContribution> materializeSessionHome(SessionHomeContext ctx);
+}
+```
+
+各 CLI 的实现改成 `implements ProviderCapability, SessionHomeMaterializer`，
+`config_profile_service` 的两处调用改成 `(cap as SessionHomeMaterializer).…`。
+
+**这就是这次没再翻车的原因**：不是把宿主类型塞进契约，而是承认"这一块属于宿主"，
+给它单独一个契约。
+
+#### 一个连带的选择
+
+三个凭据服务（claude/codex/cursor `*_provider_credentials_service`）仍然要具体
+`Filesystem`（它们用 `lstat`/`isSymlink`）。没有放宽它们，而是在 3 个调用点
+`fs as Filesystem`——这些服务本来就只跑在宿主磁盘上，转换是安全的，比再抽两个
+钩子便宜。
+
+（中途试过把 `isSymlink` 换成 `AgentHostHooks.isSymlinkStat`，结果在
+`cursor_provider_credentials_service_test` 里因为测试没装钩子而假红——又一次
+"钩子默认值"的教训，已回退。）
+
+- 定向 `cli`+`provider`+`chat/launch`+`resource` → **+2372 全绿**。
