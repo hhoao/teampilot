@@ -5990,3 +5990,30 @@ class ProviderCredentialFiles {
 `export 'src/xxx/yyy.dart';` 做包含匹配，不能用文件名片段。**
 
 - 定向 `provider` + `cli` → **+1919 全绿**；全量 **+12974 全绿**。
+
+### 89.40 第三十二刀：provider 施工图第 4 步做完（叶子全部落地）
+
+`provider_capability.dart` **805 → 550 行**，七个叶子组进 api：
+
+| 文件 | 内容 |
+|---|---|
+| `provider/credential_file.dart` | `CredentialFile` |
+| `provider/credential_binding_kind.dart` | `CredentialBindingKind` + config key + with/parse |
+| `provider/effort_types.dart` | `EffortPickerPlacement`、`EffortResolveContext`、`resolveContextModel` |
+| `provider/catalog_types.dart` | `ProviderCatalogSnapshot`、`ProviderCatalogLoadContext`、`ProviderModelGroup`、`ModelCatalogSource` |
+| `provider/model_helpers.dart` | `ProviderModelPickerMode`、`ProviderModelTier`、`backgroundModelFromProvider`、`mergeProviderModelCandidates`、`modelsDeclaredOnProvider`、`providerModelCount` |
+| `provider/credential_action_types.dart` | `ProviderCredentialActionKind`/`Spec`/`Input` |
+| `provider/form_types.dart` | `ProviderFormInput`、`ProviderFormSectionProps` |
+
+**剩下的 550 行正好就是"hub 耦合"的部分**：
+
+```
+SessionHomeContext      → ConfigProfileDelegate + ResourceProviderSet + HookContributionProvider
+ProviderCapability      → 上面全部 + Filesystem + ConfigProfilePaths
+CatalogModelCapability  → 继承 ProviderCapability
+```
+
+也就是说 §89.38 的第 2、3 步（hook 贡献 provider + `ResourceProviderSet`）是最后一道门，
+门后面第 5、6 步才能开始。
+
+- 定向 `provider`+`cli` **+1919**；全量 **+12974 全绿**。
