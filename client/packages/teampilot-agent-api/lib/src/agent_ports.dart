@@ -81,6 +81,19 @@ abstract interface class AgentWritableFileSystem implements AgentFileSystem {
   Future<String> createTempDir({String? prefix, String? parent});
 }
 
+/// Stat surface that can tell a symlink from its target.
+///
+/// Optional: the host `FsStat` implements it; a minimal fake need not, and
+/// callers fall back to plain [AgentFileSystem.stat].
+abstract interface class AgentSymlinkStat implements AgentFileStat {
+  bool get isSymlink;
+}
+
+/// FS that can stat without following a final symlink.
+abstract interface class AgentSymlinkFileSystem {
+  Future<AgentFileStat> lstat(String path);
+}
+
 /// Read-only projection of a host stat result.
 ///
 /// Implemented by the host's own stat type (`FsStat`), so reading a stat never

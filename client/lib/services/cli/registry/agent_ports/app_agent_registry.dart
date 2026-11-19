@@ -16,7 +16,7 @@ import 'app_agent_ports.dart';
 final class AppAgentRegistry {
   AppAgentRegistry();
 
-  static final AppAgentRegistry instance = AppAgentRegistry();
+  static final AppAgentRegistry instance = AppAgentRegistry().._publishApiHooks();
 
   final AgentRegistry _registry = AgentRegistry();
   bool _configured = false;
@@ -30,9 +30,20 @@ final class AppAgentRegistry {
   /// enumerate agents without risking an empty registry.
   List<AgentId> get builtInIds => builtInAgentIds;
 
+  /// Api-side statics that cannot import this registry get their values here.
+  void _publishApiHooks() {
+    runtimeLayoutDefaultTools = builtInIds
+        .map((id) => id.value)
+        .toList(growable: false);
+    WorkspaceCliCache.bindingLookup =
+        (tool) => _registry.capability<CacheLayoutCapability>(AgentId(tool.value))?.bindings ??
+        const [];
+  }
+
   void configure({required HomeStorage storage}) {
     if (_configured) return;
     _configured = true;
+    _publishApiHooks();
     registerAllAgents(
       _registry,
       AgentContext(ports: AppAgentPorts.build(storage: storage)),
@@ -44,6 +55,7 @@ final class AppAgentRegistry {
   void configureForTestWithNoopPorts() {
     if (_configured) return;
     _configured = true;
+    _publishApiHooks();
     registerAllAgents(_registry, _noopContext());
   }
 
@@ -52,6 +64,7 @@ final class AppAgentRegistry {
   void configureForTestWithDefinitions(Iterable<AgentDefinition> definitions) {
     if (_configured) return;
     _configured = true;
+    _publishApiHooks();
     for (final d in definitions) {
       _registry.register(d);
     }

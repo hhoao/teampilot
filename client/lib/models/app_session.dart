@@ -1,3 +1,6 @@
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show isValidTeamGenerationWorkflowId, requireValidTeamGenerationWorkflowId;
+
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
@@ -109,19 +112,6 @@ enum SessionPurpose {
   }
 }
 
-/// Builder workflow IDs become directory names under
-/// `team-generation/<workflowId>/`, so only safe single-segment names pass.
-bool isValidTeamGenerationWorkflowId(String value) =>
-    RegExp(r'^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$').hasMatch(value);
-
-/// Layout seam: throws before path joining when [value] could escape the
-/// generation directory.
-String requireValidTeamGenerationWorkflowId(String value) {
-  if (!isValidTeamGenerationWorkflowId(value)) {
-    throw ArgumentError.value(value, 'workflowId', 'invalid workflow id');
-  }
-  return value;
-}
 
 @immutable
 class AppSession {

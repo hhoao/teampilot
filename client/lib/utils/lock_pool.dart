@@ -1,10 +1,2 @@
-import 'package:synchronized/synchronized.dart';
-
-/// Returns one shared [Lock] per [key] so concurrent async work serializes per key.
-class LockPool {
-  final _locks = <String, Lock>{};
-
-  Future<T> synchronized<T>(String key, Future<T> Function() fn) {
-    return _locks.putIfAbsent(key, Lock.new).synchronized(fn);
-  }
-}
+// Implementation lives in teampilot-agent-api (Spec 11 §89.49).
+export 'package:teampilot_agent_api/teampilot_agent_api.dart' show LockPool;

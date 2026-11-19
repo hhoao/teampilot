@@ -86,6 +86,8 @@ final class _NoopStat implements AgentFileStat {
   @override
   bool get isFile => false;
   @override
+  bool get isSymlink => false;
+  @override
   bool get isDirectory => false;
   @override
   int? get size => null;

@@ -3,7 +3,7 @@ import 'package:teampilot_agent_api/ports.dart';
 
 enum FsEntityKind { file, directory, symlink, notFound }
 
-class FsStat implements AgentFileStat {
+class FsStat implements AgentFileStat, AgentSymlinkStat {
   const FsStat({required this.kind, this.size, this.mtime});
 
   final FsEntityKind kind;
