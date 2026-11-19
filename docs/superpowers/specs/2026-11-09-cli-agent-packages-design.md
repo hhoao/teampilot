@@ -5784,3 +5784,66 @@ mcp 的 4 个实现排在第 4 刀之后。
 2. **宿主行为做成钩子**（`AgentLog` / `AgentHostHooks`），但**默认值必须最保守**，
    并在文档里写明"不经启动流程的调用方要自己装"。
 3. **facade 的 `show` 列表要连扩展和顶层函数一起生成**，否则调用点会成片消失。
+
+### 89.35 审阅指南（36 个 refactor 提交）
+
+这个分支上本阶段有 36 个 `refactor(agents):` 提交，逐个看很痛。按下面的顺序看能省很多时间。
+
+#### 1. 先看四个宿主钩子（所有的"逃生舱"都在这）
+
+`packages/teampilot-agent-api/lib/src/agent_hooks.dart`
+
+| 钩子 | 默认 | 宿主安装处 |
+|---|---|---|
+| `AgentLog.current` | no-op logger | `AppAgentPorts.build` |
+| `AgentHostHooks.isTransportFailure` | 永远 false | 同上 |
+| `AgentHostHooks.diskFileSystem` | 恒等 | 同上 |
+| `AgentHostHooks.isSymlinkStat` | 永远 false | 同上 |
+| `AgentHostHooks.localFileSystem` | **抛异常** | 同上 |
+| `AgentHostHooks.isLocalFileSystem` | 永远 false | 同上 |
+
+**审阅要点**：默认值是否"最保守"？目前 `localFileSystem` 抛异常、其余走安全分支；
+唯一需要调用方自己装的是 `cursor_windows_home_junction_test`（已在测试里装）。
+
+#### 2. 再看窄接口（宿主实现类零改动的原因）
+
+- `PromptPathDelegate`（prompt 10 个）
+- `SessionRuntimePaths`（cursor 路径 helper）
+- `HookScriptHost`（hook 8 个）
+
+三个都是"宿主实现类加一行 `implements` 就通过"，靠 Dart 的返回类型协变
+（`Filesystem` 满足 `AgentWritableFileSystem`）。**审阅要点**：接口是否过宽？
+过宽就退回成搬大对象了。
+
+#### 3. facade 约定
+
+app 里被搬走的文件，统一变成：
+
+```dart
+// Implementation lives in the agent package (Spec 11).
+export 'package:teampilot_agents_bundle/built_in_capabilities.dart'
+    show XxxCapability;
+```
+
+`show` 列表必须包含 **class / enum / typedef / extension / 顶层函数 / const 常量**五类，
+少一类就是成片调用点消失（这个坑踩了三次，§89.21 / §89.27 / §89.32）。
+
+#### 4. 验证配方
+
+```bash
+cd client && flutter analyze                      # app 侧
+cd packages/<每个包> && dart analyze               # 逐包（root analyze 不覆盖 packages/**）
+cd client && dart run tool/run_tests.dart <目录>    # 定向
+cd client && dart run tool/run_tests.dart          # 全量
+```
+
+全量在本机跑约 10–20 分钟；若同时有另一个 worktree 在跑套件，会撞固定端口
+（`embedded_ssh_server_test` 用 49556）并随机 load 失败——**同一时间只跑一个**。
+
+#### 5. 需要你拍板的两件事
+
+1. **钩子的形态**：现在是进程级静态（`AgentHostHooks.xxx = ...`）。如果将来要支持
+   多宿主并存（比如测试里并行两套配置），得改成显式传参或 context 携带。
+2. **provider 是否继续搬**：它是 805 行的多职责核心件，搬完能收掉 mcp 4 个实现，
+   但代价是 4 刀、且会引入更多钩子。也可以**接受 mcp 留 4 个在 app**，
+   把阶段二收在"九族全绿"这个点上。
