@@ -8,3 +8,5 @@ export 'src/hook_support.dart';
 export 'src/ai_history_capability.dart';
 export 'src/prompt.dart';
 export 'src/mcp.dart';
+export 'src/grok_bin.dart';
+export 'src/provider_presets.dart';

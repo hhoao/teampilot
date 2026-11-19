@@ -17,8 +17,7 @@ final class QoderCnExecutableCapability implements CliExecutableCapability {
 
   static const executableName = 'qoderclicn';
   static const displayName = 'Qoder CLI CN';
-  static const installScript =
-      'curl -fsSL https://qoder.com.cn/install | bash';
+  static const installScript = 'curl -fsSL https://qoder.com.cn/install | bash';
 
   @override
   String label(AppLocalizations l10n) => l10n.appProvider.toolQoderCn;
@@ -78,7 +77,10 @@ final class QoderCnExecutableCapability implements CliExecutableCapability {
     if (install.exitCode != 0) {
       return CliInstallResult(
         success: false,
-        message: installerFailureMessage('$displayName install failed', install),
+        message: installerFailureMessage(
+          '$displayName install failed',
+          install,
+        ),
       );
     }
     if (host.isCancelled) return _cancelled();
@@ -104,7 +106,8 @@ final class QoderCnExecutableCapability implements CliExecutableCapability {
     if (profile == null) {
       return const CliInstallResult(
         success: false,
-        message: 'Select an SSH server before installing Qoder CLI CN remotely.',
+        message:
+            'Select an SSH server before installing Qoder CLI CN remotely.',
       );
     }
     final host = context.host;

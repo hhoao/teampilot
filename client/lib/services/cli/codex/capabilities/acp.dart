@@ -1,9 +1,2 @@
-// Implementation lives in the agent package (Spec 11).
-export 'package:teampilot_agents_bundle/built_in_capabilities.dart'
-    show
-        AcpAgentTranslator,
-        AcpCapability,
-        CodexAcpAuth,
-        CodexAcpAuthSource,
-        CodexAcpCapability,
-        CodexAcpTranslator;
+// Implementation lives in the agent package (Spec 11 §89.50).
+export 'package:teampilot_agent_codex/teampilot_agent_codex.dart';

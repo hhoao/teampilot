@@ -15,8 +15,10 @@ final class CodebuddyHookWriter
 
   final String denyReason;
 
-  ClaudeFamilyHookWriter get _delegate =>
-      ClaudeFamilyHookWriter(denyReason: denyReason, hookSupport: codebuddyHookSupport);
+  ClaudeFamilyHookWriter get _delegate => ClaudeFamilyHookWriter(
+    denyReason: denyReason,
+    hookSupport: codebuddyHookSupport,
+  );
 
   @override
   String? nativeEvent(HookEvent event) =>

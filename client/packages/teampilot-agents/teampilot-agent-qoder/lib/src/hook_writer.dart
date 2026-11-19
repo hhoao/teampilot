@@ -23,10 +23,8 @@ final class QoderHookWriter
   /// The flavor's hook table (qoder vs qoder-cn); the host picks it.
   final HookSupportCapability hookSupport;
 
-  ClaudeFamilyHookWriter get _delegate => ClaudeFamilyHookWriter(
-    denyReason: denyReason,
-    hookSupport: hookSupport,
-  );
+  ClaudeFamilyHookWriter get _delegate =>
+      ClaudeFamilyHookWriter(denyReason: denyReason, hookSupport: hookSupport);
 
   @override
   String? nativeEvent(HookEvent event) =>

@@ -36,7 +36,7 @@ final class GrokCredentialAdapter implements SessionCredentialCapability {
   /// The lease endpoint reads the same registry, so a seat that never ran
   /// through materialize is rejected as an unknown session.
   final void Function(String sessionId, String providerId)?
-      onSessionMaterialized;
+  onSessionMaterialized;
   final DateTime Function() _now;
   final bool _isWindows;
 
@@ -77,7 +77,8 @@ final class GrokCredentialAdapter implements SessionCredentialCapability {
     // host's: a Windows host driving a POSIX SSH work plane must not be
     // blocked, while a POSIX host driving a Windows remote must fail before
     // spawning an agent that could never authenticate.
-    final workPlaneIsWindows = ctx.workPlaneOs == RemoteOs.windows ||
+    final workPlaneIsWindows =
+        ctx.workPlaneOs == RemoteOs.windows ||
         (!ctx.crossMachine && _isWindows);
     if (workPlaneIsWindows) {
       AppLogger.instance.w(

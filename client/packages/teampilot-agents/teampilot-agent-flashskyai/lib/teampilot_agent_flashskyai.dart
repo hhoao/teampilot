@@ -9,3 +9,6 @@ export 'src/ai_history_capability.dart';
 export 'src/ai_transcript.dart';
 export 'src/team_behavior.dart';
 export 'src/prompt.dart';
+export 'src/provider_presets.dart';
+export 'src/capabilities/model_launch.dart';
+export 'src/capabilities/prompt_launch.dart';

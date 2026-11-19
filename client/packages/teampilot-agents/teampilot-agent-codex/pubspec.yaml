@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  sqlite3: ^3.3.1
+  toml: ^0.18.0
   ai_message_core:
     path: ../../ai_message_core
   path: ^1.9.0

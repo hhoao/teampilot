@@ -28,8 +28,9 @@ void main() {
     for (final file in files) {
       final source = file.readAsStringSync();
       expect(
-        RegExp(r"""(?:import|export)\s+['"]package:flutter/""")
-            .hasMatch(source),
+        RegExp(
+          r"""(?:import|export)\s+['"]package:flutter/""",
+        ).hasMatch(source),
         isFalse,
         reason: '${file.path} imports Flutter; common must stay pure Dart',
       );
@@ -79,11 +80,17 @@ void main() {
 
   test('teampilot-agents container holds only packages (no package files)', () {
     for (final name in const ['pubspec.yaml', 'build.yaml']) {
-      expect(File('../$name').existsSync(), isFalse,
-          reason: 'container must not contain $name');
+      expect(
+        File('../$name').existsSync(),
+        isFalse,
+        reason: 'container must not contain $name',
+      );
     }
-    expect(Directory('../lib').existsSync(), isFalse,
-        reason: 'container must not contain lib/');
+    expect(
+      Directory('../lib').existsSync(),
+      isFalse,
+      reason: 'container must not contain lib/',
+    );
   });
 
   test('teampilot-agent-api never imports the app package', () {
@@ -93,8 +100,9 @@ void main() {
     for (final file in files) {
       final source = file.readAsStringSync();
       expect(
-        RegExp(r"""(?:import|export)\s+['"]package:teampilot/""")
-            .hasMatch(source),
+        RegExp(
+          r"""(?:import|export)\s+['"]package:teampilot/""",
+        ).hasMatch(source),
         isFalse,
         reason: '${file.path} imports package:teampilot/ (app)',
       );
@@ -105,10 +113,12 @@ void main() {
     for (final file in files) {
       final source = file.readAsStringSync();
       expect(
-        RegExp(r"""(?:import|export)\s+['"]package:teampilot_agent_""")
-            .hasMatch(source),
+        RegExp(
+          r"""(?:import|export)\s+['"]package:teampilot_agent_""",
+        ).hasMatch(source),
         isFalse,
-        reason: '${file.path} imports another teampilot_agent_* package '
+        reason:
+            '${file.path} imports another teampilot_agent_* package '
             '(api must only use relative imports)',
       );
     }
@@ -120,8 +130,9 @@ void main() {
     for (final file in files) {
       final source = file.readAsStringSync();
       expect(
-        RegExp(r"""(?:import|export)\s+['"]package:teampilot/""")
-            .hasMatch(source),
+        RegExp(
+          r"""(?:import|export)\s+['"]package:teampilot/""",
+        ).hasMatch(source),
         isFalse,
         reason: '${file.path} imports package:teampilot/ (app)',
       );
@@ -139,7 +150,8 @@ void main() {
         expect(
           allowed.contains(name),
           isTrue,
-          reason: '${file.path} imports package:$name/ ; common may only '
+          reason:
+              '${file.path} imports package:$name/ ; common may only '
               'depend on in-repo pure-Dart packages (${allowed.join(', ')})',
         );
       }
@@ -155,10 +167,12 @@ void main() {
       for (final file in dartFilesUnder(lib)) {
         final source = file.readAsStringSync();
         expect(
-          RegExp(r"""(?:import|export)\s+['"]package:teampilot/.*agent_ports""")
-              .hasMatch(source),
+          RegExp(
+            r"""(?:import|export)\s+['"]package:teampilot/.*agent_ports""",
+          ).hasMatch(source),
           isFalse,
-          reason: '${file.path} imports the app-side port adapter; agent '
+          reason:
+              '${file.path} imports the app-side port adapter; agent '
               'packages must depend only on the api port interface',
         );
       }

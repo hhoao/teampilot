@@ -30,9 +30,9 @@ class CredentialLease {
   /// stdout contract for grok's external auth provider:
   /// `{"access_token": "...", "expires_in": <seconds>}`.
   String toProviderJson(DateTime now) => jsonEncode({
-        'access_token': accessToken,
-        'expires_in': expiresInSeconds(now),
-      });
+    'access_token': accessToken,
+    'expires_in': expiresInSeconds(now),
+  });
 }
 
 /// Thrown when no lease can be minted; `health` tells the caller whether to

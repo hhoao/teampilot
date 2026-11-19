@@ -81,8 +81,11 @@ final class _FakeAgentFileSystem implements AgentFileSystem {
   Future<List<int>?> readBytes(String path) async => null;
 
   @override
-  Future<List<int>?> readBytesRange(String path, int offset, int length) async =>
-      null;
+  Future<List<int>?> readBytesRange(
+    String path,
+    int offset,
+    int length,
+  ) async => null;
 
   @override
   Future<List<AgentDirEntry>> listDir(String path) async => const [];

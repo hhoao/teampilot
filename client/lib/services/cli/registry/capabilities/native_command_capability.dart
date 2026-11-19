@@ -2,5 +2,8 @@
 // `teampilot-agent-api`. All existing relative imports keep resolving.
 // Spec 10 removes this facade when it rewrites app import sites.
 export 'package:teampilot_agent_api/teampilot_agent_api.dart'
-    show NativeCommand, NativeCommandAvailability, NativeCommandCapability,
+    show
+        NativeCommand,
+        NativeCommandAvailability,
+        NativeCommandCapability,
         NativeCommandDescription;

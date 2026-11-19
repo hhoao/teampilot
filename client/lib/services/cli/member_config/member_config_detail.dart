@@ -1,7 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
-
 /// Which isolation layer the member's config was read from.
 enum MemberConfigSourceLayer { runtime, team, none }
 

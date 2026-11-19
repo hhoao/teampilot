@@ -112,7 +112,6 @@ enum SessionPurpose {
   }
 }
 
-
 @immutable
 class AppSession {
   const AppSession._({

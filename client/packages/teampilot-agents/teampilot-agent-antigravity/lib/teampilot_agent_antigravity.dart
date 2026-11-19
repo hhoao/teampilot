@@ -8,3 +8,6 @@ export 'src/hook_support.dart';
 export 'src/ai_history_capability.dart';
 export 'src/prompt.dart';
 export 'src/headless.dart';
+export 'src/provider_presets.dart';
+export 'src/capabilities/tool_call_resolvers.dart';
+export 'src/provider/antigravity_model_catalog.dart';
