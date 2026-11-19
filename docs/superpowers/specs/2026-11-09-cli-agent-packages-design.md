@@ -6129,3 +6129,39 @@ abstract interface class SessionHomeMaterializer {
 "钩子默认值"的教训，已回退。）
 
 - 定向 `cli`+`provider`+`chat/launch`+`resource` → **+2372 全绿**。
+
+### 89.44 第 6 步（各 CLI 的 provider.dart）为什么不能整文件搬
+
+契约已在 api，但每个 `provider.dart` 里**同时**有两样东西：
+
+```dart
+class GeminiProviderCapability
+    implements ProviderCapability, SessionHomeMaterializer {
+  … 目录/表单/模型/凭据/effort …        // 可进包
+  Future<SessionHomeContribution> materializeSessionHome(SessionHomeContext ctx)
+                                        // 需要宿主路径，只能留 app
+}
+```
+
+`SessionHomeContext` 带 `ConfigProfileDelegate`（→ `RuntimeLayout`），所以只要一个类
+同时实现两个接口，它就搬不动。
+
+#### 建议的做法（每个 CLI 两刀 → 一次 10 个）
+
+1. **拆分**：把 `materializeSessionHome` 抽成同包里的独立类
+   `XxxSessionHomeMaterializer implements SessionHomeMaterializer`，
+   `XxxProviderCapability` 只 `implements ProviderCapability`。
+2. **注册**：CLI 定义里两个都挂上（`capabilities` 是列表，本来就允许多个）。
+3. **查找**：`config_profile_service` 现在写的是
+   `(cap as SessionHomeMaterializer)`；改成
+   `registry.capability<SessionHomeMaterializer>(cli)`。
+4. 然后 `provider.dart` 可以整文件进包，materializer 留 app 的一个小文件。
+
+预估：每个 CLI 的 materialize 方法 30–80 行，拆分本身机械；风险集中在第 3 步
+（要保证 registry 里确实注册了 materializer，否则 `mcp`/session-home 会静默不物化）。
+
+**顺序建议**：gemini（235 行）→ antigravity → grok → codebuddy → qoder → codex →
+cursor → flashskyai → opencode → claude（1555 行）。
+
+**在此之前不要动 mcp**：claude/codex/opencode 的 mcp 实现都 import 各自的
+`provider.dart`（claude 的还跨界 import flashskyai 的），provider 不进包，mcp 就搬不动。
