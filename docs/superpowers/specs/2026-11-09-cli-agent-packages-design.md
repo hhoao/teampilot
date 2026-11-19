@@ -6017,3 +6017,42 @@ CatalogModelCapability  → 继承 ProviderCapability
 门后面第 5、6 步才能开始。
 
 - 定向 `provider`+`cli` **+1919**；全量 **+12974 全绿**。
+
+### 89.41 第三十三刀：hook resource 层进包（§89.38 第 2 步的大部分）
+
+| 进 api | 说明 |
+|---|---|
+| `Plugin` / `PluginExternalSource` | 794 行纯模型（catalog_types + crypto） |
+| `BusAwarenessPrompt` | 只依赖 team_config / naming / member_role_provision |
+| `TeamPilotHookScripts` | 脚本名常量 |
+| `TeamLeadDelegateSettingsMerge` / `TeamLeadSettingsMerge` | 常量与合并逻辑 |
+| `HookContributionProvider` 家族（`HookProviderContext` 等） | 只要 hook_entry / team_config / scope / assembly 词汇 |
+| `HookAssembler`（354 行） | 不再直接查 registry |
+
+#### 关键设计：`hookSupport` 必须可空
+
+原来 assembler 用 `HookEventCapability.support(event, cli)` 查表。改成
+`context.hookSupport` 之后，两种"空"必须区分开：
+
+- `null` = 调用方没装表（测试、不接 registry 的装配） → **不过滤**
+- `const HookSupportCapability({})` = 该 CLI 不支持任何事件 → **全部拒绝**
+
+一开始我用"空表=不过滤"合并了这两者，`fails closed when a required event is
+unsupported by the CLI` 立刻红——那条测试正是在钉"空表要 fail closed"。
+所以字段做成可空，而不是给一个空表默认值。这是本项目第四次遇到
+"默认值选错方向"，规则：**默认值必须能区分"未接线"和"明确的空"**。
+
+#### `busAwarenessHooks` 去 registry
+
+原来是 `cli` → `CliToolRegistry.builtIn().capability<HookCapability>`；
+现在直接收 `HookCapability?`，两个调用点自己解析（都是 app 侧）。
+
+#### 还差一步就能搬 completer
+
+`hook_seat_context_completer` 现在只剩两处 app 依赖：
+`assemble()` 里的 `HookEventCapability.supportFor(cli)`、以及
+`_parseEventName` 里写死的 claude 表。两者都可以改成"调用方传表"，
+但 `assemble()` 有 7 个调用点（全在各 CLI 的 provider.dart），
+建议和 provider 一起改，避免两次触碰同一批代码。
+
+- 定向 `cli` + `resource` + `hook` → **+1667 全绿**。
