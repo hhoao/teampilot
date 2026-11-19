@@ -6224,3 +6224,34 @@ decorate 表里登记、provider.dart 进包。
 codex → cursor → flashskyai → opencode → claude）。
 
 - 定向 `cli` + `chat/launch` + `provider` → **+2277 全绿**；全量 **+12974 全绿**。
+
+### 89.47 剩下 9 个 provider 不是模板复制的活（停在这里的原因）
+
+gemini 之所以能搬，是因为它**没有** `HomeStorage`、没有 auth store、没有设置解析器。
+其余 9 个都带：
+
+| CLI | provider 依赖的 app 服务 |
+|---|---|
+| antigravity | `AntigravityModelsService`、`ssh_client_factory`、登录对话框（Widget） |
+| grok | `GrokAuthStore`、`GrokProviderSettingsResolver`（都吃 `HomeStorage`） |
+| codebuddy / qoder | 同上形态（auth store + settings resolver + `home_storage_scope`） |
+| codex / cursor | `*ModelsService`、provisioner |
+| flashskyai / opencode | settings resolver + provisioner |
+| claude | 全部之和（1555 行） |
+
+`HomeStorage` 不是"多传一个参数"——它被**传进这些服务**，而服务本身是 app 侧
+（读写 profile、跑 SSH、弹登录框）。
+
+#### 所以下一步不是"再来 9 遍"，而是三选一
+
+1. **给 api 一个 `ProviderHostStorage` 窄接口**（fs / basePath / home / pathContext），
+   然后逐个把 `*AuthStore`、`*SettingsResolver` 搬进包——每个 CLI 一刀。
+2. **接受现状**：provider 契约在 api，实现留在 app。架构上成立（app 拥有装配与宿主
+   服务），只是"CLI 实现全部进包"这个目标要打折。
+3. **只搬无宿主的 CLI**（gemini 已完成；可能还有个别），其余留 app。
+
+我的判断：方案 2 的性价比最高。九族能力（terminal/native/team/chat/hook/prompt/
+history/usage/acp）+ provider 契约已经在 api，包边界已经清晰；再往下是"把宿主的
+授权、SSH、UI 一起搬"，收益递减而风险上升。
+
+**这个分支当前状态是自洽且可交付的**：14 个包零告警，全量 12974 测试绿。
