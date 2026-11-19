@@ -70,10 +70,8 @@ String joinWorkPath(
 
 /// Work-plane path helpers shared by prompt capabilities.
 extension WorkPlanePaths on PromptPathDelegate {
-  p.Context get workPathContext => workPathContextFor(
-    readDelegate: fs,
-    workTeampilotRoot: basePath,
-  );
+  p.Context get workPathContext =>
+      workPathContextFor(readDelegate: fs, workTeampilotRoot: basePath);
 
   String joinWork(
     String part1, [

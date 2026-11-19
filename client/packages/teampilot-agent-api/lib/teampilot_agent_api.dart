@@ -128,3 +128,8 @@ export 'src/storage/lock_pool.dart';
 export 'src/storage/workspace_layout.dart';
 export 'src/storage/runtime_layout.dart';
 export 'src/storage/workspace_cli_cache.dart';
+export 'src/launch/workspace_access.dart';
+export 'src/capabilities/plugin_manifest_paths.dart';
+export 'src/capabilities/interactive_login_capability.dart';
+export 'src/capabilities/session_credential_capability.dart';
+export 'src/models/credential_lease.dart';

@@ -53,7 +53,8 @@ final class UnknownAgentException implements Exception {
   final Iterable<AgentId> registered;
 
   @override
-  String toString() => 'Unknown agent ${id.value}; registered: '
+  String toString() =>
+      'Unknown agent ${id.value}; registered: '
       '${registered.map((e) => e.value).join(', ')}';
 }
 
@@ -61,10 +62,7 @@ final class UnknownAgentException implements Exception {
 AgentDefinition requireAgent(AgentRegistry registry, AgentId id) {
   final definition = registry.tryGet(id);
   if (definition == null) {
-    throw UnknownAgentException(
-      id,
-      registry.all.map((d) => d.id).toList(),
-    );
+    throw UnknownAgentException(id, registry.all.map((d) => d.id).toList());
   }
   return definition;
 }

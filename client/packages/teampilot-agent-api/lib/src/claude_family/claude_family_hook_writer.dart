@@ -24,7 +24,8 @@ class ClaudeFamilyHookWriter
   final HookSupportCapability hookSupport;
 
   @override
-  String? nativeEvent(HookEvent event) => hookSupport.support(event).nativeEvent;
+  String? nativeEvent(HookEvent event) =>
+      hookSupport.support(event).nativeEvent;
 
   @override
   bool get supportsMatcher => true;

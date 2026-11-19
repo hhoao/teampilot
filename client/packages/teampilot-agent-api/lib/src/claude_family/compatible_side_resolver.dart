@@ -152,10 +152,7 @@ final class ClaudeCompatibleSideResolver implements SubagentSideResolver {
 
   /// meta 文件集合的目录签名;目录缺失返回 null(与旧 listDir 抛错 →
   /// 空 map 语义一致,但不 memo 化——缺失时每次 resolve 只做一次 stat)。
-  Future<String?> _metaDirSig(
-    SessionHistoryContext ctx,
-    String dir,
-  ) async {
+  Future<String?> _metaDirSig(SessionHistoryContext ctx, String dir) async {
     final stat = await ctx.fs.stat(dir);
     if (!stat.isDirectory) return null;
     List<AgentDirEntry> entries;

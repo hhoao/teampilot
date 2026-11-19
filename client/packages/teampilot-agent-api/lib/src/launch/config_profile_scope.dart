@@ -61,7 +61,4 @@ String mixedModeMemberScopeSessionId(
   p.Context pathContext,
   String sessionId,
   TeamMemberConfig member,
-) => pathContext.join(
-  sessionId,
-  TeamMemberNaming.safePathSegment(member.id),
-);
+) => pathContext.join(sessionId, TeamMemberNaming.safePathSegment(member.id));

@@ -14,7 +14,8 @@ typedef AcpCredentialSource = String? Function();
 /// Marker for an ACP agent that has no useful PTY fallback when ACP attach
 /// fails. Gemini/CodeBuddy/Qoder historically fall through to PTY; Antigravity
 /// does not.
-abstract interface class AcpNoPtyFallbackCapability implements AgentCapability {}
+abstract interface class AcpNoPtyFallbackCapability
+    implements AgentCapability {}
 
 /// Marker for an ACP agent that appends `usage_update` samples to the per-seat
 /// ACP usage JSONL sink. Call sites read this instead of comparing CLI ids.
