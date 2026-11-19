@@ -6255,3 +6255,44 @@ history/usage/acp）+ provider 契约已经在 api，包边界已经清晰；再
 授权、SSH、UI 一起搬"，收益递减而风险上升。
 
 **这个分支当前状态是自洽且可交付的**：14 个包零告警，全量 12974 测试绿。
+
+### 89.48 分支交付说明（可直接当 PR 描述）
+
+**一句话**：把 CLI 能力的**契约与九族实现**从 app 搬进 `teampilot-agent-api` 与各
+`teampilot-agent-*` 包，app 只保留装配与宿主服务。
+
+**规模**：47 个 `refactor(agents)` 提交；80 个能力类进包；150 个共享件下沉；
+14 个包 `dart analyze` 全 0 error/0 warning；全量 12974 测试绿。
+
+**分层结论（本分支确立的规则）**
+
+1. `teampilot-common`：零 Flutter 的纯逻辑（prompt 格式化、hook 胶水、路径上下文）
+2. `teampilot-agent-api`：Flutter 可用的契约与模型（capabilities、models、ports、hooks）
+3. `teampilot-agent-*`：单个 CLI 的实现
+4. `app`：装配、宿主服务（存储/SSH/UI）、以及仍需宿主类型的少数契约
+
+**四个宿主钩子**（`AgentHostHooks`，`AppAgentPorts.build` 安装）
+`AgentLog` / `isTransportFailure` / `diskFileSystem` / `isSymlinkStat` /
+`localFileSystem` / `isLocalFileSystem`。**默认值一律取"不过滤、不假装成功"**，
+且必须能区分"未接线"与"明确的空"（见 §89.41 的 nullable 决定）。
+
+**三个窄接口**（宿主实现类一行 `implements` 即可）
+`PromptPathDelegate`、`SessionRuntimePaths`、`HookScriptHost`；
+外加 `ResourceProviderLookup`、`SessionHomeMaterializer`。
+
+**审阅顺序**：§89.35。
+
+**风险点（建议重点看）**
+
+- `hook_assembler` 的 `hookSupport` 可空语义（§89.41）
+- `ProviderCapability` 拆出 `SessionHomeMaterializer` 后，`config_profile_service`
+  的查找顺序（§89.43）
+- `CliToolRegistry.decorate` 的装饰器是否影响 `providersOf` 顺序（§89.46）
+- 所有 `AgentHostHooks` 的安装点是否覆盖了"不经启动流程"的调用方（§89.28）
+
+**未完成（有意留在此处）**
+
+- 9 个 CLI 的 `provider.dart`（gemini 已进包）——需要先给 api 一个
+  `ProviderHostStorage` 并把各 `*AuthStore`/`*SettingsResolver` 搬走，见 §89.47
+- mcp 6/9（claude/codex/opencode 依赖各自 provider）
+- headless 1/10（其余依赖 `HomeStorage`）
