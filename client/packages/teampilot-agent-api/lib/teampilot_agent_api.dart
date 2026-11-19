@@ -106,3 +106,5 @@ export 'src/provider/credential_binding_kind.dart';
 export 'src/provider/effort_types.dart';
 export 'src/provider/catalog_types.dart';
 export 'src/provider/model_helpers.dart';
+export 'src/provider/credential_action_types.dart';
+export 'src/provider/form_types.dart';

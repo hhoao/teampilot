@@ -11,6 +11,11 @@ export 'package:teampilot_agent_api/teampilot_agent_api.dart'
         ProviderCatalogLoadContext,
         ProviderCatalogSnapshot,
         ProviderModelGroup,
+        ProviderCredentialActionInput,
+        ProviderFormInput,
+        ProviderFormSectionProps,
+        ProviderCredentialActionKind,
+        ProviderCredentialActionSpec,
         ProviderModelPickerMode,
         ProviderModelTier,
         backgroundModelFromProvider,
@@ -37,88 +42,6 @@ import '../config_profile/config_profile_context.dart';
 import '../../../resource/providers/hook_contribution_provider.dart';
 import '../../../resource/providers/hook_library_contribution_provider.dart';
 import '../../../resource/resource_provider_set.dart';
-
-/// Credential actions exposed in provider add/edit/detail UI.
-enum ProviderCredentialActionKind {
-  login,
-  importGlobal,
-  importFile,
-  importDirectory,
-  revoke,
-}
-
-/// Declares which actions a CLI supports for a given provider row.
-class ProviderCredentialActionSpec {
-  const ProviderCredentialActionSpec({
-    required this.kind,
-    this.primary = false,
-    this.showWhenReady = true,
-  });
-
-  final ProviderCredentialActionKind kind;
-
-  /// Renders as [FilledButton.tonal] when true.
-  final bool primary;
-
-  /// When false, hide this action after credentials are ready (e.g. login).
-  /// When true, keep visible when ready (e.g. import, revoke / sign out).
-  final bool showWhenReady;
-}
-
-/// Optional inputs for file/directory credential imports.
-class ProviderCredentialActionInput {
-  const ProviderCredentialActionInput({
-    this.provider,
-    this.pickedPath,
-    this.replace = false,
-    this.homeDirectory,
-  });
-
-  final AppProviderConfig? provider;
-  final String? pickedPath;
-  final bool replace;
-  final String? homeDirectory;
-}
-
-/// Values collected from the provider form shell before [buildConfig].
-@immutable
-class ProviderFormInput {
-  const ProviderFormInput({
-    required this.baseUrl,
-    required this.defaultModel,
-    required this.apiKeyField,
-    required this.config,
-    this.extra = const {},
-  });
-
-  final String baseUrl;
-  final String defaultModel;
-  final String apiKeyField;
-  final Map<String, Object?> config;
-  final Map<String, Object?> extra;
-}
-
-/// Props for CLI-specific form sections rendered below common fields.
-@immutable
-class ProviderFormSectionProps {
-  const ProviderFormSectionProps({
-    required this.config,
-    required this.apiKeyField,
-    required this.baseUrl,
-    required this.defaultModel,
-    required this.extra,
-    required this.onExtraChanged,
-    required this.onApiKeyFieldChanged,
-  });
-
-  final Map<String, Object?> config;
-  final String apiKeyField;
-  final String baseUrl;
-  final String defaultModel;
-  final Map<String, Object?> extra;
-  final ValueChanged<Map<String, Object?>> onExtraChanged;
-  final ValueChanged<String> onApiKeyFieldChanged;
-}
 
 String resolveDefaultProviderModel(
   ProviderCapability capability, {
