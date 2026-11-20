@@ -643,8 +643,6 @@ final class CodexProviderCapability extends CatalogModelCapability
     ConfigProfilePaths catalog, {
     required HomeStorage storage,
   }) => CodexProviderSettingsResolver(
-    basePath: catalog.basePath,
-    storage: storage,
-    repository: providerCatalogRepository(catalog, storage: storage),
+    catalog: providerCatalogRepository(catalog, storage: storage),
   );
 }

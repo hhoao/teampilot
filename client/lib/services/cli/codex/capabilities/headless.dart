@@ -128,9 +128,7 @@ final class CodexHeadlessCapability
     final resolved =
         ctx.provider ??
         await CodexProviderSettingsResolver(
-          basePath: basePath,
-          storage: (storage ?? _missingHomeStorage()) as HomeStorage,
-          repository: repository as AppProviderRepository?,
+          catalog: repository,
         ).findById(ctx.providerId);
     if (resolved == null) {
       return const HeadlessProvisionResult(
