@@ -110,9 +110,7 @@ AutomationWiring wireAutomationRuntime({
     teamById: teamById,
     resolveCliPreset: resolveCliPreset,
     sessionById: (sessionId, workspaceId) => chat.state.sessions
-        .where(
-          (s) => s.sessionId == sessionId && s.workspaceId == workspaceId,
-        )
+        .where((s) => s.sessionId == sessionId && s.workspaceId == workspaceId)
         .firstOrNull,
     applySessionTitle: chat.applySessionTitle,
     acpDefaultFor: sessionPreferences.acpDefaultFor,

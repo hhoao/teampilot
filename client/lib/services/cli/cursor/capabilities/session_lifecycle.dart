@@ -1,3 +1,4 @@
+import '../../../../repositories/app_provider_repository.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 
@@ -797,8 +798,10 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
 
     final credentialBase = _credentialBasePath(ctx);
     final settings = CursorProviderSettingsResolver(
-      basePath: credentialBase,
-      storage: storage ?? _missingHomeStorage(),
+      catalog: AppProviderRepository(
+        basePath: credentialBase,
+        storage: storage ?? _missingHomeStorage(),
+      ),
     );
 
     final fromLaunch = ctx.resolvedProviderId?.trim() ?? '';

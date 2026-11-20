@@ -158,9 +158,7 @@ void wireCliBootstrap({
           cacheDirectory: 'codex_models',
         ),
       ),
-      'opencode': OpencodeBootstrapEntry(
-        modelsService: opencodeModelsService,
-      ),
+      'opencode': OpencodeBootstrapEntry(modelsService: opencodeModelsService),
       'gemini': GeminiBootstrapEntry(
         credentialSource: () => cachedGeminiApiKey,
       ),
@@ -292,7 +290,8 @@ void wireCliBootstrap({
 /// refresh token survives.
 final class XaiCredentialRefresher implements CredentialRefresher {
   XaiCredentialRefresher({HttpClient? client})
-    : _client = client ??
+    : _client =
+          client ??
           (HttpClient()..connectionTimeout = const Duration(seconds: 10));
 
   static const _xaiIssuer = 'https://auth.x.ai';
@@ -331,7 +330,9 @@ final class XaiCredentialRefresher implements CredentialRefresher {
       throw CredentialTransientException(error);
     }
     if (value.isEmpty) {
-      throw const CredentialTransientException('discovery has no token_endpoint');
+      throw const CredentialTransientException(
+        'discovery has no token_endpoint',
+      );
     }
     _tokenEndpoint = value;
     return value;
@@ -341,9 +342,8 @@ final class XaiCredentialRefresher implements CredentialRefresher {
   Future<CredentialRefreshOutcome> refresh(String refreshToken) =>
       _refresh(refreshToken).timeout(
         const Duration(seconds: 15),
-        onTimeout: () => throw const CredentialTransientException(
-          'refresh timeout',
-        ),
+        onTimeout: () =>
+            throw const CredentialTransientException('refresh timeout'),
       );
 
   Future<CredentialRefreshOutcome> _refresh(String refreshToken) async {
@@ -375,7 +375,9 @@ final class XaiCredentialRefresher implements CredentialRefresher {
       if (error == 'invalid_grant' || error == 'invalid_token') {
         return const RefreshRejected();
       }
-      throw CredentialTransientException('token ${response.statusCode}: $error');
+      throw CredentialTransientException(
+        'token ${response.statusCode}: $error',
+      );
     }
     if (response.statusCode != 200) {
       throw CredentialTransientException('token ${response.statusCode}');

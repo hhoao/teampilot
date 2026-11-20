@@ -439,9 +439,7 @@ final class CursorProviderCapability extends CatalogModelCapability
     SessionHomeContext ctx,
   ) async {
     final resolver = CursorProviderSettingsResolver(
-      basePath: ctx.catalog.basePath,
-      storage: storage ?? _missingHomeStorage(),
-      repository: providerCatalogRepository(
+      catalog: providerCatalogRepository(
         ctx.catalog,
         storage: storage ?? _missingHomeStorage(),
       ),
@@ -508,9 +506,7 @@ final class CursorProviderCapability extends CatalogModelCapability
 
       if (team != null) {
         final resolver = CursorProviderSettingsResolver(
-          basePath: ctx.catalog.basePath,
-          storage: storage ?? _missingHomeStorage(),
-          repository: providerCatalogRepository(
+          catalog: providerCatalogRepository(
             ctx.catalog,
             storage: storage ?? _missingHomeStorage(),
           ),

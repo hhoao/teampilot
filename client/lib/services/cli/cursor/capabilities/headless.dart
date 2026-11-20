@@ -157,9 +157,10 @@ final class CursorHeadlessCapability
     if (direct != null) return direct;
 
     final resolver = CursorProviderSettingsResolver(
-      basePath: basePath,
-      storage: (storage ?? _missingHomeStorage()) as HomeStorage,
-      repository: repository as AppProviderRepository?,
+      catalog: AppProviderRepository(
+        basePath: basePath,
+        storage: (storage ?? _missingHomeStorage()) as HomeStorage,
+      ),
     );
     final byId = await resolver.findById(ctx.providerId);
     if (byId != null) return byId;

@@ -75,9 +75,7 @@ Future<HubWiring> wireHubs({
   required InstallJobRegistry installJobRegistry,
   required bool deferHomePlaneLoads,
 }) async {
-  final catalogWorkspaceBinder = CatalogWorkspaceBinder(
-    repo: workspaceConfig,
-  );
+  final catalogWorkspaceBinder = CatalogWorkspaceBinder(repo: workspaceConfig);
   Future<void> unbindMcpEverywhere(String mcpId) async {
     await teamCubit.removeMcpFromAllTeams(mcpId);
     final changed = await catalogWorkspaceBinder.unbindMcpFromAllWorkspaces(

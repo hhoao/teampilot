@@ -20,11 +20,7 @@ void main() {
       fs: fs,
       storage: fakeHomeStorage(filesystem: fs),
     );
-    resolver = CursorProviderSettingsResolver(
-      basePath: base,
-      repository: repository,
-      storage: fakeHomeStorage(),
-    );
+    resolver = CursorProviderSettingsResolver(catalog: repository);
   });
 
   Future<void> seedCursorProviders(List<AppProviderConfig> providers) async {

@@ -1,3 +1,4 @@
+import '../../repositories/app_provider_repository.dart';
 import '../../models/cursor_usage_account.dart';
 import '../../models/cursor_usage_report.dart';
 import '../../services/cli/cursor/provider/cursor_provider_settings_resolver.dart';
@@ -28,8 +29,10 @@ class CursorUsageStack {
            // as "expired, sign in again"; credentialFor filters them for sync.
          ).resolveAll(includeExpired: true),
          providerNameFor: (providerId) => CursorProviderSettingsResolver(
-           basePath: storage.paths.basePath,
-           storage: storage,
+           catalog: AppProviderRepository(
+             basePath: storage.paths.basePath,
+             storage: storage,
+           ),
          ).findById(providerId).then((provider) => provider?.name),
        ),
        cacheStore = CursorUsageCacheStore(

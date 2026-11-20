@@ -170,8 +170,9 @@ Future<HomePlaneWiring> wireHomePlane({
   // plane and never travels through the home plane.
   final deviceId = await DeviceIdStore(
     fs: deviceLocalHomeStorage(nativeAppDataPath).fs,
-    path: AppPaths.pathContextForDataRoot(nativeAppDataPath)
-        .join(nativeAppDataPath, 'shared-state', 'device-id'),
+    path: AppPaths.pathContextForDataRoot(
+      nativeAppDataPath,
+    ).join(nativeAppDataPath, 'shared-state', 'device-id'),
   ).loadOrCreate();
   SharedStateIdentity.configure(deviceId: deviceId);
   final homeWorkspaceUiCache = HomeWorkspaceUiCache(storage: homeStorage);

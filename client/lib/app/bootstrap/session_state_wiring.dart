@@ -124,8 +124,7 @@ SessionStateWiring wireSessionState({
               manifest.id,
         };
       }
-      return (await extensionRepository.load(forceReload: true))
-          .globalEnabled;
+      return (await extensionRepository.load(forceReload: true)).globalEnabled;
     },
     cliToolRegistry: cliToolRegistry,
     cliExecutableResolver: sessionPreferences.resolveExecutable,

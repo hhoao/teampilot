@@ -98,10 +98,8 @@ ChatCubit wireChatSession({
     lifecycleService: sessionLifecycleService,
     automationRepository: automationRepo,
     layoutCubit: layoutCubit,
-    autoLaunchAllMembersOnConnect: () => sessionPreferencesCubit
-        .state
-        .preferences
-        .autoLaunchAllMembersOnConnect,
+    autoLaunchAllMembersOnConnect: () =>
+        sessionPreferencesCubit.state.preferences.autoLaunchAllMembersOnConnect,
     discoveredAcpAdapterPath: sessionPreferencesCubit.resolveAcpAdapterPath,
     acpAdapterPathOverride: targetsRepo.acpAdapterPathOverride,
     reclaimIdleTerminalsEnabled: () =>
