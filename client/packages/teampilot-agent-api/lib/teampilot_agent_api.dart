@@ -134,3 +134,4 @@ export 'src/capabilities/interactive_login_capability.dart';
 export 'src/capabilities/session_credential_capability.dart';
 export 'src/models/credential_lease.dart';
 export 'src/capabilities/workspace_base_info_capability.dart';
+export 'src/launch/work_plane_script_runner.dart';

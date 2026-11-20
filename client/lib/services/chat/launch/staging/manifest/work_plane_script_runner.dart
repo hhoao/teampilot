@@ -1,29 +1,15 @@
+// Interface lives in teampilot-agent-api; the SSH implementation stays here.
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show WorkPlaneScriptRunner;
+
 import 'dart:convert';
+
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../../../../models/ssh_profile.dart';
 import '../../../../ssh/ssh_client_factory.dart';
 import '../../../../ssh/ssh_run_result.dart';
 import '../../../../ssh/ssh_storage_io.dart';
-
-/// Runs a POSIX shell script on the session work plane.
-///
-/// Local/WSL callers leave this null and use [Filesystem] APIs instead.
-/// SSH/Termux work planes inject [SshWorkPlaneScriptRunner] so multi-op
-/// setup stays one remote round-trip.
-abstract interface class WorkPlaneScriptRunner {
-  Future<void> runScript(
-    String script, {
-    required String operation,
-    Duration? timeout,
-  });
-
-  Future<void> runStdinCommand({
-    required String command,
-    required List<int> stdin,
-    required String operation,
-    Duration? timeout,
-  });
-}
 
 /// Storage-plane SSH exec used by manifest flush and post-flush hooks.
 final class SshWorkPlaneScriptRunner implements WorkPlaneScriptRunner {
