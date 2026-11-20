@@ -6367,3 +6367,25 @@ history/usage/acp）+ provider 契约已经在 api，包边界已经清晰；再
 - `CliSessionCapability`（423 行）：缺 `WorkPlaneScriptRunner`（接口 2 个方法，可先搬接口，
   `SshWorkPlaneScriptRunner` 留 app 实现）与 5 个以 `CliToolRegistry` 为可选参数的 helper
   （把 helper 改成收 `CliSessionCapability?` 或 lookup 函数即可）。
+
+### 89.53 `CliSessionCapability` 进 api（10 个 CLI 的 session.dart 一起走）
+
+| 内容 | 处理 |
+|---|---|
+| `CliSessionCapability` + 6 个 context/result 类 + `DefaultCliConfigLayout` | 进 api |
+| `NoopCliSessionCapability` | 进 api |
+| `SessionHomePaths`（basePath/home/fs/pathContext/layout） | 新端口；app 的 `ConfigProfilePaths implements` 它，零适配 |
+| `WorkPlaneScriptRunner`（2 个方法） | 接口进 api；`SshWorkPlaneScriptRunner` 留 app 实现 |
+| 5 个 `session*ForTool` 查找 helper | **留 app**（它们要 `CliToolRegistry`） |
+
+#### 唯一需要 cast 的地方
+
+cursor 的 `session_lifecycle.dart` 用 `ctx.paths` 当 `ConfigProfileDelegate` 用（扩展设置、信任标记）。
+api 侧只保证 `SessionHomePaths`，所以该文件里两处 `(ctx.paths as ConfigProfileDelegate)`，
+其中 `gateConnect` 必须先判 `ctx.paths != null` 再 cast——直接 `x != null ? cast(x)! : …`
+会在测试（`paths` 为 null）里炸。
+
+#### 验证方式
+
+`cursor_session_lifecycle_gate_test` 是这条的守门测试：它传 `paths: null`，
+所以任何"无条件 cast"都会被抓住。
