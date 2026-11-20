@@ -1,4 +1,6 @@
 import 'dart:convert';
+
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:io';
 
 import 'package:dartssh2/dartssh2.dart';
@@ -22,7 +24,7 @@ typedef HostProcessRunner =
     });
 
 /// Runs a short-lived command on native disk, WSL, or SSH.
-abstract interface class HostOneShotRunner {
+abstract interface class HostOneShotRunner implements AgentOneShotRunner {
   Future<HostRunResult> run(HostRunRequest request);
 }
 

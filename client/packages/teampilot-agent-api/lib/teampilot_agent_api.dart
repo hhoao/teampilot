@@ -146,3 +146,6 @@ export 'src/launch/cli_launch_capability_error.dart';
 export 'src/ssh/ssh_run_result.dart';
 export 'src/host/host_run_request.dart';
 export 'src/host/host_run_result.dart';
+export 'src/host/host_shell_argv.dart';
+export 'src/host/host_wsl_argv.dart';
+export 'src/host/agent_one_shot_runner.dart';
