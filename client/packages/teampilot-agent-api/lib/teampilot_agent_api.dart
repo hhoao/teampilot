@@ -138,3 +138,4 @@ export 'src/launch/work_plane_script_runner.dart';
 export 'src/launch/session_home_paths.dart';
 export 'src/capabilities/cli_session_capability.dart';
 export 'src/capabilities/noop_cli_session_capability.dart';
+export 'src/launch/headless_launch_context_adapter.dart';
