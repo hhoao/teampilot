@@ -6462,3 +6462,18 @@ codex / opencode / codebuddy / qoder(cn) / cursor 的 headless 已改成
    `AgentConfigWriter`），不用整类搬迁。
 2. 各 CLI 的 `*_provider_settings_resolver` 改成收 `AppProviderCatalog`（grok 已是模板）。
 3. 然后 `provider/` 助手 + `headless.dart` + `provider.dart` 可以成组进包。
+
+### 89.57 provider 基础设施下沉（generator / llm config / codex toml merge）
+
+| 进 api / 包 | 判据 |
+|---|---|
+| `LlmConfig`（301 行） | 只 import `dart:convert` |
+| `ToolConfigGenerator`（247 行） | 只要 `AppProviderConfig` + 可写 fs；`toml` 加进 api 依赖 |
+| codex `CodexTomlMerge` | `toml` + `McpServerSpec`(common) + `codex_toml_parser`（已在包内） |
+
+这一步之后，各 CLI 的 `*_provider_settings_resolver` 只剩一个 app 依赖：
+`AppProviderRepository`。**把它们改成收 `AppProviderCatalog`（grok 已是模板）**，
+然后 `provider/` 助手就能整组进包——这是 §89.56 顺序里的第 2 步。
+
+注意：移动时脚本里包**目录名用连字符、包名用下划线**，两者混用会生成
+`package:teampilot-agent-x/...` 这种不存在的 URI（这次踩了一次，3 个文件返工）。
