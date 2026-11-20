@@ -688,9 +688,7 @@ final class OpencodeProviderCapability extends CatalogModelCapability
 
   OpencodeProviderSettingsResolver _resolver(ConfigProfilePaths catalog) =>
       OpencodeProviderSettingsResolver(
-        basePath: catalog.basePath,
-        storage: storage ?? _missingHomeStorage(),
-        repository: providerCatalogRepository(
+        catalog: providerCatalogRepository(
           catalog,
           storage: storage ?? _missingHomeStorage(),
         ),

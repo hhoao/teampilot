@@ -25,3 +25,8 @@ export 'src/provider/opencode_effort_catalog.dart';
 export 'src/provider/opencode_auth_artifacts.dart';
 export 'src/capabilities/workspace_base_info.dart';
 export 'src/capabilities/session.dart';
+export 'src/opencode_config.dart';
+export 'src/provider_presets.dart';
+export 'src/provider/opencode_credential_kind.dart';
+export 'src/provider/opencode_model_namespace.dart';
+export 'src/provider/opencode_provider_settings_resolver.dart';

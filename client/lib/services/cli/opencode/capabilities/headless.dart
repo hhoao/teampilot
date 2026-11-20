@@ -98,9 +98,10 @@ final class OpencodeHeadlessCapability
 
     final warnings = <String>[];
     final resolver = OpencodeProviderSettingsResolver(
-      basePath: basePath,
-      storage: (storage ?? _missingHomeStorage()) as HomeStorage,
-      repository: repository as AppProviderRepository?,
+      catalog: AppProviderRepository(
+        basePath: basePath,
+        storage: (storage ?? _missingHomeStorage()) as HomeStorage,
+      ),
     );
     final resolved = ctx.provider ?? await resolver.findById(ctx.providerId);
     if (resolved == null) {

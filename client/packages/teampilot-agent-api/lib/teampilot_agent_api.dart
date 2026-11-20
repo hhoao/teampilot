@@ -142,3 +142,4 @@ export 'src/launch/headless_launch_context_adapter.dart';
 export 'src/capabilities/agent_headless_provision_support.dart';
 export 'src/models/llm_config.dart';
 export 'src/provider/tool_config_generator.dart';
+export 'src/launch/cli_launch_capability_error.dart';
