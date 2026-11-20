@@ -1,3 +1,6 @@
+import '../../../../repositories/app_provider_repository.dart';
+import '../../../io/filesystem.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -20,12 +23,16 @@ import '../provider/codebuddy_provider_settings_resolver.dart';
 /// settings (`settings.json`, `models.json`) are materialized there and the
 /// API key travels only in the process env.
 final class CodebuddyHeadlessCapability
-    with HeadlessProvisionSupport
+    with AgentHeadlessProvisionSupport
     implements HeadlessCapability {
-  const CodebuddyHeadlessCapability({this.storage});
+  const CodebuddyHeadlessCapability({this.storage, this.providerCatalog});
 
   @override
-  final HomeStorage? storage;
+  @override
+  final AgentHomeStorage? storage;
+
+  @override
+  final AppProviderCatalog? providerCatalog;
 
   static const configDirEnvKey = 'CODEBUDDY_CONFIG_DIR';
   static const apiKeyEnvKey = 'CODEBUDDY_API_KEY';
@@ -157,7 +164,7 @@ final class CodebuddyHeadlessCapability
 
     final extraEnvironment = <String, String>{};
     final store = CodebuddyAuthStore(
-      fs: fs,
+      fs: fs as Filesystem,
       basePath: basePath,
       pathContext: fs.pathContext,
     );
@@ -193,7 +200,7 @@ final class CodebuddyHeadlessCapability
     if (home == null) return null;
     final resolver = CodebuddyProviderSettingsResolver(
       basePath: basePath,
-      storage: home,
+      storage: home as HomeStorage,
     );
     final byId = await resolver.findById(ctx.providerId);
     if (byId != null) return byId;

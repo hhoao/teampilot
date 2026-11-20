@@ -1,3 +1,6 @@
+import '../../../../repositories/app_provider_repository.dart';
+import '../../../io/filesystem.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:io';
 
 import 'package:teampilot_common/agent_id.dart';
@@ -22,12 +25,16 @@ import '../provider/codex_provider_settings_resolver.dart';
 /// Codex one-shot via `codex exec` (effort via `-c model_reasoning_effort=`),
 /// plus provisioning of an isolated `CODEX_HOME` (config + auth).
 final class CodexHeadlessCapability
-    with HeadlessProvisionSupport
+    with AgentHeadlessProvisionSupport
     implements HeadlessCapability {
-  const CodexHeadlessCapability({this.storage});
+  const CodexHeadlessCapability({this.storage, this.providerCatalog});
 
   @override
-  final HomeStorage? storage;
+  @override
+  final AgentHomeStorage? storage;
+
+  @override
+  final AppProviderCatalog? providerCatalog;
 
   @override
   bool get isSupported => true;
@@ -122,8 +129,8 @@ final class CodexHeadlessCapability
         ctx.provider ??
         await CodexProviderSettingsResolver(
           basePath: basePath,
-          storage: storage ?? _missingHomeStorage(),
-          repository: repository,
+          storage: (storage ?? _missingHomeStorage()) as HomeStorage,
+          repository: repository as AppProviderRepository?,
         ).findById(ctx.providerId);
     if (resolved == null) {
       return const HeadlessProvisionResult(
@@ -139,8 +146,8 @@ final class CodexHeadlessCapability
     ];
     try {
       await CodexHomeProvisioner(
-        fs: fs,
-        usesPosixPaths: storage?.usesPosixPaths ?? false,
+        fs: fs as Filesystem,
+        usesPosixPaths: (storage as HomeStorage?)?.usesPosixPaths ?? false,
       ).provision(
         codexHome: ctx.configDir,
         provider: resolved,

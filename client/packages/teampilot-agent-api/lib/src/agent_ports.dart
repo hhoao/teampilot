@@ -178,6 +178,29 @@ abstract interface class AppProviderCatalog {
   Future<AppProviderConfig?> findById(AgentId cli, String providerId);
 }
 
+/// Host-installed factory for the provider catalog.
+///
+/// Packages cannot construct the app repository, but headless provisioning that
+/// only received home storage still needs a catalog. The host installs a factory
+/// (`AppAgentPorts.build`, test harness) so the fallback works without threading
+/// a second object through every constructor.
+abstract final class AgentProviderCatalogHost {
+  AgentProviderCatalogHost._();
+
+  static AppProviderCatalog Function(AgentHomeStorage storage)? factory;
+
+  static AppProviderCatalog of(AgentHomeStorage storage) {
+    final f = factory;
+    if (f == null) {
+      throw StateError(
+        'No AppProviderCatalog factory installed; pass providerCatalog or run '
+        'through AppAgentPorts.build.',
+      );
+    }
+    return f(storage);
+  }
+}
+
 /// Host-side ports injected into every agent definition.
 final class AgentPorts {
   const AgentPorts({

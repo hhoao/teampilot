@@ -1,3 +1,4 @@
+import '../../../repositories/app_provider_repository.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agents_bundle/register_all.g.dart';
 
@@ -84,6 +85,13 @@ void registerBuiltInCliTools(
   );
   final grokEntry = bootstrap?.entry<GrokBootstrapEntry>(const AgentId('grok'));
   final storage = bootstrap?.storage;
+  final catalog = storage == null
+      ? null
+      : AppProviderRepository(
+          basePath: storage.paths.basePath,
+          fs: storage.fs,
+          storage: storage,
+        );
 
   registry.register(
     ClaudeCliTool(
@@ -110,7 +118,10 @@ void registerBuiltInCliTools(
             : CodexModelsService(storage: storage),
         storage: storage,
       ),
-      headless: CodexHeadlessCapability(storage: storage),
+      headless: CodexHeadlessCapability(
+        storage: storage,
+        providerCatalog: catalog,
+      ),
       acp: CodexAcpCapability(
         authSource: codexEntry?.acpAuthSource,
         locateAdapter: (_) => locateCodexAcpAdapter(),
@@ -124,7 +135,10 @@ void registerBuiltInCliTools(
         modelsService: opencodeEntry?.modelsService,
         storage: storage,
       ),
-      headless: OpencodeHeadlessCapability(storage: storage),
+      headless: OpencodeHeadlessCapability(
+        storage: storage,
+        providerCatalog: catalog,
+      ),
     ),
   );
   registry.register(
@@ -135,7 +149,10 @@ void registerBuiltInCliTools(
         storage: storage,
       ),
       session: CursorSessionLifecycleCapability(storage: storage),
-      headless: CursorHeadlessCapability(storage: storage),
+      headless: CursorHeadlessCapability(
+        storage: storage,
+        providerCatalog: catalog,
+      ),
     ),
   );
 
@@ -224,6 +241,7 @@ void registerBuiltInCliTools(
       headless: QoderHeadlessCapability(
         flavor: QoderFlavor.global,
         storage: storage,
+        providerCatalog: catalog,
       ),
     ),
   );
@@ -246,6 +264,7 @@ void registerBuiltInCliTools(
       headless: QoderHeadlessCapability(
         flavor: QoderFlavor.cn,
         storage: storage,
+        providerCatalog: catalog,
       ),
     ),
   );

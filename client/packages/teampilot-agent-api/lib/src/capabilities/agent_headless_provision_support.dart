@@ -27,10 +27,7 @@ mixin AgentHeadlessProvisionSupport {
   String get home => homeStorage.home;
 
   AppProviderCatalog get repository =>
-      providerCatalog ??
-      (throw StateError(
-        'Headless capability was constructed without AppProviderCatalog.',
-      ));
+      providerCatalog ?? AgentProviderCatalogHost.of(homeStorage);
 
   Future<void> writeJson(String path, Map<String, Object?> value) async {
     await fs.atomicWrite(

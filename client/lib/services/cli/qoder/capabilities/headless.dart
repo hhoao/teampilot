@@ -1,3 +1,6 @@
+import '../../../../repositories/app_provider_repository.dart';
+import '../../../io/filesystem.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -22,15 +25,20 @@ import '../qoder_flavor.dart';
 /// selection to `settings.json` and seeds `.auth` from the provider store or
 /// the machine login — a fresh config dir cannot authenticate on its own.
 final class QoderHeadlessCapability
-    with HeadlessProvisionSupport
+    with AgentHeadlessProvisionSupport
     implements HeadlessCapability {
   const QoderHeadlessCapability({
     this.storage,
+    this.providerCatalog,
     this.flavor = QoderFlavor.global,
   });
 
   @override
-  final HomeStorage? storage;
+  @override
+  final AgentHomeStorage? storage;
+
+  @override
+  final AppProviderCatalog? providerCatalog;
 
   final QoderFlavor flavor;
 
@@ -168,7 +176,7 @@ final class QoderHeadlessCapability
     // row.
     final providerId = (provider?.id ?? ctx.providerId).trim();
     final store = QoderAuthStore(
-      fs: fs,
+      fs: fs as Filesystem,
       basePath: basePath,
       pathContext: fs.pathContext,
       machineHome: home,
@@ -199,8 +207,8 @@ final class QoderHeadlessCapability
     if (homeStorage == null) return null;
     final resolver = QoderProviderSettingsResolver(
       basePath: basePath,
-      fs: fs,
-      storage: homeStorage,
+      fs: fs as Filesystem,
+      storage: homeStorage as HomeStorage,
       cli: flavor.cli.agentId,
     );
     final byId = await resolver.findById(ctx.providerId);

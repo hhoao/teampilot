@@ -1,3 +1,6 @@
+import '../../../../repositories/app_provider_repository.dart';
+import '../../../io/filesystem.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:io';
 
 import 'package:teampilot_common/agent_id.dart';
@@ -32,12 +35,16 @@ import 'session_selection_launch.dart';
 /// falling back to the machine's global login exactly like interactive
 /// sessions (`_syncGlobalAuthToMember`).
 final class CursorHeadlessCapability
-    with HeadlessProvisionSupport
+    with AgentHeadlessProvisionSupport
     implements HeadlessCapability {
-  const CursorHeadlessCapability({this.storage});
+  const CursorHeadlessCapability({this.storage, this.providerCatalog});
 
   @override
-  final HomeStorage? storage;
+  @override
+  final AgentHomeStorage? storage;
+
+  @override
+  final AppProviderCatalog? providerCatalog;
 
   @override
   bool get isSupported => true;
@@ -116,8 +123,8 @@ final class CursorHeadlessCapability
     if (provider != null) {
       if (!provider.isOfficial) return const HeadlessProvisionResult();
       final credentials = CursorProviderCredentialsService(
-        storage: storage ?? _missingHomeStorage(),
-        fs: fs,
+        storage: (storage ?? _missingHomeStorage()) as HomeStorage,
+        fs: fs as Filesystem,
         basePath: basePath,
       );
       final link = await credentials.syncAuthToMemberHome(provider.id, home);
@@ -151,8 +158,8 @@ final class CursorHeadlessCapability
 
     final resolver = CursorProviderSettingsResolver(
       basePath: basePath,
-      storage: storage ?? _missingHomeStorage(),
-      repository: repository,
+      storage: (storage ?? _missingHomeStorage()) as HomeStorage,
+      repository: repository as AppProviderRepository?,
     );
     final byId = await resolver.findById(ctx.providerId);
     if (byId != null) return byId;

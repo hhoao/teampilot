@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_ports.dart';
 import 'package:teampilot/cubits/automation_cubit.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/cubits/skill_cubit.dart';
@@ -80,6 +81,7 @@ void setUpTestAppStorage() {
   CliToolRegistry.builtIn().configure(
     CliBootstrap(const {}, storage: testHomeStorage),
   );
+  AppAgentPorts.installCatalogHost(testHomeStorage);
   // The source control panel self-builds a GitService that would otherwise
   // spawn a real `git` process on mount, leaking timers in widget tests. Use a
   // process-free runner so it reports "git unavailable" instead.

@@ -1,3 +1,6 @@
+import '../../../../repositories/app_provider_repository.dart';
+import '../../../io/filesystem.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:io';
 
 import 'package:teampilot_common/agent_id.dart';
@@ -23,12 +26,16 @@ import 'standalone_launch.dart';
 /// opencode one-shot via `opencode run`, plus provisioning of an isolated
 /// config dir (opencode.json + auth env).
 final class OpencodeHeadlessCapability
-    with HeadlessProvisionSupport
+    with AgentHeadlessProvisionSupport
     implements HeadlessCapability {
-  const OpencodeHeadlessCapability({this.storage});
+  const OpencodeHeadlessCapability({this.storage, this.providerCatalog});
 
   @override
-  final HomeStorage? storage;
+  @override
+  final AgentHomeStorage? storage;
+
+  @override
+  final AppProviderCatalog? providerCatalog;
 
   @override
   bool get isSupported => true;
@@ -92,8 +99,8 @@ final class OpencodeHeadlessCapability
     final warnings = <String>[];
     final resolver = OpencodeProviderSettingsResolver(
       basePath: basePath,
-      storage: storage ?? _missingHomeStorage(),
-      repository: repository,
+      storage: (storage ?? _missingHomeStorage()) as HomeStorage,
+      repository: repository as AppProviderRepository?,
     );
     final resolved = ctx.provider ?? await resolver.findById(ctx.providerId);
     if (resolved == null) {

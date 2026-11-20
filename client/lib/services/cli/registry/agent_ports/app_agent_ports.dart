@@ -1,3 +1,4 @@
+import '../../../../repositories/app_provider_repository.dart';
 import 'dart:io';
 
 import 'package:teampilot_common/agent_id.dart';
@@ -24,8 +25,21 @@ import 'app_agent_logger.dart';
 final class AppAgentPorts {
   AppAgentPorts._();
 
+  /// Lets headless capabilities that only received storage resolve providers.
+  ///
+  /// Installed by [build] and by the test harness (which configures the
+  /// registry without going through `build`).
+  static void installCatalogHost(HomeStorage storage) {
+    AgentProviderCatalogHost.factory = (home) => AppProviderRepository(
+      basePath: home.rootPath,
+      fs: home.fs as Filesystem,
+      storage: home as HomeStorage,
+    );
+  }
+
   static AgentPorts build({required HomeStorage storage}) {
     AgentLog.install(const AppAgentLogger());
+    installCatalogHost(storage);
     AgentHostHooks.isTransportFailure = isStorageTransportFailure;
     AgentHostHooks.diskFileSystem = (fs) =>
         fs is Filesystem ? filesystemDisk(fs) : fs;
