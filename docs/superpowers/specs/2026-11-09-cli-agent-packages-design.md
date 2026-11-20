@@ -6600,3 +6600,22 @@ plugin_bundle_resolver / cli_plugin_layout / 各 CLI 的 seed 助手（都声明
 顺序反了就会出现"接口一改、33 个错误同时出现"，而且这些错误分布在 9 个 CLI 里，无法小步收敛。
 
 **判据补充**：搬一个接口前，先 grep 它的方法签名里出现的类型，在实现侧被传给了谁；能形成闭包再动手，否则先搬被传的那一层。
+
+#### 89.65.1 补充：真正要先放宽的是这几个 callee
+
+`XxxPluginCapability.provision` 里把 `ctx.fs` 直接传给：
+
+- `CodexNativePluginSource.prepare(fs: Filesystem)`
+- `AntigravityPluginProjector` / `ClaudeFlavorRegistryWriter` / `GrokPluginProjector`（同形态）
+- `PluginBundleResolver`（`lib/services/plugin/`）
+
+所以第 1 步的具体清单是：**这些 `prepare`/`resolve`/`write` 方法的 `fs` 参数统一放宽成
+`AgentWritableFileSystem`**（它们只用 `stat/readString/ensureDir/atomicWrite/copy*`）。
+
+判据复核方法（一行命令）：
+
+```bash
+grep -rn "fs: ctx.fs\|hubFs: ctx.fs" lib/services/cli/*/capabilities/plugin.dart
+```
+
+每条结果指向一个需要放宽的 callee；全部放宽后，`PluginCapability` 才能一次搬成。
