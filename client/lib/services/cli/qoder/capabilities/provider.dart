@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/widgets.dart';
 import 'package:teampilot_common/agent_id.dart';
 
+import '../../../../repositories/app_provider_repository.dart';
 import '../../../../models/credential_action_result.dart';
 import '../../../../models/credential_probe.dart';
 import '../../../../utils/logging/logger_utils.dart';
@@ -571,9 +572,11 @@ final class QoderProviderCapability extends CatalogModelCapability
     final home = storage;
     if (home == null) return null;
     final resolver = QoderProviderSettingsResolver(
-      basePath: ctx.catalog.basePath,
-      fs: ctx.catalog.fs,
-      storage: home,
+      catalog: AppProviderRepository(
+        basePath: ctx.catalog.basePath,
+        fs: ctx.catalog.fs,
+        storage: home,
+      ),
       cli: flavor.cli.agentId,
     );
     final team = ctx.team;

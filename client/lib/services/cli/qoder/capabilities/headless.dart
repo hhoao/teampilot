@@ -206,9 +206,11 @@ final class QoderHeadlessCapability
     final homeStorage = storage;
     if (homeStorage == null) return null;
     final resolver = QoderProviderSettingsResolver(
-      basePath: basePath,
-      fs: fs as Filesystem,
-      storage: homeStorage as HomeStorage,
+      catalog: AppProviderRepository(
+        basePath: basePath,
+        fs: fs as Filesystem,
+        storage: homeStorage as HomeStorage,
+      ),
       cli: flavor.cli.agentId,
     );
     final byId = await resolver.findById(ctx.providerId);

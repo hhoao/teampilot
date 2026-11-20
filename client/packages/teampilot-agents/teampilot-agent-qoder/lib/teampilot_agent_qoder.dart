@@ -10,3 +10,4 @@ export 'src/acp_background_transcript.dart';
 export 'src/prompt.dart';
 export 'src/provider_presets.dart';
 export 'src/capabilities/session.dart';
+export 'src/provider/qoder_provider_settings_resolver.dart';
