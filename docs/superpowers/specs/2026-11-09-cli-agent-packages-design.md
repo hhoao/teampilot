@@ -6574,3 +6574,29 @@ abstract interface class AgentOneShotRunner {
 
 - 批量搬之前的筛子只看 import 路径，必须改成**符号级检查**：把文件里引用的每个大写开头标识符，逐个确认在包内或 api/common 的导出里
 - 一次只动一个包，`dart analyze` 通过再下一个
+
+### 89.65 `PluginCapability` 搬不动的真正原因（第二次验证）
+
+两次尝试都失败，错误数 42 → 33，根因相同且**不是接口本身**：
+
+```text
+PluginCapability.seedSharedPluginDeps({required Filesystem homeFs})
+        ↓ 改成 AgentWritableFileSystem
+9 个 XxxPluginCapability.seedSharedPluginDeps 全部要改
+        ↓ 它们内部把 fs 传给
+plugin_bundle_resolver / cli_plugin_layout / 各 CLI 的 seed 助手（都声明 Filesystem）
+        ↓ 于是这些助手也要改
+        ↓ 它们又被 resource/skill 的 materializer 调用……
+```
+
+也就是 **`Filesystem` 是这条闭包的"公共类型"，改它等于改一整层**。
+
+#### 正确的做法（下次照做）
+
+1. 先把 `plugin_bundle_resolver`、`cli_plugin_layout`、`skill_link_name` 等**助手层的参数**统一放宽成 `AgentWritableFileSystem`（它们只用 read/ensureDir/write 一类方法）
+2. 再改 9 个 `seedSharedPluginDeps` 的签名
+3. 最后才搬 `PluginCapability` 与其实现
+
+顺序反了就会出现"接口一改、33 个错误同时出现"，而且这些错误分布在 9 个 CLI 里，无法小步收敛。
+
+**判据补充**：搬一个接口前，先 grep 它的方法签名里出现的类型，在实现侧被传给了谁；能形成闭包再动手，否则先搬被传的那一层。
