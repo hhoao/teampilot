@@ -11,7 +11,8 @@ dependencies:
     sdk: flutter
   path: ^1.9.0
   toml: ^0.18.0
-  dartssh2: ^2.14.0
+  dartssh2:
+    path: ../dartssh2
   synchronized: ^3.3.1
   crypto: ^3.0.7
   equatable: ^2.0.5
