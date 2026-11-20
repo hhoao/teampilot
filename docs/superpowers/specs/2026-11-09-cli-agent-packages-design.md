@@ -6431,3 +6431,34 @@ api 侧只保证 `SessionHomePaths`，所以该文件里两处 `(ctx.paths as Co
 ```
 
 先做 1–2 两处不动任何 CLI，能编译；3 是机械替换；4 只影响两个文件。
+
+### 89.56 headless 端口化完成（5 个），但搬文件仍卡在 `provider/` 助手
+
+codex / opencode / codebuddy / qoder(cn) / cursor 的 headless 已改成
+`AgentHeadlessProvisionSupport`（`AgentHomeStorage` + `AppProviderCatalog`），
+`built_in_cli_tools` 统一传 `catalog`。
+
+**新增 `AgentProviderCatalogHost`**：宿主安装的工厂（`AppAgentPorts.build` 与
+测试 harness 各装一次），这样"只拿到 storage"的能力也能解析 provider。
+这是"构造参数 + 静态钩子"的折中——生产显式传 `catalog`，测试无感。
+
+#### 为什么还没把它们搬进包
+
+每个 headless 都 import 自己的 `provider/` 助手：
+
+| CLI | 依赖的助手 |
+|---|---|
+| codex | `codex_home_provisioner`（**要 `ToolConfigGenerator`**）、`codex_provider_settings_resolver`（要 `AppProviderRepository`） |
+| opencode | `opencode_credential_materializer`、`opencode_model_namespace`、resolver |
+| codebuddy / qoder / cursor | `*_auth_store`、`*_provider_settings_resolver`、cursor 还有 credentials service |
+
+所以 **headless 的文件搬家必须排在 provider 助手之后**，不是并行。
+
+#### 下一步的准确顺序
+
+1. `ToolConfigGenerator`（247 行）与 `ConfigProfileInfrastructure`（549 行）里
+   真正被 CLI 用到的部分：目前只有 `metadataWithTrustedProjects`、`layout`、
+   `writeTomlSection` 一类。先把它们降成端口（`AgentWorkspaceTrust`、
+   `AgentConfigWriter`），不用整类搬迁。
+2. 各 CLI 的 `*_provider_settings_resolver` 改成收 `AppProviderCatalog`（grok 已是模板）。
+3. 然后 `provider/` 助手 + `headless.dart` + `provider.dart` 可以成组进包。
