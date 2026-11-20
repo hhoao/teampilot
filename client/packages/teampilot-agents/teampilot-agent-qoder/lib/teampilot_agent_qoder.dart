@@ -9,3 +9,4 @@ export 'src/acp.dart';
 export 'src/acp_background_transcript.dart';
 export 'src/prompt.dart';
 export 'src/provider_presets.dart';
+export 'src/capabilities/session.dart';

@@ -8,3 +8,4 @@ export 'src/ai_history_capability.dart';
 export 'src/prompt.dart';
 export 'src/provider.dart';
 export 'src/capabilities/workspace_base_info.dart';
+export 'src/capabilities/session.dart';

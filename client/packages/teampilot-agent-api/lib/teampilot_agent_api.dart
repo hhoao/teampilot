@@ -135,3 +135,6 @@ export 'src/capabilities/session_credential_capability.dart';
 export 'src/models/credential_lease.dart';
 export 'src/capabilities/workspace_base_info_capability.dart';
 export 'src/launch/work_plane_script_runner.dart';
+export 'src/launch/session_home_paths.dart';
+export 'src/capabilities/cli_session_capability.dart';
+export 'src/capabilities/noop_cli_session_capability.dart';

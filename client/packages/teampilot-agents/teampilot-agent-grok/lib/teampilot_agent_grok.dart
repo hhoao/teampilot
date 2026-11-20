@@ -13,3 +13,4 @@ export 'src/provider_presets.dart';
 export 'src/grok_auth_store.dart';
 export 'src/grok_provider_settings_resolver.dart';
 export 'src/capabilities/workspace_base_info.dart';
+export 'src/capabilities/session.dart';

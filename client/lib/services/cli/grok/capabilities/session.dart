@@ -1,6 +1,2 @@
-import '../../registry/capabilities/noop_cli_session_capability.dart';
-
-/// Grok session lifecycle: noop (the ACP session owns the transcript).
-final class GrokCliSessionCapability extends NoopCliSessionCapability {
-  const GrokCliSessionCapability();
-}
+// Implementation lives in the agent package (Spec 11 §89.53).
+export 'package:teampilot_agent_grok/teampilot_agent_grok.dart';

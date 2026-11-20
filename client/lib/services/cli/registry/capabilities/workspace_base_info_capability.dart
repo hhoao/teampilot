@@ -18,7 +18,6 @@ import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/ssh/mcp/session_ssh_mcp_constants.dart';
 import 'package:teampilot/services/ssh/mcp/session_ssh_mcp_targets.dart';
 
-
 List<WorkspaceRemoteFolderInfo> workspaceRemoteFoldersFromTargets(
   Iterable<SessionSshMcpTarget> targets,
 ) => [

@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot_common/agent_id.dart';
 
@@ -14,7 +15,7 @@ import 'skill.dart';
 /// Session lifecycle disk layout for mixed-mode cursor (per-member runtime).
 final class CursorSessionLifecyclePaths {
   CursorSessionLifecyclePaths({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required RuntimeLayout layout,
     required String workspaceId,
     required String sessionId,
@@ -33,7 +34,7 @@ final class CursorSessionLifecyclePaths {
   static const tool = 'cursor';
   static const cliConfigBaseFileName = 'cli-config.base.json';
 
-  final Filesystem _fs;
+  final AgentWritableFileSystem _fs;
   final RuntimeLayout _layout;
   final String _workspaceId;
   final String _sessionId;
@@ -131,7 +132,7 @@ final class CursorSessionLifecyclePaths {
     final canonicalHome = memberHomeRoot(memberId);
     final memberHome =
         await sessionMemberHomePreparedForResourceWrites(
-          fs: _fs,
+          fs: _fs as Filesystem,
           tool: const AgentId('cursor'),
           layout: _layout,
           workspaceId: _workspaceId,

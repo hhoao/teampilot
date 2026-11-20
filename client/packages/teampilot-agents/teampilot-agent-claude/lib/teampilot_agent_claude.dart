@@ -23,3 +23,4 @@ export 'src/provider/claude_model_catalog.dart';
 export 'src/provider/claude_effort_catalog.dart';
 export 'src/provider/claude_settings_parser.dart';
 export 'src/capabilities/workspace_base_info.dart';
+export 'src/capabilities/session.dart';

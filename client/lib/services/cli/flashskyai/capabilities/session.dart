@@ -1,6 +1,2 @@
-import '../../registry/capabilities/noop_cli_session_capability.dart';
-
-/// flashskyai session capability: noop lifecycle + standard CONFIG_DIR layout.
-final class FlashskyaiCliSessionCapability extends NoopCliSessionCapability {
-  const FlashskyaiCliSessionCapability();
-}
+// Implementation lives in the agent package (Spec 11 §89.53).
+export 'package:teampilot_agent_flashskyai/teampilot_agent_flashskyai.dart';

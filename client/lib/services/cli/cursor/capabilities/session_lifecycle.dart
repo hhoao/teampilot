@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 
 import 'package:teampilot_common/agent_id.dart';
@@ -101,7 +102,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
 
   @override
   Future<String> prepareSessionIsolatedHome({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String canonicalHome,
   }) => CursorWindowsHomeJunction.ensureAgentHome(
     fs: fs,
@@ -164,7 +165,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
       '[session-launch] cursor home passthrough begin realHome=$realHome',
     );
     await CursorMemberHomePassthrough(
-      fs: ctx.workFs,
+      fs: ctx.workFs as Filesystem,
     ).mirror(realHomeRoot: realHome, memberHomeRoot: memberHome);
     appLogger.d(
       '[session-launch] cursor home passthrough done '
@@ -221,7 +222,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
       await paths.ensureMemberHomeLayout(memberId: memberId);
       final agentHome = await paths.resolvedMemberHomeRoot(memberId);
       await _provisionMemberWorkspaceTrust(
-        fs: ctx.paths.fs,
+        fs: (ctx.paths as ConfigProfileDelegate).fs,
         memberHome: agentHome,
         workingDirectory: ctx.workingDirectory,
         additionalDirectories: ctx.additionalDirectories,
@@ -229,7 +230,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
     }
 
     final teamId = _requireTeamId(ctx.team);
-    final store = _store(ctx.paths);
+    final store = _store((ctx.paths as ConfigProfileDelegate));
 
     final manifest = await store.merge(
       workspaceId: ctx.workspaceId,
@@ -243,8 +244,8 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
           final prior = members[memberId];
           members[memberId] = CliSessionManifestMember(
             homeRoot: _workspaceRelativePath(
-              fs: ctx.paths.fs,
-              layout: ctx.paths.layout,
+              fs: (ctx.paths as ConfigProfileDelegate).fs,
+              layout: (ctx.paths as ConfigProfileDelegate).layout,
               workspaceId: ctx.workspaceId,
               absolutePath: paths.memberHomeRoot(memberId),
             ),
@@ -254,16 +255,16 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
         }
 
         final sharedRootRelative = _workspaceRelativePath(
-          fs: ctx.paths.fs,
-          layout: ctx.paths.layout,
+          fs: (ctx.paths as ConfigProfileDelegate).fs,
+          layout: (ctx.paths as ConfigProfileDelegate).layout,
           workspaceId: ctx.workspaceId,
           absolutePath: paths.sharedRoot(),
         );
         final shared = CliSessionManifestShared(
           root: sharedRootRelative,
           projectsDir: _workspaceRelativePath(
-            fs: ctx.paths.fs,
-            layout: ctx.paths.layout,
+            fs: (ctx.paths as ConfigProfileDelegate).fs,
+            layout: (ctx.paths as ConfigProfileDelegate).layout,
             workspaceId: ctx.workspaceId,
             absolutePath: paths.sharedProjectsDir(slug),
           ),
@@ -300,7 +301,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
     final warnings = <String>[];
 
     final teamId = _requireTeamId(ctx.team);
-    final store = _store(ctx.paths);
+    final store = _store((ctx.paths as ConfigProfileDelegate));
     var manifest = await store.read(
       workspaceId: ctx.workspaceId,
       teamId: teamId,
@@ -313,7 +314,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
           sessionId: ctx.sessionId,
           memberId: ctx.memberId,
           tool: ctx.tool,
-          paths: ctx.paths,
+          paths: (ctx.paths as ConfigProfileDelegate),
           team: ctx.team,
           busIdle: ctx.busIdle,
           workingDirectory: ctx.workingDirectory,
@@ -352,7 +353,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
       if (manifest.members[ctx.memberId] != null &&
           sessionOverlay?.overlayGeneration == expectedOverlay) {
         await _provisionMemberWorkspaceTrust(
-          fs: ctx.paths.fs,
+          fs: (ctx.paths as ConfigProfileDelegate).fs,
           memberHome: memberHome,
           workingDirectory: ctx.workingDirectory,
           additionalDirectories: ctx.additionalDirectories,
@@ -369,7 +370,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
       );
       if (manifest.phase != CliSessionPhase.degraded) {
         manifest = await _writeManifest(
-          ctx.paths,
+          (ctx.paths as ConfigProfileDelegate),
           manifest.copyWith(
             phase: CliSessionPhase.ready,
             phaseUpdatedAtMs: _now(),
@@ -395,7 +396,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
 
     if (manifest.phase != CliSessionPhase.degraded) {
       manifest = await _writeManifest(
-        ctx.paths,
+        (ctx.paths as ConfigProfileDelegate),
         manifest.copyWith(
           phase: CliSessionPhase.ready,
           phaseUpdatedAtMs: _now(),
@@ -413,7 +414,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
     final teamId = _teamIdOrNull(ctx.team);
     if (memberId.isEmpty || teamId == null) return;
 
-    final store = _store(ctx.paths);
+    final store = _store((ctx.paths as ConfigProfileDelegate));
     final manifest = await store.read(
       workspaceId: ctx.workspaceId,
       teamId: teamId,
@@ -422,15 +423,15 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
     if (manifest == null) return;
 
     final paths = CursorSessionLifecyclePaths(
-      fs: ctx.paths.fs,
-      layout: ctx.paths.layout,
+      fs: (ctx.paths as ConfigProfileDelegate).fs,
+      layout: (ctx.paths as ConfigProfileDelegate).layout,
       workspaceId: ctx.workspaceId,
       sessionId: ctx.sessionId,
       teamId: teamId,
       workingDirectory: ctx.workingDirectory,
     );
     final chatId = await _scanLatestChatId(
-      fs: ctx.paths.fs,
+      fs: (ctx.paths as ConfigProfileDelegate).fs,
       memberHome: await paths.resolvedMemberHomeRoot(memberId),
     );
     if (chatId == null) return;
@@ -446,7 +447,10 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
       chatId: chatId,
       resumeCapturedAtMs: _now(),
     );
-    await _writeManifest(ctx.paths, manifest.copyWith(members: members));
+    await _writeManifest(
+      (ctx.paths as ConfigProfileDelegate),
+      manifest.copyWith(members: members),
+    );
   }
 
   @override
@@ -459,7 +463,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
     final teamId = _teamIdOrNull(ctx.team);
     if (teamId == null) return null;
     final store = ctx.paths != null
-        ? _store(ctx.paths!)
+        ? _store(ctx.paths as ConfigProfileDelegate)
         : _manifestStoreOverride;
     return store?.peek(
       workspaceId: ctx.workspaceId,
@@ -472,7 +476,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
   CliSessionGateDecision gateConnect(CliSessionGateContext ctx) {
     final teamId = _teamIdOrNull(ctx.team);
     final store = ctx.paths != null
-        ? _store(ctx.paths!)
+        ? _store(ctx.paths as ConfigProfileDelegate)
         : _manifestStoreOverride;
     final manifest = teamId == null
         ? null
@@ -523,7 +527,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
       return manifest;
     }
     return _writeManifest(
-      ctx.paths,
+      (ctx.paths as ConfigProfileDelegate),
       manifest.copyWith(phase: CliSessionPhase.auth, phaseUpdatedAtMs: _now()),
     );
   }
@@ -533,7 +537,9 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
     String memberHome,
   ) async {
     final authFile = _pathsForInit(ctx).memberAuthFile(memberHome);
-    final content = await ctx.paths.fs.readString(authFile);
+    final content = await (ctx.paths as ConfigProfileDelegate).fs.readString(
+      authFile,
+    );
     return content != null &&
         CursorAuthArtifacts.authJsonIndicatesLoggedIn(content);
   }
@@ -548,7 +554,9 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
     final authFile = paths.memberAuthFile(memberHome);
     final providerId = await _providerIdFor(ctx);
     if (providerId != null) {
-      if (!(await ctx.paths.fs.stat(authFile)).isFile) {
+      if (!(await (ctx.paths as ConfigProfileDelegate).fs.stat(
+        authFile,
+      )).isFile) {
         await _syncSessionAuth(
           ctx: ctx,
           providerId: providerId,
@@ -557,7 +565,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
       }
       final credentials = CursorProviderCredentialsService(
         storage: storage ?? _missingHomeStorage(),
-        fs: _credentialFs(ctx),
+        fs: _credentialFs(ctx) as Filesystem,
         basePath: _credentialBasePath(ctx),
       );
       await credentials.syncAuthToMemberHome(providerId, memberHome);
@@ -579,7 +587,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
     required String authFile,
   }) async {
     final layout = _homeLayoutFor(ctx);
-    final home = ctx.paths.home.trim();
+    final home = (ctx.paths as ConfigProfileDelegate).home.trim();
     if (home.isEmpty) return;
 
     for (final candidate in layout.globalAuthJsonCandidates(home)) {
@@ -589,22 +597,28 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
         continue;
       }
       await paths.ensureMemberAuthDir(memberHome: memberHome);
-      await ctx.paths.fs.atomicWrite(authFile, content);
+      await (ctx.paths as ConfigProfileDelegate).fs.atomicWrite(
+        authFile,
+        content,
+      );
       return;
     }
   }
 
   String _credentialBasePath(CliSessionInitContext ctx) {
     final override = ctx.credentialBasePath?.trim() ?? '';
-    return override.isNotEmpty ? override : ctx.paths.basePath;
+    return override.isNotEmpty
+        ? override
+        : (ctx.paths as ConfigProfileDelegate).basePath;
   }
 
-  Filesystem _credentialFs(CliSessionInitContext ctx) {
+  AgentWritableFileSystem _credentialFs(CliSessionInitContext ctx) {
     final credentialRoot = _credentialBasePath(ctx);
-    if (credentialRoot == ctx.paths.basePath) return ctx.paths.fs;
+    if (credentialRoot == (ctx.paths as ConfigProfileDelegate).basePath)
+      return (ctx.paths as ConfigProfileDelegate).fs;
     // Provider store lives on the control plane; read through the same fs when
     // roots match (native). Callers pass credentialBasePath only when needed.
-    return ctx.paths.fs;
+    return (ctx.paths as ConfigProfileDelegate).fs;
   }
 
   HomeStorage _missingHomeStorage() {
@@ -624,8 +638,12 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
       return manifest;
     }
 
-    final userCliConfigPath = homeLayout.cliConfig(ctx.paths.home);
-    final raw = await ctx.paths.fs.readString(userCliConfigPath);
+    final userCliConfigPath = homeLayout.cliConfig(
+      (ctx.paths as ConfigProfileDelegate).home,
+    );
+    final raw = await (ctx.paths as ConfigProfileDelegate).fs.readString(
+      userCliConfigPath,
+    );
     final userConfig = raw != null
         ? (CursorCliConfigPolicy.parseConfigJson(raw) ?? <String, Object?>{})
         : <String, Object?>{};
@@ -633,13 +651,13 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
 
     final memberHome = await paths.resolvedMemberHomeRoot(ctx.memberId);
     final basePath = paths.memberCliConfigBasePath(memberHome);
-    await ctx.paths.fs.atomicWrite(
+    await (ctx.paths as ConfigProfileDelegate).fs.atomicWrite(
       basePath,
       const JsonEncoder.withIndent('  ').convert(warm),
     );
 
     return _writeManifest(
-      ctx.paths,
+      (ctx.paths as ConfigProfileDelegate),
       manifest.copyWith(
         phase: CliSessionPhase.config,
         phaseUpdatedAtMs: _now(),
@@ -670,17 +688,19 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
     final member = _memberFor(ctx);
     if (team != null && member != null && member.isValid) {
       final basePath = paths.memberCliConfigBasePath(memberHome);
-      final baseJson = await ctx.paths.fs.readString(basePath);
+      final baseJson = await (ctx.paths as ConfigProfileDelegate).fs.readString(
+        basePath,
+      );
       final credentials = CursorProviderCredentialsService(
         storage: storage ?? _missingHomeStorage(),
-        fs: ctx.paths.fs,
-        basePath: ctx.paths.basePath,
+        fs: (ctx.paths as ConfigProfileDelegate).fs,
+        basePath: (ctx.paths as ConfigProfileDelegate).basePath,
       );
       await CursorHomeProvisioner(
-        fs: ctx.paths.fs,
+        fs: (ctx.paths as ConfigProfileDelegate).fs,
         credentials: credentials,
         layout: homeLayout,
-        runtimeLayout: ctx.paths.layout,
+        runtimeLayout: (ctx.paths as ConfigProfileDelegate).layout,
       ).provisionOverlayOnly(
         memberHome: memberHome,
         member: member,
@@ -697,7 +717,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
     }
 
     await _provisionMemberWorkspaceTrust(
-      fs: ctx.paths.fs,
+      fs: (ctx.paths as ConfigProfileDelegate).fs,
       memberHome: memberHome,
       workingDirectory: ctx.workingDirectory,
       additionalDirectories: ctx.additionalDirectories,
@@ -723,7 +743,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
         manifest.phase == CliSessionPhase.degraded;
 
     return _writeManifest(
-      ctx.paths,
+      (ctx.paths as ConfigProfileDelegate),
       manifest.copyWith(
         phase: keepReadyPhase ? manifest.phase : CliSessionPhase.overlay,
         phaseUpdatedAtMs: _now(),
@@ -746,19 +766,19 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
 
     final credentials = CursorProviderCredentialsService(
       storage: storage ?? _missingHomeStorage(),
-      fs: _credentialFs(ctx),
+      fs: _credentialFs(ctx) as Filesystem,
       basePath: _credentialBasePath(ctx),
     );
     final layout = _homeLayoutFor(ctx);
     final providerHome = credentials.providerHome(providerId);
     final srcAuth = layout.authJson(providerHome);
-    final destAuth = ctx.paths.fs.pathContext.join(
+    final destAuth = (ctx.paths as ConfigProfileDelegate).fs.pathContext.join(
       memberAuthDir,
       CursorHomeLayout.authFileName,
     );
-    if ((await ctx.paths.fs.stat(srcAuth)).isFile) {
-      await ctx.paths.fs.ensureDir(memberAuthDir);
-      await ctx.paths.fs.copyFile(srcAuth, destAuth);
+    if ((await (ctx.paths as ConfigProfileDelegate).fs.stat(srcAuth)).isFile) {
+      await (ctx.paths as ConfigProfileDelegate).fs.ensureDir(memberAuthDir);
+      await (ctx.paths as ConfigProfileDelegate).fs.copyFile(srcAuth, destAuth);
     }
   }
 
@@ -767,7 +787,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
   /// the host TeamPilot runs on.
   CursorHomeLayout _homeLayoutFor(CliSessionInitContext ctx) =>
       CursorHomeLayout(
-        pathContext: ctx.paths.fs.pathContext,
+        pathContext: (ctx.paths as ConfigProfileDelegate).fs.pathContext,
         platform: ctx.crossMachine ? CursorHomePlatform.linux : null,
       );
 
@@ -817,7 +837,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
   }
 
   Future<String?> _scanLatestChatId({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String memberHome,
   }) async {
     final path = fs.pathContext;
@@ -878,8 +898,8 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
 
   CursorSessionLifecyclePaths _pathsForPersist(CliSessionPersistContext ctx) {
     return CursorSessionLifecyclePaths(
-      fs: ctx.paths.fs,
-      layout: ctx.paths.layout,
+      fs: (ctx.paths as ConfigProfileDelegate).fs,
+      layout: (ctx.paths as ConfigProfileDelegate).layout,
       workspaceId: ctx.workspaceId,
       sessionId: ctx.sessionId,
       teamId: _requireTeamId(ctx.team),
@@ -889,8 +909,8 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
 
   CursorSessionLifecyclePaths _pathsForInit(CliSessionInitContext ctx) {
     return CursorSessionLifecyclePaths(
-      fs: ctx.paths.fs,
-      layout: ctx.paths.layout,
+      fs: (ctx.paths as ConfigProfileDelegate).fs,
+      layout: (ctx.paths as ConfigProfileDelegate).layout,
       workspaceId: ctx.workspaceId,
       sessionId: ctx.sessionId,
       teamId: _requireTeamId(ctx.team),
@@ -899,7 +919,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
   }
 
   String _workspaceRelativePath({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required RuntimeLayout layout,
     required String workspaceId,
     required String absolutePath,
@@ -928,7 +948,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
   }
 
   Future<void> _provisionMemberWorkspaceTrust({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String memberHome,
     required String workingDirectory,
     List<String> additionalDirectories = const [],
@@ -937,7 +957,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
     final workDir = workingDirectory.trim();
     if (home.isEmpty || workDir.isEmpty) return;
     await CursorWorkspaceTrustProvisioner(
-      fs: fs,
+      fs: fs as Filesystem,
       usesPosixPaths: storage?.usesPosixPaths ?? false,
     ).provisionLaunchWorkspaces(
       homeRoot: home,

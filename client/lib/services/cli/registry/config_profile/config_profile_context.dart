@@ -40,7 +40,7 @@ AgentIdentityRef presetCli(
 }
 
 /// Path facade for launch config-profile materialization.
-abstract interface class ConfigProfilePaths {
+abstract interface class ConfigProfilePaths implements SessionHomePaths {
   String get basePath;
 
   /// Runtime user home (`native` / `wsl` / `ssh`), used for global CLI state
