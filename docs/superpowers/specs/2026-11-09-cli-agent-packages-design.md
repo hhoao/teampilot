@@ -6536,3 +6536,41 @@ final AppProviderCatalog catalog;
 3. **`*_models_service` + 登录对话框**（影响 `provider.dart`）—— models service 已有 `AppProviderCatalog` 模板；对话框要 `AgentLocalization` + Flutter widget（可进包）
 
 前两面墙各是"一层接口 + 一次机械替换"，第三面是逐 CLI 的 UI 适配。
+
+### 89.64 第一面墙的施工细节（PluginCapability + HostOneShot 端口）
+
+按这个顺序做，每步都可编译：
+
+#### 1. 搬 host 运行词汇（api/src/host/）
+
+| 文件 | 依赖 | 处理 |
+|---|---|---|
+| `host_run_request.dart` | `flutter/foundation` | 原样进 api |
+| `host_run_result.dart` | `dart:io`、`dartssh2`、`ssh_run_result` | `SSHRunResult` 若是 app 类型，改为在 api 里定义一个最小 `AgentRunOutput`（exitCode/stdout/stderr），app 侧适配 |
+| `host_shell_argv.dart` | `remote_file_store.dart` | 只用到 `pathContext` 一类，改成参数传入 |
+| `host_wsl_argv.dart` | 无 | 原样进 api |
+
+#### 2. 端口化 runner
+
+```dart
+abstract interface class AgentOneShotRunner {
+  Future<HostRunResult> run(HostRunRequest request);
+}
+```
+
+`LocalHostOneShotRunner` / SSH 实现留 app，并 `implements AgentOneShotRunner`
+（方法签名完全相同，加一行即可）。
+
+#### 3. 搬 `PluginCapability`
+
+`PluginProvisionContext.hostOneShotRunner` 类型改为 `AgentOneShotRunner?`；
+`skill_capability` 的 `ResourceMaterializer` 依赖同样处理（`LinkStrategy` → api）。
+
+#### 4. 一次性搬 6 个 CLI 的 `plugin.dart` / `defaults.dart`
+
+判据：这两个文件此时只依赖 api + common + 包内已有件。
+
+#### 已验证的坑
+
+- 批量搬之前的筛子只看 import 路径，必须改成**符号级检查**：把文件里引用的每个大写开头标识符，逐个确认在包内或 api/common 的导出里
+- 一次只动一个包，`dart analyze` 通过再下一个
