@@ -198,10 +198,7 @@ final class CodebuddyHeadlessCapability
     if (ctx.provider != null) return ctx.provider;
     final home = storage;
     if (home == null) return null;
-    final resolver = CodebuddyProviderSettingsResolver(
-      basePath: basePath,
-      storage: home as HomeStorage,
-    );
+    final resolver = CodebuddyProviderSettingsResolver(catalog: repository);
     final byId = await resolver.findById(ctx.providerId);
     if (byId != null) return byId;
     return resolver.resolveSole();
