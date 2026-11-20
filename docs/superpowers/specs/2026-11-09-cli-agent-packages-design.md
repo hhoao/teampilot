@@ -6389,3 +6389,20 @@ api 侧只保证 `SessionHomePaths`，所以该文件里两处 `(ctx.paths as Co
 
 `cursor_session_lifecycle_gate_test` 是这条的守门测试：它传 `paths: null`，
 所以任何"无条件 cast"都会被抓住。
+
+### 89.54 `AgentLogger.debug` + 当前剩余结构
+
+`AgentLogger` 加了 `debug`（`AppAgentLogger` 转发到 `appLogger.d`），
+于是包内代码可以用 `AgentLog.current.debug(...)`，不再 import
+`utils/logging/logger.dart`（这是 6 个 CLI 文件最后一个纯 app 依赖）。
+
+#### 剩余 30k 行的四条链（每条都是"先搬一个共享层"）
+
+| 目标 | 前置链 |
+|---|---|
+| `executable.dart`（10 个） | `CliExecutableCapability` → `installer_types` → `installer_context`（`HostExecutionEnvironment`/`HostScriptRunner`）→ `npm_installer` / `acp_adapter_installer` / `termux` / `node_install` / `binary_archive` → `remote_cli_locator` / `cli_tool_locator`；签名里 `label(AppLocalizations)` 要换成 `labelKey` |
+| `plugin.dart` / `skill.dart` | `HostOneShotRunner` 接口 + `HostRunRequest/Result`（依赖 `ssh_run_result`）→ `PluginCapability` → `SkillCapability` → `ResourceMaterializer`（依赖 `LinkStrategy` 与 logger） |
+| `headless.dart`（9 个） | `HeadlessProvisionSupport`（依赖 `AppProviderRepository` + `config_profile_infrastructure` + `tool_config_generator`）→ `HeadlessLaunchContextAdapter` |
+| `provider.dart` / `provider/**` | `OAuthCredentialAuthority` 端口（lease/status/recover/revoke）→ `ConfigProfileContext`（session-home 输入）→ 登录对话框 Widget |
+
+四条链互不依赖，可以并行推进；每条的"最底层"都是一个 50–200 行的宿主服务。
