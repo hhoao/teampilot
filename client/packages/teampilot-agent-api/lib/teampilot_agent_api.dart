@@ -143,3 +143,6 @@ export 'src/capabilities/agent_headless_provision_support.dart';
 export 'src/models/llm_config.dart';
 export 'src/provider/tool_config_generator.dart';
 export 'src/launch/cli_launch_capability_error.dart';
+export 'src/ssh/ssh_run_result.dart';
+export 'src/host/host_run_request.dart';
+export 'src/host/host_run_result.dart';
