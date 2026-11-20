@@ -147,6 +147,8 @@ abstract interface class AgentLocalization {
 /// moved claude-family history engines use (`compatible_side_resolver.dart`,
 /// `compatible_tool_result_enricher.dart`), so diagnostics survive the move.
 abstract interface class AgentLogger {
+  void debug(String message, {Object? error, StackTrace? stackTrace});
+
   void info(String message, {Object? error, StackTrace? stackTrace});
   void warning(String message, {Object? error, StackTrace? stackTrace});
 }

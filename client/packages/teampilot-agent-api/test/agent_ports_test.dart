@@ -136,6 +136,9 @@ final class _FakeFileSystem implements AgentFileSystem {
 }
 
 final class _FakeLogger implements AgentLogger {
+  @override
+  void debug(String message, {Object? error, StackTrace? stackTrace}) {}
+
   Object? lastError;
   String? lastLevel;
 

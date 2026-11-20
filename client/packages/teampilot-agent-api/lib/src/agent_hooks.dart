@@ -57,6 +57,9 @@ abstract final class AgentHostHooks {
 
 /// Logger that drops everything; the default before the host installs one.
 final class NoopAgentLogger implements AgentLogger {
+  @override
+  void debug(String message, {Object? error, StackTrace? stackTrace}) {}
+
   const NoopAgentLogger();
 
   @override

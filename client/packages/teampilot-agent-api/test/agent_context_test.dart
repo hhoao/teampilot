@@ -87,6 +87,9 @@ final class _NoopLocalization implements AgentLocalization {
 
 final class _NoopLogger implements AgentLogger {
   @override
+  void debug(String message, {Object? error, StackTrace? stackTrace}) {}
+
+  @override
   void info(String message, {Object? error, StackTrace? stackTrace}) {}
   @override
   void warning(String message, {Object? error, StackTrace? stackTrace}) {}

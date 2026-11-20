@@ -174,6 +174,9 @@ final class _Fs implements AgentFileSystem {
 }
 
 final class _RecordingLogger implements AgentLogger {
+  @override
+  void debug(String message, {Object? error, StackTrace? stackTrace}) {}
+
   final List<String> warnings = [];
   @override
   void info(String message, {Object? error, StackTrace? stackTrace}) {}

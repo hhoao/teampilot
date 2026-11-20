@@ -9,6 +9,10 @@ final class AppAgentLogger implements AgentLogger {
   const AppAgentLogger();
 
   @override
+  void debug(String message, {Object? error, StackTrace? stackTrace}) =>
+      appLogger.d(message, error: error, stackTrace: stackTrace);
+
+  @override
   void info(String message, {Object? error, StackTrace? stackTrace}) =>
       appLogger.i(message, error: error, stackTrace: stackTrace);
 
