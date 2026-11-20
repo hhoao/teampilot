@@ -6477,3 +6477,29 @@ codex / opencode / codebuddy / qoder(cn) / cursor 的 headless 已改成
 
 注意：移动时脚本里包**目录名用连字符、包名用下划线**，两者混用会生成
 `package:teampilot-agent-x/...` 这种不存在的 URI（这次踩了一次，3 个文件返工）。
+
+### 89.58 resolver 模板落地：codex / codebuddy 已进包，三个待解锁
+
+```dart
+// 模板
+const XResolver({required this.catalog});
+final AppProviderCatalog catalog;
+```
+
+调用点用 `providerCatalogRepository(catalog, storage: storage)`（provider.dart 内已有）
+或 headless 的 `repository` getter。
+
+| CLI | 状态 | 阻塞 |
+|---|---|---|
+| codex | ✅ 进包 | — |
+| codebuddy | ✅ 进包 | — |
+| opencode | ⏸ 已回退 | resolver 依赖 `opencode_config`(482) / `provider_presets`(180) / `opencode_model_namespace`(92) / `opencode_go_layer`；`opencode_config` 又依赖 `teammate_bus_mcp_config` 与 `cli_launch_capability_error` |
+| qoder | ⏸ | `qoder_flavor` + `qoder_auth_store`（auth store 与 grok 同款，可直接用 `AgentHomeStorage`） |
+| cursor | ⏸ | `cursor_home_layout` / `credentials_service` / 5 个调用点含 `session_lifecycle` |
+
+**建议顺序**：qoder（两个小件，auth store 已有模板）→ opencode（四个件里三个纯）
+→ cursor（最后，牵涉 session_lifecycle）。
+
+**脚本注意**：批量替换 `_repository.` 会误伤 import 路径里的
+`app_provider_repository.dart`（变成 `app_providercatalog.dart`），改完必须 grep 一次
+`providercatalog`。
