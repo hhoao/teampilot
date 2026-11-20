@@ -6406,3 +6406,28 @@ api 侧只保证 `SessionHomePaths`，所以该文件里两处 `(ctx.paths as Co
 | `provider.dart` / `provider/**` | `OAuthCredentialAuthority` 端口（lease/status/recover/revoke）→ `ConfigProfileContext`（session-home 输入）→ 登录对话框 Widget |
 
 四条链互不依赖，可以并行推进；每条的"最底层"都是一个 50–200 行的宿主服务。
+
+### 89.55 headless 链：适配器已进包，`HeadlessProvisionSupport` 需要一次性改 7 处
+
+`interactiveContextForHeadless`（36 行）进 api，app 路径变成再导出。
+
+`HeadlessProvisionSupport`（73 行的 mixin）**试过一次，撤回了**。不是设计问题，是改动面同时落在三处：
+
+1. 每个 headless 的能力类要把 `final HomeStorage? storage` 换成 `AgentHomeStorage?`，
+   并新增 `AppProviderCatalog? providerCatalog`（构造参数 + 字段 + 注册处）
+2. 两个用 `profileInfra` 的（claude / flashskyai）要改成 app 侧的
+   `AppHeadlessProvisionSupport on HeadlessProvisionSupport`，而它内部还要把
+   `AgentHomeStorage` 转回 `HomeStorage` 交给 `ConfigProfileInfrastructure`
+3. 注册处（`built_in_cli_tools.dart`）7 个 `XxxHeadlessCapability(storage: storage)`
+   要同时传 catalog；测试里构造这些能力的点也要跟着改
+
+**下次按这个顺序做，一次编译过**：
+
+```text
+1. api: mixin 用 AgentHomeStorage / AppProviderCatalog（字段 + 计算属性）
+2. app: AppHeadlessProvisionSupport on HeadlessProvisionSupport（profileInfra/generator）
+3. 逐 CLI: 字段类型 → 构造参数 → 注册处 → 测试
+4. 最后再改 claude/flashskyai 的 mixin 名字（它们本来就要留 app）
+```
+
+先做 1–2 两处不动任何 CLI，能编译；3 是机械替换；4 只影响两个文件。
