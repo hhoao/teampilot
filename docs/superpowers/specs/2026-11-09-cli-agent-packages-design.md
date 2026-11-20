@@ -6503,3 +6503,36 @@ final AppProviderCatalog catalog;
 **脚本注意**：批量替换 `_repository.` 会误伤 import 路径里的
 `app_provider_repository.dart`（变成 `app_providercatalog.dart`），改完必须 grep 一次
 `providercatalog`。
+
+### 89.63 剩余两小 CLI 的闭包清单（下轮直接按此开工）
+
+**gemini（5 个非 facade 文件，416 行）**
+
+| 文件 | 阻塞 |
+|---|---|
+| `capabilities/defaults.dart`(197) | 末尾的 `GeminiPluginCapability implements PluginCapability` → 需先搬 `plugin_capability` |
+| `capabilities/executable.dart`(46) | `CliExecutableCapability` + `NpmInstallerCapability`（installer 层） |
+| `capabilities/provider_session_home.dart`(26) | 按设计属宿主（`SessionHomeContext`） |
+| `gemini_tool.dart`(127) | 定义本身，等上面三项 |
+| `gemini_bootstrap_entry.dart`(15) | `CliBootstrapEntry`（app 注册协议） |
+
+**codebuddy（8 个，2123 行）**
+
+| 文件 | 阻塞 |
+|---|---|
+| `defaults.dart`(220) | 同 gemini（plugin + workspace base info 组合） |
+| `executable.dart`(48) | installer 层 |
+| `headless.dart`(241) | 已端口化；只差 `provider/` 两件 |
+| `plugin.dart`(75) | `PluginCapability` |
+| `provider.dart`(582) | `codebuddy_models_service`(519) + `codebuddy_login_dialog`(297，Widget) |
+| `codebuddy_tool.dart`(133) | 定义 |
+| `provider/codebuddy_login_dialog.dart` | Flutter UI（可进包，但需要 l10n 端口） |
+
+#### 结论：剩下的三面墙，按代价排序
+
+1. **`PluginCapability`**（影响 gemini/codebuddy/qoder/claude/codex/opencode 的 `defaults` 与 `plugin`）
+   —— 只需把 `HostOneShotRunner?` 字段换成 api 端口（先搬 `HostRunRequest/Result` + `HostShellArgv`）
+2. **installer 层**（影响所有 `executable.dart`）—— `CliExecutableCapability` 的 `label(AppLocalizations)` 换 `labelKey`
+3. **`*_models_service` + 登录对话框**（影响 `provider.dart`）—— models service 已有 `AppProviderCatalog` 模板；对话框要 `AgentLocalization` + Flutter widget（可进包）
+
+前两面墙各是"一层接口 + 一次机械替换"，第三面是逐 CLI 的 UI 适配。
