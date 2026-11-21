@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:logger/logger.dart';
@@ -192,23 +193,8 @@ class CliToolLocator {
   }
 
   /// Normalizes npm/global shims and other extensionless paths for PTY spawn.
-  static String resolveSpawnExecutable(String executable) {
-    if (!Platform.isWindows) return executable;
-    if (!_looksLikePath(executable)) return executable;
-
-    final ext = p.extension(executable).toLowerCase();
-    if (const {'.exe', '.cmd', '.bat', '.com'}.contains(ext)) {
-      return executable;
-    }
-
-    final cmdPath = '$executable.cmd';
-    if (File(cmdPath).existsSync()) return cmdPath;
-
-    final exePath = '$executable.exe';
-    if (File(exePath).existsSync()) return exePath;
-
-    return executable;
-  }
+  static String resolveSpawnExecutable(String executable) =>
+      resolveCliSpawnExecutable(executable);
 
   static bool _looksLikePath(String executable) {
     return executable.contains('/') ||

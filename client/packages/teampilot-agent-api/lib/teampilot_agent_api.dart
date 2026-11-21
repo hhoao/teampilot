@@ -166,3 +166,7 @@ export 'src/installer/agent_node_installer.dart';
 export 'src/installer/cli_install_context.dart';
 export 'src/host/host_process_runner.dart';
 export 'src/capabilities/cli_executable_capability.dart';
+export 'src/host/cli_spawn_executable.dart';
+export 'src/installer/teampilot_node_install.dart';
+export 'src/installer/termux_remote_detect.dart';
+export 'src/installer/unix_node_bootstrap_strategy.dart';
