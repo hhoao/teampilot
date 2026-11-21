@@ -151,3 +151,8 @@ export 'src/host/host_wsl_argv.dart';
 export 'src/host/agent_one_shot_runner.dart';
 export 'src/capabilities/resource_representation.dart';
 export 'src/capabilities/plugin_capability.dart';
+export 'src/models/ssh_profile.dart';
+export 'src/models/remote_target.dart';
+export 'src/models/ssh_auth_type.dart';
+export 'src/models/ssh_reachability.dart';
+export 'src/installer/installer_types.dart';
