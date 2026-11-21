@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/services/cli/registry/installer/teampilot_node_install.dart';
 import 'package:teampilot/models/ssh_profile.dart';
 import 'package:teampilot/services/cli/installer_types.dart';
 import 'package:teampilot/services/cli/claude/capabilities/executable.dart';
@@ -51,6 +52,7 @@ void main() {
       final result = await const CursorExecutableCapability().install(
         CliInstallContext(
           mode: CliInstallMode.ssh,
+          node: TeampilotNodeInstall.standard,
           host: host,
           hostEnvironment: HostExecutionEnvironment.resolve(
             isWindowsHost: false,
@@ -80,6 +82,7 @@ void main() {
       final result = await const CursorExecutableCapability().install(
         CliInstallContext(
           mode: CliInstallMode.ssh,
+          node: TeampilotNodeInstall.standard,
           host: host,
           hostEnvironment: HostExecutionEnvironment.resolve(
             isWindowsHost: false,
@@ -105,6 +108,7 @@ void main() {
       final result = await const CursorExecutableCapability().install(
         CliInstallContext(
           mode: CliInstallMode.ssh,
+          node: TeampilotNodeInstall.standard,
           host: host,
           hostEnvironment: HostExecutionEnvironment.resolve(
             isWindowsHost: false,
@@ -135,6 +139,7 @@ void main() {
       final result = await const CursorExecutableCapability().install(
         CliInstallContext(
           mode: CliInstallMode.ssh,
+          node: TeampilotNodeInstall.standard,
           host: host,
           hostEnvironment: HostExecutionEnvironment.resolve(
             isWindowsHost: false,
@@ -169,6 +174,7 @@ void main() {
       final result = await const ClaudeExecutableCapability().install(
         CliInstallContext(
           mode: CliInstallMode.ssh,
+          node: TeampilotNodeInstall.standard,
           host: host,
           hostEnvironment: HostExecutionEnvironment.resolve(
             isWindowsHost: false,

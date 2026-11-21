@@ -18,7 +18,7 @@ import 'unix_node_bootstrap_strategy.dart';
 /// Remote Unix hosts use [UnixNodeBootstrapComposer] strategies (Termux pkg,
 /// then glibc tarball). Attach via [CliInstallContext.node] so any
 /// [CliExecutableCapability] can reuse the same version, paths, and npm resolution.
-final class TeampilotNodeInstall {
+final class TeampilotNodeInstall implements AgentNodeInstaller {
   const TeampilotNodeInstall();
 
   static const standard = TeampilotNodeInstall();
