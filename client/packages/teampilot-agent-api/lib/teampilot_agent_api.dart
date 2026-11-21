@@ -161,3 +161,4 @@ export 'src/host/host_script_runner.dart';
 export 'src/host/host_execution_environment.dart';
 export 'src/host/storage_backend_mode.dart';
 export 'src/installer/npm_resolution.dart';
+export 'src/installer/cli_installer_host.dart';

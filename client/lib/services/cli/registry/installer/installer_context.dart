@@ -1,38 +1,12 @@
-import '../../../../models/ssh_profile.dart';
+// CliInstallerHost lives in teampilot-agent-api (Spec 11 §89.69).
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show CliInstallerHost, SshProfile;
+
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../host/host_execution_environment.dart';
 import '../../../host/host_script_runner.dart';
 import '../../installer_types.dart';
 import 'teampilot_node_install.dart';
-
-/// Runtime facade for [CliExecutableCapability] implementations.
-abstract interface class CliInstallerHost {
-  HostExecutionEnvironment get hostEnvironment;
-
-  HostScriptRunner get scriptRunner;
-
-  bool get isWindows => hostEnvironment.isWindowsHost;
-
-  void report(CliInstallPhase phase, {String? detail});
-
-  Future<CliInstallerCommandResult> runLocal(
-    CliInstallerCommand command, {
-    required CliInstallPhase phase,
-    bool streamOutput = false,
-  });
-
-  Future<CliInstallerCommandResult> runSsh(
-    SshProfile profile,
-    CliInstallerCommand command,
-  );
-
-  Future<String?> locateExecutable(String name);
-
-  Future<String?> locateLocalNpm();
-
-  Future<String?> locateRemoteNpm(SshProfile profile);
-
-  bool get isCancelled;
-}
 
 class CliInstallContext {
   const CliInstallContext({
