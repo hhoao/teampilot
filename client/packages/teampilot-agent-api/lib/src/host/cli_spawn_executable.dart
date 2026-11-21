@@ -21,4 +21,6 @@ String resolveCliSpawnExecutable(String executable) {
 }
 
 bool _looksLikePath(String executable) =>
-    executable.contains('/') || executable.contains(r'\') || executable.contains(':');
+    executable.contains('/') ||
+    executable.contains(r'\') ||
+    executable.contains(':');

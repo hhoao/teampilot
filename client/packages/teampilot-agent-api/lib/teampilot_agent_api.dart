@@ -172,3 +172,5 @@ export 'src/installer/termux_remote_detect.dart';
 export 'src/installer/unix_node_bootstrap_strategy.dart';
 export 'src/installer/acp_adapter_installer.dart';
 export 'src/installer/npm_installer_capability.dart';
+export 'src/launch/default_remote_cli_locator.dart';
+export 'src/host/host_executable_locator.dart';
