@@ -6680,3 +6680,32 @@ final TeampilotNodeInstall node;   // 默认 TeampilotNodeInstall.standard
 
 **这是 installer 墙的最后一步**，之前都已就位（模型族、installer_types、
 host_script_runner、host_execution_environment、StorageBackendMode）。
+
+### 89.70 `CliExecutableCapability` 的最后一处：`ProcessRunner` 形状不一致
+
+```dart
+// app（cli_tool_locator.dart）
+typedef ProcessRunner = Future<ProcessResult> Function(
+  String executable, List<String> arguments,
+  {Map<String,String>? environment, Encoding? stdoutEncoding, Encoding? stderrEncoding});
+
+// api（agent_ports.dart）
+abstract interface class AgentProcessRunner {
+  ({int exitCode, String stdout, String stderr}) run(
+    String executable, List<String> arguments,
+    {Map<String,String>? environment, String? workingDirectory});
+}
+```
+
+差异有三处：**同步 vs 异步**、`ProcessResult` vs record、可选参数不同。
+
+#### 两条路径
+
+| 方案 | 做法 | 影响面 |
+|---|---|---|
+| A | `CliLocalExecutableLocator.locateLocal({required AgentProcessRunner runner})`，app 侧两个实现（grok / opencode）把参数类型改掉，内部用 `await` 适配 record | 2 个实现 + 接口 1 行 |
+| B | api 新增一个与 `ProcessRunner` **完全同形**的 typedef（`Future<ProcessResult> Function(...)`，`ProcessResult` 用 `dart:io`），接口用它 | 0 个实现改动，但 api 会依赖 `dart:io` 的 `ProcessResult`（api 已经依赖 dart:io） |
+
+**推荐 B**：零实现改动，且 `dart:io` 已经在 api 里用了（`host_run_result`）。
+
+之后 `CliExecutableCapability` 可进 api，10 个 `executable.dart` + 10 个 `tool.dart` 成组进包。
