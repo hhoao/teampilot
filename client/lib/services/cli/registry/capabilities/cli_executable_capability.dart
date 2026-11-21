@@ -1,6 +1,5 @@
-import '../../../../l10n/app_localizations.dart';
-import '../../cli_tool_locator.dart';
 import '../../installer_types.dart';
+import '../../cli_tool_locator.dart';
 import '../installer/installer_context.dart';
 import '../cli_capability.dart';
 
@@ -67,8 +66,8 @@ final class CliExecutablePathRowSpec {
 ///
 /// One implementation per CLI tool, registered on the tool definition.
 abstract interface class CliExecutableCapability implements CliCapability {
-  /// Localized display label for the CLI (UI text, not the binary name).
-  String label(AppLocalizations l10n);
+  /// Localization key for the CLI display label (resolved by the host).
+  String get labelKey;
 
   /// Binary name the CLI resolves to on PATH (e.g. `claude`, `cursor-agent`).
   String get defaultExecutableName;

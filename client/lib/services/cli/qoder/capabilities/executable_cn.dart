@@ -20,7 +20,7 @@ final class QoderCnExecutableCapability implements CliExecutableCapability {
   static const installScript = 'curl -fsSL https://qoder.com.cn/install | bash';
 
   @override
-  String label(AppLocalizations l10n) => l10n.appProvider.toolQoderCn;
+  String get labelKey => 'toolQoderCn';
 
   @override
   String get defaultExecutableName => executableName;

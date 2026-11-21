@@ -42,7 +42,7 @@ final class OpencodeExecutableCapability
   );
 
   @override
-  String label(AppLocalizations l10n) => l10n.appProvider.toolOpencode;
+  String get labelKey => 'toolOpencode';
 
   @override
   String get defaultExecutableName => executableName;

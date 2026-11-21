@@ -12,6 +12,27 @@ String cliDisplayName(
 }) {
   final cap = (registry ?? CliToolRegistry.builtIn())
       .capability<CliExecutableCapability>(def.id);
-  if (cap != null) return cap.label(l10n);
+  if (cap != null) return cliDisplayLabel(cap.labelKey, l10n);
   return def.id.value;
+}
+
+/// Resolves a capability's `labelKey` to localized UI text.
+///
+/// The contract carries keys so packages stay l10n-free; the mapping lives here.
+String cliDisplayLabel(String key, AppLocalizations l10n) {
+  final p = l10n.appProvider;
+  return switch (key) {
+    'toolAntigravity' => p.toolAntigravity,
+    'toolClaude' => p.toolClaude,
+    'toolCodebuddy' => p.toolCodebuddy,
+    'toolCodex' => p.toolCodex,
+    'toolCursor' => p.toolCursor,
+    'toolFlashskyai' => p.toolFlashskyai,
+    'toolGemini' => p.toolGemini,
+    'toolGrok' => p.toolGrok,
+    'toolOpencode' => p.toolOpencode,
+    'toolQoder' => p.toolQoder,
+    'toolQoderCn' => p.toolQoderCn,
+    _ => key,
+  };
 }

@@ -1,3 +1,4 @@
+import '../../../services/cli/registry/cli_display_name.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
@@ -292,7 +293,9 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
     final jobs = context.read<InstallJobRegistry>();
     if (_locatingCli || jobs.isRunning(_cliJobKey(context))) return;
     setState(() => _locatingCli = true);
-    final title = _executable?.label(context.l10n) ?? widget.cli.value;
+    final title = _executable == null
+        ? widget.cli.value
+        : cliDisplayLabel(_executable!.labelKey, context.l10n);
     try {
       final path = (await _resolveCliLocatePath())?.trim() ?? '';
       if (!mounted) return;
@@ -526,7 +529,9 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
   /// label itself is the generic "install"; the row label carries the noun).
   String _adapterJobTitle(AppLocalizations l10n) =>
       l10n.remote.cliMachineReadinessAdapterLabel(
-        cli: _executable?.label(l10n) ?? widget.cli.value,
+        cli: _executable == null
+            ? widget.cli.value
+            : cliDisplayLabel(_executable!.labelKey, l10n),
       );
 
   @override
@@ -597,12 +602,17 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
             children: [
               CliBrandIcon(
                 cli: widget.cli,
-                label: exec.label(l10n),
+                label: cliDisplayLabel(exec.labelKey, l10n),
                 size: 28,
                 borderRadius: 7,
               ),
               const SizedBox(width: 10),
-              Expanded(child: Text(exec.label(l10n), style: styles.mdSemibold)),
+              Expanded(
+                child: Text(
+                  cliDisplayLabel(exec.labelKey, l10n),
+                  style: styles.mdSemibold,
+                ),
+              ),
               TpStatusBadge(
                 label: chipLabel,
                 tone: kind == CliReadinessChipKind.ready

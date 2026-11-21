@@ -38,7 +38,7 @@ final class GrokExecutableCapability
   );
 
   @override
-  String label(AppLocalizations l10n) => l10n.appProvider.toolGrok;
+  String get labelKey => 'toolGrok';
 
   @override
   String get defaultExecutableName => GrokConstants.executableName;
