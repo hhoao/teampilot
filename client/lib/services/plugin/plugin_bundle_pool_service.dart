@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 
 import '../../models/plugin.dart';
@@ -39,7 +40,7 @@ class PluginBundlePoolResult {
 /// (team > expert > workspace) reaches the session exactly the same way.
 class PluginBundlePoolService {
   PluginBundlePoolService({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     String? teampilotRoot,
     String? sourceRoot,
   }) : _fs = fs,
@@ -49,7 +50,7 @@ class PluginBundlePoolService {
                ? throw ArgumentError('teampilotRoot or sourceRoot required')
                : AppPaths.pluginsDirForTeampilotRoot(teampilotRoot));
 
-  final Filesystem _fs;
+  final AgentWritableFileSystem _fs;
   final String _sourceRoot;
 
   /// Entries inside the pool dir that the writer manages, never bundles.
@@ -124,8 +125,8 @@ class PluginBundlePoolService {
         final path = ctx.join(poolDir, entry.name);
         // lstat (not stat): a self-referencing symlink loop reports as
         // `notFound` from stat (ELOOP swallowed) and would never be cleaned.
-        final stat = await _fs.lstat(path);
-        if (!(stat.isDirectory || stat.isSymlink)) continue;
+        final stat = await agentLstat(_fs, path);
+        if (!(stat.isDirectory || AgentHostHooks.isSymlinkStat(stat))) continue;
         await _fs.removeRecursive(path);
       }
     }

@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -32,7 +33,7 @@ class _FakeDiskCache extends PluginRepoDiskCacheService {
     required super.teampilotRoot,
   }) : _fs = filesystem;
 
-  final Filesystem _fs;
+  final AgentWritableFileSystem _fs;
   final String cacheDirToCreate;
   int syncCalls = 0;
   Object? throwOnSync;

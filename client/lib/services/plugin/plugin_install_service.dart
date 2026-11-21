@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:crypto/crypto.dart';
@@ -24,7 +25,7 @@ class _PluginStorage {
     this.remote,
   });
 
-  final Filesystem fs;
+  final AgentWritableFileSystem fs;
   final p.Context ctx;
   final String pluginsRoot;
   final String pluginBackupsDir;
@@ -348,7 +349,7 @@ class PluginInstallService {
   }
 
   Future<String> _hashDirectoryPath(
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     p.Context ctx,
     String dirPath,
   ) async {
@@ -365,7 +366,7 @@ class PluginInstallService {
   }
 
   Future<void> _collectRelativeFiles(
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     p.Context ctx,
     String dirPath,
     String relPrefix,

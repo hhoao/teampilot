@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
@@ -46,7 +47,7 @@ Iterable<AgentIdentityRef> get marketplaceConsumerTools => CliToolRegistry.built
 class MarketplaceSharedStore {
   MarketplaceSharedStore({required this.fs, required this.teampilotRoot});
 
-  final Filesystem fs;
+  final AgentWritableFileSystem fs;
   final String teampilotRoot;
 
   static final LockPool _locks = LockPool();
@@ -165,7 +166,7 @@ class MarketplaceSharedStore {
     }
 
     await fs.ensureDir(_ctx.dirname(flavorDir));
-    if ((await fs.lstat(flavorDir)).exists) {
+    if ((await agentLstat(fs, flavorDir)).exists) {
       await fs.removeRecursive(flavorDir);
     }
     await fs.copyTree(source: cacheDir, destination: flavorDir);
@@ -215,8 +216,8 @@ class MarketplaceSharedStore {
     required String dest,
     required String shared,
   }) async {
-    final destStat = await fs.lstat(dest);
-    if (destStat.isSymlink) {
+    final destStat = await agentLstat(fs, dest);
+    if (AgentHostHooks.isSymlinkStat(destStat)) {
       final target = await fs.readSymlinkTarget(dest);
       if (target != null &&
           _ctx.normalize(_ctx.absolute(target)) ==
@@ -347,7 +348,7 @@ class MarketplaceSharedStore {
     final first = group.first;
     final shared = localFlavorDirFor(first.tool, first.name);
     await _locks.synchronized(_linkLockKey(shared), () async {
-      if (!(await fs.lstat(shared)).exists) {
+      if (!(await agentLstat(fs, shared)).exists) {
         await _seedLocalFlavor(shared: shared, source: first.dest);
       }
       for (final candidate in group) {
@@ -394,7 +395,7 @@ class MarketplaceSharedStore {
       } else {
         for (final tool in marketplaceConsumerTools) {
           final nested = _ctx.join(runtimeRoot, entry.name, tool.value);
-          if ((await fs.lstat(nested)).isDirectory) {
+          if ((await agentLstat(fs, nested)).isDirectory) {
             configRoots.add(nested);
           }
         }
@@ -414,8 +415,8 @@ class MarketplaceSharedStore {
           CliPluginProvisionCache.marketplaceSourceStampFileName,
         );
         if ((await fs.stat(stamp)).exists) continue;
-        final stat = await fs.lstat(dest);
-        if (stat.isSymlink || !stat.isDirectory) continue;
+        final stat = await agentLstat(fs, dest);
+        if (AgentHostHooks.isSymlinkStat(stat) || !stat.isDirectory) continue;
         candidates.add(
           _MarketplaceCandidate(
             dest: dest,
@@ -447,8 +448,8 @@ class MarketplaceSharedStore {
   }
 
   Future<void> _sweepOne({required String dest, required String shared}) async {
-    final stat = await fs.lstat(dest);
-    if (stat.isSymlink) {
+    final stat = await agentLstat(fs, dest);
+    if (AgentHostHooks.isSymlinkStat(stat)) {
       final target = await fs.readSymlinkTarget(dest);
       if (target != null && _samePath(target, shared)) return;
     } else if (stat.exists) {

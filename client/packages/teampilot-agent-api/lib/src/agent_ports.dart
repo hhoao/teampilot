@@ -238,3 +238,17 @@ final class AgentPorts {
     if (logger == null) 'logger',
   ];
 }
+
+/// `lstat` when the backend supports it, otherwise `stat`.
+///
+/// Minimal test fakes implement neither the symlink ports nor lstat, so callers
+/// degrade instead of forcing every fake to grow a method.
+Future<AgentFileStat> agentLstat(
+  AgentFileSystem fs,
+  String path,
+) async {
+  if (fs is AgentSymlinkFileSystem) {
+    return (fs as AgentSymlinkFileSystem).lstat(path);
+  }
+  return fs.stat(path);
+}

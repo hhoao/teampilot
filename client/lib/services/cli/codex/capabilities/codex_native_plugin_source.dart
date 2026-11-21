@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 
 import 'package:path/path.dart' as p;
@@ -20,7 +21,7 @@ final class CodexNativePluginSource {
   static const sourceStampName = '.teampilot-source.json';
 
   static Future<CodexNativePluginSourceResult> prepare({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String marketplaceRoot,
     required String bundlePoolDir,
     required List<String> enabledPluginIds,
@@ -147,7 +148,7 @@ final class CodexNativePluginSource {
   }
 
   static Future<bool> _isCurrent({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String marketplaceRoot,
     required String stampPath,
     required String fingerprint,
@@ -190,7 +191,7 @@ final class CodexNativePluginSource {
       ctx.normalize(ctx.absolute(path));
 
   static Future<void> _writeMarketplaceManifest({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String marketplaceRoot,
     required Iterable<String> pluginNames,
   }) async {
@@ -222,7 +223,7 @@ final class CodexNativePluginSource {
   }
 
   static Future<String> _pluginVersion(
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     String pluginRoot, {
     required PluginManifestPaths paths,
   }) async {

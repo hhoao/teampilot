@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 import '../cli/registry/capabilities/plugin_capability.dart';
 import '../cli/registry/capabilities/plugin_manifest_paths.dart';
@@ -12,7 +13,7 @@ class CliPluginLayout {
 
   /// Resolves the plugin root inside [dirPath] (handles nested checkout dirs).
   static Future<String?> resolvePluginRoot(
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     String dirPath, {
     PluginManifestPaths paths = neutralPluginManifestPaths,
   }) async {
@@ -31,7 +32,7 @@ class CliPluginLayout {
   }
 
   static Future<String?> _resolveWithManifest(
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     String dirPath,
     String manifestRelativePath,
   ) async {
@@ -50,7 +51,7 @@ class CliPluginLayout {
 
   /// Reads manifest JSON using [flavor] paths (with Claude fallback on FlashskyAI).
   static Future<({String name, String version})?> readManifest(
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     String pluginRoot, {
     PluginManifestPaths paths = claudePluginManifestPaths,
   }) async {
@@ -80,7 +81,7 @@ class CliPluginLayout {
 
   /// Directory name under `plugins/` — manifest `name`, else last path segment.
   static Future<String> bundleDirName(
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     String pluginRoot, {
     PluginManifestPaths paths = claudePluginManifestPaths,
   }) async {
@@ -91,7 +92,7 @@ class CliPluginLayout {
 
   /// Writes [target] manifest tree projected from the neutral `.plugin/` bundle.
   static Future<void> projectBundleToFlavor(
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     String pluginRoot,
     PluginManifestPaths target,
   ) async {
@@ -122,7 +123,7 @@ class CliPluginLayout {
 
   /// Ensures a neutral `.plugin/plugin.json` exists in the install pool bundle.
   static Future<void> ensureNeutralPoolBundle(
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     String installDir,
   ) async {
     final root =
@@ -168,7 +169,7 @@ class CliPluginLayout {
   }
 
   static Future<String?> _firstExistingManifestDir(
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     String pluginRoot,
     PluginManifestPaths paths,
   ) async {
@@ -180,7 +181,7 @@ class CliPluginLayout {
   }
 
   static Future<String?> _firstExistingManifestRel(
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     String pluginRoot,
     PluginManifestPaths paths,
   ) async {
@@ -194,7 +195,7 @@ class CliPluginLayout {
 
   /// Removes a foreign flavor manifest dir from a materialized bundle.
   static Future<void> removeManifestDir(
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     String pluginRoot,
     String manifestDirName,
   ) async {
@@ -204,16 +205,16 @@ class CliPluginLayout {
     }
   }
 
-  static Future<bool> isPluginBundleEntry(Filesystem fs, String path) async {
+  static Future<bool> isPluginBundleEntry(AgentWritableFileSystem fs, String path) async {
     final stat = await fs.stat(path);
-    return stat.isDirectory || stat.isSymlink;
+    return stat.isDirectory || AgentHostHooks.isSymlinkStat(stat);
   }
 
   /// Symlinks [source] at [destination], or copies when symlinks are unavailable.
   ///
   /// Returns `true` when a symlink was created.
   static Future<bool> linkOrCopyTree({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String source,
     required String destination,
   }) async {

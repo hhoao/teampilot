@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 import '../../models/plugin.dart';
 import '../cli/registry/capabilities/plugin_capability.dart';
@@ -21,10 +22,10 @@ class ParsedPlugin {
 }
 
 class PluginManifestService {
-  PluginManifestService({Filesystem? filesystem})
+  PluginManifestService({AgentWritableFileSystem? filesystem})
     : _fs = filesystem ?? LocalFilesystem();
 
-  final Filesystem _fs;
+  final AgentWritableFileSystem _fs;
 
   Future<ParsedPlugin> parseDirectory(String pluginDir) async {
     Map<String, Object?>? manifest;

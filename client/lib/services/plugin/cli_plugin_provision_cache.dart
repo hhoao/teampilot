@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
@@ -20,7 +21,7 @@ class CliPluginProvisionCache {
 
   /// Per-CLI registry artifact fingerprint (codex toml, cursor local dir, opencode decomposed dirs).
   static Future<String> registryArtifactsFingerprint({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String configDir,
     required String tool,
   }) async {
@@ -53,13 +54,13 @@ class CliPluginProvisionCache {
     }
   }
 
-  static Future<String> _fileContentSha256(Filesystem fs, String path) async {
+  static Future<String> _fileContentSha256(AgentWritableFileSystem fs, String path) async {
     final text = await fs.readString(path);
     if (text == null || text.isEmpty) return '';
     return sha256.convert(utf8.encode(text)).toString();
   }
 
-  static Future<String> _directoryTreeSha256(Filesystem fs, String root) async {
+  static Future<String> _directoryTreeSha256(AgentWritableFileSystem fs, String root) async {
     final stat = await fs.stat(root);
     if (!stat.isDirectory) return '';
     final ctx = fs.pathContext;
@@ -70,7 +71,7 @@ class CliPluginProvisionCache {
   }
 
   static Future<void> _collectDirEntries(
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     p.Context ctx,
     String root,
     String dir,
@@ -97,7 +98,7 @@ class CliPluginProvisionCache {
 
   /// True when [memberPluginsDir] already reflects [teamPluginsDir] for [flavor].
   static Future<bool> isMemberProvisionCurrent({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String teamPluginsDir,
     required String memberPluginsDir,
     required PluginManifestPaths paths,
@@ -116,7 +117,7 @@ class CliPluginProvisionCache {
   /// Returns member provision stamp JSON, or `null` when a full reprovision is
   /// needed.
   static Future<String?> trySkipMemberProvision({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String teamPluginsDir,
     required String memberPluginsDir,
     required PluginManifestPaths paths,
@@ -173,7 +174,7 @@ class CliPluginProvisionCache {
 
   /// Verifies saved bundle fingerprints against team sources (stat only).
   static Future<bool> _savedBundlesMatchTeamMtimes({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String teamPluginsDir,
     required Map<String, Object?> saved,
     required PluginManifestPaths paths,
@@ -234,7 +235,7 @@ class CliPluginProvisionCache {
   }
 
   static Future<String?> _resolveTeamBundleSource({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String teamPluginsDir,
     required Map<String, Object?> bundle,
     required PluginManifestPaths paths,
@@ -268,7 +269,7 @@ class CliPluginProvisionCache {
   }
 
   static Future<bool> _memberBundlesMatchSavedStamp({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String memberPluginsDir,
     required Map<String, Object?> saved,
   }) async {
@@ -283,14 +284,14 @@ class CliPluginProvisionCache {
       if (dirName == null || dirName.isEmpty) return false;
       final dest = fs.pathContext.join(memberPluginsDir, dirName);
       final stat = await fs.stat(dest);
-      return stat.isDirectory || stat.isSymlink;
+      return stat.isDirectory || AgentHostHooks.isSymlinkStat(stat);
     });
     final results = await Future.wait(checks);
     return results.every((ok) => ok);
   }
 
   static Future<Map<String, Object?>> buildMemberProvisionStampCached({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String teamPluginsDir,
     required PluginManifestPaths paths,
   }) async {
@@ -337,7 +338,7 @@ class CliPluginProvisionCache {
   }
 
   static Future<void> writeMemberProvisionStamp({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String teamPluginsDir,
     required String memberPluginsDir,
     required PluginManifestPaths paths,
@@ -369,7 +370,7 @@ class CliPluginProvisionCache {
   }
 
   static Future<Map<String, Object?>> buildMemberProvisionStamp({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String teamPluginsDir,
     required PluginManifestPaths paths,
   }) async {
@@ -421,7 +422,7 @@ class CliPluginProvisionCache {
 
   /// True when registry artifacts under [pluginsDir] match current inputs.
   static Future<bool> isRegistryCurrent({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String pluginsDir,
     required String configDir,
     required String tool,
@@ -469,7 +470,7 @@ class CliPluginProvisionCache {
   }
 
   static Future<void> writeRegistryStamp({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String pluginsDir,
     required String configDir,
     required String tool,
@@ -589,7 +590,7 @@ class CliPluginProvisionCache {
 
   /// Stable marketplace fingerprint: git commit SHA when meta exists, else mtime.
   static Future<Map<String, Object?>?> marketplaceSourceStampFromCacheDir({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String name,
     required String cacheDir,
   }) async {
@@ -611,7 +612,7 @@ class CliPluginProvisionCache {
   }
 
   static Future<String> memberProvisionStampJson({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String memberPluginsDir,
   }) async {
     final cached = _memberStampJsonCache[memberPluginsDir];
@@ -632,7 +633,7 @@ class CliPluginProvisionCache {
 
   /// Skips [copyTree] when session marketplace dir already matches git cache.
   static Future<bool> isMarketplaceMaterializationCurrent({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String dest,
     required String teampilotCacheDir,
   }) async {
@@ -657,7 +658,7 @@ class CliPluginProvisionCache {
   }
 
   static Future<void> writeMarketplaceSourceStamp({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String dest,
     required String teampilotCacheDir,
   }) async {
@@ -685,7 +686,7 @@ class CliPluginProvisionCache {
   }
 
   static Future<Map<String, Object?>?> _readStamp(
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     String path,
   ) async {
     final text = await fs.readString(path);

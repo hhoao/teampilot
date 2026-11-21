@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:path/path.dart' as p;
@@ -79,7 +80,7 @@ class PluginRepoGitService {
   Future<({Map<String, Uint8List> entries, String branch, String commitSha})>
   syncCheckout(
     PluginMarketplace marketplace,
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     String workDirPath,
   ) async {
     final git = await _git;
@@ -113,7 +114,7 @@ class PluginRepoGitService {
   /// Shallow-clone [url] into [workDirPath], optionally at [ref] (branch/tag) or [sha].
   Future<String> syncCheckoutFromUrl(
     String url,
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     String workDirPath, {
     String? ref,
     String? sha,
@@ -158,7 +159,7 @@ class PluginRepoGitService {
   Future<void> _checkoutPinnedCommit(
     String git,
     String url,
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     String workDirPath,
     String sha, {
     String? ref,
@@ -213,7 +214,7 @@ class PluginRepoGitService {
   Future<void> _cloneOrUpdate(
     String git,
     String url,
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     String workDirPath,
     String branch,
   ) async {
@@ -270,7 +271,7 @@ class PluginRepoGitService {
   }
 
   /// HEAD commit in an existing checkout under [workDirPath].
-  Future<String?> readHeadSha(Filesystem fs, String workDirPath) async {
+  Future<String?> readHeadSha(AgentWritableFileSystem fs, String workDirPath) async {
     final git = await _git;
     if (git == null) return null;
     if (!(await fs.stat(
@@ -297,7 +298,7 @@ class PluginRepoGitService {
   }
 
   Future<Map<String, Uint8List>> _collectRepoFiles(
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     String rootPath,
   ) async {
     final out = <String, Uint8List>{};

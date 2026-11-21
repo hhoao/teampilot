@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:io';
 import 'package:path/path.dart' as p;
 
@@ -12,16 +13,16 @@ class PluginExternalFetchService {
   PluginExternalFetchService({
     required HomeStorage storage,
     PluginRepoGitService? gitService,
-    Filesystem? filesystem,
+    AgentWritableFileSystem? filesystem,
   }) : _storage = storage,
        _git = gitService ?? PluginRepoGitService(),
        _fsOverride = filesystem;
 
   final HomeStorage _storage;
   final PluginRepoGitService _git;
-  final Filesystem? _fsOverride;
+  final AgentWritableFileSystem? _fsOverride;
 
-  Filesystem get _fs => _fsOverride ?? _storage.fs;
+  AgentWritableFileSystem get _fs => _fsOverride ?? _storage.fs;
 
   Future<String> _cacheRoot() async {
     return _storage.paths.pluginExternalCacheDir;

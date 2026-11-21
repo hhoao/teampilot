@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -381,7 +382,7 @@ class _FakePluginGit extends PluginRepoGitService {
   Future<({Map<String, Uint8List> entries, String branch, String commitSha})>
   syncCheckout(
     PluginMarketplace marketplace,
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     String workDirPath,
   ) async {
     syncCheckouts++;
