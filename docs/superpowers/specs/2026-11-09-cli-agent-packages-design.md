@@ -6709,3 +6709,25 @@ abstract interface class AgentProcessRunner {
 **推荐 B**：零实现改动，且 `dart:io` 已经在 api 里用了（`host_run_result`）。
 
 之后 `CliExecutableCapability` 可进 api，10 个 `executable.dart` + 10 个 `tool.dart` 成组进包。
+
+## 89.71 会话收尾：契约层已无墙，只剩两个宿主服务
+
+本会话结束时的事实：
+
+| 层 | 状态 |
+|---|---|
+| 九族能力 + provider 契约族 + 存储布局 + 会话能力 + workspace base info | api ✅ |
+| `PluginCapability`（含 provision context / manifest paths / 所有权） | api ✅ |
+| installer 契约族：ssh 模型 → installer_types → host runner/env → CliInstallerHost → AgentNodeInstaller → CliInstallContext → labelKey → CliProcessRunner → CliExecutableCapability | api ✅ |
+| 5 个 `*_provider_settings_resolver`、3 个 auth store、若干 provider 助手 | 各包 ✅ |
+
+**剩下的不是"契约"，是两个宿主服务**：
+
+1. **`NpmInstallerCapability`** ← `TeampilotNodeInstall`(277) ← `AppPaths`(595, 依赖 shared_preferences/path_provider，**不可搬**)
+   → 解法：把 `TeampilotNodeInstall` 的安装目录改成一个构造参数（`nodeBaseDir`），而不是读 `AppPaths`
+2. **`RemoteCliLocator`** ← `SshClientFactory` / `SshStorageIo`
+   → 解法：定义 `AgentRemoteShell` 端口（`runCommand` / `upload` / `download`），SSH 实现留 app
+
+这两步之后，10 个 `executable.dart` 才能进包；再之后是 `tool.dart`（依赖 `CliBootstrapEntry`）与 `provider.dart`（依赖 models service + 登录对话框）。
+
+**下一步的判据仍然是"闭包"**：一个文件要进包，它引用的每个符号都必须已在包内或 api/common。
