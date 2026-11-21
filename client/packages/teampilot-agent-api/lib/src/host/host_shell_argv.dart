@@ -1,4 +1,3 @@
-
 /// Shell-string helpers for SSH one-shot exec (not local argv).
 abstract final class HostShellArgv {
   HostShellArgv._();
@@ -25,20 +24,14 @@ abstract final class HostShellArgv {
       }
     }
     if (pathPrepend.isNotEmpty) {
-      final prefix = shellSingleQuote(
-        '${pathPrepend.join(':')}:',
-      );
+      final prefix = shellSingleQuote('${pathPrepend.join(':')}:');
       parts.add('export PATH=$prefix"\$PATH"');
     }
-    final argv = [
-      executable,
-      ...arguments,
-    ].map(shellSingleQuote).join(' ');
+    final argv = [executable, ...arguments].map(shellSingleQuote).join(' ');
     parts.add(argv);
     return parts.join(' && ');
   }
 }
 
 /// POSIX single-quote escaping (same contract as the app's RemoteFileStore).
-String shellSingleQuote(String value) =>
-    "'${value.replaceAll("'", "'\\''")}'";
+String shellSingleQuote(String value) => "'${value.replaceAll("'", "'\\''")}'";

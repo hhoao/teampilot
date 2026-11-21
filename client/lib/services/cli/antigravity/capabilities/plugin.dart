@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/plugin.dart';
 import '../../../io/filesystem.dart';
 import '../../../plugin/plugin_bundle_resolver.dart';
@@ -69,7 +70,7 @@ final class AntigravityPluginCapability implements PluginCapability {
       final bundleDir = path.join(ctx.bundlePoolDir, dirName);
       if (!(await ctx.fs.stat(bundleDir)).isDirectory) continue;
       await AntigravityPluginProjector.project(
-        fs: ctx.fs,
+        fs: ctx.fs as Filesystem,
         bundleDir: bundleDir,
         targetDir: targetDir,
       );
@@ -89,7 +90,7 @@ final class AntigravityPluginCapability implements PluginCapability {
   /// Removes projected bundles that are no longer enabled. The CONFIG_DIR is
   /// session-scoped, so entries not in [keep] are safe to drop.
   static Future<void> _pruneStale(
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     String pluginsRoot,
     Set<String> keep,
   ) async {
@@ -110,7 +111,7 @@ final class AntigravityPluginCapability implements PluginCapability {
 
   @override
   Future<void> seedSharedPluginDeps({
-    required Filesystem homeFs,
+    required AgentWritableFileSystem homeFs,
     required String homeRoot,
   }) async {}
 

@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../io/filesystem.dart';
 import '../../../cli/registry/plugins/claude_flavor_registry_writer.dart';
 import '../../../plugin/cli_plugin_layout.dart';
@@ -47,13 +48,13 @@ final class CursorPluginCapability implements PluginCapability {
     await _materializeToLocal(ctx, localDir, paths);
     if (ctx.assembledMcpServers.isNotEmpty) {
       await const CursorMcpCapability().write(
-        fs: ctx.fs,
+        fs: ctx.fs as Filesystem,
         configDir: ctx.configDir,
         servers: ctx.assembledMcpServers,
       );
     }
     await ClaudeFlavorRegistryWriter(
-      fs: ctx.fs,
+      fs: ctx.fs as Filesystem,
       teampilotRoot: ctx.teampilotRoot,
     ).write(
       configDir: ctx.configDir,
@@ -77,7 +78,7 @@ final class CursorPluginCapability implements PluginCapability {
 
   @override
   Future<void> seedSharedPluginDeps({
-    Filesystem? homeFs,
+    AgentWritableFileSystem? homeFs,
     String? homeRoot,
   }) async {}
 
@@ -119,7 +120,7 @@ final class CursorPluginCapability implements PluginCapability {
       // realpath check accepts the bundle, and only symlink component
       // dirs so a pool `.git` is never listed at the plugin root.
       await CursorPluginRuntimeTree.materialize(
-        fs: ctx.fs,
+        fs: ctx.fs as Filesystem,
         sourceRoot: root,
         destRoot: dest,
         paths: paths,

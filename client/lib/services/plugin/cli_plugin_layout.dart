@@ -205,7 +205,10 @@ class CliPluginLayout {
     }
   }
 
-  static Future<bool> isPluginBundleEntry(AgentWritableFileSystem fs, String path) async {
+  static Future<bool> isPluginBundleEntry(
+    AgentWritableFileSystem fs,
+    String path,
+  ) async {
     final stat = await fs.stat(path);
     return stat.isDirectory || AgentHostHooks.isSymlinkStat(stat);
   }

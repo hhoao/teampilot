@@ -54,13 +54,19 @@ class CliPluginProvisionCache {
     }
   }
 
-  static Future<String> _fileContentSha256(AgentWritableFileSystem fs, String path) async {
+  static Future<String> _fileContentSha256(
+    AgentWritableFileSystem fs,
+    String path,
+  ) async {
     final text = await fs.readString(path);
     if (text == null || text.isEmpty) return '';
     return sha256.convert(utf8.encode(text)).toString();
   }
 
-  static Future<String> _directoryTreeSha256(AgentWritableFileSystem fs, String root) async {
+  static Future<String> _directoryTreeSha256(
+    AgentWritableFileSystem fs,
+    String root,
+  ) async {
     final stat = await fs.stat(root);
     if (!stat.isDirectory) return '';
     final ctx = fs.pathContext;

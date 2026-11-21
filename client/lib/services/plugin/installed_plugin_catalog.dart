@@ -10,7 +10,10 @@ import '../storage/app_paths.dart';
 abstract final class InstalledPluginCatalog {
   InstalledPluginCatalog._();
 
-  static Future<List<Plugin>> load(AgentWritableFileSystem fs, String teampilotRoot) async {
+  static Future<List<Plugin>> load(
+    AgentWritableFileSystem fs,
+    String teampilotRoot,
+  ) async {
     final path = AppPaths.pluginsJsonForTeampilotRoot(teampilotRoot);
     final text = await fs.readString(path);
     if (text == null || text.trim().isEmpty) return const [];

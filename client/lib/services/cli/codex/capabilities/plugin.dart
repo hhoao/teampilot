@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 
 import '../../../io/filesystem.dart';
@@ -41,7 +42,7 @@ final class CodexPluginCapability implements PluginCapability {
     final marketplaceRoot = _marketplaceRoot(ctx);
     final sourceStarted = Stopwatch()..start();
     final source = await CodexNativePluginSource.prepare(
-      fs: ctx.fs,
+      fs: ctx.fs as Filesystem,
       marketplaceRoot: marketplaceRoot,
       bundlePoolDir: ctx.bundlePoolDir,
       enabledPluginIds: ctx.enabledPluginIds,
@@ -205,7 +206,7 @@ final class CodexPluginCapability implements PluginCapability {
 
   @override
   Future<void> seedSharedPluginDeps({
-    Filesystem? homeFs,
+    AgentWritableFileSystem? homeFs,
     String? homeRoot,
   }) async {}
 

@@ -1,3 +1,7 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show ResourceRepresentation;
 import '../../../io/filesystem.dart';
 import '../cli_capability.dart';
 import '../../../resource/contribution/resource_origin.dart';
@@ -7,7 +11,6 @@ import '../../../resource/resource_materializer.dart';
 import '../../../resource/skill_link_name.dart';
 
 /// How a resource kind is represented inside a CLI's CONFIG_DIR.
-enum ResourceRepresentation { linkedDirectory, mergedJsonEntry }
 
 /// SkillHub contract: how skills land in a CLI's CONFIG_DIR and how they are
 /// invoked in prompt text. Contains NO provisioning logic — the shared

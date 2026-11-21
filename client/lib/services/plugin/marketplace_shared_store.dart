@@ -19,16 +19,17 @@ import 'plugin_repo_service.dart';
 
 /// Tools whose plugin provisioning consumes marketplaces from the session
 /// CONFIG_DIR (`{config}/plugins/marketplaces`).
-Iterable<AgentIdentityRef> get marketplaceConsumerTools => CliToolRegistry.builtIn()
-    .withCapability<PluginCapability>()
-    .where(
-      (def) =>
-          CliToolRegistry.builtIn()
-              .capability<PluginCapability>(def.id)
-              ?.consumesMarketplaces ==
-          true,
-    )
-    .map((def) => def.id);
+Iterable<AgentIdentityRef> get marketplaceConsumerTools =>
+    CliToolRegistry.builtIn()
+        .withCapability<PluginCapability>()
+        .where(
+          (def) =>
+              CliToolRegistry.builtIn()
+                  .capability<PluginCapability>(def.id)
+                  ?.consumesMarketplaces ==
+              true,
+        )
+        .map((def) => def.id);
 
 /// Single owner of **shared** marketplace materialization.
 ///
@@ -86,12 +87,8 @@ class MarketplaceSharedStore {
 
   /// Shared dir for a marketplace TeamPilot never registered (e.g. a CLI's
   /// built-in zip source). Seeded from the first session clone found.
-  String localFlavorDirFor(AgentIdentityRef tool, String name) => _ctx.join(
-    flavorRoot,
-    tool.value,
-    localFlavorOwner,
-    name.trim(),
-  );
+  String localFlavorDirFor(AgentIdentityRef tool, String name) =>
+      _ctx.join(flavorRoot, tool.value, localFlavorOwner, name.trim());
 
   static String _flavorLockKey(AgentIdentityRef tool, PluginMarketplace m) =>
       '${tool.value}|${m.owner}/${m.name}@${m.branch}';
@@ -312,7 +309,10 @@ class MarketplaceSharedStore {
       if (marketplace == null) {
         if (_isAdoptableName(candidate.name)) {
           adoptable
-              .putIfAbsent('${candidate.tool.value}|${candidate.name}', () => [])
+              .putIfAbsent(
+                '${candidate.tool.value}|${candidate.name}',
+                () => [],
+              )
               .add(candidate);
         }
         continue;

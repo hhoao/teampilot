@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/plugin.dart';
 import '../../../io/filesystem.dart';
 import '../../../plugin/plugin_bundle_resolver.dart';
@@ -60,7 +61,7 @@ final class GrokPluginCapability implements PluginCapability {
       final bundleDir = path.join(ctx.bundlePoolDir, dirName);
       if (!(await ctx.fs.stat(bundleDir)).isDirectory) continue;
       final manifestName = await GrokPluginProjector.project(
-        fs: ctx.fs,
+        fs: ctx.fs as Filesystem,
         bundleDir: bundleDir,
         targetDir: targetDir,
       );
@@ -75,7 +76,7 @@ final class GrokPluginCapability implements PluginCapability {
       for (final plugin in resolved.enabled) _bundleDirName(plugin),
     });
     await mergeGrokTomlSection(
-      fs: ctx.fs,
+      fs: ctx.fs as Filesystem,
       configPath: path.join(ctx.configDir, GrokConstants.configFileName),
       section: 'plugins',
       values: {'enabled': enabledNames.toList(growable: false)},
@@ -88,7 +89,7 @@ final class GrokPluginCapability implements PluginCapability {
   }
 
   static Future<void> _pruneStale(
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     String pluginsRoot,
     Set<String> keep,
   ) async {
@@ -108,7 +109,7 @@ final class GrokPluginCapability implements PluginCapability {
 
   @override
   Future<void> seedSharedPluginDeps({
-    required Filesystem homeFs,
+    required AgentWritableFileSystem homeFs,
     required String homeRoot,
   }) async {}
 

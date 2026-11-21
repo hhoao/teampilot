@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 
 import '../../../io/filesystem.dart';
@@ -86,7 +87,7 @@ final class OpencodePluginCapability implements PluginCapability {
 
     if (ctx.assembledMcpServers.isNotEmpty) {
       await const OpencodeMcpCapability().write(
-        fs: ctx.fs,
+        fs: ctx.fs as Filesystem,
         configDir: ctx.configDir,
         servers: ctx.assembledMcpServers,
       );
@@ -107,13 +108,13 @@ final class OpencodePluginCapability implements PluginCapability {
 
   @override
   Future<void> seedSharedPluginDeps({
-    required Filesystem homeFs,
+    required AgentWritableFileSystem homeFs,
     required String homeRoot,
   }) async {
     final homeLayout = RuntimeLayout(teampilotRoot: homeRoot, fs: homeFs);
     await OpencodeSharedPluginDeps(
       layout: homeLayout,
-      fs: homeFs,
+      fs: homeFs as Filesystem,
     ).ensureSharedInstalled();
   }
 
@@ -130,7 +131,7 @@ final class OpencodePluginCapability implements PluginCapability {
   /// because opencode plugins resolve sibling content relative to
   /// `import.meta.url` / `__dirname` (e.g. superpowers reads `../../skills`).
   static Future<List<String>> _materializeOpencodePlugin(
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     String configDir,
     String poolEntryName,
     String pluginRoot,
@@ -162,7 +163,7 @@ final class OpencodePluginCapability implements PluginCapability {
   /// `.opencode/`), falling back to a root `package.json` `main` pointing at
   /// a JS/TS source file inside the bundle.
   static Future<List<String>> _discoverPluginEntryFiles(
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     String pluginRoot,
   ) async {
     final ctx = fs.pathContext;
@@ -210,7 +211,7 @@ final class OpencodePluginCapability implements PluginCapability {
 
   /// Merges materialized plugin entries into `opencode.json` `plugins` array.
   static Future<void> _mergePluginEntries(
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     String configDir,
     List<String> entries,
   ) async {
@@ -237,7 +238,7 @@ final class OpencodePluginCapability implements PluginCapability {
   }
 
   static Future<void> _decomposeSkills(
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     String pluginRoot,
     String skillRoot,
   ) async {
@@ -263,7 +264,7 @@ final class OpencodePluginCapability implements PluginCapability {
   }
 
   static Future<void> _decomposeAgents(
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     String pluginRoot,
     String agentRoot,
   ) async {

@@ -271,7 +271,10 @@ class PluginRepoGitService {
   }
 
   /// HEAD commit in an existing checkout under [workDirPath].
-  Future<String?> readHeadSha(AgentWritableFileSystem fs, String workDirPath) async {
+  Future<String?> readHeadSha(
+    AgentWritableFileSystem fs,
+    String workDirPath,
+  ) async {
     final git = await _git;
     if (git == null) return null;
     if (!(await fs.stat(

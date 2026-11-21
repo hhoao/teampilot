@@ -149,3 +149,5 @@ export 'src/host/host_run_result.dart';
 export 'src/host/host_shell_argv.dart';
 export 'src/host/host_wsl_argv.dart';
 export 'src/host/agent_one_shot_runner.dart';
+export 'src/capabilities/resource_representation.dart';
+export 'src/capabilities/plugin_capability.dart';

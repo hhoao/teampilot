@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../io/filesystem.dart';
 import '../../registry/capabilities/plugin_capability.dart';
 import '../../registry/capabilities/plugin_manifest_paths.dart';
@@ -33,7 +34,7 @@ final class ClaudePluginCapability implements PluginCapability {
   @override
   Future<void> provision(PluginProvisionContext ctx) async {
     await ClaudeFlavorRegistryWriter(
-      fs: ctx.fs,
+      fs: ctx.fs as Filesystem,
       teampilotRoot: ctx.teampilotRoot,
     ).write(
       configDir: ctx.configDir,
@@ -54,7 +55,7 @@ final class ClaudePluginCapability implements PluginCapability {
 
   @override
   Future<void> seedSharedPluginDeps({
-    Filesystem? homeFs,
+    AgentWritableFileSystem? homeFs,
     String? homeRoot,
   }) async {}
 

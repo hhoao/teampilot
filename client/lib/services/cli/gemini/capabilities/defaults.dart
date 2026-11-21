@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/hook_entry.dart';
 import '../../../agent_runtime/runtime_event.dart';
 import '../../../agent_status/agent_status_event.dart';
@@ -184,7 +185,7 @@ final class GeminiPluginCapability implements PluginCapability {
 
   @override
   Future<void> seedSharedPluginDeps({
-    required Filesystem homeFs,
+    required AgentWritableFileSystem homeFs,
     required String homeRoot,
   }) async {}
 
