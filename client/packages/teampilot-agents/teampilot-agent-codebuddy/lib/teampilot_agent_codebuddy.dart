@@ -11,3 +11,4 @@ export 'src/capabilities/session.dart';
 export 'src/provider/codebuddy_provider_settings_resolver.dart';
 export 'src/provider/codebuddy_region.dart';
 export 'src/provider/codebuddy_auth_store.dart';
+export 'src/capabilities/executable.dart';

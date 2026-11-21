@@ -69,6 +69,9 @@ final class _Stub
         AgentLocalization,
         AgentLogger {
   @override
+  void debug(String message, {Object? error, StackTrace? stackTrace}) {}
+
+  @override
   String homeDirectory() => '/tmp';
   @override
   Map<String, Object?>? readJson(String path) => null;
