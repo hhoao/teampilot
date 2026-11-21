@@ -156,3 +156,7 @@ export 'src/models/remote_target.dart';
 export 'src/models/ssh_auth_type.dart';
 export 'src/models/ssh_reachability.dart';
 export 'src/installer/installer_types.dart';
+export 'src/host/host_script_dialect.dart';
+export 'src/host/host_script_runner.dart';
+export 'src/host/host_execution_environment.dart';
+export 'src/host/storage_backend_mode.dart';

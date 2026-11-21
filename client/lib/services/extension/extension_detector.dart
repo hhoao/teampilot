@@ -115,7 +115,7 @@ class ExtensionDetector {
   HostExecutableLocator _pathLocator() {
     final storage = _storage;
     final env = storage != null
-        ? HostExecutionEnvironment.fromStorage(storage.context)
+        ? hostEnvironmentFromStorage(storage.context)
         : HostExecutionEnvironment.resolve();
     return HostExecutableLocator(env);
   }

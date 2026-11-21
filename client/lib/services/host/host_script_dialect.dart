@@ -1,3 +1,2 @@
-// Enum lives in teampilot-agent-api (Spec 11 §89.12).
-export 'package:teampilot_agent_api/teampilot_agent_api.dart'
-    show HostScriptDialect, HostScriptDialectX;
+// Types live in teampilot-agent-api (Spec 11 §89.68).
+export 'package:teampilot_agent_api/teampilot_agent_api.dart';

@@ -1,3 +1,7 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show HostExecutionEnvironment, StorageBackendMode;
 import '../../models/runtime_target.dart';
 import '../io/filesystem.dart';
 import '../io/sftp_filesystem.dart';
@@ -8,7 +12,6 @@ import 'runtime_layout.dart';
 import 'workspace_layout.dart';
 
 /// Resolved storage backend for business file I/O.
-enum StorageBackendMode { native, wsl, ssh }
 
 /// An installed runtime context for a single [RuntimeTarget]: the filesystem,
 /// resolved roots, and derived path layouts for that machine. The instance

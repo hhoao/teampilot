@@ -329,7 +329,7 @@ final class ConfigProfileInfrastructure implements ConfigProfileDelegate {
   @override
   HostExecutionEnvironment hostEnvironmentForProvision() {
     if (_hostEnvironment != null) return _hostEnvironment;
-    return HostExecutionEnvironment.fromStorage(_storage.context);
+    return hostEnvironmentFromStorage(_storage.context);
   }
 
   Future<void> collectExtensionWarnings(
