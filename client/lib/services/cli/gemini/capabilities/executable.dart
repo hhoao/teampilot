@@ -1,4 +1,3 @@
-import '../../../../l10n/app_localizations.dart';
 import '../../remote_cli_locator.dart';
 import '../../registry/capabilities/cli_executable_capability.dart';
 import '../../registry/installer/npm_installer_capability.dart';

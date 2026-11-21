@@ -1,6 +1,5 @@
 import 'dart:io' show Platform;
 
-import '../../../../l10n/app_localizations.dart';
 import '../../installer_types.dart';
 import '../../remote_cli_locator.dart';
 import '../../registry/capabilities/cli_executable_capability.dart';

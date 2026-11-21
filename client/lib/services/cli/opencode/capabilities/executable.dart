@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import '../../../../l10n/app_localizations.dart';
 import '../../../../utils/logging/logger.dart';
 import '../../cli_tool_locator.dart';
 import '../../installer_types.dart';
