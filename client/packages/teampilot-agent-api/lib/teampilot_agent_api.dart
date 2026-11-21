@@ -164,3 +164,5 @@ export 'src/installer/npm_resolution.dart';
 export 'src/installer/cli_installer_host.dart';
 export 'src/installer/agent_node_installer.dart';
 export 'src/installer/cli_install_context.dart';
+export 'src/host/host_process_runner.dart';
+export 'src/capabilities/cli_executable_capability.dart';

@@ -37,7 +37,8 @@ final class UnavailableNodeInstaller implements AgentNodeInstaller {
   );
 
   @override
-  Future<LocalNpmResolution> resolveLocalNpm(CliInstallerHost host) => _missing();
+  Future<LocalNpmResolution> resolveLocalNpm(CliInstallerHost host) =>
+      _missing();
 
   @override
   Future<RemoteNpmResolution> resolveRemoteNpm(
