@@ -6619,3 +6619,41 @@ grep -rn "fs: ctx.fs\|hubFs: ctx.fs" lib/services/cli/*/capabilities/plugin.dart
 ```
 
 每条结果指向一个需要放宽的 callee；全部放宽后，`PluginCapability` 才能一次搬成。
+
+### 89.67 installer 墙的前置链（实测）
+
+`CliExecutableCapability.install(CliInstallContext)` 背后的类型链：
+
+```
+installer_types.dart
+  └─ models/ssh_profile.dart (232)
+       ├─ remote_target.dart
+       ├─ ssh_auth_type.dart
+       └─ ssh_reachability.dart
+installer_context.dart
+  └─ host_execution_environment.dart + host_script_runner.dart
+       └─ runtime_context.dart（宿主上下文）
+```
+
+所以 installer 墙和 plugin 墙不同：**它不是"改参数类型"，而是要先搬一个模型族（4 个文件）
+和 host 执行环境（3 个文件）**。
+
+#### 两条可选路径
+
+| 路径 | 做法 | 代价 |
+|---|---|---|
+| A（推荐） | 把 `ssh_profile` 族 4 个模型搬进 api（它们只是数据 + 一两个 getter），再把 `installer_types` / `installer_context` 搬进 api，`label(AppLocalizations)` 换 `labelKey` | 一次 6 文件 + 10 个 executable 改 1 行 |
+| B | 保留 installer 在 app，包内 executable 只实现"定位/偏好"，安装走 `installer` 回调端口 | 接口变形较大，10 个实现都要拆 |
+
+#### `label` 的处理（两个选择都躲不开）
+
+```dart
+// 现在
+String label(AppLocalizations l10n);
+// 改成
+String get labelKey;            // 如 'geminiCli'
+// app 侧
+String cliDisplayLabel(String key, AppLocalizations l10n) => switch (key) { ... };
+```
+
+10 个 `executable.dart` 各改 1 行 + 1 个映射函数。
