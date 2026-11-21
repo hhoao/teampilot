@@ -6657,3 +6657,26 @@ String cliDisplayLabel(String key, AppLocalizations l10n) => switch (key) { ... 
 ```
 
 10 个 `executable.dart` 各改 1 行 + 1 个映射函数。
+
+### 89.68 installer_context 的最后一个耦合点
+
+`installer_context.dart` 只剩一个具体类字段：
+
+```dart
+final TeampilotNodeInstall node;   // 默认 TeampilotNodeInstall.standard
+```
+
+而 `TeampilotNodeInstall`（277 行）依赖 `AppPaths` + `CliToolLocator`，不能整类进 api。
+
+**做法（与 HostOneShotRunner 同款）**：
+
+1. api 定义 `AgentNodeInstaller` 接口，只保留 `CliInstallContext` 真正调用的方法
+   （`ensureInstalled` / `npmCommand` / `existingNpmPackageInstall` 一类）
+2. `TeampilotNodeInstall implements AgentNodeInstaller`（一行）
+3. `installer_context` 的字段类型改成 `AgentNodeInstaller`
+
+之后 `installer_context` 可进 api，再改 `label` → `labelKey`，
+10 个 `executable.dart` 与 10 个 `tool.dart` 即可成组进包。
+
+**这是 installer 墙的最后一步**，之前都已就位（模型族、installer_types、
+host_script_runner、host_execution_environment、StorageBackendMode）。
