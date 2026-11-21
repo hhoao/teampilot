@@ -174,3 +174,4 @@ export 'src/installer/acp_adapter_installer.dart';
 export 'src/installer/npm_installer_capability.dart';
 export 'src/launch/default_remote_cli_locator.dart';
 export 'src/host/host_executable_locator.dart';
+export 'src/installer/linux_glibc_probe.dart';
