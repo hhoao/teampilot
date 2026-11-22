@@ -6731,3 +6731,28 @@ abstract interface class AgentProcessRunner {
 这两步之后，10 个 `executable.dart` 才能进包；再之后是 `tool.dart`（依赖 `CliBootstrapEntry`）与 `provider.dart`（依赖 models service + 登录对话框）。
 
 **下一步的判据仍然是"闭包"**：一个文件要进包，它引用的每个符号都必须已在包内或 api/common。
+
+### 89.78 installer 线清零，剩下的两块分工
+
+本会话已把 **10/10 个 `executable.dart`** 搬进包（含 grok 的 `CliToolLocator` 依赖链、
+opencode 的 bin/install script/version probe）。
+
+### `tool.dart` 这一层不能按文件搬
+
+`gemini_tool.dart`(127) 与 `gemini_bootstrap_entry.dart`(15) 只差 `CliBootstrap` /
+`CliToolDefinition`，但试搬 `CliBootstrap` 会连锁 22 个错误：
+
+```dart
+bootstrap.storage.paths.basePath   // 全 app 都在用 HomeStorage 的扩展面
+```
+
+`CliBootstrap` 是**宿主装配协议**（把 HomeStorage 塞给能力），不是数据。
+所以 `tool.dart` 的搬法只能是二选一：
+
+| 方案 | 做法 | 代价 |
+|---|---|---|
+| A | `CliBootstrap.storage` 改成 `AgentHomeStorage`，并给后者补 `paths`/`usesPosixPaths` 等成员 | 端口变胖，但一次解锁 10 个 `tool.dart` |
+| B | 包内 `definition.dart` 不再接收 bootstrap，改由注册处直接注入各能力 | 需要改 10 个 definition 的构造签名 |
+
+**推荐 A**：`AgentHomeStorage` 本来就是给包用的，补上 `basePath/home/fs/paths` 是合理的；
+`paths` 只需暴露 `basePath` + `cacheDir` 一类真正被 CLI 用到的字段。
