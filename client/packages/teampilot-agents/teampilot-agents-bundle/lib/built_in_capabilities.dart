@@ -225,7 +225,8 @@ export 'package:teampilot_agent_opencode/teampilot_agent_opencode.dart'
         OpencodeSessionSelectionLaunch,
         OpencodeModelLaunch,
         OpencodePermissionLaunch,
-        OpencodeUserExtraArgsLaunch;
+        OpencodeUserExtraArgsLaunch,
+        OpencodeCliTool;
 export 'package:teampilot_agent_qoder/teampilot_agent_qoder.dart'
     show
         QoderAcpBackgroundTranscriptSource,

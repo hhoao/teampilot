@@ -37,3 +37,4 @@ export 'src/capabilities/session_selection_launch.dart';
 export 'src/capabilities/model_launch.dart';
 export 'src/capabilities/permission_launch.dart';
 export 'src/capabilities/user_extra_args_launch.dart';
+export 'src/opencode_cli_tool.dart';
