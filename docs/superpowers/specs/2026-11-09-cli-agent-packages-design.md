@@ -6898,4 +6898,4 @@ terminal observation），依赖 `HomeStorage.context` / `AppProviderRepository`
 - 边界门禁：8/8。
 - `test/services/cli/registry` + gemini + 5 个 `*_launch_capabilities` +
   `acp_adapter_discovery`：**633 passed**。
-- 全量 suite：见下一条提交后的记录。
+- 全量 suite：`+12967 ~2 -7`，与 §89.79 记录的 7 个基线失败完全相同（改动前 `1916ec801` 已逐个复现），**无新增失败**。
