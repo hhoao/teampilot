@@ -31,7 +31,10 @@ import 'capabilities/cli_transport_capability.dart';
 import '../../../services/cli/claude/capabilities/provider.dart';
 import '../../../services/cli/codex/capabilities/provider.dart';
 import '../../../services/cli/cursor/capabilities/provider.dart';
+import '../../../services/cli/cursor/capabilities/plugin.dart';
 import '../../../services/cli/cursor/capabilities/session_lifecycle.dart';
+import '../../../services/cli/cursor/capabilities/skill.dart';
+import '../../../services/cli/cursor/capabilities/terminal_behavior.dart';
 import '../../../services/cli/cursor/capabilities/headless.dart';
 import '../../../services/cli/opencode/capabilities/provider.dart';
 import 'capabilities/provider_capability.dart';
@@ -180,20 +183,24 @@ void registerBuiltInCliTools(
       ),
     ),
   );
-  registry.register(
-    CursorCliTool(
-      provider: CursorProviderCapability(
-        modelsService: cursorEntry?.agentModelsService,
-        credentials: cursorEntry?.credentialsService,
-        storage: homeStorage,
-      ),
-      session: CursorSessionLifecycleCapability(storage: homeStorage),
-      headless: CursorHeadlessCapability(
-        storage: homeStorage,
-        providerCatalog: catalog,
-      ),
+  registry.register(CursorCliTool());
+  registry.decorate(const AgentId('cursor'), [
+    CursorProviderCapability(
+      modelsService: cursorEntry?.agentModelsService,
+      credentials: cursorEntry?.credentialsService,
+      storage: homeStorage,
     ),
-  );
+    CursorSessionLifecycleCapability(storage: homeStorage),
+    CursorHeadlessCapability(
+      storage: homeStorage,
+      providerCatalog: catalog,
+    ),
+    const CursorTerminalBehavior(),
+    const DefaultMemberConfigInspection(),
+    const CursorPluginCapability(),
+    const CursorSkillCapability(),
+    const DefaultAcpSettingsCapability(),
+  ]);
 
   registry.register(const FlashskyaiCliTool());
   registry.decorate(const AgentId('flashskyai'), [

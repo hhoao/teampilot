@@ -131,7 +131,8 @@ export 'package:teampilot_agent_cursor/teampilot_agent_cursor.dart'
         cursorHookSupport,
         mergeCursorHooksConfig,
         CursorSessionSelectionLaunch,
-        CursorPermissionLaunch;
+        CursorPermissionLaunch,
+        CursorCliTool;
 export 'package:teampilot_agent_flashskyai/teampilot_agent_flashskyai.dart'
     show
         FlashskyaiAiHistoryCapability,
