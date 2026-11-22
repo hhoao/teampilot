@@ -175,3 +175,7 @@ export 'src/installer/npm_installer_capability.dart';
 export 'src/launch/default_remote_cli_locator.dart';
 export 'src/host/host_executable_locator.dart';
 export 'src/installer/linux_glibc_probe.dart';
+export 'src/host/host_interactive_shell_kind.dart';
+export 'src/host/host_one_shot_runner.dart';
+export 'src/host/host_login_shell_lookup.dart';
+export 'src/launch/cli_tool_locator.dart';
