@@ -68,6 +68,7 @@ import '../grok/grok_bootstrap_entry.dart';
 import '../grok/grok_tool.dart';
 import '../opencode/opencode_tool.dart';
 import '../qoder/capabilities/headless.dart';
+import '../qoder/capabilities/plugin.dart';
 import '../qoder/capabilities/provider.dart';
 import '../qoder/provider/qoder_models_service.dart';
 import '../qoder/qoder_flavor.dart';
@@ -248,53 +249,55 @@ void registerBuiltInCliTools(
     const DefaultMemberConfigInspection(),
     const AntigravityPluginCapability(),
   ]);
-  registry.register(
-    QoderCliTool(
+  registry.register(QoderCliTool(flavor: QoderFlavor.global));
+  registry.decorate(const AgentId('qoder'), [
+    QoderProviderCapability(
       flavor: QoderFlavor.global,
-      provider: QoderProviderCapability(
-        flavor: QoderFlavor.global,
-        storage: homeStorage,
-        modelsService: homeStorage == null
-            ? null
-            : QoderModelsService(
-                storage: homeStorage,
-                namespace: QoderFlavor.global.authNamespace,
-                executable: QoderFlavor.global.executableName,
-                configDirEnvKey: QoderFlavor.global.configDirEnvKey,
-                useMachineAuthFallback:
-                    QoderFlavor.global.allowMachineAuthFallback,
-              ),
-      ),
-      headless: QoderHeadlessCapability(
-        flavor: QoderFlavor.global,
-        storage: homeStorage,
-        providerCatalog: catalog,
-      ),
+      storage: homeStorage,
+      modelsService: homeStorage == null
+          ? null
+          : QoderModelsService(
+              storage: homeStorage,
+              namespace: QoderFlavor.global.authNamespace,
+              executable: QoderFlavor.global.executableName,
+              configDirEnvKey: QoderFlavor.global.configDirEnvKey,
+              useMachineAuthFallback:
+                  QoderFlavor.global.allowMachineAuthFallback,
+            ),
     ),
-  );
-  registry.register(
-    QoderCliTool(
+    QoderHeadlessCapability(
+      flavor: QoderFlavor.global,
+      storage: homeStorage,
+      providerCatalog: catalog,
+    ),
+    const DefaultMemberConfigInspection(),
+    const QoderPluginCapability(),
+    const DefaultAcpSettingsCapability(usesSeparateAdapter: false),
+  ]);
+  registry.register(QoderCliTool(flavor: QoderFlavor.cn));
+  registry.decorate(const AgentId('qoder-cn'), [
+    QoderProviderCapability(
       flavor: QoderFlavor.cn,
-      provider: QoderProviderCapability(
-        flavor: QoderFlavor.cn,
-        storage: homeStorage,
-        modelsService: homeStorage == null
-            ? null
-            : QoderModelsService(
-                storage: homeStorage,
-                namespace: QoderFlavor.cn.authNamespace,
-                executable: QoderFlavor.cn.executableName,
-                configDirEnvKey: QoderFlavor.cn.configDirEnvKey,
-                useMachineAuthFallback: QoderFlavor.cn.allowMachineAuthFallback,
-              ),
-      ),
-      headless: QoderHeadlessCapability(
-        flavor: QoderFlavor.cn,
-        storage: homeStorage,
-        providerCatalog: catalog,
-      ),
+      storage: homeStorage,
+      modelsService: homeStorage == null
+          ? null
+          : QoderModelsService(
+              storage: homeStorage,
+              namespace: QoderFlavor.cn.authNamespace,
+              executable: QoderFlavor.cn.executableName,
+              configDirEnvKey: QoderFlavor.cn.configDirEnvKey,
+              useMachineAuthFallback: QoderFlavor.cn.allowMachineAuthFallback,
+            ),
     ),
-  );
+    QoderHeadlessCapability(
+      flavor: QoderFlavor.cn,
+      storage: homeStorage,
+      providerCatalog: catalog,
+    ),
+    const DefaultMemberConfigInspection(),
+    const QoderPluginCapability(),
+    const DefaultAcpSettingsCapability(usesSeparateAdapter: false),
+  ]);
 
   assert(
     builtInAgentIds.every((cli) => registry.tryGet(cli) != null),

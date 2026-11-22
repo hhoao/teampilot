@@ -241,6 +241,7 @@ export 'package:teampilot_agent_qoder/teampilot_agent_qoder.dart'
         QoderWorkspaceBaseInfo,
         QoderNativeCommands,
         qoderMixedNativeTeamDenyTools,
-        qoderMixedLeadExtraDenyTools;
+        qoderMixedLeadExtraDenyTools,
+        QoderCliTool;
 export 'package:teampilot_agent_qoder_cn/teampilot_agent_qoder_cn.dart'
     show qoderCnHookSupport;
