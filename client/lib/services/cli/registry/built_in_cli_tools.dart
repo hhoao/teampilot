@@ -12,6 +12,9 @@ import '../../../services/cli/codex/codex_bootstrap_entry.dart';
 import '../../../services/cli/codex/capabilities/acp.dart';
 import '../../../services/cli/codex/capabilities/acp_adapter_installer.dart';
 import '../../../services/cli/codex/capabilities/headless.dart';
+import '../../../services/cli/codex/capabilities/mcp.dart';
+import '../../../services/cli/codex/capabilities/plugin.dart';
+import '../../../services/cli/codex/capabilities/skill.dart';
 import '../../../services/cli/codex/provider/codex_models_service.dart';
 import '../../../services/cli/cursor/cursor_bootstrap_entry.dart';
 import '../../../services/cli/flashskyai/capabilities/headless.dart';
@@ -135,18 +138,6 @@ void registerBuiltInCliTools(
   ]);
   registry.register(
     CodexCliTool(
-      provider: CodexProviderCapability(
-        modelsService: codexEntry?.modelsService,
-        credentials: codexEntry?.credentialsService,
-        cliModelsService: homeStorage == null
-            ? null
-            : CodexModelsService(storage: homeStorage),
-        storage: homeStorage,
-      ),
-      headless: CodexHeadlessCapability(
-        storage: homeStorage,
-        providerCatalog: catalog,
-      ),
       acp: CodexAcpCapability(
         authSource: codexEntry?.acpAuthSource,
         locateAdapter: (_) => locateCodexAcpAdapter(),
@@ -154,6 +145,29 @@ void registerBuiltInCliTools(
       ),
     ),
   );
+  registry.decorate(const AgentId('codex'), [
+    CodexProviderCapability(
+      modelsService: codexEntry?.modelsService,
+      credentials: codexEntry?.credentialsService,
+      cliModelsService: homeStorage == null
+          ? null
+          : CodexModelsService(storage: homeStorage),
+      storage: homeStorage,
+    ),
+    CodexHeadlessCapability(
+      storage: homeStorage,
+      providerCatalog: catalog,
+    ),
+    const DefaultMemberConfigInspection(),
+    const CodexPluginCapability(),
+    const CodexMcpCapability(),
+    const CodexSkillCapability(),
+    const DefaultAcpSettingsCapability(
+      usesSeparateAdapter: true,
+      adapterExecutableName: CodexAcpCapability.adapterName,
+      adapterInstaller: CodexAcpAdapterInstaller(),
+    ),
+  ]);
   registry.register(
     OpencodeCliTool(
       provider: OpencodeProviderCapability(

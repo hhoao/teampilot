@@ -1,0 +1,97 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/agent_id.dart';
+
+import 'acp.dart';
+import 'ai_history_capability.dart';
+import 'capabilities/executable.dart';
+import 'capabilities/model_launch.dart';
+import 'capabilities/permission_launch.dart';
+import 'capabilities/session.dart';
+import 'capabilities/session_selection_launch.dart';
+import 'capabilities/workspace_base_info.dart';
+import 'chat_interaction.dart';
+import 'hook_writer.dart';
+import 'native_commands.dart';
+import 'prompt.dart';
+import 'session_usage.dart';
+import 'team_behavior.dart';
+import 'terminal_behavior.dart';
+
+/// Codex CLI registry-facing tool definition.
+///
+/// Package-owned since Spec 11 §89.80; provider/headless/MCP/skill/plugin/ACP
+/// settings/member-config inspection stay host-side and are decorated by the app.
+final class CodexCliTool implements CliToolDefinition {
+  CodexCliTool({
+    this.teamBehavior = const CodexTeamBehavior(),
+    this.sessionSelection = const CodexSessionSelectionLaunch(),
+    this.workspaceBaseInfo = const CodexWorkspaceBaseInfo(),
+    this.modelLaunch = const CodexModelLaunch(),
+    this.launchSecurity = const AcpAskFullAccessCliLaunchSecurityCapability(),
+    this.permissionLaunch = const CodexPermissionLaunch(),
+    this.userExtraArgs = const UserExtraArgsProvider(),
+    this.session = const CodexCliSessionCapability(),
+    this.executable = const CodexExecutableCapability(),
+    this.terminalBehavior = const CodexTerminalBehavior(),
+    this.chatInteraction = const CodexChatInteraction(),
+    this.runtimeEvents = const CodexChatInteraction(),
+    this.aiHistory = const CodexAiHistoryCapability(),
+    this.sessionUsage = const CodexSessionUsageCapability(),
+    this.nativeCommands = const CodexNativeCommands(),
+    this.prompt = const CodexPromptCapability(),
+    this.hookWriter = const CodexHookWriter(),
+    this.acp = const CodexAcpCapability(),
+    this.transport = const CliTransportCapability(
+      supported: {CliTransport.pty, CliTransport.acp},
+    ),
+  });
+
+  final CliSessionCapability session;
+  final CliExecutableCapability executable;
+  final TeamBehaviorCapability teamBehavior;
+  final CodexTerminalBehavior terminalBehavior;
+  final CodexSessionSelectionLaunch sessionSelection;
+  final CodexWorkspaceBaseInfo workspaceBaseInfo;
+  final CodexModelLaunch modelLaunch;
+  final CliLaunchSecurityCapability launchSecurity;
+  final CodexPermissionLaunch permissionLaunch;
+  final UserExtraArgsProvider userExtraArgs;
+  final ChatInteractionCapability chatInteraction;
+  final RuntimeEventCapability runtimeEvents;
+  final CodexAiHistoryCapability aiHistory;
+  final SessionUsageCapability sessionUsage;
+  final NativeCommandCapability nativeCommands;
+  final PromptCapability prompt;
+  final HookCapability hookWriter;
+  final CodexAcpCapability acp;
+  final CliTransportCapability transport;
+
+  @override
+  AgentIdentityRef get id => const AgentId('codex');
+
+  @override
+  bool get isLaunchSupported => true;
+
+  @override
+  Iterable<CliCapability> get capabilities => [
+    teamBehavior,
+    sessionSelection,
+    workspaceBaseInfo,
+    modelLaunch,
+    launchSecurity,
+    permissionLaunch,
+    userExtraArgs,
+    executable,
+    session,
+    terminalBehavior,
+    chatInteraction,
+    runtimeEvents,
+    aiHistory,
+    sessionUsage,
+    nativeCommands,
+    prompt,
+    hookWriter,
+    acp,
+    transport,
+  ];
+}

@@ -88,7 +88,8 @@ export 'package:teampilot_agent_codex/teampilot_agent_codex.dart'
         isCodexSubagentSessionMeta,
         pickCodexRootRollout,
         CodexSessionSelectionLaunch,
-        CodexPermissionLaunch;
+        CodexPermissionLaunch,
+        CodexCliTool;
 export 'package:teampilot_agent_cursor/teampilot_agent_cursor.dart'
     show
         CursorChatInteraction,
