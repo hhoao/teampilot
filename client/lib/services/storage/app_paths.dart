@@ -2,15 +2,17 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
+import 'package:teampilot_agent_api/teampilot_agent_api.dart' show AgentAppPaths;
 import 'package:teampilot_common/teampilot_common.dart' as common;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Pure path math over a TeamPilot app-data root — no runtime binding.
 @immutable
-class AppPaths {
+class AppPaths implements AgentAppPaths {
   const AppPaths(this.basePath);
 
+  @override
   final String basePath;
 
   p.Context get _ctx => pathContextForDataRoot(basePath);

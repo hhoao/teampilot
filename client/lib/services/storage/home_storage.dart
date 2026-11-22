@@ -48,8 +48,10 @@ class HomeStorage implements AgentHomeStorage {
 
   Filesystem get fs => _current.filesystem;
 
+  @override
   AppPaths get paths => _current.paths;
 
+  @override
   String get home => _current.home;
 
   @override
@@ -60,6 +62,7 @@ class HomeStorage implements AgentHomeStorage {
 
   String get appDataRoot => _current.appDataRoot;
 
+  @override
   bool get usesPosixPaths => _current.usesPosixPaths;
 
   /// Increments once per published swap (never on a no-op).

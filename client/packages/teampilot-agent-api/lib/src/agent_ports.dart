@@ -153,6 +153,16 @@ abstract interface class AgentLogger {
   void warning(String message, {Object? error, StackTrace? stackTrace});
 }
 
+/// Path fields a moved CLI implementation may read.
+///
+/// Kept one field wide today: packages only need the app-data root to place
+/// provider/config artifacts. Add a field here (and implement it on the app's
+/// `AppPaths`) rather than widening [AgentHomeStorage] with app-only helpers.
+abstract interface class AgentAppPaths {
+  /// TeamPilot app-data root.
+  String get basePath;
+}
+
 /// Host home plane a moved CLI implementation may touch.
 ///
 /// Deliberately narrow: the app's `HomeStorage` implements it, but packages only
@@ -161,11 +171,17 @@ abstract interface class AgentHomeStorage {
   /// TeamPilot app-data root (`AppPaths.basePath`).
   String get rootPath;
 
+  /// Path layout over [rootPath] (the app's `AppPaths`).
+  AgentAppPaths get paths;
+
   /// Per-CLI runtime filesystem (local disk or remote work plane).
   AgentWritableFileSystem get fs;
 
   /// User home on the machine the CLI runs on.
   String get home;
+
+  /// Whether path joins on this plane use POSIX separators.
+  bool get usesPosixPaths;
 }
 
 /// Read side of the provider catalog (`AppProviderRepository`).
