@@ -6833,3 +6833,69 @@ registry.decorate(const AgentId('gemini'), const [
 2. `member_config_inspection` 的契约/默认实现进 api（需要 `MemberConfigDetail` 下沉 + registry 端口）。
 3. 按 CLI 逐个搬 `provider/headless/plugin/defaults` 闭包；每个 CLI 清零后，它的
    `tool.dart` 就是一次纯 facade 替换。
+
+### 89.80 9 个 CLI 的 `tool.dart` 全部进包（10/10）
+
+继 §89.79 之后，把剩余 9 个 CLI 的 registry-facing definition 全部搬进各自 agent 包：
+
+| CLI | 包内 definition | 宿主侧通过 `decorate` 追加的能力 |
+|---|---|---|
+| antigravity | `AntigravityCliTool` | provider / plugin / acpSettings / memberConfig |
+| claude | `ClaudeCliTool` | provider / plugin / mcp / acpSettings / memberConfig（headless 走构造参数） |
+| codebuddy | `CodebuddyCliTool` | provider / headless / plugin / acpSettings / memberConfig |
+| codex | `CodexCliTool` | provider / headless / plugin / mcp / skill / acpSettings / memberConfig |
+| cursor | `CursorCliTool` | provider / sessionLifecycle / terminalBehavior / headless / plugin / skill / acpSettings / memberConfig |
+| flashskyai | `FlashskyaiCliTool` | provider / headless / plugin / mcp / memberConfig |
+| gemini | `GeminiCliTool`（§89.79） | memberConfig / sessionHome |
+| grok | `GrokCliTool` | provider / headless / sessionCredential / plugin / acpSettings / memberConfig |
+| opencode | `OpencodeCliTool` | provider / headless / mcp / skill / hookWriter / plugin / acpSettings / memberConfig |
+| qoder | `QoderCliTool` | provider / headless / plugin / acpSettings / memberConfig |
+
+所有 `client/lib/services/cli/<cli>/<cli>_tool.dart` 现在都是 3–4 行的
+bundle facade；app 的 `built_in_cli_tools.dart` 只负责「register 包内定义 +
+decorate 宿主能力」。
+
+#### 为搬家先移走的共享层
+
+| 提交内容 | 原因 |
+|---|---|
+| `CliLaunchConstraint`、`SessionSelectionArgProvider` 进 api | 4 个 CLI 的 `session_selection_launch` / `permission_launch` 只依赖这两个契约 |
+| antigravity / codebuddy / grok / qoder 的 `defaults.dart` 进包 | 原文件所有 import 都是 api/common 的 facade（runtime event / agent status / fullscreen 都在 common/api） |
+| claude / codex / cursor / opencode / flashskyai 的 launch capabilities 进包 | `sessionSelection` / `permissionLaunch` / `modelLaunch` / `userExtraArgs` 是 `CliLaunchArgProvider`，必须留在 `capabilities` 序列里以保证 argv 顺序 |
+
+#### 顺序语义
+
+`decorate` 把宿主能力追加到 definition 末尾，所以**不能**用它挂
+`CliLaunchArgProvider` 实现——argv 顺序会变。上表里的宿主能力都不是 launch-arg
+provider；所有 launch-arg 能力都在包内 definition 里按原相对顺序排列。
+
+#### 仍然留在 app 的文件（宿主服务，不是 definition 闭包）
+
+把 `tool.dart` 全部搬完后，`client/lib/services/cli/<cli>/` 仍有 105 个非 facade 文件：
+
+| CLI | 剩余非 facade | 内容 |
+|---|---:|---|
+| antigravity | 9 | provider / plugin / 登录与模型服务 / acp adapter installer |
+| claude | 14 | provider(50K) / headless / mcp / plugin / provider credentials / dialogs |
+| codebuddy | 5 | provider / headless / plugin / models service / login dialog |
+| codex | 22 | provider / headless / plugin / mcp / skill / provider services / home provisioners |
+| cursor | 21 | provider(22K) / session_lifecycle(31K) / headless / plugin / skill / provider services |
+| flashskyai | 9 | provider(24K) / headless / plugin / provider mirror / live import |
+| gemini | 1 | `GeminiSessionHomeMaterializer`（宿主 session-home 契约） |
+| grok | 6 | provider / headless / plugin / credential adapter / login dialog |
+| opencode | 12 | provider(26K) / headless / mcp / skill / hook writer / plugin / models service |
+| qoder | 6 | provider / headless / plugin / models service / login dialog |
+
+这些文件是宿主服务（凭据、模型目录、登录 UI、session-home、plugin 写盘、
+terminal observation），依赖 `HomeStorage.context` / `AppProviderRepository` /
+`AppLocalizations` / `CliToolRegistry`，不在 `CliToolDefinition` 的闭包里。
+按 §89.56–§89.66 的端口化路线，它们要逐条把宿主依赖降成端口后才能进包；
+本刀只保证 **10/10 个 definition 已归包**，不把宿主服务硬塞进 package。
+
+#### 验证
+
+- `flutter analyze`：0 error。
+- 边界门禁：8/8。
+- `test/services/cli/registry` + gemini + 5 个 `*_launch_capabilities` +
+  `acp_adapter_discovery`：**633 passed**。
+- 全量 suite：见下一条提交后的记录。
