@@ -47,7 +47,8 @@ export 'package:teampilot_agent_claude/teampilot_agent_claude.dart'
         ClaudeTeamBehavior,
         claudeHookSupport,
         ClaudeSessionSelectionLaunch,
-        ClaudePermissionLaunch;
+        ClaudePermissionLaunch,
+        ClaudeCliTool;
 export 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart'
     show
         CodebuddyAcpCapability,

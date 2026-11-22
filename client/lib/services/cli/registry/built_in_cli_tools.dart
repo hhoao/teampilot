@@ -7,6 +7,7 @@ import '../../../services/cli/claude/claude_bootstrap_entry.dart';
 import '../../../services/cli/claude/capabilities/acp.dart';
 import '../../../services/cli/claude/capabilities/acp_adapter_installer.dart';
 import '../../../services/cli/claude/capabilities/headless.dart';
+import '../../../services/cli/claude/capabilities/plugin.dart';
 import '../../../services/cli/codex/codex_bootstrap_entry.dart';
 import '../../../services/cli/codex/capabilities/acp.dart';
 import '../../../services/cli/codex/capabilities/acp_adapter_installer.dart';
@@ -109,12 +110,6 @@ void registerBuiltInCliTools(
 
   registry.register(
     ClaudeCliTool(
-      provider: ClaudeProviderCapability(
-        modelsService: claudeEntry?.modelsService,
-        credentials: claudeEntry?.credentialsService,
-        storage: homeStorage,
-      ),
-      headless: ClaudeHeadlessCapability(storage: homeStorage),
       // Auth is resolved lazily from buildEnvironment, not at construction.
       acp: ClaudeAcpCapability(
         authSource: claudeEntry?.acpAuthSource,
@@ -122,6 +117,22 @@ void registerBuiltInCliTools(
       ),
     ),
   );
+  registry.decorate(const AgentId('claude'), [
+    ClaudeProviderCapability(
+      modelsService: claudeEntry?.modelsService,
+      credentials: claudeEntry?.credentialsService,
+      storage: homeStorage,
+    ),
+    ClaudeHeadlessCapability(storage: homeStorage),
+    const DefaultMemberConfigInspection(),
+    const ClaudePluginCapability(),
+    const ClaudeMcpCapability(),
+    const DefaultAcpSettingsCapability(
+      usesSeparateAdapter: true,
+      adapterExecutableName: ClaudeAcpCapability.adapterName,
+      adapterInstaller: ClaudeAcpAdapterInstaller(),
+    ),
+  ]);
   registry.register(
     CodexCliTool(
       provider: CodexProviderCapability(
