@@ -1,10 +1,4 @@
-import 'package:teampilot_common/agent_id.dart';
-import 'cli_capability.dart';
-
-abstract interface class CliToolDefinition {
-  AgentIdentityRef get id;
-  bool get isLaunchSupported;
-
-  /// Capabilities are ordered by semantic definition order.
-  Iterable<CliCapability> get capabilities;
-}
+// Contract lives in teampilot-agent-api (Spec 11 §89.79).
+// Re-export keeps the legacy relative imports across the CLI tree resolving.
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show CliToolDefinition;

@@ -1,4 +1,5 @@
 import '../../../repositories/app_provider_repository.dart';
+import '../../storage/home_storage.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agents_bundle/register_all.g.dart';
 
@@ -85,12 +86,16 @@ void registerBuiltInCliTools(
   );
   final grokEntry = bootstrap?.entry<GrokBootstrapEntry>(const AgentId('grok'));
   final storage = bootstrap?.storage;
-  final catalog = storage == null
+  // Transitional: capability constructors still take the app HomeStorage
+  // (credential host runners need its RuntimeContext). Production and tests
+  // always pass one; a port-only bootstrap keeps the pre-configure defaults.
+  final homeStorage = storage is HomeStorage ? storage : null;
+  final catalog = homeStorage == null
       ? null
       : AppProviderRepository(
-          basePath: storage.paths.basePath,
-          fs: storage.fs,
-          storage: storage,
+          basePath: homeStorage.paths.basePath,
+          fs: homeStorage.fs,
+          storage: homeStorage,
         );
 
   registry.register(
@@ -98,9 +103,9 @@ void registerBuiltInCliTools(
       provider: ClaudeProviderCapability(
         modelsService: claudeEntry?.modelsService,
         credentials: claudeEntry?.credentialsService,
-        storage: storage,
+        storage: homeStorage,
       ),
-      headless: ClaudeHeadlessCapability(storage: storage),
+      headless: ClaudeHeadlessCapability(storage: homeStorage),
       // Auth is resolved lazily from buildEnvironment, not at construction.
       acp: ClaudeAcpCapability(
         authSource: claudeEntry?.acpAuthSource,
@@ -113,13 +118,13 @@ void registerBuiltInCliTools(
       provider: CodexProviderCapability(
         modelsService: codexEntry?.modelsService,
         credentials: codexEntry?.credentialsService,
-        cliModelsService: storage == null
+        cliModelsService: homeStorage == null
             ? null
-            : CodexModelsService(storage: storage),
-        storage: storage,
+            : CodexModelsService(storage: homeStorage),
+        storage: homeStorage,
       ),
       headless: CodexHeadlessCapability(
-        storage: storage,
+        storage: homeStorage,
         providerCatalog: catalog,
       ),
       acp: CodexAcpCapability(
@@ -133,10 +138,10 @@ void registerBuiltInCliTools(
     OpencodeCliTool(
       provider: OpencodeProviderCapability(
         modelsService: opencodeEntry?.modelsService,
-        storage: storage,
+        storage: homeStorage,
       ),
       headless: OpencodeHeadlessCapability(
-        storage: storage,
+        storage: homeStorage,
         providerCatalog: catalog,
       ),
     ),
@@ -146,11 +151,11 @@ void registerBuiltInCliTools(
       provider: CursorProviderCapability(
         modelsService: cursorEntry?.agentModelsService,
         credentials: cursorEntry?.credentialsService,
-        storage: storage,
+        storage: homeStorage,
       ),
-      session: CursorSessionLifecycleCapability(storage: storage),
+      session: CursorSessionLifecycleCapability(storage: homeStorage),
       headless: CursorHeadlessCapability(
-        storage: storage,
+        storage: homeStorage,
         providerCatalog: catalog,
       ),
     ),
@@ -158,8 +163,8 @@ void registerBuiltInCliTools(
 
   registry.register(
     FlashskyaiCliTool(
-      provider: FlashskyaiProviderCapability(storage: storage),
-      headless: FlashskyaiHeadlessCapability(storage: storage),
+      provider: FlashskyaiProviderCapability(storage: homeStorage),
+      headless: FlashskyaiHeadlessCapability(storage: homeStorage),
     ),
   );
 
@@ -174,13 +179,13 @@ void registerBuiltInCliTools(
   registry.register(
     GrokCliTool(
       provider: GrokProviderCapability(
-        storage: storage,
+        storage: homeStorage,
         fallbackCredentialSource: grokEntry?.credentialSource,
         authority: grokEntry?.authority,
         adapter: grokEntry?.adapter,
       ),
       headless: GrokHeadlessCapability(
-        storage: storage,
+        storage: homeStorage,
         authority: grokEntry?.authority,
       ),
       // Expose the control-plane adapter as a first-class capability so
@@ -197,10 +202,10 @@ void registerBuiltInCliTools(
       // Provider catalog access needs home storage at launch time; the
       // pre-configure registry (tests / arg assembly) keeps the const default.
       provider: CodebuddyProviderCapability(
-        storage: storage,
-        modelsService: storage == null
+        storage: homeStorage,
+        modelsService: homeStorage == null
             ? null
-            : CodebuddyModelsService(storage: storage),
+            : CodebuddyModelsService(storage: homeStorage),
       ),
     ),
   );
@@ -211,10 +216,10 @@ void registerBuiltInCliTools(
   registry.register(
     AntigravityCliTool(
       provider: AntigravityProviderCapability(
-        storage: storage,
-        modelsService: storage == null
+        storage: homeStorage,
+        modelsService: homeStorage == null
             ? null
-            : AntigravityModelsService(storage: storage),
+            : AntigravityModelsService(storage: homeStorage),
       ),
       acpSettings: AntigravityAcpSettings(
         installer: antigravityEntry?.acpInstaller,
@@ -226,11 +231,11 @@ void registerBuiltInCliTools(
       flavor: QoderFlavor.global,
       provider: QoderProviderCapability(
         flavor: QoderFlavor.global,
-        storage: storage,
-        modelsService: storage == null
+        storage: homeStorage,
+        modelsService: homeStorage == null
             ? null
             : QoderModelsService(
-                storage: storage,
+                storage: homeStorage,
                 namespace: QoderFlavor.global.authNamespace,
                 executable: QoderFlavor.global.executableName,
                 configDirEnvKey: QoderFlavor.global.configDirEnvKey,
@@ -240,7 +245,7 @@ void registerBuiltInCliTools(
       ),
       headless: QoderHeadlessCapability(
         flavor: QoderFlavor.global,
-        storage: storage,
+        storage: homeStorage,
         providerCatalog: catalog,
       ),
     ),
@@ -250,11 +255,11 @@ void registerBuiltInCliTools(
       flavor: QoderFlavor.cn,
       provider: QoderProviderCapability(
         flavor: QoderFlavor.cn,
-        storage: storage,
-        modelsService: storage == null
+        storage: homeStorage,
+        modelsService: homeStorage == null
             ? null
             : QoderModelsService(
-                storage: storage,
+                storage: homeStorage,
                 namespace: QoderFlavor.cn.authNamespace,
                 executable: QoderFlavor.cn.executableName,
                 configDirEnvKey: QoderFlavor.cn.configDirEnvKey,
@@ -263,7 +268,7 @@ void registerBuiltInCliTools(
       ),
       headless: QoderHeadlessCapability(
         flavor: QoderFlavor.cn,
-        storage: storage,
+        storage: homeStorage,
         providerCatalog: catalog,
       ),
     ),
