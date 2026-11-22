@@ -27,3 +27,5 @@ export 'src/capabilities/session.dart';
 export 'src/capabilities/toml_merge.dart';
 export 'src/provider/codex_provider_settings_resolver.dart';
 export 'src/capabilities/executable.dart';
+export 'src/capabilities/session_selection_launch.dart';
+export 'src/capabilities/permission_launch.dart';

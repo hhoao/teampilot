@@ -33,3 +33,7 @@ export 'src/provider/opencode_provider_settings_resolver.dart';
 export 'src/provider/opencode_credential_materializer.dart';
 export 'src/opencode_bin.dart';
 export 'src/capabilities/executable.dart';
+export 'src/capabilities/session_selection_launch.dart';
+export 'src/capabilities/model_launch.dart';
+export 'src/capabilities/permission_launch.dart';
+export 'src/capabilities/user_extra_args_launch.dart';

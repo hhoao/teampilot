@@ -14,3 +14,4 @@ export 'src/provider/antigravity_model_catalog.dart';
 export 'src/capabilities/workspace_base_info.dart';
 export 'src/capabilities/session.dart';
 export 'src/capabilities/executable.dart';
+export 'src/capabilities/defaults.dart';

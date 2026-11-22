@@ -14,3 +14,4 @@ export 'src/provider/qoder_provider_settings_resolver.dart';
 export 'src/provider/qoder_auth_store.dart';
 export 'src/capabilities/executable.dart';
 export 'src/capabilities/executable_cn.dart';
+export 'src/capabilities/defaults.dart';

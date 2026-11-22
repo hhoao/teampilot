@@ -27,7 +27,10 @@ export 'package:teampilot_agent_antigravity/teampilot_agent_antigravity.dart'
         AntigravityMcpCapability,
         AntigravityNativeCommands,
         AntigravitySessionUsageCapability,
-        antigravityHookSupport;
+        antigravityHookSupport,
+        AntigravityTeamBehavior,
+        AntigravityChatInteraction,
+        AntigravityTerminalBehavior;
 export 'package:teampilot_agent_claude/teampilot_agent_claude.dart'
     show
         ClaudeAcpBackgroundTranscriptSource,
@@ -41,7 +44,9 @@ export 'package:teampilot_agent_claude/teampilot_agent_claude.dart'
         ClaudeSessionUsageCapability,
         ClaudeTeamRosterService,
         ClaudeTeamBehavior,
-        claudeHookSupport;
+        claudeHookSupport,
+        ClaudeSessionSelectionLaunch,
+        ClaudePermissionLaunch;
 export 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart'
     show
         CodebuddyAcpCapability,
@@ -51,7 +56,14 @@ export 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart'
         CodebuddyHookWriter,
         CodebuddyMcpCapability,
         CodebuddySessionUsageCapability,
-        codebuddyHookSupport;
+        codebuddyHookSupport,
+        CodebuddyTeamBehavior,
+        CodebuddyChatInteraction,
+        CodebuddyTerminalBehavior,
+        CodebuddyWorkspaceBaseInfo,
+        CodebuddyNativeCommands,
+        codebuddyMixedNativeTeamDenyTools,
+        codebuddyMixedLeadExtraDenyTools;
 export 'package:teampilot_agent_codex/teampilot_agent_codex.dart'
     show
         CodexAcpAuth,
@@ -71,7 +83,9 @@ export 'package:teampilot_agent_codex/teampilot_agent_codex.dart'
         codexHookSupport,
         codexRolloutId,
         isCodexSubagentSessionMeta,
-        pickCodexRootRollout;
+        pickCodexRootRollout,
+        CodexSessionSelectionLaunch,
+        CodexPermissionLaunch;
 export 'package:teampilot_agent_cursor/teampilot_agent_cursor.dart'
     show
         CursorChatInteraction,
@@ -111,7 +125,9 @@ export 'package:teampilot_agent_cursor/teampilot_agent_cursor.dart'
         CursorMcpCapability,
         CursorNativeCommands,
         cursorHookSupport,
-        mergeCursorHooksConfig;
+        mergeCursorHooksConfig,
+        CursorSessionSelectionLaunch,
+        CursorPermissionLaunch;
 export 'package:teampilot_agent_flashskyai/teampilot_agent_flashskyai.dart'
     show
         FlashskyaiAiHistoryCapability,
@@ -125,7 +141,9 @@ export 'package:teampilot_agent_flashskyai/teampilot_agent_flashskyai.dart'
         flashskyaiStopIdleScript,
         flashskyaiStopIdleScriptFileName,
         flashskyaiStopIdleScriptForHttp,
-        mergeFlashskyaiStopIdleHook;
+        mergeFlashskyaiStopIdleHook,
+        FlashskyaiSessionSelectionLaunch,
+        FlashskyaiCliTool;
 export 'package:teampilot_agent_gemini/teampilot_agent_gemini.dart'
     show
         GeminiAcpCapability,
@@ -153,7 +171,10 @@ export 'package:teampilot_agent_grok/teampilot_agent_grok.dart'
         GrokHookWriter,
         GrokNativeCommands,
         GrokSessionUsageCapability,
-        grokHookSupport;
+        grokHookSupport,
+        GrokTeamBehavior,
+        GrokChatInteraction,
+        GrokTerminalBehavior;
 export 'package:teampilot_agent_opencode/teampilot_agent_opencode.dart'
     show
         OpencodeAcpCapability,
@@ -194,7 +215,11 @@ export 'package:teampilot_agent_opencode/teampilot_agent_opencode.dart'
         OpencodeTerminalBehavior,
         opencodeAgentStatusPluginFileName,
         opencodeAgentStatusPluginSource,
-        opencodeEnableQuestionToolEnvKey;
+        opencodeEnableQuestionToolEnvKey,
+        OpencodeSessionSelectionLaunch,
+        OpencodeModelLaunch,
+        OpencodePermissionLaunch,
+        OpencodeUserExtraArgsLaunch;
 export 'package:teampilot_agent_qoder/teampilot_agent_qoder.dart'
     show
         QoderAcpBackgroundTranscriptSource,
@@ -206,6 +231,13 @@ export 'package:teampilot_agent_qoder/teampilot_agent_qoder.dart'
         QoderHookWriter,
         QoderMcpCapability,
         QoderSessionUsageCapability,
-        qoderHookSupport;
+        qoderHookSupport,
+        QoderTeamBehavior,
+        QoderChatInteraction,
+        QoderTerminalBehavior,
+        QoderWorkspaceBaseInfo,
+        QoderNativeCommands,
+        qoderMixedNativeTeamDenyTools,
+        qoderMixedLeadExtraDenyTools;
 export 'package:teampilot_agent_qoder_cn/teampilot_agent_qoder_cn.dart'
     show qoderCnHookSupport;

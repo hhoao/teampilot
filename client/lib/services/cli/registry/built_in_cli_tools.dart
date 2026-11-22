@@ -14,7 +14,9 @@ import '../../../services/cli/codex/capabilities/headless.dart';
 import '../../../services/cli/codex/provider/codex_models_service.dart';
 import '../../../services/cli/cursor/cursor_bootstrap_entry.dart';
 import '../../../services/cli/flashskyai/capabilities/headless.dart';
+import '../../../services/cli/flashskyai/capabilities/plugin.dart';
 import '../../../services/cli/flashskyai/capabilities/provider.dart';
+import '../claude/capabilities/mcp.dart';
 import '../../../services/cli/gemini/gemini_bootstrap_entry.dart';
 import '../../../services/cli/opencode/capabilities/headless.dart';
 import '../../../services/cli/opencode/opencode_bootstrap_entry.dart';
@@ -162,12 +164,14 @@ void registerBuiltInCliTools(
     ),
   );
 
-  registry.register(
-    FlashskyaiCliTool(
-      provider: FlashskyaiProviderCapability(storage: homeStorage),
-      headless: FlashskyaiHeadlessCapability(storage: homeStorage),
-    ),
-  );
+  registry.register(const FlashskyaiCliTool());
+  registry.decorate(const AgentId('flashskyai'), [
+    FlashskyaiProviderCapability(storage: homeStorage),
+    FlashskyaiHeadlessCapability(storage: homeStorage),
+    const DefaultMemberConfigInspection(),
+    const FlashskyaiPluginCapability(),
+    const FlashskyaiMcpCapability(),
+  ]);
 
   registry.register(
     GeminiCliTool(

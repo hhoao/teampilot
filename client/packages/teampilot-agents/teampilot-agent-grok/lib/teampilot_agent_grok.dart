@@ -16,3 +16,4 @@ export 'src/capabilities/workspace_base_info.dart';
 export 'src/capabilities/session.dart';
 export 'src/grok_toml.dart';
 export 'src/capabilities/executable.dart';
+export 'src/capabilities/defaults.dart';
