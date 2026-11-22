@@ -896,7 +896,7 @@ final class _RecordingSkillCapability
       '/$skillName';
   @override
   Future<MaterializeResult> materializeSkills({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String configDir,
     required Iterable<SkillContribution> contributions,
     ResourceMaterializer? materializer,

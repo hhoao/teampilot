@@ -14,9 +14,11 @@ class MaterializeResult {
 /// exactly the `desired` refs: removes stale entries, links missing ones, and
 /// leaves correct symlinks untouched (idempotent).
 class ResourceMaterializer {
-  ResourceMaterializer({required AgentWritableFileSystem fs, LinkStrategy? linkStrategy})
-    : _fs = fs,
-      _link = linkStrategy ?? LinkStrategy(fs);
+  ResourceMaterializer({
+    required AgentWritableFileSystem fs,
+    LinkStrategy? linkStrategy,
+  }) : _fs = fs,
+       _link = linkStrategy ?? LinkStrategy(fs);
 
   final AgentWritableFileSystem _fs;
   final LinkStrategy _link;

@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/config_bundle.dart';
 import 'package:teampilot/models/plugin.dart';
@@ -324,7 +325,7 @@ final class _UnsupportedSkillCapability implements SkillCapability {
 
   @override
   Future<MaterializeResult> materializeSkills({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String configDir,
     required Iterable<SkillContribution> contributions,
     ResourceMaterializer? materializer,
