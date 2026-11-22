@@ -52,6 +52,7 @@ import '../codex/codex_tool.dart';
 import '../cursor/cursor_tool.dart';
 import '../flashskyai/flashskyai_tool.dart';
 import '../gemini/capabilities/acp.dart';
+import '../gemini/capabilities/provider_session_home.dart';
 import '../gemini/gemini_tool.dart';
 import '../grok/capabilities/acp.dart';
 import '../grok/capabilities/headless.dart';
@@ -175,6 +176,13 @@ void registerBuiltInCliTools(
       acp: GeminiAcpCapability(credentialSource: geminiEntry?.credentialSource),
     ),
   );
+  // The package tool owns everything whose closure is in the gemini package.
+  // These two still need host types (app member-config model, session-home
+  // contract), so the host attaches them to the same registry entry.
+  registry.decorate(const AgentId('gemini'), const [
+    DefaultMemberConfigInspection(),
+    GeminiSessionHomeMaterializer(),
+  ]);
 
   registry.register(
     GrokCliTool(

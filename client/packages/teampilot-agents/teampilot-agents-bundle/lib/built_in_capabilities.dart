@@ -129,6 +129,8 @@ export 'package:teampilot_agent_flashskyai/teampilot_agent_flashskyai.dart'
 export 'package:teampilot_agent_gemini/teampilot_agent_gemini.dart'
     show
         GeminiAcpCapability,
+        GeminiBootstrapEntry,
+        GeminiCliTool,
         GeminiPromptCapability,
         GeminiAcpTranslator,
         GeminiAiHistoryCapability,
