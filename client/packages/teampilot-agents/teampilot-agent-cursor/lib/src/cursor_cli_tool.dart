@@ -31,6 +31,7 @@ final class CursorCliTool implements CliToolDefinition {
     this.permissionLaunch = const CursorPermissionLaunch(),
     this.userExtraArgs = const UserExtraArgsProvider(),
     this.executable = const CursorExecutableCapability(),
+    this.mcp = const CursorMcpCapability(),
     this.chatInteraction = const CursorChatInteraction(),
     this.runtimeEvents = const CursorChatInteraction(),
     this.aiHistory = const CursorAiHistoryCapability(),

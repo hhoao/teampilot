@@ -59,10 +59,7 @@ final class QoderCliTool implements CliToolDefinition {
        mcp = mcp,
        hookWriter =
            hookWriter ??
-           QoderHookWriter(
-             flavor: flavor,
-             hookSupport: flavor.isCn ? qoderCnHookSupport : qoderHookSupport,
-           ),
+           QoderHookWriter(flavor: flavor, hookSupport: qoderHookSupport),
        workspaceBaseInfo = workspaceBaseInfo,
        launchSecurity = launchSecurity,
        acp = acp ?? QoderAcpCapability(
