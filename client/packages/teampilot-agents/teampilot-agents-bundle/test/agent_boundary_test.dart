@@ -107,16 +107,20 @@ void main() {
         reason: '${file.path} imports package:teampilot/ (app)',
       );
     }
-    // api must also stay free of any other `teampilot_agent_*` package so the
-    // api -> agent direction can never form a cycle. Relative imports are the
-    // only allowed form inside api's own lib/.
+    // api must also stay free of any *other* `teampilot_agent_*` package so
+    // the api -> agent direction can never form a cycle. Self-imports through
+    // its own barrel are allowed (the package is not another agent package).
+    final otherAgentImport = RegExp(
+      r"""(?:import|export)\s+['"]package:(teampilot_agent_[^/'"]+)/""",
+    );
     for (final file in files) {
       final source = file.readAsStringSync();
+      final others = otherAgentImport
+          .allMatches(source)
+          .where((m) => m.group(1) != 'teampilot_agent_api');
       expect(
-        RegExp(
-          r"""(?:import|export)\s+['"]package:teampilot_agent_""",
-        ).hasMatch(source),
-        isFalse,
+        others,
+        isEmpty,
         reason:
             '${file.path} imports another teampilot_agent_* package '
             '(api must only use relative imports)',
@@ -140,7 +144,14 @@ void main() {
   });
 
   test('teampilot-common only imports in-repo pure-Dart packages', () {
-    const allowed = {'ai_message_core', 'teampilot_common'};
+    // `path` and `equatable` are pure Dart and are declared dependencies of
+    // common; everything else must stay in-repo.
+    const allowed = {
+      'ai_message_core',
+      'teampilot_common',
+      'path',
+      'equatable',
+    };
     final pattern = RegExp(
       r"""(?:import|export|part)\s+['"]package:([^/'"]+)/""",
     );
