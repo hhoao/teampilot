@@ -30,7 +30,8 @@ export 'package:teampilot_agent_antigravity/teampilot_agent_antigravity.dart'
         antigravityHookSupport,
         AntigravityTeamBehavior,
         AntigravityChatInteraction,
-        AntigravityTerminalBehavior;
+        AntigravityTerminalBehavior,
+        AntigravityCliTool;
 export 'package:teampilot_agent_claude/teampilot_agent_claude.dart'
     show
         ClaudeAcpBackgroundTranscriptSource,

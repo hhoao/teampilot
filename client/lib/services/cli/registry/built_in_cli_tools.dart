@@ -44,6 +44,7 @@ import 'cli_tool_registry.dart';
 import '../antigravity/antigravity_bootstrap_entry.dart';
 import '../antigravity/antigravity_tool.dart';
 import '../antigravity/capabilities/acp_settings.dart';
+import '../antigravity/capabilities/plugin.dart';
 import '../antigravity/capabilities/provider.dart';
 import '../antigravity/provider/antigravity_models_service.dart';
 import '../claude/claude_tool.dart';
@@ -225,19 +226,18 @@ void registerBuiltInCliTools(
   final antigravityEntry = bootstrap?.entry<AntigravityBootstrapEntry>(
     const AgentId('antigravity'),
   );
-  registry.register(
-    AntigravityCliTool(
-      provider: AntigravityProviderCapability(
-        storage: homeStorage,
-        modelsService: homeStorage == null
-            ? null
-            : AntigravityModelsService(storage: homeStorage),
-      ),
-      acpSettings: AntigravityAcpSettings(
-        installer: antigravityEntry?.acpInstaller,
-      ),
+  registry.register(const AntigravityCliTool());
+  registry.decorate(const AgentId('antigravity'), [
+    AntigravityProviderCapability(
+      storage: homeStorage,
+      modelsService: homeStorage == null
+          ? null
+          : AntigravityModelsService(storage: homeStorage),
     ),
-  );
+    AntigravityAcpSettings(installer: antigravityEntry?.acpInstaller),
+    const DefaultMemberConfigInspection(),
+    const AntigravityPluginCapability(),
+  ]);
   registry.register(
     QoderCliTool(
       flavor: QoderFlavor.global,

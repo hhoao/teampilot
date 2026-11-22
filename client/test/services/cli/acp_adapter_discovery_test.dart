@@ -24,16 +24,14 @@ void main() {
 
   test('locateLocal prefers a managed adapter installed path', () async {
     final registry = CliToolRegistry()
-      ..register(
-        AntigravityCliTool(
-          acpSettings: AntigravityAcpSettings(
-            installer: const _FakeAdapterInstaller(
-              installedPath:
-                  '/data/toolchain/antigravity-acp/agy_acp_server.par',
-            ),
-          ),
+      ..register(const AntigravityCliTool());
+    registry.decorate(const AgentId('antigravity'), [
+      AntigravityAcpSettings(
+        installer: const _FakeAdapterInstaller(
+          installedPath: '/data/toolchain/antigravity-acp/agy_acp_server.par',
         ),
-      );
+      ),
+    ]);
     final discovery = AcpAdapterDiscovery(registry: registry);
     final located = await discovery.locateLocal(
       environment: const {'PATH': '/opt/bin', 'HOME': '/home/u'},
