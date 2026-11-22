@@ -189,3 +189,5 @@ export 'src/resource/link_strategy.dart';
 export 'src/resource/skill_link_name.dart';
 export 'src/resource/resource_materializer.dart';
 export 'src/capabilities/skill_capability.dart';
+export 'src/capabilities/default_skill_capability.dart';
+export 'src/launch/user_extra_args_provider.dart';
