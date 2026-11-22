@@ -1,14 +1,11 @@
 import 'package:flutter/foundation.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show CliBootstrapEntry;
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../storage/home_storage.dart';
-
-/// Marker interface for per-CLI bootstrap entries.
-///
-/// Each CLI directory may define a concrete entry class holding runtime services
-/// (credentials, model catalogs, …) that are injected after the home storage
-/// context is ready.
-abstract interface class CliBootstrapEntry {}
 
 /// Runtime services wired into [CliToolRegistry] after the home storage
 /// context is ready.
