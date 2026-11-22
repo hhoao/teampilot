@@ -6756,3 +6756,80 @@ bootstrap.storage.paths.basePath   // 全 app 都在用 HomeStorage 的扩展面
 
 **推荐 A**：`AgentHomeStorage` 本来就是给包用的，补上 `basePath/home/fs/paths` 是合理的；
 `paths` 只需暴露 `basePath` + `cacheDir` 一类真正被 CLI 用到的字段。
+
+### 89.79 方案 A 落地：端口变胖，但 `tool.dart` 只解锁了 1/10
+
+按 §89.78 方案 A 执行完毕，共四刀：
+
+| 提交 | 内容 |
+|---|---|
+| `665ab93ff` | `AgentHomeStorage` 补 `AgentAppPaths get paths`（当前只有 `basePath`）和 `bool get usesPosixPaths`；`AppPaths implements AgentAppPaths`，`HomeStorage` 两个 getter 加 `@override` |
+| `330aaaa31` | `CliBootstrap` / `CliToolDefinition` / `CliCapability` 进 api；`CliBootstrap.storage` 类型改为 `AgentHomeStorage`；app 三个文件变 facade；`built_in_cli_tools` 用 `storage is HomeStorage` 取回宿主存储 |
+| `e315d89b0` | `DefaultSkillCapability`、`UserExtraArgsProvider`（含 `splitArgs`）进 api |
+| `acf1e677c` | gemini 的 `GeminiCliTool`、`GeminiBootstrapEntry` 进 `teampilot-agent-gemini`；app 两个文件变 facade；`DefaultMemberConfigInspection` 与 `GeminiSessionHomeMaterializer` 仍留 app，经 `CliToolRegistry.decorate` 挂回同一注册项 |
+
+#### 结果与 §89.78 预判的偏差
+
+**"一次解锁 10 个 `tool.dart`" 不成立。** 方案 A 只解决了 `CliBootstrap` 这个共享墙；
+`tool.dart` 能否进包仍按 §89.49 的**闭包判据**：它 import 的每个相对路径目标都必须是
+纯 facade。实测剩余非 facade 依赖：
+
+| CLI | 剩余非 facade 目标数 | 其中共享 | 其中本 CLI 自己的实现 |
+|---|---:|---|---|
+| gemini | 0 | — | — |
+| flashskyai | 6 | member_config | provider / headless / plugin / session_selection_launch / claude 的 mcp |
+| antigravity | 7 | acp_settings / member_config / workspace_base_info | provider / defaults / plugin / acp_settings |
+| codebuddy | 7 | acp_settings / member_config / workspace_base_info | provider / headless / plugin / defaults |
+| grok | 7 | acp_settings / member_config / workspace_base_info | provider / headless / plugin / defaults |
+| qoder | 7 | acp_settings / member_config / workspace_base_info | provider / headless / plugin / defaults |
+| claude | 9 | acp_settings / member_config | provider / headless / plugin / mcp / acp_adapter_installer / session_selection_launch / permission_launch |
+| codex | 10 | acp_settings / member_config | provider / headless / plugin / mcp / skill / acp_adapter_installer / session_selection_launch / permission_launch |
+| cursor | 10 | acp_settings / member_config | provider / headless / plugin / skill / session_lifecycle / terminal_behavior / session_selection_launch / permission_launch |
+| opencode | 12 | acp_settings / member_config | provider / headless / plugin / mcp / skill / model_launch / permission_launch / session_selection_launch / user_extra_args_launch / opencode_hook_writer |
+
+也就是说，`CliBootstrap` 是**必要但不充分**条件。其余 9 个 `tool.dart` 的真正墙是各自
+`provider.dart` / `headless.dart` / `plugin.dart` / `defaults.dart` 这一层（§89.49 列的
+30k 行），以及两个共享文件：
+
+- `registry/capabilities/member_config_inspection_capability.dart`：依赖 app 的
+  `MemberConfigDetail` + `CliToolRegistry`；搬它要先把 `MemberConfigDetail` 下沉并给
+  registry 查找一个端口。
+- `registry/capabilities/acp_settings_capability.dart`：只依赖 api 的
+  `AcpAdapterInstaller` 与 `CliCapability`，可以随时搬。
+
+`workspace_base_info_capability.dart` 的**契约**已在 api，app 文件只剩 SSH 模型适配 helper；
+包内 `tool.dart` 直接 import api 契约即可，不需要搬这个 helper。
+
+#### gemini 的收口方式（其余 CLI 可复用）
+
+gemini 的 `member_config_inspection` 与 `session_home_materializer` 仍需要宿主类型，
+因此不放进包内 definition，由 `registerBuiltInCliTools` 在 `register` 之后立刻：
+
+```dart
+registry.decorate(const AgentId('gemini'), const [
+  DefaultMemberConfigInspection(),
+  GeminiSessionHomeMaterializer(),
+]);
+```
+
+`decorate` 把宿主能力追加到同一个 definition 上，`capability<T>()` 仍能查到；代价是
+这两项在 `capabilities` 序列里从原位置移到末尾（当前无消费者依赖该顺序）。
+其余 9 个 CLI 搬 `tool.dart` 时，同样把宿主专有能力留在 app、用 `decorate` 挂回即可。
+
+#### 验证
+
+- `flutter analyze --no-fatal-infos --no-fatal-warnings`：**0 error**。
+- `test/services/cli/gemini` + `test/services/cli/registry`：**588 passed**。
+- 边界门禁 `agent_boundary_test.dart`：**8/8**（先修正了门禁本身对 api 自引用和
+  common 已声明的 `path` / `equatable` 的误报；`teampilot-common` 的 pubspec 补上 `path`）。
+- 全量 suite：`+12967 ~2 -7`。7 个失败全部在改动前的 `1916ec801` 上原样复现
+  （`plugin_provisioning_chain` ×3、`attention_inbox` ×3、`config_profile_service`
+  的 opencode skill-dir ×1），**无新增失败**。§89.48 记录的"3 个 main 侧确定性失败"
+  已经过时；当前分支的基线是这 7 个。
+
+#### 下一步
+
+1. 共享小墙：`AcpSettingsCapability` 进 api（1 个文件，零宿主类型）。
+2. `member_config_inspection` 的契约/默认实现进 api（需要 `MemberConfigDetail` 下沉 + registry 端口）。
+3. 按 CLI 逐个搬 `provider/headless/plugin/defaults` 闭包；每个 CLI 清零后，它的
+   `tool.dart` 就是一次纯 facade 替换。
