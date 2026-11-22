@@ -181,3 +181,7 @@ export 'src/host/host_login_shell_lookup.dart';
 export 'src/launch/cli_tool_locator.dart';
 export 'src/launch/cli_version_probe.dart';
 export 'src/caps/cli_bootstrap_entry.dart';
+export 'src/resource/resource_kind.dart';
+export 'src/resource/link_strategy.dart';
+export 'src/resource/skill_link_name.dart';
+export 'src/resource/resource_materializer.dart';
