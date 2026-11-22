@@ -179,3 +179,4 @@ export 'src/host/host_interactive_shell_kind.dart';
 export 'src/host/host_one_shot_runner.dart';
 export 'src/host/host_login_shell_lookup.dart';
 export 'src/launch/cli_tool_locator.dart';
+export 'src/launch/cli_version_probe.dart';

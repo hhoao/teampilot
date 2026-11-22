@@ -31,3 +31,5 @@ export 'src/provider/opencode_credential_kind.dart';
 export 'src/provider/opencode_model_namespace.dart';
 export 'src/provider/opencode_provider_settings_resolver.dart';
 export 'src/provider/opencode_credential_materializer.dart';
+export 'src/opencode_bin.dart';
+export 'src/capabilities/executable.dart';
