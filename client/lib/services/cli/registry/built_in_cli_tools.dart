@@ -125,6 +125,7 @@ void registerBuiltInCliTools(
         authSource: claudeEntry?.acpAuthSource,
         locateAdapter: (_) => locateClaudeAcpAdapter(),
       ),
+      headless: ClaudeHeadlessCapability(storage: homeStorage),
     ),
   );
   registry.decorate(const AgentId('claude'), [
@@ -133,7 +134,6 @@ void registerBuiltInCliTools(
       credentials: claudeEntry?.credentialsService,
       storage: homeStorage,
     ),
-    ClaudeHeadlessCapability(storage: homeStorage),
     const DefaultMemberConfigInspection(),
     const ClaudePluginCapability(),
     const ClaudeMcpCapability(),

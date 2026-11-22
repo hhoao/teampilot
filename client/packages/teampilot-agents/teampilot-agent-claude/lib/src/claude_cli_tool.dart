@@ -46,11 +46,13 @@ final class ClaudeCliTool implements CliToolDefinition {
     this.transport = const CliTransportCapability(
       supported: {CliTransport.pty, CliTransport.acp},
     ),
+    this.headless,
     HookCapability? hookWriter,
   }) : hookWriter =
            hookWriter ?? ClaudeFamilyHookWriter(hookSupport: claudeHookSupport);
 
   final HookCapability hookWriter;
+  final HeadlessCapability? headless;
   final CliSessionCapability session;
   final CliExecutableCapability executable;
   final ClaudeTerminalBehavior terminalBehavior;
@@ -100,6 +102,7 @@ final class ClaudeCliTool implements CliToolDefinition {
     prompt,
     hookWriter,
     acp,
+    if (headless != null) headless!,
     transport,
   ];
 }
