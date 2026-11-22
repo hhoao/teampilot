@@ -17,3 +17,4 @@ export 'src/capabilities/session.dart';
 export 'src/grok_toml.dart';
 export 'src/capabilities/executable.dart';
 export 'src/capabilities/defaults.dart';
+export 'src/grok_cli_tool.dart';

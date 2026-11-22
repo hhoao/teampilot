@@ -176,7 +176,8 @@ export 'package:teampilot_agent_grok/teampilot_agent_grok.dart'
         grokHookSupport,
         GrokTeamBehavior,
         GrokChatInteraction,
-        GrokTerminalBehavior;
+        GrokTerminalBehavior,
+        GrokCliTool;
 export 'package:teampilot_agent_opencode/teampilot_agent_opencode.dart'
     show
         OpencodeAcpCapability,

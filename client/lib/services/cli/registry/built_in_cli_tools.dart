@@ -62,6 +62,7 @@ import '../gemini/capabilities/provider_session_home.dart';
 import '../gemini/gemini_tool.dart';
 import '../grok/capabilities/acp.dart';
 import '../grok/capabilities/headless.dart';
+import '../grok/capabilities/plugin.dart';
 import '../grok/capabilities/provider.dart';
 import '../grok/grok_bootstrap_entry.dart';
 import '../grok/grok_tool.dart';
@@ -194,24 +195,29 @@ void registerBuiltInCliTools(
 
   registry.register(
     GrokCliTool(
-      provider: GrokProviderCapability(
-        storage: homeStorage,
-        fallbackCredentialSource: grokEntry?.credentialSource,
-        authority: grokEntry?.authority,
-        adapter: grokEntry?.adapter,
-      ),
-      headless: GrokHeadlessCapability(
-        storage: homeStorage,
-        authority: grokEntry?.authority,
-      ),
-      // Expose the control-plane adapter as a first-class capability so
-      // `auth_required` recovery (acp_runtime_attach) can find it. Formerly
-      // it was only a field on GrokProviderCapability, so capability<T>()
-      // never saw it and recovery was dead code in production.
-      sessionCredential: grokEntry?.adapter,
       acp: GrokAcpCapability(credentialSource: grokEntry?.credentialSource),
     ),
   );
+  // Real runtime assembly injects the control-plane adapter; the pre-configure
+  // registry (launch-arg assembly only) has none. Keep it a first-class
+  // capability so `auth_required` recovery can find it.
+  final grokSessionCredential = grokEntry?.adapter;
+  registry.decorate(const AgentId('grok'), [
+    GrokProviderCapability(
+      storage: homeStorage,
+      fallbackCredentialSource: grokEntry?.credentialSource,
+      authority: grokEntry?.authority,
+      adapter: grokEntry?.adapter,
+    ),
+    GrokHeadlessCapability(
+      storage: homeStorage,
+      authority: grokEntry?.authority,
+    ),
+    const DefaultMemberConfigInspection(),
+    const GrokPluginCapability(),
+    const DefaultAcpSettingsCapability(usesSeparateAdapter: false),
+    if (grokSessionCredential != null) grokSessionCredential,
+  ]);
 
   registry.register(const CodebuddyCliTool());
   registry.decorate(const AgentId('codebuddy'), [
