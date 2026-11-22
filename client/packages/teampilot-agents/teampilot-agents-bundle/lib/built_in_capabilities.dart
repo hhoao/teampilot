@@ -64,7 +64,8 @@ export 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart'
         CodebuddyWorkspaceBaseInfo,
         CodebuddyNativeCommands,
         codebuddyMixedNativeTeamDenyTools,
-        codebuddyMixedLeadExtraDenyTools;
+        codebuddyMixedLeadExtraDenyTools,
+        CodebuddyCliTool;
 export 'package:teampilot_agent_codex/teampilot_agent_codex.dart'
     show
         CodexAcpAuth,

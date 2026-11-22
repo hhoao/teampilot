@@ -20,6 +20,7 @@ import '../claude/capabilities/mcp.dart';
 import '../../../services/cli/gemini/gemini_bootstrap_entry.dart';
 import '../../../services/cli/opencode/capabilities/headless.dart';
 import '../../../services/cli/opencode/opencode_bootstrap_entry.dart';
+import 'capabilities/acp_settings_capability.dart';
 import 'capabilities/member_config_inspection_capability.dart';
 import 'capabilities/acp_capability.dart';
 import 'capabilities/cli_transport_capability.dart';
@@ -49,6 +50,8 @@ import '../antigravity/capabilities/provider.dart';
 import '../antigravity/provider/antigravity_models_service.dart';
 import '../claude/claude_tool.dart';
 import '../codebuddy/codebuddy_tool.dart';
+import '../codebuddy/capabilities/headless.dart';
+import '../codebuddy/capabilities/plugin.dart';
 import '../codebuddy/capabilities/provider.dart';
 import '../codebuddy/provider/codebuddy_models_service.dart';
 import '../codex/codex_tool.dart';
@@ -210,18 +213,19 @@ void registerBuiltInCliTools(
     ),
   );
 
-  registry.register(
-    CodebuddyCliTool(
-      // Provider catalog access needs home storage at launch time; the
-      // pre-configure registry (tests / arg assembly) keeps the const default.
-      provider: CodebuddyProviderCapability(
-        storage: homeStorage,
-        modelsService: homeStorage == null
-            ? null
-            : CodebuddyModelsService(storage: homeStorage),
-      ),
+  registry.register(const CodebuddyCliTool());
+  registry.decorate(const AgentId('codebuddy'), [
+    CodebuddyProviderCapability(
+      storage: homeStorage,
+      modelsService: homeStorage == null
+          ? null
+          : CodebuddyModelsService(storage: homeStorage),
     ),
-  );
+    CodebuddyHeadlessCapability(storage: homeStorage),
+    const DefaultMemberConfigInspection(),
+    const CodebuddyPluginCapability(),
+    const DefaultAcpSettingsCapability(usesSeparateAdapter: false),
+  ]);
 
   final antigravityEntry = bootstrap?.entry<AntigravityBootstrapEntry>(
     const AgentId('antigravity'),
