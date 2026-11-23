@@ -6,6 +6,7 @@ import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.d
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/flashskyai/capabilities/provider.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot_common/agent_id.dart';
@@ -16,7 +17,7 @@ import 'package:teampilot/services/cli/registry/capabilities/provider_session_ho
 void main() {
   setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
   Future<SessionHomeContribution> contribute(
-    FlashskyaiProviderCapability capability,
+    FlashskyaiProviderHost capability,
     ConfigProfileLaunchContext ctx,
   ) => capability.materializeSessionHome(
     sessionHomeContextFromLaunch(ctx, const AgentId('flashskyai')),
@@ -37,9 +38,7 @@ void main() {
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
         storage: fakeHomeStorage(),
       );
-      final capability = FlashskyaiProviderCapability(
-        storage: fakeHomeStorage(),
-      );
+      final capability = FlashskyaiProviderHost(storage: fakeHomeStorage());
       const member = TeamMemberConfig(id: 'm1', name: 'Member', model: 'test');
 
       final scope = resolveLaunchProfileScope(
@@ -94,7 +93,7 @@ void main() {
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       storage: fakeHomeStorage(),
     );
-    final capability = FlashskyaiProviderCapability(storage: fakeHomeStorage());
+    final capability = FlashskyaiProviderHost(storage: fakeHomeStorage());
     const member = TeamMemberConfig(id: 'm1', name: 'Member');
     const team = TeamProfile(
       id: 'team-a',

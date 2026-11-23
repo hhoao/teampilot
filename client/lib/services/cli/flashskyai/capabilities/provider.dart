@@ -1,220 +1,52 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_common/agent_id.dart';
-import 'package:flutter/foundation.dart';
-
 import 'package:teampilot_common/teampilot_common.dart';
+
 import '../../../catalog/catalog_mcp_policy.dart';
 import '../../../io/filesystem.dart';
 import '../../../provider/cross_machine_credential_bridge.dart';
 import '../../../provider/workspace_trust_provisioner.dart';
-import '../../../storage/home_storage.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import '../../registry/cli_tool_registry.dart';
-import '../../registry/config_profile/config_profile_context.dart';
-import '../../registry/prompt/prompt_hub_service.dart';
-import '../../../resource/providers/runtime_event_hook_contribution_provider.dart';
-import '../../../resource/providers/endpoint_hook_contribution_provider.dart';
 import '../../../resource/providers/bus_awareness_hook_contribution_provider.dart';
+import '../../../resource/providers/endpoint_hook_contribution_provider.dart';
 import '../../../resource/providers/extension_hook_contribution_provider.dart';
 import '../../../resource/providers/hook_library_contribution_provider.dart';
 import '../../../resource/providers/managed_hook_contribution_provider.dart';
-import '../provider/flashskyai_live_import.dart';
+import '../../../resource/providers/runtime_event_hook_contribution_provider.dart';
+import '../../../storage/home_storage.dart';
 import '../../registry/capabilities/provider_session_home.dart';
+import '../../registry/cli_tool_registry.dart';
+import '../../registry/config_profile/config_profile_context.dart';
+import '../../registry/prompt/prompt_hub_service.dart';
+import '../provider/flashskyai_live_import.dart';
 
-/// Flashskyai provider 全栈:目录/表单/模型/effort(无凭证概念)。
-final class FlashskyaiProviderCapability extends CatalogModelCapability
-    with PassthroughProviderFormDefaults
-    implements ProviderCapability, SessionHomeMaterializer {
-  const FlashskyaiProviderCapability({this.storage});
+/// Host side of the FlashSkyAI provider: live import, workspace trust and
+/// session-home materialization.
+final class FlashskyaiProviderHost extends FlashskyaiProviderCapability
+    implements SessionHomeMaterializer {
+  FlashskyaiProviderHost({this.storage});
 
   /// Home control-plane storage injected at registry construction; required
   /// for workspace-trust provisioning. Null only for `const`-constructed
   /// capabilities outside the registry (tests).
   final HomeStorage? storage;
 
-  // ---- ProviderCatalogCapability ----
-  @override
-  AgentIdentityRef get catalogCli => const AgentId('flashskyai');
-
-  @override
-  String? get defaultOfficialProviderId => null;
+  static const toolId = FlashskyaiProviderCapability.toolId;
+  static const metadataFileName = FlashskyaiProviderCapability.metadataFileName;
+  static const settingsFileName = FlashskyaiProviderCapability.settingsFileName;
+  static const configDirEnvKey = FlashskyaiProviderCapability.configDirEnvKey;
+  static const sessionHomeDirEnvKey =
+      FlashskyaiProviderCapability.sessionHomeDirEnvKey;
+  static const defaultMetadata = FlashskyaiProviderCapability.defaultMetadata;
+  static const defaultProjectConfig =
+      FlashskyaiProviderCapability.defaultProjectConfig;
 
   @override
   Future<ProviderCatalogSnapshot> loadFromLiveSources(
     ProviderCatalogLoadContext context,
   ) => FlashskyaiLiveImport.loadSnapshot(context);
 
-  // ---- ProviderDisplayCapability ----
-  @override
-  bool get hasModelPanel => true;
-  @override
-  bool get showModelCount => true;
-  @override
-  bool get supportsDelegate => true;
-  @override
-  bool get supportsOAuthCredentials => false;
-  @override
-  bool get usesLlmConfigJsonPreview => true;
-
-  // ---- ProviderFormCapability ----
-  @override
-  List<AppProviderPreset> get presets => FlashskyaiProviderPresets.all;
-
-  @override
-  Map<String, Object?> defaultConfig() => {'provider_type': 'openai'};
-
-  @override
-  Map<String, Object?> normalizeConfig({
-    required String providerId,
-    required Map<String, Object?> config,
-  }) {
-    final rawModels = config['models'];
-    if (rawModels is! Map) return config;
-    final normalizedModels = <String, Object?>{};
-    for (final entry in rawModels.entries) {
-      final key = entry.key.toString();
-      final value = entry.value;
-      if (value is Map) {
-        normalizedModels[key] = {
-          ...Map<String, Object?>.from(value),
-          'provider': providerId,
-        };
-      } else {
-        normalizedModels[key] = value;
-      }
-    }
-    return {...config, 'models': normalizedModels};
-  }
-
-  @override
-  String defaultApiKeyField() => 'api_key';
-
-  // ---- ProviderModelCapability (record semantics) ----
-  @override
-  bool get supportsModelTiers => false;
-
-  @override
-  List<ModelCatalogSource> get catalogSources => const [];
-
-  @override
-  ProviderModelPickerMode pickerMode(AppProviderConfig provider) {
-    if (provider.isOfficial && provider.defaultModel.trim().isEmpty) {
-      return ProviderModelPickerMode.hidden;
-    }
-    return ProviderModelPickerMode.catalogWithCustomEntry;
-  }
-
-  // ---- ProviderModelCapability: live-catalog no-op ----
-  @override
-  Listenable get catalogUpdates => _emptyCatalogUpdates;
-
-  @override
-  Future<void> refreshModelCatalog({
-    required String providerId,
-    AppProviderConfig? provider,
-    String? executable,
-    bool forceRefresh = false,
-  }) async {}
-
-  // ---- Credential concept (flashskyai has none) ----
-  @override
-  bool appliesTo(AppProviderConfig provider) => false;
-
-  @override
-  List<ProviderCredentialActionSpec> actionsFor(AppProviderConfig provider) =>
-      const [];
-
-  @override
-  Future<CredentialProbe> probe(AppProviderConfig provider) async =>
-      CredentialProbe(
-        providerId: provider.id,
-        status: CredentialStatus.missing,
-        credentialPath: '',
-      );
-
-  @override
-  Future<CredentialActionResult> execute({
-    required String providerId,
-    required ProviderCredentialActionKind kind,
-    ProviderCredentialActionInput input = const ProviderCredentialActionInput(),
-  }) async => CredentialActionResult.serviceUnavailable();
-
-  @override
-  bool hidesApiKeyFields(AppProviderConfig provider) => false;
-
-  @override
-  @override
-  bool get supportsCredentialBinding => false;
-
-  @override
-  CredentialBindingKind defaultBinding(AppProviderConfig provider) =>
-      CredentialBindingKind.isolated;
-
-  @override
-  Map<String, Object?> withBinding(
-    Map<String, Object?> config,
-    CredentialBindingKind binding,
-  ) => withCredentialBinding(config, binding);
-
-  // ---- CredentialExportCapability ----
-  @override
-  Future<CredentialFile?> exportCredential({
-    required AgentWritableFileSystem fs,
-    required String basePath,
-    required String home,
-    required AppProviderConfig provider,
-  }) async => null;
-
-  // ---- CliEffortCapability ----
-  @override
-  EffortPickerPlacement teamPickerPlacement() => EffortPickerPlacement.team;
-
-  @override
-  EffortPickerPlacement memberPickerPlacement({AppProviderConfig? provider}) =>
-      EffortPickerPlacement.member;
-
-  @override
-  EffortPickerPlacement providerPickerPlacement(AppProviderConfig provider) =>
-      EffortPickerPlacement.hidden;
-
-  @override
-  bool isApplicable({required String model}) =>
-      ClaudeEffortCatalog.modelSupportsEffort(model);
-
-  @override
-  List<String> effortCandidates({
-    required String model,
-    AppProviderConfig? provider,
-  }) => ClaudeEffortCatalog.levelsForModel(model);
-
-  @override
-  String defaultEffort({required String model, AppProviderConfig? provider}) =>
-      ClaudeEffortCatalog.defaultLevel;
-
-  // ---- Session-home materialization (formerly FlashskyaiConfigProfileCapability) ----
-
-  static const toolId = 'flashskyai';
-  static const metadataFileName = '.flashskyai.json';
-  static const settingsFileName = 'settings.json';
-  static const configDirEnvKey = 'FLASHSKYAI_CONFIG_DIR';
-  static const sessionHomeDirEnvKey = 'FLASHSKYAI_SESSION_HOME_DIR';
-
-  static const defaultMetadata = <String, Object?>{
-    'hasCompletedOnboarding': true,
-    // Follow the embedded terminal's light/dark out of the box (no `/theme`),
-    // resolved from the COLORFGBG we inject at launch. Seed-only: a later user
-    // `/theme` choice is persisted and wins via `{...defaults, ...existing}`.
-    // See ClaudeProviderCapability.defaultMetadata for the rationale.
-    'theme': 'auto',
-  };
-
-  static const defaultProjectConfig = <String, Object?>{
-    'hasTrustDialogAccepted': true,
-    'hasCompletedProjectOnboarding': true,
-    'projectOnboardingSeenCount': 1,
-    'allowedTools': <Object?>[],
-    'mcpServers': <String, Object?>{},
-  };
+  // ---- Session-home materialization ----
 
   static String sessionMetadataFile(
     ConfigProfileDelegate delegate,
@@ -352,7 +184,7 @@ final class FlashskyaiProviderCapability extends CatalogModelCapability
 
   HomeStorage _missingHomeStorage() {
     throw StateError(
-      'FlashskyaiProviderCapability was constructed without HomeStorage; '
+      'FlashskyaiProviderHost was constructed without HomeStorage; '
       'workspace trust provisioning requires storage threaded via '
       'CliBootstrap.',
     );
@@ -741,14 +573,4 @@ final class FlashskyaiProviderCapability extends CatalogModelCapability
       'FLASHSKYAI_CODE_NO_FLICKER': '1',
     };
   }
-}
-
-final _emptyCatalogUpdates = _EmptyListenable();
-
-final class _EmptyListenable implements Listenable {
-  @override
-  void addListener(VoidCallback listener) {}
-
-  @override
-  void removeListener(VoidCallback listener) {}
 }

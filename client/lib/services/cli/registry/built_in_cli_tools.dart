@@ -154,7 +154,7 @@ void registerBuiltInCliTools(
 
   registry.register(const FlashskyaiCliTool());
   registry.decorate(const AgentId('flashskyai'), [
-    FlashskyaiProviderCapability(storage: homeStorage),
+    FlashskyaiProviderHost(storage: homeStorage),
     FlashskyaiHeadlessCapability(storage: homeStorage),
     const DefaultMemberConfigInspection(),
     const FlashskyaiMcpCapability(),
