@@ -6944,3 +6944,51 @@ terminal observation），依赖 `HomeStorage.context` / `AppProviderRepository`
   `app` + `terminal` + `workspace_dnd`：**4560 passed / 4 failed**；这 4 条
   （`plugin_provisioning_chain_test` × 3、`config_profile_service_test` × 1）在基线
   `254591956` 上逐条复现，与本次改动无关。
+
+### 89.82 第二批宿主能力进包：plugin 基础设施 + 8 个 plugin + 3 个 skill + codebuddy headless
+
+§89.81 删掉 app 门面后，包内代码可以直接引用 `teampilot_agent_api` 的共享实现。
+本刀把 plugin/skill/headless 三条链里已经能形成闭包的部分继续下沉：
+
+#### plugin 基础设施进 api
+
+| 文件 | 变化 |
+|---|---|
+| `CliPluginLayout` | 原文件已是 `AgentWritableFileSystem`，只把 app 相对 import 改成 api 相对 import |
+| `CliPluginProvisionCache` | 同上 |
+| `InstalledPluginCatalog` | `AppPaths.pluginsJsonForTeampilotRoot` 改成 `pathContextForDataRoot(root).join(root,'plugins','plugins.json')` |
+| `ClaudeFlavorRegistryWriter` | `Filesystem`→`AgentWritableFileSystem`，`AppPaths.pluginMarketplaceCacheDir` 改成 path context，`appLogger.d`→`AgentLog.current.debug`，`lstat`→`agentLstat` |
+| `PluginBundleResolver` | 纯内存，原样进 api |
+
+#### plugin capability 进包
+
+`claude` / `codebuddy` / `flashskyai` / `qoder` 共用 `ClaudeFlavorRegistryWriter`，
+搬完后各自 definition 直接持有 `const XxxPluginCapability()`；`antigravity` / `grok`
+连 projector 一起进包；`cursor` 连 `CursorPluginRuntimeTree` 一起进包；`codex`
+连 `CodexNativePluginSource` 一起进包。app 的 decorate 列表相应删掉这 8 项。
+
+**opencode plugin 仍未搬**：它的 `provision` 里通过 `CliToolRegistry` 查 opencode 的
+`SkillCapability` 拿 `skillsSubdir`，并直接构造 app 侧的 `OpencodeMcpCapability`；
+这两件都属于 provider/mcp 链，等 provider 端口化后一起搬。
+
+#### skill capability 进包
+
+`CodexSkillCapability`、`CursorSkillCapability`、`OpencodeSkillCapability` 只依赖 api，
+全部进各自包；app/test 的 import 改指 bundle，`built_in_cli_tools` 删掉 3 个 decorate。
+
+#### headless 进包（1/6）
+
+`CodebuddyHeadlessCapability` 已经用 `AgentHeadlessProvisionSupport`，只差
+`CodebuddyAuthStore`（包内、收 `AgentWritableFileSystem`）和
+`CodebuddyProviderSettingsResolver`（包内）；去掉 `Filesystem` cast、app import 后进包。
+claude/flashskyai 仍用 app 的 `AppHeadlessProvisionSupport`（`ConfigProfileInfrastructure`），
+codex/cursor/opencode 仍卡在 `CodexHomeProvisioner` / credentials service / `AppProviderRepository`
+的 `HomeStorage` cast，等 provider 链。
+
+#### 验证
+
+- `flutter analyze`：0 error。
+- 边界门禁：8/8。
+- `skill_capability_test` + `skill_materialization_test` +
+  `codebuddy_capabilities_test`：**39 passed**。
+- 本刀未跑全量 suite（上一刀 §89.80 的全量基线仍有效，新增改动均为等价搬运）。
