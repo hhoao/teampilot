@@ -13,7 +13,6 @@ import '../../../services/cli/codex/capabilities/acp.dart';
 import '../../../services/cli/codex/capabilities/acp_adapter_installer.dart';
 import '../../../services/cli/codex/capabilities/headless.dart';
 import '../../../services/cli/codex/capabilities/mcp.dart';
-import '../../../services/cli/codex/capabilities/plugin.dart';
 import '../../../services/cli/codex/capabilities/skill.dart';
 import '../../../services/cli/codex/provider/codex_models_service.dart';
 import '../../../services/cli/cursor/cursor_bootstrap_entry.dart';
@@ -160,7 +159,6 @@ void registerBuiltInCliTools(
       providerCatalog: catalog,
     ),
     const DefaultMemberConfigInspection(),
-    const CodexPluginCapability(),
     const CodexMcpCapability(),
     const CodexSkillCapability(),
     const DefaultAcpSettingsCapability(
