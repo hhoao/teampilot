@@ -8,7 +8,6 @@ import 'package:flutter_alacritty/flutter_alacritty.dart';
 
 import '../cli/cli_executable_validator.dart';
 import '../cli/preset_resolver.dart';
-import '../cli/cli_invocation.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart' hide RuntimeTarget;
 import '../cli/registry/capabilities/terminal_observation_contributor.dart';
 import '../cli/registry/cli_tool_registry.dart';

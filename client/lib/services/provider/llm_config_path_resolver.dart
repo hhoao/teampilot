@@ -1,6 +1,6 @@
 import 'package:path/path.dart' as p;
 
-import '../cli/cli_invocation.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 enum LlmConfigPathSource { userOverride, defaultPath }
 

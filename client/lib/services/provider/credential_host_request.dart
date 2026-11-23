@@ -1,4 +1,4 @@
-import '../cli/cli_invocation.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../storage/home_storage.dart';
 import '../storage/runtime_context.dart';

@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../host/host_execution_environment.dart';
-import 'cli_invocation.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Pre-flight checks before spawning a PTY for a configured CLI.
 class CliExecutableValidator {
