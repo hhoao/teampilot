@@ -1,3 +1,4 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:path/path.dart' as p;
 
 import '../capabilities/skill.dart';

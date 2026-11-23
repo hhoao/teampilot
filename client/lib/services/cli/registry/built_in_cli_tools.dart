@@ -11,7 +11,6 @@ import '../../../services/cli/codex/codex_bootstrap_entry.dart';
 import '../../../services/cli/codex/capabilities/acp_adapter_installer.dart';
 import '../../../services/cli/codex/capabilities/headless.dart';
 import '../../../services/cli/codex/capabilities/mcp.dart';
-import '../../../services/cli/codex/capabilities/skill.dart';
 import '../../../services/cli/codex/provider/codex_models_service.dart';
 import '../../../services/cli/cursor/cursor_bootstrap_entry.dart';
 import '../../../services/cli/flashskyai/capabilities/headless.dart';
@@ -21,7 +20,6 @@ import '../../../services/cli/opencode/capabilities/headless.dart';
 import '../../../services/cli/opencode/capabilities/mcp.dart';
 import '../../../services/cli/opencode/capabilities/opencode_hook_writer.dart';
 import '../../../services/cli/opencode/capabilities/plugin.dart';
-import '../../../services/cli/opencode/capabilities/skill.dart';
 import '../../../services/cli/opencode/opencode_bootstrap_entry.dart';
 import 'capabilities/acp_settings_capability.dart';
 import 'capabilities/member_config_inspection_capability.dart';
@@ -30,7 +28,6 @@ import '../../../services/cli/claude/capabilities/provider.dart';
 import '../../../services/cli/codex/capabilities/provider.dart';
 import '../../../services/cli/cursor/capabilities/provider.dart';
 import '../../../services/cli/cursor/capabilities/session_lifecycle.dart';
-import '../../../services/cli/cursor/capabilities/skill.dart';
 import '../../../services/cli/cursor/capabilities/terminal_behavior.dart';
 import '../../../services/cli/cursor/capabilities/headless.dart';
 import '../../../services/cli/opencode/capabilities/provider.dart';
@@ -134,7 +131,6 @@ void registerBuiltInCliTools(
     ),
     const DefaultMemberConfigInspection(),
     const CodexMcpCapability(),
-    const CodexSkillCapability(),
     const DefaultAcpSettingsCapability(
       usesSeparateAdapter: true,
       adapterExecutableName: CodexAcpCapability.adapterName,
@@ -152,7 +148,6 @@ void registerBuiltInCliTools(
       providerCatalog: catalog,
     ),
     const OpencodeMcpCapability(),
-    const OpencodeSkillCapability(),
     const OpencodeHookWriter(),
     const OpencodePluginCapability(),
     const DefaultMemberConfigInspection(),
@@ -172,7 +167,6 @@ void registerBuiltInCliTools(
     ),
     const CursorTerminalBehavior(),
     const DefaultMemberConfigInspection(),
-    const CursorSkillCapability(),
     const DefaultAcpSettingsCapability(),
   ]);
 

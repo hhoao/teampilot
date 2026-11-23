@@ -7,6 +7,7 @@ import 'capabilities/executable.dart';
 import 'capabilities/model_launch.dart';
 import 'capabilities/permission_launch.dart';
 import 'capabilities/session.dart';
+import 'capabilities/skill.dart';
 import 'capabilities/plugin.dart';
 import 'capabilities/session_selection_launch.dart';
 import 'capabilities/workspace_base_info.dart';
@@ -39,6 +40,7 @@ final class CodexCliTool implements CliToolDefinition {
     this.runtimeEvents = const CodexChatInteraction(),
     this.aiHistory = const CodexAiHistoryCapability(),
     this.sessionUsage = const CodexSessionUsageCapability(),
+    this.skill = const CodexSkillCapability(),
     this.nativeCommands = const CodexNativeCommands(),
     this.prompt = const CodexPromptCapability(),
     this.hookWriter = const CodexHookWriter(),
@@ -63,6 +65,7 @@ final class CodexCliTool implements CliToolDefinition {
   final RuntimeEventCapability runtimeEvents;
   final CodexAiHistoryCapability aiHistory;
   final SessionUsageCapability sessionUsage;
+  final SkillCapability skill;
   final NativeCommandCapability nativeCommands;
   final PromptCapability prompt;
   final HookCapability hookWriter;
@@ -91,6 +94,7 @@ final class CodexCliTool implements CliToolDefinition {
     chatInteraction,
     runtimeEvents,
     aiHistory,
+    skill,
     sessionUsage,
     nativeCommands,
     prompt,

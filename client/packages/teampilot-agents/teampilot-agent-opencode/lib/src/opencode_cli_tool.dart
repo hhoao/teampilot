@@ -8,6 +8,7 @@ import 'capabilities/executable.dart';
 import 'capabilities/model_launch.dart';
 import 'capabilities/permission_launch.dart';
 import 'capabilities/session.dart';
+import 'capabilities/skill.dart';
 import 'capabilities/session_selection_launch.dart';
 import 'capabilities/standalone_launch.dart';
 import 'capabilities/user_extra_args_launch.dart';
@@ -42,6 +43,7 @@ final class OpencodeCliTool implements CliToolDefinition {
     this.runtimeEvents = const OpencodeChatInteraction(),
     this.aiHistory = const OpencodeAiHistoryCapability(),
     this.sessionUsage = const OpencodeSessionUsageCapability(),
+    this.skill = const OpencodeSkillCapability(),
     this.nativeCommands = const OpencodeNativeCommands(),
     this.prompt = const OpencodePromptCapability(),
     this.acp = const OpencodeAcpCapability(),
@@ -66,6 +68,7 @@ final class OpencodeCliTool implements CliToolDefinition {
   final RuntimeEventCapability runtimeEvents;
   final OpencodeAiHistoryCapability aiHistory;
   final SessionUsageCapability sessionUsage;
+  final SkillCapability skill;
   final NativeCommandCapability nativeCommands;
   final PromptCapability prompt;
   final OpencodeAcpCapability acp;
@@ -94,6 +97,7 @@ final class OpencodeCliTool implements CliToolDefinition {
     chatInteraction,
     runtimeEvents,
     aiHistory,
+    skill,
     sessionUsage,
     nativeCommands,
     prompt,
