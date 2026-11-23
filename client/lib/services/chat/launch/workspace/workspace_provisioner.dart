@@ -1,3 +1,5 @@
+import 'package:teampilot/services/cli/remote_cli_locator.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'dart:async';
 
 import 'package:teampilot_common/agent_id.dart';
@@ -6,7 +8,6 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../utils/logging/logger.dart';
 import '../../../cli/registry/cli_tool_registry.dart';
 import '../../../cli/remote_cli_installer.dart';
-import '../../../cli/remote_cli_locator.dart';
 import '../config_profile_service.dart';
 import 'remote_app_data_materializer.dart';
 import '../../../remote/remember_remote_cli_path.dart';

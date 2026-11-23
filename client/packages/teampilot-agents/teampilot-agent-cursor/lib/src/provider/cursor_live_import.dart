@@ -1,4 +1,6 @@
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import '../provider_presets.dart';
+import '../cursor_auth_artifacts.dart';
+import '../cursor_home_layout.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Scans the user's global Cursor home for a logged-in account.

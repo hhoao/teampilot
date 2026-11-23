@@ -1,3 +1,5 @@
+import 'package:teampilot/services/cli/remote_cli_locator.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
 import '../../models/cli_binary_kind.dart';
@@ -7,7 +9,6 @@ import '../cli/acp_adapter_discovery.dart';
 import '../cli/registry/capabilities/acp_settings_capability.dart';
 import '../cli/registry/cli_tool_registry.dart';
 import '../cli/remote_cli_installer.dart';
-import '../cli/remote_cli_locator.dart';
 import '../ssh/ssh_client_factory.dart';
 import '../ssh/ssh_connection_gate.dart';
 import '../ssh/ssh_storage_io.dart';

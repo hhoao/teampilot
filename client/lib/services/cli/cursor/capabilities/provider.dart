@@ -16,7 +16,6 @@ import '../../../resource/providers/bus_awareness_hook_contribution_provider.dar
 import '../provider/cursor_agent_models_service.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/cursor_home_provisioner.dart';
-import '../provider/cursor_live_import.dart';
 import '../provider/cursor_provider_credentials_service.dart';
 import '../provider/cursor_workspace_trust_provisioner.dart';
 import '../../registry/capabilities/provider_session_home.dart';

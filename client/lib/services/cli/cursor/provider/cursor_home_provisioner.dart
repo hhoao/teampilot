@@ -12,7 +12,6 @@ import '../../registry/prompt/prompt_hub_service.dart';
 import '../../registry/hook/managed_hook_provisioner.dart';
 import '../capabilities/cli_config_merger.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'cursor_cli_config_policy.dart';
 import 'cursor_home_bus_overlay.dart';
 import 'cursor_member_home_passthrough.dart';
 import 'cursor_provider_credentials_service.dart';

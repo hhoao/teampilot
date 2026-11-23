@@ -1,3 +1,5 @@
+import 'package:teampilot/services/cli/remote_cli_locator.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -187,7 +189,6 @@ import '../services/provider_usage/managed_provider_usage_coordinator.dart';
 import '../services/provider_usage/managed_provider_usage_registry.dart';
 import '../services/provider_usage/cli_credential_source.dart';
 import '../services/app/connection_mode_service.dart';
-import '../services/cli/remote_cli_locator.dart';
 import '../cubits/home_connection_cubit.dart';
 import '../services/storage/home_connect_attempt.dart';
 import '../services/storage/home_invalidation_service.dart';

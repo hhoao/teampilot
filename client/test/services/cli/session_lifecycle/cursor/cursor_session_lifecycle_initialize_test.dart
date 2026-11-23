@@ -13,7 +13,6 @@ import 'package:teampilot/services/cli/cursor/capabilities/session_lifecycle_pat
 import 'package:teampilot/services/extension/extension_provisioner.dart';
 import 'package:teampilot/services/host/host_execution_environment.dart';
 import 'package:teampilot/services/io/filesystem.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_cli_config_policy.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 import '../../../../support/in_memory_filesystem.dart';

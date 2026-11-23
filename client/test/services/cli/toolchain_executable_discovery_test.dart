@@ -1,3 +1,4 @@
+import 'package:teampilot/services/cli/remote_cli_locator.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';

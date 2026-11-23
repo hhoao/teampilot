@@ -1,6 +1,6 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/codex/provider/codex_managed_hook_overlay.dart';
 
 void main() {
   group('CodexManagedHookOverlay', () {

@@ -1,8 +1,8 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/flashskyai/capabilities/cli_locator.dart';
 
 void main() {
   test('locate returns native path from PATH lookup', () async {

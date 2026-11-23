@@ -1,3 +1,4 @@
+import 'package:teampilot/services/cli/remote_cli_locator.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/cli_binary_kind.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';

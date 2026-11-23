@@ -1,3 +1,5 @@
+import 'package:teampilot/services/cli/remote_cli_locator.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -9,7 +11,6 @@ import 'package:shared_ui/shared_ui.dart';
 import '../../../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../chat/runtime/pty/ssh_pty_transport.dart';
-import '../../remote_cli_locator.dart';
 import '../../../ssh/ssh_client_factory.dart';
 import '../../../ssh/ssh_member_session.dart';
 import 'antigravity_login_dialog.dart';

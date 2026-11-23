@@ -1,3 +1,5 @@
+import 'package:teampilot/services/cli/remote_cli_locator.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -12,7 +14,6 @@ import '../../models/install_job/install_job_key.dart';
 import '../../models/session_preferences.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/app/connection_mode_service.dart';
-import '../../services/cli/remote_cli_locator.dart';
 import '../../services/cli/toolchain_executable_discovery.dart';
 import '../../services/install/install_job_enqueue.dart';
 import '../../services/install/install_job_keys.dart';

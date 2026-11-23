@@ -35,3 +35,5 @@ export 'src/cursor_cli_tool.dart';
 export 'src/cursor_plugin_runtime_tree.dart';
 export 'src/capabilities/plugin.dart';
 export 'src/capabilities/skill.dart';
+export 'src/provider/cursor_cli_config_policy.dart';
+export 'src/provider/cursor_live_import.dart';

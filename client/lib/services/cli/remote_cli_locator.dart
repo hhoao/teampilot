@@ -1,3 +1,4 @@
+import 'package:teampilot/services/cli/remote_cli_locator.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert';
 

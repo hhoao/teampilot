@@ -9,7 +9,6 @@ import '../../../provider/credential_process_result.dart';
 import '../../../provider/provider_credential_host_runner.dart';
 import '../../../storage/home_storage.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'cursor_cli_config_policy.dart';
 
 class CursorProviderCredentialsService {
   CursorProviderCredentialsService({

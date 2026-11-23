@@ -19,7 +19,6 @@ import '../../../resource/providers/bus_awareness_hook_contribution_provider.dar
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/codex_home_provisioner.dart';
 import '../provider/codex_live_import.dart';
-import '../provider/codex_managed_hook_overlay.dart';
 import '../provider/codex_provider_credentials_service.dart';
 import '../../../provider/api_model_catalog_service.dart';
 import '../../registry/capabilities/provider_session_home.dart';

@@ -1,7 +1,8 @@
+import 'package:teampilot/services/cli/remote_cli_locator.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_common/agent_id.dart';
 import '../../utils/logging/logger.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'remote_cli_locator.dart';
 
 /// Performs the actual install of [cli] on the work machine over its transport,
 /// reporting progress. Returns the absolute remote executable path the install

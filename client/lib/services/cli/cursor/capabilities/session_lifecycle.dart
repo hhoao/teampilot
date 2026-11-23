@@ -8,7 +8,6 @@ import 'package:path/path.dart' as p;
 import '../../../../utils/logging/logger.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../../io/filesystem.dart';
-import '../provider/cursor_cli_config_policy.dart';
 import '../provider/cursor_home_provisioner.dart';
 import '../provider/cursor_member_home_passthrough.dart';
 import '../provider/cursor_provider_credentials_service.dart';
