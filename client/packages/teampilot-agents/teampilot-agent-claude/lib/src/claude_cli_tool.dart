@@ -7,6 +7,7 @@ import 'capabilities/executable.dart';
 import 'capabilities/model_launch.dart';
 import 'capabilities/permission_launch.dart';
 import 'capabilities/prompt_launch.dart';
+import 'capabilities/plugin.dart';
 import 'capabilities/session.dart';
 import 'capabilities/session_selection_launch.dart';
 import 'capabilities/workspace_base_info.dart';
@@ -35,6 +36,7 @@ final class ClaudeCliTool implements CliToolDefinition {
     this.session = const ClaudeCliSessionCapability(),
     this.executable = const ClaudeExecutableCapability(),
     this.terminalBehavior = const ClaudeTerminalBehavior(),
+    this.plugin = const ClaudePluginCapability(),
     this.chatInteraction = const ClaudeChatInteraction(),
     this.runtimeEvents = const ClaudeChatInteraction(),
     this.aiHistory = const ClaudeAiHistoryCapability(),
@@ -56,6 +58,7 @@ final class ClaudeCliTool implements CliToolDefinition {
   final CliSessionCapability session;
   final CliExecutableCapability executable;
   final ClaudeTerminalBehavior terminalBehavior;
+  final PluginCapability plugin;
   final TeamBehaviorCapability teamBehavior;
   final ClaudeSessionSelectionLaunch sessionSelection;
   final ClaudeWorkspaceBaseInfo workspaceBaseInfo;
@@ -93,6 +96,7 @@ final class ClaudeCliTool implements CliToolDefinition {
     executable,
     session,
     terminalBehavior,
+    plugin,
     chatInteraction,
     runtimeEvents,
     aiHistory,

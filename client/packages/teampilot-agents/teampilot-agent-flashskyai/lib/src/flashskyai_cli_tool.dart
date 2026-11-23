@@ -6,6 +6,7 @@ import 'capabilities/executable.dart';
 import 'capabilities/model_launch.dart';
 import 'capabilities/permission_launch.dart';
 import 'capabilities/prompt_launch.dart';
+import 'capabilities/plugin.dart';
 import 'capabilities/session.dart';
 import 'capabilities/session_selection_launch.dart';
 import 'capabilities/workspace_base_info.dart';
@@ -34,6 +35,7 @@ final class FlashskyaiCliTool implements CliToolDefinition {
     this.session = const FlashskyaiCliSessionCapability(),
     this.executable = const FlashskyaiExecutableCapability(),
     this.terminalBehavior = const FlashskyaiTerminalBehavior(),
+    this.plugin = const FlashskyaiPluginCapability(),
     this.chatInteraction = const FlashskyaiChatInteraction(),
     this.runtimeEvents = const FlashskyaiChatInteraction(),
     this.aiHistory = const FlashskyaiAiHistoryCapability(),
@@ -49,6 +51,7 @@ final class FlashskyaiCliTool implements CliToolDefinition {
   final CliSessionCapability session;
   final CliExecutableCapability executable;
   final FlashskyaiTerminalBehavior terminalBehavior;
+  final PluginCapability plugin;
   final TeamBehaviorCapability teamBehavior;
   final FlashskyaiSessionSelectionLaunch sessionSelection;
   final FlashskyaiWorkspaceBaseInfo workspaceBaseInfo;
@@ -85,6 +88,7 @@ final class FlashskyaiCliTool implements CliToolDefinition {
     executable,
     session,
     terminalBehavior,
+    plugin,
     chatInteraction,
     runtimeEvents,
     aiHistory,

@@ -62,7 +62,6 @@ import '../antigravity/provider/antigravity_models_service.dart';
 import '../claude/claude_tool.dart';
 import '../codebuddy/codebuddy_tool.dart';
 import '../codebuddy/capabilities/headless.dart';
-import '../codebuddy/capabilities/plugin.dart';
 import '../codebuddy/capabilities/provider.dart';
 import '../codebuddy/provider/codebuddy_models_service.dart';
 import '../codex/codex_tool.dart';
@@ -79,7 +78,6 @@ import '../grok/grok_bootstrap_entry.dart';
 import '../grok/grok_tool.dart';
 import '../opencode/opencode_tool.dart';
 import '../qoder/capabilities/headless.dart';
-import '../qoder/capabilities/plugin.dart';
 import '../qoder/capabilities/provider.dart';
 import '../qoder/provider/qoder_models_service.dart';
 import '../qoder/qoder_flavor.dart';
@@ -135,7 +133,6 @@ void registerBuiltInCliTools(
       storage: homeStorage,
     ),
     const DefaultMemberConfigInspection(),
-    const ClaudePluginCapability(),
     const ClaudeMcpCapability(),
     const DefaultAcpSettingsCapability(
       usesSeparateAdapter: true,
@@ -216,7 +213,6 @@ void registerBuiltInCliTools(
     FlashskyaiProviderCapability(storage: homeStorage),
     FlashskyaiHeadlessCapability(storage: homeStorage),
     const DefaultMemberConfigInspection(),
-    const FlashskyaiPluginCapability(),
     const FlashskyaiMcpCapability(),
   ]);
 
@@ -271,7 +267,6 @@ void registerBuiltInCliTools(
     ),
     CodebuddyHeadlessCapability(storage: homeStorage),
     const DefaultMemberConfigInspection(),
-    const CodebuddyPluginCapability(),
     const DefaultAcpSettingsCapability(usesSeparateAdapter: false),
   ]);
 
@@ -312,7 +307,6 @@ void registerBuiltInCliTools(
       providerCatalog: catalog,
     ),
     const DefaultMemberConfigInspection(),
-    const QoderPluginCapability(),
     const DefaultAcpSettingsCapability(usesSeparateAdapter: false),
   ]);
   registry.register(QoderCliTool(flavor: QoderFlavor.cn));
@@ -336,7 +330,6 @@ void registerBuiltInCliTools(
       providerCatalog: catalog,
     ),
     const DefaultMemberConfigInspection(),
-    const QoderPluginCapability(),
     const DefaultAcpSettingsCapability(usesSeparateAdapter: false),
   ]);
 

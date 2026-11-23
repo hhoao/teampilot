@@ -14,3 +14,4 @@ export 'src/provider/codebuddy_auth_store.dart';
 export 'src/capabilities/executable.dart';
 export 'src/capabilities/defaults.dart';
 export 'src/codebuddy_cli_tool.dart';
+export 'src/capabilities/plugin.dart';

@@ -6,6 +6,7 @@ import 'ai_history_capability.dart';
 import 'capabilities/defaults.dart';
 import 'capabilities/executable.dart';
 import 'capabilities/executable_cn.dart';
+import 'capabilities/plugin.dart';
 import 'capabilities/session.dart';
 import 'hook_support.dart';
 import 'hook_writer.dart';
@@ -25,6 +26,7 @@ final class QoderCliTool implements CliToolDefinition {
     CliExecutableCapability? executable,
     CliSessionCapability session = const QoderCliSessionCapability(),
     QoderTerminalBehavior terminalBehavior = const QoderTerminalBehavior(),
+    QoderPluginCapability plugin = const QoderPluginCapability(),
     QoderChatInteraction chatInteraction = const QoderChatInteraction(),
     QoderChatInteraction runtimeEvents = const QoderChatInteraction(),
     SkillCapability skill = const DefaultSkillCapability(),
@@ -47,6 +49,7 @@ final class QoderCliTool implements CliToolDefinition {
        executable = executable ?? qoderExecutableForFlavor(flavor),
        session = session,
        terminalBehavior = terminalBehavior,
+       plugin = plugin,
        chatInteraction = chatInteraction,
        runtimeEvents = runtimeEvents,
        skill = skill,
@@ -74,6 +77,7 @@ final class QoderCliTool implements CliToolDefinition {
   final CliExecutableCapability executable;
   final TeamBehaviorCapability teamBehavior;
   final TerminalBehaviorCapability terminalBehavior;
+  final PluginCapability plugin;
   final ChatInteractionCapability chatInteraction;
   final RuntimeEventCapability runtimeEvents;
   final SkillCapability skill;
@@ -101,6 +105,7 @@ final class QoderCliTool implements CliToolDefinition {
     session,
     teamBehavior,
     terminalBehavior,
+    plugin,
     chatInteraction,
     runtimeEvents,
     skill,

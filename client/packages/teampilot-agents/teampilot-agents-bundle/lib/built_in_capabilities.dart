@@ -48,7 +48,8 @@ export 'package:teampilot_agent_claude/teampilot_agent_claude.dart'
         claudeHookSupport,
         ClaudeSessionSelectionLaunch,
         ClaudePermissionLaunch,
-        ClaudeCliTool;
+        ClaudeCliTool,
+        ClaudePluginCapability;
 export 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart'
     show
         CodebuddyAcpCapability,
@@ -66,7 +67,8 @@ export 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart'
         CodebuddyNativeCommands,
         codebuddyMixedNativeTeamDenyTools,
         codebuddyMixedLeadExtraDenyTools,
-        CodebuddyCliTool;
+        CodebuddyCliTool,
+        CodebuddyPluginCapability;
 export 'package:teampilot_agent_codex/teampilot_agent_codex.dart'
     show
         CodexAcpAuth,
@@ -148,7 +150,8 @@ export 'package:teampilot_agent_flashskyai/teampilot_agent_flashskyai.dart'
         flashskyaiStopIdleScriptForHttp,
         mergeFlashskyaiStopIdleHook,
         FlashskyaiSessionSelectionLaunch,
-        FlashskyaiCliTool;
+        FlashskyaiCliTool,
+        FlashskyaiPluginCapability;
 export 'package:teampilot_agent_gemini/teampilot_agent_gemini.dart'
     show
         GeminiAcpCapability,
@@ -246,6 +249,7 @@ export 'package:teampilot_agent_qoder/teampilot_agent_qoder.dart'
         QoderNativeCommands,
         qoderMixedNativeTeamDenyTools,
         qoderMixedLeadExtraDenyTools,
-        QoderCliTool;
+        QoderCliTool,
+        QoderPluginCapability;
 export 'package:teampilot_agent_qoder_cn/teampilot_agent_qoder_cn.dart'
     show qoderCnHookSupport;

@@ -5,6 +5,7 @@ import 'acp.dart';
 import 'ai_history_capability.dart';
 import 'capabilities/defaults.dart';
 import 'capabilities/executable.dart';
+import 'capabilities/plugin.dart';
 import 'capabilities/session.dart';
 import 'hook_writer.dart';
 import 'mcp.dart';
@@ -22,6 +23,7 @@ final class CodebuddyCliTool implements CliToolDefinition {
     this.executable = const CodebuddyExecutableCapability(),
     this.session = const CodebuddyCliSessionCapability(),
     this.terminalBehavior = const CodebuddyTerminalBehavior(),
+    this.plugin = const CodebuddyPluginCapability(),
     this.chatInteraction = const CodebuddyChatInteraction(),
     this.runtimeEvents = const CodebuddyChatInteraction(),
     this.skill = const DefaultSkillCapability(),
@@ -44,6 +46,7 @@ final class CodebuddyCliTool implements CliToolDefinition {
   final CliExecutableCapability executable;
   final TeamBehaviorCapability teamBehavior;
   final TerminalBehaviorCapability terminalBehavior;
+  final PluginCapability plugin;
   final ChatInteractionCapability chatInteraction;
   final RuntimeEventCapability runtimeEvents;
   final SkillCapability skill;
@@ -71,6 +74,7 @@ final class CodebuddyCliTool implements CliToolDefinition {
     session,
     teamBehavior,
     terminalBehavior,
+    plugin,
     chatInteraction,
     runtimeEvents,
     skill,
