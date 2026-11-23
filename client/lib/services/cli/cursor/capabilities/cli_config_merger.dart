@@ -1,6 +1,5 @@
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../../catalog/catalog_mcp_policy.dart';
-import '../../../ssh/mcp/session_ssh_mcp_policy.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Pure helpers for session warm-tier `cli-config.base.json` and per-member merge.

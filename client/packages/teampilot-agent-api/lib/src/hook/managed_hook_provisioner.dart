@@ -1,8 +1,6 @@
 import 'package:path/path.dart' as p;
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../../utils/logging/logger.dart';
-import '../../../io/filesystem.dart';
 
 /// 共享 managed-hooks 装配服务：统一 writer 渲染 + 脚本落盘 + 警告日志。
 ///
@@ -30,7 +28,7 @@ final class ManagedHookProvisioner {
     this.targetOverride,
   });
 
-  final Filesystem fs;
+  final AgentWritableFileSystem fs;
 
   /// `(dir, fileName) → 落盘路径`：默认目标 =
   /// `joinWork(ctx.hooksDir, fileName)`。
@@ -63,7 +61,7 @@ final class ManagedHookProvisioner {
     final prefix = logPrefix;
     if (prefix != null) {
       for (final warning in result.warnings) {
-        appLogger.d('$prefix $warning');
+        AgentLog.current.debug('$prefix $warning');
       }
     }
     return result;

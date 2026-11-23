@@ -8,7 +8,6 @@ import 'package:teampilot/services/catalog/catalog_mcp_policy.dart';
 import 'package:teampilot/services/catalog/modules/skill_catalog_tools.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/ssh/mcp/session_ssh_mcp_policy.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 
 void main() {

@@ -1,5 +1,5 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/ssh/mcp/session_ssh_mcp_policy.dart';
 
 void main() {
   test('claudeAllowEntries lists ssh tools', () {

@@ -4,12 +4,10 @@ import 'package:teampilot_common/agent_id.dart';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../catalog/catalog_mcp_policy.dart';
-import '../../../ssh/mcp/session_ssh_mcp_policy.dart';
 import '../../../io/filesystem.dart';
 import '../../registry/capabilities/workspace_base_info_capability.dart';
 import '../../registry/cli_tool_registry.dart';
 import '../../registry/prompt/prompt_hub_service.dart';
-import '../../registry/hook/managed_hook_provisioner.dart';
 import '../capabilities/cli_config_merger.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'cursor_home_bus_overlay.dart';

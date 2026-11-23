@@ -203,3 +203,5 @@ export 'src/extension_settings_hook.dart';
 export 'src/resource/user_hook_contribution_provider.dart';
 export 'src/session_home/session_home_context.dart';
 export 'src/session_home/session_home_delegate.dart';
+export 'src/ssh/session_ssh_mcp_policy.dart';
+export 'src/hook/managed_hook_provisioner.dart';

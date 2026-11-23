@@ -7,7 +7,6 @@ import 'package:teampilot_common/teampilot_common.dart';
 import '../cli/registry/cli_tool_registry.dart';
 import '../cli/registry/config_profile/config_profile_context.dart';
 import '../host/host_execution_environment.dart';
-import '../cli/registry/hook/managed_hook_provisioner.dart';
 import '../io/filesystem.dart';
 import 'assemblers/mcp_assembler.dart';
 import 'assemblers/prompt_assembler.dart';

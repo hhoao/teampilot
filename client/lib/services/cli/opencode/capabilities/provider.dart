@@ -12,7 +12,6 @@ import '../../../storage/runtime_context.dart';
 import '../../../chat/team_bus/mcp/bus_bridge_locator.dart';
 import '../../registry/cli_tool_registry.dart';
 import '../../registry/config_profile/config_profile_context.dart';
-import '../../registry/hook/managed_hook_provisioner.dart';
 import '../../registry/prompt/prompt_hub_service.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/opencode_models_service.dart';

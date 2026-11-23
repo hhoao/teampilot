@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 
 import 'package:teampilot_common/teampilot_common.dart';
 import '../../../catalog/catalog_mcp_policy.dart';
-import '../../../ssh/mcp/session_ssh_mcp_policy.dart';
 import '../../../io/filesystem.dart';
 import '../../../provider/cross_machine_credential_bridge.dart';
 import '../../../provider/workspace_trust_provisioner.dart';
@@ -12,7 +11,6 @@ import '../../../storage/home_storage.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../registry/cli_tool_registry.dart';
 import '../../registry/config_profile/config_profile_context.dart';
-import '../../registry/hook/managed_hook_provisioner.dart';
 import '../../registry/prompt/prompt_hub_service.dart';
 import '../../../resource/providers/runtime_event_hook_contribution_provider.dart';
 import '../../../resource/providers/endpoint_hook_contribution_provider.dart';
