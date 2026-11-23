@@ -7153,3 +7153,46 @@ antigravity/qoder 的同类拆分在本次尝试中暴露了 header 内私有类
 （`_AntigravityAuthMode`、`_positiveInt`、`_authStore`）被 host body 复用的问题；
 为保证树始终绿色，先回滚这两次半成品，按 codebuddy 的“先复制私有声明到 host、
 再切 marker”的方式逐个继续。
+
+### 89.88 antigravity/qoder 的 provider 拆分 + SessionHomeMaterializer 进 api
+
+按 §89.87 的 codebuddy 模式继续，不再回滚半成品：
+
+| CLI | package capability | app host |
+|---|---|---|
+| antigravity | `teampilot-agent-antigravity/src/provider/antigravity_provider.dart` + `antigravity_auth_mode.dart` | `lib/services/cli/antigravity/capabilities/provider.dart`（settings/acp 落盘、本地/SSH 登录） |
+| qoder / qoder-cn | `teampilot-agent-qoder/src/provider/qoder_provider.dart` + `qoder_model_catalog.dart` | `lib/services/cli/qoder/capabilities/provider.dart`（settings 落盘、`.auth` 播种、登录、表单字段） |
+
+app 侧这两个文件从 499/635 行降到 225/265 行；package 侧分别 258+62 / 381+76 行。
+qoder 的 global 与 cn 共用同一个 package capability，`QoderFlavor` 仍然是构造参数。
+
+新增/调整的端口与类型：
+
+| 项 | 位置 | 说明 |
+|---|---|---|
+| `ProviderFormSectionHost` | api `provider/provider_hosts.dart` | qoder 的 effort/context-window 字段仍由 app widget（l10n/shared_ui）渲染，capability 只委托 |
+| `AntigravityAuthMode` / `resolveAntigravityAuthMode` | antigravity package | 公开判定，capability 的 `appliesTo`/`hidesApiKeyFields` 与 host 的 settings 写入共用，避免复制私有 enum 后漂移 |
+| `QoderModelCatalog` / `QoderFormExtraKeys` | qoder package | 从 app provider 文件原样移入；`_positiveInt` 在 host 保留私有副本 |
+
+拆 qoder 的 `buildExtraSection` 时发现 app widget 依赖 l10n/shared_ui，故不搬 widget，
+只新增上面的 form host 端口；能力元数据仍全部在 package。
+
+**修掉 codebuddy 拆分留下的空洞。** `SessionHomeMaterializer` 原本是 app 的接口，
+委派型 capability 不再实现它；launch 链 `capability<SessionHomeMaterializer>` 取不到时
+会抛 `No session-home materializer`。该接口只依赖 api 类型，已移入
+`provider_hosts.dart`，codebuddy/antigravity/qoder 三个 capability 直接 `implements`。
+grok 的 capability 之前也只有同名方法而没有实现接口（同样的潜在失败），一并补上。
+`provider_form_registration_test.dart` 新增 “every provider CLI exposes a
+session-home materializer”，把这条契约钉在 registry 层。
+
+#### 验证
+
+- `flutter analyze`：0 error；antigravity / qoder / codebuddy / agent-api 包各自
+  analyze 无新增 error（仅剩迁移前的 info/warning）。
+- `test/services/cli/antigravity` **112 passed**；`qoder` **105 passed**；
+  `codebuddy` **56 passed**。
+- `test/services/cli/registry` + `cli_tool_registry_test` **591 passed**（含新增断言）；
+  `test/services/cli/grok` **62 passed**。
+- `test/services/provider/config_profile_service_test` + `test/services/cli/config_profile`
+  **100 passed**。
+- 全量 suite：`+12970 ~2 -3`；3 条 attention 基线失败（与 §89.85 同源），无新增失败。
