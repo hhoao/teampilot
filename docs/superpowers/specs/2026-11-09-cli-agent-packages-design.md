@@ -7069,3 +7069,34 @@ provider capability 本身仍依赖 `SessionHomeContext`（app 的 `ConfigProfil
 搬到 api 需要先把 `ConfigProfilePaths.fs` 从 `Filesystem` 放宽到
 `AgentWritableFileSystem`，会一次影响 20+ 个 app 调用点；本次试验验证了这条边界，
 留作独立的端口化任务。
+
+### 89.85 SessionHomeContext 进 api：先拆出可移植路径契约
+
+provider capability 的最后一道墙是 `SessionHomeContext`：它持有 app 的
+`ConfigProfilePaths` / `ConfigProfileDelegate`，而这两个接口的 `fs` 是 app
+`Filesystem`。直接把 `fs` 改成 `AgentWritableFileSystem` 会一次炸 20+ 个 app
+调用点，所以本刀采用「新增可移植接口 + app 侧协变实现」：
+
+| 类型 | 位置 | 说明 |
+|---|---|---|
+| `SessionHomePaths` | api（原有 `launch/session_home_paths.dart`） | `basePath/home/fs/pathContext/layout`，`fs` 是 `AgentWritableFileSystem` |
+| `SessionHomeDelegate` | api（新） | 继承 `SessionHomePaths` + `PromptPathDelegate`，含 settings/hook/extension/host-env 方法 |
+| `SessionHomeContext` / `SessionHomeContribution` | api（新） | 字段改用 `SessionHomePaths` / `SessionHomeDelegate` |
+| `ConfigProfilePaths` / `ConfigProfileDelegate` | app | 分别 `implements SessionHomePaths` / `SessionHomeDelegate`，`Filesystem get fs` 是协变返回 |
+| `ExtensionSettingsHook` / `UserHookContributionProvider` | api | 原本是 app 类型，被 portable delegate/context 引用 |
+
+app 的 `provider_session_home.dart` 保留 `sessionHomeContextFromLaunch`
+（它需要 app `ConfigProfileLaunchContext`），只把 `SessionHomeContext` 本体换成 api 类型。
+
+provider capability 仍留在 app，临时用
+`ctx.paths as ConfigProfileDelegate` / `ctx.catalog as ConfigProfilePaths` 的 cast
+保持行为；下一步要把这些 cast 换成对 app helper 签名的 `Ag­entWritableFileSystem`
+放宽，才能把 provider capability 本体搬走。这不是语义改动，是纯类型放宽。
+
+#### 验证
+
+- `flutter analyze`：0 error。
+- 边界门禁：8/8。
+- `test/services/provider` + skill + plugin：**482 passed**。
+- 全量 suite：`+12964 ~2 -4`；其中 3 条 attention 基线失败 + 1 条
+  `git_registry_team_hub_source_test` 的加载瞬态（单独重跑 5 passed），无新增实质失败。
