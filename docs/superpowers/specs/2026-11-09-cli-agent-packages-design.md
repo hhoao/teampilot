@@ -6992,3 +6992,18 @@ codex/cursor/opencode 仍卡在 `CodexHomeProvisioner` / credentials service / `
 - `skill_capability_test` + `skill_materialization_test` +
   `codebuddy_capabilities_test`：**39 passed**。
 - 本刀未跑全量 suite（上一刀 §89.80 的全量基线仍有效，新增改动均为等价搬运）。
+
+#### 89.82.1 opencode plugin/mcp 收口（plugin 墙 9/9）
+
+opencode 的 plugin 不经过 `ClaudeFlavorRegistryWriter`，但依赖两件 app 侧实现：
+
+1. `CliToolRegistry` 查 `SkillCapability.skillsSubdir` —— opencode 恒为 `'skills'`，
+   直接写常量，去掉 registry 查找；
+2. `OpencodeMcpCapability` —— 只依赖 `opencode.json` 文件名与纯函数
+   `opencodeMcpServersOf` / `withOpencodeMcpServers`，把文件名内联、
+   `OpencodeSharedPluginDeps` 一起进包后即可搬。
+
+结果：9 个 CLI 的 `plugin.dart` 全部在包内；`OpencodeSharedPluginDeps` 进包后，
+app 的 opencode provider 改为从 bundle 取。验证：
+`opencode_plugin_provisioner_test` + `mcp_config_writers_test` +
+`opencode_shared_plugin_deps_test` **28 passed**。
