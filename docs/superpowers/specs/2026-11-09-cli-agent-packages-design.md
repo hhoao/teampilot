@@ -7100,3 +7100,27 @@ provider capability 仍留在 app，临时用
 - `test/services/provider` + skill + plugin：**482 passed**。
 - 全量 suite：`+12964 ~2 -4`；其中 3 条 attention 基线失败 + 1 条
   `git_registry_team_hub_source_test` 的加载瞬态（单独重跑 5 passed），无新增实质失败。
+
+### 89.86 最后一层可搬运的共享服务
+
+`ManagedHookProvisioner`（5 个 provider 的 hook 落盘）和 `SessionSshMcpPolicy`
+（纯常量）进 api；前者用 `AgentWritableFileSystem` + `AgentLog`。
+至此 `lib/services/cli/<cli>/` 剩余非 facade 文件：
+
+| CLI | 剩余 | 性质 |
+|---|---:|---|
+| antigravity | 6 | provider / plugin 已走，剩登录、模型服务、acp installer |
+| claude | 12 | provider 本体、headless、mcp、credentials service、登录 |
+| codebuddy | 2 | provider 本体、登录 dialog |
+| codex | 16 | provider 本体、headless、mcp、home provisioner、credentials |
+| cursor | 15 | provider 本体、session lifecycle、terminal behavior、headless |
+| flashskyai | 7 | provider 本体、headless、plugin/live import |
+| gemini | 1 | session-home materializer |
+| grok | 5 | provider 本体、headless、credential adapter、登录 |
+| opencode | 7 | provider 本体、headless、hook writer |
+| qoder | 4 | provider 本体、headless、登录 |
+
+这些剩余文件都直接持有宿主服务（`HomeStorage`、`AppProviderRepository`、登录 UI、
+`SessionLifecycle`、terminal observation），不是 definition 闭包。provider 本体要进包，
+需要把 app helper 的 `fs` 参数从 `Filesystem` 放宽到 `AgentWritableFileSystem`，
+并给登录 dialog 建 UI port；这是后续独立的端口化批次，不是机械搬迁。
