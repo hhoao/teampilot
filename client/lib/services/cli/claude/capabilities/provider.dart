@@ -458,8 +458,8 @@ final class ClaudeProviderCapability extends CatalogModelCapability
   Future<SessionHomeContribution> materializeSessionHome(
     SessionHomeContext ctx,
   ) async {
-    final delegate = ctx.paths;
-    final catalog = ctx.catalog;
+    final delegate = ctx.paths as ConfigProfileDelegate;
+    final catalog = ctx.catalog as ConfigProfilePaths;
     final scope = ctx.scope;
     final workingDirectory = ctx.workingDirectory ?? '';
     final team = ctx.team;

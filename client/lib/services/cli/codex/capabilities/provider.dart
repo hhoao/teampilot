@@ -348,7 +348,7 @@ final class CodexProviderCapability extends CatalogModelCapability
   Future<SessionHomeContribution> materializeSessionHome(
     SessionHomeContext ctx,
   ) async {
-    final paths = ctx.paths;
+    final paths = ctx.paths as ConfigProfileDelegate;
     final codexHome = paths.sessionToolDir(
       ctx.scope.workspaceId,
       ctx.scope.sessionId,
@@ -380,7 +380,7 @@ final class CodexProviderCapability extends CatalogModelCapability
     }
 
     final resolver = _codexResolver(
-      ctx.catalog,
+      ctx.catalog as ConfigProfilePaths,
       storage: storage ?? _missingHomeStorage(),
     );
     AppProviderConfig? provider;
@@ -398,7 +398,7 @@ final class CodexProviderCapability extends CatalogModelCapability
             '';
       }
       provider = await resolver.findById(fromMember);
-      provider ??= await _resolveSoleCodexProvider(ctx.catalog);
+      provider ??= await _resolveSoleCodexProvider(ctx.catalog as ConfigProfilePaths);
     }
 
     if (provider == null) {
@@ -479,7 +479,7 @@ final class CodexProviderCapability extends CatalogModelCapability
         if (ctx.crossMachine && isOfficialCodexOAuthProvider(provider)) {
           await CrossMachineCredentialBridge.materializeCodexAuth(
             storage: storage ?? _missingHomeStorage(),
-            catalog: ctx.catalog,
+            catalog: ctx.catalog as ConfigProfilePaths,
             work: paths,
             providerId: provider.id,
           );

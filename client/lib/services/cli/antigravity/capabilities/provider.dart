@@ -1,3 +1,4 @@
+import '../../registry/config_profile/config_profile_context.dart';
 import '../../../provider/provider_catalog_access.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
@@ -297,7 +298,7 @@ final class AntigravityProviderCapability extends CatalogModelCapability
   Future<SessionHomeContribution> materializeSessionHome(
     SessionHomeContext ctx,
   ) async {
-    final paths = ctx.paths;
+    final paths = ctx.paths as ConfigProfileDelegate;
     final fs = paths.fs;
     final pc = paths.pathContext;
     final toolDir = paths.sessionToolDir(
@@ -408,7 +409,7 @@ final class AntigravityProviderCapability extends CatalogModelCapability
     final home = storage;
     if (home == null) return null;
     final resolver = AntigravityProviderSettingsResolver(
-      catalog: providerCatalogRepository(ctx.catalog, storage: home),
+      catalog: providerCatalogRepository(ctx.catalog as ConfigProfilePaths, storage: home),
     );
     final team = ctx.team;
     if (team != null) {

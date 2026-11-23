@@ -62,7 +62,7 @@ abstract interface class ConfigProfilePaths implements SessionHomePaths {
 
 /// Shared profile I/O, extension settings hooks, and team-lead scripts.
 abstract interface class ConfigProfileDelegate
-    implements ConfigProfilePaths, PromptPathDelegate {
+    implements ConfigProfilePaths, SessionHomeDelegate, PromptPathDelegate {
   Future<Map<String, Object?>> readMetadataFile(
     String path,
     Map<String, Object?> defaults,

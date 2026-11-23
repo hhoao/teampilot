@@ -195,7 +195,7 @@ final class GrokCredentialAdapter implements SessionCredentialCapability {
     return '${uri.scheme}://${uri.host}:${uri.port}';
   }
 
-  static void _restrict(Filesystem fs, String path, {bool executable = false}) {
+  static void _restrict(AgentWritableFileSystem fs, String path, {bool executable = false}) {
     if (Platform.isWindows) return;
     try {
       if (!File(path).existsSync()) return;

@@ -1,3 +1,4 @@
+import '../../registry/config_profile/config_profile_context.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:io' show Platform;
 
@@ -463,7 +464,7 @@ final class QoderProviderCapability extends CatalogModelCapability
   Future<SessionHomeContribution> materializeSessionHome(
     SessionHomeContext ctx,
   ) async {
-    final delegate = ctx.paths;
+    final delegate = ctx.paths as ConfigProfileDelegate;
     final configDir = delegate.sessionToolDir(
       ctx.scope.workspaceId,
       ctx.scope.sessionId,
@@ -539,15 +540,15 @@ final class QoderProviderCapability extends CatalogModelCapability
   }) async {
     final source = await store.authSourceDir(providerId);
     if (source == null) return false;
-    final targetDir = ctx.paths.joinWork(configDir, '.auth');
-    final fs = ctx.paths.fs;
+    final targetDir = (ctx.paths as ConfigProfileDelegate).joinWork(configDir, '.auth');
+    final fs = (ctx.paths as ConfigProfileDelegate).fs;
     await ensureWorkDir(fs, targetDir);
     for (final name in const [
       QoderAuthStore.userFileName,
       QoderAuthStore.machineIdFileName,
     ]) {
       final from = store.pathContext.join(source, name);
-      final to = ctx.paths.joinWork(targetDir, name);
+      final to = (ctx.paths as ConfigProfileDelegate).joinWork(targetDir, name);
       if (fs is OverlayFilesystem) {
         // Staged into the tar with mode 0600.
         await fs.copyFilePrivate(from, to);
@@ -566,8 +567,8 @@ final class QoderProviderCapability extends CatalogModelCapability
     if (home == null) return null;
     final resolver = QoderProviderSettingsResolver(
       catalog: AppProviderRepository(
-        basePath: ctx.catalog.basePath,
-        fs: ctx.catalog.fs,
+        basePath: (ctx.catalog as ConfigProfilePaths).basePath,
+        fs: (ctx.catalog as ConfigProfilePaths).fs,
         storage: home,
       ),
       cli: flavor.cli.agentId,

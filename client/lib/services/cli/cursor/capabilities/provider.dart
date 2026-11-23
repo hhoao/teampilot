@@ -1,3 +1,4 @@
+import '../../registry/config_profile/config_profile_context.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
@@ -313,7 +314,7 @@ final class CursorProviderCapability extends CatalogModelCapability
   Future<SessionHomeContribution> _materializeSimpleHome(
     SessionHomeContext ctx,
   ) async {
-    final paths = ctx.paths;
+    final paths = ctx.paths as ConfigProfileDelegate;
     final warnings = <String>[];
     // Isolate under a fake `$HOME` (like mixed mode) so cursor reads the
     // session's `~/.cursor` — plugins/MCP/skills are materialized there.
@@ -355,7 +356,7 @@ final class CursorProviderCapability extends CatalogModelCapability
         final copied =
             await CrossMachineCredentialBridge.materializeCursorCredential(
               storage: storage ?? _missingHomeStorage(),
-              catalog: ctx.catalog,
+              catalog: ctx.catalog as ConfigProfilePaths,
               work: paths,
               providerId: providerId,
             );
@@ -435,7 +436,7 @@ final class CursorProviderCapability extends CatalogModelCapability
   ) async {
     final resolver = CursorProviderSettingsResolver(
       catalog: providerCatalogRepository(
-        ctx.catalog,
+        ctx.catalog as ConfigProfilePaths,
         storage: storage ?? _missingHomeStorage(),
       ),
     );
@@ -451,7 +452,7 @@ final class CursorProviderCapability extends CatalogModelCapability
     if (provider != null) return provider;
 
     final providers = await providerCatalogRepository(
-      ctx.catalog,
+      ctx.catalog as ConfigProfilePaths,
       storage: storage ?? _missingHomeStorage(),
     ).loadProviders(const AgentId('cursor'));
     if (providers.length == 1) return providers.first;
@@ -461,7 +462,7 @@ final class CursorProviderCapability extends CatalogModelCapability
   Future<SessionHomeContribution> _materializeTeamHome(
     SessionHomeContext ctx,
   ) async {
-    final paths = ctx.paths;
+    final paths = ctx.paths as ConfigProfileDelegate;
     final cursorDir = paths.sessionToolDir(
       ctx.scope.workspaceId,
       ctx.scope.sessionId,
@@ -502,7 +503,7 @@ final class CursorProviderCapability extends CatalogModelCapability
       if (team != null) {
         final resolver = CursorProviderSettingsResolver(
           catalog: providerCatalogRepository(
-            ctx.catalog,
+            ctx.catalog as ConfigProfilePaths,
             storage: storage ?? _missingHomeStorage(),
           ),
         );
@@ -518,7 +519,7 @@ final class CursorProviderCapability extends CatalogModelCapability
             final copied =
                 await CrossMachineCredentialBridge.materializeCursorCredential(
                   storage: storage ?? _missingHomeStorage(),
-                  catalog: ctx.catalog,
+                  catalog: ctx.catalog as ConfigProfilePaths,
                   work: paths,
                   providerId: providerId,
                 );
@@ -564,12 +565,12 @@ final class CursorProviderCapability extends CatalogModelCapability
           ],
         );
         await CursorHomeProvisioner(
-          fs: ctx.paths.fs,
-          layout: CursorHomeLayout(pathContext: ctx.paths.fs.pathContext),
+          fs: (ctx.paths as ConfigProfileDelegate).fs,
+          layout: CursorHomeLayout(pathContext: (ctx.paths as ConfigProfileDelegate).fs.pathContext),
         ).writeHooks(
           memberHome: agentHome,
           entries: assembledHooks.entries,
-          runner: ctx.paths.hostEnvironmentForProvision().scriptRunner,
+          runner: (ctx.paths as ConfigProfileDelegate).hostEnvironmentForProvision().scriptRunner,
         );
       }
 
@@ -625,8 +626,8 @@ final class CursorProviderCapability extends CatalogModelCapability
     ];
     if (directories.isNotEmpty) {
       await WorkspaceTrustProvisioner(
-        layout: ctx.paths.layout,
-        fs: ctx.paths.fs,
+        layout: (ctx.paths as ConfigProfileDelegate).layout,
+        fs: (ctx.paths as ConfigProfileDelegate).fs,
         storage: storage ?? _missingHomeStorage(),
       ).provisionWorkspace(
         workspaceId: ctx.scope.workspaceId,
@@ -635,7 +636,7 @@ final class CursorProviderCapability extends CatalogModelCapability
       );
     }
     await CursorWorkspaceTrustProvisioner(
-      fs: ctx.paths.fs,
+      fs: (ctx.paths as ConfigProfileDelegate).fs,
       usesPosixPaths: storage?.usesPosixPaths ?? false,
     ).provisionLaunchWorkspaces(
       homeRoot: homeRoot,

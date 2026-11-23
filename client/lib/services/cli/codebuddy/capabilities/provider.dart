@@ -381,7 +381,7 @@ final class CodebuddyProviderCapability extends CatalogModelCapability
   Future<SessionHomeContribution> materializeSessionHome(
     SessionHomeContext ctx,
   ) async {
-    final delegate = ctx.paths;
+    final delegate = ctx.paths as ConfigProfileDelegate;
     final configDir = delegate.sessionToolDir(
       ctx.scope.workspaceId,
       ctx.scope.sessionId,
@@ -455,8 +455,8 @@ final class CodebuddyProviderCapability extends CatalogModelCapability
     if (home == null) return null;
     final resolver = CodebuddyProviderSettingsResolver(
       catalog: AppProviderRepository(
-        basePath: ctx.catalog.basePath,
-        fs: ctx.catalog.fs,
+        basePath: (ctx.catalog as ConfigProfilePaths).basePath,
+        fs: (ctx.catalog as ConfigProfilePaths).fs,
         storage: home,
       ),
     );

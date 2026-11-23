@@ -1,5 +1,6 @@
 import '../../models/extension_manifest.dart';
 import '../../models/mcp_server.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart' show ExtensionSettingsHook;
 import '../host/script_file_hook_provisioner.dart';
 import 'effect/settings_hook_effect_applier.dart';
 import 'extension_detector.dart';
@@ -9,24 +10,6 @@ import 'extension_detector.dart';
 typedef HookProvisionerFactory =
     ScriptFileHookProvisioner Function(String scriptAsset);
 
-/// One enabled extension's `settings-hook` effect, materialized for render:
-/// owning extension id, event (manifest `config.event`), matcher (manifest
-/// `config.matcher`) and the provisioned hook command (script written under
-/// the member tool dir). The extension id disambiguates hook entry ids across
-/// extensions sharing an event (collision-safe glue script names).
-class ExtensionSettingsHook {
-  const ExtensionSettingsHook({
-    required this.extensionId,
-    required this.event,
-    required this.matcher,
-    required this.command,
-  });
-
-  final String extensionId;
-  final String event;
-  final String matcher;
-  final String command;
-}
 
 /// Orchestrates enabled extension manifests: surfaces readiness warnings and
 /// applies `settings-hook` effects into a settings map. The seam that replaces

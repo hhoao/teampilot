@@ -199,3 +199,7 @@ export 'src/plugin/installed_plugin_catalog.dart';
 export 'src/plugin/claude_flavor_registry_writer.dart';
 export 'src/plugin/plugin_bundle_resolver.dart';
 export 'src/models/imported_provider_id.dart';
+export 'src/extension_settings_hook.dart';
+export 'src/resource/user_hook_contribution_provider.dart';
+export 'src/session_home/session_home_context.dart';
+export 'src/session_home/session_home_delegate.dart';

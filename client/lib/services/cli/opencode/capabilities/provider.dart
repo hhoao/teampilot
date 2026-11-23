@@ -374,7 +374,7 @@ final class OpencodeProviderCapability extends CatalogModelCapability
   Future<SessionHomeContribution> materializeSessionHome(
     SessionHomeContext ctx,
   ) async {
-    final paths = ctx.paths;
+    final paths = ctx.paths as ConfigProfileDelegate;
     final opencodeDir = paths.sessionToolDir(
       ctx.scope.workspaceId,
       ctx.scope.sessionId,
@@ -394,8 +394,8 @@ final class OpencodeProviderCapability extends CatalogModelCapability
     try {
       final depsSw = Stopwatch()..start();
       await OpencodeSharedPluginDeps(
-        layout: ctx.catalog.layout,
-        fs: ctx.catalog.fs,
+        layout: (ctx.catalog as ConfigProfilePaths).layout,
+        fs: (ctx.catalog as ConfigProfilePaths).fs,
       ).ensureSharedInstalled();
       appLogger.d(
         '[session-launch] opencode ensure-shared-plugin-deps '
@@ -422,7 +422,7 @@ final class OpencodeProviderCapability extends CatalogModelCapability
 
     if (team != null) {
       launchProvider = await _resolver(
-        ctx.catalog,
+        ctx.catalog as ConfigProfilePaths,
       ).resolveForLaunch(team: team, member: member);
       if (launchProvider == null) {
         warnings.add('opencode_provider_missing');
@@ -430,7 +430,7 @@ final class OpencodeProviderCapability extends CatalogModelCapability
     } else if (ctx.isSimple) {
       final required =
           member ?? (throw StateError('Simple launch requires plan.member'));
-      final resolver = _resolver(ctx.catalog);
+      final resolver = _resolver(ctx.catalog as ConfigProfilePaths);
       var fromMember = required.provider.trim();
       if (fromMember.isEmpty) {
         fromMember =
@@ -636,7 +636,7 @@ final class OpencodeProviderCapability extends CatalogModelCapability
         OpencodeCredentialKindResolver.needsCredential(launchProvider) &&
         ctx.crossMachine) {
       final copied = await CrossMachineCredentialBridge.materializeOpencodeAuth(
-        catalog: ctx.catalog,
+        catalog: ctx.catalog as ConfigProfilePaths,
         work: paths,
         provider: launchProvider,
       );

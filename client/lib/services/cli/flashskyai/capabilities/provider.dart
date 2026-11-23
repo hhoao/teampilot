@@ -232,7 +232,7 @@ final class FlashskyaiProviderCapability extends CatalogModelCapability
   Future<SessionHomeContribution> materializeSessionHome(
     SessionHomeContext ctx,
   ) async {
-    final delegate = ctx.paths;
+    final delegate = ctx.paths as ConfigProfileDelegate;
     final scope = ctx.scope;
     final workingDirectory = ctx.workingDirectory ?? '';
     final warnings = <String>[];
@@ -255,7 +255,7 @@ final class FlashskyaiProviderCapability extends CatalogModelCapability
     if (ctx.crossMachine) {
       final copied =
           await CrossMachineCredentialBridge.materializeFlashskyaiLlmConfig(
-            catalog: ctx.catalog,
+            catalog: ctx.catalog as ConfigProfilePaths,
             work: delegate,
           );
       if (!copied) {

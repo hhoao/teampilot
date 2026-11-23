@@ -351,7 +351,7 @@ final class GrokProviderCapability extends CatalogModelCapability
   Future<SessionHomeContribution> materializeSessionHome(
     SessionHomeContext ctx,
   ) async {
-    final delegate = ctx.paths;
+    final delegate = ctx.paths as ConfigProfileDelegate;
     // Must equal GrokCredentialAdapter's session-home dir: the adapter returns
     // `GROK_HOME` from its own computation, and config.toml written anywhere
     // else would be invisible to the agent.
@@ -452,8 +452,8 @@ final class GrokProviderCapability extends CatalogModelCapability
     if (home == null) return null;
     final resolver = GrokProviderSettingsResolver(
       catalog: AppProviderRepository(
-        basePath: ctx.catalog.basePath,
-        fs: ctx.catalog.fs,
+        basePath: (ctx.catalog as ConfigProfilePaths).basePath,
+        fs: (ctx.catalog as ConfigProfilePaths).fs,
         storage: home,
       ),
     );
