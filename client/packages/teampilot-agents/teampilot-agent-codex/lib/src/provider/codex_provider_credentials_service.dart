@@ -1,36 +1,31 @@
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
-import '../../../io/filesystem.dart';
-import '../../../chat/launch/connect/launch_command_builder.dart';
-import '../../../provider/credential_host_request.dart';
-import '../../../provider/credential_process_result.dart';
-import '../../../provider/provider_credential_host_runner.dart';
-import '../../../storage/home_storage.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+
+import 'codex_auth_artifacts.dart';
 
 class CodexProviderCredentialsService {
   CodexProviderCredentialsService({
-    required HomeStorage storage,
-    required Filesystem fs,
+    required AgentHomeStorage storage,
+    required AgentWritableFileSystem fs,
     required String basePath,
     this.codexExecutable = 'codex',
     String? Function()? resolveCodexExecutable,
-    ProviderCredentialHostRunner? hostRunner,
+    AgentCredentialHost? hostRunner,
   }) : _storage = storage,
        _fs = fs,
        _basePath = basePath.trim(),
        _resolveCodexExecutable = resolveCodexExecutable,
        _hostRunner = hostRunner;
 
-  final HomeStorage _storage;
-  final Filesystem _fs;
+  final AgentHomeStorage _storage;
+  final AgentWritableFileSystem _fs;
   final String _basePath;
   final String codexExecutable;
   final String? Function()? _resolveCodexExecutable;
-  final ProviderCredentialHostRunner? _hostRunner;
+  final AgentCredentialHost? _hostRunner;
 
   String providerDir(String providerId) =>
       _fs.pathContext.join(_basePath, 'providers', 'codex', providerId.trim());
@@ -137,10 +132,7 @@ class CodexProviderCredentialsService {
   }) {
     var codexHome = providerDir(providerId);
     if (useWslPaths) {
-      codexHome = LaunchCommandBuilder.normalizePathForCli(
-        codexHome,
-        useWslPaths: true,
-      );
+      codexHome = normalizePathForCli(codexHome, useWslPaths: true);
     }
     return {'CODEX_HOME': codexHome};
   }
@@ -151,9 +143,11 @@ class CodexProviderCredentialsService {
     return codexExecutable;
   }
 
-  ProviderCredentialHostRunner get _runner =>
+  AgentCredentialHost get _host =>
       _hostRunner ??
-      ProviderCredentialHostRunner.forHomeStorage(storage: _storage);
+      (throw StateError(
+        'CodexProviderCredentialsService requires an AgentCredentialHost',
+      ));
 
   Future<HostRunResult> _runCodex(
     List<String> subcommand, {
@@ -162,23 +156,19 @@ class CodexProviderCredentialsService {
     Map<String, String> platformEnv = const {},
   }) async {
     final preferencePath = _resolvedCodexExecutable();
-    final request = CredentialHostRequest.build(
+    final host = _host;
+    final request = host.buildRequest(
       preferencePath: preferencePath,
-      subcommand: subcommand,
-      storage: _storage,
+      arguments: subcommand,
       environment: {
         ...platformEnv,
         ...loginEnvironment(
           providerId,
-          useWslPaths: CredentialHostRequest.usePosixCliPaths(
-            preferencePath,
-            storage: _storage,
-          ),
+          useWslPaths: host.usePosixCliPaths(preferencePath),
         ),
       },
     );
-    final runner = _runner;
-    return login ? runner.runLogin(request) : runner.run(request);
+    return login ? host.runLogin(request) : host.run(request);
   }
 
   Future<CredentialActionResult> runAuthLogin(

@@ -6,12 +6,13 @@ import '../storage/home_storage.dart';
 
 /// App implementation of [AgentCredentialHost] over the home runtime plane.
 final class AgentCredentialHostAdapter implements AgentCredentialHost {
-  AgentCredentialHostAdapter({required this.storage});
+  AgentCredentialHostAdapter({required this.storage, this.runner});
 
   final HomeStorage storage;
+  final ProviderCredentialHostRunner? runner;
 
   ProviderCredentialHostRunner get _runner =>
-      ProviderCredentialHostRunner.forHomeStorage(storage: storage);
+      runner ?? ProviderCredentialHostRunner.forHomeStorage(storage: storage);
 
   @override
   HostRunRequest buildRequest({
@@ -43,4 +44,8 @@ final class AgentCredentialHostAdapter implements AgentCredentialHost {
   @override
   Future<HostRunResult> runLogin(HostRunRequest request) =>
       _runner.runLogin(request);
+
+  @override
+  bool usePosixCliPaths(String preferencePath) =>
+      CredentialHostRequest.usePosixCliPaths(preferencePath, storage: storage);
 }

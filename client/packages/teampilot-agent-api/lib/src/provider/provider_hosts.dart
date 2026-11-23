@@ -28,6 +28,9 @@ abstract interface class AgentCredentialHost {
   Future<HostRunResult> run(HostRunRequest request);
 
   Future<HostRunResult> runLogin(HostRunRequest request);
+
+  /// Whether login env paths must use POSIX form (WSL/SSH CLI).
+  bool usePosixCliPaths(String preferencePath);
 }
 
 /// Renders a member's session-home files for one CLI.

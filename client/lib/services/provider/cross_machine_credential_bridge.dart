@@ -6,7 +6,7 @@ import '../chat/launch/staging/manifest/work_plane_paths.dart';
 import '../provider/credential_binding.dart';
 import '../cli/claude/provider/claude_provider_credentials_service.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import '../cli/codex/provider/codex_provider_credentials_service.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../cli/cursor/provider/cursor_provider_credentials_service.dart';
 import '../storage/home_storage.dart';
 import 'provider_catalog_access.dart';

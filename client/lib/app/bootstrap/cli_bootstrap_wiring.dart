@@ -1,3 +1,4 @@
+import '../../services/provider/agent_credential_host_adapter.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -11,7 +12,7 @@ import '../../services/cli/antigravity/capabilities/acp_adapter_installer.dart';
 import '../../services/cli/claude/claude_bootstrap_entry.dart';
 import '../../services/cli/claude/provider/claude_provider_credentials_service.dart';
 import '../../services/cli/codex/codex_bootstrap_entry.dart';
-import '../../services/cli/codex/provider/codex_provider_credentials_service.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../services/cli/cursor/cursor_bootstrap_entry.dart';
 import '../../services/cli/cursor/provider/cursor_agent_models_service.dart';
 import '../../services/cli/cursor/provider/cursor_provider_credentials_service.dart';
@@ -79,7 +80,10 @@ void wireCliBootstrap({
     basePath: homeStorage.paths.basePath,
     resolveCodexExecutable: () =>
         sessionPreferencesCubit.resolveExecutable(const AgentId('codex')),
-    hostRunner: credentialHostRunner,
+    hostRunner: AgentCredentialHostAdapter(
+      storage: homeStorage,
+      runner: credentialHostRunner,
+    ),
   );
   final opencodeModelsService = OpencodeModelsService(storage: homeStorage);
 

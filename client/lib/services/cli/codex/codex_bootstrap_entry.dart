@@ -2,7 +2,7 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../provider/api_model_catalog_service.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'provider/codex_provider_credentials_service.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 final class CodexBootstrapEntry implements CliBootstrapEntry {
   const CodexBootstrapEntry({

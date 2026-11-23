@@ -7,7 +7,7 @@ import 'package:meta/meta.dart';
 import '../utils/logging/logger.dart';
 
 import '../services/cli/claude/provider/claude_provider_credentials_service.dart';
-import '../services/cli/codex/provider/codex_provider_credentials_service.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../services/cli/cursor/provider/cursor_provider_credentials_service.dart';
 import '../services/io/filesystem.dart';
 import '../services/cli/claude/provider_persistence.dart';

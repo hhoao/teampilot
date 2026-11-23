@@ -5,7 +5,6 @@ import 'dart:io';
 import 'package:teampilot_common/teampilot_common.dart';
 import '../../../io/filesystem.dart';
 import '../../../provider/credential_host_request.dart';
-import '../../../provider/credential_process_result.dart';
 import '../../../provider/provider_credential_host_runner.dart';
 import '../../../storage/home_storage.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';

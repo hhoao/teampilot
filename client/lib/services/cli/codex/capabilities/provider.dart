@@ -20,7 +20,7 @@ import '../../registry/config_profile/config_profile_context.dart';
 import '../../registry/prompt/prompt_hub_service.dart';
 import '../provider/codex_home_provisioner.dart';
 import '../provider/codex_live_import.dart';
-import '../provider/codex_provider_credentials_service.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 /// Model catalogs for Codex: the `/models` endpoint for API-key providers,
 /// the CLI's own `debug models` catalog for account (OAuth) rows, then the

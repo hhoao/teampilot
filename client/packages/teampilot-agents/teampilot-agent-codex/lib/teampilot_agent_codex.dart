@@ -37,3 +37,4 @@ export 'src/capabilities/skill.dart';
 export 'src/provider/codex_models_service.dart';
 export 'src/provider/codex_managed_hook_overlay.dart';
 export 'src/provider/codex_proxy_launch_auth.dart';
+export 'src/provider/codex_provider_credentials_service.dart';
