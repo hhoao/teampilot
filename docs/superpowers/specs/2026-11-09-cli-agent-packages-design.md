@@ -7035,3 +7035,35 @@ provider capability
 下一步应先把 `ConfigProfilePaths/Delegate` 的 `fs` 参数从 `Filesystem` 放宽到
 `AgentWritableFileSystem`（§89.65 的公共类型问题），再搬 `SessionHomeContext`；
 否则会像本次试验一样一次触发 20+ 个 app 调用点的类型错误。
+
+### 89.84 provider 前置层第二批 + lstat 语义修复
+
+继续把 provider capability 的纯前置层搬进包：
+
+| 文件 | 包 |
+|---|---|
+| `codex_managed_hook_overlay` / `codex_proxy_launch_auth` | codex |
+| `cursor_cli_config_policy` / `cursor_live_import` / `cursor_workspace_warm_tier` | cursor |
+| `flashskyai/capabilities/cli_locator` | flashskyai |
+| `opencode_live_import` | opencode |
+| `sanitizeImportedProviderId` | api（codex/opencode 共用） |
+
+这批文件原本通过 bundle 跨包取 `CursorSkillCapability`、`OpencodeDataLayout`、
+`CodexTomlParser` 等，搬动后改成包内相对 import；`opencode_live_import` 不再依赖
+codex 包里的 sanitizer。
+
+#### lstat 语义
+
+`ClaudeFlavorRegistryWriter` 搬进 api 时把 `fs.lstat` 改成了 `agentLstat`。
+`agentLstat` 对只实现 `AgentWritableFileSystem` 的 app `Filesystem` 会退化成 `stat`，
+导致“预置 marketplace symlink 不应被复制覆盖”的测试失败。修复：
+`agentLstat` 在 symlink port 不可用时，用 dynamic 调后端 `lstat`（有则用、无则 catch），
+保留原来的 symlink 语义。`claude_flavor_registry_writer_test` 3 passed。
+
+#### 剩余
+
+provider capability 本身仍依赖 `SessionHomeContext`（app 的 `ConfigProfileDelegate` /
+`ConfigProfilePaths`）、`AppProviderRepository` 和登录 UI。把 `SessionHomeContext`
+搬到 api 需要先把 `ConfigProfilePaths.fs` 从 `Filesystem` 放宽到
+`AgentWritableFileSystem`，会一次影响 20+ 个 app 调用点；本次试验验证了这条边界，
+留作独立的端口化任务。
