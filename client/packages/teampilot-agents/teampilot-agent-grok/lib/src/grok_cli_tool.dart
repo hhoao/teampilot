@@ -5,6 +5,7 @@ import 'acp.dart';
 import 'ai_history_capability.dart';
 import 'capabilities/defaults.dart';
 import 'capabilities/executable.dart';
+import 'capabilities/plugin.dart';
 import 'capabilities/session.dart';
 import 'capabilities/workspace_base_info.dart';
 import 'hook_writer.dart';
@@ -25,6 +26,7 @@ final class GrokCliTool implements CliToolDefinition {
     this.executable = const GrokExecutableCapability(),
     this.session = const GrokCliSessionCapability(),
     this.terminalBehavior = const GrokTerminalBehavior(),
+    this.plugin = const GrokPluginCapability(),
     this.chatInteraction = const GrokChatInteraction(),
     this.runtimeEvents = const GrokChatInteraction(),
     this.skill = const DefaultSkillCapability(),
@@ -47,6 +49,7 @@ final class GrokCliTool implements CliToolDefinition {
   final CliExecutableCapability executable;
   final CliSessionCapability session;
   final TerminalBehaviorCapability terminalBehavior;
+  final PluginCapability plugin;
   final ChatInteractionCapability chatInteraction;
   final RuntimeEventCapability runtimeEvents;
   final SkillCapability skill;
@@ -74,6 +77,7 @@ final class GrokCliTool implements CliToolDefinition {
     session,
     teamBehavior,
     terminalBehavior,
+    plugin,
     chatInteraction,
     runtimeEvents,
     skill,

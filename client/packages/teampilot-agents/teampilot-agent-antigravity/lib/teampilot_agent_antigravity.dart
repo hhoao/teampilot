@@ -16,3 +16,5 @@ export 'src/capabilities/session.dart';
 export 'src/capabilities/executable.dart';
 export 'src/capabilities/defaults.dart';
 export 'src/antigravity_cli_tool.dart';
+export 'src/plugin_projector.dart';
+export 'src/capabilities/plugin.dart';

@@ -197,3 +197,4 @@ export 'src/plugin/cli_plugin_layout.dart';
 export 'src/plugin/cli_plugin_provision_cache.dart';
 export 'src/plugin/installed_plugin_catalog.dart';
 export 'src/plugin/claude_flavor_registry_writer.dart';
+export 'src/plugin/plugin_bundle_resolver.dart';

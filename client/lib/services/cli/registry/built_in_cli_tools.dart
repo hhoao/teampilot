@@ -56,7 +56,6 @@ import 'cli_tool_registry.dart';
 import '../antigravity/antigravity_bootstrap_entry.dart';
 import '../antigravity/antigravity_tool.dart';
 import '../antigravity/capabilities/acp_settings.dart';
-import '../antigravity/capabilities/plugin.dart';
 import '../antigravity/capabilities/provider.dart';
 import '../antigravity/provider/antigravity_models_service.dart';
 import '../claude/claude_tool.dart';
@@ -72,7 +71,6 @@ import '../gemini/capabilities/provider_session_home.dart';
 import '../gemini/gemini_tool.dart';
 import '../grok/capabilities/acp.dart';
 import '../grok/capabilities/headless.dart';
-import '../grok/capabilities/plugin.dart';
 import '../grok/capabilities/provider.dart';
 import '../grok/grok_bootstrap_entry.dart';
 import '../grok/grok_tool.dart';
@@ -252,7 +250,6 @@ void registerBuiltInCliTools(
       authority: grokEntry?.authority,
     ),
     const DefaultMemberConfigInspection(),
-    const GrokPluginCapability(),
     const DefaultAcpSettingsCapability(usesSeparateAdapter: false),
     if (grokSessionCredential != null) grokSessionCredential,
   ]);
@@ -283,7 +280,6 @@ void registerBuiltInCliTools(
     ),
     AntigravityAcpSettings(installer: antigravityEntry?.acpInstaller),
     const DefaultMemberConfigInspection(),
-    const AntigravityPluginCapability(),
   ]);
   registry.register(QoderCliTool(flavor: QoderFlavor.global));
   registry.decorate(const AgentId('qoder'), [

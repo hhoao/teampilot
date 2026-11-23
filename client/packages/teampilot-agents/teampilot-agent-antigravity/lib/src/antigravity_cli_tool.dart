@@ -5,6 +5,7 @@ import 'acp.dart';
 import 'ai_history_capability.dart';
 import 'capabilities/defaults.dart';
 import 'capabilities/executable.dart';
+import 'capabilities/plugin.dart';
 import 'capabilities/session.dart';
 import 'capabilities/workspace_base_info.dart';
 import 'headless.dart';
@@ -26,6 +27,7 @@ final class AntigravityCliTool implements CliToolDefinition {
     this.executable = const AntigravityExecutableCapability(),
     this.session = const AntigravityCliSessionCapability(),
     this.terminalBehavior = const AntigravityTerminalBehavior(),
+    this.plugin = const AntigravityPluginCapability(),
     this.chatInteraction = const AntigravityChatInteraction(),
     this.runtimeEvents = const AntigravityChatInteraction(),
     this.skill = const DefaultSkillCapability(),
@@ -49,6 +51,7 @@ final class AntigravityCliTool implements CliToolDefinition {
   final CliExecutableCapability executable;
   final TeamBehaviorCapability teamBehavior;
   final TerminalBehaviorCapability terminalBehavior;
+  final PluginCapability plugin;
   final ChatInteractionCapability chatInteraction;
   final RuntimeEventCapability runtimeEvents;
   final SkillCapability skill;
@@ -77,6 +80,7 @@ final class AntigravityCliTool implements CliToolDefinition {
     executable,
     session,
     terminalBehavior,
+    plugin,
     chatInteraction,
     runtimeEvents,
     skill,

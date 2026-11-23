@@ -31,7 +31,9 @@ export 'package:teampilot_agent_antigravity/teampilot_agent_antigravity.dart'
         AntigravityTeamBehavior,
         AntigravityChatInteraction,
         AntigravityTerminalBehavior,
-        AntigravityCliTool;
+        AntigravityCliTool,
+        AntigravityPluginProjector,
+        AntigravityPluginCapability;
 export 'package:teampilot_agent_claude/teampilot_agent_claude.dart'
     show
         ClaudeAcpBackgroundTranscriptSource,
@@ -183,7 +185,9 @@ export 'package:teampilot_agent_grok/teampilot_agent_grok.dart'
         GrokTeamBehavior,
         GrokChatInteraction,
         GrokTerminalBehavior,
-        GrokCliTool;
+        GrokCliTool,
+        GrokPluginProjector,
+        GrokPluginCapability;
 export 'package:teampilot_agent_opencode/teampilot_agent_opencode.dart'
     show
         OpencodeAcpCapability,
