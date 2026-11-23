@@ -7,7 +7,6 @@ import 'package:teampilot_common/teampilot_common.dart';
 
 import '../provider/codebuddy_auth_store.dart';
 import '../provider/codebuddy_models_service.dart';
-import '../provider/codebuddy_region.dart';
 import '../provider_presets.dart';
 
 
@@ -102,7 +101,8 @@ final class CodebuddyProviderCapability extends CatalogModelCapability
         ProviderCapability,
         InteractiveCliLoginCapability,
         RefreshableProviderModelCapability,
-        ModelDescriptionCapability {
+        ModelDescriptionCapability,
+        SessionHomeMaterializer {
   const CodebuddyProviderCapability({
     this.sessionHomeHost,
     this.loginHost,

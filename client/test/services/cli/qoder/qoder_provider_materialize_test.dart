@@ -26,7 +26,10 @@ void main() {
       layout: RuntimeLayout(teampilotRoot: '/tp', fs: fs),
       storage: storage,
     );
-    final capability = QoderProviderCapability(storage: storage);
+    final capability = QoderProviderHost(
+      storage: storage,
+      flavor: QoderFlavor.global,
+    );
 
     await fs.ensureDir('/tp/providers/qoder/work');
     await fs.atomicWrite('/tp/providers/qoder/work/user', 'USER');
@@ -108,7 +111,10 @@ void main() {
       layout: RuntimeLayout(teampilotRoot: '/remote/tp', fs: workFs),
       storage: storage,
     );
-    final capability = QoderProviderCapability(storage: storage);
+    final capability = QoderProviderHost(
+      storage: storage,
+      flavor: QoderFlavor.global,
+    );
 
     await homeFs.ensureDir('/tp/providers/qoder/work');
     await homeFs.atomicWrite('/tp/providers/qoder/work/user', 'USER');
@@ -207,7 +213,10 @@ void main() {
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       storage: storage,
     );
-    final capability = QoderProviderCapability(storage: storage);
+    final capability = QoderProviderHost(
+      storage: storage,
+      flavor: QoderFlavor.global,
+    );
 
     const member = TeamMemberConfig(
       id: 'm1',
@@ -270,7 +279,10 @@ void main() {
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       storage: storage,
     );
-    final capability = QoderProviderCapability(storage: storage);
+    final capability = QoderProviderHost(
+      storage: storage,
+      flavor: QoderFlavor.global,
+    );
 
     // Catalog row chosen by the member binding: no member model, so the
     // provider's defaultModel + reasoningEffort must win.
@@ -364,7 +376,10 @@ void main() {
         layout: RuntimeLayout(teampilotRoot: base.path, fs: catalogFs),
         storage: storage,
       );
-      final capability = QoderProviderCapability(storage: storage);
+      final capability = QoderProviderHost(
+        storage: storage,
+        flavor: QoderFlavor.global,
+      );
 
       await catalogFs.ensureDir(p.join(base.path, 'providers', 'qoder'));
       await catalogFs.atomicWrite(

@@ -323,9 +323,7 @@ gemini-3.8-flash-medium  Gemini 3.8 Flash (Medium)
         appSessionId: 'session-1',
         cliTeamName: 'session-1',
       );
-      return AntigravityProviderCapability(
-        storage: storage,
-      ).materializeSessionHome(
+      return AntigravityProviderHost(storage: storage).materializeSessionHome(
         sessionHomeContextFromLaunch(
           ConfigProfileLaunchContext(
             workspaceId: 'workspace-1',

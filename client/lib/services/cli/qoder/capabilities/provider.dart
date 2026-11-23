@@ -1,28 +1,19 @@
-import '../../registry/config_profile/config_profile_context.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'dart:io' show Platform;
-
 import 'package:flutter/widgets.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 import '../../../../repositories/app_provider_repository.dart';
-import 'package:teampilot_common/teampilot_common.dart';
 import '../../../../utils/logging/logger_utils.dart';
 import '../../../../widgets/home_storage_scope.dart';
 import '../../../chat/launch/staging/manifest/work_plane_paths.dart';
 import '../../../io/filesystem.dart';
 import '../../../storage/home_storage.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import '../../registry/capabilities/provider_session_home.dart';
+import '../../registry/config_profile/config_profile_context.dart';
 import '../provider/qoder_login_dialog.dart';
 import '../provider/qoder_provider_form_section.dart';
-import '../../registry/capabilities/provider_session_home.dart';
-
-abstract final class QoderFormExtraKeys {
-  const QoderFormExtraKeys._();
-
-  static const effort = 'reasoningEffort';
-  static const contextWindow = 'contextWindow';
-}
 
 int? _positiveInt(Object? raw) {
   final value = raw is num
@@ -31,207 +22,21 @@ int? _positiveInt(Object? raw) {
   return value == null || value <= 0 ? null : value;
 }
 
-abstract final class QoderModelCatalog {
-  const QoderModelCatalog._();
-
-  /// Fallback when the live ACP probe cannot run (offline, not signed in).
-  ///
-  /// These are the ids `session/set_model` accepts on qodercli 1.1.81 — the
-  /// display names from `--list-models` (`Qwen3.8-Max`) are rejected.
-  static const knownModels = <String>[
-    'auto',
-    'ultimate',
-    'fast',
-    'efficient',
-    'smodel',
-    'cmodel',
-    'qmodel_38max',
-    'qfmodel',
-    'kmodel_latest',
-    'kmodel',
-    'gmodel',
-    'gfmodel',
-    'dmodel',
-    'dfmodel',
-    'mmodel',
-  ];
-
-  static List<String> modelsFor({
-    required AppProviderConfig? provider,
-    required String providerId,
-    QoderModelsService? service,
-  }) {
-    final live = service?.modelIdsFor(providerId: providerId) ?? const [];
-    return live.isNotEmpty ? live : knownModels;
-  }
-
-  /// `--list-models` display names for the static fallback.
-  static const fallbackNames = <String, String>{
-    'auto': 'Auto',
-    'ultimate': 'Ultimate',
-    'fast': 'Fast',
-    'efficient': 'Efficient',
-    'smodel': 'Sonus',
-    'cmodel': 'Cantus',
-    'qmodel_38max': 'Qwen3.8-Max',
-    'qfmodel': 'Qwen3.8-Flash',
-    'kmodel_latest': 'Kimi-K3.1-Pro',
-    'kmodel': 'Kimi-K2.8-Preview',
-    'gmodel': 'GLM-5.3',
-    'gfmodel': 'GLM-5.3-Flash',
-    'dmodel': 'DeepSeek-V4-Pro',
-    'dfmodel': 'DeepSeek-Flash',
-    'mmodel': 'MiniMax-M3.1-Flash',
-  };
-
-  /// Capability / credit text for the static fallback.
-  static const fallbackDescriptions = <String, String>{
-    'auto': 'Vision · 0.50x Credit',
-    'ultimate': 'Reasoning · Vision · 2.00x Credit',
-    'fast': 'Vision · 0.80x Credit',
-    'efficient': 'Vision · 0.30x Credit',
-    'smodel': 'Reasoning · Vision · New · 8.00x Credit',
-    'cmodel': 'Reasoning · Vision · New · 4.00x Credit',
-    'qmodel_38max': 'Reasoning · Vision · New · 0.50x Credit',
-    'qfmodel': 'Reasoning · Vision · New · 0.00x Credit',
-    'kmodel_latest': 'Vision · New · 1.00x Credit',
-    'kmodel': 'Vision · New · 0.80x Credit',
-    'gmodel': 'Reasoning · Vision · New · 0.80x Credit',
-    'gfmodel': 'Reasoning · Vision · New · 0.10x Credit',
-    'dmodel': 'Reasoning · Vision · New · 0.50x Credit',
-    'dfmodel': 'Reasoning · Vision · New · 0.10x Credit',
-    'mmodel': 'Vision · New · 0.10x Credit',
-  };
-}
-
-final class _QoderCatalogSource implements ModelCatalogSource {
-  const _QoderCatalogSource(this.service);
-
-  final QoderModelsService? service;
-
-  @override
-  List<String> modelsFor({
-    required AppProviderConfig? provider,
-    required String providerId,
-  }) => QoderModelCatalog.modelsFor(
-    provider: provider,
-    providerId: providerId,
-    service: service,
-  );
-}
-
-/// Qoder provider stack: `settings.json` in the isolated config dir.
-/// v1 is account-only — no API key, no OpenAI-compatible endpoint.
-final class QoderProviderCapability extends CatalogModelCapability
-    with PassthroughProviderFormDefaults
+/// Host side of the Qoder provider: per-session settings files and `.auth`
+/// seeding, the login terminal, and the effort/context-window form fields.
+final class QoderProviderHost
     implements
-        ProviderCapability,
-        // The ACP account catalog must be reachable from the pickers'
-        // `onModelsOpened` refresh, which gates on this marker.
-        RefreshableProviderModelCapability,
-        InteractiveCliLoginCapability,
-        ModelDisplayNameCapability,
-        ModelDescriptionCapability {
-  const QoderProviderCapability({
-    this.storage,
-    this.modelsService,
-    this.flavor = QoderFlavor.global,
-  });
+        ProviderSessionHomeHost,
+        ProviderLoginHost,
+        ProviderFormSectionHost {
+  QoderProviderHost({required this.storage, required this.flavor});
 
   final HomeStorage? storage;
-
-  /// Live account catalog; absent in the pre-configure registry (tests/args).
-  final QoderModelsService? modelsService;
 
   /// Distribution identity (global vs CN binary/account store).
   final QoderFlavor flavor;
 
-  QoderAuthStore? get _authStore {
-    final home = storage;
-    if (home == null) return null;
-    return QoderAuthStore(
-      fs: home.fs,
-      basePath: home.paths.basePath,
-      pathContext: home.fs.pathContext,
-      machineHome: home.home,
-      namespace: flavor.authNamespace,
-      useMachineFallback: flavor.allowMachineAuthFallback,
-    );
-  }
-
-  @override
-  AgentIdentityRef get catalogCli => flavor.cli;
-
-  @override
-  String? get defaultOfficialProviderId => flavor.providerId;
-
-  @override
-  Future<ProviderCatalogSnapshot> loadFromLiveSources(
-    ProviderCatalogLoadContext context,
-  ) async => const ProviderCatalogSnapshot();
-
-  @override
-  bool get hasModelPanel => false;
-  @override
-  bool get showModelCount => false;
-  @override
-  bool get supportsDelegate => false;
-  @override
-  bool get supportsOAuthCredentials => false;
-  @override
-  bool get usesLlmConfigJsonPreview => false;
-
-  @override
-  List<AppProviderPreset> get presets =>
-      flavor.isCn ? QoderProviderPresets.cn : QoderProviderPresets.global;
-
-  @override
-  Map<String, Object?> defaultConfig() => const {};
-
-  @override
-  String defaultApiKeyField() => 'api_key';
-
-  @override
-  Map<String, Object?> extraFromExisting(AppProviderConfig? existing) {
-    final config = existing?.config ?? const <String, Object?>{};
-    return {
-      QoderFormExtraKeys.effort:
-          config['reasoningEffort']?.toString().trim() ?? '',
-      QoderFormExtraKeys.contextWindow:
-          _positiveInt(config['contextWindow'])?.toString() ?? '',
-    };
-  }
-
-  @override
-  Map<String, Object?> extraFromPreset(AppProviderPreset preset) {
-    final config = preset.template.config;
-    return {
-      QoderFormExtraKeys.effort:
-          config['reasoningEffort']?.toString().trim() ?? '',
-      QoderFormExtraKeys.contextWindow:
-          _positiveInt(config['contextWindow'])?.toString() ?? '',
-    };
-  }
-
-  @override
-  Map<String, Object?> buildConfig(ProviderFormInput input) {
-    final config = Map<String, Object?>.from(input.config);
-    final effort =
-        input.extra[QoderFormExtraKeys.effort]?.toString().trim() ?? '';
-    if (effort.isEmpty) {
-      config.remove('reasoningEffort');
-    } else {
-      config['reasoningEffort'] = effort;
-    }
-    final window = _positiveInt(input.extra[QoderFormExtraKeys.contextWindow]);
-    if (window == null) {
-      config.remove('contextWindow');
-    } else {
-      config['contextWindow'] = window;
-    }
-    return config;
-  }
-
+  // ---- ProviderFormSectionHost ----
   @override
   Widget buildExtraSection(
     BuildContext context,
@@ -254,131 +59,7 @@ final class QoderProviderCapability extends CatalogModelCapability
     );
   }
 
-  @override
-  bool get supportsModelTiers => false;
-
-  @override
-  List<ModelCatalogSource> get catalogSources => [
-    _QoderCatalogSource(modelsService),
-  ];
-
-  @override
-  String? modelDisplayName({
-    required String providerId,
-    required String modelId,
-  }) {
-    final live = modelsService?.modelNameFor(
-      providerId: providerId,
-      modelId: modelId,
-    );
-    if (live != null && live.trim().isNotEmpty) return live;
-    return QoderModelCatalog.fallbackNames[modelId.trim()];
-  }
-
-  @override
-  String? modelDescription({
-    required String providerId,
-    required String modelId,
-  }) {
-    final live = modelsService?.modelDescriptionFor(
-      providerId: providerId,
-      modelId: modelId,
-    );
-    if (live != null && live.trim().isNotEmpty) return live;
-    return QoderModelCatalog.fallbackDescriptions[modelId.trim()];
-  }
-
-  @override
-  ProviderModelPickerMode pickerMode(AppProviderConfig provider) =>
-      ProviderModelPickerMode.catalogDropdown;
-
-  @override
-  Listenable get catalogUpdates =>
-      modelsService?.catalogUpdates ?? _emptyCatalogUpdates;
-
-  @override
-  Future<void> refreshModelCatalog({
-    required String providerId,
-    AppProviderConfig? provider,
-    String? executable,
-    bool forceRefresh = false,
-  }) {
-    final service = modelsService;
-    if (service == null) return Future.value();
-    return service.ensureLoaded(
-      providerId: providerId,
-      executable: executable,
-      forceRefresh: forceRefresh,
-    );
-  }
-
-  @override
-  bool appliesTo(AppProviderConfig provider) =>
-      provider.isOfficial && !Platform.isAndroid && !Platform.isIOS;
-
-  @override
-  List<ProviderCredentialActionSpec> actionsFor(AppProviderConfig provider) {
-    if (!appliesTo(provider)) return const [];
-    return const [
-      ProviderCredentialActionSpec(
-        kind: ProviderCredentialActionKind.login,
-        primary: true,
-        showWhenReady: true,
-      ),
-    ];
-  }
-
-  @override
-  Future<CredentialProbe> probe(AppProviderConfig provider) async {
-    final store = _authStore;
-    if (store == null) {
-      return CredentialProbe(
-        providerId: provider.id,
-        status: CredentialStatus.missing,
-        credentialPath: '',
-      );
-    }
-    final ready = await store.hasProviderAuth(provider.id);
-    final path = store.providerAuthDir(provider.id);
-    final stat = await store.fs.stat(path);
-    return CredentialProbe(
-      providerId: provider.id,
-      status: ready ? CredentialStatus.ready : CredentialStatus.missing,
-      credentialPath: path,
-      updatedAt: stat.isDirectory ? stat.mtime : null,
-    );
-  }
-
-  @override
-  Future<CredentialActionResult> execute({
-    required String providerId,
-    required ProviderCredentialActionKind kind,
-    ProviderCredentialActionInput input = const ProviderCredentialActionInput(),
-  }) async {
-    if (kind != ProviderCredentialActionKind.login) {
-      return CredentialActionResult.unsupported();
-    }
-    final store = _authStore;
-    if (store == null) return CredentialActionResult.serviceUnavailable();
-    final written = await store.writeProviderAuthFromLogin(
-      providerId,
-      loginConfigDir: store.loginConfigDir(providerId),
-    );
-    return written
-        ? CredentialActionResult.success
-        : CredentialActionResult.failure(
-            const CredentialActionFailure(
-              code: CredentialActionFailureCode.verifyFailed,
-            ),
-          );
-  }
-
-  @override
-  String get loginExecutableName => flavor.executableName;
-
-  @override
-  List<String> get loginArguments => const ['login'];
-
+  // ---- ProviderLoginHost ----
   @override
   Widget buildLoginDialog(
     BuildContext context, {
@@ -395,71 +76,14 @@ final class QoderProviderCapability extends CatalogModelCapability
     );
     return QoderLoginDialog(
       executable: executable,
-      arguments: loginArguments,
+      arguments: const ['login'],
       store: store,
       providerId: provider.id,
       configDirEnvKey: flavor.configDirEnvKey,
     );
   }
 
-  @override
-  bool hidesApiKeyFields(AppProviderConfig provider) =>
-      provider.isOfficial && !Platform.isAndroid && !Platform.isIOS;
-
-  @override
-  bool get supportsCredentialBinding => false;
-
-  @override
-  CredentialBindingKind defaultBinding(AppProviderConfig provider) =>
-      CredentialBindingKind.isolated;
-
-  @override
-  Map<String, Object?> withBinding(
-    Map<String, Object?> config,
-    CredentialBindingKind binding,
-  ) => withCredentialBinding(config, binding);
-
-  @override
-  Future<CredentialFile?> exportCredential({
-    required AgentWritableFileSystem fs,
-    required String basePath,
-    required String home,
-    required AppProviderConfig provider,
-  }) async => null;
-
-  @override
-  EffortPickerPlacement teamPickerPlacement() => EffortPickerPlacement.hidden;
-
-  @override
-  EffortPickerPlacement memberPickerPlacement({AppProviderConfig? provider}) =>
-      EffortPickerPlacement.hidden;
-
-  @override
-  EffortPickerPlacement providerPickerPlacement(AppProviderConfig provider) =>
-      EffortPickerPlacement.hidden;
-
-  @override
-  bool isApplicable({required String model}) => true;
-
-  @override
-  List<String> effortCandidates({
-    required String model,
-    AppProviderConfig? provider,
-  }) => const [
-    'auto',
-    'none',
-    'low',
-    'medium',
-    'high',
-    'xhigh',
-    'max',
-    'ultracode',
-  ];
-
-  @override
-  String defaultEffort({required String model, AppProviderConfig? provider}) =>
-      '';
-
+  // ---- Session-home materialization ----
   @override
   Future<SessionHomeContribution> materializeSessionHome(
     SessionHomeContext ctx,
@@ -525,6 +149,19 @@ final class QoderProviderCapability extends CatalogModelCapability
     return SessionHomeContribution(environment: environment);
   }
 
+  QoderAuthStore? get _authStore {
+    final home = storage;
+    if (home == null) return null;
+    return QoderAuthStore(
+      fs: home.fs,
+      basePath: home.paths.basePath,
+      pathContext: home.fs.pathContext,
+      machineHome: home.home,
+      namespace: flavor.authNamespace,
+      useMachineFallback: flavor.allowMachineAuthFallback,
+    );
+  }
+
   /// Copies `<source>/.auth/{user,machine_id}` onto the work plane.
   ///
   /// Reads stay on the control plane ([QoderAuthStore.authSourceDir]); the
@@ -540,7 +177,10 @@ final class QoderProviderCapability extends CatalogModelCapability
   }) async {
     final source = await store.authSourceDir(providerId);
     if (source == null) return false;
-    final targetDir = (ctx.paths as ConfigProfileDelegate).joinWork(configDir, '.auth');
+    final targetDir = (ctx.paths as ConfigProfileDelegate).joinWork(
+      configDir,
+      '.auth',
+    );
     final fs = (ctx.paths as ConfigProfileDelegate).fs;
     await ensureWorkDir(fs, targetDir);
     for (final name in const [
@@ -587,7 +227,7 @@ final class QoderProviderCapability extends CatalogModelCapability
       final byId = await resolver.findById(resolved);
       if (byId != null) return byId;
     }
-    final official = await resolver.findById(defaultOfficialProviderId);
+    final official = await resolver.findById(flavor.providerId);
     return official ?? resolver.resolveSole();
   }
 
@@ -622,14 +262,4 @@ void _mergePermissionsDeny(
     ...denyTools,
   }.toList(growable: false);
   settings['permissions'] = permissions;
-}
-
-final _emptyCatalogUpdates = _EmptyListenable();
-
-final class _EmptyListenable implements Listenable {
-  @override
-  void addListener(VoidCallback listener) {}
-
-  @override
-  void removeListener(VoidCallback listener) {}
 }

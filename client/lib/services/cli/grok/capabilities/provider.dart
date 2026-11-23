@@ -66,7 +66,8 @@ final class GrokProviderCapability extends CatalogModelCapability
     implements
         ProviderCapability,
         InteractiveCliLoginCapability,
-        ModelDisplayNameCapability {
+        ModelDisplayNameCapability,
+        SessionHomeMaterializer {
   const GrokProviderCapability({
     this.storage,
     this.fallbackCredentialSource,

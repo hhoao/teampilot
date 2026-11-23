@@ -232,32 +232,42 @@ void registerBuiltInCliTools(
   final antigravityEntry = bootstrap?.entry<AntigravityBootstrapEntry>(
     const AgentId('antigravity'),
   );
+  final antigravityModelsService = homeStorage == null
+      ? null
+      : AntigravityModelsService(storage: homeStorage);
+  final antigravityProviderHost = AntigravityProviderHost(storage: homeStorage);
   registry.register(const AntigravityCliTool());
   registry.decorate(const AgentId('antigravity'), [
     AntigravityProviderCapability(
-      storage: homeStorage,
-      modelsService: homeStorage == null
-          ? null
-          : AntigravityModelsService(storage: homeStorage),
+      sessionHomeHost: antigravityProviderHost,
+      loginHost: antigravityProviderHost,
+      modelsService: antigravityModelsService,
     ),
     AntigravityAcpSettings(installer: antigravityEntry?.acpInstaller),
     const DefaultMemberConfigInspection(),
   ]);
+  final qoderModelsService = homeStorage == null
+      ? null
+      : QoderModelsService(
+          storage: homeStorage,
+          namespace: QoderFlavor.global.authNamespace,
+          executable: QoderFlavor.global.executableName,
+          configDirEnvKey: QoderFlavor.global.configDirEnvKey,
+          useMachineAuthFallback: QoderFlavor.global.allowMachineAuthFallback,
+        );
+  final qoderProviderHost = QoderProviderHost(
+    storage: homeStorage,
+    flavor: QoderFlavor.global,
+  );
   registry.register(QoderCliTool(flavor: QoderFlavor.global));
   registry.decorate(const AgentId('qoder'), [
     QoderProviderCapability(
       flavor: QoderFlavor.global,
+      sessionHomeHost: qoderProviderHost,
+      loginHost: qoderProviderHost,
+      formSectionHost: qoderProviderHost,
       storage: homeStorage,
-      modelsService: homeStorage == null
-          ? null
-          : QoderModelsService(
-              storage: homeStorage,
-              namespace: QoderFlavor.global.authNamespace,
-              executable: QoderFlavor.global.executableName,
-              configDirEnvKey: QoderFlavor.global.configDirEnvKey,
-              useMachineAuthFallback:
-                  QoderFlavor.global.allowMachineAuthFallback,
-            ),
+      modelsService: qoderModelsService,
     ),
     QoderHeadlessCapability(
       flavor: QoderFlavor.global,
@@ -267,20 +277,28 @@ void registerBuiltInCliTools(
     const DefaultMemberConfigInspection(),
     const DefaultAcpSettingsCapability(usesSeparateAdapter: false),
   ]);
+  final qoderCnModelsService = homeStorage == null
+      ? null
+      : QoderModelsService(
+          storage: homeStorage,
+          namespace: QoderFlavor.cn.authNamespace,
+          executable: QoderFlavor.cn.executableName,
+          configDirEnvKey: QoderFlavor.cn.configDirEnvKey,
+          useMachineAuthFallback: QoderFlavor.cn.allowMachineAuthFallback,
+        );
+  final qoderCnProviderHost = QoderProviderHost(
+    storage: homeStorage,
+    flavor: QoderFlavor.cn,
+  );
   registry.register(QoderCliTool(flavor: QoderFlavor.cn));
   registry.decorate(const AgentId('qoder-cn'), [
     QoderProviderCapability(
       flavor: QoderFlavor.cn,
+      sessionHomeHost: qoderCnProviderHost,
+      loginHost: qoderCnProviderHost,
+      formSectionHost: qoderCnProviderHost,
       storage: homeStorage,
-      modelsService: homeStorage == null
-          ? null
-          : QoderModelsService(
-              storage: homeStorage,
-              namespace: QoderFlavor.cn.authNamespace,
-              executable: QoderFlavor.cn.executableName,
-              configDirEnvKey: QoderFlavor.cn.configDirEnvKey,
-              useMachineAuthFallback: QoderFlavor.cn.allowMachineAuthFallback,
-            ),
+      modelsService: qoderCnModelsService,
     ),
     QoderHeadlessCapability(
       flavor: QoderFlavor.cn,

@@ -34,9 +34,9 @@ void main() {
       layout: RuntimeLayout(teampilotRoot: '/tp', fs: fs),
       storage: storage,
     );
-    // The auth store is read from the capability's injected storage (the
-    // registry does the same); without it nothing is seeded into `.auth`.
-    final capability = QoderProviderCapability(
+    // The auth store is read from the host's injected storage (the registry
+    // does the same); without it nothing is seeded into `.auth`.
+    final capability = QoderProviderHost(
       storage: storage,
       flavor: QoderFlavor.cn,
     );

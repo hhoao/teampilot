@@ -1,8 +1,7 @@
 export 'package:teampilot_agent_api/teampilot_agent_api.dart'
-    show SessionHomeContext, SessionHomeContribution;
+    show SessionHomeContext, SessionHomeContribution, SessionHomeMaterializer;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
-
 
 import '../config_profile/config_profile_context.dart';
 import './provider_session_home.dart';
@@ -81,14 +80,4 @@ List<HookContributionProvider> sessionHomeHookProviders(
     return [UserHookContributionProvider(entries: context.hooks)];
   }
   return const [];
-}
-
-/// Renders a member's session-home files for one CLI.
-///
-/// Stays host-side (it needs [ConfigProfileDelegate] and the host layout);
-/// the rest of [ProviderCapability] lives in api.
-abstract interface class SessionHomeMaterializer implements AgentCapability {
-  Future<SessionHomeContribution> materializeSessionHome(
-    SessionHomeContext ctx,
-  );
 }
