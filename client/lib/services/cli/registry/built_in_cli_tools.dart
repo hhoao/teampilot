@@ -185,7 +185,7 @@ void registerBuiltInCliTools(
   // capability so `auth_required` recovery can find it.
   final grokSessionCredential = grokEntry?.adapter;
   registry.decorate(const AgentId('grok'), [
-    GrokProviderCapability(
+    GrokProviderHost(
       storage: homeStorage,
       fallbackCredentialSource: grokEntry?.credentialSource,
       authority: grokEntry?.authority,

@@ -1,74 +1,25 @@
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'dart:io' show Platform;
-
-import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/widgets.dart';
-
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_common/teampilot_common.dart';
-import '../../../../widgets/home_storage_scope.dart';
+
+import '../../../../repositories/app_provider_repository.dart';
 import '../../../../utils/logging/logger_utils.dart';
+import '../../../../widgets/home_storage_scope.dart';
 import '../../../io/filesystem.dart';
 import '../../../provider/oauth_credential_authority.dart';
 import '../../../storage/home_storage.dart';
-import '../../../../repositories/app_provider_repository.dart';
+import '../../registry/capabilities/provider_session_home.dart';
 import '../../registry/config_profile/config_profile_context.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/grok_credential_adapter.dart';
 import '../provider/grok_login_dialog.dart';
-import '../../registry/capabilities/provider_session_home.dart';
 
-abstract final class GrokModelCatalog {
-  const GrokModelCatalog._();
-
-  /// Static fallback because `grok agent` advertises the live model list via
-  /// ACP `configOptions`; offline / unauthenticated rows still need a picker.
-  static const knownModels = <String>[
-    'grok-4.7',
-    'grok-4.6',
-    'grok-4.5',
-    'grok-4',
-    'grok-code-fast-1',
-  ];
-
-  static const displayNames = <String, String>{
-    'grok-4.7': 'Grok 4.7',
-    'grok-4.6': 'Grok 4.6',
-    'grok-4.5': 'Grok 4.5',
-    'grok-4': 'Grok 4',
-    'grok-code-fast-1': 'Grok Code Fast 1',
-  };
-
-  static List<String> modelsFor({
-    required AppProviderConfig? provider,
-    required String providerId,
-  }) => knownModels;
-}
-
-final class _GrokCatalogSource implements ModelCatalogSource {
-  const _GrokCatalogSource();
-
-  @override
-  List<String> modelsFor({
-    required AppProviderConfig? provider,
-    required String providerId,
-  }) => GrokModelCatalog.modelsFor(provider: provider, providerId: providerId);
-}
-
-/// Grok provider stack.
-///
-/// Auth is either an xAI API key injected as `XAI_API_KEY` (never written to
-/// the isolated config dir) or an OAuth sign-in owned by
-/// [OAuthCredentialAuthority]. OAuth seats receive no token on disk; the
-/// per-seat shim requested by [GrokCredentialAdapter] mints a short-lived
-/// lease from the control plane.
-final class GrokProviderCapability extends CatalogModelCapability
-    with PassthroughProviderFormDefaults
-    implements
-        ProviderCapability,
-        InteractiveCliLoginCapability,
-        ModelDisplayNameCapability,
-        SessionHomeMaterializer {
-  const GrokProviderCapability({
+/// Host side of the Grok provider: credential actions, the login terminal and
+/// session-home materialization.
+final class GrokProviderHost extends GrokProviderCapability
+    implements SessionHomeMaterializer {
+  GrokProviderHost({
     this.storage,
     this.fallbackCredentialSource,
     this.authority,
@@ -88,8 +39,6 @@ final class GrokProviderCapability extends CatalogModelCapability
   /// Injects the lease shim into the session home.
   final GrokCredentialAdapter? adapter;
 
-  static const defaultProviderId = GrokConstants.defaultProviderId;
-
   GrokAuthStore? get _authStore {
     final home = storage;
     if (home == null) return null;
@@ -99,86 +48,6 @@ final class GrokProviderCapability extends CatalogModelCapability
       pathContext: home.fs.pathContext,
       machineHome: home.home,
     );
-  }
-
-  @override
-  AgentIdentityRef get catalogCli => const AgentId('grok');
-
-  @override
-  String? get defaultOfficialProviderId => defaultProviderId;
-
-  @override
-  Future<ProviderCatalogSnapshot> loadFromLiveSources(
-    ProviderCatalogLoadContext context,
-  ) async => const ProviderCatalogSnapshot();
-
-  @override
-  bool get hasModelPanel => false;
-  @override
-  bool get showModelCount => false;
-  @override
-  bool get supportsDelegate => false;
-  @override
-  bool get supportsOAuthCredentials => true;
-  @override
-  bool get usesLlmConfigJsonPreview => false;
-
-  @override
-  List<AppProviderPreset> get presets => GrokProviderPresets.all;
-
-  @override
-  Map<String, Object?> defaultConfig() => const {};
-
-  @override
-  String defaultApiKeyField() => 'api_key';
-
-  @override
-  bool get supportsModelTiers => false;
-
-  @override
-  List<ModelCatalogSource> get catalogSources => const [_GrokCatalogSource()];
-
-  @override
-  ProviderModelPickerMode pickerMode(AppProviderConfig provider) =>
-      ProviderModelPickerMode.catalogWithCustomEntry;
-
-  @override
-  Listenable get catalogUpdates => _emptyCatalogUpdates;
-
-  @override
-  Future<void> refreshModelCatalog({
-    required String providerId,
-    AppProviderConfig? provider,
-    String? executable,
-    bool forceRefresh = false,
-  }) async {}
-
-  @override
-  String? modelDisplayName({
-    required String providerId,
-    required String modelId,
-  }) => GrokModelCatalog.displayNames[modelId.trim()];
-
-  // ---- ProviderCredentialCapability (xAI account via grok login) ----
-  @override
-  bool appliesTo(AppProviderConfig provider) =>
-      provider.isOfficial && !Platform.isAndroid && !Platform.isIOS;
-
-  @override
-  List<ProviderCredentialActionSpec> actionsFor(AppProviderConfig provider) {
-    if (!appliesTo(provider)) return const [];
-    return const [
-      // Kept visible when ready so the user can switch accounts.
-      ProviderCredentialActionSpec(
-        kind: ProviderCredentialActionKind.login,
-        primary: true,
-        showWhenReady: true,
-      ),
-      ProviderCredentialActionSpec(
-        kind: ProviderCredentialActionKind.importGlobal,
-        showWhenReady: false,
-      ),
-    ];
   }
 
   @override
@@ -272,12 +141,6 @@ final class GrokProviderCapability extends CatalogModelCapability
   }
 
   @override
-  String get loginExecutableName => GrokConstants.executableName;
-
-  @override
-  List<String> get loginArguments => const ['login', '--device-auth'];
-
-  @override
   Widget buildLoginDialog(
     BuildContext context, {
     required AppProviderConfig provider,
@@ -298,55 +161,7 @@ final class GrokProviderCapability extends CatalogModelCapability
     );
   }
 
-  @override
-  bool hidesApiKeyFields(AppProviderConfig provider) => false;
-
-  @override
-  bool get supportsCredentialBinding => false;
-
-  @override
-  CredentialBindingKind defaultBinding(AppProviderConfig provider) =>
-      CredentialBindingKind.isolated;
-
-  @override
-  Map<String, Object?> withBinding(
-    Map<String, Object?> config,
-    CredentialBindingKind binding,
-  ) => withCredentialBinding(config, binding);
-
-  @override
-  Future<CredentialFile?> exportCredential({
-    required AgentWritableFileSystem fs,
-    required String basePath,
-    required String home,
-    required AppProviderConfig provider,
-  }) async => null;
-
-  // ---- Effort: hidden until ACP `reasoning_effort` is wired through the
-  // session-home overlay. The model picker still exposes the live ACP options.
-  @override
-  EffortPickerPlacement teamPickerPlacement() => EffortPickerPlacement.hidden;
-
-  @override
-  EffortPickerPlacement memberPickerPlacement({AppProviderConfig? provider}) =>
-      EffortPickerPlacement.hidden;
-
-  @override
-  EffortPickerPlacement providerPickerPlacement(AppProviderConfig provider) =>
-      EffortPickerPlacement.hidden;
-
-  @override
-  bool isApplicable({required String model}) => false;
-
-  @override
-  List<String> effortCandidates({
-    required String model,
-    AppProviderConfig? provider,
-  }) => const [];
-
-  @override
-  String defaultEffort({required String model, AppProviderConfig? provider}) =>
-      '';
+  // ---- Session-home materialization ----
 
   @override
   Future<SessionHomeContribution> materializeSessionHome(
@@ -383,7 +198,9 @@ final class GrokProviderCapability extends CatalogModelCapability
     final memberProvider = ctx.member?.provider.trim() ?? '';
     final providerId =
         provider?.id.trim() ??
-        (memberProvider.isEmpty ? defaultProviderId : memberProvider);
+        (memberProvider.isEmpty
+            ? GrokProviderCapability.defaultProviderId
+            : memberProvider);
     final apiKey = provider?.apiKey.trim() ?? '';
     final warnings = <String>[];
     final environment = <String, String>{
@@ -417,7 +234,7 @@ final class GrokProviderCapability extends CatalogModelCapability
           // transient (which may quote internal text / token material) reach
           // the UI. The refresh token is intact, so a retry can succeed.
           AppLogger.instance.w(
-            'GrokProviderCapability: credential refresh temporarily '
+            'GrokProviderHost: credential refresh temporarily '
             'unavailable for provider $providerId (${error.cause.runtimeType})',
           );
           throw GrokCredentialTransientException(providerId);
@@ -483,8 +300,6 @@ final class GrokProviderCapability extends CatalogModelCapability
   }
 }
 
-final _emptyCatalogUpdates = _EmptyListenable();
-
 /// Launch-time failure: the seat's provider has no usable credential, so an
 /// agent must not be spawned. Propagates through `materializeSessionHome` as a
 /// session-connect failure; [health] drives the "needs sign-in" row.
@@ -511,12 +326,4 @@ final class GrokCredentialTransientException implements Exception {
   @override
   String toString() =>
       'Grok provider $providerId credentials are temporarily unavailable';
-}
-
-final class _EmptyListenable implements Listenable {
-  @override
-  void addListener(VoidCallback listener) {}
-
-  @override
-  void removeListener(VoidCallback listener) {}
 }

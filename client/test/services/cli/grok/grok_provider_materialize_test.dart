@@ -96,7 +96,7 @@ void main() {
         sessionProviderId: (_) => 'xai',
         now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
       );
-      final capability = GrokProviderCapability(
+      final capability = GrokProviderHost(
         storage: storage,
         authority: authority,
         adapter: adapter,
@@ -177,7 +177,7 @@ void main() {
       'xai',
       utf8.encode(jsonEncode(_authJsonPayload())),
     );
-    final capability = GrokProviderCapability(
+    final capability = GrokProviderHost(
       storage: storage,
       authority: authority,
       adapter: GrokCredentialAdapter(
@@ -257,7 +257,7 @@ void main() {
       layout: RuntimeLayout(teampilotRoot: '/tp', fs: fs),
       storage: storage,
     );
-    final capability = GrokProviderCapability(storage: storage);
+    final capability = GrokProviderHost(storage: storage);
 
     await fs.ensureDir('/tp/providers/grok');
     await fs.atomicWrite(
@@ -352,7 +352,7 @@ void main() {
         'xai',
         utf8.encode(jsonEncode(_authJsonPayload())),
       );
-      final capability = GrokProviderCapability(
+      final capability = GrokProviderHost(
         storage: storage,
         authority: authority,
         adapter: GrokCredentialAdapter(
@@ -451,7 +451,7 @@ void main() {
       '/tp/providers/grok/xai/auth.json',
       jsonEncode(_authJsonPayload()),
     );
-    final capability = GrokProviderCapability(
+    final capability = GrokProviderHost(
       storage: storage,
       authority: authority,
       adapter: GrokCredentialAdapter(
@@ -493,10 +493,7 @@ void main() {
       'xai',
       utf8.encode(jsonEncode(_authJsonPayload())),
     );
-    final capability = GrokProviderCapability(
-      storage: storage,
-      authority: authority,
-    );
+    final capability = GrokProviderHost(storage: storage, authority: authority);
 
     const row = AppProviderConfig(
       id: 'xai',
@@ -538,7 +535,7 @@ void main() {
         'xai',
         utf8.encode(jsonEncode(_authJsonPayload())),
       );
-      final capability = GrokProviderCapability(
+      final capability = GrokProviderHost(
         storage: storage,
         authority: authority,
         adapter: GrokCredentialAdapter(
@@ -630,10 +627,7 @@ void main() {
       ),
     );
     expect(await authority.status('xai'), CredentialHealth.expiring);
-    final capability = GrokProviderCapability(
-      storage: storage,
-      authority: authority,
-    );
+    final capability = GrokProviderHost(storage: storage, authority: authority);
 
     const row = AppProviderConfig(
       id: 'xai',
@@ -672,7 +666,7 @@ void main() {
         authority.lease(providerId: 'xai', sessionId: 's1'),
         throwsA(isA<CredentialUnavailableException>()),
       );
-      final capability = GrokProviderCapability(
+      final capability = GrokProviderHost(
         storage: storage,
         authority: authority,
       );
@@ -690,7 +684,7 @@ void main() {
   group('credential actions', () {
     late InMemoryFilesystem fs;
     late OAuthCredentialAuthority authority;
-    late GrokProviderCapability capability;
+    late GrokProviderHost capability;
 
     setUp(() {
       fs = InMemoryFilesystem();
@@ -702,7 +696,7 @@ void main() {
         refresher: _TestRefresher(),
         now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
       );
-      capability = GrokProviderCapability(
+      capability = GrokProviderHost(
         storage: storage,
         authority: authority,
         adapter: GrokCredentialAdapter(
@@ -847,7 +841,7 @@ void main() {
           }),
         ),
       );
-      final capability = GrokProviderCapability(
+      final capability = GrokProviderHost(
         storage: storage,
         authority: authority,
         adapter: GrokCredentialAdapter(
