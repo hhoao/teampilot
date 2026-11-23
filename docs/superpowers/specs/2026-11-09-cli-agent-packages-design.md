@@ -7124,3 +7124,32 @@ provider capability 仍留在 app，临时用
 `SessionLifecycle`、terminal observation），不是 definition 闭包。provider 本体要进包，
 需要把 app helper 的 `fs` 参数从 `Filesystem` 放宽到 `AgentWritableFileSystem`，
 并给登录 dialog 建 UI port；这是后续独立的端口化批次，不是机械搬迁。
+
+### 89.87 第一个真正的 provider 拆分：codebuddy
+
+不再用 delegating facade，直接把 `CodebuddyProviderCapability` 拆成两层：
+
+| 层 | 位置 | 内容 |
+|---|---|---|
+| package capability | `teampilot-agent-codebuddy/src/provider/codebuddy_provider.dart` | catalog/model/effort/credential 元数据；`storage` 改为 `AgentHomeStorage`；`materializeSessionHome`/`buildLoginDialog` 委托端口 |
+| app host | `lib/services/cli/codebuddy/capabilities/provider.dart` | `CodebuddyProviderHost implements ProviderSessionHomeHost, ProviderLoginHost`；保留 settings/models.json 落盘、provider 解析、登录 dialog |
+
+registry 现在构造 host 后注入：
+
+```dart
+final host = CodebuddyProviderHost(storage: homeStorage, modelsService: …);
+CodebuddyProviderCapability(
+  sessionHomeHost: host,
+  loginHost: host,
+  storage: homeStorage,
+  modelsService: …,
+)
+```
+
+`capabilities/` 下只剩 host；package 不再 import app。验证：
+`test/services/cli/codebuddy` **56 passed**，`flutter analyze` 0 error。
+
+antigravity/qoder 的同类拆分在本次尝试中暴露了 header 内私有类型
+（`_AntigravityAuthMode`、`_positiveInt`、`_authStore`）被 host body 复用的问题；
+为保证树始终绿色，先回滚这两次半成品，按 codebuddy 的“先复制私有声明到 host、
+再切 marker”的方式逐个继续。
