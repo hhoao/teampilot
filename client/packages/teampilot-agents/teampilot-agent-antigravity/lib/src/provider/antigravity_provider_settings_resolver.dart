@@ -1,29 +1,19 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../../repositories/app_provider_repository.dart';
-import '../../../io/filesystem.dart';
-import '../../../storage/home_storage.dart';
 
 /// Resolves Antigravity providers from the app catalog for session launch.
 /// Member binding wins, then the team default, then a lone provider.
 final class AntigravityProviderSettingsResolver {
-  AntigravityProviderSettingsResolver({
-    required String basePath,
-    required HomeStorage storage,
-    Filesystem? fs,
-    AppProviderRepository? repository,
-  }) : _repository =
-           repository ??
-           AppProviderRepository(basePath: basePath, fs: fs, storage: storage);
+  const AntigravityProviderSettingsResolver({required this.catalog});
 
-  final AppProviderRepository _repository;
+  final AppProviderCatalog catalog;
 
   static const _cli = AgentId('antigravity');
 
   Future<AppProviderConfig?> findById(String? providerId) async {
     final trimmed = providerId?.trim() ?? '';
     if (trimmed.isEmpty) return null;
-    return _repository.findById(_cli, trimmed);
+    return catalog.findById(_cli, trimmed);
   }
 
   /// Provider for the process about to launch: member binding, then team
@@ -47,7 +37,7 @@ final class AntigravityProviderSettingsResolver {
 
   /// The single catalogued provider, if exactly one exists.
   Future<AppProviderConfig?> resolveSole() async {
-    final providers = await _repository.loadProviders(_cli);
+    final providers = await catalog.loadProviders(_cli);
     if (providers.length == 1) return providers.first;
     return null;
   }

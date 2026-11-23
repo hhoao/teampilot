@@ -1,8 +1,8 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
-import 'package:teampilot/services/cli/claude/provider/claude_provider_settings_resolver.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 
@@ -29,11 +29,7 @@ void main() {
       fs: fs,
       storage: fakeHomeStorage(filesystem: fs),
     );
-    resolver = ClaudeProviderSettingsResolver(
-      basePath: base,
-      repository: repository,
-      storage: fakeHomeStorage(),
-    );
+    resolver = ClaudeProviderSettingsResolver(catalog: repository);
   });
 
   Future<void> seedProviders() async {

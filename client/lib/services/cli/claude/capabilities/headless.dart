@@ -13,7 +13,6 @@ import '../../registry/cli_tool_registry.dart';
 import '../../registry/headless/headless_provision_support.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/claude_provider_credentials_service.dart';
-import '../provider/claude_provider_settings_resolver.dart';
 import 'provider.dart';
 
 /// Claude one-shot via `claude -p`. Effort is expressed through a temp
@@ -131,9 +130,7 @@ final class ClaudeHeadlessCapability
 
     final warnings = <String>[];
     final resolver = ClaudeProviderSettingsResolver(
-      basePath: basePath,
-      storage: storage ?? _missingHomeStorage(),
-      repository: repository,
+      catalog: repository,
       generator: generator,
     );
     final providerSettings = await resolver.resolve(ctx.providerId);

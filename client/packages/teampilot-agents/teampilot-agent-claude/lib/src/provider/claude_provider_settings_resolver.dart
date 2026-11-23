@@ -1,34 +1,26 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../../repositories/app_provider_repository.dart';
-import '../../../storage/home_storage.dart';
-import '../../preset_resolver.dart';
 
 /// Resolves Claude Code settings from the Claude provider catalog.
 class ClaudeProviderSettingsResolver {
-  ClaudeProviderSettingsResolver({
-    required String basePath,
-    required HomeStorage storage,
-    AppProviderRepository? repository,
-    ToolConfigGenerator? generator,
-  }) : _repository =
-           repository ??
-           AppProviderRepository(basePath: basePath, storage: storage),
-       _generator = generator ?? const ToolConfigGenerator();
+  const ClaudeProviderSettingsResolver({
+    required this.catalog,
+    this.generator = const ToolConfigGenerator(),
+  });
 
-  final AppProviderRepository _repository;
-  final ToolConfigGenerator _generator;
+  final AppProviderCatalog catalog;
+  final ToolConfigGenerator generator;
 
   Future<Map<String, Object?>?> resolve(String? providerId) async {
     final trimmed = providerId?.trim() ?? '';
     if (trimmed.isEmpty) return null;
 
-    final provider = await _repository.findById(
+    final provider = await catalog.findById(
       const AgentId('claude'),
       trimmed,
     );
     if (provider == null) return null;
-    return _generator.buildClaudeSettings(provider);
+    return generator.buildClaudeSettings(provider);
   }
 
   Future<String?> resolveProviderId(
@@ -37,12 +29,14 @@ class ClaudeProviderSettingsResolver {
   }) async {
     final normalized = team.normalizedLaunchConfig();
     if (teamLaunchShape(normalized) == TeamLaunchShape.preset) {
-      final bundle = resolveTeamLaunchBundle(
-        team: normalized,
-        globalPresets: globalPresets,
-      );
-      final fromPreset = bundle.provider.trim();
-      return fromPreset.isNotEmpty ? fromPreset : null;
+      final presetId = normalized.activePresetId?.trim() ?? '';
+      for (final preset in globalPresets) {
+        if (preset.id == presetId) {
+          final fromPreset = preset.provider.trim();
+          return fromPreset.isNotEmpty ? fromPreset : null;
+        }
+      }
+      return null;
     }
 
     final fromTeam = normalized.providerIdsByTool['claude']?.trim() ?? '';
@@ -51,7 +45,7 @@ class ClaudeProviderSettingsResolver {
     for (final member in normalized.members) {
       final fromMember = member.provider.trim();
       if (fromMember.isNotEmpty) {
-        final provider = await _repository.findById(
+        final provider = await catalog.findById(
           const AgentId('claude'),
           fromMember,
         );
@@ -88,6 +82,6 @@ class ClaudeProviderSettingsResolver {
   }
 
   Future<List<AppProviderConfig>> _listClaudeProviders() async {
-    return _repository.loadProviders(const AgentId('claude'));
+    return catalog.loadProviders(const AgentId('claude'));
   }
 }

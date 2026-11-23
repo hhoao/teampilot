@@ -1,3 +1,4 @@
+import '../../../provider/provider_catalog_access.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 
@@ -14,7 +15,6 @@ import '../../../storage/home_storage.dart';
 import '../provider/antigravity_login_dialog.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/antigravity_remote_login_dialog.dart';
-import '../provider/antigravity_provider_settings_resolver.dart';
 import '../../registry/capabilities/provider_session_home.dart';
 
 final class _AntigravityCatalogSource implements ModelCatalogSource {
@@ -408,9 +408,7 @@ final class AntigravityProviderCapability extends CatalogModelCapability
     final home = storage;
     if (home == null) return null;
     final resolver = AntigravityProviderSettingsResolver(
-      basePath: ctx.catalog.basePath,
-      fs: ctx.catalog.fs,
-      storage: home,
+      catalog: providerCatalogRepository(ctx.catalog, storage: home),
     );
     final team = ctx.team;
     if (team != null) {

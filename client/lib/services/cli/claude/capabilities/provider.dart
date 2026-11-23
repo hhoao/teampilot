@@ -30,7 +30,6 @@ import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/claude_live_import.dart';
 import '../provider/claude_provider_credentials_service.dart';
 import '../provider/claude_provider_form_section.dart';
-import '../provider/claude_provider_settings_resolver.dart';
 import '../../registry/capabilities/provider_session_home.dart';
 
 const _apiKeyFields = ['ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_API_KEY'];
@@ -927,9 +926,7 @@ final class ClaudeProviderCapability extends CatalogModelCapability
     ConfigProfilePaths catalog, {
     required HomeStorage storage,
   }) => ClaudeProviderSettingsResolver(
-    basePath: catalog.basePath,
-    storage: storage,
-    repository: providerCatalogRepository(catalog, storage: storage),
+    catalog: providerCatalogRepository(catalog, storage: storage),
   );
 
   /// Official credential linking follows the launched member's provider in
