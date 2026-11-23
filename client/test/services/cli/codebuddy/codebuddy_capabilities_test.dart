@@ -8,7 +8,6 @@ import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot/services/cli/codebuddy/capabilities/headless.dart';
 import 'package:teampilot/services/cli/codebuddy/capabilities/provider.dart';
 import 'package:teampilot/services/cli/codebuddy/provider/codebuddy_models_service.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
