@@ -12,7 +12,7 @@ import '../capabilities/cli_config_merger.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'cursor_home_bus_overlay.dart';
 import 'cursor_member_home_passthrough.dart';
-import 'cursor_provider_credentials_service.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 /// Merges provider auth, role rule, and mixed-mode team-bus overlay into a
 /// member fake HOME.

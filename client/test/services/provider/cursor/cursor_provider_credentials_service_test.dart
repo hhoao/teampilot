@@ -1,3 +1,4 @@
+import 'package:teampilot/services/provider/agent_credential_host_adapter.dart';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -7,7 +8,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/host/host_process_starter.dart';
 import 'package:teampilot/services/host/process_run_handle.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_provider_credentials_service.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/provider/provider_credential_host_runner.dart';
 
 import '../../../support/in_memory_filesystem.dart';
@@ -62,19 +63,23 @@ class _AuthWritingStreamingStarter implements HostProcessStarter {
   }
 }
 
-ProviderCredentialHostRunner _loginHostRunner({
+AgentCredentialHost _loginHostRunner({
   required InMemoryFilesystem fs,
   required CursorHomeLayout layout,
   bool writeAuthJson = true,
   void Function(HostRunRequest request)? onStart,
 }) {
-  return ProviderCredentialHostRunner(
-    oneShot: () => throw StateError('one-shot should not be called for login'),
-    streaming: () => _AuthWritingStreamingStarter(
-      fs: fs,
-      layout: layout,
-      writeAuthJson: writeAuthJson,
-      onStart: onStart,
+  return AgentCredentialHostAdapter(
+    storage: fakeHomeStorage(filesystem: fs),
+    runner: ProviderCredentialHostRunner(
+      oneShot: () =>
+          throw StateError('one-shot should not be called for login'),
+      streaming: () => _AuthWritingStreamingStarter(
+        fs: fs,
+        layout: layout,
+        writeAuthJson: writeAuthJson,
+        onStart: onStart,
+      ),
     ),
   );
 }
@@ -552,11 +557,14 @@ void main() {
     final revokeService = CursorProviderCredentialsService(
       fs: fs,
       basePath: base,
-      hostRunner: ProviderCredentialHostRunner(
-        oneShot: () => _LogoutCapturingOneShot((request) {
-          logoutRequest = request;
-        }),
-        streaming: () => throw StateError('streaming should not be called'),
+      hostRunner: AgentCredentialHostAdapter(
+        storage: fakeHomeStorage(filesystem: fs),
+        runner: ProviderCredentialHostRunner(
+          oneShot: () => _LogoutCapturingOneShot((request) {
+            logoutRequest = request;
+          }),
+          streaming: () => throw StateError('streaming should not be called'),
+        ),
       ),
       storage: fakeHomeStorage(filesystem: fs),
     );

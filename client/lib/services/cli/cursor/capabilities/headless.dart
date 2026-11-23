@@ -12,7 +12,7 @@ import '../../registry/capabilities/workspace_base_info_capability.dart';
 import '../../registry/cli_tool_registry.dart';
 import '../../registry/headless/headless_provision_support.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import '../provider/cursor_provider_credentials_service.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 /// Cursor one-shot via `cursor-agent -p`.
 ///

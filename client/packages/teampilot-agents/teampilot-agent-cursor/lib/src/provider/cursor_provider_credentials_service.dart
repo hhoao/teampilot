@@ -1,22 +1,22 @@
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
-import '../../../io/filesystem.dart';
-import '../../../provider/credential_host_request.dart';
-import '../../../provider/provider_credential_host_runner.dart';
-import '../../../storage/home_storage.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+
+import '../cursor_auth_artifacts.dart';
+import '../cursor_home_layout.dart';
+import '../cursor_launch_environment.dart';
+import 'cursor_cli_config_policy.dart';
 
 class CursorProviderCredentialsService {
   CursorProviderCredentialsService({
-    required HomeStorage storage,
-    required Filesystem fs,
+    required AgentHomeStorage storage,
+    required AgentWritableFileSystem fs,
     required String basePath,
     this.cursorExecutable = 'cursor-agent',
     String? Function()? resolveCursorExecutable,
-    ProviderCredentialHostRunner? hostRunner,
+    AgentCredentialHost? hostRunner,
     CursorHomeLayout? layout,
   }) : _storage = storage,
        _fs = fs,
@@ -25,12 +25,12 @@ class CursorProviderCredentialsService {
        _hostRunner = hostRunner,
        _layoutOverride = layout;
 
-  final HomeStorage _storage;
-  final Filesystem _fs;
+  final AgentHomeStorage _storage;
+  final AgentWritableFileSystem _fs;
   final String _basePath;
   final String cursorExecutable;
   final String? Function()? _resolveCursorExecutable;
-  final ProviderCredentialHostRunner? _hostRunner;
+  final AgentCredentialHost? _hostRunner;
   final CursorHomeLayout? _layoutOverride;
 
   /// Layout for the plane this service's [Filesystem] lives on. Pass [layout]
@@ -271,7 +271,9 @@ class CursorProviderCredentialsService {
 
       // Session-local optional files (tip flag, statsig cache): never overwrite.
       final destStat = await _fs.stat(dest);
-      if (destStat.isFile || destStat.isSymlink) continue;
+      final destIsSymlink =
+          destStat is AgentSymlinkStat && destStat.isSymlink;
+      if (destStat.isFile || destIsSymlink) continue;
 
       allAlreadyPresent = false;
       await _fs.ensureDir(_fs.pathContext.dirname(dest));
@@ -302,8 +304,11 @@ class CursorProviderCredentialsService {
     required String src,
     required String dest,
   }) async {
-    final destLstat = await _fs.lstat(dest);
-    if (destLstat.isSymlink) {
+    final lstatFs = _fs;
+    final destLstat = lstatFs is AgentSymlinkFileSystem
+        ? await (lstatFs as AgentSymlinkFileSystem).lstat(dest)
+        : await _fs.stat(dest);
+    if (destLstat is AgentSymlinkStat && destLstat.isSymlink) {
       final target = await _fs.readSymlinkTarget(dest);
       if (target != null &&
           _fs.pathContext.normalize(target) == _fs.pathContext.normalize(src)) {
@@ -436,9 +441,11 @@ class CursorProviderCredentialsService {
     return cursorExecutable;
   }
 
-  ProviderCredentialHostRunner get _runner =>
+  AgentCredentialHost get _host =>
       _hostRunner ??
-      ProviderCredentialHostRunner.forHomeStorage(storage: _storage);
+      (throw StateError(
+        'CursorProviderCredentialsService requires an AgentCredentialHost',
+      ));
 
   Future<HostRunResult> _runCursor(
     List<String> subcommand, {
@@ -447,25 +454,21 @@ class CursorProviderCredentialsService {
     Map<String, String> platformEnv = const {},
   }) async {
     final preferencePath = _resolvedCursorExecutable();
-    final request = CredentialHostRequest.build(
+    final host = _host;
+    final request = host.buildRequest(
       preferencePath: preferencePath,
-      subcommand: subcommand,
-      storage: _storage,
+      arguments: subcommand,
       environment: {
         ...platformEnv,
         ...loginEnvironment(
           providerId,
-          useWslPaths: CredentialHostRequest.usePosixCliPaths(
-            preferencePath,
-            storage: _storage,
-          ),
+          useWslPaths: host.usePosixCliPaths(preferencePath),
         ),
         // Print login URL instead of opening a browser on the remote/WSL host.
         if (login) 'NO_OPEN_BROWSER': '1',
       },
     );
-    final runner = _runner;
-    return login ? runner.runLogin(request) : runner.run(request);
+    return login ? host.runLogin(request) : host.run(request);
   }
 
   Future<CredentialActionResult> runAuthLogin(

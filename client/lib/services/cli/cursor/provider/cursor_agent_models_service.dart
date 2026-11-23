@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../../../io/filesystem.dart';
 import '../../../storage/home_storage.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'cursor_provider_credentials_service.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 typedef CursorAgentModelsProcessRunner =
     Future<CursorAgentModelsProcessResult> Function(

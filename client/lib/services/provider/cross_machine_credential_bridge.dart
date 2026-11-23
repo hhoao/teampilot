@@ -7,7 +7,7 @@ import '../provider/credential_binding.dart';
 import '../cli/claude/provider/claude_provider_credentials_service.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import '../cli/cursor/provider/cursor_provider_credentials_service.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../storage/home_storage.dart';
 import 'provider_catalog_access.dart';
 

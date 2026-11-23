@@ -10,7 +10,7 @@ import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../../io/filesystem.dart';
 import '../provider/cursor_home_provisioner.dart';
 import '../provider/cursor_member_home_passthrough.dart';
-import '../provider/cursor_provider_credentials_service.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/cursor_workspace_trust_provisioner.dart';
 import '../../../storage/home_storage.dart';
 import '../../registry/config_profile/config_profile_context.dart';
