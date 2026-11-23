@@ -1,3 +1,4 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'dart:io' show Platform;
 
 import 'package:teampilot_common/agent_id.dart';

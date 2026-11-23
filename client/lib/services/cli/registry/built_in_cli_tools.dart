@@ -209,13 +209,20 @@ void registerBuiltInCliTools(
     if (grokSessionCredential != null) grokSessionCredential,
   ]);
 
+  final codebuddyModelsService = homeStorage == null
+      ? null
+      : CodebuddyModelsService(storage: homeStorage);
+  final codebuddyProviderHost = CodebuddyProviderHost(
+    storage: homeStorage,
+    modelsService: codebuddyModelsService,
+  );
   registry.register(const CodebuddyCliTool());
   registry.decorate(const AgentId('codebuddy'), [
     CodebuddyProviderCapability(
+      sessionHomeHost: codebuddyProviderHost,
+      loginHost: codebuddyProviderHost,
       storage: homeStorage,
-      modelsService: homeStorage == null
-          ? null
-          : CodebuddyModelsService(storage: homeStorage),
+      modelsService: codebuddyModelsService,
     ),
     CodebuddyHeadlessCapability(storage: homeStorage),
     const DefaultMemberConfigInspection(),

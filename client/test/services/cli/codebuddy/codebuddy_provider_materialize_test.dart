@@ -16,7 +16,7 @@ import 'package:teampilot/services/cli/registry/capabilities/provider_session_ho
 
 void main() {
   Future<SessionHomeContribution> contribute(
-    CodebuddyProviderCapability capability,
+    CodebuddyProviderHost capability,
     ConfigProfileLaunchContext ctx,
   ) => capability.materializeSessionHome(
     sessionHomeContextFromLaunch(ctx, const AgentId('codebuddy')),
@@ -36,7 +36,7 @@ void main() {
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       storage: storage,
     );
-    final capability = CodebuddyProviderCapability(storage: storage);
+    final capability = CodebuddyProviderHost(storage: storage);
 
     const member = TeamMemberConfig(
       id: 'm1',
@@ -77,7 +77,7 @@ void main() {
       'codebuddy',
     );
     expect(
-      contribution.environment[CodebuddyProviderCapability.configDirEnvKey],
+      contribution.environment[CodebuddyProviderHost.configDirEnvKey],
       expectedDir,
     );
   });
@@ -98,7 +98,7 @@ void main() {
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
         storage: storage,
       );
-      final capability = CodebuddyProviderCapability(storage: storage);
+      final capability = CodebuddyProviderHost(storage: storage);
       const member = TeamMemberConfig(id: 'builder-0', name: 'Builder');
       const team = TeamProfile(
         id: 'team-a',
@@ -173,7 +173,7 @@ void main() {
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       storage: storage,
     );
-    final capability = CodebuddyProviderCapability(storage: storage);
+    final capability = CodebuddyProviderHost(storage: storage);
     const member = TeamMemberConfig(id: 'team-lead', name: 'Lead');
     const team = TeamProfile(
       id: 'team-a',
@@ -204,7 +204,7 @@ void main() {
     );
 
     final configDir =
-        contribution.environment[CodebuddyProviderCapability.configDirEnvKey]!;
+        contribution.environment[CodebuddyProviderHost.configDirEnvKey]!;
     final settings =
         jsonDecode((await fs.readString(p.join(configDir, 'settings.json')))!)
             as Map<String, Object?>;
@@ -227,7 +227,7 @@ void main() {
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       storage: storage,
     );
-    final capability = CodebuddyProviderCapability(storage: storage);
+    final capability = CodebuddyProviderHost(storage: storage);
     const member = TeamMemberConfig(id: 'm1', name: 'Member');
     final scope = resolveLaunchProfileScope(
       workspaceId: 'workspace-1',
@@ -323,7 +323,7 @@ void main() {
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       storage: storage,
     );
-    final capability = CodebuddyProviderCapability(storage: storage);
+    final capability = CodebuddyProviderHost(storage: storage);
     const member = TeamMemberConfig(
       id: 'm1',
       name: 'Member',
@@ -352,7 +352,7 @@ void main() {
     );
 
     final configDir =
-        contribution.environment[CodebuddyProviderCapability.configDirEnvKey]!;
+        contribution.environment[CodebuddyProviderHost.configDirEnvKey]!;
     expect(contribution.environment['CODEBUDDY_API_KEY'], 'sk-secret');
     expect(
       contribution.environment['CODEBUDDY_BASE_URL'],
@@ -420,7 +420,7 @@ void main() {
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       storage: storage,
     );
-    final capability = CodebuddyProviderCapability(storage: storage);
+    final capability = CodebuddyProviderHost(storage: storage);
     const member = TeamMemberConfig(
       id: 'm1',
       name: 'Member',
@@ -487,7 +487,7 @@ void main() {
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       storage: storage,
     );
-    final capability = CodebuddyProviderCapability(storage: storage);
+    final capability = CodebuddyProviderHost(storage: storage);
     const member = TeamMemberConfig(id: 'm1', name: 'Member');
     final scope = resolveLaunchProfileScope(
       workspaceId: 'workspace-1',
