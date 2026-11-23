@@ -39,7 +39,6 @@ import '../antigravity/antigravity_bootstrap_entry.dart';
 import '../antigravity/capabilities/acp_settings.dart';
 import '../antigravity/capabilities/provider.dart';
 import '../antigravity/provider/antigravity_models_service.dart';
-import '../codebuddy/capabilities/headless.dart';
 import '../codebuddy/capabilities/provider.dart';
 import '../codebuddy/provider/codebuddy_models_service.dart';
 import '../gemini/capabilities/provider_session_home.dart';

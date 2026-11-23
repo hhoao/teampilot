@@ -1,14 +1,10 @@
-import '../../../../repositories/app_provider_repository.dart';
-import '../../../io/filesystem.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:teampilot_common/agent_id.dart';
 
-import '../../../storage/home_storage.dart';
-import '../../registry/headless/headless_provision_support.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import '../provider/codebuddy_auth_store.dart';
 
 /// CodeBuddy one-shot via `codebuddy -p`.
 ///
@@ -157,7 +153,7 @@ final class CodebuddyHeadlessCapability
 
     final extraEnvironment = <String, String>{};
     final store = CodebuddyAuthStore(
-      fs: fs as Filesystem,
+      fs: fs,
       basePath: basePath,
       pathContext: fs.pathContext,
     );

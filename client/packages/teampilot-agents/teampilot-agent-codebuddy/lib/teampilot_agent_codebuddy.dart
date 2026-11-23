@@ -15,3 +15,4 @@ export 'src/capabilities/executable.dart';
 export 'src/capabilities/defaults.dart';
 export 'src/codebuddy_cli_tool.dart';
 export 'src/capabilities/plugin.dart';
+export 'src/capabilities/headless.dart';
