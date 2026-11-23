@@ -1,6 +1,11 @@
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/ports.dart';
 
+void _installAgentLstatHook() {
+  agentLstatHook = (fs, path) async => (fs as Filesystem).lstat(path);
+}
+
+
 enum FsEntityKind { file, directory, symlink, notFound }
 
 class FsStat implements AgentFileStat, AgentSymlinkStat {
@@ -195,3 +200,5 @@ extension FilesystemLstat on Filesystem {
     return stat(path);
   }
 }
+
+final _agentLstatHook = _installAgentLstatHook();

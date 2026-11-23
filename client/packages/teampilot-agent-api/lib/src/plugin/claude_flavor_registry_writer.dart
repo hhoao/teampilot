@@ -528,7 +528,7 @@ class ClaudeFlavorRegistryWriter {
     // EnsureDir/copyTree under the session link; on SSH that link is dangling
     // (flavor is a provided-link) and GNU mkdir -p fails with File exists.
     final destStat = await agentLstat(fs, dest);
-    if (destStat is AgentSymlinkStat && destStat.isSymlink) {
+    if (_isSymlinkStat(destStat)) {
       final target = await fs.readSymlinkTarget(dest);
       if (target != null) {
         final resolved = ctx.normalize(
@@ -725,5 +725,14 @@ class _MarketplaceLaunchContext {
       sourceStamps: stamps,
       enabledMarketplaces: enabledEntries,
     );
+  }
+}
+
+bool _isSymlinkStat(AgentFileStat stat) {
+  if (stat is AgentSymlinkStat) return stat.isSymlink;
+  try {
+    return (stat as dynamic).isSymlink as bool;
+  } on Object {
+    return false;
   }
 }

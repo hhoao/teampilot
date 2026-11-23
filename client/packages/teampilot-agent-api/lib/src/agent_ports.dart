@@ -259,9 +259,27 @@ final class AgentPorts {
 ///
 /// Minimal test fakes implement neither the symlink ports nor lstat, so callers
 /// degrade instead of forcing every fake to grow a method.
+/// Host-installed lstat bridge.
+Future<AgentFileStat> Function(AgentFileSystem fs, String path)? agentLstatHook;
+
 Future<AgentFileStat> agentLstat(AgentFileSystem fs, String path) async {
+  final hook = agentLstatHook;
+  if (hook != null) {
+    try {
+      return await hook(fs, path);
+    } on Object {
+      // Fall through to the portable paths.
+    }
+  }
   if (fs is AgentSymlinkFileSystem) {
     return (fs as AgentSymlinkFileSystem).lstat(path);
+  }
+  try {
+    final dynamic backend = fs;
+    final result = await backend.lstat(path);
+    if (result is AgentFileStat) return result;
+  } on Object {
+    // Backend has no lstat; fall through to stat.
   }
   return fs.stat(path);
 }
