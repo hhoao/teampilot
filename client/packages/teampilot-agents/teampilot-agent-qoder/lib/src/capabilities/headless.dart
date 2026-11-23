@@ -1,15 +1,12 @@
-import '../../../../repositories/app_provider_repository.dart';
-import '../../../io/filesystem.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
-import '../../../../utils/logging/logger_utils.dart';
-import '../../../storage/home_storage.dart';
-import '../../registry/headless/headless_provision_support.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+
+import '../provider/qoder_auth_store.dart';
+import '../provider/qoder_provider_settings_resolver.dart';
+import '../qoder_flavor.dart';
 
 /// Qoder one-shot via `qodercli -p`.
 ///
@@ -169,7 +166,7 @@ final class QoderHeadlessCapability
     // row.
     final providerId = (provider?.id ?? ctx.providerId).trim();
     final store = QoderAuthStore(
-      fs: fs as Filesystem,
+      fs: fs,
       basePath: basePath,
       pathContext: fs.pathContext,
       machineHome: home,
@@ -182,7 +179,7 @@ final class QoderHeadlessCapability
     )) {
       return const HeadlessProvisionResult();
     }
-    AppLogger.instance.w(
+    AgentLog.current.warning(
       'qoder: headless .auth not seeded; the run will need a sign-in '
       '(provider "$providerId")',
     );
@@ -196,14 +193,9 @@ final class QoderHeadlessCapability
     HeadlessProvisionContext ctx,
   ) async {
     if (ctx.provider != null) return ctx.provider;
-    final homeStorage = storage;
-    if (homeStorage == null) return null;
+    if (storage == null) return null;
     final resolver = QoderProviderSettingsResolver(
-      catalog: AppProviderRepository(
-        basePath: basePath,
-        fs: fs as Filesystem,
-        storage: homeStorage as HomeStorage,
-      ),
+      catalog: repository,
       cli: flavor.cli.agentId,
     );
     final byId = await resolver.findById(ctx.providerId);

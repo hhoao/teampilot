@@ -4,9 +4,9 @@ import 'dart:io';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/qoder/capabilities/headless.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_assembler.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 
@@ -167,7 +167,14 @@ void main() {
     setUp(() {
       fs = InMemoryFilesystem();
       storage = fakeHomeStorage(filesystem: fs);
-      cap = QoderHeadlessCapability(storage: storage);
+      cap = QoderHeadlessCapability(
+        storage: storage,
+        providerCatalog: AppProviderRepository(
+          basePath: storage.paths.basePath,
+          fs: storage.fs,
+          storage: storage,
+        ),
+      );
     });
 
     Future<void> seedProviderStore(String providerId, String user) async {

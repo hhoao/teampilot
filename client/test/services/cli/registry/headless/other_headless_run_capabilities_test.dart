@@ -8,7 +8,6 @@ import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_assembler.
 import 'package:teampilot/services/cli/codex/capabilities/headless.dart';
 import 'package:teampilot/services/cli/cursor/capabilities/headless.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/headless.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 HeadlessRunContext ctx({String effort = '', String model = 'm'}) =>

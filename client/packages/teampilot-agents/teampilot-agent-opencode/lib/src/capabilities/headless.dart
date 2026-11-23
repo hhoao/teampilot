@@ -1,15 +1,19 @@
-import '../../../../repositories/app_provider_repository.dart';
-import '../../../io/filesystem.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:io';
 
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 
-import '../../../storage/home_storage.dart';
-import '../../registry/headless/headless_provision_support.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'provider.dart';
+import '../opencode_config.dart';
+import '../provider/opencode_credential_kind.dart';
+import '../provider/opencode_credential_materializer.dart';
+import '../provider/opencode_model_namespace.dart';
+import '../provider/opencode_provider.dart';
+import '../provider/opencode_provider_settings_resolver.dart';
+import 'agent_launch.dart';
+import 'model_launch.dart';
+import 'session_selection_launch.dart';
+import 'standalone_launch.dart';
 
 /// opencode one-shot via `opencode run`, plus provisioning of an isolated
 /// config dir (opencode.json + auth env).
@@ -85,12 +89,7 @@ final class OpencodeHeadlessCapability
     await fs.ensureDir(ctx.configDir);
 
     final warnings = <String>[];
-    final resolver = OpencodeProviderSettingsResolver(
-      catalog: AppProviderRepository(
-        basePath: basePath,
-        storage: (storage ?? _missingHomeStorage()) as HomeStorage,
-      ),
-    );
+    final resolver = OpencodeProviderSettingsResolver(catalog: repository);
     final resolved = ctx.provider ?? await resolver.findById(ctx.providerId);
     if (resolved == null) {
       return const HeadlessProvisionResult(
@@ -141,13 +140,6 @@ final class OpencodeHeadlessCapability
     return HeadlessProvisionResult(
       extraEnvironment: extraEnvironment,
       warnings: warnings,
-    );
-  }
-
-  HomeStorage _missingHomeStorage() {
-    throw StateError(
-      'OpencodeHeadlessCapability was constructed without HomeStorage; storage use requires the '
-      'registry configured with CliBootstrap(storage: …).',
     );
   }
 }

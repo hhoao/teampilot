@@ -15,7 +15,6 @@ import '../../../services/cli/cursor/cursor_bootstrap_entry.dart';
 import '../../../services/cli/flashskyai/capabilities/headless.dart';
 import '../../../services/cli/flashskyai/capabilities/provider.dart';
 import '../claude/capabilities/mcp.dart';
-import '../../../services/cli/opencode/capabilities/headless.dart';
 import '../../../services/cli/opencode/capabilities/opencode_hook_writer.dart';
 import '../../../services/cli/opencode/opencode_bootstrap_entry.dart';
 import 'capabilities/acp_settings_capability.dart';
@@ -40,7 +39,6 @@ import '../gemini/capabilities/provider_session_home.dart';
 import '../grok/capabilities/headless.dart';
 import '../grok/capabilities/provider.dart';
 import '../grok/grok_bootstrap_entry.dart';
-import '../qoder/capabilities/headless.dart';
 import '../qoder/capabilities/provider.dart';
 
 void registerBuiltInCliTools(
