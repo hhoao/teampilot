@@ -35,7 +35,6 @@ import 'capabilities/cli_transport_capability.dart';
 import '../../../services/cli/claude/capabilities/provider.dart';
 import '../../../services/cli/codex/capabilities/provider.dart';
 import '../../../services/cli/cursor/capabilities/provider.dart';
-import '../../../services/cli/cursor/capabilities/plugin.dart';
 import '../../../services/cli/cursor/capabilities/session_lifecycle.dart';
 import '../../../services/cli/cursor/capabilities/skill.dart';
 import '../../../services/cli/cursor/capabilities/terminal_behavior.dart';
@@ -201,7 +200,6 @@ void registerBuiltInCliTools(
     ),
     const CursorTerminalBehavior(),
     const DefaultMemberConfigInspection(),
-    const CursorPluginCapability(),
     const CursorSkillCapability(),
     const DefaultAcpSettingsCapability(),
   ]);

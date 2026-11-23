@@ -32,3 +32,5 @@ export 'src/capabilities/executable.dart';
 export 'src/capabilities/session_selection_launch.dart';
 export 'src/capabilities/permission_launch.dart';
 export 'src/cursor_cli_tool.dart';
+export 'src/cursor_plugin_runtime_tree.dart';
+export 'src/capabilities/plugin.dart';

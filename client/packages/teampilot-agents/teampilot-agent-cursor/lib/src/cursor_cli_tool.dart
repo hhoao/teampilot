@@ -6,6 +6,7 @@ import 'ai_history_capability.dart';
 import 'capabilities/executable.dart';
 import 'capabilities/model_launch.dart';
 import 'capabilities/permission_launch.dart';
+import 'capabilities/plugin.dart';
 import 'capabilities/session_selection_launch.dart';
 import 'capabilities/workspace_base_info.dart';
 import 'chat_interaction.dart';
@@ -32,6 +33,7 @@ final class CursorCliTool implements CliToolDefinition {
     this.userExtraArgs = const UserExtraArgsProvider(),
     this.executable = const CursorExecutableCapability(),
     this.mcp = const CursorMcpCapability(),
+    this.plugin = const CursorPluginCapability(),
     this.chatInteraction = const CursorChatInteraction(),
     this.runtimeEvents = const CursorChatInteraction(),
     this.aiHistory = const CursorAiHistoryCapability(),
@@ -46,6 +48,7 @@ final class CursorCliTool implements CliToolDefinition {
 
   final CliExecutableCapability executable;
   final CursorMcpCapability mcp;
+  final PluginCapability plugin;
   final TeamBehaviorCapability teamBehavior;
   final CursorSessionSelectionLaunch sessionSelection;
   final CursorWorkspaceBaseInfo workspaceBaseInfo;
@@ -85,6 +88,7 @@ final class CursorCliTool implements CliToolDefinition {
     hookWriter,
     prompt,
     mcp,
+    plugin,
     acp,
     transport,
   ];
