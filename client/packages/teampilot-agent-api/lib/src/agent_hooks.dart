@@ -38,7 +38,13 @@ abstract final class AgentHostHooks {
   ///
   /// `AgentFileStat` deliberately has no link notion (most backends do not);
   /// the host installs a classifier that understands its own stat type.
-  static bool Function(AgentFileStat stat) isSymlinkStat = (_) => false;
+  static bool Function(AgentFileStat stat) isSymlinkStat = (stat) {
+    try {
+      return (stat as dynamic).isSymlink as bool;
+    } on Object {
+      return false;
+    }
+  };
 
 
   /// Whether [fs] is the host's own disk (vs SFTP / WSL / overlay).
