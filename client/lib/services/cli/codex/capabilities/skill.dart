@@ -1,5 +1,4 @@
-import '../../registry/capabilities/skill_capability.dart';
-import '../../../resource/skill_link_name.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Codex: `$superpowers:using-git-worktrees`.
 final class CodexSkillCapability

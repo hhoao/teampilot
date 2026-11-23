@@ -6,7 +6,7 @@ import '../../models/install_job/install_job_scope.dart';
 import '../../models/install_job/install_job_spec.dart';
 import '../cli/cli_installer_service.dart';
 import '../cli/git_installer.dart';
-import '../cli/registry/installer/acp_adapter_installer.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'install_job_keys.dart';
 import 'install_job_registry.dart';
 

@@ -5,8 +5,7 @@ import 'package:teampilot/models/agent_identity.dart';
 
 import '../models/cli_binary_kind.dart';
 import '../models/session_preferences.dart';
-import '../services/cli/cli_tool_locator.dart';
-import '../services/cli/registry/capabilities/cli_executable_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../services/cli/registry/cli_tool_registry.dart';
 import '../models/team_config.dart';
 import '../repositories/session_preferences_repository.dart';

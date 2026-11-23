@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../l10n/l10n_extensions.dart';
-import '../opencode_go_layer.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 /// OpenCode-only provider form fields.
 ///

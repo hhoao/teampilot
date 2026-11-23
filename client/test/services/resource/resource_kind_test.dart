@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/resource/resource_kind.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
   test('EffectiveResourceSet.of returns the kind list or empty', () {

@@ -1,10 +1,9 @@
 import '../../cubits/progress_activity_cubit.dart';
 import '../../cubits/repo_clone_cubit.dart';
 import '../../cubits/session_preferences_cubit.dart';
-import '../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/session_preferences.dart';
 import '../../models/skill_registry_source.dart';
-import '../../models/ssh_profile.dart';
 import '../../repositories/app_settings_repository.dart';
 import '../../repositories/ssh_profile_repository.dart';
 import '../../services/app/app_update_service.dart';

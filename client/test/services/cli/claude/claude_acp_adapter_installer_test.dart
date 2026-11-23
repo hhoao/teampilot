@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/claude/capabilities/acp.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/cli/claude/capabilities/acp_adapter_installer.dart';
-import 'package:teampilot/services/cli/claude/capabilities/executable.dart';
 import 'package:teampilot/services/cli/cli_installer_service.dart';
 
 void main() {

@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/session_usage.dart';
-import 'package:teampilot/services/cli/codex/capabilities/usage/session_usage.dart';
-import 'package:teampilot/services/cli/registry/capabilities/session_usage_capability.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../../../../support/in_memory_filesystem.dart';

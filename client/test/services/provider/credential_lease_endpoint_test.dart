@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/credential_lease.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/provider/credential_lease_endpoint.dart';
 import 'package:teampilot/services/provider/oauth_credential_authority.dart';
 import 'package:teampilot/services/provider/session_provider_registry.dart';

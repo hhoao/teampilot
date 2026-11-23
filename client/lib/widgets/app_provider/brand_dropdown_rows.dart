@@ -1,7 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 
-import '../../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/cli/registry/cli_display_name.dart';
 import '../../services/cli/registry/cli_tool_registry.dart';
 import '../cli/cli_brand_icon.dart';

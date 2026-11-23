@@ -6,21 +6,12 @@ import 'dart:io';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 
-import '../../../../models/app_provider_config.dart';
 import '../../../storage/home_storage.dart';
-import '../../registry/capabilities/headless_capability.dart';
 import '../../registry/capabilities/workspace_base_info_capability.dart';
 import '../../registry/cli_tool_registry.dart';
 import '../../registry/headless/headless_provision_support.dart';
-import '../../registry/launch/cli_launch_arg_contribution.dart';
-import '../../registry/launch/cli_launch_capability_error.dart';
-import '../../registry/launch/headless_launch_context_adapter.dart';
-import '../../registry/launch/user_extra_args_provider.dart';
-import 'permission_launch.dart';
-import '../provider/codex_auth_artifacts.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/codex_home_provisioner.dart';
-import '../provider/codex_official_provider.dart';
-import '../provider/codex_provider_settings_resolver.dart';
 
 /// Codex one-shot via `codex exec` (effort via `-c model_reasoning_effort=`),
 /// plus provisioning of an isolated `CODEX_HOME` (config + auth).

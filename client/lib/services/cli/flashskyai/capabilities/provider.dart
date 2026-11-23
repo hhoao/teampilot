@@ -2,17 +2,14 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../../../models/credential_action_result.dart';
-import '../../../../models/credential_probe.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../../catalog/catalog_mcp_policy.dart';
 import '../../../ssh/mcp/session_ssh_mcp_policy.dart';
 import '../../../io/filesystem.dart';
 import '../../../provider/cross_machine_credential_bridge.dart';
 import '../../../provider/workspace_trust_provisioner.dart';
-import '../../registry/member_role_provision.dart';
 import '../../../storage/home_storage.dart';
-import '../../claude/provider/claude_effort_catalog.dart';
-import '../../registry/capabilities/claude_family_hook_registry.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../registry/capabilities/provider_capability.dart';
 import '../../registry/cli_tool_registry.dart';
 import '../../registry/config_profile/config_profile_context.dart';
@@ -25,7 +22,6 @@ import '../../../resource/providers/extension_hook_contribution_provider.dart';
 import '../../../resource/providers/hook_library_contribution_provider.dart';
 import '../../../resource/providers/managed_hook_contribution_provider.dart';
 import '../provider/flashskyai_live_import.dart';
-import '../provider_presets.dart';
 
 /// Flashskyai provider 全栈:目录/表单/模型/effort(无凭证概念)。
 final class FlashskyaiProviderCapability extends CatalogModelCapability

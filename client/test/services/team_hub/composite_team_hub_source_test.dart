@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/discoverable_team.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/team_hub/builtin_team_templates.dart';
 import 'package:teampilot/services/team_hub/composite_team_hub_source.dart';

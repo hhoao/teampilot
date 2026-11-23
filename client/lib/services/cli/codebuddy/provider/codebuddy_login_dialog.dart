@@ -10,7 +10,7 @@ import 'package:shared_ui/shared_ui.dart';
 import '../../../../l10n/l10n_extensions.dart';
 import '../../../terminal/terminal_transport.dart';
 import '../../../terminal/terminal_transport_starter.dart';
-import 'codebuddy_auth_store.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 /// Embedded interactive `codebuddy` terminal used to sign in / switch account.
 ///

@@ -1,7 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 
-import 'ai_history_page.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Parsed History messages plus inflated subagent attachment index.
 class AiHistoryLoadResult {

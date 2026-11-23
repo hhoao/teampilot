@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/chat/conversation/history/ai_history_watch_meta.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
   group('AiHistoryWatchMeta', () {

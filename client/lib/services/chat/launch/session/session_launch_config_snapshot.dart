@@ -1,6 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/app_session.dart';
-import '../../../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/session_continue_overrides.dart';
 import '../../../../models/session_member_binding.dart';
 import '../../../../models/team_config.dart';

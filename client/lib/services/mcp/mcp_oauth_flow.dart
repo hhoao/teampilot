@@ -4,12 +4,10 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import '../storage/home_storage.dart';
-import '../storage/runtime_layout.dart';
-import 'mcp_credentials_store.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'mcp_oauth_callback_server.dart';
 import 'mcp_oauth_discovery.dart';
 import 'mcp_oauth_pkce.dart';
-import 'mcp_oauth_server_key.dart';
 
 /// Claude Code MCP OAuth (PKCE + `.credentials.json`), without a local Node runtime.
 class McpOAuthFlow {

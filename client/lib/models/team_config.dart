@@ -4,5 +4,5 @@ export 'package:teampilot_agent_api/teampilot_agent_api.dart'
 
 export 'package:teampilot_common/teampilot_common.dart'
     show kLegacyAgentIdAliases;
-export 'launch_security_policy.dart';
-export 'team_launch_config.dart';
+export 'package:teampilot_common/teampilot_common.dart';
+export 'package:teampilot_agent_api/teampilot_agent_api.dart';

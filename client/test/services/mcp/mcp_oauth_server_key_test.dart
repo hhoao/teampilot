@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/mcp/mcp_oauth_server_key.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
   test('server key matches Claude Code hash for stable config', () {

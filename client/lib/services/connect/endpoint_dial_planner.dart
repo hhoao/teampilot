@@ -3,8 +3,7 @@ import 'dart:io';
 
 import 'package:dartssh2/dartssh2.dart';
 
-import '../../models/ssh_profile.dart';
-import '../../models/ssh_reachability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../ssh/ssh_connection_failure.dart';
 
 /// Host-key rejection while dialing a paired endpoint.

@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/file_tree_cubit.dart';
 import 'package:teampilot/cubits/git_cubit.dart';
 import 'package:teampilot/models/git_status.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/file_tree/workspace_file_tree_store.dart';
 import 'package:teampilot/services/git/git_repo_store.dart';
 import 'package:teampilot/services/git/git_service.dart';

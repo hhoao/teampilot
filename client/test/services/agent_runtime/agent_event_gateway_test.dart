@@ -1,11 +1,9 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/agent_runtime/agent_event_gateway.dart';
-import 'package:teampilot/services/agent_runtime/runtime_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event_journal.dart';
 import 'package:teampilot/services/agent_runtime/seat_event_stream.dart';
-import 'package:teampilot/services/agent_status/ask_user_question_hook_gate.dart';
-import 'package:teampilot/services/agent_status/exit_plan_mode_hook_gate.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 
 void main() {

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../repositories/plane_ssh_profile_repository.dart';
 import '../repositories/remote_target_repository.dart';
 import '../repositories/ssh_server_profile_repository.dart';

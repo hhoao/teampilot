@@ -1,6 +1,6 @@
 import '../../../../models/team_config.dart';
-import '../../../chat/team_bus/bus_awareness_prompt.dart';
-import '../opencode_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 const opencodeAwarenessPluginFileName = 'teampilot-bus-awareness.js';
 

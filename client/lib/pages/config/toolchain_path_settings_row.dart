@@ -10,7 +10,7 @@ import '../../cubits/termux_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/install_job/install_job_key.dart';
 import '../../models/session_preferences.dart';
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/app/connection_mode_service.dart';
 import '../../services/cli/remote_cli_locator.dart';
 import '../../services/cli/toolchain_executable_discovery.dart';

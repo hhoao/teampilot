@@ -1,10 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/services/cli/opencode/opencode_config.dart';
-import 'package:teampilot/services/cli/opencode/opencode_go_layer.dart';
-import 'package:teampilot/services/cli/opencode/provider/opencode_credential_kind.dart';
-import 'package:teampilot/services/cli/opencode/provider/opencode_model_namespace.dart';
-import 'package:teampilot/services/cli/opencode/provider_presets.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 AppProviderConfig _bound(AppProviderConfig provider) => provider.copyWith(
   apiKey: 'oc_sk_paid',

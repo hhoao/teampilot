@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_session_config_dir.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../../support/cursor_warm_tier_manifest_paths.dart';
 import '../../../support/in_memory_filesystem.dart';

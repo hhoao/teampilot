@@ -1,8 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
-import '../../models/catalog/catalog_types.dart';
-import '../../models/skill.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'skill_fetch_service.dart';
 
 int? _asInt(Object? value) => (value as num?)?.toInt();

@@ -7,10 +7,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../models/catalog/catalog_types.dart';
-import '../models/discoverable_team.dart';
-import '../models/runtime_target.dart';
-import '../models/plugin.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../models/install_job/install_cancel_policy.dart';
 import '../models/install_job/install_job_key.dart';
 import '../models/install_job/install_job_spec.dart';

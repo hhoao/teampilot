@@ -1,8 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/claude/capabilities/acp_adapter_installer.dart';
-import 'package:teampilot/services/cli/installer_types.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_executable_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/remote/remote_preflight_cli_install.dart';
 import 'package:teampilot_common/agent_id.dart';

@@ -2,7 +2,7 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/session_member_binding.dart';
 import 'package:teampilot/services/chat/launch/session/member_acp_stamp.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_transport_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 
 void main() {

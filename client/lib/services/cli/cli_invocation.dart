@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'cli_tool_locator.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Resolved executable + argv for [Process.run] / [Process.start].
 class ResolvedCliProcessLaunch {

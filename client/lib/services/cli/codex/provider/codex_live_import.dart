@@ -2,8 +2,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 
 import 'package:teampilot_common/agent_id.dart';
-import 'codex_cc_switch_import.dart';
-import 'codex_toml_parser.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../../storage/storage_failure.dart';
 
 /// Scans `~/.codex` live profiles and CC Switch rows.

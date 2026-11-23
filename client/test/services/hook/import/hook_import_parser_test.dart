@@ -1,6 +1,6 @@
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/hook_entry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/services/hook/import/hook_import_parser.dart';
 import 'package:teampilot/services/io/filesystem.dart';

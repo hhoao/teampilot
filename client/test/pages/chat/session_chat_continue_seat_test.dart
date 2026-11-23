@@ -3,7 +3,7 @@ import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_member_binding.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/pages/chat/session_chat_continue_seat.dart';
-import 'package:teampilot/utils/team/team_member_naming.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
   const lead = TeamMemberConfig(id: 'team-lead', name: 'Lead');

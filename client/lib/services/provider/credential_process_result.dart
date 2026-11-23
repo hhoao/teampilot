@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import '../../models/credential_action_result.dart';
-import '../host/host_run_result.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 Future<CredentialActionResult> loginCommandResult({
   ProcessResult? result,

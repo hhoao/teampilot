@@ -6,7 +6,7 @@ import 'dart:io';
 import '../models/ai_feature_setting.dart';
 import '../models/git_operation.dart';
 import '../models/git_status.dart';
-import '../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../services/ai_generation/commit_message_prompt.dart';
 import '../services/ai_generation/headless_ai_service.dart';
 import '../services/git/git_changes_visible_rows.dart';

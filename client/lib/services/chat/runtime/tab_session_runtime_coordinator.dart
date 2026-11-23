@@ -1,7 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/member_presence.dart';
 import '../../../models/session_activity.dart';
 import '../../../models/team_config.dart';

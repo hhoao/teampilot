@@ -3,7 +3,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 
-import '../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../repositories/cli_presets_repository.dart';
 import '../utils/logging/logger.dart';
 

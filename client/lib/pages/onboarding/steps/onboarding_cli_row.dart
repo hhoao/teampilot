@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../../l10n/l10n_extensions.dart';
-import '../../../services/cli/registry/cli_tool_definition.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../utils/ui/app_keys.dart';
 import '../../../widgets/cli/cli_brand_icon.dart';
 

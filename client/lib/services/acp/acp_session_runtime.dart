@@ -6,7 +6,7 @@ import 'package:acpd/acpd.dart' as acpd;
 
 import '../../models/team_config.dart';
 import '../../utils/logging/logger_utils.dart';
-import '../agent_status/agent_permission_request.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'acp_client_extensions.dart';
 import 'acp_connection.dart';
 import 'acp_frame_logger.dart';

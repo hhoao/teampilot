@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/remote_target.dart';
-import 'package:teampilot/models/ssh_auth_type.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
   test('round-trips all fields', () {

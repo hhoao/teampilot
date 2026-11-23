@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/catalog/catalog_types.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/mcp_catalog_listing.dart';
-import 'package:teampilot/models/skill.dart';
 
 void main() {
   test('DiscoverableSkill round-trips complete catalog metrics', () {

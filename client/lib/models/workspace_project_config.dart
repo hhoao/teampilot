@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'config_bundle.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Project-scoped bindings for a workspace (`project-config.json`).
 ///

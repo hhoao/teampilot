@@ -18,7 +18,7 @@ import 'package:teampilot/services/automation/automation_dispatcher.dart';
 import 'package:teampilot/services/automation/automation_prompt_delivery.dart';
 import 'package:teampilot/services/automation/automation_schedule_calculator.dart';
 import 'package:teampilot/services/automation/automation_scheduler.dart';
-import 'package:teampilot/services/cli/registry/cli_bootstrap.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/git/git_command_runner.dart';
 import 'package:teampilot/services/git/git_service.dart';
@@ -31,7 +31,6 @@ import 'package:teampilot/services/skill/registry/skill_registry_source.dart';
 import 'package:teampilot/services/skill/skill_acquisition_engine.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
-import 'package:teampilot/services/storage/workspace_layout.dart';
 
 // Shared test-home state + install/reset seams live in test_runtime_context;
 // re-exported so existing `post_frame_test_harness` imports keep resolving.

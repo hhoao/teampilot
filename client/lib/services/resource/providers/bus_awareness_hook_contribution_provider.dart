@@ -1,10 +1,7 @@
 import '../../../models/hook_event.dart';
 import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
-import '../../cli/registry/config_profile/hook_seat_context_completer.dart';
-import '../contribution/resource_origin.dart';
-import 'hook_contribution_provider.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../cli/registry/cli_tool_registry.dart';
-import '../../cli/registry/capabilities/hook_capability.dart';
 
 /// Mixed TeamBus SessionStart awareness (Superpowers-style additionalContext).
 ///

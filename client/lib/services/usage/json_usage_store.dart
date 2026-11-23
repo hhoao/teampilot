@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:isolate';
 
-import '../../models/session_usage.dart';
-import '../../utils/lock_pool.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../io/filesystem.dart';
 import 'usage_store.dart';
 

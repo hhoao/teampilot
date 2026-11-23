@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/capabilities/claude_family_hook_registry.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 void main() {
   test('mergeHooksInto 并入 hooks 片段且保留其余 settings', () {

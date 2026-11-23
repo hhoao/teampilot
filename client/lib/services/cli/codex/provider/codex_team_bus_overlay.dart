@@ -1,9 +1,7 @@
-import '../../../host/host_script_dialect.dart';
-import '../../../host/host_script_runner.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../io/filesystem.dart';
-import '../../../chat/team_bus/member_bus_idle_endpoint.dart';
 import 'codex_command_hook_provisioner.dart';
-import 'codex_http_hook_script.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 /// Mixed-mode team-bus fragments appended to a member's Codex `config.toml`.
 abstract final class CodexTeamBusOverlay {

@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'workspace_icon_ref.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 @immutable
 sealed class WorkspaceIconPickerResult {

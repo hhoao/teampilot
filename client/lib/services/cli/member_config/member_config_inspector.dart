@@ -1,13 +1,12 @@
 import 'package:teampilot/models/agent_identity.dart';
 
 import '../preset_resolver.dart';
-import '../../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/team_config.dart';
 import '../../io/filesystem.dart';
 import '../../storage/home_storage.dart';
-import '../../storage/runtime_layout.dart';
 import '../../storage/runtime_context.dart' show RuntimeContext;
-import '../../cli/claude/team_roster_service.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../registry/capabilities/cli_session_capability.dart';
 import '../registry/capabilities/member_config_inspection_capability.dart';
 import '../registry/cli_tool_registry.dart';

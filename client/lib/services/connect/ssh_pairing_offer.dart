@@ -2,8 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import '../../models/ssh_profile.dart';
-import '../../models/ssh_reachability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 class SshPairingOfferFormatException implements Exception {
   const SshPairingOfferFormatException(this.message);

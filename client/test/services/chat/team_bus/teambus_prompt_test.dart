@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/chat/team_bus/teambus_prompt.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
   test('formats a teambus element with type first', () {

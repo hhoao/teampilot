@@ -3,9 +3,8 @@ import 'dart:convert';
 import '../../../../repositories/app_provider_repository.dart';
 import '../../../io/filesystem.dart';
 import '../../../provider/config_profile_infrastructure.dart';
-import '../../../provider/tool_config_generator.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../storage/home_storage.dart';
-import '../../../storage/runtime_layout.dart';
 
 /// Shared storage-backed collaborators and JSON helpers for the per-CLI
 /// [HeadlessCapability] implementations.

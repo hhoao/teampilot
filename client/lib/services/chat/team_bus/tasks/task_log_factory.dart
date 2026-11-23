@@ -1,5 +1,5 @@
 import '../../../io/filesystem.dart';
-import '../../../storage/workspace_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'file_task_log.dart';
 import 'in_memory_task_log.dart';
 import 'task_log.dart';

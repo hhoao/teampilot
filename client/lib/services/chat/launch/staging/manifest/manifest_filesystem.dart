@@ -5,7 +5,7 @@ import 'package:path/path.dart' as p;
 import '../../../../io/filesystem.dart';
 import 'apply_plan.dart';
 import 'launch_manifest.dart';
-import 'launch_manifest_paths.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// [Filesystem] that records mutations into [manifest] and reads through
 /// [readDelegate]. Destructive ops are staged only — [readDelegate] is never

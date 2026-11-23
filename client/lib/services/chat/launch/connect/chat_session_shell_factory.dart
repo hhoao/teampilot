@@ -1,13 +1,9 @@
 import 'package:teampilot_common/agent_id.dart';
-import '../../../../models/runtime_target.dart' as rt;
-import '../../../../models/runtime_target.dart'
-    show sshProfileIdOfId, usesSshTransport;
-import '../../../../models/ssh_profile.dart';
-import '../../../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart' as rt;
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/team_config.dart';
 import '../../../cli/preset_resolver.dart';
 import '../../../host/remote_command_codec.dart';
-import '../../../cli/registry/capabilities/terminal_behavior_capability.dart';
 import '../../../cli/registry/cli_tool_registry.dart';
 import '../../../ssh/ssh_client_factory.dart';
 import '../../runtime/pty/ssh_pty_transport.dart';

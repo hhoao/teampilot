@@ -1,13 +1,10 @@
 import 'package:teampilot_common/agent_id.dart';
 import '../cli/registry/capabilities/plugin_capability.dart';
-import '../cli/registry/capabilities/skill_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../cli/registry/cli_tool_registry.dart';
 import '../io/filesystem.dart';
 import '../storage/home_storage.dart';
-import 'contribution/resource_assembly_error.dart';
-import 'resource_materializer.dart';
 import 'resource_resolver.dart';
-import 'resource_scope.dart';
 
 class ResourceProvisionResult {
   const ResourceProvisionResult({this.warnings = const []});

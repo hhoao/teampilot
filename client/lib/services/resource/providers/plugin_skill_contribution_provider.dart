@@ -1,11 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
-import '../../../models/plugin.dart';
-import '../contribution/resource_assembly_error.dart';
-import '../contribution/resource_origin.dart';
-import '../resource_scope.dart';
-import 'skill_contribution_provider.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Converts enabled installed plugin skill metadata into canonical directory
 /// artifacts. The provider does not inspect or mutate a session directory;

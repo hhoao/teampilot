@@ -1,8 +1,6 @@
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/claude/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/codex/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/flashskyai/capabilities/history/ai_history_capability.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 AiToolCallPart part(
   String name, {

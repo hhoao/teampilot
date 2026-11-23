@@ -5,7 +5,7 @@ import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/ai_history_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
@@ -16,9 +16,7 @@ import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_live_refresh_controller.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_loader.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_locator.dart';
-import 'package:teampilot/services/chat/conversation/history/ai_history_watch_meta.dart';
 import 'package:teampilot/services/chat/conversation/history/history_seat_key.dart';
-import 'package:teampilot/services/chat/conversation/history/session_history_context.dart';
 import 'package:teampilot/services/chat/conversation/history/session_history_context_builder.dart';
 
 import '../../../support/in_memory_filesystem.dart';

@@ -1,6 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../models/team_config.dart';
 import '../services/cli/member_config/member_config_detail.dart';
 import '../services/cli/member_config/member_config_inspector.dart';

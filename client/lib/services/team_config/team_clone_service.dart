@@ -1,9 +1,8 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../models/discoverable_team.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/team_config.dart';
-import '../../models/team_roster_slot.dart';
 import '../expert_hub/expert_clone_service.dart';
 
 /// Installs one skill dep; returns its local skill id, or null on failure.

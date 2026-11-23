@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/catalog/catalog_types.dart';
-import 'package:teampilot/models/discoverable_team.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/team_hub/team_hub_cards.dart';
 
 void main() {

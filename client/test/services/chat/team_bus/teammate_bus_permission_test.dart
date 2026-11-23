@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/chat/team_bus/teammate_bus_permission.dart';
 
 void main() {

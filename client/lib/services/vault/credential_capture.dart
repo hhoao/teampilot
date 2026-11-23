@@ -1,8 +1,7 @@
 import 'package:uuid/uuid.dart';
 
-import '../../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/managed_provider.dart';
-import '../../models/ssh_profile.dart';
 import '../../models/vault_entry.dart';
 import 'vault_service.dart';
 

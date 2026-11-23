@@ -1,4 +1,4 @@
-import '../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../repositories/remote_target_repository.dart';
 import '../../repositories/ssh_profile_repository.dart';
 import '../../repositories/vault_repository.dart';

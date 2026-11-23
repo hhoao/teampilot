@@ -2,9 +2,8 @@ import 'dart:convert';
 
 import 'package:teampilot_agent_api/ports.dart';
 
-import '../../../../models/mcp_server_spec.dart';
-import '../../../mcp/mcp_credentials_store.dart';
-import '../../registry/capabilities/mcp_capability.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'provider.dart';
 
 /// Merges MCP servers into `<configDir>/opencode.json` `mcp.servers`.

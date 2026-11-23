@@ -7,7 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../cubits/ssh_connection_cubit.dart';
 import '../../cubits/ssh_profile_cubit.dart';
 import '../../cubits/ssh_workload_profile_cubit.dart';
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/ssh/ssh_host_profile_assembly.dart';
 import '../../services/storage/home_target_controller.dart';
 

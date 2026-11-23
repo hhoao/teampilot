@@ -12,7 +12,7 @@ import '../../services/acp/acp_frame_logger.dart';
 import '../../services/cli/acp_adapter_discovery.dart';
 import '../../services/cli/cli_executable_discovery.dart';
 import '../../services/cli/cli_local_discovery_bootstrap.dart';
-import '../../services/cli/cli_version_probe.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/cli/registry/cli_tool_registry.dart';
 import '../../services/cli/toolchain_executable_discovery.dart';
 import '../../services/storage/app_paths.dart';

@@ -1,10 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
-import '../../../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../repositories/provider_persistence/provider_persistence_strategy.dart';
-import 'opencode_config.dart';
-import 'opencode_go_layer.dart';
-import 'provider/opencode_credential_materializer.dart';
-import 'provider/opencode_model_namespace.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 /// OpenCode: probe catalog-stored credentials on load. No separate auth store.
 final class OpencodeProviderPersistence extends ProviderPersistenceStrategy {

@@ -1,5 +1,4 @@
-import '../../models/discoverable_member.dart';
-import '../../models/discoverable_team.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'bundle_provenance_lookup.dart';
 
 /// Outcome of mapping a local [DiscoverableMember] for Hub publish.

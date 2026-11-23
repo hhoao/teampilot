@@ -4,14 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../l10n/l10n_extensions.dart';
-import '../../models/config_bundle.dart';
-import '../../models/plugin.dart';
-import '../../models/skill.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../pages/home_workspace/workspace/workspace_chat_landing_palette.dart';
 import '../../pages/home_workspace/workspace/workspace_chat_landing_voice_bar.dart';
 import '../../services/workspace_dnd/workspace_drop_target.dart';
-import '../../services/cli/registry/capabilities/native_command_capability.dart';
-import '../../services/cli/registry/capabilities/skill_capability.dart';
 import '../../services/chat/conversation/compose/compose_at_file_refs.dart';
 import '../../services/chat/conversation/compose/compose_clip.dart';
 import '../../services/chat/conversation/compose/compose_text_controller.dart';

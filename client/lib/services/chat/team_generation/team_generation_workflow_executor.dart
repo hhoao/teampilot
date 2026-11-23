@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import '../../../utils/lock_pool.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Serializes workflow mutations (MCP entries, coordinator finalize/cancel,
 /// commit effects) per `workspaceId/workflowId`. Repository substeps reached

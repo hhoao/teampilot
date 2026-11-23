@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/acp/acp_background_liveness.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/acp_background_liveness.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 
 import '../../../support/in_memory_filesystem.dart';

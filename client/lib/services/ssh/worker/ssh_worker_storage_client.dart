@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import '../../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../ssh_storage_io.dart';
 import 'ssh_profile_worker_manager.dart';
 import 'ssh_worker_protocol.dart';

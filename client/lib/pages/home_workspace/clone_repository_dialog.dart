@@ -6,7 +6,7 @@ import 'package:shared_ui/shared_ui.dart';
 
 import '../../cubits/repo_clone_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/workspace_folder.dart';
 import '../../services/storage/home_target_controller.dart';
 import '../../services/storage/work_target_canonicalizer.dart';

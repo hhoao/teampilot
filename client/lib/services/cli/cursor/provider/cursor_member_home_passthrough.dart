@@ -3,7 +3,7 @@ import 'dart:io';
 
 import '../../../io/filesystem.dart';
 import '../../../io/local_filesystem.dart';
-import 'cursor_home_layout.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 /// Runs a POSIX mirror script (local `/bin/sh` or a test double).
 typedef CursorHomeLocalScriptRunner = Future<void> Function(String script);

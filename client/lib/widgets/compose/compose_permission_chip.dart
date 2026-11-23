@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../pages/home_workspace/workspace/workspace_chat_landing_palette.dart';
-import '../../models/launch_security_policy.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'compose_menu_chip.dart';
 import 'package:shared_ui/shared_ui.dart';
 

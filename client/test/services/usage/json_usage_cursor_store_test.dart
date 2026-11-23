@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/services/cli/registry/capabilities/session_usage_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/usage/json_usage_cursor_store.dart';
 
 import '../../support/in_memory_filesystem.dart';

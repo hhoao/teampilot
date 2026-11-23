@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/workspace_icon_ref.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
@@ -11,7 +11,6 @@ import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
-import 'package:teampilot/services/storage/workspace_layout.dart';
 import 'package:teampilot/services/workspace/target_liveness.dart';
 import 'package:flutter_test/flutter_test.dart';
 

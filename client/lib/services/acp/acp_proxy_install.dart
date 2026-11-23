@@ -1,5 +1,4 @@
-import '../cli/installer_types.dart';
-import '../cli/registry/capabilities/acp_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../cli/registry/cli_tool_registry.dart';
 import 'acp_proxy_route.dart';
 

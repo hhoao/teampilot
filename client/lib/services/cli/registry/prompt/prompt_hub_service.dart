@@ -1,7 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import '../../../resource/assemblers/prompt_assembler.dart';
-import '../../../resource/contribution/resource_assembly_error.dart';
-import '../capabilities/prompt_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../cli_tool_registry.dart';
 
 class PromptHubService {

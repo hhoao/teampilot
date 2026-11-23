@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/models/vault_entry.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';

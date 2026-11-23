@@ -4,7 +4,7 @@ import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/chat/launch/connect/launch_command_builder.dart';
 import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_launch_context.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
   test('opencode tool is registered and launch-supported', () {

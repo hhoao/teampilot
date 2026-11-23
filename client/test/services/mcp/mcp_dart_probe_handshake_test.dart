@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mcp_dart/mcp_dart.dart' hide McpServer;
 import 'package:teampilot/models/mcp_probe_snapshot.dart';
 import 'package:teampilot/models/mcp_server.dart';
-import 'package:teampilot/services/mcp/mcp_credentials_store.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/mcp/mcp_dart_probe_handshake.dart';
 
 import '../../support/post_frame_test_harness.dart';

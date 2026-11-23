@@ -1,10 +1,8 @@
 import 'dart:io';
 
 import '../../../storage/home_storage.dart';
-import '../../installer_types.dart';
-import '../../registry/installer/acp_adapter_installer.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../registry/installer/binary_archive_installer.dart';
-import '../../registry/installer/installer_context.dart';
 
 /// Pinned Antigravity ACP adapter release (`agy_acp_server`).
 const antigravityAcpVersion = '1.4.3';

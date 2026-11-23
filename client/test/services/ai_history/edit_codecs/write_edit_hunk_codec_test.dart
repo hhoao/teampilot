@@ -1,6 +1,6 @@
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/ai_history/edit_codecs/write_edit_hunk_codec.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 /// Test codec configuration matching the original built-in codec defaults.
 const _testToolNames = {

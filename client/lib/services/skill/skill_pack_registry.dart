@@ -1,5 +1,5 @@
 import '../../models/skill_pack.dart';
-import '../../models/skill_pack_instruction.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../storage/home_storage.dart';
 import 'git_registry_skill_pack_source.dart';
 import 'skill_pack_source.dart';

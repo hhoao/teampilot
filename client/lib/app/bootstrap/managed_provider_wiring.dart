@@ -29,7 +29,7 @@ import '../../services/provider_usage/managed_provider_usage_registry.dart';
 import '../../services/ssh/ssh_connection_gate.dart';
 import '../../services/storage/home_storage.dart';
 import '../../services/vault/credential_capture.dart';
-import '../../services/vault/provider_credential_link.dart';
+import '../../services/vault/vault_ref.dart';
 import '../../services/vault/vault_access.dart';
 import '../../services/vault/vault_reference_indexer.dart';
 import '../../services/vault/vault_service.dart';

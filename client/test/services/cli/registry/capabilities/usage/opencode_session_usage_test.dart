@@ -4,10 +4,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
-import 'package:teampilot/models/session_usage.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/sqlite_worker_pool.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/usage/session_usage.dart';
-import 'package:teampilot/services/cli/registry/capabilities/session_usage_capability.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot_common/agent_id.dart';
 

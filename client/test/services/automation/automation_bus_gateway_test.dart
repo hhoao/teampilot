@@ -10,7 +10,7 @@ import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/automation/automation_bus_gateway.dart';
 import 'package:teampilot/services/chat/launch/session/member_input_ready_wait.dart';
 import 'package:teampilot/services/chat/launch/session/tab_member_materializer.dart';

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/host/host_script_dialect.dart';
-import 'package:teampilot/services/cli/codex/provider/codex_http_hook_script.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 void main() {
   group('CodexHttpHookScript', () {

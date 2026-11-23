@@ -9,7 +9,7 @@ import 'package:shared_ui/shared_ui.dart';
 import '../../cubits/app_provider_cubit.dart';
 import '../../cubits/cli_presets_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../pages/home_workspace/workspace/config/cli_preset_edit_dialog.dart';
 import '../../pages/home_workspace/workspace/config/cli_presets_manage_dialog.dart';
 import '../../services/cli/preset_resolver.dart';

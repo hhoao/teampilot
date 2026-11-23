@@ -3,7 +3,7 @@ import 'package:shared_ui/shared_ui.dart';
 
 import '../../l10n/l10n_extensions.dart';
 import '../../models/member_remote_provision_progress.dart';
-import '../../services/cli/installer_types.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../widgets/cli_install_progress_panel.dart';
 
 /// Full-pane overlay while an SSH member's remote CLI/workspace is provisioning.

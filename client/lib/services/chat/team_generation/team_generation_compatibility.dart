@@ -3,9 +3,7 @@ import 'package:teampilot_common/agent_id.dart';
 import '../../../models/team_config.dart';
 import '../../../models/team_generation_settings.dart';
 import '../../cli/registry/capabilities/cli_session_capability.dart';
-import '../../cli/registry/capabilities/mcp_capability.dart';
-import '../../cli/registry/capabilities/skill_capability.dart';
-import '../../cli/registry/capabilities/team_behavior_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../cli/registry/cli_tool_registry.dart';
 
 /// One typed compatibility issue; [code] drives localized remediation.

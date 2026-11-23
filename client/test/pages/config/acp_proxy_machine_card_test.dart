@@ -4,7 +4,7 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/pages/config/acp_proxy_machine_card.dart';
 import 'package:teampilot/services/acp/acp_proxy_install.dart';
 import 'package:teampilot/services/acp/acp_proxy_route.dart';
-import 'package:teampilot/services/cli/installer_types.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
 
 void main() {

@@ -7,7 +7,7 @@ import 'package:teampilot/cubits/hook_cubit.dart';
 import 'package:teampilot/cubits/layout_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/hook_definition.dart';
-import 'package:teampilot/models/hook_entry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/hook_event.dart';
 import 'package:teampilot/pages/hooks/hook_management_page.dart';
 import 'package:teampilot/services/hook/hook_repository.dart';

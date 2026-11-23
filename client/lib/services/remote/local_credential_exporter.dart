@@ -1,5 +1,5 @@
 import 'package:teampilot_common/agent_id.dart';
-import '../../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../repositories/app_provider_repository.dart';
 import '../cli/registry/capabilities/provider_capability.dart';
 import '../cli/registry/cli_tool_registry.dart';

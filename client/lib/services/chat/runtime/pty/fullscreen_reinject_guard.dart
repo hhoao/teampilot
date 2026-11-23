@@ -1,4 +1,4 @@
-import 'fullscreen_cr_ack_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Whether [FullscreenPtyAutomation.deliverPasteAndSubmit] may treat a
 /// `crStuck` outcome as success and skip clear→paste reinject.

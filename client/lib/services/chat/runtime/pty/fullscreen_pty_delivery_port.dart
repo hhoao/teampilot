@@ -1,4 +1,4 @@
-import 'fullscreen_cr_ack_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'fullscreen_input_screen_probe.dart';
 
 /// PTY + grid surface used by [FullscreenPtyAutomation] (production: terminal).

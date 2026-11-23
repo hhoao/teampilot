@@ -1,18 +1,8 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/config_bundle.dart';
-import 'package:teampilot/models/plugin.dart';
-import 'package:teampilot/models/skill.dart';
-import 'package:teampilot/services/cli/registry/capabilities/skill_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_definition.dart';
-import 'package:teampilot/services/cli/registry/cli_capability.dart';
 import 'package:teampilot/services/io/filesystem.dart';
-import 'package:teampilot/services/resource/contribution/resource_assembly_error.dart';
-import 'package:teampilot/services/resource/providers/skill_contribution_provider.dart';
-import 'package:teampilot/services/resource/resource_materializer.dart';
 import 'package:teampilot/services/resource/resource_provisioning_service.dart';
-import 'package:teampilot/services/resource/resource_scope.dart'; // ResourceScope + ResourceCatalog
 
 import 'package:teampilot_common/agent_id.dart';
 import '../../support/post_frame_test_harness.dart';

@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
-import '../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/workspace_folder.dart';
 import '../chat/launch/connect/launch_command_builder.dart';
 import '../storage/work_target_canonicalizer.dart';

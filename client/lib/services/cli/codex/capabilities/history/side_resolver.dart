@@ -3,9 +3,8 @@ import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/ports.dart';
 
 import '../../../../../utils/logging/logger.dart';
-import '../../../../chat/conversation/history/session_history_context.dart';
-import 'ai_transcript.dart';
-import '../../../registry/capabilities/history/subagent_side_resolver.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../../../storage/storage_failure.dart';
 
 final class CodexSideResolver implements SubagentSideResolver {

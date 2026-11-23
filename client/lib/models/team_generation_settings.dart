@@ -5,9 +5,8 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
 import 'agent_identity.dart';
-import '../services/cli/registry/capabilities/team_behavior_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../services/cli/registry/cli_tool_registry.dart';
-import 'cli_preset.dart';
 import 'team_config.dart';
 
 const kDefaultMinimumGeneratedTeamMembers = 3;

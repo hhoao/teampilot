@@ -27,7 +27,7 @@ import '../../../services/git/git_worktree_service.dart';
 import '../../../services/io/local_filesystem.dart';
 import '../../../widgets/home_storage_scope.dart';
 import '../../../services/search/content_search_slices.dart';
-import '../../../services/storage/workspace_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../services/workspace/workspace_tools_scope.dart';
 import '../../../utils/session/session_project_grouping.dart';
 import '../../../utils/workspace/workspace_chrome_profile.dart';

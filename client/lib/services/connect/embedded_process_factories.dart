@@ -20,7 +20,7 @@ import 'package:flutter_pty_new/flutter_pty_new.dart' as pty;
 import 'package:tp_sshd/tp_sshd.dart';
 
 import '../../utils/logging/logger_utils.dart';
-import '../cli/registry/installer/teampilot_node_install.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../storage/app_paths.dart' show AppPaths;
 
 /// The user's login shell, or `/bin/bash` when unknown. PowerShell on

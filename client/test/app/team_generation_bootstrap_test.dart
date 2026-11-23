@@ -9,7 +9,7 @@ import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/chat/launch/connect/session_shell_connector.dart';
 import 'package:teampilot/services/remote/remote_cli_readiness.dart';
-import 'package:teampilot/services/resource/resource_provider_set.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/storage/runtime_target_registry.dart';
 import 'package:teampilot/services/chat/team_generation/mcp/team_composer_mcp_handler.dart';

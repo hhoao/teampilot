@@ -1,4 +1,4 @@
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Resolves a workload/home SSH profile by id for the remote-session and
 /// provisioning chain (`ChatCubit.sshProfileById` /

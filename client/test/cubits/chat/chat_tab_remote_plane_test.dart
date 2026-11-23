@@ -5,7 +5,7 @@ import 'package:teampilot/services/chat/session/chat_tab.dart';
 import 'package:teampilot/services/chat/session/chat_tab_info.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/team_bus/remote/remote_bus_mount.dart';
-import 'package:teampilot/models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/ssh/ssh_member_session.dart';
 import 'package:teampilot/services/ssh/worker/ssh_worker_member_session.dart';
 import 'package:teampilot/services/ssh/worker/ssh_worker_storage_types.dart';

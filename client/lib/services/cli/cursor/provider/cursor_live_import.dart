@@ -1,7 +1,5 @@
-import '../provider_presets.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../registry/capabilities/provider_capability.dart';
-import 'cursor_auth_artifacts.dart';
-import 'cursor_home_layout.dart';
 
 /// Scans the user's global Cursor home for a logged-in account.
 abstract final class CursorLiveImport {

@@ -10,9 +10,8 @@ import 'package:uuid/uuid.dart';
 
 import '../../../models/team_config.dart';
 import '../../../services/acp/acp_agent_session_store.dart';
-import '../../../services/acp/acp_agent_translator.dart';
-import '../../../services/acp/acp_background_liveness.dart';
-import '../../../services/acp/acp_background_transcript.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../../services/acp/acp_chat_extension_fold.dart';
 import '../../../services/acp/acp_chat_strings.dart';
 import '../../../services/acp/acp_chat_transcript.dart';
@@ -25,13 +24,7 @@ import '../../../services/acp/acp_rpc_error.dart';
 import '../../../services/acp/acp_session.dart';
 import '../../../services/acp/acp_session_runtime.dart';
 import '../../../services/acp/acp_stream_channel_parts.dart';
-import '../../../services/agent_status/agent_attention_state.dart';
-import '../../../services/agent_status/agent_permission_request.dart';
-import '../../../services/agent_status/agent_status_event.dart';
 import '../../../utils/logging/logger.dart';
-import '../../../services/agent_status/agent_attention_port.dart';
-import '../../../services/agent_status/seat_lease_port.dart';
-import '../../../services/cli/registry/capabilities/native_command_capability.dart';
 
 /// Lifecycle phase of the terminal-less ACP chat session.
 enum AcpChatPhase {

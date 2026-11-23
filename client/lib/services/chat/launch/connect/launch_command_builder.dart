@@ -5,14 +5,12 @@ import 'package:path/path.dart' as p;
 
 import '../../../cli/preset_resolver.dart';
 import '../../../cli/registry/launch/cli_launch_arg_assembler.dart';
-import '../../../cli/registry/launch/cli_launch_context.dart' as launch_context;
-import '../../../cli/registry/launch/cli_launch_capability_error.dart';
-import '../../../cli/registry/launch/user_extra_args_provider.dart'
-    as launch_args;
+import 'package:teampilot_agent_api/teampilot_agent_api.dart' as launch_context;
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart' as launch_args;
 import '../session/shell_launch_spec.dart';
 import '../../../cli/registry/cli_tool_registry.dart';
 import '../../../cli/cli_invocation.dart';
-import '../../../cli/registry/member_role_provision.dart';
 
 typedef ProcessStarter =
     Future<Process> Function(

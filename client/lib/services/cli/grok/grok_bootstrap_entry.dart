@@ -1,4 +1,4 @@
-import '../registry/cli_bootstrap.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../provider/credential_lease_endpoint.dart';
 import '../../provider/oauth_credential_authority.dart';
 import 'provider/grok_credential_adapter.dart';

@@ -9,8 +9,7 @@ import 'package:teampilot/services/acp/acp_connection.dart';
 import 'package:teampilot/services/acp/acp_frame_logger.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
 import 'package:teampilot/services/acp/acp_transport.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/acp.dart';
-import 'package:teampilot/services/cli/gemini/capabilities/acp.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 void main() {
   late acpd_test.MockAgent agent;

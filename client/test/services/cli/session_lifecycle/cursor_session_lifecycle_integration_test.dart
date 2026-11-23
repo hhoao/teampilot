@@ -5,10 +5,8 @@ import 'package:teampilot/services/cli/registry/capabilities/cli_session_capabil
 import 'package:teampilot/services/cli/session_lifecycle/cli_session_manifest_store.dart';
 import 'package:teampilot/services/cli/cursor/capabilities/session_lifecycle.dart';
 import 'package:teampilot/services/cli/cursor/capabilities/session_lifecycle_paths.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_home_layout.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
-import 'package:teampilot/services/chat/team_bus/member_bus_idle_endpoint.dart';
-import 'package:teampilot/utils/team/team_member_naming.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../../support/cursor_lifecycle_test_paths.dart';
 import '../../../support/in_memory_filesystem.dart';

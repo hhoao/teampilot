@@ -1,5 +1,4 @@
-import '../../../agent_status/exit_plan_mode.dart';
-import '../../../agent_status/exit_plan_mode_hook_gate.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 sealed class ExitPlanApprovalResult {
   const ExitPlanApprovalResult();

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_pty_new/flutter_pty_new.dart';
 
-import '../cli/cli_tool_locator.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../utils/logging/logger.dart';
 import '../chat/runtime/pty/local_pty_transport.dart';
 import 'terminal_transport.dart';

@@ -3,13 +3,8 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../services/agent_status/agent_attention_port.dart';
-import '../services/agent_status/agent_attention_state.dart';
-import '../services/agent_status/agent_status_event.dart';
-import '../services/agent_status/ask_user_question.dart';
-import '../services/agent_status/ask_user_question_hook_gate.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../services/cli/claude/capabilities/permission_sticky.dart';
-import '../services/agent_status/exit_plan_mode.dart';
 
 /// Orca-aligned TTL: drop seat attention with no refresh after this duration.
 const Duration agentAttentionStaleAfter = Duration(minutes: 30);

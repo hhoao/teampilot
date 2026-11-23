@@ -1,16 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
-import 'package:teampilot/models/hook_entry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/hook_event.dart';
-import 'package:teampilot/models/plugin.dart';
 import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/registry/capabilities/hook_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/config_profile/hook_seat_context_completer.dart';
-import 'package:teampilot/services/host/team_pilot_hook_scripts.dart';
-import 'package:teampilot/services/team_config/team_lead_settings_merge.dart';
-import 'package:teampilot/services/chat/team_bus/bus_awareness_prompt.dart';
-import 'package:teampilot/services/chat/team_bus/member_bus_idle_endpoint.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 void main() {

@@ -13,7 +13,7 @@ import 'package:teampilot/pages/chat/acp_plan_card.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/theme/app_typography_scale.dart';
 
 /// All-stub [AcpSessionRuntimeApi] (same shape as the cubit test fake).

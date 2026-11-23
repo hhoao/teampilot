@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:path/path.dart' as p;
 
-import '../../models/skill.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../storage/app_paths.dart';
 import '../storage/home_storage.dart';
 import '../storage/remote_file_store.dart';

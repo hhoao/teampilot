@@ -1,13 +1,10 @@
 import 'package:teampilot_common/agent_id.dart';
-import '../../../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/team_config.dart';
-import '../../../cli/registry/capabilities/terminal_behavior_capability.dart';
 import '../../../cli/registry/cli_tool_registry.dart';
-import '../../../agent_runtime/runtime_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../team_bus/mailbox_delivery.dart';
 import '../../team_bus/team_bus.dart';
-import 'fullscreen_cr_ack_config.dart';
-import 'fullscreen_input_readiness.dart';
 import 'fullscreen_pty_automation.dart';
 import 'member_pty_inject_service.dart';
 import '../../conversation/prompt_delivery/prompt_delivery.dart';

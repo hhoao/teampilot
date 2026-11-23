@@ -1,10 +1,6 @@
-import '../../agent_status/member_agent_status_endpoint.dart';
-import '../../cli/registry/capabilities/runtime_event_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../cli/registry/cli_tool_registry.dart';
-import '../../../models/hook_entry.dart';
 import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
-import '../contribution/resource_origin.dart';
-import 'hook_contribution_provider.dart';
 
 /// Contributes capability-owned runtime HookEntry values to the shared hook
 /// assembly. It never writes CLI config or scripts itself.

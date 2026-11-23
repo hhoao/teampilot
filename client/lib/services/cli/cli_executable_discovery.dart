@@ -1,7 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 
-import 'cli_tool_locator.dart';
-import 'registry/capabilities/cli_executable_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'registry/cli_tool_registry.dart';
 import 'remote_cli_locator.dart';
 

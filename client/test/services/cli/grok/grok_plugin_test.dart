@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/plugins/grok_plugin_projector.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 

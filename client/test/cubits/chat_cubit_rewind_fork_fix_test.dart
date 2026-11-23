@@ -15,7 +15,7 @@ import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_loader.dart';
 import 'package:teampilot/services/chat/conversation/history/session_history_context_builder.dart';
 import 'package:teampilot/services/chat/rewind/seat_rewind_paths.dart';
@@ -25,7 +25,7 @@ import 'package:teampilot/services/expert_hub/builtin_member_templates.dart';
 import 'package:teampilot/services/expert_hub/expert_hub_catalog.dart';
 import 'package:teampilot/services/expert_hub/expert_member_materializer.dart';
 import 'package:teampilot/services/storage/launch_profile_provisioner.dart';
-import 'package:teampilot/utils/team/team_member_naming.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../support/fake_terminal_session.dart';
 import '../support/fixed_resume_lifecycle_service.dart';

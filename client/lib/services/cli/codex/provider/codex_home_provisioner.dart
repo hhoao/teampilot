@@ -1,14 +1,11 @@
 import 'dart:convert';
 
-import '../../../../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../io/filesystem.dart';
-import 'codex_auth_artifacts.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'codex_config_sidecar.dart';
 import 'codex_config_toml_composer.dart';
 import 'codex_proxy_launch_auth.dart';
-import 'codex_toml_parser.dart';
-import '../capabilities/toml_merge.dart';
-import '../../../provider/tool_config_generator.dart';
 
 /// Materializes `auth.json` and `config.toml` under a Codex `CODEX_HOME`.
 final class CodexHomeProvisioner {

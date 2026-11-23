@@ -1,7 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/services/cli/claude/provider/claude_official_provider.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 void main() {
   test('official provider with empty env', () {

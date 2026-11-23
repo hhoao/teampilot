@@ -1,4 +1,4 @@
-import '../../registry/capabilities/skill_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Cursor-agent loads skills from `<cursorConfigDir>/skills-cursor/` and
 /// invokes them as `/skill-name`. Plugin skills are not namespaced

@@ -8,7 +8,7 @@ import '../../widgets/app_toast/app_toast.dart';
 import '../../cubits/mcp_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/mcp_server.dart';
-import '../../services/mcp/mcp_credentials_store.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/mcp/mcp_oauth_flow.dart';
 import '../../widgets/home_storage_scope.dart';
 import '../../widgets/workspace_library_card.dart';

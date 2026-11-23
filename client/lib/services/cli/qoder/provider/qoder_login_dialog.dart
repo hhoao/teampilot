@@ -9,7 +9,7 @@ import 'package:shared_ui/shared_ui.dart';
 import '../../../../l10n/l10n_extensions.dart';
 import '../../../terminal/terminal_transport.dart';
 import '../../../terminal/terminal_transport_starter.dart';
-import 'qoder_auth_store.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 /// Environment for the isolated login PTY: the CLI must read and write its
 /// credentials under [configDir] only, never the user's global `~/.qoder`.

@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/claude/capabilities/history/compatible_jsonl.dart';
-import 'package:teampilot/services/chat/conversation/history/ai_transcript_tail_reader.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 

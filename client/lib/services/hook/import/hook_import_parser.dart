@@ -1,7 +1,7 @@
 import 'package:teampilot_common/teampilot_common.dart';
 
 import '../../../models/hook_definition.dart';
-import '../../../models/hook_entry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../io/filesystem.dart';
 import 'claude_family_hooks_json_dialect.dart';
 import 'codex_hooks_json_dialect.dart';

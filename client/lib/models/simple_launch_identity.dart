@@ -2,7 +2,7 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
 import 'agent_identity.dart';
-import 'cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'team_config.dart';
 
 /// Denormalized Simple (unteamed) launch identity.

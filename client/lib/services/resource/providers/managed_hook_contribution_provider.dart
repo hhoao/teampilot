@@ -1,6 +1,4 @@
-import '../../../models/hook_entry.dart';
-import '../contribution/resource_origin.dart';
-import 'hook_contribution_provider.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Adapts already-created managed HookEntry values without materializing them.
 final class ManagedHookContributionProvider

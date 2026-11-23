@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/mcp_server.dart';
-import 'package:teampilot/models/plugin.dart';
-import 'package:teampilot/models/skill.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/hub_publish/bundle_provenance_lookup.dart';
 
 Skill _skill({

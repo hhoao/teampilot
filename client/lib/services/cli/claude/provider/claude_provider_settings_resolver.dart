@@ -1,11 +1,9 @@
 import 'package:teampilot_common/agent_id.dart';
-import '../../../../models/app_provider_config.dart';
-import '../../../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/team_config.dart';
 import '../../../../repositories/app_provider_repository.dart';
 import '../../../storage/home_storage.dart';
 import '../../preset_resolver.dart';
-import '../../../provider/tool_config_generator.dart';
 
 /// Resolves Claude Code settings from the Claude provider catalog.
 class ClaudeProviderSettingsResolver {

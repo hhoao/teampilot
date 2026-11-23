@@ -6,7 +6,7 @@ import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/cubits/progress_activity_cubit.dart';
 import 'package:teampilot/cubits/session_preferences_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/session_preferences.dart';
 import 'package:teampilot/pages/config/toolchain_path_settings_row.dart';
 import 'package:teampilot/repositories/session_preferences_repository.dart';

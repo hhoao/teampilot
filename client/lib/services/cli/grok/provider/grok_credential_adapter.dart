@@ -1,15 +1,13 @@
 import 'dart:convert';
 import 'dart:io' show File, Platform, Process;
 
-import '../../../../models/credential_lease.dart';
-import '../../../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../services/cli/registry/capabilities/provider_capability.dart';
-import '../../../../services/cli/registry/capabilities/session_credential_capability.dart';
 import '../../../../services/io/filesystem.dart';
 import '../../../../services/provider/credential_lease_endpoint.dart';
 import '../../../../services/provider/oauth_credential_authority.dart';
 import '../../../../utils/logging/logger_utils.dart';
-import '../grok_constants.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 /// Grok implementation of [SessionCredentialCapability].
 ///

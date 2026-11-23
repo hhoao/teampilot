@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../cubits/session_preferences_cubit.dart';
 import '../../../models/team_config.dart';
-import '../../../services/cli/registry/capabilities/cli_transport_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../services/cli/registry/cli_tool_registry.dart';
 
 export '../../../services/chat/launch/session/member_acp_stamp.dart'

@@ -1,9 +1,9 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_provider_settings_resolver.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 

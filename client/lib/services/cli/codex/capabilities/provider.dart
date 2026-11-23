@@ -2,8 +2,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../../../models/credential_action_result.dart';
-import '../../../../models/credential_probe.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../../../utils/workspace/trusted_project_paths.dart';
 import '../../../provider/cross_machine_credential_bridge.dart';
 import '../../../provider/provider_catalog_access.dart';
@@ -18,19 +17,13 @@ import '../../registry/prompt/prompt_hub_service.dart';
 import '../../../resource/providers/runtime_event_hook_contribution_provider.dart';
 import '../../../resource/providers/endpoint_hook_contribution_provider.dart';
 import '../../../resource/providers/bus_awareness_hook_contribution_provider.dart';
-import '../provider/codex_auth_artifacts.dart';
-import '../provider/codex_effort_catalog.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/codex_home_provisioner.dart';
-import '../provider/codex_hook_writer.dart';
 import '../provider/codex_live_import.dart';
-import '../provider/codex_model_catalog.dart';
 import '../provider/codex_models_service.dart';
 import '../provider/codex_managed_hook_overlay.dart';
-import '../provider/codex_official_provider.dart';
 import '../provider/codex_provider_credentials_service.dart';
-import '../provider/codex_provider_settings_resolver.dart';
 import '../../../provider/api_model_catalog_service.dart';
-import '../provider_presets.dart';
 
 abstract final class CodexFormExtraKeys {
   static const effort = 'effort';

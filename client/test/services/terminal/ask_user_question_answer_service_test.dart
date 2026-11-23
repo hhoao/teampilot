@@ -1,14 +1,8 @@
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
-import 'package:teampilot/services/agent_status/ask_user_answer_pending_store.dart';
-import 'package:teampilot/services/agent_status/general_permission_request_gate.dart';
-import 'package:teampilot/services/cli/claude/capabilities/chat_interaction.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/chat_interaction.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/chat_interaction.dart';
-import 'package:teampilot/services/cli/registry/capabilities/chat_interaction_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_definition.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/chat/runtime/pty/terminal_activity_tracker.dart';
 import 'package:teampilot/services/chat/conversation/approvals/ask_user_question_answer_service.dart';

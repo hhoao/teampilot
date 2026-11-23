@@ -1,9 +1,7 @@
-import '../../../agent_status/member_agent_status_endpoint.dart';
-import '../../../host/host_script_dialect.dart';
-import '../../../host/host_script_runner.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../io/filesystem.dart';
 import 'codex_command_hook_provisioner.dart';
-import 'codex_http_hook_script.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 /// Agent-status hooks appended to a member's Codex `config.toml`.
 ///

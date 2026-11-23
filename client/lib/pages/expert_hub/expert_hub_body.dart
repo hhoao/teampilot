@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../cubits/expert_hub_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/catalog/catalog_types.dart';
-import '../../models/discoverable_member.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../utils/debounce/debounce.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'expert_hub_cards.dart';

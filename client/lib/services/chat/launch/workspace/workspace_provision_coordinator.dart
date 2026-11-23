@@ -2,9 +2,8 @@ import 'dart:async';
 
 import 'package:teampilot_common/agent_id.dart';
 
-import '../../../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../utils/logging/logger.dart';
-import '../../../cli/installer_types.dart';
 import '../../../storage/work_target_canonicalizer.dart';
 import 'workspace_provision_types.dart';
 import 'workspace_provisioner.dart';

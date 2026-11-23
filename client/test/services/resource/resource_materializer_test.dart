@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/resource/resource_kind.dart';
-import 'package:teampilot/services/resource/resource_materializer.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../support/post_frame_test_harness.dart';
 

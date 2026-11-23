@@ -7,20 +7,16 @@ import 'dart:io';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/models/config_bundle.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/acp/acp_process_transport.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
-import 'package:teampilot/services/cli/claude/capabilities/acp.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/cli/claude/claude_bootstrap_entry.dart';
 import 'package:teampilot/services/cli/claude/provider/claude_provider_credentials_service.dart';
-import 'package:teampilot/services/cli/registry/capabilities/acp_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_bootstrap.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/provider/credential_binding.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
 
 import '../support/post_frame_test_harness.dart';
 

@@ -5,7 +5,6 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/plugin.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/plugin/plugin_repo_disk_cache_service.dart';
 import 'package:teampilot/services/plugin/plugin_repo_git_service.dart';

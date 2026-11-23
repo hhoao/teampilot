@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/catalog/catalog_types.dart';
-import 'package:teampilot/models/discoverable_member.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
   test('maps and round-trips expert catalog metrics', () {

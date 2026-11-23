@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/capabilities/skill_capability.dart';
-import 'package:teampilot/services/resource/skill_link_name.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
   test('sanitizes POSIX namespace separators into one safe link name', () {

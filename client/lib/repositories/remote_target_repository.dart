@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import '../models/remote_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../services/io/filesystem.dart';
 import '../services/storage/storage_failure.dart';
 import '../utils/logging/logger.dart';

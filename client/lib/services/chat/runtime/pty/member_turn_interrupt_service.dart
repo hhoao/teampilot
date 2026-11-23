@@ -1,6 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import '../../../../utils/logging/logger.dart';
-import '../../../cli/registry/capabilities/terminal_behavior_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../cli/registry/cli_tool_registry.dart';
 import '../../../terminal/terminal_session.dart';
 

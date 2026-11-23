@@ -1,10 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import '../../../../models/credential_probe.dart';
-import '../../../../models/credential_action_result.dart';
-import '../../../../models/credential_link_result.dart';
-import '../../../host/host_one_shot_runner.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../io/filesystem.dart';
 import '../../../chat/launch/connect/launch_command_builder.dart';
 import '../../../provider/credential_binding.dart';

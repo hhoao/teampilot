@@ -8,9 +8,8 @@ import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/session/acp/acp_transport_wiring.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/ssh_profile.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
@@ -21,9 +20,8 @@ import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_files.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/agent_status/agent_status_seat_lookup_port.dart';
-import 'package:teampilot/services/agent_status/member_agent_status_endpoint.dart';
 import 'package:teampilot/services/catalog/chat_data_snapshot.dart';
 import 'package:teampilot/services/chat/launch/connect/acp_launch_environment.dart';
 import 'package:teampilot/services/chat/launch/connect/acp_runtime_attach.dart';
@@ -42,8 +40,6 @@ import 'package:teampilot/services/chat/session/session_lifecycle_service.dart'
     show SessionLifecycleService;
 import 'package:teampilot/services/chat/session/session_open_request.dart';
 import 'package:teampilot/services/chat/team_bus/agent_node.dart';
-import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_gateway_port.dart';
-import 'package:teampilot/services/chat/team_bus/remote/member_bus_mcp_config.dart';
 import 'package:teampilot/services/chat/team_bus/remote/remote_member_bus_setup.dart';
 import 'package:teampilot/services/chat/team_bus/team_bus.dart';
 import 'package:teampilot/services/io/filesystem.dart';
@@ -52,9 +48,7 @@ import 'package:teampilot/services/ssh/ssh_client_factory.dart';
 import 'package:teampilot/services/ssh/ssh_member_session.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/acp.dart'
-    show opencodeEnableQuestionToolEnvKey;
-import 'package:teampilot/services/cli/registry/launch/cli_launch_context.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart' show opencodeEnableQuestionToolEnvKey;
 
 import '../../chat/team_bus/support/fake_member_launcher.dart';
 

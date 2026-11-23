@@ -6,7 +6,7 @@ import 'dart:io' show Directory, File;
 import 'package:sqlite3/sqlite3.dart';
 
 import '../io/filesystem.dart';
-import '../cli/codex/provider/codex_cc_switch_import.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 /// Reads provider rows from `~/.cc-switch/cc-switch.db`.
 final class CcSwitchCatalogImport {

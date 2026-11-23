@@ -6,7 +6,7 @@ import 'package:teampilot/repositories/extension_repository.dart';
 import 'package:teampilot/services/extension/builtin_manifests.dart';
 import 'package:teampilot/services/extension/extension_acquisition_engine.dart';
 import 'package:teampilot/services/extension/extension_detector.dart';
-import 'package:teampilot/services/cli/installer_types.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../support/in_memory_filesystem.dart';
 

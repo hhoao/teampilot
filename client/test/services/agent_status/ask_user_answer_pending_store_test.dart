@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/agent_status/ask_user_answer_pending_store.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 void main() {
   late AskUserAnswerPendingStore store;

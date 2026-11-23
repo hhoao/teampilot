@@ -1,10 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
-import 'package:teampilot/models/hook_entry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/hook_event.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_hook_writer.dart';
-import 'package:teampilot/services/cli/registry/capabilities/hook_capability.dart';
-import 'package:teampilot/services/hook/glue_script_builder.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 void main() {
   setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());

@@ -5,8 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 import 'package:sqlite3_connection_pool/sqlite3_connection_pool.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/native_session_id.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/sqlite_worker_pool.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 import '../../../../../support/opencode_v2_sqlite.dart';
 

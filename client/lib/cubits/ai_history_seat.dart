@@ -19,7 +19,7 @@ import '../services/chat/conversation/timeline/timeline_models.dart';
 import '../services/chat/conversation/history/ai_history_load_result.dart';
 import '../services/chat/conversation/history/ai_history_loader.dart';
 import '../services/chat/conversation/history/ai_history_message_dedup.dart';
-import '../services/chat/conversation/history/ai_history_page.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../services/chat/conversation/history/ai_history_pending_confirm.dart';
 import '../services/chat/conversation/history/ai_history_pending_text.dart';
 import '../services/chat/conversation/history/failed_message_store.dart';

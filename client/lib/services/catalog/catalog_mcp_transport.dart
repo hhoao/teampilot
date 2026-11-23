@@ -1,9 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
-import '../cli/registry/capabilities/team_behavior_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../cli/registry/cli_tool_registry.dart';
 import '../chat/team_bus/mcp/bus_bridge_locator.dart';
-import '../chat/team_bus/mcp/teammate_bus_mcp_config.dart';
-import '../chat/team_bus/remote/member_bus_mcp_config.dart';
 import 'catalog_mcp_constants.dart';
 
 /// Catalog MCP transport for one seat (parallel to [resolveMemberBusMcpTransportConfig]).

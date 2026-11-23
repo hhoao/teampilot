@@ -8,7 +8,7 @@ import '../../cubits/floating_workspace/floating_workspace_cubit.dart';
 import '../../cubits/layout_cubit.dart';
 import '../../cubits/session_groups_cubit.dart';
 import '../../cubits/workspace_tools_cubit.dart';
-import '../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../repositories/extension_repository.dart';
 import '../../repositories/layout_repository.dart';
 import '../../repositories/ssh_profile_repository.dart';

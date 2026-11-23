@@ -1,6 +1,5 @@
 import '../../../models/app_session.dart';
-import '../../../models/runtime_target.dart';
-import '../../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../services/acp/acp_process_transport.dart';
 import '../../../services/acp/acp_proxy_forward_transport.dart';
 import '../../../services/acp/acp_proxy_route.dart';

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/vault/provider_credential_link.dart';
+import '../../lib/services/vault/vault_ref.dart';
 
 void main() {
   test('parses vault entry links', () {

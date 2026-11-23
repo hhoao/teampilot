@@ -6,8 +6,7 @@ import '../../../widgets/app_toast/app_toast.dart';
 
 import '../../../cubits/chat_cubit.dart';
 import '../../../l10n/l10n_extensions.dart';
-import '../../../models/cli_preset.dart';
-import '../../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/team_config.dart';
 import '../../../models/workspace.dart';
 import '../../../models/workspace_folder.dart';
@@ -17,7 +16,6 @@ import '../../../repositories/ssh_profile_repository.dart';
 import '../../../services/remote/remote_cli_readiness.dart';
 import '../../../services/storage/home_target_controller.dart';
 import '../../../services/workspace/target_liveness.dart';
-import '../../../utils/team/team_member_naming.dart';
 import '../../../widgets/workspace/workspace_dead_target_remap_dialog.dart';
 import 'remote_cli_machine_readiness_panel.dart';
 

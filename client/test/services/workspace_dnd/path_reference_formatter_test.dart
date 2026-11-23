@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/workspace_dnd/path_reference_formatter.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
   const formatter = PathReferenceFormatter();

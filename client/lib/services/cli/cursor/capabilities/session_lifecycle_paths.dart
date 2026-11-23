@@ -3,13 +3,9 @@ import 'package:path/path.dart' as p;
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../../io/filesystem.dart';
-import '../provider/cursor_home_layout.dart';
-import '../provider/cursor_session_config_dir.dart';
-import '../provider/cursor_windows_home_junction.dart';
-import '../provider/cursor_workspace_trust.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/cursor_workspace_warm_tier.dart';
 import '../../registry/capabilities/cli_session_capability.dart';
-import '../../../storage/runtime_layout.dart';
 import 'skill.dart';
 
 /// Session lifecycle disk layout for mixed-mode cursor (per-member runtime).

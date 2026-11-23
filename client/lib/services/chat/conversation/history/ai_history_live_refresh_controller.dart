@@ -3,7 +3,7 @@ import 'dart:async';
 import '../../../../cubits/ai_history_seat.dart';
 import '../../../../utils/logging/logger.dart';
 import '../../../io/filesystem.dart';
-import 'ai_history_watch_meta.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'transcript_change_signal.dart';
 
 /// Narrow start/stop surface for [TranscriptChangeSignal] (and test fakes).

@@ -2,8 +2,7 @@ import 'package:teampilot_common/agent_id.dart';
 import '../../../io/filesystem.dart';
 import '../../../ssh/ssh_member_session.dart';
 import '../../session/chat_tab.dart';
-import '../mcp/teammate_bus_mcp_gateway_port.dart';
-import 'member_bus_mcp_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'remote_bus_binding_resolver.dart';
 import 'ssh_remote_bus_mount_factory.dart';
 

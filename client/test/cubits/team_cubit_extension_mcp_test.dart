@@ -6,7 +6,7 @@ import 'package:teampilot/models/mcp_server.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/repositories/launch_profile_repository.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/mcp/profile_mcp_linker_service.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 

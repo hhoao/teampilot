@@ -1,4 +1,4 @@
-import 'package:teampilot/models/launch_security_policy.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/codex/provider/codex_managed_hook_overlay.dart';
 

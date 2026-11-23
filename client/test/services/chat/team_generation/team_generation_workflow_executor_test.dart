@@ -1,7 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/simple_launch_identity.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/team_generation_settings.dart';
@@ -15,7 +15,6 @@ import 'package:teampilot/services/expert_hub/local_expert_store.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery_coordinator.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery_store.dart';
-import 'package:teampilot/services/storage/workspace_layout.dart';
 import 'package:teampilot/services/chat/team_generation/generated_team_commit_service.dart';
 import 'package:teampilot/services/chat/team_generation/generated_team_plan_validator.dart';
 import 'package:teampilot/services/chat/team_generation/team_generation_cleanup_service.dart';

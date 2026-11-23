@@ -2,11 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/services/cli/codex/capabilities/skill.dart';
 import 'package:teampilot/services/cli/cursor/capabilities/skill.dart';
-import 'package:teampilot/services/cli/registry/capabilities/skill_capability.dart';
-import 'package:teampilot/services/cli/registry/resources/default_resource_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
-import 'package:teampilot/services/resource/contribution/resource_origin.dart';
-import 'package:teampilot/services/resource/providers/skill_contribution_provider.dart';
 
 void main() {
   test('claude-family leaves plugin skills out of skills/', () async {

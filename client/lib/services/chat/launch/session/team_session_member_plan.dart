@@ -7,7 +7,7 @@ import '../../../../models/team_config.dart';
 import '../../../../models/workspace.dart';
 import '../../../../models/workspace_folder.dart';
 import '../../../../models/workspace_topology.dart';
-import '../../../../utils/team/team_member_naming.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Placement + taskId allocation result for a team session create/stage path.
 class TeamSessionMemberPlan {

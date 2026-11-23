@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../cubits/worktree_cubit.dart';
-import '../../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../services/workspace/workspace_tools_scope.dart';
 import 'workspace_route_active_scope.dart';
 

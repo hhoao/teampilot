@@ -1,8 +1,5 @@
-import 'package:teampilot/models/ssh_profile.dart';
-import 'package:teampilot/services/cli/installer_types.dart';
-import 'package:teampilot/services/cli/registry/installer/installer_context.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/host/host_execution_environment.dart';
-import 'package:teampilot/services/host/host_script_runner.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
 
 typedef FakeSshResponse =

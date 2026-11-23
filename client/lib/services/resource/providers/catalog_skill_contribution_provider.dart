@@ -1,11 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
-import '../../../models/skill.dart';
-import '../contribution/resource_assembly_error.dart';
-import '../contribution/resource_origin.dart';
-import '../resource_scope.dart';
-import 'skill_contribution_provider.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Converts a launch scope's catalog skill ids into canonical directory
 /// artifacts. It owns catalog filtering and source-path resolution so neither

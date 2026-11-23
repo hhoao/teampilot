@@ -1,7 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 import '../../../models/managed_provider.dart';
 import '../../../models/provider_usage_snapshot.dart';
-import '../../cli/codebuddy/provider/codebuddy_auth_store.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../io/filesystem.dart';
 import '../managed_provider_cli_binding.dart';
 import '../managed_provider_usage_adapter.dart';

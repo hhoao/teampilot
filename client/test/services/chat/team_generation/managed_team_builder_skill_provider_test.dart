@@ -1,8 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/resource/contribution/resource_origin.dart';
-import 'package:teampilot/services/resource/providers/skill_contribution_provider.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/team_generation/providers/managed_team_builder_skill_provider.dart';
 import 'package:teampilot/services/chat/team_generation/providers/team_builder_skill_md.dart';
 import 'package:teampilot_common/agent_id.dart';

@@ -1,4 +1,4 @@
-import '../services/cli/installer_types.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Live remote workspace / CLI provision status for one roster member.
 ///

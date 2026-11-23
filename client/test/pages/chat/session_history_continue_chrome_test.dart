@@ -7,8 +7,7 @@ import 'package:teampilot/services/chat/session/session_continue_overrides_contr
 import 'package:teampilot/services/chat/conversation/compose/compose_text_controller.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/cli_preset.dart';
-import 'package:teampilot/models/config_bundle.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/session_continue_overrides.dart';
 import 'package:teampilot/models/session_member_binding.dart';
 import 'package:teampilot/models/team_config.dart';

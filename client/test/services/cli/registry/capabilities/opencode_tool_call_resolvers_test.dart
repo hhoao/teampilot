@@ -1,7 +1,6 @@
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/tool_call_resolvers.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 void main() {
   const resolvers = OpencodeToolCallResolvers();

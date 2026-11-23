@@ -1,6 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../models/config_bundle.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../models/workspace_project_config.dart';
 import '../repositories/workspace_project_config_repository.dart';
 

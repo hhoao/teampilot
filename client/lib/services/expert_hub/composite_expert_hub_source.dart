@@ -1,6 +1,4 @@
-import '../../models/discoverable_member.dart';
-import '../../models/discoverable_team.dart';
-import '../../models/catalog/catalog_types.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'builtin_member_templates.dart';
 import 'expert_hub_source.dart';
 import 'local_expert_store.dart';

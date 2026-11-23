@@ -1,6 +1,6 @@
 import 'package:acpd/acpd.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/codex/capabilities/acp.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 Map<String, String> _env(
   CodexAcpCapability cap, {

@@ -2,10 +2,8 @@ import 'dart:convert';
 
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/chat/conversation/history/jsonl_decode_worker.dart';
-import 'package:teampilot/services/chat/conversation/history/jsonl_page_worker.dart';
-import 'package:teampilot/services/chat/conversation/history/jsonl_transcript_page_parser.dart';
-import 'package:teampilot/services/cli/claude/capabilities/history/compatible_jsonl.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 void main() {
   tearDown(() {

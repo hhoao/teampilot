@@ -7,7 +7,7 @@ import 'package:shared_ui/shared_ui.dart';
 import '../cubits/ssh_profile_cubit.dart';
 import '../cubits/ssh_server_config_cubit.dart';
 import '../l10n/l10n_extensions.dart';
-import '../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../models/ssh_server_profile.dart';
 import '../repositories/ssh_profile_repository.dart';
 import '../repositories/ssh_server_profile_repository.dart';

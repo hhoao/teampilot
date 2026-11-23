@@ -1,14 +1,11 @@
 import '../../models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
 import '../../models/cli_binary_kind.dart';
-import '../../models/runtime_target.dart';
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../utils/logging/logger.dart';
 import '../cli/acp_adapter_discovery.dart';
-import '../cli/installer_types.dart';
 import '../cli/registry/capabilities/acp_settings_capability.dart';
 import '../cli/registry/cli_tool_registry.dart';
-import '../cli/registry/installer/acp_adapter_installer.dart';
 import '../cli/remote_cli_installer.dart';
 import '../cli/remote_cli_locator.dart';
 import '../ssh/ssh_client_factory.dart';

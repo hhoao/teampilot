@@ -6,12 +6,10 @@ import 'package:meta/meta.dart';
 
 import '../utils/logging/logger.dart';
 
-import '../models/app_provider_config.dart';
 import '../services/cli/claude/provider/claude_provider_credentials_service.dart';
 import '../services/cli/codex/provider/codex_provider_credentials_service.dart';
 import '../services/cli/cursor/provider/cursor_provider_credentials_service.dart';
 import '../services/io/filesystem.dart';
-import '../services/provider/tool_config_generator.dart';
 import '../services/cli/claude/provider_persistence.dart';
 import '../services/cli/codex/provider_persistence.dart';
 import '../services/cli/cursor/provider_persistence.dart';

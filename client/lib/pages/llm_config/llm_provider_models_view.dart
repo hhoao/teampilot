@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../cubits/llm_config_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/llm_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../theme/workspace_surface_layers.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'llm_config_routes.dart';

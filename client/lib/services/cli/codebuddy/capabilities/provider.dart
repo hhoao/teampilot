@@ -4,22 +4,16 @@ import 'dart:io' show Platform;
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/widgets.dart';
 
-import '../../../../models/credential_action_result.dart';
-import '../../../../models/credential_probe.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../../../widgets/home_storage_scope.dart';
 import '../../../io/filesystem.dart';
 import '../../../storage/home_storage.dart';
 import '../../../../repositories/app_provider_repository.dart';
-import '../../registry/capabilities/interactive_login_capability.dart';
 import '../../registry/capabilities/provider_capability.dart';
 import '../../registry/config_profile/config_profile_context.dart';
-import '../provider/codebuddy_auth_store.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/codebuddy_login_dialog.dart';
 import '../provider/codebuddy_models_service.dart';
-import '../provider/codebuddy_provider_settings_resolver.dart';
-import '../provider/codebuddy_region.dart';
-import '../provider_presets.dart';
-import 'defaults.dart';
 
 /// Built-in CodeBuddy model ids (the CLI's own account catalog snapshot,
 /// refreshed 2026-11-09; `codebuddy --acp` reports the live list per account,

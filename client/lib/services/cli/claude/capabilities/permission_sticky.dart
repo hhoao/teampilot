@@ -1,6 +1,4 @@
-import '../../../agent_status/agent_attention_state.dart';
-import '../../../agent_status/agent_status_event.dart';
-import '../../../agent_status/exit_plan_mode.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 /// Orca `shouldKeepClaudePermissionVisible`: keep sticky waiting unless the
 /// next hook resumes the approved tool or carries an explicit user prompt.

@@ -4,7 +4,7 @@ import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/member_remote_provision_progress.dart';
 import 'package:teampilot/pages/chat/chat_workbench_remote_provision_view.dart';
-import 'package:teampilot/services/cli/installer_types.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
   Widget wrap(Widget child) {

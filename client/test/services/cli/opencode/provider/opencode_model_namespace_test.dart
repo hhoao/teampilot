@@ -1,8 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/services/cli/opencode/provider/opencode_model_catalog.dart';
-import 'package:teampilot/services/cli/opencode/provider/opencode_model_namespace.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 const _goModels = ['hy4-preview', 'kimi-k3.1-pro', 'deepseek-v4.1-flash'];
 

@@ -9,7 +9,7 @@ import 'package:teampilot/services/chat/session/chat_tab_info.dart';
 import 'package:teampilot/services/chat/runtime/tab_member_coordination_factory.dart';
 import 'package:teampilot/services/chat/runtime/pty/tab_member_pty_delivery.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/services/agent_runtime/runtime_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery_coordinator.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery_store.dart';

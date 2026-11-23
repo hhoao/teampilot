@@ -3,10 +3,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
 import 'package:teampilot/cubits/seat_lease_cubit.dart';
-import 'package:teampilot/services/agent_runtime/runtime_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event_projection.dart';
 import 'package:teampilot/services/agent_runtime/seat_lease_projection.dart';
-import 'package:teampilot/services/agent_status/agent_attention_state.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 RuntimeEventEnvelope _event({

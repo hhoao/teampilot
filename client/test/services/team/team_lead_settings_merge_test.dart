@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/team_config/team_lead_settings_merge.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
   group('TeamLeadSettingsMerge', () {

@@ -4,7 +4,7 @@ import '../../models/workspace.dart';
 import '../file_tree/workspace_file_index.dart';
 import '../chat/session/workspace_session_content_index.dart';
 import '../storage/home_storage.dart';
-import '../storage/runtime_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// App-wide holder for the workspace search indexes — file names
 /// ([WorkspaceFileIndexRegistry]) and session transcript content

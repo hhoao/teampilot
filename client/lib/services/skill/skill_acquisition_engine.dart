@@ -2,12 +2,9 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-import '../../models/discoverable_team.dart';
-import '../../models/skill.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/skill_pack.dart';
-import '../../models/skill_pack_instruction.dart';
 import '../../utils/logging/logger.dart';
-import '../cli/installer_types.dart';
 import '../io/filesystem.dart';
 import '../storage/app_paths.dart';
 import '../storage/home_storage.dart';

@@ -6,10 +6,7 @@ import '../storage/home_storage.dart';
 import 'assemblers/skill_assembler.dart';
 import 'providers/catalog_skill_contribution_provider.dart';
 import 'providers/plugin_skill_contribution_provider.dart';
-import 'providers/skill_contribution_provider.dart';
-import 'resource_kind.dart';
-import 'resource_scope.dart';
-import 'skill_link_name.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Compatibility facade for the pre-contribution resource resolver API.
 ///

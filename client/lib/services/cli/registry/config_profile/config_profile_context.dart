@@ -7,9 +7,8 @@ import '../../../extension/extension_provisioner.dart';
 import '../../../io/filesystem.dart';
 import '../../../host/host_execution_environment.dart';
 import '../../../provider/provider_catalog_access.dart';
-import '../../../storage/runtime_layout.dart';
 
-export 'config_profile_scope.dart';
+export 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Resolve CLI/provider/model/effort for a session from its active preset.
 /// Returns null if no preset is active, not found, or [activePresetId] is empty.

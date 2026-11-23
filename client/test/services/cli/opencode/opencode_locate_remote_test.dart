@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/executable.dart';
-import 'package:teampilot/services/cli/opencode/opencode_bin.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_executable_capability.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Mirrors the production `--version` probe format. Kept literal on purpose so
 /// a format change in the implementation fails these tests.

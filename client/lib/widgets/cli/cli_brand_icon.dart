@@ -2,7 +2,7 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/cli/registry/agent_ports/app_agent_registry.dart';
-import '../../services/cli/registry/cli_tool_definition.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../app_provider/provider_brand_icon.dart';
 import '../app_provider/provider_icon_registry.dart';
 

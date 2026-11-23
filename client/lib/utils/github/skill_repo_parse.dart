@@ -1,4 +1,4 @@
-import '../../models/skill.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Parsed GitHub repository coordinates from a repository URL.
 class ParsedGithubRepo {

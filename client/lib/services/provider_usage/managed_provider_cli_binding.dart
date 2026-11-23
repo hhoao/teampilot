@@ -1,9 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
-import '../../models/app_provider_config.dart';
-import '../cli/claude/provider_presets.dart';
-import '../cli/codebuddy/provider_presets.dart';
-import '../cli/codex/provider_presets.dart';
-import '../cli/cursor/provider_presets.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 /// Per-entry CLI provider row binding for managed-provider `cli:` sources.
 ///

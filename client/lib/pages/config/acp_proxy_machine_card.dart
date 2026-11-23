@@ -6,14 +6,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../l10n/l10n_extensions.dart';
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/install_job/install_cancel_policy.dart';
 import '../../models/install_job/install_job_key.dart';
 import '../../models/install_job/install_job_scope.dart';
 import '../../models/install_job/install_job_spec.dart';
 import '../../services/acp/acp_proxy_install.dart';
 import '../../services/acp/acp_proxy_route.dart';
-import '../../services/cli/installer_types.dart';
 import '../../services/cli/registry/cli_tool_registry.dart';
 import '../../services/install/install_job_registry.dart';
 import '../../services/remote/remote_profile_context.dart';

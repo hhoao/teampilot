@@ -1,5 +1,5 @@
-import '../../agent_status/agent_permission_request.dart';
-import 'mcp/teammate_bus_mcp_config.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Whether an ACP/chat permission card is for TeamPilot's own teammate-bus MCP.
 ///

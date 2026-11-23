@@ -1,7 +1,5 @@
 import 'package:teampilot_common/agent_id.dart';
-import '../../../../models/runtime_target.dart';
-import '../../../cli/registry/capabilities/acp_capability.dart';
-import '../../../cli/registry/capabilities/cli_transport_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../cli/registry/cli_tool_registry.dart';
 
 /// What ACP can do for one CLI on one target, ignoring user preference.

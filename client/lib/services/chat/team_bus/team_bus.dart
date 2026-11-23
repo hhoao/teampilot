@@ -26,7 +26,7 @@ import 'tasks/team_task.dart';
 import 'team_message.dart';
 import 'teammate_roster_profile.dart';
 import 'teammate_snapshot.dart';
-import 'teambus_prompt.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// 进程内消息总线：路由 + 每成员信箱 + 纯函数状态机（[PresenceReducer]）+ 效果即
 /// 数据（[BusEffect]）+ 可插拔协调策略（[CoordinationPolicy]）+ 惰性物化。

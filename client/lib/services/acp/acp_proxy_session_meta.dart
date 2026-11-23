@@ -1,4 +1,4 @@
-import '../../models/launch_security_policy.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 /// Merges the proxy launch block into an existing `session/new` `_meta`.
 ///

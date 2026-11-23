@@ -5,7 +5,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../io/filesystem.dart';
-import 'cursor_home_layout.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 @immutable
 class CursorUsageAuth extends Equatable {

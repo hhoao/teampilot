@@ -4,25 +4,18 @@ import 'dart:io' show Platform;
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/widgets.dart';
 
-import '../../../../models/credential_action_result.dart';
-import '../../../../models/credential_lease.dart';
-import '../../../../models/credential_probe.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../../../widgets/home_storage_scope.dart';
 import '../../../../utils/logging/logger_utils.dart';
 import '../../../io/filesystem.dart';
 import '../../../provider/oauth_credential_authority.dart';
 import '../../../storage/home_storage.dart';
 import '../../../../repositories/app_provider_repository.dart';
-import '../../registry/capabilities/interactive_login_capability.dart';
 import '../../registry/config_profile/config_profile_context.dart';
 import '../../registry/capabilities/provider_capability.dart';
-import '../grok_constants.dart';
-import '../grok_toml.dart';
-import '../provider/grok_auth_store.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/grok_credential_adapter.dart';
 import '../provider/grok_login_dialog.dart';
-import '../provider/grok_provider_settings_resolver.dart';
-import '../provider_presets.dart';
 
 abstract final class GrokModelCatalog {
   const GrokModelCatalog._();

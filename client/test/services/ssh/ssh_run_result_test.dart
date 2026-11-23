@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/ssh/ssh_run_result.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 SSHRunResult _result({
   int? exitCode,

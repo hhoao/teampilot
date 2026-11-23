@@ -2,9 +2,8 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 
 import 'package:teampilot_common/agent_id.dart';
-import '../../codex/provider/codex_cc_switch_import.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'claude_cc_switch_import.dart';
-import 'claude_official_provider.dart';
 import '../../../storage/storage_failure.dart';
 
 /// Scans `~/.claude` settings profiles and CC Switch rows.

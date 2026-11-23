@@ -1,9 +1,8 @@
 import 'package:path/path.dart' as p;
 
-import '../../../../models/hook_entry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../utils/logging/logger.dart';
 import '../../../io/filesystem.dart';
-import '../capabilities/hook_capability.dart';
 
 /// 共享 managed-hooks 装配服务：统一 writer 渲染 + 脚本落盘 + 警告日志。
 ///

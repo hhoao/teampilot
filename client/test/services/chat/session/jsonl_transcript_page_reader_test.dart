@@ -2,18 +2,10 @@ import 'dart:convert';
 
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/claude/capabilities/history/ai_transcript.dart';
-import 'package:teampilot/services/cli/claude/capabilities/history/compatible_jsonl.dart';
-import 'package:teampilot/services/cli/codex/capabilities/history/ai_transcript.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/history/ai_transcript.dart';
-import 'package:teampilot/services/cli/flashskyai/capabilities/history/ai_transcript.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/io/filesystem.dart';
-import 'package:teampilot/services/chat/conversation/history/ai_history_page.dart';
-import 'package:teampilot/services/chat/conversation/history/ai_transcript_tail_reader.dart';
-import 'package:teampilot/services/chat/conversation/history/jsonl_page_worker.dart';
-import 'package:teampilot/services/chat/conversation/history/jsonl_transcript_page_parser.dart';
-import 'package:teampilot/services/chat/conversation/history/jsonl_transcript_page_reader.dart';
-import 'package:teampilot/services/chat/conversation/history/session_history_context.dart';
 
 import '../../../support/in_memory_filesystem.dart' as test_fs;
 

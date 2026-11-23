@@ -1,7 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../l10n/app_localizations.dart';
-import '../../models/credential_action_result.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 String providerCredentialSuccessMessage(AppLocalizations l10n, AgentId cli) {
   return switch (cli.value) {

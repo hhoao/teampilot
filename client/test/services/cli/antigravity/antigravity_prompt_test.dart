@@ -2,15 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
-import 'package:teampilot/services/cli/antigravity/capabilities/native_commands.dart';
-import 'package:teampilot/services/cli/antigravity/capabilities/prompt.dart';
-import 'package:teampilot/services/cli/antigravity/capabilities/workspace_base_info.dart';
-import 'package:teampilot/services/cli/registry/capabilities/native_command_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/prompt_capability.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/registry/capabilities/workspace_base_info_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/resource/contribution/resource_origin.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/in_memory_filesystem.dart';

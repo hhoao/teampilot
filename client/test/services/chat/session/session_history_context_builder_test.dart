@@ -6,10 +6,9 @@ import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_member_binding.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
-import 'package:teampilot/services/cli/codex/provider/codex_session_config_dir.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_session_config_dir.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/chat/conversation/history/session_history_context_builder.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/post_frame_test_harness.dart';

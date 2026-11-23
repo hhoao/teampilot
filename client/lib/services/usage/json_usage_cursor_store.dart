@@ -1,7 +1,6 @@
 import 'dart:convert';
 
-import '../../utils/lock_pool.dart';
-import '../cli/registry/capabilities/session_usage_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../io/filesystem.dart';
 import 'usage_cursor_store.dart';
 

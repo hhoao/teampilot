@@ -2,10 +2,8 @@ import 'dart:async';
 
 import 'package:teampilot_common/agent_id.dart';
 
-import '../../../../models/runtime_target.dart';
-import '../../../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../utils/logging/logger.dart';
-import '../../../cli/installer_types.dart';
 import '../../../cli/registry/cli_tool_registry.dart';
 import '../../../cli/remote_cli_installer.dart';
 import '../../../cli/remote_cli_locator.dart';

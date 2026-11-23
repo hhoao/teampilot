@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/services/host/host_one_shot_runner.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/host/process_run_handle.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/run/process_run_executor.dart';

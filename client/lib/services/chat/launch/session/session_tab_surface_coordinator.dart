@@ -8,7 +8,7 @@ import '../session_launch_host.dart';
 import '../../../../models/app_session.dart';
 import '../../../../models/workspace.dart';
 import '../../../../utils/logging/logger.dart';
-import '../../../../utils/team/team_member_naming.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// The tab identity produced by one synchronous surface operation.
 final class SessionTabSurfaceResult {

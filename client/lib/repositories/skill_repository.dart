@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import '../models/skill.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../services/skill/skill_fetch_service.dart';
 import '../services/skill/skill_install_service.dart';
 import '../services/skill/skill_manifest_service.dart';

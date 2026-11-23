@@ -2,13 +2,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/mcp_server.dart';
-import 'package:teampilot/models/plugin.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/resource/assemblers/mcp_assembler.dart';
-import 'package:teampilot/services/resource/contribution/resource_assembly_error.dart';
 import 'package:teampilot/services/resource/providers/catalog_mcp_contribution_provider.dart';
 import 'package:teampilot/services/resource/providers/extra_mcp_contribution_provider.dart';
-import 'package:teampilot/services/resource/providers/mcp_contribution_provider.dart';
 import 'package:teampilot/services/resource/providers/plugin_mcp_contribution_provider.dart';
 import 'package:teampilot/services/resource/providers/smithery_mcp_contribution_provider.dart';
 import 'package:teampilot_common/agent_id.dart';

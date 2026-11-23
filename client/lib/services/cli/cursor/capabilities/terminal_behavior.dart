@@ -1,14 +1,11 @@
 import 'dart:typed_data';
 
-import '../../../agent_status/agent_attention_state.dart';
-import '../../../agent_status/agent_status_event.dart';
-import '../../../chat/runtime/pty/fullscreen_cr_ack_config.dart';
-import '../../../chat/runtime/pty/fullscreen_input_readiness.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../terminal/observation/terminal_observation_bus.dart';
 import '../../../terminal/observation/terminal_observation_events.dart';
 import '../../../terminal/observation/terminal_observation_seat.dart';
 import '../../../terminal/terminal_color_scheme_report.dart';
-import '../../registry/capabilities/terminal_behavior_capability.dart';
 import '../../registry/capabilities/terminal_observation_contributor.dart';
 
 /// Classifies Cursor PTY OSC titles into permission attention.

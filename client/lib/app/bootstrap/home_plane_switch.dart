@@ -2,8 +2,7 @@ import 'dart:async';
 
 import '../../cubits/home_connection_cubit.dart';
 import '../../cubits/ssh_profile_cubit.dart';
-import '../../models/runtime_target.dart';
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/ssh/ssh_connection_failure.dart';
 import '../../services/ssh/ssh_home_connectivity_supervisor.dart';
 import '../../services/storage/home_connect_attempt.dart';

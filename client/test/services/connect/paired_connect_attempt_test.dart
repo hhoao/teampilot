@@ -3,8 +3,7 @@ import 'dart:io';
 
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/ssh_profile.dart';
-import 'package:teampilot/models/ssh_reachability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/connect/endpoint_dial_planner.dart';
 
 SshProfile pairedProfile(List<SshReachabilityEndpoint> endpoints) =>

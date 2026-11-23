@@ -1,5 +1,5 @@
 import '../../../models/managed_provider.dart';
-import '../../cli/cursor/provider/cursor_home_layout.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../io/filesystem.dart';
 import '../cli_credential_source.dart';
 import '../managed_provider_usage_adapter.dart';

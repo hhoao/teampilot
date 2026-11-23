@@ -1,6 +1,4 @@
-import '../../models/plugin.dart';
-import '../../models/plugin_external_source.dart';
-import '../../models/skill.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Builds a GitHub browse URL for a repo-relative skill directory.
 String? resolveSkillRepoGithubUrl({

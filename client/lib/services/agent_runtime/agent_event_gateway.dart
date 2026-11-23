@@ -7,13 +7,9 @@ import 'package:teampilot_common/agent_id.dart';
 
 import '../../utils/logging/logger.dart';
 import '../../cubits/agent_attention_cubit.dart';
-import '../agent_status/ask_user_question_hook_gate.dart';
-import '../agent_status/exit_plan_mode_hook_gate.dart';
-import '../agent_status/general_permission_request_gate.dart';
-import '../cli/registry/capabilities/chat_interaction_capability.dart';
-import '../cli/registry/capabilities/runtime_event_capability.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../cli/registry/cli_tool_registry.dart';
-import 'runtime_event.dart';
 import 'runtime_event_journal.dart';
 import 'runtime_event_projection.dart';
 import 'seat_event_stream.dart';

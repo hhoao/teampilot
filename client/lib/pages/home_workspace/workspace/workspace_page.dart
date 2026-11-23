@@ -16,7 +16,7 @@ import '../../../l10n/l10n_extensions.dart';
 import '../../../models/app_session.dart';
 import '../../../models/landing_launch_context.dart';
 import '../../../models/workspace.dart';
-import '../../../models/launch_profile_kind.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../pages/home_workspace/home_workspace_route.dart';
 import '../../../repositories/session_repository.dart';
 import '../../../services/expert_hub/expert_capability_resolver.dart';

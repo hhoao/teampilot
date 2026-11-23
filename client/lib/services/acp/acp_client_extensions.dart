@@ -1,8 +1,7 @@
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:ai_message_core/ai_message_core.dart';
 
-import '../agent_status/agent_permission_request.dart';
-import '../agent_status/ask_user_question.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'acp_session.dart';
 
 /// Cursor ACP blocking methods the client must answer.

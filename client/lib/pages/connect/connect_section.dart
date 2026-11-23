@@ -7,7 +7,7 @@ import 'package:shared_ui/shared_ui.dart';
 
 import '../../cubits/connect_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/ssh_reachability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'connect_paired_devices_card.dart';
 import 'connect_qr_panel.dart';
 import 'connect_ssh_backend_selector.dart';

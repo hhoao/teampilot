@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import '../models/llm_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 class LlmConfigRepository {
   const LlmConfigRepository(this.file);

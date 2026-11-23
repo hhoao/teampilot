@@ -1,5 +1,5 @@
 import '../storage/remote_file_store.dart';
-import 'host_run_request.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 enum HostTtyScriptFlavor { gnu, bsd }
 

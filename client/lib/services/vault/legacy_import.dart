@@ -1,7 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 import '../cli/registry/agent_ports/app_agent_registry.dart';
 import '../../models/managed_provider.dart';
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../repositories/app_provider_repository.dart';
 import '../../repositories/managed_provider_repository.dart';
 import '../../repositories/ssh_credential_store.dart';

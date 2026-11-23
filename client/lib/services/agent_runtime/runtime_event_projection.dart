@@ -1,16 +1,9 @@
 import 'dart:async';
 
 import '../../cubits/agent_attention_cubit.dart';
-import '../agent_status/agent_attention_state.dart';
-import '../agent_status/ask_user_question.dart';
-import '../agent_status/ask_user_question_hook_gate.dart';
-import '../agent_status/agent_status_event.dart';
-import '../agent_status/exit_plan_mode.dart';
-import '../agent_status/exit_plan_mode_hook_gate.dart';
-import '../agent_status/general_permission_request_gate.dart';
-import '../cli/registry/capabilities/chat_interaction_capability.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../cli/registry/cli_tool_registry.dart';
-import 'runtime_event.dart';
 import 'seat_event_stream.dart';
 
 /// Applies a seat's durable runtime events to one derived state owner.

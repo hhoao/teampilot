@@ -6,16 +6,10 @@ import 'dart:io';
 
 import 'package:teampilot_common/agent_id.dart';
 
-import '../../../../models/app_provider_config.dart';
 import '../../../../models/team_config.dart';
 import '../../../storage/home_storage.dart';
-import '../../registry/capabilities/headless_capability.dart';
 import '../../registry/headless/headless_provision_support.dart';
-import '../../registry/launch/cli_launch_arg_contribution.dart';
-import '../../registry/launch/headless_launch_context_adapter.dart';
-import '../../registry/launch/user_extra_args_provider.dart';
-import '../provider/codebuddy_auth_store.dart';
-import '../provider/codebuddy_provider_settings_resolver.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 /// CodeBuddy one-shot via `codebuddy -p`.
 ///

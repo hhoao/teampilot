@@ -10,7 +10,7 @@ import 'package:http/testing.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/cubits/termux_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/termux/termux_setup_page.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';

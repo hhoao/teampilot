@@ -1,4 +1,4 @@
-import '../../../../models/config_bundle.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/team_config.dart';
 
 enum SessionRuntimeMode { simple, team }

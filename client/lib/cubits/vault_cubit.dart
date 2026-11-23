@@ -4,8 +4,7 @@ import '../services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../models/app_provider_config.dart';
-import '../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../models/vault_entry.dart';
 import '../models/vault_reference.dart';
 import '../repositories/app_provider_repository.dart';

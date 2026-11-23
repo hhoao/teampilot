@@ -5,21 +5,18 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
-import '../../../../models/credential_action_result.dart';
-import '../../../../models/credential_probe.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../../../widgets/home_storage_scope.dart';
 import '../../../io/filesystem.dart';
 import '../../../remote/remote_profile_context.dart';
 import '../../../ssh/ssh_client_factory.dart';
 import '../../../storage/home_storage.dart';
-import '../../registry/capabilities/interactive_login_capability.dart';
 import '../../registry/capabilities/provider_capability.dart';
 import '../provider/antigravity_login_dialog.dart';
-import '../provider/antigravity_model_catalog.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/antigravity_models_service.dart';
 import '../provider/antigravity_remote_login_dialog.dart';
 import '../provider/antigravity_provider_settings_resolver.dart';
-import '../provider_presets.dart';
 
 final class _AntigravityCatalogSource implements ModelCatalogSource {
   const _AntigravityCatalogSource(this._modelsService);

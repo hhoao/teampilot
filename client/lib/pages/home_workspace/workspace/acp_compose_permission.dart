@@ -9,7 +9,7 @@ import '../../../cubits/session/acp/acp_chat_runtime_cubit.dart';
 import '../../../cubits/session_preferences_cubit.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/app_session.dart';
-import '../../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/session_member_binding.dart';
 import '../../../models/team_config.dart';
 import '../../../models/workspace.dart';

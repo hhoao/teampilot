@@ -3,7 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/worktree_cubit.dart';
 import 'package:teampilot/models/git_worktree.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/home_workspace/workspace/workspace_landing_worktree_refresher.dart';
 import 'package:teampilot/pages/home_workspace/workspace/workspace_route_active_scope.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';

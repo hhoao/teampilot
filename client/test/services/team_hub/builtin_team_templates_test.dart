@@ -5,7 +5,7 @@ import 'package:teampilot/services/expert_hub/builtin_member_templates.dart';
 import 'package:teampilot/services/expert_hub/expert_hub_catalog.dart';
 import 'package:teampilot/services/expert_hub/expert_member_materializer.dart';
 import 'package:teampilot/services/team_hub/builtin_team_templates.dart';
-import 'package:teampilot/utils/team/team_member_naming.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 MemberCatalogSnapshot _builtinSnapshot() =>
     MemberCatalogSnapshot({for (final m in builtinExpertMembers()) m.key: m});

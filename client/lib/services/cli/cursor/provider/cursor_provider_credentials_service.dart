@@ -2,19 +2,14 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 import 'dart:io';
 
-import '../../../../models/credential_probe.dart';
-import '../../../../models/credential_link_result.dart';
-import '../../../../models/credential_action_result.dart';
-import '../../../host/host_one_shot_runner.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../../io/filesystem.dart';
 import '../../../provider/credential_host_request.dart';
 import '../../../provider/credential_process_result.dart';
 import '../../../provider/provider_credential_host_runner.dart';
 import '../../../storage/home_storage.dart';
-import 'cursor_auth_artifacts.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'cursor_cli_config_policy.dart';
-import 'cursor_home_layout.dart';
-import 'cursor_launch_environment.dart';
 
 class CursorProviderCredentialsService {
   CursorProviderCredentialsService({

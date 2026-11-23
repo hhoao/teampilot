@@ -3,7 +3,7 @@ import 'dart:convert';
 import '../../models/mcp_server.dart';
 import '../io/filesystem.dart';
 import '../storage/home_storage.dart';
-import '../storage/runtime_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 class ProfileMcpSyncResult {
   const ProfileMcpSyncResult({

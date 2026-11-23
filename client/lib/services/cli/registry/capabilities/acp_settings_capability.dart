@@ -1,5 +1,4 @@
-import '../installer/acp_adapter_installer.dart';
-import '../cli_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 abstract interface class AcpSettingsCapability implements CliCapability {
   bool get usesSeparateAdapter;

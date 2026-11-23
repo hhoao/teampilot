@@ -6,16 +6,11 @@ import 'package:path/path.dart' as p;
 
 import '../../../../models/team_config.dart';
 import '../../../storage/home_storage.dart';
-import '../../registry/capabilities/headless_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../registry/capabilities/workspace_base_info_capability.dart';
 import '../../registry/cli_tool_registry.dart';
 import '../../registry/headless/headless_provision_support.dart';
-import '../../registry/launch/cli_launch_arg_contribution.dart';
-import '../../registry/launch/headless_launch_context_adapter.dart';
-import '../../registry/launch/user_extra_args_provider.dart';
-import 'model_launch.dart';
-import 'permission_launch.dart';
-import 'session_selection_launch.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'provider.dart';
 
 /// flashskyai one-shot via `-p` print mode (Claude-style CLI), plus

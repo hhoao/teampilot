@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/flashskyai/remote_flashskyai_command_builder.dart';
 import 'package:teampilot/services/host/host_interactive_shell.dart';
 import 'package:teampilot/models/workspace_terminal_session_spec.dart';

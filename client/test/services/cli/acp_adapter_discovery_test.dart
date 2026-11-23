@@ -1,13 +1,10 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/acp_adapter_discovery.dart';
-import 'package:teampilot/services/cli/antigravity/antigravity_tool.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/cli/antigravity/capabilities/acp_settings.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_executable_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/installer/acp_adapter_installer.dart';
-import 'package:teampilot/services/cli/registry/installer/installer_context.dart';
-import 'package:teampilot/services/cli/installer_types.dart';
 
 void main() {
   test('locateLocal returns only absolute Claude/Codex adapter hits', () async {

@@ -7,7 +7,7 @@ import 'package:meta/meta.dart';
 
 import '../../models/agent_identity.dart';
 import '../io/filesystem.dart';
-import 'runtime_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 abstract interface class RuntimeEventJournal {
   Future<RuntimeEventEnvelope> append(RuntimeEventEnvelopeDraft draft);

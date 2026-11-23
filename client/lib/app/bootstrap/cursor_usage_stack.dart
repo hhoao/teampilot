@@ -1,7 +1,7 @@
 import '../../repositories/app_provider_repository.dart';
 import '../../models/cursor_usage_account.dart';
 import '../../models/cursor_usage_report.dart';
-import '../../services/cli/cursor/provider/cursor_provider_settings_resolver.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../services/cli/cursor/provider/cursor_usage_auth_resolver.dart';
 import '../../services/cursor_usage/cursor_account_registry.dart';
 import '../../services/cursor_usage/cursor_usage_api_client.dart';

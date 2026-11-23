@@ -2,7 +2,6 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 import 'package:path/path.dart' as p;
 
-import '../../models/plugin.dart';
 import '../../utils/logging/logger.dart';
 import '../io/filesystem.dart';
 import '../storage/app_paths.dart';

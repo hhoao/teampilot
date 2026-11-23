@@ -1,4 +1,4 @@
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Builds the synchronous `profileOf` resolver over the home-plane (B source)
 /// workload catalog for workspace MCP injection and remote sessions.

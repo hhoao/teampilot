@@ -2,7 +2,6 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:io';
 import 'package:path/path.dart' as p;
 
-import '../../models/plugin_external_source.dart';
 import '../io/filesystem.dart';
 import '../storage/home_storage.dart';
 import 'plugin_exceptions.dart';

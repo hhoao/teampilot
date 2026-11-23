@@ -1,7 +1,6 @@
 import 'dart:async';
 
-import '../../models/runtime_target.dart';
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'runtime_context.dart';
 import 'runtime_context_resolver.dart';
 

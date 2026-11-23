@@ -4,23 +4,13 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-import '../../models/ssh_profile.dart';
-import 'cli_tool_locator.dart';
-import 'installer_types.dart';
-import 'registry/capabilities/cli_executable_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'registry/cli_tool_registry.dart';
-import 'registry/installer/acp_adapter_installer.dart';
-import 'registry/installer/installer_context.dart';
-import 'registry/installer/teampilot_node_install.dart';
-import 'registry/installer/termux_remote_detect.dart';
-import '../host/host_executable_locator.dart';
 import '../host/host_execution_environment.dart';
-import '../host/host_login_shell_lookup.dart';
-import '../host/host_script_runner.dart';
 import '../host/macos_npm_path_candidates.dart';
 import '../ssh/ssh_client_factory.dart';
 
-export 'installer_types.dart';
+export 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 class CliInstallerService {
   CliInstallerService({

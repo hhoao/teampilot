@@ -1,5 +1,5 @@
 // client/test/models/plugin_model_test.dart
-import 'package:teampilot/models/plugin.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

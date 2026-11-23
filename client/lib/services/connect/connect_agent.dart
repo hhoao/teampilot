@@ -6,7 +6,7 @@ import 'dart:typed_data';
 
 import 'package:synchronized/synchronized.dart';
 
-import '../../models/ssh_reachability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../io/filesystem.dart';
 import 'connect_relay_client.dart';
 import 'connect_settings_store.dart';

@@ -1,4 +1,4 @@
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../utils/logging/logger.dart';
 import 'ssh_client_factory.dart';
 import 'ssh_connection_failure.dart';

@@ -1,6 +1,6 @@
 import '../../../io/filesystem.dart';
 import '../../../ssh/ssh_member_session.dart';
-import '../mcp/teammate_bus_mcp_gateway_port.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../mcp/teammate_bus_session_registry.dart';
 import 'remote_bus_mount.dart';
 

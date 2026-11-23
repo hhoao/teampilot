@@ -2,9 +2,8 @@ import 'dart:io';
 
 import 'package:tp_sshd/tp_sshd.dart' show SSHPtyDimensions;
 
-import '../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/workspace_shell_launch_plan.dart';
-import '../../models/ssh_profile.dart';
 import '../../models/workspace_folder.dart';
 import '../../models/workspace_terminal_session_spec.dart';
 import '../../repositories/ssh_profile_repository.dart';
@@ -19,7 +18,6 @@ import '../chat/runtime/pty/ssh_pty_transport.dart';
 import 'terminal_session.dart';
 import 'terminal_transport_factory.dart';
 import '../host/host_interactive_shell.dart';
-import '../host/host_interactive_shell_kind.dart';
 
 /// Materializes workspace-terminal [TerminalSession]s and opens their transports.
 class WorkspaceShellConnector {

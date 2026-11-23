@@ -11,7 +11,7 @@ import '../../models/mcp_server.dart';
 import '../../services/mcp/mcp_oauth_callback_server.dart';
 import '../../services/mcp/mcp_oauth_discovery.dart';
 import '../../services/mcp/mcp_oauth_flow.dart';
-import '../../services/mcp/mcp_oauth_server_key.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/mcp/smithery_mcp_auth.dart';
 import '../../widgets/home_storage_scope.dart';
 

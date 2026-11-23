@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:acpd/acpd.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/claude/capabilities/acp.dart';
-import 'package:teampilot/services/cli/registry/member_role_provision.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 Map<String, String> _env(
   ClaudeAcpCapability cap, {

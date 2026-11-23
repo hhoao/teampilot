@@ -1,13 +1,10 @@
 import 'package:dartssh2/dartssh2.dart';
 import 'package:tp_sshd/tp_sshd.dart' show SSHHostInfo, TpExecCodec;
 
-import '../../../../models/runtime_target.dart';
-import '../../../../models/launch_security_policy.dart';
-import '../../../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../../../utils/logging/logger.dart';
-import '../../../cli/registry/launch/cli_launch_capability_error.dart';
 import '../../../ssh/ssh_member_session.dart';
-import '../../../ssh/ssh_run_result.dart';
 import 'shell_launch_spec.dart';
 
 /// Mirrors Claude Code `setup.ts` root + bypass check: root is allowed when

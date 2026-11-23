@@ -3,8 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../models/ssh_profile.dart';
-import '../models/ssh_reachability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../services/connect/endpoint_dial_planner.dart';
 import '../services/connect/paired_relay_tunnel_registry.dart';
 import '../services/ssh/ssh_client_factory.dart';

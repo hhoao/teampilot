@@ -3,7 +3,7 @@ import 'dart:async';
 import '../../utils/logging/logger.dart';
 import '../chat/conversation/prompt_delivery/prompt_delivery_coordinator.dart';
 import 'agent_event_gateway.dart';
-import 'runtime_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'runtime_event_projection.dart';
 
 /// App-scoped composition of the agent runtime event plane.

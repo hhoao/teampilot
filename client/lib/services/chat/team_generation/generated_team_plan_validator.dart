@@ -1,11 +1,10 @@
 import 'package:collection/collection.dart';
 import 'package:teampilot_common/agent_id.dart';
 
-import '../../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/team_config.dart';
 import '../../../models/team_generation_settings.dart';
 import '../../../models/workspace_folder.dart';
-import '../../../utils/team/team_member_naming.dart';
 import 'models/generated_team_plan.dart';
 import 'models/team_generation_launch.dart';
 import 'models/team_target_probe.dart';

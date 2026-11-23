@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:isolate';
 import 'dart:typed_data';
 
-import '../../models/session_usage.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../models/session_usage_dashboard.dart';
 import '../../models/session_usage_pricing.dart';
 import 'usage_dashboard_engine.dart';

@@ -1,11 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
-import '../contribution/resource_assembly_error.dart';
-import '../contribution/resource_assembly_result.dart';
-import '../contribution/resource_origin.dart';
-import '../contribution/prompt_document.dart';
-import '../providers/prompt_contribution_provider.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Assembles target-neutral prompt sections in deterministic provider order.
 final class PromptAssembler {

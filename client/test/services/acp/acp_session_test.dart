@@ -6,17 +6,14 @@ import 'package:acpd/acpd.dart' as acpd;
 import 'package:acpd_test/acpd_test.dart' as acpd_test;
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/launch_security_policy.dart';
-import 'package:teampilot/services/acp/acp_agent_translator.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_connection.dart';
 import 'package:teampilot/services/acp/acp_frame_logger.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_transport.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
-import 'package:teampilot/services/cli/codebuddy/capabilities/acp.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/acp.dart';
-import 'package:teampilot/services/cli/gemini/capabilities/acp.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 void main() {
   const sessionId = 'sess-1';

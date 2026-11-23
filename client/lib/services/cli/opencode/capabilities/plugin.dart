@@ -2,13 +2,9 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 
 import '../../../io/filesystem.dart';
-import '../../../plugin/cli_plugin_layout.dart';
-import '../../../storage/runtime_layout.dart';
 import '../../registry/capabilities/plugin_capability.dart';
-import '../../registry/capabilities/plugin_manifest_paths.dart';
-import '../../registry/capabilities/skill_capability.dart';
 import '../../registry/cli_tool_registry.dart';
-import '../opencode_config.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/opencode_shared_plugin_deps.dart';
 import 'mcp.dart';
 

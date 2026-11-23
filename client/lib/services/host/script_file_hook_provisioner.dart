@@ -1,6 +1,5 @@
 import '../io/filesystem.dart';
-import 'host_script_dialect.dart';
-import 'host_script_runner.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Writes a hook script under `hooks/` and returns its absolute path.
 final class ScriptFileHookProvisioner {

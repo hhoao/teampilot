@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/agent_status/background_task_latch.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 void main() {
   group('isBackgroundTaskStart', () {

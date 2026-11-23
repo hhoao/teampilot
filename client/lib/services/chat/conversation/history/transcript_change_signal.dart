@@ -2,7 +2,7 @@ import 'dart:async';
 
 import '../../../../utils/logging/logger.dart';
 import '../../../io/filesystem.dart';
-import 'ai_history_cache_token.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Emits when on-disk transcript content may have changed.
 ///

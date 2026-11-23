@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/launch/session_launch_host.dart';
 import 'package:teampilot/cubits/seat_lease_cubit.dart';
-import 'package:teampilot/services/agent_status/seat_lease.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 /// Minimal host: every interface member we do not care about forwards to
 /// noSuchMethod (returns null / throws only if actually touched).

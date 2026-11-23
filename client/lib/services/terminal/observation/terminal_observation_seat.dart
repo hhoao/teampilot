@@ -1,6 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
-import '../../agent_status/agent_attention_port.dart';
-import '../../cli/registry/capabilities/terminal_behavior_capability.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../chat/runtime/pty/terminal_activity_tracker.dart';
 import '../../chat/runtime/pty/terminal_launch_phase.dart';
 

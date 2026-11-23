@@ -1,9 +1,8 @@
 import 'dart:convert';
 
 import '../../../../models/failed_message_record.dart';
-import '../../../../utils/lock_pool.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../io/filesystem.dart';
-import '../../../storage/workspace_layout.dart';
 
 /// Persists delivery-state records in their owning session directory.
 class FailedMessageStore {

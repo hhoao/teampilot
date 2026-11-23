@@ -5,7 +5,7 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/seat_lease_cubit.dart';
 import 'package:teampilot/pages/chat/session_history_live_chrome.dart';
-import 'package:teampilot/services/agent_runtime/runtime_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event_projection.dart';
 import 'package:teampilot/services/agent_runtime/seat_lease_projection.dart';
 

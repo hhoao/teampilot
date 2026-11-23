@@ -6,24 +6,13 @@ import 'dart:io';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 
-import '../../../../models/app_provider_config.dart';
-import '../../../../models/credential_link_result.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../../storage/home_storage.dart';
-import '../../registry/capabilities/headless_capability.dart';
 import '../../registry/capabilities/workspace_base_info_capability.dart';
 import '../../registry/cli_tool_registry.dart';
 import '../../registry/headless/headless_provision_support.dart';
-import '../../registry/launch/cli_launch_arg_contribution.dart';
-import '../../registry/launch/headless_launch_context_adapter.dart';
-import '../../registry/launch/user_extra_args_provider.dart';
-import '../provider/cursor_auth_artifacts.dart';
-import '../provider/cursor_home_layout.dart';
-import '../provider/cursor_launch_environment.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/cursor_provider_credentials_service.dart';
-import '../provider/cursor_provider_settings_resolver.dart';
-import 'model_launch.dart';
-import 'permission_launch.dart';
-import 'session_selection_launch.dart';
 
 /// Cursor one-shot via `cursor-agent -p`.
 ///

@@ -5,8 +5,7 @@ import 'package:collection/collection.dart';
 import '../../cubits/automation_cubit.dart';
 import '../../cubits/chat_cubit.dart';
 import '../../cubits/session_preferences_cubit.dart';
-import '../../models/cli_preset.dart';
-import '../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/team_config.dart';
 import '../../repositories/automation_repository.dart';
 import '../../repositories/session_repository.dart';
@@ -23,7 +22,6 @@ import '../../services/catalog/modules/automation_catalog_module.dart';
 import '../../services/run/process_run_executor.dart';
 import '../../services/run/run_target_resolver.dart';
 import '../../services/storage/home_storage.dart';
-import '../../services/storage/workspace_layout.dart';
 
 /// The app-lifetime automation graph driven by the shell.
 typedef AutomationWiring = ({

@@ -17,7 +17,7 @@ import 'package:teampilot/services/chat/runtime/pty/terminal_reclaim_policy.dart
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 import '../../support/fake_terminal_session.dart';
 import '../../support/in_memory_filesystem.dart';

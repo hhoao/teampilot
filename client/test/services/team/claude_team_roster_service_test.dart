@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/member_instance.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
-import 'package:teampilot/services/cli/claude/team_roster_service.dart';
-import 'package:teampilot/utils/team/team_member_naming.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
   test('mergeConfig injects team-lead when missing from UI members', () {

@@ -1,8 +1,5 @@
-import '../../../models/hook_entry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../extension/extension_provisioner.dart';
-import '../../cli/registry/config_profile/hook_seat_context_completer.dart';
-import '../contribution/resource_origin.dart';
-import 'hook_contribution_provider.dart';
 
 /// Converts optional extension hook inputs to neutral contributions.
 final class ExtensionHookContributionProvider

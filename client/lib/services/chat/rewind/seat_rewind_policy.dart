@@ -1,6 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import '../../../models/app_session.dart';
-import '../../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../storage/runtime_context.dart';
 import 'rewind_capability.dart';
 import 'seat_rewind_paths.dart';

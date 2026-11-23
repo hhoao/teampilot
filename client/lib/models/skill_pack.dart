@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'skill_pack_instruction.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Install-once unit: Dockerfile-like [install] instruction list.
 @immutable

@@ -7,17 +7,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../l10n/l10n_extensions.dart';
 import '../../../models/cli_binary_kind.dart';
-import '../../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/install_job/install_cancel_policy.dart';
 import '../../../models/install_job/install_job_scope.dart';
 import '../../../models/install_job/install_job_spec.dart';
-import '../../../models/runtime_target.dart';
 import '../../../models/team_config.dart';
 import '../../../models/workspace.dart';
 import '../../../models/workspace_topology.dart';
-import '../../../services/cli/installer_types.dart';
 import '../../../services/cli/registry/capabilities/acp_settings_capability.dart';
-import '../../../services/cli/registry/capabilities/cli_executable_capability.dart';
 import '../../../services/cli/registry/cli_display_name.dart';
 import '../../../services/cli/registry/cli_tool_registry_scope.dart';
 import '../../../services/cli/registry/cli_tool_registry.dart';

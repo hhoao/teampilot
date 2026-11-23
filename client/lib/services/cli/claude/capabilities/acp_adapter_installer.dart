@@ -1,5 +1,5 @@
 import '../../acp_adapter_locator.dart';
-import '../../registry/installer/npm_installer_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// In-app npm installer for the Claude ACP adapter
 /// (`@agentclientprotocol/claude-agent-acp`).

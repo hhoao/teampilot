@@ -1,7 +1,6 @@
 import 'package:path/path.dart' as p;
 
-import '../../resource/contribution/resource_origin.dart';
-import '../../resource/providers/skill_contribution_provider.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../storage/home_storage.dart';
 import 'teampilot_catalog_skill_md.dart';
 

@@ -1,5 +1,4 @@
-import '../../models/discoverable_team.dart';
-import '../../models/catalog/catalog_types.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'builtin_team_templates.dart';
 import 'team_hub_source.dart';
 

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../repositories/ssh_credential_store.dart';
 import '../../utils/logging/logger_utils.dart';
 import '../vault/vault_access.dart';

@@ -36,7 +36,7 @@ import '../../../services/expert_hub/expert_member_resolver.dart';
 import '../../../services/expert_hub/local_expert_store.dart';
 import '../../../services/storage/home_storage.dart';
 import '../../../utils/workspace/landing_draft_resolver.dart';
-import '../../../utils/team/team_member_naming.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../utils/logging/logger.dart';
 import '../../../utils/workspace/workspace_path_utils.dart';
 import '../../../services/chat/session/chat_tab.dart';

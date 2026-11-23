@@ -4,9 +4,8 @@ import 'dart:io' show Directory, File;
 
 import 'package:sqlite3/sqlite3.dart';
 
-import '../../codex/provider/codex_cc_switch_import.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'claude_live_import.dart';
-import 'claude_settings_parser.dart';
 
 /// Live `~/.claude/settings.json` plus resolved CC Switch current provider id.
 class ClaudeRuntimeSnapshot {

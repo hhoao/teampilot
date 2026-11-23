@@ -1,6 +1,6 @@
 import 'package:teampilot/cubits/session_preferences_cubit.dart';
 import 'package:teampilot/models/cli_binary_kind.dart';
-import 'package:teampilot/models/launch_security_policy.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/models/session_preferences.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/repositories/session_preferences_repository.dart';

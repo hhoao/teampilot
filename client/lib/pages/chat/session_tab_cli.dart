@@ -1,13 +1,12 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 
-import '../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/team_config.dart';
 import '../../services/chat/session/chat_tab.dart';
 import '../../models/app_session.dart';
 import '../../services/cli/preset_resolver.dart';
 import '../../services/chat/session/session_member_cli_resolver.dart';
-import '../../utils/team/team_member_naming.dart';
 
 /// CLI brand shown on a workspace session tab.
 AgentIdentityRef resolveSessionTabCli({

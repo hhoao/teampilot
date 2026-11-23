@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/workspace.dart';
 import '../../../models/workspace_launch_context.dart';
 import '../../../models/workspace_folder.dart';
@@ -33,7 +33,6 @@ import 'connect/session_shell_connector.dart';
 import 'session/session_launch_coordinator.dart';
 import 'session/session_launch_workspace_index.dart';
 import '../../cli/preset_resolver.dart';
-import '../../cli/registry/capabilities/acp_capability.dart';
 import 'session/session_launch_config_snapshot.dart';
 import 'session/session_member_cli_locks.dart';
 import '../../storage/home_storage.dart';

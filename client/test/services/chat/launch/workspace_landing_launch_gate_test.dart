@@ -1,8 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot/models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/cli_binary_kind.dart';
 import 'package:teampilot/models/landing_launch_context.dart';
-import 'package:teampilot/models/runtime_target.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
@@ -14,7 +13,6 @@ import 'package:teampilot/services/ssh/ssh_client_factory.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/services/chat/launch/session/team_config_launch_validator.dart';
-import 'package:teampilot/utils/team/team_member_naming.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/in_memory_filesystem.dart';

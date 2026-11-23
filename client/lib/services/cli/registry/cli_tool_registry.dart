@@ -2,10 +2,6 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'built_in_cli_tools.dart';
 import 'capabilities/cli_session_capability.dart';
-import 'capabilities/noop_cli_session_capability.dart';
-import 'cli_bootstrap.dart';
-import 'cli_capability.dart';
-import 'cli_tool_definition.dart';
 
 class CliToolRegistry implements ResourceProviderLookup {
   CliToolRegistry._();

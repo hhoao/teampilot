@@ -2,8 +2,7 @@ import 'dart:convert';
 
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/qoder/capabilities/acp.dart';
-import 'package:teampilot/services/cli/qoder/capabilities/acp_background_transcript.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 import '../../../../support/in_memory_filesystem.dart';
 

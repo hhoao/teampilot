@@ -10,7 +10,7 @@ import '../chat/session/session_open_request.dart';
 import '../chat/session/session_open_status.dart';
 import '../../models/app_session.dart';
 import '../../models/automation.dart';
-import '../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/simple_launch_identity.dart';
 import '../../models/team_config.dart';
 import '../../models/workspace.dart';

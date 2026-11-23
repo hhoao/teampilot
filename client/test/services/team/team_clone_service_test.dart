@@ -1,8 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/discoverable_team.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/models/team_roster_slot.dart';
 import 'package:teampilot/services/expert_hub/expert_clone_service.dart';
 import 'package:teampilot/services/team_config/team_clone_service.dart';
 

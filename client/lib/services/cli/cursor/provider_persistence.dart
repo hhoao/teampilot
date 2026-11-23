@@ -1,5 +1,5 @@
 import 'package:teampilot_common/agent_id.dart';
-import '../../../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'provider/cursor_provider_credentials_service.dart';
 import '../../../repositories/provider_persistence/provider_persistence_strategy.dart';
 

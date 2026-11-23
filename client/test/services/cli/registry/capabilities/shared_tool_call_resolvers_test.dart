@@ -1,8 +1,7 @@
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/tool_call_resolvers.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/tool_call_resolvers.dart';
-import 'package:teampilot/services/cli/registry/capabilities/shared_tool_call_resolvers.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 AiToolCallPart part(
   String name, {

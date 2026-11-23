@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import '../../../../models/agent_identity.dart';
-import '../../../agent_runtime/runtime_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../../io/filesystem.dart';
 import 'prompt_delivery.dart';
 

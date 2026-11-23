@@ -1,11 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 import '../../../../utils/logging/logger.dart';
-import '../../../agent_status/agent_permission_request.dart';
-import '../../../agent_status/ask_user_answer_pending_store.dart';
-import '../../../agent_status/ask_user_question.dart';
-import '../../../agent_status/ask_user_question_hook_gate.dart';
-import '../../../agent_status/general_permission_request_gate.dart';
-import '../../../cli/registry/capabilities/chat_interaction_capability.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../cli/registry/cli_tool_registry.dart';
 import '../../runtime/pty/member_turn_interrupt_service.dart';
 import '../../../terminal/terminal_session.dart';

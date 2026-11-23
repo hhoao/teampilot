@@ -5,9 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../io/filesystem.dart';
 import '../../../storage/home_storage.dart';
-import 'cursor_agent_models_parser.dart';
-import 'cursor_home_layout.dart';
-import 'cursor_launch_environment.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'cursor_provider_credentials_service.dart';
 
 typedef CursorAgentModelsProcessRunner =

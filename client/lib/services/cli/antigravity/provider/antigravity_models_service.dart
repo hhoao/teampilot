@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../io/filesystem.dart';
 import '../../../storage/home_storage.dart';
-import 'antigravity_model_catalog.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 typedef AntigravityModelsProcessRunner =
     Future<AntigravityModelsProcessResult> Function(

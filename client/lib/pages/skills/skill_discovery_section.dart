@@ -4,7 +4,7 @@ import 'package:shared_ui/shared_ui.dart';
 
 import '../../cubits/skill_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/catalog/catalog_types.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/skill/marketplace/skill_marketplace_source.dart';
 import '../../services/skill/registry/skill_registry_source.dart';
 import '../../utils/debounce/debounce.dart';

@@ -1,9 +1,8 @@
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/services/cli/antigravity/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/antigravity/capabilities/tool_call_resolvers.dart';
-import 'package:teampilot/services/cli/registry/capabilities/ai_history_capability.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 AiToolCallPart part(String name, {Map<String, Object?>? args}) =>
     AiToolCallPart(toolCallId: 'call_1', toolName: name, args: args);

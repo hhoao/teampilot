@@ -7,7 +7,7 @@ import 'package:shared_ui/shared_ui.dart';
 
 import '../../../cubits/app_provider_cubit.dart';
 import '../../../l10n/l10n_extensions.dart';
-import '../../../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../widgets/app_provider/provider_brand_icon.dart';
 import 'onboarding_step_scaffold.dart';
 

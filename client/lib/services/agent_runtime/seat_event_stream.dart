@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'runtime_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 final class SeatEventStream {
   final StreamController<RuntimeEventEnvelope> _events =

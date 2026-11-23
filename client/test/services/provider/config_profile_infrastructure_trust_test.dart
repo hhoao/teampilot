@@ -5,7 +5,7 @@ import 'package:path/path.dart' as p;
 import 'package:teampilot/services/cli/claude/capabilities/provider.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/provider/config_profile_infrastructure.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../support/in_memory_filesystem.dart';
 
 void main() {

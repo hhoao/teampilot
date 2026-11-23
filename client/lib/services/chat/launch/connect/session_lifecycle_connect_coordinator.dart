@@ -3,7 +3,7 @@ import 'dart:async';
 import 'member_lifecycle_connect_gate.dart';
 import '../session_launch_host.dart';
 import '../../../../models/app_session.dart';
-import '../../../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/team_config.dart';
 import '../../../../models/workspace_launch_context.dart';
 import '../../../cli/registry/capabilities/workspace_base_info_capability.dart';

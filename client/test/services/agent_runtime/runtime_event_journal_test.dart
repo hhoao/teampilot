@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/agent_runtime/runtime_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event_journal.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 import '../../support/in_memory_filesystem.dart';

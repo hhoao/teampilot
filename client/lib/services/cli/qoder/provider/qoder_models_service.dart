@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../io/filesystem.dart';
 import '../../../storage/home_storage.dart';
-import 'qoder_auth_store.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 /// Account model catalog reported by an `initialize` + `session/new` probe.
 @immutable

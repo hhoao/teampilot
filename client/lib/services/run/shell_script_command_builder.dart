@@ -1,5 +1,5 @@
 import '../host/host_interactive_shell.dart';
-import '../host/host_interactive_shell_kind.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'shell_script_configuration.dart';
 
 /// Assembles terminal inject lines and non-terminal process invocations.

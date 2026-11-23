@@ -2,12 +2,11 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:acpd/acpd.dart' as acpd;
 
 import 'package:teampilot/cubits/session/acp/acp_chat_runtime_cubit.dart';
-import 'package:teampilot/models/launch_security_policy.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
 
 /// Test-only non-null cubit used to exercise the always-present ACP scope.
 ///

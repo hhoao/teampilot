@@ -1,27 +1,10 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/agent_launch.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/standalone_launch.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/model_launch.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/permission_launch.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/session_selection_launch.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/team_behavior.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/user_extra_args_launch.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/workspace_base_info.dart';
-import 'package:teampilot/services/cli/opencode/opencode_tool.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_launch_security_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/team_behavior_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_definition.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_assembler.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_provider.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_launch_constraint.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_launch_capability_error.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_launch_context.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_headless_launch_constraint.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_headless_launch_context.dart';
 import 'package:teampilot/services/chat/launch/connect/launch_command_builder.dart';
 
 void main() {

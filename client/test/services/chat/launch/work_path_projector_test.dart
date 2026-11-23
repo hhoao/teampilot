@@ -5,7 +5,7 @@ import 'package:path/path.dart' as p;
 import 'package:teampilot/services/chat/launch/staging/manifest/apply_plan.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/work_path_projector.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/work_plane_applier.dart';
-import 'package:teampilot/services/storage/windows_cli_runtime_junction.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 

@@ -3,9 +3,8 @@ import 'dart:io';
 import 'package:mock_model_gateway/scenarios/mixed_collab_3plus.dart';
 import 'package:mock_model_gateway/scenarios/simple_3turn.dart';
 import 'package:teampilot/services/catalog/catalog_mcp_constants.dart';
-import 'package:teampilot/services/cli/registry/capabilities/team_behavior_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_config.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
 import 'package:teampilot_common/agent_id.dart';
 

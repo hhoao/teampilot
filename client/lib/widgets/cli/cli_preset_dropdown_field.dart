@@ -5,7 +5,7 @@ import 'package:teampilot_common/agent_id.dart';
 
 import '../../cubits/cli_presets_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/cli/preset_resolver.dart';
 import '../../services/cli/registry/cli_tool_registry_scope.dart';
 import 'cli_brand_icon.dart';

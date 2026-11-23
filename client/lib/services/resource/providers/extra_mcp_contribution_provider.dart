@@ -1,9 +1,7 @@
 import 'dart:async';
 
-import '../../../models/mcp_server_spec.dart';
-import '../contribution/resource_assembly_error.dart';
-import '../contribution/resource_origin.dart';
-import 'mcp_contribution_provider.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Contributes launch-generated MCP servers such as TeamBus endpoints.
 final class ExtraMcpContributionProvider

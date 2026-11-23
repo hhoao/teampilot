@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../cubits/session/acp/acp_chat_runtime_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../services/agent_status/agent_permission_request.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'ai_message_strings_from_l10n.dart';
 
 /// Interactive permission card for a terminal-less ACP chat session

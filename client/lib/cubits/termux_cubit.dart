@@ -4,7 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../repositories/ssh_credential_store.dart';
 import '../services/termux/apply_termux_connect_home.dart';
 import '../services/termux/termux_config.dart';

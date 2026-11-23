@@ -10,7 +10,7 @@ import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/cli/preset_resolver.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/expert_hub/local_expert_store.dart';
-import 'package:teampilot/services/storage/workspace_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/team_generation/generated_team_commit_service.dart';
 import 'package:teampilot/services/chat/team_generation/models/team_generation_job.dart';
 import 'package:teampilot/services/chat/team_generation/models/team_generation_launch.dart';

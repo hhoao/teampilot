@@ -12,7 +12,7 @@ import 'package:mock_model_gateway/server.dart';
 import 'package:teampilot/cubits/ai_history_cubit.dart';
 import 'package:teampilot/services/chat/session/session_connect_request.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
-import 'package:teampilot/models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/member_instance.dart';
 import 'package:teampilot/models/team_config.dart';

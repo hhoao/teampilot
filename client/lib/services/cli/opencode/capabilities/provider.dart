@@ -2,8 +2,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/widgets.dart';
 
-import '../../../../models/credential_action_result.dart';
-import '../../../../models/credential_probe.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../../../utils/logging/logger.dart';
 import '../../../provider/cross_machine_credential_bridge.dart';
 import '../../../provider/provider_catalog_access.dart';
@@ -16,26 +15,17 @@ import '../../registry/cli_tool_registry.dart';
 import '../../registry/config_profile/config_profile_context.dart';
 import '../../registry/hook/managed_hook_provisioner.dart';
 import '../../registry/prompt/prompt_hub_service.dart';
-import '../provider/opencode_credential_kind.dart';
-import '../provider/opencode_credential_materializer.dart';
-import '../provider/opencode_data_layout.dart';
-import '../provider/opencode_effort_catalog.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/opencode_live_import.dart';
-import '../provider/opencode_model_catalog.dart';
-import '../provider/opencode_model_namespace.dart';
 import '../provider/opencode_models_service.dart';
-import '../provider/opencode_provider_settings_resolver.dart';
-import '../opencode_config.dart';
 import '../provider/opencode_shared_plugin_deps.dart';
-import '../provider_presets.dart';
 import '../../../resource/providers/hook_library_contribution_provider.dart';
 import '../../../resource/providers/runtime_event_hook_contribution_provider.dart';
 import 'awareness_plugin.dart';
-import 'idle_plugin.dart';
 import 'opencode_hook_writer.dart';
 import '../provider/opencode_provider_form_section.dart';
 
-export '../opencode_config.dart';
+export 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 abstract final class OpencodeFormExtraKeys {
   static const effort = 'effort';

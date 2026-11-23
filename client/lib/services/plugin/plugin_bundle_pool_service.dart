@@ -1,16 +1,10 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 
-import '../../models/plugin.dart';
-import '../../utils/lock_pool.dart';
 import '../../utils/logging/logger.dart';
-import '../cli/registry/capabilities/plugin_manifest_paths.dart';
 import '../cli/registry/capabilities/plugin_capability.dart';
 import '../io/filesystem.dart';
 import '../storage/app_paths.dart';
-import 'cli_plugin_layout.dart';
-import 'cli_plugin_provision_cache.dart';
-import 'plugin_bundle_resolver.dart';
 
 /// Result of reconciling one session plugin pool.
 class PluginBundlePoolResult {

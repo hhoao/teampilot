@@ -1,9 +1,8 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/provider_persistence/provider_persistence_strategy.dart';
 import 'package:teampilot/services/cli/opencode/provider_persistence.dart';
-import 'package:teampilot/services/provider/tool_config_generator.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 

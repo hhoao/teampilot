@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:path/path.dart' as p;
 
-import '../../utils/lock_pool.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'filesystem.dart';
 import 'windows_junction.dart';
 

@@ -1,9 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
-import 'package:teampilot/services/agent_status/agent_attention_state.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
-import 'package:teampilot/services/agent_status/agent_status_event.dart';
-import 'package:teampilot/services/agent_status/ask_user_question.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 AgentAttentionCubit _cubit({DateTime Function()? clock}) {
   final c = AgentAttentionCubit(clock: clock, pruneInterval: null);

@@ -2,7 +2,7 @@ import 'package:path/path.dart' as p;
 
 import '../io/filesystem.dart';
 import '../storage/runtime_context.dart';
-import '../storage/runtime_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../cli/registry/config_profile/config_profile_context.dart';
 
 /// Control-plane [ConfigProfilePaths] for reading provider catalog, credentials,

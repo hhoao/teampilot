@@ -6,7 +6,7 @@ import 'dart:typed_data';
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:acpd_test/acpd_test.dart' as acpd_test;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_connection.dart';
 import 'package:teampilot/services/acp/acp_proxy_forward_transport.dart';
@@ -14,8 +14,8 @@ import 'package:teampilot/services/acp/acp_frame_logger.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
 import 'package:teampilot/services/acp/acp_transport.dart';
-import 'package:teampilot/services/cli/gemini/capabilities/acp.dart';
-import 'package:teampilot/services/cli/registry/member_role_provision.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 void main() {

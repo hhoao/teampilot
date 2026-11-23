@@ -2,26 +2,18 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 
 import '../../models/mcp_registry_source.dart';
-import '../../models/plugin.dart';
-import '../../models/mcp_server_spec.dart';
-import '../cli/registry/capabilities/mcp_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../cli/registry/cli_tool_registry.dart';
 import '../cli/registry/capabilities/cli_session_capability.dart';
-import '../cli/claude/capabilities/mcp_project_cleanup.dart';
-import '../storage/runtime_layout.dart';
 import '../io/filesystem.dart';
 import '../storage/app_paths.dart';
 import '../storage/home_storage.dart';
-import '../plugin/installed_plugin_catalog.dart';
 import '../resource/assemblers/mcp_assembler.dart';
-import '../resource/contribution/resource_origin.dart';
-import '../resource/contribution/resource_assembly_result.dart';
 import '../resource/providers/catalog_mcp_contribution_provider.dart';
 import '../resource/providers/extra_mcp_contribution_provider.dart';
-import '../resource/providers/mcp_contribution_provider.dart';
 import '../resource/providers/plugin_mcp_contribution_provider.dart';
 import '../resource/providers/smithery_mcp_contribution_provider.dart';
-import '../resource/resource_provider_set.dart';
 import 'mcp_registry_config_service.dart';
 
 /// Merges team MCP catalog into member CLI native MCP config files.

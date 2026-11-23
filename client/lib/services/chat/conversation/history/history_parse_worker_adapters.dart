@@ -1,11 +1,7 @@
 import 'package:ai_message_core/ai_message_core.dart';
 
-import '../../../cli/claude/capabilities/history/ai_transcript.dart';
-import '../../../cli/claude/capabilities/history/compatible_tool_result_enricher.dart';
-import '../../../cli/codex/capabilities/history/ai_transcript.dart';
-import '../../../cli/cursor/capabilities/history/ai_transcript.dart';
-import '../../../cli/flashskyai/capabilities/history/ai_transcript.dart';
-import '../../../cli/opencode/capabilities/history/ai_transcript.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../../cli/registry/agent_ports/app_agent_logger.dart';
 import 'history_parse_worker.dart';
 

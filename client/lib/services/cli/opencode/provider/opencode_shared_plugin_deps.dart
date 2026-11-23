@@ -3,11 +3,8 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-import '../../../../utils/lock_pool.dart';
-import '../../cli_tool_locator.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../io/filesystem.dart';
-import '../../../storage/runtime_layout.dart';
-import '../../../storage/workspace_cli_cache.dart';
 
 typedef OpencodePluginVersionResolver = Future<String?> Function();
 typedef OpencodeNpmInstall = Future<int> Function(String cwd);

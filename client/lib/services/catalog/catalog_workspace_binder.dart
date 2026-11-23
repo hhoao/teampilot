@@ -1,6 +1,6 @@
 import 'dart:collection';
 
-import '../../models/config_bundle.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../repositories/workspace_project_config_repository.dart';
 import 'catalog_kind.dart';
 

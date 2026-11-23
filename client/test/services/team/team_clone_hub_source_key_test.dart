@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/discoverable_team.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/expert_hub/expert_clone_service.dart';
 import 'package:teampilot/services/team_config/team_clone_service.dart';
 

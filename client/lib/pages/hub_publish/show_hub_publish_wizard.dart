@@ -8,7 +8,7 @@ import '../../cubits/github_account_cubit.dart';
 import '../../cubits/mcp_cubit.dart';
 import '../../cubits/plugin_cubit.dart';
 import '../../cubits/skill_cubit.dart';
-import '../../models/discoverable_member.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/team_config.dart';
 import '../../repositories/ssh_credential_store.dart';
 import '../../services/expert_hub/local_expert_store.dart';

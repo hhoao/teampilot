@@ -4,12 +4,11 @@ import 'dart:convert';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 
-import '../../../services/acp/acp_agent_translator.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../services/acp/acp_connection.dart';
 import '../../../services/acp/acp_frame_logger.dart';
 import '../../../services/acp/acp_proxy_forward_transport.dart';
 import '../../../services/acp/acp_session_runtime.dart';
-import '../../../services/cli/registry/capabilities/acp_capability.dart';
 import '../../../services/cli/registry/cli_tool_registry.dart';
 import '../../../utils/logging/logger_utils.dart';
 import 'acp_transport_wiring.dart';

@@ -1,19 +1,14 @@
 import 'package:teampilot_common/agent_id.dart';
 
-import '../../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../cli/registry/config_profile/config_profile_context.dart';
 import '../chat/launch/staging/manifest/work_plane_paths.dart';
 import '../provider/credential_binding.dart';
 import '../cli/claude/provider/claude_provider_credentials_service.dart';
-import '../cli/codex/provider/codex_auth_artifacts.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../cli/codex/provider/codex_provider_credentials_service.dart';
-import '../cli/cursor/provider/cursor_auth_artifacts.dart';
-import '../cli/cursor/provider/cursor_home_layout.dart';
 import '../cli/cursor/provider/cursor_provider_credentials_service.dart';
-import '../cli/opencode/provider/opencode_credential_materializer.dart';
-import '../cli/opencode/provider/opencode_data_layout.dart';
 import '../storage/home_storage.dart';
-import '../storage/runtime_layout.dart';
 import 'provider_catalog_access.dart';
 
 /// Copies provider credential artifacts from the control plane onto a work

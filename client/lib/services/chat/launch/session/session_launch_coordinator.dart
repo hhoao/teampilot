@@ -17,7 +17,7 @@ import '../../../event/session_lifecycle_event.dart';
 import 'session_member_cli_locks.dart';
 import 'team_session_member_plan.dart';
 import '../../../../utils/logging/logger.dart';
-import '../../../../utils/team/team_member_naming.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../connect/session_connect_job.dart';
 import '../connect/session_connect_scheduler.dart';
 import '../connect/launch_generation_store.dart';

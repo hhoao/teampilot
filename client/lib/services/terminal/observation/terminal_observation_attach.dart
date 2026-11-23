@@ -1,6 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 
-import '../../agent_status/agent_attention_port.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 /// Seat identity passed into [TerminalSession.connect] so observation modules
 /// and CLI contributors can bind without the session knowing any [AgentIdentityRef] UI.

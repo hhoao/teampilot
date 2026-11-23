@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/credential_lease.dart';
-import 'package:teampilot/services/cli/grok/grok_constants.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 void main() {
   final now = DateTime.utc(2026, 11, 14, 11, 0, 0);

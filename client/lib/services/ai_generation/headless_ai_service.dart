@@ -6,14 +6,12 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 
 import '../../models/ai_feature_setting.dart';
-import '../../models/app_provider_config.dart';
-import '../../models/launch_security_policy.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../repositories/app_provider_repository.dart';
 import '../../utils/logging/logger.dart';
 import '../../utils/logging/log_redaction.dart';
-import '../cli/cli_tool_locator.dart';
 import '../cli/registry/capabilities/provider_capability.dart';
-import '../cli/registry/capabilities/headless_capability.dart';
 import '../cli/registry/cli_tool_registry.dart';
 import '../cli/registry/launch/cli_launch_arg_assembler.dart';
 import '../storage/home_storage.dart';

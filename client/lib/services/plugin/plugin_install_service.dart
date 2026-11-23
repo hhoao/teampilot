@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
-import '../../models/plugin.dart';
 import '../../utils/logging/logger.dart';
 import '../storage/home_storage.dart';
 import '../io/filesystem.dart';
@@ -12,7 +11,6 @@ import 'plugin_exceptions.dart';
 import 'plugin_fetch_service.dart';
 import 'plugin_manifest_service.dart';
 import 'plugin_repo_disk_cache_service.dart';
-import 'cli_plugin_layout.dart';
 import '../storage/remote_file_store.dart';
 
 class _PluginStorage {

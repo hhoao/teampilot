@@ -1,11 +1,9 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 
-import '../../../cli/registry/capabilities/team_behavior_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../cli/registry/cli_tool_registry.dart';
 import '../../team_bus/mcp/bus_bridge_locator.dart';
-import '../../team_bus/mcp/teammate_bus_mcp_config.dart';
-import '../../team_bus/remote/member_bus_mcp_config.dart';
 import 'team_composer_mcp_constants.dart';
 
 /// Composer MCP transport for the builder session (parallel to the catalog

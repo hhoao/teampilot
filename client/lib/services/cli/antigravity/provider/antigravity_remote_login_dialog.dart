@@ -7,8 +7,7 @@ import 'package:flutter_alacritty/flutter_alacritty.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../../../l10n/l10n_extensions.dart';
-import '../../../../models/app_provider_config.dart';
-import '../../../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../chat/runtime/pty/ssh_pty_transport.dart';
 import '../../remote_cli_locator.dart';
 import '../../../ssh/ssh_client_factory.dart';

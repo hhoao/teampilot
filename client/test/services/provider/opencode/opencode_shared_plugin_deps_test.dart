@@ -4,8 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/services/cli/opencode/provider/opencode_shared_plugin_deps.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
-import 'package:teampilot/services/storage/workspace_cli_cache.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
   late Directory base;

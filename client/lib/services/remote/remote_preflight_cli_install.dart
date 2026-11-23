@@ -1,10 +1,8 @@
 import 'package:teampilot_common/agent_id.dart';
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../cli/cli_installer_service.dart';
 import '../cli/remote_cli_installer.dart';
-import '../cli/registry/capabilities/cli_executable_capability.dart';
 import '../cli/registry/cli_tool_registry.dart';
-import '../cli/registry/installer/acp_adapter_installer.dart';
 import '../host/host_execution_environment.dart';
 
 /// Runs the full remote CLI install path (npm locate → Node bootstrap →

@@ -6,10 +6,9 @@ import 'package:path/path.dart' as p;
 
 import '../../../io/filesystem.dart';
 import '../../member_config/member_config_detail.dart';
-import '../cli_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../cli_tool_registry.dart';
 import 'plugin_capability.dart';
-import 'skill_capability.dart';
 
 /// Inputs for [MemberConfigInspectionCapability.inspect], resolved by
 /// `MemberConfigInspector` before delegating to the CLI.

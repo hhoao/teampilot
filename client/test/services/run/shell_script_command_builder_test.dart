@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/host/host_interactive_shell.dart';
-import 'package:teampilot/services/host/host_interactive_shell_kind.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/run/shell_script_command_builder.dart';
 import 'package:teampilot/services/run/shell_script_configuration.dart';
 

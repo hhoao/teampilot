@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import '../../../models/skill_pack.dart';
-import '../../../models/skill_pack_instruction.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Mutable run state shared across install instructions.
 class SkillAcquireContext {

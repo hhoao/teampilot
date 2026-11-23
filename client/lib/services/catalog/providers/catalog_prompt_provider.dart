@@ -1,8 +1,6 @@
 import 'dart:async';
 
-import '../../resource/contribution/prompt_document.dart';
-import '../../resource/contribution/resource_origin.dart';
-import '../../resource/providers/prompt_contribution_provider.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// One-sentence reminder to load the managed catalog skill and teampilot MCP.
 final class CatalogPromptProvider implements PromptContributionProvider {

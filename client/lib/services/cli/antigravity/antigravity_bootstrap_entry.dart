@@ -1,5 +1,5 @@
 import '../../storage/home_storage.dart';
-import '../registry/cli_bootstrap.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'capabilities/acp_adapter_installer.dart';
 
 final class AntigravityBootstrapEntry implements CliBootstrapEntry {

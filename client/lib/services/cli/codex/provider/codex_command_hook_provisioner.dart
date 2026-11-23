@@ -1,6 +1,5 @@
 import '../../../host/host_execution_environment.dart';
-import '../../../host/host_script_dialect.dart';
-import '../../../host/host_script_runner.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../io/filesystem.dart';
 
 /// Writes a Codex hook script under [hooksDir] and returns its launch command.

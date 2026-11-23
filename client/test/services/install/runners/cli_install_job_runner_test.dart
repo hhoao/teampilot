@@ -7,11 +7,10 @@ import 'package:teampilot/models/install_job/install_job_context.dart';
 import 'package:teampilot/models/install_job/install_job_key.dart';
 import 'package:teampilot/models/install_job/install_job_scope.dart';
 import 'package:teampilot/models/install_job/install_job_spec.dart';
-import 'package:teampilot/models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/claude/capabilities/acp_adapter_installer.dart';
 import 'package:teampilot/services/cli/cli_installer_service.dart';
 import 'package:teampilot/services/cli/codex/capabilities/acp_adapter_installer.dart';
-import 'package:teampilot/services/cli/registry/installer/acp_adapter_installer.dart';
 import 'package:teampilot/services/install/install_job_keys.dart';
 import 'package:teampilot/services/install/runners/cli_install_job_runner.dart';
 

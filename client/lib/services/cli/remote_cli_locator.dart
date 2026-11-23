@@ -1,15 +1,13 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert';
 
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../utils/logging/logger.dart';
 import '../ssh/ssh_client_factory.dart';
 import '../ssh/ssh_storage_io.dart';
-import 'registry/capabilities/cli_executable_capability.dart';
 import 'registry/cli_tool_registry.dart';
 
-export 'registry/capabilities/cli_executable_capability.dart'
-    show SshCommandResult, SshCommandRunner, CliExecutableCapability;
+export 'package:teampilot_agent_api/teampilot_agent_api.dart' show SshCommandResult, SshCommandRunner, CliExecutableCapability;
 export 'package:teampilot_agent_api/teampilot_agent_api.dart'
     show DefaultRemoteCliLocator;
 

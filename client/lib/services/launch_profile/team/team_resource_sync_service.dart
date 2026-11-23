@@ -1,10 +1,9 @@
 import '../../../models/mcp_server.dart';
-import '../../../models/plugin.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/team_config.dart';
 import '../../../repositories/mcp_repository.dart';
 import '../../../repositories/plugin_repository.dart';
 import '../../mcp/profile_mcp_linker_service.dart';
-import '../../plugin/plugin_bundle_resolver.dart';
 import '../../../utils/logging/logger.dart';
 import 'launch_profile_cubit_host.dart';
 import 'team_profile_provisioner.dart';

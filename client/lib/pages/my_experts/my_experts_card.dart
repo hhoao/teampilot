@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n_extensions.dart';
-import '../../models/discoverable_member.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/hub_publish/hub_publish_record_store.dart';
 import '../../theme/workspace_surface_layers.dart';
-import '../expert_hub/expert_hub_visuals.dart';
+import '../team_hub/team_hub_visuals.dart';
 import '../hub_publish/hub_publish_badge.dart';
 import '../team_hub/team_hub_cards.dart';
 import 'package:shared_ui/shared_ui.dart';

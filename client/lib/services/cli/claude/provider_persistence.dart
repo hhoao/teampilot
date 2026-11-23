@@ -1,7 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
-import '../../../models/app_provider_config.dart';
-import '../../../models/credential_action_result.dart';
-import 'provider/claude_official_provider.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'provider/claude_provider_credentials_service.dart';
 import '../../provider/credential_binding.dart';
 import '../../../utils/logging/logger_utils.dart';

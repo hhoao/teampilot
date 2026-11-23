@@ -1,4 +1,4 @@
-import '../../registry/capabilities/skill_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// OpenCode v2 discovers skills under `skills/` (plural). Slash commands are
 /// only recognized when the `/` is preceded by whitespace, so a space is

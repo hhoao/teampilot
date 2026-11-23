@@ -5,7 +5,7 @@ import 'package:path/path.dart' as p;
 import 'package:teampilot/services/host/host_execution_environment.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/cli/codex/provider/codex_team_bus_overlay.dart';
-import 'package:teampilot/services/chat/team_bus/member_bus_idle_endpoint.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 String _bashHookFileName(String baseName) => HostExecutionEnvironment.resolve(
   isWindowsHost: false,

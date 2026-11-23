@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/plugin.dart';
-import 'package:teampilot/services/plugin/plugin_bundle_resolver.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 Plugin _plugin(String id, {String? directory}) => Plugin(
   id: id,

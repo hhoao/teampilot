@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import '../../../chat/team_bus/mcp/teammate_bus_mcp_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Mixed-mode defaults merged into `$HOME/.cursor/cli-config.json`.
 ///

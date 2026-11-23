@@ -1,7 +1,7 @@
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
-import 'package:teampilot/services/storage/windows_cli_runtime_junction.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 const applyPlanProtocolVersion = 1;
 const applyPlanInlineLimitBytes = 4096;

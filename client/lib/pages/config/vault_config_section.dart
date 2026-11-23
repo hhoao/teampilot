@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../l10n/l10n_extensions.dart';
-import '../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/storage/home_storage.dart';
 import '../../widgets/settings/workspace_pane_header.dart';
 import '../vault/vault_page.dart';

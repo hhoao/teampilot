@@ -9,7 +9,7 @@ import '../cubits/app_bootstrap_cubit.dart';
 import '../cubits/connect_cubit.dart';
 import '../cubits/home_connection_cubit.dart';
 import '../l10n/l10n_extensions.dart';
-import '../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../pages/system/app_bootstrap_loading_page.dart';
 import '../pages/system/bootstrap_startup_error_page.dart';
 import '../services/app/boot_splash.dart';

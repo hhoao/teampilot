@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../../utils/logging/logger.dart';
-import '../host/host_one_shot_runner.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../host/host_one_shot_runner_for_context.dart';
 import '../host/host_process_starter.dart';
 import '../host/host_process_starter_for_context.dart';

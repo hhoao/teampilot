@@ -1,6 +1,6 @@
 import 'package:collection/collection.dart';
 
-import '../../models/launch_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/team_config.dart';
 import '../../repositories/launch_profile_repository.dart';
 

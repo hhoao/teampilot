@@ -3,10 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:path/path.dart' as p;
 
-import '../../models/plugin.dart';
 import '../../utils/git_process_stderr.dart';
 import '../../utils/logging/logger.dart';
-import '../cli/cli_tool_locator.dart';
 import '../io/filesystem.dart';
 import 'plugin_exceptions.dart';
 import '../skill/skill_fetch_service.dart';

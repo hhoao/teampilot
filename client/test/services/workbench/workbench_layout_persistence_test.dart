@@ -20,7 +20,7 @@ import 'package:teampilot/models/workspace_terminal_session_spec.dart';
 import 'package:teampilot/repositories/automation_repository.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/repositories/workbench_layout_snapshot_repository.dart';
-import 'package:teampilot/services/storage/workspace_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
 import 'package:teampilot/services/terminal/workspace_terminal_registry.dart';
 import 'package:teampilot/services/workbench/workbench_layout_persistence.dart';

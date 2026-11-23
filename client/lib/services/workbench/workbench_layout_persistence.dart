@@ -9,7 +9,7 @@ import '../../models/workbench_shell_descriptor.dart';
 import '../../repositories/workbench_layout_snapshot_repository.dart';
 import '../io/filesystem.dart';
 import '../storage/home_storage.dart';
-import '../storage/workspace_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../terminal/workspace_terminal_registry.dart';
 
 /// App-lifetime coordinator for workbench split-layout persistence.

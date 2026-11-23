@@ -2,30 +2,19 @@ import 'dart:convert';
 
 import 'package:teampilot_common/agent_id.dart';
 
-import '../../../../models/hook_entry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/team_config.dart';
 import '../../../catalog/catalog_mcp_policy.dart';
 import '../../../ssh/mcp/session_ssh_mcp_policy.dart';
-import '../../../host/host_script_runner.dart';
-import '../../../hook/glue_script_builder.dart';
 import '../../../io/filesystem.dart';
-import '../../../storage/runtime_layout.dart';
-import '../../../chat/team_bus/member_bus_idle_endpoint.dart';
-import '../../registry/capabilities/hook_capability.dart';
-import '../../registry/capabilities/prompt_capability.dart';
 import '../../registry/capabilities/workspace_base_info_capability.dart';
 import '../../registry/cli_tool_registry.dart';
 import '../../registry/prompt/prompt_hub_service.dart';
-import '../../registry/config_profile/hook_seat_context_completer.dart';
 import '../../registry/hook/managed_hook_provisioner.dart';
 import '../capabilities/cli_config_merger.dart';
-import '../capabilities/prompt.dart';
-import 'cursor_auth_artifacts.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'cursor_cli_config_policy.dart';
 import 'cursor_home_bus_overlay.dart';
-import 'cursor_home_layout.dart';
-import 'cursor_hook_writer.dart';
-import 'cursor_launch_model.dart';
 import 'cursor_member_home_passthrough.dart';
 import 'cursor_provider_credentials_service.dart';
 

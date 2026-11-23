@@ -3,11 +3,9 @@ import 'dart:async';
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:collection/collection.dart';
 
-import '../../models/launch_security_policy.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../utils/logging/logger_utils.dart';
-import '../agent_status/agent_permission_request.dart';
-import '../agent_status/seat_hold_gate.dart';
-import 'acp_agent_translator.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'acp_client_extensions.dart';
 import 'acp_connection.dart';
 import 'acp_host_mcp_permission.dart';

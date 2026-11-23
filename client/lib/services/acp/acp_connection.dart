@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:acpd/acpd.dart' as acpd;
 
 import '../../utils/logging/logger_utils.dart';
-import 'acp_agent_translator.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'acp_frame_logger.dart';
 import 'acp_host_mcp_permission.dart';
 import 'acp_proxy_forward_transport.dart';

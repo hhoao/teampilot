@@ -2,7 +2,7 @@ import 'dart:async';
 
 import '../cli/registry/agent_ports/app_agent_registry.dart';
 import '../../cubits/app_provider_cubit.dart';
-import '../../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../utils/logging/logger.dart';
 
 /// Clears `credentialLink` references to a deleted managed-provider entry.

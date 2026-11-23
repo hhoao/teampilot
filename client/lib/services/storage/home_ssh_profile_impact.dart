@@ -1,5 +1,4 @@
-import '../../models/runtime_target.dart';
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// How an SSH catalog diff affects the current home storage plane.
 enum HomeSshProfileImpact {

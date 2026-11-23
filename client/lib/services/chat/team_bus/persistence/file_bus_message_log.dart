@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import '../../../io/filesystem.dart';
-import '../../../cli/claude/team_roster_service.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'bus_message_log.dart';
 import '../team_message.dart';
 

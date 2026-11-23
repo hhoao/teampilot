@@ -5,7 +5,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 export 'package:teampilot_agent_api/teampilot_agent_api.dart'
     show WorkPlanePaths, PromptPathDelegate;
-export 'launch_manifest_paths.dart';
+export 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Launch-time work-plane helpers on [ConfigProfileLaunchContext].
 extension WorkPlaneLaunchContext on ConfigProfileLaunchContext {

@@ -1,5 +1,5 @@
 import '../../../../models/team_config.dart';
-import '../../../cli/registry/launch/cli_launch_context.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 class LaunchPlan {
   const LaunchPlan({

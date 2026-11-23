@@ -1,7 +1,4 @@
-import '../../models/runtime_target.dart';
-import '../chat/team_bus/mcp/teammate_bus_mcp_gateway_port.dart';
-import '../chat/team_bus/remote/member_bus_mcp_config.dart';
-import 'member_agent_status_endpoint.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Whether this SSH seat needs a status-only HTTP reverse tunnel.
 ///

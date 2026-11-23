@@ -1,6 +1,6 @@
 import '../../../catalog/catalog_mcp_policy.dart';
 import '../../../ssh/mcp/session_ssh_mcp_policy.dart';
-import '../../../chat/team_bus/mcp/teammate_bus_mcp_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../provider/cursor_cli_config_policy.dart';
 
 /// Pure helpers for session warm-tier `cli-config.base.json` and per-member merge.

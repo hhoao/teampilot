@@ -5,7 +5,7 @@ import '../../../models/team_config.dart';
 import 'pty/terminal_reclaim_policy.dart';
 import '../../terminal/terminal_session.dart';
 import '../../../utils/logging/logger.dart';
-import '../../../utils/team/team_member_naming.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../session/chat_tab_store.dart';
 import '../session/chat_tab.dart';
 import '../session/session_workbench_view.dart';

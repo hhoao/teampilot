@@ -7,7 +7,7 @@ import 'package:teampilot/services/catalog/catalog_kind.dart';
 import 'package:teampilot/services/catalog/catalog_mutation_bus.dart';
 import 'package:teampilot/services/catalog/modules/automation_catalog_module.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
-import 'package:teampilot/services/storage/workspace_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../support/post_frame_test_harness.dart';
 

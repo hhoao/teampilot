@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/l10n/l10n_extensions.dart';
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/models/credential_action_result.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
 import 'package:teampilot/widgets/app_provider/provider_credential_action_bar.dart';

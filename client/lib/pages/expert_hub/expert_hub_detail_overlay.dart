@@ -3,12 +3,12 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../l10n/l10n_extensions.dart';
-import '../../models/discoverable_member.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../theme/workspace_surface_layers.dart';
 import '../home_workspace/home_workspace_route.dart';
 import '../team_hub/team_hub_cards.dart';
 import 'expert_hub_cards.dart';
-import 'expert_hub_visuals.dart';
+import '../team_hub/team_hub_visuals.dart';
 
 /// Embedded detail view for a public member persona, shown over the right pane.
 class ExpertHubDetailOverlay extends StatelessWidget {

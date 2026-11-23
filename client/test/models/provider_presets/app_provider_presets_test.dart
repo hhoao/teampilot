@@ -1,11 +1,8 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
-import 'package:teampilot/services/cli/claude/provider_presets.dart';
-import 'package:teampilot/services/cli/codex/provider_presets.dart';
-import 'package:teampilot/services/cli/flashskyai/provider_presets.dart';
-import 'package:teampilot/services/cli/opencode/provider_presets.dart';
-import 'package:teampilot/services/provider/tool_config_generator.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
   test('CCSwitch claude and codex preset counts are preserved', () {

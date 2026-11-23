@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../../cubits/session/acp/acp_chat_runtime_cubit.dart';
 import '../../services/acp/acp_client_extensions.dart';
 import '../../services/acp/acp_session.dart';
-import '../../services/cli/registry/capabilities/native_command_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// The four ACP bits the compose section renders.
 ///

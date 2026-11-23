@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/claude/capabilities/acp_adapter_installer.dart';
 import 'package:teampilot/services/cli/codex/capabilities/acp_adapter_installer.dart';
-import 'package:teampilot/services/cli/registry/installer/acp_adapter_installer.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
   test('npm ACP adapters satisfy the neutral contract', () async {

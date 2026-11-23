@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/agent_status/exit_plan_mode_hook_gate.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 void main() {
   test('wait registers a waiter; complete resolves allow', () async {

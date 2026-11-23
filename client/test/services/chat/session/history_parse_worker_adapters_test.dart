@@ -3,9 +3,8 @@ import 'dart:io';
 
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/claude/capabilities/history/ai_transcript.dart';
-import 'package:teampilot/services/cli/claude/capabilities/history/compatible_tool_result_enricher.dart';
-import 'package:teampilot/services/cli/codex/capabilities/history/ai_transcript.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/chat/conversation/history/history_parse_worker_adapters.dart';
 
 void main() {

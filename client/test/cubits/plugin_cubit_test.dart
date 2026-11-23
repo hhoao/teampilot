@@ -4,8 +4,6 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:teampilot/cubits/discovery_settings_cubit.dart';
 import 'package:teampilot/cubits/plugin_cubit.dart';
-import 'package:teampilot/models/plugin.dart';
-import 'package:teampilot/models/catalog/catalog_types.dart';
 import 'package:teampilot/repositories/app_settings_repository.dart';
 import 'package:teampilot/repositories/plugin_repository.dart';
 import 'package:teampilot/services/storage/app_paths.dart';

@@ -1,4 +1,4 @@
-import '../../models/discoverable_member.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'expert_hub_source.dart';
 
 /// Immutable resolved view of every discoverable expert, keyed by catalog key.

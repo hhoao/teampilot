@@ -1,4 +1,4 @@
-import '../../models/credential_lease.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../utils/logging/logger_utils.dart';
 import 'oauth_credential_authority.dart';
 

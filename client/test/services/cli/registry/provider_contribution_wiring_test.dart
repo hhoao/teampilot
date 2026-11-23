@@ -1,16 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/mcp_server_spec.dart';
-import 'package:teampilot/services/cli/registry/cli_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_definition.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/resource/contribution/prompt_document.dart';
-import 'package:teampilot/services/resource/providers/hook_contribution_provider.dart';
-import 'package:teampilot/services/resource/providers/mcp_contribution_provider.dart';
-import 'package:teampilot/services/resource/providers/prompt_contribution_provider.dart';
-import 'package:teampilot/services/resource/providers/skill_contribution_provider.dart';
-import 'package:teampilot/services/resource/resource_provider_set.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 void main() {

@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Resolved argv/cwd for [TerminalSession.connectWorkspaceShell].
 @immutable

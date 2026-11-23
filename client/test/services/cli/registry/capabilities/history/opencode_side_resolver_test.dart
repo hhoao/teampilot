@@ -5,11 +5,9 @@ import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/history/ai_transcript.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/history/side_resolver.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/sqlite_worker_pool.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
-import 'package:teampilot/services/chat/conversation/history/session_history_context.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../../../../support/opencode_v2_sqlite.dart';
 

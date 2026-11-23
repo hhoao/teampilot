@@ -1,11 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/claude/capabilities/prompt.dart';
-import 'package:teampilot/services/cli/claude/capabilities/workspace_base_info.dart';
-import 'package:teampilot/services/cli/registry/capabilities/prompt_capability.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/resource/assemblers/prompt_assembler.dart';
-import 'package:teampilot/services/resource/contribution/resource_assembly_error.dart';
-import 'package:teampilot/services/resource/contribution/resource_origin.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 void main() {

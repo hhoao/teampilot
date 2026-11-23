@@ -1,8 +1,5 @@
-import '../../../models/hook_entry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../hook/hook_library_resolver.dart';
-import '../contribution/resource_assembly_error.dart';
-import '../contribution/resource_origin.dart';
-import 'hook_contribution_provider.dart';
 
 /// Reads enabled user-library hook definitions into neutral contributions.
 final class HookLibraryContributionProvider

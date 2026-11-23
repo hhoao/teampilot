@@ -1,13 +1,9 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
-import 'package:teampilot/services/agent_runtime/runtime_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event_projection.dart';
 import 'package:teampilot/services/agent_runtime/seat_event_stream.dart';
-import 'package:teampilot/services/agent_status/agent_attention_state.dart';
-import 'package:teampilot/services/agent_status/ask_user_question_hook_gate.dart';
-import 'package:teampilot/services/agent_status/exit_plan_mode_hook_gate.dart';
-import 'package:teampilot/services/agent_status/general_permission_request_gate.dart';
 
 void main() {
   test('projection applies each seat sequence once', () async {

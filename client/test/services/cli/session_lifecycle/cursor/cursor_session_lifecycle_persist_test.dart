@@ -10,10 +10,8 @@ import 'package:teampilot/services/cli/cursor/capabilities/session_lifecycle_pat
 import 'package:teampilot/services/extension/extension_provisioner.dart';
 import 'package:teampilot/services/host/host_execution_environment.dart';
 import 'package:teampilot/services/io/filesystem.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_home_layout.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_workspace_trust.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
-import 'package:teampilot/utils/team/team_member_naming.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../../../support/in_memory_filesystem.dart';
 

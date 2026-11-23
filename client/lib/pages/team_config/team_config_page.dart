@@ -8,7 +8,7 @@ import '../../models/team_config.dart';
 import '../../services/app/platform_utils.dart';
 import '../../utils/ui/app_keys.dart';
 import '../../utils/debounce/debounce.dart';
-import '../../utils/team/team_member_naming.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../widgets/settings/workspace_hub_shell.dart';
 import '../../widgets/settings/workspace_section_host.dart';
 import 'team_config_extensions_section.dart';

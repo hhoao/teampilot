@@ -6,7 +6,7 @@ import '../../widgets/app_toast/app_toast.dart';
 
 import '../../cubits/expert_hub_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/discoverable_member.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/app/platform_utils.dart';
 import '../../services/expert_hub/member_roster_service.dart';
 import '../../widgets/settings/workspace_hub_shell.dart';

@@ -1,8 +1,7 @@
 import 'dart:convert';
 
 import '../../../io/filesystem.dart';
-import '../../../storage/workspace_layout.dart';
-import '../../../../utils/lock_pool.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'compose_draft.dart';
 
 /// Persists landing and session compose drafts for one workspace.

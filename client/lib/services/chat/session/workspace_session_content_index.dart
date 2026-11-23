@@ -4,13 +4,11 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agents_bundle/register_all.g.dart';
 
 import '../../../models/app_session.dart';
-import '../../cli/registry/capabilities/ai_history_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../cli/registry/cli_tool_registry.dart';
 import '../../io/filesystem.dart';
 import '../conversation/history/ai_history_locator.dart';
-import '../conversation/history/session_history_context.dart';
 import '../conversation/history/session_history_context_builder.dart';
-import '../../storage/runtime_layout.dart';
 import 'isolated_transcript_doc.dart';
 import 'session_transcript_doc.dart';
 

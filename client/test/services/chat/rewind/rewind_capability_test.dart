@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/rewind/rewind_capability.dart';
 import 'package:teampilot/services/git/git_command_runner.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';

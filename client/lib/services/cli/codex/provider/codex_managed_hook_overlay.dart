@@ -1,4 +1,4 @@
-import '../../../../models/launch_security_policy.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 /// Codex sandbox settings required for TeamPilot-managed HTTP hooks.
 abstract final class CodexManagedHookOverlay {

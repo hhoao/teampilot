@@ -5,21 +5,17 @@ import 'package:path/path.dart' as p;
 import '../../models/extension_manifest.dart';
 import '../../models/team_config.dart';
 import '../../utils/workspace/trusted_project_paths.dart';
-import '../../utils/team/team_member_naming.dart';
-import '../storage/runtime_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../cli/registry/config_profile/config_profile_context.dart';
-import '../cli/registry/capabilities/claude_family_hook_registry.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../extension/builtin_manifests.dart';
 import '../extension/extension_detector.dart';
 import '../extension/extension_provisioner.dart';
 import '../host/bundled_asset_loader.dart';
 import '../host/host_execution_environment.dart';
-import '../host/host_script_dialect.dart';
 import '../host/script_file_hook_provisioner.dart';
-import '../host/team_pilot_hook_scripts.dart';
 import '../io/filesystem.dart';
 import '../storage/home_storage.dart';
-import '../team_config/team_lead_settings_merge.dart';
 
 /// Claude / flashskyai global metadata key for per-project trust flags.
 const claudeProjectsMetadataKey = 'projects';

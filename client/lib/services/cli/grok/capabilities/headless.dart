@@ -4,20 +4,13 @@ import 'dart:io';
 
 import 'package:teampilot_common/agent_id.dart';
 
-import '../../../../models/credential_lease.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/team_config.dart';
 import '../../../../utils/logging/logger_utils.dart';
 import '../../../provider/oauth_credential_authority.dart';
 import '../../../storage/home_storage.dart';
-import '../../registry/capabilities/headless_capability.dart';
 import '../../registry/headless/headless_provision_support.dart';
-import '../../registry/launch/cli_launch_arg_contribution.dart';
-import '../../registry/launch/headless_launch_context_adapter.dart';
-import '../../registry/launch/user_extra_args_provider.dart';
-import '../grok_constants.dart';
-import '../grok_toml.dart';
-import '../provider/grok_auth_store.dart';
-import '../provider/grok_provider_settings_resolver.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 /// grok auth.json scope key (`<issuer>::<client_id>`) for the xAI OIDC login.
 const _xaiAuthScopeKey =

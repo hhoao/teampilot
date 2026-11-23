@@ -1,4 +1,4 @@
-import '../../cli_tool_locator.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Backward-compatible facade for resolving the `flashskyai` CLI executable.
 class FlashskyaiCliLocator {

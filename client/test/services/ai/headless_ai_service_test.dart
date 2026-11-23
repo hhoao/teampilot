@@ -4,8 +4,7 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/ai_feature_setting.dart';
 import 'package:teampilot/services/ai_generation/headless_ai_service.dart';
-import 'package:teampilot/services/cli/registry/capabilities/headless_capability.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_contribution.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../support/in_memory_filesystem.dart';
 
 /// Provisioning that reports missing credentials, to exercise the service's

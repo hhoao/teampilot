@@ -22,7 +22,7 @@ import '../../models/workspace_launch_context.dart';
 import '../../widgets/home_storage_scope.dart';
 import '../../services/ai_history/special_tool_resolvers.dart';
 import '../../services/ai_history/workspace_edit_line_highlighter.dart';
-import '../../services/cli/registry/capabilities/ai_history_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/cli/tasks/cli_task_board_controller.dart';
 import '../../services/chat/conversation/history/chat_transcript_find_controller.dart';
 import '../../services/chat/session/chat_tab.dart';

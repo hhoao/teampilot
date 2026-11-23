@@ -1,8 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/skill.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/models/team_roster_slot.dart';
 import 'package:teampilot/services/hub_publish/bundle_provenance_lookup.dart';
 import 'package:teampilot/services/hub_publish/team_profile_publish_mapper.dart';
 

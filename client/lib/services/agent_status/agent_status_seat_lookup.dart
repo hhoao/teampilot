@@ -1,6 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 
-import 'agent_attention_state.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'agent_status_seat_lookup_port.dart';
 
 class _SeatRecord {

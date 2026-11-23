@@ -6,7 +6,7 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/ssh/worker/ssh_profile_worker_manager.dart';
 import 'package:teampilot/services/ssh/worker/ssh_worker_entry.dart';
 import 'package:teampilot/services/ssh/worker/ssh_worker_metrics.dart';

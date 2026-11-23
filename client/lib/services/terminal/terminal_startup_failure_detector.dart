@@ -1,5 +1,5 @@
 import '../cli/cli_executable_validator.dart';
-import '../cli/registry/installer/linux_glibc_probe.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Pure startup-failure heuristics for PTY stderr/stdout during launch.
 abstract final class TerminalStartupFailureDetector {

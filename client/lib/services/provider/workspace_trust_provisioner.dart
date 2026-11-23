@@ -6,9 +6,9 @@ import '../cli/flashskyai/capabilities/provider.dart';
 import '../io/filesystem.dart';
 import '../storage/home_storage.dart';
 import '../cli/codex/provider/codex_project_trust_toml.dart';
-import '../cli/cursor/provider/cursor_session_config_dir.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../cli/cursor/provider/cursor_workspace_trust_provisioner.dart';
-import '../storage/runtime_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'config_profile_infrastructure.dart';
 
 /// Pre-trusts workspace directories at the workspace config layer so the first

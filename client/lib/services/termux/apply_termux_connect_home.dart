@@ -1,4 +1,4 @@
-import '../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Termux Connect side-effect: switch home to the on-device Termux work plane.
 Future<void> applyTermuxConnectHome({

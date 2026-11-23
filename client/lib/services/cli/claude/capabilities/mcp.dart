@@ -1,12 +1,10 @@
 import 'package:teampilot_agent_api/ports.dart';
 
-import '../../../../models/mcp_server_spec.dart';
-import '../../../mcp/mcp_credentials_store.dart';
-import '../../registry/capabilities/mcp_capability.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'provider.dart';
 import '../../flashskyai/capabilities/provider.dart';
-import '../../registry/mcp_writers/metadata_mcp_merge.dart';
-import 'mcp_project_cleanup.dart' as project_mcp;
+import 'package:teampilot_agent_api/teampilot_agent_api.dart' as project_mcp;
 
 Future<void> _removeStaleProjectTeammateBus({
   required AgentFileSystem fs,

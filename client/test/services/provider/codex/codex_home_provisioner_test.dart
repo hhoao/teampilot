@@ -4,14 +4,13 @@ import 'dart:io';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/host/host_execution_environment.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/cli/codex/provider/codex_home_provisioner.dart';
-import 'package:teampilot/services/cli/codex/provider/codex_toml_parser.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/cli/codex/provider/codex_proxy_launch_auth.dart';
 import 'package:teampilot/services/cli/codex/provider/codex_team_bus_overlay.dart';
-import 'package:teampilot/services/chat/team_bus/member_bus_idle_endpoint.dart';
 
 void main() {
   group('CodexProxyLaunchAuth', () {

@@ -2,8 +2,7 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../models/catalog/catalog_types.dart';
-import '../models/discoverable_team.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../models/team_config.dart';
 import '../services/catalog/catalog_source_aggregation.dart';
 import '../services/team_config/team_clone_service.dart';

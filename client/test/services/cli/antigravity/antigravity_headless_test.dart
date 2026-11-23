@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/launch_security_policy.dart';
-import 'package:teampilot/services/cli/antigravity/capabilities/headless.dart';
-import 'package:teampilot/services/cli/registry/capabilities/headless_capability.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 List<String> argsFor(CliHeadlessLaunchContext ctx) =>
     const AntigravityHeadlessCapability()

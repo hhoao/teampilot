@@ -1,15 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/capabilities/ai_history_capability.dart';
-import 'package:teampilot/services/cli/claude/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/codex/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/flashskyai/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/claude/capabilities/history/compatible_tool_result_enricher.dart';
-import 'package:teampilot/services/cli/claude/capabilities/history/side_resolver.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/history/terminal_tool_result_enricher.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/history/tool_output_backfill_enricher.dart';
-import 'package:teampilot/services/cli/registry/capabilities/history/tool_result_enricher.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agents_bundle/register_all.g.dart';

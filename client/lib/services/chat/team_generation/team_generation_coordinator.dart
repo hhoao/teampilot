@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:teampilot_common/agent_id.dart';
 
-import '../../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/simple_launch_identity.dart';
 import '../../../models/team_generation_settings.dart';
 import '../../../models/workspace.dart';

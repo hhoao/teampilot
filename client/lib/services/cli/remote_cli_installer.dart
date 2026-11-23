@@ -1,6 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import '../../utils/logging/logger.dart';
-import 'installer_types.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'remote_cli_locator.dart';
 
 /// Performs the actual install of [cli] on the work machine over its transport,

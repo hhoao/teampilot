@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/skill_pack.dart';
-import 'package:teampilot/models/skill_pack_instruction.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/skill/skill_pack_registry.dart';
 import 'package:teampilot/services/skill/skill_pack_source.dart';
 import '../../support/in_memory_filesystem.dart';

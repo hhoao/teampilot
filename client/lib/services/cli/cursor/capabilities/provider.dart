@@ -2,8 +2,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../../../models/credential_action_result.dart';
-import '../../../../models/credential_probe.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../../provider/cross_machine_credential_bridge.dart';
 import '../../../provider/provider_catalog_access.dart';
 import '../../../provider/workspace_trust_provisioner.dart';
@@ -16,14 +15,11 @@ import '../../../resource/providers/runtime_event_hook_contribution_provider.dar
 import '../../../resource/providers/endpoint_hook_contribution_provider.dart';
 import '../../../resource/providers/bus_awareness_hook_contribution_provider.dart';
 import '../provider/cursor_agent_models_service.dart';
-import '../provider/cursor_home_layout.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/cursor_home_provisioner.dart';
-import '../provider/cursor_launch_environment.dart';
 import '../provider/cursor_live_import.dart';
 import '../provider/cursor_provider_credentials_service.dart';
-import '../provider/cursor_provider_settings_resolver.dart';
 import '../provider/cursor_workspace_trust_provisioner.dart';
-import '../provider_presets.dart';
 
 /// Live `cursor-agent models` catalog (cached per provider account).
 final class CursorAgentCatalogSource implements ModelCatalogSource {

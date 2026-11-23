@@ -9,8 +9,7 @@ import 'package:teampilot/cubits/session/acp/acp_launch_wiring.dart';
 import 'package:teampilot/services/acp/acp_frame_logger.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
-import 'package:teampilot/services/cli/qoder/qoder_flavor.dart';
-import 'package:teampilot/services/cli/qoder/qoder_tool.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot_common/agent_id.dart';
 

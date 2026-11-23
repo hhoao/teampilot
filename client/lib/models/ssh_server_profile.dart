@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'ssh_auth_type.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// The remote half of an SSH connection: the full configuration for a server,
 /// stored on the current home plane so every paired device sees the same set.

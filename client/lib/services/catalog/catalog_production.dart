@@ -4,7 +4,7 @@ import '../../config/mcp_presets.dart';
 import '../../models/mcp_catalog_listing.dart';
 import '../../models/mcp_registry_source.dart';
 import '../../models/mcp_server.dart';
-import '../../models/plugin.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../repositories/plugin_repository.dart';
 import '../../repositories/skill_repository.dart';
 import '../mcp/mcp_catalog_mapper.dart';

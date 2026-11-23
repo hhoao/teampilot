@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_ui/shared_ui.dart';
 
-import '../../models/launch_security_policy.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 sealed class ComposeChrome {
   const ComposeChrome();

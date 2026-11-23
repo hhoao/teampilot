@@ -1,6 +1,5 @@
 import '../../../l10n/app_localizations.dart';
-import 'capabilities/cli_executable_capability.dart';
-import 'cli_tool_definition.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'cli_tool_registry.dart';
 
 /// UI display name via [CliExecutableCapability]; falls back to the raw

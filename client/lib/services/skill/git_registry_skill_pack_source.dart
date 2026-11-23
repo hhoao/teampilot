@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import '../../models/catalog/catalog_types.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/skill_pack.dart';
 import '../../utils/logging/logger.dart';
 import '../catalog/catalog_error_sanitizer.dart';

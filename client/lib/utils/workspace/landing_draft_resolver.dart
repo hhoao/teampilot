@@ -1,6 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 
-import '../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/landing_launch_context.dart';
 import '../../models/simple_launch_identity.dart';
 import '../../services/cli/preset_resolver.dart';

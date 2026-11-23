@@ -1,7 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/resource/contribution/resource_assembly_error.dart';
-import 'package:teampilot/services/resource/contribution/resource_assembly_result.dart';
-import 'package:teampilot/services/resource/contribution/resource_origin.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/resource/cli_resource_provisioner.dart';
 import 'package:teampilot_common/agent_id.dart';
 

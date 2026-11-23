@@ -4,9 +4,7 @@ import 'dart:convert';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/widgets.dart';
 
-import '../../../../models/credential_action_result.dart';
-import '../../../../models/credential_link_result.dart';
-import '../../../../models/credential_probe.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../../../repositories/cli_presets_repository.dart';
 import '../../../../utils/logging/logger.dart';
 import '../../../provider/credential_binding.dart';
@@ -17,9 +15,7 @@ import '../../../provider/workspace_trust_provisioner.dart';
 import '../../../catalog/catalog_mcp_policy.dart';
 import '../../../ssh/mcp/session_ssh_mcp_policy.dart';
 import '../../../io/filesystem.dart';
-import '../../registry/member_role_provision.dart';
 import '../../../storage/home_storage.dart';
-import '../../registry/capabilities/claude_family_hook_registry.dart';
 import '../../registry/capabilities/provider_capability.dart';
 import '../../registry/cli_tool_registry.dart';
 import '../../registry/config_profile/config_profile_context.dart';
@@ -31,15 +27,11 @@ import '../../../resource/providers/managed_hook_contribution_provider.dart';
 import '../../../resource/providers/runtime_event_hook_contribution_provider.dart';
 import '../../../resource/providers/endpoint_hook_contribution_provider.dart';
 import '../../../resource/providers/bus_awareness_hook_contribution_provider.dart';
-import '../provider/claude_effort_catalog.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/claude_live_import.dart';
-import '../provider/claude_model_catalog.dart';
-import '../provider/claude_official_provider.dart';
 import '../provider/claude_provider_credentials_service.dart';
 import '../provider/claude_provider_form_section.dart';
 import '../provider/claude_provider_settings_resolver.dart';
-import '../provider_presets.dart';
-import '../team_roster_service.dart';
 
 const _apiKeyFields = ['ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_API_KEY'];
 

@@ -1,4 +1,4 @@
-import '../cli/registry/capabilities/session_usage_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Narrow seam so the sync service can be tested without repositories.
 abstract interface class UsageScanTargetProvider {

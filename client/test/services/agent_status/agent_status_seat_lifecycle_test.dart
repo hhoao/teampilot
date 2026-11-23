@@ -1,9 +1,8 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/agent_status/agent_status_seat_lookup.dart';
 import 'package:teampilot/services/agent_status/member_agent_status_endpoint_resolver.dart';
-import 'package:teampilot/services/chat/team_bus/remote/member_bus_mcp_config.dart';
 
 void main() {
   group('RemoteBusBinding.agentStatusUrl', () {
