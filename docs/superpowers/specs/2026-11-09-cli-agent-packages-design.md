@@ -7196,3 +7196,50 @@ session-home materializer”，把这条契约钉在 registry 层。
 - `test/services/provider/config_profile_service_test` + `test/services/cli/config_profile`
   **100 passed**。
 - 全量 suite：`+12970 ~2 -3`；3 条 attention 基线失败（与 §89.85 同源），无新增失败。
+
+### 89.89 其余 6 个 provider 一次性拆分：claude/codex/cursor/flashskyai/opencode/grok
+
+§89.86 表里的 provider 本体全部进包。与 §89.87 的 codebuddy（组合 + 端口）不同，
+这 6 个 host 本体都很大（claude 仅 materialize 就 1100 行），继续为每个宿主能力
+加 `ProviderXxxHost` 字段会把 registry 构造和 package 构造器撑爆；本批改用
+**继承**：
+
+| 层 | 内容 |
+|---|---|
+| package `XxxProviderCapability`（`base class`） | catalog/form/model/effort/credential 声明、presets、静态模型目录、静态 fallback catalog、纯 helper 与常量；宿主能力给最小默认实现（空 catalog / missing probe / unsupported / null export） |
+| app `XxxProviderHost extends XxxProviderCapability` | 覆写 live import、live catalog/refresh、credential probe/execute/export、登录 terminal、表单扩展、`materializeSessionHome` 及其私有 helper |
+
+registry 直接注册 host；launch 链的 `capability<SessionHomeMaterializer>` 由 host
+满足（host 显式 `implements SessionHomeMaterializer`）。package 仍不 import app。
+
+| CLI | package 新增文件 | app host 行数（拆分前） |
+|---|---|---:|
+| claude | `claude_provider.dart` | 1311（1527） |
+| codex | `codex_provider.dart` | 492（638） |
+| cursor | `cursor_provider.dart` | 571（677） |
+| flashskyai | `flashskyai_provider.dart` + 本地 effort 表 | 576（754） |
+| opencode | `opencode_provider.dart`（含静态 modelGroups fallback） | 586（778） |
+| grok | `grok_provider.dart` + `grok_model_catalog.dart` | 329（522） |
+
+细节：
+
+- **claude**：`ClaudeCatalogSource`（HTTP `/models`）、`ClaudeProviderCredentialsService`、
+  `ClaudeLiveImport`、form section、materialize 全部留在 host；`mergeApprovedCustomApiKeyMetadata`
+  等纯 helper 与 metadata/settings 常量留在 package。
+- **codex**：host 合并 HTTP + `codex debug models` 两个 live catalog；credential/export、
+  workspace trust、HomeProvisioner 留 host。
+- **cursor**：`CursorAgentModelsService` 是 app 服务，host 负责 live catalog/defaultModel；
+  静态 catalog 为空（Cursor 无离线模型表），与拆分前一致。
+- **flashskyai**：effort 规则原先借用 claude 包；为避免 package 间耦合，复制成
+  `FlashskyaiEffortCatalog`（30 行，带注释说明来源）。
+- **opencode**：静态 `modelGroups`/catalog 进 package（无 service 时与 live 一致的
+  namespace 分组），live models.dev 在 host；`assembleHookEntries` 依赖 app 的
+  `UserHookContributionProvider`，留在 host static，测试改指向 host。
+- **grok**：`GrokModelCatalog` 进 package；credential authority/adapter、login dialog、
+  lease 错误类型留 host。
+
+#### 验证
+
+- app `flutter analyze` 0 error；6 个 package 各自 analyze 0 error。
+- `test/services/cli` + `test/services/provider` **1918 passed，2 skipped**。
+- 全量 suite：`+12970 ~2 -3`；仍是 3 条 attention 基线失败，无新增失败。
