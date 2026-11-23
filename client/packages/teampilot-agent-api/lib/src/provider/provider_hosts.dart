@@ -4,10 +4,31 @@ import 'package:teampilot_common/teampilot_common.dart';
 import '../agent_capability.dart';
 import '../capabilities/headless_capability.dart';
 import '../capabilities/provider_capability.dart';
+import '../host/host_run_request.dart';
+import '../host/host_run_result.dart';
 import 'credential_action_types.dart';
 import '../models/app_provider_config.dart';
 import '../session_home/session_home_context.dart';
 import 'form_types.dart';
+
+/// Host-side runner for provider credential login/logout CLIs.
+///
+/// Agent packages build the [HostRunRequest] through [buildRequest] so WSL/SSH
+/// path normalization stays on the host, then call [run] (one-shot) or
+/// [runLogin] (streamed, opens the login URL on the device).
+abstract interface class AgentCredentialHost {
+  HostRunRequest buildRequest({
+    required String preferencePath,
+    required List<String> arguments,
+    required Map<String, String> environment,
+    String? workingDirectory,
+    bool allocateTty = false,
+  });
+
+  Future<HostRunResult> run(HostRunRequest request);
+
+  Future<HostRunResult> runLogin(HostRunRequest request);
+}
 
 /// Renders a member's session-home files for one CLI.
 ///
