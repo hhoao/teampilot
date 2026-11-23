@@ -7007,3 +7007,31 @@ opencode 的 plugin 不经过 `ClaudeFlavorRegistryWriter`，但依赖两件 app
 app 的 opencode provider 改为从 bundle 取。验证：
 `opencode_plugin_provisioner_test` + `mcp_config_writers_test` +
 `opencode_shared_plugin_deps_test` **28 passed**。
+
+### 89.83 provider 前置层：models service 与 resolver 进包
+
+provider capability 本身仍依赖 `AppProviderRepository` / 登录 UI / `SessionHomeContext`，
+但它的两个纯数据前置层已经可以搬：
+
+| 文件 | 处理 |
+|---|---|
+| `codebuddy_models_service` | `HomeStorage.context`→`storage.paths.basePath` + `storage.fs`，`Filesystem`→`AgentWritableFileSystem` |
+| `codex_models_service` | 同上 |
+| `qoder_models_service` | 同上 |
+| `antigravity_models_service` | 同上 |
+| `claude_provider_settings_resolver` | 构造参数从 `basePath/storage/repository` 改成 `AppProviderCatalog catalog`；preset 分支内联 `resolveTeamLaunchBundle` 的 provider 解析，避免依赖 app `preset_resolver` |
+| `antigravity_provider_settings_resolver` | 同上，只收 `AppProviderCatalog` |
+
+四个 models service 的测试（17 passed）与 claude resolver 测试（4 passed）全部通过。
+剩余 provider 闭包是：
+
+```text
+provider capability
+  ├─ AppProviderRepository / ConfigProfilePaths  → 可用 AppProviderCatalog 收敛
+  ├─ 登录对话框（Flutter + HomeStorageScope + l10n）
+  └─ SessionHomeContext（依赖 ConfigProfileDelegate / ResourceProviderSet）
+```
+
+下一步应先把 `ConfigProfilePaths/Delegate` 的 `fs` 参数从 `Filesystem` 放宽到
+`AgentWritableFileSystem`（§89.65 的公共类型问题），再搬 `SessionHomeContext`；
+否则会像本次试验一样一次触发 20+ 个 app 调用点的类型错误。
