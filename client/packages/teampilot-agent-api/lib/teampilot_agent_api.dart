@@ -193,3 +193,7 @@ export 'src/resource/resource_materializer.dart';
 export 'src/capabilities/skill_capability.dart';
 export 'src/capabilities/default_skill_capability.dart';
 export 'src/launch/user_extra_args_provider.dart';
+export 'src/plugin/cli_plugin_layout.dart';
+export 'src/plugin/cli_plugin_provision_cache.dart';
+export 'src/plugin/installed_plugin_catalog.dart';
+export 'src/plugin/claude_flavor_registry_writer.dart';
