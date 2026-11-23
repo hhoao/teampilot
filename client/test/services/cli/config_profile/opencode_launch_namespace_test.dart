@@ -21,7 +21,7 @@ void main() {
   late Directory base;
   late LocalFilesystem fs;
   late ConfigProfileService service;
-  late OpencodeProviderCapability capability;
+  late OpencodeProviderHost capability;
 
   setUp(() async {
     base = await Directory.systemTemp.createTemp('opencode_launch_namespace_');
@@ -54,7 +54,7 @@ void main() {
         },
       ),
     ]);
-    capability = OpencodeProviderCapability(storage: home);
+    capability = OpencodeProviderHost(storage: home);
   });
 
   tearDown(() async {

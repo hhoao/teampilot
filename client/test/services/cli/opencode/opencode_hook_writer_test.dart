@@ -23,7 +23,7 @@ void main() {
       action: CommandHookAction.raw(' echo stop '),
     );
 
-    final assembled = await OpencodeProviderCapability.assembleHookEntries(
+    final assembled = await OpencodeProviderHost.assembleHookEntries(
       entries: [first, duplicate],
     );
 
@@ -39,7 +39,7 @@ void main() {
     );
 
     expect(
-      () => OpencodeProviderCapability.assembleHookEntries(entries: [http]),
+      () => OpencodeProviderHost.assembleHookEntries(entries: [http]),
       throwsA(
         isA<ResourceAssemblyException>().having(
           (error) => error.diagnostics.single.message,

@@ -129,7 +129,7 @@ void registerBuiltInCliTools(
   ]);
   registry.register(OpencodeCliTool());
   registry.decorate(const AgentId('opencode'), [
-    OpencodeProviderCapability(
+    OpencodeProviderHost(
       modelsService: opencodeEntry?.modelsService,
       storage: homeStorage,
     ),

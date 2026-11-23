@@ -13,7 +13,7 @@ import 'package:teampilot/services/cli/registry/capabilities/provider_session_ho
 
 void main() {
   Future<SessionHomeContribution> contribute(
-    OpencodeProviderCapability capability,
+    OpencodeProviderHost capability,
     ConfigProfileLaunchContext ctx,
   ) => capability.materializeSessionHome(
     sessionHomeContextFromLaunch(ctx, const AgentId('opencode')),
@@ -32,7 +32,7 @@ void main() {
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       storage: fakeHomeStorage(),
     );
-    final capability = OpencodeProviderCapability(storage: fakeHomeStorage());
+    final capability = OpencodeProviderHost(storage: fakeHomeStorage());
     const member = TeamMemberConfig(
       id: 'solo',
       name: 'Solo',

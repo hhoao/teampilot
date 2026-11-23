@@ -16,7 +16,7 @@ import 'package:teampilot/services/cli/registry/capabilities/provider_session_ho
 
 void main() {
   Future<SessionHomeContribution> contribute(
-    OpencodeProviderCapability capability,
+    OpencodeProviderHost capability,
     ConfigProfileLaunchContext ctx,
   ) => capability.materializeSessionHome(
     sessionHomeContextFromLaunch(ctx, const AgentId('opencode')),
@@ -24,7 +24,7 @@ void main() {
 
   Future<SessionHomeContribution> materializeOpenCode(
     ConfigProfileLaunchContext ctx,
-  ) => contribute(OpencodeProviderCapability(storage: fakeHomeStorage()), ctx);
+  ) => contribute(OpencodeProviderHost(storage: fakeHomeStorage()), ctx);
 
   test('idle plugin source re-prompts on decision:block', () {
     expect(opencodeIdlePluginSource, contains('session.idle'));
@@ -53,7 +53,7 @@ void main() {
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
         storage: fakeHomeStorage(),
       );
-      final capability = OpencodeProviderCapability(storage: fakeHomeStorage());
+      final capability = OpencodeProviderHost(storage: fakeHomeStorage());
       const member = TeamMemberConfig(id: 'm1', name: 'Member', model: 'test');
       const team = TeamProfile(
         id: 'team-a',

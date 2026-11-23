@@ -1,33 +1,29 @@
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_common/agent_id.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_common/teampilot_common.dart';
+
 import '../../../../utils/logging/logger.dart';
+import '../../../chat/team_bus/mcp/bus_bridge_locator.dart';
+import '../../../io/filesystem.dart';
 import '../../../provider/cross_machine_credential_bridge.dart';
 import '../../../provider/provider_catalog_access.dart';
-import '../../../io/filesystem.dart';
+import '../../../resource/providers/hook_library_contribution_provider.dart';
+import '../../../resource/providers/runtime_event_hook_contribution_provider.dart';
 import '../../../storage/home_storage.dart';
 import '../../../storage/runtime_context.dart';
-import '../../../chat/team_bus/mcp/bus_bridge_locator.dart';
+import '../../registry/capabilities/provider_session_home.dart';
 import '../../registry/cli_tool_registry.dart';
 import '../../registry/config_profile/config_profile_context.dart';
 import '../../registry/prompt/prompt_hub_service.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/opencode_models_service.dart';
-import '../../../resource/providers/hook_library_contribution_provider.dart';
-import '../../../resource/providers/runtime_event_hook_contribution_provider.dart';
+import '../provider/opencode_provider_form_section.dart';
 import 'awareness_plugin.dart';
 import 'opencode_hook_writer.dart';
-import '../provider/opencode_provider_form_section.dart';
-import '../../registry/capabilities/provider_session_home.dart';
 
 export 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-
-abstract final class OpencodeFormExtraKeys {
-  static const effort = 'effort';
-  static const subscription = 'subscription';
-}
 
 /// OpenCode model catalog from the live models.dev fetch, falling back to the
 /// built-in static [OpencodeModelCatalog] (offline / first run before fetch).
@@ -71,17 +67,12 @@ List<String> _catalogModelsFor(
   return OpencodeModelCatalog.knownModelsForProvider(catalogKey);
 }
 
-/// OpenCode provider 全栈:目录/表单/模型(实时 models.dev)/凭证/effort。
-final class OpencodeProviderCapability extends CatalogModelCapability
-    with PassthroughProviderFormDefaults
-    implements
-        ProviderCapability,
-        SessionHomeMaterializer,
-        RefreshableProviderModelCapability {
-  const OpencodeProviderCapability({
-    OpencodeModelsService? modelsService,
-    this.storage,
-  }) : _modelsService = modelsService;
+/// Host side of the OpenCode provider: live import/models.dev catalogs, the
+/// provider form's extra section and session-home materialization.
+final class OpencodeProviderHost extends OpencodeProviderCapability
+    implements SessionHomeMaterializer {
+  OpencodeProviderHost({OpencodeModelsService? modelsService, this.storage})
+    : _modelsService = modelsService;
 
   final OpencodeModelsService? _modelsService;
 
@@ -91,79 +82,21 @@ final class OpencodeProviderCapability extends CatalogModelCapability
   /// (tests), where the seat is treated as local-native.
   final HomeStorage? storage;
 
-  // ---- ProviderCatalogCapability ----
-  @override
-  AgentIdentityRef get catalogCli => const AgentId('opencode');
-
-  @override
-  String? get defaultOfficialProviderId => 'opencode';
+  static const toolId = OpencodeProviderCapability.toolId;
+  static const opencodeConfigFileName =
+      OpencodeProviderCapability.opencodeConfigFileName;
+  static const agentsFileName = OpencodeProviderCapability.agentsFileName;
+  static const configDirEnv = OpencodeProviderCapability.configDirEnv;
+  static const dbPathEnv = OpencodeProviderCapability.dbPathEnv;
+  static const authContentEnv = OpencodeProviderCapability.authContentEnv;
+  static const cliConfigContentEnv =
+      OpencodeProviderCapability.cliConfigContentEnv;
+  static const cliConfigContent = OpencodeProviderCapability.cliConfigContent;
 
   @override
   Future<ProviderCatalogSnapshot> loadFromLiveSources(
     ProviderCatalogLoadContext context,
   ) => OpencodeLiveImport.loadSnapshot(context);
-
-  // ---- ProviderDisplayCapability ----
-  @override
-  bool get hasModelPanel => false;
-  @override
-  bool get showModelCount => false;
-  @override
-  bool get supportsDelegate => false;
-  @override
-  bool get supportsOAuthCredentials => false;
-  @override
-  bool get usesLlmConfigJsonPreview => false;
-
-  // ---- ProviderFormCapability ----
-  @override
-  List<AppProviderPreset> get presets => OpencodeProviderPresets.all;
-
-  @override
-  Map<String, Object?> defaultConfig() => const {};
-
-  @override
-  String defaultApiKeyField() => 'api_key';
-
-  @override
-  Map<String, Object?> extraFromExisting(AppProviderConfig? existing) {
-    final config = existing?.config ?? defaultConfig();
-    return {
-      OpencodeFormExtraKeys.effort: config['reasoningEffort']?.toString() ?? '',
-      OpencodeFormExtraKeys.subscription:
-          config[OpencodeProviderConfigKeys.subscription]?.toString() ?? '',
-    };
-  }
-
-  @override
-  Map<String, Object?> extraFromPreset(AppProviderPreset preset) => {
-    OpencodeFormExtraKeys.effort:
-        preset.template.config['reasoningEffort']?.toString() ?? '',
-    OpencodeFormExtraKeys.subscription: opencodeSubscriptionKey(
-      preset.template,
-    ),
-  };
-
-  @override
-  Map<String, Object?> buildConfig(ProviderFormInput input) {
-    final config = Map<String, Object?>.from(input.config);
-    final effort =
-        input.extra[OpencodeFormExtraKeys.effort]?.toString().trim() ?? '';
-    if (effort.isEmpty) {
-      config.remove('reasoningEffort');
-    } else {
-      config['reasoningEffort'] = effort;
-    }
-    final subscription =
-        input.extra[OpencodeFormExtraKeys.subscription]?.toString().trim() ??
-        '';
-    if (subscription.isEmpty) {
-      config.remove(OpencodeProviderConfigKeys.subscription);
-    } else {
-      config[OpencodeProviderConfigKeys.subscription] = subscription;
-    }
-    return config;
-  }
 
   @override
   Widget buildExtraSection(
@@ -181,10 +114,6 @@ final class OpencodeProviderCapability extends CatalogModelCapability
       },
     );
   }
-
-  // ---- ProviderModelCapability (live models.dev) ----
-  @override
-  bool get supportsModelTiers => false;
 
   @override
   List<ProviderModelGroup> modelGroups({
@@ -216,7 +145,7 @@ final class OpencodeProviderCapability extends CatalogModelCapability
 
   @override
   Listenable get catalogUpdates =>
-      _modelsService?.catalogUpdates ?? _emptyCatalogUpdates;
+      _modelsService?.catalogUpdates ?? _noopCatalogUpdates;
 
   @override
   Future<void> refreshModelCatalog({
@@ -230,119 +159,7 @@ final class OpencodeProviderCapability extends CatalogModelCapability
     return service.ensureLoaded(forceRefresh: forceRefresh);
   }
 
-  @override
-  ProviderModelPickerMode pickerMode(AppProviderConfig provider) =>
-      ProviderModelPickerMode.catalogWithCustomEntry;
-
-  // ---- ProviderCredentialCapability (catalog apiKey; no CLI login flow) ----
-  @override
-  bool appliesTo(AppProviderConfig provider) => false;
-
-  @override
-  bool hidesApiKeyFields(AppProviderConfig provider) => false;
-
-  @override
-  List<ProviderCredentialActionSpec> actionsFor(AppProviderConfig provider) =>
-      const [];
-
-  @override
-  Future<CredentialProbe> probe(AppProviderConfig provider) async =>
-      OpencodeCredentialMaterializer.probe(provider);
-
-  @override
-  Future<CredentialActionResult> execute({
-    required String providerId,
-    required ProviderCredentialActionKind kind,
-    ProviderCredentialActionInput input = const ProviderCredentialActionInput(),
-  }) async => CredentialActionResult.unsupported();
-
-  @override
-  bool get supportsCredentialBinding => false;
-
-  // ---- CredentialBindingCapability (no concept: fall back to isolated) ----
-  @override
-  CredentialBindingKind defaultBinding(AppProviderConfig provider) =>
-      CredentialBindingKind.isolated;
-
-  @override
-  Map<String, Object?> withBinding(
-    Map<String, Object?> config,
-    CredentialBindingKind binding,
-  ) => withCredentialBinding(config, binding);
-
-  // ---- CredentialExportCapability ----
-  @override
-  Future<CredentialFile?> exportCredential({
-    required AgentWritableFileSystem fs,
-    required String basePath,
-    required String home,
-    required AppProviderConfig provider,
-  }) async {
-    final content = OpencodeCredentialMaterializer.authJsonContent(provider);
-    if (content == null || content.trim().isEmpty) return null;
-    return CredentialFile(
-      relativePath: '${provider.id}/${OpencodeDataLayout.authFileName}',
-      content: content,
-    );
-  }
-
-  // ---- CliEffortCapability ----
-  @override
-  EffortPickerPlacement teamPickerPlacement() => EffortPickerPlacement.hidden;
-
-  @override
-  EffortPickerPlacement memberPickerPlacement({AppProviderConfig? provider}) =>
-      EffortPickerPlacement.hidden;
-
-  @override
-  EffortPickerPlacement providerPickerPlacement(AppProviderConfig provider) =>
-      EffortPickerPlacement.provider;
-
-  @override
-  bool isApplicable({required String model}) =>
-      OpencodeEffortCatalog.modelSupportsEffort(model);
-
-  @override
-  List<String> effortCandidates({
-    required String model,
-    AppProviderConfig? provider,
-  }) => OpencodeEffortCatalog.levelsForModel(model);
-
-  @override
-  String defaultEffort({required String model, AppProviderConfig? provider}) {
-    final fromProvider =
-        provider?.config['reasoningEffort']?.toString().trim() ?? '';
-    if (fromProvider.isNotEmpty) return fromProvider;
-    return OpencodeEffortCatalog.defaultLevel;
-  }
-
-  // ---- Session-home materialization (formerly OpencodeConfigProfileCapability) ----
-
-  static const toolId = 'opencode';
-  static const opencodeConfigFileName = 'opencode.json';
-  static const agentsFileName = 'AGENTS.md';
-
-  /// opencode treats `OPENCODE_CONFIG_DIR` as its config root: it loads
-  /// `opencode.json` from this dir and auto-discovers `AGENTS.md` here as a
-  /// global instruction. (The bare `OPENCODE` env is an internal run marker,
-  /// not a path — setting it does nothing.)
-  static const configDirEnv = 'OPENCODE_CONFIG_DIR';
-
-  /// Absolute path to the session SQLite file. OpenCode reads this via
-  /// `Flag.OPENCODE_DB` ([anomalyco/opencode] `packages/core/src/database/database.ts`);
-  /// there is no `OPENCODE_DATA_DIR`. Default without this is
-  /// `$XDG_DATA_HOME/opencode/opencode.db`.
-  static const dbPathEnv = 'OPENCODE_DB';
-  static const authContentEnv = 'OPENCODE_AUTH_CONTENT';
-
-  /// Inline v2 CLI settings (`~/.config/opencode/cli.json` overlay).
-  ///
-  /// The TUI tab strip is stored in `$XDG_STATE_HOME/opencode/.../tui/tabs.json`
-  /// and keyed by cwd, not by [dbPathEnv]. Two seats in the same workspace
-  /// would otherwise share Greeting tabs. `tabs.mode=off` keeps one
-  /// conversation per TeamPilot session.
-  static const cliConfigContentEnv = 'OPENCODE_CLI_CONFIG_CONTENT';
-  static const cliConfigContent = '{"tabs":{"mode":"off"}}';
+  // ---- Session-home materialization ----
 
   /// Assembles profile-provided hooks before the OpenCode-specific writer.
   /// OpenCode's endpoint plugins remain target-native because its HookCapability
@@ -752,24 +569,15 @@ final class OpencodeProviderCapability extends CatalogModelCapability
 
   HomeStorage _missingHomeStorage() {
     throw StateError(
-      'OpencodeProviderCapability was constructed without HomeStorage; storage use requires the '
+      'OpencodeProviderHost was constructed without HomeStorage; storage use requires the '
       'registry configured with CliBootstrap(storage: …).',
     );
   }
 }
 
-/// Parses bus idle URL (e.g. `http://127.0.0.1:12345/idle`) to the listening port.
-@visibleForTesting
-int? parseBusPortFromIdleUrl(String? idleUrl) {
-  if (idleUrl == null || idleUrl.isEmpty) return null;
-  final uri = Uri.tryParse(idleUrl);
-  if (uri == null || !uri.hasPort) return null;
-  return uri.port;
-}
+final _noopCatalogUpdates = _NoopListenable();
 
-final _emptyCatalogUpdates = _EmptyListenable();
-
-final class _EmptyListenable implements Listenable {
+final class _NoopListenable implements Listenable {
   @override
   void addListener(VoidCallback listener) {}
 

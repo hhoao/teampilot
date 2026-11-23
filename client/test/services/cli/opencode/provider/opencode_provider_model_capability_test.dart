@@ -25,7 +25,7 @@ void main() {
     await service.ensureLoaded();
 
     // service is a runtime value, so the capability cannot be const here.
-    final capability = OpencodeProviderCapability(modelsService: service);
+    final capability = OpencodeProviderHost(modelsService: service);
     final models = capability.modelCandidates(
       provider: null,
       providerId: 'opencode',
