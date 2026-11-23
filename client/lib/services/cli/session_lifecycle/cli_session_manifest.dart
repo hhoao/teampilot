@@ -1,4 +1,4 @@
-import '../cursor/provider/cursor_workspace_warm_tier.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../registry/capabilities/cli_session_capability.dart';
 
 /// Workspace-level shared warm-tier paths (relative to workspace root).

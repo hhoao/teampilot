@@ -42,3 +42,4 @@ export 'src/capabilities/skill.dart';
 export 'src/opencode_shared_plugin_deps.dart';
 export 'src/capabilities/mcp.dart';
 export 'src/capabilities/plugin.dart';
+export 'src/provider/opencode_live_import.dart';

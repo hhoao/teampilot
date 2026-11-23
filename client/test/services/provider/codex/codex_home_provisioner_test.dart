@@ -9,7 +9,6 @@ import 'package:teampilot/services/host/host_execution_environment.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/cli/codex/provider/codex_home_provisioner.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot/services/cli/codex/provider/codex_proxy_launch_auth.dart';
 import 'package:teampilot/services/cli/codex/provider/codex_team_bus_overlay.dart';
 
 void main() {

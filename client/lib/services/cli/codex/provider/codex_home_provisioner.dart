@@ -5,7 +5,6 @@ import '../../../io/filesystem.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'codex_config_sidecar.dart';
 import 'codex_config_toml_composer.dart';
-import 'codex_proxy_launch_auth.dart';
 
 /// Materializes `auth.json` and `config.toml` under a Codex `CODEX_HOME`.
 final class CodexHomeProvisioner {

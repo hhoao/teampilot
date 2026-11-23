@@ -37,3 +37,4 @@ export 'src/capabilities/plugin.dart';
 export 'src/capabilities/skill.dart';
 export 'src/provider/cursor_cli_config_policy.dart';
 export 'src/provider/cursor_live_import.dart';
+export 'src/provider/cursor_workspace_warm_tier.dart';

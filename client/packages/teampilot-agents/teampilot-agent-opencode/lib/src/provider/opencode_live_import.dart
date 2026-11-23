@@ -1,8 +1,13 @@
+import '../opencode_config.dart';
+import '../opencode_go_layer.dart';
+import 'opencode_credential_materializer.dart';
+import '../provider_presets.dart';
+import 'opencode_auth_artifacts.dart';
+import 'opencode_data_layout.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 
 import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 /// Scans the user's global OpenCode config and auth store.
 abstract final class OpencodeLiveImport {
