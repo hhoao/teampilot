@@ -140,7 +140,7 @@ void registerBuiltInCliTools(
   ]);
   registry.register(CursorCliTool());
   registry.decorate(const AgentId('cursor'), [
-    CursorProviderCapability(
+    CursorProviderHost(
       modelsService: cursorEntry?.agentModelsService,
       credentials: cursorEntry?.credentialsService,
       storage: homeStorage,

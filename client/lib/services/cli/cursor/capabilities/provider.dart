@@ -1,25 +1,25 @@
-import '../../registry/config_profile/config_profile_context.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
-
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_common/teampilot_common.dart';
+
+import '../../../io/filesystem.dart';
 import '../../../provider/cross_machine_credential_bridge.dart';
 import '../../../provider/provider_catalog_access.dart';
 import '../../../provider/workspace_trust_provisioner.dart';
-import '../../../io/filesystem.dart';
+import '../../../resource/providers/bus_awareness_hook_contribution_provider.dart';
+import '../../../resource/providers/endpoint_hook_contribution_provider.dart';
+import '../../../resource/providers/runtime_event_hook_contribution_provider.dart';
 import '../../../storage/home_storage.dart';
 import '../../registry/capabilities/cli_session_capability.dart';
+import '../../registry/capabilities/provider_session_home.dart';
 import '../../registry/cli_tool_registry.dart';
-import '../../../resource/providers/runtime_event_hook_contribution_provider.dart';
-import '../../../resource/providers/endpoint_hook_contribution_provider.dart';
-import '../../../resource/providers/bus_awareness_hook_contribution_provider.dart';
+import '../../registry/config_profile/config_profile_context.dart';
 import '../provider/cursor_agent_models_service.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/cursor_home_provisioner.dart';
 import '../provider/cursor_provider_credentials_service.dart';
 import '../provider/cursor_workspace_trust_provisioner.dart';
-import '../../registry/capabilities/provider_session_home.dart';
 
 /// Live `cursor-agent models` catalog (cached per provider account).
 final class CursorAgentCatalogSource implements ModelCatalogSource {
@@ -34,14 +34,11 @@ final class CursorAgentCatalogSource implements ModelCatalogSource {
   }) => _modelsService?.modelIdsFor(providerId: providerId) ?? const [];
 }
 
-/// Cursor provider 全栈:目录/表单/模型(实时目录)/凭证/导出。
-final class CursorProviderCapability extends CatalogModelCapability
-    with PassthroughProviderFormDefaults
-    implements
-        ProviderCapability,
-        SessionHomeMaterializer,
-        RefreshableProviderModelCapability {
-  const CursorProviderCapability({
+/// Host side of the Cursor provider: live import/catalog, credential actions,
+/// workspace trust and session-home materialization.
+final class CursorProviderHost extends CursorProviderCapability
+    implements SessionHomeMaterializer {
+  CursorProviderHost({
     CursorAgentModelsService? modelsService,
     CursorProviderCredentialsService? credentials,
     this.storage,
@@ -56,45 +53,14 @@ final class CursorProviderCapability extends CatalogModelCapability
   /// capabilities outside the registry (tests).
   final HomeStorage? storage;
 
+  static const toolId = CursorProviderCapability.toolId;
+
   CursorProviderCredentialsService? get _service => _credentials;
-
-  // ---- ProviderCatalogCapability ----
-  @override
-  AgentIdentityRef get catalogCli => const AgentId('cursor');
-
-  @override
-  String? get defaultOfficialProviderId => null;
 
   @override
   Future<ProviderCatalogSnapshot> loadFromLiveSources(
     ProviderCatalogLoadContext context,
   ) => CursorLiveImport.loadSnapshot(context);
-
-  // ---- ProviderDisplayCapability ----
-  @override
-  bool get hasModelPanel => false;
-  @override
-  bool get showModelCount => false;
-  @override
-  bool get supportsDelegate => false;
-  @override
-  bool get supportsOAuthCredentials => true;
-  @override
-  bool get usesLlmConfigJsonPreview => false;
-
-  // ---- ProviderFormCapability ----
-  @override
-  List<AppProviderPreset> get presets => CursorProviderPresets.all;
-
-  @override
-  Map<String, Object?> defaultConfig() => const {};
-
-  @override
-  String defaultApiKeyField() => 'api_key';
-
-  // ---- ProviderModelCapability (live `cursor-agent models`) ----
-  @override
-  bool get supportsModelTiers => false;
 
   @override
   List<ModelCatalogSource> get catalogSources => [
@@ -103,7 +69,7 @@ final class CursorProviderCapability extends CatalogModelCapability
 
   @override
   Listenable get catalogUpdates =>
-      _modelsService?.catalogUpdates ?? _emptyCatalogUpdates;
+      _modelsService?.catalogUpdates ?? _noopCatalogUpdates;
 
   @override
   Future<void> refreshModelCatalog({
@@ -122,10 +88,6 @@ final class CursorProviderCapability extends CatalogModelCapability
   }
 
   @override
-  ProviderModelPickerMode pickerMode(AppProviderConfig provider) =>
-      ProviderModelPickerMode.catalogWithCustomEntry;
-
-  @override
   String defaultModel({
     required AppProviderConfig? provider,
     required String providerId,
@@ -138,36 +100,6 @@ final class CursorProviderCapability extends CatalogModelCapability
       provider: provider,
       providerId: providerId,
     );
-  }
-
-  // ---- ProviderCredentialCapability ----
-  @override
-  bool appliesTo(AppProviderConfig provider) =>
-      provider.cli == AgentId('cursor') && provider.isOfficial;
-
-  @override
-  bool hidesApiKeyFields(AppProviderConfig provider) => appliesTo(provider);
-
-  @override
-  List<ProviderCredentialActionSpec> actionsFor(AppProviderConfig provider) {
-    if (!appliesTo(provider)) return const [];
-    return const [
-      ProviderCredentialActionSpec(
-        kind: ProviderCredentialActionKind.login,
-        primary: true,
-        showWhenReady: false,
-      ),
-      ProviderCredentialActionSpec(
-        kind: ProviderCredentialActionKind.importGlobal,
-      ),
-      ProviderCredentialActionSpec(
-        kind: ProviderCredentialActionKind.importDirectory,
-      ),
-      ProviderCredentialActionSpec(
-        kind: ProviderCredentialActionKind.revoke,
-        showWhenReady: true,
-      ),
-    ];
   }
 
   @override
@@ -231,46 +163,6 @@ final class CursorProviderCapability extends CatalogModelCapability
   }
 
   @override
-  bool get supportsCredentialBinding => false;
-
-  // ---- CredentialBindingCapability (no concept: fall back to isolated) ----
-  @override
-  CredentialBindingKind defaultBinding(AppProviderConfig provider) =>
-      CredentialBindingKind.isolated;
-
-  @override
-  Map<String, Object?> withBinding(
-    Map<String, Object?> config,
-    CredentialBindingKind binding,
-  ) => withCredentialBinding(config, binding);
-
-  // ---- CliEffortCapability (not supported) ----
-  @override
-  EffortPickerPlacement teamPickerPlacement() => EffortPickerPlacement.hidden;
-
-  @override
-  EffortPickerPlacement memberPickerPlacement({AppProviderConfig? provider}) =>
-      EffortPickerPlacement.hidden;
-
-  @override
-  EffortPickerPlacement providerPickerPlacement(AppProviderConfig provider) =>
-      EffortPickerPlacement.hidden;
-
-  @override
-  bool isApplicable({required String model}) => false;
-
-  @override
-  List<String> effortCandidates({
-    required String model,
-    AppProviderConfig? provider,
-  }) => const [];
-
-  @override
-  String defaultEffort({required String model, AppProviderConfig? provider}) =>
-      '';
-
-  // ---- CredentialExportCapability ----
-  @override
   Future<CredentialFile?> exportCredential({
     required AgentWritableFileSystem fs,
     required String basePath,
@@ -297,9 +189,7 @@ final class CursorProviderCapability extends CatalogModelCapability
     return CredentialFile(relativePath: relative, content: content);
   }
 
-  // ---- Session-home materialization (formerly CursorConfigProfileCapability) ----
-
-  static const toolId = 'cursor';
+  // ---- Session-home materialization ----
 
   @override
   Future<SessionHomeContribution> materializeSessionHome(
@@ -566,11 +456,15 @@ final class CursorProviderCapability extends CatalogModelCapability
         );
         await CursorHomeProvisioner(
           fs: (ctx.paths as ConfigProfileDelegate).fs,
-          layout: CursorHomeLayout(pathContext: (ctx.paths as ConfigProfileDelegate).fs.pathContext),
+          layout: CursorHomeLayout(
+            pathContext: (ctx.paths as ConfigProfileDelegate).fs.pathContext,
+          ),
         ).writeHooks(
           memberHome: agentHome,
           entries: assembledHooks.entries,
-          runner: (ctx.paths as ConfigProfileDelegate).hostEnvironmentForProvision().scriptRunner,
+          runner: (ctx.paths as ConfigProfileDelegate)
+              .hostEnvironmentForProvision()
+              .scriptRunner,
         );
       }
 
@@ -647,7 +541,7 @@ final class CursorProviderCapability extends CatalogModelCapability
 
   HomeStorage _missingHomeStorage() {
     throw StateError(
-      'CursorProviderCapability was constructed without HomeStorage; workspace '
+      'CursorProviderHost was constructed without HomeStorage; workspace '
       'trust provisioning and credential actions require storage threaded via '
       'CliBootstrap.',
     );
@@ -666,9 +560,9 @@ Future<CredentialActionResult> _importCursorPath(
   return service.importFromCursorDirectory(providerId, path, replace: replace);
 }
 
-final _emptyCatalogUpdates = _EmptyListenable();
+final _noopCatalogUpdates = _NoopListenable();
 
-final class _EmptyListenable implements Listenable {
+final class _NoopListenable implements Listenable {
   @override
   void addListener(VoidCallback listener) {}
 

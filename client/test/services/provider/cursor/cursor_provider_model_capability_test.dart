@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/cursor/provider/cursor_agent_models_service.dart';
 import 'package:teampilot/services/cli/cursor/capabilities/provider.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 
@@ -17,7 +18,7 @@ void main() {
       },
       storage: fakeHomeStorage(filesystem: fs),
     );
-    final capability = CursorProviderCapability(modelsService: models);
+    final capability = CursorProviderHost(modelsService: models);
 
     const provider = AppProviderConfig(
       id: 'cursor-account',

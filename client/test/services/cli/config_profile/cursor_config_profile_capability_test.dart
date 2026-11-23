@@ -11,13 +11,13 @@ import 'package:teampilot/services/cli/registry/capabilities/provider_session_ho
 
 void main() {
   Future<SessionHomeContribution> contribute(
-    CursorProviderCapability capability,
+    CursorProviderHost capability,
     ConfigProfileLaunchContext ctx,
   ) => capability.materializeSessionHome(
     sessionHomeContextFromLaunch(ctx, const AgentId('cursor')),
   );
 
-  late CursorProviderCapability capability;
+  late CursorProviderHost capability;
   const base = '/data/tp';
   const member = TeamMemberConfig(
     id: 'planner',
@@ -31,9 +31,7 @@ void main() {
 
   setUp(() {
     fs = InMemoryFilesystem();
-    capability = CursorProviderCapability(
-      storage: fakeHomeStorage(filesystem: fs),
-    );
+    capability = CursorProviderHost(storage: fakeHomeStorage(filesystem: fs));
     layout = CursorHomeLayout(pathContext: fs.pathContext);
     paths = ConfigProfileService(
       basePath: base,
