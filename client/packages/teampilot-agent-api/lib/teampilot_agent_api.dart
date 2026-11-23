@@ -205,3 +205,4 @@ export 'src/session_home/session_home_context.dart';
 export 'src/session_home/session_home_delegate.dart';
 export 'src/ssh/session_ssh_mcp_policy.dart';
 export 'src/hook/managed_hook_provisioner.dart';
+export 'src/provider/provider_hosts.dart';
