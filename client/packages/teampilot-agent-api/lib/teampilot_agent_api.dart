@@ -207,3 +207,4 @@ export 'src/ssh/session_ssh_mcp_policy.dart';
 export 'src/hook/managed_hook_provisioner.dart';
 export 'src/provider/provider_hosts.dart';
 export 'src/host/cli_invocation.dart';
+export 'src/host/llm_config_path_resolver.dart';

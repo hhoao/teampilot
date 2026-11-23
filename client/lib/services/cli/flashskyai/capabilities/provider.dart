@@ -18,7 +18,6 @@ import '../../registry/capabilities/provider_session_home.dart';
 import '../../registry/cli_tool_registry.dart';
 import '../../registry/config_profile/config_profile_context.dart';
 import '../../registry/prompt/prompt_hub_service.dart';
-import '../provider/flashskyai_live_import.dart';
 
 /// Host side of the FlashSkyAI provider: live import, workspace trust and
 /// session-home materialization.
