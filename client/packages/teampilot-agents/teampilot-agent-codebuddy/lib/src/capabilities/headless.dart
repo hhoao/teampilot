@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:teampilot_common/agent_id.dart';
 
 import '../provider/codebuddy_auth_store.dart';
+import '../provider/codebuddy_provider_settings_resolver.dart';
 
 /// CodeBuddy one-shot via `codebuddy -p`.
 ///
