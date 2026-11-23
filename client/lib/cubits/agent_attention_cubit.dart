@@ -4,7 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:teampilot_common/teampilot_common.dart';
-import '../services/cli/claude/capabilities/permission_sticky.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 /// Orca-aligned TTL: drop seat attention with no refresh after this duration.
 const Duration agentAttentionStaleAfter = Duration(minutes: 30);

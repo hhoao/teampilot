@@ -20,7 +20,6 @@ import '../../registry/config_profile/config_profile_context.dart';
 import '../../registry/prompt/prompt_hub_service.dart';
 import '../provider/opencode_models_service.dart';
 import '../provider/opencode_provider_form_section.dart';
-import 'awareness_plugin.dart';
 import 'opencode_hook_writer.dart';
 
 export 'package:teampilot_agents_bundle/built_in_capabilities.dart';
