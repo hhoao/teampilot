@@ -1,30 +1,26 @@
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
-
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_common/teampilot_common.dart';
+
 import '../../../../utils/workspace/trusted_project_paths.dart';
+import '../../../io/filesystem.dart';
+import '../../../provider/api_model_catalog_service.dart';
 import '../../../provider/cross_machine_credential_bridge.dart';
 import '../../../provider/provider_catalog_access.dart';
 import '../../../provider/workspace_trust_provisioner.dart';
-import '../../../io/filesystem.dart';
+import '../../../resource/providers/bus_awareness_hook_contribution_provider.dart';
+import '../../../resource/providers/endpoint_hook_contribution_provider.dart';
+import '../../../resource/providers/runtime_event_hook_contribution_provider.dart';
 import '../../../storage/home_storage.dart';
+import '../../registry/capabilities/provider_session_home.dart';
 import '../../registry/cli_tool_registry.dart';
 import '../../registry/config_profile/config_profile_context.dart';
 import '../../registry/prompt/prompt_hub_service.dart';
-import '../../../resource/providers/runtime_event_hook_contribution_provider.dart';
-import '../../../resource/providers/endpoint_hook_contribution_provider.dart';
-import '../../../resource/providers/bus_awareness_hook_contribution_provider.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/codex_home_provisioner.dart';
 import '../provider/codex_live_import.dart';
 import '../provider/codex_provider_credentials_service.dart';
-import '../../../provider/api_model_catalog_service.dart';
-import '../../registry/capabilities/provider_session_home.dart';
-
-abstract final class CodexFormExtraKeys {
-  static const effort = 'effort';
-}
 
 /// Model catalogs for Codex: the `/models` endpoint for API-key providers,
 /// the CLI's own `debug models` catalog for account (OAuth) rows, then the
@@ -61,14 +57,11 @@ final class CodexCatalogSource implements ModelCatalogSource {
   }
 }
 
-/// Codex provider 全栈:目录/表单/模型/凭证/effort。
-final class CodexProviderCapability extends CatalogModelCapability
-    with PassthroughProviderFormDefaults
-    implements
-        ProviderCapability,
-        SessionHomeMaterializer,
-        RefreshableProviderModelCapability {
-  CodexProviderCapability({
+/// Host side of the Codex provider: live import/catalogs, credentials,
+/// workspace trust and session-home materialization.
+final class CodexProviderHost extends CodexProviderCapability
+    implements SessionHomeMaterializer {
+  CodexProviderHost({
     ApiModelCatalogService? modelsService,
     CodexProviderCredentialsService? credentials,
     this.cliModelsService,
@@ -87,83 +80,19 @@ final class CodexProviderCapability extends CatalogModelCapability
   /// capabilities outside the registry (tests).
   final HomeStorage? storage;
 
+  static const toolId = CodexProviderCapability.toolId;
+
   CodexProviderCredentialsService? get _service => _credentials;
-
-  // ---- ProviderCatalogCapability ----
-  @override
-  AgentIdentityRef get catalogCli => const AgentId('codex');
-
-  @override
-  String? get defaultOfficialProviderId => null;
 
   @override
   Future<ProviderCatalogSnapshot> loadFromLiveSources(
     ProviderCatalogLoadContext context,
   ) => CodexLiveImport.loadSnapshot(context);
 
-  // ---- ProviderDisplayCapability ----
-  @override
-  bool get hasModelPanel => false;
-  @override
-  bool get showModelCount => false;
-  @override
-  bool get supportsDelegate => false;
-  @override
-  bool get supportsOAuthCredentials => true;
-  @override
-  bool get usesLlmConfigJsonPreview => false;
-
-  // ---- ProviderFormCapability ----
-  @override
-  List<AppProviderPreset> get presets => CodexProviderPresets.all;
-
-  @override
-  Map<String, Object?> defaultConfig() => {'auth': <String, Object?>{}};
-
-  @override
-  String defaultApiKeyField() => 'OPENAI_API_KEY';
-
-  @override
-  Map<String, Object?> extraFromExisting(AppProviderConfig? existing) {
-    final config = existing?.config ?? defaultConfig();
-    return {
-      CodexFormExtraKeys.effort:
-          config['model_reasoning_effort']?.toString() ?? '',
-    };
-  }
-
-  @override
-  Map<String, Object?> extraFromPreset(AppProviderPreset preset) => {
-    CodexFormExtraKeys.effort:
-        preset.template.config['model_reasoning_effort']?.toString() ?? '',
-  };
-
-  @override
-  Map<String, Object?> buildConfig(ProviderFormInput input) {
-    final config = Map<String, Object?>.from(input.config);
-    final effort =
-        input.extra[CodexFormExtraKeys.effort]?.toString().trim() ?? '';
-    if (effort.isEmpty) {
-      config.remove('model_reasoning_effort');
-    } else {
-      config['model_reasoning_effort'] = effort;
-    }
-    return config;
-  }
-
-  // ---- ProviderModelCapability (live OpenAI/CLI catalogs + static) ----
-  @override
-  bool get supportsModelTiers => false;
-
   @override
   List<ModelCatalogSource> get catalogSources => [
     CodexCatalogSource(_modelsService, cliModelsService),
   ];
-
-  @override
-  ProviderModelPickerMode pickerMode(AppProviderConfig provider) {
-    return ProviderModelPickerMode.catalogWithCustomEntry;
-  }
 
   @override
   late final Listenable catalogUpdates = _mergedCatalogUpdates();
@@ -201,36 +130,6 @@ final class CodexProviderCapability extends CatalogModelCapability
       executable: executable,
       forceRefresh: forceRefresh,
     );
-  }
-
-  // ---- ProviderCredentialCapability ----
-  @override
-  bool appliesTo(AppProviderConfig provider) =>
-      isOfficialCodexOAuthProvider(provider);
-
-  @override
-  bool hidesApiKeyFields(AppProviderConfig provider) => appliesTo(provider);
-
-  @override
-  List<ProviderCredentialActionSpec> actionsFor(AppProviderConfig provider) {
-    if (!appliesTo(provider)) return const [];
-    return const [
-      ProviderCredentialActionSpec(
-        kind: ProviderCredentialActionKind.login,
-        primary: true,
-        showWhenReady: false,
-      ),
-      ProviderCredentialActionSpec(
-        kind: ProviderCredentialActionKind.importGlobal,
-      ),
-      ProviderCredentialActionSpec(
-        kind: ProviderCredentialActionKind.importFile,
-      ),
-      ProviderCredentialActionSpec(
-        kind: ProviderCredentialActionKind.revoke,
-        showWhenReady: true,
-      ),
-    ];
   }
 
   @override
@@ -275,21 +174,6 @@ final class CodexProviderCapability extends CatalogModelCapability
   }
 
   @override
-  bool get supportsCredentialBinding => false;
-
-  // ---- CredentialBindingCapability (no concept: fall back to isolated) ----
-  @override
-  CredentialBindingKind defaultBinding(AppProviderConfig provider) =>
-      CredentialBindingKind.isolated;
-
-  @override
-  Map<String, Object?> withBinding(
-    Map<String, Object?> config,
-    CredentialBindingKind binding,
-  ) => withCredentialBinding(config, binding);
-
-  // ---- CredentialExportCapability ----
-  @override
   Future<CredentialFile?> exportCredential({
     required AgentWritableFileSystem fs,
     required String basePath,
@@ -309,39 +193,7 @@ final class CodexProviderCapability extends CatalogModelCapability
     );
   }
 
-  // ---- CliEffortCapability ----
-  @override
-  EffortPickerPlacement teamPickerPlacement() => EffortPickerPlacement.team;
-
-  @override
-  EffortPickerPlacement memberPickerPlacement({AppProviderConfig? provider}) =>
-      EffortPickerPlacement.member;
-
-  @override
-  EffortPickerPlacement providerPickerPlacement(AppProviderConfig provider) =>
-      EffortPickerPlacement.provider;
-
-  @override
-  bool isApplicable({required String model}) =>
-      CodexEffortCatalog.modelSupportsEffort(model);
-
-  @override
-  List<String> effortCandidates({
-    required String model,
-    AppProviderConfig? provider,
-  }) => CodexEffortCatalog.levelsForModel(model);
-
-  @override
-  String defaultEffort({required String model, AppProviderConfig? provider}) {
-    final fromProvider =
-        provider?.config['model_reasoning_effort']?.toString().trim() ?? '';
-    if (fromProvider.isNotEmpty) return fromProvider;
-    return CodexEffortCatalog.defaultLevel;
-  }
-
-  // ---- Session-home materialization (formerly CodexConfigProfileCapability) ----
-
-  static const toolId = 'codex';
+  // ---- Session-home materialization ----
 
   @override
   Future<SessionHomeContribution> materializeSessionHome(
@@ -397,7 +249,9 @@ final class CodexProviderCapability extends CatalogModelCapability
             '';
       }
       provider = await resolver.findById(fromMember);
-      provider ??= await _resolveSoleCodexProvider(ctx.catalog as ConfigProfilePaths);
+      provider ??= await _resolveSoleCodexProvider(
+        ctx.catalog as ConfigProfilePaths,
+      );
     }
 
     if (provider == null) {
@@ -557,7 +411,7 @@ final class CodexProviderCapability extends CatalogModelCapability
 
   HomeStorage _missingHomeStorage() {
     throw StateError(
-      'CodexProviderCapability was constructed without HomeStorage; workspace '
+      'CodexProviderHost was constructed without HomeStorage; workspace '
       'trust provisioning and credential actions require storage threaded via '
       'CliBootstrap.',
     );

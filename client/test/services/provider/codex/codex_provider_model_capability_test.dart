@@ -29,7 +29,7 @@ void main() {
     );
     await service.ensureLoaded(providerId: provider.id, provider: provider);
 
-    final capability = CodexProviderCapability(modelsService: service);
+    final capability = CodexProviderHost(modelsService: service);
     final models = capability.modelCandidates(
       provider: provider,
       providerId: provider.id,
@@ -80,7 +80,7 @@ void main() {
         category: AppProviderCategory.official,
         isOfficial: true,
       );
-      final capability = CodexProviderCapability(
+      final capability = CodexProviderHost(
         modelsService: service,
         cliModelsService: cliService,
       );

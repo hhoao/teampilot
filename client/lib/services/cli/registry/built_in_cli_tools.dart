@@ -110,7 +110,7 @@ void registerBuiltInCliTools(
     ),
   );
   registry.decorate(const AgentId('codex'), [
-    CodexProviderCapability(
+    CodexProviderHost(
       modelsService: codexEntry?.modelsService,
       credentials: codexEntry?.credentialsService,
       cliModelsService: homeStorage == null
