@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/simple_launch_identity.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_project_config.dart';
 import 'package:teampilot/repositories/workspace_project_config_repository.dart';
 import 'package:teampilot/services/expert_hub/builtin_member_templates.dart';

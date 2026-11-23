@@ -2,7 +2,6 @@ import 'package:collection/collection.dart';
 
 import '../../../models/app_session.dart';
 import '../../../models/member_instance.dart';
-import '../../../models/team_config.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../session/session_connect_request.dart';
 

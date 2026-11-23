@@ -13,7 +13,6 @@ import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/claude/capabilities/provider.dart';
 import 'package:teampilot/services/cli/flashskyai/capabilities/provider.dart';
-import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
@@ -22,6 +21,7 @@ import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/cli/registry/capabilities/provider_session_home.dart';
 
 Future<void> _seedClaudeProvider(
   String basePath, {

@@ -3,10 +3,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/team_generation_settings.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_gateway.dart';
 import 'package:teampilot/services/chat/team_generation/mcp/team_composer_mcp_constants.dart';
 import 'package:teampilot/services/chat/team_generation/mcp/team_composer_mcp_handler.dart';

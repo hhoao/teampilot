@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
-import 'package:teampilot/models/hook_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/resource/providers/endpoint_hook_contribution_provider.dart';
 import 'package:teampilot/services/resource/providers/runtime_event_hook_contribution_provider.dart';
 import 'package:teampilot/services/resource/providers/bus_awareness_hook_contribution_provider.dart';

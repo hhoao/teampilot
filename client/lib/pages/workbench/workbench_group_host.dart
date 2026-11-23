@@ -14,7 +14,7 @@ import '../../cubits/workbench/workbench_cubit.dart';
 import '../../cubits/workbench/workbench_tab.dart';
 import '../../cubits/workspace_landing_context_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/workspace.dart';
 import '../../services/commands/command_ids.dart';
 import '../../services/commands/command_tooltip.dart';

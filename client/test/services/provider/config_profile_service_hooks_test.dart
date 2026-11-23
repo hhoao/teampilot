@@ -1,14 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/models/hook_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/cli/registry/config_profile/config_profile_context.dart';
-import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/resource/providers/hook_library_contribution_provider.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/cursor_lifecycle_test_paths.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/cli/registry/capabilities/provider_session_home.dart';
 
 void main() {
   late Filesystem fs;

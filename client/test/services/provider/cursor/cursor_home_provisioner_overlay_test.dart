@@ -2,8 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/models/hook_event.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/cli/cursor/provider/cursor_cli_config_policy.dart';
 import 'package:teampilot/services/cli/cursor/provider/cursor_home_provisioner.dart';

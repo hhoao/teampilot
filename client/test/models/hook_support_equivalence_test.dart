@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/hook_event.dart'; // HookEvent / HookCliSupport data types
+import 'package:teampilot_common/teampilot_common.dart' ; // HookEvent / HookCliSupport data types
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';

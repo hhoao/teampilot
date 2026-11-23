@@ -10,7 +10,7 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_usage_dashboard.dart';
 import 'package:teampilot/models/session_usage_pricing.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/pages/usage/session_usage_page.dart';
 import 'package:teampilot/repositories/app_settings_repository.dart';

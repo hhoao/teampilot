@@ -5,7 +5,6 @@ import 'dart:convert';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 
-import '../../../../models/team_config.dart';
 import '../../../../utils/logging/logger.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../../io/filesystem.dart';

@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/utils/team/members_machine_groups.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/utils/team/members_machine_groups.dart';
 
 TeamMemberConfig _m(String id, {String name = ''}) =>
     TeamMemberConfig(id: id, name: name.isEmpty ? id : name);

@@ -1,4 +1,4 @@
-import '../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../repositories/session_repository.dart';
 
 /// Persistence seam for the launch flow.

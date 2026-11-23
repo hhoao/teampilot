@@ -7,7 +7,6 @@ import '../models/cli_binary_kind.dart';
 import '../models/session_preferences.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../services/cli/registry/cli_tool_registry.dart';
-import '../models/team_config.dart';
 import '../repositories/session_preferences_repository.dart';
 
 class SessionPreferencesState extends Equatable {

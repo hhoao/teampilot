@@ -4,11 +4,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../services/cli/registry/agent_ports/app_agent_registry.dart';
-import '../../services/cli/registry/capabilities/provider_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/cli/registry/cli_tool_registry.dart';
 import '../../cubits/app_provider_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../theme/workspace_surface_layers.dart';
 import '../../utils/ui/app_keys.dart';
 import '../../services/cli/registry/cli_display_name.dart';

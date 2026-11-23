@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import '../models/team_config.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../services/io/filesystem.dart';
 import '../services/chat/session/session_lifecycle_service.dart';

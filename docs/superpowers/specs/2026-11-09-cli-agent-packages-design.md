@@ -6900,9 +6900,9 @@ terminal observation），依赖 `HomeStorage.context` / `AppProviderRepository`
   `acp_adapter_discovery`：**633 passed**。
 - 全量 suite：`+12967 ~2 -7`，与 §89.79 记录的 7 个基线失败完全相同（改动前 `1916ec801` 已逐个复现），**无新增失败**。
 
-### 89.81 收尾：删除 431 个 re-export facade，import 直指真身
+### 89.81 收尾：删除 434 个 re-export facade，import 直指真身
 
-§89.49–§89.80 每搬一块能力都在 `client/lib` 留一个单行 `export` 门面，累计 431 个
+§89.49–§89.80 每搬一块能力都在 `client/lib` 留一个单行 `export` 门面，累计 434 个
 （`models/*.dart`、`services/cli/<cli>/**`、`services/host/`、`services/resource/`、
 `services/storage/`、`services/chat/.../history/` 等）。门面本身没有信息量：真身早就在
 `teampilot_agent_api` / `teampilot_common` / 具体 agent 包，app 路径只是转发，读代码时要
@@ -6921,20 +6921,26 @@ terminal observation），依赖 `HomeStorage.context` / `AppProviderRepository`
 
 #### 结果
 
-- 删除 **431** 个门面 + `lib/widgets/split_layout.dart`（单目标转发）+
+- 删除 **434** 个门面 + `lib/widgets/split_layout.dart`（单目标转发）+
   `claude_capability_duplicate_gate_test.dart`（它断言的两个门面已不存在）；
-- **1589** 个文件的 import 行重写，无逻辑改动；
+- **2181** 个文件的 import 行重写，无逻辑改动；单目标门面直接替换，双目标门面
+  （`models/team_config.dart` = api + common、`hook_event.dart` = common、
+  `provider_capability.dart` = api + `provider_session_home.dart`）按实际用到的符号拆开，
+  少数读 `kLegacyAgentIdAliases` / `SessionHomeContext` /
+  `sessionHomeContextFromLaunch` 的文件补上对应 import；
 - `built_in_capabilities.dart` 的 `show` 清单改为无条件导出：手写清单已经漂移
   （`undefined_shown_name` 21 → 1），且 10 个 agent 包的公共 API 就是这个 bundle 的语义；
-- 顺带修掉 HEAD 上已有的两处越界相对 import（`lib/app/team_generation_graph.dart` 的
-  `../../`、`lib/pages/config/cli_readiness_card.dart` 的 `../../../`）；
+- 顺带修掉 HEAD 上已有的三处越界相对 import（`lib/app/team_generation_graph.dart` 的
+  `../../`、`lib/pages/config/cli_readiness_card.dart` 的 `../../../`）和 17 个测试里
+  `../../../lib/...` 形式的 file-URI import（与 `package:teampilot/...` 混用会让 CFE 把同一个
+  库加载两次，报 `SessionHomeContext/*1*/` vs `/*2*/` 这类“同类型不相等”错误，analyzer 不报）；
   `workspace_dnd/runtime_target.dart` 与 api 同名 `RuntimeTarget` 的歧义用
   `hide RuntimeTarget` 收敛（这三个文件用的是 dnd 的 path-namespace 版本）。
 
 #### 验证
 
-- `flutter analyze`：**0 error**；issues 900 → 960（增加的 60 条全是 info 级
-  `unnecessary_import`），warnings 69 → 43。
-- 定向测试：`test/services/cli` + `workspace_dnd` + `terminal` + `models` +
-  `pages/config` → **2485 passed**；`test/services/storage` + `chat` + `resource` +
-  `host` + `vault` + `app` + `widgets/settings` → **1936 passed**。
+- `flutter analyze`：**0 error**；issues 900 → 451，warnings 69 → 44。
+- `test/services/cli` + `chat` + `models` + `storage` + `provider` + `pages/config` +
+  `app` + `terminal` + `workspace_dnd`：**4560 passed / 4 failed**；这 4 条
+  （`plugin_provisioning_chain_test` × 3、`config_profile_service_test` × 1）在基线
+  `254591956` 上逐条复现，与本次改动无关。

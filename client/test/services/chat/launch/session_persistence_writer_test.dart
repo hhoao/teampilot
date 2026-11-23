@@ -12,7 +12,7 @@ import 'package:teampilot/services/chat/session/tab_port.dart';
 import 'package:teampilot/services/chat/launch/session_launch_host.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/chat/launch/session/session_persistence_writer.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';

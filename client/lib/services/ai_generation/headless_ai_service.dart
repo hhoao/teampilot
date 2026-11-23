@@ -11,7 +11,6 @@ import 'package:teampilot_common/teampilot_common.dart';
 import '../../repositories/app_provider_repository.dart';
 import '../../utils/logging/logger.dart';
 import '../../utils/logging/log_redaction.dart';
-import '../cli/registry/capabilities/provider_capability.dart';
 import '../cli/registry/cli_tool_registry.dart';
 import '../cli/registry/launch/cli_launch_arg_assembler.dart';
 import '../storage/home_storage.dart';

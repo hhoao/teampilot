@@ -8,7 +8,7 @@ import '../../cubits/board_cubit.dart';
 import '../../cubits/chat_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/board_column.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/chat/team_bus/tasks/team_task.dart';
 
 /// Live read-only task board for a mixed-mode team. Polling is owned by

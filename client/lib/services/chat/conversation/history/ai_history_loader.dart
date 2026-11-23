@@ -8,7 +8,6 @@ import '../../../cli/registry/agent_ports/app_agent_registry.dart';
 
 import '../../../../models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../../models/team_config.dart';
 import '../../../../models/workspace_launch_context.dart';
 import '../../../../utils/logging/logger.dart';
 import 'package:teampilot_common/teampilot_common.dart';

@@ -11,7 +11,7 @@ import '../../session/session_open_request.dart';
 import '../session_launch_host.dart';
 import '../../../../models/app_session.dart';
 import '../../../../models/member_instance.dart';
-import '../../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/workspace.dart';
 import '../../../../repositories/session_repository.dart';
 import '../../../terminal/terminal_session.dart';

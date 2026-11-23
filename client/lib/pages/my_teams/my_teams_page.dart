@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../cubits/launch_profile_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/expert_hub/local_expert_store.dart';
 import '../../services/hub_publish/hub_publish_record_store.dart';
 import 'package:shared_ui/shared_ui.dart';

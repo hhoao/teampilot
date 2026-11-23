@@ -9,13 +9,13 @@ import 'package:teampilot/models/member_instance.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/cli/preset_resolver.dart';
 import 'package:teampilot/services/cli/claude/capabilities/provider.dart';
-import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
+import 'package:teampilot/services/cli/registry/capabilities/provider_session_home.dart';
 
 HomeStorage _homeStorageFor(String basePath, Filesystem fs, {String? home}) =>
     HomeStorage.forTesting(

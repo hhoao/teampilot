@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/member_presence.dart';
 import '../../../models/session_activity.dart';
-import '../../../models/team_config.dart';
 import '../../cli/preset_resolver.dart';
 import '../conversation/prompt_delivery/prompt_delivery.dart';
 import '../conversation/prompt_delivery/prompt_delivery_coordinator.dart';

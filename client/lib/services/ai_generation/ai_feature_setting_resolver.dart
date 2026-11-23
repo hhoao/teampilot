@@ -5,7 +5,6 @@ import '../../cubits/app_provider_cubit.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/ai_feature_setting.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../cli/registry/capabilities/provider_capability.dart';
 import '../cli/registry/cli_display_name.dart';
 import '../cli/registry/cli_tool_registry.dart';
 

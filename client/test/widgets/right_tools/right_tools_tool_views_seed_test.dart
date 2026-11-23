@@ -9,7 +9,7 @@ import 'package:teampilot/cubits/file_tree_cubit.dart';
 import 'package:teampilot/cubits/workbench/workbench_cubit.dart';
 import 'package:teampilot/cubits/workspace_tools_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/cli_presets_repository.dart';
 import 'package:teampilot/services/workspace/workspace_tools_scope.dart';
 import 'package:teampilot/widgets/right_tools/right_tool_ids.dart';

@@ -1,4 +1,4 @@
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/workspace.dart';
 import '../../repositories/session_repository.dart';
 import 'member_placement_save.dart';

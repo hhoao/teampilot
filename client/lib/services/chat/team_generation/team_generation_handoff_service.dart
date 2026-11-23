@@ -1,9 +1,8 @@
 import 'package:teampilot_common/agent_id.dart';
 
-import '../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/workspace.dart';
 import 'package:teampilot_common/teampilot_common.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../conversation/prompt_delivery/prompt_delivery.dart';
 import '../conversation/prompt_delivery/prompt_delivery_coordinator.dart';
 import '../conversation/prompt_delivery/prompt_delivery_store.dart';

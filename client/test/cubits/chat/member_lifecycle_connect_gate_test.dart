@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/chat/launch/connect/member_lifecycle_connect_gate.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 

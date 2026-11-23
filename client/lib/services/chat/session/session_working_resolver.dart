@@ -5,7 +5,6 @@ import '../../../models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/member_instance.dart';
 import '../../../models/member_presence.dart';
-import '../../../models/team_config.dart';
 import '../../cli/registry/cli_tool_registry.dart';
 import '../runtime/member_coordination.dart';
 

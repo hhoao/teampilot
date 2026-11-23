@@ -6,7 +6,6 @@ import '../../cubits/automation_cubit.dart';
 import '../../cubits/chat_cubit.dart';
 import '../../cubits/session_preferences_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../models/team_config.dart';
 import '../../repositories/automation_repository.dart';
 import '../../repositories/session_repository.dart';
 import '../../services/automation/automation_bus_gateway.dart';

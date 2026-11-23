@@ -6,7 +6,7 @@ import 'package:teampilot/cubits/workspace_project_config_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/hook_definition.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/models/hook_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/pages/home_workspace/workspace/config/workspace_hooks_section.dart';
 import '../../../../support/post_frame_test_harness.dart';
 import 'package:teampilot/repositories/workspace_project_config_repository.dart';

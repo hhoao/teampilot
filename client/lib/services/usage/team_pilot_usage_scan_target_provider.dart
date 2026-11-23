@@ -2,10 +2,9 @@ import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../models/app_session.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../utils/logging/logger.dart';
 import '../chat/conversation/history/session_history_context_builder.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../storage/home_storage.dart';
 import 'usage_scan_target_provider.dart';
 

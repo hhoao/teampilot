@@ -1,4 +1,4 @@
-import '../../../services/cli/registry/cli_display_name.dart';
+import '../../services/cli/registry/cli_display_name.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 

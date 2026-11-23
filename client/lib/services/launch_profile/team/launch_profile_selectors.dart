@@ -1,7 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:teampilot_common/agent_id.dart';
 
-import '../../../models/team_config.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../cubits/launch_profile_state.dart';
 

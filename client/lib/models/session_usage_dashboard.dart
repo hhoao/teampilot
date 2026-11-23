@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 import 'app_session.dart';
-import 'team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Sentinels used by the pure aggregator when attribution cannot resolve a
 /// human label. The UI localizes them; the aggregator stays l10n-free.

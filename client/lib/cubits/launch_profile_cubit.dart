@@ -7,7 +7,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../models/mcp_server.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../models/team_config.dart';
 import '../services/expert_hub/expert_hub_catalog.dart';
 import '../services/expert_hub/expert_member_materializer.dart';
 import '../repositories/mcp_repository.dart';

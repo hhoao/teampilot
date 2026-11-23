@@ -5,7 +5,6 @@ import 'dart:io';
 import 'package:teampilot_common/agent_id.dart';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../../models/team_config.dart';
 import '../../../../utils/logging/logger_utils.dart';
 import '../../../provider/oauth_credential_authority.dart';
 import '../../../storage/home_storage.dart';

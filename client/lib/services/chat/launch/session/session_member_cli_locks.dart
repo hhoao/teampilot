@@ -1,7 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/session_member_binding.dart';
-import '../../../../models/team_config.dart';
 import '../../../cli/preset_resolver.dart';
 
 /// Resolves per-**type** CLI locks for session create.

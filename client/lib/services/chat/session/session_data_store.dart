@@ -6,8 +6,6 @@ import '../../../models/workspace.dart';
 import '../../../models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/session_member_binding.dart';
-import '../../../models/team_config.dart'
-    show TeamMemberConfig, TeamProfile;
 import '../../../repositories/launch_profile_repository.dart';
 import '../../../repositories/session_repository.dart';
 import '../../catalog/workspace_catalog.dart' show ChatDataSnapshot;

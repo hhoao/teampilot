@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/expert_hub_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/landing_launch_context.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_landing_bundle.dart';
 import 'package:teampilot/services/expert_hub/builtin_member_templates.dart';
 import 'package:teampilot/services/team_hub/builtin_team_templates.dart';

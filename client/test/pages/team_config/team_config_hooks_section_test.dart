@@ -5,7 +5,7 @@ import 'package:teampilot/cubits/hook_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/hook_definition.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/models/hook_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/pages/team_config/team_config_hooks_section.dart';
 import 'package:teampilot/services/hook/hook_repository.dart';
 import '../../support/in_memory_filesystem.dart';

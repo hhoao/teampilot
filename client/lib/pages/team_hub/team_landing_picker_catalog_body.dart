@@ -3,7 +3,7 @@ import 'package:shared_ui/shared_ui.dart';
 
 import '../../cubits/team_hub_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'team_hub_cards.dart';
 import 'team_landing_catalog.dart';
 import 'team_landing_picker_filter_bar.dart';

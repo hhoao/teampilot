@@ -10,7 +10,6 @@ import '../../../io/filesystem.dart';
 import '../../../storage/home_storage.dart';
 import '../../../storage/runtime_context.dart';
 import '../../../chat/team_bus/mcp/bus_bridge_locator.dart';
-import '../../registry/capabilities/provider_capability.dart';
 import '../../registry/cli_tool_registry.dart';
 import '../../registry/config_profile/config_profile_context.dart';
 import '../../registry/hook/managed_hook_provisioner.dart';
@@ -24,6 +23,7 @@ import '../../../resource/providers/runtime_event_hook_contribution_provider.dar
 import 'awareness_plugin.dart';
 import 'opencode_hook_writer.dart';
 import '../provider/opencode_provider_form_section.dart';
+import '../../registry/capabilities/provider_session_home.dart';
 
 export 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 

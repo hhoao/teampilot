@@ -3,7 +3,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../cubits/session_preferences_cubit.dart';
-import '../../../models/team_config.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../services/cli/registry/cli_tool_registry.dart';
 

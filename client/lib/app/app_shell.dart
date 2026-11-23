@@ -127,7 +127,6 @@ import '../cubits/github_account_cubit.dart';
 import '../cubits/launch_profile_cubit.dart';
 import '../cubits/team_hub_cubit.dart';
 import '../cubits/expert_hub_cubit.dart';
-import '../models/team_config.dart';
 import '../l10n/l10n_extensions.dart';
 import '../services/acp/acp_chat_strings.dart';
 import '../repositories/app_settings_repository.dart';

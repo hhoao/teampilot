@@ -3,7 +3,7 @@ import '../../cubits/launch_profile_cubit.dart';
 import '../../cubits/workbench/workbench_cubit.dart';
 import '../../models/app_session.dart';
 import '../../models/landing_launch_context.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../session/workspace_tab_session_scope.dart';
 
 /// Resolved UI context for a workspace tab: active session team, or landing fallback.

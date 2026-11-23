@@ -6,7 +6,7 @@ import '../../cubits/hook_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/hook_definition.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../models/hook_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
 import '../../services/hook/hook_repository.dart';
 import '../../widgets/app_toast/app_toast.dart';

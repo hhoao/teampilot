@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/launch_profile/team/team_roster_editor.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/models/team_config.dart';
 
 TeamProfile teamWithRoster(List<TeamRosterSlot> roster) =>
     TeamProfile(id: 'squad', name: 'Squad', createdAt: 1, roster: roster);

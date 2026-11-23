@@ -3,7 +3,7 @@ import 'dart:async';
 import '../../../../cubits/session/acp/acp_chat_runtime_cubit.dart';
 import '../../../../models/app_session.dart';
 import '../../../../models/member_instance.dart';
-import '../../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../runtime/member_coordination.dart';
 import '../../team_bus/member_materializer.dart';
 import '../../../../utils/logging/logger.dart';

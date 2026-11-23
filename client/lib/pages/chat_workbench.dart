@@ -21,7 +21,7 @@ import '../l10n/l10n_extensions.dart';
 import '../models/app_session.dart';
 import '../models/workspace.dart';
 import '../models/workspace_launch_context.dart';
-import '../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../repositories/session_repository.dart';
 import '../repositories/ssh_profile_repository.dart';
 import '../services/storage/home_target_controller.dart';

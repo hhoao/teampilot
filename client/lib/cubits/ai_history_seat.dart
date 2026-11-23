@@ -10,7 +10,7 @@ import 'package:uuid/uuid.dart';
 
 import '../models/app_session.dart';
 import '../models/failed_message_record.dart';
-import '../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../models/workspace_launch_context.dart';
 import '../services/acp/acp_chat_transcript_replay.dart';
 import '../services/chat/conversation/timeline/conversation_timeline.dart';
@@ -19,7 +19,6 @@ import '../services/chat/conversation/timeline/timeline_models.dart';
 import '../services/chat/conversation/history/ai_history_load_result.dart';
 import '../services/chat/conversation/history/ai_history_loader.dart';
 import '../services/chat/conversation/history/ai_history_message_dedup.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../services/chat/conversation/history/ai_history_pending_confirm.dart';
 import '../services/chat/conversation/history/ai_history_pending_text.dart';
 import '../services/chat/conversation/history/failed_message_store.dart';

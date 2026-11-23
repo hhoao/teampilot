@@ -1,6 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 
-import 'team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 class SessionPreferences {
   SessionPreferences({

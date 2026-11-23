@@ -3,7 +3,6 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../models/team_config.dart';
 import '../services/catalog/catalog_source_aggregation.dart';
 import '../services/team_config/team_clone_service.dart';
 import '../services/team_hub/team_hub_source.dart';

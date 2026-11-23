@@ -10,7 +10,6 @@ import '../../../models/workspace_folder.dart';
 import '../../../models/app_session.dart';
 import '../../../models/member_instance.dart';
 import '../../../models/session_continue_overrides.dart';
-import '../../../models/team_config.dart';
 import '../../../repositories/session_repository.dart';
 import 'session/session_launch_readiness.dart';
 import 'connect/connect_shell_result.dart';

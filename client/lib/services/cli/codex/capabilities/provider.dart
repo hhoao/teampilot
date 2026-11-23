@@ -9,7 +9,6 @@ import '../../../provider/provider_catalog_access.dart';
 import '../../../provider/workspace_trust_provisioner.dart';
 import '../../../io/filesystem.dart';
 import '../../../storage/home_storage.dart';
-import '../../registry/capabilities/provider_capability.dart';
 import '../../registry/cli_tool_registry.dart';
 import '../../registry/config_profile/config_profile_context.dart';
 import '../../registry/hook/managed_hook_provisioner.dart';
@@ -24,6 +23,7 @@ import '../provider/codex_models_service.dart';
 import '../provider/codex_managed_hook_overlay.dart';
 import '../provider/codex_provider_credentials_service.dart';
 import '../../../provider/api_model_catalog_service.dart';
+import '../../registry/capabilities/provider_session_home.dart';
 
 abstract final class CodexFormExtraKeys {
   static const effort = 'effort';

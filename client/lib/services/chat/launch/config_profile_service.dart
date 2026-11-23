@@ -6,14 +6,12 @@ import 'package:path/path.dart' as p;
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/extension_manifest.dart';
-import '../../../models/team_config.dart';
 import '../../../utils/logging/logger.dart';
 import '../../extension/extension_detector.dart';
 import '../../extension/extension_provisioner.dart';
 import '../../host/host_execution_environment.dart';
 import '../../host/script_file_hook_provisioner.dart';
 import '../../cli/registry/capabilities/plugin_capability.dart';
-import '../../cli/registry/capabilities/provider_capability.dart';
 import '../../cli/registry/cli_tool_registry.dart';
 import '../../plugin/marketplace_shared_store.dart';
 import '../../plugin/plugin_bundle_pool_service.dart';
@@ -45,6 +43,7 @@ import '../../resource/providers/hook_library_contribution_provider.dart';
 import '../../cli/registry/config_profile/config_profile_context.dart';
 import '../../provider/config_profile_infrastructure.dart';
 import '../../cli/registry/capabilities/hook_event_capability.dart';
+import '../../cli/registry/capabilities/provider_session_home.dart';
 
 export '../../cli/registry/config_profile/config_profile_context.dart';
 export 'package:teampilot_agent_api/teampilot_agent_api.dart';

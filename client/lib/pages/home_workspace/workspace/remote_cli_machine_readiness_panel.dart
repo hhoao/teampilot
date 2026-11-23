@@ -11,7 +11,6 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/install_job/install_cancel_policy.dart';
 import '../../../models/install_job/install_job_scope.dart';
 import '../../../models/install_job/install_job_spec.dart';
-import '../../../models/team_config.dart';
 import '../../../models/workspace.dart';
 import '../../../models/workspace_topology.dart';
 import '../../../services/cli/registry/capabilities/acp_settings_capability.dart';

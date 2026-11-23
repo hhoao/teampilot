@@ -5,10 +5,9 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 
 import 'package:teampilot_common/teampilot_common.dart';
-import '../../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../provider/credential_binding.dart';
 import '../../../storage/home_storage.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../registry/capabilities/workspace_base_info_capability.dart';
 import '../../registry/cli_tool_registry.dart';
 import '../../registry/headless/headless_provision_support.dart';

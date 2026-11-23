@@ -6,7 +6,6 @@ import 'dart:io';
 
 import 'package:teampilot_common/agent_id.dart';
 
-import '../../../../models/team_config.dart';
 import '../../../storage/home_storage.dart';
 import '../../registry/headless/headless_provision_support.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';

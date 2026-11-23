@@ -1,6 +1,5 @@
 import '../../l10n/app_localizations.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../models/team_config.dart';
 import '../../services/storage/launch_profile_provisioner.dart';
 
 /// User-visible name for a built-in team identity, if [teamId] is provisioned.

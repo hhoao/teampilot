@@ -12,10 +12,10 @@ import '../../../provider/oauth_credential_authority.dart';
 import '../../../storage/home_storage.dart';
 import '../../../../repositories/app_provider_repository.dart';
 import '../../registry/config_profile/config_profile_context.dart';
-import '../../registry/capabilities/provider_capability.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/grok_credential_adapter.dart';
 import '../provider/grok_login_dialog.dart';
+import '../../registry/capabilities/provider_session_home.dart';
 
 abstract final class GrokModelCatalog {
   const GrokModelCatalog._();

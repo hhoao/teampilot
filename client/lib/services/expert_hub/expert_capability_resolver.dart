@@ -1,6 +1,5 @@
 import '../../cubits/expert_hub_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../models/team_config.dart';
 import '../team_config/team_clone_service.dart';
 import 'composite_expert_hub_source.dart';
 import 'expert_capability_pack.dart';

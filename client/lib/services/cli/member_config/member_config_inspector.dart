@@ -2,7 +2,6 @@ import 'package:teampilot/models/agent_identity.dart';
 
 import '../preset_resolver.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../models/team_config.dart';
 import '../../io/filesystem.dart';
 import '../../storage/home_storage.dart';
 import '../../storage/runtime_context.dart' show RuntimeContext;

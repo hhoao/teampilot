@@ -1,6 +1,5 @@
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../models/team_config.dart';
 import '../../../models/team_generation_settings.dart';
 import '../../../models/workspace.dart';
 import '../../../models/workspace_topology.dart';

@@ -2,7 +2,7 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
 import 'agent_identity.dart';
-import 'team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 @immutable
 class SessionMemberBinding {

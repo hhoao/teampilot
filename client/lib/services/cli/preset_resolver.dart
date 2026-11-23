@@ -2,7 +2,6 @@ import 'package:teampilot_common/agent_id.dart';
 
 import '../../models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../models/team_config.dart';
 import '../chat/session/session_member_cli_resolver.dart';
 
 /// Team-level default launch package (preset or custom defaults).

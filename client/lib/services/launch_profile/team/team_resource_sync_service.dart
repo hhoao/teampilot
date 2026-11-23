@@ -1,6 +1,5 @@
 import '../../../models/mcp_server.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../models/team_config.dart';
 import '../../../repositories/mcp_repository.dart';
 import '../../../repositories/plugin_repository.dart';
 import '../../mcp/profile_mcp_linker_service.dart';

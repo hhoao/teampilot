@@ -7,7 +7,7 @@ import 'package:teampilot_common/teampilot_common.dart';
 import '../models/session_usage_dashboard.dart';
 import '../models/session_usage_pricing.dart';
 import '../models/session_usage_sync_state.dart';
-import '../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../repositories/launch_profile_repository.dart';
 import '../repositories/session_repository.dart';
 import '../services/cli/registry/cli_tool_registry.dart';

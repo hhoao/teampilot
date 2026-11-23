@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../l10n/l10n_extensions.dart';
-import '../../models/team_config.dart';
-import '../../utils/debounce/debounce.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../../utils/debounce/debounce.dart';
 import '../../widgets/settings/workspace_hub_shell.dart';
 import '../../widgets/settings/workspace_section_host.dart';
 import 'dotted_border_container.dart';

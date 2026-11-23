@@ -1,5 +1,4 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../models/team_config.dart';
 import '../expert_hub/expert_hub_catalog.dart';
 import '../expert_hub/local_expert_store.dart';
 import '../expert_hub/local_expert_writer.dart';

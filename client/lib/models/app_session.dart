@@ -10,7 +10,7 @@ import 'member_instance.dart';
 import 'session_continue_overrides.dart';
 import 'session_member_binding.dart';
 import 'simple_launch_identity.dart';
-import 'team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'workspace_folder.dart';
 import 'workspace_topology.dart';
 

@@ -2,7 +2,7 @@ import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import '../../../../models/app_session.dart';
-import '../../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'connect_shell_result.dart';
 import '../../../terminal/terminal_session.dart';
 import '../../../../utils/logging/logger.dart';

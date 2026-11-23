@@ -16,7 +16,6 @@ import '../models/session_list_entry.dart';
 import '../models/session_continue_overrides.dart';
 import '../models/member_instance.dart';
 import '../models/session_member_binding.dart';
-import '../models/team_config.dart';
 import '../services/io/filesystem.dart';
 import '../services/chat/launch/session/session_member_cli_locks.dart';
 import '../services/chat/session/session_team_counter.dart';

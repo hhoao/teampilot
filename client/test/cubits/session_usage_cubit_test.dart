@@ -6,7 +6,7 @@ import 'package:teampilot/cubits/session_usage_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_usage_dashboard.dart';
 import 'package:teampilot/models/session_usage_pricing.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/usage/session_usage_sync_service.dart';
 import 'package:teampilot/services/usage/usage_pricing_store.dart';
 import 'package:teampilot/services/usage/usage_store.dart';

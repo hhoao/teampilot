@@ -7,7 +7,7 @@ import 'package:teampilot/services/launch_profile/team/launch_profile_cubit_host
 import 'package:teampilot/cubits/launch_profile_state.dart';
 import 'package:teampilot/services/launch_profile/team/team_profile_provisioner.dart';
 import 'package:teampilot/services/launch_profile/team/team_resource_sync_service.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/mcp_repository.dart';
 import 'package:teampilot/repositories/plugin_repository.dart';

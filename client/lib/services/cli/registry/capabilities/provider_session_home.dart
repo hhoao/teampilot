@@ -3,6 +3,7 @@ import 'package:teampilot_common/teampilot_common.dart';
 
 import '../../../resource/providers/hook_library_contribution_provider.dart';
 import '../config_profile/config_profile_context.dart';
+import './provider_session_home.dart';
 
 /// Session-home materialization inputs, mirroring [ConfigProfileLaunchContext].
 class SessionHomeContext {

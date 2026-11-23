@@ -1,5 +1,4 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../models/team_config.dart';
 import 'expert_hub_catalog.dart';
 
 /// Resolves catalog experts into runtime [TeamMemberConfig] for connect/launch.

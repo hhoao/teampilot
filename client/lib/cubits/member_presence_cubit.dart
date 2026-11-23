@@ -12,7 +12,7 @@ import '../services/event/presence_event_bridge.dart';
 import '../services/team_config/runtime_roster_cache.dart';
 import '../models/app_session.dart';
 import '../models/member_presence.dart';
-import '../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../services/chat/runtime/member_presence_service.dart';
 import '../services/storage/home_storage.dart';
 import '../services/terminal/terminal_session.dart';

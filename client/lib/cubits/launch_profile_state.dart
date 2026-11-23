@@ -1,7 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:equatable/equatable.dart';
 
-import '../models/team_config.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 class LaunchProfileState extends Equatable {

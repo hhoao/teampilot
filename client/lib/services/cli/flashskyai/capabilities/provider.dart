@@ -10,7 +10,6 @@ import '../../../provider/cross_machine_credential_bridge.dart';
 import '../../../provider/workspace_trust_provisioner.dart';
 import '../../../storage/home_storage.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import '../../registry/capabilities/provider_capability.dart';
 import '../../registry/cli_tool_registry.dart';
 import '../../registry/config_profile/config_profile_context.dart';
 import '../../registry/hook/managed_hook_provisioner.dart';
@@ -22,6 +21,7 @@ import '../../../resource/providers/extension_hook_contribution_provider.dart';
 import '../../../resource/providers/hook_library_contribution_provider.dart';
 import '../../../resource/providers/managed_hook_contribution_provider.dart';
 import '../provider/flashskyai_live_import.dart';
+import '../../registry/capabilities/provider_session_home.dart';
 
 /// Flashskyai provider 全栈:目录/表单/模型/effort(无凭证概念)。
 final class FlashskyaiProviderCapability extends CatalogModelCapability

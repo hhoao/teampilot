@@ -4,7 +4,7 @@ import 'dart:io';
 
 import 'package:acpd/acpd.dart' as acpd;
 
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../utils/logging/logger_utils.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'acp_client_extensions.dart';

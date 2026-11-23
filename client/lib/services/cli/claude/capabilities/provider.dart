@@ -16,7 +16,6 @@ import '../../../catalog/catalog_mcp_policy.dart';
 import '../../../ssh/mcp/session_ssh_mcp_policy.dart';
 import '../../../io/filesystem.dart';
 import '../../../storage/home_storage.dart';
-import '../../registry/capabilities/provider_capability.dart';
 import '../../registry/cli_tool_registry.dart';
 import '../../registry/config_profile/config_profile_context.dart';
 import '../../registry/hook/managed_hook_provisioner.dart';
@@ -32,6 +31,7 @@ import '../provider/claude_live_import.dart';
 import '../provider/claude_provider_credentials_service.dart';
 import '../provider/claude_provider_form_section.dart';
 import '../provider/claude_provider_settings_resolver.dart';
+import '../../registry/capabilities/provider_session_home.dart';
 
 const _apiKeyFields = ['ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_API_KEY'];
 

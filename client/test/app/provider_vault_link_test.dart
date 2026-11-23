@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import '../../lib/services/vault/vault_ref.dart';
+import 'package:teampilot/services/vault/vault_ref.dart';
 
 void main() {
   test('parses vault entry links', () {

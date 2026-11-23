@@ -34,7 +34,6 @@ import '../../../services/cli/cursor/capabilities/skill.dart';
 import '../../../services/cli/cursor/capabilities/terminal_behavior.dart';
 import '../../../services/cli/cursor/capabilities/headless.dart';
 import '../../../services/cli/opencode/capabilities/provider.dart';
-import 'capabilities/provider_capability.dart';
 import 'capabilities/cli_session_capability.dart';
 import 'capabilities/plugin_capability.dart';
 import 'capabilities/workspace_base_info_capability.dart';

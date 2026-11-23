@@ -4,7 +4,7 @@ import '../../cubits/cli_presets_cubit.dart';
 import '../../cubits/launch_profile_cubit.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/automation.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Short subtitle for workspace sidebar rows and list grouping.
 String automationScopeSubtitle(

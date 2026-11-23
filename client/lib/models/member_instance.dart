@@ -1,5 +1,4 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'team_config.dart';
 
 /// A runtime instance (Pod) of a member [type] (Deployment). Holds no copy of
 /// the spec — it resolves prompt/playbook/model/cli through [type]. The single

@@ -7,7 +7,6 @@ import '../../cubits/layout_cubit.dart';
 import '../../services/launch_profile/team/launch_profile_selectors.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/layout_preferences.dart';
-import '../../models/team_config.dart';
 import '../../theme/workspace_surface_layers.dart';
 import '../../utils/ui/app_keys.dart';
 import '../../widgets/settings/workspace_pane_insets.dart';

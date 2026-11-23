@@ -9,7 +9,6 @@ import '../repositories/app_provider_repository.dart';
 import '../services/storage/home_storage.dart';
 import '../repositories/managed_provider_repository.dart';
 import '../services/provider/credential_binding.dart';
-import '../services/cli/registry/capabilities/provider_capability.dart';
 import '../services/cli/registry/agent_ports/app_agent_registry.dart';
 import '../services/cli/registry/cli_tool_registry.dart';
 import '../services/provider/credential_login_progress.dart';

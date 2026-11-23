@@ -1,5 +1,5 @@
 import 'package:teampilot_common/agent_id.dart';
-import '../../services/cli/registry/capabilities/provider_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/cli/registry/cli_tool_registry.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';

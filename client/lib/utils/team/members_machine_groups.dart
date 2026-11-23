@@ -1,6 +1,5 @@
-import '../../models/team_config.dart';
-import '../../models/workspace_topology.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../../models/workspace_topology.dart';
 
 class MembersMachineGroup {
   const MembersMachineGroup({required this.targetId, required this.members});

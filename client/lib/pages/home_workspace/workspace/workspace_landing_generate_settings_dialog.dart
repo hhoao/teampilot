@@ -10,7 +10,6 @@ import '../../../cubits/app_provider_cubit.dart';
 import '../../../l10n/l10n_extensions.dart';
 import '../../../models/ai_feature_setting.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../models/team_config.dart';
 import '../../../models/team_generation_settings.dart';
 import '../../../services/ai_generation/ai_feature_setting_resolver.dart';
 import '../../../services/cli/registry/cli_display_name.dart';

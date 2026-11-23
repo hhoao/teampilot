@@ -4,7 +4,7 @@ import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../models/app_session.dart';
-import '../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../models/workspace_launch_context.dart';
 import '../services/chat/conversation/history/ai_history_loader.dart';
 import '../services/chat/conversation/history/ai_history_pending_text.dart';

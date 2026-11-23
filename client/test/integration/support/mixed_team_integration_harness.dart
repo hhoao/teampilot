@@ -8,7 +8,6 @@ import 'package:mock_model_gateway/server.dart';
 import 'package:mock_model_gateway/wire/anthropic_messages_adapter.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';

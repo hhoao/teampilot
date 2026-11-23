@@ -2,7 +2,7 @@ import 'package:teampilot_common/agent_id.dart';
 import '../../../models/app_session.dart';
 import '../../../models/simple_launch_identity.dart';
 import '../../../models/session_continue_overrides.dart';
-import '../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Disk-write parameters for a session that is already surfaced in the UI.
 class SessionPersistParams {

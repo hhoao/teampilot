@@ -1,6 +1,5 @@
 import '../../../../models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../../models/team_config.dart';
 import '../../../cli/preset_resolver.dart';
 import '../../../cli/registry/capabilities/cli_session_capability.dart';
 import '../../../cli/registry/capabilities/workspace_base_info_capability.dart';

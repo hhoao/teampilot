@@ -15,7 +15,7 @@ import 'package:teampilot/services/chat/session/chat_tab_info.dart';
 import 'package:teampilot/services/chat/runtime/session_activity_aggregator.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_activity.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/session/session_working_resolver.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
 

@@ -9,7 +9,7 @@ import '../models/app_session.dart';
 import '../models/cursor_usage_account.dart';
 import '../models/session_usage_dashboard.dart';
 import '../models/session_usage_pricing.dart';
-import '../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../services/usage/session_usage_sync_service.dart';
 import '../services/usage/usage_dashboard_engine.dart';
 import '../services/usage/usage_data_worker.dart';

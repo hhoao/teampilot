@@ -3,13 +3,12 @@ import 'dart:async';
 import '../../../models/app_session.dart';
 import '../../../models/landing_launch_context.dart';
 import '../../../models/simple_launch_identity.dart';
-import '../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/workspace.dart';
 import '../../../repositories/session_repository.dart';
 import '../../chat/conversation/prompt_delivery/prompt_delivery.dart';
 import '../../chat/team_generation/team_generation_session_port.dart';
 import '../../../utils/logging/logger.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../cubits/chat_cubit.dart';
 import '../../../cubits/workbench/workbench_cubit.dart';
 

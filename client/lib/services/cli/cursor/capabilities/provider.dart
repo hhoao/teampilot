@@ -9,7 +9,6 @@ import '../../../provider/workspace_trust_provisioner.dart';
 import '../../../io/filesystem.dart';
 import '../../../storage/home_storage.dart';
 import '../../registry/capabilities/cli_session_capability.dart';
-import '../../registry/capabilities/provider_capability.dart';
 import '../../registry/cli_tool_registry.dart';
 import '../../../resource/providers/runtime_event_hook_contribution_provider.dart';
 import '../../../resource/providers/endpoint_hook_contribution_provider.dart';
@@ -20,6 +19,7 @@ import '../provider/cursor_home_provisioner.dart';
 import '../provider/cursor_live_import.dart';
 import '../provider/cursor_provider_credentials_service.dart';
 import '../provider/cursor_workspace_trust_provisioner.dart';
+import '../../registry/capabilities/provider_session_home.dart';
 
 /// Live `cursor-agent models` catalog (cached per provider account).
 final class CursorAgentCatalogSource implements ModelCatalogSource {

@@ -1,11 +1,10 @@
 import 'dart:async';
 
 import '../../../cubits/session/acp/acp_chat_runtime_cubit.dart';
-import '../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'pty/terminal_reclaim_policy.dart';
 import '../../terminal/terminal_session.dart';
 import '../../../utils/logging/logger.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../session/chat_tab_store.dart';
 import '../session/chat_tab.dart';
 import '../session/session_workbench_view.dart';

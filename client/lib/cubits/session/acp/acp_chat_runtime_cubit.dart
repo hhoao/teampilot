@@ -8,9 +8,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../models/team_config.dart';
-import '../../../services/acp/acp_agent_session_store.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../../../services/acp/acp_agent_session_store.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import '../../../services/acp/acp_chat_extension_fold.dart';
 import '../../../services/acp/acp_chat_strings.dart';

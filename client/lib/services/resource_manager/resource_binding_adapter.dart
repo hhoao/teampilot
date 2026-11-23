@@ -2,7 +2,7 @@ import '../chat/session/chat_tab.dart';
 import '../../cubits/session/acp/acp_chat_runtime_cubit.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/git_worktree.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/workspace.dart';
 import '../../utils/session/session_display_title.dart';
 import '../terminal/workspace_terminal_registry.dart';

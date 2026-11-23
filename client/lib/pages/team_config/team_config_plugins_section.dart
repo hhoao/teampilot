@@ -7,7 +7,6 @@ import '../../cubits/plugin_cubit.dart';
 import '../../cubits/launch_profile_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../models/team_config.dart';
 import '../../services/cli/registry/cli_tool_registry_scope.dart';
 import '../../utils/github/github_source_url.dart';
 import '../../widgets/github_details_button.dart';

@@ -2,7 +2,7 @@ import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/app/session_usage_services.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import 'package:teampilot/services/usage/usage_data_worker.dart';

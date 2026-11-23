@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import '../../models/ai_feature_setting.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../storage/home_storage.dart';
 import 'headless_ai_service.dart' show HeadlessAiService;
 import 'team_config_draft.dart';

@@ -7,7 +7,6 @@ import 'package:flutter/foundation.dart';
 import 'agent_identity.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../services/cli/registry/cli_tool_registry.dart';
-import 'team_config.dart';
 
 const kDefaultMinimumGeneratedTeamMembers = 3;
 

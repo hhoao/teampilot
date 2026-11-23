@@ -1,7 +1,6 @@
 import '../../../../cubits/expert_hub_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/landing_launch_context.dart';
-import '../../../../models/team_config.dart';
 import '../../../expert_hub/expert_landing_preflight.dart';
 import '../../../expert_hub/expert_member_resolver.dart';
 import '../../launch/staging/layered_config_bundle.dart';

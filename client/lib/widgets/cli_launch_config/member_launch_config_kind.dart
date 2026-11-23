@@ -1,4 +1,4 @@
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// High-level member launch configuration mode (maps to [MemberLaunchMode]).
 enum MemberLaunchConfigKind { inheritTeam, preset, custom }

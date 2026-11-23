@@ -3,7 +3,6 @@ import 'package:teampilot_common/teampilot_common.dart';
 export 'package:teampilot_common/teampilot_common.dart'
     show kBuiltinTeamHubKeyPrefix;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../models/team_config.dart';
 
 /// Canonical key prefix for templates shipped inside TeamPilot (not from a
 /// remote TeamHub registry).

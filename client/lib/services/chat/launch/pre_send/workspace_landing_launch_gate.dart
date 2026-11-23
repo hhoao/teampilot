@@ -3,7 +3,6 @@ import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/cli_binary_kind.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/landing_launch_context.dart';
-import '../../../../models/team_config.dart';
 import '../../../../models/workspace.dart';
 import '../../../../models/workspace_topology.dart';
 import '../../../../utils/workspace/landing_draft_resolver.dart';

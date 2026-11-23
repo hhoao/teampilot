@@ -3,7 +3,6 @@ import '../../../../models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/session_continue_overrides.dart';
 import '../../../../models/session_member_binding.dart';
-import '../../../../models/team_config.dart';
 import '../../../cli/preset_resolver.dart';
 
 /// Snapshots resolved launch config per session member binding at create time.
