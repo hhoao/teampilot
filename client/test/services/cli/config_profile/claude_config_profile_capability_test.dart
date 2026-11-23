@@ -9,6 +9,7 @@ import 'package:teampilot/models/member_instance.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/cli/preset_resolver.dart';
 import 'package:teampilot/services/cli/claude/capabilities/provider.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
@@ -28,7 +29,7 @@ HomeStorage _homeStorageFor(String basePath, Filesystem fs, {String? home}) =>
 void main() {
   setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
   Future<SessionHomeContribution> contribute(
-    ClaudeProviderCapability capability,
+    ClaudeProviderHost capability,
     ConfigProfileLaunchContext ctx,
   ) => capability.materializeSessionHome(
     sessionHomeContextFromLaunch(ctx, const AgentId('claude')),
@@ -58,7 +59,7 @@ void main() {
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
     );
-    final capability = ClaudeProviderCapability(
+    final capability = ClaudeProviderHost(
       storage: _homeStorageFor(base.path, fs),
     );
     const member = TeamMemberConfig(id: 'm1', name: 'Member', model: 'test');
@@ -114,7 +115,7 @@ void main() {
         fs: fs,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       );
-      final capability = ClaudeProviderCapability(
+      final capability = ClaudeProviderHost(
         storage: _homeStorageFor(base.path, fs),
       );
       const launched = TeamMemberConfig(
@@ -197,7 +198,7 @@ void main() {
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
     );
-    final capability = ClaudeProviderCapability(
+    final capability = ClaudeProviderHost(
       storage: _homeStorageFor(base.path, fs),
     );
     const member = TeamMemberConfig(id: 'm1', name: 'Member', model: 'test');
@@ -324,7 +325,7 @@ void main() {
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
     );
-    final capability = ClaudeProviderCapability(
+    final capability = ClaudeProviderHost(
       storage: _homeStorageFor(base.path, fs),
     );
     final repository = AppProviderRepository(
@@ -429,7 +430,7 @@ void main() {
         home: home,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       );
-      final capability = ClaudeProviderCapability(
+      final capability = ClaudeProviderHost(
         storage: _homeStorageFor(base.path, fs, home: home),
       );
       final repository = AppProviderRepository(
@@ -532,7 +533,7 @@ void main() {
         home: home,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       );
-      final capability = ClaudeProviderCapability(
+      final capability = ClaudeProviderHost(
         storage: _homeStorageFor(base.path, fs, home: home),
       );
       final repository = AppProviderRepository(
@@ -812,7 +813,7 @@ void main() {
         );
         final override = launchMembers.firstWhere((m) => m.id == 'override');
 
-        final capability = ClaudeProviderCapability(
+        final capability = ClaudeProviderHost(
           storage: _homeStorageFor(base.path, fs),
         );
         const sessionId = 'session-member-preset';
@@ -882,7 +883,7 @@ void main() {
           }
         });
 
-        final capability = ClaudeProviderCapability(storage: fixture.storage);
+        final capability = ClaudeProviderHost(storage: fixture.storage);
         const sessionId = 'session-preset-roster';
         final lead = fixture.launchMembers.firstWhere(
           (m) => m.id == 'team-lead',
@@ -934,7 +935,7 @@ void main() {
           }
         });
 
-        final capability = ClaudeProviderCapability(storage: fixture.storage);
+        final capability = ClaudeProviderHost(storage: fixture.storage);
         const sessionId = 'session-preset-seq';
         final dev0 = fixture.launchMembers.firstWhere(
           (m) => m.id == 'developer-0',

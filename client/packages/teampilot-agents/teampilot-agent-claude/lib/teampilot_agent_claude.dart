@@ -29,4 +29,5 @@ export 'src/capabilities/session_selection_launch.dart';
 export 'src/capabilities/permission_launch.dart';
 export 'src/claude_cli_tool.dart';
 export 'src/capabilities/plugin.dart';
+export 'src/provider/claude_provider.dart';
 export 'src/provider/claude_provider_settings_resolver.dart';

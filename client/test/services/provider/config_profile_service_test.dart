@@ -1352,7 +1352,7 @@ base_url = "https://api.example.com/v1"
 
       const member = TeamMemberConfig(id: 'm1', name: 'Member', model: 'test');
       final capabilityFs = LocalFilesystem();
-      await ClaudeProviderCapability(
+      await ClaudeProviderHost(
         storage: HomeStorage.forTesting(
           filesystem: capabilityFs,
           paths: AppPaths(base.path),

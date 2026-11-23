@@ -1,38 +1,37 @@
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 
-import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/widgets.dart';
-
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_common/teampilot_common.dart';
+
 import '../../../../repositories/cli_presets_repository.dart';
 import '../../../../utils/logging/logger.dart';
-import '../../../provider/credential_binding.dart';
-import '../../../provider/api_model_catalog_service.dart';
-import '../../../provider/cross_machine_credential_bridge.dart';
-import '../../../provider/provider_catalog_access.dart';
-import '../../../provider/workspace_trust_provisioner.dart';
 import '../../../catalog/catalog_mcp_policy.dart';
 import '../../../io/filesystem.dart';
-import '../../../storage/home_storage.dart';
-import '../../registry/cli_tool_registry.dart';
-import '../../registry/config_profile/config_profile_context.dart';
-import '../../registry/prompt/prompt_hub_service.dart';
+import '../../../provider/api_model_catalog_service.dart';
+import '../../../provider/cross_machine_credential_bridge.dart';
+import '../../../provider/credential_binding.dart';
+import '../../../provider/provider_catalog_access.dart';
+import '../../../provider/workspace_trust_provisioner.dart';
+import '../../../resource/providers/bus_awareness_hook_contribution_provider.dart';
+import '../../../resource/providers/endpoint_hook_contribution_provider.dart';
 import '../../../resource/providers/extension_hook_contribution_provider.dart';
 import '../../../resource/providers/hook_library_contribution_provider.dart';
 import '../../../resource/providers/managed_hook_contribution_provider.dart';
 import '../../../resource/providers/runtime_event_hook_contribution_provider.dart';
-import '../../../resource/providers/endpoint_hook_contribution_provider.dart';
-import '../../../resource/providers/bus_awareness_hook_contribution_provider.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import '../../../storage/home_storage.dart';
+import '../../registry/capabilities/provider_session_home.dart';
+import '../../registry/cli_tool_registry.dart';
+import '../../registry/config_profile/config_profile_context.dart';
+import '../../registry/prompt/prompt_hub_service.dart';
 import '../provider/claude_live_import.dart';
 import '../provider/claude_provider_credentials_service.dart';
 import '../provider/claude_provider_form_section.dart';
-import '../../registry/capabilities/provider_session_home.dart';
 
-const _apiKeyFields = ['ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_API_KEY'];
-
-/// Claude's built-in official aliases + frontier model ids.
+/// Claude's live catalog: API-key rows use the `/models` cache, linked
+/// accounts use the OAuth token; the static package catalog is the fallback.
 final class ClaudeCatalogSource implements ModelCatalogSource {
   const ClaudeCatalogSource(this._modelsService);
 
@@ -60,13 +59,11 @@ final class ClaudeCatalogSource implements ModelCatalogSource {
   }
 }
 
-/// Claude provider 全栈:目录/表单/模型/凭证/effort/home 材料化。
-final class ClaudeProviderCapability extends CatalogModelCapability
-    implements
-        ProviderCapability,
-        SessionHomeMaterializer,
-        RefreshableProviderModelCapability {
-  const ClaudeProviderCapability({
+/// Host side of the Claude provider: live import, live catalogs, credential
+/// actions, the provider form fields, and session-home materialization.
+final class ClaudeProviderHost extends ClaudeProviderCapability
+    implements SessionHomeMaterializer {
+  ClaudeProviderHost({
     ApiModelCatalogService? modelsService,
     ClaudeProviderCredentialsService? credentials,
     this.storage,
@@ -81,92 +78,20 @@ final class ClaudeProviderCapability extends CatalogModelCapability
   /// `const`-constructed capabilities outside the registry (tests).
   final HomeStorage? storage;
 
+  static const toolId = ClaudeProviderCapability.toolId;
+  static const metadataFileName = ClaudeProviderCapability.metadataFileName;
+  static const settingsFileEnvKey = ClaudeProviderCapability.settingsFileEnvKey;
+  static const busToolTimeoutMs = ClaudeProviderCapability.busToolTimeoutMs;
+  static const defaultMetadata = ClaudeProviderCapability.defaultMetadata;
+  static const defaultProjectConfig =
+      ClaudeProviderCapability.defaultProjectConfig;
+
   ClaudeProviderCredentialsService? get _service => _credentials;
-
-  // ---- ProviderCatalogCapability ----
-  @override
-  AgentIdentityRef get catalogCli => const AgentId('claude');
-
-  @override
-  String? get defaultOfficialProviderId => null;
 
   @override
   Future<ProviderCatalogSnapshot> loadFromLiveSources(
     ProviderCatalogLoadContext context,
   ) => ClaudeLiveImport.loadSnapshot(context);
-
-  // ---- ProviderDisplayCapability ----
-  @override
-  bool get hasModelPanel => false;
-  @override
-  bool get showModelCount => false;
-  @override
-  bool get supportsDelegate => true;
-  @override
-  bool get supportsOAuthCredentials => true;
-  @override
-  bool get usesLlmConfigJsonPreview => false;
-
-  // ---- ProviderFormCapability ----
-  @override
-  List<AppProviderPreset> get presets => ClaudeProviderPresets.all;
-
-  @override
-  Map<String, Object?> defaultConfig() => {'env': <String, Object?>{}};
-
-  @override
-  String defaultApiKeyField() => 'ANTHROPIC_AUTH_TOKEN';
-
-  @override
-  String normalizeApiKeyField(String? raw) {
-    final value = raw?.trim() ?? '';
-    return _apiKeyFields.contains(value) ? value : defaultApiKeyField();
-  }
-
-  @override
-  Map<String, Object?> configForCliSwitch() => defaultConfig();
-
-  @override
-  Map<String, Object?> extraFromExisting(AppProviderConfig? existing) {
-    final config = existing?.config ?? defaultConfig();
-    return _extraFromConfig(config);
-  }
-
-  @override
-  Map<String, Object?> extraFromPreset(AppProviderPreset preset) =>
-      _extraFromConfig(preset.template.config);
-
-  @override
-  Map<String, Object?> buildConfig(ProviderFormInput input) {
-    // Endpoint, credential field, and model live on the canonical top-level
-    // fields (baseUrl / apiKeyField / defaultModel) and are materialized at
-    // launch — the form never freezes derived env into the record here.
-    return Map<String, Object?>.from(input.config);
-  }
-
-  @override
-  Widget buildExtraSection(
-    BuildContext context,
-    ProviderFormSectionProps props,
-  ) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const SizedBox(height: 16),
-        ClaudeProviderFormSection(
-          apiKeyField: props.apiKeyField,
-          onApiKeyFieldChanged: props.onApiKeyFieldChanged,
-        ),
-      ],
-    );
-  }
-
-  Map<String, Object?> _extraFromConfig(Map<String, Object?> config) =>
-      const {};
-
-  // ---- ProviderModelCapability ----
-  @override
-  bool get supportsModelTiers => true;
 
   @override
   List<ModelCatalogSource> get catalogSources => [
@@ -174,33 +99,8 @@ final class ClaudeProviderCapability extends CatalogModelCapability
   ];
 
   @override
-  ProviderModelPickerMode pickerMode(AppProviderConfig provider) {
-    if (provider.cli != AgentId('claude')) {
-      return ProviderModelPickerMode.hidden;
-    }
-    return ProviderModelPickerMode.catalogWithCustomEntry;
-  }
-
-  @override
-  String defaultModel({
-    required AppProviderConfig? provider,
-    required String providerId,
-  }) {
-    if (provider != null && isOfficialClaudeProvider(provider)) {
-      final fromProvider = provider.defaultModel.trim();
-      if (fromProvider.isNotEmpty) return fromProvider;
-      return ClaudeModelCatalog.defaultOfficialAlias;
-    }
-    return resolveDefaultProviderModel(
-      this,
-      provider: provider,
-      providerId: providerId,
-    );
-  }
-
-  @override
   Listenable get catalogUpdates =>
-      _modelsService?.catalogUpdates ?? _emptyCatalogUpdates;
+      _modelsService?.catalogUpdates ?? _noopCatalogUpdates;
 
   @override
   Future<void> refreshModelCatalog({
@@ -228,36 +128,6 @@ final class ClaudeProviderCapability extends CatalogModelCapability
       accessToken: accessToken,
       forceRefresh: forceRefresh,
     );
-  }
-
-  // ---- ProviderCredentialCapability + CredentialBindingCapability ----
-  @override
-  bool appliesTo(AppProviderConfig provider) =>
-      isOfficialClaudeProvider(provider);
-
-  @override
-  bool hidesApiKeyFields(AppProviderConfig provider) => appliesTo(provider);
-
-  @override
-  List<ProviderCredentialActionSpec> actionsFor(AppProviderConfig provider) {
-    if (!appliesTo(provider)) return const [];
-    return const [
-      ProviderCredentialActionSpec(
-        kind: ProviderCredentialActionKind.login,
-        primary: true,
-        showWhenReady: false,
-      ),
-      ProviderCredentialActionSpec(
-        kind: ProviderCredentialActionKind.importGlobal,
-      ),
-      ProviderCredentialActionSpec(
-        kind: ProviderCredentialActionKind.importFile,
-      ),
-      ProviderCredentialActionSpec(
-        kind: ProviderCredentialActionKind.revoke,
-        showWhenReady: true,
-      ),
-    ];
   }
 
   @override
@@ -326,22 +196,6 @@ final class ClaudeProviderCapability extends CatalogModelCapability
   }
 
   @override
-  bool get supportsCredentialBinding => true;
-
-  @override
-  CredentialBindingKind defaultBinding(AppProviderConfig provider) =>
-      isOfficialClaudeProvider(provider)
-      ? CredentialBindingKind.linked
-      : CredentialBindingKind.isolated;
-
-  @override
-  Map<String, Object?> withBinding(
-    Map<String, Object?> config,
-    CredentialBindingKind binding,
-  ) => withCredentialBinding(config, binding);
-
-  // ---- CredentialExportCapability ----
-  @override
   Future<CredentialFile?> exportCredential({
     required AgentWritableFileSystem fs,
     required String basePath,
@@ -369,66 +223,24 @@ final class ClaudeProviderCapability extends CatalogModelCapability
     );
   }
 
-  // ---- CliEffortCapability ----
   @override
-  EffortPickerPlacement teamPickerPlacement() => EffortPickerPlacement.team;
+  Widget buildExtraSection(
+    BuildContext context,
+    ProviderFormSectionProps props,
+  ) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SizedBox(height: 16),
+        ClaudeProviderFormSection(
+          apiKeyField: props.apiKeyField,
+          onApiKeyFieldChanged: props.onApiKeyFieldChanged,
+        ),
+      ],
+    );
+  }
 
-  @override
-  EffortPickerPlacement memberPickerPlacement({AppProviderConfig? provider}) =>
-      EffortPickerPlacement.member;
-
-  @override
-  EffortPickerPlacement providerPickerPlacement(AppProviderConfig provider) =>
-      EffortPickerPlacement.hidden;
-
-  @override
-  bool isApplicable({required String model}) =>
-      ClaudeEffortCatalog.modelSupportsEffort(model);
-
-  @override
-  List<String> effortCandidates({
-    required String model,
-    AppProviderConfig? provider,
-  }) => ClaudeEffortCatalog.levelsForModel(model);
-
-  @override
-  String defaultEffort({required String model, AppProviderConfig? provider}) =>
-      ClaudeEffortCatalog.defaultLevel;
-
-  // ---- Session-home materialization (formerly ClaudeConfigProfileCapability) ----
-
-  static const toolId = 'claude';
-  static const metadataFileName = '.claude.json';
-  static const settingsFileEnvKey = 'TEAMPILOT_CLAUDE_SETTINGS_FILE';
-
-  @override
-  String? get launchSettingsFileEnvKey => settingsFileEnvKey;
-
-  /// MCP 工具调用超时(毫秒)。team-bus 的 `wait_for_message` 是长阻塞工具,
-  /// claude 默认的工具超时会在几分钟后掐断它(progress notification 不续命,
-  /// 见 MCP SDK `resetTimeoutOnProgress` 默认 false)。设大到 24h 让 claude 不
-  /// 主动超时,对齐 codex 的 `tool_timeout_sec`(那边单位是秒:86400)。
-  static const busToolTimeoutMs = 86400000; // 24h，单位 ms
-
-  static const defaultMetadata = <String, Object?>{
-    'hasCompletedOnboarding': true,
-    // Follow the embedded terminal's light/dark instead of Claude's built-in
-    // 'dark' default, so a session is themed out of the box (no `/theme`). The
-    // CLI resolves 'auto' from the COLORFGBG we inject at launch
-    // (see PtyLaunchEnvironment.applyColorScheme). Seed-only: a later user
-    // `/theme` choice is written to the file and wins via `{...defaults, ...existing}`.
-    'theme': 'auto',
-  };
-
-  static const defaultProjectConfig = <String, Object?>{
-    'hasTrustDialogAccepted': true,
-    'hasCompletedProjectOnboarding': true,
-    'projectOnboardingSeenCount': 1,
-    'hasClaudeMdExternalIncludesApproved': true,
-    'hasClaudeMdExternalIncludesWarningShown': true,
-    'allowedTools': <Object?>[],
-    'mcpServers': <String, Object?>{},
-  };
+  // ---- Session-home materialization ----
 
   static String sessionMetadataFile(
     ConfigProfileDelegate delegate,
@@ -788,7 +600,7 @@ final class ClaudeProviderCapability extends CatalogModelCapability
 
   HomeStorage _missingHomeStorage() {
     throw StateError(
-      'ClaudeProviderCapability was constructed without HomeStorage; storage use requires the '
+      'ClaudeProviderHost was constructed without HomeStorage; storage use requires the '
       'registry configured with CliBootstrap(storage: …).',
     );
   }
@@ -1422,37 +1234,6 @@ final class ClaudeProviderCapability extends CatalogModelCapability
     return settings;
   }
 
-  /// Matches Claude Code `normalizeApiKeyForConfig` (last 20 chars).
-  static String normalizeCustomApiKeySuffix(String apiKey) {
-    final trimmed = apiKey.trim();
-    if (trimmed.isEmpty) return '';
-    if (trimmed.length <= 20) return trimmed;
-    return trimmed.substring(trimmed.length - 20);
-  }
-
-  static Map<String, Object?> mergeApprovedCustomApiKeyMetadata(
-    Map<String, Object?> metadata,
-    String apiKey,
-  ) {
-    final suffix = normalizeCustomApiKeySuffix(apiKey);
-    if (suffix.isEmpty) return metadata;
-
-    final responses = Map<String, Object?>.from(
-      (metadata['customApiKeyResponses'] as Map?)?.cast<String, Object?>() ??
-          const {},
-    );
-    final approved = List<Object?>.from(
-      (responses['approved'] as List?) ?? const <Object?>[],
-    );
-    if (!approved.contains(suffix)) {
-      approved.add(suffix);
-    }
-    responses['approved'] = approved;
-    responses.putIfAbsent('rejected', () => <Object?>[]);
-
-    return {...metadata, 'customApiKeyResponses': responses};
-  }
-
   static String _apiKeyFromClaudeProviderSettings(
     Map<String, Object?>? providerSettings,
   ) {
@@ -1481,7 +1262,10 @@ final class ClaudeProviderCapability extends CatalogModelCapability
       metadataPath,
       defaultMetadata,
     );
-    final merged = mergeApprovedCustomApiKeyMetadata(existing, apiKey);
+    final merged = ClaudeProviderCapability.mergeApprovedCustomApiKeyMetadata(
+      existing,
+      apiKey,
+    );
     await delegate.writeJsonIfChanged(metadataPath, merged);
   }
 }
@@ -1516,9 +1300,9 @@ void _logClaudeContributeLaunchStep(
   );
 }
 
-final _emptyCatalogUpdates = _EmptyListenable();
+final _noopCatalogUpdates = _NoopListenable();
 
-final class _EmptyListenable implements Listenable {
+final class _NoopListenable implements Listenable {
   @override
   void addListener(VoidCallback listener) {}
 

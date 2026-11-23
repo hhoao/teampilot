@@ -87,7 +87,7 @@ void registerBuiltInCliTools(
     ),
   );
   registry.decorate(const AgentId('claude'), [
-    ClaudeProviderCapability(
+    ClaudeProviderHost(
       modelsService: claudeEntry?.modelsService,
       credentials: claudeEntry?.credentialsService,
       storage: homeStorage,
@@ -118,10 +118,7 @@ void registerBuiltInCliTools(
           : CodexModelsService(storage: homeStorage),
       storage: homeStorage,
     ),
-    CodexHeadlessCapability(
-      storage: homeStorage,
-      providerCatalog: catalog,
-    ),
+    CodexHeadlessCapability(storage: homeStorage, providerCatalog: catalog),
     const DefaultMemberConfigInspection(),
     const CodexMcpCapability(),
     const DefaultAcpSettingsCapability(
@@ -136,10 +133,7 @@ void registerBuiltInCliTools(
       modelsService: opencodeEntry?.modelsService,
       storage: homeStorage,
     ),
-    OpencodeHeadlessCapability(
-      storage: homeStorage,
-      providerCatalog: catalog,
-    ),
+    OpencodeHeadlessCapability(storage: homeStorage, providerCatalog: catalog),
     const OpencodeHookWriter(),
     const DefaultMemberConfigInspection(),
     const DefaultAcpSettingsCapability(),
@@ -152,10 +146,7 @@ void registerBuiltInCliTools(
       storage: homeStorage,
     ),
     CursorSessionLifecycleCapability(storage: homeStorage),
-    CursorHeadlessCapability(
-      storage: homeStorage,
-      providerCatalog: catalog,
-    ),
+    CursorHeadlessCapability(storage: homeStorage, providerCatalog: catalog),
     const CursorTerminalBehavior(),
     const DefaultMemberConfigInspection(),
     const DefaultAcpSettingsCapability(),
