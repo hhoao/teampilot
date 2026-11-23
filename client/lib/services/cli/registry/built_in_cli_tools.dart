@@ -17,9 +17,7 @@ import '../../../services/cli/flashskyai/capabilities/headless.dart';
 import '../../../services/cli/flashskyai/capabilities/provider.dart';
 import '../claude/capabilities/mcp.dart';
 import '../../../services/cli/opencode/capabilities/headless.dart';
-import '../../../services/cli/opencode/capabilities/mcp.dart';
 import '../../../services/cli/opencode/capabilities/opencode_hook_writer.dart';
-import '../../../services/cli/opencode/capabilities/plugin.dart';
 import '../../../services/cli/opencode/opencode_bootstrap_entry.dart';
 import 'capabilities/acp_settings_capability.dart';
 import 'capabilities/member_config_inspection_capability.dart';
@@ -146,9 +144,7 @@ void registerBuiltInCliTools(
       storage: homeStorage,
       providerCatalog: catalog,
     ),
-    const OpencodeMcpCapability(),
     const OpencodeHookWriter(),
-    const OpencodePluginCapability(),
     const DefaultMemberConfigInspection(),
     const DefaultAcpSettingsCapability(),
   ]);

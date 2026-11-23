@@ -1,11 +1,9 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+import '../opencode_config.dart';
 import 'dart:convert';
 
-import '../../../io/filesystem.dart';
-import '../../registry/capabilities/plugin_capability.dart';
-import '../../registry/cli_tool_registry.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import '../provider/opencode_shared_plugin_deps.dart';
+import '../opencode_shared_plugin_deps.dart';
 import 'mcp.dart';
 
 /// Materializes plugin bundles for opencode:
@@ -46,15 +44,7 @@ final class OpencodePluginCapability implements PluginCapability {
     final poolStat = await ctx.fs.stat(ctx.bundlePoolDir);
     if (!poolStat.isDirectory) return;
 
-    final skill = CliToolRegistry.builtIn().capability<SkillCapability>(
-      ctx.tool,
-    );
-    if (skill == null) return;
-
-    final skillRoot = ctx.fs.pathContext.join(
-      ctx.configDir,
-      skill.skillsSubdir,
-    );
+    final skillRoot = ctx.fs.pathContext.join(ctx.configDir, 'skills');
     final agentRoot = ctx.fs.pathContext.join(ctx.configDir, agentSubdir);
     final pluginEntries = <String>[];
 
@@ -83,7 +73,7 @@ final class OpencodePluginCapability implements PluginCapability {
 
     if (ctx.assembledMcpServers.isNotEmpty) {
       await const OpencodeMcpCapability().write(
-        fs: ctx.fs as Filesystem,
+        fs: ctx.fs,
         configDir: ctx.configDir,
         servers: ctx.assembledMcpServers,
       );
@@ -110,7 +100,7 @@ final class OpencodePluginCapability implements PluginCapability {
     final homeLayout = RuntimeLayout(teampilotRoot: homeRoot, fs: homeFs);
     await OpencodeSharedPluginDeps(
       layout: homeLayout,
-      fs: homeFs as Filesystem,
+      fs: homeFs,
     ).ensureSharedInstalled();
   }
 

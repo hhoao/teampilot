@@ -17,7 +17,6 @@ import '../../registry/prompt/prompt_hub_service.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/opencode_live_import.dart';
 import '../provider/opencode_models_service.dart';
-import '../provider/opencode_shared_plugin_deps.dart';
 import '../../../resource/providers/hook_library_contribution_provider.dart';
 import '../../../resource/providers/runtime_event_hook_contribution_provider.dart';
 import 'awareness_plugin.dart';

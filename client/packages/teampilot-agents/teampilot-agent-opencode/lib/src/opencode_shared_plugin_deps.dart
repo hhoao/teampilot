@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../io/filesystem.dart';
 
 typedef OpencodePluginVersionResolver = Future<String?> Function();
 typedef OpencodeNpmInstall = Future<int> Function(String cwd);
@@ -26,7 +25,7 @@ final class OpencodeSharedPluginDeps {
        _runner = processRunner ?? cliToolDefaultProcessRun;
 
   final RuntimeLayout layout;
-  final Filesystem fs;
+  final AgentWritableFileSystem fs;
   final OpencodePluginVersionResolver? _resolvePluginVersion;
   final OpencodeNpmInstall? _npmInstall;
   final ProcessRunner _runner;

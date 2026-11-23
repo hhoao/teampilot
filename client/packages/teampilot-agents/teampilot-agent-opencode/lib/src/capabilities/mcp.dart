@@ -4,14 +4,14 @@ import 'package:teampilot_agent_api/ports.dart';
 
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'provider.dart';
+
+import '../opencode_config.dart';
 
 /// Merges MCP servers into `<configDir>/opencode.json` `mcp.servers`.
 final class OpencodeMcpCapability implements McpCapability {
   const OpencodeMcpCapability();
 
-  static const configFileName =
-      OpencodeProviderCapability.opencodeConfigFileName;
+  static const configFileName = 'opencode.json';
 
   @override
   Future<void> write({
