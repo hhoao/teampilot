@@ -33,3 +33,4 @@ export 'src/codex_cli_tool.dart';
 export 'src/codex_native_plugin_source.dart';
 export 'src/capabilities/plugin.dart';
 export 'src/capabilities/skill.dart';
+export 'src/provider/codex_models_service.dart';

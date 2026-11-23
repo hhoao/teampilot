@@ -1,5 +1,5 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/qoder/provider/qoder_models_service.dart';
 
 void main() {
   test('parses account models and the current model id', () {

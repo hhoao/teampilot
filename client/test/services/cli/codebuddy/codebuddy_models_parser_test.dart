@@ -1,5 +1,5 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/codebuddy/provider/codebuddy_models_service.dart';
 
 void main() {
   test('parses session/new models into ids, names and effort levels', () {

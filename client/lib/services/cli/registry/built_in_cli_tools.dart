@@ -11,7 +11,6 @@ import '../../../services/cli/codex/codex_bootstrap_entry.dart';
 import '../../../services/cli/codex/capabilities/acp_adapter_installer.dart';
 import '../../../services/cli/codex/capabilities/headless.dart';
 import '../../../services/cli/codex/capabilities/mcp.dart';
-import '../../../services/cli/codex/provider/codex_models_service.dart';
 import '../../../services/cli/cursor/cursor_bootstrap_entry.dart';
 import '../../../services/cli/flashskyai/capabilities/headless.dart';
 import '../../../services/cli/flashskyai/capabilities/provider.dart';
@@ -36,16 +35,13 @@ import 'cli_tool_registry.dart';
 import '../antigravity/antigravity_bootstrap_entry.dart';
 import '../antigravity/capabilities/acp_settings.dart';
 import '../antigravity/capabilities/provider.dart';
-import '../antigravity/provider/antigravity_models_service.dart';
 import '../codebuddy/capabilities/provider.dart';
-import '../codebuddy/provider/codebuddy_models_service.dart';
 import '../gemini/capabilities/provider_session_home.dart';
 import '../grok/capabilities/headless.dart';
 import '../grok/capabilities/provider.dart';
 import '../grok/grok_bootstrap_entry.dart';
 import '../qoder/capabilities/headless.dart';
 import '../qoder/capabilities/provider.dart';
-import '../qoder/provider/qoder_models_service.dart';
 
 void registerBuiltInCliTools(
   CliToolRegistry registry, {

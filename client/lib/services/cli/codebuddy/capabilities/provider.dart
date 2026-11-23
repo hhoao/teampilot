@@ -12,7 +12,6 @@ import '../../../../repositories/app_provider_repository.dart';
 import '../../registry/config_profile/config_profile_context.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/codebuddy_login_dialog.dart';
-import '../provider/codebuddy_models_service.dart';
 import '../../registry/capabilities/provider_session_home.dart';
 
 /// Built-in CodeBuddy model ids (the CLI's own account catalog snapshot,

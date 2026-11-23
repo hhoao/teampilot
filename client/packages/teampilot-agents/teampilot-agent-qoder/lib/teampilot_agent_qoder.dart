@@ -17,3 +17,4 @@ export 'src/capabilities/executable_cn.dart';
 export 'src/capabilities/defaults.dart';
 export 'src/qoder_cli_tool.dart';
 export 'src/capabilities/plugin.dart';
+export 'src/provider/qoder_models_service.dart';

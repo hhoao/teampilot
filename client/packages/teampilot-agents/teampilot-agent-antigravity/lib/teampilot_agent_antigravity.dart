@@ -18,3 +18,4 @@ export 'src/capabilities/defaults.dart';
 export 'src/antigravity_cli_tool.dart';
 export 'src/plugin_projector.dart';
 export 'src/capabilities/plugin.dart';
+export 'src/provider/antigravity_models_service.dart';

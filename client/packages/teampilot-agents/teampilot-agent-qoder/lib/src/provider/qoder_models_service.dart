@@ -1,54 +1,54 @@
+import 'qoder_auth_store.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform, Process;
 
 import 'package:flutter/foundation.dart';
 
-import '../../../io/filesystem.dart';
-import '../../../storage/home_storage.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 /// Account model catalog reported by an `initialize` + `session/new` probe.
-///
-/// CodeBuddy's ACP `session/new` answers with the models the signed-in account
-/// can actually launch, including each model's `effortOptions`; the static
-/// picker list is only a cold-start fallback.
 @immutable
-class CodebuddyModelsSnapshot {
-  const CodebuddyModelsSnapshot({
+class QoderModelsSnapshot {
+  const QoderModelsSnapshot({
     required this.modelIds,
     this.defaultModelId = '',
     this.names = const {},
     this.descriptions = const {},
-    this.effortOptions = const {},
   });
 
   final List<String> modelIds;
   final String defaultModelId;
 
-  /// Display name per model id (`hy3` → `Hy3`).
+  /// Display name per model id (`qfmodel` → `Qwen3.8-Flash`).
   final Map<String, String> names;
 
-  /// Account summary per model id (`x0.11 credits`, i.e. the credit
-  /// multiplier the CLI bills for the model).
+  /// Capability summary per model id (`Reasoning · Vision · 0.50x Credit`).
   final Map<String, String> descriptions;
-
-  /// Reasoning-effort levels per model id, in the agent's order.
-  final Map<String, List<String>> effortOptions;
 }
 
-/// Parses `session/new` `models.availableModels` into a snapshot.
-CodebuddyModelsSnapshot? parseCodebuddyModelsResponse(Object? result) {
+/// Runs one short-lived ACP handshake and returns the account's models.
+typedef QoderAcpModelsOpener =
+    Future<QoderModelsSnapshot?> Function({
+      required String executable,
+      required String configDir,
+      required Duration timeout,
+    });
+
+/// Parses `session/new` `models.availableModels` into ACP model ids.
+///
+/// Qoder's `--list-models` prints display names (`Qwen3.8-Max`), but
+/// `session/set_model` only accepts the ids (`qwen3.8-max`, `smodel`,
+/// `cmodel`), so the catalog must come from the ACP payload.
+QoderModelsSnapshot? parseQoderModelsResponse(Object? result) {
   if (result is! Map) return null;
   final models = result['models'];
   if (models is! Map) return null;
   final available = models['availableModels'];
   if (available is! List) return null;
-
   final ids = <String>[];
   final names = <String, String>{};
   final descriptions = <String, String>{};
-  final effortOptions = <String, List<String>>{};
   for (final entry in available) {
     if (entry is! Map) continue;
     final id = entry['modelId']?.toString().trim() ?? '';
@@ -56,58 +56,32 @@ CodebuddyModelsSnapshot? parseCodebuddyModelsResponse(Object? result) {
     ids.add(id);
     final name = entry['name']?.toString().trim() ?? '';
     if (name.isNotEmpty) names[id] = name;
-    final meta = entry['_meta'];
     final description = entry['description']?.toString().trim() ?? '';
-    final credits = meta is Map ? meta['credits']?.toString().trim() ?? '' : '';
-    if (description.isNotEmpty) {
-      descriptions[id] = description;
-    } else if (credits.isNotEmpty) {
-      descriptions[id] = credits;
-    }
-    final rawOptions = meta is Map ? meta['effortOptions'] : null;
-    if (rawOptions is! List) continue;
-    final levels = <String>[];
-    for (final option in rawOptions) {
-      final value = option is Map ? option['value']?.toString().trim() : null;
-      if (value == null || value.isEmpty || levels.contains(value)) continue;
-      levels.add(value);
-    }
-    if (levels.isNotEmpty) effortOptions[id] = levels;
+    if (description.isNotEmpty) descriptions[id] = description;
   }
   if (ids.isEmpty) return null;
-  return CodebuddyModelsSnapshot(
+  return QoderModelsSnapshot(
     modelIds: List<String>.unmodifiable(ids),
     defaultModelId: models['currentModelId']?.toString().trim() ?? '',
     names: Map<String, String>.unmodifiable(names),
     descriptions: Map<String, String>.unmodifiable(descriptions),
-    effortOptions: {
-      for (final entry in effortOptions.entries)
-        entry.key: List<String>.unmodifiable(entry.value),
-    },
   );
 }
 
-/// Runs one short-lived ACP handshake and returns the account's models.
-///
-/// [environment] is the account environment from
-/// `CodebuddyAuthStore.accountEnvironment` (token + region); empty for the
-/// machine login.
-typedef CodebuddyAcpModelsOpener =
-    Future<CodebuddyModelsSnapshot?> Function({
-      required String executable,
-      required String configDir,
-      required Map<String, String> environment,
-      required Duration timeout,
-    });
+class _ResolvedStorage {
+  const _ResolvedStorage({required this.fs, required this.basePath});
 
-class CodebuddyModelsCacheEntry {
-  const CodebuddyModelsCacheEntry({
+  final AgentWritableFileSystem fs;
+  final String basePath;
+}
+
+class QoderModelsCacheEntry {
+  const QoderModelsCacheEntry({
     required this.fetchedAtMs,
     required this.modelIds,
     this.defaultModelId = '',
     this.names = const {},
     this.descriptions = const {},
-    this.effortOptions = const {},
   });
 
   final int fetchedAtMs;
@@ -115,7 +89,6 @@ class CodebuddyModelsCacheEntry {
   final String defaultModelId;
   final Map<String, String> names;
   final Map<String, String> descriptions;
-  final Map<String, List<String>> effortOptions;
 
   Map<String, Object?> toJson() => {
     'fetchedAtMs': fetchedAtMs,
@@ -123,80 +96,76 @@ class CodebuddyModelsCacheEntry {
     if (defaultModelId.isNotEmpty) 'defaultModelId': defaultModelId,
     if (names.isNotEmpty) 'names': names,
     if (descriptions.isNotEmpty) 'descriptions': descriptions,
-    if (effortOptions.isNotEmpty) 'effortOptions': effortOptions,
   };
 
-  factory CodebuddyModelsCacheEntry.fromJson(Map<String, Object?> json) {
+  factory QoderModelsCacheEntry.fromJson(Map<String, Object?> json) {
     final raw = json['modelIds'];
-    final rawEffort = json['effortOptions'];
-    return CodebuddyModelsCacheEntry(
+    final rawNames = json['names'];
+    final rawDescriptions = json['descriptions'];
+    return QoderModelsCacheEntry(
       fetchedAtMs: (json['fetchedAtMs'] as num?)?.toInt() ?? 0,
       modelIds: raw is List
           ? raw.map((e) => e.toString()).where((s) => s.isNotEmpty).toList()
           : const [],
       defaultModelId: json['defaultModelId']?.toString().trim() ?? '',
-      names: _stringMap(json['names']),
-      descriptions: _stringMap(json['descriptions']),
-      effortOptions: <String, List<String>>{
-        if (rawEffort is Map)
-          for (final entry in rawEffort.entries)
-            if (entry.value is List)
-              entry.key.toString(): [
-                for (final value in entry.value as List)
-                  if (value.toString().trim().isNotEmpty)
-                    value.toString().trim(),
-              ],
-      },
+      names: _stringMap(rawNames),
+      descriptions: _stringMap(rawDescriptions),
     );
   }
 }
 
-/// Fetches and caches the CodeBuddy account model catalog for the pickers.
+/// Fetches and caches Qoder account models for the provider pickers.
 ///
-/// The probe runs `codebuddy --acp` against a throwaway config dir and reads
-/// `models.availableModels` from `session/new`. The provider's captured token
-/// is passed through `CODEBUDDY_AUTH_TOKEN`; without one the machine login
-/// under the user home still applies. Results are cached per provider in
-/// memory and on disk for six hours.
-class CodebuddyModelsService {
-  CodebuddyModelsService({
-    HomeStorage? storage,
-    @visibleForTesting Filesystem? fs,
+/// The probe seeds a throwaway config dir with the provider's `.auth` (or the
+/// machine login), then reads `models.availableModels` from `session/new`.
+/// Results are cached per provider in memory and on disk for six hours.
+class QoderModelsService {
+  QoderModelsService({
+    AgentHomeStorage? storage,
+    @visibleForTesting AgentWritableFileSystem? fs,
     @visibleForTesting String? basePath,
-    this.executable = 'codebuddy',
-    CodebuddyAcpModelsOpener? opener,
+    this.executable = 'qodercli',
+    QoderAcpModelsOpener? opener,
     this.cacheTtl = const Duration(hours: 6),
     this.probeTimeout = const Duration(seconds: 20),
     this.machineHome,
+    this.namespace = 'qoder',
+    this.configDirEnvKey = 'QODER_CONFIG_DIR',
+    this.useMachineAuthFallback = true,
   }) : _storage = storage,
        _fsOverride = fs,
        _basePathOverride = basePath?.trim(),
-       _opener = opener ?? _defaultOpener;
+       _opener = opener;
 
   static const _globalCacheKey = '_global';
 
-  final HomeStorage? _storage;
-  final Filesystem? _fsOverride;
+  final AgentHomeStorage? _storage;
+  final AgentWritableFileSystem? _fsOverride;
   final String? _basePathOverride;
   final String executable;
-  final CodebuddyAcpModelsOpener _opener;
+  final QoderAcpModelsOpener? _opener;
   final Duration cacheTtl;
   final Duration probeTimeout;
 
   /// Test seam for the read-only machine login fallback.
   final String? machineHome;
 
-  final Map<String, CodebuddyModelsCacheEntry> _memory = {};
+  /// Auth/temp/cache segment for this build (`qoder` vs `qoder-cn`).
+  final String namespace;
+
+  /// Env var the binary reads for its config dir (`QODER_CONFIG_DIR` or
+  /// `QODERCN_CONFIG_DIR`).
+  final String configDirEnvKey;
+
+  /// Whether an unconfigured provider may probe from `~/.qoder/.auth`.
+  final bool useMachineAuthFallback;
+
+  final Map<String, QoderModelsCacheEntry> _memory = {};
   final Map<String, Future<void>> _inFlight = {};
   final _CatalogUpdatesNotifier _catalogUpdates = _CatalogUpdatesNotifier();
   String? _lastBasePath;
 
   Listenable get catalogUpdates => _catalogUpdates;
-
-  /// True once any account catalog has been loaded; until then the capability
-  /// uses its static fallback instead of claiming "no effort levels".
-  bool get hasLoadedCatalog =>
-      _memory.values.any((entry) => entry.modelIds.isNotEmpty);
 
   List<String> modelIdsFor({required String providerId}) {
     final entry = _memory[_cacheKey(providerId)];
@@ -213,7 +182,7 @@ class CodebuddyModelsService {
     return name == null || name.isEmpty ? null : name;
   }
 
-  /// Credit multiplier text (`x0.11 credits`) for [modelId], when reported.
+  /// Capability summary for [modelId] (`Reasoning · Vision · 0.50x Credit`).
   String? modelDescriptionFor({
     required String providerId,
     required String modelId,
@@ -221,27 +190,6 @@ class CodebuddyModelsService {
     final text = _memory[_cacheKey(providerId)]?.descriptions[modelId.trim()]
         ?.trim();
     return text == null || text.isEmpty ? null : text;
-  }
-
-  /// Reasoning-effort levels the account reports for [modelId].
-  List<String> effortOptionsFor({
-    required String providerId,
-    required String modelId,
-  }) =>
-      _memory[_cacheKey(providerId)]?.effortOptions[modelId.trim()] ?? const [];
-
-  /// Effort levels for [modelId] from any cached provider.
-  ///
-  /// `isApplicable` in the capability has no provider argument, so it scans
-  /// the loaded catalogs; every account reports the same model metadata.
-  List<String> liveEffortOptions(String modelId) {
-    final id = modelId.trim();
-    if (id.isEmpty) return const [];
-    for (final entry in _memory.values) {
-      final levels = entry.effortOptions[id];
-      if (levels != null && levels.isNotEmpty) return levels;
-    }
-    return const [];
   }
 
   Future<void> ensureLoaded({
@@ -298,7 +246,7 @@ class CodebuddyModelsService {
     }
   }
 
-  Future<CodebuddyModelsCacheEntry?> _fetchLive(
+  Future<QoderModelsCacheEntry?> _fetchLive(
     _ResolvedStorage roots, {
     required String providerId,
     String? executable,
@@ -306,54 +254,42 @@ class CodebuddyModelsService {
     final configDir = roots.fs.pathContext.join(
       roots.basePath,
       'tmp',
-      'codebuddy-models',
+      '$namespace-models',
       _safeSegment(providerId),
     );
-    await roots.fs.ensureDir(configDir);
-
-    final store = CodebuddyAuthStore(
+    final store = QoderAuthStore(
       fs: roots.fs,
       basePath: roots.basePath,
       pathContext: roots.fs.pathContext,
+      machineHome: machineHome,
+      namespace: namespace,
+      useMachineFallback: useMachineAuthFallback,
     );
-    final environment = await store.accountEnvironment(providerId);
-    if (environment == null && !await _machineLoginExists(store)) return null;
-
-    // A provider's probe dir is reused across re-logins; drop the region it
-    // cached under the previous account.
-    await CodebuddyRegion.clearCachedRegion(roots.fs, configDir);
+    final seeded = await store.seedSessionAuth(
+      providerId: providerId,
+      sessionConfigDir: configDir,
+    );
+    if (!seeded) return null;
 
     final resolved = executable?.trim().isNotEmpty == true
         ? executable!.trim()
-        : (this.executable.trim().isEmpty ? 'codebuddy' : this.executable);
-    final snapshot = await _opener(
+        : (this.executable.trim().isEmpty
+              ? 'qodercli'
+              : this.executable.trim());
+    final open = _opener ?? _defaultOpener;
+    final snapshot = await open(
       executable: resolved,
       configDir: configDir,
-      environment: environment ?? const {},
       timeout: probeTimeout,
     );
     if (snapshot == null || snapshot.modelIds.isEmpty) return null;
-    return CodebuddyModelsCacheEntry(
+    return QoderModelsCacheEntry(
       fetchedAtMs: DateTime.now().millisecondsSinceEpoch,
       modelIds: snapshot.modelIds,
       defaultModelId: snapshot.defaultModelId,
       names: snapshot.names,
       descriptions: snapshot.descriptions,
-      effortOptions: snapshot.effortOptions,
     );
-  }
-
-  /// The CLI's own login lives under the (machine) user home, not the config
-  /// dir, so a machine login is usable even when the provider row has no token.
-  Future<bool> _machineLoginExists(CodebuddyAuthStore store) async {
-    final home = (machineHome ?? _storage?.home ?? '').trim();
-    if (home.isEmpty) return false;
-    final dir = store.authDirIn(home);
-    if (!(await store.fs.stat(dir)).isDirectory) return false;
-    for (final entry in await store.fs.listDir(dir)) {
-      if (!entry.isDirectory && entry.name.endsWith('.info')) return true;
-    }
-    return false;
   }
 
   Future<_ResolvedStorage> _resolveStorage() async {
@@ -363,12 +299,12 @@ class CodebuddyModelsService {
       _sync(basePath);
       return _ResolvedStorage(fs: fs, basePath: basePath);
     }
-    final snapshot = _storage?.context;
-    if (snapshot == null) {
-      throw StateError('CodebuddyModelsService needs storage or fs+basePath');
+    final home = _storage;
+    if (home == null) {
+      throw StateError('QoderModelsService needs storage or fs+basePath');
     }
-    _sync(snapshot.teampilotRoot);
-    return _ResolvedStorage(fs: snapshot.fs, basePath: snapshot.teampilotRoot);
+    _sync(home.paths.basePath);
+    return _ResolvedStorage(fs: home.fs, basePath: home.paths.basePath);
   }
 
   void _sync(String basePath) {
@@ -376,8 +312,10 @@ class CodebuddyModelsService {
     _lastBasePath = basePath;
   }
 
-  bool _isFresh(CodebuddyModelsCacheEntry? entry) {
+  bool _isFresh(QoderModelsCacheEntry? entry) {
     if (entry == null || entry.modelIds.isEmpty) return false;
+    // A cache written before names were captured must refetch for labels.
+    if (entry.names.isEmpty) return false;
     final age = DateTime.now().millisecondsSinceEpoch - entry.fetchedAtMs;
     return age >= 0 && age < cacheTtl.inMilliseconds;
   }
@@ -390,21 +328,21 @@ class CodebuddyModelsService {
   String _cacheFilePath(_ResolvedStorage roots, String key) => roots
       .fs
       .pathContext
-      .join(roots.basePath, 'cache', 'codebuddy_models', '$key.json');
+      .join(roots.basePath, 'cache', '${namespace}_models', '$key.json');
 
-  Future<CodebuddyModelsCacheEntry?> _readDiskCache(
+  Future<QoderModelsCacheEntry?> _readDiskCache(
     _ResolvedStorage roots,
     String key,
   ) async {
-    final raw = await roots.fs.readString(_cacheFilePath(roots, key));
-    if (raw == null || raw.trim().isEmpty) return null;
+    final path = _cacheFilePath(roots, key);
+    if (!(await roots.fs.stat(path)).isFile) return null;
+    final text = await roots.fs.readString(path);
+    if (text == null || text.trim().isEmpty) return null;
     try {
-      final decoded = jsonDecode(raw);
+      final decoded = jsonDecode(text);
       if (decoded is! Map) return null;
-      return CodebuddyModelsCacheEntry.fromJson(
-        decoded.cast<String, Object?>(),
-      );
-    } on FormatException {
+      return QoderModelsCacheEntry.fromJson(Map<String, Object?>.from(decoded));
+    } on Object {
       return null;
     }
   }
@@ -412,17 +350,23 @@ class CodebuddyModelsService {
   Future<void> _writeDiskCache(
     _ResolvedStorage roots,
     String key,
-    CodebuddyModelsCacheEntry entry,
+    QoderModelsCacheEntry entry,
   ) async {
     final path = _cacheFilePath(roots, key);
     await roots.fs.ensureDir(roots.fs.pathContext.dirname(path));
-    await roots.fs.atomicWrite(path, jsonEncode(entry.toJson()));
+    await roots.fs.writeString(path, jsonEncode(entry.toJson()));
   }
 
-  static Future<CodebuddyModelsSnapshot?> _defaultOpener({
+  @visibleForTesting
+  static Map<String, String> probeEnvironment({
+    required Map<String, String> base,
+    required String configDir,
+    required String configDirEnvKey,
+  }) => {...base, configDirEnvKey: configDir};
+
+  Future<QoderModelsSnapshot?> _defaultOpener({
     required String executable,
     required String configDir,
-    required Map<String, String> environment,
     required Duration timeout,
   }) async {
     Process? process;
@@ -431,11 +375,11 @@ class CodebuddyModelsService {
       process = await Process.start(
         executable,
         const ['--acp'],
-        environment: {
-          ...Platform.environment,
-          'CODEBUDDY_CONFIG_DIR': configDir,
-          ...environment,
-        },
+        environment: probeEnvironment(
+          base: Platform.environment,
+          configDir: configDir,
+          configDirEnvKey: configDirEnvKey,
+        ),
         workingDirectory: configDir,
       );
       process.stderr.drain<void>();
@@ -483,7 +427,7 @@ class CodebuddyModelsService {
         'method': 'session/new',
         'params': {'cwd': configDir, 'mcpServers': const <Object?>[]},
       });
-      return parseCodebuddyModelsResponse(opened['result']);
+      return parseQoderModelsResponse(opened['result']);
     } on Object {
       return null;
     } finally {
@@ -491,13 +435,6 @@ class CodebuddyModelsService {
       process?.kill();
     }
   }
-}
-
-class _ResolvedStorage {
-  const _ResolvedStorage({required this.fs, required this.basePath});
-
-  final Filesystem fs;
-  final String basePath;
 }
 
 String _safeSegment(String value) {

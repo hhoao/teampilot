@@ -13,7 +13,6 @@ import '../../../ssh/ssh_client_factory.dart';
 import '../../../storage/home_storage.dart';
 import '../provider/antigravity_login_dialog.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import '../provider/antigravity_models_service.dart';
 import '../provider/antigravity_remote_login_dialog.dart';
 import '../provider/antigravity_provider_settings_resolver.dart';
 import '../../registry/capabilities/provider_session_home.dart';

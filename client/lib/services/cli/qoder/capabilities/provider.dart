@@ -13,7 +13,6 @@ import '../../../io/filesystem.dart';
 import '../../../storage/home_storage.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/qoder_login_dialog.dart';
-import '../provider/qoder_models_service.dart';
 import '../provider/qoder_provider_form_section.dart';
 import '../../registry/capabilities/provider_session_home.dart';
 

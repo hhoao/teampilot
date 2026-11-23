@@ -1,22 +1,20 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 import 'dart:io' show Process;
 
 import 'package:flutter/foundation.dart';
 
-import '../../../io/filesystem.dart';
-import '../../../storage/home_storage.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
-typedef AntigravityModelsProcessRunner =
-    Future<AntigravityModelsProcessResult> Function(
+typedef CodexModelsProcessRunner =
+    Future<CodexModelsProcessResult> Function(
       String executable,
       List<String> arguments, {
       Map<String, String>? environment,
       String? workingDirectory,
     });
 
-class AntigravityModelsProcessResult {
-  const AntigravityModelsProcessResult({
+class CodexModelsProcessResult {
+  const CodexModelsProcessResult({
     required this.exitCode,
     required this.stdout,
     required this.stderr,
@@ -27,8 +25,25 @@ class AntigravityModelsProcessResult {
   final String stderr;
 }
 
-class AntigravityModelsCacheEntry {
-  const AntigravityModelsCacheEntry({
+/// Model slugs from `codex debug models`, dropping `visibility: hide` rows.
+List<String> parseCodexModelsJson(Object? decoded) {
+  if (decoded is! Map) return const [];
+  final models = decoded['models'];
+  if (models is! List) return const [];
+  final ids = <String>[];
+  for (final entry in models) {
+    if (entry is! Map) continue;
+    final visibility = entry['visibility']?.toString().trim().toLowerCase();
+    if (visibility == 'hide') continue;
+    final slug = entry['slug']?.toString().trim() ?? '';
+    if (slug.isEmpty || ids.contains(slug)) continue;
+    ids.add(slug);
+  }
+  return ids;
+}
+
+class CodexModelsCacheEntry {
+  const CodexModelsCacheEntry({
     required this.fetchedAtMs,
     required this.modelIds,
   });
@@ -41,9 +56,9 @@ class AntigravityModelsCacheEntry {
     'modelIds': modelIds,
   };
 
-  factory AntigravityModelsCacheEntry.fromJson(Map<String, Object?> json) {
+  factory CodexModelsCacheEntry.fromJson(Map<String, Object?> json) {
     final rawIds = json['modelIds'];
-    return AntigravityModelsCacheEntry(
+    return CodexModelsCacheEntry(
       fetchedAtMs: (json['fetchedAtMs'] as num?)?.toInt() ?? 0,
       modelIds: rawIds is List
           ? rawIds.map((e) => e.toString()).where((s) => s.isNotEmpty).toList()
@@ -52,19 +67,18 @@ class AntigravityModelsCacheEntry {
   }
 }
 
-/// Fetches and caches `agy models` for the Antigravity model picker.
+/// Fetches and caches `codex debug models` for the model pickers.
 ///
-/// The CLI prints `<slug>\t<label>` per line; effort is folded into the slug
-/// (`-high`/`-medium`/`-low`), while the ACP adapter's `model` config id is
-/// collapsed ([AntigravityModelCatalog.collapse]) and effort stays a separate
-/// option. The catalog therefore lists collapsed ids and dedupes the tiers.
-class AntigravityModelsService {
-  AntigravityModelsService({
-    HomeStorage? storage,
-    @visibleForTesting Filesystem? fs,
+/// The CLI renders its bundled catalog as JSON, including the models the
+/// signed-in account can launch. That covers both ChatGPT (OAuth) and API-key
+/// logins, which the plain `/v1/models` endpoint cannot.
+class CodexModelsService {
+  CodexModelsService({
+    AgentHomeStorage? storage,
+    @visibleForTesting AgentWritableFileSystem? fs,
     @visibleForTesting String? basePath,
-    this.executable = 'agy',
-    AntigravityModelsProcessRunner? processRunner,
+    this.executable = 'codex',
+    CodexModelsProcessRunner? processRunner,
     this.cacheTtl = const Duration(hours: 6),
     this.timeout = const Duration(seconds: 20),
   }) : _storage = storage,
@@ -74,15 +88,15 @@ class AntigravityModelsService {
 
   static const _globalCacheKey = '_global';
 
-  final HomeStorage? _storage;
-  final Filesystem? _fsOverride;
+  final AgentHomeStorage? _storage;
+  final AgentWritableFileSystem? _fsOverride;
   final String? _basePathOverride;
   final String executable;
-  final AntigravityModelsProcessRunner _processRunner;
+  final CodexModelsProcessRunner _processRunner;
   final Duration cacheTtl;
   final Duration timeout;
 
-  final Map<String, AntigravityModelsCacheEntry> _memory = {};
+  final Map<String, CodexModelsCacheEntry> _memory = {};
   final Map<String, Future<void>> _inFlight = {};
   final _CatalogUpdatesNotifier _catalogUpdates = _CatalogUpdatesNotifier();
   String? _lastBasePath;
@@ -141,29 +155,24 @@ class AntigravityModelsService {
     }
   }
 
-  Future<AntigravityModelsCacheEntry?> _fetchLive({String? executable}) async {
+  Future<CodexModelsCacheEntry?> _fetchLive({String? executable}) async {
     final resolved = executable?.trim().isNotEmpty == true
         ? executable!.trim()
-        : executableOrDefault;
-    if (resolved.isEmpty) return null;
-
-    final result = await _processRunner(resolved, const ['models']);
+        : (this.executable.trim().isEmpty ? 'codex' : this.executable.trim());
+    final result = await _processRunner(resolved, const ['debug', 'models']);
     if (result.exitCode != 0) return null;
-    final ids = <String>[];
-    for (final raw in AntigravityModelCatalog.parseModels(result.stdout)) {
-      final id = AntigravityModelCatalog.collapse(raw);
-      if (id.isEmpty || ids.contains(id)) continue;
-      ids.add(id);
+    List<String> ids;
+    try {
+      ids = parseCodexModelsJson(jsonDecode(result.stdout));
+    } on FormatException {
+      return null;
     }
     if (ids.isEmpty) return null;
-    return AntigravityModelsCacheEntry(
+    return CodexModelsCacheEntry(
       fetchedAtMs: DateTime.now().millisecondsSinceEpoch,
       modelIds: List<String>.unmodifiable(ids),
     );
   }
-
-  String get executableOrDefault =>
-      executable.trim().isEmpty ? 'agy' : executable.trim();
 
   Future<_ResolvedStorage> _resolveStorage() async {
     final fs = _fsOverride;
@@ -172,12 +181,12 @@ class AntigravityModelsService {
       _sync(basePath);
       return _ResolvedStorage(fs: fs, basePath: basePath);
     }
-    final snapshot = _storage?.context;
-    if (snapshot == null) {
-      throw StateError('AntigravityModelsService needs storage or fs+basePath');
+    final home = _storage;
+    if (home == null) {
+      throw StateError('CodexModelsService needs storage or fs+basePath');
     }
-    _sync(snapshot.teampilotRoot);
-    return _ResolvedStorage(fs: snapshot.fs, basePath: snapshot.teampilotRoot);
+    _sync(home.paths.basePath);
+    return _ResolvedStorage(fs: home.fs, basePath: home.paths.basePath);
   }
 
   void _sync(String basePath) {
@@ -185,7 +194,7 @@ class AntigravityModelsService {
     _lastBasePath = basePath;
   }
 
-  bool _isFresh(AntigravityModelsCacheEntry? entry) {
+  bool _isFresh(CodexModelsCacheEntry? entry) {
     if (entry == null || entry.modelIds.isEmpty) return false;
     final age = DateTime.now().millisecondsSinceEpoch - entry.fetchedAtMs;
     return age >= 0 && age < cacheTtl.inMilliseconds;
@@ -199,9 +208,9 @@ class AntigravityModelsService {
   String _cacheFilePath(_ResolvedStorage roots, String key) => roots
       .fs
       .pathContext
-      .join(roots.basePath, 'cache', 'antigravity_models', '$key.json');
+      .join(roots.basePath, 'cache', 'codex_models', '$key.json');
 
-  Future<AntigravityModelsCacheEntry?> _readDiskCache(
+  Future<CodexModelsCacheEntry?> _readDiskCache(
     _ResolvedStorage roots,
     String key,
   ) async {
@@ -210,9 +219,7 @@ class AntigravityModelsService {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map) return null;
-      return AntigravityModelsCacheEntry.fromJson(
-        decoded.cast<String, Object?>(),
-      );
+      return CodexModelsCacheEntry.fromJson(decoded.cast<String, Object?>());
     } on FormatException {
       return null;
     }
@@ -221,14 +228,14 @@ class AntigravityModelsService {
   Future<void> _writeDiskCache(
     _ResolvedStorage roots,
     String key,
-    AntigravityModelsCacheEntry entry,
+    CodexModelsCacheEntry entry,
   ) async {
     final path = _cacheFilePath(roots, key);
     await roots.fs.ensureDir(roots.fs.pathContext.dirname(path));
     await roots.fs.atomicWrite(path, jsonEncode(entry.toJson()));
   }
 
-  static Future<AntigravityModelsProcessResult> _defaultProcessRunner(
+  static Future<CodexModelsProcessResult> _defaultProcessRunner(
     String executable,
     List<String> arguments, {
     Map<String, String>? environment,
@@ -241,13 +248,13 @@ class AntigravityModelsService {
         environment: environment,
         workingDirectory: workingDirectory,
       ).timeout(const Duration(seconds: 20));
-      return AntigravityModelsProcessResult(
+      return CodexModelsProcessResult(
         exitCode: result.exitCode,
         stdout: result.stdout.toString(),
         stderr: result.stderr.toString(),
       );
     } on Object catch (error) {
-      return AntigravityModelsProcessResult(
+      return CodexModelsProcessResult(
         exitCode: -1,
         stdout: '',
         stderr: error.toString(),
@@ -259,7 +266,7 @@ class AntigravityModelsService {
 class _ResolvedStorage {
   const _ResolvedStorage({required this.fs, required this.basePath});
 
-  final Filesystem fs;
+  final AgentWritableFileSystem fs;
   final String basePath;
 }
 
