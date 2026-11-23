@@ -7058,7 +7058,9 @@ codex 包里的 sanitizer。
 `agentLstat` 对只实现 `AgentWritableFileSystem` 的 app `Filesystem` 会退化成 `stat`，
 导致“预置 marketplace symlink 不应被复制覆盖”的测试失败。修复：
 `agentLstat` 在 symlink port 不可用时，用 dynamic 调后端 `lstat`（有则用、无则 catch），
-保留原来的 symlink 语义。`claude_flavor_registry_writer_test` 3 passed。
+保留原来的 symlink 语义。`claude_flavor_registry_writer_test` + `plugin_bundle_pool_service_test` 13 passed。
+
+全量 suite：`+12969 ~2 -3`，只剩 attention_inbox 的 3 条基线失败；无新增失败。
 
 #### 剩余
 
