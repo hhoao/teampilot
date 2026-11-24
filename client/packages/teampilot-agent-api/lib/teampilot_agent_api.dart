@@ -219,3 +219,5 @@ export 'src/host/agent_binary_installer.dart';
 export 'src/capabilities/acp_settings_capability.dart';
 export 'src/host/agent_terminal_transport.dart';
 export 'src/models/agent_model_catalog.dart';
+export 'src/session_lifecycle/cli_session_manifest.dart';
+export 'src/session_lifecycle/cli_session_manifest_store.dart';
