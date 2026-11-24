@@ -2,12 +2,12 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot_common/agent_id.dart';
 
-import '../cursor_home_layout.dart';
-
-/// Session lifecycle disk layout for mixed-mode cursor (per-member runtime).
+import '../../../io/filesystem.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import '../../registry/capabilities/cli_session_capability.dart';
 final class CursorSessionLifecyclePaths {
   CursorSessionLifecyclePaths({
-    required AgentWritableFileSystem fs,
+    required Filesystem fs,
     required RuntimeLayout layout,
     required String workspaceId,
     required String sessionId,
@@ -26,7 +26,7 @@ final class CursorSessionLifecyclePaths {
   static const tool = 'cursor';
   static const cliConfigBaseFileName = 'cli-config.base.json';
 
-  final AgentWritableFileSystem _fs;
+  final Filesystem _fs;
   final RuntimeLayout _layout;
   final String _workspaceId;
   final String _sessionId;
@@ -59,7 +59,7 @@ final class CursorSessionLifecyclePaths {
 
   Future<String> resolvedMemberHomeRoot(String memberId) =>
       CursorWindowsHomeJunction.resolveAgentHome(
-        fs: _fs,
+        fs: _fs as Filesystem,
         canonicalHome: memberHomeRoot(memberId),
       );
 
@@ -124,7 +124,7 @@ final class CursorSessionLifecyclePaths {
     final canonicalHome = memberHomeRoot(memberId);
     final memberHome =
         await sessionMemberHomePreparedForResourceWrites(
-          fs: _fs,
+          fs: _fs as Filesystem,
           tool: const AgentId('cursor'),
           layout: _layout,
           workspaceId: _workspaceId,
@@ -142,7 +142,7 @@ final class CursorSessionLifecyclePaths {
     // Real-$HOME passthrough is deferred to [CursorSessionLifecycleCapability]
     // after manifest flush (same as [CursorHomeProvisioner] with `realHomeRoot:
     // null` during staging). Mirroring here leaves symlinks on disk before
-    // [ManifestAgentWritableFileSystem] staging; without a projection root those become
+    // [ManifestFilesystem] staging; without a projection root those become
     // manifest entries whose targets fall outside the work plane and flush
     // materializes entire home trees on the UI isolate.
   }

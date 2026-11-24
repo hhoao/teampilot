@@ -1,3 +1,4 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'dart:convert';
 
 import 'package:teampilot_common/agent_id.dart';
@@ -9,11 +10,11 @@ import 'package:teampilot/services/cli/registry/capabilities/workspace_base_info
 import 'package:teampilot/services/cli/registry/config_profile/config_profile_context.dart';
 import 'package:teampilot/services/cli/session_lifecycle/cli_session_manifest_store.dart';
 import 'package:teampilot/services/cli/cursor/capabilities/session_lifecycle.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot/services/cli/cursor/capabilities/session_lifecycle_paths.dart';
 import 'package:teampilot/services/extension/extension_provisioner.dart';
 import 'package:teampilot/services/host/host_execution_environment.dart';
 import 'package:teampilot/services/io/filesystem.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot/services/cli/cursor/capabilities/session_lifecycle_paths.dart';
 
 import '../../../../support/in_memory_filesystem.dart';
 

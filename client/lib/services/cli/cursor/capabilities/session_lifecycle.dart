@@ -1,4 +1,6 @@
 import '../../../../repositories/app_provider_repository.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'session_lifecycle_paths.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 
@@ -6,19 +8,13 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../../utils/logging/logger.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../../io/filesystem.dart';
 import '../provider/cursor_home_provisioner.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../../storage/home_storage.dart';
 import '../../registry/config_profile/config_profile_context.dart';
 import '../../registry/capabilities/cli_session_capability.dart';
 import '../../session_lifecycle/cli_session_manifest.dart';
 import '../../session_lifecycle/cli_session_manifest_store.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 typedef CursorSessionAuthSync =
     Future<void> Function({
