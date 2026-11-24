@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_usage_auth_resolver.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 import '../../../../support/in_memory_filesystem.dart';
 

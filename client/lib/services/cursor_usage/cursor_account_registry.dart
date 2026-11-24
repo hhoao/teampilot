@@ -4,7 +4,7 @@ import 'package:collection/collection.dart';
 
 import '../../models/cursor_usage_account.dart';
 import '../../repositories/managed_provider_storage_lock.dart';
-import '../cli/cursor/provider/cursor_usage_auth_resolver.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../io/filesystem.dart';
 
 /// Lists the Cursor logins discovered in provider homes.

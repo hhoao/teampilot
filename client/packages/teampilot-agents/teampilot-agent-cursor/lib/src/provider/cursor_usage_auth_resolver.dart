@@ -4,8 +4,7 @@ import 'package:crypto/crypto.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../../io/filesystem.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 @immutable
 class CursorUsageAuth extends Equatable {
@@ -50,7 +49,7 @@ class CursorUsageAuth extends Equatable {
 /// provider cannot shadow the account currently in use.
 final class CursorUsageAuthResolver {
   CursorUsageAuthResolver({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String basePath,
     required String home,
     CursorHomeLayout? layout,
@@ -61,7 +60,7 @@ final class CursorUsageAuthResolver {
        _layout = layout ?? CursorHomeLayout(pathContext: fs.pathContext),
        _now = now ?? DateTime.now;
 
-  final Filesystem _fs;
+  final AgentWritableFileSystem _fs;
   final String _basePath;
   final String _home;
   final CursorHomeLayout _layout;
