@@ -206,7 +206,7 @@ Future<SubagentSideResolveResult?> _buildResult(
       handle: SubagentFileHandle(sidePath),
     );
   } catch (e, st) {
-    appLogger.w(
+    AgentLog.current.warning(
       '[subagent-inflate] Codex side rollout failed path=$sidePath: $e',
       error: e,
       stackTrace: st,
