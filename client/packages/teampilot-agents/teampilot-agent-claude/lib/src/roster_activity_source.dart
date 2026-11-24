@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
+import 'team_roster_service.dart';
+
 /// Reads Claude team roster `members[].isActive` from shared session config.
 class ClaudeRosterActivitySource {
   ClaudeRosterActivitySource({required this.fs});
