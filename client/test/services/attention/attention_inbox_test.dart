@@ -23,7 +23,7 @@ AttentionEvent _event({
   String eventId = '',
   DateTime? occurredAt,
 }) {
-  final at = occurredAt ?? DateTime.utc(2026, 11, 14);
+  final at = occurredAt ?? DateTime.now().toUtc();
   return AttentionEvent(
     eventId: eventId.isEmpty ? 'evt-$seq' : eventId,
     authorityId: 'desk',
