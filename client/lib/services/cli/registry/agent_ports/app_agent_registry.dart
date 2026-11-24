@@ -6,6 +6,7 @@ import 'package:teampilot_common/teampilot_common.dart';
 
 import '../../../catalog/catalog_mcp_policy.dart';
 import '../../../../repositories/app_provider_repository.dart';
+import '../../../provider/workspace_trust_provisioner.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../prompt/prompt_hub_service.dart';
 import '../../../storage/home_storage.dart';
@@ -88,6 +89,19 @@ final class AppAgentRegistry {
     if (_configured) return;
     _configured = true;
     _publishApiHooks();
+    AgentHostHooks.workspaceTrust = ({
+      required toolId,
+      required workspaceId,
+      required directories,
+    }) => WorkspaceTrustProvisioner(
+      layout: RuntimeLayout(teampilotRoot: storage.rootPath, fs: storage.fs),
+      fs: storage.fs,
+      storage: storage,
+    ).provisionWorkspace(
+      workspaceId: workspaceId,
+      directories: directories,
+      tools: [toolId],
+    );
     AgentHostHooks.cursorProviderId = (ctx) => resolveCursorProviderId(
       ctx,
       AppProviderRepository(

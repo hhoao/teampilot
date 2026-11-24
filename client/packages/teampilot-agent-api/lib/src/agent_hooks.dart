@@ -96,6 +96,15 @@ abstract final class AgentHostHooks {
   /// was injected.
   static Future<String?> Function(CliSessionInitContext ctx)?
   cursorProviderId;
+
+  /// Pre-trusts workspace directories for [toolId] at the workspace config
+  /// layer. The host installs the registry-backed provisioner.
+  static Future<void> Function({
+    required String toolId,
+    required String workspaceId,
+    required List<String> directories,
+  })?
+  workspaceTrust;
 }
 
 /// Logger that drops everything; the default before the host installs one.
