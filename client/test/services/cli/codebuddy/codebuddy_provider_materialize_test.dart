@@ -77,7 +77,7 @@ void main() {
       'codebuddy',
     );
     expect(
-      contribution.environment[CodebuddyProviderHost.configDirEnvKey],
+      contribution.environment[CodebuddySessionHomeMaterializer.configDirEnvKey],
       expectedDir,
     );
   });
@@ -204,7 +204,7 @@ void main() {
     );
 
     final configDir =
-        contribution.environment[CodebuddyProviderHost.configDirEnvKey]!;
+        contribution.environment[CodebuddySessionHomeMaterializer.configDirEnvKey]!;
     final settings =
         jsonDecode((await fs.readString(p.join(configDir, 'settings.json')))!)
             as Map<String, Object?>;
@@ -352,7 +352,7 @@ void main() {
     );
 
     final configDir =
-        contribution.environment[CodebuddyProviderHost.configDirEnvKey]!;
+        contribution.environment[CodebuddySessionHomeMaterializer.configDirEnvKey]!;
     expect(contribution.environment['CODEBUDDY_API_KEY'], 'sk-secret');
     expect(
       contribution.environment['CODEBUDDY_BASE_URL'],

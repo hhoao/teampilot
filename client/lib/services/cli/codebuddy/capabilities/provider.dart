@@ -16,9 +16,6 @@ final class CodebuddyProviderHost
   final HomeStorage? storage;
   final CodebuddyModelsService? modelsService;
 
-  static const configDirEnvKey =
-      CodebuddySessionHomeMaterializer.configDirEnvKey;
-
   @override
   String get loginExecutableName => 'codebuddy';
 
