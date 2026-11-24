@@ -149,6 +149,9 @@ final class _ProfileInfrastructureAdapter implements AgentProfileInfrastructure 
   final ConfigProfileInfrastructure _infra;
 
   @override
+  String get flashskyaiLlmConfigFile => _infra.layout.appFlashskyaiLlmConfigFile;
+
+  @override
   Future<Map<String, Object?>> metadataWithTrustedProjects({
     required String metadataPath,
     required Map<String, Object?> defaultMetadata,

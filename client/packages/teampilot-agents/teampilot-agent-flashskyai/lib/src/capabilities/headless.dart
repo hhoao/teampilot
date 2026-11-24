@@ -1,27 +1,29 @@
 import 'dart:convert' show jsonDecode;
 import 'dart:io';
 
-import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
-
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../storage/home_storage.dart';
-import '../../registry/capabilities/workspace_base_info_capability.dart';
-import '../../registry/cli_tool_registry.dart';
-import '../../registry/headless/headless_provision_support.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'provider.dart';
+import 'package:teampilot_common/agent_id.dart';
+
+import '../provider/flashskyai_provider.dart';
+import 'model_launch.dart';
+import 'permission_launch.dart';
+import 'session_selection_launch.dart';
+import 'workspace_base_info.dart';
 
 /// flashskyai one-shot via `-p` print mode (Claude-style CLI), plus
 /// provisioning of the isolated config dir (settings + trusted workspaces)
 /// and the env it needs for the run.
 final class FlashskyaiHeadlessCapability
-    with HeadlessProvisionSupport
+    with AgentHeadlessProvisionSupport
     implements HeadlessCapability {
-  const FlashskyaiHeadlessCapability({this.storage});
+  const FlashskyaiHeadlessCapability({this.storage, this.providerCatalog});
 
   @override
-  final HomeStorage? storage;
+  final AgentHomeStorage? storage;
+
+  @override
+  final AppProviderCatalog? providerCatalog;
 
   @override
   bool get isSupported => true;
@@ -60,9 +62,7 @@ final class FlashskyaiHeadlessCapability
     yield* const FlashskyaiSessionSelectionLaunch().buildLaunchArgs(
       interactive,
     );
-    yield* CliToolRegistry.builtIn()
-        .capability<WorkspaceBaseInfoCapability>(const AgentId('flashskyai'))!
-        .buildLaunchArgs(interactive);
+    yield* const FlashskyaiWorkspaceBaseInfo().buildLaunchArgs(interactive);
     yield* const FlashskyaiModelLaunch().buildLaunchArgs(interactive);
     yield* const FlashskyaiPermissionLaunch().buildLaunchArgs(interactive);
     yield CliLaunchArgContribution(
@@ -105,7 +105,7 @@ final class FlashskyaiHeadlessCapability
   ) async {
     await fs.ensureDir(ctx.configDir);
 
-    final layout = profileInfra.layout;
+    final infra = AgentProfileInfrastructureHost.of(_homeStorage);
     final directories = <String>[
       if (ctx.workingDirectory != null &&
           ctx.workingDirectory!.trim().isNotEmpty)
@@ -116,7 +116,7 @@ final class FlashskyaiHeadlessCapability
         ctx.configDir,
         FlashskyaiProviderCapability.metadataFileName,
       );
-      final metadata = await profileInfra.metadataWithTrustedProjects(
+      final metadata = await infra.metadataWithTrustedProjects(
         metadataPath: metadataPath,
         defaultMetadata: FlashskyaiProviderCapability.defaultMetadata,
         defaultProjectConfig: FlashskyaiProviderCapability.defaultProjectConfig,
@@ -144,9 +144,16 @@ final class FlashskyaiHeadlessCapability
       extraEnvironment: {
         FlashskyaiProviderCapability.configDirEnvKey: ctx.configDir,
         FlashskyaiProviderCapability.sessionHomeDirEnvKey: ctx.configDir,
-        'LLM_CONFIG_PATH': layout.appFlashskyaiLlmConfigFile,
+        'LLM_CONFIG_PATH': infra.flashskyaiLlmConfigFile,
         'FLASHSKYAI_CODE_NO_FLICKER': '1',
       },
     );
   }
+
+  AgentHomeStorage get _homeStorage =>
+      storage ??
+      (throw StateError(
+        'FlashskyaiHeadlessCapability was constructed without AgentHomeStorage; '
+        'workspace trust provisioning requires storage threaded via CliBootstrap.',
+      ));
 }

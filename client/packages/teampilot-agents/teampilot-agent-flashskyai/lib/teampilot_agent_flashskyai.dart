@@ -22,3 +22,4 @@ export 'src/flashskyai_cli_tool.dart';
 export 'src/capabilities/plugin.dart';
 export 'src/capabilities/cli_locator.dart';
 export 'src/provider/flashskyai_live_import.dart';
+export 'src/capabilities/headless.dart';
