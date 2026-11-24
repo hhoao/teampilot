@@ -9,7 +9,7 @@ import '../../storage/home_storage.dart';
 import '../team_bus/agent_node.dart';
 import '../team_bus/team_bus.dart';
 import '../../terminal/terminal_session.dart';
-import '../../cli/claude/roster_activity_source.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'member_coordination.dart';
 
 /// Session-scoped inputs for [MemberPresenceService.compute].

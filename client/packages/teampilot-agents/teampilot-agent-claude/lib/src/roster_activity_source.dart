@@ -1,13 +1,12 @@
 import 'dart:convert';
 
-import '../../io/filesystem.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Reads Claude team roster `members[].isActive` from shared session config.
 class ClaudeRosterActivitySource {
   ClaudeRosterActivitySource({required this.fs});
 
-  final Filesystem fs;
+  final AgentFileSystem fs;
 
   String? _cachePath;
   DateTime? _cacheMtime;
