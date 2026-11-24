@@ -19,3 +19,4 @@ export 'src/capabilities/headless.dart';
 export 'src/provider/codebuddy_models_service.dart';
 export 'src/provider/codebuddy_provider.dart';
 export 'src/widgets/codebuddy_login_dialog.dart';
+export 'src/capabilities/session_home_materializer.dart';
