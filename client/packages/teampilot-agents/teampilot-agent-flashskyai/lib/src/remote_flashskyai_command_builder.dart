@@ -1,4 +1,4 @@
-import '../../host/remote_login_shell.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// POSIX shell command string for a **legacy** (non-embedded) SSH target.
 ///

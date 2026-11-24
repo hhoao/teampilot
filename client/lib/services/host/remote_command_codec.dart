@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import '../cli/flashskyai/remote_flashskyai_command_builder.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 /// Structured description of a command to run on a remote target.
 ///

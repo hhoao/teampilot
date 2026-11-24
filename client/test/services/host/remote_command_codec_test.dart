@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/flashskyai/remote_flashskyai_command_builder.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/host/remote_command_codec.dart';
 import 'package:tp_sshd/tp_sshd.dart';
 
