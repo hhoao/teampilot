@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../l10n/l10n_extensions.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 const _apiKeyFields = ['ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_API_KEY'];
@@ -9,15 +8,22 @@ class ClaudeProviderFormSection extends StatelessWidget {
   const ClaudeProviderFormSection({
     required this.apiKeyField,
     required this.onApiKeyFieldChanged,
+    required this.advancedOptionsLabel,
+    required this.authFieldLabel,
+    required this.optionLabel,
+    required this.hint,
     super.key,
   });
 
   final String apiKeyField;
   final ValueChanged<String> onApiKeyFieldChanged;
+  final String advancedOptionsLabel;
+  final String authFieldLabel;
+  final String Function(String) optionLabel;
+  final String hint;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
     final styles = TpTextStyles.of(context);
     return Material(
       color: Colors.transparent,
@@ -26,23 +32,23 @@ class ClaudeProviderFormSection extends StatelessWidget {
         tilePadding: EdgeInsets.zero,
         childrenPadding: EdgeInsets.zero,
         title: Text(
-          l10n.appProvider.advancedOptions,
+          advancedOptionsLabel,
           style: styles.mdSemiboldTightSnug,
         ),
         children: [
           const SizedBox(height: 8),
-          _FieldLabel(l10n.appProvider.claudeAuthField),
+          _FieldLabel(authFieldLabel),
           const SizedBox(height: 6),
           TpSelect<String>(
             items: _apiKeyFields,
             initialItem: _effectiveItem(apiKeyField, _apiKeyFields),
-            itemLabel: l10n.appProviderClaudeAuthFieldOption,
+            itemLabel: optionLabel,
             onChanged: (value) {
               if (value != null) onApiKeyFieldChanged(value);
             },
           ),
           const SizedBox(height: 6),
-          Text(l10n.appProvider.claudeAuthFieldHint, style: styles.mutedSm),
+          Text(hint, style: styles.mutedSm),
         ],
       ),
     );

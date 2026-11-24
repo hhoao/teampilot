@@ -25,10 +25,11 @@ import '../../../storage/home_storage.dart';
 import '../../registry/capabilities/provider_session_home.dart';
 import '../../registry/cli_tool_registry.dart';
 import '../../registry/config_profile/config_profile_context.dart';
+import '../../../../l10n/l10n_extensions.dart';
 import '../../registry/prompt/prompt_hub_service.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import '../provider/claude_provider_form_section.dart';
+
 
 /// Claude's live catalog: API-key rows use the `/models` cache, linked
 /// accounts use the OAuth token; the static package catalog is the fallback.
@@ -235,6 +236,10 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
         ClaudeProviderFormSection(
           apiKeyField: props.apiKeyField,
           onApiKeyFieldChanged: props.onApiKeyFieldChanged,
+          advancedOptionsLabel: context.l10n.appProvider.advancedOptions,
+          authFieldLabel: context.l10n.appProvider.claudeAuthField,
+          optionLabel: context.l10n.appProviderClaudeAuthFieldOption,
+          hint: context.l10n.appProvider.claudeAuthFieldHint,
         ),
       ],
     );
