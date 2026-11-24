@@ -41,3 +41,4 @@ export 'src/provider/claude_live_import.dart';
 export 'src/provider/claude_cc_switch_import.dart';
 export 'src/roster_activity_source.dart';
 export 'src/widgets/claude_provider_form_section.dart';
+export 'src/widgets/claude_credential_binding_field.dart';

@@ -25,7 +25,7 @@ import '../../utils/debounce/debounce.dart';
 import 'brand_dropdown_rows.dart';
 import '../../pages/vault/vault_secret_reveal.dart';
 import 'cli_effort_picker_field.dart';
-import '../../services/cli/claude/provider/claude_credential_binding_field.dart';
+
 import 'provider_credential_action_bar.dart';
 import 'provider_model_picker_field.dart';
 import 'provider_models_editor.dart';
@@ -408,6 +408,15 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
                   if (_showsCredentialBinding(context)) ...[
                     ClaudeCredentialBindingField(
                       value: _credentialBinding,
+                      title: context.l10n.appProvider.claudeCredentialBinding,
+                      linkedLabel:
+                          context.l10n.appProvider.claudeCredentialBindingLinked,
+                      isolatedLabel:
+                          context.l10n.appProvider.claudeCredentialBindingIsolated,
+                      linkedHint:
+                          context.l10n.appProvider.claudeCredentialBindingLinkedHint,
+                      isolatedHint:
+                          context.l10n.appProvider.claudeCredentialBindingIsolatedHint,
                       onChanged: (binding) {
                         setState(() => _credentialBinding = binding);
                       },

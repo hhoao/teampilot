@@ -1,3 +1,4 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -15,7 +16,7 @@ import '../../services/cli/registry/cli_tool_registry.dart';
 import '../../services/provider/credential_binding.dart';
 import '../../theme/workspace_surface_layers.dart';
 import 'provider_brand_icon.dart';
-import '../../services/cli/claude/provider/claude_credential_binding_field.dart';
+
 import 'provider_credential_action_bar.dart';
 
 class AppProviderDetailPanel extends StatelessWidget {
@@ -130,6 +131,15 @@ class AppProviderDetailPanel extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 16),
                   child: ClaudeCredentialBindingField(
                     value: resolveCredentialBinding(current),
+                    title: context.l10n.appProvider.claudeCredentialBinding,
+                    linkedLabel:
+                        context.l10n.appProvider.claudeCredentialBindingLinked,
+                    isolatedLabel:
+                        context.l10n.appProvider.claudeCredentialBindingIsolated,
+                    linkedHint:
+                        context.l10n.appProvider.claudeCredentialBindingLinkedHint,
+                    isolatedHint:
+                        context.l10n.appProvider.claudeCredentialBindingIsolatedHint,
                     onChanged: (binding) {
                       context
                           .read<AppProviderCubit>()
