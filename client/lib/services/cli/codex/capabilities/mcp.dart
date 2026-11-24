@@ -2,7 +2,7 @@ import 'package:teampilot_agent_api/ports.dart';
 
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../provider/codex_home_provisioner.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 /// Merges MCP servers into `<configDir>/config.toml` `[mcp_servers.*]`.

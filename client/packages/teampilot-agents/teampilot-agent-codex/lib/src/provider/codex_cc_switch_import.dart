@@ -381,4 +381,3 @@ WHERE app_type = ?
     return null;
   }
 }
-

@@ -1,8 +1,17 @@
 import 'dart:convert';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../io/filesystem.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+
+import '../capabilities/toml_merge.dart';
+import 'codex_auth_artifacts.dart';
+import 'codex_proxy_launch_auth.dart';
+import 'codex_toml_parser.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+import '../capabilities/toml_merge.dart';
+import 'codex_auth_artifacts.dart';
+import 'codex_proxy_launch_auth.dart';
+import 'codex_toml_parser.dart';
 import 'codex_config_sidecar.dart';
 import 'codex_config_toml_composer.dart';
 
@@ -11,7 +20,7 @@ final class CodexHomeProvisioner {
   CodexHomeProvisioner({
     ToolConfigGenerator? generator,
     CodexConfigTomlComposer? composer,
-    Filesystem? fs,
+    AgentWritableFileSystem? fs,
     bool usesPosixPaths = false,
   }) : _generator = generator ?? const ToolConfigGenerator(),
        _composer =
@@ -24,7 +33,7 @@ final class CodexHomeProvisioner {
 
   final ToolConfigGenerator _generator;
   final CodexConfigTomlComposer _composer;
-  final Filesystem? _fs;
+  final AgentWritableFileSystem? _fs;
   final bool _usesPosixPaths;
 
   static const authFileName = 'auth.json';
@@ -41,7 +50,9 @@ final class CodexHomeProvisioner {
   }) async {
     final store = _fs;
     if (store == null) {
-      throw StateError('CodexHomeProvisioner requires a Filesystem');
+      throw StateError(
+        'CodexHomeProvisioner requires a AgentWritableFileSystem',
+      );
     }
 
     var auth = CodexProxyLaunchAuth.buildAuth(provider, generator: _generator);

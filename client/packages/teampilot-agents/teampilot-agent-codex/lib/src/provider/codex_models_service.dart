@@ -4,7 +4,6 @@ import 'dart:io' show Process;
 
 import 'package:flutter/foundation.dart';
 
-
 typedef CodexModelsProcessRunner =
     Future<CodexModelsProcessResult> Function(
       String executable,

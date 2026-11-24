@@ -1,7 +1,7 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../io/filesystem.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../codex_http_hook_script.dart';
 import 'codex_command_hook_provisioner.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 /// Mixed-mode team-bus fragments appended to a member's Codex `config.toml`.
 abstract final class CodexTeamBusOverlay {
@@ -22,7 +22,7 @@ abstract final class CodexTeamBusOverlay {
 
   /// Full overlay for **local** mixed members: HTTP MCP + Stop hook on one port.
   static Future<String> buildLocal({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required HostScriptRunner runner,
     required String codexHome,
     required String memberId,
@@ -38,7 +38,7 @@ abstract final class CodexTeamBusOverlay {
 
   /// Stop hook only — remote members get MCP via session `extraMcpServers` relay.
   static Future<String> provisionStopHook({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required HostScriptRunner runner,
     required String codexHome,
     required String memberId,

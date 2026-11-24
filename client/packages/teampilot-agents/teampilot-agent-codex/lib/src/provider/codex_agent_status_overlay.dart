@@ -1,7 +1,7 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../io/filesystem.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../codex_http_hook_script.dart';
 import 'codex_command_hook_provisioner.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 /// Agent-status hooks appended to a member's Codex `config.toml`.
 ///
@@ -26,7 +26,7 @@ abstract final class CodexAgentStatusOverlay {
 
   /// Provisions per-event hook scripts and returns the TOML fragment.
   static Future<String> provision({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required HostScriptRunner runner,
     required String codexHome,
     required String memberId,

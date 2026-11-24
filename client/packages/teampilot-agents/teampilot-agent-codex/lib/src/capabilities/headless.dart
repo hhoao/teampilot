@@ -1,17 +1,16 @@
-import '../../../../repositories/app_provider_repository.dart';
-import '../../../io/filesystem.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:io';
 
-import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/agent_id.dart';
 
-import '../../../storage/home_storage.dart';
-import '../../registry/capabilities/workspace_base_info_capability.dart';
-import '../../registry/cli_tool_registry.dart';
-import '../../registry/headless/headless_provision_support.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import '../provider/codex_auth_artifacts.dart';
 import '../provider/codex_home_provisioner.dart';
+import '../provider/codex_official_provider.dart';
+import '../provider/codex_provider_settings_resolver.dart';
+import '../provider/codex_provider.dart';
+import 'permission_launch.dart';
+import 'workspace_base_info.dart';
 
 /// Codex one-shot via `codex exec` (effort via `-c model_reasoning_effort=`),
 /// plus provisioning of an isolated `CODEX_HOME` (config + auth).
@@ -88,9 +87,7 @@ final class CodexHeadlessCapability
         args: ['-c', 'model_reasoning_effort=$effort'],
       );
     }
-    yield* CliToolRegistry.builtIn()
-        .capability<WorkspaceBaseInfoCapability>(const AgentId('codex'))!
-        .buildLaunchArgs(interactive);
+    yield* const CodexWorkspaceBaseInfo().buildLaunchArgs(interactive);
     yield* const CodexPermissionLaunch().buildLaunchArgs(interactive);
     // `-` makes `codex exec` read the instructions from stdin.
     yield CliLaunchArgContribution(
@@ -135,8 +132,8 @@ final class CodexHeadlessCapability
     ];
     try {
       await CodexHomeProvisioner(
-        fs: fs as Filesystem,
-        usesPosixPaths: (storage as HomeStorage?)?.usesPosixPaths ?? false,
+        fs: fs,
+        usesPosixPaths: storage?.usesPosixPaths ?? false,
       ).provision(
         codexHome: ctx.configDir,
         provider: resolved,
@@ -177,13 +174,6 @@ final class CodexHeadlessCapability
       'codex',
       provider.id,
       CodexAuthArtifacts.authFileName,
-    );
-  }
-
-  HomeStorage _missingHomeStorage() {
-    throw StateError(
-      'CodexHeadlessCapability was constructed without HomeStorage; provider '
-      'resolution requires storage threaded via CliBootstrap.',
     );
   }
 }

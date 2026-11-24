@@ -1,4 +1,4 @@
-import '../../../../utils/workspace/workspace_path_utils.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Injects Codex workspace trust tables into `config.toml`.
 ///
@@ -22,7 +22,7 @@ abstract final class CodexProjectTrustToml {
     final seen = <String>{};
 
     for (final directory in directories) {
-      for (final path in workspaceMetadataKeys(
+      for (final path in agentWorkspaceMetadataKeys(
         directory,
         usesPosixPaths: usesPosixPaths,
       )) {

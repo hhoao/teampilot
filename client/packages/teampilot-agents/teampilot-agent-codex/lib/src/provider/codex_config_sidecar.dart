@@ -1,7 +1,7 @@
 import 'package:path/path.dart' as p;
 import 'package:toml/toml.dart';
 
-import '../../../io/filesystem.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Top-level `config.toml` keys whose string values are paths relative to
 /// `CODEX_HOME`. Extend this list when Codex or CC Switch adds new sidecars.
@@ -54,7 +54,7 @@ abstract final class CodexConfigSidecar {
   /// Copies referenced sidecars from live `~/.codex` into a provider catalog
   /// directory when the provider row is saved or imported.
   static Future<void> persistFromLiveCodexHome({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String providerDir,
     required String configToml,
     required String liveCodexHome,
@@ -80,7 +80,7 @@ abstract final class CodexConfigSidecar {
   /// `CODEX_HOME`. Missing required files fail fast so Codex never starts with
   /// a broken `config.toml`.
   static Future<void> materializeIntoCodexHome({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required String providerDir,
     required String codexHome,
     required String configToml,
@@ -106,7 +106,7 @@ abstract final class CodexConfigSidecar {
   }
 
   static Future<void> _copyRefs({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required List<CodexConfigSidecarRef> refs,
     required String sourceDir,
     required String destDir,

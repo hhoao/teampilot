@@ -1,16 +1,15 @@
-import '../../../host/host_execution_environment.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../io/filesystem.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Writes a Codex hook script under [hooksDir] and returns its launch command.
 final class CodexCommandHookProvisioner {
   CodexCommandHookProvisioner({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required HostScriptRunner runner,
   }) : _fs = fs,
        _runner = runner;
 
-  final Filesystem _fs;
+  final AgentWritableFileSystem _fs;
   final HostScriptRunner _runner;
 
   Future<String> provision({

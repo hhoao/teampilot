@@ -1,5 +1,5 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'codex_effort_toml.dart';
 import 'codex_project_trust_toml.dart';
 import 'codex_team_bus_overlay.dart';
 

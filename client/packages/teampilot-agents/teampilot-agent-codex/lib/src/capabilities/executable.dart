@@ -1,6 +1,5 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
-
 /// Codex identity & binary, plus its in-app npm installer (`@openai/codex`).
 final class CodexExecutableCapability extends NpmInstallerCapability
     implements CliExecutableCapability {
