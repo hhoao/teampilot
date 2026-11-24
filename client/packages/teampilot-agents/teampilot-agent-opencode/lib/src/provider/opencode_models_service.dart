@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
-import '../../../io/filesystem.dart';
-import '../../../storage/home_storage.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
 
 /// Cache entry for a fetched models.dev catalog slice.
 ///
@@ -48,7 +48,7 @@ class OpencodeModelsCacheEntry {
 class _ResolvedStorage {
   const _ResolvedStorage({required this.fs, required this.basePath});
 
-  final Filesystem fs;
+  final AgentWritableFileSystem fs;
   final String basePath;
 }
 
@@ -64,7 +64,7 @@ class _ResolvedStorage {
 class OpencodeModelsService {
   OpencodeModelsService({
     required this.storage,
-    @visibleForTesting Filesystem? fs,
+    @visibleForTesting AgentWritableFileSystem? fs,
     @visibleForTesting String? basePath,
     http.Client? httpClient,
     this.cacheTtl = const Duration(hours: 6),
@@ -88,9 +88,9 @@ class OpencodeModelsService {
   /// Home control-plane storage; the disk cache lives under its app-data root
   /// on the home filesystem. Reads go through the *current* context so home
   /// swaps re-root the cache.
-  final HomeStorage storage;
+  final AgentHomeStorage storage;
 
-  final Filesystem? _fsOverride;
+  final AgentWritableFileSystem? _fsOverride;
   final String? _basePathOverride;
   final http.Client _httpClient;
   final Duration cacheTtl;
@@ -165,9 +165,12 @@ class OpencodeModelsService {
       _syncMemoryForBasePath(basePathOverride);
       return _ResolvedStorage(fs: fsOverride, basePath: basePathOverride);
     }
-    final snap = storage.context;
-    _syncMemoryForBasePath(snap.teampilotRoot);
-    return _ResolvedStorage(fs: snap.fs, basePath: snap.teampilotRoot);
+    final snap = RuntimeLayout(
+      teampilotRoot: storage.rootPath,
+      fs: storage.fs,
+    );
+    _syncMemoryForBasePath(storage.rootPath);
+    return _ResolvedStorage(fs: storage.fs, basePath: storage.rootPath);
   }
 
   void _syncMemoryForBasePath(String basePath) {

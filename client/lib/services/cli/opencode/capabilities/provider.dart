@@ -18,7 +18,7 @@ import '../../registry/capabilities/provider_session_home.dart';
 import '../../registry/cli_tool_registry.dart';
 import '../../registry/config_profile/config_profile_context.dart';
 import '../../registry/prompt/prompt_hub_service.dart';
-import '../provider/opencode_models_service.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/opencode_provider_form_section.dart';
 import 'opencode_hook_writer.dart';
 

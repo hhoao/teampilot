@@ -20,7 +20,7 @@ import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../services/cli/grok/grok_bootstrap_entry.dart';
 import '../../services/cli/grok/provider/grok_credential_adapter.dart';
 import '../../services/cli/opencode/opencode_bootstrap_entry.dart';
-import '../../services/cli/opencode/provider/opencode_models_service.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../services/cli/registry/agent_ports/app_agent_registry.dart';
 import '../../services/cli/registry/cli_tool_registry.dart';
 import '../../services/cli/registry/installer/binary_archive_installer.dart';
