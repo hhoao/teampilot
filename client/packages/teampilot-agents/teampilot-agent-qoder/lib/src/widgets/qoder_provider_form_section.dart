@@ -69,28 +69,28 @@ class _QoderProviderFormSectionState extends State<QoderProviderFormSection> {
         tilePadding: EdgeInsets.zero,
         childrenPadding: EdgeInsets.zero,
         title: Text(
-          advancedOptionsLabel,
+          widget.advancedOptionsLabel,
           style: styles.mdSemiboldTightSnug,
         ),
         children: [
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerLeft,
-            child: Text(effortLabel, style: styles.mdSnug),
+            child: Text(widget.effortLabel, style: styles.mdSnug),
           ),
           const SizedBox(height: 6),
           widget.effortField,
           const SizedBox(height: 12),
           Align(
             alignment: Alignment.centerLeft,
-            child: Text(contextWindowLabel, style: styles.mdSnug),
+            child: Text(widget.contextWindowLabel, style: styles.mdSnug),
           ),
           const SizedBox(height: 6),
           TextField(
             controller: _contextWindow,
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: InputDecoration(hintText: contextWindowHint),
+            decoration: InputDecoration(hintText: widget.contextWindowHint),
             onChanged: widget.onContextWindowChanged,
           ),
         ],
