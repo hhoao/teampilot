@@ -33,3 +33,4 @@ export 'src/provider/claude_provider.dart';
 export 'src/provider/claude_provider_settings_resolver.dart';
 export 'src/capabilities/permission_sticky.dart';
 export 'src/provider/claude_provider_credentials_service.dart';
+export 'src/capabilities/headless.dart';

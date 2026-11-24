@@ -6,7 +6,6 @@ import 'package:teampilot_agents_bundle/register_all.g.dart';
 import '../../../services/cli/claude/claude_bootstrap_entry.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../../services/cli/claude/capabilities/acp_adapter_installer.dart';
-import '../../../services/cli/claude/capabilities/headless.dart';
 import '../../../services/cli/codex/codex_bootstrap_entry.dart';
 import '../../../services/cli/codex/capabilities/acp_adapter_installer.dart';
 import '../../../services/cli/codex/capabilities/headless.dart';

@@ -1,31 +1,34 @@
 import 'dart:convert' show jsonDecode;
 import 'dart:io';
 
-import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
-
-import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../provider/credential_binding.dart';
-import '../../../storage/home_storage.dart';
-import '../../registry/capabilities/workspace_base_info_capability.dart';
-import '../../registry/cli_tool_registry.dart';
-import '../../registry/headless/headless_provision_support.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'provider.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+
+import '../provider/claude_official_provider.dart';
+import '../provider/claude_provider.dart';
+import '../provider/claude_provider_credentials_service.dart';
+import '../provider/claude_provider_settings_resolver.dart';
+import 'model_launch.dart';
+import 'permission_launch.dart';
+import 'session_selection_launch.dart';
+import 'workspace_base_info.dart';
 
 /// Claude one-shot via `claude -p`. Effort is expressed through a temp
 /// `settings.json` (`effortLevel`) under `CLAUDE_CONFIG_DIR`. Provisions the
 /// isolated config dir (settings.json + credentials) for the run, mirroring
 /// the standalone launch path without persisting under `config-profiles/`.
 final class ClaudeHeadlessCapability
-    with HeadlessProvisionSupport
+    with AgentHeadlessProvisionSupport
     implements HeadlessCapability {
-  const ClaudeHeadlessCapability({this.storage});
+  const ClaudeHeadlessCapability({this.storage, this.providerCatalog});
 
   @override
-  final HomeStorage? storage;
+  final AgentHomeStorage? storage;
+
+  @override
+  final AppProviderCatalog? providerCatalog;
 
   @override
   bool get isSupported => true;
@@ -61,9 +64,7 @@ final class ClaudeHeadlessCapability
       args: ['-p'],
     );
     yield* const ClaudeSessionSelectionLaunch().buildLaunchArgs(interactive);
-    yield* CliToolRegistry.builtIn()
-        .capability<WorkspaceBaseInfoCapability>(const AgentId('claude'))!
-        .buildLaunchArgs(interactive);
+    yield* const ClaudeWorkspaceBaseInfo().buildLaunchArgs(interactive);
     yield* const ClaudeModelLaunch().buildLaunchArgs(interactive);
     yield* const ClaudePermissionLaunch().buildLaunchArgs(interactive);
     // In stdin mode the piped content is the prompt; no positional prompt.
@@ -131,7 +132,7 @@ final class ClaudeHeadlessCapability
     final warnings = <String>[];
     final resolver = ClaudeProviderSettingsResolver(
       catalog: repository,
-      generator: generator,
+      generator: const ToolConfigGenerator(),
     );
     final providerSettings = await resolver.resolve(ctx.providerId);
     if (providerSettings == null) {
@@ -187,26 +188,27 @@ final class ClaudeHeadlessCapability
         ctx.configDir,
         ClaudeProviderCapability.metadataFileName,
       );
-      final metadata = await profileInfra.metadataWithTrustedProjects(
-        metadataPath: metadataPath,
-        defaultMetadata: ClaudeProviderCapability.defaultMetadata,
-        defaultProjectConfig: ClaudeProviderCapability.defaultProjectConfig,
-        directories: directories,
-      );
+      final metadata = await AgentProfileInfrastructureHost.of(_homeStorage)
+          .metadataWithTrustedProjects(
+            metadataPath: metadataPath,
+            defaultMetadata: ClaudeProviderCapability.defaultMetadata,
+            defaultProjectConfig: ClaudeProviderCapability.defaultProjectConfig,
+            directories: directories,
+          );
       await writeJson(metadataPath, metadata);
     }
 
     var credentialsReady = true;
     if (isOfficialClaudeSettings(providerSettings)) {
       final credentials = ClaudeProviderCredentialsService(
-        storage: storage ?? _missingHomeStorage(),
+        storage: _homeStorage,
         fs: fs,
         basePath: basePath,
         resolveHomeDirectory: () => home,
       );
       final binding = ctx.provider == null
           ? CredentialBindingKind.linked
-          : resolveCredentialBinding(ctx.provider!);
+          : _resolveCredentialBinding(ctx.provider!);
       final link = await credentials.ensureLinked(
         ctx.configDir,
         ctx.providerId,
@@ -225,10 +227,18 @@ final class ClaudeHeadlessCapability
     );
   }
 
-  HomeStorage _missingHomeStorage() {
-    throw StateError(
-      'ClaudeHeadlessCapability was constructed without HomeStorage; '
-      'credential provisioning requires storage threaded via CliBootstrap.',
-    );
+  AgentHomeStorage get _homeStorage =>
+      storage ??
+      (throw StateError(
+        'ClaudeHeadlessCapability was constructed without AgentHomeStorage; '
+        'credential provisioning requires storage threaded via CliBootstrap.',
+      ));
+
+  static CredentialBindingKind _resolveCredentialBinding(
+    AppProviderConfig provider,
+  ) {
+    final raw = provider.config[credentialBindingConfigKey];
+    if (raw != null) return CredentialBindingKind.parse(raw);
+    return const ClaudeProviderCapability().defaultBinding(provider);
   }
 }
