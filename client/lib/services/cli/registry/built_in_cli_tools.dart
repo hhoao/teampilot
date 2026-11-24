@@ -9,7 +9,6 @@ import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../../services/cli/claude/capabilities/acp_adapter_installer.dart';
 import '../../../services/cli/codex/codex_bootstrap_entry.dart';
 import '../../../services/cli/codex/capabilities/acp_adapter_installer.dart';
-import '../../../services/cli/codex/capabilities/mcp.dart';
 import '../../../services/cli/cursor/cursor_bootstrap_entry.dart';
 import '../../../services/cli/flashskyai/capabilities/provider.dart';
 import '../claude/capabilities/mcp.dart';
