@@ -7262,7 +7262,7 @@ registry 直接注册 host；launch 链的 `capability<SessionHomeMaterializer>`
 
 `AgentCredentialHost`、`AgentProfileInfrastructure`、`AgentOAuthCredentialAuthority`、`AgentBinaryArchiveInstaller`、`AgentTerminalTransport` / `AgentTransportStarter`、`AgentSessionMemberHome`（`AgentHostHooks.sessionMemberHome`）、`agentWorkspaceMetadataKeys` / `agentCollectTrustedProjectKeys`、`ProviderPersistenceStrategy`、`AcpSettingsCapability`。
 
-剩余 10 个 agent 文件（`services/cli/<cli>/`），全部为 host/UI 装配边界：
+剩余 9 个 agent 文件（`services/cli/<cli>/capabilities/provider.dart`），全部为 provider host 装配层：
 
 | 文件 | 需要的新契约 |
 |---|---|
@@ -7274,4 +7274,4 @@ registry 直接注册 host；launch 链的 `capability<SessionHomeMaterializer>`
 | 各 CLI `capabilities/provider.dart` | 设计上留 app（`ConfigProfileDelegate` / workspace trust / prompt hub） |
 | 各 `*_bootstrap_entry.dart` | app 装配入口 |
 
-`AgentSessionMemberHome` 已完成，`CursorSessionLifecyclePaths` 已迁入 cursor 包。已完成 `AgentSessionMemberHome`、`AgentPromptHub`、`AgentTerminalObservation`、`AgentApiModelCatalog`、`AgentOAuthCredentialAuthority` 扩展与 cursor session lifecycle/terminal behavior 迁移。全量测试 12973 passed / 2 skipped。剩余仅 antigravity remote login dialog（需 `AgentSshRuntime`）与 9 个 provider host（按设计留 app 装配层）。
+`AgentSessionMemberHome` 已完成，`CursorSessionLifecyclePaths` 已迁入 cursor 包。已完成 `AgentSessionMemberHome`、`AgentPromptHub`、`AgentTerminalObservation`、`AgentApiModelCatalog`、`AgentOAuthCredentialAuthority` 扩展与 cursor session lifecycle/terminal behavior 迁移。全量测试 12973 passed / 2 skipped。antigravity remote login dialog 已通过 `AgentSshSession` + `AgentSshSessionOpener` 迁入包；剩余仅 9 个 provider host（按设计留 app 装配层）。
