@@ -7275,3 +7275,46 @@ registry 直接注册 host；launch 链的 `capability<SessionHomeMaterializer>`
 | 各 `*_bootstrap_entry.dart` | app 装配入口 |
 
 `AgentSessionMemberHome` 已完成，`CursorSessionLifecyclePaths` 已迁入 cursor 包。已完成 `AgentSessionMemberHome`、`AgentPromptHub`、`AgentTerminalObservation`、`AgentApiModelCatalog`、`AgentOAuthCredentialAuthority` 扩展与 cursor session lifecycle/terminal behavior 迁移。全量测试 12973 passed / 2 skipped。antigravity remote login dialog 已通过 `AgentSshSession` + `AgentSshSessionOpener` 迁入包。codebuddy/grok host 已完全移入包并删除 app 文件；新增 `AgentHostHooks.workspaceTrust` 解除剩余 host 的 trust 依赖。
+
+### 89.91 Provider host 删除交接（2026-11-24）
+
+目标：把 `client/lib/services/cli/<cli>/capabilities/provider.dart` 全部删除，包内 host 实现 api `ProviderSessionHomeHost` / `ProviderLoginHost` / `ProviderFormSectionHost`。
+
+已完成：
+
+| CLI | 结果 | 验证 |
+|---|---|---|
+| codebuddy | app 目录删除；`CodebuddyProviderHost` + `CodebuddySessionHomeMaterializer` 在包内 | 56 passed |
+| grok | app 目录删除；`GrokProviderHost` 在包内 | 62 passed |
+| flashskyai | workspace trust 改走 `AgentHostHooks.workspaceTrust` | 10 passed |
+| codex | workspace trust 改走 hook | 50 passed |
+| claude | workspace trust 改走 hook | 45 passed |
+
+已落地端口：
+
+- `AgentHostHooks.workspaceTrust({toolId, workspaceId, directories})`：app registry 在 `configure(storage)` 安装，内部调用 `WorkspaceTrustProvisioner`
+- `AgentHostHooks.cursorProviderId`
+- `AgentHostHooks.promptHub` / `AgentHostHooks.sessionMemberHome` / `AgentHostHooks.catalogCursorEntries`
+- `AgentPhysicalSession` 等既有 host 端口
+
+剩余 7 个 host 与阻塞：
+
+| CLI | 阻塞 | 下一步 |
+|---|---|---|
+| flashskyai | 575 行；catalog / labels / starter 注入 | 抽 materializer，host 移包，删目录 |
+| claude | 1315 行；catalog / credential bridge / login | 分 materializer、credential、login 三段 |
+| codex | 491 行；catalog / prompt | trust 已解耦，移 host |
+| cursor | member-home trust + credential bridge | 先补 launch-trust 端口，再移 host |
+| qoder | `ProviderFormSectionHost` + `CliEffortPickerField` | form builder 注入 |
+| opencode | `buildExtraSection` + 多处 `ConfigProfileDelegate` | form builder 注入 |
+| antigravity | 269 行；catalog / labels / starter | remote dialog 已迁，移 host |
+
+下一批固定入口：**flashskyai**。
+
+1. `FlashskyaiSessionHomeMaterializer` 进包（api `SessionHomeContext` / `SessionHomeDelegate`）
+2. `FlashskyaiProviderHost` 进包，构造注入 `AgentHomeStorage` / `AppProviderCatalog` / `FlashskyaiLoginLabels Function(BuildContext)` / `AgentTransportStarter`
+3. `built_in_cli_tools.dart` 改构造包 host
+4. 删除 `client/lib/services/cli/flashskyai/`
+5. `cd client && dart run tool/run_tests.dart test/services/cli/flashskyai`
+
+稳定基线：`flutter analyze` 0 error；全量 `12973 passed / 2 skipped`；工作树 clean。
