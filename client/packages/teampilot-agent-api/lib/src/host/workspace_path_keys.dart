@@ -99,3 +99,54 @@ String? agentWslPathToWindows(String path) {
   if (rest == null || rest.isEmpty) return '$drive:\\';
   return p.normalize('$drive:\\${rest.replaceAll('/', r'\')}');
 }
+
+Future<Set<String>> agentCollectTrustedProjectKeys({
+  required AgentFileSystem fs,
+  required bool usesPosixPaths,
+  required Iterable<String> directories,
+}) async {
+  final keys = <String>{};
+  for (final directory in directories) {
+    final trimmed = directory.trim();
+    if (trimmed.isEmpty) continue;
+    for (final pathKey in agentWorkspaceMetadataKeys(
+      trimmed,
+      usesPosixPaths: usesPosixPaths,
+    )) {
+      keys.add(pathKey);
+      final gitRoot = await agentFindCanonicalGitRoot(
+        fs,
+        pathKey,
+        usesPosixPaths: usesPosixPaths,
+      );
+      if (gitRoot != null) {
+        keys.addAll(
+          agentWorkspaceMetadataKeys(gitRoot, usesPosixPaths: usesPosixPaths),
+        );
+      }
+    }
+  }
+  return keys;
+}
+
+Future<String?> agentFindCanonicalGitRoot(
+  AgentFileSystem fs,
+  String startPath, {
+  required bool usesPosixPaths,
+}) async {
+  var current = agentNormalizeWorkspacePath(
+    startPath,
+    usesPosixPaths: usesPosixPaths,
+  );
+  if (current.isEmpty) return null;
+
+  final ctx = fs.pathContext;
+  while (true) {
+    final gitPath = ctx.join(current, '.git');
+    final stat = await fs.stat(gitPath);
+    if (stat.exists) return current;
+    final parent = ctx.dirname(current);
+    if (parent == current) return null;
+    current = parent;
+  }
+}

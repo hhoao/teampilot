@@ -7,7 +7,7 @@ import '../io/filesystem.dart';
 import '../storage/home_storage.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import '../cli/cursor/provider/cursor_workspace_trust_provisioner.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'config_profile_infrastructure.dart';
 

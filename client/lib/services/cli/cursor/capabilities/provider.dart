@@ -19,7 +19,7 @@ import '../../registry/config_profile/config_profile_context.dart';
 import '../provider/cursor_agent_models_service.dart';
 import '../provider/cursor_home_provisioner.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import '../provider/cursor_workspace_trust_provisioner.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 /// Live `cursor-agent models` catalog (cached per provider account).
 final class CursorAgentCatalogSource implements ModelCatalogSource {

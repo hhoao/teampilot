@@ -1,7 +1,6 @@
-import '../../../../utils/workspace/trusted_project_paths.dart';
-import '../../../../utils/workspace/workspace_path_utils.dart';
-import '../../../io/filesystem.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+import '../cursor_workspace_trust.dart';
 
 /// Writes Cursor CLI `.workspace-trusted` markers under `$HOME/.cursor/projects/`.
 ///
@@ -11,12 +10,12 @@ import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 /// match `cursor-agent --workspace`. Markers live under `.cursor/projects/`.
 final class CursorWorkspaceTrustProvisioner {
   CursorWorkspaceTrustProvisioner({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required bool usesPosixPaths,
   }) : _fs = fs,
        _usesPosixPaths = usesPosixPaths;
 
-  final Filesystem _fs;
+  final AgentWritableFileSystem _fs;
   final bool _usesPosixPaths;
 
   /// Every workspace path string cursor-agent may resolve for a launch.
@@ -30,7 +29,7 @@ final class CursorWorkspaceTrustProvisioner {
       final trimmed = raw.trim();
       if (trimmed.isEmpty) return;
       keys.addAll(
-        workspaceMetadataKeys(trimmed, usesPosixPaths: usesPosixPaths),
+        agentWorkspaceMetadataKeys(trimmed, usesPosixPaths: usesPosixPaths),
       );
     }
 
@@ -46,7 +45,7 @@ final class CursorWorkspaceTrustProvisioner {
     String? workingDirectory,
     Iterable<String> additionalDirectories = const [],
   }) async {
-    final keys = await collectTrustedProjectKeys(
+    final keys = await agentCollectTrustedProjectKeys(
       fs: _fs,
       usesPosixPaths: _usesPosixPaths,
       directories: [
