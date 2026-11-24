@@ -26,3 +26,4 @@ export 'src/capabilities/acp_adapter_installer.dart';
 export 'src/capabilities/acp_settings.dart';
 export 'src/widgets/antigravity_login_dialog.dart';
 export 'src/bootstrap_entry.dart';
+export 'src/widgets/antigravity_remote_login_dialog.dart';

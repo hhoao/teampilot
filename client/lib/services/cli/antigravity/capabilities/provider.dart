@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../../remote_cli_locator.dart';
+import '../../../ssh/ssh_member_session.dart';
+import '../../../ssh/agent_ssh_session_adapter.dart';
 import '../../../../l10n/l10n_extensions.dart';
 import '../../../terminal/terminal_transport_starter.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
@@ -17,7 +20,7 @@ import '../../../storage/home_storage.dart';
 import '../../registry/capabilities/provider_session_home.dart';
 import '../../registry/config_profile/config_profile_context.dart';
 import '../../../terminal/terminal_transport_starter.dart';
-import '../provider/antigravity_remote_login_dialog.dart';
+
 
 /// Host side of the Antigravity provider: per-session settings files under the
 /// isolated `HOME`, and the `agy` login terminal (local or SSH).
@@ -39,11 +42,36 @@ final class AntigravityProviderHost
   }) {
     final profile = remoteSshProfileFromContext(context);
     if (profile != null) {
+      final factory = context.read<SshClientFactory>();
+      final l10n = context.l10n;
       return AntigravityRemoteLoginDialog(
         provider: provider,
         executable: executable,
         profile: profile,
-        factory: context.read<SshClientFactory>(),
+        openSession: (SshProfile target) async => AgentSshSessionAdapter(
+          await SshMemberSession.open(factory, target),
+        ),
+        locateExecutable: (session) =>
+            const DefaultRemoteCliLocator('agy').locate((command) async {
+              final result = await session.runWithResult(command);
+              return SshCommandResult(
+                exitCode: result.exitCode ?? 1,
+                stdout: utf8.decode(result.stdout, allowMalformed: true),
+                stderr: utf8.decode(result.stderr, allowMalformed: true),
+              );
+            }),
+        labels: AntigravityLoginLabels(
+          title: l10n.antigravity.credentialsLoginTitle,
+          intro: l10n.antigravity.credentialsLoginIntro,
+          starting: l10n.antigravity.credentialsLoginStarting,
+          failed: (error) =>
+              l10n.antigravity.credentialsLoginFailed(error: error),
+          exited: l10n.antigravity.credentialsLoginExited,
+          verifyFailed: l10n.antigravity.credentialsLoginVerifyFailed,
+          cancel: l10n.antigravity.credentialsCancel,
+          done: l10n.antigravity.credentialsDone,
+          retry: l10n.antigravity.credentialsRetry,
+        ),
       );
     }
     final l10n = context.l10n;

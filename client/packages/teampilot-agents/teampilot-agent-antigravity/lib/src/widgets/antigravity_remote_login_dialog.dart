@@ -1,5 +1,3 @@
-import 'package:teampilot/services/cli/remote_cli_locator.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -8,12 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 import 'package:shared_ui/shared_ui.dart';
 
-import '../../../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../chat/runtime/pty/ssh_pty_transport.dart';
-import '../../../ssh/ssh_client_factory.dart';
-import '../../../ssh/ssh_member_session.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+
+import 'antigravity_login_dialog.dart';
 
 /// Interactive `agy` login over SSH, using an isolated remote HOME.
 class AntigravityRemoteLoginDialog extends StatefulWidget {
@@ -21,19 +16,21 @@ class AntigravityRemoteLoginDialog extends StatefulWidget {
     required this.provider,
     required this.executable,
     required this.profile,
-    this.factory,
+    required this.openSession,
+    required this.labels,
     this.verifyModels,
-    this.openSession,
+    this.locateExecutable,
     this.terminalBuilder,
     super.key,
-  }) : assert(factory != null || openSession != null);
+  });
 
   final AppProviderConfig provider;
   final String executable;
   final SshProfile profile;
-  final SshClientFactory? factory;
   final AntigravityModelsProbe? verifyModels;
-  final Future<SshMemberSession> Function(SshProfile profile)? openSession;
+  final AgentSshSessionOpener openSession;
+  final AntigravityLoginLabels labels;
+  final Future<String?> Function(AgentSshSession session)? locateExecutable;
 
   /// Test seam; production builds a [TerminalView].
   final Widget Function(TerminalEngine engine)? terminalBuilder;
@@ -46,8 +43,8 @@ class AntigravityRemoteLoginDialog extends StatefulWidget {
 class _AntigravityRemoteLoginDialogState
     extends State<AntigravityRemoteLoginDialog> {
   late final TerminalEngine _engine;
-  SshMemberSession? _session;
-  SshPtyTransport? _transport;
+  AgentSshSession? _session;
+  AgentTerminalTransport? _transport;
   StreamSubscription<Uint8List>? _outputSub;
   StreamSubscription<Uint8List>? _engineSub;
   String? _root;
@@ -69,10 +66,7 @@ class _AntigravityRemoteLoginDialogState
 
   Future<void> _start() async {
     try {
-      final opener =
-          widget.openSession ??
-          (profile) => SshMemberSession.open(widget.factory!, profile);
-      final session = await opener(widget.profile);
+      final session = await widget.openSession(widget.profile);
       _session = session;
       final home = (await session.run(r'printf %s "$HOME"')).trim();
       final root =
@@ -83,17 +77,8 @@ class _AntigravityRemoteLoginDialogState
       _home = '$root/home';
       _workspace = '$root/workspace';
 
-      final located = await const DefaultRemoteCliLocator('agy').locate((
-        command,
-      ) async {
-        final result = await session.runWithResult(command);
-        return SshCommandResult(
-          exitCode: result.exitCode ?? 1,
-          stdout: utf8.decode(result.stdout, allowMalformed: true),
-          stderr: utf8.decode(result.stderr, allowMalformed: true),
-        );
-      });
-      _executable = located ?? widget.executable;
+      _executable =
+          await widget.locateExecutable?.call(session) ?? widget.executable;
       final command =
           'export HOME=${_shellQuote(_home!)}; '
           'export GEMINI_HOME=${_shellQuote('$_home/.gemini')}; '
@@ -101,16 +86,15 @@ class _AntigravityRemoteLoginDialogState
           'export COLORTERM=truecolor; '
           'cd ${_shellQuote(_workspace!)}; '
           'exec ${_shellQuote(_executable!)}';
-      final channel = await session.openPty(
+      final transport = await session.openPty(
         command: command,
         columns: 100,
         rows: 30,
       );
       if (!mounted) {
-        channel.close();
+        transport.close();
         return;
       }
-      final transport = SshPtyTransport(channel: channel);
       _transport = transport;
       _outputSub = transport.output.listen(_engine.feed);
       _engineSub = _engine.output.listen(transport.write);
@@ -200,7 +184,7 @@ class _AntigravityRemoteLoginDialogState
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
+    final l10n = widget.labels;
     final terminalHeight = (MediaQuery.sizeOf(context).height * 0.55).clamp(
       260.0,
       520.0,
@@ -212,10 +196,10 @@ class _AntigravityRemoteLoginDialogState
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TpDialogHeader(title: l10n.antigravity.credentialsLoginTitle),
+          TpDialogHeader(title: l10n.title),
           const SizedBox(height: 12),
           Text(
-            l10n.antigravity.credentialsLoginIntro,
+            l10n.intro,
             style: TpTextStyles.of(context).mutedSm,
           ),
           const SizedBox(height: 12),
@@ -251,7 +235,7 @@ class _AntigravityRemoteLoginDialogState
                 if (_starting)
                   Center(
                     child: Text(
-                      l10n.antigravity.credentialsLoginStarting,
+                      l10n.starting,
                       style: const TextStyle(color: Color(0xFFDDDDDD)),
                     ),
                   ),
@@ -261,7 +245,7 @@ class _AntigravityRemoteLoginDialogState
                     right: 12,
                     bottom: 12,
                     child: Text(
-                      l10n.antigravity.credentialsLoginFailed(error: _error!),
+                      l10n.failed(_error!),
                       style: const TextStyle(color: Color(0xFFFF7B72)),
                     ),
                   ),
@@ -271,14 +255,14 @@ class _AntigravityRemoteLoginDialogState
           if (_exited) ...[
             const SizedBox(height: 8),
             Text(
-              l10n.antigravity.credentialsLoginExited,
+              l10n.exited,
               style: TpTextStyles.of(context).mutedSm,
             ),
           ],
           if (_verifyFailed) ...[
             const SizedBox(height: 8),
             Text(
-              l10n.antigravity.credentialsLoginVerifyFailed,
+              l10n.verifyFailed,
               style: const TextStyle(color: Color(0xFFFF7B72)),
             ),
           ],
@@ -288,12 +272,12 @@ class _AntigravityRemoteLoginDialogState
               TpButton(
                 variant: TpButtonVariant.outline,
                 onPressed: () => Navigator.of(context).pop(false),
-                child: Text(l10n.antigravity.credentialsCancel),
+                child: Text(l10n.cancel),
               ),
               TpButton(
                 key: const Key('antigravityRemoteLoginDone'),
                 onPressed: canDone ? () => unawaited(_done()) : null,
-                child: Text(l10n.antigravity.credentialsDone),
+                child: Text(l10n.done),
               ),
               if (_error != null)
                 TpButton(
@@ -305,7 +289,7 @@ class _AntigravityRemoteLoginDialogState
                     });
                     unawaited(_start());
                   },
-                  child: Text(l10n.antigravity.credentialsRetry),
+                  child: Text(l10n.retry),
                 ),
             ],
           ),

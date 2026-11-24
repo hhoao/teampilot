@@ -7,7 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/antigravity/provider/antigravity_remote_login_dialog.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot/services/ssh/agent_ssh_session_adapter.dart';
 import 'package:teampilot/services/ssh/ssh_member_session.dart';
 import 'package:teampilot/services/ssh/worker/ssh_worker_member_session.dart';
 
@@ -38,7 +39,18 @@ void main() {
               username: 'dev',
               authType: SshAuthType.password,
             ),
-            openSession: (_) async => session,
+            openSession: (_) async => AgentSshSessionAdapter(session),
+            labels: AntigravityLoginLabels(
+              title: 'Sign in',
+              intro: 'Sign in to Antigravity',
+              starting: 'Starting',
+              failed: (error) => error,
+              exited: 'Exited',
+              verifyFailed: 'Verify failed',
+              cancel: 'Cancel',
+              done: 'Done',
+              retry: 'Retry',
+            ),
             terminalBuilder: (_) => const SizedBox.shrink(),
           ),
         ),

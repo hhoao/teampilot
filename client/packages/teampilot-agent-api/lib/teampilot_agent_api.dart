@@ -224,3 +224,4 @@ export 'src/session_lifecycle/cli_session_manifest_store.dart';
 export 'src/host/agent_terminal_observation.dart';
 export 'src/host/terminal_color_scheme_report.dart';
 export 'src/provider/credential_lease_endpoint.dart';
+export 'src/host/agent_ssh_session.dart';
