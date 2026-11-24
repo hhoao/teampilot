@@ -1,6 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../repositories/provider_persistence/provider_persistence_strategy.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Flashskyai: no per-account credential probing; on save, materialize the
 /// merged `cli-defaults/flashskyai/llm_config.json`.

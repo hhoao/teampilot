@@ -14,11 +14,11 @@ import '../services/cli/claude/provider_persistence.dart';
 import '../services/cli/codex/provider_persistence.dart';
 import '../services/cli/cursor/provider_persistence.dart';
 import '../services/cli/flashskyai/provider_persistence.dart';
-import '../services/cli/opencode/provider_persistence.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../services/storage/home_storage.dart';
-import 'provider_persistence/provider_persistence_strategy.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
-export 'provider_persistence/provider_persistence_strategy.dart'
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
     show AppProviderRepositoryException;
 
 /// Returns the linked managed entry's secret value, or null when the entry

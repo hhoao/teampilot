@@ -3,7 +3,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import '../../../repositories/provider_persistence/provider_persistence_strategy.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Codex: probe official OAuth credentials on load; write native `auth.json` /
 /// `config.toml` and clean stale dirs on save.

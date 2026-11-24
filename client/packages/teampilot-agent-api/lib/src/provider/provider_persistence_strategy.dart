@@ -1,8 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
-import '../../services/io/filesystem.dart';
-import '../../utils/logging/logger_utils.dart';
+import '../agent_ports.dart';
 
 /// Thrown when persisting a provider's native tool config fails (e.g. an
 /// invalid Codex `config.toml`).
@@ -40,7 +39,7 @@ class ProviderPersistenceContext {
     required this.save,
   });
 
-  final Filesystem fs;
+  final AgentWritableFileSystem fs;
   final String basePath;
   final ToolConfigGenerator generator;
 
@@ -103,7 +102,7 @@ mixin CredentialProbeSupport on ProviderPersistenceStrategy {
         replace: replace,
       );
       if (!importResult.ok) {
-        AppLogger.instance.d(
+        AgentLog.current.debug(
           'Credential import failed for ${provider.id}: '
           '${importResult.failure?.code.name}'
           '${importResult.failure?.path == null ? '' : ' (${importResult.failure!.path})'}',

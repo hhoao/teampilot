@@ -5,7 +5,7 @@ import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../provider/credential_binding.dart';
 import '../../../utils/logging/logger_utils.dart';
-import '../../../repositories/provider_persistence/provider_persistence_strategy.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Claude: probe official-account credentials on load; clean stale native dirs
 /// on save; materialize linked bindings to global `~/.claude`.

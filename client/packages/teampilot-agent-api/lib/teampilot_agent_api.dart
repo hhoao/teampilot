@@ -212,3 +212,4 @@ export 'src/host/credential_process_result.dart';
 export 'src/provider/agent_profile_infrastructure.dart';
 export 'src/provider/agent_oauth_authority.dart';
 export 'src/host/workspace_path_keys.dart';
+export 'src/provider/provider_persistence_strategy.dart';
