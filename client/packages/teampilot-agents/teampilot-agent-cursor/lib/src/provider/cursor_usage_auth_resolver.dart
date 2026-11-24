@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
+import '../cursor_home_layout.dart';
+
 @immutable
 class CursorUsageAuth extends Equatable {
   const CursorUsageAuth({
