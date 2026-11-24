@@ -5,6 +5,7 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
+import '../../../provider/config_profile_infrastructure.dart';
 import '../../../storage/home_storage.dart';
 import '../../../io/filesystem.dart';
 import '../../../io/local_filesystem.dart';
@@ -40,6 +41,18 @@ final class AppAgentPorts {
   static AgentPorts build({required HomeStorage storage}) {
     AgentLog.install(const AppAgentLogger());
     installCatalogHost(storage);
+    AgentProfileInfrastructureHost.installFactory(
+      (home) => _ProfileInfrastructureAdapter(
+        ConfigProfileInfrastructure(
+          basePath: home.rootPath,
+          layout: RuntimeLayout(
+            teampilotRoot: home.rootPath,
+            fs: home.fs as Filesystem,
+          ),
+          storage: home as HomeStorage,
+        ),
+      ),
+    );
     AgentHostHooks.isTransportFailure = isStorageTransportFailure;
     AgentHostHooks.diskFileSystem = (fs) =>
         fs is Filesystem ? filesystemDisk(fs) : fs;
@@ -128,4 +141,23 @@ final class _KeyLocalization implements AgentLocalization {
 
   @override
   String label(String key) => key;
+}
+
+final class _ProfileInfrastructureAdapter implements AgentProfileInfrastructure {
+  _ProfileInfrastructureAdapter(this._infra);
+
+  final ConfigProfileInfrastructure _infra;
+
+  @override
+  Future<Map<String, Object?>> metadataWithTrustedProjects({
+    required String metadataPath,
+    required Map<String, Object?> defaultMetadata,
+    required Map<String, Object?> defaultProjectConfig,
+    required Iterable<String> directories,
+  }) => _infra.metadataWithTrustedProjects(
+    metadataPath: metadataPath,
+    defaultMetadata: defaultMetadata,
+    defaultProjectConfig: defaultProjectConfig,
+    directories: directories,
+  );
 }
