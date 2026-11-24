@@ -9,6 +9,8 @@ import '../../../services/cli/flashskyai/capabilities/provider.dart';
 import 'capabilities/acp_settings_capability.dart';
 import 'capabilities/member_config_inspection_capability.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../../terminal/terminal_transport_starter.dart';
+import '../../../l10n/l10n_extensions.dart';
 import '../../../services/cli/claude/capabilities/provider.dart';
 import '../../../services/cli/codex/capabilities/provider.dart';
 import '../../../services/cli/cursor/capabilities/provider.dart';
@@ -18,7 +20,6 @@ import 'capabilities/plugin_capability.dart';
 import 'capabilities/workspace_base_info_capability.dart';
 import 'cli_tool_registry.dart';
 import '../antigravity/capabilities/provider.dart';
-import '../codebuddy/capabilities/provider.dart';
 import '../grok/capabilities/provider.dart';
 import '../qoder/capabilities/provider.dart';
 
@@ -186,6 +187,22 @@ void registerBuiltInCliTools(
   final codebuddyProviderHost = CodebuddyProviderHost(
     storage: homeStorage,
     modelsService: codebuddyModelsService,
+    catalog: catalog,
+    starter: defaultTransportStarter,
+    labels: (context) {
+      final l10n = context.l10n;
+      return CodebuddyLoginLabels(
+        title: l10n.codebuddy.credentialsLoginTitle,
+        intro: l10n.codebuddy.credentialsLoginIntro,
+        starting: l10n.codebuddy.credentialsLoginStarting,
+        failed: (error) => l10n.codebuddy.credentialsLoginFailed(error: error),
+        exited: l10n.codebuddy.credentialsLoginExited,
+        cancel: l10n.codebuddy.credentialsCancel,
+        sendLogin: l10n.codebuddy.credentialsSendLogin,
+        done: l10n.codebuddy.credentialsDone,
+        retry: l10n.codebuddy.credentialsRetry,
+      );
+    },
   );
   registry.register(const CodebuddyCliTool());
   registry.decorate(const AgentId('codebuddy'), [

@@ -24,7 +24,7 @@ import '../../cli/preset_resolver.dart';
 import '../../agent_runtime/agent_runtime.dart';
 import '../../cli/registry/cli_tool_registry.dart';
 import '../../cli/flashskyai/capabilities/provider.dart';
-import '../../cli/codebuddy/capabilities/provider.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../provider/control_plane_profile_paths.dart';
 import '../launch/config_profile_service.dart';
 import '../../io/local_filesystem.dart';

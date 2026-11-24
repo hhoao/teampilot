@@ -4,8 +4,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
-import 'package:teampilot/services/cli/codebuddy/capabilities/provider.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
@@ -36,7 +37,14 @@ void main() {
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       storage: storage,
     );
-    final capability = CodebuddyProviderHost(storage: storage);
+    final capability = CodebuddyProviderHost(
+      storage: storage,
+      catalog: AppProviderRepository(
+        basePath: base.path,
+        fs: fs,
+        storage: storage,
+      ),
+    );
 
     const member = TeamMemberConfig(
       id: 'm1',
@@ -98,7 +106,14 @@ void main() {
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
         storage: storage,
       );
-      final capability = CodebuddyProviderHost(storage: storage);
+      final capability = CodebuddyProviderHost(
+      storage: storage,
+      catalog: AppProviderRepository(
+        basePath: base.path,
+        fs: fs,
+        storage: storage,
+      ),
+    );
       const member = TeamMemberConfig(id: 'builder-0', name: 'Builder');
       const team = TeamProfile(
         id: 'team-a',
@@ -173,7 +188,14 @@ void main() {
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       storage: storage,
     );
-    final capability = CodebuddyProviderHost(storage: storage);
+    final capability = CodebuddyProviderHost(
+      storage: storage,
+      catalog: AppProviderRepository(
+        basePath: base.path,
+        fs: fs,
+        storage: storage,
+      ),
+    );
     const member = TeamMemberConfig(id: 'team-lead', name: 'Lead');
     const team = TeamProfile(
       id: 'team-a',
@@ -227,7 +249,14 @@ void main() {
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       storage: storage,
     );
-    final capability = CodebuddyProviderHost(storage: storage);
+    final capability = CodebuddyProviderHost(
+      storage: storage,
+      catalog: AppProviderRepository(
+        basePath: base.path,
+        fs: fs,
+        storage: storage,
+      ),
+    );
     const member = TeamMemberConfig(id: 'm1', name: 'Member');
     final scope = resolveLaunchProfileScope(
       workspaceId: 'workspace-1',
@@ -323,7 +352,14 @@ void main() {
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       storage: storage,
     );
-    final capability = CodebuddyProviderHost(storage: storage);
+    final capability = CodebuddyProviderHost(
+      storage: storage,
+      catalog: AppProviderRepository(
+        basePath: base.path,
+        fs: fs,
+        storage: storage,
+      ),
+    );
     const member = TeamMemberConfig(
       id: 'm1',
       name: 'Member',
@@ -420,7 +456,14 @@ void main() {
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       storage: storage,
     );
-    final capability = CodebuddyProviderHost(storage: storage);
+    final capability = CodebuddyProviderHost(
+      storage: storage,
+      catalog: AppProviderRepository(
+        basePath: base.path,
+        fs: fs,
+        storage: storage,
+      ),
+    );
     const member = TeamMemberConfig(
       id: 'm1',
       name: 'Member',
@@ -487,7 +530,14 @@ void main() {
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       storage: storage,
     );
-    final capability = CodebuddyProviderHost(storage: storage);
+    final capability = CodebuddyProviderHost(
+      storage: storage,
+      catalog: AppProviderRepository(
+        basePath: base.path,
+        fs: fs,
+        storage: storage,
+      ),
+    );
     const member = TeamMemberConfig(id: 'm1', name: 'Member');
     final scope = resolveLaunchProfileScope(
       workspaceId: 'workspace-1',
