@@ -1,7 +1,5 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../../repositories/app_provider_repository.dart';
-import '../../../storage/home_storage.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 class FlashskyaiProviderMirrorResult {
   const FlashskyaiProviderMirrorResult({this.added = 0, this.skipped = 0});
@@ -17,11 +15,11 @@ class FlashskyaiProviderMirrorResult {
 /// rule are flashskyai knowledge, not import-service knowledge.
 class FlashskyaiProviderMirror {
   FlashskyaiProviderMirror({
-    required HomeStorage storage,
-    AppProviderRepository? repository,
-  }) : _repository = repository ?? AppProviderRepository(storage: storage);
+    required AgentHomeStorage storage,
+    AppProviderCatalog? repository,
+  }) : _repository = repository ?? AgentProviderCatalogHost.of(storage);
 
-  final AppProviderRepository _repository;
+  final AppProviderCatalog _repository;
 
   Future<FlashskyaiProviderMirrorResult> mirror(
     List<AppProviderConfig> providers,

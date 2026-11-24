@@ -1,6 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import '../../repositories/app_provider_repository.dart';
-import '../cli/flashskyai/provider/flashskyai_provider_mirror.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../cli/registry/cli_tool_registry.dart';
 import '../storage/home_storage.dart';

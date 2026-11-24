@@ -192,6 +192,8 @@ abstract interface class AppProviderCatalog {
   Future<List<AppProviderConfig>> loadProviders(AgentId cli);
 
   Future<AppProviderConfig?> findById(AgentId cli, String providerId);
+
+  Future<void> saveProviders(AgentId cli, List<AppProviderConfig> providers);
 }
 
 /// Host-installed factory for the provider catalog.
