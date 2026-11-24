@@ -18,9 +18,9 @@ import '../../../storage/runtime_context.dart';
 import '../../registry/capabilities/provider_session_home.dart';
 import '../../registry/cli_tool_registry.dart';
 import '../../registry/config_profile/config_profile_context.dart';
+import '../../../../l10n/l10n_extensions.dart';
 import '../../registry/prompt/prompt_hub_service.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import '../provider/opencode_provider_form_section.dart';
 
 export 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
@@ -102,6 +102,7 @@ final class OpencodeProviderHost extends OpencodeProviderCapability
     BuildContext context,
     ProviderFormSectionProps props,
   ) {
+    final l10n = context.l10n;
     return OpencodeProviderFormSection(
       subscription:
           props.extra[OpencodeFormExtraKeys.subscription]?.toString() ?? '',
@@ -111,6 +112,9 @@ final class OpencodeProviderHost extends OpencodeProviderCapability
           OpencodeFormExtraKeys.subscription: value,
         });
       },
+      title: l10n.appProvider.opencodeSubscription,
+      onLabel: l10n.appProvider.opencodeSubscriptionOn,
+      offLabel: l10n.appProvider.opencodeSubscriptionOff,
     );
   }
 

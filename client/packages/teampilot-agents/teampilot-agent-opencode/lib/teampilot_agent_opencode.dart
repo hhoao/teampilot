@@ -50,3 +50,4 @@ export 'src/provider/provider_persistence.dart';
 export 'src/provider/opencode_models_service.dart';
 export 'src/capabilities/hook_events.dart';
 export 'src/capabilities/opencode_hook_writer.dart';
+export 'src/widgets/opencode_provider_form_section.dart';
