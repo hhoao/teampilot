@@ -13,7 +13,7 @@ import '../../../provider/oauth_credential_authority.dart';
 import '../../../storage/home_storage.dart';
 import '../../registry/capabilities/provider_session_home.dart';
 import '../../registry/config_profile/config_profile_context.dart';
-import '../provider/grok_credential_adapter.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../../terminal/terminal_transport_starter.dart';
 
 /// Host side of the Grok provider: credential actions, the login terminal and

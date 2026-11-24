@@ -2,12 +2,8 @@ import 'dart:convert';
 import 'dart:io' show File, Platform, Process;
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../../services/io/filesystem.dart';
-import '../../../../services/provider/credential_lease_endpoint.dart';
-import '../../../../services/provider/oauth_credential_authority.dart';
-import '../../../../utils/logging/logger_utils.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import '../../registry/capabilities/provider_session_home.dart';
+
+import '../grok_constants.dart';
 
 /// Grok implementation of [SessionCredentialCapability].
 ///
@@ -24,7 +20,7 @@ final class GrokCredentialAdapter implements SessionCredentialCapability {
   }) : _now = now ?? (() => DateTime.now().toUtc()),
        _isWindows = isWindows ?? Platform.isWindows;
 
-  final OAuthCredentialAuthority authority;
+  final AgentOAuthCredentialAuthority authority;
 
   /// Resolves the provider a session may request credentials for. The lease
   /// endpoint owns the authoritative check; this is diagnostics only.
@@ -79,7 +75,7 @@ final class GrokCredentialAdapter implements SessionCredentialCapability {
         ctx.workPlaneOs == RemoteOs.windows ||
         (!ctx.crossMachine && _isWindows);
     if (workPlaneIsWindows) {
-      AppLogger.instance.w(
+      AgentLog.current.warning(
         'grok external auth provider unsupported on windows work plane',
       );
       throw const CredentialUnavailableException(CredentialHealth.missing);
@@ -89,7 +85,7 @@ final class GrokCredentialAdapter implements SessionCredentialCapability {
     // below, so a custom providerId is legitimate).
     final allowed = sessionProviderId(ctx.sessionId);
     if (allowed != null && allowed != providerId) {
-      AppLogger.instance.d(
+      AgentLog.current.debug(
         'grok external auth provider: seat provider $providerId differs from '
         'resolved session provider $allowed',
       );
@@ -180,7 +176,7 @@ final class GrokCredentialAdapter implements SessionCredentialCapability {
     if (url.isEmpty) return '';
     final base = _baseOf(url);
     if (base.isEmpty) return '';
-    return '$base${CredentialLeaseEndpoint.path}';
+    return '$base/credentials/lease';
   }
 
   /// grok runs the env var through `sh -c`. Quoting the path keeps paths with

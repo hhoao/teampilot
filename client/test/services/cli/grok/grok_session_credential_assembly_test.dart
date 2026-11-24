@@ -2,7 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/grok/grok_bootstrap_entry.dart';
-import 'package:teampilot/services/cli/grok/provider/grok_credential_adapter.dart';
+import 'package:teampilot/services/provider/agent_oauth_authority_adapter.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/cli/registry/built_in_cli_tools.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
@@ -60,7 +61,7 @@ void main() {
     // at materialize time, endpoint reads it on every lease request.
     final sessionProviderRegistry = SessionProviderRegistry();
     final adapter = GrokCredentialAdapter(
-      authority: authority,
+      authority: AgentOAuthAuthorityAdapter(authority),
       sessionProviderId: sessionProviderRegistry.providerFor,
       onSessionMaterialized: sessionProviderRegistry.register,
       now: () => now,

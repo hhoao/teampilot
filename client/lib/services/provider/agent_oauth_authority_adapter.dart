@@ -12,9 +12,22 @@ final class AgentOAuthAuthorityAdapter implements AgentOAuthCredentialAuthority 
   Future<CredentialLease> lease({
     required String providerId,
     required String sessionId,
-  }) => authority.lease(providerId: providerId, sessionId: sessionId);
+    bool forceRefresh = false,
+  }) => authority.lease(
+    providerId: providerId,
+    sessionId: sessionId,
+    forceRefresh: forceRefresh,
+  );
 
   @override
   Future<bool> importLegacyAuthJson(String providerId) =>
       authority.importLegacyAuthJson(providerId);
+
+  @override
+  Future<CredentialHealth> status(String providerId) =>
+      authority.status(providerId);
+
+  @override
+  Future<bool> recover(String providerId, String sessionId) =>
+      authority.recover(providerId, sessionId);
 }

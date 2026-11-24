@@ -5,8 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
+import 'package:teampilot/services/provider/agent_oauth_authority_adapter.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot/services/cli/grok/provider/grok_credential_adapter.dart';
+import 'package:teampilot/services/provider/agent_oauth_authority_adapter.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/provider/oauth_credential_authority.dart';
 import 'package:teampilot_common/agent_id.dart';
 
@@ -97,7 +99,7 @@ void main() {
       ),
     );
     return GrokCredentialAdapter(
-      authority: authority,
+      authority: AgentOAuthAuthorityAdapter(authority),
       sessionProviderId: (_) => 'xai',
       onSessionMaterialized: onSessionMaterialized,
       now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
@@ -421,7 +423,7 @@ void main() {
         now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
       );
       final adapter = GrokCredentialAdapter(
-        authority: authority,
+        authority: AgentOAuthAuthorityAdapter(authority),
         sessionProviderId: (_) => 'xai',
         now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
       );
@@ -522,7 +524,7 @@ void main() {
       // authoritative provider check now lives on the lease endpoint, backed by
       // the session->provider registry, not a hardcoded id.
       final adapter = GrokCredentialAdapter(
-        authority: authority,
+        authority: AgentOAuthAuthorityAdapter(authority),
         sessionProviderId: (_) => 'xai',
         now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
       );

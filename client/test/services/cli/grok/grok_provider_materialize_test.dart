@@ -7,9 +7,11 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/launch_manifest.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/manifest_filesystem.dart';
+import 'package:teampilot/services/provider/agent_oauth_authority_adapter.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/cli/grok/capabilities/provider.dart';
-import 'package:teampilot/services/cli/grok/provider/grok_credential_adapter.dart';
+import 'package:teampilot/services/provider/agent_oauth_authority_adapter.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/provider/credential_lease_endpoint.dart';
 import 'package:teampilot/services/provider/oauth_credential_authority.dart';
 import 'package:toml/toml.dart';
@@ -92,7 +94,7 @@ void main() {
         utf8.encode(jsonEncode(_authJsonPayload())),
       );
       final adapter = GrokCredentialAdapter(
-        authority: authority,
+        authority: AgentOAuthAuthorityAdapter(authority),
         sessionProviderId: (_) => 'xai',
         now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
       );
@@ -181,7 +183,7 @@ void main() {
       storage: storage,
       authority: authority,
       adapter: GrokCredentialAdapter(
-        authority: authority,
+        authority: AgentOAuthAuthorityAdapter(authority),
         sessionProviderId: (_) => 'xai',
         now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
       ),
@@ -356,7 +358,7 @@ void main() {
         storage: storage,
         authority: authority,
         adapter: GrokCredentialAdapter(
-          authority: authority,
+          authority: AgentOAuthAuthorityAdapter(authority),
           sessionProviderId: (_) => 'xai',
           now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
         ),
@@ -455,7 +457,7 @@ void main() {
       storage: storage,
       authority: authority,
       adapter: GrokCredentialAdapter(
-        authority: authority,
+        authority: AgentOAuthAuthorityAdapter(authority),
         sessionProviderId: (_) => 'xai',
         now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
       ),
@@ -539,7 +541,7 @@ void main() {
         storage: storage,
         authority: authority,
         adapter: GrokCredentialAdapter(
-          authority: authority,
+          authority: AgentOAuthAuthorityAdapter(authority),
           sessionProviderId: (_) => 'xai',
           now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
         ),
@@ -700,7 +702,7 @@ void main() {
         storage: storage,
         authority: authority,
         adapter: GrokCredentialAdapter(
-          authority: authority,
+          authority: AgentOAuthAuthorityAdapter(authority),
           sessionProviderId: (_) => 'xai',
           now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
         ),
@@ -845,7 +847,7 @@ void main() {
         storage: storage,
         authority: authority,
         adapter: GrokCredentialAdapter(
-          authority: authority,
+          authority: AgentOAuthAuthorityAdapter(authority),
           sessionProviderId: (_) => 'xai',
           now: () => now,
         ),

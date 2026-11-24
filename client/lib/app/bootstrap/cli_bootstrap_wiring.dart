@@ -18,7 +18,7 @@ import '../../services/cli/cursor/provider/cursor_agent_models_service.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../services/cli/grok/grok_bootstrap_entry.dart';
-import '../../services/cli/grok/provider/grok_credential_adapter.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../services/cli/opencode/opencode_bootstrap_entry.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../services/cli/registry/agent_ports/app_agent_registry.dart';
@@ -28,6 +28,7 @@ import '../../services/cli/registry/installer/agent_binary_installer_adapter.dar
 import '../../services/host/host_one_shot_runner_for_context.dart';
 import '../../services/host/host_process_starter_for_context.dart';
 import '../../services/provider/api_model_catalog_service.dart';
+import '../../services/provider/agent_oauth_authority_adapter.dart';
 import '../../services/provider/credential_lease_endpoint.dart';
 import '../../services/provider/oauth_credential_authority.dart';
 import '../../services/provider/session_provider_registry.dart';
@@ -127,7 +128,7 @@ void wireCliBootstrap({
     sessionProviderId: sessionProviderRegistry.providerFor,
   );
   final grokAdapter = GrokCredentialAdapter(
-    authority: grokAuthority,
+    authority: AgentOAuthAuthorityAdapter(grokAuthority),
     sessionProviderId: sessionProviderRegistry.providerFor,
     onSessionMaterialized: sessionProviderRegistry.register,
   );
