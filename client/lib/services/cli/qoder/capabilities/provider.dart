@@ -3,6 +3,8 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_common/teampilot_common.dart';
+import '../../../../l10n/l10n_extensions.dart';
+import '../../../../widgets/app_provider/cli_effort_picker_field.dart';
 
 import '../../../../repositories/app_provider_repository.dart';
 import '../../../../utils/logging/logger_utils.dart';
@@ -13,7 +15,7 @@ import '../../../storage/home_storage.dart';
 import '../../registry/capabilities/provider_session_home.dart';
 import '../../registry/config_profile/config_profile_context.dart';
 import '../provider/qoder_login_dialog.dart';
-import '../provider/qoder_provider_form_section.dart';
+
 
 int? _positiveInt(Object? raw) {
   final value = raw is num
@@ -56,6 +58,25 @@ final class QoderProviderHost
         ...props.extra,
         QoderFormExtraKeys.contextWindow: value,
       }),
+      effortField: CliEffortPickerField(
+        cli: flavor.cli,
+        value: props.extra[QoderFormExtraKeys.effort]?.toString() ?? '',
+        model: props.defaultModel,
+        provider: AppProviderConfig(
+          id: '${flavor.cli.value}-form',
+          cli: flavor.cli.agentId,
+          name: flavor.providerLabel,
+          defaultModel: props.defaultModel,
+        ),
+        onChanged: (value) => props.onExtraChanged({
+          ...props.extra,
+          QoderFormExtraKeys.effort: value,
+        }),
+      ),
+      advancedOptionsLabel: context.l10n.appProvider.advancedOptions,
+      effortLabel: context.l10n.provider.effortLevel,
+      contextWindowLabel: context.l10n.qoder.contextWindow,
+      contextWindowHint: context.l10n.qoder.contextWindowHint,
     );
   }
 

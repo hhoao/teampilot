@@ -1,12 +1,9 @@
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_ui/shared_ui.dart';
-
-import '../../../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../../widgets/app_provider/cli_effort_picker_field.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+
+import '../qoder_flavor.dart';
 
 /// Qoder-only provider fields: reasoning effort and context window.
 class QoderProviderFormSection extends StatefulWidget {
@@ -17,6 +14,11 @@ class QoderProviderFormSection extends StatefulWidget {
     required this.defaultModel,
     required this.onEffortChanged,
     required this.onContextWindowChanged,
+    required this.effortField,
+    required this.advancedOptionsLabel,
+    required this.effortLabel,
+    required this.contextWindowLabel,
+    required this.contextWindowHint,
     super.key,
   });
 
@@ -26,6 +28,11 @@ class QoderProviderFormSection extends StatefulWidget {
   final String defaultModel;
   final ValueChanged<String> onEffortChanged;
   final ValueChanged<String> onContextWindowChanged;
+  final Widget effortField;
+  final String advancedOptionsLabel;
+  final String effortLabel;
+  final String contextWindowLabel;
+  final String contextWindowHint;
 
   @override
   State<QoderProviderFormSection> createState() =>
@@ -54,7 +61,6 @@ class _QoderProviderFormSectionState extends State<QoderProviderFormSection> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
     final styles = TpTextStyles.of(context);
     return Material(
       color: Colors.transparent,
@@ -63,39 +69,28 @@ class _QoderProviderFormSectionState extends State<QoderProviderFormSection> {
         tilePadding: EdgeInsets.zero,
         childrenPadding: EdgeInsets.zero,
         title: Text(
-          l10n.appProvider.advancedOptions,
+          advancedOptionsLabel,
           style: styles.mdSemiboldTightSnug,
         ),
         children: [
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerLeft,
-            child: Text(l10n.provider.effortLevel, style: styles.mdSnug),
+            child: Text(effortLabel, style: styles.mdSnug),
           ),
           const SizedBox(height: 6),
-          CliEffortPickerField(
-            cli: widget.flavor.cli,
-            value: widget.effort,
-            model: widget.defaultModel,
-            provider: AppProviderConfig(
-              id: '${widget.flavor.cli.value}-form',
-              cli: widget.flavor.cli.agentId,
-              name: widget.flavor.providerLabel,
-              defaultModel: widget.defaultModel,
-            ),
-            onChanged: widget.onEffortChanged,
-          ),
+          widget.effortField,
           const SizedBox(height: 12),
           Align(
             alignment: Alignment.centerLeft,
-            child: Text(l10n.qoder.contextWindow, style: styles.mdSnug),
+            child: Text(contextWindowLabel, style: styles.mdSnug),
           ),
           const SizedBox(height: 6),
           TextField(
             controller: _contextWindow,
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: InputDecoration(hintText: l10n.qoder.contextWindowHint),
+            decoration: InputDecoration(hintText: contextWindowHint),
             onChanged: widget.onContextWindowChanged,
           ),
         ],

@@ -21,3 +21,4 @@ export 'src/capabilities/plugin.dart';
 export 'src/provider/qoder_model_catalog.dart';
 export 'src/provider/qoder_models_service.dart';
 export 'src/provider/qoder_provider.dart';
+export 'src/widgets/qoder_provider_form_section.dart';
