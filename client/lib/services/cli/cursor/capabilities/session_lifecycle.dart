@@ -17,7 +17,7 @@ import '../../registry/config_profile/config_profile_context.dart';
 import '../../registry/capabilities/cli_session_capability.dart';
 import '../../session_lifecycle/cli_session_manifest.dart';
 import '../../session_lifecycle/cli_session_manifest_store.dart';
-import 'cli_config_merger.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'session_lifecycle_paths.dart';
 
 typedef CursorSessionAuthSync =

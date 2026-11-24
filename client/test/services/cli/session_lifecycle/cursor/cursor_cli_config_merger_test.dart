@@ -1,6 +1,6 @@
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/cli_config_merger.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 void main() {
   group('extractWarmTier', () {

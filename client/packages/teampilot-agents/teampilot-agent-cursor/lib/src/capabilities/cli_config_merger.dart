@@ -1,6 +1,6 @@
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import '../../../catalog/catalog_mcp_policy.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+import '../provider/cursor_cli_config_policy.dart';
 
 /// Pure helpers for session warm-tier `cli-config.base.json` and per-member merge.
 abstract final class CursorCliConfigMerger {
@@ -54,6 +54,8 @@ abstract final class CursorCliConfigMerger {
   static Map<String, Object?> mergeMemberConfig({
     required Map<String, Object?> base,
     required Map<String, Object?> memberOverrides,
+    List<String> cursorCatalogEntries = const [],
+    List<String> cursorSshEntries = const [],
   }) {
     final merged = Map<String, Object?>.from(base);
 
@@ -71,11 +73,9 @@ abstract final class CursorCliConfigMerger {
     return CursorCliConfigPolicy.applySessionSshMcpPolicy(
       CursorCliConfigPolicy.applyCatalogReadPolicy(
         CursorCliConfigPolicy.applyMixedTeamSessionPolicy(merged),
-        cursorEntries: CatalogMcpPolicy.cursorAllowEntries(
-          CatalogMcpPolicy.advertisedRegistry(),
-        ),
+        cursorEntries: cursorCatalogEntries,
       ),
-      cursorEntries: SessionSshMcpPolicy.cursorAllowEntries,
+      cursorEntries: cursorSshEntries,
     );
   }
 

@@ -8,7 +8,7 @@ import '../../../io/filesystem.dart';
 import '../../registry/capabilities/workspace_base_info_capability.dart';
 import '../../registry/cli_tool_registry.dart';
 import '../../registry/prompt/prompt_hub_service.dart';
-import '../capabilities/cli_config_merger.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'cursor_home_bus_overlay.dart';
 import 'cursor_member_home_passthrough.dart';
@@ -258,6 +258,10 @@ final class CursorHomeProvisioner {
     final merged = CursorCliConfigMerger.mergeMemberConfig(
       base: base,
       memberOverrides: baseJson != null ? onDisk : const {},
+      cursorCatalogEntries: CatalogMcpPolicy.cursorAllowEntries(
+        CatalogMcpPolicy.advertisedRegistry(),
+      ),
+      cursorSshEntries: SessionSshMcpPolicy.cursorAllowEntries,
     );
     await _fs.atomicWrite(path, _jsonPretty(merged));
   }

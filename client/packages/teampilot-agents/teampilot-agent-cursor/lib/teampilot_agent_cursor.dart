@@ -43,3 +43,4 @@ export 'src/provider/cursor_provider_credentials_service.dart';
 export 'src/capabilities/headless.dart';
 export 'src/provider/provider_persistence.dart';
 export 'src/provider/cursor_usage_auth_resolver.dart';
+export 'src/capabilities/cli_config_merger.dart';
