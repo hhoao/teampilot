@@ -42,19 +42,47 @@ Future<bool> runAgyModelsProbe({
 /// token itself lands in the OS keyring, which every Antigravity session and
 /// official provider row shares. "Done" runs `agy models` to verify the
 /// sign-in before closing, so it stays available after the CLI exits.
+class AntigravityLoginLabels {
+  const AntigravityLoginLabels({
+    required this.title,
+    required this.intro,
+    required this.starting,
+    required this.failed,
+    required this.exited,
+    required this.verifyFailed,
+    required this.cancel,
+    required this.done,
+    required this.retry,
+  });
+
+  final String title;
+  final String intro;
+  final String starting;
+  final String Function(String error) failed;
+  final String exited;
+  final String verifyFailed;
+  final String cancel;
+  final String done;
+  final String retry;
+}
+
 class AntigravityLoginDialog extends StatefulWidget {
   const AntigravityLoginDialog({
     required this.provider,
     required this.executable,
     required this.storage,
+    required this.starter,
+    required this.labels,
     this.verifyModels = runAgyModelsProbe,
     super.key,
   });
 
   final AppProviderConfig provider;
   final String executable;
-  final HomeStorage storage;
+  final AgentHomeStorage storage;
   final AntigravityModelsProbe verifyModels;
+  final AgentTransportStarter starter;
+  final AntigravityLoginLabels labels;
 
   @override
   State<AntigravityLoginDialog> createState() => _AntigravityLoginDialogState();
@@ -62,7 +90,7 @@ class AntigravityLoginDialog extends StatefulWidget {
 
 class _AntigravityLoginDialogState extends State<AntigravityLoginDialog> {
   late final TerminalEngine _engine;
-  TerminalTransport? _transport;
+  AgentTerminalTransport? _transport;
   StreamSubscription<Uint8List>? _outputSub;
   StreamSubscription<Uint8List>? _engineSub;
   String? _home;
@@ -97,7 +125,7 @@ class _AntigravityLoginDialogState extends State<AntigravityLoginDialog> {
       _home = home;
       _workspace = workspace;
 
-      final transport = await defaultTransportStarter(
+      final transport = await widget.starter(
         widget.executable,
         arguments: const [],
         workingDirectory: workspace,
@@ -184,7 +212,7 @@ class _AntigravityLoginDialogState extends State<AntigravityLoginDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
+    final l10n = widget.labels;
     final terminalHeight = (MediaQuery.sizeOf(context).height * 0.55).clamp(
       260.0,
       520.0,
@@ -196,10 +224,10 @@ class _AntigravityLoginDialogState extends State<AntigravityLoginDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TpDialogHeader(title: l10n.antigravity.credentialsLoginTitle),
+          TpDialogHeader(title: l10n.title),
           const SizedBox(height: 12),
           Text(
-            l10n.antigravity.credentialsLoginIntro,
+            l10n.intro,
             style: TpTextStyles.of(context).mutedSm,
           ),
           const SizedBox(height: 12),
@@ -233,7 +261,7 @@ class _AntigravityLoginDialogState extends State<AntigravityLoginDialog> {
                 if (_starting)
                   Center(
                     child: Text(
-                      l10n.antigravity.credentialsLoginStarting,
+                      l10n.starting,
                       style: const TextStyle(color: Color(0xFFDDDDDD)),
                     ),
                   ),
@@ -243,7 +271,7 @@ class _AntigravityLoginDialogState extends State<AntigravityLoginDialog> {
                     right: 12,
                     bottom: 12,
                     child: Text(
-                      l10n.antigravity.credentialsLoginFailed(error: _error!),
+                      l10n.failed(_error!),
                       style: const TextStyle(color: Color(0xFFFF7B72)),
                     ),
                   ),
@@ -253,14 +281,14 @@ class _AntigravityLoginDialogState extends State<AntigravityLoginDialog> {
           if (_exited) ...[
             const SizedBox(height: 8),
             Text(
-              l10n.antigravity.credentialsLoginExited,
+              l10n.exited,
               style: TpTextStyles.of(context).mutedSm,
             ),
           ],
           if (_verifyFailed) ...[
             const SizedBox(height: 8),
             Text(
-              l10n.antigravity.credentialsLoginVerifyFailed,
+              l10n.verifyFailed,
               style: const TextStyle(color: Color(0xFFFF7B72)),
             ),
           ],
@@ -270,11 +298,11 @@ class _AntigravityLoginDialogState extends State<AntigravityLoginDialog> {
               TpButton(
                 variant: TpButtonVariant.outline,
                 onPressed: () => Navigator.of(context).pop(false),
-                child: Text(l10n.antigravity.credentialsCancel),
+                child: Text(l10n.cancel),
               ),
               TpButton(
                 onPressed: canDone ? () => unawaited(_done()) : null,
-                child: Text(l10n.antigravity.credentialsDone),
+                child: Text(l10n.done),
               ),
               if (_error != null)
                 TpButton(
@@ -286,7 +314,7 @@ class _AntigravityLoginDialogState extends State<AntigravityLoginDialog> {
                     });
                     unawaited(_start());
                   },
-                  child: Text(l10n.antigravity.credentialsRetry),
+                  child: Text(l10n.retry),
                 ),
             ],
           ),

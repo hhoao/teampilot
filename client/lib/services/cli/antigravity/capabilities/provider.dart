@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../../../../l10n/l10n_extensions.dart';
+import '../../../terminal/terminal_transport_starter.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_common/agent_id.dart';
 
@@ -14,7 +16,7 @@ import '../../../ssh/ssh_client_factory.dart';
 import '../../../storage/home_storage.dart';
 import '../../registry/capabilities/provider_session_home.dart';
 import '../../registry/config_profile/config_profile_context.dart';
-import '../provider/antigravity_login_dialog.dart';
+import '../../../terminal/terminal_transport_starter.dart';
 import '../provider/antigravity_remote_login_dialog.dart';
 
 /// Host side of the Antigravity provider: per-session settings files under the
@@ -44,10 +46,24 @@ final class AntigravityProviderHost
         factory: context.read<SshClientFactory>(),
       );
     }
+    final l10n = context.l10n;
     return AntigravityLoginDialog(
       provider: provider,
       executable: executable,
       storage: storage ?? homeStorageOf(context),
+      starter: defaultTransportStarter,
+      labels: AntigravityLoginLabels(
+        title: l10n.antigravity.credentialsLoginTitle,
+        intro: l10n.antigravity.credentialsLoginIntro,
+        starting: l10n.antigravity.credentialsLoginStarting,
+        failed: (error) =>
+            l10n.antigravity.credentialsLoginFailed(error: error),
+        exited: l10n.antigravity.credentialsLoginExited,
+        verifyFailed: l10n.antigravity.credentialsLoginVerifyFailed,
+        cancel: l10n.antigravity.credentialsCancel,
+        done: l10n.antigravity.credentialsDone,
+        retry: l10n.antigravity.credentialsRetry,
+      ),
     );
   }
 
