@@ -1,12 +1,8 @@
 import 'dart:typed_data';
 
-import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../terminal/observation/terminal_observation_bus.dart';
-import '../../../terminal/observation/terminal_observation_events.dart';
-import '../../../terminal/observation/terminal_observation_seat.dart';
-import '../../../terminal/terminal_color_scheme_report.dart';
-import '../../registry/capabilities/terminal_observation_contributor.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+
 
 /// Classifies Cursor PTY OSC titles into permission attention.
 ///
@@ -32,7 +28,9 @@ bool isCursorNativeTitle(String title) =>
     title.trim().toLowerCase() == 'cursor agent';
 
 final class CursorTerminalBehavior
-    implements TerminalBehaviorCapability, TerminalObservationContributor {
+    implements
+        TerminalBehaviorCapability,
+        AgentTerminalObservationContributor {
   const CursorTerminalBehavior();
   @override
   bool get supportsTurnInterrupt => true;
@@ -75,12 +73,12 @@ final class CursorTerminalBehavior
   Duration get startupDeadline => const Duration(seconds: 45);
 
   @override
-  TerminalObservationBinding bind(
-    TerminalObservationBus bus,
-    TerminalObservationSeat seat,
+  AgentTerminalObservationBinding bind(
+    AgentTerminalObservationBus bus,
+    AgentTerminalObservationSeat seat,
   ) {
     var titleWaiting = false;
-    final titleSub = bus.subscribe<OscTitle>((event) {
+    final titleSub = bus.subscribeOscTitle((event) {
       final attention = seat.attention;
       final skipPermissions = seat.skipPermissions;
       if (attention == null || skipPermissions == null) return;
@@ -116,20 +114,35 @@ final class CursorTerminalBehavior
     final transformSub = bus.addInputTransform(
       const _StripColorSchemeReportTransform(),
     );
-    return CallbackObservationBinding(() {
+    return _CallbackObservationBinding(() {
       titleSub.cancel();
       transformSub.cancel();
     });
   }
 }
 
-final class _StripColorSchemeReportTransform implements TerminalInputTransform {
+final class _StripColorSchemeReportTransform implements AgentTerminalInputTransform {
   const _StripColorSchemeReportTransform();
 
   @override
   int get order => 200;
 
   @override
-  Uint8List transform(Uint8List bytes, TerminalObservationSeat seat) =>
+  Uint8List transform(Uint8List bytes, AgentTerminalObservationSeat seat) =>
       stripColorSchemeReport(bytes);
+}
+
+final class _CallbackObservationBinding
+    implements AgentTerminalObservationBinding {
+  _CallbackObservationBinding(this._unbind);
+
+  final void Function() _unbind;
+  var _done = false;
+
+  @override
+  void unbind() {
+    if (_done) return;
+    _done = true;
+    _unbind();
+  }
 }

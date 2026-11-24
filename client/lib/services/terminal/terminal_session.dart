@@ -40,7 +40,8 @@ import '../../utils/logging/log_redaction.dart';
 import 'terminal_theme_mapper.dart';
 
 export 'observation/terminal_observation_attach.dart';
-export 'terminal_color_scheme_report.dart' show stripColorSchemeReport;
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show stripColorSchemeReport;
 export '../chat/runtime/pty/terminal_input_controller.dart';
 export '../chat/runtime/pty/terminal_screen_probe_controller.dart';
 export 'terminal_transport_starter.dart' show TransportStarter;

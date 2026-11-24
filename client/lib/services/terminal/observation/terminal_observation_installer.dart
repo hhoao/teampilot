@@ -1,5 +1,6 @@
 import '../../cli/registry/capabilities/terminal_observation_contributor.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'agent_terminal_observation_adapter.dart';
 import 'terminal_observation_bus.dart';
 import 'terminal_observation_seat.dart';
 
@@ -30,6 +31,18 @@ final class TerminalObservationInstaller {
           in request.cliCapabilities
               .whereType<TerminalObservationContributor>()) {
         bindings.add(contributor.bind(bus, seat));
+      }
+      for (final contributor
+          in request.cliCapabilities
+              .whereType<AgentTerminalObservationContributor>()) {
+        bindings.add(
+          AgentObservationBindingAdapter(
+            contributor.bind(
+              AgentObservationBusAdapter(bus),
+              AgentObservationSeatAdapter(seat),
+            ),
+          ),
+        );
       }
     }
     return CompositeObservationBinding(bindings);

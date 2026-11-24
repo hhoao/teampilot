@@ -4,7 +4,8 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
 import 'package:teampilot_common/teampilot_common.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/terminal_behavior.dart';
+import 'package:teampilot/services/terminal/observation/agent_terminal_observation_adapter.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/terminal/observation/terminal_observation_bus.dart';
 import 'package:teampilot/services/terminal/observation/terminal_observation_events.dart';
 import 'package:teampilot/services/terminal/observation/terminal_observation_seat.dart';
@@ -38,7 +39,10 @@ void main() {
       Uint8List.fromList(utf8.encode('\x1b]0;$title\x07'));
 
   test('action-required OSC title → waiting', () {
-    const CursorTerminalBehavior().bind(bus, seat);
+    const CursorTerminalBehavior().bind(
+      AgentObservationBusAdapter(bus),
+      AgentObservationSeatAdapter(seat),
+    );
     bus.dispatchOutput(osc('Cursor - action required'));
     expect(
       attention.state.attentionFor(sessionId: 's', memberId: 'm'),
@@ -47,13 +51,19 @@ void main() {
   });
 
   test('bare Cursor Agent never marks waiting', () {
-    const CursorTerminalBehavior().bind(bus, seat);
+    const CursorTerminalBehavior().bind(
+      AgentObservationBusAdapter(bus),
+      AgentObservationSeatAdapter(seat),
+    );
     bus.dispatchOutput(osc('Cursor Agent'));
     expect(attention.state.attentionFor(sessionId: 's', memberId: 'm'), isNull);
   });
 
   test('non-matching title after waiting clears to done', () {
-    const CursorTerminalBehavior().bind(bus, seat);
+    const CursorTerminalBehavior().bind(
+      AgentObservationBusAdapter(bus),
+      AgentObservationSeatAdapter(seat),
+    );
     bus.dispatchOutput(osc('Cursor - action required'));
     bus.dispatchOutput(osc('Cursor ready'));
     expect(
@@ -63,7 +73,10 @@ void main() {
   });
 
   test('bare title after waiting does not clear', () {
-    const CursorTerminalBehavior().bind(bus, seat);
+    const CursorTerminalBehavior().bind(
+      AgentObservationBusAdapter(bus),
+      AgentObservationSeatAdapter(seat),
+    );
     bus.dispatchOutput(osc('Cursor - action required'));
     bus.dispatchOutput(osc('Cursor Agent'));
     expect(
@@ -74,13 +87,19 @@ void main() {
 
   test('YOLO skipPermissions does not surface waiting', () {
     skipPermissions = true;
-    const CursorTerminalBehavior().bind(bus, seat);
+    const CursorTerminalBehavior().bind(
+      AgentObservationBusAdapter(bus),
+      AgentObservationSeatAdapter(seat),
+    );
     bus.dispatchOutput(osc('Cursor - action required'));
     expect(attention.state.attentionFor(sessionId: 's', memberId: 'm'), isNull);
   });
 
   test('OSC 997 is stripped at transform order 200', () {
-    const CursorTerminalBehavior().bind(bus, seat);
+    const CursorTerminalBehavior().bind(
+      AgentObservationBusAdapter(bus),
+      AgentObservationSeatAdapter(seat),
+    );
     final before = <Uint8List>[];
     final after = <Uint8List>[];
     bus.addInputTransform(_Capture(order: 199, seen: before));

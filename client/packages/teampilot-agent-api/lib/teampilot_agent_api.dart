@@ -221,3 +221,5 @@ export 'src/host/agent_terminal_transport.dart';
 export 'src/models/agent_model_catalog.dart';
 export 'src/session_lifecycle/cli_session_manifest.dart';
 export 'src/session_lifecycle/cli_session_manifest_store.dart';
+export 'src/host/agent_terminal_observation.dart';
+export 'src/host/terminal_color_scheme_report.dart';
