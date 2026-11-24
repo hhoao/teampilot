@@ -6,11 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 import 'package:shared_ui/shared_ui.dart';
 
-import '../../../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../storage/home_storage.dart';
-import '../../../terminal/terminal_transport.dart';
-import '../../../terminal/terminal_transport_starter.dart';
 
 /// Runs `agy models` in the login environment; true when it exits 0.
 typedef AntigravityModelsProbe =
