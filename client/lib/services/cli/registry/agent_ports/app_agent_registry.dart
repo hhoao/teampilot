@@ -4,6 +4,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/register_all.g.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
+import '../prompt/prompt_hub_service.dart';
 import '../../../storage/home_storage.dart';
 import 'app_agent_ports.dart';
 
@@ -41,6 +42,18 @@ final class AppAgentRegistry {
             .capability<CacheLayoutCapability>(AgentId(tool.value))
             ?.bindings ??
         const [];
+    AgentHostHooks.promptHub =
+        ({
+          required AgentId cli,
+          required PromptMaterializeContext ctx,
+          PromptCapability? capability,
+          Iterable<PromptContributionProvider>? providers,
+        }) => const PromptHubService().provisionForCli(
+          cli: cli,
+          ctx: ctx,
+          capability: capability,
+          providers: providers,
+        );
     AgentHostHooks.sessionMemberHome = ({
       required fs,
       required toolId,

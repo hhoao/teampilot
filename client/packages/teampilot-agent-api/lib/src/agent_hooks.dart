@@ -1,4 +1,6 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'agent_ports.dart';
+import 'prompt/prompt_capability.dart';
 import 'storage/runtime_layout.dart';
 
 /// Log sink used by capability code that has no `AgentContext` at hand.
@@ -76,6 +78,15 @@ abstract final class AgentHostHooks {
     String? teamId,
   })?
   sessionMemberHome;
+
+  /// Materializes the TeamPilot prompt for [cli] through the host service.
+  static Future<PromptMaterializeResult> Function({
+    required AgentId cli,
+    required PromptMaterializeContext ctx,
+    PromptCapability? capability,
+    Iterable<PromptContributionProvider>? providers,
+  })?
+  promptHub;
 }
 
 /// Logger that drops everything; the default before the host installs one.

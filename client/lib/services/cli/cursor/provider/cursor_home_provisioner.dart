@@ -92,10 +92,7 @@ final class CursorHomeProvisioner {
     if (!mixed) {
       await _mergeCatalogReadPermissions(memberHome);
       if (promptAlreadyMaterialized) return;
-      await const PromptHubService().provisionForCli(
-        cli: const AgentId('cursor'),
-        capability: _promptProvision,
-        providers: _promptProviders,
+      await _provisionPrompt(
         ctx: PromptMaterializeContext(
           member: member,
           memberHome: memberHome,
@@ -120,6 +117,25 @@ final class CursorHomeProvisioner {
       providerId: providerId,
       additionalDirectories: additionalDirectories,
       workspaceBaseInfo: workspaceBaseInfo,
+    );
+  }
+
+  Future<void> _provisionPrompt({required PromptMaterializeContext ctx}) async {
+    final hook = AgentHostHooks.promptHub;
+    if (hook != null) {
+      await hook(
+        cli: const AgentId('cursor'),
+        capability: _promptProvision,
+        providers: _promptProviders,
+        ctx: ctx,
+      );
+      return;
+    }
+    await const PromptHubService().provisionForCli(
+      cli: const AgentId('cursor'),
+      capability: _promptProvision,
+      providers: _promptProviders,
+      ctx: ctx,
     );
   }
 
@@ -153,10 +169,7 @@ final class CursorHomeProvisioner {
       memberId: memberId,
     );
     await _stampLaunchModel(memberHome, member.model);
-    await const PromptHubService().provisionForCli(
-      cli: const AgentId('cursor'),
-      capability: _promptProvision,
-      providers: _promptProviders,
+    await _provisionPrompt(
       ctx: PromptMaterializeContext(
         member: member,
         memberHome: memberHome,
