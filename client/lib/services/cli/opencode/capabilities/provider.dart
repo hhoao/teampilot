@@ -1,3 +1,4 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
@@ -20,7 +21,6 @@ import '../../registry/config_profile/config_profile_context.dart';
 import '../../registry/prompt/prompt_hub_service.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../provider/opencode_provider_form_section.dart';
-import 'opencode_hook_writer.dart';
 
 export 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 

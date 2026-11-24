@@ -2,9 +2,10 @@ import 'dart:convert';
 
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+import 'hook_events.dart';
+import '../opencode_config.dart';
 import 'package:teampilot_common/teampilot_common.dart';
-import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 const opencodeUserHooksPluginFileName = 'teampilot-user-hooks.js';
 
@@ -32,7 +33,7 @@ class OpencodeHookWriter
 
   @override
   String? nativeEvent(HookEvent event) =>
-      HookEventCapability.nativeEvent(event, const AgentId('opencode'));
+      opencodeNativeEvent(event);
 
   @override
   bool get supportsMatcher => true;

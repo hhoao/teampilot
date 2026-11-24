@@ -10,7 +10,6 @@ import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../../services/cli/codex/codex_bootstrap_entry.dart';
 import '../../../services/cli/cursor/cursor_bootstrap_entry.dart';
 import '../../../services/cli/flashskyai/capabilities/provider.dart';
-import '../../../services/cli/opencode/capabilities/opencode_hook_writer.dart';
 import '../../../services/cli/opencode/opencode_bootstrap_entry.dart';
 import 'capabilities/acp_settings_capability.dart';
 import 'capabilities/member_config_inspection_capability.dart';
