@@ -1,7 +1,10 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 
+import 'acp.dart';
+import 'provider/claude_official_provider.dart';
 import 'provider/claude_provider.dart';
+import 'provider/claude_provider_credentials_service.dart';
 
 CredentialBindingKind _credentialBinding(AppProviderConfig provider) {
   final raw = provider.config[credentialBindingConfigKey];
