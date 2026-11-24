@@ -7260,7 +7260,7 @@ registry 直接注册 host；launch 链的 `capability<SessionHomeMaterializer>`
 
 新增 api 契约（均有 app adapter 或 hook）：
 
-`AgentCredentialHost`、`AgentProfileInfrastructure`、`AgentOAuthCredentialAuthority`、`AgentBinaryArchiveInstaller`、`AgentTerminalTransport` / `AgentTransportStarter`、`agentWorkspaceMetadataKeys` / `agentCollectTrustedProjectKeys`、`ProviderPersistenceStrategy`、`AcpSettingsCapability`。
+`AgentCredentialHost`、`AgentProfileInfrastructure`、`AgentOAuthCredentialAuthority`、`AgentBinaryArchiveInstaller`、`AgentTerminalTransport` / `AgentTransportStarter`、`AgentSessionMemberHome`（`AgentHostHooks.sessionMemberHome`）、`agentWorkspaceMetadataKeys` / `agentCollectTrustedProjectKeys`、`ProviderPersistenceStrategy`、`AcpSettingsCapability`。
 
 剩余 19 个 agent 文件（`services/cli/<cli>/`）：
 
@@ -7274,4 +7274,4 @@ registry 直接注册 host；launch 链的 `capability<SessionHomeMaterializer>`
 | 各 CLI `capabilities/provider.dart` | 设计上留 app（`ConfigProfileDelegate` / workspace trust / prompt hub） |
 | 各 `*_bootstrap_entry.dart` | app 装配入口 |
 
-推荐顺序：`AgentSessionMemberHome` → `AgentPromptHub` → cursor lifecycle/terminal → `AgentSshRuntime` → remote dialog。每步都需要 api 接口 + app adapter + 测试 harness 注入，不能再按文件直接 `git mv`。
+`AgentSessionMemberHome` 已完成，`CursorSessionLifecyclePaths` 已迁入 cursor 包。推荐顺序：`AgentPromptHub` → cursor lifecycle/terminal → `AgentSshRuntime` → remote dialog。每步都需要 api 接口 + app adapter + 测试 harness 注入，不能再按文件直接 `git mv`。
