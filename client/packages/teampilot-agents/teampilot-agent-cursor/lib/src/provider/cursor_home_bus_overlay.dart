@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../chat/team_bus/mcp/teammate_bus_mcp_handler.dart';
 
 /// Pure builders for mixed-mode team-bus files under native `$HOME/.cursor/`.
 abstract final class CursorHomeBusOverlay {
@@ -67,7 +66,7 @@ abstract final class CursorHomeBusOverlay {
       throw ArgumentError('idle endpoint has no port: ${idle.url}');
     }
     final followup = jsonEncode({
-      'followup_message': TeammateBusMcpHandler.stopRedirectReason,
+      'followup_message': teammateBusStopRedirectReason,
     });
     final headerArgs = idle
         .headersFor(memberId)
