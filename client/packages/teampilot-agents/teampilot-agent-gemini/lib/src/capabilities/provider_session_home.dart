@@ -1,7 +1,5 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
-
-import '../../registry/capabilities/provider_session_home.dart';
-
 /// Gemini writes only the isolated config dir; credentials reach the CLI
 /// through the ACP environment.
 final class GeminiSessionHomeMaterializer implements SessionHomeMaterializer {

@@ -26,7 +26,6 @@ import 'cli_tool_registry.dart';
 import '../antigravity/antigravity_bootstrap_entry.dart';
 import '../antigravity/capabilities/provider.dart';
 import '../codebuddy/capabilities/provider.dart';
-import '../gemini/capabilities/provider_session_home.dart';
 import '../grok/capabilities/provider.dart';
 import '../grok/grok_bootstrap_entry.dart';
 import '../qoder/capabilities/provider.dart';
