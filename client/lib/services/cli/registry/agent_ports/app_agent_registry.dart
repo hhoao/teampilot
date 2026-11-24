@@ -41,6 +41,29 @@ final class AppAgentRegistry {
             .capability<CacheLayoutCapability>(AgentId(tool.value))
             ?.bindings ??
         const [];
+    AgentHostHooks.sessionMemberHome = ({
+      required fs,
+      required toolId,
+      required layout,
+      required workspaceId,
+      required sessionId,
+      memberId,
+      teamId,
+    }) async {
+      final tool = AgentId(toolId);
+      final cap = _registry.capability<CliSessionCapability>(tool) ??
+          const DefaultCliConfigLayout();
+      final root = cap.sessionIsolatedHomeRoot(
+        layout,
+        tool,
+        workspaceId: workspaceId,
+        sessionId: sessionId,
+        memberId: memberId,
+        teamId: teamId,
+      );
+      if (root == null || root.trim().isEmpty) return null;
+      return cap.prepareSessionIsolatedHome(fs: fs, canonicalHome: root);
+    };
   }
 
   void configure({required HomeStorage storage}) {

@@ -2,12 +2,15 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot_common/agent_id.dart';
 
-import '../../../io/filesystem.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import '../../registry/capabilities/cli_session_capability.dart';
+import '../cursor_home_layout.dart';
+import '../cursor_session_config_dir.dart';
+import '../cursor_windows_home_junction.dart';
+import '../provider/cursor_workspace_trust.dart';
+import '../provider/cursor_workspace_warm_tier.dart';
+import 'skill.dart';
 final class CursorSessionLifecyclePaths {
   CursorSessionLifecyclePaths({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     required RuntimeLayout layout,
     required String workspaceId,
     required String sessionId,
@@ -26,7 +29,7 @@ final class CursorSessionLifecyclePaths {
   static const tool = 'cursor';
   static const cliConfigBaseFileName = 'cli-config.base.json';
 
-  final Filesystem _fs;
+  final AgentWritableFileSystem _fs;
   final RuntimeLayout _layout;
   final String _workspaceId;
   final String _sessionId;
@@ -59,7 +62,7 @@ final class CursorSessionLifecyclePaths {
 
   Future<String> resolvedMemberHomeRoot(String memberId) =>
       CursorWindowsHomeJunction.resolveAgentHome(
-        fs: _fs as Filesystem,
+        fs: _fs,
         canonicalHome: memberHomeRoot(memberId),
       );
 
@@ -123,9 +126,9 @@ final class CursorSessionLifecyclePaths {
   Future<void> ensureMemberHomeLayout({required String memberId}) async {
     final canonicalHome = memberHomeRoot(memberId);
     final memberHome =
-        await sessionMemberHomePreparedForResourceWrites(
-          fs: _fs as Filesystem,
-          tool: const AgentId('cursor'),
+        await AgentHostHooks.sessionMemberHome?.call(
+          fs: _fs,
+          toolId: 'cursor',
           layout: _layout,
           workspaceId: _workspaceId,
           sessionId: _sessionId,
@@ -142,7 +145,7 @@ final class CursorSessionLifecyclePaths {
     // Real-$HOME passthrough is deferred to [CursorSessionLifecycleCapability]
     // after manifest flush (same as [CursorHomeProvisioner] with `realHomeRoot:
     // null` during staging). Mirroring here leaves symlinks on disk before
-    // [ManifestFilesystem] staging; without a projection root those become
+    // [ManifestAgentWritableFileSystem] staging; without a projection root those become
     // manifest entries whose targets fall outside the work plane and flush
     // materializes entire home trees on the UI isolate.
   }

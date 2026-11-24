@@ -1,4 +1,5 @@
 import 'agent_ports.dart';
+import 'storage/runtime_layout.dart';
 
 /// Log sink used by capability code that has no `AgentContext` at hand.
 ///
@@ -60,6 +61,21 @@ abstract final class AgentHostHooks {
 
   static AgentWritableFileSystem _noLocalFileSystem() =>
       throw UnsupportedError('The host did not install a local filesystem');
+
+  /// Resolves the host-prepared isolated member home for [toolId].
+  ///
+  /// The host installs the registry-backed implementation; packages call this
+  /// instead of importing the app session capability registry.
+  static Future<String?> Function({
+    required AgentWritableFileSystem fs,
+    required String toolId,
+    required RuntimeLayout layout,
+    required String workspaceId,
+    required String sessionId,
+    String? memberId,
+    String? teamId,
+  })?
+  sessionMemberHome;
 }
 
 /// Logger that drops everything; the default before the host installs one.
