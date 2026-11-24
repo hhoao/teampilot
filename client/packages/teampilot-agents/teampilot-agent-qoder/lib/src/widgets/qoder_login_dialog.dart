@@ -6,10 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 import 'package:shared_ui/shared_ui.dart';
 
-import '../../../../l10n/l10n_extensions.dart';
-import '../../../terminal/terminal_transport.dart';
-import '../../../terminal/terminal_transport_starter.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+import '../provider/qoder_auth_store.dart';
 
 /// Environment for the isolated login PTY: the CLI must read and write its
 /// credentials under [configDir] only, never the user's global `~/.qoder`.
@@ -37,12 +36,38 @@ Map<String, String> qoderLoginEnvironment({
 /// config dir** so credentials land in TeamPilot's login store rather than
 /// the user's global store. "Done" reports success back to the provider
 /// action bar, which copies `<configDir>/.auth` into the provider store.
+class QoderLoginLabels {
+  const QoderLoginLabels({
+    required this.title,
+    required this.intro,
+    required this.starting,
+    required this.failed,
+    required this.signedIn,
+    required this.exited,
+    required this.cancel,
+    required this.relaunch,
+    required this.done,
+  });
+
+  final String title;
+  final String intro;
+  final String starting;
+  final String Function(String error) failed;
+  final String signedIn;
+  final String exited;
+  final String cancel;
+  final String relaunch;
+  final String done;
+}
+
 class QoderLoginDialog extends StatefulWidget {
   const QoderLoginDialog({
     required this.executable,
     required this.store,
     required this.providerId,
     required this.configDirEnvKey,
+    required this.starter,
+    required this.labels,
     this.arguments = const [],
     super.key,
   });
@@ -51,6 +76,8 @@ class QoderLoginDialog extends StatefulWidget {
   final QoderAuthStore store;
   final String providerId;
   final String configDirEnvKey;
+  final AgentTransportStarter starter;
+  final QoderLoginLabels labels;
   final List<String> arguments;
 
   @override
@@ -59,7 +86,7 @@ class QoderLoginDialog extends StatefulWidget {
 
 class _QoderLoginDialogState extends State<QoderLoginDialog> {
   late final TerminalEngine _engine;
-  TerminalTransport? _transport;
+  AgentTerminalTransport? _transport;
   StreamSubscription<Uint8List>? _outputSub;
   StreamSubscription<Uint8List>? _engineSub;
   String? _error;
@@ -94,7 +121,7 @@ class _QoderLoginDialogState extends State<QoderLoginDialog> {
       // Every attempt starts unauthenticated: a previous login's `.auth` must
       // not make this attempt look signed-in before the browser flow.
       await store.clearLoginAuth(widget.providerId);
-      final transport = await defaultTransportStarter(
+      final transport = await widget.starter(
         widget.executable,
         arguments: widget.arguments,
         workingDirectory: workingDirectory,
@@ -180,7 +207,7 @@ class _QoderLoginDialogState extends State<QoderLoginDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
+    final l10n = widget.labels;
     final terminalHeight = (MediaQuery.sizeOf(context).height * 0.55).clamp(
       260.0,
       520.0,
@@ -191,10 +218,10 @@ class _QoderLoginDialogState extends State<QoderLoginDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TpDialogHeader(title: l10n.qoder.credentialsLoginTitle),
+          TpDialogHeader(title: l10n.title),
           const SizedBox(height: 12),
           Text(
-            l10n.qoder.credentialsLoginIntro,
+            l10n.intro,
             style: TpTextStyles.of(context).mutedSm,
           ),
           const SizedBox(height: 12),
@@ -228,7 +255,7 @@ class _QoderLoginDialogState extends State<QoderLoginDialog> {
                 if (_starting)
                   Center(
                     child: Text(
-                      l10n.qoder.credentialsLoginStarting,
+                      l10n.starting,
                       style: const TextStyle(color: Color(0xFFDDDDDD)),
                     ),
                   ),
@@ -238,7 +265,7 @@ class _QoderLoginDialogState extends State<QoderLoginDialog> {
                     right: 12,
                     bottom: 12,
                     child: Text(
-                      l10n.qoder.credentialsLoginFailed(error: _error!),
+                      l10n.failed(_error!),
                       style: const TextStyle(color: Color(0xFFFF7B72)),
                     ),
                   ),
@@ -248,13 +275,13 @@ class _QoderLoginDialogState extends State<QoderLoginDialog> {
           if (_signedIn) ...[
             const SizedBox(height: 8),
             Text(
-              l10n.qoder.credentialsSignedIn,
+              l10n.signedIn,
               style: TpTextStyles.of(context).mutedSm,
             ),
           ] else if (_exited) ...[
             const SizedBox(height: 8),
             Text(
-              l10n.qoder.credentialsLoginExited,
+              l10n.exited,
               style: TpTextStyles.of(context).mutedSm,
             ),
           ],
@@ -264,18 +291,18 @@ class _QoderLoginDialogState extends State<QoderLoginDialog> {
               TpButton(
                 variant: TpButtonVariant.outline,
                 onPressed: () => Navigator.of(context).pop(false),
-                child: Text(l10n.qoder.credentialsCancel),
+                child: Text(l10n.cancel),
               ),
               TpButton(
                 variant: TpButtonVariant.outline,
                 onPressed: _starting ? null : () => unawaited(_start()),
-                child: Text(l10n.qoder.credentialsRelaunch),
+                child: Text(l10n.relaunch),
               ),
               TpButton(
                 onPressed: _signedIn && !_starting
                     ? () => Navigator.of(context).pop(true)
                     : null,
-                child: Text(l10n.qoder.credentialsDone),
+                child: Text(l10n.done),
               ),
             ],
           ),

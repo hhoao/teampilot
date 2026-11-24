@@ -4,6 +4,7 @@ import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import '../../../../l10n/l10n_extensions.dart';
+import '../../../terminal/terminal_transport_starter.dart';
 import '../../../../widgets/app_provider/cli_effort_picker_field.dart';
 
 import '../../../../repositories/app_provider_repository.dart';
@@ -14,7 +15,7 @@ import '../../../io/filesystem.dart';
 import '../../../storage/home_storage.dart';
 import '../../registry/capabilities/provider_session_home.dart';
 import '../../registry/config_profile/config_profile_context.dart';
-import '../provider/qoder_login_dialog.dart';
+
 
 
 int? _positiveInt(Object? raw) {
@@ -95,12 +96,25 @@ final class QoderProviderHost
       namespace: flavor.authNamespace,
       useMachineFallback: flavor.allowMachineAuthFallback,
     );
+    final l10n = context.l10n;
     return QoderLoginDialog(
       executable: executable,
       arguments: const ['login'],
       store: store,
       providerId: provider.id,
       configDirEnvKey: flavor.configDirEnvKey,
+      starter: defaultTransportStarter,
+      labels: QoderLoginLabels(
+        title: l10n.qoder.credentialsLoginTitle,
+        intro: l10n.qoder.credentialsLoginIntro,
+        starting: l10n.qoder.credentialsLoginStarting,
+        failed: (error) => l10n.qoder.credentialsLoginFailed(error: error),
+        signedIn: l10n.qoder.credentialsSignedIn,
+        exited: l10n.qoder.credentialsLoginExited,
+        cancel: l10n.qoder.credentialsCancel,
+        relaunch: l10n.qoder.credentialsRelaunch,
+        done: l10n.qoder.credentialsDone,
+      ),
     );
   }
 

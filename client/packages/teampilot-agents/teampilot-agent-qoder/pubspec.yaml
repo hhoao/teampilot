@@ -19,6 +19,8 @@ dependencies:
     path: ../../teampilot-common
   shared_ui:
     path: ../../shared_ui
+  flutter_alacritty:
+    path: ../../flutter_alacritty
 
 dev_dependencies:
   flutter_test:

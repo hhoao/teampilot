@@ -1,5 +1,5 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/qoder/provider/qoder_login_dialog.dart';
 
 void main() {
   group('qoderLoginEnvironment', () {
