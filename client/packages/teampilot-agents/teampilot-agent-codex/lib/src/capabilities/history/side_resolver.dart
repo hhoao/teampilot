@@ -2,10 +2,10 @@ import 'package:ai_message_core/ai_message_core.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/ports.dart';
 
-import '../../../../../utils/logging/logger.dart';
+
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import '../../../../storage/storage_failure.dart';
+import '../../ai_transcript.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 final class CodexSideResolver implements SubagentSideResolver {
   const CodexSideResolver();
@@ -103,7 +103,7 @@ Future<String?> _locateRolloutScoped({
   try {
     entries = await ctx.fs.listDir(searchRoot);
   } on Object catch (error) {
-    if (isStorageTransportFailure(error)) rethrow;
+    if (AgentHostHooks.isTransportFailure(error)) rethrow;
     return null;
   }
 

@@ -1,9 +1,9 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'dart:io';
 
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/services/cli/codex/capabilities/history/side_resolver.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
