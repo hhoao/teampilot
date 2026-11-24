@@ -1,5 +1,7 @@
-import '../../storage/home_storage.dart';
+
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+import 'capabilities/acp_adapter_installer.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 final class AntigravityBootstrapEntry implements CliBootstrapEntry {
@@ -8,6 +10,6 @@ final class AntigravityBootstrapEntry implements CliBootstrapEntry {
     required this.acpInstaller,
   });
 
-  final HomeStorage storage;
+  final AgentHomeStorage storage;
   final AntigravityAcpAdapterInstaller acpInstaller;
 }

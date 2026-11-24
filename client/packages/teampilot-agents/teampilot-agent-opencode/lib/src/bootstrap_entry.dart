@@ -1,5 +1,5 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'provider/opencode_models_service.dart';
 
 final class OpencodeBootstrapEntry implements CliBootstrapEntry {
   const OpencodeBootstrapEntry({this.modelsService});
