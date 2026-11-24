@@ -1,4 +1,5 @@
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot/services/cli/registry/prompt/prompt_hub_service.dart';
 import 'dart:convert';
 
 import 'package:teampilot_common/agent_id.dart';
@@ -11,10 +12,12 @@ import 'package:teampilot/services/cli/registry/config_profile/config_profile_co
 import 'package:teampilot/services/cli/session_lifecycle/cli_session_manifest_store.dart';
 import 'package:teampilot/services/cli/cursor/capabilities/session_lifecycle.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot/services/cli/registry/prompt/prompt_hub_service.dart';
 import 'package:teampilot/services/extension/extension_provisioner.dart';
 import 'package:teampilot/services/host/host_execution_environment.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot/services/cli/registry/prompt/prompt_hub_service.dart';
 
 import '../../../../support/in_memory_filesystem.dart';
 
@@ -100,6 +103,18 @@ void main() {
   }
 
   setUp(() {
+    AgentHostHooks.promptHub =
+        ({
+          required cli,
+          required ctx,
+          capability,
+          providers,
+        }) => const PromptHubService().provisionForCli(
+          cli: cli,
+          ctx: ctx,
+          capability: capability,
+          providers: providers,
+        );
     fs = InMemoryFilesystem();
     layout = RuntimeLayout(teampilotRoot: '/tp', fs: fs);
     store = CliSessionManifestStore(fs: fs, layout: layout);

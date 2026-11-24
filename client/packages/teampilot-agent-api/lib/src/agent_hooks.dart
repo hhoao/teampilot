@@ -87,6 +87,9 @@ abstract final class AgentHostHooks {
     Iterable<PromptContributionProvider>? providers,
   })?
   promptHub;
+
+  /// Cursor allow-list entries for the advertised TeamPilot catalog.
+  static List<String> Function()? catalogCursorEntries;
 }
 
 /// Logger that drops everything; the default before the host installs one.

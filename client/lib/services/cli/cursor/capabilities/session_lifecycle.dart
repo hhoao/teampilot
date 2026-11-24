@@ -9,7 +9,7 @@ import 'package:path/path.dart' as p;
 
 import '../../../../utils/logging/logger.dart';
 import '../../../io/filesystem.dart';
-import '../provider/cursor_home_provisioner.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../../storage/home_storage.dart';
 import '../../registry/config_profile/config_profile_context.dart';
 import '../../registry/capabilities/cli_session_capability.dart';

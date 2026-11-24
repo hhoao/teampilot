@@ -4,6 +4,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/register_all.g.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
+import '../../../catalog/catalog_mcp_policy.dart';
 import '../prompt/prompt_hub_service.dart';
 import '../../../storage/home_storage.dart';
 import 'app_agent_ports.dart';
@@ -42,6 +43,8 @@ final class AppAgentRegistry {
             .capability<CacheLayoutCapability>(AgentId(tool.value))
             ?.bindings ??
         const [];
+    AgentHostHooks.catalogCursorEntries = () =>
+        CatalogMcpPolicy.cursorAllowEntries(CatalogMcpPolicy.advertisedRegistry());
     AgentHostHooks.promptHub =
         ({
           required AgentId cli,

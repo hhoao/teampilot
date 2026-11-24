@@ -1,24 +1,25 @@
 import 'dart:convert';
 
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../catalog/catalog_mcp_policy.dart';
-import '../../../io/filesystem.dart';
-import '../../registry/capabilities/workspace_base_info_capability.dart';
-import '../../registry/cli_tool_registry.dart';
-import '../../registry/prompt/prompt_hub_service.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import '../capabilities/cli_config_merger.dart';
+import '../capabilities/workspace_base_info.dart';
+import '../cursor_auth_artifacts.dart';
+import 'cursor_cli_config_policy.dart';
+import 'cursor_home_bus_overlay.dart';
+import 'cursor_launch_model.dart';
+import '../cursor_home_layout.dart';
+import '../hook_writer.dart';
+import '../prompt.dart';
+import 'cursor_member_home_passthrough.dart';
+import 'cursor_provider_credentials_service.dart';
 
 /// Merges provider auth, role rule, and mixed-mode team-bus overlay into a
 /// member fake HOME.
 final class CursorHomeProvisioner {
   CursorHomeProvisioner({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     CursorHomeLayout? layout,
     CursorProviderCredentialsService? credentials,
     PromptCapability? promptProvision,
@@ -34,7 +35,7 @@ final class CursorHomeProvisioner {
              layout: layout ?? CursorHomeLayout(pathContext: fs.pathContext),
            );
 
-  final Filesystem _fs;
+  final AgentWritableFileSystem _fs;
   final CursorHomeLayout _layout;
   final CursorProviderCredentialsService? _credentials;
   final RuntimeLayout? _runtimeLayout;
@@ -42,9 +43,7 @@ final class CursorHomeProvisioner {
 
   Iterable<PromptContributionProvider> get _promptProviders => [
     _promptProvision as PromptContributionProvider,
-    ...CliToolRegistry.builtIn()
-        .providersOf<PromptContributionProvider>(const AgentId('cursor'))
-        .whereType<WorkspaceBaseInfoCapability>(),
+    const CursorWorkspaceBaseInfo(),
   ];
 
   Future<void> provision({
@@ -122,16 +121,8 @@ final class CursorHomeProvisioner {
 
   Future<void> _provisionPrompt({required PromptMaterializeContext ctx}) async {
     final hook = AgentHostHooks.promptHub;
-    if (hook != null) {
-      await hook(
-        cli: const AgentId('cursor'),
-        capability: _promptProvision,
-        providers: _promptProviders,
-        ctx: ctx,
-      );
-      return;
-    }
-    await const PromptHubService().provisionForCli(
+    if (hook == null) return;
+    await hook(
       cli: const AgentId('cursor'),
       capability: _promptProvision,
       providers: _promptProviders,
@@ -271,9 +262,8 @@ final class CursorHomeProvisioner {
     final merged = CursorCliConfigMerger.mergeMemberConfig(
       base: base,
       memberOverrides: baseJson != null ? onDisk : const {},
-      cursorCatalogEntries: CatalogMcpPolicy.cursorAllowEntries(
-        CatalogMcpPolicy.advertisedRegistry(),
-      ),
+      cursorCatalogEntries:
+          AgentHostHooks.catalogCursorEntries?.call() ?? const [],
       cursorSshEntries: SessionSshMcpPolicy.cursorAllowEntries,
     );
     await _fs.atomicWrite(path, _jsonPretty(merged));
@@ -285,9 +275,8 @@ final class CursorHomeProvisioner {
     final merged = CursorCliConfigPolicy.applySessionSshMcpPolicy(
       CursorCliConfigPolicy.applyCatalogReadPolicy(
         onDisk,
-        cursorEntries: CatalogMcpPolicy.cursorAllowEntries(
-          CatalogMcpPolicy.advertisedRegistry(),
-        ),
+        cursorEntries:
+            AgentHostHooks.catalogCursorEntries?.call() ?? const [],
       ),
       cursorEntries: SessionSshMcpPolicy.cursorAllowEntries,
     );
@@ -341,9 +330,7 @@ final class CursorHomeProvisioner {
       entries: [
         ...const HookSeatContextCompleter().busAwarenessHooks(
           member: member,
-          hook: CliToolRegistry.builtIn().capability<HookCapability>(
-            const AgentId('cursor'),
-          ),
+          hook: const CursorHookWriter(),
         ),
         ...const HookSeatContextCompleter().busIdleHooks(
           idle: busIdle,

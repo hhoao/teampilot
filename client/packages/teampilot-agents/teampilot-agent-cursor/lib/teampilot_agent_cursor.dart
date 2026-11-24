@@ -48,3 +48,4 @@ export 'src/provider/cursor_home_bus_overlay.dart';
 export 'src/provider/cursor_member_home_passthrough.dart';
 export 'src/provider/cursor_workspace_trust_provisioner.dart';
 export 'src/capabilities/session_lifecycle_paths.dart';
+export 'src/provider/cursor_home_provisioner.dart';
