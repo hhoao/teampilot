@@ -18,7 +18,7 @@ import '../../registry/capabilities/cli_session_capability.dart';
 import '../../session_lifecycle/cli_session_manifest.dart';
 import '../../session_lifecycle/cli_session_manifest_store.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'session_lifecycle_paths.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 typedef CursorSessionAuthSync =
     Future<void> Function({
