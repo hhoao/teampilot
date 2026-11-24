@@ -4,7 +4,6 @@ import '../../storage/home_storage.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agents_bundle/register_all.g.dart';
 
-import '../../../services/cli/claude/claude_bootstrap_entry.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../../services/cli/codex/codex_bootstrap_entry.dart';
 import '../../../services/cli/flashskyai/capabilities/provider.dart';

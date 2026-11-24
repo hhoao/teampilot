@@ -43,7 +43,7 @@ class ApiModelCatalogCacheEntry {
 }
 
 /// Fetches and caches model IDs from an API-compatible provider endpoint.
-class ApiModelCatalogService {
+class ApiModelCatalogService implements AgentApiModelCatalog {
   ApiModelCatalogService({
     required HomeStorage storage,
     required this.protocol,

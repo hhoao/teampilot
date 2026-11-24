@@ -218,3 +218,4 @@ export 'src/host/acp_adapter_locator.dart';
 export 'src/host/agent_binary_installer.dart';
 export 'src/capabilities/acp_settings_capability.dart';
 export 'src/host/agent_terminal_transport.dart';
+export 'src/models/agent_model_catalog.dart';

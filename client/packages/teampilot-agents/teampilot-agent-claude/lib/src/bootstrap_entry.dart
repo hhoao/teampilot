@@ -1,9 +1,13 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../provider/api_model_catalog_service.dart';
-import '../../provider/credential_binding.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_common/agent_id.dart';
+
+import 'provider/claude_provider.dart';
+
+CredentialBindingKind _credentialBinding(AppProviderConfig provider) {
+  final raw = provider.config[credentialBindingConfigKey];
+  if (raw != null) return CredentialBindingKind.parse(raw);
+  return const ClaudeProviderCapability().defaultBinding(provider);
+}
 
 final class ClaudeBootstrapEntry implements CliBootstrapEntry {
   const ClaudeBootstrapEntry({
@@ -13,7 +17,7 @@ final class ClaudeBootstrapEntry implements CliBootstrapEntry {
   });
 
   final ClaudeProviderCredentialsService credentialsService;
-  final ApiModelCatalogService? modelsService;
+  final AgentApiModelCatalog? modelsService;
 
   /// Sync closure invoked from `ClaudeAcpCapability.buildEnvironment` at spawn
   /// time. Null → the adapter env carries only `CLAUDE_CONFIG_DIR`.
@@ -61,7 +65,7 @@ ClaudeAcpAuth claudeAcpAuthForProvider(
       official: true,
       officialCredentialsPath: credentials.effectiveCredentialPath(
         provider.id,
-        binding: resolveCredentialBinding(provider),
+        binding: _credentialBinding(provider),
       ),
     );
   }

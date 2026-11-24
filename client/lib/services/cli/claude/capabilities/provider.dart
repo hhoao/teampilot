@@ -10,7 +10,6 @@ import '../../../../repositories/cli_presets_repository.dart';
 import '../../../../utils/logging/logger.dart';
 import '../../../catalog/catalog_mcp_policy.dart';
 import '../../../io/filesystem.dart';
-import '../../../provider/api_model_catalog_service.dart';
 import '../../../provider/cross_machine_credential_bridge.dart';
 import '../../../provider/credential_binding.dart';
 import '../../../provider/provider_catalog_access.dart';
@@ -36,7 +35,7 @@ import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 final class ClaudeCatalogSource implements ModelCatalogSource {
   const ClaudeCatalogSource(this._modelsService);
 
-  final ApiModelCatalogService? _modelsService;
+  final AgentApiModelCatalog? _modelsService;
 
   @override
   List<String> modelsFor({
@@ -65,13 +64,13 @@ final class ClaudeCatalogSource implements ModelCatalogSource {
 final class ClaudeProviderHost extends ClaudeProviderCapability
     implements SessionHomeMaterializer {
   ClaudeProviderHost({
-    ApiModelCatalogService? modelsService,
+    AgentApiModelCatalog? modelsService,
     ClaudeProviderCredentialsService? credentials,
     this.storage,
   }) : _modelsService = modelsService,
        _credentials = credentials;
 
-  final ApiModelCatalogService? _modelsService;
+  final AgentApiModelCatalog? _modelsService;
   final ClaudeProviderCredentialsService? _credentials;
 
   /// Home control-plane storage injected at registry construction; used to
