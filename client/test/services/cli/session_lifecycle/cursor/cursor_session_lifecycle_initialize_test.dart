@@ -10,7 +10,7 @@ import 'package:teampilot/services/cli/registry/capabilities/cli_session_capabil
 import 'package:teampilot/services/cli/registry/capabilities/workspace_base_info_capability.dart';
 import 'package:teampilot/services/cli/registry/config_profile/config_profile_context.dart';
 import 'package:teampilot/services/cli/session_lifecycle/cli_session_manifest_store.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/session_lifecycle.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/cli/registry/prompt/prompt_hub_service.dart';
 import 'package:teampilot/services/extension/extension_provisioner.dart';

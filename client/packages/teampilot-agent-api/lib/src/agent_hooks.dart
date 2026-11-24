@@ -1,5 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'agent_ports.dart';
+import 'capabilities/cli_session_capability.dart';
 import 'prompt/prompt_capability.dart';
 import 'storage/runtime_layout.dart';
 
@@ -90,6 +91,11 @@ abstract final class AgentHostHooks {
 
   /// Cursor allow-list entries for the advertised TeamPilot catalog.
   static List<String> Function()? catalogCursorEntries;
+
+  /// Resolves the cursor provider id for a session when no explicit resolver
+  /// was injected.
+  static Future<String?> Function(CliSessionInitContext ctx)?
+  cursorProviderId;
 }
 
 /// Logger that drops everything; the default before the host installs one.

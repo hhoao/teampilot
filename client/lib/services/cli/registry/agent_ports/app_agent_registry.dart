@@ -5,6 +5,8 @@ import 'package:teampilot_agents_bundle/register_all.g.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 import '../../../catalog/catalog_mcp_policy.dart';
+import '../../../../repositories/app_provider_repository.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../prompt/prompt_hub_service.dart';
 import '../../../storage/home_storage.dart';
 import 'app_agent_ports.dart';
@@ -86,6 +88,13 @@ final class AppAgentRegistry {
     if (_configured) return;
     _configured = true;
     _publishApiHooks();
+    AgentHostHooks.cursorProviderId = (ctx) => resolveCursorProviderId(
+      ctx,
+      AppProviderRepository(
+        basePath: ctx.credentialBasePath ?? ctx.paths.basePath,
+        storage: storage,
+      ),
+    );
     registerAllAgents(
       _registry,
       AgentContext(ports: AppAgentPorts.build(storage: storage)),

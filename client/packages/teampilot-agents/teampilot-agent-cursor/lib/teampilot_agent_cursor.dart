@@ -51,3 +51,5 @@ export 'src/capabilities/session_lifecycle_paths.dart';
 export 'src/provider/cursor_home_provisioner.dart';
 export 'src/provider/cursor_agent_models_service.dart';
 export 'src/bootstrap_entry.dart';
+export 'src/provider/cursor_provider_id_resolver.dart';
+export 'src/capabilities/session_lifecycle.dart';
