@@ -7243,3 +7243,35 @@ registry 直接注册 host；launch 链的 `capability<SessionHomeMaterializer>`
 - app `flutter analyze` 0 error；6 个 package 各自 analyze 0 error。
 - `test/services/cli` + `test/services/provider` **1918 passed，2 skipped**。
 - 全量 suite：`+12970 ~2 -3`；仍是 3 条 attention 基线失败，无新增失败。
+
+### 89.90 CLI 实现迁移进度与剩余端口（截至 2026-11-24）
+
+已迁入包的层（全部 `flutter analyze` 0 error）：
+
+- provider 元数据：claude/codex/cursor/flashskyai/opencode/grok/qoder/codebuddy/antigravity/gemini
+- headless：9 个 CLI 全部
+- provider credential：claude/codex/cursor
+- provider persistence：claude/codex/cursor/flashskyai/opencode
+- MCP writer：claude/codex/flashskyai
+- ACP locator + claude/codex/antigravity installer + ACP settings
+- live import / CC Switch / roster / flashskyai catalog & mirror
+- codex 配置簇、opencode models/hook writer、cursor merger/trust/passthrough/usage/overlay
+- UI：opencode/claude/qoder form section；codebuddy/qoder/grok/antigravity(本地) login dialog
+
+新增 api 契约（均有 app adapter 或 hook）：
+
+`AgentCredentialHost`、`AgentProfileInfrastructure`、`AgentOAuthCredentialAuthority`、`AgentBinaryArchiveInstaller`、`AgentTerminalTransport` / `AgentTransportStarter`、`agentWorkspaceMetadataKeys` / `agentCollectTrustedProjectKeys`、`ProviderPersistenceStrategy`、`AcpSettingsCapability`。
+
+剩余 19 个 agent 文件（`services/cli/<cli>/`）：
+
+| 文件 | 需要的新契约 |
+|---|---|
+| antigravity `antigravity_remote_login_dialog.dart` | `AgentSshRuntime`（profile/session/pty/locator） |
+| grok `grok_credential_adapter.dart` | `AgentCredentialLease` + `AgentSessionHomeContext` |
+| gemini `provider_session_home.dart` | `AgentConfigProfileDelegate` |
+| cursor `home_provisioner` | `AgentPromptHub` |
+| cursor `session_lifecycle` ×2 / `terminal_behavior` / `lifecycle_paths` | `AgentSessionManifest`、`AgentSessionMemberHome`、`AgentTerminalObservation` |
+| 各 CLI `capabilities/provider.dart` | 设计上留 app（`ConfigProfileDelegate` / workspace trust / prompt hub） |
+| 各 `*_bootstrap_entry.dart` | app 装配入口 |
+
+推荐顺序：`AgentSessionMemberHome` → `AgentPromptHub` → cursor lifecycle/terminal → `AgentSshRuntime` → remote dialog。每步都需要 api 接口 + app adapter + 测试 harness 注入，不能再按文件直接 `git mv`。
