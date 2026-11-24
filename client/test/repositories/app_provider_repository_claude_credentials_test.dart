@@ -6,7 +6,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import '../support/test_runtime_context.dart';
-import 'package:teampilot/services/cli/claude/provider/claude_provider_credentials_service.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/provider/credential_binding.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 

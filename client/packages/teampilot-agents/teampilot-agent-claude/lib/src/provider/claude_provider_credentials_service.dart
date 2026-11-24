@@ -1,24 +1,18 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../io/filesystem.dart';
-import '../../../chat/launch/connect/launch_command_builder.dart';
-import '../../../provider/credential_binding.dart';
-import '../../../provider/credential_host_request.dart';
-import '../../../provider/provider_credential_host_runner.dart';
-import '../../../storage/home_storage.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 class ClaudeProviderCredentialsService {
   ClaudeProviderCredentialsService({
-    required HomeStorage storage,
-    required Filesystem fs,
+    required AgentHomeStorage storage,
+    required AgentWritableFileSystem fs,
     required String basePath,
     this.claudeExecutable = 'claude',
     String? Function()? resolveClaudeExecutable,
     String? Function()? resolveHomeDirectory,
-    ProviderCredentialHostRunner? hostRunner,
+    AgentCredentialHost? hostRunner,
   }) : _storage = storage,
        _fs = fs,
        _basePath = basePath.trim(),
@@ -28,13 +22,16 @@ class ClaudeProviderCredentialsService {
 
   static const credentialsFileName = '.credentials.json';
 
-  final HomeStorage _storage;
-  final Filesystem _fs;
+  static bool _isSymlink(AgentFileStat stat) =>
+      stat is AgentSymlinkStat && stat.isSymlink;
+
+  final AgentHomeStorage _storage;
+  final AgentWritableFileSystem _fs;
   final String _basePath;
   final String claudeExecutable;
   final String? Function()? _resolveClaudeExecutable;
   final String? Function()? _resolveHomeDirectory;
-  final ProviderCredentialHostRunner? _hostRunner;
+  final AgentCredentialHost? _hostRunner;
 
   String providerDir(String providerId) =>
       _fs.pathContext.join(_basePath, 'providers', 'claude', providerId.trim());
@@ -42,8 +39,11 @@ class ClaudeProviderCredentialsService {
   String credentialPath(String providerId) =>
       _fs.pathContext.join(providerDir(providerId), credentialsFileName);
 
-  String globalCredentialPath(String homeDirectory) =>
-      globalClaudeCredentialPath(homeDirectory, _fs.pathContext);
+  String globalCredentialPath(String homeDirectory) => _fs.pathContext.join(
+    homeDirectory.trim(),
+    '.claude',
+    '.credentials.json',
+  );
 
   String globalClaudeConfigDir(String homeDirectory) =>
       _fs.pathContext.join(homeDirectory.trim(), '.claude');
@@ -302,7 +302,7 @@ class ClaudeProviderCredentialsService {
     }
 
     final sessionStat = await _fs.stat(sessionPath);
-    if (sessionStat.isFile || sessionStat.isSymlink) {
+    if (sessionStat.isFile || _isSymlink(sessionStat)) {
       if (!await _sessionCredentialNeedsRelink(sessionPath, src)) {
         return CredentialLinkResult.alreadyPresent;
       }
@@ -322,7 +322,7 @@ class ClaudeProviderCredentialsService {
   Future<bool> _credentialExistsAt(String path) async {
     final stat = await _fs.stat(path);
     if (stat.isFile) return true;
-    if (!stat.isSymlink) return false;
+    if (!_isSymlink(stat)) return false;
     final target = await _fs.readSymlinkTarget(path);
     if (target == null || target.trim().isEmpty) return false;
     return (await _fs.stat(target)).isFile;
@@ -354,7 +354,7 @@ class ClaudeProviderCredentialsService {
   Future<String?> _resolveCredentialFilePath(String path) async {
     final stat = await _fs.stat(path);
     if (stat.isFile) return path;
-    if (!stat.isSymlink) return null;
+    if (!_isSymlink(stat)) return null;
     final target = await _fs.readSymlinkTarget(path);
     if (target == null || target.trim().isEmpty) return null;
     return (await _fs.stat(target)).isFile ? target : null;
@@ -365,13 +365,13 @@ class ClaudeProviderCredentialsService {
     String srcPath,
   ) async {
     final sessionStat = await _fs.stat(sessionPath);
-    if (!sessionStat.isFile && !sessionStat.isSymlink) return true;
-    if (sessionStat.isSymlink) {
+    if (!sessionStat.isFile && !_isSymlink(sessionStat)) return true;
+    if (_isSymlink(sessionStat)) {
       final target = await _fs.readSymlinkTarget(sessionPath);
       return target != srcPath;
     }
     final srcStat = await _fs.stat(srcPath);
-    if (!srcStat.isFile && !srcStat.isSymlink) return true;
+    if (!srcStat.isFile && !_isSymlink(srcStat)) return true;
     final sessionMtime = sessionStat.mtime;
     final srcMtime = srcStat.mtime;
     if (sessionMtime == null || srcMtime == null) return false;
@@ -389,10 +389,7 @@ class ClaudeProviderCredentialsService {
         ? globalClaudeConfigDir(home)
         : providerDir(providerId);
     if (useWslPaths) {
-      configDir = LaunchCommandBuilder.normalizePathForCli(
-        configDir,
-        useWslPaths: true,
-      );
+      configDir = normalizePathForCli(configDir, useWslPaths: true);
     }
     return {'CLAUDE_CONFIG_DIR': configDir, 'CCGUI_CLI_LOGIN_AUTHORIZED': '1'};
   }
@@ -403,9 +400,12 @@ class ClaudeProviderCredentialsService {
     return claudeExecutable;
   }
 
-  ProviderCredentialHostRunner get _runner =>
+  AgentCredentialHost get _host =>
       _hostRunner ??
-      ProviderCredentialHostRunner.forHomeStorage(storage: _storage);
+      (throw StateError(
+        'ClaudeProviderCredentialsService requires an AgentCredentialHost '
+        '(home: ${_storage.home})',
+      ));
 
   Future<HostRunResult> _runClaude(
     List<String> subcommand, {
@@ -416,25 +416,21 @@ class ClaudeProviderCredentialsService {
     String? homeDirectory,
   }) async {
     final preferencePath = _resolvedClaudeExecutable();
-    final request = CredentialHostRequest.build(
+    final host = _host;
+    final request = host.buildRequest(
       preferencePath: preferencePath,
-      subcommand: subcommand,
-      storage: _storage,
+      arguments: subcommand,
       environment: {
         ...platformEnv,
         ...loginEnvironment(
           providerId,
-          useWslPaths: CredentialHostRequest.usePosixCliPaths(
-            preferencePath,
-            storage: _storage,
-          ),
+          useWslPaths: host.usePosixCliPaths(preferencePath),
           binding: binding,
           homeDirectory: homeDirectory,
         ),
       },
     );
-    final runner = _runner;
-    return login ? runner.runLogin(request) : runner.run(request);
+    return login ? host.runLogin(request) : host.run(request);
   }
 
   Future<CredentialActionResult> runAuthLogin(
@@ -518,7 +514,7 @@ class ClaudeProviderCredentialsService {
     }
     if (binding == CredentialBindingKind.linked) {
       final linkPath = credentialPath(providerId);
-      if ((await _fs.stat(linkPath)).isSymlink) {
+      if (_isSymlink(await _fs.stat(linkPath))) {
         await _fs.removeRecursive(linkPath);
       }
     } else {

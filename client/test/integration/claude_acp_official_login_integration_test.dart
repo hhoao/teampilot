@@ -13,7 +13,7 @@ import 'package:teampilot/services/acp/acp_process_transport.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/cli/claude/claude_bootstrap_entry.dart';
-import 'package:teampilot/services/cli/claude/provider/claude_provider_credentials_service.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/provider/credential_binding.dart';
 

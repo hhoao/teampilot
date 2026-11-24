@@ -10,7 +10,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/cli/antigravity/antigravity_bootstrap_entry.dart';
 import '../../services/cli/antigravity/capabilities/acp_adapter_installer.dart';
 import '../../services/cli/claude/claude_bootstrap_entry.dart';
-import '../../services/cli/claude/provider/claude_provider_credentials_service.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../services/cli/codex/codex_bootstrap_entry.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../services/cli/cursor/cursor_bootstrap_entry.dart';
@@ -64,7 +64,10 @@ void wireCliBootstrap({
     resolveClaudeExecutable: () =>
         sessionPreferencesCubit.resolveExecutable(const AgentId('claude')),
     resolveHomeDirectory: () => homeStorage.home,
-    hostRunner: credentialHostRunner,
+    hostRunner: AgentCredentialHostAdapter(
+      storage: homeStorage,
+      runner: credentialHostRunner,
+    ),
   );
   final cursorCredentialsService = CursorProviderCredentialsService(
     storage: homeStorage,

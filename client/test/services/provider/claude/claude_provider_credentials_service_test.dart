@@ -1,3 +1,4 @@
+import 'package:teampilot/services/provider/agent_credential_host_adapter.dart';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -6,7 +7,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/host/host_process_starter.dart';
 import 'package:teampilot/services/host/process_run_handle.dart';
-import 'package:teampilot/services/cli/claude/provider/claude_provider_credentials_service.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/provider/credential_binding.dart';
 import 'package:teampilot/services/provider/credential_host_request.dart';
 import 'package:teampilot/services/provider/provider_credential_host_runner.dart';
@@ -392,12 +393,15 @@ void main() {
       basePath: base,
       resolveClaudeExecutable: () => preferencePath,
       resolveHomeDirectory: () => home,
-      hostRunner: ProviderCredentialHostRunner(
-        oneShot: () =>
-            throw StateError('one-shot should not be called for login'),
-        streaming: () => _CapturingStreamingStarter((request) {
-          capturedRequest = request;
-        }),
+      hostRunner: AgentCredentialHostAdapter(
+        storage: fakeHomeStorage(filesystem: fs),
+        runner: ProviderCredentialHostRunner(
+          oneShot: () =>
+              throw StateError('one-shot should not be called for login'),
+          streaming: () => _CapturingStreamingStarter((request) {
+            capturedRequest = request;
+          }),
+        ),
       ),
       storage: fakeHomeStorage(filesystem: fs),
     );
@@ -432,12 +436,15 @@ void main() {
     final nativeService = ClaudeProviderCredentialsService(
       fs: fs,
       basePath: base,
-      hostRunner: ProviderCredentialHostRunner(
-        oneShot: () =>
-            throw StateError('one-shot should not be called for login'),
-        streaming: () => _CapturingStreamingStarter((request) {
-          capturedRequest = request;
-        }),
+      hostRunner: AgentCredentialHostAdapter(
+        storage: fakeHomeStorage(filesystem: fs),
+        runner: ProviderCredentialHostRunner(
+          oneShot: () =>
+              throw StateError('one-shot should not be called for login'),
+          streaming: () => _CapturingStreamingStarter((request) {
+            capturedRequest = request;
+          }),
+        ),
       ),
       storage: fakeHomeStorage(filesystem: fs),
     );
