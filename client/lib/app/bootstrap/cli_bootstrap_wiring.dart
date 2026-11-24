@@ -14,7 +14,7 @@ import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../services/cli/codex/codex_bootstrap_entry.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../services/cli/cursor/cursor_bootstrap_entry.dart';
-import '../../services/cli/cursor/provider/cursor_agent_models_service.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../services/cli/grok/grok_bootstrap_entry.dart';

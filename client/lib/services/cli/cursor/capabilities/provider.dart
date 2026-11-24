@@ -16,7 +16,7 @@ import '../../registry/capabilities/cli_session_capability.dart';
 import '../../registry/capabilities/provider_session_home.dart';
 import '../../registry/cli_tool_registry.dart';
 import '../../registry/config_profile/config_profile_context.dart';
-import '../provider/cursor_agent_models_service.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';

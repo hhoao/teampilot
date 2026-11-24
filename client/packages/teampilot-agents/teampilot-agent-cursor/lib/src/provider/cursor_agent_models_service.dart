@@ -2,11 +2,12 @@ import 'dart:convert';
 import 'dart:io' show Process;
 
 import 'package:flutter/foundation.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
-import '../../../io/filesystem.dart';
-import '../../../storage/home_storage.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import '../cursor_home_layout.dart';
+import '../cursor_launch_environment.dart';
+import 'cursor_agent_models_parser.dart';
+import 'cursor_provider_credentials_service.dart';
 
 typedef CursorAgentModelsProcessRunner =
     Future<CursorAgentModelsProcessResult> Function(
@@ -60,7 +61,7 @@ class CursorAgentModelsCacheEntry {
 class _ResolvedStorage {
   const _ResolvedStorage({required this.fs, required this.basePath});
 
-  final Filesystem fs;
+  final AgentWritableFileSystem fs;
   final String basePath;
 }
 
@@ -68,7 +69,7 @@ class _ResolvedStorage {
 class CursorAgentModelsService {
   CursorAgentModelsService({
     required this.storage,
-    @visibleForTesting Filesystem? fs,
+    @visibleForTesting AgentWritableFileSystem? fs,
     @visibleForTesting String? basePath,
     this.cursorExecutable = 'cursor-agent',
     CursorAgentModelsProcessRunner? processRunner,
@@ -82,9 +83,9 @@ class CursorAgentModelsService {
   /// Home control-plane storage; the disk cache lives under its app-data root
   /// on the home filesystem. Reads go through the *current* context so home
   /// swaps re-root the cache.
-  final HomeStorage storage;
+  final AgentHomeStorage storage;
 
-  final Filesystem? _fsOverride;
+  final AgentWritableFileSystem? _fsOverride;
   final String? _basePathOverride;
   final String cursorExecutable;
   final CursorAgentModelsProcessRunner _processRunner;
@@ -185,9 +186,12 @@ class CursorAgentModelsService {
       _syncMemoryForBasePath(basePathOverride);
       return _ResolvedStorage(fs: fsOverride, basePath: basePathOverride);
     }
-    final snap = storage.context;
+    final snap = RuntimeLayout(
+      teampilotRoot: storage.rootPath,
+      fs: storage.fs,
+    );
     _syncMemoryForBasePath(snap.teampilotRoot);
-    return _ResolvedStorage(fs: snap.fs, basePath: snap.teampilotRoot);
+    return _ResolvedStorage(fs: storage.fs, basePath: snap.teampilotRoot);
   }
 
   void _syncMemoryForBasePath(String basePath) {
