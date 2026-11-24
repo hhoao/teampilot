@@ -49,7 +49,7 @@ class ClaudeCredentialBindingField extends StatelessWidget {
             CredentialBindingKind.linked =>
               linkedLabel,
             CredentialBindingKind.isolated =>
-              l10n.appProvider.claudeCredentialBindingIsolated,
+              isolatedLabel,
           },
           onChanged: (kind) {
             if (readOnly || kind == null) return;
@@ -59,8 +59,8 @@ class ClaudeCredentialBindingField extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           value == CredentialBindingKind.linked
-              ? linkedLabelHint
-              : l10n.appProvider.claudeCredentialBindingIsolatedHint,
+              ? linkedHint
+              : isolatedHint,
           style: styles.mutedSm,
         ),
       ],
