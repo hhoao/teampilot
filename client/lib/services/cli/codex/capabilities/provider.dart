@@ -393,17 +393,26 @@ final class CodexProviderHost extends CodexProviderCapability
     required String workingDirectory,
     List<String> additionalDirectories = const [],
   }) {
+    final directories = [
+      if (workingDirectory.trim().isNotEmpty) workingDirectory.trim(),
+      for (final directory in additionalDirectories)
+        if (directory.trim().isNotEmpty) directory.trim(),
+    ];
+    final hook = AgentHostHooks.workspaceTrust;
+    if (hook != null) {
+      return hook(
+        toolId: CodexProviderCapability.toolId,
+        workspaceId: workspaceId,
+        directories: directories,
+      );
+    }
     return WorkspaceTrustProvisioner(
       layout: paths.layout,
       fs: paths.fs,
       storage: storage ?? _missingHomeStorage(),
     ).provisionWorkspace(
       workspaceId: workspaceId,
-      directories: [
-        if (workingDirectory.trim().isNotEmpty) workingDirectory.trim(),
-        for (final directory in additionalDirectories)
-          if (directory.trim().isNotEmpty) directory.trim(),
-      ],
+      directories: directories,
       tools: const [CodexProviderCapability.toolId],
     );
   }
