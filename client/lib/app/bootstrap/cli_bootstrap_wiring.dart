@@ -8,7 +8,7 @@ import '../../cubits/app_provider_cubit.dart';
 import '../../cubits/session_preferences_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/cli/antigravity/antigravity_bootstrap_entry.dart';
-import '../../services/cli/antigravity/capabilities/acp_adapter_installer.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../services/cli/claude/claude_bootstrap_entry.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../services/cli/codex/codex_bootstrap_entry.dart';
@@ -24,6 +24,7 @@ import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../services/cli/registry/agent_ports/app_agent_registry.dart';
 import '../../services/cli/registry/cli_tool_registry.dart';
 import '../../services/cli/registry/installer/binary_archive_installer.dart';
+import '../../services/cli/registry/installer/agent_binary_installer_adapter.dart';
 import '../../services/host/host_one_shot_runner_for_context.dart';
 import '../../services/host/host_process_starter_for_context.dart';
 import '../../services/provider/api_model_catalog_service.dart';
@@ -180,16 +181,18 @@ void wireCliBootstrap({
         storage: homeStorage,
         acpInstaller: AntigravityAcpAdapterInstaller(
           storage: homeStorage,
-          binary: BinaryArchiveInstaller(
-            fs: homeStorage.fs,
-            fetch: (uri, {expectedSha256, onProgress, isCancelled}) =>
-                remoteDownloader.fetch(
-                  uri,
-                  destFileName: 'antigravity-acp.zip',
-                  expectedSha256: expectedSha256,
-                  onProgress: onProgress,
-                  isCancelled: isCancelled,
-                ),
+          binary: AgentBinaryArchiveInstallerAdapter(
+            BinaryArchiveInstaller(
+              fs: homeStorage.fs,
+              fetch: (uri, {expectedSha256, onProgress, isCancelled}) =>
+                  remoteDownloader.fetch(
+                    uri,
+                    destFileName: 'antigravity-acp.zip',
+                    expectedSha256: expectedSha256,
+                    onProgress: onProgress,
+                    isCancelled: isCancelled,
+                  ),
+            ),
           ),
         ),
       ),

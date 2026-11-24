@@ -22,3 +22,4 @@ export 'src/plugin_projector.dart';
 export 'src/capabilities/plugin.dart';
 export 'src/provider/antigravity_models_service.dart';
 export 'src/provider/antigravity_provider_settings_resolver.dart';
+export 'src/capabilities/acp_adapter_installer.dart';

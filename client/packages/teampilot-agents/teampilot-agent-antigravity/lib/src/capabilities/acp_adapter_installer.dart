@@ -1,8 +1,7 @@
 import 'dart:io';
 
-import '../../../storage/home_storage.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../registry/installer/binary_archive_installer.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Pinned Antigravity ACP adapter release (`agy_acp_server`).
 const antigravityAcpVersion = '1.4.3';
@@ -56,8 +55,8 @@ final class AntigravityAcpAdapterInstaller implements AcpAdapterInstaller {
   /// Install-job target id (kept distinct from any agent identity value).
   static const jobTarget = 'adapter:antigravity-acp';
 
-  final HomeStorage? storage;
-  final BinaryArchiveInstaller? binary;
+  final AgentHomeStorage? storage;
+  final AgentBinaryArchiveInstaller? binary;
 
   @override
   String get adapterJobTarget => jobTarget;
@@ -177,8 +176,8 @@ printf '%s\\n' "\$dest/agy_acp_server.par"
     );
   }
 
-  String _installDir(HomeStorage s) => s.fs.pathContext.join(
-    s.appDataRoot,
+  String _installDir(AgentHomeStorage s) => s.fs.pathContext.join(
+    s.rootPath,
     'toolchain',
     'antigravity-acp',
     antigravityAcpVersion,

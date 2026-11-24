@@ -215,3 +215,4 @@ export 'src/host/workspace_path_keys.dart';
 export 'src/provider/provider_persistence_strategy.dart';
 export 'src/host/remote_login_shell.dart';
 export 'src/host/acp_adapter_locator.dart';
+export 'src/host/agent_binary_installer.dart';
