@@ -51,3 +51,4 @@ export 'src/capabilities/mcp.dart';
 export 'src/capabilities/acp_adapter_installer.dart';
 export 'src/provider/codex_live_import.dart';
 export 'src/capabilities/history/side_resolver.dart';
+export 'src/bootstrap_entry.dart';

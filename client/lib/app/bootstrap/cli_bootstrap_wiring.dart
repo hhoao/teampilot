@@ -9,7 +9,6 @@ import '../../cubits/session_preferences_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import '../../services/cli/codex/codex_bootstrap_entry.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';

@@ -1,8 +1,10 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../provider/api_model_catalog_service.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_common/agent_id.dart';
+
+import 'acp.dart';
+import 'provider/codex_official_provider.dart';
+import 'provider/codex_toml_parser.dart';
+import 'provider/codex_provider_credentials_service.dart';
 
 final class CodexBootstrapEntry implements CliBootstrapEntry {
   const CodexBootstrapEntry({
@@ -13,7 +15,7 @@ final class CodexBootstrapEntry implements CliBootstrapEntry {
   });
 
   final CodexProviderCredentialsService credentialsService;
-  final ApiModelCatalogService? modelsService;
+  final AgentApiModelCatalog? modelsService;
 
   /// Sync closure invoked from `CodexAcpCapability.buildEnvironment` at spawn
   /// time. Null → the adapter env carries only `CODEX_HOME` / `CODEX_PATH`.

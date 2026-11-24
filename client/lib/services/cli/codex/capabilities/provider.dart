@@ -6,7 +6,6 @@ import 'package:teampilot_common/teampilot_common.dart';
 
 import '../../../../utils/workspace/trusted_project_paths.dart';
 import '../../../io/filesystem.dart';
-import '../../../provider/api_model_catalog_service.dart';
 import '../../../provider/cross_machine_credential_bridge.dart';
 import '../../../provider/provider_catalog_access.dart';
 import '../../../provider/workspace_trust_provisioner.dart';
@@ -28,7 +27,7 @@ import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 final class CodexCatalogSource implements ModelCatalogSource {
   const CodexCatalogSource(this._modelsService, this._cliModelsService);
 
-  final ApiModelCatalogService? _modelsService;
+  final AgentApiModelCatalog? _modelsService;
   final CodexModelsService? _cliModelsService;
 
   @override
@@ -62,14 +61,14 @@ final class CodexCatalogSource implements ModelCatalogSource {
 final class CodexProviderHost extends CodexProviderCapability
     implements SessionHomeMaterializer {
   CodexProviderHost({
-    ApiModelCatalogService? modelsService,
+    AgentApiModelCatalog? modelsService,
     CodexProviderCredentialsService? credentials,
     this.cliModelsService,
     this.storage,
   }) : _modelsService = modelsService,
        _credentials = credentials;
 
-  final ApiModelCatalogService? _modelsService;
+  final AgentApiModelCatalog? _modelsService;
   final CodexProviderCredentialsService? _credentials;
 
   /// Live `codex debug models` catalog; absent in the pre-configure registry.
