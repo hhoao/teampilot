@@ -1,3 +1,4 @@
+import '../antigravity/capabilities/acp_settings.dart';
 import '../../provider/agent_oauth_authority_adapter.dart';
 import '../../../repositories/app_provider_repository.dart';
 import '../../storage/home_storage.dart';
@@ -6,9 +7,7 @@ import 'package:teampilot_agents_bundle/register_all.g.dart';
 
 import '../../../services/cli/claude/claude_bootstrap_entry.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import '../../../services/cli/claude/capabilities/acp_adapter_installer.dart';
 import '../../../services/cli/codex/codex_bootstrap_entry.dart';
-import '../../../services/cli/codex/capabilities/acp_adapter_installer.dart';
 import '../../../services/cli/cursor/cursor_bootstrap_entry.dart';
 import '../../../services/cli/flashskyai/capabilities/provider.dart';
 import '../../../services/cli/opencode/capabilities/opencode_hook_writer.dart';
@@ -27,7 +26,6 @@ import 'capabilities/plugin_capability.dart';
 import 'capabilities/workspace_base_info_capability.dart';
 import 'cli_tool_registry.dart';
 import '../antigravity/antigravity_bootstrap_entry.dart';
-import '../antigravity/capabilities/acp_settings.dart';
 import '../antigravity/capabilities/provider.dart';
 import '../codebuddy/capabilities/provider.dart';
 import '../gemini/capabilities/provider_session_home.dart';

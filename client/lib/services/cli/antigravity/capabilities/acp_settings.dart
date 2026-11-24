@@ -1,7 +1,8 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:io';
 
 import '../../registry/capabilities/acp_settings_capability.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../../registry/capabilities/acp_settings_capability.dart';
 
 final class AntigravityAcpSettings implements AcpSettingsCapability {
   const AntigravityAcpSettings({this.installer});

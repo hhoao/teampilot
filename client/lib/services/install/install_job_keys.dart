@@ -1,7 +1,7 @@
 import '../../models/install_job/install_job_key.dart';
 import '../../models/install_job/install_job_scope.dart';
-import '../cli/claude/capabilities/acp_adapter_installer.dart';
-import '../cli/codex/capabilities/acp_adapter_installer.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+
 
 abstract final class InstallJobKeys {
   static InstallJobKey cli(String cliValue, {required InstallJobScope scope}) =>
