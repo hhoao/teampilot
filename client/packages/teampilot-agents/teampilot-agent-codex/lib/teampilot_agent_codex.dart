@@ -46,3 +46,4 @@ export 'src/provider/codex_team_bus_overlay.dart';
 export 'src/provider/codex_command_hook_provisioner.dart';
 export 'src/provider/codex_agent_status_overlay.dart';
 export 'src/capabilities/headless.dart';
+export 'src/provider/provider_persistence.dart';

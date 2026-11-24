@@ -41,3 +41,4 @@ export 'src/provider/cursor_live_import.dart';
 export 'src/provider/cursor_workspace_warm_tier.dart';
 export 'src/provider/cursor_provider_credentials_service.dart';
 export 'src/capabilities/headless.dart';
+export 'src/provider/provider_persistence.dart';

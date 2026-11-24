@@ -1,8 +1,14 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'codex_config_sidecar.dart';
+import 'codex_official_provider.dart';
+import 'codex_provider_credentials_service.dart';
+import 'codex_config_sidecar.dart';
+import 'codex_official_provider.dart';
+import 'codex_provider_credentials_service.dart';
+import 'codex_config_sidecar.dart';
+import 'codex_official_provider.dart';
+import 'codex_provider_credentials_service.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Codex: probe official OAuth credentials on load; write native `auth.json` /

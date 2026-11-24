@@ -1,11 +1,10 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import '../../provider/credential_binding.dart';
-import '../../../utils/logging/logger_utils.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+import 'claude_official_provider.dart';
+import 'claude_provider.dart';
+import 'claude_provider_credentials_service.dart';
 
 /// Claude: probe official-account credentials on load; clean stale native dirs
 /// on save; materialize linked bindings to global `~/.claude`.
@@ -27,14 +26,14 @@ final class ClaudeProviderPersistence extends ProviderPersistenceStrategy
 
   @override
   CredentialProbeFn get credentialProbe => (provider) {
-    final binding = resolveCredentialBinding(provider);
+    final binding = _resolveCredentialBinding(provider);
     return _credentials.probe(provider.id, binding: binding);
   };
 
   @override
   CredentialImportFn get credentialImport =>
       (provider, {required homeDirectory, replace = false}) {
-        final binding = resolveCredentialBinding(provider);
+        final binding = _resolveCredentialBinding(provider);
         return _credentials.importFromGlobal(
           provider.id,
           homeDirectory: homeDirectory,
@@ -53,7 +52,7 @@ final class ClaudeProviderPersistence extends ProviderPersistenceStrategy
       await Future.wait(
         providers.map((provider) async {
           if (!appliesToProbe(provider)) return;
-          if (resolveCredentialBinding(provider) !=
+          if (_resolveCredentialBinding(provider) !=
               CredentialBindingKind.linked) {
             return;
           }
@@ -79,7 +78,7 @@ final class ClaudeProviderPersistence extends ProviderPersistenceStrategy
 
     for (final provider in providers) {
       if (!appliesToProbe(provider)) continue;
-      final binding = resolveCredentialBinding(provider);
+      final binding = _resolveCredentialBinding(provider);
       if (binding == CredentialBindingKind.linked) {
         final importResult = await _credentials.importFromGlobal(
           provider.id,
@@ -120,7 +119,7 @@ final class ClaudeProviderPersistence extends ProviderPersistenceStrategy
     if (home.isNotEmpty) {
       for (final provider in providers) {
         if (!appliesToProbe(provider)) continue;
-        if (resolveCredentialBinding(provider) !=
+        if (_resolveCredentialBinding(provider) !=
             CredentialBindingKind.linked) {
           continue;
         }
@@ -138,10 +137,16 @@ final class ClaudeProviderPersistence extends ProviderPersistenceStrategy
     String providerId,
     CredentialActionResult importResult,
   ) {
-    AppLogger.instance.d(
+    AgentLog.current.debug(
       'Credential import failed for $providerId: '
       '${importResult.failure?.code.name}'
       '${importResult.failure?.path == null ? '' : ' (${importResult.failure!.path})'}',
     );
+  }
+
+  CredentialBindingKind _resolveCredentialBinding(AppProviderConfig provider) {
+    final raw = provider.config[credentialBindingConfigKey];
+    if (raw != null) return CredentialBindingKind.parse(raw);
+    return const ClaudeProviderCapability().defaultBinding(provider);
   }
 }

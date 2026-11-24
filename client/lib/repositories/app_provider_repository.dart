@@ -2,19 +2,12 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 
 import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:meta/meta.dart';
 
 import '../utils/logging/logger.dart';
 
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../services/io/filesystem.dart';
-import '../services/cli/claude/provider_persistence.dart';
-import '../services/cli/codex/provider_persistence.dart';
-import '../services/cli/cursor/provider_persistence.dart';
-import '../services/cli/flashskyai/provider_persistence.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../services/storage/home_storage.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
