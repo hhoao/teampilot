@@ -1,9 +1,11 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+import '../cursor_home_layout.dart';
 import 'dart:io';
 
-import '../../../io/filesystem.dart';
-import '../../../io/local_filesystem.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+import '../cursor_home_layout.dart';
 
 /// Runs a POSIX mirror script (local `/bin/sh` or a test double).
 typedef CursorHomeLocalScriptRunner = Future<void> Function(String script);
@@ -22,19 +24,22 @@ typedef CursorHomeLocalScriptRunner = Future<void> Function(String script);
 /// `$HOME` does not fork `ln`/`readlink` per entry on the UI isolate.
 ///
 /// Before linking, member-home passthrough entries are reconciled:
-/// - entity orphans move to the real home path via [Filesystem.rename] when the
+/// - entity orphans move to the real home path via [AgentWritableFileSystem.rename] when the
 ///   destination does not exist yet (falling back to delete + symlink);
 /// - stale or mis-pointing symlinks are removed.
+bool _isSymlink(AgentFileStat stat) =>
+    stat is AgentSymlinkStat && stat.isSymlink;
+
 final class CursorMemberHomePassthrough {
   CursorMemberHomePassthrough({
-    required Filesystem fs,
+    required AgentWritableFileSystem fs,
     CursorHomeLayout? layout,
     CursorHomeLocalScriptRunner? localScriptRunner,
   }) : _fs = fs,
        _layout = layout ?? CursorHomeLayout(pathContext: fs.pathContext),
        _localScriptRunner = localScriptRunner;
 
-  final Filesystem _fs;
+  final AgentWritableFileSystem _fs;
   final CursorHomeLayout _layout;
   final CursorHomeLocalScriptRunner? _localScriptRunner;
 
@@ -160,7 +165,7 @@ fi
       if (script.isNotEmpty && await _tryRunMirrorScript(script)) {
         return;
       }
-    } else if (!Platform.isWindows && _fs is LocalFilesystem) {
+    } else if (!Platform.isWindows && AgentHostHooks.isLocalFileSystem(_fs)) {
       _mirrorViaDartIo(realHome: realHome, memberHome: memberHome);
       return;
     }
@@ -455,7 +460,7 @@ fi
     final linkStat = await _fs.stat(memberLink);
     if (!linkStat.exists) return;
 
-    if (linkStat.isSymlink) {
+    if (_isSymlink(linkStat)) {
       if (await _linkAlreadyPointsTo(
         source: realSource,
         linkPath: memberLink,
@@ -536,7 +541,7 @@ fi
     if (!linkStat.exists) return false;
 
     final normalizedSource = ctx.normalize(ctx.absolute(source));
-    if (linkStat.isSymlink) {
+    if (_isSymlink(linkStat)) {
       final linkTarget = await _fs.readSymlinkTarget(linkPath);
       if (linkTarget == null) return false;
       return ctx.normalize(ctx.absolute(linkTarget)) == normalizedSource;

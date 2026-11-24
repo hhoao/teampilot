@@ -11,7 +11,7 @@ import '../../registry/prompt/prompt_hub_service.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'cursor_member_home_passthrough.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 /// Merges provider auth, role rule, and mixed-mode team-bus overlay into a

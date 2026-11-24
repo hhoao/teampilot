@@ -45,3 +45,4 @@ export 'src/provider/provider_persistence.dart';
 export 'src/provider/cursor_usage_auth_resolver.dart';
 export 'src/capabilities/cli_config_merger.dart';
 export 'src/provider/cursor_home_bus_overlay.dart';
+export 'src/provider/cursor_member_home_passthrough.dart';
