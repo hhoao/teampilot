@@ -9,7 +9,7 @@ import '../../cubits/launch_profile_cubit.dart';
 import '../../services/launch_profile/team/launch_profile_selectors.dart';
 import '../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../services/cli/flashskyai/agent_catalog_service.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../widgets/home_storage_scope.dart';
 import '../../services/cli/registry/cli_tool_registry_scope.dart';
 import '../../services/expert_hub/expert_member_resolver.dart';

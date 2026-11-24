@@ -1,7 +1,8 @@
 import 'package:flutter/foundation.dart';
-import '../../storage/home_storage.dart';
-import '../../io/filesystem.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+
+
 
 /// Built-in `--agent` ids (subset of `flashskyai agents` / CLI presets).
 @immutable
@@ -85,7 +86,7 @@ class FlashskyaiAgentCatalogService {
   FlashskyaiAgentCatalogService({required this.storage});
 
   /// Home control-plane storage backing the agent catalog directory.
-  final HomeStorage storage;
+  final AgentHomeStorage storage;
 
   /// Agent id from `image-analyzer.md` → `image-analyzer`.
   static String? agentIdFromMdFilename(String filename) {
@@ -96,7 +97,10 @@ class FlashskyaiAgentCatalogService {
   }
 
   Future<List<String>> listUserAgentIds() async {
-    final snap = storage.context;
+    final snap = RuntimeLayout(
+      teampilotRoot: storage.rootPath,
+      fs: storage.fs,
+    );
     final agentsDir = snap.fs.pathContext.join(
       snap.layout.appToolRoot('flashskyai'),
       'agents',
@@ -104,7 +108,7 @@ class FlashskyaiAgentCatalogService {
     return _listWithFs(snap.fs, agentsDir);
   }
 
-  Future<List<String>> _listWithFs(Filesystem fs, String agentsDir) async {
+  Future<List<String>> _listWithFs(AgentWritableFileSystem fs, String agentsDir) async {
     try {
       if (!(await fs.stat(agentsDir)).isDirectory) return const [];
       final ids = <String>[];
