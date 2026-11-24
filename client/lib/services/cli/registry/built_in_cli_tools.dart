@@ -20,7 +20,6 @@ import 'capabilities/plugin_capability.dart';
 import 'capabilities/workspace_base_info_capability.dart';
 import 'cli_tool_registry.dart';
 import '../antigravity/capabilities/provider.dart';
-import '../grok/capabilities/provider.dart';
 import '../qoder/capabilities/provider.dart';
 
 void registerBuiltInCliTools(
@@ -170,6 +169,22 @@ void registerBuiltInCliTools(
       fallbackCredentialSource: grokEntry?.credentialSource,
       authority: grokEntry?.authority,
       adapter: grokEntry?.adapter,
+      catalog: catalog,
+      starter: defaultTransportStarter,
+      labels: (context) {
+        final l10n = context.l10n;
+        return GrokLoginLabels(
+          title: l10n.grok.credentialsLoginTitle,
+          intro: l10n.grok.credentialsLoginIntro,
+          starting: l10n.grok.credentialsLoginStarting,
+          failed: (error) => l10n.grok.credentialsLoginFailed(error: error),
+          signedIn: l10n.grok.credentialsSignedIn,
+          exited: l10n.grok.credentialsLoginExited,
+          cancel: l10n.grok.credentialsCancel,
+          relaunch: l10n.grok.credentialsRelaunch,
+          done: l10n.grok.credentialsDone,
+        );
+      },
     ),
     GrokHeadlessCapability(
       storage: homeStorage,

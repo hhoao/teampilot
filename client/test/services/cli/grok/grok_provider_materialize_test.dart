@@ -8,9 +8,12 @@ import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/launch_manifest.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/manifest_filesystem.dart';
 import 'package:teampilot/services/provider/agent_oauth_authority_adapter.dart';
+import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot/services/cli/grok/capabilities/provider.dart';
+import 'package:teampilot/repositories/app_provider_repository.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/provider/agent_oauth_authority_adapter.dart';
+import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/provider/credential_lease_endpoint.dart';
 import 'package:teampilot/services/provider/oauth_credential_authority.dart';
@@ -100,6 +103,11 @@ void main() {
       );
       final capability = GrokProviderHost(
         storage: storage,
+        catalog: AppProviderRepository(
+          basePath: '/tp',
+          fs: fs,
+          storage: storage,
+        ),
         authority: AgentOAuthAuthorityAdapter(authority),
         adapter: adapter,
       );
@@ -180,7 +188,12 @@ void main() {
       utf8.encode(jsonEncode(_authJsonPayload())),
     );
     final capability = GrokProviderHost(
-      storage: storage,
+        storage: storage,
+        catalog: AppProviderRepository(
+          basePath: '/tp',
+          fs: fs,
+          storage: storage,
+        ),
       authority: AgentOAuthAuthorityAdapter(authority),
       adapter: GrokCredentialAdapter(
         authority: AgentOAuthAuthorityAdapter(authority),
@@ -259,7 +272,14 @@ void main() {
       layout: RuntimeLayout(teampilotRoot: '/tp', fs: fs),
       storage: storage,
     );
-    final capability = GrokProviderHost(storage: storage);
+    final capability = GrokProviderHost(
+      storage: storage,
+      catalog: AppProviderRepository(
+        basePath: '/tp',
+        fs: fs,
+        storage: storage,
+      ),
+    );
 
     await fs.ensureDir('/tp/providers/grok');
     await fs.atomicWrite(
@@ -356,6 +376,11 @@ void main() {
       );
       final capability = GrokProviderHost(
         storage: storage,
+        catalog: AppProviderRepository(
+          basePath: '/tp',
+          fs: homeFs,
+          storage: storage,
+        ),
         authority: AgentOAuthAuthorityAdapter(authority),
         adapter: GrokCredentialAdapter(
           authority: AgentOAuthAuthorityAdapter(authority),
@@ -454,7 +479,12 @@ void main() {
       jsonEncode(_authJsonPayload()),
     );
     final capability = GrokProviderHost(
-      storage: storage,
+        storage: storage,
+        catalog: AppProviderRepository(
+          basePath: '/tp',
+          fs: fs,
+          storage: storage,
+        ),
       authority: AgentOAuthAuthorityAdapter(authority),
       adapter: GrokCredentialAdapter(
         authority: AgentOAuthAuthorityAdapter(authority),
@@ -496,7 +526,12 @@ void main() {
       utf8.encode(jsonEncode(_authJsonPayload())),
     );
     final capability = GrokProviderHost(
-      storage: storage,
+        storage: storage,
+        catalog: AppProviderRepository(
+          basePath: '/tp',
+          fs: fs,
+          storage: storage,
+        ),
       authority: AgentOAuthAuthorityAdapter(authority),
     );
 
@@ -542,6 +577,11 @@ void main() {
       );
       final capability = GrokProviderHost(
         storage: storage,
+        catalog: AppProviderRepository(
+          basePath: '/tp',
+          fs: fs,
+          storage: storage,
+        ),
         authority: AgentOAuthAuthorityAdapter(authority),
         adapter: GrokCredentialAdapter(
           authority: AgentOAuthAuthorityAdapter(authority),
@@ -633,7 +673,12 @@ void main() {
     );
     expect(await authority.status('xai'), CredentialHealth.expiring);
     final capability = GrokProviderHost(
-      storage: storage,
+        storage: storage,
+        catalog: AppProviderRepository(
+          basePath: '/tp',
+          fs: fs,
+          storage: storage,
+        ),
       authority: AgentOAuthAuthorityAdapter(authority),
     );
 
@@ -676,6 +721,11 @@ void main() {
       );
       final capability = GrokProviderHost(
         storage: storage,
+        catalog: AppProviderRepository(
+          basePath: '/tp',
+          fs: fs,
+          storage: storage,
+        ),
         authority: AgentOAuthAuthorityAdapter(authority),
       );
 
@@ -706,6 +756,11 @@ void main() {
       );
       capability = GrokProviderHost(
         storage: storage,
+        catalog: AppProviderRepository(
+          basePath: '/tp',
+          fs: fs,
+          storage: storage,
+        ),
         authority: AgentOAuthAuthorityAdapter(authority),
         adapter: GrokCredentialAdapter(
           authority: AgentOAuthAuthorityAdapter(authority),
@@ -851,6 +906,11 @@ void main() {
       );
       final capability = GrokProviderHost(
         storage: storage,
+        catalog: AppProviderRepository(
+          basePath: '/tp',
+          fs: fs,
+          storage: storage,
+        ),
         authority: AgentOAuthAuthorityAdapter(authority),
         adapter: GrokCredentialAdapter(
           authority: AgentOAuthAuthorityAdapter(authority),

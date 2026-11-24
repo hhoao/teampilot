@@ -1,19 +1,15 @@
-import '../../../../l10n/l10n_extensions.dart';
 import 'package:flutter/widgets.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
-import '../../../../repositories/app_provider_repository.dart';
-import '../../../../utils/logging/logger_utils.dart';
-import '../../../../widgets/home_storage_scope.dart';
-import '../../../io/filesystem.dart';
-import '../../../storage/home_storage.dart';
-import '../../registry/capabilities/provider_session_home.dart';
-import '../../registry/config_profile/config_profile_context.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import '../../../terminal/terminal_transport_starter.dart';
+import '../grok_constants.dart';
+import '../grok_toml.dart';
+import '../widgets/grok_login_dialog.dart';
+import '../grok_auth_store.dart';
+import 'grok_credential_adapter.dart';
+import 'grok_provider.dart';
+import '../grok_provider_settings_resolver.dart';
 
 /// Host side of the Grok provider: credential actions, the login terminal and
 /// session-home materialization.
@@ -24,9 +20,12 @@ final class GrokProviderHost extends GrokProviderCapability
     this.fallbackCredentialSource,
     this.authority,
     this.adapter,
+    this.catalog,
+    this.labels,
+    this.starter,
   });
 
-  final HomeStorage? storage;
+  final AgentHomeStorage? storage;
 
   /// App-wide xAI API key used by the ACP capability when a seat has no
   /// provider-bound credential. This only suppresses the pre-launch warning;
@@ -38,6 +37,13 @@ final class GrokProviderHost extends GrokProviderCapability
 
   /// Injects the lease shim into the session home.
   final GrokCredentialAdapter? adapter;
+
+  /// Provider catalog used to resolve the seat's provider row.
+  final AppProviderCatalog? catalog;
+
+  /// App-supplied login copy and terminal transport.
+  final GrokLoginLabels Function(BuildContext context)? labels;
+  final AgentTransportStarter? starter;
 
   GrokAuthStore? get _authStore {
     final home = storage;
@@ -146,31 +152,24 @@ final class GrokProviderHost extends GrokProviderCapability
     required AppProviderConfig provider,
     required String executable,
   }) {
-    final home = homeStorageOf(context);
-    final store = GrokAuthStore(
-      fs: home.fs,
-      basePath: home.paths.basePath,
-      pathContext: home.fs.pathContext,
-      machineHome: home.home,
-    );
-    final l10n = context.l10n;
+    final home = storage;
+    final labels = this.labels;
+    final starter = this.starter;
+    if (home == null || labels == null || starter == null) {
+      throw StateError('GrokProviderHost requires storage/labels/starter');
+    }
     return GrokLoginDialog(
       executable: executable,
       arguments: loginArguments,
-      store: store,
-      providerId: provider.id,
-      starter: defaultTransportStarter,
-      labels: GrokLoginLabels(
-        title: l10n.grok.credentialsLoginTitle,
-        intro: l10n.grok.credentialsLoginIntro,
-        starting: l10n.grok.credentialsLoginStarting,
-        failed: (error) => l10n.grok.credentialsLoginFailed(error: error),
-        signedIn: l10n.grok.credentialsSignedIn,
-        exited: l10n.grok.credentialsLoginExited,
-        cancel: l10n.grok.credentialsCancel,
-        relaunch: l10n.grok.credentialsRelaunch,
-        done: l10n.grok.credentialsDone,
+      store: GrokAuthStore(
+        fs: home.fs,
+        basePath: home.paths.basePath,
+        pathContext: home.fs.pathContext,
+        machineHome: home.home,
       ),
+      providerId: provider.id,
+      starter: starter,
+      labels: labels(context),
     );
   }
 
@@ -180,7 +179,7 @@ final class GrokProviderHost extends GrokProviderCapability
   Future<SessionHomeContribution> materializeSessionHome(
     SessionHomeContext ctx,
   ) async {
-    final delegate = ctx.paths as ConfigProfileDelegate;
+    final delegate = ctx.paths as SessionHomeDelegate;
     // Must equal GrokCredentialAdapter's session-home dir: the adapter returns
     // `GROK_HOME` from its own computation, and config.toml written anywhere
     // else would be invisible to the agent.
@@ -246,7 +245,7 @@ final class GrokProviderHost extends GrokProviderCapability
           // with a stable, non-leaking error instead of letting the raw
           // transient (which may quote internal text / token material) reach
           // the UI. The refresh token is intact, so a retry can succeed.
-          AppLogger.instance.w(
+          AgentLog.current.warning(
             'GrokProviderHost: credential refresh temporarily '
             'unavailable for provider $providerId (${error.cause.runtimeType})',
           );
@@ -262,7 +261,7 @@ final class GrokProviderHost extends GrokProviderCapability
   }
 
   Future<void> _removeSessionAuth(
-    ConfigProfileDelegate delegate,
+    SessionHomeDelegate delegate,
     String configDir,
   ) async {
     for (final name in [
@@ -279,15 +278,9 @@ final class GrokProviderHost extends GrokProviderCapability
   Future<AppProviderConfig?> _resolveLaunchProvider(
     SessionHomeContext ctx,
   ) async {
-    final home = storage;
-    if (home == null) return null;
-    final resolver = GrokProviderSettingsResolver(
-      catalog: AppProviderRepository(
-        basePath: (ctx.catalog as ConfigProfilePaths).basePath,
-        fs: (ctx.catalog as ConfigProfilePaths).fs,
-        storage: home,
-      ),
-    );
+    final catalog = this.catalog;
+    if (catalog == null) return null;
+    final resolver = GrokProviderSettingsResolver(catalog: catalog);
     final team = ctx.team;
     if (team != null) {
       return resolver.resolveForLaunch(team: team, member: ctx.member);
