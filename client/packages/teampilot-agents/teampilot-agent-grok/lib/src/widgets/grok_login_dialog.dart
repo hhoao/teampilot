@@ -9,6 +9,7 @@ import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../grok_auth_store.dart';
+import '../grok_constants.dart';
 
 /// Environment for the isolated login PTY: the CLI must read and write its
 /// credentials under [configDir] only, never the user's global `~/.grok`.
