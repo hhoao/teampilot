@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../../storage/home_storage.dart';
 import '../../io/filesystem.dart';
-import '../../storage/storage_failure.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Built-in `--agent` ids (subset of `flashskyai agents` / CLI presets).
 @immutable
@@ -116,7 +116,7 @@ class FlashskyaiAgentCatalogService {
       ids.sort();
       return ids;
     } on Object catch (error) {
-      if (isStorageTransportFailure(error)) rethrow;
+      if (AgentHostHooks.isTransportFailure(error)) rethrow;
       return const [];
     }
   }

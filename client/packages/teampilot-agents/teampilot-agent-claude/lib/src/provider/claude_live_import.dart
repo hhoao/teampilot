@@ -3,10 +3,12 @@ import 'dart:convert';
 
 import 'package:teampilot_common/agent_id.dart';
 import 'claude_cc_switch_import.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'claude_official_provider.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'claude_cc_switch_import.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import '../../../storage/storage_failure.dart';
+import 'claude_official_provider.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Scans `~/.claude` settings profiles and CC Switch rows.
 abstract final class ClaudeLiveImport {
@@ -160,7 +162,7 @@ Future<Map<String, Object?>?> _readJsonObject(
     return Map<String, Object?>.from(decoded);
   } on Object catch (error) {
     // Transport failures are not "this session has no live config".
-    if (isStorageTransportFailure(error)) rethrow;
+    if (AgentHostHooks.isTransportFailure(error)) rethrow;
     return null;
   }
 }
