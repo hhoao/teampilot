@@ -7295,7 +7295,6 @@ registry 直接注册 host；launch 链的 `capability<SessionHomeMaterializer>`
 - `AgentHostHooks.workspaceTrust({toolId, workspaceId, directories})`：app registry 在 `configure(storage)` 安装，内部调用 `WorkspaceTrustProvisioner`
 - `AgentHostHooks.cursorProviderId`
 - `AgentHostHooks.promptHub` / `AgentHostHooks.sessionMemberHome` / `AgentHostHooks.catalogCursorEntries`
-- `AgentPhysicalSession` 等既有 host 端口
 
 剩余 7 个 host 与阻塞：
 
