@@ -7289,6 +7289,7 @@ registry 直接注册 host；launch 链的 `capability<SessionHomeMaterializer>`
 | flashskyai | app 目录删除；`FlashskyaiProviderHost` + `FlashskyaiSessionHomeMaterializer` 在包内 | 12 passed |
 | claude | app 目录删除；`ClaudeProviderHost` + `ClaudeSessionHomeMaterializer` 在包内 | 10 passed |
 | codex | app 目录删除；`CodexProviderHost` + `CodexSessionHomeMaterializer` 在包内 | 101 passed |
+| cursor | app 目录删除；`CursorProviderHost` + `CursorSessionHomeMaterializer` 在包内 | 7 passed |
 
 已落地端口：
 
@@ -7298,16 +7299,15 @@ registry 直接注册 host；launch 链的 `capability<SessionHomeMaterializer>`
 - `AgentHostHooks.catalogClaudeAllowEntries`（见 §89.92）
 - `AgentProviderCatalogHost.launchFactory`（见 §89.93）
 
-剩余 4 个 host 与阻塞：
+剩余 3 个 host 与阻塞：
 
 | CLI | 阻塞 | 下一步 |
 |---|---|---|
-| cursor | member-home trust + credential bridge | 先补 launch-trust 端口，再移 host |
 | qoder | `ProviderFormSectionHost` + `CliEffortPickerField` | form builder 注入 |
 | opencode | `buildExtraSection` + 多处 `ConfigProfileDelegate` | form builder 注入 |
 | antigravity | 269 行；catalog / labels / starter | remote dialog 已迁，移 host |
 
-下一批固定入口：**cursor**。
+下一批固定入口：**qoder**。
 
 稳定基线：`flutter analyze` 0 error；全量 `12973 passed / 2 skipped`；工作树 clean。
 
@@ -7410,3 +7410,36 @@ materializer；claude 没有 `ProviderLoginHost`（登录是 credential action�
 - app `flutter analyze` 0 error。
 - `test/services/cli` **1512 passed**；`test/services/provider` **406 passed / 2 skipped**；
   codex 定向（cli/codex + provider/codex + form + config_profile + prompt）**101 passed**。
+
+### 89.95 cursor provider host 移入包（2026-11-24）
+
+交接表写的阻塞是“member-home trust + credential bridge”，两者都不是新契约：
+`AgentHostHooks.sessionMemberHome` 早已存在，credential copy 可用包内
+`CursorProviderCredentialsService` 重放。
+
+| 依赖 | 处理 |
+|---|---|
+| `ConfigProfileDelegate` | 改成 api `SessionHomeDelegate` |
+| `sessionMemberHomePreparedForResourceWrites` | 改用 `AgentHostHooks.sessionMemberHome`。**关键修复**：该 hook 的 app 实现先查新 `AppAgentRegistry`，再回退 legacy `CliToolRegistry`——cursor 的 session lifecycle 只由 legacy `decorate` 附加，否则 hook 返回 null（simple/mixed 直接抛错）。同时把 `CursorSessionLifecycleCapability()` 加进 `CursorAgentDefinition`，让新 registry 也能解析 |
+| `providerCatalogRepository` | `AgentProviderCatalogHost.forLaunch`；显式 `catalog` 优先，空 catalog 回退 |
+| `CrossMachineCredentialBridge.materializeCursorCredential` | 逻辑移入 materializer（auth.json + `~/.cursor` 必需/可选 artifacts，work plane 固定 POSIX layout） |
+| `WorkspaceTrustProvisioner` + `CursorWorkspaceTrustProvisioner` | 前者走 `AgentHostHooks.workspaceTrust`；后者本来就是包内 `CursorWorkspaceTrustProvisioner.provisionLaunchWorkspaces` |
+| 3 个 app hook provider | 包内 `cursor_hook_contributions.dart`（`CursorHookWriter` / `CursorChatInteraction` / `cursorHookSupport`）；`sessionHomeHookProviders` 重建 |
+| `CliToolRegistry.defaultOfficialProviderId` | 用 capability 自己的 getter（cursor 仍为 null） |
+| `HomeStorage` / export 的 `Filesystem` cast | `AgentHomeStorage` / `AgentWritableFileSystem` |
+
+结果：
+
+- `client/lib/services/cli/cursor/` 删除（目录内只有 provider.dart）；包内新增
+  `cursor_catalog_source.dart`、`cursor_provider_host.dart`、
+  `cursor_session_home_materializer.dart`、`cursor_hook_contributions.dart`。
+- `CursorAgentDefinition` 增加 session lifecycle capability（无 storage 的 const
+  实例，只服务 `sessionMemberHome` 的路径解析）。
+- cursor config profile 测试改为 `configureForTestWithNoopPorts` + 显式注入
+  `AppProviderRepository`。
+
+验证：
+
+- app `flutter analyze` 0 error。
+- `test/services/cli` **1512 passed**；`test/services/provider` **406 passed / 2 skipped**；
+  cursor config profile 定向 **7 passed**。

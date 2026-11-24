@@ -10,6 +10,7 @@ import '../../../provider/workspace_trust_provisioner.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../prompt/prompt_hub_service.dart';
 import '../../../storage/home_storage.dart';
+import '../cli_tool_registry.dart';
 import 'app_agent_ports.dart';
 
 /// App-side owner of the production `AgentRegistry`.
@@ -72,7 +73,11 @@ final class AppAgentRegistry {
       teamId,
     }) async {
       final tool = AgentId(toolId);
-      final cap = _registry.capability<CliSessionCapability>(tool) ??
+      // New registry first; the legacy registry still owns CLIs whose session
+      // lifecycle capability was only attached by `CliToolRegistry.configure`.
+      final cap =
+          _registry.capability<CliSessionCapability>(tool) ??
+          CliToolRegistry.builtIn().capability<CliSessionCapability>(tool) ??
           const DefaultCliConfigLayout();
       final root = cap.sessionIsolatedHomeRoot(
         layout,

@@ -7,8 +7,8 @@ import '../provider_presets.dart';
 
 /// Cursor provider metadata: catalog/form/credential/effort declarations.
 ///
-/// The app's `CursorProviderHost` extends this with live import/catalogs,
-/// credentials and session-home materialization.
+/// [CursorProviderHost] extends this with live import/catalogs, credentials
+/// and session-home materialization; both live in this package.
 base class CursorProviderCapability extends CatalogModelCapability
     with PassthroughProviderFormDefaults
     implements ProviderCapability, RefreshableProviderModelCapability {

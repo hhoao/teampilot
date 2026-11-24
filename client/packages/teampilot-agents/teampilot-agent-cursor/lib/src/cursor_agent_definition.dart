@@ -10,6 +10,7 @@ import 'team_behavior.dart';
 import 'prompt.dart';
 import 'ai_history_capability.dart';
 import 'acp.dart';
+import 'capabilities/session_lifecycle.dart';
 
 @TeampilotAgent(
   id: 'cursor',
@@ -33,6 +34,7 @@ final class CursorAgentDefinition implements AgentDefinition {
     CursorTeamBehavior(),
     CursorHookWriter(),
     CursorChatInteraction(),
+    CursorSessionLifecycleCapability(),
     CursorMcpCapability(),
     CursorNativeCommands(),
     cursorHookSupport,

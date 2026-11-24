@@ -10,7 +10,6 @@ import 'capabilities/member_config_inspection_capability.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../terminal/terminal_transport_starter.dart';
 import '../../../l10n/l10n_extensions.dart';
-import '../../../services/cli/cursor/capabilities/provider.dart';
 import '../../../services/cli/opencode/capabilities/provider.dart';
 import 'capabilities/cli_session_capability.dart';
 import 'capabilities/plugin_capability.dart';
