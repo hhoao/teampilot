@@ -8,7 +8,6 @@ import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.d
 import 'package:teampilot/models/member_instance.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/cli/preset_resolver.dart';
-import 'package:teampilot/services/cli/claude/capabilities/provider.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/io/filesystem.dart';
@@ -198,14 +197,15 @@ void main() {
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
     );
-    final capability = ClaudeProviderHost(
-      storage: _homeStorageFor(base.path, fs),
-    );
-    const member = TeamMemberConfig(id: 'm1', name: 'Member', model: 'test');
     final repository = AppProviderRepository(
       basePath: base.path,
       storage: _homeStorageFor(base.path, fs),
     );
+    final capability = ClaudeProviderHost(
+      storage: _homeStorageFor(base.path, fs),
+      catalog: repository,
+    );
+    const member = TeamMemberConfig(id: 'm1', name: 'Member', model: 'test');
     await repository.saveProviders(const AgentId('claude'), [
       const AppProviderConfig(
         id: 'leaky',
@@ -325,12 +325,13 @@ void main() {
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
     );
-    final capability = ClaudeProviderHost(
-      storage: _homeStorageFor(base.path, fs),
-    );
     final repository = AppProviderRepository(
       basePath: base.path,
       storage: _homeStorageFor(base.path, fs),
+    );
+    final capability = ClaudeProviderHost(
+      storage: _homeStorageFor(base.path, fs),
+      catalog: repository,
     );
     await repository.saveProviders(const AgentId('claude'), [
       const AppProviderConfig(
@@ -430,13 +431,14 @@ void main() {
         home: home,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       );
-      final capability = ClaudeProviderHost(
-        storage: _homeStorageFor(base.path, fs, home: home),
-      );
       final repository = AppProviderRepository(
         basePath: base.path,
         storage: _homeStorageFor(base.path, fs, home: home),
         fs: fs,
+      );
+      final capability = ClaudeProviderHost(
+        storage: _homeStorageFor(base.path, fs, home: home),
+        catalog: repository,
       );
       await repository.saveProviders(const AgentId('claude'), [
         const AppProviderConfig(
@@ -533,13 +535,14 @@ void main() {
         home: home,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       );
-      final capability = ClaudeProviderHost(
-        storage: _homeStorageFor(base.path, fs, home: home),
-      );
       final repository = AppProviderRepository(
         basePath: base.path,
         storage: _homeStorageFor(base.path, fs, home: home),
         fs: fs,
+      );
+      final capability = ClaudeProviderHost(
+        storage: _homeStorageFor(base.path, fs, home: home),
+        catalog: repository,
       );
       await repository.saveProviders(const AgentId('claude'), [
         const AppProviderConfig(
@@ -633,6 +636,7 @@ void main() {
         Directory base,
         HomeStorage storage,
         ConfigProfileService service,
+        AppProviderRepository repository,
         TeamProfile team,
         List<TeamMemberConfig> launchMembers,
       })
@@ -696,6 +700,7 @@ void main() {
         base: base,
         storage: storage,
         service: service,
+        repository: repository,
         team: team,
         launchMembers: launchMembers,
       );
@@ -815,6 +820,7 @@ void main() {
 
         final capability = ClaudeProviderHost(
           storage: _homeStorageFor(base.path, fs),
+          catalog: repository,
         );
         const sessionId = 'session-member-preset';
         final scope = resolveLaunchProfileScope(
@@ -883,7 +889,10 @@ void main() {
           }
         });
 
-        final capability = ClaudeProviderHost(storage: fixture.storage);
+        final capability = ClaudeProviderHost(
+          storage: fixture.storage,
+          catalog: fixture.repository,
+        );
         const sessionId = 'session-preset-roster';
         final lead = fixture.launchMembers.firstWhere(
           (m) => m.id == 'team-lead',
@@ -935,7 +944,10 @@ void main() {
           }
         });
 
-        final capability = ClaudeProviderHost(storage: fixture.storage);
+        final capability = ClaudeProviderHost(
+          storage: fixture.storage,
+          catalog: fixture.repository,
+        );
         const sessionId = 'session-preset-seq';
         final dev0 = fixture.launchMembers.firstWhere(
           (m) => m.id == 'developer-0',

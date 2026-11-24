@@ -36,6 +36,16 @@ final class AppAgentPorts {
       fs: home.fs as Filesystem,
       storage: home as HomeStorage,
     );
+    AgentProviderCatalogHost.launchFactory =
+        ({
+          required AgentHomeStorage storage,
+          required String basePath,
+          required AgentWritableFileSystem fs,
+        }) => AppProviderRepository(
+          basePath: basePath,
+          fs: fs as Filesystem,
+          storage: storage as HomeStorage,
+        );
   }
 
   static AgentPorts build({required HomeStorage storage}) {

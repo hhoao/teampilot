@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/mcp/mcp_registry_service.dart';
-import 'package:teampilot/services/cli/claude/capabilities/provider.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:path/path.dart' as p;
 

@@ -26,9 +26,9 @@ final class _ClaudeStaticCatalogSource implements ModelCatalogSource {
 
 /// Claude provider metadata: catalog/form/model/effort/credential declarations.
 ///
-/// Host-dependent behavior (live import, API/CLI catalogs, credential
-/// actions, form fields, session-home materialization) lives in the app's
-/// `ClaudeProviderHost`, which extends this class.
+/// [ClaudeProviderHost] extends this with live import, API/CLI catalogs,
+/// credential actions, form fields and session-home materialization; both live
+/// in this package.
 base class ClaudeProviderCapability extends CatalogModelCapability
     implements ProviderCapability, RefreshableProviderModelCapability {
   const ClaudeProviderCapability();

@@ -13,7 +13,6 @@ import 'package:teampilot/models/mcp_server.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/mcp/profile_mcp_linker_service.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/claude/capabilities/provider.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:path/path.dart' as p;

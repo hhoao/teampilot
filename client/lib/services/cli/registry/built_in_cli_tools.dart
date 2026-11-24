@@ -10,7 +10,6 @@ import 'capabilities/member_config_inspection_capability.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../terminal/terminal_transport_starter.dart';
 import '../../../l10n/l10n_extensions.dart';
-import '../../../services/cli/claude/capabilities/provider.dart';
 import '../../../services/cli/codex/capabilities/provider.dart';
 import '../../../services/cli/cursor/capabilities/provider.dart';
 import '../../../services/cli/opencode/capabilities/provider.dart';
@@ -69,6 +68,15 @@ void registerBuiltInCliTools(
       modelsService: claudeEntry?.modelsService,
       credentials: claudeEntry?.credentialsService,
       storage: homeStorage,
+      formLabels: (context) {
+        final l10n = context.l10n;
+        return ClaudeFormLabels(
+          advancedOptionsLabel: l10n.appProvider.advancedOptions,
+          authFieldLabel: l10n.appProvider.claudeAuthField,
+          optionLabel: l10n.appProviderClaudeAuthFieldOption,
+          hint: l10n.appProvider.claudeAuthFieldHint,
+        );
+      },
     ),
     const DefaultMemberConfigInspection(),
     const ClaudeMcpCapability(),

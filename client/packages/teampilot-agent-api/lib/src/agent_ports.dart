@@ -207,6 +207,16 @@ abstract final class AgentProviderCatalogHost {
 
   static AppProviderCatalog Function(AgentHomeStorage storage)? factory;
 
+  /// Builds a catalog over the launch control-plane base path while sharing
+  /// the host's storage (credential lookup). Packages use this when the launch
+  /// context's catalog paths differ from the bootstrap home.
+  static AppProviderCatalog Function({
+    required AgentHomeStorage storage,
+    required String basePath,
+    required AgentWritableFileSystem fs,
+  })?
+  launchFactory;
+
   static AppProviderCatalog of(AgentHomeStorage storage) {
     final f = factory;
     if (f == null) {
@@ -216,6 +226,21 @@ abstract final class AgentProviderCatalogHost {
       );
     }
     return f(storage);
+  }
+
+  static AppProviderCatalog forLaunch({
+    required AgentHomeStorage storage,
+    required String basePath,
+    required AgentWritableFileSystem fs,
+  }) {
+    final f = launchFactory;
+    if (f == null) {
+      throw StateError(
+        'No launch AppProviderCatalog factory installed; pass providerCatalog '
+        'or run through AppAgentPorts.build.',
+      );
+    }
+    return f(storage: storage, basePath: basePath, fs: fs);
   }
 }
 

@@ -1,279 +1,61 @@
 import 'dart:convert';
 
-import 'package:flutter/widgets.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
-import '../../../../repositories/cli_presets_repository.dart';
-import '../../../../utils/logging/logger.dart';
-import '../../../catalog/catalog_mcp_policy.dart';
-import '../../../io/filesystem.dart';
-import '../../../provider/cross_machine_credential_bridge.dart';
-import '../../../provider/credential_binding.dart';
-import '../../../provider/provider_catalog_access.dart';
-import '../../../provider/workspace_trust_provisioner.dart';
-import '../../../resource/providers/bus_awareness_hook_contribution_provider.dart';
-import '../../../resource/providers/endpoint_hook_contribution_provider.dart';
-import '../../../resource/providers/extension_hook_contribution_provider.dart';
-import '../../../resource/providers/hook_library_contribution_provider.dart';
-import '../../../resource/providers/managed_hook_contribution_provider.dart';
-import '../../../resource/providers/runtime_event_hook_contribution_provider.dart';
-import '../../../storage/home_storage.dart';
-import '../../registry/capabilities/provider_session_home.dart';
-import '../../registry/cli_tool_registry.dart';
-import '../../registry/config_profile/config_profile_context.dart';
-import '../../../../l10n/l10n_extensions.dart';
-import '../../registry/prompt/prompt_hub_service.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import '../hook_support.dart';
+import '../team_roster_service.dart';
+import 'claude_hook_contributions.dart';
+import 'claude_official_provider.dart';
+import 'claude_provider.dart';
+import 'claude_provider_credentials_service.dart';
+import 'claude_provider_settings_resolver.dart';
 
+/// Renders a Claude member session home.
+///
+/// Host services are consumed through api contracts: provider catalog via
+/// [AppProviderCatalog], prompt assembly via [AgentHostHooks.promptHub],
+/// catalog read allows via [AgentHostHooks.catalogClaudeAllowEntries], and
+/// workspace trust via [AgentHostHooks.workspaceTrust].
+final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
+  const ClaudeSessionHomeMaterializer({this.storage, this.catalog});
 
-/// Claude's live catalog: API-key rows use the `/models` cache, linked
-/// accounts use the OAuth token; the static package catalog is the fallback.
-final class ClaudeCatalogSource implements ModelCatalogSource {
-  const ClaudeCatalogSource(this._modelsService);
+  /// Home control-plane storage; used for credential linking and as the
+  /// fallback source of an [AppProviderCatalog].
+  final AgentHomeStorage? storage;
 
-  final AgentApiModelCatalog? _modelsService;
-
-  @override
-  List<String> modelsFor({
-    required AppProviderConfig? provider,
-    required String providerId,
-  }) {
-    // Account (linked OAuth) rows can list their models too; the live cache
-    // only exists after refreshModelCatalog read a usable token.
-    final canUseLive =
-        provider != null &&
-        (provider.apiKey.trim().isNotEmpty ||
-            isOfficialClaudeProvider(provider));
-    final live = canUseLive
-        ? _modelsService?.modelIdsFor(providerId: provider.id) ?? const []
-        : const <String>[];
-    if (live.isNotEmpty) return live;
-    return ClaudeModelCatalog.knownModelsForProviderId(
-      providerId,
-      provider: provider,
-    );
-  }
-}
-
-/// Host side of the Claude provider: live import, live catalogs, credential
-/// actions, the provider form fields, and session-home materialization.
-final class ClaudeProviderHost extends ClaudeProviderCapability
-    implements SessionHomeMaterializer {
-  ClaudeProviderHost({
-    AgentApiModelCatalog? modelsService,
-    ClaudeProviderCredentialsService? credentials,
-    this.storage,
-  }) : _modelsService = modelsService,
-       _credentials = credentials;
-
-  final AgentApiModelCatalog? _modelsService;
-  final ClaudeProviderCredentialsService? _credentials;
-
-  /// Home control-plane storage injected at registry construction; used to
-  /// resolve the user home directory for credential actions. Null only for
-  /// `const`-constructed capabilities outside the registry (tests).
-  final HomeStorage? storage;
+  /// Provider catalog injected at registry construction.
+  final AppProviderCatalog? catalog;
 
   static const toolId = ClaudeProviderCapability.toolId;
-  static const metadataFileName = ClaudeProviderCapability.metadataFileName;
-  static const settingsFileEnvKey = ClaudeProviderCapability.settingsFileEnvKey;
-  static const busToolTimeoutMs = ClaudeProviderCapability.busToolTimeoutMs;
-  static const defaultMetadata = ClaudeProviderCapability.defaultMetadata;
-  static const defaultProjectConfig =
-      ClaudeProviderCapability.defaultProjectConfig;
 
-  ClaudeProviderCredentialsService? get _service => _credentials;
-
-  @override
-  Future<ProviderCatalogSnapshot> loadFromLiveSources(
-    ProviderCatalogLoadContext context,
-  ) => ClaudeLiveImport.loadSnapshot(context);
-
-  @override
-  List<ModelCatalogSource> get catalogSources => [
-    ClaudeCatalogSource(_modelsService),
-  ];
-
-  @override
-  Listenable get catalogUpdates =>
-      _modelsService?.catalogUpdates ?? _noopCatalogUpdates;
-
-  @override
-  Future<void> refreshModelCatalog({
-    required String providerId,
-    AppProviderConfig? provider,
-    String? executable,
-    bool forceRefresh = false,
-  }) async {
-    final service = _modelsService;
-    if (service == null || provider == null) return Future.value();
-    var accessToken = '';
-    if (provider.apiKey.trim().isEmpty && isOfficialClaudeProvider(provider)) {
-      // Subscription rows only expose models through the OAuth token.
-      accessToken =
-          await _service?.readAccessToken(
-            providerId,
-            binding: resolveCredentialBinding(provider),
-          ) ??
-          '';
-      if (accessToken.isEmpty) return;
+  AppProviderCatalog _catalogFor(SessionHomePaths catalog) {
+    final injected = this.catalog;
+    if (injected != null) return injected;
+    final home = storage;
+    if (home != null) {
+      try {
+        return AgentProviderCatalogHost.forLaunch(
+          storage: home,
+          basePath: catalog.basePath,
+          fs: catalog.fs,
+        );
+      } on StateError {
+        // Bare bootstrap / tests that never installed the host factory.
+      }
     }
-    await service.ensureLoaded(
-      providerId: providerId,
-      provider: provider,
-      accessToken: accessToken,
-      forceRefresh: forceRefresh,
+    AgentLog.current.warning(
+      'ClaudeSessionHomeMaterializer: no AppProviderCatalog; '
+      'provider settings will be skipped',
     );
+    return const _EmptyAppProviderCatalog();
   }
-
-  @override
-  Future<CredentialProbe> probe(AppProviderConfig provider) async {
-    final service = _service;
-    if (service == null) {
-      return CredentialProbe(
-        providerId: provider.id,
-        status: CredentialStatus.missing,
-        credentialPath: '',
-      );
-    }
-    final binding = resolveCredentialBinding(provider);
-    return service.probe(
-      provider.id,
-      binding: binding,
-      homeDirectory: _resolveHomeDirectory(),
-    );
-  }
-
-  String _resolveHomeDirectory() {
-    final home = storage?.home.trim() ?? '';
-    return home;
-  }
-
-  @override
-  Future<CredentialActionResult> execute({
-    required String providerId,
-    required ProviderCredentialActionKind kind,
-    ProviderCredentialActionInput input = const ProviderCredentialActionInput(),
-  }) async {
-    final service = _service;
-    if (service == null) return CredentialActionResult.serviceUnavailable();
-    final provider = input.provider;
-    final binding = provider == null
-        ? CredentialBindingKind.linked
-        : resolveCredentialBinding(provider);
-    final home = input.homeDirectory?.trim().isNotEmpty == true
-        ? input.homeDirectory!.trim()
-        : _resolveHomeDirectory();
-    return switch (kind) {
-      ProviderCredentialActionKind.login => service.runAuthLogin(
-        providerId,
-        binding: binding,
-        homeDirectory: home,
-      ),
-      ProviderCredentialActionKind.importGlobal => service.importFromGlobal(
-        providerId,
-        homeDirectory: home,
-        replace: input.replace,
-        binding: binding,
-      ),
-      ProviderCredentialActionKind.importFile => service.importFromFile(
-        providerId,
-        input.pickedPath?.trim() ?? '',
-        replace: input.replace,
-      ),
-      ProviderCredentialActionKind.importDirectory =>
-        CredentialActionResult.unsupported(),
-      ProviderCredentialActionKind.revoke => service.revokeCredentials(
-        providerId,
-        binding: binding,
-        homeDirectory: home,
-      ),
-    };
-  }
-
-  @override
-  Future<CredentialFile?> exportCredential({
-    required AgentWritableFileSystem fs,
-    required String basePath,
-    required String home,
-    required AppProviderConfig provider,
-  }) async {
-    final binding = resolveCredentialBinding(provider);
-    final svc = ClaudeProviderCredentialsService(
-      storage: storage ?? _missingHomeStorage(),
-      fs: fs as Filesystem,
-      basePath: basePath,
-      resolveHomeDirectory: () => home,
-    );
-    final path = svc.effectiveCredentialPath(
-      provider.id,
-      binding: binding,
-      homeDirectory: home,
-    );
-    final content = await fs.readString(path);
-    if (content == null || content.trim().isEmpty) return null;
-    return CredentialFile(
-      relativePath:
-          '${provider.id}/${ClaudeProviderCredentialsService.credentialsFileName}',
-      content: content,
-    );
-  }
-
-  @override
-  Widget buildExtraSection(
-    BuildContext context,
-    ProviderFormSectionProps props,
-  ) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const SizedBox(height: 16),
-        ClaudeProviderFormSection(
-          apiKeyField: props.apiKeyField,
-          onApiKeyFieldChanged: props.onApiKeyFieldChanged,
-          advancedOptionsLabel: context.l10n.appProvider.advancedOptions,
-          authFieldLabel: context.l10n.appProvider.claudeAuthField,
-          optionLabel: context.l10n.appProviderClaudeAuthFieldOption,
-          hint: context.l10n.appProvider.claudeAuthFieldHint,
-        ),
-      ],
-    );
-  }
-
-  // ---- Session-home materialization ----
-
-  static String sessionMetadataFile(
-    ConfigProfileDelegate delegate,
-    String workspaceId,
-    String sessionId, {
-    String? memberId,
-  }) => delegate.joinWork(
-    delegate.sessionToolDir(workspaceId, sessionId, toolId, memberId: memberId),
-    metadataFileName,
-  );
-
-  static String sessionMemberSettingsFile(
-    ConfigProfileDelegate delegate,
-    String workspaceId,
-    String sessionId,
-    TeamMemberConfig member, {
-    String? memberId,
-  }) => delegate.joinWork(
-    delegate.sessionToolDir(workspaceId, sessionId, toolId, memberId: memberId),
-    'settings',
-    '${ClaudeTeamRosterService.safeClaudePathSegment(member.id)}.json',
-  );
 
   @override
   Future<SessionHomeContribution> materializeSessionHome(
     SessionHomeContext ctx,
   ) async {
-    final delegate = ctx.paths as ConfigProfileDelegate;
-    final catalog = ctx.catalog as ConfigProfilePaths;
+    final delegate = ctx.paths;
     final scope = ctx.scope;
     final workingDirectory = ctx.workingDirectory ?? '';
     final team = ctx.team;
@@ -282,9 +64,11 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
     final mixed = team?.teamMode == TeamMode.mixed;
     final sessionId = scope.sessionId;
     final stepSw = simple ? (Stopwatch()..start()) : null;
+    final providerCatalog = _catalogFor(ctx.catalog);
     if (simple) {
-      appLogger.d(
-        '[session-lifecycle] contributeLaunch start session=$sessionId cli=claude',
+      AgentLog.current.debug(
+        '[session-lifecycle] contributeLaunch start session=$sessionId '
+        'cli=claude',
       );
     }
 
@@ -295,7 +79,6 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
       memberId: scope.memberId,
     );
     await _provisionWorkspaceTrust(
-      delegate: delegate,
       workspaceId: scope.workspaceId,
       workingDirectory: workingDirectory,
       additionalDirectories: ctx.additionalDirectories,
@@ -303,11 +86,8 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
 
     ClaudeLaunchExtras? claude;
     if (team != null) {
-      final resolver = _claudeResolver(
-        catalog,
-        storage: storage ?? _missingHomeStorage(),
-      );
-      final globalPresets = await _loadGlobalPresets(catalog);
+      final resolver = ClaudeProviderSettingsResolver(catalog: providerCatalog);
+      final globalPresets = await _loadGlobalPresets(ctx.catalog);
       claude = await resolveLaunchExtras(
         team: team,
         launchResolvedMembers: ctx.members,
@@ -332,23 +112,21 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
       final member =
           ctx.member ??
           (throw StateError('Simple launch requires plan.member'));
-      final resolver = _claudeResolver(
-        catalog,
-        storage: storage ?? _missingHomeStorage(),
-      );
+      final resolver = ClaudeProviderSettingsResolver(catalog: providerCatalog);
       var providerId = member.provider.trim();
       // Expert packs / empty presets often omit provider. Without a fallback,
       // official OAuth credentials are never linked into CLAUDE_CONFIG_DIR and
       // resume shows the login screen.
       if (providerId.isEmpty) {
-        providerId = (await _resolveDefaultClaudeProviderId(catalog)) ?? '';
+        providerId =
+            (await _resolveDefaultClaudeProviderId(providerCatalog)) ?? '';
       }
       final settings = await resolver.resolve(
         providerId.isNotEmpty ? providerId : null,
       );
       final resolvedProviderId = providerId.isNotEmpty ? providerId : null;
       if (stepSw != null) {
-        _logClaudeContributeLaunchStep(
+        _logContributeLaunchStep(
           stepSw,
           'resolveProviderSettings',
           sessionId,
@@ -371,7 +149,7 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
       additionalDirectories: ctx.additionalDirectories,
     );
     if (stepSw != null) {
-      _logClaudeContributeLaunchStep(stepSw, 'writeMetadata', sessionId);
+      _logContributeLaunchStep(stepSw, 'writeMetadata', sessionId);
     }
     final effortLevel = _resolveClaudeEffort(
       team: team,
@@ -394,7 +172,7 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
       simple: simple,
     );
     if (stepSw != null) {
-      _logClaudeContributeLaunchStep(stepSw, 'writeSettings', sessionId);
+      _logContributeLaunchStep(stepSw, 'writeSettings', sessionId);
     }
     final appendPromptEnv = await _writeMemberProfiles(
       delegate: delegate,
@@ -416,17 +194,18 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
       hooksAlreadyMaterialized: ctx.hooksAlreadyMaterialized,
     );
     if (stepSw != null) {
-      _logClaudeContributeLaunchStep(stepSw, 'writeMemberProfiles', sessionId);
+      _logContributeLaunchStep(stepSw, 'writeMemberProfiles', sessionId);
     }
 
     // Credential linking is best-effort — failures must not prevent the
-    // environment from being built.  When the provider-level symlink already
+    // environment from being built. When the provider-level symlink already
     // exists (the common case when multiple members launch concurrently),
-    // materializeLinkedBinding is a no-op thanks to the readSymlinkTarget guard.
+    // ensureLinked is a no-op thanks to its readSymlinkTarget guard.
     try {
       await _maybeLinkOfficialCredentials(
         delegate: delegate,
-        catalog: catalog,
+        catalog: ctx.catalog,
+        providerCatalog: providerCatalog,
         crossMachine: ctx.crossMachine,
         scope: scope,
         claude: claude,
@@ -437,7 +216,7 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
       warnings.add('claude_credentials_link_error: $e');
     }
     if (stepSw != null) {
-      _logClaudeContributeLaunchStep(
+      _logContributeLaunchStep(
         stepSw,
         'linkOfficialCredentials',
         sessionId,
@@ -466,7 +245,7 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
         memberId: scope.memberId,
       ),
       if (member != null && member.isValid)
-        settingsFileEnvKey: sessionMemberSettingsFile(
+        ClaudeProviderCapability.settingsFileEnvKey: sessionMemberSettingsFile(
           delegate,
           scope.workspaceId,
           scope.sessionId,
@@ -480,14 +259,15 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
               isLead: TeamMemberNaming.isTeamLead(member),
             ).join(','),
       'CLAUDE_CODE_NO_FLICKER': '1',
-      'MCP_TOOL_TIMEOUT': '$busToolTimeoutMs',
+      'MCP_TOOL_TIMEOUT': '${ClaudeProviderCapability.busToolTimeoutMs}',
     };
     environment.addAll(appendPromptEnv);
 
     if (stepSw != null) {
       stepSw.stop();
-      appLogger.d(
-        '[session-lifecycle] contributeLaunch done session=$sessionId cli=claude',
+      AgentLog.current.debug(
+        '[session-lifecycle] contributeLaunch done session=$sessionId '
+        'cli=claude',
       );
     }
 
@@ -497,8 +277,30 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
     );
   }
 
+  static String sessionMetadataFile(
+    SessionHomeDelegate delegate,
+    String workspaceId,
+    String sessionId, {
+    String? memberId,
+  }) => delegate.joinWork(
+    delegate.sessionToolDir(workspaceId, sessionId, toolId, memberId: memberId),
+    ClaudeProviderCapability.metadataFileName,
+  );
+
+  static String sessionMemberSettingsFile(
+    SessionHomeDelegate delegate,
+    String workspaceId,
+    String sessionId,
+    TeamMemberConfig member, {
+    String? memberId,
+  }) => delegate.joinWork(
+    delegate.sessionToolDir(workspaceId, sessionId, toolId, memberId: memberId),
+    'settings',
+    '${ClaudeTeamRosterService.safeClaudePathSegment(member.id)}.json',
+  );
+
   Future<void> _ensureSessionDefaults(
-    ConfigProfileDelegate delegate,
+    SessionHomeDelegate delegate,
     String workspaceId,
     String sessionId, {
     String? memberId,
@@ -515,16 +317,25 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
   }
 
   Future<void> _ensureSessionDefaultsAt(
-    ConfigProfileDelegate delegate,
+    SessionHomeDelegate delegate,
     String memberToolDir,
   ) async {
-    final file = delegate.joinWork(memberToolDir, metadataFileName);
-    final existing = await delegate.readMetadataFile(file, defaultMetadata);
-    await delegate.writeJsonIfChanged(file, {...defaultMetadata, ...existing});
+    final file = delegate.joinWork(
+      memberToolDir,
+      ClaudeProviderCapability.metadataFileName,
+    );
+    final existing = await delegate.readMetadataFile(
+      file,
+      ClaudeProviderCapability.defaultMetadata,
+    );
+    await delegate.writeJsonIfChanged(file, {
+      ...ClaudeProviderCapability.defaultMetadata,
+      ...existing,
+    });
   }
 
   Future<void> _writeRoster({
-    required ConfigProfileDelegate delegate,
+    required SessionHomeDelegate delegate,
     required LaunchProfileScope scope,
     required List<TeamMemberConfig> members,
     required String workingDirectory,
@@ -582,7 +393,6 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
   }
 
   Future<void> _provisionWorkspaceTrust({
-    required ConfigProfileDelegate delegate,
     required String workspaceId,
     required String workingDirectory,
     List<String> additionalDirectories = const [],
@@ -593,28 +403,20 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
         if (directory.trim().isNotEmpty) directory.trim(),
     ];
     final hook = AgentHostHooks.workspaceTrust;
-    if (hook != null) {
-      return hook(
-        toolId: ClaudeProviderCapability.toolId,
-        workspaceId: workspaceId,
-        directories: directories,
+    if (hook == null) {
+      // The host installs this hook before any session launch. Absence means
+      // a test/bare bootstrap: session metadata below still trusts the
+      // directories, so skipping workspace-level pre-trust is safe.
+      AgentLog.current.debug(
+        'ClaudeSessionHomeMaterializer: workspaceTrust hook not installed; '
+        'skipping workspace-level pre-trust',
       );
+      return Future.value();
     }
-    return WorkspaceTrustProvisioner(
-      layout: delegate.layout,
-      fs: delegate.fs,
-      storage: storage ?? _missingHomeStorage(),
-    ).provisionWorkspace(
+    return hook(
+      toolId: toolId,
       workspaceId: workspaceId,
       directories: directories,
-      tools: const [ClaudeProviderCapability.toolId],
-    );
-  }
-
-  HomeStorage _missingHomeStorage() {
-    throw StateError(
-      'ClaudeProviderHost was constructed without HomeStorage; storage use requires the '
-      'registry configured with CliBootstrap(storage: …).',
     );
   }
 
@@ -654,12 +456,11 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
   /// Prefer an Anthropic official provider (official category) so OAuth
   /// credentials can be linked; sole-provider fallback last.
   Future<String?> _resolveDefaultClaudeProviderId(
-    ConfigProfilePaths catalog,
+    AppProviderCatalog providerCatalog,
   ) async {
-    final providers = await providerCatalogRepository(
-      catalog,
-      storage: storage ?? _missingHomeStorage(),
-    ).loadProviders(const AgentId('claude'));
+    final providers = await providerCatalog.loadProviders(
+      const AgentId('claude'),
+    );
     if (providers.isEmpty) return null;
     if (providers.length == 1) return providers.first.id;
 
@@ -670,8 +471,9 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
   }
 
   Future<void> _maybeLinkOfficialCredentials({
-    required ConfigProfileDelegate delegate,
-    required ConfigProfilePaths catalog,
+    required SessionHomeDelegate delegate,
+    required SessionHomePaths catalog,
+    required AppProviderCatalog providerCatalog,
     required bool crossMachine,
     required LaunchProfileScope scope,
     required ClaudeLaunchExtras? claude,
@@ -680,7 +482,8 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
   }) async {
     var providerId = _credentialProviderId(claude, launchedMember);
     if (providerId.isEmpty) {
-      providerId = (await _resolveDefaultClaudeProviderId(catalog)) ?? '';
+      providerId =
+            (await _resolveDefaultClaudeProviderId(providerCatalog)) ?? '';
     }
     if (providerId.isEmpty) return;
 
@@ -697,6 +500,7 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
     await _linkOfficialClaudeCredentials(
       delegate: delegate,
       catalog: catalog,
+      providerCatalog: providerCatalog,
       crossMachine: crossMachine,
       sessionClaudeDir: sessionClaudeDir,
       providerId: providerId,
@@ -705,23 +509,25 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
   }
 
   Future<void> _linkOfficialClaudeCredentials({
-    required ConfigProfileDelegate delegate,
-    required ConfigProfilePaths catalog,
+    required SessionHomeDelegate delegate,
+    required SessionHomePaths catalog,
+    required AppProviderCatalog providerCatalog,
     required bool crossMachine,
     required String sessionClaudeDir,
     required String providerId,
     required List<String> warnings,
   }) async {
-    final binding = await _resolveClaudeCredentialBinding(catalog, providerId);
+    final binding = await _resolveClaudeCredentialBinding(
+      providerId,
+      providerCatalog,
+    );
     if (crossMachine) {
-      final copied =
-          await CrossMachineCredentialBridge.materializeClaudeCredential(
-            storage: storage ?? _missingHomeStorage(),
-            catalog: catalog,
-            work: delegate,
-            providerId: providerId,
-            binding: binding,
-          );
+      final copied = await _materializeClaudeCredential(
+        catalog: catalog,
+        work: delegate,
+        providerId: providerId,
+        binding: binding,
+      );
       if (!copied) {
         warnings.add('claude_credentials_missing');
         return;
@@ -729,7 +535,7 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
     }
 
     final credentials = ClaudeProviderCredentialsService(
-      storage: storage ?? _missingHomeStorage(),
+      storage: _requireStorage(),
       fs: delegate.fs,
       basePath: delegate.basePath,
       resolveHomeDirectory: () => delegate.home,
@@ -745,12 +551,39 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
     }
   }
 
-  static ClaudeProviderSettingsResolver _claudeResolver(
-    ConfigProfilePaths catalog, {
-    required HomeStorage storage,
-  }) => ClaudeProviderSettingsResolver(
-    catalog: providerCatalogRepository(catalog, storage: storage),
-  );
+  /// Copies the control-plane credential artifact to the work machine.
+  Future<bool> _materializeClaudeCredential({
+    required SessionHomePaths catalog,
+    required SessionHomeDelegate work,
+    required String providerId,
+    required CredentialBindingKind binding,
+  }) async {
+    final home = _requireStorage();
+    final catalogSvc = ClaudeProviderCredentialsService(
+      storage: home,
+      fs: catalog.fs,
+      basePath: catalog.basePath,
+      resolveHomeDirectory: () => catalog.home,
+    );
+    final workSvc = ClaudeProviderCredentialsService(
+      storage: home,
+      fs: work.fs,
+      basePath: work.basePath,
+      resolveHomeDirectory: () => work.home,
+    );
+    final src = catalogSvc.effectiveCredentialPath(
+      providerId,
+      binding: binding,
+      homeDirectory: catalog.home,
+    );
+    final bytes = await catalog.fs.readBytes(src);
+    if (bytes == null || bytes.isEmpty) return false;
+
+    final dest = workSvc.credentialPath(providerId);
+    await work.fs.ensureDir(work.fs.pathContext.dirname(dest));
+    await work.fs.writeBytes(dest, bytes);
+    return true;
+  }
 
   /// Official credential linking follows the launched member's provider in
   /// mixed teams (per-member presets), not only the team-level Claude binding.
@@ -778,20 +611,30 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
   }
 
   Future<CredentialBindingKind> _resolveClaudeCredentialBinding(
-    ConfigProfilePaths catalog,
     String providerId,
+    AppProviderCatalog providerCatalog,
   ) async {
-    final providers = await providerCatalogRepository(
-      catalog,
-      storage: storage ?? _missingHomeStorage(),
-    ).loadProviders(const AgentId('claude'));
+    final providers = await providerCatalog.loadProviders(
+      const AgentId('claude'),
+    );
     final provider = providers.where((p) => p.id == providerId).firstOrNull;
     if (provider == null) return CredentialBindingKind.linked;
     return resolveCredentialBinding(provider);
   }
 
+  AgentHomeStorage _requireStorage() {
+    final home = storage;
+    if (home == null) {
+      throw StateError(
+        'ClaudeSessionHomeMaterializer was constructed without storage; '
+        'credential linking requires the registry storage.',
+      );
+    }
+    return home;
+  }
+
   Future<void> _writeSettings(
-    ConfigProfileDelegate delegate,
+    SessionHomeDelegate delegate,
     LaunchProfileScope scope,
     Map<String, Object?>? providerSettings, {
     required String effortLevel,
@@ -829,7 +672,7 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
   }
 
   Future<void> _writeMetadata(
-    ConfigProfileDelegate delegate,
+    SessionHomeDelegate delegate,
     LaunchProfileScope scope,
     String workingDirectory, {
     List<String> additionalDirectories = const [],
@@ -842,8 +685,8 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
     );
     final metadata = await delegate.metadataWithTrustedProjects(
       metadataPath: metadataPath,
-      defaultMetadata: defaultMetadata,
-      defaultProjectConfig: defaultProjectConfig,
+      defaultMetadata: ClaudeProviderCapability.defaultMetadata,
+      defaultProjectConfig: ClaudeProviderCapability.defaultProjectConfig,
       directories: [workingDirectory, ...additionalDirectories],
     );
     await delegate.fs.atomicWrite(
@@ -853,7 +696,7 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
   }
 
   Future<Map<String, String>> _writeMemberProfiles({
-    required ConfigProfileDelegate delegate,
+    required SessionHomeDelegate delegate,
     required LaunchProfileScope scope,
     required TeamProfile? team,
     required List<TeamMemberConfig> members,
@@ -909,7 +752,7 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
   }
 
   Future<void> _writeMemberProfile({
-    required ConfigProfileDelegate delegate,
+    required SessionHomeDelegate delegate,
     required LaunchProfileScope scope,
     required TeamProfile? team,
     required TeamMemberConfig member,
@@ -937,19 +780,22 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
     );
     final isLead = TeamMemberNaming.isTeamLead(member);
     if (!promptAlreadyMaterialized) {
-      final promptContribution = await const PromptHubService().provisionForCli(
-        cli: const AgentId('claude'),
-        ctx: PromptMaterializeContext(
-          paths: delegate,
-          scope: scope,
-          member: member,
-          forceTeamLeadDelegateMode: forceTeamLeadDelegateMode,
-          mixed: mixed,
-          additionalDirectories: const [],
-        ),
-      );
-      if (promptContribution.written && member.id == launchedMember?.id) {
-        appendPromptEnv.addAll(promptContribution.environment);
+      final promptHub = AgentHostHooks.promptHub;
+      if (promptHub != null) {
+        final promptContribution = await promptHub(
+          cli: const AgentId('claude'),
+          ctx: PromptMaterializeContext(
+            paths: delegate,
+            scope: scope,
+            member: member,
+            forceTeamLeadDelegateMode: forceTeamLeadDelegateMode,
+            mixed: mixed,
+            additionalDirectories: const [],
+          ),
+        );
+        if (promptContribution.written && member.id == launchedMember?.id) {
+          appendPromptEnv.addAll(promptContribution.environment);
+        }
       }
     }
     final file = sessionMemberSettingsFile(
@@ -980,18 +826,17 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
     );
     settings = MemberRoleProvision.applyCatalogReadAllows(
       settings,
-      claudeEntries: CatalogMcpPolicy.claudeAllowEntries(
-        CatalogMcpPolicy.advertisedRegistry(),
-      ),
+      claudeEntries: AgentHostHooks.catalogClaudeAllowEntries?.call() ?? const [],
     );
     settings = MemberRoleProvision.applySessionSshMcpAllows(
       settings,
       claudeEntries: SessionSshMcpPolicy.claudeAllowEntries,
     );
     if (!hooksAlreadyMaterialized) {
-      // 收敛：内部托管 hook（agent-status / bus idle / team-lead delegate /
-      // 扩展 settings-hook）经 HookSeatContextCompleter 组装为 HookEntry，
-      // 与 userHooks 一起走统一 writer 渲染。
+      // Convergence: internal managed hooks (agent-status / bus idle /
+      // team-lead delegate / extension settings-hook) are assembled into
+      // HookEntry values and rendered by the unified writer together with
+      // userHooks.
       const completer = HookSeatContextCompleter();
       final delegateCommand = await delegate.resolveTeamLeadDelegateHookCommand(
         member,
@@ -1004,30 +849,27 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
         teamId: simple ? null : scope.teamId,
         workspaceId: simple ? scope.workspaceId : null,
       );
-      // 优先级（mergeHooksInto 按 (event, url|command) 去重、保留首个）：
-      // managed → delegate → extension → user。Task 18 收敛前 delegate 在
-      // 链尾追加（maybeApplyTeamLeadHooks），扩展在写盘时前置——去重收敛后
-      // delegate/extension 前置保持其"胜出"语义（旧链中两源命令互不碰撞，
-      // 可观察行为不变；分析见 task-18-report.md）。
+      // Priority (mergeHooksInto dedups by (event, url|command), first wins):
+      // managed → delegate → extension → user. Before Task 18 convergence
+      // delegate appended at the tail and extensions were prepended at write
+      // time; moving both forward preserves their "win" semantics (the two
+      // sources never emitted colliding commands; see task-18-report.md).
       final hookProviders = <HookContributionProvider>[
-        if (mixed) const BusAwarenessHookContributionProvider(),
+        if (mixed) const ClaudeBusAwarenessHookProvider(),
         if (mixed && busIdle != null)
-          BusIdleHookContributionProvider(
-            endpoint: busIdle,
-            memberId: member.id,
-          ),
+          ClaudeBusIdleHookProvider(endpoint: busIdle, memberId: member.id),
         if (agentStatus != null)
-          RuntimeEventHookContributionProvider(
+          ClaudeRuntimeEventHookProvider(
             endpoint: agentStatus,
             memberId: member.id,
           ),
         if (delegateCommand != null)
-          ManagedHookContributionProvider(
+          ClaudeManagedHookProvider(
             entries: completer.delegateHooks(commands: [delegateCommand]),
             providerId: 'team-lead-delegate',
           ),
         if (extensionHooks.isNotEmpty)
-          ExtensionHookContributionProvider(settingsHooks: extensionHooks),
+          ClaudeExtensionHookProvider(settingsHooks: extensionHooks),
         ...resourceHookProviders.where(
           (provider) => provider.providerId != 'user-library',
         ),
@@ -1039,28 +881,21 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
         providers: hookProviders,
       );
       final entries = assembledHooks.entries;
-      // Task 19：旧 CliHookSpec 资产注册路径已删除——managed 条目全部经上方
-      // completer 组装，统一 writer 渲染（bus idle Stop 现带 timeout 5，不再被
-      // 无 timeout 的 registry 资产 Stop 去重压掉）。
-      final hookWriter = CliToolRegistry.builtIn().capability<HookCapability>(
-        const AgentId('claude'),
-      );
-      if (hookWriter != null && entries.isNotEmpty) {
+      if (entries.isNotEmpty) {
         final hooksDir = delegate.joinWork(memberToolDir, 'hooks');
-        final result =
-            await ManagedHookProvisioner(
-              fs: delegate.fs,
-              joinWork: delegate.joinWork,
-              logPrefix: '[hook-writer] claude',
-            ).provision(
-              writer: hookWriter,
-              entries: entries,
-              ctx: HookRenderContext(
-                hooksDir: hooksDir,
-                runner: delegate.hostEnvironmentForProvision().scriptRunner,
-                glueBuilder: const GlueScriptBuilder(),
-              ),
-            );
+        final result = await ManagedHookProvisioner(
+          fs: delegate.fs,
+          joinWork: delegate.joinWork,
+          logPrefix: '[hook-writer] claude',
+        ).provision(
+          writer: const ClaudeFamilyHookWriter(hookSupport: claudeHookSupport),
+          entries: entries,
+          ctx: HookRenderContext(
+            hooksDir: hooksDir,
+            runner: delegate.hostEnvironmentForProvision().scriptRunner,
+            glueBuilder: const GlueScriptBuilder(),
+          ),
+        );
         settings = mergeHooksInto(
           settings,
           (result.configFragments['settings.json'] as Map<String, Object?>?) ??
@@ -1124,15 +959,25 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
     return settingsByMember;
   }
 
-  Future<List<CliPreset>> _loadGlobalPresets(ConfigProfilePaths catalog) async {
+  Future<List<CliPreset>> _loadGlobalPresets(SessionHomePaths catalog) async {
     final presetsPath = catalog.pathContext.join(
       catalog.basePath,
       'cli-presets.json',
     );
-    return CliPresetsRepository(
-      fs: catalog.fs,
-      presetsPath: presetsPath,
-    ).load();
+    try {
+      if (!(await catalog.fs.stat(presetsPath)).exists) return const [];
+      final raw = await catalog.fs.readString(presetsPath);
+      if (raw == null) return const [];
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      return decoded
+          .whereType<Map<String, Object?>>()
+          .map((e) => CliPreset.fromJson(e))
+          .toList(growable: false);
+    } on Object catch (e) {
+      AgentLog.current.warning('[cli-presets] load failed: $e');
+      return const [];
+    }
   }
 
   static Map<String, Object?> _teamSettings(
@@ -1263,23 +1108,36 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
   /// Pre-approves third-party provider keys so Claude Code skips the
   /// "Detected a custom API key" interactive gate at first launch.
   Future<void> _approveProviderApiKeyInMetadata(
-    ConfigProfileDelegate delegate,
+    SessionHomeDelegate delegate,
     String memberToolDir,
     Map<String, Object?>? providerSettings,
   ) async {
     final apiKey = _apiKeyFromClaudeProviderSettings(providerSettings);
     if (apiKey.isEmpty) return;
 
-    final metadataPath = delegate.joinWork(memberToolDir, metadataFileName);
+    final metadataPath = delegate.joinWork(
+      memberToolDir,
+      ClaudeProviderCapability.metadataFileName,
+    );
     final existing = await delegate.readMetadataFile(
       metadataPath,
-      defaultMetadata,
+      ClaudeProviderCapability.defaultMetadata,
     );
     final merged = ClaudeProviderCapability.mergeApprovedCustomApiKeyMetadata(
       existing,
       apiKey,
     );
     await delegate.writeJsonIfChanged(metadataPath, merged);
+  }
+
+  /// Explicit `credentialBinding` config wins; otherwise the Claude
+  /// capability's default binding (official → linked) decides.
+  static CredentialBindingKind resolveCredentialBinding(
+    AppProviderConfig provider,
+  ) {
+    final raw = provider.config[credentialBindingConfigKey];
+    if (raw != null) return CredentialBindingKind.parse(raw);
+    return const ClaudeProviderCapability().defaultBinding(provider);
   }
 }
 
@@ -1295,7 +1153,25 @@ class ClaudeLaunchExtras {
   final Map<String, Map<String, Object?>> settingsByMember;
 }
 
-void _logClaudeContributeLaunchStep(
+/// Safe empty catalog for bare bootstraps: no providers, nothing persisted.
+final class _EmptyAppProviderCatalog implements AppProviderCatalog {
+  const _EmptyAppProviderCatalog();
+
+  @override
+  Future<List<AppProviderConfig>> loadProviders(AgentId cli) async => const [];
+
+  @override
+  Future<AppProviderConfig?> findById(AgentId cli, String providerId) async =>
+      null;
+
+  @override
+  Future<void> saveProviders(
+    AgentId cli,
+    List<AppProviderConfig> providers,
+  ) async {}
+}
+
+void _logContributeLaunchStep(
   Stopwatch sw,
   String step,
   String sessionId, {
@@ -1307,18 +1183,8 @@ void _logClaudeContributeLaunchStep(
     ..reset()
     ..start();
   final suffix = extra == null ? '' : ' $extra';
-  appLogger.d(
+  AgentLog.current.debug(
     '[session-lifecycle] contributeLaunch step=$step '
     'elapsedMs=$elapsedMs session=$sessionId cli=claude$suffix',
   );
-}
-
-final _noopCatalogUpdates = _NoopListenable();
-
-final class _NoopListenable implements Listenable {
-  @override
-  void addListener(VoidCallback listener) {}
-
-  @override
-  void removeListener(VoidCallback listener) {}
 }

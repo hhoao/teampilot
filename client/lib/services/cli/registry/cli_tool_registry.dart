@@ -1,5 +1,7 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
+import '../../storage/home_storage.dart';
+import 'agent_ports/app_agent_ports.dart';
 import 'built_in_cli_tools.dart';
 import 'capabilities/cli_session_capability.dart';
 
@@ -24,6 +26,12 @@ class CliToolRegistry implements ResourceProviderLookup {
   /// Injects runtime services (model catalogs, …) after storage bootstrap.
   void configure(CliBootstrap bootstrap) {
     _bootstrap = bootstrap;
+    final storage = bootstrap.storage;
+    if (storage is HomeStorage) {
+      // Provider hosts resolve launch-time catalogs through this factory when
+      // no explicit catalog was injected.
+      AppAgentPorts.installCatalogHost(storage);
+    }
     registerBuiltInCliTools(this, bootstrap: _bootstrap);
   }
 

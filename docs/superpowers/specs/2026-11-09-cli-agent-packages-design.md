@@ -7287,8 +7287,8 @@ registry 直接注册 host；launch 链的 `capability<SessionHomeMaterializer>`
 | codebuddy | app 目录删除；`CodebuddyProviderHost` + `CodebuddySessionHomeMaterializer` 在包内 | 56 passed |
 | grok | app 目录删除；`GrokProviderHost` 在包内 | 62 passed |
 | flashskyai | app 目录删除；`FlashskyaiProviderHost` + `FlashskyaiSessionHomeMaterializer` 在包内 | 12 passed |
+| claude | app 目录删除；`ClaudeProviderHost` + `ClaudeSessionHomeMaterializer` 在包内 | 10 passed |
 | codex | workspace trust 改走 hook | 50 passed |
-| claude | workspace trust 改走 hook | 45 passed |
 
 已落地端口：
 
@@ -7296,19 +7296,19 @@ registry 直接注册 host；launch 链的 `capability<SessionHomeMaterializer>`
 - `AgentHostHooks.cursorProviderId`
 - `AgentHostHooks.promptHub` / `AgentHostHooks.sessionMemberHome` / `AgentHostHooks.catalogCursorEntries`
 - `AgentHostHooks.catalogClaudeAllowEntries`（见 §89.92）
+- `AgentProviderCatalogHost.launchFactory`（见 §89.93）
 
-剩余 6 个 host 与阻塞：
+剩余 5 个 host 与阻塞：
 
 | CLI | 阻塞 | 下一步 |
 |---|---|---|
-| claude | 1315 行；catalog / credential bridge / login | 分 materializer、credential、login 三段 |
 | codex | 491 行；catalog / prompt | trust 已解耦，移 host |
 | cursor | member-home trust + credential bridge | 先补 launch-trust 端口，再移 host |
 | qoder | `ProviderFormSectionHost` + `CliEffortPickerField` | form builder 注入 |
 | opencode | `buildExtraSection` + 多处 `ConfigProfileDelegate` | form builder 注入 |
 | antigravity | 269 行；catalog / labels / starter | remote dialog 已迁，移 host |
 
-下一批固定入口：**claude**。
+下一批固定入口：**codex**。
 
 稳定基线：`flutter analyze` 0 error；全量 `12973 passed / 2 skipped`；工作树 clean。
 
@@ -7343,3 +7343,39 @@ catalog / labels / starter，真正需要处理的是 session-home 的四个 app
 - 包 `flutter analyze` 无新增 error/warning；app `flutter analyze` 0 error。
 - `test/services/cli` **1512 passed**；`test/services/provider` **406 passed / 2 skipped**；
   `test/services/cli/config_profile` + `test/services/cli/registry` **654 passed**。
+
+### 89.93 claude provider host 移入包（2026-11-24）
+
+交接表把 claude 描述为“catalog / credential bridge / login 三段”，实际拆开是：
+catalog + credential + form 留在 host（但一起进包），session-home 独立成
+materializer；claude 没有 `ProviderLoginHost`（登录是 credential action，不是对话框）。
+
+| 依赖 | 处理 |
+|---|---|
+| `ConfigProfileDelegate` | 改成 api `SessionHomeDelegate` |
+| `providerCatalogRepository`（app） | 新增 `AgentProviderCatalogHost.launchFactory`：按 `ctx.catalog` 的 basePath/fs + 注入的 storage 构建 `AppProviderRepository`；`CliToolRegistry.configure` 与 `AppAgentPorts.installCatalogHost` 安装。host 构造参数 `catalog` 仍保留给测试显式注入，找不到时回退空 catalog（并记 warning） |
+| `WorkspaceTrustProvisioner` | 改用 `AgentHostHooks.workspaceTrust`；未安装时跳过（parity with flashskyai） |
+| `CrossMachineCredentialBridge.materializeClaudeCredential` | 逻辑移入 materializer（`ClaudeProviderCredentialsService` 已收 `AgentHomeStorage` + `AgentWritableFileSystem`）；app bridge 暂未删 |
+| `PromptHubService` | 改用 `AgentHostHooks.promptHub` |
+| `CatalogMcpPolicy.claudeAllowEntries` | 改用 `AgentHostHooks.catalogClaudeAllowEntries` |
+| `CliPresetsRepository` | 20 行只读逻辑内联进 materializer（`cli-presets.json`）；失败记 `AgentLog` 并返回空表 |
+| `CliToolRegistry` 取 `HookCapability` | 直接用 `const ClaudeFamilyHookWriter(hookSupport: claudeHookSupport)` |
+| 6 个 app hook contribution provider | 包内 `claude_hook_contributions.dart`，用包内 `ClaudeFamilyHookWriter` / `ClaudeChatInteraction` / `claudeHookSupport` 重建 neutral entries |
+| `appLogger` | `AgentLog.current` |
+| `buildExtraSection` 的 l10n | 新增 `ClaudeFormLabels Function(BuildContext)` 构造注入（与 grok labels 同款）；registry 传 l10n |
+
+结果：
+
+- `client/lib/services/cli/claude/` 删除（目录内只有 provider.dart）；`built_in_cli_tools.dart`
+  改注册包内 `ClaudeProviderHost(storage/catalog?/formLabels)`。
+- 包内新增 `claude_provider_host.dart`（catalog/credential/form + materializer 委派）、
+  `claude_session_home_materializer.dart`（含 `ClaudeLaunchExtras`、roster、credential
+  linking）与 `claude_hook_contributions.dart`。
+- 测试：12 个尝鲜文件改 import；`claude_config_profile_capability_test` 显式注入
+  `AppProviderRepository`（provider 解析不再走全局 home），其余仅删旧 import。
+
+验证：
+
+- app `flutter analyze` 0 error；包 analyze 仅剩迁移前的 sqlite3/pubspec info。
+- `test/services/cli` **1512 passed**；`test/services/provider` **406 passed / 2 skipped**；
+  claude 定向（config_profile + provider/claude + form + trust）**54 passed**。
