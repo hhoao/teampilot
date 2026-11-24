@@ -101,11 +101,11 @@ class FlashskyaiAgentCatalogService {
       teampilotRoot: storage.rootPath,
       fs: storage.fs,
     );
-    final agentsDir = snap.fs.pathContext.join(
-      snap.layout.appToolRoot('flashskyai'),
+    final agentsDir = storage.fs.pathContext.join(
+      snap.appToolRoot('flashskyai'),
       'agents',
     );
-    return _listWithFs(snap.fs, agentsDir);
+    return _listWithFs(storage.fs, agentsDir);
   }
 
   Future<List<String>> _listWithFs(AgentWritableFileSystem fs, String agentsDir) async {
