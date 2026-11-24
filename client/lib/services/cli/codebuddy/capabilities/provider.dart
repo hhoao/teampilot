@@ -2,13 +2,15 @@ import 'package:flutter/widgets.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_common/teampilot_common.dart';
+import '../../../../l10n/l10n_extensions.dart';
+import '../../../terminal/terminal_transport_starter.dart';
 
 import '../../../../widgets/home_storage_scope.dart';
 import '../../../../repositories/app_provider_repository.dart';
 import '../../../storage/home_storage.dart';
 import '../../../io/filesystem.dart';
 import '../../registry/config_profile/config_profile_context.dart';
-import '../provider/codebuddy_login_dialog.dart';
+
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 final class CodebuddyProviderHost
@@ -38,11 +40,24 @@ final class CodebuddyProviderHost
       basePath: storage.paths.basePath,
       pathContext: storage.fs.pathContext,
     );
+    final l10n = context.l10n;
     return CodebuddyLoginDialog(
       executable: executable,
       arguments: loginArguments,
       store: store,
       providerId: provider.id,
+      starter: defaultTransportStarter,
+      labels: CodebuddyLoginLabels(
+        title: l10n.codebuddy.credentialsLoginTitle,
+        intro: l10n.codebuddy.credentialsLoginIntro,
+        starting: l10n.codebuddy.credentialsLoginStarting,
+        failed: (error) => l10n.codebuddy.credentialsLoginFailed(error: error),
+        exited: l10n.codebuddy.credentialsLoginExited,
+        cancel: l10n.codebuddy.credentialsCancel,
+        sendLogin: l10n.codebuddy.credentialsSendLogin,
+        done: l10n.codebuddy.credentialsDone,
+        retry: l10n.codebuddy.credentialsRetry,
+      ),
     );
   }
 

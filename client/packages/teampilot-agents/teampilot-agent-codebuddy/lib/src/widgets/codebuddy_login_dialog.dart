@@ -7,10 +7,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 import 'package:shared_ui/shared_ui.dart';
 
-import '../../../../l10n/l10n_extensions.dart';
-import '../../../terminal/terminal_transport.dart';
-import '../../../terminal/terminal_transport_starter.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+import '../provider/codebuddy_auth_store.dart';
 
 /// Embedded interactive `codebuddy` terminal used to sign in / switch account.
 ///
@@ -22,11 +21,37 @@ import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 /// signed-in home); a startup login picker is left to the user. "Done" reports
 /// success back to the provider action bar, which copies the token into the
 /// provider store.
+class CodebuddyLoginLabels {
+  const CodebuddyLoginLabels({
+    required this.title,
+    required this.intro,
+    required this.starting,
+    required this.failed,
+    required this.exited,
+    required this.cancel,
+    required this.sendLogin,
+    required this.done,
+    required this.retry,
+  });
+
+  final String title;
+  final String intro;
+  final String starting;
+  final String Function(String error) failed;
+  final String exited;
+  final String cancel;
+  final String sendLogin;
+  final String done;
+  final String retry;
+}
+
 class CodebuddyLoginDialog extends StatefulWidget {
   const CodebuddyLoginDialog({
     required this.executable,
     required this.store,
     required this.providerId,
+    required this.starter,
+    required this.labels,
     this.arguments = const [],
     super.key,
   });
@@ -34,6 +59,8 @@ class CodebuddyLoginDialog extends StatefulWidget {
   final String executable;
   final CodebuddyAuthStore store;
   final String providerId;
+  final AgentTransportStarter starter;
+  final CodebuddyLoginLabels labels;
   final List<String> arguments;
 
   @override
@@ -45,7 +72,7 @@ class _CodebuddyLoginDialogState extends State<CodebuddyLoginDialog> {
   static const _submitDelay = Duration(milliseconds: 900);
 
   late final TerminalEngine _engine;
-  TerminalTransport? _transport;
+  AgentTerminalTransport? _transport;
   StreamSubscription<Uint8List>? _outputSub;
   StreamSubscription<Uint8List>? _engineSub;
   final _timers = <Timer>[];
@@ -68,7 +95,7 @@ class _CodebuddyLoginDialogState extends State<CodebuddyLoginDialog> {
       final home = widget.store.loginHome(widget.providerId);
       final configDir = widget.store.loginConfigDir(widget.providerId);
       final workingDirectory = widget.store.loginWorkspace(widget.providerId);
-      final transport = await defaultTransportStarter(
+      final transport = await widget.starter(
         widget.executable,
         arguments: widget.arguments,
         workingDirectory: workingDirectory,
@@ -185,7 +212,7 @@ class _CodebuddyLoginDialogState extends State<CodebuddyLoginDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
+    final l10n = widget.labels;
     final terminalHeight = (MediaQuery.sizeOf(context).height * 0.55).clamp(
       260.0,
       520.0,
@@ -196,10 +223,10 @@ class _CodebuddyLoginDialogState extends State<CodebuddyLoginDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TpDialogHeader(title: l10n.codebuddy.credentialsLoginTitle),
+          TpDialogHeader(title: l10n.title),
           const SizedBox(height: 12),
           Text(
-            l10n.codebuddy.credentialsLoginIntro,
+            l10n.intro,
             style: TpTextStyles.of(context).mutedSm,
           ),
           const SizedBox(height: 12),
@@ -233,7 +260,7 @@ class _CodebuddyLoginDialogState extends State<CodebuddyLoginDialog> {
                 if (_starting)
                   Center(
                     child: Text(
-                      l10n.codebuddy.credentialsLoginStarting,
+                      l10n.starting,
                       style: const TextStyle(color: Color(0xFFDDDDDD)),
                     ),
                   ),
@@ -243,7 +270,7 @@ class _CodebuddyLoginDialogState extends State<CodebuddyLoginDialog> {
                     right: 12,
                     bottom: 12,
                     child: Text(
-                      l10n.codebuddy.credentialsLoginFailed(error: _error!),
+                      l10n.failed(_error!),
                       style: const TextStyle(color: Color(0xFFFF7B72)),
                     ),
                   ),
@@ -253,7 +280,7 @@ class _CodebuddyLoginDialogState extends State<CodebuddyLoginDialog> {
           if (_exited) ...[
             const SizedBox(height: 8),
             Text(
-              l10n.codebuddy.credentialsLoginExited,
+              l10n.exited,
               style: TpTextStyles.of(context).mutedSm,
             ),
           ],
@@ -263,18 +290,18 @@ class _CodebuddyLoginDialogState extends State<CodebuddyLoginDialog> {
               TpButton(
                 variant: TpButtonVariant.outline,
                 onPressed: () => Navigator.of(context).pop(false),
-                child: Text(l10n.codebuddy.credentialsCancel),
+                child: Text(l10n.cancel),
               ),
               TpButton(
                 variant: TpButtonVariant.outline,
                 onPressed: _exited ? null : () => _sendLogin(force: true),
-                child: Text(l10n.codebuddy.credentialsSendLogin),
+                child: Text(l10n.sendLogin),
               ),
               TpButton(
                 onPressed: _exited
                     ? null
                     : () => Navigator.of(context).pop(true),
-                child: Text(l10n.codebuddy.credentialsDone),
+                child: Text(l10n.done),
               ),
               if (_error != null)
                 TpButton(
@@ -286,7 +313,7 @@ class _CodebuddyLoginDialogState extends State<CodebuddyLoginDialog> {
                     });
                     unawaited(_start());
                   },
-                  child: Text(l10n.codebuddy.credentialsRetry),
+                  child: Text(l10n.retry),
                 ),
             ],
           ),
