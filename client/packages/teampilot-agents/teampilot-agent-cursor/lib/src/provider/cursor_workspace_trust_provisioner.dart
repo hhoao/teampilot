@@ -1,6 +1,6 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
-import '../cursor_workspace_trust.dart';
+import 'cursor_workspace_trust.dart';
 
 /// Writes Cursor CLI `.workspace-trusted` markers under `$HOME/.cursor/projects/`.
 ///

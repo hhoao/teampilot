@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import '../agent_ports.dart';
+
 import '../launch/cli_launch_context.dart';
 
 /// Normalizes a workspace path for stable comparison/storage.
