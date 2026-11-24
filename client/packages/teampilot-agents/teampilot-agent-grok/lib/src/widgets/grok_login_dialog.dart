@@ -6,10 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 import 'package:shared_ui/shared_ui.dart';
 
-import '../../../../l10n/l10n_extensions.dart';
-import '../../../terminal/terminal_transport.dart';
-import '../../../terminal/terminal_transport_starter.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+import '../grok_auth_store.dart';
 
 /// Environment for the isolated login PTY: the CLI must read and write its
 /// credentials under [configDir] only, never the user's global `~/.grok`.
@@ -46,11 +45,37 @@ Map<String, String> grokLoginEnvironment({
 /// login lands in TeamPilot's credential store rather than the user's global
 /// `~/.grok`. "Done" reports success back to the provider action bar, which
 /// copies `<configDir>/auth.json` into the provider store.
+class GrokLoginLabels {
+  const GrokLoginLabels({
+    required this.title,
+    required this.intro,
+    required this.starting,
+    required this.failed,
+    required this.signedIn,
+    required this.exited,
+    required this.cancel,
+    required this.relaunch,
+    required this.done,
+  });
+
+  final String title;
+  final String intro;
+  final String starting;
+  final String Function(String error) failed;
+  final String signedIn;
+  final String exited;
+  final String cancel;
+  final String relaunch;
+  final String done;
+}
+
 class GrokLoginDialog extends StatefulWidget {
   const GrokLoginDialog({
     required this.executable,
     required this.store,
     required this.providerId,
+    required this.starter,
+    required this.labels,
     this.arguments = const ['login', '--device-auth'],
     super.key,
   });
@@ -58,6 +83,8 @@ class GrokLoginDialog extends StatefulWidget {
   final String executable;
   final GrokAuthStore store;
   final String providerId;
+  final AgentTransportStarter starter;
+  final GrokLoginLabels labels;
   final List<String> arguments;
 
   @override
@@ -66,7 +93,7 @@ class GrokLoginDialog extends StatefulWidget {
 
 class _GrokLoginDialogState extends State<GrokLoginDialog> {
   late final TerminalEngine _engine;
-  TerminalTransport? _transport;
+  AgentTerminalTransport? _transport;
   StreamSubscription<Uint8List>? _outputSub;
   StreamSubscription<Uint8List>? _engineSub;
   String? _error;
@@ -101,7 +128,7 @@ class _GrokLoginDialogState extends State<GrokLoginDialog> {
       // Every attempt starts unauthenticated: a previous login's auth.json
       // must not make this attempt look signed-in before the device flow.
       await store.clearLoginAuth(widget.providerId);
-      final transport = await defaultTransportStarter(
+      final transport = await widget.starter(
         widget.executable,
         arguments: widget.arguments,
         workingDirectory: workingDirectory,
@@ -167,7 +194,7 @@ class _GrokLoginDialogState extends State<GrokLoginDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
+    final l10n = widget.labels;
     final terminalHeight = (MediaQuery.sizeOf(context).height * 0.55).clamp(
       260.0,
       520.0,
@@ -178,10 +205,10 @@ class _GrokLoginDialogState extends State<GrokLoginDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TpDialogHeader(title: l10n.grok.credentialsLoginTitle),
+          TpDialogHeader(title: l10n.title),
           const SizedBox(height: 12),
           Text(
-            l10n.grok.credentialsLoginIntro,
+            l10n.intro,
             style: TpTextStyles.of(context).mutedSm,
           ),
           const SizedBox(height: 12),
@@ -215,7 +242,7 @@ class _GrokLoginDialogState extends State<GrokLoginDialog> {
                 if (_starting)
                   Center(
                     child: Text(
-                      l10n.grok.credentialsLoginStarting,
+                      l10n.starting,
                       style: const TextStyle(color: Color(0xFFDDDDDD)),
                     ),
                   ),
@@ -225,7 +252,7 @@ class _GrokLoginDialogState extends State<GrokLoginDialog> {
                     right: 12,
                     bottom: 12,
                     child: Text(
-                      l10n.grok.credentialsLoginFailed(error: _error!),
+                      l10n.failed(_error!),
                       style: const TextStyle(color: Color(0xFFFF7B72)),
                     ),
                   ),
@@ -235,13 +262,13 @@ class _GrokLoginDialogState extends State<GrokLoginDialog> {
           if (_signedIn) ...[
             const SizedBox(height: 8),
             Text(
-              l10n.grok.credentialsSignedIn,
+              l10n.signedIn,
               style: TpTextStyles.of(context).mutedSm,
             ),
           ] else if (_exited) ...[
             const SizedBox(height: 8),
             Text(
-              l10n.grok.credentialsLoginExited,
+              l10n.exited,
               style: TpTextStyles.of(context).mutedSm,
             ),
           ],
@@ -251,18 +278,18 @@ class _GrokLoginDialogState extends State<GrokLoginDialog> {
               TpButton(
                 variant: TpButtonVariant.outline,
                 onPressed: () => Navigator.of(context).pop(false),
-                child: Text(l10n.grok.credentialsCancel),
+                child: Text(l10n.cancel),
               ),
               TpButton(
                 variant: TpButtonVariant.outline,
                 onPressed: _starting ? null : () => unawaited(_start()),
-                child: Text(l10n.grok.credentialsRelaunch),
+                child: Text(l10n.relaunch),
               ),
               TpButton(
                 onPressed: _signedIn && !_starting
                     ? () => Navigator.of(context).pop(true)
                     : null,
-                child: Text(l10n.grok.credentialsDone),
+                child: Text(l10n.done),
               ),
             ],
           ),

@@ -1,3 +1,4 @@
+import '../../../../l10n/l10n_extensions.dart';
 import 'package:flutter/widgets.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
@@ -13,7 +14,7 @@ import '../../../storage/home_storage.dart';
 import '../../registry/capabilities/provider_session_home.dart';
 import '../../registry/config_profile/config_profile_context.dart';
 import '../provider/grok_credential_adapter.dart';
-import '../provider/grok_login_dialog.dart';
+import '../../../terminal/terminal_transport_starter.dart';
 
 /// Host side of the Grok provider: credential actions, the login terminal and
 /// session-home materialization.
@@ -153,11 +154,24 @@ final class GrokProviderHost extends GrokProviderCapability
       pathContext: home.fs.pathContext,
       machineHome: home.home,
     );
+    final l10n = context.l10n;
     return GrokLoginDialog(
       executable: executable,
       arguments: loginArguments,
       store: store,
       providerId: provider.id,
+      starter: defaultTransportStarter,
+      labels: GrokLoginLabels(
+        title: l10n.grok.credentialsLoginTitle,
+        intro: l10n.grok.credentialsLoginIntro,
+        starting: l10n.grok.credentialsLoginStarting,
+        failed: (error) => l10n.grok.credentialsLoginFailed(error: error),
+        signedIn: l10n.grok.credentialsSignedIn,
+        exited: l10n.grok.credentialsLoginExited,
+        cancel: l10n.grok.credentialsCancel,
+        relaunch: l10n.grok.credentialsRelaunch,
+        done: l10n.grok.credentialsDone,
+      ),
     );
   }
 
