@@ -35,3 +35,4 @@ export 'src/capabilities/permission_sticky.dart';
 export 'src/provider/claude_provider_credentials_service.dart';
 export 'src/capabilities/headless.dart';
 export 'src/provider/provider_persistence.dart';
+export 'src/capabilities/mcp.dart';

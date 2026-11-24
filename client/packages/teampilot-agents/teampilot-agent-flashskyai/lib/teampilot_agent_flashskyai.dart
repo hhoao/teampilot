@@ -25,3 +25,4 @@ export 'src/provider/flashskyai_live_import.dart';
 export 'src/capabilities/headless.dart';
 export 'src/provider/provider_persistence.dart';
 export 'src/remote_flashskyai_command_builder.dart';
+export 'src/capabilities/mcp.dart';
