@@ -41,8 +41,8 @@ abstract final class FlashskyaiEffortCatalog {
 
 /// FlashSkyAI provider metadata: catalog/form/model/effort declarations.
 ///
-/// The app's `FlashskyaiProviderHost` extends this with live import, workspace
-/// trust and session-home materialization.
+/// [FlashskyaiProviderHost] extends this with live import and session-home
+/// materialization; both live in this package.
 base class FlashskyaiProviderCapability extends CatalogModelCapability
     with PassthroughProviderFormDefaults
     implements ProviderCapability {

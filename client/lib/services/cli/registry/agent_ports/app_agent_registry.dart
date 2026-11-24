@@ -48,6 +48,8 @@ final class AppAgentRegistry {
         const [];
     AgentHostHooks.catalogCursorEntries = () =>
         CatalogMcpPolicy.cursorAllowEntries(CatalogMcpPolicy.advertisedRegistry());
+    AgentHostHooks.catalogClaudeAllowEntries = () =>
+        CatalogMcpPolicy.claudeAllowEntries(CatalogMcpPolicy.advertisedRegistry());
     AgentHostHooks.promptHub =
         ({
           required AgentId cli,

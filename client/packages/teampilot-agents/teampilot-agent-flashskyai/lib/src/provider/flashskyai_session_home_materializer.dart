@@ -1,67 +1,28 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
-import '../../../catalog/catalog_mcp_policy.dart';
-import '../../../io/filesystem.dart';
-import '../../../provider/cross_machine_credential_bridge.dart';
-import '../../../provider/workspace_trust_provisioner.dart';
-import '../../../resource/providers/bus_awareness_hook_contribution_provider.dart';
-import '../../../resource/providers/endpoint_hook_contribution_provider.dart';
-import '../../../resource/providers/extension_hook_contribution_provider.dart';
-import '../../../resource/providers/hook_library_contribution_provider.dart';
-import '../../../resource/providers/managed_hook_contribution_provider.dart';
-import '../../../resource/providers/runtime_event_hook_contribution_provider.dart';
-import '../../../storage/home_storage.dart';
-import '../../registry/capabilities/provider_session_home.dart';
-import '../../registry/cli_tool_registry.dart';
-import '../../registry/config_profile/config_profile_context.dart';
-import '../../registry/prompt/prompt_hub_service.dart';
+import '../hook_writer.dart';
+import 'flashskyai_hook_contributions.dart';
+import 'flashskyai_provider.dart';
 
-/// Host side of the FlashSkyAI provider: live import, workspace trust and
-/// session-home materialization.
-final class FlashskyaiProviderHost extends FlashskyaiProviderCapability
+/// Renders a FlashSkyAI member session home.
+///
+/// Host services are consumed through api contracts: prompt assembly via
+/// [AgentHostHooks.promptHub], catalog read allows via
+/// [AgentHostHooks.catalogClaudeAllowEntries], workspace trust via
+/// [AgentHostHooks.workspaceTrust], and hook persistence through
+/// [ManagedHookProvisioner] with the package-owned [FlashskyaiHookWriter].
+final class FlashskyaiSessionHomeMaterializer
     implements SessionHomeMaterializer {
-  FlashskyaiProviderHost({this.storage});
-
-  /// Home control-plane storage injected at registry construction; required
-  /// for workspace-trust provisioning. Null only for `const`-constructed
-  /// capabilities outside the registry (tests).
-  final HomeStorage? storage;
+  const FlashskyaiSessionHomeMaterializer();
 
   static const toolId = FlashskyaiProviderCapability.toolId;
-  static const metadataFileName = FlashskyaiProviderCapability.metadataFileName;
-  static const settingsFileName = FlashskyaiProviderCapability.settingsFileName;
-  static const configDirEnvKey = FlashskyaiProviderCapability.configDirEnvKey;
-  static const sessionHomeDirEnvKey =
-      FlashskyaiProviderCapability.sessionHomeDirEnvKey;
-  static const defaultMetadata = FlashskyaiProviderCapability.defaultMetadata;
-  static const defaultProjectConfig =
-      FlashskyaiProviderCapability.defaultProjectConfig;
-
-  @override
-  Future<ProviderCatalogSnapshot> loadFromLiveSources(
-    ProviderCatalogLoadContext context,
-  ) => FlashskyaiLiveImport.loadSnapshot(context);
-
-  // ---- Session-home materialization ----
-
-  static String sessionMetadataFile(
-    ConfigProfileDelegate delegate,
-    String workspaceId,
-    String sessionId, {
-    String? memberId,
-  }) => delegate.joinWork(
-    delegate.sessionToolDir(workspaceId, sessionId, toolId, memberId: memberId),
-    metadataFileName,
-  );
 
   @override
   Future<SessionHomeContribution> materializeSessionHome(
     SessionHomeContext ctx,
   ) async {
-    final delegate = ctx.paths as ConfigProfileDelegate;
+    final delegate = ctx.paths;
     final scope = ctx.scope;
     final workingDirectory = ctx.workingDirectory ?? '';
     final warnings = <String>[];
@@ -75,18 +36,16 @@ final class FlashskyaiProviderHost extends FlashskyaiProviderCapability
     );
 
     await _provisionWorkspaceTrust(
-      delegate: delegate,
       workspaceId: scope.workspaceId,
       workingDirectory: workingDirectory,
       additionalDirectories: ctx.additionalDirectories,
     );
 
     if (ctx.crossMachine) {
-      final copied =
-          await CrossMachineCredentialBridge.materializeFlashskyaiLlmConfig(
-            catalog: ctx.catalog as ConfigProfilePaths,
-            work: delegate,
-          );
+      final copied = await _materializeLlmConfig(
+        catalog: ctx.catalog,
+        work: delegate,
+      );
       if (!copied) {
         warnings.add('flashskyai_llm_config_missing');
       }
@@ -112,8 +71,8 @@ final class FlashskyaiProviderHost extends FlashskyaiProviderCapability
       effortLevel: _resolveFlashskyaiEffort(
         team: ctx.team,
         member: ctx.member,
-        model: presetModelId(ctx.preset).isNotEmpty
-            ? presetModelId(ctx.preset)
+        model: (ctx.preset?.model.trim().isNotEmpty ?? false)
+            ? ctx.preset!.model.trim()
             : (ctx.member?.model ?? ''),
         profileEffort: ctx.preset?.effort ?? '',
       ),
@@ -135,7 +94,7 @@ final class FlashskyaiProviderHost extends FlashskyaiProviderCapability
   }
 
   Future<void> _ensureSessionDefaults(
-    ConfigProfileDelegate delegate,
+    SessionHomeDelegate delegate,
     String workspaceId,
     String sessionId, {
     String? memberId,
@@ -152,16 +111,24 @@ final class FlashskyaiProviderHost extends FlashskyaiProviderCapability
   }
 
   Future<void> _ensureSessionDefaultsAt(
-    ConfigProfileDelegate delegate,
+    SessionHomeDelegate delegate,
     String memberToolDir,
   ) async {
-    final file = delegate.joinWork(memberToolDir, metadataFileName);
-    final existing = await delegate.readMetadataFile(file, defaultMetadata);
-    await delegate.writeJsonIfChanged(file, {...defaultMetadata, ...existing});
+    final file = delegate.joinWork(
+      memberToolDir,
+      FlashskyaiProviderCapability.metadataFileName,
+    );
+    final existing = await delegate.readMetadataFile(
+      file,
+      FlashskyaiProviderCapability.defaultMetadata,
+    );
+    await delegate.writeJsonIfChanged(file, {
+      ...FlashskyaiProviderCapability.defaultMetadata,
+      ...existing,
+    });
   }
 
   Future<void> _provisionWorkspaceTrust({
-    required ConfigProfileDelegate delegate,
     required String workspaceId,
     required String workingDirectory,
     List<String> additionalDirectories = const [],
@@ -172,34 +139,50 @@ final class FlashskyaiProviderHost extends FlashskyaiProviderCapability
         if (directory.trim().isNotEmpty) directory.trim(),
     ];
     final hook = AgentHostHooks.workspaceTrust;
-    if (hook != null) {
-      return hook(
-        toolId: FlashskyaiProviderCapability.toolId,
-        workspaceId: workspaceId,
-        directories: directories,
+    if (hook == null) {
+      // The host installs this hook before any session launch. Absence means
+      // a test/bare bootstrap: session metadata below still trusts the
+      // directories, so skipping workspace-level pre-trust is safe.
+      AgentLog.current.debug(
+        'FlashskyaiSessionHomeMaterializer: workspaceTrust hook not installed; '
+        'skipping workspace-level pre-trust',
       );
+      return Future.value();
     }
-    return WorkspaceTrustProvisioner(
-      layout: delegate.layout,
-      fs: delegate.fs,
-      storage: storage ?? _missingHomeStorage(),
-    ).provisionWorkspace(
+    return hook(
+      toolId: toolId,
       workspaceId: workspaceId,
       directories: directories,
-      tools: const [FlashskyaiProviderCapability.toolId],
     );
   }
 
-  HomeStorage _missingHomeStorage() {
-    throw StateError(
-      'FlashskyaiProviderHost was constructed without HomeStorage; '
-      'workspace trust provisioning requires storage threaded via '
-      'CliBootstrap.',
+  /// Copies merged `cli-defaults/flashskyai/llm_config.json` to the work plane.
+  Future<bool> _materializeLlmConfig({
+    required SessionHomePaths catalog,
+    required SessionHomeDelegate work,
+  }) async {
+    final catalogLayout = RuntimeLayout(
+      teampilotRoot: catalog.basePath,
+      fs: catalog.fs,
     );
+    final workLayout = RuntimeLayout(teampilotRoot: work.basePath, fs: work.fs);
+    final src = catalogLayout.appFlashskyaiLlmConfigFile;
+    final dest = work.normalizeWork(workLayout.appFlashskyaiLlmConfigFile);
+    final content = await catalog.fs.readString(src);
+    if (content != null && content.trim().isNotEmpty) {
+      await work.fs.ensureDir(work.workPathContext.dirname(dest));
+      await work.fs.writeString(dest, content);
+      return true;
+    }
+    final bytes = await catalog.fs.readBytes(src);
+    if (bytes == null || bytes.isEmpty) return false;
+    await work.fs.ensureDir(work.workPathContext.dirname(dest));
+    await work.fs.writeBytes(dest, bytes);
+    return true;
   }
 
   Future<Map<String, String>> _writeMemberProfiles({
-    required ConfigProfileDelegate delegate,
+    required SessionHomeDelegate delegate,
     required LaunchProfileScope scope,
     required TeamProfile? team,
     required List<TeamMemberConfig> members,
@@ -249,19 +232,20 @@ final class FlashskyaiProviderHost extends FlashskyaiProviderCapability
   }
 
   Future<void> _writeTeamSettings(
-    ConfigProfileDelegate delegate,
+    SessionHomeDelegate delegate,
     LaunchProfileScope scope, {
     required String effortLevel,
     bool hooksAlreadyMaterialized = false,
   }) async {
+    final memberToolDir = delegate.sessionToolDir(
+      scope.workspaceId,
+      scope.sessionId,
+      toolId,
+      memberId: scope.memberId,
+    );
     final file = delegate.joinWork(
-      delegate.sessionToolDir(
-        scope.workspaceId,
-        scope.sessionId,
-        toolId,
-        memberId: scope.memberId,
-      ),
-      settingsFileName,
+      memberToolDir,
+      FlashskyaiProviderCapability.settingsFileName,
     );
     final teamDefaults = _teamSettings(effortLevel: effortLevel);
     if (await _settingsAlreadyCurrent(delegate, file, teamDefaults)) {
@@ -273,59 +257,32 @@ final class FlashskyaiProviderHost extends FlashskyaiProviderCapability
       effortLevel: effortLevel,
     );
     if (!hooksAlreadyMaterialized) {
-      // Task 18 收敛：无 member 的 team settings 路径同样把扩展 settings-hook
-      // 并入统一 writer 渲染（旧 applyExtensionSettings 写盘合并已删除）。
-      final memberToolDir = delegate.sessionToolDir(
-        scope.workspaceId,
-        scope.sessionId,
-        toolId,
-        memberId: scope.memberId,
-      );
+      // No-member team settings path also renders extension settings-hooks
+      // through the unified writer (the old applyExtensionSettings merge was
+      // removed in Task 18).
       final extensionHooks = await delegate.extensionSettingsHooks(
         memberToolDir,
         tool: toolId,
         teamId: scope.teamId,
       );
-      const completer = HookSeatContextCompleter();
-      final assembledHooks = await completer.assemble(
-        cli: const AgentId('flashskyai'),
-        providers: [
-          if (extensionHooks.isNotEmpty)
-            ExtensionHookContributionProvider(settingsHooks: extensionHooks),
-        ],
+      merged = await _provisionHooks(
+        delegate: delegate,
+        memberToolDir: memberToolDir,
+        settings: merged,
+        entries: await _assembleHooks(
+          member: null,
+          providers: [
+            if (extensionHooks.isNotEmpty)
+              FlashskyaiExtensionHookProvider(settingsHooks: extensionHooks),
+          ],
+        ),
       );
-      final entries = assembledHooks.entries;
-      final hookWriter = CliToolRegistry.builtIn().capability<HookCapability>(
-        const AgentId('flashskyai'),
-      );
-      if (hookWriter != null && entries.isNotEmpty) {
-        final hooksDir = delegate.joinWork(memberToolDir, 'hooks');
-        final result =
-            await ManagedHookProvisioner(
-              fs: delegate.fs,
-              joinWork: delegate.joinWork,
-              logPrefix: '[hook-writer] flashskyai',
-            ).provision(
-              writer: hookWriter,
-              entries: entries,
-              ctx: HookRenderContext(
-                hooksDir: hooksDir,
-                runner: delegate.hostEnvironmentForProvision().scriptRunner,
-                glueBuilder: const GlueScriptBuilder(),
-              ),
-            );
-        merged = mergeHooksInto(
-          merged,
-          (result.configFragments['settings.json'] as Map<String, Object?>?) ??
-              const <String, Object?>{},
-        );
-      }
     }
     await delegate.writeJsonIfChanged(file, merged);
   }
 
   Future<void> _writeMemberProfile({
-    required ConfigProfileDelegate delegate,
+    required SessionHomeDelegate delegate,
     required LaunchProfileScope scope,
     required TeamMemberConfig member,
     required TeamMemberConfig? launchedMember,
@@ -350,22 +307,28 @@ final class FlashskyaiProviderHost extends FlashskyaiProviderCapability
     );
     final isLead = TeamMemberNaming.isTeamLead(member);
     if (!promptAlreadyMaterialized) {
-      final promptContribution = await const PromptHubService().provisionForCli(
-        cli: const AgentId('flashskyai'),
-        ctx: PromptMaterializeContext(
-          paths: delegate,
-          scope: scope,
-          member: member,
-          forceTeamLeadDelegateMode: forceTeamLeadDelegateMode,
-          mixed: mixed,
-          additionalDirectories: const [],
-        ),
-      );
-      if (promptContribution.written && member.id == launchedMember?.id) {
-        appendPromptEnv.addAll(promptContribution.environment);
+      final promptHub = AgentHostHooks.promptHub;
+      if (promptHub != null) {
+        final promptContribution = await promptHub(
+          cli: const AgentId('flashskyai'),
+          ctx: PromptMaterializeContext(
+            paths: delegate,
+            scope: scope,
+            member: member,
+            forceTeamLeadDelegateMode: forceTeamLeadDelegateMode,
+            mixed: mixed,
+            additionalDirectories: const [],
+          ),
+        );
+        if (promptContribution.written && member.id == launchedMember?.id) {
+          appendPromptEnv.addAll(promptContribution.environment);
+        }
       }
     }
-    final settingsFile = delegate.joinWork(memberToolDir, settingsFileName);
+    final settingsFile = delegate.joinWork(
+      memberToolDir,
+      FlashskyaiProviderCapability.settingsFileName,
+    );
     var settings = _memberSettings(member, effortLevel: effortLevel);
     settings = MemberRoleProvision.applyTeamSessionPolicy(
       settings,
@@ -373,19 +336,18 @@ final class FlashskyaiProviderHost extends FlashskyaiProviderCapability
     );
     settings = MemberRoleProvision.applyCatalogReadAllows(
       settings,
-      claudeEntries: CatalogMcpPolicy.claudeAllowEntries(
-        CatalogMcpPolicy.advertisedRegistry(),
-      ),
+      claudeEntries:
+          AgentHostHooks.catalogClaudeAllowEntries?.call() ?? const [],
     );
     settings = MemberRoleProvision.applySessionSshMcpAllows(
       settings,
       claudeEntries: SessionSshMcpPolicy.claudeAllowEntries,
     );
     if (!hooksAlreadyMaterialized) {
-      // 收敛：agent-status / team-lead delegate / 扩展 settings-hook / bus idle
-      // 都先以 neutral HookEntry 进入 Provider → HookAssembler；FlashskyAI
-      // 的 bus-idle entry 随后由本 capability 还原为 exit-2 command hook。
-      const completer = HookSeatContextCompleter();
+      // Convergence: agent-status / team-lead delegate / extension
+      // settings-hooks / bus idle all enter Provider → HookAssembler as
+      // neutral HookEntry values; the FlashSkyAI writer then restores bus-idle
+      // entries as exit-2 command hooks.
       final delegateCommand = await delegate.resolveTeamLeadDelegateHookCommand(
         member,
         memberToolDir,
@@ -397,62 +359,41 @@ final class FlashskyaiProviderHost extends FlashskyaiProviderCapability
         teamId: simple ? null : scope.teamId,
         workspaceId: simple ? scope.workspaceId : null,
       );
-      final assembledHooks = await completer.assemble(
-        cli: const AgentId('flashskyai'),
-        member: member,
-        providers: [
-          if (mixed) const BusAwarenessHookContributionProvider(),
-          if (mixed && busIdle != null)
-            BusIdleHookContributionProvider(
-              endpoint: busIdle,
-              memberId: member.id,
-            ),
-          if (agentStatus != null)
-            RuntimeEventHookContributionProvider(
-              endpoint: agentStatus,
-              memberId: member.id,
-            ),
-          if (delegateCommand != null)
-            ManagedHookContributionProvider(
-              entries: completer.delegateHooks(commands: [delegateCommand]),
-              providerId: 'team-lead-delegate',
-            ),
-          if (extensionHooks.isNotEmpty)
-            ExtensionHookContributionProvider(settingsHooks: extensionHooks),
-          ...resourceHookProviders.where(
-            (provider) => provider.providerId != 'user-library',
-          ),
-          hookLibraryProvider ??
-              UserHookContributionProvider(entries: userHooks),
-        ],
-      );
-      final entries = assembledHooks.entries;
-      final hookWriter = CliToolRegistry.builtIn().capability<HookCapability>(
-        const AgentId('flashskyai'),
-      );
-      if (hookWriter != null && entries.isNotEmpty) {
-        final hooksDir = delegate.joinWork(memberToolDir, 'hooks');
-        final result =
-            await ManagedHookProvisioner(
-              fs: delegate.fs,
-              joinWork: delegate.joinWork,
-              logPrefix: '[hook-writer] flashskyai',
-            ).provision(
-              writer: hookWriter,
-              entries: entries,
-              ctx: HookRenderContext(
-                hooksDir: hooksDir,
-                runner: delegate.hostEnvironmentForProvision().scriptRunner,
-                glueBuilder: const GlueScriptBuilder(),
-                generatedScriptDirectory: memberToolDir,
+      settings = await _provisionHooks(
+        delegate: delegate,
+        memberToolDir: memberToolDir,
+        settings: settings,
+        entries: await _assembleHooks(
+          member: member,
+          providers: [
+            if (mixed) const FlashskyaiBusAwarenessHookProvider(),
+            if (mixed && busIdle != null)
+              FlashskyaiBusIdleHookProvider(
+                endpoint: busIdle,
+                memberId: member.id,
               ),
-            );
-        settings = mergeHooksInto(
-          settings,
-          (result.configFragments['settings.json'] as Map<String, Object?>?) ??
-              const <String, Object?>{},
-        );
-      }
+            if (agentStatus != null)
+              FlashskyaiRuntimeEventHookProvider(
+                endpoint: agentStatus,
+                memberId: member.id,
+              ),
+            if (delegateCommand != null)
+              FlashskyaiManagedHookProvider(
+                entries: const HookSeatContextCompleter().delegateHooks(
+                  commands: [delegateCommand],
+                ),
+                providerId: 'team-lead-delegate',
+              ),
+            if (extensionHooks.isNotEmpty)
+              FlashskyaiExtensionHookProvider(settingsHooks: extensionHooks),
+            ...resourceHookProviders.where(
+              (provider) => provider.providerId != 'user-library',
+            ),
+            hookLibraryProvider ??
+                UserHookContributionProvider(entries: userHooks),
+          ],
+        ),
+      );
       settings = await delegate.maybeApplyTeamLeadHooks(
         settings,
         member,
@@ -470,8 +411,50 @@ final class FlashskyaiProviderHost extends FlashskyaiProviderCapability
     );
   }
 
+  Future<List<HookEntry>> _assembleHooks({
+    required TeamMemberConfig? member,
+    required Iterable<HookContributionProvider> providers,
+  }) async {
+    final assembled = await const HookSeatContextCompleter().assemble(
+      cli: const AgentId('flashskyai'),
+      member: member,
+      providers: providers,
+    );
+    return assembled.entries;
+  }
+
+  Future<Map<String, Object?>> _provisionHooks({
+    required SessionHomeDelegate delegate,
+    required String memberToolDir,
+    required Map<String, Object?> settings,
+    required List<HookEntry> entries,
+  }) async {
+    if (entries.isEmpty) return settings;
+    final hooksDir = delegate.joinWork(memberToolDir, 'hooks');
+    final result =
+        await ManagedHookProvisioner(
+          fs: delegate.fs,
+          joinWork: delegate.joinWork,
+          logPrefix: '[hook-writer] flashskyai',
+        ).provision(
+          writer: const FlashskyaiHookWriter(),
+          entries: entries,
+          ctx: HookRenderContext(
+            hooksDir: hooksDir,
+            runner: delegate.hostEnvironmentForProvision().scriptRunner,
+            glueBuilder: const GlueScriptBuilder(),
+            generatedScriptDirectory: memberToolDir,
+          ),
+        );
+    return mergeHooksInto(
+      settings,
+      (result.configFragments['settings.json'] as Map<String, Object?>?) ??
+          const <String, Object?>{},
+    );
+  }
+
   Future<bool> _settingsAlreadyCurrent(
-    ConfigProfileDelegate delegate,
+    SessionHomeDelegate delegate,
     String path,
     Map<String, Object?> teamDefaults,
   ) async {
@@ -485,7 +468,7 @@ final class FlashskyaiProviderHost extends FlashskyaiProviderCapability
   }
 
   Future<Map<String, Object?>> _teamSettingsMerged(
-    ConfigProfileDelegate delegate,
+    SessionHomeDelegate delegate,
     String path, {
     required String effortLevel,
   }) async {
@@ -536,7 +519,7 @@ final class FlashskyaiProviderHost extends FlashskyaiProviderCapability
   }
 
   Future<void> _writeMetadata(
-    ConfigProfileDelegate delegate,
+    SessionHomeDelegate delegate,
     LaunchProfileScope scope,
     String workingDirectory, {
     List<String> additionalDirectories = const [],
@@ -551,21 +534,21 @@ final class FlashskyaiProviderHost extends FlashskyaiProviderCapability
     if (await delegate.trustedProjectsAlreadyCurrent(
       metadataPath,
       directories,
-      defaultMetadata: defaultMetadata,
+      defaultMetadata: FlashskyaiProviderCapability.defaultMetadata,
     )) {
       return;
     }
     final metadata = await delegate.metadataWithTrustedProjects(
       metadataPath: metadataPath,
-      defaultMetadata: defaultMetadata,
-      defaultProjectConfig: defaultProjectConfig,
+      defaultMetadata: FlashskyaiProviderCapability.defaultMetadata,
+      defaultProjectConfig: FlashskyaiProviderCapability.defaultProjectConfig,
       directories: directories,
     );
     await delegate.writeJsonIfChanged(metadataPath, metadata);
   }
 
   Map<String, String> _teamLaunchEnvironment(
-    ConfigProfileDelegate delegate,
+    SessionHomeDelegate delegate,
     LaunchProfileScope scope,
   ) {
     final memberDir = delegate.sessionToolDir(
@@ -575,10 +558,20 @@ final class FlashskyaiProviderHost extends FlashskyaiProviderCapability
       memberId: scope.memberId,
     );
     return {
-      configDirEnvKey: memberDir,
-      sessionHomeDirEnvKey: memberDir,
+      FlashskyaiProviderCapability.configDirEnvKey: memberDir,
+      FlashskyaiProviderCapability.sessionHomeDirEnvKey: memberDir,
       'LLM_CONFIG_PATH': delegate.layout.appFlashskyaiLlmConfigFile,
       'FLASHSKYAI_CODE_NO_FLICKER': '1',
     };
   }
+
+  static String sessionMetadataFile(
+    SessionHomeDelegate delegate,
+    String workspaceId,
+    String sessionId, {
+    String? memberId,
+  }) => delegate.joinWork(
+    delegate.sessionToolDir(workspaceId, sessionId, toolId, memberId: memberId),
+    FlashskyaiProviderCapability.metadataFileName,
+  );
 }

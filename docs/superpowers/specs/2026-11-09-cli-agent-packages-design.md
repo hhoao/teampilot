@@ -7286,7 +7286,7 @@ registry 直接注册 host；launch 链的 `capability<SessionHomeMaterializer>`
 |---|---|---|
 | codebuddy | app 目录删除；`CodebuddyProviderHost` + `CodebuddySessionHomeMaterializer` 在包内 | 56 passed |
 | grok | app 目录删除；`GrokProviderHost` 在包内 | 62 passed |
-| flashskyai | workspace trust 改走 `AgentHostHooks.workspaceTrust` | 10 passed |
+| flashskyai | app 目录删除；`FlashskyaiProviderHost` + `FlashskyaiSessionHomeMaterializer` 在包内 | 12 passed |
 | codex | workspace trust 改走 hook | 50 passed |
 | claude | workspace trust 改走 hook | 45 passed |
 
@@ -7295,12 +7295,12 @@ registry 直接注册 host；launch 链的 `capability<SessionHomeMaterializer>`
 - `AgentHostHooks.workspaceTrust({toolId, workspaceId, directories})`：app registry 在 `configure(storage)` 安装，内部调用 `WorkspaceTrustProvisioner`
 - `AgentHostHooks.cursorProviderId`
 - `AgentHostHooks.promptHub` / `AgentHostHooks.sessionMemberHome` / `AgentHostHooks.catalogCursorEntries`
+- `AgentHostHooks.catalogClaudeAllowEntries`（见 §89.92）
 
-剩余 7 个 host 与阻塞：
+剩余 6 个 host 与阻塞：
 
 | CLI | 阻塞 | 下一步 |
 |---|---|---|
-| flashskyai | 575 行；catalog / labels / starter 注入 | 抽 materializer，host 移包，删目录 |
 | claude | 1315 行；catalog / credential bridge / login | 分 materializer、credential、login 三段 |
 | codex | 491 行；catalog / prompt | trust 已解耦，移 host |
 | cursor | member-home trust + credential bridge | 先补 launch-trust 端口，再移 host |
@@ -7308,12 +7308,38 @@ registry 直接注册 host；launch 链的 `capability<SessionHomeMaterializer>`
 | opencode | `buildExtraSection` + 多处 `ConfigProfileDelegate` | form builder 注入 |
 | antigravity | 269 行；catalog / labels / starter | remote dialog 已迁，移 host |
 
-下一批固定入口：**flashskyai**。
-
-1. `FlashskyaiSessionHomeMaterializer` 进包（api `SessionHomeContext` / `SessionHomeDelegate`）
-2. `FlashskyaiProviderHost` 进包，构造注入 `AgentHomeStorage` / `AppProviderCatalog` / `FlashskyaiLoginLabels Function(BuildContext)` / `AgentTransportStarter`
-3. `built_in_cli_tools.dart` 改构造包 host
-4. 删除 `client/lib/services/cli/flashskyai/`
-5. `cd client && dart run tool/run_tests.dart test/services/cli/flashskyai`
+下一批固定入口：**claude**。
 
 稳定基线：`flutter analyze` 0 error；全量 `12973 passed / 2 skipped`；工作树 clean。
+
+### 89.92 flashskyai provider host 移入包（2026-11-24）
+
+按 §89.91 的入口完成 flashskyai，并修正交接表里对它的阻塞描述：该 host 没有
+catalog / labels / starter，真正需要处理的是 session-home 的四个 app 依赖。
+
+| 依赖 | 处理 |
+|---|---|
+| `ConfigProfileDelegate` | 改成 api `SessionHomeDelegate`（`SessionHomePaths` + `PromptPathDelegate` 已含 layout / fs / joinWork / settings 写盘） |
+| `WorkspaceTrustProvisioner` 兜底 | 改用 `AgentHostHooks.workspaceTrust`；hook 未安装（测试 / bare bootstrap）时记 debug 并跳过，session metadata 仍会写 trusted projects |
+| `CrossMachineCredentialBridge.materializeFlashskyaiLlmConfig` | 逻辑移入 materializer（`RuntimeLayout` + `normalizeWork` + `workPathContext`，api 侧已备齐）；app 的 `CrossMachineCredentialBridge` 保持原样，暂未删除 |
+| `PromptHubService` | 改用 `AgentHostHooks.promptHub` |
+| `CatalogMcpPolicy.claudeAllowEntries` | 新增 `AgentHostHooks.catalogClaudeAllowEntries`，在 `AppAgentRegistry._publishApiHooks` 安装 |
+| `CliToolRegistry` 取 `HookCapability` | 直接用包内 `const FlashskyaiHookWriter()`（registry 注册的就是它） |
+| 6 个 app hook contribution provider | 包内新增 `flashskyai_hook_contributions.dart`，用包内 `FlashskyaiHookWriter` / `FlashskyaiChatInteraction` / `flashskyaiHookSupport` 重建同样的 neutral entries；`UserHookContributionProvider` 本来就在 api |
+
+结果：
+
+- `client/lib/services/cli/flashskyai/` 删除；`built_in_cli_tools.dart` 改注册
+  `const FlashskyaiProviderHost()`。
+- `flashskyai_provider.dart` 的类注释改为“host 与本包同居”。
+- 删掉 5 个测试文件对 app provider 的 import；`flashskyai_config_profile_capability_test`
+  改用 `const FlashskyaiProviderHost()`。
+- 行为等价：legacy hook 路径不向 assembler 传 `hookSupport`（与旧调用一致），
+  过滤仍在各 provider 内完成；production 两个 launch 入口都带
+  `prompt/hooksAlreadyMaterialized: true`，包内分支只服务测试和旧调用。
+
+验证：
+
+- 包 `flutter analyze` 无新增 error/warning；app `flutter analyze` 0 error。
+- `test/services/cli` **1512 passed**；`test/services/provider` **406 passed / 2 skipped**；
+  `test/services/cli/config_profile` + `test/services/cli/registry` **654 passed**。

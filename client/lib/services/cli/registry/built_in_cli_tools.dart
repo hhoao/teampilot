@@ -5,7 +5,6 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agents_bundle/register_all.g.dart';
 
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import '../../../services/cli/flashskyai/capabilities/provider.dart';
 import 'capabilities/acp_settings_capability.dart';
 import 'capabilities/member_config_inspection_capability.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
@@ -133,7 +132,7 @@ void registerBuiltInCliTools(
 
   registry.register(const FlashskyaiCliTool());
   registry.decorate(const AgentId('flashskyai'), [
-    FlashskyaiProviderHost(storage: homeStorage),
+    const FlashskyaiProviderHost(),
     FlashskyaiHeadlessCapability(storage: homeStorage),
     const DefaultMemberConfigInspection(),
     const FlashskyaiMcpCapability(),

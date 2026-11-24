@@ -92,6 +92,10 @@ abstract final class AgentHostHooks {
   /// Cursor allow-list entries for the advertised TeamPilot catalog.
   static List<String> Function()? catalogCursorEntries;
 
+  /// Claude-family (`permissions.allow`) entries for the advertised TeamPilot
+  /// catalog. Used by hosts that write a Claude-dialect settings file.
+  static List<String> Function()? catalogClaudeAllowEntries;
+
   /// Resolves the cursor provider id for a session when no explicit resolver
   /// was injected.
   static Future<String?> Function(CliSessionInitContext ctx)?

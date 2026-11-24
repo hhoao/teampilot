@@ -2,7 +2,6 @@ import '../../utils/workspace/trusted_project_paths.dart';
 import '../cli/claude/capabilities/provider.dart';
 import '../cli/codex/capabilities/provider.dart';
 import '../cli/cursor/capabilities/provider.dart';
-import '../cli/flashskyai/capabilities/provider.dart';
 import '../io/filesystem.dart';
 import '../storage/home_storage.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
