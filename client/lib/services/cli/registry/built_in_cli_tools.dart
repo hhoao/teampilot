@@ -1,4 +1,3 @@
-import '../antigravity/capabilities/acp_settings.dart';
 import '../../provider/agent_oauth_authority_adapter.dart';
 import '../../../repositories/app_provider_repository.dart';
 import '../../storage/home_storage.dart';
