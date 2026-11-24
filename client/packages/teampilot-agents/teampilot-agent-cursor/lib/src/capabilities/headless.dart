@@ -1,18 +1,19 @@
-import '../../../../repositories/app_provider_repository.dart';
-import '../../../io/filesystem.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:io';
 
-import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
-
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_common/teampilot_common.dart';
-import '../../../storage/home_storage.dart';
-import '../../registry/capabilities/workspace_base_info_capability.dart';
-import '../../registry/cli_tool_registry.dart';
-import '../../registry/headless/headless_provision_support.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+
+import '../cursor_auth_artifacts.dart';
+import '../cursor_home_layout.dart';
+import '../cursor_launch_environment.dart';
+import '../provider/cursor_provider_credentials_service.dart';
+import '../provider/cursor_provider_settings_resolver.dart';
+import 'model_launch.dart';
+import 'permission_launch.dart';
+import 'session_selection_launch.dart';
+import 'workspace_base_info.dart';
 
 /// Cursor one-shot via `cursor-agent -p`.
 ///
@@ -75,9 +76,7 @@ final class CursorHeadlessCapability
       args: ['-p'],
     );
     yield* const CursorSessionSelectionLaunch().buildLaunchArgs(interactive);
-    yield* CliToolRegistry.builtIn()
-        .capability<WorkspaceBaseInfoCapability>(const AgentId('cursor'))!
-        .buildLaunchArgs(interactive);
+    yield* const CursorWorkspaceBaseInfo().buildLaunchArgs(interactive);
     yield* const CursorModelLaunch().buildLaunchArgs(interactive);
     yield* const CursorPermissionLaunch().buildLaunchArgs(interactive);
     // In stdin mode the piped content is the prompt; no positional prompt.
@@ -112,8 +111,8 @@ final class CursorHeadlessCapability
     if (provider != null) {
       if (!provider.isOfficial) return const HeadlessProvisionResult();
       final credentials = CursorProviderCredentialsService(
-        storage: (storage ?? _missingHomeStorage()) as HomeStorage,
-        fs: fs as Filesystem,
+        storage: _homeStorage,
+        fs: fs,
         basePath: basePath,
       );
       final link = await credentials.syncAuthToMemberHome(provider.id, home);
@@ -145,12 +144,7 @@ final class CursorHeadlessCapability
     final direct = ctx.provider;
     if (direct != null) return direct;
 
-    final resolver = CursorProviderSettingsResolver(
-      catalog: AppProviderRepository(
-        basePath: basePath,
-        storage: (storage ?? _missingHomeStorage()) as HomeStorage,
-      ),
-    );
+    final resolver = CursorProviderSettingsResolver(catalog: repository);
     final byId = await resolver.findById(ctx.providerId);
     if (byId != null) return byId;
 
@@ -178,10 +172,10 @@ final class CursorHeadlessCapability
   /// Tolerant default for default-registered capabilities (tests /
   /// arg-assembly-only use); production configures real storage via
   /// CliBootstrap.
-  HomeStorage _missingHomeStorage() {
-    throw StateError(
-      'CursorHeadlessCapability was constructed without HomeStorage; storage use requires the '
-      'registry configured with CliBootstrap(storage: …).',
-    );
-  }
+  AgentHomeStorage get _homeStorage =>
+      storage ??
+      (throw StateError(
+        'CursorHeadlessCapability was constructed without AgentHomeStorage; '
+        'credential provisioning requires storage threaded via CliBootstrap.',
+      ));
 }
