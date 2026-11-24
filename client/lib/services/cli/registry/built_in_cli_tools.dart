@@ -20,7 +20,6 @@ import 'cli_tool_registry.dart';
 import '../antigravity/capabilities/provider.dart';
 import '../codebuddy/capabilities/provider.dart';
 import '../grok/capabilities/provider.dart';
-import '../grok/grok_bootstrap_entry.dart';
 import '../qoder/capabilities/provider.dart';
 
 void registerBuiltInCliTools(
@@ -174,9 +173,7 @@ void registerBuiltInCliTools(
     GrokHeadlessCapability(
       storage: homeStorage,
       providerCatalog: catalog,
-      authority: grokEntry?.authority == null
-          ? null
-          : AgentOAuthAuthorityAdapter(grokEntry!.authority!),
+      authority: grokEntry?.authority,
     ),
     const DefaultMemberConfigInspection(),
     const DefaultAcpSettingsCapability(usesSeparateAdapter: false),

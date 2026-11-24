@@ -30,4 +30,11 @@ final class AgentOAuthAuthorityAdapter implements AgentOAuthCredentialAuthority 
   @override
   Future<bool> recover(String providerId, String sessionId) =>
       authority.recover(providerId, sessionId);
+
+  @override
+  Future<bool> importFromLogin(String providerId, List<int> bytes) =>
+      authority.importFromLogin(providerId, bytes);
+
+  @override
+  Future<void> revoke(String providerId) => authority.revoke(providerId);
 }

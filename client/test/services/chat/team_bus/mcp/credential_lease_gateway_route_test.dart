@@ -1,3 +1,4 @@
+import 'package:teampilot/services/provider/agent_oauth_authority_adapter.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -51,7 +52,7 @@ void main() {
     await gateway.ensureStarted();
     gateway.attachCredentialLeaseEndpoint(
       CredentialLeaseEndpoint(
-        authority: authority,
+        authority: AgentOAuthAuthorityAdapter(authority),
         sessionProviderId: (_) => 'xai',
         now: () => now,
       ),
@@ -146,7 +147,7 @@ void main() {
     // itself does not map, to exercise the gateway's catch-all fallback.
     gateway.attachCredentialLeaseEndpoint(
       CredentialLeaseEndpoint(
-        authority: authority,
+        authority: AgentOAuthAuthorityAdapter(authority),
         sessionProviderId: (_) => 'xai',
         now: () => now,
       ),

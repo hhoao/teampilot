@@ -9,7 +9,6 @@ import '../../../../repositories/app_provider_repository.dart';
 import '../../../../utils/logging/logger_utils.dart';
 import '../../../../widgets/home_storage_scope.dart';
 import '../../../io/filesystem.dart';
-import '../../../provider/oauth_credential_authority.dart';
 import '../../../storage/home_storage.dart';
 import '../../registry/capabilities/provider_session_home.dart';
 import '../../registry/config_profile/config_profile_context.dart';
@@ -35,7 +34,7 @@ final class GrokProviderHost extends GrokProviderCapability
   final AcpCredentialSource? fallbackCredentialSource;
 
   /// Control-plane single owner of the xAI refresh token.
-  final OAuthCredentialAuthority? authority;
+  final AgentOAuthCredentialAuthority? authority;
 
   /// Injects the lease shim into the session home.
   final GrokCredentialAdapter? adapter;

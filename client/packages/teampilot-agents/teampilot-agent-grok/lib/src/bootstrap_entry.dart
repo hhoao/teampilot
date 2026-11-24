@@ -1,7 +1,6 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../provider/credential_lease_endpoint.dart';
-import '../../provider/oauth_credential_authority.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+
+import 'provider/grok_credential_adapter.dart';
 
 /// Grok runtime services injected after home storage is ready.
 ///
@@ -20,7 +19,7 @@ final class GrokBootstrapEntry implements CliBootstrapEntry {
   final String? Function() credentialSource;
 
   /// Control-plane single owner of the xAI refresh token.
-  final OAuthCredentialAuthority authority;
+  final AgentOAuthCredentialAuthority authority;
 
   /// Session-home credential injection.
   final GrokCredentialAdapter adapter;

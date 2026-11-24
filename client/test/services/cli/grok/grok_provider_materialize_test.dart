@@ -100,7 +100,7 @@ void main() {
       );
       final capability = GrokProviderHost(
         storage: storage,
-        authority: authority,
+        authority: AgentOAuthAuthorityAdapter(authority),
         adapter: adapter,
       );
 
@@ -181,7 +181,7 @@ void main() {
     );
     final capability = GrokProviderHost(
       storage: storage,
-      authority: authority,
+      authority: AgentOAuthAuthorityAdapter(authority),
       adapter: GrokCredentialAdapter(
         authority: AgentOAuthAuthorityAdapter(authority),
         sessionProviderId: (_) => 'xai',
@@ -356,7 +356,7 @@ void main() {
       );
       final capability = GrokProviderHost(
         storage: storage,
-        authority: authority,
+        authority: AgentOAuthAuthorityAdapter(authority),
         adapter: GrokCredentialAdapter(
           authority: AgentOAuthAuthorityAdapter(authority),
           sessionProviderId: (_) => 'xai',
@@ -455,7 +455,7 @@ void main() {
     );
     final capability = GrokProviderHost(
       storage: storage,
-      authority: authority,
+      authority: AgentOAuthAuthorityAdapter(authority),
       adapter: GrokCredentialAdapter(
         authority: AgentOAuthAuthorityAdapter(authority),
         sessionProviderId: (_) => 'xai',
@@ -495,7 +495,10 @@ void main() {
       'xai',
       utf8.encode(jsonEncode(_authJsonPayload())),
     );
-    final capability = GrokProviderHost(storage: storage, authority: authority);
+    final capability = GrokProviderHost(
+      storage: storage,
+      authority: AgentOAuthAuthorityAdapter(authority),
+    );
 
     const row = AppProviderConfig(
       id: 'xai',
@@ -539,7 +542,7 @@ void main() {
       );
       final capability = GrokProviderHost(
         storage: storage,
-        authority: authority,
+        authority: AgentOAuthAuthorityAdapter(authority),
         adapter: GrokCredentialAdapter(
           authority: AgentOAuthAuthorityAdapter(authority),
           sessionProviderId: (_) => 'xai',
@@ -629,7 +632,10 @@ void main() {
       ),
     );
     expect(await authority.status('xai'), CredentialHealth.expiring);
-    final capability = GrokProviderHost(storage: storage, authority: authority);
+    final capability = GrokProviderHost(
+      storage: storage,
+      authority: AgentOAuthAuthorityAdapter(authority),
+    );
 
     const row = AppProviderConfig(
       id: 'xai',
@@ -670,7 +676,7 @@ void main() {
       );
       final capability = GrokProviderHost(
         storage: storage,
-        authority: authority,
+        authority: AgentOAuthAuthorityAdapter(authority),
       );
 
       const row = AppProviderConfig(
@@ -700,7 +706,7 @@ void main() {
       );
       capability = GrokProviderHost(
         storage: storage,
-        authority: authority,
+        authority: AgentOAuthAuthorityAdapter(authority),
         adapter: GrokCredentialAdapter(
           authority: AgentOAuthAuthorityAdapter(authority),
           sessionProviderId: (_) => 'xai',
@@ -845,7 +851,7 @@ void main() {
       );
       final capability = GrokProviderHost(
         storage: storage,
-        authority: authority,
+        authority: AgentOAuthAuthorityAdapter(authority),
         adapter: GrokCredentialAdapter(
           authority: AgentOAuthAuthorityAdapter(authority),
           sessionProviderId: (_) => 'xai',

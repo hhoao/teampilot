@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/grok/grok_bootstrap_entry.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/provider/agent_oauth_authority_adapter.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/cli/registry/built_in_cli_tools.dart';
@@ -68,10 +68,10 @@ void main() {
     );
     final entry = GrokBootstrapEntry(
       credentialSource: () => null,
-      authority: authority,
+      authority: AgentOAuthAuthorityAdapter(authority),
       adapter: adapter,
       leaseEndpoint: CredentialLeaseEndpoint(
-        authority: authority,
+        authority: AgentOAuthAuthorityAdapter(authority),
         sessionProviderId: sessionProviderRegistry.providerFor,
       ),
     );

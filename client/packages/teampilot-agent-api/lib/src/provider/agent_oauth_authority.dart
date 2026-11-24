@@ -14,4 +14,8 @@ abstract interface class AgentOAuthCredentialAuthority {
   Future<CredentialHealth> status(String providerId);
 
   Future<bool> recover(String providerId, String sessionId);
+
+  Future<bool> importFromLogin(String providerId, List<int> bytes);
+
+  Future<void> revoke(String providerId);
 }

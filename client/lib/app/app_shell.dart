@@ -181,7 +181,7 @@ import '../services/floating_workspace/surfaces/run_floating_surface.dart';
 import '../services/floating_workspace/surfaces/terminal_floating_surface.dart';
 import '../pages/home_workspace/workspace_chrome_commands.dart';
 import '../services/cli/registry/cli_tool_registry.dart';
-import '../services/cli/grok/grok_bootstrap_entry.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../services/host/host_shell_path_resolver.dart';
 import '../services/provider_usage/managed_provider_secret_store.dart';
 import '../services/provider_usage/managed_provider_usage_adapter.dart';

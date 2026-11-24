@@ -1,3 +1,4 @@
+import 'package:teampilot/services/provider/agent_oauth_authority_adapter.dart';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -43,7 +44,7 @@ void main() {
     final registry = SessionProviderRegistry();
     registry.register('s1', 'xai');
     return CredentialLeaseEndpoint(
-      authority: authority,
+      authority: AgentOAuthAuthorityAdapter(authority),
       sessionProviderId: registry.providerFor,
       now: () => now,
     );
@@ -128,7 +129,7 @@ void main() {
       })),
     );
     final endpoint = CredentialLeaseEndpoint(
-      authority: authority,
+      authority: AgentOAuthAuthorityAdapter(authority),
       sessionProviderId: (_) => 'xai',
       now: () => now,
     );
@@ -164,7 +165,7 @@ void main() {
       })),
     );
     final endpoint = CredentialLeaseEndpoint(
-      authority: authority,
+      authority: AgentOAuthAuthorityAdapter(authority),
       sessionProviderId: (_) => 'xai',
       now: () => now,
     );
@@ -216,7 +217,7 @@ void main() {
     final registry = SessionProviderRegistry();
     registry.register('s2', 'work');
     final endpoint = CredentialLeaseEndpoint(
-      authority: authority,
+      authority: AgentOAuthAuthorityAdapter(authority),
       sessionProviderId: registry.providerFor,
       now: () => now,
     );

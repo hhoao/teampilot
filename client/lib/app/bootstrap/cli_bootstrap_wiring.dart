@@ -13,7 +13,6 @@ import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import '../../services/cli/grok/grok_bootstrap_entry.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../services/cli/registry/agent_ports/app_agent_registry.dart';
@@ -119,7 +118,7 @@ void wireCliBootstrap({
   // is created later in app_shell, after wireCliBootstrap returns.
   final sessionProviderRegistry = SessionProviderRegistry();
   final grokLeaseEndpoint = CredentialLeaseEndpoint(
-    authority: grokAuthority,
+    authority: AgentOAuthAuthorityAdapter(grokAuthority),
     sessionProviderId: sessionProviderRegistry.providerFor,
   );
   final grokAdapter = GrokCredentialAdapter(
@@ -169,7 +168,7 @@ void wireCliBootstrap({
       ),
       'grok': GrokBootstrapEntry(
         credentialSource: () => cachedGrokApiKey,
-        authority: grokAuthority,
+        authority: AgentOAuthAuthorityAdapter(grokAuthority),
         adapter: grokAdapter,
         leaseEndpoint: grokLeaseEndpoint,
       ),
