@@ -587,17 +587,26 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
     required String workingDirectory,
     List<String> additionalDirectories = const [],
   }) {
+    final directories = [
+      if (workingDirectory.trim().isNotEmpty) workingDirectory.trim(),
+      for (final directory in additionalDirectories)
+        if (directory.trim().isNotEmpty) directory.trim(),
+    ];
+    final hook = AgentHostHooks.workspaceTrust;
+    if (hook != null) {
+      return hook(
+        toolId: ClaudeProviderCapability.toolId,
+        workspaceId: workspaceId,
+        directories: directories,
+      );
+    }
     return WorkspaceTrustProvisioner(
       layout: delegate.layout,
       fs: delegate.fs,
       storage: storage ?? _missingHomeStorage(),
     ).provisionWorkspace(
       workspaceId: workspaceId,
-      directories: [
-        if (workingDirectory.trim().isNotEmpty) workingDirectory.trim(),
-        for (final directory in additionalDirectories)
-          if (directory.trim().isNotEmpty) directory.trim(),
-      ],
+      directories: directories,
       tools: const [ClaudeProviderCapability.toolId],
     );
   }
