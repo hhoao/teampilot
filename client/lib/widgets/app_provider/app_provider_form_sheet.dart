@@ -15,7 +15,6 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/managed_provider.dart';
 import '../../services/cli/registry/cli_tool_registry.dart';
 import '../../services/cli/registry/cli_tool_registry_scope.dart';
-import '../../services/cli/codex/capabilities/provider.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../services/provider/credential_binding.dart';
 import '../../services/provider_usage/managed_provider_link_binding.dart';

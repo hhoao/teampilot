@@ -26,6 +26,8 @@ export 'src/capabilities/workspace_base_info.dart';
 export 'src/capabilities/session.dart';
 export 'src/capabilities/toml_merge.dart';
 export 'src/provider/codex_provider.dart';
+export 'src/provider/codex_provider_host.dart';
+export 'src/provider/codex_session_home_materializer.dart';
 export 'src/provider/codex_provider_settings_resolver.dart';
 export 'src/capabilities/executable.dart';
 export 'src/capabilities/session_selection_launch.dart';

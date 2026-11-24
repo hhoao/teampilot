@@ -7288,7 +7288,7 @@ registry 直接注册 host；launch 链的 `capability<SessionHomeMaterializer>`
 | grok | app 目录删除；`GrokProviderHost` 在包内 | 62 passed |
 | flashskyai | app 目录删除；`FlashskyaiProviderHost` + `FlashskyaiSessionHomeMaterializer` 在包内 | 12 passed |
 | claude | app 目录删除；`ClaudeProviderHost` + `ClaudeSessionHomeMaterializer` 在包内 | 10 passed |
-| codex | workspace trust 改走 hook | 50 passed |
+| codex | app 目录删除；`CodexProviderHost` + `CodexSessionHomeMaterializer` 在包内 | 101 passed |
 
 已落地端口：
 
@@ -7298,17 +7298,16 @@ registry 直接注册 host；launch 链的 `capability<SessionHomeMaterializer>`
 - `AgentHostHooks.catalogClaudeAllowEntries`（见 §89.92）
 - `AgentProviderCatalogHost.launchFactory`（见 §89.93）
 
-剩余 5 个 host 与阻塞：
+剩余 4 个 host 与阻塞：
 
 | CLI | 阻塞 | 下一步 |
 |---|---|---|
-| codex | 491 行；catalog / prompt | trust 已解耦，移 host |
 | cursor | member-home trust + credential bridge | 先补 launch-trust 端口，再移 host |
 | qoder | `ProviderFormSectionHost` + `CliEffortPickerField` | form builder 注入 |
 | opencode | `buildExtraSection` + 多处 `ConfigProfileDelegate` | form builder 注入 |
 | antigravity | 269 行；catalog / labels / starter | remote dialog 已迁，移 host |
 
-下一批固定入口：**codex**。
+下一批固定入口：**cursor**。
 
 稳定基线：`flutter analyze` 0 error；全量 `12973 passed / 2 skipped`；工作树 clean。
 
@@ -7379,3 +7378,35 @@ materializer；claude 没有 `ProviderLoginHost`（登录是 credential action�
 - app `flutter analyze` 0 error；包 analyze 仅剩迁移前的 sqlite3/pubspec info。
 - `test/services/cli` **1512 passed**；`test/services/provider` **406 passed / 2 skipped**；
   claude 定向（config_profile + provider/claude + form + trust）**54 passed**。
+
+### 89.94 codex provider host 移入包（2026-11-24）
+
+交接表写的阻塞是“catalog / prompt”，实际这两块都已有端口；本批把 host 剩下的
+四类 app 耦合换掉后整体移包：
+
+| 依赖 | 处理 |
+|---|---|
+| `ConfigProfileDelegate` | 改成 api `SessionHomeDelegate` |
+| `providerCatalogRepository` | `AgentProviderCatalogHost.forLaunch`（§89.93 新增），显式 `catalog` 优先；找不到时回退空 catalog + warning |
+| `WorkspaceTrustProvisioner` | 改用 `AgentHostHooks.workspaceTrust`；未安装时跳过 |
+| `CrossMachineCredentialBridge.materializeCodexAuth` | 逻辑移入 materializer（`CodexProviderCredentialsService` 已收 `AgentHomeStorage`） |
+| `PromptHubService` | 改用 `AgentHostHooks.promptHub` |
+| `collectTrustedProjectKeys` | 改用 api `agentCollectTrustedProjectKeys` |
+| 3 个 app hook provider | 包内 `codex_hook_contributions.dart`（用 `CodexHookWriter` / `CodexChatInteraction` / `codexHookSupport`）；`sessionHomeHookProviders` 也在包内重建 |
+| `CliToolRegistry.defaultOfficialProviderId` | 用 capability 自己的 getter（codex 仍为 null，行为不变） |
+| `HomeStorage` / `ExportCredential` 的 `Filesystem` cast | 改 `AgentHomeStorage` / `AgentWritableFileSystem` |
+| `appLogger`（无，codex 文件未用） | — |
+
+结果：
+
+- `client/lib/services/cli/codex/` 删除；`built_in_cli_tools.dart` 的 codex host 自动
+  指向包内实现（构造参数不变）。
+- 包内新增 `codex_catalog_source.dart`、`codex_provider_host.dart`、
+  `codex_session_home_materializer.dart`、`codex_hook_contributions.dart`。
+- 测试：6 个文件删旧 import；model capability 测试继续只注入 models service。
+
+验证：
+
+- app `flutter analyze` 0 error。
+- `test/services/cli` **1512 passed**；`test/services/provider` **406 passed / 2 skipped**；
+  codex 定向（cli/codex + provider/codex + form + config_profile + prompt）**101 passed**。

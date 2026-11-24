@@ -26,8 +26,9 @@ final class _CodexStaticCatalogSource implements ModelCatalogSource {
 
 /// Codex provider metadata: catalog/form/model/effort/credential declarations.
 ///
-/// The app's `CodexProviderHost` extends this with live import, live catalogs,
-/// credential actions and session-home materialization.
+/// [CodexProviderHost] extends this with live import, live catalogs,
+/// credential actions and session-home materialization; both live in this
+/// package.
 base class CodexProviderCapability extends CatalogModelCapability
     with PassthroughProviderFormDefaults
     implements ProviderCapability, RefreshableProviderModelCapability {

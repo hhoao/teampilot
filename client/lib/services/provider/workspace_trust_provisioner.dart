@@ -1,5 +1,4 @@
 import '../../utils/workspace/trusted_project_paths.dart';
-import '../cli/codex/capabilities/provider.dart';
 import '../cli/cursor/capabilities/provider.dart';
 import '../io/filesystem.dart';
 import '../storage/home_storage.dart';

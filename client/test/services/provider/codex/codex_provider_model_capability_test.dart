@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/codex/capabilities/provider.dart';
 import 'package:teampilot/services/provider/api_model_catalog_service.dart';
 
 import '../../../support/in_memory_filesystem.dart';
