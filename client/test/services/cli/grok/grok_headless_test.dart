@@ -1,10 +1,11 @@
+import 'package:teampilot/repositories/app_provider_repository.dart';
+import 'package:teampilot/services/provider/agent_oauth_authority_adapter.dart';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/grok/capabilities/headless.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_assembler.dart';
@@ -166,7 +167,15 @@ void main() {
         refresher: _TestRefresher(),
         now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
       );
-      cap = GrokHeadlessCapability(storage: storage, authority: authority);
+      cap = GrokHeadlessCapability(
+        storage: storage,
+        providerCatalog: AppProviderRepository(
+          basePath: storage.paths.basePath,
+          fs: storage.fs,
+          storage: storage,
+        ),
+        authority: AgentOAuthAuthorityAdapter(authority),
+      );
     });
 
     Future<void> seedAuthority() =>
@@ -302,7 +311,12 @@ void main() {
       await authority.importFromLogin('xai', utf8.encode(_authJson()));
       final cap = GrokHeadlessCapability(
         storage: storage,
-        authority: authority,
+        providerCatalog: AppProviderRepository(
+          basePath: storage.paths.basePath,
+          fs: storage.fs,
+          storage: storage,
+        ),
+        authority: AgentOAuthAuthorityAdapter(authority),
       );
 
       final result = await cap.provision(
@@ -344,7 +358,12 @@ void main() {
       );
       final cap = GrokHeadlessCapability(
         storage: storage,
-        authority: authority,
+        providerCatalog: AppProviderRepository(
+          basePath: storage.paths.basePath,
+          fs: storage.fs,
+          storage: storage,
+        ),
+        authority: AgentOAuthAuthorityAdapter(authority),
       );
 
       final result = await cap.provision(

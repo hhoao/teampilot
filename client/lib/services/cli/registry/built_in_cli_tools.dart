@@ -1,3 +1,4 @@
+import '../../provider/agent_oauth_authority_adapter.dart';
 import '../../../repositories/app_provider_repository.dart';
 import '../../storage/home_storage.dart';
 import 'package:teampilot_common/agent_id.dart';
@@ -33,7 +34,6 @@ import '../antigravity/capabilities/acp_settings.dart';
 import '../antigravity/capabilities/provider.dart';
 import '../codebuddy/capabilities/provider.dart';
 import '../gemini/capabilities/provider_session_home.dart';
-import '../grok/capabilities/headless.dart';
 import '../grok/capabilities/provider.dart';
 import '../grok/grok_bootstrap_entry.dart';
 import '../qoder/capabilities/provider.dart';
@@ -188,7 +188,10 @@ void registerBuiltInCliTools(
     ),
     GrokHeadlessCapability(
       storage: homeStorage,
-      authority: grokEntry?.authority,
+      providerCatalog: catalog,
+      authority: grokEntry?.authority == null
+          ? null
+          : AgentOAuthAuthorityAdapter(grokEntry!.authority!),
     ),
     const DefaultMemberConfigInspection(),
     const DefaultAcpSettingsCapability(usesSeparateAdapter: false),

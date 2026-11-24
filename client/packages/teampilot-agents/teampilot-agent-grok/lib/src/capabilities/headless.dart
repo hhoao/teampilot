@@ -1,15 +1,13 @@
-import '../../../../repositories/app_provider_repository.dart';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../../utils/logging/logger_utils.dart';
-import '../../../provider/oauth_credential_authority.dart';
-import '../../../storage/home_storage.dart';
-import '../../registry/headless/headless_provision_support.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import '../grok_auth_store.dart';
+import '../grok_constants.dart';
+import '../grok_provider_settings_resolver.dart';
+import '../grok_toml.dart';
 
 /// grok auth.json scope key (`<issuer>::<client_id>`) for the xAI OIDC login.
 const _xaiAuthScopeKey =
@@ -19,16 +17,23 @@ const _xaiAuthScopeKey =
 /// `GROK_HOME` (config.toml model + access-token-only auth.json or
 /// XAI_API_KEY).
 final class GrokHeadlessCapability
-    with HeadlessProvisionSupport
+    with AgentHeadlessProvisionSupport
     implements HeadlessCapability {
-  const GrokHeadlessCapability({this.storage, this.authority});
+  const GrokHeadlessCapability({
+    this.storage,
+    this.providerCatalog,
+    this.authority,
+  });
 
   @override
-  final HomeStorage? storage;
+  final AgentHomeStorage? storage;
+
+  @override
+  final AppProviderCatalog? providerCatalog;
 
   /// Control-plane owner of the xAI refresh token. When present, an OAuth seat
   /// receives only a short-lived access token on disk.
-  final OAuthCredentialAuthority? authority;
+  final AgentOAuthCredentialAuthority? authority;
 
   @override
   bool get isSupported => true;
@@ -186,7 +191,7 @@ final class GrokHeadlessCapability
     final provider =
         ctx.provider ??
         await GrokProviderSettingsResolver(
-          catalog: AppProviderRepository(basePath: basePath, storage: storage!),
+          catalog: repository,
         ).findById(ctx.providerId);
     final model = ctx.model.trim().isNotEmpty
         ? ctx.model.trim()
@@ -258,7 +263,7 @@ final class GrokHeadlessCapability
         }
       }
     } on CredentialTransientException catch (error) {
-      AppLogger.instance.w(
+      AgentLog.current.warning(
         'GrokHeadlessCapability: credential refresh temporarily unavailable '
         'for provider $providerId (${error.cause.runtimeType})',
       );

@@ -1,0 +1,12 @@
+import '../models/credential_lease.dart';
+
+/// Control-plane owner of an OAuth refresh token, as seen by agent packages.
+abstract interface class AgentOAuthCredentialAuthority {
+  Future<CredentialLease> lease({
+    required String providerId,
+    required String sessionId,
+  });
+
+  /// Migrates a legacy per-provider auth.json into the control plane.
+  Future<bool> importLegacyAuthJson(String providerId);
+}
