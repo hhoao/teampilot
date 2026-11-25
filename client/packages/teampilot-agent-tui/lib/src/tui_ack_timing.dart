@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 
 /// Settle intervals retained from the production full-screen TUI path.
@@ -118,4 +120,37 @@ final class TuiAutomationTiming extends Equatable {
     afterPasteAck,
     afterDismissPopup,
   ];
+}
+
+/// Zero-based attempt with inclusive [maxAttempts] cap.
+typedef TuiAckAttempt = ({int attempt, int maxAttempts});
+
+enum TuiAckPollOutcome { acked, exhausted, aborted }
+
+Future<TuiAckPollOutcome> tuiAckPollRetry({
+  required Duration settle,
+  required int maxAttempts,
+  required bool Function() aborted,
+  required FutureOr<bool> Function(TuiAckAttempt attempt) isAcked,
+  required Future<void> Function(TuiAckAttempt attempt) onRetry,
+  void Function(TuiAckAttempt attempt)? onStillPending,
+  void Function(TuiAckAttempt attempt)? onAcked,
+}) async {
+  assert(maxAttempts >= 0);
+  for (var attempt = 0; attempt <= maxAttempts; attempt++) {
+    if (aborted()) return TuiAckPollOutcome.aborted;
+    await Future<void>.delayed(settle);
+    if (aborted()) return TuiAckPollOutcome.aborted;
+
+    final ctx = (attempt: attempt, maxAttempts: maxAttempts);
+    if (await isAcked(ctx)) {
+      onAcked?.call(ctx);
+      return TuiAckPollOutcome.acked;
+    }
+    onStillPending?.call(ctx);
+    if (attempt < maxAttempts) {
+      await onRetry(ctx);
+    }
+  }
+  return TuiAckPollOutcome.exhausted;
 }
