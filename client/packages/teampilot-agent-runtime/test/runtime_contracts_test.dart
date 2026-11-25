@@ -1,6 +1,5 @@
-// Verifies the contracts barrel is importable from a runtime consumer.
-// ignore: unnecessary_import
-import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    as contracts;
 import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
 import 'package:test/test.dart';
 
@@ -15,9 +14,13 @@ void main() {
     expect(request.idempotencyKey, 'delivery-1');
     expect(request.text, 'hello');
 
-    const ready = SeatReadySignal(agentId: AgentId('fake'));
+    const ready = contracts.SeatReadySignal(
+      agentId: contracts.AgentId('fake'),
+      nativeSessionId: 'native-1',
+    );
     expect(ready.agentId.value, 'fake');
-    expect(ready.nativeSessionId, isNull);
+    expect(ready.nativeSessionId, 'native-1');
+    expect(SeatReadySignal, contracts.SeatReadySignal);
   });
 
   test('seat snapshot is an immutable value', () {
