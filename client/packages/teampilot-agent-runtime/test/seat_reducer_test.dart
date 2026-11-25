@@ -52,6 +52,24 @@ void main() {
     expect(state, TurnState.idle);
   });
 
+  test(
+    'agent-initiated cancellation is valid from every active turn state',
+    () {
+      expect(
+        reduceTurn(TurnState.running, TurnCancelled()),
+        TurnState.cancelled,
+      );
+      expect(
+        reduceTurn(TurnState.waitingInput, TurnCancelled()),
+        TurnState.cancelled,
+      );
+      expect(
+        reduceTurn(TurnState.cancelling, TurnCancelled()),
+        TurnState.cancelled,
+      );
+    },
+  );
+
   test('turn completes normally from running and waitingInput', () {
     var running = reduceTurn(TurnState.idle, TurnStarted());
     expect(running, TurnState.running);

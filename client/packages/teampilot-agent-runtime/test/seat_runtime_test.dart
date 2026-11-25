@@ -216,6 +216,44 @@ void main() {
     expect(seat.snapshot.turn, TurnState.cancelled);
   });
 
+  test('agent-initiated cancellation from running ends the turn', () async {
+    final harness = _Harness();
+    final seat = harness.runtime();
+    await harness.start(seat);
+    final receipt = seat.submitPrompt(_prompt('d1', 'hello'));
+    await Future<void>.delayed(Duration.zero);
+    harness.channel.emit(const TurnStartedSignal(deliveryId: 'd1'));
+    expect(seat.snapshot.turn, TurnState.running);
+
+    harness.channel.emit(const TurnCancelledSignal(deliveryId: 'd1'));
+
+    expect(seat.snapshot.turn, TurnState.cancelled);
+    expect(harness.channel.cancels, isEmpty);
+    final result = await receipt;
+    expect(result.state, PromptDeliveryState.completed);
+  });
+
+  test(
+    'agent-initiated cancellation from waitingInput ends the turn',
+    () async {
+      final harness = _Harness();
+      final seat = harness.runtime();
+      await harness.start(seat);
+      final receipt = seat.submitPrompt(_prompt('d1', 'hello'));
+      await Future<void>.delayed(Duration.zero);
+      harness.channel.emit(const TurnStartedSignal(deliveryId: 'd1'));
+      harness.channel.emit(const TurnWaitingInputSignal(deliveryId: 'd1'));
+      expect(seat.snapshot.turn, TurnState.waitingInput);
+
+      harness.channel.emit(const TurnCancelledSignal(deliveryId: 'd1'));
+
+      expect(seat.snapshot.turn, TurnState.cancelled);
+      expect(harness.channel.cancels, isEmpty);
+      final result = await receipt;
+      expect(result.state, PromptDeliveryState.completed);
+    },
+  );
+
   test('auth needs user action ends the seat', () async {
     final harness = _Harness();
     harness.recovery.outcome = SeatRecoveryOutcome.needsUserAction;

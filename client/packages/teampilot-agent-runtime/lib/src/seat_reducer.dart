@@ -67,6 +67,10 @@ TurnState reduceTurn(TurnState state, TurnEvent event) {
     (TurnState.running, TurnCompleted()) ||
     (TurnState.waitingInput, TurnCompleted()) ||
     (TurnState.cancelling, TurnCompleted()) => TurnState.completed,
+    // An agent may cancel on its own without a local cancel request, so
+    // TurnCancelled is valid from every active turn state.
+    (TurnState.running, TurnCancelled()) ||
+    (TurnState.waitingInput, TurnCancelled()) ||
     (TurnState.cancelling, TurnCancelled()) => TurnState.cancelled,
     (TurnState.running, TurnFailed()) ||
     (TurnState.waitingInput, TurnFailed()) ||

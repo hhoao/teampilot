@@ -350,7 +350,7 @@ final class SeatRuntime {
       case TurnCancelledSignal():
         if (!_isActiveDelivery(signal.deliveryId)) return;
         changed = _advanceDelivery(signal.deliveryId, DeliveryCompleted());
-        if (_turn == TurnState.cancelling) {
+        if (_isTurnActive()) {
           _turn = reduceTurn(_turn, TurnCancelled());
           changed = true;
         }
