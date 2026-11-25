@@ -58,6 +58,7 @@ final class TuiProtocolConfig extends Equatable {
     this.bootMaxWait = const Duration(seconds: 8),
     this.idleAfter = const Duration(milliseconds: 2500),
     this.readinessPollInterval = const Duration(milliseconds: 100),
+    this.bootGateNudgeGap = const Duration(milliseconds: 600),
   });
 
   final TuiCrAckConfig crAckConfig;
@@ -70,6 +71,7 @@ final class TuiProtocolConfig extends Equatable {
   final Duration bootMaxWait;
   final Duration idleAfter;
   final Duration readinessPollInterval;
+  final Duration bootGateNudgeGap;
 
   @override
   List<Object?> get props => [
@@ -83,5 +85,6 @@ final class TuiProtocolConfig extends Equatable {
     bootMaxWait,
     idleAfter,
     readinessPollInterval,
+    bootGateNudgeGap,
   ];
 }
