@@ -263,6 +263,7 @@ git commit -m "refactor(agent-api): make agent metadata value-equal"
 创建 `client/packages/teampilot-agent-api/test/agent_descriptor_test.dart`：
 
 ```dart
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
