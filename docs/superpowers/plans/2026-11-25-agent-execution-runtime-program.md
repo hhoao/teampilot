@@ -46,6 +46,7 @@
 - 工作树干净，提交信息可追溯到子计划。
 - 设计文档或架构文档同步更新。
 
-## 当前可执行入口
+## 当前状态
 
-先执行 Plan 1：`docs/superpowers/plans/2026-11-25-agent-kernel-manifest-plan.md`。
+- Plan 1 已完成：`2026-11-25-agent-kernel-manifest-plan.md`。
+- 下一入口：Plan 2 Runtime Core / Seat State Machines，待 Plan 1 验收后写入详细计划。

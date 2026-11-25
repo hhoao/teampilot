@@ -1103,8 +1103,8 @@ void main() {
   test('duplicate ids throw with both implementation types', () {
     expect(
       () => AgentRegistry.fromDefinitions([
-        _definition('fake', _OtherDefinition),
-        _definition('fake', _OtherDefinition),
+        _definition('fake', _OtherDefinition.new),
+        _definition('fake', _OtherDefinition.new),
       ]),
       throwsA(
         isA<AgentConfigurationException>().having(
@@ -1119,7 +1119,7 @@ void main() {
   test('default id must be registered', () {
     expect(
       () => AgentRegistry.fromDefinitions(
-        [_definition('fake', _FakeDefinition)],
+        [_definition('fake', _FakeDefinition.new)],
         defaultId: const AgentId('ghost'),
       ),
       throwsA(
@@ -1261,7 +1261,7 @@ void main() {
     final definition = _FakeDefinition(
       const AgentId('fake'),
       _manifest(),
-      capabilities: const [
+      capabilities: [
         _FakeProtocolCapability(),
         _FakeTransportCapability(
           launches: {
@@ -1304,7 +1304,7 @@ void main() {
 
   test('unknown id throws without fallback', () {
     final registry = AgentRegistry.fromDefinitions([
-      _definition('fake', _FakeDefinition),
+      _definition('fake', _FakeDefinition.new),
     ]);
 
     expect(
@@ -1332,7 +1332,9 @@ final class _FakeHostServices implements AgentHostServices {}
 final class _FakeDescriptor implements AgentDescriptor {
   const _FakeDescriptor(this.id, this.manifest);
 
+  @override
   final AgentId id;
+  @override
   final AgentManifest manifest;
 
   @override
@@ -1348,15 +1350,21 @@ final class _FakeDescriptor implements AgentDescriptor {
 }
 
 final class _FakeDefinition implements AgentDefinition {
-  const _FakeDefinition(this.id, this.manifest, {this.capabilities});
+  const _FakeDefinition(
+    this.id,
+    this.manifest, {
+    List<AgentCapability>? capabilities,
+  }) : _capabilities = capabilities;
 
+  @override
   final AgentId id;
+  @override
   final AgentManifest manifest;
-  final List<AgentCapability>? capabilities;
+  final List<AgentCapability>? _capabilities;
 
   @override
   List<AgentCapability> get capabilities =>
-      capabilities ??
+      _capabilities ??
       const [
         _FakeProtocolCapability(),
         _FakeTransportCapability(),
@@ -1392,6 +1400,7 @@ final class _OtherDefinition extends _FakeDefinition {
 final class _CountingDefinition implements AgentDefinition {
   _CountingDefinition(this.id, {required this.onEnumerate});
 
+  @override
   final AgentId id;
   final void Function() onEnumerate;
 
@@ -1540,7 +1549,7 @@ final class AgentRegistry {
     required AgentBuildContext context,
     AgentId? defaultId,
   }) {
-    final descriptorList = List.unmodifiable(descriptors);
+    final descriptorList = List<AgentDescriptor>.unmodifiable(descriptors);
     final definitions = [
       for (final descriptor in descriptorList)
         descriptor.createDefinition(context),
@@ -1917,3 +1926,63 @@ git commit -m "docs: record agent kernel plan verification"
 ```
 
 Expected: 工作树干净，Plan 2 可基于真实 commit 和契约开始。
+
+---
+
+## Execution Record
+
+- 执行日期：2026-11-25（Asia/Shanghai）；验证于 12:19 开始、12:31 结束。
+- 工作树：`/home/hhoa/git/hhoa/teampilot/.codebuddy/worktrees/cli-agent-packages-1a`，分支 `worktree-cli-agent-packages-1a`。
+- 验证时 HEAD（Task 7 提交前）：`a13f8bd142cddf12dbf44c587384fc1df7357cd2`。
+
+### Task 1–6 真实提交
+
+| Task | 提交 SHA（完整） | 提交主题 |
+|---|---|---|
+| 1 | `b636959df445253d714c1594dc8058fca8798479` | `feat(agent-kernel): scaffold pure Dart contract package` |
+| 2 | `0b67879350b1016acf4b67159ac8f798c66cf06d` | `feat(agent-kernel): add protocol transport and metadata values` |
+| 3 | `95a78953099c1c568c59023e9eed47476a4070ae` | `feat(agent-kernel): add immutable manifest and capability specs` |
+| 4 | `3a5dc80bc1480f4ea654c120b758920c86f22ef7` | `feat(agent-kernel): add descriptor definition and build context` |
+| 5 | `2fbd4e05156061a26c1aa1b17f86fc1806495604` | `docs: fix invalid const set examples in kernel plan`（文档修正，位于 Task 4/5 之间） |
+| 5 | `24362e6e535955cbb864237501039ab0f58ba741` | `feat(agent-kernel): validate immutable registry at construction` |
+| 6 | `a13f8bd142cddf12dbf44c587384fc1df7357cd2` | `test(agent-kernel): enforce pure Dart dependency boundary` |
+
+各 Task 提交时的定向/包级测试结果（取自对应 task report 的真实摘要）：Task 1 `+1`；Task 2 定向 `+3`、包级 `+4`；Task 3 定向 `+4`、包级 `+9`；Task 4 定向 `+2`、包级 `+10`；Task 5 定向 `+12`、包级 `+22`；Task 6 新增 purity 定向 `+2`、包级 `+24`。所有摘要均为 `All tests passed!`。
+
+### Step 1 — kernel analyze 与包测试
+
+- `cd client/packages/teampilot-agent-kernel && dart pub get`：退出码 **0**；输出 `Got dependencies!`，另有 `equatable 2.1.0 (3.0.0 available)`、`lints 5.1.1 (6.1.0 available)` 的版本提示（由 pubspec 约束决定的信息性提示，无失败）。
+- `cd client/packages/teampilot-agent-kernel && dart analyze`：退出码 **0**；输出 `Analyzing teampilot-agent-kernel...` / `No issues found!`（0 error、0 info）。
+- `cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-kernel`：退出码 **0**；摘要 `00:00 +24: All tests passed!`，实际 **24** 个测试全部通过，0 失败、0 skip。
+
+### Step 2 — app analyze
+
+- `cd client && flutter analyze --no-fatal-infos --no-fatal-warnings`：退出码 **0**；摘要 `528 issues found. (ran in 9.3s)`，其中 `error •` 行数为 **0**（全部为既有 info/warning 噪声，未作无关修复）。该步骤不是测试运行，无测试计数；它证明 kernel（尚未接入 app）没有意外破坏现有依赖。
+
+### Step 3 — 全量 suite（仅运行一次）
+
+- `cd client && dart run tool/run_tests.dart`：后台启动并等待真实退出；退出码 **0**。
+- 最终摘要：`10:59 +12974 ~2: All tests passed!`，即 **12974** 个测试通过、**2** 个 skip、0 失败；日志中无 `[E]`、无 `Some tests failed`。
+- 运行记录：`client/.dart_tool/test_runs/20261125T122007265-183174-a83f.json` 报告 `scope: full`、`status: passed`、`exitCode: 0`、`headSha: a13f8bd142cddf12dbf44c587384fc1df7357cd2`、`treeDirty: false`，起止时间 `2026-11-25T12:20:07.265690` → `2026-11-25T12:31:13.071609`；日志为同 ID 的 `.log` 文件。
+- 本次是计划要求的唯一一次全量运行；没有单独复跑全量 suite，也未用 `--reuse` 跳过。
+
+### Step 4 — 生成物与工作树
+
+- `git status --short`：仅有 `docs/superpowers/plans/2026-11-25-agent-execution-runtime-program.md` 与 `docs/superpowers/plans/2026-11-25-agent-kernel-manifest-plan.md` 两处文档修改；测试运行产物位于 gitignore 的 `client/.dart_tool/test_runs/`，无意外生成物。
+- `git diff --check`：退出码 **0**，无空白错误。
+
+### 计划片段修正与复核（控制器额外要求）
+
+- 按 Task 5 report 记录的最小修正，更新本计划 Task 5 测试片段：`_FakeDefinition` / `_OtherDefinition` 改为构造函数 tear-off（`.new`）；`_FakeDefinition` 的 `capabilities` 字段改为私有后备字段 `_capabilities` 并通过初始化列表赋值（消除重复的字段/getter 声明）；`transport capability set must match manifest` 用例的 `capabilities` 列表去掉 `const`（`ProtocolTransportPair` 覆写 `==`，不能隐式 const）；并为五个实现接口 getter 的 fixture 字段补上 `@override`。同步修正 Task 5 生产代码片段 `List<AgentDescriptor>.unmodifiable(descriptors)`（显式元素类型，避免推断成 `List<dynamic>`）。测试意图与断言保持原样。
+- 复核方式：从本计划抽取修正后的 Task 5 测试片段，临时写入 `client/packages/teampilot-agent-kernel/test/_plan_fixture_check.dart` 并执行 `dart analyze test/_plan_fixture_check.dart`：退出码 **0**、`No issues found!`；随后删除该临时文件，`git status --short` 恢复为仅两处文档修改。
+
+### 环境抖动与单独复跑结果
+
+- Task 1 report 已记录：kernel `pub get` 的 outdated 版本提示为预期信息；app 基线 info/warning 噪声按约束保留，未清理。
+- Task 3/4 report 已记录：brief 中的两处非法 const set 片段故提交 `2fbd4e05156061a26c1aa1b17f86fc1806495604` 修正计划；Task 5 首次 RED 暴露的三处 fixture 编译缺陷在测试文件中修正后才得到有效 RED，本次同步修正计划片段（见上节）。
+- Task 6 report 已记录：purity 测试通过临时探针文件分别触发两类 RED，探针删除后 GREEN；无遗留产物。
+- 本次 kernel 包测试与全量 suite 的控制台输出重复打印了若干测试名行，且全量日志含测试中主动输出的 `WARN` 日志；两者均不影响最终 `All tests passed!` 摘要与退出码 0。未出现超时、flaky 失败或需要重试的运行。
+
+### 交付状态
+
+- 执行记录中无占位符或未填写项；Plan 1 验收完成，Plan 2 Runtime Core / Seat State Machines 以本计划的精确 kernel 契约和 HEAD `a13f8bd142cddf12dbf44c587384fc1df7357cd2` 为入口。
