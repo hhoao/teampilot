@@ -1,0 +1,47 @@
+import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
+import 'package:test/test.dart';
+
+void main() {
+  test('prompt request keeps idempotency key and text', () {
+    const request = PromptRequest(
+      seat: SeatRef(sessionId: 's', memberId: 'm'),
+      text: 'hello',
+      idempotencyKey: 'delivery-1',
+    );
+
+    expect(request.idempotencyKey, 'delivery-1');
+    expect(request.text, 'hello');
+  });
+
+  test('seat snapshot is an immutable value', () {
+    final a = _snapshot();
+    final b = _snapshot();
+
+    expect(a, b);
+    expect(a.hashCode, b.hashCode);
+    expect(a, isNot(_snapshot(lifecycle: SeatLifecycleState.ended)));
+  });
+}
+
+SeatSnapshot _snapshot({
+  SeatLifecycleState lifecycle = SeatLifecycleState.ready,
+}) => SeatSnapshot(
+  seat: const SeatRef(sessionId: 's', memberId: 'm'),
+  binding: _binding,
+  lifecycle: lifecycle,
+  connection: ConnectionState.up,
+  turn: TurnState.idle,
+  activeDelivery: null,
+  generation: 1,
+  error: null,
+);
+
+final _binding = SeatBinding(
+  agentId: const AgentId('fake'),
+  environment: const EnvironmentRevision(planeId: 'home', revision: 1),
+  workTarget: const WorkTargetRef(id: 'local'),
+  protocol: AgentProtocol.acp,
+  transport: ExecutionTransport.localPipe,
+  launchPlanDigest: 'digest',
+  securityPolicy: LaunchSecurityPolicy.fullAccess,
+);
