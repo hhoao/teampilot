@@ -8,7 +8,9 @@ import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 ///
 /// The decoder is streaming: a UTF-8 code point may be split across two
 /// [ByteChannel.input] chunks, so decoding must happen on the transformed
-/// byte stream rather than per chunk.
+/// byte stream rather than per chunk. Malformed bytes are replaced rather
+/// than rejected, so bad input becomes a malformed frame instead of a fatal
+/// stream error that would drop the ACP connection.
 final class AcpByteChannelTransport implements acpd.Transport {
   AcpByteChannelTransport(this._channel);
 
@@ -17,7 +19,7 @@ final class AcpByteChannelTransport implements acpd.Transport {
 
   late final Stream<acpd.TransportFrame> _incoming = _channel.input
       .cast<List<int>>()
-      .transform(utf8.decoder)
+      .transform(const Utf8Decoder(allowMalformed: true))
       .transform(const LineSplitter())
       .where((line) => line.trim().isNotEmpty)
       .map((line) => acpd.decodeFrame(line))

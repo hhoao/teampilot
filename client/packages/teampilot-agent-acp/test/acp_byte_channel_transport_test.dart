@@ -51,6 +51,37 @@ void main() {
     },
   );
 
+  test(
+    'invalid UTF-8 yields a malformed frame and keeps the stream alive',
+    () async {
+      final channel = InMemoryByteChannel();
+      final transport = AcpByteChannelTransport(channel);
+      final frames = transport.incoming.take(2).toList();
+
+      // A lone 0xFF is not valid UTF-8. It must decode to U+FFFD and become
+      // a malformed JSON frame, not a fatal stream error that drops the
+      // following valid frame.
+      channel.emitStdout(Uint8List.fromList([0xFF, 0x0A]));
+      channel.emitStdout(
+        Uint8List.fromList(
+          utf8.encode(
+            acpd.TransportFrame.single(
+              acpd.RpcNotification(method: 'ping'),
+            ).toLine(),
+          ),
+        ),
+      );
+
+      final decoded = await frames;
+      expect(decoded, hasLength(2));
+      expect(decoded.first, isA<acpd.MalformedTransportFrame>());
+      final message =
+          (decoded.last as acpd.SingleTransportFrame).message
+              as acpd.RpcNotification;
+      expect(message.method, 'ping');
+    },
+  );
+
   test('close is idempotent and later sends throw', () async {
     final channel = InMemoryByteChannel();
     final transport = AcpByteChannelTransport(channel);
