@@ -1,0 +1,19 @@
+name: teampilot_agent_contracts
+description: Pure-Dart runtime, protocol, and transport contracts for TeamPilot agents.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.8.1
+
+dependencies:
+  equatable: ^2.0.5
+  meta: ^1.16.0
+  teampilot_agent_kernel:
+    path: ../teampilot-agent-kernel
+  teampilot_common:
+    path: ../teampilot-common
+
+dev_dependencies:
+  lints: ^5.0.0
+  test: ^1.25.0
