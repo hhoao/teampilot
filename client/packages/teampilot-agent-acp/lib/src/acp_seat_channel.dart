@@ -117,21 +117,48 @@ final class AcpSeatChannel implements SeatChannel {
     } on Object catch (error) {
       emit(TurnFailedSignal(deliveryId: deliveryId, message: error.toString()));
     } finally {
+      // A failed or completed turn must not strand a permission gate.
+      _cancelPendingInteractions();
       _promptHandles.remove(deliveryId);
     }
   }
 
   @override
   Future<void> cancel(SeatCancelRequest request) async {
+    // Resolve held permissions first so both the UI and the agent unblock
+    // even when the agent ignores session/cancel.
+    _cancelPendingInteractions();
     _promptHandles.remove(request.deliveryId)?.cancel();
     if (_sessionId.isNotEmpty) _connection.client.cancel(_sessionId);
   }
 
   @override
   Future<void> respond(SeatInteractionResponse response) async {
-    final completer = _pendingInteractions.remove(response.interactionId);
-    if (completer != null && !completer.isCompleted) {
-      completer.complete(response);
+    _resolveInteraction(response.interactionId, response);
+  }
+
+  void _resolveInteraction(
+    String interactionId,
+    SeatInteractionResponse response,
+  ) {
+    final completer = _pendingInteractions.remove(interactionId);
+    if (completer == null || completer.isCompleted) return;
+    completer.complete(response);
+    emit(InteractionResolvedSignal(interactionId: interactionId));
+  }
+
+  /// Completes every held permission as cancelled and publishes the matching
+  /// resolved signals. This is shared by cancel, terminal turn signals and
+  /// close so no path can strand a pending interaction.
+  void _cancelPendingInteractions() {
+    for (final interactionId in List<String>.of(_pendingInteractions.keys)) {
+      _resolveInteraction(
+        interactionId,
+        SeatInteractionResponse(
+          interactionId: interactionId,
+          payload: const <String, Object?>{'cancelled': true},
+        ),
+      );
     }
   }
 
@@ -200,7 +227,6 @@ final class AcpSeatChannel implements SeatChannel {
       );
     } finally {
       _pendingInteractions.remove(toolCallId);
-      emit(InteractionResolvedSignal(interactionId: toolCallId));
     }
   }
 
@@ -218,12 +244,7 @@ final class AcpSeatChannel implements SeatChannel {
   Future<void> close() async {
     if (_closed) return;
     _closed = true;
-    for (final completer in _pendingInteractions.values) {
-      if (!completer.isCompleted) {
-        completer.completeError(StateError('ACP seat closed'));
-      }
-    }
-    _pendingInteractions.clear();
+    _cancelPendingInteractions();
     for (final handle in _promptHandles.values) {
       handle.cancel();
     }

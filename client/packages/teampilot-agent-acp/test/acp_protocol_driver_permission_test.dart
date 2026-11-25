@@ -57,6 +57,176 @@ void main() {
     },
   );
 
+  test('cancel resolves a pending permission and unblocks the agent', () async {
+    final agent = MockAgent();
+    final permissionOutcome = Completer<acpd.RequestPermissionOutcome>();
+    final cancels = <Object?>[];
+    _registerHandshake(agent);
+    agent.connection.onRequest('session/prompt', (params) async {
+      final outcome = await acpd.AgentContext(
+        agent.connection,
+      ).requestPermission(_permissionRequest());
+      if (!permissionOutcome.isCompleted) permissionOutcome.complete(outcome);
+      return {'stopReason': 'cancelled'};
+    });
+    agent.connection.onNotification('session/cancel', (params) async {
+      cancels.add(params);
+    });
+
+    final channel = PairByteChannel(agent.clientTransport);
+    final seat = await _attach(channel, LaunchSecurityPolicy.ask);
+    final signals = <SeatSignal>[];
+    final sub = seat.signals.listen(signals.add);
+    addTearDown(() async {
+      await sub.cancel();
+      await seat.close();
+      await agent.close();
+    });
+    final requested = seat.signals.firstWhere(
+      (signal) => signal is InteractionRequestedSignal,
+    );
+    final resolved = seat.signals.firstWhere(
+      (signal) => signal is InteractionResolvedSignal,
+    );
+    final cancelled = seat.signals.firstWhere(
+      (signal) => signal is TurnCancelledSignal,
+    );
+
+    await seat.submit(const SeatSubmission(deliveryId: 'd1', text: 'go'));
+    expect(
+      ((await requested.timeout(_testTimeout)) as InteractionRequestedSignal)
+          .interaction
+          .id,
+      'call-1',
+    );
+
+    await seat.cancel(const SeatCancelRequest(deliveryId: 'd1'));
+
+    expect(
+      ((await resolved.timeout(_testTimeout)) as InteractionResolvedSignal)
+          .interactionId,
+      'call-1',
+    );
+    expect(
+      await permissionOutcome.future.timeout(_testTimeout),
+      isA<acpd.PermissionCancelled>(),
+    );
+    expect(
+      ((await cancelled.timeout(_testTimeout)) as TurnCancelledSignal)
+          .deliveryId,
+      'd1',
+    );
+    expect(cancels, hasLength(1));
+    expect(signals.whereType<InteractionResolvedSignal>(), hasLength(1));
+  });
+
+  test('turn failure resolves a pending permission', () async {
+    final agent = MockAgent();
+    final permissionOutcome = Completer<acpd.RequestPermissionOutcome>();
+    final permissionOutcomeFuture = permissionOutcome.future
+        .then<acpd.RequestPermissionOutcome?>(
+          (outcome) => outcome,
+          onError: (Object _) => null,
+        );
+    _registerHandshake(agent);
+    agent.connection.onRequest('session/prompt', (params) async {
+      unawaited(
+        acpd.AgentContext(agent.connection)
+            .requestPermission(_permissionRequest())
+            .then<void>(
+              (outcome) {
+                if (!permissionOutcome.isCompleted) {
+                  permissionOutcome.complete(outcome);
+                }
+              },
+              onError: (Object error, StackTrace stackTrace) {
+                if (!permissionOutcome.isCompleted) {
+                  permissionOutcome.completeError(error, stackTrace);
+                }
+              },
+            ),
+      );
+      throw acpd.RpcError.fromCode(acpd.ErrorCode.internalError);
+    });
+
+    final channel = PairByteChannel(agent.clientTransport);
+    final seat = await _attach(channel, LaunchSecurityPolicy.ask);
+    final signals = <SeatSignal>[];
+    final sub = seat.signals.listen(signals.add);
+    addTearDown(() async {
+      await sub.cancel();
+      await seat.close();
+      await agent.close();
+    });
+    final requested = seat.signals.firstWhere(
+      (signal) => signal is InteractionRequestedSignal,
+    );
+    final resolved = seat.signals.firstWhere(
+      (signal) => signal is InteractionResolvedSignal,
+    );
+    final failed = seat.signals.firstWhere(
+      (signal) => signal is TurnFailedSignal,
+    );
+
+    await seat.submit(const SeatSubmission(deliveryId: 'd1', text: 'go'));
+    await requested.timeout(_testTimeout);
+    await failed.timeout(_testTimeout);
+
+    expect(
+      ((await resolved.timeout(_testTimeout)) as InteractionResolvedSignal)
+          .interactionId,
+      'call-1',
+    );
+    expect(
+      await permissionOutcomeFuture.timeout(_testTimeout),
+      isA<acpd.PermissionCancelled>(),
+    );
+    expect(signals.whereType<InteractionResolvedSignal>(), hasLength(1));
+  });
+
+  test(
+    'close resolves a pending permission and publishes resolution',
+    () async {
+      final agent = MockAgent();
+      _registerHandshake(agent);
+      agent.connection.onRequest('session/prompt', (params) {
+        unawaited(
+          acpd.AgentContext(agent.connection)
+              .requestPermission(_permissionRequest())
+              .then<void>((_) {}, onError: (Object _, StackTrace __) {}),
+        );
+        return Completer<Object?>().future;
+      });
+
+      final channel = PairByteChannel(agent.clientTransport);
+      final seat = await _attach(channel, LaunchSecurityPolicy.ask);
+      final signals = <SeatSignal>[];
+      final sub = seat.signals.listen(signals.add);
+      addTearDown(() async {
+        await sub.cancel();
+        await seat.close();
+        await agent.close();
+      });
+      final requested = seat.signals.firstWhere(
+        (signal) => signal is InteractionRequestedSignal,
+      );
+      final resolved = seat.signals.firstWhere(
+        (signal) => signal is InteractionResolvedSignal,
+      );
+
+      await seat.submit(const SeatSubmission(deliveryId: 'd1', text: 'go'));
+      await requested.timeout(_testTimeout);
+      await seat.close();
+
+      expect(
+        ((await resolved.timeout(_testTimeout)) as InteractionResolvedSignal)
+            .interactionId,
+        'call-1',
+      );
+      expect(signals.whereType<InteractionResolvedSignal>(), hasLength(1));
+    },
+  );
+
   test('full access auto-selects allowOnce without an interaction', () async {
     final agent = MockAgent();
     final seen = <acpd.RequestPermissionOutcome>[];
@@ -81,7 +251,9 @@ void main() {
   });
 }
 
-void _registerAgent(MockAgent agent, List<acpd.RequestPermissionOutcome> seen) {
+const _testTimeout = Duration(seconds: 2);
+
+void _registerHandshake(MockAgent agent) {
   agent.connection.onRequest(
     'initialize',
     (params) async => {'protocolVersion': 1},
@@ -90,6 +262,10 @@ void _registerAgent(MockAgent agent, List<acpd.RequestPermissionOutcome> seen) {
     'session/new',
     (params) async => {'sessionId': 'acp-1'},
   );
+}
+
+void _registerAgent(MockAgent agent, List<acpd.RequestPermissionOutcome> seen) {
+  _registerHandshake(agent);
   agent.connection.onRequest('session/prompt', (params) async {
     final context = acpd.AgentContext(agent.connection);
     final outcome = await context.requestPermission(_permissionRequest());
