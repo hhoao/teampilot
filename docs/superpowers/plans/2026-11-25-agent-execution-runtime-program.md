@@ -1,0 +1,51 @@
+# Agent Execution Runtime 实施计划索引
+
+- 日期：2026-11-25
+- 设计依据：`docs/superpowers/specs/2026-11-25-agent-execution-runtime-design.md`
+- 状态：计划程序已确认；详细计划按依赖顺序逐阶段写入
+
+## 计划切分原则
+
+这份终态设计覆盖多个独立子系统，因此不写成单个巨型计划。每个子计划必须：
+
+- 独立编译、独立测试、独立提交。
+- 阶段出口删除该阶段的临时旧形状，不形成永久兼容层。
+- 只依赖前序计划已产出的精确契约。
+- 保留现有用户可见行为，除非该计划明确负责 session schema 或内部模型切换。
+
+## 子计划与依赖
+
+| 顺序 | 子计划 | 目标 | 依赖 | 计划文件 |
+|---|---|---|---|---|
+| 1 | Agent Kernel / Manifest / Registry | 建立纯 Dart kernel、manifest、capability cardinality、descriptor/definition/registry 校验 | 无 | `2026-11-25-agent-kernel-manifest-plan.md` |
+| 2 | Runtime Core / Seat State Machines | `AgentRuntime`、`SeatRuntime`、四个状态机、generation、生命周期与恢复 | 1 | 前序验收后创建 |
+| 3 | Protocol / Transport | ACP/TUI/headless protocol driver 与 local/SSH/WSL transport 正交 seam | 2 | 前序验收后创建 |
+| 4 | Launch / Resource / Apply | `LaunchIntent`、`ResourceSnapshot`、`ConfigPlan`、`ApplyPlan`、统一 applier | 1、2 | 前序验收后创建 |
+| 5 | Provider / Credential / Session Domains | 拆分 provider/auth/model/UI/session-home/trust/security 窄能力 | 1、4 | 前序验收后创建 |
+| 6 | Event / History Runtime | typed event plane、journal、projection、history reader、runtime-owned workers | 2、3 | 前序验收后创建 |
+| 7 | Package Closure / Composition | 11 个 agent descriptor 闭环、bundle 生成 descriptors、AppShell runtime assembler | 1–6 | 前序验收后创建 |
+| 8 | Legacy Deletion / Architecture Gates | 删除 legacy registry/facade/全局 hook/并行 transport map，完成全量门禁 | 7 | 前序验收后创建 |
+
+## 关键依赖规则
+
+- Plan 2 可以使用 Plan 1 的 kernel 类型，但不得复制一套身份或 registry。
+- Plan 3 的 protocol/transport 契约放入 `teampilot-agent-contracts`，不得写回 kernel。
+- Plan 4 的 `ConfigPlan` 是 agent 级逻辑计划；`ApplyPlan` 是工作面执行计划，两者不合并。
+- Plan 5 的 UI contribution 留在 Flutter UI 包，不进入 runtime 依赖闭包。
+- Plan 6 复用现有 durable journal/delivery 机制，不推倒重来。
+- Plan 7 之前不得删除 `CliToolRegistry`；Plan 7 的每个 agent 完成能力对等后才删除对应 legacy 装配。
+- Plan 8 是最终删除阶段，所有兼容 facade、fallback、no-op required port 必须归零。
+
+## 阶段出口标准
+
+每个子计划完成时必须提供：
+
+- package/app analyze 通过。
+- 定向测试摘要为 `All tests passed!`。
+- 架构门禁覆盖该阶段新增边界。
+- 工作树干净，提交信息可追溯到子计划。
+- 设计文档或架构文档同步更新。
+
+## 当前可执行入口
+
+先执行 Plan 1：`docs/superpowers/plans/2026-11-25-agent-kernel-manifest-plan.md`。
