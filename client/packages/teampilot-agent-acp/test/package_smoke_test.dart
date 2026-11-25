@@ -19,5 +19,19 @@ void main() {
     expect(config.sessionMeta, isEmpty);
     expect(config.authenticateMethodId, 'login');
     expect(config.requestTimeout, const Duration(seconds: 30));
+    expect(config.promptTimeout, isNull);
+  });
+
+  test('prompt timeout is opt-in and independent of request timeout', () {
+    const defaultConfig = AcpProtocolConfig();
+    const configured = AcpProtocolConfig(
+      requestTimeout: Duration(seconds: 45),
+      promptTimeout: Duration(seconds: 5),
+    );
+
+    expect(defaultConfig.promptTimeout, isNull);
+    expect(configured.promptTimeout, const Duration(seconds: 5));
+    expect(configured.requestTimeout, const Duration(seconds: 45));
+    expect(configured, isNot(defaultConfig));
   });
 }

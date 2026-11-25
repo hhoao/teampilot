@@ -229,6 +229,44 @@ void main() {
     expect(signals.whereType<TurnCompletedSignal>(), isEmpty);
   });
 
+  test('prompt uses promptTimeout instead of the handshake timeout', () async {
+    final agent = MockAgent();
+    _registerHandshake(agent);
+    agent.connection.onRequest(
+      'session/prompt',
+      (params) => Completer<Object?>().future,
+    );
+
+    final channel = PairByteChannel(agent.clientTransport);
+    final seat = await _attach(
+      channel,
+      config: const AcpProtocolConfig(
+        sessionCwd: '/work',
+        requestTimeout: Duration(seconds: 2),
+        promptTimeout: Duration(milliseconds: 20),
+      ),
+    );
+    final signals = <SeatSignal>[];
+    final sub = seat.signals.listen(signals.add);
+    addTearDown(() async {
+      await sub.cancel();
+      await seat.close();
+      await agent.close();
+    });
+    final failed = _next<TurnFailedSignal>(seat);
+
+    final result = await seat.submit(
+      const SeatSubmission(deliveryId: 'd1', text: 'long'),
+    );
+    final signal = await failed.timeout(const Duration(seconds: 1));
+
+    expect(result.status, SeatSubmissionStatus.submitted);
+    expect(signal.deliveryId, 'd1');
+    expect(signal.message, contains('Request "session/prompt" timed out'));
+    expect(signals.whereType<PromptAcknowledgedSignal>(), hasLength(1));
+    expect(signals.whereType<TurnStartedSignal>(), hasLength(1));
+  });
+
   test(
     'auth-required prompt error emits auth required and failed turn',
     () async {
@@ -283,12 +321,14 @@ Future<T> _next<T extends SeatSignal>(SeatChannel seat) {
   return future;
 }
 
-Future<SeatChannel> _attach(ByteChannel channel) =>
-    AcpProtocolDriver(const AcpProtocolConfig(sessionCwd: '/work')).attach(
-      channel,
-      const ProtocolSessionContext(
-        protocol: AgentProtocol.acp,
-        launchPlanDigest: 'digest',
-        securityPolicy: LaunchSecurityPolicy.ask,
-      ),
-    );
+Future<SeatChannel> _attach(
+  ByteChannel channel, {
+  AcpProtocolConfig config = const AcpProtocolConfig(sessionCwd: '/work'),
+}) => AcpProtocolDriver(config).attach(
+  channel,
+  const ProtocolSessionContext(
+    protocol: AgentProtocol.acp,
+    launchPlanDigest: 'digest',
+    securityPolicy: LaunchSecurityPolicy.ask,
+  ),
+);

@@ -17,6 +17,7 @@ final class AcpProtocolConfig extends Equatable {
     this.sessionMeta = const {},
     this.authenticateMethodId,
     this.requestTimeout = const Duration(seconds: 30),
+    this.promptTimeout,
   });
 
   final String clientName;
@@ -27,7 +28,13 @@ final class AcpProtocolConfig extends Equatable {
   final List<acpd.McpServer> mcpServers;
   final Map<String, Object?> sessionMeta;
   final String? authenticateMethodId;
+
+  /// Deadline for handshake and session requests only.
   final Duration requestTimeout;
+
+  /// Deadline for `session/prompt` only. Null means no prompt deadline; a
+  /// long-running turn must not inherit the short handshake timeout.
+  final Duration? promptTimeout;
 
   @override
   List<Object?> get props => [
@@ -40,5 +47,6 @@ final class AcpProtocolConfig extends Equatable {
     sessionMeta,
     authenticateMethodId,
     requestTimeout,
+    promptTimeout,
   ];
 }

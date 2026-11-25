@@ -90,7 +90,7 @@ final class AcpSeatChannel implements SeatChannel {
     }
     final handle = _connection.client.promptCancellable(
       acpd.PromptRequest.text(_sessionId, submission.text),
-      timeout: _config.requestTimeout,
+      timeout: _config.promptTimeout,
     );
     _promptHandles[submission.deliveryId] = handle;
     _activeDeliveryId = submission.deliveryId;
