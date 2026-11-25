@@ -58,7 +58,7 @@ client/test/services/cli/
 
 **Files:**
 - Modify: `client/packages/teampilot-agent-api/lib/src/agent_metadata.dart`
-- Create: `client/packages/teampilot-agent-api/test/agent_metadata_test.dart`
+- Modify: `client/packages/teampilot-agent-api/test/agent_metadata_test.dart`
 
 **Interfaces:**
 - Consumes: 现有 `AgentMetadata` 构造参数。
@@ -66,13 +66,28 @@ client/test/services/cli/
 
 - [ ] **Step 1: 写失败测试**
 
-创建 `client/packages/teampilot-agent-api/test/agent_metadata_test.dart`：
+把 `client/packages/teampilot-agent-api/test/agent_metadata_test.dart` 替换为（保留已有 presentation 测试，并新增值相等测试）：
 
 ```dart
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
+  test('metadata carries presentation keys', () {
+    const meta = AgentMetadata(
+      displayName: 'X',
+      icon: 'x.svg',
+      hookSupport: {},
+      providerPersistenceStrategy: 'default',
+      usageCategory: 'cli',
+      transport: {'pty'},
+      iconKey: 'x',
+      usageColor: 0xFF112233,
+    );
+    expect(meta.iconKey, 'x');
+    expect(meta.usageColor, 0xFF112233);
+  });
+
   test('equal metadata values compare and hash equally', () {
     const a = AgentMetadata(
       displayName: 'Fake',
@@ -216,7 +231,7 @@ Run:
 cd client/packages/teampilot-agent-api && dart analyze
 ```
 
-Expected: `No issues found!`。
+Expected: 无 error；允许既有 warning/info 基线。
 
 - [ ] **Step 5: 提交**
 
@@ -547,7 +562,7 @@ Run:
 cd client/packages/teampilot-agent-api && dart analyze
 ```
 
-Expected: `No issues found!`。
+Expected: 无 error；允许既有 warning/info 基线。
 
 - [ ] **Step 5: 提交**
 
@@ -1017,7 +1032,7 @@ Run:
 cd client/packages/teampilot-agent-api && dart analyze
 ```
 
-Expected: `No issues found!`。
+Expected: 无 error；允许既有 warning/info 基线。
 
 - [ ] **Step 7: 提交**
 
@@ -1241,7 +1256,7 @@ Run:
 cd client/packages/teampilot-agents/teampilot-agents-builder && dart analyze
 ```
 
-Expected: `No issues found!`。
+Expected: 无 error；允许既有 warning/info 基线。
 
 - [ ] **Step 5: 运行 bundle 测试**
 
@@ -1496,7 +1511,7 @@ Run:
 cd client/packages/teampilot-agent-api && dart analyze
 ```
 
-Expected: `No issues found!`。
+Expected: 无 error；允许既有 warning/info 基线。
 
 Run:
 
