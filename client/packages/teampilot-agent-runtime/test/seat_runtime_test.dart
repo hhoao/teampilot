@@ -216,6 +216,42 @@ void main() {
     expect(seat.snapshot.turn, TurnState.cancelled);
   });
 
+  for (final deliveryState in [
+    PromptDeliveryState.submitted,
+    PromptDeliveryState.acknowledged,
+  ]) {
+    test(
+      'cancel reaches channel for $deliveryState delivery while turn is idle',
+      () async {
+        final harness = _Harness();
+        final seat = harness.runtime();
+        await harness.start(seat);
+
+        final receiptFuture = seat.submitPrompt(_prompt('d1', 'hello'));
+        await Future<void>.delayed(Duration.zero);
+        if (deliveryState == PromptDeliveryState.acknowledged) {
+          harness.channel.emit(
+            const PromptAcknowledgedSignal(deliveryId: 'd1'),
+          );
+        }
+        final current = seat.snapshot.activeDelivery!;
+        expect(current.state, deliveryState);
+        expect(seat.snapshot.turn, TurnState.idle);
+
+        final cancel = seat.cancel(current);
+
+        expect(harness.channel.cancels.single.deliveryId, 'd1');
+        expect(seat.snapshot.turn, TurnState.cancelling);
+        harness.channel.emit(const TurnCancelledSignal(deliveryId: 'd1'));
+        await cancel;
+
+        final receipt = await receiptFuture;
+        expect(receipt.state, PromptDeliveryState.completed);
+        expect(seat.snapshot.turn, TurnState.cancelled);
+      },
+    );
+  }
+
   test('agent-initiated cancellation from running ends the turn', () async {
     final harness = _Harness();
     final seat = harness.runtime();

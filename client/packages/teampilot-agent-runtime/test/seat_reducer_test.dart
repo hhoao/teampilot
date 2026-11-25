@@ -52,6 +52,13 @@ void main() {
     expect(state, TurnState.idle);
   });
 
+  test('idle turn accepts a local cancel before delivery starts', () {
+    expect(
+      reduceTurn(TurnState.idle, TurnCancelRequested()),
+      TurnState.cancelling,
+    );
+  });
+
   test(
     'agent-initiated cancellation is valid from every active turn state',
     () {

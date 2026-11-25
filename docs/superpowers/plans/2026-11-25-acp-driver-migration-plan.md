@@ -1946,18 +1946,104 @@ void main() {
     expect((await completed.timeout(_testTimeout)).deliveryId, 'd1');
   });
 
-  test('cancel sends session/cancel and emits turn cancelled', () async {
+  test(
+    'a session update for another session does not start the turn',
+    () async {
+      final agent = MockAgent();
+      final responseGate = Completer<acpd.PromptResponse>();
+      final updateSent = Completer<void>();
+      final context = acpd.AgentContext(agent.connection);
+      _registerHandshake(agent);
+      agent.connection.onRequest('session/prompt', (params) async {
+        context.sessionUpdate(
+          sessionId: 'other-session',
+          update: acpd.AgentMessageChunk(
+            chunk: const acpd.ContentChunk(
+              content: acpd.TextContentBlock(text: 'other'),
+            ),
+          ),
+        );
+        if (!updateSent.isCompleted) updateSent.complete();
+        await responseGate.future;
+        return {'stopReason': 'end_turn'};
+      });
+
+      final channel = PairByteChannel(agent.clientTransport);
+      final seat = await _attach(channel);
+      final signals = <SeatSignal>[];
+      final sub = seat.signals.listen(signals.add);
+      addTearDown(() async {
+        await sub.cancel();
+        await seat.close();
+        await agent.close();
+      });
+      final acknowledged = _next<PromptAcknowledgedSignal>(seat);
+      final started = _next<TurnStartedSignal>(seat);
+      final completed = _next<TurnCompletedSignal>(seat);
+
+      await seat.submit(const SeatSubmission(deliveryId: 'd1', text: 'hello'));
+      await updateSent.future.timeout(_testTimeout);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(signals.whereType<PromptAcknowledgedSignal>(), isEmpty);
+      expect(signals.whereType<TurnStartedSignal>(), isEmpty);
+
+      responseGate.complete(
+        const acpd.PromptResponse(stopReason: acpd.StopReason.endTurn),
+      );
+      await completed.timeout(_testTimeout);
+      expect((await acknowledged.timeout(_testTimeout)).deliveryId, 'd1');
+      expect((await started.timeout(_testTimeout)).deliveryId, 'd1');
+    },
+  );
+
+  test(
+    'turn with no session update starts immediately before completion',
+    () async {
+      final agent = MockAgent();
+      _registerHandshake(agent);
+      agent.connection.onRequest('session/prompt', (params) async {
+        return {'stopReason': 'end_turn'};
+      });
+
+      final channel = PairByteChannel(agent.clientTransport);
+      final seat = await _attach(channel);
+      final signals = <SeatSignal>[];
+      final sub = seat.signals.listen(signals.add);
+      addTearDown(() async {
+        await sub.cancel();
+        await seat.close();
+        await agent.close();
+      });
+
+      final result = await seat.submit(
+        const SeatSubmission(deliveryId: 'd1', text: 'hello'),
+      );
+      await _next<TurnCompletedSignal>(seat).timeout(_testTimeout);
+
+      expect(result.status, SeatSubmissionStatus.submitted);
+      expect(signals.whereType<PromptAcknowledgedSignal>(), hasLength(1));
+      expect(signals.whereType<TurnStartedSignal>(), hasLength(1));
+      expect(signals.whereType<TurnCompletedSignal>(), hasLength(1));
+      expect(
+        signals.indexWhere((signal) => signal is PromptAcknowledgedSignal),
+        lessThan(signals.indexWhere((signal) => signal is TurnStartedSignal)),
+      );
+      expect(
+        signals.indexWhere((signal) => signal is TurnStartedSignal),
+        lessThan(signals.indexWhere((signal) => signal is TurnCompletedSignal)),
+      );
+    },
+  );
+
+  test('cancel before any update starts then cancels the turn', () async {
     final agent = MockAgent();
-    final gate = Completer<acpd.PromptResponse>();
+    final responseGate = Completer<acpd.PromptResponse>();
+    final promptReceived = Completer<void>();
     final cancels = <Object?>[];
-    agent.connection.onRequest('initialize', (params) async => {
-      'protocolVersion': 1,
-    });
-    agent.connection.onRequest('session/new', (params) async => {
-      'sessionId': 'acp-1',
-    });
+    _registerHandshake(agent);
     agent.connection.onRequest('session/prompt', (params) async {
-      await gate.future;
+      if (!promptReceived.isCompleted) promptReceived.complete();
+      await responseGate.future;
       return {'stopReason': 'end_turn'};
     });
     agent.connection.onNotification('session/cancel', (params) async {
@@ -1968,24 +2054,38 @@ void main() {
     final seat = await _attach(channel);
     final signals = <SeatSignal>[];
     final sub = seat.signals.listen(signals.add);
-    await Future<void>.delayed(Duration.zero);
+    addTearDown(() async {
+      await sub.cancel();
+      await seat.close();
+      await agent.close();
+    });
+    final acknowledged = _next<PromptAcknowledgedSignal>(seat);
+    final started = _next<TurnStartedSignal>(seat);
+    final cancelled = _next<TurnCancelledSignal>(seat);
 
     await seat.submit(const SeatSubmission(deliveryId: 'd1', text: 'long'));
-    await Future<void>.delayed(Duration.zero);
+    await promptReceived.future.timeout(_testTimeout);
     await seat.cancel(const SeatCancelRequest(deliveryId: 'd1'));
-    await Future<void>.delayed(Duration.zero);
 
+    await acknowledged.timeout(_testTimeout);
+    await started.timeout(_testTimeout);
+    expect((await cancelled.timeout(_testTimeout)).deliveryId, 'd1');
     expect(cancels, hasLength(1));
-    expect(signals.whereType<TurnCancelledSignal>().single.deliveryId, 'd1');
+    expect(
+      signals.indexWhere((signal) => signal is PromptAcknowledgedSignal),
+      lessThan(signals.indexWhere((signal) => signal is TurnStartedSignal)),
+    );
+    expect(
+      signals.indexWhere((signal) => signal is TurnStartedSignal),
+      lessThan(signals.indexWhere((signal) => signal is TurnCancelledSignal)),
+    );
 
-    gate.complete(
+    responseGate.complete(
       const acpd.PromptResponse(stopReason: acpd.StopReason.endTurn),
     );
-    await Future<void>.delayed(Duration.zero);
-
-    await sub.cancel();
-    await seat.close();
-    await agent.close();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(signals.whereType<TurnCancelledSignal>(), hasLength(1));
+    expect(signals.whereType<TurnCompletedSignal>(), isEmpty);
   });
 
   test('prompt uses promptTimeout instead of the handshake timeout', () async {
@@ -2026,38 +2126,37 @@ void main() {
     expect(signals.whereType<TurnStartedSignal>(), hasLength(1));
   });
 
-  test('auth-required prompt error emits auth required and failed turn',
-      () async {
-    final agent = MockAgent();
-    agent.connection.onRequest('initialize', (params) async => {
-      'protocolVersion': 1,
-    });
-    agent.connection.onRequest('session/new', (params) async => {
-      'sessionId': 'acp-1',
-    });
-    agent.connection.onRequest('session/prompt', (params) async {
-      throw acpd.RpcError.fromCode(acpd.ErrorCode.authRequired);
-    });
+  test(
+    'auth-required prompt error emits auth required and failed turn',
+    () async {
+      final agent = MockAgent();
+      _registerHandshake(agent);
+      agent.connection.onRequest('session/prompt', (params) async {
+        throw acpd.RpcError.fromCode(acpd.ErrorCode.authRequired);
+      });
 
-    final channel = PairByteChannel(agent.clientTransport);
-    final seat = await _attach(channel);
-    final signals = <SeatSignal>[];
-    final sub = seat.signals.listen(signals.add);
-    await Future<void>.delayed(Duration.zero);
+      final channel = PairByteChannel(agent.clientTransport);
+      final seat = await _attach(channel);
+      final signals = <SeatSignal>[];
+      final sub = seat.signals.listen(signals.add);
+      addTearDown(() async {
+        await sub.cancel();
+        await seat.close();
+        await agent.close();
+      });
 
-    await seat.submit(const SeatSubmission(deliveryId: 'd1', text: 'hi'));
-    await Future<void>.delayed(const Duration(milliseconds: 20));
+      await seat.submit(const SeatSubmission(deliveryId: 'd1', text: 'hi'));
+      await _next<TurnFailedSignal>(seat).timeout(_testTimeout);
 
-    expect(signals.whereType<AuthRequiredSignal>(), hasLength(1));
-    expect(
-      signals.whereType<TurnFailedSignal>().single.message,
-      contains('Authentication required'),
-    );
-
-    await sub.cancel();
-    await seat.close();
-    await agent.close();
-  });
+      expect(signals.whereType<AuthRequiredSignal>(), hasLength(1));
+      expect(
+        signals.whereType<TurnFailedSignal>().single.message,
+        contains('Authentication required'),
+      );
+      expect(signals.whereType<PromptAcknowledgedSignal>(), hasLength(1));
+      expect(signals.whereType<TurnStartedSignal>(), hasLength(1));
+    },
+  );
 }
 
 const _testTimeout = Duration(seconds: 2);
@@ -2084,15 +2183,14 @@ Future<T> _next<T extends SeatSignal>(SeatChannel seat) {
 Future<SeatChannel> _attach(
   ByteChannel channel, {
   AcpProtocolConfig config = const AcpProtocolConfig(sessionCwd: '/work'),
-}) =>
-    AcpProtocolDriver(config).attach(
-      channel,
-      const ProtocolSessionContext(
-        protocol: AgentProtocol.acp,
-        launchPlanDigest: 'digest',
-        securityPolicy: LaunchSecurityPolicy.ask,
-      ),
-    );
+}) => AcpProtocolDriver(config).attach(
+  channel,
+  const ProtocolSessionContext(
+    protocol: AgentProtocol.acp,
+    launchPlanDigest: 'digest',
+    securityPolicy: LaunchSecurityPolicy.ask,
+  ),
+);
 ```
 
 - [ ] **Step 2: 运行测试确认失败**
@@ -2111,7 +2209,7 @@ cd client/packages/teampilot-agent-acp && dart analyze
 cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-acp test/acp_protocol_driver_turn_test.dart
 ```
 
-Expected: analyze 0 issue；摘要 `All tests passed!`（4 个测试）。
+Expected: analyze 0 issue；摘要 `All tests passed!`（6 个测试：submit acceptance、other-session update、no-update terminal fallback、cancel-before-update、prompt timeout、auth-required）。
 
 - [ ] **Step 4: 提交**
 
@@ -2521,7 +2619,7 @@ cd client && dart run tool/run_tests.dart
 
 Expected: app analyze 退出码 0（允许既有 info/warning，0 error）；全量日志必须包含 `All tests passed!`，必须等待真实结束并读取摘要。本计划中全量 suite 只运行这一次，不 `--reuse`、不复跑。
 
-- [ ] **Step 5: 提交集成测试**
+- [ ] **Step 5: 提交组合测试**
 
 ```bash
 git status --short
@@ -2529,7 +2627,7 @@ git add client/packages/teampilot-agent-acp/test/acp_seat_composition_test.dart
 git commit -m "test(agent-acp): compose connector driver and seat runtime"
 ```
 
-Expected: `git status --short` 仅显示新增的集成测试文件；提交后工作树干净。
+Expected: `git status --short` 仅显示新增的组合测试文件；提交后工作树干净。
 
 - [ ] **Step 6: 更新 program index 与执行记录**
 
@@ -2550,7 +2648,7 @@ Expected: 工作树干净，Plan 5 可基于真实 commit 开始。
 
 **1. Spec/scope coverage**
 
-- §9 协议/传输正交：`AcpProtocolDriver` 只依赖 `ByteChannel` + `ProtocolSessionContext`（Task 5），无 AgentId/SSH/PTY/Flutter/ChatTab；`CompositeSeatConnector` 仍是唯一组合点（Task 8 集成测试）。
+- §9 协议/传输正交：`AcpProtocolDriver` 只依赖 `ByteChannel` + `ProtocolSessionContext`（Task 5），无 AgentId/SSH/PTY/Flutter/ChatTab；`CompositeSeatConnector` 仍是唯一组合点（Task 8 组合测试）。
 - §11.4 interaction：Task 2 定义统一模型；Task 5/7 将 ACP permission 映射为 interaction 并回写；Task 3 由 runtime 存储/清除。
 - §12 signal：ready、prompt ack、turn started/completed/cancelled/failed、auth-required、connection-lost、closed 均在 Task 5/6 实现并测试。
 - 范围决策 1（不切流量/不删旧 runtime）：所有任务不触碰 `client/lib/services/acp/**`。
@@ -2594,7 +2692,7 @@ Expected: 工作树干净，Plan 5 可基于真实 commit 开始。
 
 - 执行日期：2026-11-25（全量 suite 日志时间戳 19:11–19:21，同日）。
 - 执行根：`/home/hhoa/git/hhoa/teampilot/.codebuddy/worktrees/cli-agent-packages-1a`（隔离 worktree）。
-- 所有测试均通过 `cd client && dart run tool/run_tests.dart ...` wrapper 运行；未直接调用 `flutter test`。所有 driver/integration 夹具只用 `acpd_test` 的 `MockAgent` 与计划定义的 `PairByteChannel` 内存桥，无真实进程、socket、SSH。
+- 所有测试均通过 `cd client && dart run tool/run_tests.dart ...` wrapper 运行；未直接调用 `flutter test`。所有 driver/composition 夹具只用 `acpd_test` 的 `MockAgent` 与计划定义的 `PairByteChannel` 内存桥，无真实进程、socket、SSH。
 
 ### Task 1–8 提交 SHA
 
@@ -2619,7 +2717,7 @@ Expected: 工作树干净，Plan 5 可基于真实 commit 开始。
 |---|---|---|---|
 | contracts | `dart analyze`（`client/packages/teampilot-agent-contracts`） | 0 | `No issues found!` |
 | runtime | `dart analyze`（`client/packages/teampilot-agent-runtime`） | 0 | `No issues found!` |
-| acp | `dart format lib test` 后 `dart analyze`（`client/packages/teampilot-agent-acp`） | 0 | `No issues found!`；format 仅改动新增集成测试（13 files, 1 changed） |
+| acp | `dart format lib test` 后 `dart analyze`（`client/packages/teampilot-agent-acp`） | 0 | `No issues found!`；format 仅改动新增组合测试（13 files, 1 changed） |
 | app | `flutter analyze --no-fatal-infos --no-fatal-warnings`（`client`） | 0 | `528 issues found.`，全部为既有 info/warning，`error •` 计数为 0（已用 grep 复核）；本计划未触碰这些文件 |
 
 ### 测试真实摘要与测试数
@@ -2636,13 +2734,13 @@ Expected: 工作树干净，Plan 5 可基于真实 commit 开始。
 
 ### 抖动 / 复跑
 
-- 无抖动、无失败复跑：集成测试、三包测试、app 全量 suite 均首跑即 `All tests passed!`。
+- 无抖动、无失败复跑：组合测试、三包测试、app 全量 suite 均首跑即 `All tests passed!`。
 - 全量 suite 严格只运行一次；未加 `--reuse`，未因失败或噪声重跑。
 - `dart pub get` 的 `equatable` / `lints` 新版本提示属于 dependency 提示，不影响结果，未触发重试。
 
 ### 计划片段与已提交实现的对齐（controller resolution）
 
-- **Task 2 sealed-signal placement**：计划原片段把 `InteractionRequestedSignal` / `InteractionResolvedSignal` 写在 `seat_interaction.dart` 并反向 import `seat_signal.dart`。`SeatSignal` 是 `sealed class`，Dart 3 要求实现者同 library，故已提交实现（`1f0d42aac`）把两个 signal 放在 `seat_signal.dart` 末尾，`seat_signal.dart` import `seat_interaction.dart`；本文 Task 2 Step 3 与 File Structure 已按此对齐，集成测试直接消费 barrel 导出的 signal，不依赖定义位置。
+- **Task 2 sealed-signal placement**：计划原片段把 `InteractionRequestedSignal` / `InteractionResolvedSignal` 写在 `seat_interaction.dart` 并反向 import `seat_signal.dart`。`SeatSignal` 是 `sealed class`，Dart 3 要求实现者同 library，故已提交实现（`1f0d42aac`）把两个 signal 放在 `seat_signal.dart` 末尾，`seat_signal.dart` import `seat_interaction.dart`；本文 Task 2 Step 3 与 File Structure 已按此对齐，组合测试直接消费 barrel 导出的 signal，不依赖定义位置。
 - **Task 4 allowMalformed UTF-8**：计划原片段用裸 `utf8.decoder`；已提交实现（`e8908c5dd`）使用 `const Utf8Decoder(allowMalformed: true)`，畸形字节替换为 U+FFFD，避免坏帧触发流错误而被误判为连接丢失。本文 Global Constraints、Task 4 Produces/Step 3 已按此对齐。
 
 ### Task 5/6/7 夹具适配（均为测试侧，无产品代码弱化）
@@ -2664,7 +2762,7 @@ Expected: 工作树干净，Plan 5 可基于真实 commit 开始。
 
 ## Final-Review Amendment（2026-11-25）
 
-本节覆盖 whole-branch final review 的六项修正；它补充并优先于上方原始 `Execution Record` 中的旧测试数与旧文件名。复审基线为 `3edf41daf`，修复按发现项分别提交：
+本节覆盖 whole-branch final review 的六项修正及后续 pre-update cancel 修复；它补充并优先于上方原始 `Execution Record` 中的旧测试数与旧文件名。复审基线为 `3edf41daf`，修复按发现项分别提交：
 
 | 发现项 | 提交 | 最终行为 |
 |---|---|---|
@@ -2674,16 +2772,18 @@ Expected: 工作树干净，Plan 5 可基于真实 commit 开始。
 | 4 | `c91cad266` | `TurnCancelled` 允许从 `running`、`waitingInput`、`cancelling` 归约；runtime 在 agent 主动取消后结束 turn，不要求本地先 cancel。 |
 | 5 | `e1f08780c` | `acp_seat_integration_test.dart` 重命名为 `acp_seat_composition_test.dart`；它只用 `MockAgent` / `PairByteChannel` 做内存组合，不是真实 integration test。 |
 | 6 | 本文档 | Task 1/3/5/6/7 片段已同步最终 config、acceptance、permission cleanup 与 timeout 行为；Task 8 引用统一改为 composition。 |
+| 7（后续修复） | 本次修复 | `SeatRuntime.cancel` 在 turn 仍为 idle 时，允许取消 active 的 `submitted` / `acknowledged` delivery；pure reducer 接受 `idle + TurnCancelRequested -> cancelling`，并覆盖 receipt 转发、prompt 完成与 turn cancelled。 |
 
 ### 复审验证（未运行 app 全量 suite）
 
-- 定向回归先观察到预期 RED，再实现至 GREEN：permission cancel/failure/close；submit acceptance、other-session update、no-update terminal fallback、cancel-before-update；prompt timeout；runtime terminal interaction clear；agent cancellation from running/waitingInput。
+- 定向回归先观察到预期 RED，再实现至 GREEN：permission cancel/failure/close；submit acceptance、other-session update、no-update terminal fallback、cancel-before-update；prompt timeout；runtime terminal interaction clear；agent cancellation from running/waitingInput；runtime cancel for idle submitted/acknowledged delivery。
 - 三个包 `dart analyze`：contracts / runtime / acp 均为 `No issues found!`。
 - 三个包 format gate：`dart format --output=none --set-exit-if-changed lib test` 分别检查 22 / 18 / 13 个文件，0 changed。
 - 三个包完整 suite（全部经 `cd client && dart run tool/run_tests.dart --package ...` wrapper）：
   - contracts：`12 All tests passed!`
-  - runtime：`53 All tests passed!`
+  - runtime：`56 All tests passed!`
   - acp：`25 All tests passed!`
+- 后续 pre-update cancel 修复按要求只重跑 runtime / acp 两包的 analyze 与完整 suite；contracts 与 app 未重跑，app 全量 suite 仍未运行。
 - 按本次复审要求未运行 `client/` app 全量 suite，也未直接调用 `flutter test`；上方原始 app 全量结果仅保留为历史记录。
 - `SeatSignal` 仍为 sealed，interaction signals 仍与它同 library；三个包均保持纯 Dart，`client/lib/**` 无改动。
 
@@ -2694,4 +2794,4 @@ Expected: 工作树干净，Plan 5 可基于真实 commit 开始。
 - history / model / commands 的生产接线与 transcript persistence。
 - app 生产 ACP 流量切换、旧 `AcpSessionRuntime` 删除、Cursor ask/plan 扩展。
 
-完整修复报告写在 `.superpowers/sdd/2026-11-25-acp-driver-migration-plan/final-review-fix-report.md`。
+后续 pre-update cancel 修复报告写在 `.superpowers/sdd/2026-11-25-acp-driver-migration-plan/pre-update-cancel-fix-report.md`。

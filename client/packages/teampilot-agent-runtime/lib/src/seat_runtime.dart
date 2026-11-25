@@ -147,7 +147,7 @@ final class SeatRuntime {
 
   Future<void> cancel(PromptReceipt receipt) async {
     _assertReady();
-    if (!_isTurnCancellable() ||
+    if ((!_isTurnCancellable() && !_isPreTurnDeliveryActive()) ||
         receipt.state.isTerminal ||
         _activeDelivery?.deliveryId != receipt.deliveryId) {
       return;
@@ -427,6 +427,13 @@ final class SeatRuntime {
 
   bool _isTurnCancellable() =>
       _turn == TurnState.running || _turn == TurnState.waitingInput;
+
+  bool _isPreTurnDeliveryActive() {
+    final state = _activeDelivery?.state;
+    return _turn == TurnState.idle &&
+        (state == PromptDeliveryState.submitted ||
+            state == PromptDeliveryState.acknowledged);
+  }
 
   /// Terminal turn signals are a defensive backstop: drivers are expected to
   /// emit InteractionResolvedSignal, but a stale pending interaction must
