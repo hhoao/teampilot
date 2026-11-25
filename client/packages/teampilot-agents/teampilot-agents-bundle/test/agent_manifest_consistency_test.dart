@@ -7,38 +7,36 @@ const _apiPackage = 'teampilot_agent_api';
 void main() {
   final bundleDir = Directory.current.path;
 
-  test('generated registry registers every imported agent barrel', () {
+  test('generated factory creates every imported agent barrel', () {
     final generated = File(
       '$bundleDir/lib/register_all.g.dart',
     ).readAsStringSync();
-    expect(generated, contains('void registerAllAgents('));
-    expect(generated, contains('registry.defaultId = const common.AgentId('));
+    expect(generated, contains('List<api.AgentDefinition> createAgentDefinitions('));
+    expect(generated, contains('const common.AgentId builtInDefaultAgentId ='));
     expect(generated, isNot(contains('if (id ==')));
+    expect(generated, isNot(contains('registry.register(')));
 
-    // alias-agnostic: collect registered class names via aN.Xxx(context).
-    final registrations = RegExp(
-      r'registry\.register\(a\d+\.(\w+)\(context\)\);',
+    final creations = RegExp(
+      r'a\d+\.(\w+)\(context\),',
     ).allMatches(generated).map((m) => m.group(1)!).toList();
     expect(
-      registrations,
+      creations,
       isNotEmpty,
-      reason: 'generated file must register at least one agent',
+      reason: 'generated file must create at least one agent',
     );
     expect(
-      registrations.toSet().length,
-      registrations.length,
-      reason: 'each registered class must be unique',
+      creations.toSet().length,
+      creations.length,
+      reason: 'each created class must be unique',
     );
 
-    // Each agent barrel import (as aN) maps to exactly one registration.
-    // `\s+` tolerates dart format folding a long import across lines.
     final agentImports = RegExp(
       r"import 'package:(teampilot_agent_[a-z0-9_]+)/[^']+'\s+as a\d+;",
     ).allMatches(generated).where((m) => m.group(1) != _apiPackage).toList();
     expect(
       agentImports.length,
-      registrations.length,
-      reason: 'one register() per imported agent barrel',
+      creations.length,
+      reason: 'one definition per imported agent barrel',
     );
   });
 

@@ -13,23 +13,23 @@ import 'package:teampilot_agent_grok/teampilot_agent_grok.dart' as a7;
 import 'package:teampilot_agent_opencode/teampilot_agent_opencode.dart' as a8;
 import 'package:teampilot_agent_qoder/teampilot_agent_qoder.dart' as a9;
 import 'package:teampilot_agent_qoder_cn/teampilot_agent_qoder_cn.dart' as a10;
+const common.AgentId builtInDefaultAgentId = common.AgentId('claude');
 
-void registerAllAgents(api.AgentRegistry registry, api.AgentContext context) {
-  registry.defaultId = const common.AgentId('claude');
-  registry.register(a0.AntigravityAgentDefinition(context));
-  registry.register(a1.ClaudeAgentDefinition(context));
-  registry.register(a2.CodebuddyAgentDefinition(context));
-  registry.register(a3.CodexAgentDefinition(context));
-  registry.register(a4.CursorAgentDefinition(context));
-  registry.register(a5.FlashskyaiAgentDefinition(context));
-  registry.register(a6.GeminiAgentDefinition(context));
-  registry.register(a7.GrokAgentDefinition(context));
-  registry.register(a8.OpencodeAgentDefinition(context));
-  registry.register(a9.QoderAgentDefinition(context));
-  registry.register(a10.QodercnAgentDefinition(context));
-}
+List<api.AgentDefinition> createAgentDefinitions(api.AgentContext context) => [
+  a0.AntigravityAgentDefinition(context),
+  a1.ClaudeAgentDefinition(context),
+  a2.CodebuddyAgentDefinition(context),
+  a3.CodexAgentDefinition(context),
+  a4.CursorAgentDefinition(context),
+  a5.FlashskyaiAgentDefinition(context),
+  a6.GeminiAgentDefinition(context),
+  a7.GrokAgentDefinition(context),
+  a8.OpencodeAgentDefinition(context),
+  a9.QoderAgentDefinition(context),
+  a10.QodercnAgentDefinition(context),
+];
 
-/// Every agent identity registered by [registerAllAgents],
+/// Every agent identity emitted by [createAgentDefinitions],
 /// in id order. Usable before the registry is configured.
 const List<common.AgentId> builtInAgentIds = <common.AgentId>[
   common.AgentId('antigravity'),

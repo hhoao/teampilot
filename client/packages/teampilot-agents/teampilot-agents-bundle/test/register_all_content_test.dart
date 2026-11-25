@@ -31,29 +31,25 @@ const _expectedClasses = {
 };
 
 void main() {
-  // Static source assertion: no AgentContext / no import of the generated
-  // library. This proves the builder emitted every built-in identity.
   final generated = File('lib/register_all.g.dart').readAsStringSync();
-  final registerLines = generated
+  final definitionLines = generated
       .split('\n')
-      .where((line) => line.contains('registry.register('))
+      .where((line) => line.contains('(context),'))
       .toList();
 
-  test('registerAllAgents registers all 11 built-in identities (static)', () {
-    expect(
-      registerLines.length,
-      11,
-      reason: 'expected exactly 11 registry.register( lines',
-    );
+  test('createAgentDefinitions emits all 11 built-in definitions', () {
     expect(
       generated,
-      contains("registry.defaultId = const common.AgentId('claude');"),
+      contains('List<api.AgentDefinition> createAgentDefinitions('),
     );
+    expect(definitionLines, hasLength(11));
+    expect(
+      generated,
+      contains("const common.AgentId builtInDefaultAgentId = common.AgentId('claude');"),
+    );
+    expect(generated, isNot(contains('registry.register(')));
+
     for (final id in _builtInIds) {
-      // The generated file carries no literal id tokens (only the claude
-      // defaultId). Each identity appears as its barrel import plus its
-      // definition class in a register() line; qoder-cn is normalized to
-      // qoder_cn in the package name.
       final package = 'teampilot_agent_${id.replaceAll('-', '_')}';
       expect(
         generated,
@@ -62,16 +58,14 @@ void main() {
       );
       final className = _expectedClasses[id]!;
       expect(
-        registerLines.any((line) => line.contains('$className(context)')),
+        definitionLines.any((line) => line.contains('$className(context)')),
         isTrue,
-        reason: '$id ($className) is not registered',
+        reason: '$id ($className) is missing',
       );
     }
   });
 
-  test('builtInAgentIds lists every registered identity in id order', () {
-    // The const list is the pre-bootstrap enumeration source; it must stay in
-    // lockstep with the register() calls above.
+  test('builtInAgentIds lists every definition identity in id order', () {
     final idLines = generated
         .split('\n')
         .where((line) => line.trimLeft().startsWith("common.AgentId('"))
@@ -80,7 +74,8 @@ void main() {
       for (final line in idLines)
         RegExp(r"common\.AgentId\('([^']+)'\)").firstMatch(line)!.group(1)!,
     ];
+
     expect(ids, _builtInIds);
-    expect(registerLines.length, ids.length);
+    expect(definitionLines.length, ids.length);
   });
 }

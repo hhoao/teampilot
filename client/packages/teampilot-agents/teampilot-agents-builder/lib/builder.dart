@@ -128,19 +128,23 @@ final class _AgentAggregator extends Builder {
     }
     buffer
       ..writeln(
-        '\nvoid registerAllAgents(api.AgentRegistry registry, '
-        'api.AgentContext context) {',
+        "const common.AgentId builtInDefaultAgentId = "
+        "common.AgentId('$defaultId');",
       )
-      ..writeln("  registry.defaultId = const common.AgentId('$defaultId');");
+      ..writeln()
+      ..writeln(
+        'List<api.AgentDefinition> createAgentDefinitions('
+        'api.AgentContext context) => [',
+      );
     for (final f in found) {
       buffer.writeln(
-        '  registry.register(${aliasByUri[f.importUri]}.${f.className}(context));',
+        '  ${aliasByUri[f.importUri]}.${f.className}(context),',
       );
     }
     buffer
-      ..writeln('}')
+      ..writeln('];')
       ..writeln()
-      ..writeln('/// Every agent identity registered by [registerAllAgents],')
+      ..writeln('/// Every agent identity emitted by [createAgentDefinitions],')
       ..writeln('/// in id order. Usable before the registry is configured.')
       ..writeln(
         'const List<common.AgentId> builtInAgentIds = <common.AgentId>[',
