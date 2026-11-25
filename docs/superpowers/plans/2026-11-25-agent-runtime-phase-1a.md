@@ -969,7 +969,6 @@ final class AgentRegistry
           .where((entry) => entry.value.any((cap) => cap is T))
           .map((entry) => _definitions[entry.key]!);
 
-  @override
   Iterable<AgentDefinition> get all => _definitions.values;
 
   /// Transitional derivation until Phase 2 makes transport capability required.
@@ -980,7 +979,6 @@ final class AgentRegistry
   Iterable<T> providersOf<T>(AgentIdentityRef id) =>
       capabilitiesOf<T>(id.agentId);
 
-  @override
   AgentDefinition require(AgentId id) {
     final definition = tryGet(id);
     if (definition == null) {
