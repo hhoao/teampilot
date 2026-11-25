@@ -89,7 +89,7 @@ void main() {
   });
 
   test('equal metadata values compare and hash equally', () {
-    const a = AgentMetadata(
+    final a = AgentMetadata(
       displayName: 'Fake',
       icon: 'fake.svg',
       hookSupport: {'preToolUse': {'PreToolUse'}},
@@ -99,7 +99,7 @@ void main() {
       iconKey: 'fake',
       usageColor: 0xFF112233,
     );
-    const b = AgentMetadata(
+    final b = AgentMetadata(
       displayName: 'Fake',
       icon: 'fake.svg',
       hookSupport: {'preToolUse': {'PreToolUse'}},
