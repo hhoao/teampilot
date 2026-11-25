@@ -10,13 +10,13 @@ import 'capabilities/member_config_inspection_capability.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../terminal/terminal_transport_starter.dart';
 import '../../../l10n/l10n_extensions.dart';
+import '../../../widgets/app_provider/cli_effort_picker_field.dart';
 import '../../../services/cli/opencode/capabilities/provider.dart';
 import 'capabilities/cli_session_capability.dart';
 import 'capabilities/plugin_capability.dart';
 import 'capabilities/workspace_base_info_capability.dart';
 import 'cli_tool_registry.dart';
 import '../antigravity/capabilities/provider.dart';
-import '../qoder/capabilities/provider.dart';
 
 void registerBuiltInCliTools(
   CliToolRegistry registry, {
@@ -263,10 +263,49 @@ void registerBuiltInCliTools(
           configDirEnvKey: QoderFlavor.global.configDirEnvKey,
           useMachineAuthFallback: QoderFlavor.global.allowMachineAuthFallback,
         );
-  final qoderProviderHost = QoderProviderHost(
+  QoderProviderHost qoderHost(QoderFlavor flavor) => QoderProviderHost(
+    flavor: flavor,
     storage: homeStorage,
-    flavor: QoderFlavor.global,
+    formLabels: (context) {
+      final l10n = context.l10n;
+      return QoderFormLabels(
+        advancedOptionsLabel: l10n.appProvider.advancedOptions,
+        effortLabel: l10n.provider.effortLevel,
+        contextWindowLabel: l10n.qoder.contextWindow,
+        contextWindowHint: l10n.qoder.contextWindowHint,
+      );
+    },
+    effortFieldBuilder:
+        (
+          context, {
+          required value,
+          required model,
+          required provider,
+          required onChanged,
+        }) => CliEffortPickerField(
+          cli: flavor.cli,
+          value: value,
+          model: model,
+          provider: provider,
+          onChanged: onChanged,
+        ),
+    loginLabels: (context) {
+      final l10n = context.l10n;
+      return QoderLoginLabels(
+        title: l10n.qoder.credentialsLoginTitle,
+        intro: l10n.qoder.credentialsLoginIntro,
+        starting: l10n.qoder.credentialsLoginStarting,
+        failed: (error) => l10n.qoder.credentialsLoginFailed(error: error),
+        signedIn: l10n.qoder.credentialsSignedIn,
+        exited: l10n.qoder.credentialsLoginExited,
+        cancel: l10n.qoder.credentialsCancel,
+        relaunch: l10n.qoder.credentialsRelaunch,
+        done: l10n.qoder.credentialsDone,
+      );
+    },
+    starter: defaultTransportStarter,
   );
+  final qoderProviderHost = qoderHost(QoderFlavor.global);
   registry.register(QoderCliTool(flavor: QoderFlavor.global));
   registry.decorate(const AgentId('qoder'), [
     QoderProviderCapability(
@@ -294,10 +333,7 @@ void registerBuiltInCliTools(
           configDirEnvKey: QoderFlavor.cn.configDirEnvKey,
           useMachineAuthFallback: QoderFlavor.cn.allowMachineAuthFallback,
         );
-  final qoderCnProviderHost = QoderProviderHost(
-    storage: homeStorage,
-    flavor: QoderFlavor.cn,
-  );
+  final qoderCnProviderHost = qoderHost(QoderFlavor.cn);
   registry.register(QoderCliTool(flavor: QoderFlavor.cn));
   registry.decorate(const AgentId('qoder-cn'), [
     QoderProviderCapability(

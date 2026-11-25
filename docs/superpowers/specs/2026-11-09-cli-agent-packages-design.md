@@ -7290,6 +7290,7 @@ registry 直接注册 host；launch 链的 `capability<SessionHomeMaterializer>`
 | claude | app 目录删除；`ClaudeProviderHost` + `ClaudeSessionHomeMaterializer` 在包内 | 10 passed |
 | codex | app 目录删除；`CodexProviderHost` + `CodexSessionHomeMaterializer` 在包内 | 101 passed |
 | cursor | app 目录删除；`CursorProviderHost` + `CursorSessionHomeMaterializer` 在包内 | 7 passed |
+| qoder | app 目录删除；`QoderProviderHost`（三个 host 端口）在包内 | 105 passed |
 
 已落地端口：
 
@@ -7299,15 +7300,14 @@ registry 直接注册 host；launch 链的 `capability<SessionHomeMaterializer>`
 - `AgentHostHooks.catalogClaudeAllowEntries`（见 §89.92）
 - `AgentProviderCatalogHost.launchFactory`（见 §89.93）
 
-剩余 3 个 host 与阻塞：
+剩余 2 个 host 与阻塞：
 
 | CLI | 阻塞 | 下一步 |
 |---|---|---|
-| qoder | `ProviderFormSectionHost` + `CliEffortPickerField` | form builder 注入 |
 | opencode | `buildExtraSection` + 多处 `ConfigProfileDelegate` | form builder 注入 |
 | antigravity | 269 行；catalog / labels / starter | remote dialog 已迁，移 host |
 
-下一批固定入口：**qoder**。
+下一批固定入口：**opencode**。
 
 稳定基线：`flutter analyze` 0 error；全量 `12973 passed / 2 skipped`；工作树 clean。
 
@@ -7443,3 +7443,33 @@ materializer；claude 没有 `ProviderLoginHost`（登录是 credential action�
 - app `flutter analyze` 0 error。
 - `test/services/cli` **1512 passed**；`test/services/provider` **406 passed / 2 skipped**；
   cursor config profile 定向 **7 passed**。
+
+### 89.96 qoder provider host 移入包（2026-11-24）
+
+qoder 的 host 是**委派型**（`ProviderSessionHomeHost` + `ProviderLoginHost` +
+`ProviderFormSectionHost`），不是继承 capability，所以搬的是三个端口的实现。
+
+| 依赖 | 处理 |
+|---|---|
+| `ConfigProfileDelegate` | 改成 api `SessionHomeDelegate` |
+| `AppProviderRepository`（session-home 解析） | `AgentProviderCatalogHost.forLaunch`；显式 `catalog` 优先，空 catalog 回退 |
+| `homeStorageOf(context)`（登录） | 改用构造注入的 `AgentHomeStorage` |
+| `defaultTransportStarter`（登录） | 构造注入 `AgentTransportStarter` |
+| `l10n`（登录 + 表单） | 构造注入 `QoderLoginLabels Function(BuildContext)` / `QoderFormLabels Function(BuildContext)` |
+| `CliEffortPickerField`（表单） | 构造注入 `QoderEffortFieldBuilder`；widget 仍留在 app |
+| `ensureWorkDir` / `OverlayFilesystem.copyFilePrivate` | `SessionHomeDelegate.normalizeWork + fs.ensureDir`；新增 `AgentHostHooks.copyFilePrivate`（默认 dynamic 探测，staging overlay 保留 manifest `private` 标记，非 overlay 回退 `copyFile` + `restrictFile`） |
+| `appLogger` | `AgentLog.current` |
+
+结果：
+
+- `client/lib/services/cli/qoder/` 删除（目录内只有 provider.dart）；`built_in_cli_tools.dart`
+  用本地 `qoderHost(flavor)` 构造包内 host，global / cn 共用同一组 l10n 与 effort builder。
+- 包内新增 `qoder_provider_host.dart`；registry 仍把同一个 host 传给
+  `sessionHomeHost` / `loginHost` / `formSectionHost`。
+- 测试：4 个文件删旧 import；provider 解析用例显式注入 `AppProviderRepository`。
+
+验证：
+
+- app `flutter analyze` 0 error。
+- `test/services/cli` **1512 passed**；`test/services/provider` **406 passed / 2 skipped**；
+  qoder 定向 **105 passed**。

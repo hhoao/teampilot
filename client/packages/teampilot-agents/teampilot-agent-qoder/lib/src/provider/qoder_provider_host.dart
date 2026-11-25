@@ -1,22 +1,14 @@
 import 'package:flutter/widgets.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot_common/teampilot_common.dart';
-import '../../../../l10n/l10n_extensions.dart';
-import '../../../terminal/terminal_transport_starter.dart';
-import '../../../../widgets/app_provider/cli_effort_picker_field.dart';
 
-import '../../../../repositories/app_provider_repository.dart';
-import '../../../../utils/logging/logger_utils.dart';
-import '../../../../widgets/home_storage_scope.dart';
-import '../../../chat/launch/staging/manifest/work_plane_paths.dart';
-import '../../../io/filesystem.dart';
-import '../../../storage/home_storage.dart';
-import '../../registry/capabilities/provider_session_home.dart';
-import '../../registry/config_profile/config_profile_context.dart';
-
-
+import '../capabilities/defaults.dart';
+import '../qoder_flavor.dart';
+import '../widgets/qoder_login_dialog.dart';
+import '../widgets/qoder_provider_form_section.dart';
+import 'qoder_auth_store.dart';
+import 'qoder_provider.dart';
+import 'qoder_provider_settings_resolver.dart';
 
 int? _positiveInt(Object? raw) {
   final value = raw is num
@@ -25,6 +17,30 @@ int? _positiveInt(Object? raw) {
   return value == null || value <= 0 ? null : value;
 }
 
+/// App-supplied strings for the Qoder form section.
+final class QoderFormLabels {
+  const QoderFormLabels({
+    required this.advancedOptionsLabel,
+    required this.effortLabel,
+    required this.contextWindowLabel,
+    required this.contextWindowHint,
+  });
+
+  final String advancedOptionsLabel;
+  final String effortLabel;
+  final String contextWindowLabel;
+  final String contextWindowHint;
+}
+
+/// Builds the CLI reasoning-effort picker (app widget).
+typedef QoderEffortFieldBuilder = Widget Function(
+  BuildContext context, {
+  required String value,
+  required String model,
+  required AppProviderConfig provider,
+  required ValueChanged<String> onChanged,
+});
+
 /// Host side of the Qoder provider: per-session settings files and `.auth`
 /// seeding, the login terminal, and the effort/context-window form fields.
 final class QoderProviderHost
@@ -32,12 +48,55 @@ final class QoderProviderHost
         ProviderSessionHomeHost,
         ProviderLoginHost,
         ProviderFormSectionHost {
-  QoderProviderHost({required this.storage, required this.flavor});
-
-  final HomeStorage? storage;
+  QoderProviderHost({
+    required this.flavor,
+    this.storage,
+    this.catalog,
+    this.formLabels,
+    this.effortFieldBuilder,
+    this.loginLabels,
+    this.starter,
+  });
 
   /// Distribution identity (global vs CN binary/account store).
   final QoderFlavor flavor;
+
+  final AgentHomeStorage? storage;
+
+  /// Provider catalog injected at registry construction.
+  final AppProviderCatalog? catalog;
+
+  /// App-supplied form copy; null keeps the section hidden (pre-configure).
+  final QoderFormLabels Function(BuildContext context)? formLabels;
+
+  /// App-supplied effort picker; null keeps the section hidden.
+  final QoderEffortFieldBuilder? effortFieldBuilder;
+
+  /// App-supplied login copy + terminal transport.
+  final QoderLoginLabels Function(BuildContext context)? loginLabels;
+  final AgentTransportStarter? starter;
+
+  AppProviderCatalog _catalogFor(SessionHomePaths catalog) {
+    final injected = this.catalog;
+    if (injected != null) return injected;
+    final home = storage;
+    if (home != null) {
+      try {
+        return AgentProviderCatalogHost.forLaunch(
+          storage: home,
+          basePath: catalog.basePath,
+          fs: catalog.fs,
+        );
+      } on StateError {
+        // Bare bootstrap / tests that never installed the host factory.
+      }
+    }
+    AgentLog.current.warning(
+      'QoderProviderHost: no AppProviderCatalog; provider settings will be '
+      'skipped',
+    );
+    return const _EmptyAppProviderCatalog();
+  }
 
   // ---- ProviderFormSectionHost ----
   @override
@@ -45,9 +104,16 @@ final class QoderProviderHost
     BuildContext context,
     ProviderFormSectionProps props,
   ) {
+    final labels = formLabels;
+    final effortBuilder = effortFieldBuilder;
+    if (labels == null || effortBuilder == null) {
+      return const SizedBox.shrink();
+    }
+    final copy = labels(context);
+    final effort = props.extra[QoderFormExtraKeys.effort]?.toString() ?? '';
     return QoderProviderFormSection(
       flavor: flavor,
-      effort: props.extra[QoderFormExtraKeys.effort]?.toString() ?? '',
+      effort: effort,
       contextWindow:
           props.extra[QoderFormExtraKeys.contextWindow]?.toString() ?? '',
       defaultModel: props.defaultModel,
@@ -59,9 +125,9 @@ final class QoderProviderHost
         ...props.extra,
         QoderFormExtraKeys.contextWindow: value,
       }),
-      effortField: CliEffortPickerField(
-        cli: flavor.cli,
-        value: props.extra[QoderFormExtraKeys.effort]?.toString() ?? '',
+      effortField: effortBuilder(
+        context,
+        value: effort,
         model: props.defaultModel,
         provider: AppProviderConfig(
           id: '${flavor.cli.value}-form',
@@ -74,10 +140,10 @@ final class QoderProviderHost
           QoderFormExtraKeys.effort: value,
         }),
       ),
-      advancedOptionsLabel: context.l10n.appProvider.advancedOptions,
-      effortLabel: context.l10n.provider.effortLevel,
-      contextWindowLabel: context.l10n.qoder.contextWindow,
-      contextWindowHint: context.l10n.qoder.contextWindowHint,
+      advancedOptionsLabel: copy.advancedOptionsLabel,
+      effortLabel: copy.effortLabel,
+      contextWindowLabel: copy.contextWindowLabel,
+      contextWindowHint: copy.contextWindowHint,
     );
   }
 
@@ -88,42 +154,39 @@ final class QoderProviderHost
     required AppProviderConfig provider,
     required String executable,
   }) {
-    final storage = homeStorageOf(context);
+    final home = storage;
+    final labels = loginLabels;
+    final transport = starter;
+    if (home == null || labels == null || transport == null) {
+      throw StateError(
+        'QoderProviderHost requires storage/labels/starter for the login '
+        'dialog',
+      );
+    }
     final store = QoderAuthStore(
-      fs: storage.fs,
-      basePath: storage.paths.basePath,
-      pathContext: storage.fs.pathContext,
+      fs: home.fs,
+      basePath: home.paths.basePath,
+      pathContext: home.fs.pathContext,
       namespace: flavor.authNamespace,
       useMachineFallback: flavor.allowMachineAuthFallback,
     );
-    final l10n = context.l10n;
     return QoderLoginDialog(
       executable: executable,
       arguments: const ['login'],
       store: store,
       providerId: provider.id,
       configDirEnvKey: flavor.configDirEnvKey,
-      starter: defaultTransportStarter,
-      labels: QoderLoginLabels(
-        title: l10n.qoder.credentialsLoginTitle,
-        intro: l10n.qoder.credentialsLoginIntro,
-        starting: l10n.qoder.credentialsLoginStarting,
-        failed: (error) => l10n.qoder.credentialsLoginFailed(error: error),
-        signedIn: l10n.qoder.credentialsSignedIn,
-        exited: l10n.qoder.credentialsLoginExited,
-        cancel: l10n.qoder.credentialsCancel,
-        relaunch: l10n.qoder.credentialsRelaunch,
-        done: l10n.qoder.credentialsDone,
-      ),
+      starter: transport,
+      labels: labels(context),
     );
   }
 
-  // ---- Session-home materialization ----
+  // ---- ProviderSessionHomeHost ----
   @override
   Future<SessionHomeContribution> materializeSessionHome(
     SessionHomeContext ctx,
   ) async {
-    final delegate = ctx.paths as ConfigProfileDelegate;
+    final delegate = ctx.paths;
     final configDir = delegate.sessionToolDir(
       ctx.scope.workspaceId,
       ctx.scope.sessionId,
@@ -137,7 +200,7 @@ final class QoderProviderHost
     final providerId = provider?.id.trim() ?? ctx.member?.provider.trim() ?? '';
     final authStore = _authStore;
     if (authStore == null) {
-      AppLogger.instance.w(
+      AgentLog.current.warning(
         'qoder: auth store unavailable; session .auth not seeded '
         '(provider "$providerId")',
       );
@@ -154,7 +217,7 @@ final class QoderProviderHost
               sessionConfigDir: configDir,
             );
       if (!seeded) {
-        AppLogger.instance.w(
+        AgentLog.current.warning(
           'qoder: session .auth not seeded; the session will need a sign-in '
           '(provider "$providerId")',
         );
@@ -212,22 +275,22 @@ final class QoderProviderHost
   }) async {
     final source = await store.authSourceDir(providerId);
     if (source == null) return false;
-    final targetDir = (ctx.paths as ConfigProfileDelegate).joinWork(
-      configDir,
-      '.auth',
-    );
-    final fs = (ctx.paths as ConfigProfileDelegate).fs;
-    await ensureWorkDir(fs, targetDir);
+    final work = ctx.paths;
+    final targetDir = work.joinWork(configDir, '.auth');
+    final fs = work.fs;
+    await fs.ensureDir(work.normalizeWork(targetDir));
     for (final name in const [
       QoderAuthStore.userFileName,
       QoderAuthStore.machineIdFileName,
     ]) {
       final from = store.pathContext.join(source, name);
-      final to = (ctx.paths as ConfigProfileDelegate).joinWork(targetDir, name);
-      if (fs is OverlayFilesystem) {
-        // Staged into the tar with mode 0600.
-        await fs.copyFilePrivate(from, to);
-      } else {
+      final to = work.joinWork(targetDir, name);
+      final handled = await AgentHostHooks.copyFilePrivate(
+        fs: fs,
+        source: from,
+        destination: to,
+      );
+      if (!handled) {
         await fs.copyFile(from, to);
         store.restrictFile(to);
       }
@@ -238,14 +301,8 @@ final class QoderProviderHost
   Future<AppProviderConfig?> _resolveLaunchProvider(
     SessionHomeContext ctx,
   ) async {
-    final home = storage;
-    if (home == null) return null;
     final resolver = QoderProviderSettingsResolver(
-      catalog: AppProviderRepository(
-        basePath: (ctx.catalog as ConfigProfilePaths).basePath,
-        fs: (ctx.catalog as ConfigProfilePaths).fs,
-        storage: home,
-      ),
+      catalog: _catalogFor(ctx.catalog),
       cli: flavor.cli.agentId,
     );
     final team = ctx.team;
@@ -297,4 +354,22 @@ void _mergePermissionsDeny(
     ...denyTools,
   }.toList(growable: false);
   settings['permissions'] = permissions;
+}
+
+/// Safe empty catalog for bare bootstraps: no providers, nothing persisted.
+final class _EmptyAppProviderCatalog implements AppProviderCatalog {
+  const _EmptyAppProviderCatalog();
+
+  @override
+  Future<List<AppProviderConfig>> loadProviders(AgentId cli) async => const [];
+
+  @override
+  Future<AppProviderConfig?> findById(AgentId cli, String providerId) async =>
+      null;
+
+  @override
+  Future<void> saveProviders(
+    AgentId cli,
+    List<AppProviderConfig> providers,
+  ) async {}
 }

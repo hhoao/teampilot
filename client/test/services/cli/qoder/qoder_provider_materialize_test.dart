@@ -9,9 +9,9 @@ import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/launch_manifest.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/manifest_filesystem.dart';
-import 'package:teampilot/services/cli/qoder/capabilities/provider.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
+import 'package:teampilot/repositories/app_provider_repository.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/cli/registry/capabilities/provider_session_home.dart';
@@ -282,6 +282,11 @@ void main() {
     final capability = QoderProviderHost(
       storage: storage,
       flavor: QoderFlavor.global,
+      catalog: AppProviderRepository(
+        basePath: base.path,
+        fs: fs,
+        storage: storage,
+      ),
     );
 
     // Catalog row chosen by the member binding: no member model, so the
@@ -379,6 +384,11 @@ void main() {
       final capability = QoderProviderHost(
         storage: storage,
         flavor: QoderFlavor.global,
+        catalog: AppProviderRepository(
+          basePath: base.path,
+          fs: catalogFs,
+          storage: storage,
+        ),
       );
 
       await catalogFs.ensureDir(p.join(base.path, 'providers', 'qoder'));

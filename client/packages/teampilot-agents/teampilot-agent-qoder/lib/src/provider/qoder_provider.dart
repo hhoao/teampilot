@@ -46,7 +46,8 @@ final class _QoderCatalogSource implements ModelCatalogSource {
 ///
 /// Host-dependent provisioning (settings files, login terminal, form fields)
 /// is delegated through [ProviderSessionHomeHost] / [ProviderLoginHost] /
-/// [ProviderFormSectionHost].
+/// [ProviderFormSectionHost]; [QoderProviderHost] implements all three in this
+/// package.
 final class QoderProviderCapability extends CatalogModelCapability
     with PassthroughProviderFormDefaults
     implements

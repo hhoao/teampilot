@@ -109,6 +109,27 @@ abstract final class AgentHostHooks {
     required List<String> directories,
   })?
   workspaceTrust;
+
+  /// Copies [source] to [destination] preserving private (0600) staging mode
+  /// when the backend supports it.
+  ///
+  /// Returns false when the backend has no private-copy path; callers then do
+  /// a plain copy plus their own mode restriction. The default probes the
+  /// backend dynamically (same fallback as `agentLstat`), so staging overlay
+  /// filesystems keep their manifest `private` flag without extra wiring.
+  static Future<bool> Function({
+    required AgentWritableFileSystem fs,
+    required String source,
+    required String destination,
+  })
+  copyFilePrivate = ({required fs, required source, required destination}) async {
+    try {
+      await (fs as dynamic).copyFilePrivate(source, destination);
+      return true;
+    } on NoSuchMethodError {
+      return false;
+    }
+  };
 }
 
 /// Logger that drops everything; the default before the host installs one.
