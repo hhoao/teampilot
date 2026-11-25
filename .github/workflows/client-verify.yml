@@ -135,9 +135,16 @@ jobs:
       - name: Check agent registry is up to date
         run: git diff --exit-code -- packages/teampilot-agents/teampilot-agents-bundle/lib/register_all.g.dart
 
+      - name: Agent kernel analyze
+        working-directory: client/packages/teampilot-agent-kernel
+        run: |
+          dart pub get
+          dart analyze
+
       - name: Agent package tests
         run: |
           dart run tool/run_tests.dart --package packages/teampilot-common
+          dart run tool/run_tests.dart --package packages/teampilot-agent-kernel
           dart run tool/run_tests.dart --package packages/teampilot-agent-api
           dart run tool/run_tests.dart --package packages/teampilot-agents/teampilot-agent-claude
           dart run tool/run_tests.dart --package packages/teampilot-agents/teampilot-agents-bundle
