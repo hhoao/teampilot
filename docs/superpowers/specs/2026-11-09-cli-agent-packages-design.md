@@ -7531,3 +7531,6 @@ antigravity 的 host 是委派型（`ProviderSessionHomeHost` + `ProviderLoginHo
 - app `flutter analyze` 0 error。
 - `test/services/cli` **1512 passed**；`test/services/provider` **406 passed / 2 skipped**；
   antigravity 定向 **112 passed**。
+
+> 后续（host 删除完成后）：`services/cli/` 的清理与 legacy registry 退役路线见
+> `docs/superpowers/plans/2026-11-25-cli-service-refactor.md`。
