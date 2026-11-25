@@ -192,6 +192,60 @@ void main() {
     expect(seat.snapshot.connection, ConnectionState.up);
     expect(seat.snapshot.generation, 3);
   });
+
+  test('cancel moves turn to cancelling then cancelled', () async {
+    final harness = _Harness();
+    final seat = harness.runtime();
+    await harness.start(seat);
+    final receipt = seat.submitPrompt(_prompt('d1', 'hello'));
+    await Future<void>.delayed(Duration.zero);
+    harness.channel.emit(const TurnStartedSignal(deliveryId: 'd1'));
+
+    final current = seat.snapshot.activeDelivery!;
+    final cancel = seat.cancel(current);
+    expect(seat.snapshot.turn, TurnState.cancelling);
+    harness.channel.emit(const TurnCancelledSignal(deliveryId: 'd1'));
+    await cancel;
+    await receipt;
+
+    expect(seat.snapshot.turn, TurnState.cancelled);
+  });
+
+  test('auth needs user action ends the seat', () async {
+    final harness = _Harness();
+    harness.recovery.outcome = SeatRecoveryOutcome.needsUserAction;
+    final seat = harness.runtime();
+    await harness.start(seat);
+
+    harness.channel.emit(const AuthRequiredSignal(message: 'login'));
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+
+    expect(seat.snapshot.lifecycle, SeatLifecycleState.ended);
+  });
+
+  test('auth recovery failure marks the seat failed', () async {
+    final harness = _Harness();
+    harness.recovery.outcome = SeatRecoveryOutcome.failed;
+    final seat = harness.runtime();
+    await harness.start(seat);
+
+    harness.channel.emit(const AuthRequiredSignal(message: 'login'));
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+
+    expect(seat.snapshot.lifecycle, SeatLifecycleState.failed);
+  });
+
+  test('dispose closes channel and releases snapshot stream', () async {
+    final harness = _Harness();
+    final seat = harness.runtime();
+    await harness.start(seat);
+
+    await seat.dispose();
+
+    expect(seat.snapshot.lifecycle, SeatLifecycleState.disposed);
+    expect(harness.channel.closeCalls, 1);
+    await expectLater(seat.snapshots, emitsDone);
+  });
 }
 
 PromptRequest _prompt(String id, String text) => PromptRequest(
@@ -281,6 +335,7 @@ final class _FakeChannel implements SeatChannel {
   final controller = StreamController<SeatSignal>.broadcast(sync: true);
   final submissions = <SeatSubmission>[];
   bool closed = false;
+  int closeCalls = 0;
 
   @override
   Stream<SeatSignal> get signals => controller.stream;
@@ -300,11 +355,15 @@ final class _FakeChannel implements SeatChannel {
   Future<void> respond(SeatInteractionResponse response) async {}
 
   @override
-  Future<void> close() async => closed = true;
+  Future<void> close() async {
+    closeCalls++;
+    closed = true;
+  }
 }
 
 final class _FakeRecovery implements SeatRecoveryHandler {
   final calls = <String>[];
+  SeatRecoveryOutcome outcome = SeatRecoveryOutcome.recovered;
 
   @override
   Future<SeatRecoveryOutcome> recover({
@@ -313,7 +372,7 @@ final class _FakeRecovery implements SeatRecoveryHandler {
     required String reason,
   }) async {
     calls.add(reason);
-    return SeatRecoveryOutcome.recovered;
+    return outcome;
   }
 }
 
