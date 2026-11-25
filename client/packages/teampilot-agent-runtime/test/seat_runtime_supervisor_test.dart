@@ -17,7 +17,18 @@ void main() {
     await supervisor.dispose();
   });
 
-  test('closeSession closes every member seat', () async {
+  test('close disposes the seat and removes it from the supervisor', () async {
+    final supervisor = _supervisor();
+    final seat = supervisor.open(_binding, _seat);
+
+    await supervisor.close(_seat);
+
+    expect(seat.snapshot.lifecycle, SeatLifecycleState.disposed);
+    expect(supervisor.get(_seat), isNull);
+    await supervisor.dispose();
+  });
+
+  test('closeSession disposes every member seat', () async {
     final supervisor = _supervisor();
     final a = supervisor.open(
       _binding,
@@ -30,12 +41,64 @@ void main() {
 
     await supervisor.closeSession('s');
 
-    expect(a.snapshot.lifecycle, SeatLifecycleState.ended);
-    expect(b.snapshot.lifecycle, SeatLifecycleState.ended);
+    expect(a.snapshot.lifecycle, SeatLifecycleState.disposed);
+    expect(b.snapshot.lifecycle, SeatLifecycleState.disposed);
     expect(
       supervisor.get(const SeatRef(sessionId: 's', memberId: 'a')),
       isNull,
     );
+    await supervisor.dispose();
+  });
+
+  test('open rejects a different binding for an existing seat', () {
+    final supervisor = _supervisor();
+    final first = supervisor.open(_binding, _seat);
+    final different = SeatBinding(
+      agentId: _binding.agentId,
+      environment: _binding.environment,
+      workTarget: _binding.workTarget,
+      protocol: _binding.protocol,
+      transport: _binding.transport,
+      launchPlanDigest: 'other-digest',
+      securityPolicy: _binding.securityPolicy,
+    );
+
+    expect(
+      () => supervisor.open(different, _seat),
+      throwsA(
+        isA<StateError>().having(
+          (error) => error.message,
+          'message',
+          contains('different binding'),
+        ),
+      ),
+    );
+    expect(supervisor.get(_seat), same(first));
+  });
+
+  test('replacement dispose errors are logged', () async {
+    final connector = _ThrowingCloseConnector();
+    final logger = _RecordingLogger();
+    final supervisor = SeatRuntimeSupervisor(
+      connector: connector,
+      recovery: _FakeRecovery(),
+      logger: logger,
+      idGenerator: _IdGenerator().call,
+    );
+    final first = supervisor.open(_binding, _seat);
+    await first.start();
+
+    // End without closing the channel, so replacing the seat must dispose it
+    // and the channel close (which fails) must be reported through the logger.
+    connector.channel.controller.add(const SeatClosedSignal());
+    await Future<void>.delayed(Duration.zero);
+
+    final second = supervisor.open(_binding, _seat);
+    expect(second, isNot(same(first)));
+    await Future<void>.delayed(Duration.zero);
+
+    expect(logger.errors, hasLength(1));
+    expect(logger.errors.single, contains('dispose'));
     await supervisor.dispose();
   });
 }
@@ -99,6 +162,51 @@ final class _FakeRecovery implements SeatRecoveryHandler {
 final class _FakeLogger implements AgentRuntimeLogger {
   @override
   void error(String message, {Object? error, StackTrace? stackTrace}) {}
+
+  @override
+  void warning(String message, {Object? error, StackTrace? stackTrace}) {}
+}
+
+final class _ThrowingCloseConnector implements SeatConnector {
+  final channel = _ThrowingCloseChannel();
+
+  @override
+  Future<SeatChannel> connect(SeatBinding binding) async => channel;
+}
+
+final class _ThrowingCloseChannel implements SeatChannel {
+  final controller = StreamController<SeatSignal>.broadcast();
+  bool _failNextClose = true;
+
+  @override
+  Stream<SeatSignal> get signals => controller.stream;
+
+  @override
+  Future<SeatSubmissionResult> submit(SeatSubmission submission) async =>
+      const SeatSubmissionResult(status: SeatSubmissionStatus.submitted);
+
+  @override
+  Future<void> cancel(SeatCancelRequest request) async {}
+
+  @override
+  Future<void> respond(SeatInteractionResponse response) async {}
+
+  @override
+  Future<void> close() async {
+    if (_failNextClose) {
+      _failNextClose = false;
+      throw StateError('channel close failed');
+    }
+  }
+}
+
+final class _RecordingLogger implements AgentRuntimeLogger {
+  final errors = <String>[];
+
+  @override
+  void error(String message, {Object? error, StackTrace? stackTrace}) {
+    errors.add(message);
+  }
 
   @override
   void warning(String message, {Object? error, StackTrace? stackTrace}) {}
