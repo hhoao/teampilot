@@ -6,9 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
-import 'package:teampilot/services/cli/antigravity/capabilities/provider.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
+import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 
 import '../../../support/in_memory_filesystem.dart';
@@ -323,7 +323,14 @@ gemini-3.8-flash-medium  Gemini 3.8 Flash (Medium)
         appSessionId: 'session-1',
         cliTeamName: 'session-1',
       );
-      return AntigravityProviderHost(storage: storage).materializeSessionHome(
+      return AntigravityProviderHost(
+        storage: storage,
+        catalog: AppProviderRepository(
+          basePath: base.path,
+          fs: catalogFs,
+          storage: storage,
+        ),
+      ).materializeSessionHome(
         sessionHomeContextFromLaunch(
           ConfigProfileLaunchContext(
             workspaceId: 'workspace-1',

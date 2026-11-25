@@ -35,7 +35,8 @@ final class _AntigravityCatalogSource implements ModelCatalogSource {
 /// (`GEMINI_API_KEY`) through [SessionHomeContribution.environment].
 ///
 /// Host-dependent provisioning (settings files, login terminal) is delegated
-/// through [ProviderSessionHomeHost] / [ProviderLoginHost].
+/// through [ProviderSessionHomeHost] / [ProviderLoginHost];
+/// [AntigravityProviderHost] implements both in this package.
 final class AntigravityProviderCapability extends CatalogModelCapability
     with PassthroughProviderFormDefaults
     implements

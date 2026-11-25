@@ -7292,6 +7292,7 @@ registry 直接注册 host；launch 链的 `capability<SessionHomeMaterializer>`
 | cursor | app 目录删除；`CursorProviderHost` + `CursorSessionHomeMaterializer` 在包内 | 7 passed |
 | qoder | app 目录删除；`QoderProviderHost`（三个 host 端口）在包内 | 105 passed |
 | opencode | app 目录删除；`OpencodeProviderHost` + materializer 在包内 | 126 passed |
+| antigravity | `provider.dart` 删除；`AntigravityProviderHost` 在包内，SSH 接线留 app | 112 passed |
 
 已落地端口：
 
@@ -7301,13 +7302,11 @@ registry 直接注册 host；launch 链的 `capability<SessionHomeMaterializer>`
 - `AgentHostHooks.catalogClaudeAllowEntries`（见 §89.92）
 - `AgentProviderCatalogHost.launchFactory`（见 §89.93）
 
-剩余 1 个 host 与阻塞：
+剩余 0 个 host：§89.91 的删除清单全部完成。`client/lib/services/cli/<cli>/capabilities/provider.dart`
+不再存在；仅 antigravity 保留一个 app 文件
+`remote_login_builder.dart`（SSH profile / session 接线，不是 host）。
 
-| CLI | 阻塞 | 下一步 |
-|---|---|---|
-| antigravity | 269 行；catalog / labels / starter | remote dialog 已迁，移 host |
-
-下一批固定入口：**antigravity**。
+下一批：无（转入其它 provider 层任务）。
 
 稳定基线：`flutter analyze` 0 error；全量 `12973 passed / 2 skipped`；工作树 clean。
 
@@ -7502,3 +7501,31 @@ qoder 的 host 是**委派型**（`ProviderSessionHomeHost` + `ProviderLoginHost
 - app `flutter analyze` 0 error。
 - `test/services/cli` **1512 passed**；`test/services/provider` **406 passed / 2 skipped**；
   opencode 定向（cli/opencode + config_profile 5 个 + provider/opencode）**126 passed**。
+
+### 89.98 antigravity provider host 移入包（2026-11-24）
+
+antigravity 的 host 是委派型（`ProviderSessionHomeHost` + `ProviderLoginHost`），
+远程登录 dialog 已在 §89.88 进包；本批把 host 本体移包，SSH 接线留在 app。
+
+| 依赖 | 处理 |
+|---|---|
+| `ConfigProfileDelegate` | 改成 api `SessionHomeDelegate` |
+| `AppProviderRepository` | `AgentProviderCatalogHost.forLaunch`；显式 `catalog` 优先 |
+| `homeStorageOf(context)` | 构造注入 `AgentHomeStorage` |
+| `defaultTransportStarter` | 构造注入 `AgentTransportStarter` |
+| `l10n` | 构造注入 `AntigravityLoginLabels Function(BuildContext)` |
+| 远程登录（`remoteSshProfileFromContext` / `SshClientFactory` / `SshMemberSession` / `AgentSshSessionAdapter` / `DefaultRemoteCliLocator`） | 新增回调 `AntigravityRemoteLoginBuilder`：app 的 `remote_login_builder.dart` 解析 profile 并返回 `AntigravityRemoteLoginDialog`；返回 null 时 host 用本地 dialog |
+
+结果：
+
+- `client/lib/services/cli/antigravity/capabilities/provider.dart` 删除；目录中仅留
+  `remote_login_builder.dart`（app SSH 装配）。
+- 包内新增 `antigravity_provider_host.dart`（含 settings merge / auth env /
+  provider 解析）；`_mergeJson`/`_deepMerge` 一并进包。
+- `built_in_cli_tools.dart` 构造包 host 并传入 labels / starter / remoteLogin。
+
+验证：
+
+- app `flutter analyze` 0 error。
+- `test/services/cli` **1512 passed**；`test/services/provider` **406 passed / 2 skipped**；
+  antigravity 定向 **112 passed**。

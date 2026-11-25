@@ -15,7 +15,7 @@ import 'capabilities/cli_session_capability.dart';
 import 'capabilities/plugin_capability.dart';
 import 'capabilities/workspace_base_info_capability.dart';
 import 'cli_tool_registry.dart';
-import '../antigravity/capabilities/provider.dart';
+import '../antigravity/remote_login_builder.dart';
 
 void registerBuiltInCliTools(
   CliToolRegistry registry, {
@@ -250,7 +250,26 @@ void registerBuiltInCliTools(
   final antigravityModelsService = homeStorage == null
       ? null
       : AntigravityModelsService(storage: homeStorage);
-  final antigravityProviderHost = AntigravityProviderHost(storage: homeStorage);
+  final antigravityProviderHost = AntigravityProviderHost(
+    storage: homeStorage,
+    labels: (context) {
+      final l10n = context.l10n;
+      return AntigravityLoginLabels(
+        title: l10n.antigravity.credentialsLoginTitle,
+        intro: l10n.antigravity.credentialsLoginIntro,
+        starting: l10n.antigravity.credentialsLoginStarting,
+        failed: (error) =>
+            l10n.antigravity.credentialsLoginFailed(error: error),
+        exited: l10n.antigravity.credentialsLoginExited,
+        verifyFailed: l10n.antigravity.credentialsLoginVerifyFailed,
+        cancel: l10n.antigravity.credentialsCancel,
+        done: l10n.antigravity.credentialsDone,
+        retry: l10n.antigravity.credentialsRetry,
+      );
+    },
+    starter: defaultTransportStarter,
+    remoteLogin: buildAntigravityRemoteLogin,
+  );
   registry.register(const AntigravityCliTool());
   registry.decorate(const AgentId('antigravity'), [
     AntigravityProviderCapability(

@@ -1,38 +1,75 @@
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
-import 'package:provider/provider.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../remote_cli_locator.dart';
-import '../../../ssh/ssh_member_session.dart';
-import '../../../ssh/agent_ssh_session_adapter.dart';
-import '../../../../l10n/l10n_extensions.dart';
-import '../../../terminal/terminal_transport_starter.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_common/agent_id.dart';
 
-import '../../../../widgets/home_storage_scope.dart';
-import '../../../io/filesystem.dart';
-import '../../../provider/provider_catalog_access.dart';
-import '../../../remote/remote_profile_context.dart';
-import '../../../ssh/ssh_client_factory.dart';
-import '../../../storage/home_storage.dart';
-import '../../registry/capabilities/provider_session_home.dart';
-import '../../registry/config_profile/config_profile_context.dart';
-import '../../../terminal/terminal_transport_starter.dart';
+import '../widgets/antigravity_login_dialog.dart';
+import 'antigravity_auth_mode.dart';
+import 'antigravity_model_catalog.dart';
+import 'antigravity_provider.dart';
+import 'antigravity_provider_settings_resolver.dart';
 
+/// Builds the SSH login dialog when the work plane is remote; returns null for
+/// a local seat (the host then builds [AntigravityLoginDialog] itself).
+typedef AntigravityRemoteLoginBuilder = Widget? Function(
+  BuildContext context, {
+  required AppProviderConfig provider,
+  required String executable,
+  required AntigravityLoginLabels labels,
+});
 
 /// Host side of the Antigravity provider: per-session settings files under the
 /// isolated `HOME`, and the `agy` login terminal (local or SSH).
 final class AntigravityProviderHost
     implements ProviderSessionHomeHost, ProviderLoginHost {
-  AntigravityProviderHost({required this.storage});
+  AntigravityProviderHost({
+    this.storage,
+    this.catalog,
+    this.labels,
+    this.starter,
+    this.remoteLogin,
+  });
 
   /// Home control-plane storage injected at registry construction; required to
-  /// read the provider catalog and to host the login terminal.
-  final HomeStorage? storage;
+  /// read the provider catalog and to host the local login terminal.
+  final AgentHomeStorage? storage;
+
+  /// Provider catalog injected at registry construction.
+  final AppProviderCatalog? catalog;
+
+  /// App-supplied login copy.
+  final AntigravityLoginLabels Function(BuildContext context)? labels;
+
+  /// App-supplied local login transport.
+  final AgentTransportStarter? starter;
+
+  /// App SSH wiring for a remote work plane (null = local only).
+  final AntigravityRemoteLoginBuilder? remoteLogin;
 
   static const _modelProviderApiKey = 'gemini';
+
+  AppProviderCatalog _catalogFor(SessionHomePaths catalog) {
+    final injected = this.catalog;
+    if (injected != null) return injected;
+    final home = storage;
+    if (home != null) {
+      try {
+        return AgentProviderCatalogHost.forLaunch(
+          storage: home,
+          basePath: catalog.basePath,
+          fs: catalog.fs,
+        );
+      } on StateError {
+        // Bare bootstrap / tests that never installed the host factory.
+      }
+    }
+    AgentLog.current.warning(
+      'AntigravityProviderHost: no AppProviderCatalog; provider settings will '
+      'be skipped',
+    );
+    return const _EmptyAppProviderCatalog();
+  }
 
   @override
   Widget buildLoginDialog(
@@ -40,67 +77,42 @@ final class AntigravityProviderHost
     required AppProviderConfig provider,
     required String executable,
   }) {
-    final profile = remoteSshProfileFromContext(context);
-    if (profile != null) {
-      final factory = context.read<SshClientFactory>();
-      final l10n = context.l10n;
-      return AntigravityRemoteLoginDialog(
-        provider: provider,
-        executable: executable,
-        profile: profile,
-        openSession: (SshProfile target) async => AgentSshSessionAdapter(
-          await SshMemberSession.open(factory, target),
-        ),
-        locateExecutable: (session) =>
-            const DefaultRemoteCliLocator('agy').locate((command) async {
-              final result = await session.runWithResult(command);
-              return SshCommandResult(
-                exitCode: result.exitCode ?? 1,
-                stdout: utf8.decode(result.stdout, allowMalformed: true),
-                stderr: utf8.decode(result.stderr, allowMalformed: true),
-              );
-            }),
-        labels: AntigravityLoginLabels(
-          title: l10n.antigravity.credentialsLoginTitle,
-          intro: l10n.antigravity.credentialsLoginIntro,
-          starting: l10n.antigravity.credentialsLoginStarting,
-          failed: (error) =>
-              l10n.antigravity.credentialsLoginFailed(error: error),
-          exited: l10n.antigravity.credentialsLoginExited,
-          verifyFailed: l10n.antigravity.credentialsLoginVerifyFailed,
-          cancel: l10n.antigravity.credentialsCancel,
-          done: l10n.antigravity.credentialsDone,
-          retry: l10n.antigravity.credentialsRetry,
-        ),
+    final labels = this.labels;
+    if (labels == null) {
+      throw StateError('AntigravityProviderHost requires labels');
+    }
+    final copy = labels(context);
+    final remote = remoteLogin?.call(
+      context,
+      provider: provider,
+      executable: executable,
+      labels: copy,
+    );
+    if (remote != null) return remote;
+
+    final home = storage;
+    final transport = starter;
+    if (home == null || transport == null) {
+      throw StateError(
+        'AntigravityProviderHost requires storage/starter for the local login '
+        'dialog',
       );
     }
-    final l10n = context.l10n;
     return AntigravityLoginDialog(
       provider: provider,
       executable: executable,
-      storage: storage ?? homeStorageOf(context),
-      starter: defaultTransportStarter,
-      labels: AntigravityLoginLabels(
-        title: l10n.antigravity.credentialsLoginTitle,
-        intro: l10n.antigravity.credentialsLoginIntro,
-        starting: l10n.antigravity.credentialsLoginStarting,
-        failed: (error) =>
-            l10n.antigravity.credentialsLoginFailed(error: error),
-        exited: l10n.antigravity.credentialsLoginExited,
-        verifyFailed: l10n.antigravity.credentialsLoginVerifyFailed,
-        cancel: l10n.antigravity.credentialsCancel,
-        done: l10n.antigravity.credentialsDone,
-        retry: l10n.antigravity.credentialsRetry,
-      ),
+      storage: home,
+      starter: transport,
+      labels: copy,
     );
   }
 
-  // ---- Session-home materialization ----
+  // ---- ProviderSessionHomeHost ----
   @override
   Future<SessionHomeContribution> materializeSessionHome(
     SessionHomeContext ctx,
   ) async {
-    final paths = ctx.paths as ConfigProfileDelegate;
+    final paths = ctx.paths;
     final fs = paths.fs;
     final pc = paths.pathContext;
     final toolDir = paths.sessionToolDir(
@@ -183,13 +195,8 @@ final class AntigravityProviderHost
   Future<AppProviderConfig?> _resolveLaunchProvider(
     SessionHomeContext ctx,
   ) async {
-    final home = storage;
-    if (home == null) return null;
     final resolver = AntigravityProviderSettingsResolver(
-      catalog: providerCatalogRepository(
-        ctx.catalog as ConfigProfilePaths,
-        storage: home,
-      ),
+      catalog: _catalogFor(ctx.catalog),
     );
     final team = ctx.team;
     if (team != null) {
@@ -266,4 +273,22 @@ Map<String, Object?> _deepMerge(
     }
   });
   return out;
+}
+
+/// Safe empty catalog for bare bootstraps: no providers, nothing persisted.
+final class _EmptyAppProviderCatalog implements AppProviderCatalog {
+  const _EmptyAppProviderCatalog();
+
+  @override
+  Future<List<AppProviderConfig>> loadProviders(AgentId cli) async => const [];
+
+  @override
+  Future<AppProviderConfig?> findById(AgentId cli, String providerId) async =>
+      null;
+
+  @override
+  Future<void> saveProviders(
+    AgentId cli,
+    List<AppProviderConfig> providers,
+  ) async {}
 }

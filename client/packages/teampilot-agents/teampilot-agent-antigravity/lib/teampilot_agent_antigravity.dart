@@ -13,6 +13,7 @@ export 'src/capabilities/tool_call_resolvers.dart';
 export 'src/provider/antigravity_auth_mode.dart';
 export 'src/provider/antigravity_model_catalog.dart';
 export 'src/provider/antigravity_provider.dart';
+export 'src/provider/antigravity_provider_host.dart';
 export 'src/capabilities/workspace_base_info.dart';
 export 'src/capabilities/session.dart';
 export 'src/capabilities/executable.dart';
