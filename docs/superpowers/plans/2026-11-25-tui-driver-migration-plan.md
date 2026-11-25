@@ -137,7 +137,7 @@ Responsibilities:
   - `sealed class TuiProtocolEvent`, `TuiHookAcknowledged`, `TuiIdleObserved`, `TuiTurnCancelled`, `TuiProcessExited`
   - `ScriptedTuiSurface` and `ControlledTuiProtocolEvents` test support.
 
-- [ ] **Step 1: Write the failing smoke and purity tests**
+- [x] **Step 1: Write the failing smoke and purity tests**
 
 `client/packages/teampilot-agent-tui/test/package_smoke_test.dart`:
 
@@ -297,7 +297,7 @@ void main() {
 }
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 ```bash
 cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui test/package_smoke_test.dart test/tui_purity_test.dart
@@ -305,7 +305,7 @@ cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui
 
 Expected: FAIL because `package:teampilot_agent_tui/teampilot_agent_tui.dart` does not exist.
 
-- [ ] **Step 3: Create package metadata**
+- [x] **Step 3: Create package metadata**
 
 `client/packages/teampilot-agent-tui/pubspec.yaml`:
 
@@ -342,7 +342,7 @@ analyzer:
     invalid_annotation_target: ignore
 ```
 
-- [ ] **Step 4: Implement timing, readiness, configuration, surface, and events**
+- [x] **Step 4: Implement timing, readiness, configuration, surface, and events**
 
 `client/packages/teampilot-agent-tui/lib/src/tui_ack_timing.dart`:
 
@@ -844,7 +844,7 @@ export 'src/tui_protocol_event.dart';
 export 'src/tui_surface.dart';
 ```
 
-- [ ] **Step 5: Resolve, format, analyze, and run the tests**
+- [x] **Step 5: Resolve, format, analyze, and run the tests**
 
 ```bash
 cd client/packages/teampilot-agent-tui && dart pub get
@@ -855,7 +855,7 @@ cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui
 
 Expected: `No issues found!` and `All tests passed!` with 8 tests.
 
-- [ ] **Step 6: Add CI analyze and package-test entries**
+- [x] **Step 6: Add CI analyze and package-test entries**
 
 In `.github/workflows/client-verify.yml`, insert after the `Agent ACP driver analyze` step:
 
@@ -873,7 +873,7 @@ In the `Agent package tests` step, insert after the ACP line:
           dart run tool/run_tests.dart --package packages/teampilot-agent-tui
 ```
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add client/packages/teampilot-agent-tui .github/workflows/client-verify.yml
@@ -910,7 +910,7 @@ Expected: one commit containing only the new package and CI entries.
   - `String describeTuiProbeWindow(TuiGrid grid, {int scanRows = 8})`.
   - `const int cursorZoneWrapSlack = 4`.
 
-- [ ] **Step 1: Create the needle tests**
+- [x] **Step 1: Create the needle tests**
 
 `client/packages/teampilot-agent-tui/test/tui_automation_needle_test.dart`:
 
@@ -992,7 +992,7 @@ void main() {
 }
 ```
 
-- [ ] **Step 2: Port all 33 pure grid-probe tests without weakening assertions**
+- [x] **Step 2: Port all 33 pure grid-probe tests without weakening assertions**
 
 Copy the existing pure probe test and apply only the exact symbol/import migration below. The test bodies and `_FakeGrid` helpers remain unchanged.
 
@@ -1035,7 +1035,7 @@ test('locateNeedle finds bottommost row match', () {
 });
 ```
 
-- [ ] **Step 3: Create readiness/dwell tests without bundle or agent imports**
+- [x] **Step 3: Create readiness/dwell tests without bundle or agent imports**
 
 `client/packages/teampilot-agent-tui/test/tui_input_readiness_test.dart`:
 
@@ -1160,7 +1160,7 @@ void main() {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they fail**
+- [x] **Step 4: Run the tests to verify they fail**
 
 ```bash
 cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui test/tui_automation_needle_test.dart test/tui_screen_probe_test.dart test/tui_input_readiness_test.dart
@@ -1168,7 +1168,7 @@ cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui
 
 Expected: FAIL because `TuiAutomationNeedle`, `TuiPromptAnchor`, and the TUI probe functions are undefined.
 
-- [ ] **Step 5: Implement the needle**
+- [x] **Step 5: Implement the needle**
 
 `client/packages/teampilot-agent-tui/lib/src/tui_automation_needle.dart`:
 
@@ -1197,7 +1197,7 @@ abstract final class TuiAutomationNeedle {
 }
 ```
 
-- [ ] **Step 6: Port the pure probe implementation and remove the Alacritty adapter**
+- [x] **Step 6: Port the pure probe implementation and remove the Alacritty adapter**
 
 Copy the legacy pure probe through the end of `_advancePastCell`, then apply exact symbol/import changes. The dynamic `terminalScreenGrid(dynamic)` adapter and `_GridViewAdapter` are deliberately not copied because they are the Flutter/Alacritty boundary.
 
@@ -1226,7 +1226,7 @@ p.write_text(s)
 PY
 ```
 
-- [ ] **Step 7: Export the new pure APIs**
+- [x] **Step 7: Export the new pure APIs**
 
 Replace `client/packages/teampilot-agent-tui/lib/teampilot_agent_tui.dart` with:
 
@@ -1240,7 +1240,7 @@ export 'src/tui_screen_probe.dart';
 export 'src/tui_surface.dart';
 ```
 
-- [ ] **Step 8: Format, analyze, and run all three test files**
+- [x] **Step 8: Format, analyze, and run all three test files**
 
 ```bash
 cd client/packages/teampilot-agent-tui && dart format lib test
@@ -1250,7 +1250,7 @@ cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui
 
 Expected: `No issues found!` and `All tests passed!` with 48 tests.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add client/packages/teampilot-agent-tui
@@ -1284,7 +1284,7 @@ Expected: one commit; no legacy file is modified.
   - `Future<TuiAckPollOutcome> tuiAckPollRetry(...)` with the same parameter types as the legacy helper.
   - `bool shouldSkipReinjectAfterCrStuck({required TuiCrAckStrategy strategy, required bool composerChromeEmpty, required bool needleStillVisible, bool needleStagedInComposer = false})`.
 
-- [ ] **Step 1: Write the submission-machine tests**
+- [x] **Step 1: Write the submission-machine tests**
 
 `client/packages/teampilot-agent-tui/test/tui_submission_machine_test.dart`:
 
@@ -1406,7 +1406,7 @@ void main() {
 }
 ```
 
-- [ ] **Step 2: Write the ACK-retry tests**
+- [x] **Step 2: Write the ACK-retry tests**
 
 `client/packages/teampilot-agent-tui/test/tui_ack_timing_test.dart`:
 
@@ -1463,7 +1463,7 @@ void main() {
 }
 ```
 
-- [ ] **Step 3: Write the reinject-guard tests**
+- [x] **Step 3: Write the reinject-guard tests**
 
 `client/packages/teampilot-agent-tui/test/tui_reinject_guard_test.dart`:
 
@@ -1530,7 +1530,7 @@ void main() {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they fail**
+- [x] **Step 4: Run the tests to verify they fail**
 
 ```bash
 cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui test/tui_submission_machine_test.dart test/tui_ack_timing_test.dart test/tui_reinject_guard_test.dart
@@ -1538,7 +1538,7 @@ cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui
 
 Expected: FAIL because `TuiSubmission`, `tuiAckPollRetry`, and `shouldSkipReinjectAfterCrStuck` are undefined.
 
-- [ ] **Step 5: Port the state machine with exact renames**
+- [x] **Step 5: Port the state machine with exact renames**
 
 ```bash
 cp client/lib/services/chat/runtime/pty/fullscreen_pty_submission_machine.dart client/packages/teampilot-agent-tui/lib/src/tui_submission_machine.dart
@@ -1580,7 +1580,7 @@ p.write_text(s)
 PY
 ```
 
-- [ ] **Step 6: Append the ACK-retry primitive to the timing file**
+- [x] **Step 6: Append the ACK-retry primitive to the timing file**
 
 Add `import 'dart:async';` as the first line of `tui_ack_timing.dart`, then append the exact legacy helper body after the `TuiAutomationTiming` class with only these renames: `PtyAckAttempt → TuiAckAttempt`, `PtyAckPollOutcome → TuiAckPollOutcome`, `ptyAckPollRetry → tuiAckPollRetry`.
 
@@ -1621,7 +1621,7 @@ Future<TuiAckPollOutcome> tuiAckPollRetry({
 }
 ```
 
-- [ ] **Step 7: Port the reinject guard**
+- [x] **Step 7: Port the reinject guard**
 
 `client/packages/teampilot-agent-tui/lib/src/tui_reinject_guard.dart`:
 
@@ -1640,7 +1640,7 @@ bool shouldSkipReinjectAfterCrStuck({
 }
 ```
 
-- [ ] **Step 8: Export the new APIs**
+- [x] **Step 8: Export the new APIs**
 
 Replace `client/packages/teampilot-agent-tui/lib/teampilot_agent_tui.dart` with:
 
@@ -1656,7 +1656,7 @@ export 'src/tui_submission_machine.dart';
 export 'src/tui_surface.dart';
 ```
 
-- [ ] **Step 9: Format, analyze, and test**
+- [x] **Step 9: Format, analyze, and test**
 
 ```bash
 cd client/packages/teampilot-agent-tui && dart format lib test
@@ -1666,7 +1666,7 @@ cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui
 
 Expected: `No issues found!` and `All tests passed!` with 19 tests.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add client/packages/teampilot-agent-tui
@@ -1694,7 +1694,7 @@ Expected: one commit; the pasted latch and CR-only retry invariant are covered b
   - methods `markActive`, `latchTurnQuietBaseline`, `notePtyBytes`, `noteOutput`, `reset`, `setBootFrameListener`, `disposePresencePush`, `latchBootFrameReadyForTest`.
   - static `visiblePtyFingerprintHash`.
 
-- [ ] **Step 1: Port all 29 activity tests without changing assertions**
+- [x] **Step 1: Port all 29 activity tests without changing assertions**
 
 Copy both legacy pure test files and change only imports and the class name. These tests contain no Flutter binding use; `fake_async` controls the one-shot timer clock.
 
@@ -1731,7 +1731,7 @@ test('isBootFrameReady after visible output and boot quiet', () {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 ```bash
 cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui test/tui_activity_tracker_test.dart test/tui_activity_tracker_presence_push_test.dart
@@ -1739,7 +1739,7 @@ cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui
 
 Expected: FAIL because `TuiActivityTracker` is undefined.
 
-- [ ] **Step 3: Port the tracker implementation**
+- [x] **Step 3: Port the tracker implementation**
 
 Copy the complete legacy tracker, rename the class, and retain every hashing, dedupe, timer, reset, and rebind branch unchanged.
 
@@ -1755,7 +1755,7 @@ p.write_text(s)
 PY
 ```
 
-- [ ] **Step 4: Export the tracker**
+- [x] **Step 4: Export the tracker**
 
 Replace `client/packages/teampilot-agent-tui/lib/teampilot_agent_tui.dart` with:
 
@@ -1772,7 +1772,7 @@ export 'src/tui_submission_machine.dart';
 export 'src/tui_surface.dart';
 ```
 
-- [ ] **Step 5: Format, analyze, and run both test files**
+- [x] **Step 5: Format, analyze, and run both test files**
 
 ```bash
 cd client/packages/teampilot-agent-tui && dart format lib test
@@ -1782,7 +1782,7 @@ cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui
 
 Expected: `No issues found!` and `All tests passed!` with 29 tests.
 
-- [ ] **Step 6: Run the purity gate**
+- [x] **Step 6: Run the purity gate**
 
 ```bash
 cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui test/tui_purity_test.dart
@@ -1790,7 +1790,7 @@ cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui
 
 Expected: `All tests passed!` with 4 tests; `tui_activity_tracker.dart` remains at or below 600 lines.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add client/packages/teampilot-agent-tui
@@ -1818,7 +1818,7 @@ Expected: one commit; all 29 legacy activity assertions remain intact.
   - `final class TuiInputCommandQueue` with `Future<TuiInputCommandResult> enqueue(TuiInputCommand command)`.
   - `final class TuiBracketedPasteWriter` with `pasteText`, `clearStagedInput`, `submitCr`, `dismissComposerPopup`, and `writeInterrupt`.
 
-- [ ] **Step 1: Write the queue test**
+- [x] **Step 1: Write the queue test**
 
 `client/packages/teampilot-agent-tui/test/tui_input_command_queue_test.dart`:
 
@@ -1848,7 +1848,7 @@ void main() {
 }
 ```
 
-- [ ] **Step 2: Write the bracketed-paste writer tests**
+- [x] **Step 2: Write the bracketed-paste writer tests**
 
 `client/packages/teampilot-agent-tui/test/tui_bracketed_paste_writer_test.dart`:
 
@@ -1953,7 +1953,7 @@ List<String> _texts(InMemoryByteChannel channel) =>
     channel.written.map((bytes) => utf8.decode(bytes)).toList();
 ```
 
-- [ ] **Step 3: Run the tests to verify they fail**
+- [x] **Step 3: Run the tests to verify they fail**
 
 ```bash
 cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui test/tui_input_command_queue_test.dart test/tui_bracketed_paste_writer_test.dart
@@ -1961,7 +1961,7 @@ cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui
 
 Expected: FAIL because `TuiInputCommandQueue` and `TuiBracketedPasteWriter` are undefined.
 
-- [ ] **Step 4: Implement the fenced byte queue**
+- [x] **Step 4: Implement the fenced byte queue**
 
 `client/packages/teampilot-agent-tui/lib/src/tui_input_command_queue.dart`:
 
@@ -1996,7 +1996,7 @@ final class TuiInputCommandQueue {
 }
 ```
 
-- [ ] **Step 5: Implement the bracketed-paste writer**
+- [x] **Step 5: Implement the bracketed-paste writer**
 
 `client/packages/teampilot-agent-tui/lib/src/tui_bracketed_paste_writer.dart`:
 
@@ -2105,7 +2105,7 @@ final class TuiBracketedPasteWriter {
 bool _always() => true;
 ```
 
-- [ ] **Step 6: Export the writer APIs**
+- [x] **Step 6: Export the writer APIs**
 
 Replace `client/packages/teampilot-agent-tui/lib/teampilot_agent_tui.dart` with:
 
@@ -2124,7 +2124,7 @@ export 'src/tui_submission_machine.dart';
 export 'src/tui_surface.dart';
 ```
 
-- [ ] **Step 7: Format, analyze, and test**
+- [x] **Step 7: Format, analyze, and test**
 
 ```bash
 cd client/packages/teampilot-agent-tui && dart format lib test
@@ -2134,7 +2134,7 @@ cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui
 
 Expected: `No issues found!` and `All tests passed!` with 7 tests.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add client/packages/teampilot-agent-tui
@@ -2163,7 +2163,7 @@ Expected: one commit; byte writes are serialized and fenced at execution time.
   - `final class TuiCrAckRunner` constructed with `TuiSurface`, `TuiBracketedPasteWriter`, `TuiProtocolConfig`, and the active `TuiSubmission`; `Future<TuiDeliveryOutcome> run(TuiPromptAnchor anchor)` consumes `noteCrRetry()`, `canRetryCr`, and `awaitingAckExpired` while preserving the legacy total CR counts (hook mode: `crMaxAttempts`; anchored mode: initial CR plus `crMaxAttempts` retries).
   - `final class TuiAutomation` with `TuiSubmissionBudget get submissionBudget`, `Future<TuiDeliveryOutcome> deliverPasteAndSubmit(String text)`, `Future<TuiDeliveryOutcome> continueSubmission(TuiSubmission machine, String text)`, and `bool isTextVisible(String text)`.
 
-- [ ] **Step 1: Write the automation behavior tests**
+- [x] **Step 1: Write the automation behavior tests**
 
 `client/packages/teampilot-agent-tui/test/tui_automation_test.dart`:
 
@@ -2512,7 +2512,7 @@ final class _Harness {
 String _text(Uint8List bytes) => utf8.decode(bytes);
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 ```bash
 cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui test/tui_automation_test.dart
@@ -2520,7 +2520,7 @@ cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui
 
 Expected: FAIL because `TuiDeliveryOutcome`, `TuiPasteProbe`, `TuiCrAckRunner`, and `TuiAutomation` are undefined.
 
-- [ ] **Step 3: Implement the delivery outcome**
+- [x] **Step 3: Implement the delivery outcome**
 
 `client/packages/teampilot-agent-tui/lib/src/tui_delivery_outcome.dart`:
 
@@ -2528,7 +2528,7 @@ Expected: FAIL because `TuiDeliveryOutcome`, `TuiPasteProbe`, `TuiCrAckRunner`, 
 enum TuiDeliveryOutcome { submitted, pasteNotFound, crStuck, aborted }
 ```
 
-- [ ] **Step 4: Implement paste probing and baseline capture**
+- [x] **Step 4: Implement paste probing and baseline capture**
 
 `client/packages/teampilot-agent-tui/lib/src/tui_paste_probe.dart`:
 
@@ -2671,7 +2671,7 @@ final class TuiPasteProbe {
 }
 ```
 
-- [ ] **Step 5: Implement the three CR ACK strategies**
+- [x] **Step 5: Implement the three CR ACK strategies**
 
 `client/packages/teampilot-agent-tui/lib/src/tui_cr_ack.dart`:
 
@@ -2859,7 +2859,7 @@ final class TuiCrAckRunner {
 }
 ```
 
-- [ ] **Step 6: Implement the focused automation orchestrator**
+- [x] **Step 6: Implement the focused automation orchestrator**
 
 `client/packages/teampilot-agent-tui/lib/src/tui_automation.dart`:
 
@@ -3088,7 +3088,7 @@ final class TuiAutomation {
 }
 ```
 
-- [ ] **Step 7: Export the automation APIs**
+- [x] **Step 7: Export the automation APIs**
 
 Replace `client/packages/teampilot-agent-tui/lib/teampilot_agent_tui.dart` with:
 
@@ -3111,7 +3111,7 @@ export 'src/tui_submission_machine.dart';
 export 'src/tui_surface.dart';
 ```
 
-- [ ] **Step 8: Format, analyze, and test**
+- [x] **Step 8: Format, analyze, and test**
 
 ```bash
 cd client/packages/teampilot-agent-tui && dart format lib test
@@ -3121,7 +3121,7 @@ cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui
 
 Expected: `No issues found!` and `All tests passed!` with 12 tests.
 
-- [ ] **Step 9: Run the file-size purity gate**
+- [x] **Step 9: Run the file-size purity gate**
 
 ```bash
 cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui test/tui_purity_test.dart
@@ -3129,7 +3129,7 @@ cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui
 
 Expected: `All tests passed!` with 4 tests; no `lib/src` file exceeds 600 lines.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add client/packages/teampilot-agent-tui
@@ -3160,7 +3160,7 @@ Expected: one commit; the legacy 851-line automation file has no new package cou
   - `final class TuiProtocolDriver implements ProtocolDriver`, constructed with `TuiProtocolConfig config`, `TuiSurface Function(ByteChannel channel) surfaceFactory`, and `Stream<TuiProtocolEvent> Function(ByteChannel channel) eventsFactory`.
   - `TuiProtocolDriver.attach` accepts only `AgentProtocol.tui`; a non-null `ProtocolSessionContext.nativeSession` throws `UnsupportedError` because TUI native-session resume is not part of Plan 5A.
 
-- [ ] **Step 1: Write the driver tests**
+- [x] **Step 1: Write the driver tests**
 
 `client/packages/teampilot-agent-tui/test/tui_protocol_driver_test.dart`:
 
@@ -3288,7 +3288,7 @@ TuiProtocolDriver _driver({
 );
 ```
 
-- [ ] **Step 2: Write the seat-channel tests**
+- [x] **Step 2: Write the seat-channel tests**
 
 `client/packages/teampilot-agent-tui/test/tui_seat_channel_test.dart`:
 
@@ -3418,7 +3418,7 @@ Future<void> _waitFor(bool Function() predicate) async {
 }
 ```
 
-- [ ] **Step 3: Run the tests to verify they fail**
+- [x] **Step 3: Run the tests to verify they fail**
 
 ```bash
 cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui test/tui_protocol_driver_test.dart test/tui_seat_channel_test.dart
@@ -3426,7 +3426,7 @@ cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui
 
 Expected: FAIL because `TuiProtocolDriver` and `TuiSeatChannel` are undefined.
 
-- [ ] **Step 4: Implement `TuiSeatChannel`**
+- [x] **Step 4: Implement `TuiSeatChannel`**
 
 First extend `client/packages/teampilot-agent-tui/lib/src/tui_protocol_config.dart`: add `this.bootGateNudgeGap = const Duration(milliseconds: 600),` after `readinessPollInterval`, add `final Duration bootGateNudgeGap;` after that field, and add `bootGateNudgeGap,` to `props`. The constructor rejects a non-positive gap at `TuiSeatChannel` construction.
 
@@ -3930,7 +3930,7 @@ final class TuiSeatChannel implements SeatChannel {
 }
 ```
 
-- [ ] **Step 5: Implement the actual `ProtocolDriver`**
+- [x] **Step 5: Implement the actual `ProtocolDriver`**
 
 `client/packages/teampilot-agent-tui/lib/src/tui_protocol_driver.dart`:
 
@@ -3980,7 +3980,7 @@ final class TuiProtocolDriver implements ProtocolDriver {
 }
 ```
 
-- [ ] **Step 6: Export the driver**
+- [x] **Step 6: Export the driver**
 
 Replace `client/packages/teampilot-agent-tui/lib/teampilot_agent_tui.dart` with:
 
@@ -4005,7 +4005,7 @@ export 'src/tui_submission_machine.dart';
 export 'src/tui_surface.dart';
 ```
 
-- [ ] **Step 7: Format, analyze, and test**
+- [x] **Step 7: Format, analyze, and test**
 
 ```bash
 cd client/packages/teampilot-agent-tui && dart format lib test
@@ -4015,7 +4015,7 @@ cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui
 
 Expected: `No issues found!` and `All tests passed!` with 8 tests.
 
-- [ ] **Step 8: Run the purity and file-size gates**
+- [x] **Step 8: Run the purity and file-size gates**
 
 ```bash
 cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui test/tui_purity_test.dart
@@ -4023,7 +4023,7 @@ cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui
 
 Expected: `All tests passed!` with 4 tests; `tui_seat_channel.dart` and `tui_protocol_driver.dart` are each at or below 600 lines and contain no host imports.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add client/packages/teampilot-agent-tui
@@ -4044,7 +4044,7 @@ Expected: one commit; `ProtocolDriver.attach(ByteChannel, ProtocolSessionContext
 - Consumes: Task 7 `TuiProtocolDriver`, `TuiSeatChannel`; contracts `CompositeSeatConnector`, `ByteTransport`, `SeatLaunchSpecResolver`, `SeatRuntime`, `SeatSnapshot`, `PromptRequest`, `PromptReceipt`; test support from Task 1.
 - Produces: no new public API. Tests prove stale-hook rejection, hook authority, local/native cancellation, CR fence closure, process-exit mapping, explicit unsupported interaction responses, and `CompositeSeatConnector + TuiProtocolDriver + SeatRuntime` completion.
 
-- [ ] **Step 1: Write the seat behavior tests**
+- [x] **Step 1: Write the seat behavior tests**
 
 `client/packages/teampilot-agent-tui/test/tui_seat_channel_behavior_test.dart`:
 
@@ -4244,7 +4244,7 @@ Future<void> _waitFor(bool Function() predicate) async {
 }
 ```
 
-- [ ] **Step 2: Write the composition test**
+- [x] **Step 2: Write the composition test**
 
 `client/packages/teampilot-agent-tui/test/tui_seat_composition_test.dart`:
 
@@ -4393,7 +4393,7 @@ final class _Logger implements AgentRuntimeLogger {
 }
 ```
 
-- [ ] **Step 3: Run the behavior and composition tests**
+- [x] **Step 3: Run the behavior and composition tests**
 
 ```bash
 cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui test/tui_seat_channel_behavior_test.dart test/tui_seat_composition_test.dart
@@ -4401,7 +4401,7 @@ cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui
 
 Expected: `All tests passed!` with 8 tests. A failure blocks this task's commit; use systematic debugging and preserve every assertion rather than weakening it or adding a fallback.
 
-- [ ] **Step 4: Format, analyze, and rerun**
+- [x] **Step 4: Format, analyze, and rerun**
 
 ```bash
 cd client/packages/teampilot-agent-tui && dart format lib test
@@ -4411,7 +4411,7 @@ cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui
 
 Expected: `No issues found!` and `All tests passed!` with 8 tests.
 
-- [ ] **Step 5: Run the complete package suite and purity gate**
+- [x] **Step 5: Run the complete package suite and purity gate**
 
 ```bash
 cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui
@@ -4419,7 +4419,7 @@ cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui
 
 Expected: `No issues found!` from the preceding analyze and `All tests passed!` with 139 tests, including the 4 purity/file-size/config-boundary tests.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add client/packages/teampilot-agent-tui
@@ -4440,7 +4440,7 @@ Expected: one commit; the in-memory composition reaches `PromptDeliveryState.com
 - Consumes: all Task 1–8 commits and outputs.
 - Produces: a clean worktree, one recorded package/app analyze result, one recorded full-suite result, actual Task 1–8 SHAs, and a program index that marks Plan 5A complete while leaving Plan 5B headless and production migration pending.
 
-- [ ] **Step 1: Verify the committed scope**
+- [x] **Step 1: Verify the committed scope**
 
 ```bash
 for sha in $(git log --format='%H' --grep='feat(agent-tui):\|test(agent-tui):'); do
@@ -4452,7 +4452,7 @@ git status --short
 
 Expected: the unique path list contains only `client/packages/teampilot-agent-tui/**`, `.github/workflows/client-verify.yml`, and the two plan/index documents. It contains no `client/lib/**`, `client/pubspec.yaml`, `client/pubspec.lock`, contracts, runtime, ACP, agent package, or app composition file. `git diff --check` prints nothing and `git status --short` is empty before verification.
 
-- [ ] **Step 2: Run package format, analyze, and the complete package suite**
+- [x] **Step 2: Run package format, analyze, and the complete package suite**
 
 ```bash
 cd client/packages/teampilot-agent-tui && dart format --output=none --set-exit-if-changed lib test
@@ -4462,7 +4462,7 @@ cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-tui
 
 Expected: format exit code 0 with `0 changed`; analyze prints `No issues found!`; the runner prints `All tests passed!` with 139 tests. Record the actual final count if a Task 8 review fix added a test.
 
-- [ ] **Step 3: Run app analyze exactly once**
+- [x] **Step 3: Run app analyze exactly once**
 
 ```bash
 cd client && flutter analyze --no-fatal-infos --no-fatal-warnings
@@ -4470,7 +4470,7 @@ cd client && flutter analyze --no-fatal-infos --no-fatal-warnings
 
 Expected: exit code 0 and zero errors. Existing info/warning noise is allowed; record the actual issue breakdown rather than assuming the Plan 4 count.
 
-- [ ] **Step 4: Run the full suite exactly once**
+- [x] **Step 4: Run the full suite exactly once**
 
 ```bash
 set -o pipefail
@@ -4479,7 +4479,7 @@ cd client && dart run tool/run_tests.dart 2>&1 | tee /tmp/opencode/tui-driver-fu
 
 Expected: exit code 0 and a final summary containing `All tests passed!`. Wait for the command to finish, then record the exact passed/skipped count and elapsed time from the final summary. Do not use `--reuse`, `--no-wait`, background execution, or a second full-suite run.
 
-- [ ] **Step 5: Update the program index**
+- [x] **Step 5: Update the program index**
 
 Replace the Plan 5 row in `docs/superpowers/plans/2026-11-25-agent-execution-runtime-program.md` with:
 
@@ -4501,7 +4501,7 @@ Replace the `## 当前状态` section with:
 - Launch/Resource/Apply plan 在 driver 迁移完成后执行。
 ```
 
-- [ ] **Step 6: Append the real execution record to this plan**
+- [x] **Step 6: Append the real execution record to this plan**
 
 Collect the actual commit list:
 
@@ -4522,7 +4522,7 @@ Append a `## Execution Record` section to this plan containing:
 
 Write only observed values. Do not leave blank table cells, template markers, or predicted numbers in the committed record.
 
-- [ ] **Step 7: Recheck formatting, scope, and cleanliness**
+- [x] **Step 7: Recheck formatting, scope, and cleanliness**
 
 ```bash
 git diff --check
@@ -4532,7 +4532,7 @@ git diff --name-only
 
 Expected: `git diff --check` prints nothing. The only unstaged files are the program index and this plan. No package source, `client/lib/**`, or `client/pubspec.yaml` appears.
 
-- [ ] **Step 8: Commit the verification record**
+- [x] **Step 8: Commit the verification record**
 
 ```bash
 git add docs/superpowers/plans/2026-11-25-agent-execution-runtime-program.md docs/superpowers/plans/2026-11-25-tui-driver-migration-plan.md
@@ -4541,7 +4541,7 @@ git commit -m "docs: record pure Dart TUI driver verification"
 
 Expected: one commit containing only the two documents.
 
-- [ ] **Step 9: Confirm the final clean state**
+- [x] **Step 9: Confirm the final clean state**
 
 ```bash
 git status --short
@@ -4589,7 +4589,7 @@ The completed plan was scanned for deferred-content markers, vague error-handlin
 - `TuiSeatChannel` consistently consumes `Stream<TuiProtocolEvent>` and implements all five `SeatChannel` members.
 - `TuiDeliveryOutcome`, `TuiSubmissionOutcome`, and `SeatSubmissionStatus` remain distinct and are mapped only at their owning boundaries.
 - `TuiCrAckConfig`, `TuiInputReadiness`, `TuiAutomationTiming`, `TuiInterruptPlan`, and `TuiProtocolConfig` names and fields match across Tasks 1–8.
-- Planned test arithmetic is `8 + 48 + 19 + 29 + 7 + 12 + 8 + 8 = 139` tests, including four purity/file-size/config-boundary tests.
+- Planned test arithmetic was `8 + 48 + 19 + 29 + 7 + 12 + 8 + 8 = 139` tests, including four purity/file-size/config-boundary tests. The actual final package count was 144 after preserving the additional Task 5 queue test and all 16 Task 6 automation tests.
 
 ### Deliberate limits and concerns
 
@@ -4599,3 +4599,41 @@ The completed plan was scanned for deferred-content markers, vague error-handlin
 - These limits do not block the package, purity gate, or in-memory runtime composition required by Plan 5A; they must be resolved before any production traffic switch.
 
 ---
+
+## Execution Record
+
+- Execution date: 2026-11-26.
+- Execution root: `/home/hhoa/git/hhoa/teampilot/.codebuddy/worktrees/cli-agent-packages-1a`.
+- Scope check: the eight Task 1–8 commits touch only `client/packages/teampilot-agent-tui/**` and `.github/workflows/client-verify.yml`; `git diff --check` printed nothing and the worktree was clean before final verification.
+
+### Task 1–8 commits
+
+| Task | Commit | Subject |
+|---|---|---|
+| 1 | `14c4a5aef8b9747e6a42fb6e88e5bfea4e209421` | `feat(agent-tui): scaffold pure Dart TUI driver package` |
+| 2 | `f21dd8fbf6d4395a81401137672faf16dbc0e0c3` | `feat(agent-tui): port pure needle grid and readiness probes` |
+| 3 | `e1b878290eb4984c9a5c755fcce7dd5ee7536f4d` | `feat(agent-tui): port submission machine and ACK retry guards` |
+| 4 | `7ecfa07abf56813bc80773813174e911538bfca0` | `feat(agent-tui): port pure activity and boot readiness tracker` |
+| 5 | `3ca0f515c13853f03ec3eefe38ab387bc3b58a77` | `feat(agent-tui): add fenced bracketed paste byte writer` |
+| 6 | `a2c8673aaf36486d49b60b76426c087d8f6b86bf` | `feat(agent-tui): port paste probing CR ACK and automation` |
+| 7 | `8bd3f4df4b232ca5a449645a282929b265d5767e` | `feat(agent-tui): implement protocol driver and seat channel seam` |
+| 8 | `203185f49863f190f56b918fdb8b1a1ce888cb17` | `test(agent-tui): cover seat fences cancel exit and composition` |
+
+### Final verification
+
+| Check | Command | Observed result |
+|---|---|---|
+| Package format | `dart format --output=none --set-exit-if-changed lib test` | Exit 0; `Formatted 38 files (0 changed)`. |
+| Package analyze | `dart analyze` | Exit 0; `No issues found!`. |
+| Package suite | `dart run tool/run_tests.dart --package packages/teampilot-agent-tui` | Exit 0; `00:03 +144: All tests passed!`; 144 passed, 0 skipped. |
+| App analyze | `flutter analyze --no-fatal-infos --no-fatal-warnings` | Exit 0; 0 errors, 116 warnings, 412 infos; `528 issues found. (ran in 9.4s)`. |
+| Full suite | `set -o pipefail; dart run tool/run_tests.dart 2>&1 \| tee /tmp/opencode/tui-driver-full-suite.log` | Exit 0; `10:13 +12974 ~2: All tests passed!`; 12,974 passed, 2 skipped; elapsed 10:13. |
+
+Full-suite log: `/tmp/opencode/tui-driver-full-suite.log`.
+
+### Implementation corrections and reruns
+
+- Task 6 added the `tui_screen_probe.dart` import omitted from the plan example. The first automation run exposed three behavior failures: zero-duration hook ACK expired before the first CR in two tests, and anchored CR retries stopped one attempt early in one test. After correcting the first-CR/expiry boundary and retry-budget consumption, the named suite reported `00:02 +16: All tests passed!`.
+- Task 7 used `TuiAutomation.continueSubmission` with the already-created submission machine instead of leaving that machine unused; the named suite reported `00:00 +8: All tests passed!`.
+- Task 8's stale-hook test initially asserted before the asynchronous broadcast signal was delivered. The test now awaits one event-loop turn without weakening the stale-ID assertion; the named suite reported `00:00 +8: All tests passed!` and the complete package suite reported `00:03 +144: All tests passed!`.
+- In Task 9, package tests, app analyze, and the full suite each ran exactly once. The full-suite invocation exceeded the tool's 10-minute foreground limit and continued as the same background process; it completed once with exit code 0 and was not rerun.

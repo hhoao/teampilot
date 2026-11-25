@@ -21,7 +21,7 @@
 | 2 | Runtime Core / Seat State Machines | `AgentRuntime`、`SeatRuntime`、四个状态机、generation、生命周期与恢复 | 1 | `2026-11-25-agent-runtime-core-plan.md` |
 | 3 | Protocol / Transport Contracts | 下沉 runtime 端口，建立 `ByteChannel → ProtocolDriver → SeatChannel` 与 local pipe transport | 2 | `2026-11-25-protocol-transport-contracts-plan.md` |
 | 4 | ACP Driver Migration | 纯 Dart ACP driver：handshake/session/prompt/cancel/permission 与 SeatRuntime 内存集成 | 3 | `2026-11-25-acp-driver-migration-plan.md` |
-| 5 | TUI / Headless Drivers | TUI full-screen 与 headless one-shot driver 接入同一 SeatRuntime | 3、4 | 前序验收后创建 |
+| 5 | TUI / Headless Drivers | TUI full-screen 与 headless one-shot driver 接入同一 SeatRuntime | 3、4 | TUI: `2026-11-25-tui-driver-migration-plan.md`；Headless: Plan 5A 验收后创建 |
 | 6 | Launch / Resource / Apply | `LaunchIntent`、`ResourceSnapshot`、`ConfigPlan`、`ApplyPlan`、统一 applier | 1、2、5 | 前序验收后创建 |
 | 7 | Provider / Credential / Session Domains | 拆分 provider/auth/model/UI/session-home/trust/security 窄能力 | 1、6 | 前序验收后创建 |
 | 8 | Event / History Runtime | typed event plane、journal、projection、history reader、runtime-owned workers | 2、4、5 | 前序验收后创建 |
@@ -55,6 +55,7 @@
 - Plan 1 已完成：Agent Kernel / Manifest / Registry。
 - Plan 2 已完成：Runtime Core / Seat State Machines。
 - Plan 3 已完成：Protocol / Transport Contracts。
-- Plan 4 已完成：ACP Driver Migration。纯 Dart `teampilot_agent_acp` driver + `CompositeSeatConnector` + `SeatRuntime` 内存集成已落地；三包 analyze 均 `No issues found!`，contracts 12 / runtime 49 / acp 18 测试 `All tests passed!`，app analyze 退出码 0（0 error）、唯一一次全量 suite `All tests passed!`（12974 passed、2 skipped）。真实提交 SHA 与验证细节见 `2026-11-25-acp-driver-migration-plan.md` 的 `## Execution Record`。
-- 下一入口：Plan 5 TUI / Headless Drivers，复用同一 `SeatChannel` / `SeatRuntime` 契约，不新增并行 runtime。
+- Plan 4 已完成：ACP Driver Migration。
+- Plan 5A 已完成：Pure-Dart TUI Driver Migration。新增 `teampilot-agent-tui`，实现 `ProtocolDriver.attach(ByteChannel, ProtocolSessionContext)`、pure `TuiSurface`、full-screen paste/submit/ACK、readiness/dwell、activity、queue fences、hook/idle/cancel/exit 信号，以及 `CompositeSeatConnector + TuiProtocolDriver + SeatRuntime` 内存组合测试；未切换 app 生产流量，未删除 legacy TUI。
+- 下一入口：Plan 5B Headless Driver Migration，复用同一 `SeatChannel` / `SeatRuntime`，不新增并行 runtime。
 - Launch/Resource/Apply plan 在 driver 迁移完成后执行。
