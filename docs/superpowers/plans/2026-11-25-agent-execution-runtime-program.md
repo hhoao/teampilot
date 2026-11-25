@@ -19,22 +19,26 @@
 |---|---|---|---|---|
 | 1 | Agent Kernel / Manifest / Registry | 建立纯 Dart kernel、manifest、capability cardinality、descriptor/definition/registry 校验 | 无 | `2026-11-25-agent-kernel-manifest-plan.md` |
 | 2 | Runtime Core / Seat State Machines | `AgentRuntime`、`SeatRuntime`、四个状态机、generation、生命周期与恢复 | 1 | `2026-11-25-agent-runtime-core-plan.md` |
-| 3 | Protocol / Transport | ACP/TUI/headless protocol driver 与 local/SSH/WSL transport 正交 seam | 2 | 前序验收后创建 |
-| 4 | Launch / Resource / Apply | `LaunchIntent`、`ResourceSnapshot`、`ConfigPlan`、`ApplyPlan`、统一 applier | 1、2 | 前序验收后创建 |
-| 5 | Provider / Credential / Session Domains | 拆分 provider/auth/model/UI/session-home/trust/security 窄能力 | 1、4 | 前序验收后创建 |
-| 6 | Event / History Runtime | typed event plane、journal、projection、history reader、runtime-owned workers | 2、3 | 前序验收后创建 |
-| 7 | Package Closure / Composition | 11 个 agent descriptor 闭环、bundle 生成 descriptors、AppShell runtime assembler | 1–6 | 前序验收后创建 |
-| 8 | Legacy Deletion / Architecture Gates | 删除 legacy registry/facade/全局 hook/并行 transport map，完成全量门禁 | 7 | 前序验收后创建 |
+| 3 | Protocol / Transport Contracts | 下沉 runtime 端口，建立 `ByteChannel → ProtocolDriver → SeatChannel` 与 local pipe transport | 2 | `2026-11-25-protocol-transport-contracts-plan.md` |
+| 4 | ACP Driver Migration | 将 ACP session runtime 迁移为 `ProtocolDriver`，支持 local/SSH pipe | 3 | 前序验收后创建 |
+| 5 | TUI / Headless Drivers | TUI full-screen 与 headless one-shot driver 接入同一 SeatRuntime | 3、4 | 前序验收后创建 |
+| 6 | Launch / Resource / Apply | `LaunchIntent`、`ResourceSnapshot`、`ConfigPlan`、`ApplyPlan`、统一 applier | 1、2、5 | 前序验收后创建 |
+| 7 | Provider / Credential / Session Domains | 拆分 provider/auth/model/UI/session-home/trust/security 窄能力 | 1、6 | 前序验收后创建 |
+| 8 | Event / History Runtime | typed event plane、journal、projection、history reader、runtime-owned workers | 2、4、5 | 前序验收后创建 |
+| 9 | Package Closure / Composition | 11 个 agent descriptor 闭环、bundle 生成 descriptors、AppShell runtime assembler | 1–8 | 前序验收后创建 |
+| 10 | Legacy Deletion / Architecture Gates | 删除 legacy registry/facade/全局 hook/并行 transport map，完成全量门禁 | 9 | 前序验收后创建 |
 
 ## 关键依赖规则
 
 - Plan 2 可以使用 Plan 1 的 kernel 类型，但不得复制一套身份或 registry。
-- Plan 3 的 protocol/transport 契约放入 `teampilot-agent-contracts`，不得写回 kernel。
-- Plan 4 的 `ConfigPlan` 是 agent 级逻辑计划；`ApplyPlan` 是工作面执行计划，两者不合并。
-- Plan 5 的 UI contribution 留在 Flutter UI 包，不进入 runtime 依赖闭包。
-- Plan 6 复用现有 durable journal/delivery 机制，不推倒重来。
-- Plan 7 之前不得删除 `CliToolRegistry`；Plan 7 的每个 agent 完成能力对等后才删除对应 legacy 装配。
-- Plan 8 是最终删除阶段，所有兼容 facade、fallback、no-op required port 必须归零。
+- Plan 3 的 protocol/transport 契约放入 `teampilot-agent-contracts`，不得写回 kernel/runtime。
+- Plan 4 的 ACP driver 只依赖 `ByteChannel` 与 contracts，不知道 local/SSH。
+- Plan 5 的 TUI/headless driver 复用同一 `SeatChannel`，不新增并行 runtime。
+- Plan 6 的 `ConfigPlan` 是 agent 级逻辑计划；`ApplyPlan` 是工作面执行计划，两者不合并。
+- Plan 7 的 UI contribution 留在 Flutter UI 包，不进入 runtime 依赖闭包。
+- Plan 8 复用现有 durable journal/delivery 机制，不推倒重来。
+- Plan 9 之前不得删除 `CliToolRegistry`；Plan 9 的每个 agent 完成能力对等后才删除对应 legacy 装配。
+- Plan 10 是最终删除阶段，所有兼容 facade、fallback、no-op required port 必须归零。
 
 ## 阶段出口标准
 
