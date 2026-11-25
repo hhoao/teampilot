@@ -4,6 +4,7 @@
 - 状态：设计已确认，待 controller review
 - 取代：`docs/superpowers/plans/2026-11-25-cli-service-refactor.md` 中的兼容式合并路线
 - 依据：`docs/superpowers/specs/2026-11-09-cli-agent-packages-design.md`、`docs/cli-architecture.md`、`docs/CODE_QUALITY.md`
+- 执行层终态：`docs/superpowers/specs/2026-11-25-agent-execution-runtime-design.md`（协议/传输、SeatRuntime、Plan/Apply、事件与持久化以该文为准）
 
 ## 1. 目标与边界
 
