@@ -22,8 +22,21 @@ void main() {
       expect(resolver.binding, _binding);
       expect(transport.spec, _spec);
       expect(driver.channel, same(transport.channel));
-      expect(driver.binding, _binding);
+      expect(
+        driver.context,
+        const ProtocolSessionContext(
+          protocol: AgentProtocol.acp,
+          launchPlanDigest: 'digest',
+          securityPolicy: LaunchSecurityPolicy.fullAccess,
+        ),
+      );
+      expect(driver.context, isNot(same(_binding)));
       expect(channel, same(driver.seatChannel));
+      expect(
+        transport.channel.closeCalls,
+        0,
+        reason: 'a successful attach must not close the byte channel',
+      );
     },
   );
 
@@ -37,6 +50,21 @@ void main() {
     );
 
     await expectLater(connector.connect(_binding), throwsA(isA<StateError>()));
+    expect(transport.channel.closeCalls, 1);
+  });
+
+  test('attach error survives a failing byte-channel cleanup', () async {
+    final transport = _FakeTransport();
+    final attachError = StateError('attach failed');
+    transport.channel.closeError = StateError('cleanup failed');
+    final driver = _FakeDriver()..error = attachError;
+    final connector = CompositeSeatConnector(
+      transport: transport,
+      driver: driver,
+      launchSpecResolver: _FakeResolver(),
+    );
+
+    await expectLater(connector.connect(_binding), throwsA(same(attachError)));
     expect(transport.channel.closeCalls, 1);
   });
 }
@@ -74,6 +102,7 @@ final class _FakeByteChannel implements ByteChannel {
   final stderrController = StreamController<Uint8List>.broadcast();
   final exit = Completer<int>();
   int closeCalls = 0;
+  Object? closeError;
 
   @override
   Stream<Uint8List> get input => inputController.stream;
@@ -91,6 +120,8 @@ final class _FakeByteChannel implements ByteChannel {
   Future<void> close() async {
     closeCalls++;
     if (!exit.isCompleted) exit.complete(0);
+    final error = closeError;
+    if (error != null) throw error;
   }
 }
 
@@ -106,15 +137,20 @@ final class _FakeResolver implements SeatLaunchSpecResolver {
 
 final class _FakeDriver implements ProtocolDriver {
   ByteChannel? channel;
-  SeatBinding? binding;
+  ProtocolSessionContext? context;
   bool fail = false;
+  Object? error;
   final seatChannel = _FakeSeatChannel();
 
   @override
-  Future<SeatChannel> attach(ByteChannel channel, SeatBinding binding) async {
+  Future<SeatChannel> attach(
+    ByteChannel channel,
+    ProtocolSessionContext context,
+  ) async {
     this.channel = channel;
-    this.binding = binding;
-    if (fail) throw StateError('attach failed');
+    this.context = context;
+    final failure = error ?? (fail ? StateError('attach failed') : null);
+    if (failure != null) throw failure;
     return seatChannel;
   }
 }

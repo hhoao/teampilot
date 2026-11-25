@@ -42,6 +42,7 @@ client/packages/teampilot-agent-contracts/
       process_starter.dart
       byte_transport.dart
       protocol_driver.dart
+      protocol_session_context.dart
       seat_launch_spec_resolver.dart
       composite_seat_connector.dart
   test/
@@ -256,16 +257,12 @@ import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 import 'runtime_ports.dart';
 ```
 
-但 `SeatBinding` 属于 runtime，不适合 contracts。因此 `SeatReadySignal` 改为接收 kernel `AgentId` 与字符串 native session id：
+但 agent 身份属于 protocol composition seam，不适合 signal。`SeatReadySignal` 只保留可选的 native session id（终态形状见文末 final-review amendment）：
 
 ```dart
 final class SeatReadySignal implements SeatSignal {
-  const SeatReadySignal({
-    required this.agentId,
-    this.nativeSessionId,
-  });
+  const SeatReadySignal({this.nativeSessionId});
 
-  final AgentId agentId;
   final String? nativeSessionId;
 }
 ```
@@ -363,43 +360,20 @@ package:teampilot_agent_(?!kernel/|contracts/)[^/]+/
     path: ../teampilot-agent-contracts
 ```
 
-删除 runtime 五个旧文件（含 `seat_binding.dart`）。runtime barrel 删除对应 export，并增加：
+删除 runtime 五个旧文件（含 `seat_binding.dart`）。runtime barrel 只保留 runtime 自有的 `src/*` 导出（终态形状见文末 final-review amendment）：
 
 ```dart
-export 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
-    show
-        AgentRuntimeException,
-        AgentRuntimeLogger,
-        PromptDeliveryState,
-        PromptReceipt,
-        PromptRequest,
-        SeatCancelRequest,
-        SeatChannel,
-        SeatClosedSignal,
-        SeatConnector,
-        SeatInteractionResponse,
-        SeatRecoveryHandler,
-        SeatRecoveryOutcome,
-        SeatReadySignal,
-        SeatSignal,
-        SeatSubmission,
-        SeatSubmissionResult,
-        SeatSubmissionStatus,
-        LaunchSecurityPolicy,
-        NativeSessionHandle,
-        SeatBinding,
-        WorkTargetRef,
-        PromptAcknowledgedSignal,
-        TurnStartedSignal,
-        TurnCompletedSignal,
-        TurnCancelledSignal,
-        TurnFailedSignal,
-        TurnWaitingInputSignal,
-        AuthRequiredSignal,
-        ConnectionLostSignal;
+export 'src/agent_runtime.dart';
+export 'src/seat_event.dart';
+export 'src/seat_reducer.dart';
+export 'src/seat_ref.dart';
+export 'src/seat_runtime.dart';
+export 'src/seat_runtime_supervisor.dart';
+export 'src/seat_snapshot.dart';
+export 'src/seat_state.dart';
 ```
 
-> 这是 runtime 对 contracts 的显式 re-export，不是兼容 facade；runtime 的公共 API 仍要求这些类型可见。终态 app 将直接依赖 contracts。
+> contracts/kernel 类型不再由 runtime 再导出；runtime 使用者直接从 `package:teampilot_agent_contracts/teampilot_agent_contracts.dart` 或 `package:teampilot_agent_kernel/teampilot_agent_kernel.dart` 导入。不存在兼容 facade。
 
 - [ ] **Step 4: 更新 runtime 内部 import**
 
@@ -411,7 +385,7 @@ import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 
 删除已迁移的本地 `prompt.dart`、`runtime_ports.dart`、`seat_signal.dart` import；`seat_snapshot.dart` 和 `seat_reducer.dart` 仍保留 `seat_state.dart` import，因为其余三个 enum 仍在 runtime。
 
-`seat_state.dart` 删除 `PromptDeliveryState` 定义和 extension，只保留其它三个 enum。runtime 测试中的 `SeatBinding`/`SeatReadySignal` 统一从 contracts barrel 或 runtime 再导出获取。
+`seat_state.dart` 删除 `PromptDeliveryState` 定义和 extension，只保留其它三个 enum。runtime 测试中的 `SeatBinding`/`SeatReadySignal` 统一从 contracts barrel 直接导入；kernel 专属类型从 kernel barrel 直接导入。
 
 - [ ] **Step 5: 运行 runtime 与 contracts 测试**
 
@@ -853,8 +827,9 @@ git commit -m "feat(agent-contracts): add injectable local pipe transport"
 - Modify: `client/packages/teampilot-agent-contracts/lib/teampilot_agent_contracts.dart`
 
 **Interfaces:**
-- Consumes: contracts `SeatBinding`、`SeatConnector`、`SeatChannel`、`ByteTransport`。
+- Consumes: contracts `SeatBinding`、`SeatConnector`、`SeatChannel`、`ByteTransport`，kernel `AgentProtocol`。
 - Produces:
+  - `final class ProtocolSessionContext`（仅 protocol、launchPlanDigest、securityPolicy、nativeSession）
   - `abstract interface class ProtocolDriver`
   - `abstract interface class SeatLaunchSpecResolver`
   - `final class CompositeSeatConnector implements SeatConnector`
@@ -862,10 +837,10 @@ git commit -m "feat(agent-contracts): add injectable local pipe transport"
 - [ ] **Step 1: 写失败测试**
 
 ```dart
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
-import 'package:teampilot_common/teampilot_common.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -884,8 +859,20 @@ void main() {
     expect(resolver.binding, _binding);
     expect(transport.spec, _spec);
     expect(driver.channel, same(transport.channel));
-    expect(driver.binding, _binding);
+    expect(
+      driver.context,
+      const ProtocolSessionContext(
+        protocol: AgentProtocol.acp,
+        launchPlanDigest: 'digest',
+        securityPolicy: LaunchSecurityPolicy.fullAccess,
+      ),
+    );
     expect(channel, same(driver.seatChannel));
+    expect(
+      transport.channel.closeCalls,
+      0,
+      reason: 'a successful attach must not close the byte channel',
+    );
   });
 
   test('attach failure closes the byte channel', () async {
@@ -901,6 +888,21 @@ void main() {
       connector.connect(_binding),
       throwsA(isA<StateError>()),
     );
+    expect(transport.channel.closeCalls, 1);
+  });
+
+  test('attach error survives a failing byte-channel cleanup', () async {
+    final transport = _FakeTransport();
+    final attachError = StateError('attach failed');
+    transport.channel.closeError = StateError('cleanup failed');
+    final driver = _FakeDriver()..error = attachError;
+    final connector = CompositeSeatConnector(
+      transport: transport,
+      driver: driver,
+      launchSpecResolver: _FakeResolver(),
+    );
+
+    await expectLater(connector.connect(_binding), throwsA(same(attachError)));
     expect(transport.channel.closeCalls, 1);
   });
 }
@@ -938,6 +940,7 @@ final class _FakeByteChannel implements ByteChannel {
   final stderrController = StreamController<Uint8List>.broadcast();
   final exit = Completer<int>();
   int closeCalls = 0;
+  Object? closeError;
 
   @override
   Stream<Uint8List> get input => inputController.stream;
@@ -955,6 +958,8 @@ final class _FakeByteChannel implements ByteChannel {
   Future<void> close() async {
     closeCalls++;
     if (!exit.isCompleted) exit.complete(0);
+    final error = closeError;
+    if (error != null) throw error;
   }
 }
 
@@ -970,15 +975,20 @@ final class _FakeResolver implements SeatLaunchSpecResolver {
 
 final class _FakeDriver implements ProtocolDriver {
   ByteChannel? channel;
-  SeatBinding? binding;
+  ProtocolSessionContext? context;
   bool fail = false;
+  Object? error;
   final seatChannel = _FakeSeatChannel();
 
   @override
-  Future<SeatChannel> attach(ByteChannel channel, SeatBinding binding) async {
+  Future<SeatChannel> attach(
+    ByteChannel channel,
+    ProtocolSessionContext context,
+  ) async {
     this.channel = channel;
-    this.binding = binding;
-    if (fail) throw StateError('attach failed');
+    this.context = context;
+    final failure = error ?? (fail ? StateError('attach failed') : null);
+    if (failure != null) throw failure;
     return seatChannel;
   }
 }
@@ -1004,15 +1014,49 @@ final class _FakeSeatChannel implements SeatChannel {
 
 - [ ] **Step 3: 实现 ProtocolDriver、Resolver 与 CompositeSeatConnector**
 
+`protocol_session_context.dart`（终态形状）：
+
+```dart
+import 'package:equatable/equatable.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
+
+import 'seat_binding.dart';
+
+final class ProtocolSessionContext extends Equatable {
+  const ProtocolSessionContext({
+    required this.protocol,
+    required this.launchPlanDigest,
+    required this.securityPolicy,
+    this.nativeSession,
+  });
+
+  final AgentProtocol protocol;
+  final String launchPlanDigest;
+  final LaunchSecurityPolicy securityPolicy;
+  final NativeSessionHandle? nativeSession;
+
+  @override
+  List<Object?> get props => [
+    protocol,
+    launchPlanDigest,
+    securityPolicy,
+    nativeSession,
+  ];
+}
+```
+
 `protocol_driver.dart`：
 
 ```dart
 import 'byte_channel.dart';
+import 'protocol_session_context.dart';
 import 'runtime_ports.dart';
-import 'seat_binding.dart';
 
 abstract interface class ProtocolDriver {
-  Future<SeatChannel> attach(ByteChannel channel, SeatBinding binding);
+  Future<SeatChannel> attach(
+    ByteChannel channel,
+    ProtocolSessionContext context,
+  );
 }
 ```
 
@@ -1030,9 +1074,9 @@ abstract interface class SeatLaunchSpecResolver {
 `composite_seat_connector.dart`：
 
 ```dart
-import 'byte_channel.dart';
 import 'byte_transport.dart';
 import 'protocol_driver.dart';
+import 'protocol_session_context.dart';
 import 'runtime_ports.dart';
 import 'seat_binding.dart';
 import 'seat_launch_spec_resolver.dart';
@@ -1052,11 +1096,21 @@ final class CompositeSeatConnector implements SeatConnector {
   Future<SeatChannel> connect(SeatBinding binding) async {
     final spec = launchSpecResolver.resolve(binding);
     final channel = await transport.open(spec);
+    final context = ProtocolSessionContext(
+      protocol: binding.protocol,
+      launchPlanDigest: binding.launchPlanDigest,
+      securityPolicy: binding.securityPolicy,
+      nativeSession: binding.nativeSession,
+    );
     try {
-      return await driver.attach(channel, binding);
-    } on Object {
-      await channel.close();
-      rethrow;
+      return await driver.attach(channel, context);
+    } on Object catch (attachError, attachStackTrace) {
+      try {
+        await channel.close();
+      } on Object {
+        // Cleanup failure must not mask the original protocol attach error.
+      }
+      Error.throwWithStackTrace(attachError, attachStackTrace);
     }
   }
 }
@@ -1067,6 +1121,7 @@ final class CompositeSeatConnector implements SeatConnector {
 ```dart
 export 'src/composite_seat_connector.dart';
 export 'src/protocol_driver.dart';
+export 'src/protocol_session_context.dart';
 export 'src/seat_launch_spec_resolver.dart';
 export 'src/seat_binding.dart';
 ```
@@ -1083,7 +1138,7 @@ cd client/packages/teampilot-agent-contracts && dart analyze
 cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-contracts test/composite_seat_connector_test.dart
 ```
 
-Expected: 两个包 analyze 0 error；runtime 45/45、contracts 7/7 `All tests passed!`。
+Expected: 两个包 analyze 0 error；runtime 45/45、contracts 8/8 `All tests passed!`。
 
 - [ ] **Step 6: 提交**
 
@@ -1157,7 +1212,7 @@ cd client/packages/teampilot-agent-runtime && dart analyze
 cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-runtime
 ```
 
-Expected: contracts 9/9、runtime 45/45 `All tests passed!`。
+Expected: contracts 10/10、runtime 45/45 `All tests passed!`。
 
 - [ ] **Step 3: 运行 app analyze 与一次全量 suite**
 
@@ -1253,3 +1308,17 @@ wrapper 在包目录执行隐式 `dart pub get`，输出 “2 packages have newe
 - 最终日志摘要：`10:24 +12974 ~2: All tests passed!`（12974 passed、2 skipped、0 failed，耗时 10:24）
 - 完整日志：`/tmp/opencode/task6-full-suite.log`；运行记录同时由 wrapper 写入 `client/.dart_tool` 下的 test-run store
 - 仅执行一次、无复跑；日志中 `Some tests failed` / `[E]` 失败标记为 0。日志内的 `WARN` / `ERROR` 行来自既有测试刻意模拟的失败场景，不属于测试失败。
+
+---
+
+## Final-review amendment（2026-11-25，整支复核后的终态修正）
+
+Task 1–6 的验证记录保留为其执行时的历史事实；本节覆盖其后的终态契约形状，上文相关片段已同步更新。
+
+1. **取消 runtime 的契约再导出 facade。** `teampilot-agent-runtime/lib/teampilot_agent_runtime.dart` 只导出 `src/*` 的 runtime 自有类型，不再再导出 contracts 或 kernel 类型。runtime 测试直接从 `package:teampilot_agent_contracts/teampilot_agent_contracts.dart` 导入契约类型、从 `package:teampilot_agent_kernel/teampilot_agent_kernel.dart` 导入 kernel 专属类型。45 个 runtime 测试全部保留。
+2. **收窄 protocol 边界。** 新增 `ProtocolSessionContext`（`AgentProtocol protocol`、`String launchPlanDigest`、`LaunchSecurityPolicy securityPolicy`、`NativeSessionHandle? nativeSession`）。`ProtocolDriver.attach(ByteChannel, ProtocolSessionContext)` 不再接收 `SeatBinding`；`CompositeSeatConnector` 是唯一把 `SeatBinding` 映射为该 context 的位置。`SeatReadySignal` 删除 `agentId`，只保留可选 `nativeSessionId`。protocol driver 不再接触 AgentId、工作目标或 transport。
+3. **保留原始 attach 错误。** attach 失败后即使 `ByteChannel.close()` 也抛错，仍以 `Error.throwWithStackTrace(originalError, originalStackTrace)` 重新抛出 attach 错误；新增双失败的定向测试。
+4. **成功路径不关闭字节通道。** 定向测试断言成功 attach 后 `closeCalls == 0`。
+5. **终态验证（仅包级，不重跑 app 全量套件）：** contracts `dart analyze` 0 issue、包测试 `+10: All tests passed!`；runtime `dart analyze` 0 issue、包测试 `+45: All tests passed!`。contracts 仍不依赖 runtime；pure-Dart 门禁通过。
+
+完整修复记录见 `.superpowers/sdd/2026-11-25-protocol-transport-contracts-plan/final-review-fix-report.md`。

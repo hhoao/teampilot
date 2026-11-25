@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
 import 'package:test/test.dart';
 

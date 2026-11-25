@@ -1,3 +1,4 @@
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
     as contracts;
 import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
@@ -14,11 +15,7 @@ void main() {
     expect(request.idempotencyKey, 'delivery-1');
     expect(request.text, 'hello');
 
-    const ready = contracts.SeatReadySignal(
-      agentId: contracts.AgentId('fake'),
-      nativeSessionId: 'native-1',
-    );
-    expect(ready.agentId.value, 'fake');
+    const ready = contracts.SeatReadySignal(nativeSessionId: 'native-1');
     expect(ready.nativeSessionId, 'native-1');
     expect(SeatReadySignal, contracts.SeatReadySignal);
   });

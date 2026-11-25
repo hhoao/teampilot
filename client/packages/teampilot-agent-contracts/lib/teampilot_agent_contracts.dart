@@ -8,6 +8,7 @@ export 'src/local_pipe_transport.dart';
 export 'src/prompt.dart';
 export 'src/process_starter.dart';
 export 'src/protocol_driver.dart';
+export 'src/protocol_session_context.dart';
 export 'src/runtime_error.dart';
 export 'src/runtime_ports.dart';
 export 'src/seat_binding.dart';

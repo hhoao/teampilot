@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
 import 'package:test/test.dart';
 
@@ -11,12 +12,7 @@ void main() {
     final start = seat.start();
     await Future<void>.delayed(Duration.zero);
     expect(seat.snapshot.lifecycle, SeatLifecycleState.starting);
-    harness.channel.emit(
-      const SeatReadySignal(
-        agentId: AgentId('fake'),
-        nativeSessionId: 'native-1',
-      ),
-    );
+    harness.channel.emit(const SeatReadySignal(nativeSessionId: 'native-1'));
     await start;
     await Future<void>.delayed(Duration.zero);
 
@@ -78,7 +74,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     oldController.add(const TurnStartedSignal(deliveryId: 'stale'));
     await Future<void>.delayed(Duration.zero);
-    harness.channel.emit(const SeatReadySignal(agentId: AgentId('fake')));
+    harness.channel.emit(const SeatReadySignal());
     await reconnect;
 
     expect(seat.snapshot.generation, 2);
@@ -106,7 +102,7 @@ void main() {
       harness.channel.emit(const AuthRequiredSignal(message: 'login'));
       await Future<void>.delayed(const Duration(milliseconds: 10));
       await Future<void>.delayed(Duration.zero);
-      harness.channel.emit(const SeatReadySignal(agentId: AgentId('fake')));
+      harness.channel.emit(const SeatReadySignal());
       await Future<void>.delayed(const Duration(milliseconds: 10));
 
       expect(harness.recovery.calls, hasLength(1));
@@ -157,7 +153,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     final firstChannel = connector.complete(1);
     await Future<void>.delayed(Duration.zero);
-    firstChannel.emit(const SeatReadySignal(agentId: AgentId('fake')));
+    firstChannel.emit(const SeatReadySignal());
     await first;
     expect(seat.snapshot.generation, 1);
 
@@ -180,7 +176,7 @@ void main() {
     staleChannel.emit(const TurnStartedSignal(deliveryId: 'stale'));
     expect(seat.snapshot.turn, TurnState.idle);
 
-    activeChannel.emit(const SeatReadySignal(agentId: AgentId('fake')));
+    activeChannel.emit(const SeatReadySignal());
     expect(seat.snapshot.connection, ConnectionState.up);
     expect(seat.snapshot.generation, 3);
   });
@@ -197,7 +193,7 @@ void main() {
     expect(seat.snapshot.lifecycle, SeatLifecycleState.ready);
 
     await seat.reconnect();
-    harness.channel.emit(const SeatReadySignal(agentId: AgentId('fake')));
+    harness.channel.emit(const SeatReadySignal());
     expect(seat.snapshot.connection, ConnectionState.up);
     expect(seat.snapshot.generation, 3);
   });
@@ -398,7 +394,7 @@ void main() {
       );
       final start = seat.start();
       await Future<void>.delayed(Duration.zero);
-      connector.channel.emit(const SeatReadySignal(agentId: AgentId('fake')));
+      connector.channel.emit(const SeatReadySignal());
       await start;
 
       final reconnect = seat.reconnect();
@@ -413,7 +409,7 @@ void main() {
       expect(seat.snapshot.connection, ConnectionState.closed);
       expect(seat.snapshot.generation, 2);
 
-      connector.channel.emit(const SeatReadySignal(agentId: AgentId('fake')));
+      connector.channel.emit(const SeatReadySignal());
       await Future<void>.delayed(Duration.zero);
       expect(seat.snapshot.connection, ConnectionState.closed);
       await seat.reconnect();
@@ -434,7 +430,7 @@ void main() {
     );
     final start = seat.start();
     await Future<void>.delayed(Duration.zero);
-    connector.channel.emit(const SeatReadySignal(agentId: AgentId('fake')));
+    connector.channel.emit(const SeatReadySignal());
     await start;
 
     final receiptFuture = seat.submitPrompt(_prompt('d1', 'hello'));
@@ -548,7 +544,7 @@ final class _Harness {
   Future<void> start(SeatRuntime seat) async {
     final start = seat.start();
     await Future<void>.delayed(Duration.zero);
-    channel.emit(const SeatReadySignal(agentId: AgentId('fake')));
+    channel.emit(const SeatReadySignal());
     await start;
   }
 }
