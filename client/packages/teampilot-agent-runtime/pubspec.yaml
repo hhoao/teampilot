@@ -1,0 +1,20 @@
+name: teampilot_agent_runtime
+description: Pure-Dart seat runtime and lifecycle state machines for TeamPilot agents.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.8.1
+
+dependencies:
+  collection: ^1.19.0
+  equatable: ^2.0.5
+  meta: ^1.16.0
+  teampilot_agent_kernel:
+    path: ../teampilot-agent-kernel
+  teampilot_common:
+    path: ../teampilot-common
+
+dev_dependencies:
+  lints: ^5.0.0
+  test: ^1.25.0
