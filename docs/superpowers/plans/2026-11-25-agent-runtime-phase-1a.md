@@ -1257,6 +1257,14 @@ cd client/packages/teampilot-agents/teampilot-agents-builder && dart analyze
 
 Expected: 无 error；允许既有 warning/info 基线。
 
+Run:
+
+```bash
+cd client/packages/teampilot-agents/teampilot-agents-bundle && dart analyze
+```
+
+Expected: 无 error；允许 manifest 的既有 unused-import warning。
+
 - [ ] **Step 5: 运行 bundle 测试**
 
 Run:
