@@ -61,6 +61,8 @@ TurnState reduceTurn(TurnState state, TurnEvent event) {
     (TurnState.waitingInput, TurnResumed()) => TurnState.running,
     (TurnState.running, TurnCancelRequested()) ||
     (TurnState.waitingInput, TurnCancelRequested()) => TurnState.cancelling,
+    (TurnState.running, TurnCompleted()) ||
+    (TurnState.waitingInput, TurnCompleted()) ||
     (TurnState.cancelling, TurnCompleted()) => TurnState.completed,
     (TurnState.cancelling, TurnCancelled()) => TurnState.cancelled,
     (TurnState.running, TurnFailed()) ||

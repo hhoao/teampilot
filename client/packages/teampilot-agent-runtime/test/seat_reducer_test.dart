@@ -44,6 +44,16 @@ void main() {
     expect(state, TurnState.idle);
   });
 
+  test('turn completes normally from running and waitingInput', () {
+    var running = reduceTurn(TurnState.idle, TurnStarted());
+    expect(running, TurnState.running);
+    expect(reduceTurn(running, TurnCompleted()), TurnState.completed);
+
+    var waiting = reduceTurn(running, TurnWaitingInput());
+    expect(waiting, TurnState.waitingInput);
+    expect(reduceTurn(waiting, TurnCompleted()), TurnState.completed);
+  });
+
   test('delivery separates submitted acknowledged running and completed', () {
     var state = PromptDeliveryState.queued;
     state = reduceDelivery(state, DeliverySubmitted());
