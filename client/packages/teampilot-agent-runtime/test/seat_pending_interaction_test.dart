@@ -61,6 +61,40 @@ void main() {
 
     await seat.close();
   });
+
+  test(
+    'connection lost publishes a cleared snapshot even when connection state is unchanged',
+    () async {
+      final connector = _Connector();
+      final seat = _runtime(connector);
+      final snapshots = <SeatSnapshot>[];
+      final subscription = seat.snapshots.listen(snapshots.add);
+      addTearDown(() async {
+        await subscription.cancel();
+        await seat.dispose();
+      });
+
+      // No SeatReadySignal: connection stays `connecting`, which is outside
+      // the ConnectionLostSignal connection-state guard.
+      final start = seat.start();
+      await start;
+      await Future<void>.delayed(Duration.zero);
+      expect(seat.snapshot.connection, ConnectionState.connecting);
+
+      connector.channel.emit(const InteractionRequestedSignal(_interaction));
+      await Future<void>.delayed(Duration.zero);
+      expect(seat.snapshot.pendingInteraction, _interaction);
+      snapshots.clear();
+
+      connector.channel.emit(const ConnectionLostSignal(message: 'down'));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(seat.snapshot.pendingInteraction, isNull);
+      expect(seat.snapshot.connection, ConnectionState.connecting);
+      expect(snapshots, hasLength(1));
+      expect(snapshots.single.pendingInteraction, isNull);
+    },
+  );
 }
 
 const _interaction = SeatInteraction(

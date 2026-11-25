@@ -386,7 +386,10 @@ final class SeatRuntime {
           unawaited(_recoverAuth(signal.message));
         }
       case ConnectionLostSignal():
-        _pendingInteraction = null;
+        if (_pendingInteraction != null) {
+          _pendingInteraction = null;
+          changed = true;
+        }
         if (_connection == ConnectionState.up ||
             _connection == ConnectionState.degraded ||
             _connection == ConnectionState.reconnecting) {
