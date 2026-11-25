@@ -2800,6 +2800,9 @@ Expected: 工作树干净，Plan 3 可基于真实 commit 开始。
 | 6 | `50fd370765209c05af6416c7471e88ba2886099d` | feat(agent-runtime): add seat supervisor and runtime owner |
 | 6 (fix 1) | `bf7b98ee478d725496c64a47c248e649fa7f97ee` | fix(agent-runtime): dispose closed seats and guard binding replacement |
 | 6 (fix 2) | `980886db9e49b0effdab1eec7050eccc79f9f742` | fix(agent-runtime): allow terminal seat rebind with new binding |
+| 7 (tests) | `089d6595e82b6ed6ddc8f67867bda4bb0e0fa1d0` | test(agent-runtime): add lifecycle boundary and purity gate tests |
+| 7 (docs) | `137535848183a35c3cfb7d1d5f71072a4f309866` | docs: record agent runtime core plan verification |
+| final review fix | `72b991c14938671afb581f4ef66a871cab2fdae0` | fix(agent-runtime): harden seat signal idempotency and lifecycle finalization |
 
 ### Task 7 验证命令与真实结果
 
@@ -2818,15 +2821,16 @@ cd client/packages/teampilot-agent-runtime && dart analyze
 
 ```bash
 cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-runtime
-# 00:00 +34: All tests passed!
+# 00:00 +45: All tests passed!
 # EXIT_STATUS=0
 ```
 
-runtime 包共 **34** 个测试通过（不是计划中修正前的 26 个预估值）：
+runtime 包共 **45** 个测试通过（不是计划中修正前的 26 个预估值）：
 `runtime_package_test.dart` 1 + `seat_binding_test.dart` 2 + `seat_reducer_test.dart` 7 +
-`runtime_contracts_test.dart` 2 + `seat_runtime_test.dart` 13 + `seat_runtime_supervisor_test.dart` 6 +
+`runtime_contracts_test.dart` 2 + `seat_runtime_test.dart` 24 + `seat_runtime_supervisor_test.dart` 6 +
 `agent_runtime_test.dart` 1 + `runtime_purity_test.dart` 2。
-其中 Task 3/5/6 的 fix round 增加 8 个，Task 7 增加 6 个（4 个生命周期边界 + 2 个纯度门禁）。
+其中 Task 3/5/6 的 fix round 增加 8 个，Task 7 增加 6 个（4 个生命周期边界 + 2 个纯度门禁），
+最终 whole-branch review fix wave 增加 11 个幂等/竞态/生命周期回归测试。
 
 ```bash
 cd client && flutter analyze --no-fatal-infos --no-fatal-warnings
@@ -2842,6 +2846,15 @@ cd client && dart run tool/run_tests.dart
 ```
 
 全量 suite 只运行一次，等待真实结束并读取到 `All tests passed!` 摘要：12974 通过、2 skipped、0 失败。
+该次全量运行后的唯一产品代码变更是纯 Dart `teampilot-agent-runtime` 包的最终 review fix；app 尚未依赖该包，
+因此全量 app suite 不受影响。最终 fix 后重新运行 runtime 包 45/45 与 `dart analyze`，均为一次通过。
+
+### 最终 Whole-Branch Review
+
+- 初审发现 5 个 Important 并发/恢复问题与 2 个相关边界问题；一次性 fix wave 全部处理。
+- scoped re-review：7/7 findings ADDRESSED，无新增 Critical/Important breakage。
+- 最终 runtime 包：45/45 `All tests passed!`；`dart analyze`：`No issues found!`。
+- 计划中的 Task 5/6 代码片段保留为主干示意；最终幂等信号、恢复 generation guard、dispose finalization 与 cancel guard 以提交 `72b991c14` 为准。
 
 ### 抖动与复跑
 
