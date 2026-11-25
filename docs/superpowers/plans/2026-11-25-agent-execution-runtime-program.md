@@ -55,5 +55,6 @@
 - Plan 1 已完成：Agent Kernel / Manifest / Registry。
 - Plan 2 已完成：Runtime Core / Seat State Machines。
 - Plan 3 已完成：Protocol / Transport Contracts。
-- 下一入口：Plan 4 ACP Driver Migration，使用 `ProtocolDriver`、`ByteChannel` 与 `CompositeSeatConnector`。
-- TUI/Headless driver 迁移在 ACP driver 之后单独执行；Launch/Resource/Apply plan 在 driver 迁移完成后执行。
+- Plan 4 已完成：ACP Driver Migration。纯 Dart `teampilot_agent_acp` driver + `CompositeSeatConnector` + `SeatRuntime` 内存集成已落地；三包 analyze 均 `No issues found!`，contracts 12 / runtime 49 / acp 18 测试 `All tests passed!`，app analyze 退出码 0（0 error）、唯一一次全量 suite `All tests passed!`（12974 passed、2 skipped）。真实提交 SHA 与验证细节见 `2026-11-25-acp-driver-migration-plan.md` 的 `## Execution Record`。
+- 下一入口：Plan 5 TUI / Headless Drivers，复用同一 `SeatChannel` / `SeatRuntime` 契约，不新增并行 runtime。
+- Launch/Resource/Apply plan 在 driver 迁移完成后执行。

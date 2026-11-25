@@ -20,7 +20,7 @@
 - 不保留任何兼容 facade、alias、fallback：不静默把 resume 失败降级为 `session/new`，不新增旧类型别名。
 - `SeatSnapshot.pendingInteraction` 是本计划唯一的向后兼容形状：可选命名参数、默认 `null`；其它签名不得软化。
 - Permission 的 interaction id 必须是 ACP `toolCall.toolCallId`；`fullAccess` 可自动选第一个 `allow_once`，`ask` 必须等待 `SeatInteractionResponse`。
-- `ByteChannel ↔ acpd.Transport` 的 NDJSON 帧必须使用 `utf8.decoder` + `LineSplitter` 流式解码，禁止对可能切断多字节字符的 chunk 直接 `utf8.decode`。
+- `ByteChannel ↔ acpd.Transport` 的 NDJSON 帧必须使用流式 UTF-8 解码 + `LineSplitter`，禁止对可能切断多字节字符的 chunk 直接 `utf8.decode`；解码器使用 `const Utf8Decoder(allowMalformed: true)`，畸形字节替换为替代字符而非抛出导致连接中断（已提交 `e8908c5dd`）。
 - 测试只用 `acpd_test` 的 `MockAgent` / `MemoryTransportPair` 或本计划定义的 `PairByteChannel` 内存桥；禁止真实进程、socket、SSH。
 - 禁止直接运行 `flutter test`；包测试统一 `cd client && dart run tool/run_tests.dart --package packages/... <file>`。
 - 每个 Task 只运行所改包的定向测试与 `dart analyze`；app analyze 与全量 suite 仅在 Task 8 各运行一次。
@@ -58,7 +58,8 @@ client/packages/teampilot-agent-contracts/
   lib/
     teampilot_agent_contracts.dart                         (modify: export seat_interaction)
     src/
-      seat_interaction.dart                                (new)
+      seat_interaction.dart                                (new: value types only)
+      seat_signal.dart                                     (modify: in-library interaction signals)
   test/
     seat_interaction_test.dart                             (new)
 
@@ -80,7 +81,7 @@ docs/superpowers/plans/2026-11-25-acp-driver-migration-plan.md  (this document)
 - `acp_byte_channel_transport.dart`：`ByteChannel → acpd.Transport` 的 UTF-8 NDJSON 适配。
 - `acp_seat_channel.dart`：`SeatChannel` 实现；拥有信号缓冲、prompt/turn、permission gate、exit/close 信号。
 - `acp_protocol_driver.dart`：`ProtocolDriver` 实现；initialize/authenticate/session new|load|resume 与错误边界。
-- `seat_interaction.dart`：契约层统一 interaction 模型与两个 signal。
+- `seat_interaction.dart`：契约层统一 interaction 值模型（`SeatInteraction` / `SeatInteractionOption` / 两个枚举）。两个 interaction signal 因 `SeatSignal` 为 `sealed` 必须定义在同一 library，故落在 `seat_signal.dart`（见 Task 2 Step 3 对齐说明）。
 - `seat_runtime.dart` / `seat_snapshot.dart`：只负责 pending interaction 的存储与清除。
 - `PairByteChannel`：把 `acpd_test` 的 `Transport` 侧桥接为 contracts `ByteChannel`，不引入进程/SSH。
 
@@ -429,8 +430,6 @@ Expected: FAIL，`SeatInteraction` / `InteractionRequestedSignal` 未定义。
 ```dart
 import 'package:equatable/equatable.dart';
 
-import 'seat_signal.dart';
-
 /// Kind of a protocol-originated interaction that requires a seat response.
 enum SeatInteractionKind { permission, question, plan, authChallenge }
 
@@ -482,19 +481,29 @@ final class SeatInteraction extends Equatable {
   @override
   List<Object?> get props => [id, kind, title, options, payload];
 }
-
-final class InteractionRequestedSignal implements SeatSignal {
-  const InteractionRequestedSignal(this.interaction);
-
-  final SeatInteraction interaction;
-}
-
-final class InteractionResolvedSignal implements SeatSignal {
-  const InteractionResolvedSignal({required this.interactionId});
-
-  final String interactionId;
-}
 ```
+
+> 对齐说明（已提交 `1f0d42aac`）：`SeatSignal` 是 `sealed class`，Dart 3 要求实现者位于同一 library。因此
+> `InteractionRequestedSignal` / `InteractionResolvedSignal` 不能放在 `seat_interaction.dart`，必须追加在
+> `seat_signal.dart` 末尾；`seat_signal.dart` 顶部新增 `import 'seat_interaction.dart';`：
+>
+> ```dart
+> import 'seat_interaction.dart';
+>
+> // ...既有 SeatSignal 与各 signal 定义...
+>
+> final class InteractionRequestedSignal implements SeatSignal {
+>   const InteractionRequestedSignal(this.interaction);
+>
+>   final SeatInteraction interaction;
+> }
+>
+> final class InteractionResolvedSignal implements SeatSignal {
+>   const InteractionResolvedSignal({required this.interactionId});
+>
+>   final String interactionId;
+> }
+> ```
 
 - [ ] **Step 4: 更新 barrel**
 
@@ -847,7 +856,7 @@ git commit -m "feat(agent-runtime): track pending seat interactions"
 
 **Interfaces:**
 - Consumes: contracts `ByteChannel`、`InMemoryByteChannel`；acpd `Transport`、`TransportFrame`、`decodeFrame`。
-- Produces: `final class AcpByteChannelTransport implements Transport`，构造 `AcpByteChannelTransport(ByteChannel channel)`；`send` 写 `utf8.encode(frame.toLine())`，`incoming` 为流式 UTF-8 + `LineSplitter` + `decodeFrame` 的广播流，`close` 幂等且委托 `ByteChannel.close()`。
+- Produces: `final class AcpByteChannelTransport implements Transport`，构造 `AcpByteChannelTransport(ByteChannel channel)`；`send` 写 `utf8.encode(frame.toLine())`，`incoming` 为 `const Utf8Decoder(allowMalformed: true)` + `LineSplitter` + `decodeFrame` 的广播流，`close` 幂等且委托 `ByteChannel.close()`。
 
 - [ ] **Step 1: 写失败测试**
 
@@ -944,7 +953,9 @@ import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 ///
 /// The decoder is streaming: a UTF-8 code point may be split across two
 /// [ByteChannel.input] chunks, so decoding must happen on the transformed
-/// byte stream rather than per chunk.
+/// byte stream rather than per chunk. Malformed bytes are replaced rather
+/// than rejected, so bad input becomes a malformed frame instead of a fatal
+/// stream error that would drop the ACP connection.
 final class AcpByteChannelTransport implements acpd.Transport {
   AcpByteChannelTransport(this._channel);
 
@@ -953,7 +964,7 @@ final class AcpByteChannelTransport implements acpd.Transport {
 
   late final Stream<acpd.TransportFrame> _incoming = _channel.input
       .cast<List<int>>()
-      .transform(utf8.decoder)
+      .transform(const Utf8Decoder(allowMalformed: true))
       .transform(const LineSplitter())
       .where((line) => line.trim().isNotEmpty)
       .map((line) => acpd.decodeFrame(line))
@@ -978,6 +989,10 @@ final class AcpByteChannelTransport implements acpd.Transport {
   }
 }
 ```
+
+> 对齐说明（已提交 `e8908c5dd`）：交付实现使用 `const Utf8Decoder(allowMalformed: true)` 而非裸 `utf8.decoder`。
+> 畸形 UTF-8 字节被替换为 U+FFFD 并继续解析，避免单个坏帧触发流错误、进而误发 `ConnectionLostSignal`
+> 并让 `SeatRuntime` 进入重连；对应测试额外覆盖 malformed 帧不致命。
 
 - [ ] **Step 4: 更新 barrel**
 
@@ -2305,3 +2320,75 @@ Expected: 工作树干净，Plan 5 可基于真实 commit 开始。
 - `teampilot_agent_runtime` 只在 `dev_dependencies`，且被 Task 1 纯度门禁断言排除在 `dependencies:` 之外；`lib/**` 不 import runtime。
 
 **结论：** 计划覆盖全部范围决策，类型与依赖方向自洽，可直接进入 subagent-driven 执行。
+
+---
+
+## Execution Record
+
+- 执行日期：2026-11-25（全量 suite 日志时间戳 19:11–19:21，同日）。
+- 执行根：`/home/hhoa/git/hhoa/teampilot/.codebuddy/worktrees/cli-agent-packages-1a`（隔离 worktree）。
+- 所有测试均通过 `cd client && dart run tool/run_tests.dart ...` wrapper 运行；未直接调用 `flutter test`。所有 driver/integration 夹具只用 `acpd_test` 的 `MockAgent` 与计划定义的 `PairByteChannel` 内存桥，无真实进程、socket、SSH。
+
+### Task 1–8 提交 SHA
+
+| Task | SHA（全） | 提交信息 |
+|---|---|---|
+| 1 | `acf1ac8374874a5e49bc65758a605b6da5f78e64` | feat(agent-acp): scaffold pure Dart ACP driver package |
+| 2 | `98117ab8b51c95360629527960e10739a3ef4825` | feat(agent-contracts): add unified seat interaction model |
+| 2（修正：sealed signal 归位） | `1f0d42aac8687dfda661ba8870a01cc1a893d0bc` | fix(agent-contracts): keep SeatSignal sealed with in-library interaction signals |
+| 3（修正：interaction signal 不误触发状态变更） | `2fc11e62e83994d1d802be1557c7b72f8854af35` | fix(agent-runtime): handle interaction signals without state change |
+| 3 | `c62e47507059a170eb7b8523f7fae38f24548435` | feat(agent-runtime): track pending seat interactions |
+| 3（修正：connection-lost 清空 interaction 时发布快照） | `747b7ae2cf1107d716c1456a7b91fd3e2e920dd4` | fix(agent-runtime): publish snapshot when connection loss clears interaction |
+| 4 | `e207378f49ae117563f841ae8801965303eed733` | feat(agent-acp): adapt byte channel to acpd transport |
+| 4（修正：容忍畸形 UTF-8） | `e8908c5dd4103b16bede32c5ea2128b4f64254ef` | fix(agent-acp): tolerate malformed UTF-8 on incoming frames |
+| 5 | `4afe3b4cf5fbad348cc02bbc27d028039cf72373` | feat(agent-acp): implement ACP protocol driver handshake |
+| 6 | `f8e8fa665c8c81dcd2590d8974c4aa0e3eaf7c0c` | test(agent-acp): cover prompt cancel and auth-required turns |
+| 7 | `0b3054d9d5c5785a433853224cfed8df8c2aa85e` | test(agent-acp): cover ACP permission interaction round trip |
+| 8（组合集成测试） | `a155a38d04578e2b72c313773c9b266e85b7e55d` | test(agent-acp): compose connector driver and seat runtime |
+
+### Analyze 退出码
+
+| 目标 | 命令（工作目录） | 退出码 | 真实输出 |
+|---|---|---|---|
+| contracts | `dart analyze`（`client/packages/teampilot-agent-contracts`） | 0 | `No issues found!` |
+| runtime | `dart analyze`（`client/packages/teampilot-agent-runtime`） | 0 | `No issues found!` |
+| acp | `dart format lib test` 后 `dart analyze`（`client/packages/teampilot-agent-acp`） | 0 | `No issues found!`；format 仅改动新增集成测试（13 files, 1 changed） |
+| app | `flutter analyze --no-fatal-infos --no-fatal-warnings`（`client`） | 0 | `528 issues found.`，全部为既有 info/warning，`error •` 计数为 0（已用 grep 复核）；本计划未触碰这些文件 |
+
+### 测试真实摘要与测试数
+
+| 范围 | wrapper 命令 | 摘要 | 测试数 |
+|---|---|---|---|
+| 集成测试（定向） | `--package packages/teampilot-agent-acp test/acp_seat_integration_test.dart` | `All tests passed!` | 1（首跑通过） |
+| contracts 全包 | `--package packages/teampilot-agent-contracts` | `All tests passed!` | 12 |
+| runtime 全包 | `--package packages/teampilot-agent-runtime` | `All tests passed!` | 49 |
+| acp 全包 | `--package packages/teampilot-agent-acp` | `All tests passed!` | 18（既有 17 + 集成 1） |
+| app 全量 suite（唯一一次，无 `--reuse`，未复跑） | `dart run tool/run_tests.dart` | `09:47 +12974 ~2: All tests passed!` | 12974 passed、2 skipped |
+
+说明：不带 `--package` 的 runner 只运行 `client/test/**` 的 app 测试；日志中 `acp_seat_integration_test` 与 `teampilot-agent-acp` 出现次数均为 0，故三个包（含新集成测试）由对应的三个 `--package` 运行独立覆盖，各包结论以各自的 `All tests passed!` 摘要为准。
+
+### 抖动 / 复跑
+
+- 无抖动、无失败复跑：集成测试、三包测试、app 全量 suite 均首跑即 `All tests passed!`。
+- 全量 suite 严格只运行一次；未加 `--reuse`，未因失败或噪声重跑。
+- `dart pub get` 的 `equatable` / `lints` 新版本提示属于 dependency 提示，不影响结果，未触发重试。
+
+### 计划片段与已提交实现的对齐（controller resolution）
+
+- **Task 2 sealed-signal placement**：计划原片段把 `InteractionRequestedSignal` / `InteractionResolvedSignal` 写在 `seat_interaction.dart` 并反向 import `seat_signal.dart`。`SeatSignal` 是 `sealed class`，Dart 3 要求实现者同 library，故已提交实现（`1f0d42aac`）把两个 signal 放在 `seat_signal.dart` 末尾，`seat_signal.dart` import `seat_interaction.dart`；本文 Task 2 Step 3 与 File Structure 已按此对齐，集成测试直接消费 barrel 导出的 signal，不依赖定义位置。
+- **Task 4 allowMalformed UTF-8**：计划原片段用裸 `utf8.decoder`；已提交实现（`e8908c5dd`）使用 `const Utf8Decoder(allowMalformed: true)`，畸形字节替换为 U+FFFD，避免坏帧触发流错误而被误判为连接丢失。本文 Global Constraints、Task 4 Produces/Step 3 已按此对齐。
+
+### Task 5/6/7 夹具适配（均为测试侧，无产品代码弱化）
+
+- **Task 5**（`4afe3b4cf`）：`PairByteChannel` 的 `_input` 事件用 `Uint8List.fromList(utf8.encode(frame.toLine()))`（`ByteChannel.input` 类型为 `Stream<Uint8List>`）；`onRequest` 回调的 `params` 为 `Object?`，夹具统一用 `(params as Map)['key']` 取值；`SeatReadySignal` 未实现 `==`，断言改为 `isA<SeatReadySignal>().having((s) => s.nativeSessionId, ...)`，不使用 const 值相等。
+- **Task 6**（`f8e8fa665`）：`acpd.PromptRequest.fromJson(Map<String, Object?>.from(params as Map))` 增加 `as Map` 转换；`submit` 后额外 `await Future<void>.delayed(Duration.zero)`，等内存字节通道在下一事件循环轮次完成派发与回包后再断言信号。
+- **Task 7**（`0b3054d9d`）：`acpd.ToolCallUpdate` 夹具补 `status: acpd.ToolCallStatus.pending`；权限 outcome 用 `List<acpd.RequestPermissionOutcome>` 收集并以 `isA<acpd.PermissionSelected>()` + `optionId` 断言，同时覆盖 `ask` 与 `fullAccess` 两种策略。
+- **Task 8**（`a155a38d0`）：组合测试把 `ToolCallUpdate` 精简为 `toolCallId` + `title`（`status` 为可选字段，acpd 允许省略）；`PromptRequest.seat` 使用 `SeatRef`（即 `RuntimeSeatKey` typedef），与 `SeatRuntime` 构造参数同类型。`start → prompt → permission → respond → completion` 全链路以 `SeatSnapshot.pendingInteraction`、`NativeSessionHandle('acp-1')`、`PromptDeliveryState.completed` 与 agent 侧 `PermissionSelected.optionId` 四处断言闭环，未弱化任何断言。
+
+### 本计划明确未覆盖的范围
+
+- SSH / proxy transport、argv candidate probing（真实进程启动）。
+- rich content / usage / model / commands / history、transcript persistence。
+- Cursor ask / plan 扩展。
+- app 生产 ACP 流量：`client/lib/services/acp/**` 未改动，`AcpSessionRuntime` 未删除，未新增 facade / alias / fallback。
+- 后续入口：Plan 5 TUI / Headless Drivers（基于本记录中的真实 commit 开始）。
