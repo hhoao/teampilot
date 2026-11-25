@@ -18,7 +18,10 @@ void main() {
   });
 
   test('equal metadata values compare and hash equally', () {
-    const a = AgentMetadata(
+    // Use non-const instances: const instances with identical field values are
+    // canonicalized by Dart, so identity equality would make this test pass
+    // even without value equality.
+    final a = AgentMetadata(
       displayName: 'Fake',
       icon: 'fake.svg',
       hookSupport: {'preToolUse': {'PreToolUse'}},
@@ -28,7 +31,7 @@ void main() {
       iconKey: 'fake',
       usageColor: 0xFF112233,
     );
-    const b = AgentMetadata(
+    final b = AgentMetadata(
       displayName: 'Fake',
       icon: 'fake.svg',
       hookSupport: {'preToolUse': {'PreToolUse'}},
