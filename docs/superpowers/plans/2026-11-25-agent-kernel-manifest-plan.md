@@ -489,7 +489,7 @@ void main() {
         supportedAgentVersions: const {'1.0.0'},
         supportedProtocols: const {AgentProtocol.acp},
         supportedTransports: const {ExecutionTransport.localPipe},
-        compatibleLaunches: const {
+        compatibleLaunches: {
           ProtocolTransportPair(
             protocol: AgentProtocol.tui,
             transport: ExecutionTransport.localPipe,
@@ -518,7 +518,7 @@ void main() {
         supportedAgentVersions: const {'1.0.0'},
         supportedProtocols: const {},
         supportedTransports: const {},
-        compatibleLaunches: const {},
+        compatibleLaunches: {},
         requiredPorts: const {},
         capabilities: const [spec, spec],
         metadata: _metadata,
@@ -560,7 +560,7 @@ AgentManifest _manifest({String flavorId = 'fake'}) => AgentManifest(
   supportedAgentVersions: const {'1.0.0'},
   supportedProtocols: const {AgentProtocol.acp},
   supportedTransports: const {ExecutionTransport.localPipe},
-  compatibleLaunches: const {
+  compatibleLaunches: {
     ProtocolTransportPair(
       protocol: AgentProtocol.acp,
       transport: ExecutionTransport.localPipe,
@@ -877,7 +877,7 @@ final class _FakeTransportCapability implements TransportCapability {
   const _FakeTransportCapability();
 
   @override
-  Set<ProtocolTransportPair> get supportedLaunches => const {
+  Set<ProtocolTransportPair> get supportedLaunches => {
     ProtocolTransportPair(
       protocol: AgentProtocol.acp,
       transport: ExecutionTransport.localPipe,
@@ -1430,7 +1430,7 @@ final class _FakeTransportCapability implements TransportCapability {
   @override
   Set<ProtocolTransportPair> get supportedLaunches =>
       launches ??
-      const {
+      {
         ProtocolTransportPair(
           protocol: AgentProtocol.acp,
           transport: ExecutionTransport.localPipe,
@@ -1447,7 +1447,7 @@ AgentManifest _manifest({
   supportedAgentVersions: const {'1.0.0'},
   supportedProtocols: const {AgentProtocol.acp},
   supportedTransports: const {ExecutionTransport.localPipe},
-  compatibleLaunches: const {
+  compatibleLaunches: {
     ProtocolTransportPair(
       protocol: AgentProtocol.acp,
       transport: ExecutionTransport.localPipe,
