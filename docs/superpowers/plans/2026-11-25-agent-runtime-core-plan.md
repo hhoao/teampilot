@@ -484,6 +484,19 @@ void main() {
     expect(state, PromptDeliveryState.completed);
   });
 
+  test('normal turn completion works from running and waiting input', () {
+    var state = TurnState.idle;
+    state = reduceTurn(state, TurnStarted());
+    state = reduceTurn(state, TurnCompleted());
+    expect(state, TurnState.completed);
+
+    state = reduceTurn(state, TurnReset());
+    state = reduceTurn(state, TurnStarted());
+    state = reduceTurn(state, TurnWaitingInput());
+    state = reduceTurn(state, TurnCompleted());
+    expect(state, TurnState.completed);
+  });
+
   test('illegal transition throws StateError', () {
     expect(
       () => reduceSeatLifecycle(
@@ -702,6 +715,8 @@ TurnState reduceTurn(TurnState state, TurnEvent event) {
     (TurnState.running, TurnCancelRequested()) ||
     (TurnState.waitingInput, TurnCancelRequested()) =>
       TurnState.cancelling,
+    (TurnState.running, TurnCompleted()) ||
+    (TurnState.waitingInput, TurnCompleted()) ||
     (TurnState.cancelling, TurnCompleted()) => TurnState.completed,
     (TurnState.cancelling, TurnCancelled()) => TurnState.cancelled,
     (TurnState.running, TurnFailed()) ||
@@ -764,7 +779,7 @@ cd client/packages/teampilot-agent-runtime && dart analyze
 cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-runtime test/seat_reducer_test.dart
 ```
 
-Expected: analyze 0 error；`All tests passed!`，5 个测试通过。
+Expected: analyze 0 error；`All tests passed!`，6 个测试通过。
 
 - [ ] **Step 7: 提交**
 
@@ -2398,7 +2413,7 @@ cd client/packages/teampilot-agent-runtime && dart analyze
 cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-runtime
 ```
 
-Expected: `All tests passed!`；累计 1 + 2 + 5 + 2 + 10 + 3 + 2 = 25 个测试。
+Expected: `All tests passed!`；累计 1 + 2 + 6 + 2 + 10 + 3 + 2 = 26 个测试。
 
 - [ ] **Step 4: 运行 app analyze 与一次全量 suite**
 
