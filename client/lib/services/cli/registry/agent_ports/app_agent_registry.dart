@@ -25,10 +25,11 @@ final class AppAgentRegistry {
   static final AppAgentRegistry instance = AppAgentRegistry()
     .._publishApiHooks();
 
-  final AgentRegistry _registry = AgentRegistry();
+  AgentRegistry? _configuredRegistry;
+  final AgentRegistry _emptyRegistry = AgentRegistry.fromDefinitions(const []);
   bool _configured = false;
 
-  AgentRegistry get registry => _registry;
+  AgentRegistry get registry => _configuredRegistry ?? _emptyRegistry;
 
   /// Every built-in identity, in bundle order.
   ///
@@ -43,7 +44,7 @@ final class AppAgentRegistry {
         .map((id) => id.value)
         .toList(growable: false);
     WorkspaceCliCache.bindingLookup = (tool) =>
-        _registry
+        registry
             .capability<CacheLayoutCapability>(AgentId(tool.value))
             ?.bindings ??
         const [];
@@ -76,7 +77,7 @@ final class AppAgentRegistry {
       // New registry first; the legacy registry still owns CLIs whose session
       // lifecycle capability was only attached by `CliToolRegistry.configure`.
       final cap =
-          _registry.capability<CliSessionCapability>(tool) ??
+          registry.capability<CliSessionCapability>(tool) ??
           CliToolRegistry.builtIn().capability<CliSessionCapability>(tool) ??
           const DefaultCliConfigLayout();
       final root = cap.sessionIsolatedHomeRoot(
@@ -116,9 +117,11 @@ final class AppAgentRegistry {
         storage: storage,
       ),
     );
-    registerAllAgents(
-      _registry,
-      AgentContext(ports: AppAgentPorts.build(storage: storage)),
+    _configuredRegistry = AgentRegistry.fromDefinitions(
+      createAgentDefinitions(
+        AgentContext(ports: AppAgentPorts.build(storage: storage)),
+      ),
+      defaultId: builtInDefaultAgentId,
     );
   }
 
@@ -128,7 +131,10 @@ final class AppAgentRegistry {
     if (_configured) return;
     _configured = true;
     _publishApiHooks();
-    registerAllAgents(_registry, _noopContext());
+    _configuredRegistry = AgentRegistry.fromDefinitions(
+      createAgentDefinitions(_noopContext()),
+      defaultId: builtInDefaultAgentId,
+    );
   }
 
   /// Test seam: register an explicit definition set instead of the
@@ -137,16 +143,14 @@ final class AppAgentRegistry {
     if (_configured) return;
     _configured = true;
     _publishApiHooks();
-    for (final d in definitions) {
-      _registry.register(d);
-    }
+    _configuredRegistry = AgentRegistry.fromDefinitions(definitions);
   }
 
   T? capability<T extends AgentCapability>(String agentId) =>
-      _registry.capability<T>(AgentId(agentId));
+      registry.capability<T>(AgentId(agentId));
 
   AgentMetadata? metadata(String agentId) =>
-      _registry.tryGet(AgentId(agentId))?.metadata;
+      registry.tryGet(AgentId(agentId))?.metadata;
 }
 
 // Builds a fully-populated AgentContext without touching the host. Keep in

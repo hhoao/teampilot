@@ -26,7 +26,7 @@ void main() {
   });
 
   test(
-    'generated registerAllAgents builds every built-in definition with metadata',
+    'generated definitions build every built-in agent with metadata',
     () {
       final app = AppAgentRegistry();
       app.configureForTestWithNoopPorts();

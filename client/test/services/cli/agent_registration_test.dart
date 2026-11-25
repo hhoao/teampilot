@@ -5,9 +5,14 @@ import 'package:teampilot_agents_bundle/register_all.g.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 void main() {
+  // ignore: no_leading_underscores_for_local_identifiers
+  AgentRegistry _registry({AgentPorts? ports}) => AgentRegistry.fromDefinitions(
+    createAgentDefinitions(AgentContext(ports: ports ?? _allPorts)),
+    defaultId: builtInDefaultAgentId,
+  );
+
   test('registerAllAgents registers all 11 built-in identities', () {
-    final registry = AgentRegistry();
-    registerAllAgents(registry, AgentContext(ports: _allPorts));
+    final registry = _registry();
 
     expect(registry.tryGet(const AgentId('claude')), isNotNull);
     // Spec 10.2 registers all 11 built-in identities; the generated bundle
@@ -31,8 +36,7 @@ void main() {
   });
 
   test('unknown agent ids do not silently fall back', () {
-    final registry = AgentRegistry();
-    registerAllAgents(registry, AgentContext(ports: _allPorts));
+    final registry = _registry();
 
     expect(
       () => requireAgent(registry, const AgentId('ghost')),
@@ -41,8 +45,7 @@ void main() {
   });
 
   test('registered claude exposes the api NativeCommandCapability', () {
-    final registry = AgentRegistry();
-    registerAllAgents(registry, AgentContext(ports: _allPorts));
+    final registry = _registry();
 
     final nativeCommands = registry.capability<NativeCommandCapability>(
       const AgentId('claude'),
@@ -56,8 +59,7 @@ void main() {
   });
 
   test('registered claude exposes the api CliTransportCapability', () {
-    final registry = AgentRegistry();
-    registerAllAgents(registry, AgentContext(ports: _allPorts));
+    final registry = _registry();
 
     final transport = registry.capability<CliTransportCapability>(
       const AgentId('claude'),
@@ -70,8 +72,7 @@ void main() {
   test(
     'registered claude consumes the host port via RosterActivityCapability',
     () async {
-      final registry = AgentRegistry();
-      registerAllAgents(registry, AgentContext(ports: _allPorts));
+      final registry = _registry();
 
       final roster = registry.capability<RosterActivityCapability>(
         const AgentId('claude'),
@@ -87,20 +88,16 @@ void main() {
 
   test('registry materialization keeps the roster mtime cache alive', () async {
     final fs = _Stub();
-    final registry = AgentRegistry();
-    registerAllAgents(
-      registry,
-      AgentContext(
-        ports: AgentPorts(
-          storage: _Stub(),
-          fileSystem: fs,
-          processRunner: _Stub(),
-          modelCatalog: _Stub(),
-          acpRuntime: _Stub(),
-          hookRuntime: _Stub(),
-          localization: _Stub(),
-          logger: _Stub(),
-        ),
+    final registry = _registry(
+      ports: AgentPorts(
+        storage: _Stub(),
+        fileSystem: fs,
+        processRunner: _Stub(),
+        modelCatalog: _Stub(),
+        acpRuntime: _Stub(),
+        hookRuntime: _Stub(),
+        localization: _Stub(),
+        logger: _Stub(),
       ),
     );
 
