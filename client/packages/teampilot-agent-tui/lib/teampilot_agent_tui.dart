@@ -1,9 +1,13 @@
 export 'src/tui_ack_timing.dart';
 export 'src/tui_activity_tracker.dart';
+export 'src/tui_automation.dart';
 export 'src/tui_automation_needle.dart';
 export 'src/tui_bracketed_paste_writer.dart';
+export 'src/tui_cr_ack.dart';
+export 'src/tui_delivery_outcome.dart';
 export 'src/tui_input_command_queue.dart';
 export 'src/tui_input_readiness.dart';
+export 'src/tui_paste_probe.dart';
 export 'src/tui_protocol_config.dart';
 export 'src/tui_protocol_event.dart';
 export 'src/tui_reinject_guard.dart';
