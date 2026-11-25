@@ -1,7 +1,5 @@
 import 'package:equatable/equatable.dart';
-
-import 'seat_ref.dart';
-import 'seat_state.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 final class PromptRequest {
   const PromptRequest({
@@ -10,7 +8,7 @@ final class PromptRequest {
     required this.idempotencyKey,
   });
 
-  final SeatRef seat;
+  final RuntimeSeatKey seat;
   final String text;
   final String idempotencyKey;
 }
@@ -30,4 +28,21 @@ final class PromptReceipt extends Equatable {
 
   @override
   List<Object?> get props => [deliveryId, state, nativeRequestId, message];
+}
+
+enum PromptDeliveryState {
+  queued,
+  submitted,
+  acknowledged,
+  running,
+  completed,
+  unknown,
+  failed,
+}
+
+extension PromptDeliveryStateX on PromptDeliveryState {
+  bool get isTerminal =>
+      this == PromptDeliveryState.completed ||
+      this == PromptDeliveryState.unknown ||
+      this == PromptDeliveryState.failed;
 }

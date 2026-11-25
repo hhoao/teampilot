@@ -28,20 +28,3 @@ enum TurnState {
   cancelled,
   failed,
 }
-
-enum PromptDeliveryState {
-  queued,
-  submitted,
-  acknowledged,
-  running,
-  completed,
-  unknown,
-  failed,
-}
-
-extension PromptDeliveryStateX on PromptDeliveryState {
-  bool get isTerminal =>
-      this == PromptDeliveryState.completed ||
-      this == PromptDeliveryState.unknown ||
-      this == PromptDeliveryState.failed;
-}

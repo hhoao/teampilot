@@ -1,12 +1,10 @@
 import 'dart:async';
 
-import 'prompt.dart';
-import 'runtime_ports.dart';
-import 'seat_binding.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
+
 import 'seat_event.dart';
 import 'seat_reducer.dart';
 import 'seat_ref.dart';
-import 'seat_signal.dart';
 import 'seat_snapshot.dart';
 import 'seat_state.dart';
 
@@ -42,6 +40,7 @@ final class SeatRuntime {
   TurnState _turn = TurnState.idle;
   PromptReceipt? _activeDelivery;
   int _generation = 0;
+
   /// Generation observed at the last explicit close, so reconnect can detect
   /// a close that landed while it was tearing down the old channel without
   /// mistaking a concurrent reconnect's channel generation for a close.
@@ -212,7 +211,10 @@ final class SeatRuntime {
     _failActiveDeliveries();
     _publish();
     if (closeError != null) {
-      Error.throwWithStackTrace(closeError, closeStackTrace ?? StackTrace.empty);
+      Error.throwWithStackTrace(
+        closeError,
+        closeStackTrace ?? StackTrace.empty,
+      );
     }
   }
 
@@ -313,7 +315,11 @@ final class SeatRuntime {
           _turn = reduceTurn(_turn, TurnReset());
           changed = true;
         }
-        _binding = _binding.copyWith(nativeSession: signal.nativeSession);
+        if (signal.nativeSessionId != null) {
+          _binding = _binding.copyWith(
+            nativeSession: NativeSessionHandle(signal.nativeSessionId!),
+          );
+        }
         _error = null;
         changed = true;
       case PromptAcknowledgedSignal():

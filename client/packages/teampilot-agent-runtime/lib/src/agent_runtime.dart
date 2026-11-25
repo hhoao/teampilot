@@ -1,9 +1,8 @@
 import 'dart:async';
 
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 
-import 'runtime_ports.dart';
-import 'seat_binding.dart';
 import 'seat_ref.dart';
 import 'seat_runtime.dart';
 import 'seat_runtime_supervisor.dart';

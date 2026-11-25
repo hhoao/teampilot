@@ -11,12 +11,21 @@ void main() {
     final start = seat.start();
     await Future<void>.delayed(Duration.zero);
     expect(seat.snapshot.lifecycle, SeatLifecycleState.starting);
-    harness.channel.emit(const SeatReadySignal());
+    harness.channel.emit(
+      const SeatReadySignal(
+        agentId: AgentId('fake'),
+        nativeSessionId: 'native-1',
+      ),
+    );
     await start;
     await Future<void>.delayed(Duration.zero);
 
     expect(seat.snapshot.lifecycle, SeatLifecycleState.ready);
     expect(seat.snapshot.connection, ConnectionState.up);
+    expect(
+      seat.snapshot.binding.nativeSession,
+      const NativeSessionHandle('native-1'),
+    );
   });
 
   test(
@@ -69,7 +78,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     oldController.add(const TurnStartedSignal(deliveryId: 'stale'));
     await Future<void>.delayed(Duration.zero);
-    harness.channel.emit(const SeatReadySignal());
+    harness.channel.emit(const SeatReadySignal(agentId: AgentId('fake')));
     await reconnect;
 
     expect(seat.snapshot.generation, 2);
@@ -97,7 +106,7 @@ void main() {
       harness.channel.emit(const AuthRequiredSignal(message: 'login'));
       await Future<void>.delayed(const Duration(milliseconds: 10));
       await Future<void>.delayed(Duration.zero);
-      harness.channel.emit(const SeatReadySignal());
+      harness.channel.emit(const SeatReadySignal(agentId: AgentId('fake')));
       await Future<void>.delayed(const Duration(milliseconds: 10));
 
       expect(harness.recovery.calls, hasLength(1));
@@ -148,7 +157,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     final firstChannel = connector.complete(1);
     await Future<void>.delayed(Duration.zero);
-    firstChannel.emit(const SeatReadySignal());
+    firstChannel.emit(const SeatReadySignal(agentId: AgentId('fake')));
     await first;
     expect(seat.snapshot.generation, 1);
 
@@ -171,7 +180,7 @@ void main() {
     staleChannel.emit(const TurnStartedSignal(deliveryId: 'stale'));
     expect(seat.snapshot.turn, TurnState.idle);
 
-    activeChannel.emit(const SeatReadySignal());
+    activeChannel.emit(const SeatReadySignal(agentId: AgentId('fake')));
     expect(seat.snapshot.connection, ConnectionState.up);
     expect(seat.snapshot.generation, 3);
   });
@@ -188,7 +197,7 @@ void main() {
     expect(seat.snapshot.lifecycle, SeatLifecycleState.ready);
 
     await seat.reconnect();
-    harness.channel.emit(const SeatReadySignal());
+    harness.channel.emit(const SeatReadySignal(agentId: AgentId('fake')));
     expect(seat.snapshot.connection, ConnectionState.up);
     expect(seat.snapshot.generation, 3);
   });
@@ -375,40 +384,42 @@ void main() {
     expect(seat.snapshot.connection, ConnectionState.closed);
   });
 
-  test('close during reconnect does not install a channel on an ended seat',
-      () async {
-    final connector = _GatedCloseConnector();
-    final seat = SeatRuntime(
-      binding: _binding,
-      seat: const SeatRef(sessionId: 's', memberId: 'm'),
-      connector: connector,
-      recovery: _FakeRecovery(),
-      logger: _FakeLogger(),
-      idGenerator: _IdGenerator().call,
-    );
-    final start = seat.start();
-    await Future<void>.delayed(Duration.zero);
-    connector.channel.emit(const SeatReadySignal());
-    await start;
+  test(
+    'close during reconnect does not install a channel on an ended seat',
+    () async {
+      final connector = _GatedCloseConnector();
+      final seat = SeatRuntime(
+        binding: _binding,
+        seat: const SeatRef(sessionId: 's', memberId: 'm'),
+        connector: connector,
+        recovery: _FakeRecovery(),
+        logger: _FakeLogger(),
+        idGenerator: _IdGenerator().call,
+      );
+      final start = seat.start();
+      await Future<void>.delayed(Duration.zero);
+      connector.channel.emit(const SeatReadySignal(agentId: AgentId('fake')));
+      await start;
 
-    final reconnect = seat.reconnect();
-    await Future<void>.delayed(Duration.zero);
-    // reconnect is now blocked inside the old channel's close().
-    await seat.close();
-    connector.channel.releaseClose();
-    await reconnect;
+      final reconnect = seat.reconnect();
+      await Future<void>.delayed(Duration.zero);
+      // reconnect is now blocked inside the old channel's close().
+      await seat.close();
+      connector.channel.releaseClose();
+      await reconnect;
 
-    expect(connector.connectCalls, 1);
-    expect(seat.snapshot.lifecycle, SeatLifecycleState.ended);
-    expect(seat.snapshot.connection, ConnectionState.closed);
-    expect(seat.snapshot.generation, 2);
+      expect(connector.connectCalls, 1);
+      expect(seat.snapshot.lifecycle, SeatLifecycleState.ended);
+      expect(seat.snapshot.connection, ConnectionState.closed);
+      expect(seat.snapshot.generation, 2);
 
-    connector.channel.emit(const SeatReadySignal());
-    await Future<void>.delayed(Duration.zero);
-    expect(seat.snapshot.connection, ConnectionState.closed);
-    await seat.reconnect();
-    expect(connector.connectCalls, 1);
-  });
+      connector.channel.emit(const SeatReadySignal(agentId: AgentId('fake')));
+      await Future<void>.delayed(Duration.zero);
+      expect(seat.snapshot.connection, ConnectionState.closed);
+      await seat.reconnect();
+      expect(connector.connectCalls, 1);
+    },
+  );
 
   test('dispose finalizes state even when channel close throws', () async {
     final connector = _ThrowingCloseConnector();
@@ -423,7 +434,7 @@ void main() {
     );
     final start = seat.start();
     await Future<void>.delayed(Duration.zero);
-    connector.channel.emit(const SeatReadySignal());
+    connector.channel.emit(const SeatReadySignal(agentId: AgentId('fake')));
     await start;
 
     final receiptFuture = seat.submitPrompt(_prompt('d1', 'hello'));
@@ -455,38 +466,40 @@ void main() {
     await seat.dispose();
   });
 
-  test('cancel is a no-op outside an active turn and active delivery',
-      () async {
-    final harness = _Harness();
-    final seat = harness.runtime();
-    await harness.start(seat);
+  test(
+    'cancel is a no-op outside an active turn and active delivery',
+    () async {
+      final harness = _Harness();
+      final seat = harness.runtime();
+      await harness.start(seat);
 
-    final stale = PromptReceipt(
-      deliveryId: 'stale',
-      state: PromptDeliveryState.queued,
-    );
-    await seat.cancel(stale);
-    expect(seat.snapshot.turn, TurnState.idle);
-    expect(harness.channel.cancels, isEmpty);
+      final stale = PromptReceipt(
+        deliveryId: 'stale',
+        state: PromptDeliveryState.queued,
+      );
+      await seat.cancel(stale);
+      expect(seat.snapshot.turn, TurnState.idle);
+      expect(harness.channel.cancels, isEmpty);
 
-    final receiptFuture = seat.submitPrompt(_prompt('d1', 'hello'));
-    await Future<void>.delayed(Duration.zero);
-    harness.channel.emit(const TurnStartedSignal(deliveryId: 'd1'));
-    harness.channel.emit(const TurnCompletedSignal(deliveryId: 'd1'));
-    await receiptFuture;
-    await seat.cancel(seat.snapshot.activeDelivery!);
-    expect(seat.snapshot.turn, TurnState.completed);
-    expect(harness.channel.cancels, isEmpty);
+      final receiptFuture = seat.submitPrompt(_prompt('d1', 'hello'));
+      await Future<void>.delayed(Duration.zero);
+      harness.channel.emit(const TurnStartedSignal(deliveryId: 'd1'));
+      harness.channel.emit(const TurnCompletedSignal(deliveryId: 'd1'));
+      await receiptFuture;
+      await seat.cancel(seat.snapshot.activeDelivery!);
+      expect(seat.snapshot.turn, TurnState.completed);
+      expect(harness.channel.cancels, isEmpty);
 
-    final second = seat.submitPrompt(_prompt('d2', 'world'));
-    await Future<void>.delayed(Duration.zero);
-    harness.channel.emit(const TurnStartedSignal(deliveryId: 'd2'));
-    await seat.cancel(stale);
-    expect(seat.snapshot.turn, TurnState.running);
-    expect(harness.channel.cancels, isEmpty);
-    harness.channel.emit(const TurnCompletedSignal(deliveryId: 'd2'));
-    await second;
-  });
+      final second = seat.submitPrompt(_prompt('d2', 'world'));
+      await Future<void>.delayed(Duration.zero);
+      harness.channel.emit(const TurnStartedSignal(deliveryId: 'd2'));
+      await seat.cancel(stale);
+      expect(seat.snapshot.turn, TurnState.running);
+      expect(harness.channel.cancels, isEmpty);
+      harness.channel.emit(const TurnCompletedSignal(deliveryId: 'd2'));
+      await second;
+    },
+  );
 
   test('non-empty idempotency keys are trimmed', () async {
     final harness = _Harness();
@@ -535,7 +548,7 @@ final class _Harness {
   Future<void> start(SeatRuntime seat) async {
     final start = seat.start();
     await Future<void>.delayed(Duration.zero);
-    channel.emit(const SeatReadySignal());
+    channel.emit(const SeatReadySignal(agentId: AgentId('fake')));
     await start;
   }
 }

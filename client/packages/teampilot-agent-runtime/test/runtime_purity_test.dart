@@ -17,7 +17,7 @@ void main() {
       final source = file.readAsStringSync();
       expect(
         RegExp(
-          r"""(?:import|export)\s+['"](?:package:flutter/|dart:io|package:dartssh2/|package:flutter_pty|package:teampilot/|package:teampilot_agents_bundle/|package:teampilot_agent_(?!kernel/)[^/]+/)""",
+          r"""(?:import|export)\s+['"](?:package:flutter/|dart:io|package:dartssh2/|package:flutter_pty|package:teampilot/|package:teampilot_agents_bundle/|package:teampilot_agent_(?!kernel/|contracts/)[^/]+/)""",
         ).hasMatch(source),
         isFalse,
         reason: '${file.path} crosses the pure-Dart runtime boundary',

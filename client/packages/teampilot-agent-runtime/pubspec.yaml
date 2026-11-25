@@ -10,6 +10,8 @@ dependencies:
   collection: ^1.19.0
   equatable: ^2.0.5
   meta: ^1.16.0
+  teampilot_agent_contracts:
+    path: ../teampilot-agent-contracts
   teampilot_agent_kernel:
     path: ../teampilot-agent-kernel
   teampilot_common:

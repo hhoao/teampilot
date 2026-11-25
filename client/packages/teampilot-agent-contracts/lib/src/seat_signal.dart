@@ -1,11 +1,12 @@
-import 'seat_binding.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 
 sealed class SeatSignal {}
 
 final class SeatReadySignal implements SeatSignal {
-  const SeatReadySignal({this.nativeSession});
+  const SeatReadySignal({required this.agentId, this.nativeSessionId});
 
-  final NativeSessionHandle? nativeSession;
+  final AgentId agentId;
+  final String? nativeSessionId;
 }
 
 final class PromptAcknowledgedSignal implements SeatSignal {

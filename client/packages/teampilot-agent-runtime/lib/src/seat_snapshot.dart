@@ -1,7 +1,6 @@
 import 'package:equatable/equatable.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 
-import 'prompt.dart';
-import 'seat_binding.dart';
 import 'seat_ref.dart';
 import 'seat_state.dart';
 
