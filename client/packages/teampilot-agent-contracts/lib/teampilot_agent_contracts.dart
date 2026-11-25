@@ -3,6 +3,7 @@ export 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
 
 export 'src/byte_channel.dart';
 export 'src/byte_transport.dart';
+export 'src/local_pipe_transport.dart';
 export 'src/prompt.dart';
 export 'src/process_starter.dart';
 export 'src/runtime_error.dart';
