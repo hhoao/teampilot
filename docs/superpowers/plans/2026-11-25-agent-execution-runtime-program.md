@@ -54,4 +54,6 @@
 
 - Plan 1 已完成：Agent Kernel / Manifest / Registry。
 - Plan 2 已完成：Runtime Core / Seat State Machines。
-- 下一入口：Plan 3 Protocol / Transport，使用 Plan 2 的 `SeatConnector`、`SeatChannel`、`SeatSignal` 和 `SeatRuntime` 契约。
+- Plan 3 已完成：Protocol / Transport Contracts。
+- 下一入口：Plan 4 ACP Driver Migration，使用 `ProtocolDriver`、`ByteChannel` 与 `CompositeSeatConnector`。
+- TUI/Headless driver 迁移在 ACP driver 之后单独执行；Launch/Resource/Apply plan 在 driver 迁移完成后执行。

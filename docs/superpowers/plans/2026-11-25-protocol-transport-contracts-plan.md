@@ -1194,3 +1194,62 @@ git commit -m "docs: record protocol transport contracts verification"
 ```
 
 Expected: 工作树干净，Plan 4 可基于真实 commit 开始。
+
+---
+
+## Execution Record（真实执行记录）
+
+- 执行日期：2026-11-25
+- 执行根：`/home/hhoa/git/hhoa/teampilot/.codebuddy/worktrees/cli-agent-packages-1a`
+- 验证方式：所有包测试均经 `client/tool/run_tests.dart` wrapper 运行；未直接调用 `flutter test`。
+
+### Task 1–5 提交 SHA
+
+| Task | SHA（完整） | 提交信息 |
+|---|---|---|
+| 计划基线 | `066b5dd2659f77879c3028ff8a262dd729d5cbe5` | docs: plan protocol transport contract layer |
+| 1 | `21ea9fc8f0b28bac8aa5b5bfd4f90165b4ffc21d` | feat(agent-contracts): scaffold pure Dart contract package |
+| 2 | `d31e13f2620bd46bedc29812155a6e5d1ef276b3` | refactor(agent-contracts): move runtime ports and prompt types |
+| 2 复核修复 | `8ef931bcd766bccd44c065154799a3b12b68f2c2` | test(agent-runtime): exercise contracts barrel via prefixed import |
+| 3 | `63ef7243ac2a4e6099bbffc4f0bddd0ea2e1e7bd` | feat(agent-contracts): add byte channel and transport ports |
+| 3 复核文档修复 | `d3776d73bff43de048eac37e876b8b91eaf3debe` | docs: fix byte stream test ordering in transport plan |
+| 4 | `1571b15d9247d6a7f3356e224f673895edfcb2e4` | feat(agent-contracts): add injectable local pipe transport |
+| 4 复核文档修复 | `d2388216702bcb267c4113a0e3e49a9dbf1a4552` | docs: correct process close callback in transport plan |
+| 5 | `0249ef35417592be6effdd1266a84e42bbf93ab3` | feat(agent-contracts): compose protocol drivers with transports |
+
+Task 1–5 的 SDD 复核均标记 review clean；各 Task 的 deferred minor 记录在 `.superpowers/sdd/2026-11-25-protocol-transport-contracts-plan/progress.md`。
+
+### Analyze 退出码（Task 6 最终状态）
+
+| 目标 | 命令 | 退出码 | 结果 |
+|---|---|---|---|
+| contracts | `cd client/packages/teampilot-agent-contracts && dart analyze` | 0 | `No issues found!` |
+| runtime | `cd client/packages/teampilot-agent-runtime && dart analyze` | 0 | `No issues found!` |
+| app | `cd client && flutter analyze --no-fatal-infos --no-fatal-warnings` | 0 | `528 issues found`（412 info + 116 warning，0 error）；均为既有噪声，与本计划无关 |
+
+两个包的 `dart format --output=none --set-exit-if-changed lib test` 均为退出码 0（contracts 19 文件、runtime 17 文件，均 0 changed）。
+
+### 包测试摘要（Task 6，wrapper）
+
+| 包 | 命令 | 退出码 | 摘要 | 测试数 |
+|---|---|---|---|---|
+| contracts | `cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-contracts` | 0 | `00:00 +9: All tests passed!` | 9/9（原 7 + 本任务 2 个纯度门禁） |
+| runtime | `cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-runtime` | 0 | `00:00 +45: All tests passed!` | 45/45 |
+
+wrapper 在包目录执行隐式 `dart pub get`，输出 “2 packages have newer versions incompatible with dependency constraints” 提示；`pubspec.yaml` / `pubspec.lock` 未被改动（已用 `git status` 核验）。
+
+### 抖动与复跑记录
+
+- Task 2 复核：原 reasonless analyzer ignore 被替换为 `test/runtime_contracts_test.dart` 中带前缀的 contracts barrel import（`8ef931bcd`），分析恢复干净；无需额外复跑。
+- Task 3 测试顺序（已按 `d3776d73b` 对齐计划）：`InMemoryByteChannel` 使用 broadcast controller，不缓存 listener 之前的事件；计划原片段先 `emitStdout`/`emitStderr` 再订阅 `channel.input.first`，会 30 s 超时。改为先取 `first` future 再 emit；`written` 是 `List<Uint8List>`，`expect(channel.written, [4])` 会失败，改为 `Uint8List.fromList([4])`。另移除未使用的 `dart:async` import（`unused_import`，退出码 2）。测试名、数量与断言语义不变。
+- Task 4 测试顺序与契约（已按 `d23882167` 对齐计划）：`ProcessIo.close` 原为 `Future<void>` 值，而计划中 fake 的 `close: io.close` 是方法 tear-off、实现里 `await _io.close();` 是调用，二者无法编译。契约与计划统一为回调类型 `Future<void> Function() close`，与 `client/packages/teampilot-agent-contracts/lib/src/process_starter.dart` 中的真实定义一致；Task 6 执行前复核确认计划第 586 行已是该类型，无需再改产品代码。另 `_spec` 中冗余 `const []` 改为隐式 const 以消除 `unnecessary_const` lint。
+- Task 5：测试片段补 `dart:async`、去掉未使用的 `teampilot_common` import；`composite_seat_connector.dart` 删除未使用的 `byte_channel.dart` import。均为静态分析修复，测试语义不变。
+- Task 6：contracts、runtime 包测试各运行一次即绿；app analyze 运行一次（退出码 0）；全量 suite 仅执行一次（见下节）。本任务未出现测试抖动，因此无复跑。
+
+### 全量 suite（Task 6，仅执行一次）
+
+- 命令：`cd client && dart run tool/run_tests.dart`（无 `--reuse`、无 `--no-wait`，阻塞等待真实结束）
+- 退出码：0
+- 最终日志摘要：`10:24 +12974 ~2: All tests passed!`（12974 passed、2 skipped、0 failed，耗时 10:24）
+- 完整日志：`/tmp/opencode/task6-full-suite.log`；运行记录同时由 wrapper 写入 `client/.dart_tool` 下的 test-run store
+- 仅执行一次、无复跑；日志中 `Some tests failed` / `[E]` 失败标记为 0。日志内的 `WARN` / `ERROR` 行来自既有测试刻意模拟的失败场景，不属于测试失败。
