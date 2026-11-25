@@ -28,6 +28,13 @@ void main() {
     expect(state, ConnectionState.up);
   });
 
+  test('connection retries from failed after reconnect requested', () {
+    expect(
+      reduceConnection(ConnectionState.failed, ReconnectRequested()),
+      ConnectionState.reconnecting,
+    );
+  });
+
   test('turn supports waiting input and cancellation', () {
     var state = TurnState.idle;
     state = reduceTurn(state, TurnStarted());

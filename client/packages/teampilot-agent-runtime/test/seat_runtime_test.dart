@@ -105,6 +105,93 @@ void main() {
       expect(seat.snapshot.generation, 2);
     },
   );
+
+  test(
+    'second prompt resets a completed turn before starting a new one',
+    () async {
+      final harness = _Harness();
+      final seat = harness.runtime();
+      await harness.start(seat);
+
+      final first = seat.submitPrompt(_prompt('d1', 'hello'));
+      await Future<void>.delayed(Duration.zero);
+      harness.channel.emit(const TurnStartedSignal(deliveryId: 'd1'));
+      harness.channel.emit(const TurnCompletedSignal(deliveryId: 'd1'));
+      await first;
+      expect(seat.snapshot.turn, TurnState.completed);
+
+      final second = seat.submitPrompt(_prompt('d2', 'world'));
+      expect(seat.snapshot.turn, TurnState.idle);
+      await Future<void>.delayed(Duration.zero);
+      harness.channel.emit(const TurnStartedSignal(deliveryId: 'd2'));
+      expect(seat.snapshot.turn, TurnState.running);
+      harness.channel.emit(const TurnCompletedSignal(deliveryId: 'd2'));
+
+      final receipt = await second;
+      expect(receipt.deliveryId, 'd2');
+      expect(receipt.state, PromptDeliveryState.completed);
+    },
+  );
+
+  test('stale delayed connect result is closed and never activated', () async {
+    final connector = _DelayedConnector();
+    final seat = SeatRuntime(
+      binding: _binding,
+      seat: const SeatRef(sessionId: 's', memberId: 'm'),
+      connector: connector,
+      recovery: _FakeRecovery(),
+      logger: _FakeLogger(),
+      idGenerator: _IdGenerator().call,
+    );
+
+    final first = seat.start();
+    await Future<void>.delayed(Duration.zero);
+    final firstChannel = connector.complete(1);
+    await Future<void>.delayed(Duration.zero);
+    firstChannel.emit(const SeatReadySignal());
+    await first;
+    expect(seat.snapshot.generation, 1);
+
+    final staleReconnect = seat.reconnect();
+    final latestReconnect = seat.reconnect();
+    await Future<void>.delayed(Duration.zero);
+
+    final staleChannel = connector.complete(2);
+    await Future<void>.delayed(Duration.zero);
+    expect(
+      staleChannel.closed,
+      isTrue,
+      reason: 'a connect result from an old generation must be closed',
+    );
+
+    final activeChannel = connector.complete(3);
+    await staleReconnect;
+    await latestReconnect;
+
+    staleChannel.emit(const TurnStartedSignal(deliveryId: 'stale'));
+    expect(seat.snapshot.turn, TurnState.idle);
+
+    activeChannel.emit(const SeatReadySignal());
+    expect(seat.snapshot.connection, ConnectionState.up);
+    expect(seat.snapshot.generation, 3);
+  });
+
+  test('reconnect retries after a failed connection', () async {
+    final harness = _Harness();
+    harness.connector.failures.add(2);
+    final seat = harness.runtime();
+    await harness.start(seat);
+    expect(seat.snapshot.connection, ConnectionState.up);
+
+    await seat.reconnect();
+    expect(seat.snapshot.connection, ConnectionState.failed);
+    expect(seat.snapshot.lifecycle, SeatLifecycleState.ready);
+
+    await seat.reconnect();
+    harness.channel.emit(const SeatReadySignal());
+    expect(seat.snapshot.connection, ConnectionState.up);
+    expect(seat.snapshot.generation, 3);
+  });
 }
 
 PromptRequest _prompt(String id, String text) => PromptRequest(
@@ -115,14 +202,15 @@ PromptRequest _prompt(String id, String text) => PromptRequest(
 
 final class _Harness {
   _Harness() {
-    channel = _FakeChannel();
     recovery = _FakeRecovery();
-    connector = _FakeConnector(channel);
+    connector = _FakeConnector();
   }
 
-  late final _FakeChannel channel;
   late final _FakeRecovery recovery;
   late final _FakeConnector connector;
+
+  /// The most recently connected channel; each connection gets a fresh one.
+  _FakeChannel get channel => connector.current;
 
   SeatRuntime runtime() => SeatRuntime(
     binding: _binding,
@@ -130,7 +218,7 @@ final class _Harness {
     connector: connector,
     recovery: recovery,
     logger: _FakeLogger(),
-    idGenerator: _IdGenerator(),
+    idGenerator: _IdGenerator().call,
   );
 
   Future<void> start(SeatRuntime seat) async {
@@ -152,17 +240,47 @@ final _binding = SeatBinding(
 );
 
 final class _FakeConnector implements SeatConnector {
-  _FakeConnector(this.channel);
+  final channels = <_FakeChannel>[];
+  final Set<int> failures = {};
+  int _count = 0;
 
-  final _FakeChannel channel;
+  _FakeChannel get current => channels.last;
 
   @override
-  Future<SeatChannel> connect(SeatBinding binding) async => channel;
+  Future<SeatChannel> connect(SeatBinding binding) async {
+    final attempt = ++_count;
+    if (failures.contains(attempt)) {
+      throw StateError('connect failed on attempt $attempt');
+    }
+    final channel = _FakeChannel();
+    channels.add(channel);
+    return channel;
+  }
+}
+
+/// Connector whose connect() futures are completed manually, so a stale
+/// connection result can land after a newer generation has already started.
+final class _DelayedConnector implements SeatConnector {
+  final connections = <Completer<SeatChannel>>[];
+
+  @override
+  Future<SeatChannel> connect(SeatBinding binding) {
+    final completer = Completer<SeatChannel>();
+    connections.add(completer);
+    return completer.future;
+  }
+
+  _FakeChannel complete(int attempt) {
+    final channel = _FakeChannel();
+    connections[attempt - 1].complete(channel);
+    return channel;
+  }
 }
 
 final class _FakeChannel implements SeatChannel {
   final controller = StreamController<SeatSignal>.broadcast(sync: true);
   final submissions = <SeatSubmission>[];
+  bool closed = false;
 
   @override
   Stream<SeatSignal> get signals => controller.stream;
@@ -182,7 +300,7 @@ final class _FakeChannel implements SeatChannel {
   Future<void> respond(SeatInteractionResponse response) async {}
 
   @override
-  Future<void> close() async {}
+  Future<void> close() async => closed = true;
 }
 
 final class _FakeRecovery implements SeatRecoveryHandler {

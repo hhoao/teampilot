@@ -35,8 +35,9 @@ ConnectionState reduceConnection(ConnectionState state, ConnectionEvent event) {
     (ConnectionState.degraded, ConnectionRecovered()) => ConnectionState.up,
     (ConnectionState.up, ReconnectRequested()) ||
     (ConnectionState.degraded, ReconnectRequested()) ||
+    (ConnectionState.down, ReconnectRequested()) ||
     (
-      ConnectionState.down,
+      ConnectionState.failed,
       ReconnectRequested(),
     ) => ConnectionState.reconnecting,
     (ConnectionState.reconnecting, ConnectionEstablished()) =>

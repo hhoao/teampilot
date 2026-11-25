@@ -94,6 +94,12 @@ final class SeatRuntime {
       return existing.future;
     }
 
+    if (_turn == TurnState.completed ||
+        _turn == TurnState.cancelled ||
+        _turn == TurnState.failed) {
+      _turn = reduceTurn(_turn, TurnReset());
+    }
+
     final completer = Completer<PromptReceipt>();
     _deliveryCompleters[key] = completer;
     _promptTexts[key] = request.text;
@@ -250,7 +256,9 @@ final class SeatRuntime {
       case TurnStartedSignal():
         if (!_receipts.containsKey(signal.deliveryId)) return;
         _advanceDelivery(signal.deliveryId, DeliveryRunning());
-        _turn = reduceTurn(_turn, TurnStarted());
+        if (_turn == TurnState.idle) {
+          _turn = reduceTurn(_turn, TurnStarted());
+        }
         _publish();
       case TurnCompletedSignal():
         if (!_receipts.containsKey(signal.deliveryId)) return;
