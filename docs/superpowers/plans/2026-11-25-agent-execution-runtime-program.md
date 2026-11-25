@@ -18,7 +18,7 @@
 | 顺序 | 子计划 | 目标 | 依赖 | 计划文件 |
 |---|---|---|---|---|
 | 1 | Agent Kernel / Manifest / Registry | 建立纯 Dart kernel、manifest、capability cardinality、descriptor/definition/registry 校验 | 无 | `2026-11-25-agent-kernel-manifest-plan.md` |
-| 2 | Runtime Core / Seat State Machines | `AgentRuntime`、`SeatRuntime`、四个状态机、generation、生命周期与恢复 | 1 | 前序验收后创建 |
+| 2 | Runtime Core / Seat State Machines | `AgentRuntime`、`SeatRuntime`、四个状态机、generation、生命周期与恢复 | 1 | `2026-11-25-agent-runtime-core-plan.md` |
 | 3 | Protocol / Transport | ACP/TUI/headless protocol driver 与 local/SSH/WSL transport 正交 seam | 2 | 前序验收后创建 |
 | 4 | Launch / Resource / Apply | `LaunchIntent`、`ResourceSnapshot`、`ConfigPlan`、`ApplyPlan`、统一 applier | 1、2 | 前序验收后创建 |
 | 5 | Provider / Credential / Session Domains | 拆分 provider/auth/model/UI/session-home/trust/security 窄能力 | 1、4 | 前序验收后创建 |
