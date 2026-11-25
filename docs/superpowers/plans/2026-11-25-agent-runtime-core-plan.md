@@ -456,6 +456,13 @@ void main() {
     expect(state, ConnectionState.up);
   });
 
+  test('connection retries from failed after reconnect requested', () {
+    expect(
+      reduceConnection(ConnectionState.failed, ReconnectRequested()),
+      ConnectionState.reconnecting,
+    );
+  });
+
   test('turn supports waiting input and cancellation', () {
     var state = TurnState.idle;
     state = reduceTurn(state, TurnStarted());
@@ -692,7 +699,8 @@ ConnectionState reduceConnection(
     (ConnectionState.degraded, ConnectionRecovered()) => ConnectionState.up,
     (ConnectionState.up, ReconnectRequested()) ||
     (ConnectionState.degraded, ReconnectRequested()) ||
-    (ConnectionState.down, ReconnectRequested()) =>
+    (ConnectionState.down, ReconnectRequested()) ||
+    (ConnectionState.failed, ReconnectRequested()) =>
       ConnectionState.reconnecting,
     (ConnectionState.reconnecting, ConnectionEstablished()) => ConnectionState.up,
     (ConnectionState.up, ConnectionDown()) ||
@@ -779,7 +787,7 @@ cd client/packages/teampilot-agent-runtime && dart analyze
 cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-runtime test/seat_reducer_test.dart
 ```
 
-Expected: analyze 0 error；`All tests passed!`，6 个测试通过。
+Expected: analyze 0 error；`All tests passed!`，7 个测试通过（含 fix round 新增的 failed → reconnecting 回归测试）。
 
 - [ ] **Step 7: 提交**
 
@@ -937,9 +945,10 @@ abstract interface class SeatRecoveryHandler {
 `lib/src/seat_signal.dart`：
 
 ```dart
-import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
-
-import 'runtime_ports.dart';
+// NativeSessionHandle is declared by seat_binding.dart in this package, not by
+// the kernel; importing runtime_ports.dart here would be an unused circular
+// import (runtime_ports.dart already depends on seat_signal.dart).
+import 'seat_binding.dart';
 
 sealed class SeatSignal {}
 
@@ -1211,26 +1220,30 @@ void main() {
     expect(seat.snapshot.connection, ConnectionState.up);
   });
 
-  test('prompt moves through queued submitted acknowledged running completed', () async {
-    final harness = _Harness();
-    final seat = harness.runtime();
-    await harness.start(seat);
+  test(
+    'prompt moves through queued submitted acknowledged running completed',
+    () async {
+      final harness = _Harness();
+      final seat = harness.runtime();
+      await harness.start(seat);
 
-    final receiptFuture = seat.submitPrompt(_prompt('d1', 'hello'));
-    expect(seat.snapshot.activeDelivery?.state, PromptDeliveryState.queued);
-    await Future<void>.delayed(Duration.zero);
-    expect(seat.snapshot.activeDelivery?.state, PromptDeliveryState.submitted);
+      final receiptFuture = seat.submitPrompt(_prompt('d1', 'hello'));
+      expect(seat.snapshot.activeDelivery?.state, PromptDeliveryState.queued);
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        seat.snapshot.activeDelivery?.state,
+        PromptDeliveryState.submitted,
+      );
 
-    harness.channel.emit(
-      const PromptAcknowledgedSignal(deliveryId: 'd1'),
-    );
-    harness.channel.emit(const TurnStartedSignal(deliveryId: 'd1'));
-    expect(seat.snapshot.activeDelivery?.state, PromptDeliveryState.running);
-    harness.channel.emit(const TurnCompletedSignal(deliveryId: 'd1'));
+      harness.channel.emit(const PromptAcknowledgedSignal(deliveryId: 'd1'));
+      harness.channel.emit(const TurnStartedSignal(deliveryId: 'd1'));
+      expect(seat.snapshot.activeDelivery?.state, PromptDeliveryState.running);
+      harness.channel.emit(const TurnCompletedSignal(deliveryId: 'd1'));
 
-    final receipt = await receiptFuture;
-    expect(receipt.state, PromptDeliveryState.completed);
-  });
+      final receipt = await receiptFuture;
+      expect(receipt.state, PromptDeliveryState.completed);
+    },
+  );
 
   test('same idempotency key returns existing receipt', () async {
     final harness = _Harness();
@@ -1275,21 +1288,112 @@ void main() {
     await expectLater(seat.submitPrompt(_prompt('d1', 'x')), throwsStateError);
   });
 
-  test('auth required uses recovery handler and reconnects on success', () async {
+  test(
+    'auth required uses recovery handler and reconnects on success',
+    () async {
+      final harness = _Harness();
+      final seat = harness.runtime();
+      await harness.start(seat);
+
+      harness.channel.emit(const AuthRequiredSignal(message: 'login'));
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await Future<void>.delayed(Duration.zero);
+      harness.channel.emit(const SeatReadySignal());
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+
+      expect(harness.recovery.calls, hasLength(1));
+      expect(seat.snapshot.lifecycle, SeatLifecycleState.ready);
+      expect(seat.snapshot.generation, 2);
+    },
+  );
+
+  test(
+    'second prompt resets a completed turn before starting a new one',
+    () async {
+      final harness = _Harness();
+      final seat = harness.runtime();
+      await harness.start(seat);
+
+      final first = seat.submitPrompt(_prompt('d1', 'hello'));
+      await Future<void>.delayed(Duration.zero);
+      harness.channel.emit(const TurnStartedSignal(deliveryId: 'd1'));
+      harness.channel.emit(const TurnCompletedSignal(deliveryId: 'd1'));
+      await first;
+      expect(seat.snapshot.turn, TurnState.completed);
+
+      final second = seat.submitPrompt(_prompt('d2', 'world'));
+      expect(seat.snapshot.turn, TurnState.idle);
+      await Future<void>.delayed(Duration.zero);
+      harness.channel.emit(const TurnStartedSignal(deliveryId: 'd2'));
+      expect(seat.snapshot.turn, TurnState.running);
+      harness.channel.emit(const TurnCompletedSignal(deliveryId: 'd2'));
+
+      final receipt = await second;
+      expect(receipt.deliveryId, 'd2');
+      expect(receipt.state, PromptDeliveryState.completed);
+    },
+  );
+
+  test('stale delayed connect result is closed and never activated', () async {
+    final connector = _DelayedConnector();
+    final seat = SeatRuntime(
+      binding: _binding,
+      seat: const SeatRef(sessionId: 's', memberId: 'm'),
+      connector: connector,
+      recovery: _FakeRecovery(),
+      logger: _FakeLogger(),
+      idGenerator: _IdGenerator().call,
+    );
+
+    final first = seat.start();
+    await Future<void>.delayed(Duration.zero);
+    final firstChannel = connector.complete(1);
+    await Future<void>.delayed(Duration.zero);
+    firstChannel.emit(const SeatReadySignal());
+    await first;
+    expect(seat.snapshot.generation, 1);
+
+    final staleReconnect = seat.reconnect();
+    final latestReconnect = seat.reconnect();
+    await Future<void>.delayed(Duration.zero);
+
+    final staleChannel = connector.complete(2);
+    await Future<void>.delayed(Duration.zero);
+    expect(
+      staleChannel.closed,
+      isTrue,
+      reason: 'a connect result from an old generation must be closed',
+    );
+
+    final activeChannel = connector.complete(3);
+    await staleReconnect;
+    await latestReconnect;
+
+    staleChannel.emit(const TurnStartedSignal(deliveryId: 'stale'));
+    expect(seat.snapshot.turn, TurnState.idle);
+
+    activeChannel.emit(const SeatReadySignal());
+    expect(seat.snapshot.connection, ConnectionState.up);
+    expect(seat.snapshot.generation, 3);
+  });
+
+  test('reconnect retries after a failed connection', () async {
     final harness = _Harness();
+    harness.connector.failures.add(2);
     final seat = harness.runtime();
     await harness.start(seat);
+    expect(seat.snapshot.connection, ConnectionState.up);
 
-    harness.channel.emit(const AuthRequiredSignal(message: 'login'));
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-    await Future<void>.delayed(Duration.zero);
-    harness.channel.emit(const SeatReadySignal());
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-
-    expect(harness.recovery.calls, hasLength(1));
+    await seat.reconnect();
+    expect(seat.snapshot.connection, ConnectionState.failed);
     expect(seat.snapshot.lifecycle, SeatLifecycleState.ready);
-    expect(seat.snapshot.generation, 2);
+
+    await seat.reconnect();
+    harness.channel.emit(const SeatReadySignal());
+    expect(seat.snapshot.connection, ConnectionState.up);
+    expect(seat.snapshot.generation, 3);
   });
+
 }
 
 PromptRequest _prompt(String id, String text) => PromptRequest(
@@ -1300,21 +1404,23 @@ PromptRequest _prompt(String id, String text) => PromptRequest(
 
 final class _Harness {
   _Harness() {
-    channel = _FakeChannel();
     recovery = _FakeRecovery();
-    connector = _FakeConnector(channel);
+    connector = _FakeConnector();
   }
 
-  late final _FakeChannel channel;
   late final _FakeRecovery recovery;
   late final _FakeConnector connector;
 
+  /// The most recently connected channel; each connection gets a fresh one.
+  _FakeChannel get channel => connector.current;
+
   SeatRuntime runtime() => SeatRuntime(
     binding: _binding,
+    seat: const SeatRef(sessionId: 's', memberId: 'm'),
     connector: connector,
     recovery: recovery,
     logger: _FakeLogger(),
-    idGenerator: _IdGenerator(),
+    idGenerator: _IdGenerator().call,
   );
 
   Future<void> start(SeatRuntime seat) async {
@@ -1336,17 +1442,47 @@ final _binding = SeatBinding(
 );
 
 final class _FakeConnector implements SeatConnector {
-  _FakeConnector(this.channel);
+  final channels = <_FakeChannel>[];
+  final Set<int> failures = {};
+  int _count = 0;
 
-  final _FakeChannel channel;
+  _FakeChannel get current => channels.last;
 
   @override
-  Future<SeatChannel> connect(SeatBinding binding) async => channel;
+  Future<SeatChannel> connect(SeatBinding binding) async {
+    final attempt = ++_count;
+    if (failures.contains(attempt)) {
+      throw StateError('connect failed on attempt $attempt');
+    }
+    final channel = _FakeChannel();
+    channels.add(channel);
+    return channel;
+  }
+}
+
+/// Connector whose connect() futures are completed manually, so a stale
+/// connection result can land after a newer generation has already started.
+final class _DelayedConnector implements SeatConnector {
+  final connections = <Completer<SeatChannel>>[];
+
+  @override
+  Future<SeatChannel> connect(SeatBinding binding) {
+    final completer = Completer<SeatChannel>();
+    connections.add(completer);
+    return completer.future;
+  }
+
+  _FakeChannel complete(int attempt) {
+    final channel = _FakeChannel();
+    connections[attempt - 1].complete(channel);
+    return channel;
+  }
 }
 
 final class _FakeChannel implements SeatChannel {
-  final controller = StreamController<SeatSignal>.broadcast();
+  final controller = StreamController<SeatSignal>.broadcast(sync: true);
   final submissions = <SeatSubmission>[];
+  bool closed = false;
 
   @override
   Stream<SeatSignal> get signals => controller.stream;
@@ -1366,7 +1502,7 @@ final class _FakeChannel implements SeatChannel {
   Future<void> respond(SeatInteractionResponse response) async {}
 
   @override
-  Future<void> close() async {}
+  Future<void> close() async => closed = true;
 }
 
 final class _FakeRecovery implements SeatRecoveryHandler {
@@ -1412,8 +1548,6 @@ Expected: FAIL，`SeatRuntime` 未定义。
 
 ```dart
 import 'dart:async';
-
-import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 
 import 'prompt.dart';
 import 'runtime_ports.dart';
@@ -1494,7 +1628,10 @@ final class SeatRuntime {
     }
   }
 
-  Future<PromptReceipt> submitPrompt(PromptRequest request) {
+  // The completer is registered and `queued` published synchronously (before
+  // the first await) so callers can observe the queued delivery immediately;
+  // a new delivery also resets a terminal turn before the tail is scheduled.
+  Future<PromptReceipt> submitPrompt(PromptRequest request) async {
     _assertReady();
     if (request.seat != _seat) {
       throw ArgumentError.value(request.seat, 'seat', 'does not match runtime');
@@ -1502,41 +1639,43 @@ final class SeatRuntime {
     final key = request.idempotencyKey.trim().isEmpty
         ? _idGenerator()
         : request.idempotencyKey;
-    final effective = PromptRequest(
-      seat: request.seat,
-      text: request.text,
-      idempotencyKey: key,
-    );
     final existing = _deliveryCompleters[key];
     if (existing != null) {
       if (_promptTexts[key] != request.text) {
-        throw StateError(
-          'idempotency key $key already has different text',
-        );
+        throw StateError('idempotency key $key already has different text');
       }
       return existing.future;
     }
 
+    if (_turn == TurnState.completed ||
+        _turn == TurnState.cancelled ||
+        _turn == TurnState.failed) {
+      _turn = reduceTurn(_turn, TurnReset());
+    }
+
+    final completer = Completer<PromptReceipt>();
+    _deliveryCompleters[key] = completer;
+    _promptTexts[key] = request.text;
+    _setDelivery(
+      PromptReceipt(deliveryId: key, state: PromptDeliveryState.queued),
+    );
+
     final previous = _tails[_seat] ?? Future<void>.value();
-    final done = previous.then((_) => _submit(effective));
+    final done = previous.then((_) => _submit(key, request.text, completer));
     _tails[_seat] = done.then<void>((_) {}, onError: (Object _) {});
     return done;
   }
 
-  Future<PromptReceipt> _submit(PromptRequest request) async {
-    final deliveryId = request.idempotencyKey;
-    final completer = Completer<PromptReceipt>();
-    _deliveryCompleters[deliveryId] = completer;
-    _promptTexts[deliveryId] = request.text;
-    _setDelivery(
-      PromptReceipt(deliveryId: deliveryId, state: PromptDeliveryState.queued),
-    );
-
+  Future<PromptReceipt> _submit(
+    String deliveryId,
+    String text,
+    Completer<PromptReceipt> completer,
+  ) async {
     try {
       final channel = _channel;
       if (channel == null) throw StateError('seat channel is not open');
       final result = await channel.submit(
-        SeatSubmission(deliveryId: deliveryId, text: request.text),
+        SeatSubmission(deliveryId: deliveryId, text: text),
       );
       final event = switch (result.status) {
         SeatSubmissionStatus.submitted => DeliverySubmitted(),
@@ -1667,29 +1806,46 @@ final class SeatRuntime {
           nativeRequestId: signal.nativeRequestId,
         );
         _publish();
+      // Turn signals are guarded symmetrically: ignore unknown delivery ids,
+      // and only reduce the turn from the state that legally accepts the event.
       case TurnStartedSignal():
+        if (!_receipts.containsKey(signal.deliveryId)) return;
         _advanceDelivery(signal.deliveryId, DeliveryRunning());
-        _turn = reduceTurn(_turn, TurnStarted());
+        if (_turn == TurnState.idle) {
+          _turn = reduceTurn(_turn, TurnStarted());
+        }
         _publish();
       case TurnCompletedSignal():
+        if (!_receipts.containsKey(signal.deliveryId)) return;
         _advanceDelivery(signal.deliveryId, DeliveryCompleted());
-        _turn = reduceTurn(_turn, TurnCompleted());
+        if (_isTurnActive()) {
+          _turn = reduceTurn(_turn, TurnCompleted());
+        }
         _publish();
       case TurnCancelledSignal():
+        if (!_receipts.containsKey(signal.deliveryId)) return;
         _advanceDelivery(signal.deliveryId, DeliveryCompleted());
-        _turn = reduceTurn(_turn, TurnCancelled());
+        if (_turn == TurnState.cancelling) {
+          _turn = reduceTurn(_turn, TurnCancelled());
+        }
         _publish();
       case TurnFailedSignal():
+        if (!_receipts.containsKey(signal.deliveryId)) return;
         _advanceDelivery(
           signal.deliveryId,
           DeliveryFailed(),
           message: signal.message,
         );
-        _turn = reduceTurn(_turn, TurnFailed());
+        if (_isTurnActive()) {
+          _turn = reduceTurn(_turn, TurnFailed());
+        }
         _error = signal.message;
         _publish();
       case TurnWaitingInputSignal():
-        _turn = reduceTurn(_turn, TurnWaitingInput());
+        if (!_receipts.containsKey(signal.deliveryId)) return;
+        if (_turn == TurnState.running) {
+          _turn = reduceTurn(_turn, TurnWaitingInput());
+        }
         _publish();
       case AuthRequiredSignal():
         unawaited(_recoverAuth(signal.message));
@@ -1708,6 +1864,11 @@ final class SeatRuntime {
         }
     }
   }
+
+  bool _isTurnActive() =>
+      _turn == TurnState.running ||
+      _turn == TurnState.waitingInput ||
+      _turn == TurnState.cancelling;
 
   void _advanceDelivery(
     String deliveryId,
@@ -1844,7 +2005,7 @@ cd client/packages/teampilot-agent-runtime && dart analyze
 cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-runtime test/seat_runtime_test.dart
 ```
 
-Expected: analyze 0 error；`All tests passed!`，6 个测试通过。
+Expected: analyze 0 error；`All tests passed!`，9 个测试通过（含 fix round 新增的 turn reset、stale generation、reconnect retry 三个回归测试）。
 
 - [ ] **Step 6: 提交**
 
@@ -1883,6 +2044,8 @@ git commit -m "feat(agent-runtime): add single-owner seat runtime"
 - [ ] **Step 1: 写失败测试**
 
 ```dart
+import 'dart:async';
+
 import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
 import 'package:test/test.dart';
 
@@ -1900,6 +2063,92 @@ void main() {
     await supervisor.dispose();
   });
 
+  test('close disposes the seat and removes it from the supervisor', () async {
+    final supervisor = _supervisor();
+    final seat = supervisor.open(_binding, _seat);
+
+    await supervisor.close(_seat);
+
+    expect(seat.snapshot.lifecycle, SeatLifecycleState.disposed);
+    expect(supervisor.get(_seat), isNull);
+    await supervisor.dispose();
+  });
+
+  test('open rejects a different binding for an existing seat', () {
+    final supervisor = _supervisor();
+    final first = supervisor.open(_binding, _seat);
+    final different = SeatBinding(
+      agentId: _binding.agentId,
+      environment: _binding.environment,
+      workTarget: _binding.workTarget,
+      protocol: _binding.protocol,
+      transport: _binding.transport,
+      launchPlanDigest: 'other-digest',
+      securityPolicy: _binding.securityPolicy,
+    );
+
+    expect(
+      () => supervisor.open(different, _seat),
+      throwsA(
+        isA<StateError>().having(
+          (error) => error.message,
+          'message',
+          contains('different binding'),
+        ),
+      ),
+    );
+    expect(supervisor.get(_seat), same(first));
+  });
+
+  test('terminal seat can be reopened with a different binding', () async {
+    final supervisor = _supervisor();
+    final first = supervisor.open(_binding, _seat);
+    await first.close();
+
+    final rebind = SeatBinding(
+      agentId: _binding.agentId,
+      environment: _binding.environment,
+      workTarget: _binding.workTarget,
+      protocol: _binding.protocol,
+      transport: _binding.transport,
+      launchPlanDigest: 'rebind-digest',
+      securityPolicy: _binding.securityPolicy,
+    );
+    final second = supervisor.open(rebind, _seat);
+
+    expect(second, isNot(same(first)));
+    expect(supervisor.get(_seat), same(second));
+    expect(second.snapshot.binding, rebind);
+    expect(second.snapshot.binding.launchPlanDigest, 'rebind-digest');
+    await supervisor.dispose();
+  });
+
+  test('replacement dispose errors are logged', () async {
+    final connector = _ThrowingCloseConnector();
+    final logger = _RecordingLogger();
+    final supervisor = SeatRuntimeSupervisor(
+      connector: connector,
+      recovery: _FakeRecovery(),
+      logger: logger,
+      idGenerator: _IdGenerator().call,
+    );
+    final first = supervisor.open(_binding, _seat);
+    await first.start();
+
+    // End without closing the channel, so replacing the seat must dispose it
+    // and the channel close (which fails) must be reported through the logger.
+    connector.channel.controller.add(const SeatClosedSignal());
+    await Future<void>.delayed(Duration.zero);
+
+    final second = supervisor.open(_binding, _seat);
+    expect(second, isNot(same(first)));
+    await Future<void>.delayed(Duration.zero);
+
+    expect(logger.errors, hasLength(1));
+    expect(logger.errors.single, contains('dispose'));
+    await supervisor.dispose();
+  });
+
   test('closeSession closes every member seat', () async {
     final supervisor = _supervisor();
     final a = supervisor.open(
@@ -1913,8 +2162,8 @@ void main() {
 
     await supervisor.closeSession('s');
 
-    expect(a.snapshot.lifecycle, SeatLifecycleState.ended);
-    expect(b.snapshot.lifecycle, SeatLifecycleState.ended);
+    expect(a.snapshot.lifecycle, SeatLifecycleState.disposed);
+    expect(b.snapshot.lifecycle, SeatLifecycleState.disposed);
     expect(supervisor.get(const SeatRef(sessionId: 's', memberId: 'a')), isNull);
     await supervisor.dispose();
   });
@@ -1946,26 +2195,34 @@ final _binding = SeatBinding(
   securityPolicy: LaunchSecurityPolicy.fullAccess,
 );
 
-SeatRuntimeSupervisor _supervisor() => SeatRuntimeSupervisor(
-  connector: _FakeConnector(),
-  recovery: _FakeRecovery(),
-  logger: _FakeLogger(),
-  idGenerator: _IdGenerator(),
-);
+SeatRuntimeSupervisor _supervisor() {
+  final idGenerator = _IdGenerator();
+  return SeatRuntimeSupervisor(
+    connector: _FakeConnector(),
+    recovery: _FakeRecovery(),
+    logger: _FakeLogger(),
+    idGenerator: idGenerator.call,
+  );
+}
 
-AgentRuntime _runtime(String id) => AgentRuntime(
-  registry: _registry(id),
-  services: _FakeServices(),
-  connector: _FakeConnector(),
-  recovery: _FakeRecovery(),
-  logger: _FakeLogger(),
-  idGenerator: _IdGenerator(),
-);
+AgentRuntime _runtime(String id) {
+  final idGenerator = _IdGenerator();
+  return AgentRuntime(
+    registry: _registry(id),
+    services: _FakeServices(),
+    connector: _FakeConnector(),
+    recovery: _FakeRecovery(),
+    logger: _FakeLogger(),
+    idGenerator: idGenerator.call,
+  );
+}
 
 AgentRegistry _registry(String id) {
-  final descriptor = _FakeDescriptor(id);
+  final descriptor = _FakeDescriptor(AgentId(id));
   return AgentRegistry.fromDescriptors(
-    [descriptor],
+    // The shared binding names AgentId('fake'); register it alongside this
+    // runtime's flavor id so createSeat's registry gate accepts the binding.
+    [descriptor, _FakeDescriptor(const AgentId('fake'))],
     context: AgentBuildContext(
       services: _FakeServices(),
       environment: const EnvironmentRevision(planeId: 'home', revision: 1),
@@ -1978,6 +2235,7 @@ final class _FakeServices implements AgentHostServices {}
 final class _FakeDescriptor implements AgentDescriptor {
   _FakeDescriptor(this.id);
 
+  @override
   final AgentId id;
 
   @override
@@ -2017,7 +2275,9 @@ final class _FakeDescriptor implements AgentDescriptor {
 final class _FakeDefinition implements AgentDefinition {
   const _FakeDefinition(this.id, this.manifest);
 
+  @override
   final AgentId id;
+  @override
   final AgentManifest manifest;
 
   @override
@@ -2071,6 +2331,51 @@ final class _FakeChannel implements SeatChannel {
   Future<void> close() async {}
 }
 
+final class _ThrowingCloseConnector implements SeatConnector {
+  final channel = _ThrowingCloseChannel();
+
+  @override
+  Future<SeatChannel> connect(SeatBinding binding) async => channel;
+}
+
+final class _ThrowingCloseChannel implements SeatChannel {
+  final controller = StreamController<SeatSignal>.broadcast();
+  bool _failNextClose = true;
+
+  @override
+  Stream<SeatSignal> get signals => controller.stream;
+
+  @override
+  Future<SeatSubmissionResult> submit(SeatSubmission submission) async =>
+      const SeatSubmissionResult(status: SeatSubmissionStatus.submitted);
+
+  @override
+  Future<void> cancel(SeatCancelRequest request) async {}
+
+  @override
+  Future<void> respond(SeatInteractionResponse response) async {}
+
+  @override
+  Future<void> close() async {
+    if (_failNextClose) {
+      _failNextClose = false;
+      throw StateError('channel close failed');
+    }
+  }
+}
+
+final class _RecordingLogger implements AgentRuntimeLogger {
+  final errors = <String>[];
+
+  @override
+  void error(String message, {Object? error, StackTrace? stackTrace}) {
+    errors.add(message);
+  }
+
+  @override
+  void warning(String message, {Object? error, StackTrace? stackTrace}) {}
+}
+
 final class _FakeRecovery implements SeatRecoveryHandler {
   @override
   Future<SeatRecoveryOutcome> recover({
@@ -2110,8 +2415,6 @@ Expected: FAIL，`SeatRuntimeSupervisor`、runtime 包 `AgentRuntime` 未定义�
 ```dart
 import 'dart:async';
 
-import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
-
 import 'runtime_ports.dart';
 import 'seat_binding.dart';
 import 'seat_ref.dart';
@@ -2131,6 +2434,10 @@ final class SeatRuntimeSupervisor {
   final AgentRuntimeLogger logger;
   final String Function() _idGenerator;
   final _seats = <SeatRef, SeatRuntime>{};
+
+  /// Binding supplied when each seat was opened. Kept separately because a
+  /// live [SeatRuntime] may add a discovered native session to its own binding.
+  final _openedBindings = <SeatRef, SeatBinding>{};
   bool _disposed = false;
 
   SeatRuntime? get(SeatRef seat) => _seats[seat];
@@ -2138,8 +2445,26 @@ final class SeatRuntimeSupervisor {
   SeatRuntime open(SeatBinding binding, SeatRef seat) {
     if (_disposed) throw StateError('supervisor is disposed');
     final existing = _seats[seat];
-    if (existing != null && _isReusable(existing)) return existing;
-    if (existing != null) unawaited(existing.dispose());
+    if (existing != null) {
+      if (_isReusable(existing)) {
+        if (_openedBindings[seat] != binding) {
+          throw StateError(
+            'seat ${seat.sessionId}/${seat.memberId} is already bound to '
+            'a different binding',
+          );
+        }
+        return existing;
+      }
+      unawaited(
+        existing.dispose().catchError((Object error, StackTrace stackTrace) {
+          logger.error(
+            'failed to dispose replaced seat runtime',
+            error: error,
+            stackTrace: stackTrace,
+          );
+        }),
+      );
+    }
     final runtime = SeatRuntime(
       binding: binding,
       seat: seat,
@@ -2149,12 +2474,14 @@ final class SeatRuntimeSupervisor {
       idGenerator: _idGenerator,
     );
     _seats[seat] = runtime;
+    _openedBindings[seat] = binding;
     return runtime;
   }
 
   Future<void> close(SeatRef seat) async {
     final runtime = _seats.remove(seat);
-    if (runtime != null) await runtime.close();
+    _openedBindings.remove(seat);
+    if (runtime != null) await runtime.dispose();
   }
 
   Future<void> closeSession(String sessionId) async {
@@ -2170,6 +2497,7 @@ final class SeatRuntimeSupervisor {
     _disposed = true;
     final runtimes = _seats.values.toList(growable: false);
     _seats.clear();
+    _openedBindings.clear();
     await Future.wait(runtimes.map((runtime) => runtime.dispose()));
   }
 
@@ -2254,7 +2582,7 @@ cd client/packages/teampilot-agent-runtime && dart analyze
 cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-runtime test/seat_runtime_supervisor_test.dart test/agent_runtime_test.dart
 ```
 
-Expected: analyze 0 error；`All tests passed!`，3 个测试通过。
+Expected: analyze 0 error；`All tests passed!`，7 个测试通过（含 fix round 新增的 dispose-on-close、live binding guard、terminal rebind、replacement dispose logging 四个回归测试）。
 
 - [ ] **Step 7: 提交**
 
@@ -2413,7 +2741,7 @@ cd client/packages/teampilot-agent-runtime && dart analyze
 cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-runtime
 ```
 
-Expected: `All tests passed!`；累计 1 + 2 + 6 + 2 + 10 + 3 + 2 = 26 个测试。
+Expected: `All tests passed!`；本任务实际累计 34 个测试（1 + 2 + 7 + 2 + 9 + 7 + 4 + 2），其中 Task 3/5/6 的 fix round 增加了 8 个测试，Task 7 增加 6 个（4 个边界测试 + 2 个纯度门禁）。
 
 - [ ] **Step 4: 运行 app analyze 与一次全量 suite**
 
@@ -2448,3 +2776,75 @@ git commit -m "docs: record agent runtime core plan verification"
 ```
 
 Expected: 工作树干净，Plan 3 可基于真实 commit 开始。
+
+---
+
+## Execution Record
+
+- 日期：2026-11-25
+- 工作树：`/home/hhoa/git/hhoa/teampilot/.codebuddy/worktrees/cli-agent-packages-1a`（分支 `worktree-cli-agent-packages-1a`，隔离 worktree）
+- 执行人：Task 7 子会话（最终验证与计划对齐）
+
+### Task 1–6 实际提交
+
+| Task | 提交 SHA | 主题 |
+|---|---|---|
+| 1 (plan) | `12e2fa1b3b8818106256ebfea4aee776656b8d57` | docs: plan agent runtime core and seat state machines |
+| 2 | `3176ed3f148212dcc84ec8fc85b75d3b71c4b58d` | feat(agent-runtime): add seat binding and lifecycle states |
+| 3 | `55831b9a53913e5f430faab5d105d6f299426769` | feat(agent-runtime): add pure seat lifecycle reducers |
+| 3 (fix) | `8a7c9d2dc84b7d4539a65193efa71a830232e430` | fix(agent-runtime): allow normal turn completion from running and waitingInput |
+| 3 (docs) | `952f7662fa0b67d09f113968294cebfcebc9f3e7` | docs: align runtime plan with normal turn completion |
+| 4 | `4f7984a1509b59ce7153db71f83c18db5d6558b8` | feat(agent-runtime): add seat channel and prompt contracts |
+| 5 | `564182a77b1ef440ff5961614896bb4681b90e22` | feat(agent-runtime): add single-owner seat runtime |
+| 5 (fix) | `cbac1052e11e0f1d181b520b90a3826578c100c5` | fix(agent-runtime): harden seat generation, turn reset, and reconnect retry |
+| 6 | `50fd370765209c05af6416c7471e88ba2886099d` | feat(agent-runtime): add seat supervisor and runtime owner |
+| 6 (fix 1) | `bf7b98ee478d725496c64a47c248e649fa7f97ee` | fix(agent-runtime): dispose closed seats and guard binding replacement |
+| 6 (fix 2) | `980886db9e49b0effdab1eec7050eccc79f9f742` | fix(agent-runtime): allow terminal seat rebind with new binding |
+
+### Task 7 验证命令与真实结果
+
+```bash
+cd client/packages/teampilot-agent-runtime && dart format lib test
+# Formatted 22 files (0 changed) in 0.02 seconds.
+# EXIT=0
+```
+
+```bash
+cd client/packages/teampilot-agent-runtime && dart analyze
+# Analyzing teampilot-agent-runtime...
+# No issues found!
+# ANALYZE_EXIT=0
+```
+
+```bash
+cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-runtime
+# 00:00 +34: All tests passed!
+# EXIT_STATUS=0
+```
+
+runtime 包共 **34** 个测试通过（不是计划中修正前的 26 个预估值）：
+`runtime_package_test.dart` 1 + `seat_binding_test.dart` 2 + `seat_reducer_test.dart` 7 +
+`runtime_contracts_test.dart` 2 + `seat_runtime_test.dart` 13 + `seat_runtime_supervisor_test.dart` 6 +
+`agent_runtime_test.dart` 1 + `runtime_purity_test.dart` 2。
+其中 Task 3/5/6 的 fix round 增加 8 个，Task 7 增加 6 个（4 个生命周期边界 + 2 个纯度门禁）。
+
+```bash
+cd client && flutter analyze --no-fatal-infos --no-fatal-warnings
+# 528 issues found. (ran in 8.9s)
+# ANALYZE_EXIT=0
+# 0 error / 116 warning / 412 info，均为既有噪声，未做无关修复。
+```
+
+```bash
+cd client && dart run tool/run_tests.dart
+# 09:58 +12974 ~2: All tests passed!
+# EXIT_STATUS=0
+```
+
+全量 suite 只运行一次，等待真实结束并读取到 `All tests passed!` 摘要：12974 通过、2 skipped、0 失败。
+
+### 抖动与复跑
+
+- 本次没有遇到抖动或失败测试，因此没有复跑；runtime 包与全量 suite 各运行一次且均为一次通过。
+- `dart pub get`（由 wrapper 对 path package 自动执行）输出 equatable/lints 有新版本但受约束限制，属于既有信息，不影响退出码。
+- app analyze 的 528 条 info/warning 为仓库既有噪声，按约束不做无关清理；0 error 满足出口标准。

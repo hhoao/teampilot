@@ -48,5 +48,6 @@
 
 ## 当前状态
 
-- Plan 1 已完成：`2026-11-25-agent-kernel-manifest-plan.md`。
-- 下一入口：Plan 2 Runtime Core / Seat State Machines，待 Plan 1 验收后写入详细计划。
+- Plan 1 已完成：Agent Kernel / Manifest / Registry。
+- Plan 2 已完成：Runtime Core / Seat State Machines。
+- 下一入口：Plan 3 Protocol / Transport，使用 Plan 2 的 `SeatConnector`、`SeatChannel`、`SeatSignal` 和 `SeatRuntime` 契约。
