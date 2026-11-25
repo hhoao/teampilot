@@ -76,6 +76,29 @@ void main() {
     expect(supervisor.get(_seat), same(first));
   });
 
+  test('terminal seat can be reopened with a different binding', () async {
+    final supervisor = _supervisor();
+    final first = supervisor.open(_binding, _seat);
+    await first.close();
+
+    final rebind = SeatBinding(
+      agentId: _binding.agentId,
+      environment: _binding.environment,
+      workTarget: _binding.workTarget,
+      protocol: _binding.protocol,
+      transport: _binding.transport,
+      launchPlanDigest: 'rebind-digest',
+      securityPolicy: _binding.securityPolicy,
+    );
+    final second = supervisor.open(rebind, _seat);
+
+    expect(second, isNot(same(first)));
+    expect(supervisor.get(_seat), same(second));
+    expect(second.snapshot.binding, rebind);
+    expect(second.snapshot.binding.launchPlanDigest, 'rebind-digest');
+    await supervisor.dispose();
+  });
+
   test('replacement dispose errors are logged', () async {
     final connector = _ThrowingCloseConnector();
     final logger = _RecordingLogger();

@@ -31,13 +31,15 @@ final class SeatRuntimeSupervisor {
     if (_disposed) throw StateError('supervisor is disposed');
     final existing = _seats[seat];
     if (existing != null) {
-      if (_openedBindings[seat] != binding) {
-        throw StateError(
-          'seat ${seat.sessionId}/${seat.memberId} is already bound to '
-          'a different binding',
-        );
+      if (_isReusable(existing)) {
+        if (_openedBindings[seat] != binding) {
+          throw StateError(
+            'seat ${seat.sessionId}/${seat.memberId} is already bound to '
+            'a different binding',
+          );
+        }
+        return existing;
       }
-      if (_isReusable(existing)) return existing;
       unawaited(
         existing.dispose().catchError((Object error, StackTrace stackTrace) {
           logger.error(
