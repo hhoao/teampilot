@@ -63,6 +63,50 @@ void main() {
   });
 
   test(
+    'terminal turn signals clear a pending interaction defensively',
+    () async {
+      final terminals = <SeatSignal>[
+        const TurnCompletedSignal(deliveryId: 'd1'),
+        const TurnCancelledSignal(deliveryId: 'd1'),
+        const TurnFailedSignal(deliveryId: 'd1', message: 'boom'),
+      ];
+
+      for (final terminal in terminals) {
+        final connector = _Connector();
+        final seat = _runtime(connector);
+        final start = seat.start();
+        await Future<void>.delayed(Duration.zero);
+        connector.channel.emit(const SeatReadySignal());
+        await start;
+
+        final receipt = seat.submitPrompt(
+          const PromptRequest(
+            seat: SeatRef(sessionId: 's', memberId: 'm'),
+            text: 'go',
+            idempotencyKey: 'd1',
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        connector.channel.emit(const TurnStartedSignal(deliveryId: 'd1'));
+        connector.channel.emit(const InteractionRequestedSignal(_interaction));
+        await Future<void>.delayed(Duration.zero);
+        expect(seat.snapshot.pendingInteraction, _interaction);
+
+        connector.channel.emit(terminal);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(
+          seat.snapshot.pendingInteraction,
+          isNull,
+          reason: '${terminal.runtimeType} must clear a stale interaction',
+        );
+        await receipt;
+        await seat.close();
+      }
+    },
+  );
+
+  test(
     'connection lost publishes a cleared snapshot even when connection state is unchanged',
     () async {
       final connector = _Connector();

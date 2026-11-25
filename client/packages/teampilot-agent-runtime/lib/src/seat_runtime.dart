@@ -346,6 +346,7 @@ final class SeatRuntime {
           _turn = reduceTurn(_turn, TurnCompleted());
           changed = true;
         }
+        changed = _clearPendingInteraction() || changed;
       case TurnCancelledSignal():
         if (!_isActiveDelivery(signal.deliveryId)) return;
         changed = _advanceDelivery(signal.deliveryId, DeliveryCompleted());
@@ -353,6 +354,7 @@ final class SeatRuntime {
           _turn = reduceTurn(_turn, TurnCancelled());
           changed = true;
         }
+        changed = _clearPendingInteraction() || changed;
       case TurnFailedSignal():
         if (!_isActiveDelivery(signal.deliveryId)) return;
         changed = _advanceDelivery(
@@ -366,6 +368,7 @@ final class SeatRuntime {
         }
         _error = signal.message;
         changed = true;
+        changed = _clearPendingInteraction() || changed;
       case TurnWaitingInputSignal():
         if (!_isActiveDelivery(signal.deliveryId)) return;
         if (_turn == TurnState.running) {
@@ -424,6 +427,15 @@ final class SeatRuntime {
 
   bool _isTurnCancellable() =>
       _turn == TurnState.running || _turn == TurnState.waitingInput;
+
+  /// Terminal turn signals are a defensive backstop: drivers are expected to
+  /// emit InteractionResolvedSignal, but a stale pending interaction must
+  /// never survive the turn that owned it.
+  bool _clearPendingInteraction() {
+    if (_pendingInteraction == null) return false;
+    _pendingInteraction = null;
+    return true;
+  }
 
   bool _isActiveDelivery(String deliveryId) {
     final active = _activeDelivery;
