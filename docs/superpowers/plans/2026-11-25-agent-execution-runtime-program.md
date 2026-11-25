@@ -20,7 +20,7 @@
 | 1 | Agent Kernel / Manifest / Registry | 建立纯 Dart kernel、manifest、capability cardinality、descriptor/definition/registry 校验 | 无 | `2026-11-25-agent-kernel-manifest-plan.md` |
 | 2 | Runtime Core / Seat State Machines | `AgentRuntime`、`SeatRuntime`、四个状态机、generation、生命周期与恢复 | 1 | `2026-11-25-agent-runtime-core-plan.md` |
 | 3 | Protocol / Transport Contracts | 下沉 runtime 端口，建立 `ByteChannel → ProtocolDriver → SeatChannel` 与 local pipe transport | 2 | `2026-11-25-protocol-transport-contracts-plan.md` |
-| 4 | ACP Driver Migration | 将 ACP session runtime 迁移为 `ProtocolDriver`，支持 local/SSH pipe | 3 | 前序验收后创建 |
+| 4 | ACP Driver Migration | 纯 Dart ACP driver：handshake/session/prompt/cancel/permission 与 SeatRuntime 内存集成 | 3 | `2026-11-25-acp-driver-migration-plan.md` |
 | 5 | TUI / Headless Drivers | TUI full-screen 与 headless one-shot driver 接入同一 SeatRuntime | 3、4 | 前序验收后创建 |
 | 6 | Launch / Resource / Apply | `LaunchIntent`、`ResourceSnapshot`、`ConfigPlan`、`ApplyPlan`、统一 applier | 1、2、5 | 前序验收后创建 |
 | 7 | Provider / Credential / Session Domains | 拆分 provider/auth/model/UI/session-home/trust/security 窄能力 | 1、6 | 前序验收后创建 |
