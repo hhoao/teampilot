@@ -40,7 +40,9 @@ final class AcpProtocolDriver implements ProtocolDriver {
     final seat = AcpSeatChannel(channel, _config, context);
     final role = acpd.ClientRole()
       ..onRequestPermission((_, request, __) => seat.handlePermission(request))
-      ..onSessionUpdate((_, __) {});
+      ..onSessionUpdate(
+        (_, notification) => seat.handleSessionUpdate(notification),
+      );
     final connection = role.connect(transport);
     seat.attachConnection(connection);
 
