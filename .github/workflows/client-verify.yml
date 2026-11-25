@@ -126,6 +126,12 @@ jobs:
       - name: Analyze (errors only)
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
+      - name: Agent kernel analyze
+        working-directory: client/packages/teampilot-agent-kernel
+        run: |
+          dart pub get
+          dart analyze
+
       - name: Generate agent registry
         working-directory: client/packages/teampilot-agents/teampilot-agents-bundle
         run: |
@@ -134,12 +140,6 @@ jobs:
 
       - name: Check agent registry is up to date
         run: git diff --exit-code -- packages/teampilot-agents/teampilot-agents-bundle/lib/register_all.g.dart
-
-      - name: Agent kernel analyze
-        working-directory: client/packages/teampilot-agent-kernel
-        run: |
-          dart pub get
-          dart analyze
 
       - name: Agent package tests
         run: |
