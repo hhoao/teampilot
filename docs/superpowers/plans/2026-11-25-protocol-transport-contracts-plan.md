@@ -675,10 +675,11 @@ void main() {
     expect(starter.request?.workingDirectory, '/work');
 
     channel.write(Uint8List.fromList([1]));
-    expect(starter.io.written, [1]);
+    expect(starter.io.written, [Uint8List.fromList([1])]);
 
+    final input = channel.input.first;
     starter.io.stdout.add(Uint8List.fromList([2]));
-    expect(await channel.input.first, [2]);
+    expect(await input, [2]);
 
     starter.io.finish(3);
     expect(await channel.exitCode, 3);
