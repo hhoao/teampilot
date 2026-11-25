@@ -1,9 +1,6 @@
-/// Base type for seat-facing signals.
-///
-/// Not `sealed`: protocol drivers decode interactions in their own library
-/// and emit [InteractionRequestedSignal] / [InteractionResolvedSignal] from
-/// there. `sealed` would forbid implementing this type outside this library.
-abstract class SeatSignal {}
+import 'seat_interaction.dart';
+
+sealed class SeatSignal {}
 
 final class SeatReadySignal implements SeatSignal {
   const SeatReadySignal({this.nativeSessionId});
@@ -66,6 +63,18 @@ final class ConnectionLostSignal implements SeatSignal {
 
 final class SeatClosedSignal implements SeatSignal {
   const SeatClosedSignal();
+}
+
+final class InteractionRequestedSignal implements SeatSignal {
+  const InteractionRequestedSignal(this.interaction);
+
+  final SeatInteraction interaction;
+}
+
+final class InteractionResolvedSignal implements SeatSignal {
+  const InteractionResolvedSignal({required this.interactionId});
+
+  final String interactionId;
 }
 
 final class SeatSubmission {

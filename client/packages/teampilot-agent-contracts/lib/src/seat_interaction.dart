@@ -1,7 +1,5 @@
 import 'package:equatable/equatable.dart';
 
-import 'seat_signal.dart';
-
 /// Kind of a protocol-originated interaction that requires a seat response.
 enum SeatInteractionKind { permission, question, plan, authChallenge }
 
@@ -52,16 +50,4 @@ final class SeatInteraction extends Equatable {
 
   @override
   List<Object?> get props => [id, kind, title, options, payload];
-}
-
-final class InteractionRequestedSignal implements SeatSignal {
-  const InteractionRequestedSignal(this.interaction);
-
-  final SeatInteraction interaction;
-}
-
-final class InteractionResolvedSignal implements SeatSignal {
-  const InteractionResolvedSignal({required this.interactionId});
-
-  final String interactionId;
 }
