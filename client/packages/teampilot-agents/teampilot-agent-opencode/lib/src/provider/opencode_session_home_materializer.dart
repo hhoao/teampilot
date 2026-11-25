@@ -1,199 +1,95 @@
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
-import '../../../../utils/logging/logger.dart';
-import '../../../chat/team_bus/mcp/bus_bridge_locator.dart';
-import '../../../io/filesystem.dart';
-import '../../../provider/cross_machine_credential_bridge.dart';
-import '../../../provider/provider_catalog_access.dart';
-import '../../../resource/providers/hook_library_contribution_provider.dart';
-import '../../../resource/providers/runtime_event_hook_contribution_provider.dart';
-import '../../../storage/home_storage.dart';
-import '../../../storage/runtime_context.dart';
-import '../../registry/capabilities/provider_session_home.dart';
-import '../../registry/cli_tool_registry.dart';
-import '../../registry/config_profile/config_profile_context.dart';
-import '../../../../l10n/l10n_extensions.dart';
-import '../../registry/prompt/prompt_hub_service.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import '../capabilities/awareness_plugin.dart';
+import '../capabilities/idle_plugin.dart';
+import '../capabilities/opencode_hook_writer.dart';
+import '../opencode_config.dart';
+import '../opencode_shared_plugin_deps.dart';
+import 'opencode_credential_kind.dart';
+import 'opencode_credential_materializer.dart';
+import 'opencode_data_layout.dart';
+import 'opencode_hook_contributions.dart';
+import 'opencode_model_namespace.dart';
+import 'opencode_models_service.dart';
+import 'opencode_provider.dart';
+import 'opencode_provider_settings_resolver.dart';
 
-export 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-
-/// OpenCode model catalog from the live models.dev fetch, falling back to the
-/// built-in static [OpencodeModelCatalog] (offline / first run before fetch).
-final class OpencodeCatalogSource implements ModelCatalogSource {
-  const OpencodeCatalogSource(this._modelsService);
-
-  final OpencodeModelsService? _modelsService;
-
-  @override
-  List<String> modelsFor({
-    required AppProviderConfig? provider,
-    required String providerId,
-  }) {
-    final catalogKey = provider != null
-        ? opencodeStagingProviderKey(provider)
-        : providerId;
-    final primary = _modelsForCatalogKey(catalogKey);
-    if (provider == null) return primary;
-    // One catalog row spans two upstream namespaces: the paid subscription and
-    // the free Zen tier. The picker lists both, grouped by `modelGroups`.
-    if (opencodeSubscriptionKey(provider).isEmpty) return primary;
-    final zen = _modelsForCatalogKey(OpencodeModelNamespace.zen);
-    return [
-      ...primary,
-      for (final model in zen)
-        if (!primary.contains(model)) model,
-    ];
-  }
-
-  List<String> _modelsForCatalogKey(String catalogKey) =>
-      _catalogModelsFor(_modelsService, catalogKey);
+/// Assembles profile-provided hooks before the OpenCode-specific writer.
+///
+/// OpenCode's endpoint plugins remain target-native because its HookCapability
+/// has no native HTTP action; user/resource hooks still share the same
+/// target-neutral deduplication and validation path as the other CLIs.
+Future<List<HookEntry>> assembleOpencodeHookEntries({
+  required Iterable<HookEntry> entries,
+  TeamMemberConfig? member,
+  HookContributionProvider? hookLibraryProvider,
+  HookContributionProvider? runtimeEventProvider,
+  Iterable<HookContributionProvider> resourceHookProviders = const [],
+}) async {
+  final result = await const HookSeatContextCompleter().assemble(
+    cli: const AgentId('opencode'),
+    supportsHttp: false,
+    member: member,
+    providers: [
+      if (runtimeEventProvider != null) runtimeEventProvider,
+      ...resourceHookProviders,
+      if (resourceHookProviders.isEmpty)
+        hookLibraryProvider ?? UserHookContributionProvider(entries: entries),
+    ],
+  );
+  return result.entries;
 }
 
-/// Live `models.dev` ids for [catalogKey], falling back to the built-in table.
-List<String> _catalogModelsFor(
-  OpencodeModelsService? service,
-  String catalogKey,
-) {
-  final live = service?.modelIdsFor(providerId: catalogKey) ?? const <String>[];
-  if (live.isNotEmpty) return live;
-  return OpencodeModelCatalog.knownModelsForProvider(catalogKey);
-}
+/// Renders an OpenCode session home: shared plugin deps, `opencode.json`
+/// overlays, managed hooks and credential env.
+final class OpencodeSessionHomeMaterializer implements SessionHomeMaterializer {
+  const OpencodeSessionHomeMaterializer({
+    this.storage,
+    this.catalog,
+    this.modelsService,
+  });
 
-/// Host side of the OpenCode provider: live import/models.dev catalogs, the
-/// provider form's extra section and session-home materialization.
-final class OpencodeProviderHost extends OpencodeProviderCapability
-    implements SessionHomeMaterializer {
-  OpencodeProviderHost({OpencodeModelsService? modelsService, this.storage})
-    : _modelsService = modelsService;
+  /// Home control-plane storage; decides whether the host loopback bridge exe
+  /// is reachable (native backend).
+  final AgentHomeStorage? storage;
 
-  final OpencodeModelsService? _modelsService;
+  /// Provider catalog injected at registry construction.
+  final AppProviderCatalog? catalog;
 
-  /// Home control-plane storage injected at registry construction; decides
-  /// whether the host loopback bridge exe is reachable (native backend).
-  /// Null only for `const`-constructed capabilities outside the registry
-  /// (tests), where the seat is treated as local-native.
-  final HomeStorage? storage;
+  /// Live models.dev catalog (namespace resolution).
+  final OpencodeModelsService? modelsService;
 
   static const toolId = OpencodeProviderCapability.toolId;
-  static const opencodeConfigFileName =
-      OpencodeProviderCapability.opencodeConfigFileName;
-  static const agentsFileName = OpencodeProviderCapability.agentsFileName;
-  static const configDirEnv = OpencodeProviderCapability.configDirEnv;
-  static const dbPathEnv = OpencodeProviderCapability.dbPathEnv;
-  static const authContentEnv = OpencodeProviderCapability.authContentEnv;
-  static const cliConfigContentEnv =
-      OpencodeProviderCapability.cliConfigContentEnv;
-  static const cliConfigContent = OpencodeProviderCapability.cliConfigContent;
 
-  @override
-  Future<ProviderCatalogSnapshot> loadFromLiveSources(
-    ProviderCatalogLoadContext context,
-  ) => OpencodeLiveImport.loadSnapshot(context);
-
-  @override
-  Widget buildExtraSection(
-    BuildContext context,
-    ProviderFormSectionProps props,
-  ) {
-    final l10n = context.l10n;
-    return OpencodeProviderFormSection(
-      subscription:
-          props.extra[OpencodeFormExtraKeys.subscription]?.toString() ?? '',
-      onSubscriptionChanged: (value) {
-        props.onExtraChanged({
-          ...props.extra,
-          OpencodeFormExtraKeys.subscription: value,
-        });
-      },
-      title: l10n.appProvider.opencodeSubscription,
-      onLabel: l10n.appProvider.opencodeSubscriptionOn,
-      offLabel: l10n.appProvider.opencodeSubscriptionOff,
+  AppProviderCatalog _catalogFor(SessionHomePaths catalog) {
+    final injected = this.catalog;
+    if (injected != null) return injected;
+    final home = storage;
+    if (home != null) {
+      try {
+        return AgentProviderCatalogHost.forLaunch(
+          storage: home,
+          basePath: catalog.basePath,
+          fs: catalog.fs,
+        );
+      } on StateError {
+        // Bare bootstrap / tests that never installed the host factory.
+      }
+    }
+    AgentLog.current.warning(
+      'OpencodeSessionHomeMaterializer: no AppProviderCatalog; provider '
+      'settings will be skipped',
     );
-  }
-
-  @override
-  List<ProviderModelGroup> modelGroups({
-    required AppProviderConfig provider,
-    required String currentModel,
-  }) {
-    final subscription = opencodeSubscriptionKey(provider);
-    if (subscription.isEmpty) return const [];
-    final go = _catalogModelsFor(_modelsService, subscription);
-    final zen = [
-      for (final model in _catalogModelsFor(
-        _modelsService,
-        OpencodeModelNamespace.zen,
-      ))
-        if (!go.contains(model)) model,
-    ];
-    return [
-      if (go.isNotEmpty)
-        ProviderModelGroup(namespace: subscription, models: go),
-      if (zen.isNotEmpty)
-        ProviderModelGroup(namespace: OpencodeModelNamespace.zen, models: zen),
-    ];
-  }
-
-  @override
-  List<ModelCatalogSource> get catalogSources => [
-    OpencodeCatalogSource(_modelsService),
-  ];
-
-  @override
-  Listenable get catalogUpdates =>
-      _modelsService?.catalogUpdates ?? _noopCatalogUpdates;
-
-  @override
-  Future<void> refreshModelCatalog({
-    required String providerId,
-    AppProviderConfig? provider,
-    String? executable,
-    bool forceRefresh = false,
-  }) {
-    final service = _modelsService;
-    if (service == null) return Future.value();
-    return service.ensureLoaded(forceRefresh: forceRefresh);
-  }
-
-  // ---- Session-home materialization ----
-
-  /// Assembles profile-provided hooks before the OpenCode-specific writer.
-  /// OpenCode's endpoint plugins remain target-native because its HookCapability
-  /// has no native HTTP action; user/resource hooks still share the same
-  /// target-neutral deduplication and validation path as the other CLIs.
-  static Future<List<HookEntry>> assembleHookEntries({
-    required Iterable<HookEntry> entries,
-    TeamMemberConfig? member,
-    HookContributionProvider? hookLibraryProvider,
-    RuntimeEventHookContributionProvider? runtimeEventProvider,
-    Iterable<HookContributionProvider> resourceHookProviders = const [],
-  }) async {
-    final result = await const HookSeatContextCompleter().assemble(
-      cli: const AgentId('opencode'),
-      supportsHttp: false,
-      member: member,
-      providers: [
-        if (runtimeEventProvider != null) runtimeEventProvider,
-        ...resourceHookProviders,
-        if (resourceHookProviders.isEmpty)
-          hookLibraryProvider ?? UserHookContributionProvider(entries: entries),
-      ],
-    );
-    return result.entries;
+    return const _EmptyAppProviderCatalog();
   }
 
   @override
   Future<SessionHomeContribution> materializeSessionHome(
     SessionHomeContext ctx,
   ) async {
-    final paths = ctx.paths as ConfigProfileDelegate;
+    final paths = ctx.paths;
+    final providerCatalog = _catalogFor(ctx.catalog);
     final opencodeDir = paths.sessionToolDir(
       ctx.scope.workspaceId,
       ctx.scope.sessionId,
@@ -213,10 +109,10 @@ final class OpencodeProviderHost extends OpencodeProviderCapability
     try {
       final depsSw = Stopwatch()..start();
       await OpencodeSharedPluginDeps(
-        layout: (ctx.catalog as ConfigProfilePaths).layout,
-        fs: (ctx.catalog as ConfigProfilePaths).fs,
+        layout: ctx.catalog.layout,
+        fs: ctx.catalog.fs,
       ).ensureSharedInstalled();
-      appLogger.d(
+      AgentLog.current.debug(
         '[session-launch] opencode ensure-shared-plugin-deps '
         'session=${ctx.scope.sessionId} ms=${depsSw.elapsedMilliseconds}',
       );
@@ -226,7 +122,7 @@ final class OpencodeProviderHost extends OpencodeProviderCapability
         ctx.scope.sessionId,
         memberId: ctx.scope.memberId,
       );
-      appLogger.d(
+      AgentLog.current.debug(
         '[session-launch] opencode inherit-plugin-deps '
         'session=${ctx.scope.sessionId} ms=${inheritSw.elapsedMilliseconds}',
       );
@@ -234,14 +130,17 @@ final class OpencodeProviderHost extends OpencodeProviderCapability
       warnings.add('opencode_plugin_deps: $e');
     }
 
-    final configPath = paths.joinWork(opencodeDir, opencodeConfigFileName);
+    final configPath = paths.joinWork(
+      opencodeDir,
+      OpencodeProviderCapability.opencodeConfigFileName,
+    );
     var config = await paths.readSettingsFile(configPath);
     var changed = false;
     AppProviderConfig? launchProvider;
 
     if (team != null) {
-      launchProvider = await _resolver(
-        ctx.catalog as ConfigProfilePaths,
+      launchProvider = await OpencodeProviderSettingsResolver(
+        catalog: providerCatalog,
       ).resolveForLaunch(team: team, member: member);
       if (launchProvider == null) {
         warnings.add('opencode_provider_missing');
@@ -249,14 +148,13 @@ final class OpencodeProviderHost extends OpencodeProviderCapability
     } else if (ctx.isSimple) {
       final required =
           member ?? (throw StateError('Simple launch requires plan.member'));
-      final resolver = _resolver(ctx.catalog as ConfigProfilePaths);
+      final resolver = OpencodeProviderSettingsResolver(
+        catalog: providerCatalog,
+      );
       var fromMember = required.provider.trim();
       if (fromMember.isEmpty) {
         fromMember =
-            CliToolRegistry.builtIn().defaultOfficialProviderId(
-              const AgentId('opencode'),
-            ) ??
-            '';
+            const OpencodeProviderCapability().defaultOfficialProviderId ?? '';
       }
       launchProvider = await resolver.findById(fromMember);
       launchProvider ??= await resolver.resolveSole();
@@ -310,7 +208,7 @@ final class OpencodeProviderHost extends OpencodeProviderCapability
       }
     }
 
-    final securityPolicy = LaunchSecurityPolicy.fullAccess;
+    const securityPolicy = LaunchSecurityPolicy.fullAccess;
     final securedConfig = mergeOpencodeSecurityPolicy(config, securityPolicy);
     if (!identical(securedConfig, config)) {
       config = securedConfig;
@@ -327,19 +225,22 @@ final class OpencodeProviderHost extends OpencodeProviderCapability
     }
 
     if (!ctx.promptAlreadyMaterialized) {
-      final promptContribution = await const PromptHubService().provisionForCli(
-        cli: const AgentId('opencode'),
-        ctx: PromptMaterializeContext(
-          paths: paths,
-          scope: ctx.scope,
-          member: member,
-          forceTeamLeadDelegateMode: team?.forceTeamLeadDelegateMode ?? false,
-          mixed: mixed,
-          additionalDirectories: workDirs,
-        ),
-      );
-      if (promptContribution.written) {
-        changed = true;
+      final promptHub = AgentHostHooks.promptHub;
+      if (promptHub != null) {
+        final promptContribution = await promptHub(
+          cli: const AgentId('opencode'),
+          ctx: PromptMaterializeContext(
+            paths: paths,
+            scope: ctx.scope,
+            member: member,
+            forceTeamLeadDelegateMode: team?.forceTeamLeadDelegateMode ?? false,
+            mixed: mixed,
+            additionalDirectories: workDirs,
+          ),
+        );
+        if (promptContribution.written) {
+          changed = true;
+        }
       }
     }
 
@@ -365,10 +266,7 @@ final class OpencodeProviderHost extends OpencodeProviderCapability
           sessionId: busIdle.sessionId,
         );
         if (!busIdle.isRemote) {
-          final localNative =
-              storage == null ||
-              storage!.context.mode == StorageBackendMode.native;
-          final bridgePath = localNative ? BusBridgeLocator.resolve() : null;
+          final bridgePath = AgentHostHooks.busBridgePath?.call(storage);
           config = mergeOpencodeTeammateBusMcp(
             config,
             member.id,
@@ -388,7 +286,7 @@ final class OpencodeProviderHost extends OpencodeProviderCapability
     final agentStatus = ctx.agentStatus;
     final runtimeEventProvider =
         agentStatus != null && member != null && member.isValid
-        ? RuntimeEventHookContributionProvider(
+        ? OpencodeRuntimeEventHookProvider(
             endpoint: agentStatus,
             memberId: member.id,
           )
@@ -399,7 +297,7 @@ final class OpencodeProviderHost extends OpencodeProviderCapability
       // plus glue scripts under `<opencodeDir>/hooks/` (paths referenced by the
       // plugin's execFile commands). Plugin entry merges into the `plugin`
       // array, coexisting with agent-status / idle entries (dedup by path).
-      final assembledHookEntries = await assembleHookEntries(
+      final assembledHookEntries = await assembleOpencodeHookEntries(
         entries: ctx.hooksAlreadyMaterialized ? const [] : ctx.hooks,
         member: member,
         hookLibraryProvider: ctx.hooksAlreadyMaterialized
@@ -411,7 +309,7 @@ final class OpencodeProviderHost extends OpencodeProviderCapability
             : ctx.resourceProviders.hooks,
       );
       if (assembledHookEntries.isNotEmpty) {
-        final writer = const OpencodeHookWriter();
+        const writer = OpencodeHookWriter();
         final hooksDir = paths.joinWork(opencodeDir, 'hooks');
         final result =
             await ManagedHookProvisioner(
@@ -454,8 +352,7 @@ final class OpencodeProviderHost extends OpencodeProviderCapability
     if (launchProvider != null &&
         OpencodeCredentialKindResolver.needsCredential(launchProvider) &&
         ctx.crossMachine) {
-      final copied = await CrossMachineCredentialBridge.materializeOpencodeAuth(
-        catalog: ctx.catalog as ConfigProfilePaths,
+      final copied = await _materializeOpencodeAuth(
         work: paths,
         provider: launchProvider,
       );
@@ -466,17 +363,20 @@ final class OpencodeProviderHost extends OpencodeProviderCapability
 
     final normalizedOpencodeDir = paths.normalizeWork(opencodeDir);
     final environment = <String, String>{
-      configDirEnv: normalizedOpencodeDir,
+      OpencodeProviderCapability.configDirEnv: normalizedOpencodeDir,
       // Absolute OPENCODE_DB → Database.Path (anomalyco/opencode).
-      dbPathEnv: paths.normalizeWork(
+      OpencodeProviderCapability.dbPathEnv: paths.normalizeWork(
         paths.pathContext.join(opencodeDir, 'opencode.db'),
       ),
-      cliConfigContentEnv: cliConfigContent,
+      OpencodeProviderCapability.cliConfigContentEnv:
+          OpencodeProviderCapability.cliConfigContent,
     };
     if (launchProvider != null) {
-      final authContent = _authContentForLaunch(launchProvider);
+      final authContent = OpencodeCredentialMaterializer.authJsonContent(
+        launchProvider,
+      );
       if (authContent != null) {
-        environment[authContentEnv] = authContent;
+        environment[OpencodeProviderCapability.authContentEnv] = authContent;
       } else if (OpencodeCredentialKindResolver.needsCredential(
         launchProvider,
       )) {
@@ -490,17 +390,6 @@ final class OpencodeProviderHost extends OpencodeProviderCapability
     );
   }
 
-  String? _authContentForLaunch(AppProviderConfig provider) =>
-      OpencodeCredentialMaterializer.authJsonContent(provider);
-
-  OpencodeProviderSettingsResolver _resolver(ConfigProfilePaths catalog) =>
-      OpencodeProviderSettingsResolver(
-        catalog: providerCatalogRepository(
-          catalog,
-          storage: storage ?? _missingHomeStorage(),
-        ),
-      );
-
   /// Upstream namespace for [model] under [provider].
   ///
   /// One "OpenCode" catalog row covers both the Go subscription and the free
@@ -510,7 +399,7 @@ final class OpencodeProviderHost extends OpencodeProviderCapability
     final subscription = opencodeSubscriptionKey(provider);
     final live = subscription.isEmpty
         ? const <String>[]
-        : _modelsService?.modelIdsFor(providerId: subscription) ??
+        : modelsService?.modelIdsFor(providerId: subscription) ??
               const <String>[];
     return OpencodeModelNamespace.forModel(
       provider: provider,
@@ -520,7 +409,7 @@ final class OpencodeProviderHost extends OpencodeProviderCapability
   }
 
   Future<void> _writeIdlePlugin({
-    required ConfigProfileDelegate paths,
+    required SessionHomeDelegate paths,
     required String opencodeDir,
   }) async {
     final pluginPath = paths.joinWork(opencodeDir, opencodeIdlePluginFileName);
@@ -532,7 +421,7 @@ final class OpencodeProviderHost extends OpencodeProviderCapability
   }
 
   Future<void> _writeAwarenessPlugin({
-    required ConfigProfileDelegate paths,
+    required SessionHomeDelegate paths,
     required String opencodeDir,
   }) async {
     final pluginPath = paths.joinWork(
@@ -570,20 +459,44 @@ final class OpencodeProviderHost extends OpencodeProviderCapability
     );
   }
 
-  HomeStorage _missingHomeStorage() {
-    throw StateError(
-      'OpencodeProviderHost was constructed without HomeStorage; storage use requires the '
-      'registry configured with CliBootstrap(storage: …).',
+  /// Copies the provider auth artifact onto the work plane.
+  Future<bool> _materializeOpencodeAuth({
+    required SessionHomeDelegate work,
+    required AppProviderConfig provider,
+  }) async {
+    if (!OpencodeCredentialMaterializer.isReady(provider)) return false;
+    final providerId = provider.id.trim();
+    final providerDir = work.fs.pathContext.join(
+      work.basePath,
+      'providers',
+      'opencode',
+      providerId,
     );
+    const layout = OpencodeDataLayout();
+    final dest = layout.providerAuthJsonPath(providerDir);
+    return await OpencodeCredentialMaterializer.writeAuthArtifact(
+          fs: work.fs,
+          basePath: work.basePath,
+          provider: provider,
+        ) &&
+        (await work.fs.stat(dest)).isFile;
   }
 }
 
-final _noopCatalogUpdates = _NoopListenable();
-
-final class _NoopListenable implements Listenable {
-  @override
-  void addListener(VoidCallback listener) {}
+/// Safe empty catalog for bare bootstraps: no providers, nothing persisted.
+final class _EmptyAppProviderCatalog implements AppProviderCatalog {
+  const _EmptyAppProviderCatalog();
 
   @override
-  void removeListener(VoidCallback listener) {}
+  Future<List<AppProviderConfig>> loadProviders(AgentId cli) async => const [];
+
+  @override
+  Future<AppProviderConfig?> findById(AgentId cli, String providerId) async =>
+      null;
+
+  @override
+  Future<void> saveProviders(
+    AgentId cli,
+    List<AppProviderConfig> providers,
+  ) async {}
 }

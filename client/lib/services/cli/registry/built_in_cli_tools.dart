@@ -11,7 +11,6 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../terminal/terminal_transport_starter.dart';
 import '../../../l10n/l10n_extensions.dart';
 import '../../../widgets/app_provider/cli_effort_picker_field.dart';
-import '../../../services/cli/opencode/capabilities/provider.dart';
 import 'capabilities/cli_session_capability.dart';
 import 'capabilities/plugin_capability.dart';
 import 'capabilities/workspace_base_info_capability.dart';
@@ -116,6 +115,14 @@ void registerBuiltInCliTools(
     OpencodeProviderHost(
       modelsService: opencodeEntry?.modelsService,
       storage: homeStorage,
+      formLabels: (context) {
+        final l10n = context.l10n;
+        return OpencodeFormLabels(
+          title: l10n.appProvider.opencodeSubscription,
+          onLabel: l10n.appProvider.opencodeSubscriptionOn,
+          offLabel: l10n.appProvider.opencodeSubscriptionOff,
+        );
+      },
     ),
     OpencodeHeadlessCapability(storage: homeStorage, providerCatalog: catalog),
     const OpencodeHookWriter(),

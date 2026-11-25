@@ -7291,6 +7291,7 @@ registry 直接注册 host；launch 链的 `capability<SessionHomeMaterializer>`
 | codex | app 目录删除；`CodexProviderHost` + `CodexSessionHomeMaterializer` 在包内 | 101 passed |
 | cursor | app 目录删除；`CursorProviderHost` + `CursorSessionHomeMaterializer` 在包内 | 7 passed |
 | qoder | app 目录删除；`QoderProviderHost`（三个 host 端口）在包内 | 105 passed |
+| opencode | app 目录删除；`OpencodeProviderHost` + materializer 在包内 | 126 passed |
 
 已落地端口：
 
@@ -7300,14 +7301,13 @@ registry 直接注册 host；launch 链的 `capability<SessionHomeMaterializer>`
 - `AgentHostHooks.catalogClaudeAllowEntries`（见 §89.92）
 - `AgentProviderCatalogHost.launchFactory`（见 §89.93）
 
-剩余 2 个 host 与阻塞：
+剩余 1 个 host 与阻塞：
 
 | CLI | 阻塞 | 下一步 |
 |---|---|---|
-| opencode | `buildExtraSection` + 多处 `ConfigProfileDelegate` | form builder 注入 |
 | antigravity | 269 行；catalog / labels / starter | remote dialog 已迁，移 host |
 
-下一批固定入口：**opencode**。
+下一批固定入口：**antigravity**。
 
 稳定基线：`flutter analyze` 0 error；全量 `12973 passed / 2 skipped`；工作树 clean。
 
@@ -7473,3 +7473,32 @@ qoder 的 host 是**委派型**（`ProviderSessionHomeHost` + `ProviderLoginHost
 - app `flutter analyze` 0 error。
 - `test/services/cli` **1512 passed**；`test/services/provider` **406 passed / 2 skipped**；
   qoder 定向 **105 passed**。
+
+### 89.97 opencode provider host 移入包（2026-11-24）
+
+| 依赖 | 处理 |
+|---|---|
+| `ConfigProfileDelegate` | 改成 api `SessionHomeDelegate` |
+| `providerCatalogRepository` | `AgentProviderCatalogHost.forLaunch`；显式 `catalog` 优先，空 catalog 回退 |
+| `PromptHubService` | 改用 `AgentHostHooks.promptHub` |
+| `RuntimeEventHookContributionProvider` | 包内 `OpencodeRuntimeEventHookProvider`（`OpencodeChatInteraction` + 包内 hook 表） |
+| `BusBridgeLocator.resolve()` + `storage.context.mode` | 新增 `AgentHostHooks.busBridgePath(AgentHomeStorage?)`，`AppAgentPorts.build` 安装：native（或 storage 未注入）返回 `BusBridgeLocator.resolve()`，remote 返回 null |
+| `CrossMachineCredentialBridge.materializeOpencodeAuth` | 逻辑移入 materializer（`OpencodeCredentialMaterializer.writeAuthArtifact` + `OpencodeDataLayout`） |
+| `appLogger` | `AgentLog.current` |
+| `buildExtraSection` 的 l10n | 构造注入 `OpencodeFormLabels Function(BuildContext)`（widget 留在包内） |
+| `CliToolRegistry.defaultOfficialProviderId` | 用 capability 自己的 getter（`'opencode'`） |
+
+结果：
+
+- `client/lib/services/cli/opencode/` 删除；包内新增 `opencode_catalog_source.dart`、
+  `opencode_provider_host.dart`、`opencode_session_home_materializer.dart`、
+  `opencode_hook_contributions.dart`。
+- 13 个测试文件删旧 import；`launch_namespace` / `idle_plugin` /
+  `external_directories` 补 `configureForTestWithNoopPorts`（prompt hub）与显式
+  `AppProviderRepository`。
+
+验证：
+
+- app `flutter analyze` 0 error。
+- `test/services/cli` **1512 passed**；`test/services/provider` **406 passed / 2 skipped**；
+  opencode 定向（cli/opencode + config_profile 5 个 + provider/opencode）**126 passed**。

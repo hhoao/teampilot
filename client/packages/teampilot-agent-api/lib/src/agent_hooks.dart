@@ -110,6 +110,10 @@ abstract final class AgentHostHooks {
   })?
   workspaceTrust;
 
+  /// Resolves the local teammate-bus bridge executable for [storage], or null
+  /// when the seat is remote (or the bridge is unavailable).
+  static String? Function(AgentHomeStorage? storage)? busBridgePath;
+
   /// Copies [source] to [destination] preserving private (0600) staging mode
   /// when the backend supports it.
   ///

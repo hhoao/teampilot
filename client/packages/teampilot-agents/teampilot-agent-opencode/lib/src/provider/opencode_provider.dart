@@ -31,9 +31,9 @@ final class _OpencodeStaticCatalogSource implements ModelCatalogSource {
 /// OpenCode provider metadata: catalog/form/model/effort/credential
 /// declarations.
 ///
-/// The app's `OpencodeProviderHost` extends this with live import/models.dev
-/// catalogs, the provider form's extra section and session-home
-/// materialization.
+/// [OpencodeProviderHost] extends this with live import/models.dev catalogs,
+/// the provider form's extra section and session-home materialization; both
+/// live in this package.
 base class OpencodeProviderCapability extends CatalogModelCapability
     with PassthroughProviderFormDefaults
     implements ProviderCapability, RefreshableProviderModelCapability {

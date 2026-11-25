@@ -5,16 +5,16 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/provider.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/cli/registry/capabilities/provider_session_home.dart';
 
 void main() {
+  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
   Future<SessionHomeContribution> contribute(
     OpencodeProviderHost capability,
     ConfigProfileLaunchContext ctx,
@@ -24,7 +24,20 @@ void main() {
 
   Future<SessionHomeContribution> materializeOpenCode(
     ConfigProfileLaunchContext ctx,
-  ) => contribute(OpencodeProviderHost(storage: fakeHomeStorage()), ctx);
+  ) {
+    final storage = fakeHomeStorage();
+    return contribute(
+      OpencodeProviderHost(
+        storage: storage,
+        catalog: AppProviderRepository(
+          basePath: ctx.paths.basePath,
+          fs: ctx.paths.fs,
+          storage: storage,
+        ),
+      ),
+      ctx,
+    );
+  }
 
   test('idle plugin source re-prompts on decision:block', () {
     expect(opencodeIdlePluginSource, contains('session.idle'));

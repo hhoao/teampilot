@@ -1,3 +1,4 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -7,7 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/provider.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 
 import '../../../support/in_memory_filesystem.dart';
@@ -24,6 +25,7 @@ void main() {
   late OpencodeProviderHost capability;
 
   setUp(() async {
+    AppAgentRegistry.instance.configureForTestWithNoopPorts();
     base = await Directory.systemTemp.createTemp('opencode_launch_namespace_');
     fs = LocalFilesystem();
     final home = fakeHomeStorage();
@@ -54,7 +56,7 @@ void main() {
         },
       ),
     ]);
-    capability = OpencodeProviderHost(storage: home);
+    capability = OpencodeProviderHost(storage: home, catalog: repository);
   });
 
   tearDown(() async {

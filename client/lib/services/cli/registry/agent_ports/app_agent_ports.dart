@@ -5,6 +5,7 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
+import '../../../chat/team_bus/mcp/bus_bridge_locator.dart';
 import '../../../provider/config_profile_infrastructure.dart';
 import '../../../storage/home_storage.dart';
 import '../../../io/filesystem.dart';
@@ -69,6 +70,10 @@ final class AppAgentPorts {
     AgentHostHooks.isSymlinkStat = (stat) => stat is FsStat && stat.isSymlink;
     AgentHostHooks.localFileSystem = LocalFilesystem.new;
     AgentHostHooks.isLocalFileSystem = (fs) => fs is LocalFilesystem;
+    AgentHostHooks.busBridgePath = (home) =>
+        home is HomeStorage && home.context.mode != StorageBackendMode.native
+            ? null
+            : BusBridgeLocator.resolve();
     return AgentPorts(
       fileSystem: storage.fs,
       logger: const AppAgentLogger(),
