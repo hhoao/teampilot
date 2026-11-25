@@ -15,7 +15,6 @@ import 'capabilities/cli_session_capability.dart';
 import 'capabilities/plugin_capability.dart';
 import 'capabilities/workspace_base_info_capability.dart';
 import 'cli_tool_registry.dart';
-import '../antigravity/remote_login_builder.dart';
 
 void registerBuiltInCliTools(
   CliToolRegistry registry, {
@@ -268,7 +267,6 @@ void registerBuiltInCliTools(
       );
     },
     starter: defaultTransportStarter,
-    remoteLogin: buildAntigravityRemoteLogin,
   );
   registry.register(const AntigravityCliTool());
   registry.decorate(const AgentId('antigravity'), [

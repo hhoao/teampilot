@@ -1,7 +1,10 @@
+import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:teampilot_common/agent_id.dart';
 import 'agent_ports.dart';
 import 'capabilities/cli_session_capability.dart';
 import 'prompt/prompt_capability.dart';
+import 'host/agent_ssh_session.dart';
+import 'models/ssh_profile.dart';
 import 'storage/runtime_layout.dart';
 
 /// Log sink used by capability code that has no `AgentContext` at hand.
@@ -114,6 +117,17 @@ abstract final class AgentHostHooks {
   /// when the seat is remote (or the bridge is unavailable).
   static String? Function(AgentHomeStorage? storage)? busBridgePath;
 
+  /// Host plumbing for CLIs whose login terminal must run over SSH.
+  ///
+  /// Returns null on a local work plane. Packages build their own login dialog
+  /// with these primitives so the SSH/profile wiring stays in the host.
+  static AgentSshLoginContext? Function(
+    BuildContext context, {
+    required AgentIdentityRef tool,
+    required String executable,
+  })?
+  sshLoginContext;
+
   /// Copies [source] to [destination] preserving private (0600) staging mode
   /// when the backend supports it.
   ///
@@ -134,6 +148,21 @@ abstract final class AgentHostHooks {
       return false;
     }
   };
+}
+
+/// Remote login primitives for [sshLoginContext].
+final class AgentSshLoginContext {
+  const AgentSshLoginContext({
+    required this.profile,
+    required this.openSession,
+    this.locateExecutable,
+  });
+
+  final SshProfile profile;
+  final AgentSshSessionOpener openSession;
+
+  /// Resolves the CLI executable on the remote machine.
+  final Future<String?> Function(AgentSshSession session)? locateExecutable;
 }
 
 /// Logger that drops everything; the default before the host installs one.

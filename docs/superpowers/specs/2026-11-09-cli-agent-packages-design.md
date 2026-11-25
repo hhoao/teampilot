@@ -7302,9 +7302,9 @@ registry 直接注册 host；launch 链的 `capability<SessionHomeMaterializer>`
 - `AgentHostHooks.catalogClaudeAllowEntries`（见 §89.92）
 - `AgentProviderCatalogHost.launchFactory`（见 §89.93）
 
-剩余 0 个 host：§89.91 的删除清单全部完成。`client/lib/services/cli/<cli>/capabilities/provider.dart`
-不再存在；仅 antigravity 保留一个 app 文件
-`remote_login_builder.dart`（SSH profile / session 接线，不是 host）。
+剩余 0 个 host：§89.91 的删除清单全部完成。`client/lib/services/cli/<cli>/`
+下的 provider host 全部删除，`delete` 后连目录都不再保留——antigravity 的 SSH
+接线也收进 `AgentHostHooks.sshLoginContext`（见 §89.98）。
 
 下一批：无（转入其它 provider 层任务）。
 
@@ -7514,12 +7514,14 @@ antigravity 的 host 是委派型（`ProviderSessionHomeHost` + `ProviderLoginHo
 | `homeStorageOf(context)` | 构造注入 `AgentHomeStorage` |
 | `defaultTransportStarter` | 构造注入 `AgentTransportStarter` |
 | `l10n` | 构造注入 `AntigravityLoginLabels Function(BuildContext)` |
-| 远程登录（`remoteSshProfileFromContext` / `SshClientFactory` / `SshMemberSession` / `AgentSshSessionAdapter` / `DefaultRemoteCliLocator`） | 新增回调 `AntigravityRemoteLoginBuilder`：app 的 `remote_login_builder.dart` 解析 profile 并返回 `AntigravityRemoteLoginDialog`；返回 null 时 host 用本地 dialog |
+| 远程登录（`remoteSshProfileFromContext` / `SshClientFactory` / `SshMemberSession` / `AgentSshSessionAdapter` / `DefaultRemoteCliLocator`） | 新增通用端口 `AgentHostHooks.sshLoginContext`：app 的 `ssh_login_hooks.dart`（在 `AppAgentPorts.build` 安装）解析 profile 并给出 `AgentSshLoginContext`；包内 host 自己构建 `AntigravityRemoteLoginDialog`，本地座位走 `AntigravityLoginDialog` |
 
 结果：
 
-- `client/lib/services/cli/antigravity/capabilities/provider.dart` 删除；目录中仅留
-  `remote_login_builder.dart`（app SSH 装配）。
+- `client/lib/services/cli/antigravity/` 整个删除；SSH 装配移到
+  `services/cli/registry/agent_ports/ssh_login_hooks.dart`（注册层，不是 CLI 实现）。
+- 新增 api `AgentSshLoginContext` + `AgentHostHooks.sshLoginContext`（profile /
+  openSession / locateExecutable）；`AppAgentPorts.build` 安装。
 - 包内新增 `antigravity_provider_host.dart`（含 settings merge / auth env /
   provider 解析）；`_mergeJson`/`_deepMerge` 一并进包。
 - `built_in_cli_tools.dart` 构造包 host 并传入 labels / starter / remoteLogin。

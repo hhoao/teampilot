@@ -5,19 +5,11 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 import '../widgets/antigravity_login_dialog.dart';
+import '../widgets/antigravity_remote_login_dialog.dart';
 import 'antigravity_auth_mode.dart';
 import 'antigravity_model_catalog.dart';
 import 'antigravity_provider.dart';
 import 'antigravity_provider_settings_resolver.dart';
-
-/// Builds the SSH login dialog when the work plane is remote; returns null for
-/// a local seat (the host then builds [AntigravityLoginDialog] itself).
-typedef AntigravityRemoteLoginBuilder = Widget? Function(
-  BuildContext context, {
-  required AppProviderConfig provider,
-  required String executable,
-  required AntigravityLoginLabels labels,
-});
 
 /// Host side of the Antigravity provider: per-session settings files under the
 /// isolated `HOME`, and the `agy` login terminal (local or SSH).
@@ -28,7 +20,6 @@ final class AntigravityProviderHost
     this.catalog,
     this.labels,
     this.starter,
-    this.remoteLogin,
   });
 
   /// Home control-plane storage injected at registry construction; required to
@@ -43,9 +34,6 @@ final class AntigravityProviderHost
 
   /// App-supplied local login transport.
   final AgentTransportStarter? starter;
-
-  /// App SSH wiring for a remote work plane (null = local only).
-  final AntigravityRemoteLoginBuilder? remoteLogin;
 
   static const _modelProviderApiKey = 'gemini';
 
@@ -82,13 +70,21 @@ final class AntigravityProviderHost
       throw StateError('AntigravityProviderHost requires labels');
     }
     final copy = labels(context);
-    final remote = remoteLogin?.call(
+    final ssh = AgentHostHooks.sshLoginContext?.call(
       context,
-      provider: provider,
+      tool: const AgentId('antigravity'),
       executable: executable,
-      labels: copy,
     );
-    if (remote != null) return remote;
+    if (ssh != null) {
+      return AntigravityRemoteLoginDialog(
+        provider: provider,
+        executable: executable,
+        profile: ssh.profile,
+        openSession: ssh.openSession,
+        locateExecutable: ssh.locateExecutable,
+        labels: copy,
+      );
+    }
 
     final home = storage;
     final transport = starter;

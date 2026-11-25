@@ -12,6 +12,7 @@ import '../../../io/filesystem.dart';
 import '../../../io/local_filesystem.dart';
 import '../../../storage/storage_failure.dart';
 import 'app_agent_logger.dart';
+import 'ssh_login_hooks.dart';
 
 /// Builds the host-side `AgentPorts` for the production registry.
 ///
@@ -74,6 +75,7 @@ final class AppAgentPorts {
         home is HomeStorage && home.context.mode != StorageBackendMode.native
             ? null
             : BusBridgeLocator.resolve();
+    AgentHostHooks.sshLoginContext = buildSshLoginContext;
     return AgentPorts(
       fileSystem: storage.fs,
       logger: const AppAgentLogger(),
