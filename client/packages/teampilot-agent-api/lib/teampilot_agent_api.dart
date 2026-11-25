@@ -1,6 +1,7 @@
 export 'package:flutter/widgets.dart' show BuildContext, Widget;
 
 export 'src/agent_capability.dart';
+export 'src/agent_capability_lookup.dart';
 export 'src/agent_context.dart';
 export 'src/agent_definition.dart';
 export 'src/agent_descriptor.dart';
