@@ -1,5 +1,9 @@
 # CLI Service Refactor Plan（host 删除之后）
 
+> **SUPERSEDED（2026-11-25）**：本计划的兼容式双注册表/门面路线不再执行。
+> 终态设计见 `docs/superpowers/specs/2026-11-25-single-agent-runtime-design.md`。
+> 本文件仅保留为历史背景，不要从 Task A1 继续实施。
+
 > **For agentic workers:** 按任务顺序执行；每个任务可独立编译、独立跑定向测试、独立提交。Batch C 需要多个 session，不要一次做完。
 
 **Goal:** 把 `client/lib/services/cli/` 里仍然可移植的纯逻辑下沉到 `teampilot-agent-api`，把宿主装配留在 app，并最终合并/退役遗留的 `CliToolRegistry`。
