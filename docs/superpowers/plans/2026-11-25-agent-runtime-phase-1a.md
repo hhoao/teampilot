@@ -1565,8 +1565,8 @@ git commit -m "refactor(app): build the agent registry as an immutable snapshot"
 ## Phase 1A 完成记录
 
 - 日期：2026-11-25
-- 最终 HEAD：`fc083b025`
-- 实施范围：`a59b445f8..fc083b025`
+- 代码最终 HEAD：`fc083b025`
+- 实施范围：`a59b445f8..fc083b025`（之后仅追加完成记录文档）
 - 5 个 Task 均通过独立 spec/quality review；最终全分支 review 的阻塞问题已修复并通过 scoped re-review。
 
 ### 交付
@@ -1586,6 +1586,8 @@ git commit -m "refactor(app): build the agent registry as an immutable snapshot"
 - api / bundle `dart analyze`：0 error，仅既有 warning/info。
 - app `flutter analyze --no-fatal-infos --no-fatal-warnings`：0 error，528 个既有 warning/info，无增长。
 - `build_runner build`：0 outputs，生成物稳定。
+- 全量 suite（`--concurrency=2`）：**12974 passed / 2 skipped / 0 failed**。
+- 首次默认并发全量出现 3 个 tester localhost `HttpException` 加载瞬态；3 个文件单独重跑全部通过，低并发全量复绿。
 - `git diff --check` 通过，工作树干净。
 
 ### 延后项（非阻塞）
