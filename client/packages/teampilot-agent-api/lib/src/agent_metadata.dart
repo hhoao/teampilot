@@ -1,7 +1,8 @@
+import 'package:equatable/equatable.dart';
+
 /// Agent-owned metadata. Replaces the app-side `Map<CliTool, ...>` tables
-/// and the exhaustive l10n switch in the final state. Field types are
-/// refined with the real domain types during Spec 1 / 1B.
-final class AgentMetadata {
+/// and the exhaustive l10n switch in the final state.
+final class AgentMetadata extends Equatable {
   const AgentMetadata({
     required this.displayName,
     required this.icon,
@@ -24,4 +25,16 @@ final class AgentMetadata {
   /// ARGB color (`0xAARRGGBB`) as an int so the api does not depend on
   /// material's `Color`.
   final int? usageColor;
+
+  @override
+  List<Object?> get props => [
+    displayName,
+    icon,
+    hookSupport,
+    providerPersistenceStrategy,
+    usageCategory,
+    transport,
+    iconKey,
+    usageColor,
+  ];
 }
