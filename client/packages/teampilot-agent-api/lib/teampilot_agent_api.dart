@@ -3,6 +3,7 @@ export 'package:flutter/widgets.dart' show BuildContext, Widget;
 export 'src/agent_capability.dart';
 export 'src/agent_context.dart';
 export 'src/agent_definition.dart';
+export 'src/agent_descriptor.dart';
 export 'src/agent_metadata.dart';
 export 'src/agent_ports.dart';
 export 'src/agent_registry.dart';
