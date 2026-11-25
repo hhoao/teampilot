@@ -1,6 +1,6 @@
 # Agent Runtime Phase 1A：不可变 Registry 与 Descriptor 实施计划
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 在不迁移 144 个 app 消费者的前提下，把 api 的 `AgentRegistry` 改为一次构造、不可变快照，并让 bundle 生成 definition 列表而不是向可变 registry 写入。
 
@@ -64,7 +64,7 @@ client/test/services/cli/
 - Consumes: 现有 `AgentMetadata` 构造参数。
 - Produces: `AgentMetadata` 实现 `Equatable`，`==` / `hashCode` 按全部字段比较；descriptor/definition 一致性校验可使用值相等。
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 把 `client/packages/teampilot-agent-api/test/agent_metadata_test.dart` 替换为（保留已有 presentation 测试，并新增值相等测试）：
 
@@ -158,7 +158,7 @@ void main() {
 }
 ```
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 
@@ -168,7 +168,7 @@ cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-api
 
 Expected: FAIL，`expect(a, equals(b))` 不成立，因为当前类没有值相等。
 
-- [ ] **Step 3: 实现值相等**
+- [x] **Step 3: 实现值相等**
 
 把 `client/packages/teampilot-agent-api/lib/src/agent_metadata.dart` 替换为：
 
@@ -215,7 +215,7 @@ final class AgentMetadata extends Equatable {
 }
 ```
 
-- [ ] **Step 4: 运行测试与包 analyze**
+- [x] **Step 4: 运行测试与包 analyze**
 
 Run:
 
@@ -233,7 +233,7 @@ cd client/packages/teampilot-agent-api && dart analyze
 
 Expected: 无 error；允许既有 warning/info 基线。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add client/packages/teampilot-agent-api/lib/src/agent_metadata.dart client/packages/teampilot-agent-api/test/agent_metadata_test.dart
@@ -258,7 +258,7 @@ git commit -m "refactor(agent-api): make agent metadata value-equal"
   - `CliExecutableCapability createExecutableCapability()`
   - `AgentDefinition createDefinition(AgentContext context)`
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 创建 `client/packages/teampilot-agent-api/test/agent_descriptor_test.dart`：
 
@@ -505,7 +505,7 @@ final class _StubStat implements AgentFileStat {
 }
 ```
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 
@@ -515,7 +515,7 @@ cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-api
 
 Expected: FAIL，`AgentDescriptor` 未定义。
 
-- [ ] **Step 3: 新增契约并导出**
+- [x] **Step 3: 新增契约并导出**
 
 创建 `client/packages/teampilot-agent-api/lib/src/agent_descriptor.dart`：
 
@@ -547,7 +547,7 @@ abstract interface class AgentDescriptor {
 export 'src/agent_descriptor.dart';
 ```
 
-- [ ] **Step 4: 运行测试与包 analyze**
+- [x] **Step 4: 运行测试与包 analyze**
 
 Run:
 
@@ -565,7 +565,7 @@ cd client/packages/teampilot-agent-api && dart analyze
 
 Expected: 无 error；允许既有 warning/info 基线。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add client/packages/teampilot-agent-api/lib/src/agent_descriptor.dart client/packages/teampilot-agent-api/lib/teampilot_agent_api.dart client/packages/teampilot-agent-api/test/agent_descriptor_test.dart
@@ -596,7 +596,7 @@ git commit -m "feat(agent-api): add immutable agent descriptor contract"
   - `AgentId? get defaultId`
   - `AgentDefinition require(AgentId id)`
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 把 `client/packages/teampilot-agent-api/test/agent_registry_test.dart` 替换为：
 
@@ -852,7 +852,7 @@ final class _FakeUiFactory implements AgentUiFactory {
 }
 ```
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 
@@ -862,7 +862,7 @@ cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-api
 
 Expected: FAIL，`AgentRegistry.fromDefinitions`、`capabilitiesOf`、`withCapability` 不存在。
 
-- [ ] **Step 3: 新增窄 lookup 接口**
+- [x] **Step 3: 新增窄 lookup 接口**
 
 创建 `client/packages/teampilot-agent-api/lib/src/agent_capability_lookup.dart`：
 
@@ -884,7 +884,7 @@ abstract interface class AgentCapabilityLookup {
 }
 ```
 
-- [ ] **Step 4: 用不可变实现替换 registry**
+- [x] **Step 4: 用不可变实现替换 registry**
 
 把 `client/packages/teampilot-agent-api/lib/src/agent_registry.dart` 替换为：
 
@@ -1007,7 +1007,7 @@ AgentDefinition requireAgent(AgentRegistry registry, AgentId id) =>
     registry.require(id);
 ```
 
-- [ ] **Step 5: 导出新接口**
+- [x] **Step 5: 导出新接口**
 
 在 `client/packages/teampilot-agent-api/lib/teampilot_agent_api.dart` 的 `export 'src/agent_capability.dart';` 后加入：
 
@@ -1015,7 +1015,7 @@ AgentDefinition requireAgent(AgentRegistry registry, AgentId id) =>
 export 'src/agent_capability_lookup.dart';
 ```
 
-- [ ] **Step 6: 运行测试与包 analyze**
+- [x] **Step 6: 运行测试与包 analyze**
 
 Run:
 
@@ -1033,7 +1033,7 @@ cd client/packages/teampilot-agent-api && dart analyze
 
 Expected: 无 error；允许既有 warning/info 基线。
 
-- [ ] **Step 7: 提交**
+- [x] **Step 7: 提交**
 
 ```bash
 git add client/packages/teampilot-agent-api/lib/src/agent_capability_lookup.dart client/packages/teampilot-agent-api/lib/src/agent_registry.dart client/packages/teampilot-agent-api/lib/teampilot_agent_api.dart client/packages/teampilot-agent-api/test/agent_registry_test.dart
@@ -1058,7 +1058,7 @@ git commit -m "refactor(agent-api): make agent registry immutable"
   - 既有 `const List<AgentId> builtInAgentIds`
   - 不再生成 `registerAllAgents`
 
-- [ ] **Step 1: 更新 bundle 静态契约测试**
+- [x] **Step 1: 更新 bundle 静态契约测试**
 
 把 `client/packages/teampilot-agents/teampilot-agents-bundle/test/register_all_content_test.dart` 替换为：
 
@@ -1183,7 +1183,7 @@ void main() {
   });
 ```
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 
@@ -1193,7 +1193,7 @@ cd client && dart run tool/run_tests.dart --package packages/teampilot-agents/te
 
 Expected: FAIL，生成物仍包含 `registerAllAgents` / `registry.register`。
 
-- [ ] **Step 3: 修改 builder 输出**
+- [x] **Step 3: 修改 builder 输出**
 
 在 `client/packages/teampilot-agents/teampilot-agents-builder/lib/builder.dart` 中，把生成函数主体的这段：
 
@@ -1239,7 +1239,7 @@ Expected: FAIL，生成物仍包含 `registerAllAgents` / `registry.register`。
       ..writeln('/// Every agent identity emitted by [createAgentDefinitions],')
 ```
 
-- [ ] **Step 4: 重新生成并格式化检查**
+- [x] **Step 4: 重新生成并格式化检查**
 
 Run:
 
@@ -1265,7 +1265,7 @@ cd client/packages/teampilot-agents/teampilot-agents-bundle && dart analyze
 
 Expected: 无 error；允许 manifest 的既有 unused-import warning。
 
-- [ ] **Step 5: 运行 bundle 测试**
+- [x] **Step 5: 运行 bundle 测试**
 
 Run:
 
@@ -1275,7 +1275,7 @@ cd client && dart run tool/run_tests.dart --package packages/teampilot-agents/te
 
 Expected: `All tests passed!`。
 
-- [ ] **Step 6: 提交**
+- [x] **Step 6: 提交**
 
 ```bash
 git add client/packages/teampilot-agents/teampilot-agents-builder/lib/builder.dart client/packages/teampilot-agents/teampilot-agents-bundle/lib/register_all.g.dart client/packages/teampilot-agents/teampilot-agents-bundle/test/register_all_content_test.dart client/packages/teampilot-agents/teampilot-agents-bundle/test/agent_manifest_consistency_test.dart
@@ -1295,7 +1295,7 @@ git commit -m "refactor(agents-bundle): generate immutable definition lists"
 - Consumes: `AgentRegistry.fromDefinitions`、`createAgentDefinitions`、`builtInDefaultAgentId`。
 - Produces: `AppAgentRegistry.registry` 在 configure 前返回空快照，configure 后返回不可变 registry；不提供重新注册入口。
 
-- [ ] **Step 1: 更新 app 注册测试为失败状态**
+- [x] **Step 1: 更新 app 注册测试为失败状态**
 
 在 `client/test/services/cli/agent_registration_test.dart` 中：
 
@@ -1372,7 +1372,7 @@ final registry = _registry(
 'generated definitions build every built-in agent with metadata',
 ```
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 
@@ -1382,7 +1382,7 @@ cd client && dart run tool/run_tests.dart test/services/cli/agent_registration_t
 
 Expected: FAIL，`registerAllAgents` 已不存在或 `AgentRegistry()` / `register` 已不存在。
 
-- [ ] **Step 3: 修改 AppAgentRegistry**
+- [x] **Step 3: 修改 AppAgentRegistry**
 
 在 `client/lib/services/cli/registry/agent_ports/app_agent_registry.dart` 中：
 
@@ -1492,7 +1492,7 @@ Expected: FAIL，`registerAllAgents` 已不存在或 `AgentRegistry()` / `regist
     _configuredRegistry = AgentRegistry.fromDefinitions(definitions);
 ```
 
-- [ ] **Step 4: 运行定向测试**
+- [x] **Step 4: 运行定向测试**
 
 Run:
 
@@ -1502,7 +1502,7 @@ cd client && dart run tool/run_tests.dart test/services/cli/agent_registration_t
 
 Expected: `All tests passed!`。
 
-- [ ] **Step 5: 跑 app analyze 与包 analyze**
+- [x] **Step 5: 跑 app analyze 与包 analyze**
 
 Run:
 
@@ -1528,7 +1528,7 @@ cd client/packages/teampilot-agents/teampilot-agents-bundle && dart analyze
 
 Expected: 无 error（允许既有 info/warning）。
 
-- [ ] **Step 6: 全量 api 单测**
+- [x] **Step 6: 全量 api 单测**
 
 Run:
 
@@ -1538,7 +1538,7 @@ cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-api
 
 Expected: `All tests passed!`。
 
-- [ ] **Step 7: 提交**
+- [x] **Step 7: 提交**
 
 ```bash
 git add client/lib/services/cli/registry/agent_ports/app_agent_registry.dart client/test/services/cli/agent_registration_test.dart client/test/services/cli/registry/agent_ports/app_agent_registry_test.dart
@@ -1549,15 +1549,46 @@ git commit -m "refactor(app): build the agent registry as an immutable snapshot"
 
 ## Phase 1A 验收
 
-- [ ] `AgentRegistry` 没有公开 `register`、`decorate`、`configure` 或可变 `defaultId` setter。
-- [ ] bundle 生成 `createAgentDefinitions`，不再生成 `registerAllAgents`。
-- [ ] `AppAgentRegistry` 内部不再向 registry 注册 capability。
-- [ ] api 包全部测试通过，bundle 静态契约测试通过。
-- [ ] app 定向注册测试通过，`flutter analyze` 0 error。
-- [ ] `git status --short` 干净，无 lock/build 产物。
+- [x] `AgentRegistry` 没有公开 `register`、`decorate`、`configure` 或可变 `defaultId` setter。
+- [x] bundle 生成 `createAgentDefinitions`，不再生成 `registerAllAgents`。
+- [x] `AppAgentRegistry` 内部不再向 registry 注册 capability。
+- [x] api 包全部测试通过，bundle 静态契约测试通过。
+- [x] app 定向注册测试通过，`flutter analyze` 0 error。
+- [x] `git status --short` 干净，无 lock/build 产物。
 
 ## 后续计划边界
 
 - **Phase 1B**：`AgentIdentityRef → AgentId` 全量迁移，删除 `CliToolRegistry` / `CliToolRegistryScope` / `CliBootstrap` / `CliToolDefinition` / `CliCapability`。
 - **Phase 1C**：`AgentHostServices` 与全局 hook 删除，包内 definition 通过显式端口构造能力。
 - **Phase 2**：descriptor 落地到 11 个 agent 包，合并 `*_cli_tool.dart`，删除 bootstrap entry 与 `built_in_cli_tools.dart` / `built_in_capabilities.dart`。
+
+## Phase 1A 完成记录
+
+- 日期：2026-11-25
+- 最终 HEAD：`fc083b025`
+- 实施范围：`a59b445f8..fc083b025`
+- 5 个 Task 均通过独立 spec/quality review；最终全分支 review 的阻塞问题已修复并通过 scoped re-review。
+
+### 交付
+
+- `AgentMetadata` 支持完整字段值相等。
+- 新增 `AgentDescriptor` 与 `AgentCapabilityLookup`。
+- `AgentRegistry` 改为一次构造、不可变快照；删除公开 `register` / `decorate` / `configure` / 可变 `defaultId`。
+- bundle 生成 `createAgentDefinitions` / `builtInDefaultAgentId`，不再向 registry 写入。
+- `AppAgentRegistry` 只在配置成功后原子发布快照；失败后允许重试。
+
+### 最终验证
+
+- api 包：60 passed。
+- bundle 包：13 passed。
+- app 定向注册测试：11 passed。
+- builder `dart analyze`：0 issues。
+- api / bundle `dart analyze`：0 error，仅既有 warning/info。
+- app `flutter analyze --no-fatal-infos --no-fatal-warnings`：0 error，528 个既有 warning/info，无增长。
+- `build_runner build`：0 outputs，生成物稳定。
+- `git diff --check` 通过，工作树干净。
+
+### 延后项（非阻塞）
+
+- `AgentMetadata` 的 map/set 深不可变在 Phase 2 metadata 简化时处理；当前内置定义均使用 const metadata。
+- 后续测试硬化：无约束 `providersOf<T>`、输入列表变更隔离、descriptor context forwarding、更完整的 metadata 负向测试。
