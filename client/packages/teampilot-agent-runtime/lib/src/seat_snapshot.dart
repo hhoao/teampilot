@@ -14,6 +14,7 @@ final class SeatSnapshot extends Equatable {
     required this.activeDelivery,
     required this.generation,
     this.error,
+    this.pendingInteraction,
   });
 
   final SeatRef seat;
@@ -24,6 +25,7 @@ final class SeatSnapshot extends Equatable {
   final PromptReceipt? activeDelivery;
   final int generation;
   final String? error;
+  final SeatInteraction? pendingInteraction;
 
   @override
   List<Object?> get props => [
@@ -35,5 +37,6 @@ final class SeatSnapshot extends Equatable {
     activeDelivery,
     generation,
     error,
+    pendingInteraction,
   ];
 }

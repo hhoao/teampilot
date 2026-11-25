@@ -1,0 +1,142 @@
+import 'dart:async';
+
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
+import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
+import 'package:test/test.dart';
+
+void main() {
+  test(
+    'requested interaction is stored and resolved signal clears it',
+    () async {
+      final connector = _Connector();
+      final seat = _runtime(connector);
+      final start = seat.start();
+      await Future<void>.delayed(Duration.zero);
+      connector.channel.emit(const SeatReadySignal());
+      await start;
+      await Future<void>.delayed(Duration.zero);
+
+      expect(seat.snapshot.pendingInteraction, isNull);
+      connector.channel.emit(const InteractionRequestedSignal(_interaction));
+      await Future<void>.delayed(Duration.zero);
+      expect(seat.snapshot.pendingInteraction, _interaction);
+
+      connector.channel.emit(
+        const InteractionResolvedSignal(interactionId: 'call-1'),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(seat.snapshot.pendingInteraction, isNull);
+    },
+  );
+
+  test('close clears a pending interaction', () async {
+    final connector = _Connector();
+    final seat = _runtime(connector);
+    final start = seat.start();
+    await Future<void>.delayed(Duration.zero);
+    connector.channel.emit(const SeatReadySignal());
+    await start;
+
+    connector.channel.emit(const InteractionRequestedSignal(_interaction));
+    await Future<void>.delayed(Duration.zero);
+    expect(seat.snapshot.pendingInteraction, _interaction);
+
+    await seat.close();
+    expect(seat.snapshot.pendingInteraction, isNull);
+  });
+
+  test('connection lost clears a pending interaction', () async {
+    final connector = _Connector();
+    final seat = _runtime(connector);
+    final start = seat.start();
+    await Future<void>.delayed(Duration.zero);
+    connector.channel.emit(const SeatReadySignal());
+    await start;
+
+    connector.channel.emit(const InteractionRequestedSignal(_interaction));
+    await Future<void>.delayed(Duration.zero);
+    connector.channel.emit(const ConnectionLostSignal(message: 'down'));
+    await Future<void>.delayed(Duration.zero);
+    expect(seat.snapshot.pendingInteraction, isNull);
+
+    await seat.close();
+  });
+}
+
+const _interaction = SeatInteraction(
+  id: 'call-1',
+  kind: SeatInteractionKind.permission,
+  title: 'write file',
+  options: [
+    SeatInteractionOption(
+      id: 'allow-once',
+      label: 'Allow once',
+      kind: SeatInteractionOptionKind.allowOnce,
+    ),
+  ],
+);
+
+final _binding = SeatBinding(
+  agentId: const AgentId('fake'),
+  environment: const EnvironmentRevision(planeId: 'home', revision: 1),
+  workTarget: const WorkTargetRef(id: 'local'),
+  protocol: AgentProtocol.acp,
+  transport: ExecutionTransport.localPipe,
+  launchPlanDigest: 'digest',
+  securityPolicy: LaunchSecurityPolicy.ask,
+);
+
+SeatRuntime _runtime(_Connector connector) => SeatRuntime(
+  binding: _binding,
+  seat: const SeatRef(sessionId: 's', memberId: 'm'),
+  connector: connector,
+  recovery: _Recovery(),
+  logger: _Logger(),
+  idGenerator: () => 'd1',
+);
+
+final class _Connector implements SeatConnector {
+  final channel = _Channel();
+
+  @override
+  Future<SeatChannel> connect(SeatBinding binding) async => channel;
+}
+
+final class _Channel implements SeatChannel {
+  final controller = StreamController<SeatSignal>.broadcast(sync: true);
+
+  @override
+  Stream<SeatSignal> get signals => controller.stream;
+
+  void emit(SeatSignal signal) => controller.add(signal);
+
+  @override
+  Future<SeatSubmissionResult> submit(SeatSubmission submission) async =>
+      const SeatSubmissionResult(status: SeatSubmissionStatus.submitted);
+
+  @override
+  Future<void> cancel(SeatCancelRequest request) async {}
+
+  @override
+  Future<void> respond(SeatInteractionResponse response) async {}
+
+  @override
+  Future<void> close() async {}
+}
+
+final class _Recovery implements SeatRecoveryHandler {
+  @override
+  Future<SeatRecoveryOutcome> recover({
+    required SeatBinding binding,
+    required String seatKey,
+    required String reason,
+  }) async => SeatRecoveryOutcome.recovered;
+}
+
+final class _Logger implements AgentRuntimeLogger {
+  @override
+  void error(String message, {Object? error, StackTrace? stackTrace}) {}
+
+  @override
+  void warning(String message, {Object? error, StackTrace? stackTrace}) {}
+}

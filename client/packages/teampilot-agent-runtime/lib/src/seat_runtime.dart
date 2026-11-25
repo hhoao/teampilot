@@ -46,6 +46,7 @@ final class SeatRuntime {
   /// mistaking a concurrent reconnect's channel generation for a close.
   int _closeGeneration = 0;
   String? _error;
+  SeatInteraction? _pendingInteraction;
   bool _disposed = false;
   bool _recovering = false;
   Completer<void>? _disposeCompleter;
@@ -61,6 +62,7 @@ final class SeatRuntime {
     activeDelivery: _activeDelivery,
     generation: _generation,
     error: _error,
+    pendingInteraction: _pendingInteraction,
   );
 
   Future<void> start() async {
@@ -208,6 +210,7 @@ final class SeatRuntime {
       closeError = error;
       closeStackTrace = stackTrace;
     }
+    _pendingInteraction = null;
     _failActiveDeliveries();
     _publish();
     if (closeError != null) {
@@ -261,6 +264,7 @@ final class SeatRuntime {
       );
     }
     _disposed = true;
+    _pendingInteraction = null;
     _failActiveDeliveries();
     _publish();
   }
@@ -369,19 +373,20 @@ final class SeatRuntime {
           changed = true;
         }
       case InteractionRequestedSignal():
-        // Contract-only slice: no state change. Task 3 replaces this with
-        // pendingInteraction storage.
-        break;
+        _pendingInteraction = signal.interaction;
+        changed = true;
       case InteractionResolvedSignal():
-        // Contract-only slice: no state change. Task 3 replaces this with
-        // pendingInteraction clearing.
-        break;
+        if (_pendingInteraction?.id == signal.interactionId) {
+          _pendingInteraction = null;
+          changed = true;
+        }
       case AuthRequiredSignal():
         if (!_recovering) {
           _recovering = true;
           unawaited(_recoverAuth(signal.message));
         }
       case ConnectionLostSignal():
+        _pendingInteraction = null;
         if (_connection == ConnectionState.up ||
             _connection == ConnectionState.degraded ||
             _connection == ConnectionState.reconnecting) {
@@ -391,6 +396,7 @@ final class SeatRuntime {
           unawaited(reconnect());
         }
       case SeatClosedSignal():
+        _pendingInteraction = null;
         if (!_isTerminalLifecycle) {
           _lifecycle = reduceSeatLifecycle(_lifecycle, SeatEnded());
           if (_connection != ConnectionState.closed) {
@@ -492,6 +498,7 @@ final class SeatRuntime {
 
   Future<void> _recoverAuth(String reason) async {
     final generation = _generation;
+    _pendingInteraction = null;
     try {
       if (_disposed || _isTerminalLifecycle) return;
       if (_connection == ConnectionState.up ||
