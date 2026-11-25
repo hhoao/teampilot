@@ -583,7 +583,7 @@ typedef ProcessIo = ({
   Stream<Uint8List> stderr,
   Future<int> exitCode,
   void Function(Uint8List data) write,
-  Future<void> close,
+  Future<void> Function() close,
 });
 
 abstract interface class ProcessStarter {
