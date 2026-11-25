@@ -368,6 +368,14 @@ final class SeatRuntime {
           _turn = reduceTurn(_turn, TurnWaitingInput());
           changed = true;
         }
+      case InteractionRequestedSignal():
+        // Contract-only slice: no state change. Task 3 replaces this with
+        // pendingInteraction storage.
+        break;
+      case InteractionResolvedSignal():
+        // Contract-only slice: no state change. Task 3 replaces this with
+        // pendingInteraction clearing.
+        break;
       case AuthRequiredSignal():
         if (!_recovering) {
           _recovering = true;
