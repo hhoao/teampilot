@@ -1,4 +1,9 @@
-sealed class SeatSignal {}
+/// Base type for seat-facing signals.
+///
+/// Not `sealed`: protocol drivers decode interactions in their own library
+/// and emit [InteractionRequestedSignal] / [InteractionResolvedSignal] from
+/// there. `sealed` would forbid implementing this type outside this library.
+abstract class SeatSignal {}
 
 final class SeatReadySignal implements SeatSignal {
   const SeatReadySignal({this.nativeSessionId});
@@ -90,6 +95,10 @@ final class SeatCancelRequest {
   final String deliveryId;
 }
 
+/// A seat's answer to a requested interaction.
+///
+/// [payload] carries `{'optionId': String}` when an option was selected.
+/// A missing `optionId` (including `{'cancelled': true}`) means cancelled.
 final class SeatInteractionResponse {
   const SeatInteractionResponse({
     required this.interactionId,

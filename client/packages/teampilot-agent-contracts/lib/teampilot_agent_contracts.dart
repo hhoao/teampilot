@@ -15,3 +15,4 @@ export 'src/seat_binding.dart';
 export 'src/seat_launch_spec_resolver.dart';
 export 'src/seat_signal.dart';
 export 'src/transport_launch_spec.dart';
+export 'src/seat_interaction.dart';
