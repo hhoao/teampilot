@@ -127,6 +127,7 @@ final class _AgentAggregator extends Builder {
       buffer.writeln("import '$uri' as ${aliasByUri[uri]};");
     }
     buffer
+      ..writeln()
       ..writeln(
         "const common.AgentId builtInDefaultAgentId = "
         "common.AgentId('$defaultId');",

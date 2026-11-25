@@ -95,7 +95,6 @@ final class AppAgentRegistry {
 
   void configure({required HomeStorage storage}) {
     if (_configured) return;
-    _configured = true;
     _publishApiHooks();
     AgentHostHooks.workspaceTrust = ({
       required toolId,
@@ -117,33 +116,37 @@ final class AppAgentRegistry {
         storage: storage,
       ),
     );
-    _configuredRegistry = AgentRegistry.fromDefinitions(
+    final configuredRegistry = AgentRegistry.fromDefinitions(
       createAgentDefinitions(
         AgentContext(ports: AppAgentPorts.build(storage: storage)),
       ),
       defaultId: builtInDefaultAgentId,
     );
+    _configuredRegistry = configuredRegistry;
+    _configured = true;
   }
 
   /// Test seam: registers with the api test noop ports. Production always uses
   /// `configure`.
   void configureForTestWithNoopPorts() {
     if (_configured) return;
-    _configured = true;
     _publishApiHooks();
-    _configuredRegistry = AgentRegistry.fromDefinitions(
+    final configuredRegistry = AgentRegistry.fromDefinitions(
       createAgentDefinitions(_noopContext()),
       defaultId: builtInDefaultAgentId,
     );
+    _configuredRegistry = configuredRegistry;
+    _configured = true;
   }
 
   /// Test seam: register an explicit definition set instead of the
   /// generated set, so a test can own the full registry content.
   void configureForTestWithDefinitions(Iterable<AgentDefinition> definitions) {
     if (_configured) return;
-    _configured = true;
     _publishApiHooks();
-    _configuredRegistry = AgentRegistry.fromDefinitions(definitions);
+    final configuredRegistry = AgentRegistry.fromDefinitions(definitions);
+    _configuredRegistry = configuredRegistry;
+    _configured = true;
   }
 
   T? capability<T extends AgentCapability>(String agentId) =>

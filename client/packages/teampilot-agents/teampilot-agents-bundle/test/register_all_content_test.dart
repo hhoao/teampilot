@@ -37,6 +37,13 @@ void main() {
       .where((line) => line.contains('(context),'))
       .toList();
 
+  test('generated output separates imports from declarations', () {
+    expect(
+      generated,
+      contains('\n\nconst common.AgentId builtInDefaultAgentId'),
+    );
+  });
+
   test('createAgentDefinitions emits all 11 built-in definitions', () {
     expect(
       generated,

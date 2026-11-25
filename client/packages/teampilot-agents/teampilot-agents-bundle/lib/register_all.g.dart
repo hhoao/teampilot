@@ -13,6 +13,7 @@ import 'package:teampilot_agent_grok/teampilot_agent_grok.dart' as a7;
 import 'package:teampilot_agent_opencode/teampilot_agent_opencode.dart' as a8;
 import 'package:teampilot_agent_qoder/teampilot_agent_qoder.dart' as a9;
 import 'package:teampilot_agent_qoder_cn/teampilot_agent_qoder_cn.dart' as a10;
+
 const common.AgentId builtInDefaultAgentId = common.AgentId('claude');
 
 List<api.AgentDefinition> createAgentDefinitions(api.AgentContext context) => [

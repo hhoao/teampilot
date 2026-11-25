@@ -25,6 +25,25 @@ void main() {
     expect(app.metadata('test-only')?.displayName, 'Test Only');
   });
 
+  test('failed configuration can be retried with valid definitions', () {
+    final app = AppAgentRegistry();
+    final definition = _TestDefinition();
+
+    expect(
+      () => app.configureForTestWithDefinitions(const [
+        _TestDefinition(),
+        _TestDefinition(),
+      ]),
+      throwsA(isA<StateError>()),
+    );
+    expect(app.registry.all, isEmpty);
+
+    app.configureForTestWithDefinitions([definition]);
+
+    expect(app.registry.tryGet(const AgentId('test-only')), same(definition));
+    expect(app.metadata('test-only')?.displayName, 'Test Only');
+  });
+
   test(
     'generated definitions build every built-in agent with metadata',
     () {
