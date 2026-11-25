@@ -246,6 +246,263 @@ void main() {
     expect(harness.channel.closeCalls, 1);
     await expectLater(seat.snapshots, emitsDone);
   });
+
+  test('duplicate prompt acknowledgements are idempotent', () async {
+    final harness = _Harness();
+    final seat = harness.runtime();
+    await harness.start(seat);
+
+    final receiptFuture = seat.submitPrompt(_prompt('d1', 'hello'));
+    await Future<void>.delayed(Duration.zero);
+    harness.channel.emit(const PromptAcknowledgedSignal(deliveryId: 'd1'));
+    harness.channel.emit(const PromptAcknowledgedSignal(deliveryId: 'd1'));
+
+    expect(
+      seat.snapshot.activeDelivery?.state,
+      PromptDeliveryState.acknowledged,
+    );
+    harness.channel.emit(const TurnStartedSignal(deliveryId: 'd1'));
+    harness.channel.emit(const TurnCompletedSignal(deliveryId: 'd1'));
+    expect((await receiptFuture).state, PromptDeliveryState.completed);
+  });
+
+  test('duplicate turn started signals are idempotent', () async {
+    final harness = _Harness();
+    final seat = harness.runtime();
+    await harness.start(seat);
+
+    final receiptFuture = seat.submitPrompt(_prompt('d1', 'hello'));
+    await Future<void>.delayed(Duration.zero);
+    harness.channel.emit(const PromptAcknowledgedSignal(deliveryId: 'd1'));
+    harness.channel.emit(const TurnStartedSignal(deliveryId: 'd1'));
+    harness.channel.emit(const TurnStartedSignal(deliveryId: 'd1'));
+
+    expect(seat.snapshot.turn, TurnState.running);
+    expect(seat.snapshot.activeDelivery?.state, PromptDeliveryState.running);
+    harness.channel.emit(const TurnCompletedSignal(deliveryId: 'd1'));
+    await receiptFuture;
+  });
+
+  test('duplicate waiting input signals are idempotent', () async {
+    final harness = _Harness();
+    final seat = harness.runtime();
+    await harness.start(seat);
+
+    final receiptFuture = seat.submitPrompt(_prompt('d1', 'hello'));
+    await Future<void>.delayed(Duration.zero);
+    harness.channel.emit(const TurnStartedSignal(deliveryId: 'd1'));
+    harness.channel.emit(const TurnWaitingInputSignal(deliveryId: 'd1'));
+    harness.channel.emit(const TurnWaitingInputSignal(deliveryId: 'd1'));
+
+    expect(seat.snapshot.turn, TurnState.waitingInput);
+    harness.channel.emit(const TurnCompletedSignal(deliveryId: 'd1'));
+    expect((await receiptFuture).state, PromptDeliveryState.completed);
+    expect(seat.snapshot.turn, TurnState.completed);
+  });
+
+  test('duplicate completion signals are idempotent', () async {
+    final harness = _Harness();
+    final seat = harness.runtime();
+    await harness.start(seat);
+
+    final receiptFuture = seat.submitPrompt(_prompt('d1', 'hello'));
+    await Future<void>.delayed(Duration.zero);
+    harness.channel.emit(const TurnStartedSignal(deliveryId: 'd1'));
+    harness.channel.emit(const TurnCompletedSignal(deliveryId: 'd1'));
+    harness.channel.emit(const TurnCompletedSignal(deliveryId: 'd1'));
+
+    expect((await receiptFuture).state, PromptDeliveryState.completed);
+    expect(seat.snapshot.turn, TurnState.completed);
+    harness.channel.emit(const TurnCompletedSignal(deliveryId: 'd1'));
+    expect(seat.snapshot.turn, TurnState.completed);
+  });
+
+  test('duplicate cancellation and failure signals are idempotent', () async {
+    final harness = _Harness();
+    final seat = harness.runtime();
+    await harness.start(seat);
+
+    final first = seat.submitPrompt(_prompt('d1', 'hello'));
+    await Future<void>.delayed(Duration.zero);
+    harness.channel.emit(const TurnStartedSignal(deliveryId: 'd1'));
+    final cancel = seat.cancel(seat.snapshot.activeDelivery!);
+    harness.channel.emit(const TurnCancelledSignal(deliveryId: 'd1'));
+    harness.channel.emit(const TurnCancelledSignal(deliveryId: 'd1'));
+    await cancel;
+    expect((await first).state, PromptDeliveryState.completed);
+    expect(seat.snapshot.turn, TurnState.cancelled);
+
+    final second = seat.submitPrompt(_prompt('d2', 'world'));
+    await Future<void>.delayed(Duration.zero);
+    harness.channel.emit(const TurnStartedSignal(deliveryId: 'd2'));
+    harness.channel.emit(
+      const TurnFailedSignal(deliveryId: 'd2', message: 'boom'),
+    );
+    harness.channel.emit(
+      const TurnFailedSignal(deliveryId: 'd2', message: 'boom'),
+    );
+    expect((await second).state, PromptDeliveryState.failed);
+    expect(seat.snapshot.turn, TurnState.failed);
+    expect(seat.snapshot.error, 'boom');
+  });
+
+  test('delayed auth recovery after close is discarded', () async {
+    final harness = _Harness();
+    final recovery = _DelayedRecovery();
+    final seat = SeatRuntime(
+      binding: _binding,
+      seat: const SeatRef(sessionId: 's', memberId: 'm'),
+      connector: harness.connector,
+      recovery: recovery,
+      logger: _FakeLogger(),
+      idGenerator: _IdGenerator().call,
+    );
+    await harness.start(seat);
+    final generationBeforeClose = seat.snapshot.generation;
+
+    harness.channel.emit(const AuthRequiredSignal(message: 'login'));
+    await Future<void>.delayed(Duration.zero);
+    expect(recovery.calls, hasLength(1));
+
+    await seat.close();
+    recovery.complete(SeatRecoveryOutcome.recovered);
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(harness.connector.channels, hasLength(1));
+    expect(seat.snapshot.generation, generationBeforeClose + 1);
+    expect(seat.snapshot.lifecycle, SeatLifecycleState.ended);
+    expect(seat.snapshot.connection, ConnectionState.closed);
+  });
+
+  test('close during reconnect does not install a channel on an ended seat',
+      () async {
+    final connector = _GatedCloseConnector();
+    final seat = SeatRuntime(
+      binding: _binding,
+      seat: const SeatRef(sessionId: 's', memberId: 'm'),
+      connector: connector,
+      recovery: _FakeRecovery(),
+      logger: _FakeLogger(),
+      idGenerator: _IdGenerator().call,
+    );
+    final start = seat.start();
+    await Future<void>.delayed(Duration.zero);
+    connector.channel.emit(const SeatReadySignal());
+    await start;
+
+    final reconnect = seat.reconnect();
+    await Future<void>.delayed(Duration.zero);
+    // reconnect is now blocked inside the old channel's close().
+    await seat.close();
+    connector.channel.releaseClose();
+    await reconnect;
+
+    expect(connector.connectCalls, 1);
+    expect(seat.snapshot.lifecycle, SeatLifecycleState.ended);
+    expect(seat.snapshot.connection, ConnectionState.closed);
+    expect(seat.snapshot.generation, 2);
+
+    connector.channel.emit(const SeatReadySignal());
+    await Future<void>.delayed(Duration.zero);
+    expect(seat.snapshot.connection, ConnectionState.closed);
+    await seat.reconnect();
+    expect(connector.connectCalls, 1);
+  });
+
+  test('dispose finalizes state even when channel close throws', () async {
+    final connector = _ThrowingCloseConnector();
+    final logger = _RecordingLogger();
+    final seat = SeatRuntime(
+      binding: _binding,
+      seat: const SeatRef(sessionId: 's', memberId: 'm'),
+      connector: connector,
+      recovery: _FakeRecovery(),
+      logger: logger,
+      idGenerator: _IdGenerator().call,
+    );
+    final start = seat.start();
+    await Future<void>.delayed(Duration.zero);
+    connector.channel.emit(const SeatReadySignal());
+    await start;
+
+    final receiptFuture = seat.submitPrompt(_prompt('d1', 'hello'));
+    await Future<void>.delayed(Duration.zero);
+
+    await seat.dispose();
+
+    expect(seat.snapshot.lifecycle, SeatLifecycleState.disposed);
+    expect(connector.channel.closeCalls, 1);
+    expect(logger.errors, hasLength(1));
+    expect(logger.errors.single, contains('dispose'));
+    expect((await receiptFuture).state.isTerminal, isTrue);
+    await expectLater(seat.snapshots, emitsDone);
+  });
+
+  test('overlapping dispose calls share one completion', () async {
+    final harness = _Harness();
+    final seat = harness.runtime();
+    await harness.start(seat);
+
+    final first = seat.dispose();
+    final second = seat.dispose();
+    expect(second, same(first));
+    await Future.wait([first, second]);
+
+    expect(seat.snapshot.lifecycle, SeatLifecycleState.disposed);
+    expect(harness.channel.closeCalls, 1);
+    await expectLater(seat.snapshots, emitsDone);
+    await seat.dispose();
+  });
+
+  test('cancel is a no-op outside an active turn and active delivery',
+      () async {
+    final harness = _Harness();
+    final seat = harness.runtime();
+    await harness.start(seat);
+
+    final stale = PromptReceipt(
+      deliveryId: 'stale',
+      state: PromptDeliveryState.queued,
+    );
+    await seat.cancel(stale);
+    expect(seat.snapshot.turn, TurnState.idle);
+    expect(harness.channel.cancels, isEmpty);
+
+    final receiptFuture = seat.submitPrompt(_prompt('d1', 'hello'));
+    await Future<void>.delayed(Duration.zero);
+    harness.channel.emit(const TurnStartedSignal(deliveryId: 'd1'));
+    harness.channel.emit(const TurnCompletedSignal(deliveryId: 'd1'));
+    await receiptFuture;
+    await seat.cancel(seat.snapshot.activeDelivery!);
+    expect(seat.snapshot.turn, TurnState.completed);
+    expect(harness.channel.cancels, isEmpty);
+
+    final second = seat.submitPrompt(_prompt('d2', 'world'));
+    await Future<void>.delayed(Duration.zero);
+    harness.channel.emit(const TurnStartedSignal(deliveryId: 'd2'));
+    await seat.cancel(stale);
+    expect(seat.snapshot.turn, TurnState.running);
+    expect(harness.channel.cancels, isEmpty);
+    harness.channel.emit(const TurnCompletedSignal(deliveryId: 'd2'));
+    await second;
+  });
+
+  test('non-empty idempotency keys are trimmed', () async {
+    final harness = _Harness();
+    final seat = harness.runtime();
+    await harness.start(seat);
+
+    final first = seat.submitPrompt(_prompt(' d1 ', 'hello'));
+    await Future<void>.delayed(Duration.zero);
+    harness.channel.emit(const TurnCompletedSignal(deliveryId: 'd1'));
+    await first;
+
+    final second = await seat.submitPrompt(_prompt('d1', 'hello'));
+    expect(second.deliveryId, 'd1');
+    expect(harness.channel.submissions, hasLength(1));
+    expect(harness.channel.submissions.single.deliveryId, 'd1');
+  });
 }
 
 PromptRequest _prompt(String id, String text) => PromptRequest(
@@ -266,12 +523,12 @@ final class _Harness {
   /// The most recently connected channel; each connection gets a fresh one.
   _FakeChannel get channel => connector.current;
 
-  SeatRuntime runtime() => SeatRuntime(
+  SeatRuntime runtime({AgentRuntimeLogger? logger}) => SeatRuntime(
     binding: _binding,
     seat: const SeatRef(sessionId: 's', memberId: 'm'),
     connector: connector,
     recovery: recovery,
-    logger: _FakeLogger(),
+    logger: logger ?? _FakeLogger(),
     idGenerator: _IdGenerator().call,
   );
 
@@ -334,7 +591,9 @@ final class _DelayedConnector implements SeatConnector {
 final class _FakeChannel implements SeatChannel {
   final controller = StreamController<SeatSignal>.broadcast(sync: true);
   final submissions = <SeatSubmission>[];
+  final cancels = <SeatCancelRequest>[];
   bool closed = false;
+  bool failNextClose = false;
   int closeCalls = 0;
 
   @override
@@ -349,7 +608,9 @@ final class _FakeChannel implements SeatChannel {
   }
 
   @override
-  Future<void> cancel(SeatCancelRequest request) async {}
+  Future<void> cancel(SeatCancelRequest request) async {
+    cancels.add(request);
+  }
 
   @override
   Future<void> respond(SeatInteractionResponse response) async {}
@@ -358,6 +619,10 @@ final class _FakeChannel implements SeatChannel {
   Future<void> close() async {
     closeCalls++;
     closed = true;
+    if (failNextClose) {
+      failNextClose = false;
+      throw StateError('channel close failed');
+    }
   }
 }
 
@@ -388,4 +653,80 @@ final class _IdGenerator {
   int _value = 0;
 
   String call() => 'generated-${++_value}';
+}
+
+final class _DelayedRecovery implements SeatRecoveryHandler {
+  final calls = <String>[];
+  final gate = Completer<SeatRecoveryOutcome>();
+
+  void complete(SeatRecoveryOutcome outcome) => gate.complete(outcome);
+
+  @override
+  Future<SeatRecoveryOutcome> recover({
+    required SeatBinding binding,
+    required String seatKey,
+    required String reason,
+  }) async {
+    calls.add(reason);
+    return gate.future;
+  }
+}
+
+/// Connector whose channel delays close(), so close() can land while
+/// reconnect() is waiting to tear down the previous channel.
+final class _GatedCloseConnector implements SeatConnector {
+  final channel = _GatedCloseChannel();
+  int connectCalls = 0;
+
+  @override
+  Future<SeatChannel> connect(SeatBinding binding) async {
+    connectCalls++;
+    return channel;
+  }
+}
+
+final class _GatedCloseChannel implements SeatChannel {
+  final closeGate = Completer<void>();
+  final controller = StreamController<SeatSignal>.broadcast(sync: true);
+
+  void releaseClose() {
+    if (!closeGate.isCompleted) closeGate.complete();
+  }
+
+  void emit(SeatSignal signal) => controller.add(signal);
+
+  @override
+  Stream<SeatSignal> get signals => controller.stream;
+
+  @override
+  Future<SeatSubmissionResult> submit(SeatSubmission submission) async =>
+      const SeatSubmissionResult(status: SeatSubmissionStatus.submitted);
+
+  @override
+  Future<void> cancel(SeatCancelRequest request) async {}
+
+  @override
+  Future<void> respond(SeatInteractionResponse response) async {}
+
+  @override
+  Future<void> close() => closeGate.future;
+}
+
+final class _ThrowingCloseConnector implements SeatConnector {
+  final channel = _FakeChannel()..failNextClose = true;
+
+  @override
+  Future<SeatChannel> connect(SeatBinding binding) async => channel;
+}
+
+final class _RecordingLogger implements AgentRuntimeLogger {
+  final errors = <String>[];
+
+  @override
+  void error(String message, {Object? error, StackTrace? stackTrace}) {
+    errors.add(message);
+  }
+
+  @override
+  void warning(String message, {Object? error, StackTrace? stackTrace}) {}
 }
