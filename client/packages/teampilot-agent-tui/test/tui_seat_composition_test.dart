@@ -1,0 +1,144 @@
+import 'dart:convert';
+
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
+import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
+import 'package:teampilot_agent_tui/teampilot_agent_tui.dart';
+import 'package:test/test.dart';
+
+import 'support/controlled_tui_protocol_events.dart';
+import 'support/scripted_tui_surface.dart';
+
+void main() {
+  test(
+    'composite connector TUI driver and seat runtime complete a prompt',
+    () async {
+      final channel = InMemoryByteChannel();
+      final surface = ScriptedTuiSurface.fromRows(['> ready'], cursorRow: 0);
+      final events = ControlledTuiProtocolEvents();
+      final connector = CompositeSeatConnector(
+        transport: _SingleTransport(channel),
+        driver: TuiProtocolDriver(
+          config: const TuiProtocolConfig(
+            timing: TuiAutomationTiming.controlledTiming,
+            bootQuietAfter: Duration.zero,
+            readinessPollInterval: Duration(milliseconds: 1),
+            crAckConfig: TuiCrAckConfig(hookSubmitAck: true),
+          ),
+          surfaceFactory: (_) => surface,
+          eventsFactory: (_) => events.stream,
+        ),
+        launchSpecResolver: const _Resolver(),
+      );
+      final seat = SeatRuntime(
+        binding: _binding,
+        seat: const SeatRef(sessionId: 's', memberId: 'm'),
+        connector: connector,
+        recovery: _Recovery(),
+        logger: _Logger(),
+        idGenerator: () => 'generated',
+      );
+      addTearDown(() async {
+        await seat.close();
+        await events.close();
+      });
+
+      await seat.start();
+      final ready = _waitForSnapshot(
+        seat,
+        (snapshot) => snapshot.lifecycle == SeatLifecycleState.ready,
+      );
+      channel.emitStdout(utf8.encode('ready\n'));
+      surface.show(['> ready'], cursorRow: 0);
+      await ready;
+
+      surface.show(['> hello'], cursorRow: 0);
+      final receiptFuture = seat.submitPrompt(
+        const PromptRequest(
+          seat: SeatRef(sessionId: 's', memberId: 'm'),
+          text: 'hello',
+          idempotencyKey: 'd1',
+        ),
+      );
+      await _waitFor(
+        () => channel.written.any(
+          (bytes) => utf8.decode(bytes).startsWith('\x1b[200~hello'),
+        ),
+      );
+      events.emit(const TuiHookAcknowledged(deliveryId: 'd1'));
+      events.emit(const TuiIdleObserved(deliveryId: 'd1'));
+      final receipt = await receiptFuture;
+
+      expect(receipt.state, PromptDeliveryState.completed);
+      expect(seat.snapshot.turn, TurnState.completed);
+      expect(seat.snapshot.lifecycle, SeatLifecycleState.ready);
+      expect(seat.snapshot.binding.protocol, AgentProtocol.tui);
+    },
+  );
+}
+
+final _binding = SeatBinding(
+  agentId: const AgentId('fake'),
+  environment: const EnvironmentRevision(planeId: 'home', revision: 1),
+  workTarget: const WorkTargetRef(id: 'local'),
+  protocol: AgentProtocol.tui,
+  transport: ExecutionTransport.localPty,
+  launchPlanDigest: 'digest',
+  securityPolicy: LaunchSecurityPolicy.fullAccess,
+);
+
+Future<void> _waitForSnapshot(
+  SeatRuntime seat,
+  bool Function(SeatSnapshot snapshot) predicate,
+) async {
+  final deadline = DateTime.now().add(const Duration(seconds: 1));
+  while (!predicate(seat.snapshot) && DateTime.now().isBefore(deadline)) {
+    await Future<void>.delayed(const Duration(milliseconds: 1));
+  }
+  expect(predicate(seat.snapshot), isTrue);
+}
+
+Future<void> _waitFor(bool Function() predicate) async {
+  final deadline = DateTime.now().add(const Duration(seconds: 1));
+  while (!predicate() && DateTime.now().isBefore(deadline)) {
+    await Future<void>.delayed(const Duration(milliseconds: 1));
+  }
+  expect(predicate(), isTrue);
+}
+
+final class _SingleTransport implements ByteTransport {
+  _SingleTransport(this.channel);
+
+  final ByteChannel channel;
+
+  @override
+  Future<ByteChannel> open(TransportLaunchSpec spec) async => channel;
+}
+
+final class _Resolver implements SeatLaunchSpecResolver {
+  const _Resolver();
+
+  @override
+  TransportLaunchSpec resolve(SeatBinding binding) => const TransportLaunchSpec(
+    executable: 'fake',
+    arguments: ['--tui'],
+    environment: {},
+    workingDirectory: '/work',
+  );
+}
+
+final class _Recovery implements SeatRecoveryHandler {
+  @override
+  Future<SeatRecoveryOutcome> recover({
+    required SeatBinding binding,
+    required String seatKey,
+    required String reason,
+  }) async => SeatRecoveryOutcome.recovered;
+}
+
+final class _Logger implements AgentRuntimeLogger {
+  @override
+  void error(String message, {Object? error, StackTrace? stackTrace}) {}
+
+  @override
+  void warning(String message, {Object? error, StackTrace? stackTrace}) {}
+}
