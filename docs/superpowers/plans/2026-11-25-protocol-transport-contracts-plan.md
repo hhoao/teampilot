@@ -1271,6 +1271,7 @@ Expected: 工作树干净，Plan 4 可基于真实 commit 开始。
 | 4 | `1571b15d9247d6a7f3356e224f673895edfcb2e4` | feat(agent-contracts): add injectable local pipe transport |
 | 4 复核文档修复 | `d2388216702bcb267c4113a0e3e49a9dbf1a4552` | docs: correct process close callback in transport plan |
 | 5 | `0249ef35417592be6effdd1266a84e42bbf93ab3` | feat(agent-contracts): compose protocol drivers with transports |
+| final review fix | `028f3e698480c680b06efa9416c4e905dee183ee` | fix(agent-contracts): narrow protocol boundary and remove runtime facade |
 
 Task 1–5 的 SDD 复核均标记 review clean；各 Task 的 deferred minor 记录在 `.superpowers/sdd/2026-11-25-protocol-transport-contracts-plan/progress.md`。
 
