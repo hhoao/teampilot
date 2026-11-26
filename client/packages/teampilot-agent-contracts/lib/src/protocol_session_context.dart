@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 
-import 'seat_binding.dart';
+import 'launch_target.dart';
 
 /// Protocol-level facts a protocol driver needs to attach to a byte channel.
 ///

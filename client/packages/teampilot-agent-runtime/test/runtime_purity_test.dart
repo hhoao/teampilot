@@ -25,6 +25,21 @@ void main() {
     }
   });
 
+  test('runtime source files stay within the size limit', () {
+    for (final file in Directory('lib/src').listSync().whereType<File>()) {
+      if (!file.path.endsWith('.dart')) continue;
+      expect(
+        file.readAsLinesSync().length,
+        lessThanOrEqualTo(600),
+        reason: file.path,
+      );
+    }
+  });
+
+  test('IO helper lives outside the pure library', () {
+    expect(File('bin/apply_plan_helper.dart').existsSync(), true);
+  });
+
   test('runtime pubspec has no Flutter or host transport dependencies', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
 

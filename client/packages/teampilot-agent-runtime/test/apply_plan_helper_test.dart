@@ -1,0 +1,335 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
+import 'package:path/path.dart' as p;
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
+import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
+import 'package:test/test.dart';
+
+import '../bin/apply_plan_helper.dart';
+import 'support/apply_test_support.dart';
+
+void main() {
+  test(
+    'local and real helper produce identical trees, env, and replay',
+    () async {
+      final temporary = await Directory.systemTemp.createTemp(
+        'apply-plan-parity-',
+      );
+      addTearDown(() => temporary.delete(recursive: true));
+      final localRoot = await Directory(
+        p.join(temporary.path, 'local'),
+      ).create();
+      final helperRoot = await Directory(
+        p.join(temporary.path, 'helper'),
+      ).create();
+      for (final root in [localRoot, helperRoot]) {
+        await Directory(p.join(root.path, 'shared')).create();
+        await Directory(p.join(root.path, 'removed')).create();
+        await File(
+          p.join(root.path, 'removed', 'file'),
+        ).writeAsString('remove');
+      }
+      final json = planBlob(utf8.encode('{"left":1}'));
+      final patch = planBlob(utf8.encode('{"right":2}'));
+      final text = planBlob(utf8.encode('hello'));
+      final bytes = planBlob([0, 255]);
+      final script = planBlob(utf8.encode('#!/bin/sh\nexit 0\n'));
+      final operations = <ConfigOperation>[
+        WriteJson(id: 'json', path: 'config.json', blobDigest: json.digest),
+        MergeJson(id: 'merge', path: 'config.json', blobDigest: patch.digest),
+        WriteText(id: 'text', path: 'text.txt', blobDigest: text.digest),
+        WriteBytes(id: 'bytes', path: 'bytes.bin', blobDigest: bytes.digest),
+        LinkDirectory(id: 'link', path: 'linked', target: 'shared'),
+        RemovePath(id: 'remove', path: 'removed'),
+        WriteScript(id: 'script', path: 'script.sh', blobDigest: script.digest),
+        AddEnvironment(id: 'env', name: 'MODE', value: 'test'),
+      ];
+      final localPlan = applyPlan(
+        root: localRoot.path,
+        operations: operations,
+        blobs: [json, patch, text, bytes, script],
+      );
+      final helperPlan = applyPlan(
+        root: helperRoot.path,
+        operations: operations,
+        blobs: [json, patch, text, bytes, script],
+      );
+      final localApplier = LocalPlanApplier(
+        fileSystem: IoFileSystem(),
+        codec: const DartConfigFormatCodec(),
+        stepRunner: const UnsupportedArtifactStepRunner(),
+        journal: FileApplyJournalStore(p.join(temporary.path, 'local-journal')),
+        namespace: 'local',
+      );
+      final helperApplier = RemotePlanApplier(
+        ProcessRemotePlanEndpoint(
+          journalDirectory: p.join(temporary.path, 'helper-journal'),
+        ),
+      );
+
+      final local = await localApplier.apply(localPlan);
+      final remote = await helperApplier.apply(helperPlan);
+      final localReplay = await localApplier.apply(localPlan);
+      final remoteReplay = await helperApplier.apply(helperPlan);
+
+      expect(local.toJson(), remote.toJson());
+      expect(local.environment, remote.environment);
+      expect(localReplay.skipped, remoteReplay.skipped);
+      expect(localReplay.applied, isEmpty);
+      expect(remoteReplay.applied, isEmpty);
+      expect(await _treeHash(localRoot), await _treeHash(helperRoot));
+      expect(
+        File(p.join(localRoot.path, 'script.sh')).statSync().mode & 0x1FF,
+        0x1A4,
+      );
+    },
+  );
+
+  test('helper rejects a missing blob before writing', () async {
+    final temporary = await Directory.systemTemp.createTemp(
+      'apply-plan-missing-blob-',
+    );
+    addTearDown(() => temporary.delete(recursive: true));
+    final root = await Directory(p.join(temporary.path, 'root')).create();
+    final plan = applyPlan(
+      root: root.path,
+      operations: [WriteBytes(id: 'write', path: 'file', blobDigest: '0' * 64)],
+    );
+
+    final result = await _runHelper(
+      root: root.path,
+      journal: p.join(temporary.path, 'journal'),
+      payload: jsonEncode({
+        'protocolVersion': helperProtocolVersion,
+        'digest': plan.digest,
+        'rootIdentity': root.path,
+        'plan': jsonDecode(PlanCanonicalCodec.encode(plan)),
+      }),
+    );
+
+    expect(result.exitCode, 1);
+    expect(
+      ((jsonDecode(result.stdout) as Map)['diagnostics'] as List)
+          .single['code'],
+      'missing_blob',
+    );
+    expect(File(p.join(root.path, 'file')).existsSync(), false);
+  });
+
+  test('helper binds the plan work root to the provisioned root', () async {
+    final temporary = await Directory.systemTemp.createTemp(
+      'apply-plan-root-bind-',
+    );
+    addTearDown(() => temporary.delete(recursive: true));
+    final root = await Directory(p.join(temporary.path, 'root')).create();
+    final outside = await Directory(p.join(temporary.path, 'outside')).create();
+    final blob = planBlob([1]);
+    final plan = applyPlan(
+      root: outside.path,
+      blobs: [blob],
+      operations: [
+        WriteBytes(id: 'write', path: 'file', blobDigest: blob.digest),
+      ],
+    );
+
+    final result = await _runHelper(
+      root: root.path,
+      journal: p.join(temporary.path, 'journal'),
+      payload: jsonEncode({
+        'protocolVersion': helperProtocolVersion,
+        'digest': plan.digest,
+        'rootIdentity': root.path,
+        'plan': jsonDecode(PlanCanonicalCodec.encode(plan)),
+      }),
+    );
+
+    expect(result.exitCode, 1);
+    expect(
+      ((jsonDecode(result.stdout) as Map)['diagnostics'] as List)
+          .single['code'],
+      'root_mismatch',
+    );
+    expect(File(p.join(outside.path, 'file')).existsSync(), false);
+  });
+
+  test('concurrent helper processes serialize journal replay', () async {
+    final temporary = await Directory.systemTemp.createTemp(
+      'apply-plan-concurrent-',
+    );
+    addTearDown(() => temporary.delete(recursive: true));
+    final root = await Directory(p.join(temporary.path, 'root')).create();
+    final blob = planBlob([1]);
+    final plan = applyPlan(
+      root: root.path,
+      blobs: [blob],
+      operations: [
+        WriteBytes(id: 'write', path: 'file', blobDigest: blob.digest),
+      ],
+    );
+    final payload = jsonEncode({
+      'protocolVersion': helperProtocolVersion,
+      'digest': plan.digest,
+      'rootIdentity': root.path,
+      'plan': jsonDecode(PlanCanonicalCodec.encode(plan)),
+    });
+    final journal = p.join(temporary.path, 'journal');
+
+    final responses = await Future.wait([
+      _runHelper(root: root.path, journal: journal, payload: payload),
+      _runHelper(root: root.path, journal: journal, payload: payload),
+    ]);
+
+    expect(responses.map((response) => response.exitCode), [0, 0]);
+    final results = responses.map(
+      (response) => jsonDecode(response.stdout) as Map<String, Object?>,
+    );
+    expect(results.expand((result) => result['applied'] as List), hasLength(1));
+    expect(results.expand((result) => result['skipped'] as List), ['write']);
+    expect(await File(p.join(root.path, 'file')).readAsBytes(), blob.bytes);
+  });
+
+  test(
+    'helper returns structured failures for malformed and mismatched input',
+    () async {
+      final temporary = await Directory.systemTemp.createTemp(
+        'apply-plan-errors-',
+      );
+      addTearDown(() => temporary.delete(recursive: true));
+      final root = await Directory(p.join(temporary.path, 'root')).create();
+      final plan = applyPlan(root: root.path, operations: const []);
+
+      final malformed = await _runHelper(
+        root: root.path,
+        journal: p.join(temporary.path, 'journal'),
+        payload: '{broken',
+      );
+      expect(malformed.exitCode, 1);
+      expect((jsonDecode(malformed.stdout) as Map)['status'], 'failed');
+
+      final mismatched = await _runHelper(
+        root: root.path,
+        journal: p.join(temporary.path, 'journal'),
+        payload: jsonEncode({
+          'protocolVersion': helperProtocolVersion,
+          'digest': plan.digest,
+          'rootIdentity': '/wrong-root',
+          'plan': jsonDecode(PlanCanonicalCodec.encode(plan)),
+        }),
+      );
+      expect(mismatched.exitCode, 1);
+      expect(
+        ((jsonDecode(mismatched.stdout) as Map)['diagnostics'] as List)
+            .single['code'],
+        'root_mismatch',
+      );
+
+      final wrongVersion = await _runHelper(
+        root: root.path,
+        journal: p.join(temporary.path, 'journal'),
+        payload: jsonEncode({
+          'protocolVersion': 99,
+          'digest': plan.digest,
+          'rootIdentity': root.path,
+          'plan': jsonDecode(PlanCanonicalCodec.encode(plan)),
+        }),
+      );
+      expect(wrongVersion.exitCode, 1);
+      expect(
+        ((jsonDecode(wrongVersion.stdout) as Map)['diagnostics'] as List)
+            .single['code'],
+        'unsupported_version',
+      );
+    },
+  );
+}
+
+Future<({int exitCode, String stdout})> _runHelper({
+  required String root,
+  required String journal,
+  required String payload,
+}) async {
+  final process = await Process.start(Platform.resolvedExecutable, [
+    'run',
+    'bin/apply_plan_helper.dart',
+    '--root',
+    root,
+    '--journal',
+    journal,
+  ], workingDirectory: Directory.current.path);
+  process.stdin.write(payload);
+  await process.stdin.close();
+  final output = process.stdout.transform(utf8.decoder).join();
+  final errors = process.stderr.transform(utf8.decoder).join();
+  final exitCode = await process.exitCode;
+  expect(await errors, isEmpty);
+  return (exitCode: exitCode, stdout: await output);
+}
+
+Future<String> _treeHash(Directory root) async {
+  final entries = <String>[];
+  await for (final entity in root.list(recursive: true, followLinks: false)) {
+    final relative = p.relative(entity.path, from: root.path);
+    if (entity is File) {
+      entries.add(
+        'file:$relative:${sha256.convert(await entity.readAsBytes())}',
+      );
+    } else if (entity is Link) {
+      entries.add('link:$relative:${await entity.target()}');
+    } else if (entity is Directory) {
+      entries.add('dir:$relative');
+    }
+  }
+  entries.sort();
+  return sha256.convert(utf8.encode(entries.join('\n'))).toString();
+}
+
+final class ProcessRemotePlanEndpoint implements RemotePlanEndpoint {
+  ProcessRemotePlanEndpoint({required this.journalDirectory});
+
+  final String journalDirectory;
+
+  @override
+  Future<ApplyResult> execute({
+    required String payload,
+    required String rootIdentity,
+  }) async {
+    final result = await _runHelper(
+      root: rootIdentity,
+      journal: journalDirectory,
+      payload: jsonEncode({
+        'protocolVersion': helperProtocolVersion,
+        'digest': PlanCanonicalCodec.decode(payload).digest,
+        'rootIdentity': rootIdentity,
+        'plan': jsonDecode(payload),
+      }),
+    );
+    final json = jsonDecode(result.stdout);
+    if (json is! Map<String, Object?>) {
+      throw const PlanApplyException(
+        'Invalid helper response',
+        code: 'helper_failed',
+      );
+    }
+    if (result.exitCode != 0 && result.exitCode != 2) {
+      throw PlanApplyException(
+        'Remote helper failed',
+        code: ((json['diagnostics'] as List).single as Map)['code'] as String,
+      );
+    }
+    return ApplyResult(
+      status: ApplyStatus.values.byName(json['status'] as String),
+      applied: [
+        for (final raw in json['applied'] as List)
+          AppliedOperation(
+            operationId: (raw as Map)['id'] as String,
+            path: raw['path'] as String?,
+            contentSha256: raw['sha256'] as String?,
+          ),
+      ],
+      skipped: List<String>.from(json['skipped'] as List),
+      environment: Map<String, String>.from(json['environment'] as Map),
+    );
+  }
+}

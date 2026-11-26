@@ -49,7 +49,8 @@ void main() {
       final connector = CompositeSeatConnector(
         transport: _SingleTransport(channel),
         driver: const AcpProtocolDriver(AcpProtocolConfig(sessionCwd: '/work')),
-        launchSpecResolver: const _Resolver(),
+        launchPlanResolver: const _Resolver(),
+        planApplier: const _FakeApplier(),
       );
       final seat = SeatRuntime(
         binding: _binding,
@@ -99,14 +100,60 @@ void main() {
   );
 }
 
+final _workTarget = WorkTargetRef(
+  id: 'local',
+  kind: WorkTargetKind.local,
+  path: '/work',
+  pathStyle: PlanPathStyle.posix,
+);
+
+final _launchPlan = LaunchPlan(
+  intent: LaunchIntent(
+    agentId: const AgentId('fake'),
+    seat: const SeatScope(sessionId: 's', memberId: 'm'),
+    target: _workTarget,
+    protocol: AgentProtocol.acp,
+    transport: ExecutionTransport.localPipe,
+    provider: ProviderSelection(id: 'fake'),
+    model: const ModelSelection(id: 'fake', providerId: 'fake'),
+    security: const SecurityPolicyRequest(policy: LaunchSecurityPolicy.ask),
+  ),
+  spawn: SpawnPlan(
+    executable: 'fake',
+    arguments: [],
+    environment: {},
+    workingDirectory: '/work',
+    channelRequirements: const ChannelRequirements(
+      requiresPty: false,
+      supportsInput: true,
+      supportsOutput: true,
+      supportsError: true,
+    ),
+  ),
+  config: ApplyPlan(
+    workRoot: '/work',
+    pathStyle: PlanPathStyle.posix,
+    operations: [],
+  ),
+  protocol: const ProtocolPlan(protocol: AgentProtocol.acp),
+  security: const SecurityPlan(policy: LaunchSecurityPolicy.ask),
+);
+
 final _binding = SeatBinding(
-  agentId: const AgentId('fake'),
+  agentId: _launchPlan.intent.agentId,
   environment: const EnvironmentRevision(planeId: 'home', revision: 1),
-  workTarget: const WorkTargetRef(id: 'local'),
+  workTarget: _workTarget,
   protocol: AgentProtocol.acp,
   transport: ExecutionTransport.localPipe,
-  launchPlanDigest: 'digest',
+  launchPlanDigest: _launchPlan.digest,
   securityPolicy: LaunchSecurityPolicy.ask,
+  launchSnapshot: SeatLaunchSnapshot(
+    agentId: _launchPlan.intent.agentId,
+    flavorId: 'fake',
+    provider: _launchPlan.intent.provider,
+    model: _launchPlan.intent.model,
+    security: _launchPlan.intent.security,
+  ),
 );
 
 final class _SingleTransport implements ByteTransport {
@@ -115,19 +162,22 @@ final class _SingleTransport implements ByteTransport {
   final ByteChannel channel;
 
   @override
-  Future<ByteChannel> open(TransportLaunchSpec spec) async => channel;
+  Future<ByteChannel> open(SpawnPlan plan) async => channel;
 }
 
-final class _Resolver implements SeatLaunchSpecResolver {
+final class _Resolver implements LaunchPlanResolver {
   const _Resolver();
 
   @override
-  TransportLaunchSpec resolve(SeatBinding binding) => const TransportLaunchSpec(
-    executable: 'fake',
-    arguments: [],
-    environment: {},
-    workingDirectory: '/work',
-  );
+  LaunchPlan resolve(SeatBinding binding) => _launchPlan;
+}
+
+final class _FakeApplier implements PlanApplier {
+  const _FakeApplier();
+
+  @override
+  Future<ApplyResult> apply(ApplyPlan plan) async =>
+      ApplyResult(status: ApplyStatus.completed);
 }
 
 final class _Recovery implements SeatRecoveryHandler {

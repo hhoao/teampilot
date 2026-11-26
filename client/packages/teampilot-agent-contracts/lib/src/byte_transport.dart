@@ -1,6 +1,6 @@
 import 'byte_channel.dart';
-import 'transport_launch_spec.dart';
+import 'spawn_plan.dart';
 
 abstract interface class ByteTransport {
-  Future<ByteChannel> open(TransportLaunchSpec spec);
+  Future<ByteChannel> open(SpawnPlan plan);
 }

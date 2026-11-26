@@ -1,0 +1,128 @@
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
+import 'package:test/test.dart';
+
+void main() {
+  test('launch digest is deterministic and covers config blob content', () {
+    final first = _launchPlan(byte: 1);
+    final same = _launchPlan(byte: 1);
+    final changed = _launchPlan(byte: 2);
+
+    expect(first.digest, same.digest);
+    expect(first.digest, isNot(changed.digest));
+    expect(first.toJson(), same.toJson());
+  });
+
+  test(
+    'launch digest covers target path semantics and channel requirements',
+    () {
+      final base = _launchPlan(byte: 1);
+      final windows = LaunchPlan(
+        intent: _intent(pathStyle: PlanPathStyle.windows),
+        spawn: base.spawn,
+        config: base.config,
+        protocol: base.protocol,
+        security: base.security,
+      );
+      final changedChannel = LaunchPlan(
+        intent: base.intent,
+        spawn: SpawnPlan(
+          executable: base.spawn.executable,
+          arguments: base.spawn.arguments,
+          environment: base.spawn.environment,
+          workingDirectory: base.spawn.workingDirectory,
+          channelRequirements: const ChannelRequirements(
+            requiresPty: true,
+            supportsInput: true,
+            supportsOutput: true,
+            supportsError: false,
+          ),
+        ),
+        config: base.config,
+        protocol: base.protocol,
+        security: base.security,
+      );
+      expect(base.digest, isNot(windows.digest));
+      expect(base.digest, isNot(changedChannel.digest));
+    },
+  );
+
+  test('provider options are an immutable snapshot', () {
+    final options = {'MODE': 'safe'};
+    final plan = _launchPlan(
+      byte: 1,
+      provider: ProviderSelection(id: 'fake', options: options),
+    );
+    final digest = plan.digest;
+    final json = plan.toJson();
+    options['MODE'] = 'changed';
+
+    expect(plan.intent.provider.options, {'MODE': 'safe'});
+    expect(plan.digest, digest);
+    expect(plan.toJson(), json);
+    expect(
+      () => plan.intent.provider.options['MODE'] = 'late',
+      throwsUnsupportedError,
+    );
+  });
+
+  test('seat identity is shared and immutable', () {
+    const seat = SeatScope(sessionId: 'session', memberId: 'member');
+    const sameSeat = SeatScope(sessionId: 'session', memberId: 'member');
+    expect(seat, sameSeat);
+    expect(seat.hashCode, sameSeat.hashCode);
+    expect(_intent().seat, same(seat));
+  });
+}
+
+LaunchPlan _launchPlan({required int byte, ProviderSelection? provider}) {
+  final blob = PlanBlob.fromBytes([byte]);
+  return LaunchPlan(
+    intent: _intent(provider: provider),
+    spawn: SpawnPlan(
+      executable: 'fake',
+      arguments: ['--acp'],
+      environment: {'MODE': 'test'},
+      workingDirectory: '/work',
+      channelRequirements: ChannelRequirements(
+        requiresPty: false,
+        supportsInput: true,
+        supportsOutput: true,
+        supportsError: true,
+      ),
+    ),
+    config: ApplyPlan(
+      workRoot: '/config',
+      pathStyle: PlanPathStyle.posix,
+      operations: [
+        WriteBytes(id: 'write', path: 'file', blobDigest: blob.digest),
+      ],
+      blobs: [blob],
+    ),
+    protocol: const ProtocolPlan(protocol: AgentProtocol.acp),
+    security: const SecurityPlan(policy: LaunchSecurityPolicy.fullAccess),
+  );
+}
+
+LaunchIntent _intent({
+  PlanPathStyle pathStyle = PlanPathStyle.posix,
+  ProviderSelection? provider,
+}) => LaunchIntent(
+  agentId: const AgentId('fake'),
+  seat: const SeatScope(sessionId: 'session', memberId: 'member'),
+  target: WorkTargetRef(
+    id: 'local',
+    kind: WorkTargetKind.local,
+    path: '/work',
+    configDirectory: '/config',
+    pathStyle: pathStyle,
+    environment: const {'NON_SECRET': 'value'},
+  ),
+  protocol: AgentProtocol.acp,
+  transport: ExecutionTransport.localPipe,
+  provider: provider ?? ProviderSelection(id: 'fake'),
+  model: const ModelSelection(id: 'fake', providerId: 'fake'),
+  security: const SecurityPolicyRequest(
+    policy: LaunchSecurityPolicy.fullAccess,
+  ),
+  resources: [ResourceRequest(id: 'skill', kind: ResourceKind.skill)],
+);

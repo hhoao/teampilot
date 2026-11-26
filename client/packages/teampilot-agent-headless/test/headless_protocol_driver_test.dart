@@ -78,7 +78,8 @@ void main() {
         driver: const HeadlessProtocolDriver(
           decoderFactory: RawHeadlessOutputDecoder.new,
         ),
-        launchSpecResolver: const _Resolver(),
+        launchPlanResolver: const _Resolver(),
+        planApplier: const _FakeApplier(),
       );
 
       await expectLater(
@@ -113,15 +114,67 @@ ProtocolSessionContext _context(
       : NativeSessionHandle(nativeSession),
 );
 
-SeatBinding _binding(AgentProtocol protocol) => SeatBinding(
-  agentId: const AgentId('fake'),
-  environment: const EnvironmentRevision(planeId: 'home', revision: 1),
-  workTarget: const WorkTargetRef(id: 'local'),
-  protocol: protocol,
-  transport: ExecutionTransport.localPipe,
-  launchPlanDigest: 'digest',
-  securityPolicy: LaunchSecurityPolicy.fullAccess,
-);
+SeatBinding _binding(AgentProtocol protocol) {
+  final plan = _plan(protocol: protocol);
+  return SeatBinding(
+    agentId: plan.intent.agentId,
+    environment: const EnvironmentRevision(planeId: 'home', revision: 1),
+    workTarget: plan.intent.target,
+    protocol: protocol,
+    transport: ExecutionTransport.localPipe,
+    launchPlanDigest: plan.digest,
+    securityPolicy: LaunchSecurityPolicy.fullAccess,
+    launchSnapshot: SeatLaunchSnapshot(
+      agentId: plan.intent.agentId,
+      flavorId: 'fake',
+      provider: plan.intent.provider,
+      model: plan.intent.model,
+      security: plan.intent.security,
+    ),
+  );
+}
+
+LaunchPlan _plan({required AgentProtocol protocol, WorkTargetRef? target}) =>
+    LaunchPlan(
+      intent: LaunchIntent(
+        agentId: const AgentId('fake'),
+        seat: const SeatScope(sessionId: 's', memberId: 'm'),
+        target:
+            target ??
+            WorkTargetRef(
+              id: 'local',
+              kind: WorkTargetKind.local,
+              path: '/work',
+              pathStyle: PlanPathStyle.posix,
+            ),
+        protocol: protocol,
+        transport: ExecutionTransport.localPipe,
+        provider: ProviderSelection(id: 'fake'),
+        model: const ModelSelection(id: 'fake', providerId: 'fake'),
+        security: const SecurityPolicyRequest(
+          policy: LaunchSecurityPolicy.fullAccess,
+        ),
+      ),
+      spawn: SpawnPlan(
+        executable: 'fake',
+        arguments: ['--headless'],
+        environment: {},
+        workingDirectory: '/work',
+        channelRequirements: const ChannelRequirements(
+          requiresPty: false,
+          supportsInput: true,
+          supportsOutput: true,
+          supportsError: true,
+        ),
+      ),
+      config: ApplyPlan(
+        workRoot: '/work',
+        pathStyle: PlanPathStyle.posix,
+        operations: [],
+      ),
+      protocol: ProtocolPlan(protocol: protocol),
+      security: const SecurityPlan(policy: LaunchSecurityPolicy.fullAccess),
+    );
 
 final class _SingleTransport implements ByteTransport {
   _SingleTransport(this.channel);
@@ -129,19 +182,23 @@ final class _SingleTransport implements ByteTransport {
   final ByteChannel channel;
 
   @override
-  Future<ByteChannel> open(TransportLaunchSpec spec) async => channel;
+  Future<ByteChannel> open(SpawnPlan plan) async => channel;
 }
 
-final class _Resolver implements SeatLaunchSpecResolver {
+final class _Resolver implements LaunchPlanResolver {
   const _Resolver();
 
   @override
-  TransportLaunchSpec resolve(SeatBinding binding) => const TransportLaunchSpec(
-    executable: 'fake',
-    arguments: ['--headless'],
-    environment: {},
-    workingDirectory: '/work',
-  );
+  LaunchPlan resolve(SeatBinding binding) =>
+      _plan(protocol: binding.protocol, target: binding.workTarget);
+}
+
+final class _FakeApplier implements PlanApplier {
+  const _FakeApplier();
+
+  @override
+  Future<ApplyResult> apply(ApplyPlan plan) async =>
+      ApplyResult(status: ApplyStatus.completed);
 }
 
 Future<void> _waitFor(bool Function() predicate) async {

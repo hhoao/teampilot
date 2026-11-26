@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
-import 'package:teampilot_common/teampilot_common.dart';
+
+import 'launch_intent.dart';
 
 final class PromptRequest {
   const PromptRequest({
@@ -8,7 +9,7 @@ final class PromptRequest {
     required this.idempotencyKey,
   });
 
-  final RuntimeSeatKey seat;
+  final SeatScope seat;
   final String text;
   final String idempotencyKey;
 }

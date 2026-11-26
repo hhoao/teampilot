@@ -1,26 +1,8 @@
 import 'package:equatable/equatable.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 
-final class WorkTargetRef extends Equatable {
-  const WorkTargetRef({required this.id, this.profileId});
-
-  final String id;
-  final String? profileId;
-
-  @override
-  List<Object?> get props => [id, profileId];
-}
-
-final class NativeSessionHandle extends Equatable {
-  const NativeSessionHandle(this.value);
-
-  final String value;
-
-  @override
-  List<Object?> get props => [value];
-}
-
-enum LaunchSecurityPolicy { fullAccess, ask }
+import 'launch_intent.dart';
+import 'launch_target.dart';
 
 final class SeatBinding extends Equatable {
   const SeatBinding({
@@ -31,6 +13,7 @@ final class SeatBinding extends Equatable {
     required this.transport,
     required this.launchPlanDigest,
     required this.securityPolicy,
+    required this.launchSnapshot,
     this.nativeSession,
   });
 
@@ -41,6 +24,7 @@ final class SeatBinding extends Equatable {
   final ExecutionTransport transport;
   final String launchPlanDigest;
   final LaunchSecurityPolicy securityPolicy;
+  final SeatLaunchSnapshot launchSnapshot;
   final NativeSessionHandle? nativeSession;
 
   @override
@@ -52,6 +36,7 @@ final class SeatBinding extends Equatable {
     transport,
     launchPlanDigest,
     securityPolicy,
+    launchSnapshot,
     nativeSession,
   ];
 }

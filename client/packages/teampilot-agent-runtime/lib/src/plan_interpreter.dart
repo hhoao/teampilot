@@ -1,0 +1,314 @@
+import 'package:crypto/crypto.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
+
+import 'apply_path_sandbox.dart';
+
+final class PlanInterpreter {
+  PlanInterpreter({
+    required this.fileSystem,
+    required this.codec,
+    required this.stepRunner,
+  });
+
+  final AgentWritableFileSystem fileSystem;
+  final StandardConfigFormatCodec codec;
+  final ArtifactStepRunner stepRunner;
+
+  Future<void> validate(ApplyPlan plan) =>
+      ApplyPathSandbox(fileSystem: fileSystem, plan: plan).validatePlan();
+
+  Future<void> checkPreconditions(ApplyPlan plan) async {
+    final sandbox = ApplyPathSandbox(fileSystem: fileSystem, plan: plan);
+    await sandbox.initialize();
+    for (final precondition in plan.preconditions) {
+      final path = await sandbox.resolve(precondition.path);
+      final stat = await fileSystem.stat(path);
+      switch (precondition) {
+        case PathExists():
+          if (!stat.exists) {
+            throw PlanApplyException(
+              'Required path is missing: ${precondition.path}',
+              code: 'precondition_failed',
+            );
+          }
+        case PathAbsent():
+          if (stat.exists) {
+            throw PlanApplyException(
+              'Path must be absent: ${precondition.path}',
+              code: 'precondition_failed',
+            );
+          }
+        case PathIsFile(:final sha256):
+          if (!stat.exists || !stat.isFile) {
+            throw PlanApplyException(
+              'Path is not a file: ${precondition.path}',
+              code: 'precondition_failed',
+            );
+          }
+          if (sha256 != null &&
+              contentSha256Hex(await fileSystem.readBytes(path)) != sha256) {
+            throw PlanApplyException(
+              'File digest mismatch: ${precondition.path}',
+              code: 'precondition_failed',
+            );
+          }
+        case PathIsDirectory():
+          if (!stat.exists || !stat.isDirectory) {
+            throw PlanApplyException(
+              'Path is not a directory: ${precondition.path}',
+              code: 'precondition_failed',
+            );
+          }
+      }
+    }
+  }
+
+  Future<ApplyResult> apply(ApplyPlan plan) async {
+    await validate(plan);
+    await checkPreconditions(plan);
+    final blobs = {for (final blob in plan.blobs) blob.digest: blob};
+    final applied = <AppliedOperation>[];
+    final environment = <String, String>{};
+    for (final operation in plan.operations) {
+      applied.add(
+        await execute(plan, operation, blobs: blobs, environment: environment),
+      );
+    }
+    return ApplyResult(
+      status: ApplyStatus.completed,
+      applied: applied,
+      environment: environment,
+    );
+  }
+
+  Future<AppliedOperation> execute(
+    ApplyPlan plan,
+    ConfigOperation operation, {
+    required Map<String, PlanBlob> blobs,
+    required Map<String, String> environment,
+  }) async {
+    final sandbox = ApplyPathSandbox(fileSystem: fileSystem, plan: plan);
+    try {
+      return await _execute(operation, sandbox, blobs, environment);
+    } on PlanApplyException {
+      rethrow;
+    } on Object catch (error) {
+      throw PlanApplyException(
+        'Operation ${operation.id} failed: $error',
+        code: 'operation_failed',
+      );
+    }
+  }
+
+  Future<AppliedOperation> _execute(
+    ConfigOperation operation,
+    ApplyPathSandbox sandbox,
+    Map<String, PlanBlob> blobs,
+    Map<String, String> environment,
+  ) async {
+    switch (operation) {
+      case WriteJson(:final path, :final blobDigest, :final mode):
+        final bytes = codec.encodeJson(
+          codec.decodeJson(_blob(blobs, blobDigest).bytes),
+        );
+        return _write(operation.id, path, bytes, mode, sandbox);
+      case MergeJson(:final path, :final blobDigest, :final mode):
+        final patch = codec.decodeJson(_blob(blobs, blobDigest).bytes);
+        final base = await _readJson(path, sandbox);
+        return _write(
+          operation.id,
+          path,
+          codec.encodeJson(codec.mergeJson(base, patch)),
+          mode,
+          sandbox,
+        );
+      case WriteToml(:final path, :final blobDigest, :final mode):
+        final bytes = codec.encodeToml(
+          codec.decodeToml(_blob(blobs, blobDigest).bytes),
+        );
+        return _write(operation.id, path, bytes, mode, sandbox);
+      case MergeToml(:final path, :final blobDigest, :final mode):
+        final patch = codec.decodeToml(_blob(blobs, blobDigest).bytes);
+        final base = await _readToml(path, sandbox);
+        return _write(
+          operation.id,
+          path,
+          codec.encodeToml(codec.mergeToml(base, patch)),
+          mode,
+          sandbox,
+        );
+      case WriteText(:final path, :final blobDigest, :final mode):
+        return _write(
+          operation.id,
+          path,
+          _blob(blobs, blobDigest).bytes,
+          mode,
+          sandbox,
+        );
+      case WriteBytes(:final path, :final blobDigest, :final mode):
+        return _write(
+          operation.id,
+          path,
+          _blob(blobs, blobDigest).bytes,
+          mode,
+          sandbox,
+        );
+      case WriteScript(:final path, :final blobDigest):
+        return _write(
+          operation.id,
+          path,
+          _blob(blobs, blobDigest).bytes,
+          0x1A4,
+          sandbox,
+        );
+      case LinkDirectory(:final path, :final target):
+        final resolved = await sandbox.resolve(path);
+        final resolvedTarget = await sandbox.resolve(target);
+        if (!(await fileSystem.stat(resolvedTarget)).isDirectory) {
+          throw PlanApplyException(
+            'Link target is not a directory: $target',
+            code: 'invalid_link_target',
+          );
+        }
+        await fileSystem.ensureDir(await sandbox.parent(path));
+        final linkTarget = await sandbox.linkTarget(path, target);
+        await fileSystem.remove(resolved, recursive: true);
+        await fileSystem.createLink(target: linkTarget, linkPath: resolved);
+        return AppliedOperation(operationId: operation.id, path: path);
+      case RemovePath(:final path, :final recursive):
+        final resolved = await sandbox.resolve(path);
+        await fileSystem.remove(resolved, recursive: recursive);
+        return AppliedOperation(operationId: operation.id, path: path);
+      case AddEnvironment(:final name, :final value):
+        environment[name] = value;
+        return AppliedOperation(operationId: operation.id);
+      case RunArtifactStep(
+        :final stepId,
+        :final idempotencyKey,
+        :final arguments,
+      ):
+        await stepRunner.run(
+          stepId: stepId,
+          idempotencyKey: idempotencyKey,
+          arguments: arguments,
+          environment: {...environment, ...operation.environment},
+        );
+        return AppliedOperation(operationId: operation.id);
+    }
+  }
+
+  Future<AppliedOperation> _write(
+    String operationId,
+    String path,
+    List<int> bytes,
+    int? mode,
+    ApplyPathSandbox sandbox,
+  ) async {
+    final resolved = await sandbox.resolve(path);
+    await fileSystem.ensureDir(await sandbox.parent(path));
+    await fileSystem.atomicWriteBytes(resolved, bytes, mode: mode);
+    return AppliedOperation(
+      operationId: operationId,
+      path: path,
+      contentSha256: contentSha256Hex(bytes),
+    );
+  }
+
+  Future<Map<String, Object?>> _readJson(
+    String path,
+    ApplyPathSandbox sandbox,
+  ) async {
+    final resolved = await sandbox.resolve(path);
+    if (!(await fileSystem.stat(resolved)).exists) return {};
+    return codec.decodeJson(await fileSystem.readBytes(resolved));
+  }
+
+  Future<Map<String, Object?>> _readToml(
+    String path,
+    ApplyPathSandbox sandbox,
+  ) async {
+    final resolved = await sandbox.resolve(path);
+    if (!(await fileSystem.stat(resolved)).exists) return {};
+    return codec.decodeToml(await fileSystem.readBytes(resolved));
+  }
+
+  PlanBlob _blob(Map<String, PlanBlob> blobs, String digest) =>
+      blobs[digest] ??
+      (throw PlanApplyException('Missing blob $digest', code: 'missing_blob'));
+
+  Future<void> verifyCompleted(ApplyPlan plan, ApplyJournalEntry entry) async {
+    final operation = plan.operations.firstWhere(
+      (op) => op.id == entry.operationId,
+    );
+    if (!entry.completed &&
+        operation is! AddEnvironment &&
+        !_isAtomicWrite(operation)) {
+      throw PlanApplyException(
+        'Operation ${operation.id} requires explicit recovery',
+        code: 'needs_recovery',
+        needsRecovery: true,
+      );
+    }
+    if (!entry.completed ||
+        operation is AddEnvironment ||
+        operation is RunArtifactStep) {
+      return;
+    }
+    final path = operationPath(operation);
+    if (path == null) {
+      return;
+    }
+    final sandbox = ApplyPathSandbox(fileSystem: fileSystem, plan: plan);
+    final resolved = await sandbox.resolve(path);
+    switch (operation) {
+      case RemovePath():
+        if ((await fileSystem.stat(resolved)).exists) {
+          throw const PlanApplyException(
+            'Removed path exists again',
+            code: 'journal_drift',
+          );
+        }
+      case LinkDirectory(:final target):
+        final expectedTarget = await sandbox.linkTarget(path, target);
+        if (await fileSystem.readLink(resolved) != expectedTarget) {
+          throw const PlanApplyException(
+            'Link target drifted',
+            code: 'journal_drift',
+          );
+        }
+      case WriteJson() ||
+          MergeJson() ||
+          WriteToml() ||
+          MergeToml() ||
+          WriteText() ||
+          WriteBytes() ||
+          WriteScript():
+        if (entry.resultSha256 == null ||
+            contentSha256Hex(await fileSystem.readBytes(resolved)) !=
+                entry.resultSha256) {
+          throw PlanApplyException(
+            'Written content drifted: ${operation.id}',
+            code: 'journal_drift',
+          );
+        }
+      case AddEnvironment() || RunArtifactStep():
+        break;
+    }
+  }
+}
+
+bool _isAtomicWrite(ConfigOperation operation) => switch (operation) {
+  WriteJson() ||
+  MergeJson() ||
+  WriteToml() ||
+  MergeToml() ||
+  WriteText() ||
+  WriteBytes() ||
+  WriteScript() => true,
+  LinkDirectory() ||
+  RemovePath() ||
+  AddEnvironment() ||
+  RunArtifactStep() => false,
+};
+
+String contentSha256Hex(List<int> bytes) => sha256.convert(bytes).toString();

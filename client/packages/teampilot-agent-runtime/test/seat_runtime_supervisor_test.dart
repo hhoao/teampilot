@@ -54,15 +54,7 @@ void main() {
   test('open rejects a different binding for an existing seat', () {
     final supervisor = _supervisor();
     final first = supervisor.open(_binding, _seat);
-    final different = SeatBinding(
-      agentId: _binding.agentId,
-      environment: _binding.environment,
-      workTarget: _binding.workTarget,
-      protocol: _binding.protocol,
-      transport: _binding.transport,
-      launchPlanDigest: 'other-digest',
-      securityPolicy: _binding.securityPolicy,
-    );
+    final different = _bindingWithDigest(_differentPlan.digest);
 
     expect(
       () => supervisor.open(different, _seat),
@@ -82,21 +74,13 @@ void main() {
     final first = supervisor.open(_binding, _seat);
     await first.close();
 
-    final rebind = SeatBinding(
-      agentId: _binding.agentId,
-      environment: _binding.environment,
-      workTarget: _binding.workTarget,
-      protocol: _binding.protocol,
-      transport: _binding.transport,
-      launchPlanDigest: 'rebind-digest',
-      securityPolicy: _binding.securityPolicy,
-    );
+    final rebind = _bindingWithDigest(_rebindPlan.digest);
     final second = supervisor.open(rebind, _seat);
 
     expect(second, isNot(same(first)));
     expect(supervisor.get(_seat), same(second));
     expect(second.snapshot.binding, rebind);
-    expect(second.snapshot.binding.launchPlanDigest, 'rebind-digest');
+    expect(second.snapshot.binding.launchPlanDigest, _rebindPlan.digest);
     await supervisor.dispose();
   });
 
@@ -129,14 +113,70 @@ void main() {
 
 final _seat = SeatRef(sessionId: 's', memberId: 'm');
 
-final _binding = SeatBinding(
+final _workTarget = WorkTargetRef(
+  id: 'local',
+  kind: WorkTargetKind.local,
+  path: '/work',
+  pathStyle: PlanPathStyle.posix,
+);
+
+final _launchPlan = _plan();
+final _differentPlan = _plan(arguments: ['--different']);
+final _rebindPlan = _plan(arguments: ['--rebind']);
+
+final _binding = _bindingWithDigest(_launchPlan.digest);
+
+SeatBinding _bindingWithDigest(String digest) => SeatBinding(
   agentId: const AgentId('fake'),
   environment: const EnvironmentRevision(planeId: 'home', revision: 1),
-  workTarget: const WorkTargetRef(id: 'local'),
+  workTarget: _workTarget,
   protocol: AgentProtocol.acp,
   transport: ExecutionTransport.localPipe,
-  launchPlanDigest: 'digest',
+  launchPlanDigest: digest,
   securityPolicy: LaunchSecurityPolicy.fullAccess,
+  launchSnapshot: SeatLaunchSnapshot(
+    agentId: const AgentId('fake'),
+    flavorId: 'fake',
+    provider: ProviderSelection(id: 'fake'),
+    model: const ModelSelection(id: 'fake', providerId: 'fake'),
+    security: const SecurityPolicyRequest(
+      policy: LaunchSecurityPolicy.fullAccess,
+    ),
+  ),
+);
+
+LaunchPlan _plan({List<String> arguments = const []}) => LaunchPlan(
+  intent: LaunchIntent(
+    agentId: const AgentId('fake'),
+    seat: const SeatScope(sessionId: 's', memberId: 'm'),
+    target: _workTarget,
+    protocol: AgentProtocol.acp,
+    transport: ExecutionTransport.localPipe,
+    provider: ProviderSelection(id: 'fake'),
+    model: const ModelSelection(id: 'fake', providerId: 'fake'),
+    security: const SecurityPolicyRequest(
+      policy: LaunchSecurityPolicy.fullAccess,
+    ),
+  ),
+  spawn: SpawnPlan(
+    executable: 'fake',
+    arguments: arguments,
+    environment: {},
+    workingDirectory: '/work',
+    channelRequirements: const ChannelRequirements(
+      requiresPty: false,
+      supportsInput: true,
+      supportsOutput: true,
+      supportsError: true,
+    ),
+  ),
+  config: ApplyPlan(
+    workRoot: '/work',
+    pathStyle: PlanPathStyle.posix,
+    operations: [],
+  ),
+  protocol: const ProtocolPlan(protocol: AgentProtocol.acp),
+  security: const SecurityPlan(policy: LaunchSecurityPolicy.fullAccess),
 );
 
 SeatRuntimeSupervisor _supervisor() {

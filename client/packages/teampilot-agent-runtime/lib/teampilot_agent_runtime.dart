@@ -1,4 +1,11 @@
 export 'src/agent_runtime.dart';
+export 'src/apply_path_sandbox.dart';
+export 'src/config_plan_builder.dart';
+export 'src/launch_planner.dart';
+export 'src/local_plan_applier.dart';
+export 'src/plan_interpreter.dart';
+export 'src/remote_plan_applier.dart';
+export 'src/resource_assembler.dart';
 export 'src/seat_event.dart';
 export 'src/seat_reducer.dart';
 export 'src/seat_ref.dart';

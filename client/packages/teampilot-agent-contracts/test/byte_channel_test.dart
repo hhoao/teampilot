@@ -25,17 +25,27 @@ void main() {
     expect(await channel.exitCode, 7);
   });
 
-  test('transport launch spec is immutable', () {
-    const spec = TransportLaunchSpec(
+  test('spawn plan is immutable', () {
+    final spec = SpawnPlan(
       executable: 'fake',
       arguments: ['--acp'],
       environment: {'A': 'B'},
       workingDirectory: '/work',
+      channelRequirements: const ChannelRequirements(
+        requiresPty: false,
+        supportsInput: true,
+        supportsOutput: true,
+        supportsError: true,
+      ),
     );
 
     expect(spec.executable, 'fake');
     expect(spec.arguments, ['--acp']);
     expect(spec.environment, {'A': 'B'});
     expect(spec.workingDirectory, '/work');
+    expect(spec.channelRequirements.requiresPty, isFalse);
+    expect(spec.channelRequirements.supportsInput, isTrue);
+    expect(spec.channelRequirements.supportsOutput, isTrue);
+    expect(spec.channelRequirements.supportsError, isTrue);
   });
 }

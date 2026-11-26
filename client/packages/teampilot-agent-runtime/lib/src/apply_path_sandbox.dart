@@ -1,0 +1,222 @@
+import 'package:path/path.dart' as p;
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
+
+final class ApplyPathSandbox {
+  ApplyPathSandbox({required this.fileSystem, required this.plan});
+
+  final AgentWritableFileSystem fileSystem;
+  final ApplyPlan plan;
+  late final p.Context _context = p.Context(
+    style: plan.pathStyle == PlanPathStyle.windows
+        ? p.Style.windows
+        : p.Style.posix,
+  );
+  String? _root;
+
+  Future<void> initialize() async {
+    if (_root != null) return;
+    if (!_context.isAbsolute(plan.workRoot)) {
+      throw const PlanApplyException(
+        'workRoot must be absolute',
+        code: 'invalid_work_root',
+      );
+    }
+    final root = await fileSystem.canonicalPath(plan.workRoot);
+    final stat = await fileSystem.stat(root);
+    if (!stat.exists || !stat.isDirectory) {
+      throw const PlanApplyException(
+        'workRoot must be an existing directory',
+        code: 'invalid_work_root',
+      );
+    }
+    _root = _context.normalize(root);
+  }
+
+  Future<void> validatePlan() async {
+    if (plan.protocolVersion != applyPlanProtocolVersion) {
+      throw const PlanApplyException(
+        'Unsupported ApplyPlan version',
+        code: 'unsupported_version',
+      );
+    }
+    await initialize();
+    final ids = <String>{};
+    final blobs = <String>{};
+    for (final blob in plan.blobs) {
+      if (!blob.contentAddressed || !blobs.add(blob.digest)) {
+        throw const PlanApplyException(
+          'Invalid or duplicate content-addressed blob',
+          code: 'invalid_blob',
+        );
+      }
+    }
+    for (final operation in plan.operations) {
+      if (operation.id.trim().isEmpty || !ids.add(operation.id)) {
+        throw const PlanApplyException(
+          'Duplicate or empty operation id',
+          code: 'invalid_operation_id',
+        );
+      }
+      final path = operationPath(operation);
+      if (path != null) {
+        _validateRelative(path);
+      }
+      final digest = operationBlobDigest(operation);
+      if (digest != null && !blobs.contains(digest)) {
+        throw PlanApplyException('Missing blob $digest', code: 'missing_blob');
+      }
+      if (operation is AddEnvironment &&
+          !_validEnvironmentName(operation.name)) {
+        throw const PlanApplyException(
+          'Invalid environment variable name',
+          code: 'invalid_environment',
+        );
+      }
+      if (operation is LinkDirectory) {
+        _validateRelative(operation.target);
+      }
+      if (operation is RunArtifactStep &&
+          (operation.stepId.trim().isEmpty ||
+              operation.idempotencyKey.trim().isEmpty)) {
+        throw const PlanApplyException(
+          'Artifact step requires an idempotency key',
+          code: 'invalid_idempotency_key',
+        );
+      }
+    }
+    for (final precondition in plan.preconditions) {
+      _validateRelative(precondition.path);
+    }
+    await _validateCanonicalPaths();
+  }
+
+  Future<void> _validateCanonicalPaths() async {
+    for (final operation in plan.operations) {
+      final path = operationPath(operation);
+      if (path != null) {
+        await resolve(path);
+      }
+      if (operation is LinkDirectory) {
+        await resolve(operation.target);
+      }
+    }
+    for (final precondition in plan.preconditions) {
+      await resolve(precondition.path);
+    }
+  }
+
+  Future<String> resolve(String relativePath) async {
+    await initialize();
+    _validateRelative(relativePath);
+    final candidate = _context.join(_root!, relativePath);
+    final canonical = _context.normalize(
+      await fileSystem.canonicalPath(candidate),
+    );
+    if (!_withinRoot(canonical)) {
+      throw const PlanApplyException(
+        'Path escapes workRoot',
+        code: 'path_escape',
+      );
+    }
+    return candidate;
+  }
+
+  Future<String> linkTarget(String linkPath, String targetPath) async {
+    final resolvedTarget = await resolve(targetPath);
+    final parent = _context.dirname(await resolve(linkPath));
+    return _context.relative(resolvedTarget, from: parent);
+  }
+
+  Future<String> parent(String relativePath) async {
+    final resolved = await resolve(relativePath);
+    final parent = _context.dirname(resolved);
+    final canonical = _context.normalize(
+      await fileSystem.canonicalPath(parent),
+    );
+    if (!_withinRoot(canonical)) {
+      throw const PlanApplyException(
+        'Parent path escapes workRoot',
+        code: 'path_escape',
+      );
+    }
+    return parent;
+  }
+
+  void _validateRelative(String path) {
+    if (path.isEmpty || path.contains('\x00') || _context.isAbsolute(path)) {
+      throw const PlanApplyException(
+        'Operation path must be relative',
+        code: 'invalid_path',
+      );
+    }
+    if ((plan.pathStyle == PlanPathStyle.posix && path.contains(r'\')) ||
+        RegExp(r'^[A-Za-z]:').hasMatch(path) ||
+        path.startsWith(r'\\')) {
+      throw const PlanApplyException(
+        'Drive and UNC paths are not allowed',
+        code: 'invalid_path',
+      );
+    }
+    final parts = _context.split(path);
+    if (parts.contains('..') || parts.contains('.')) {
+      throw const PlanApplyException(
+        'Path contains dot segments',
+        code: 'invalid_path',
+      );
+    }
+    final normalized = _context.normalize(path);
+    if (normalized == '.' || !_withinRoot(_context.join(_root!, normalized))) {
+      throw const PlanApplyException(
+        'Path escapes workRoot',
+        code: 'path_escape',
+      );
+    }
+    if (parts.any(
+      (part) => RegExp(
+        r'^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)',
+        caseSensitive: false,
+      ).hasMatch(part),
+    )) {
+      throw const PlanApplyException(
+        'Windows device path is not allowed',
+        code: 'invalid_path',
+      );
+    }
+  }
+
+  bool _withinRoot(String path) {
+    final root = _context.normalize(_root!);
+    final normalized = _context.normalize(path);
+    return normalized == root || _context.isWithin(root, normalized);
+  }
+
+  bool _validEnvironmentName(String name) =>
+      RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$').hasMatch(name);
+}
+
+String? operationPath(ConfigOperation operation) => switch (operation) {
+  WriteJson(:final path) ||
+  MergeJson(:final path) ||
+  WriteToml(:final path) ||
+  MergeToml(:final path) ||
+  WriteText(:final path) ||
+  WriteBytes(:final path) ||
+  LinkDirectory(:final path) ||
+  RemovePath(:final path) ||
+  WriteScript(:final path) => path,
+  AddEnvironment() || RunArtifactStep() => null,
+};
+
+String? operationBlobDigest(ConfigOperation operation) => switch (operation) {
+  WriteJson(:final blobDigest) ||
+  MergeJson(:final blobDigest) ||
+  WriteToml(:final blobDigest) ||
+  MergeToml(:final blobDigest) ||
+  WriteText(:final blobDigest) ||
+  WriteBytes(:final blobDigest) ||
+  WriteScript(:final blobDigest) => blobDigest,
+  LinkDirectory() ||
+  RemovePath() ||
+  AddEnvironment() ||
+  RunArtifactStep() => null,
+};

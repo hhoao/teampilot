@@ -5,16 +5,22 @@ import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('local pipe transport forwards launch spec and channel io', () async {
+  test('local pipe transport forwards spawn plan and channel io', () async {
     final starter = _FakeProcessStarter();
     final transport = LocalPipeTransport(starter);
 
     final channel = await transport.open(
-      const TransportLaunchSpec(
+      SpawnPlan(
         executable: 'fake',
         arguments: ['--acp'],
         environment: {'A': 'B'},
         workingDirectory: '/work',
+        channelRequirements: const ChannelRequirements(
+          requiresPty: false,
+          supportsInput: true,
+          supportsOutput: true,
+          supportsError: true,
+        ),
       ),
     );
 
@@ -34,6 +40,30 @@ void main() {
 
     starter.io.finish(3);
     expect(await channel.exitCode, 3);
+  });
+
+  test('rejects PTY requirements before starting a process', () async {
+    final starter = _FakeProcessStarter();
+    final transport = LocalPipeTransport(starter);
+
+    await expectLater(
+      transport.open(
+        SpawnPlan(
+          executable: 'fake',
+          arguments: const [],
+          environment: const {},
+          workingDirectory: '/work',
+          channelRequirements: const ChannelRequirements(
+            requiresPty: true,
+            supportsInput: true,
+            supportsOutput: true,
+            supportsError: true,
+          ),
+        ),
+      ),
+      throwsStateError,
+    );
+    expect(starter.request, isNull);
   });
 
   test(
@@ -116,16 +146,22 @@ void main() {
   });
 }
 
-const _spec = TransportLaunchSpec(
+final _spec = SpawnPlan(
   executable: 'fake',
   arguments: [],
   environment: {},
   workingDirectory: '/work',
+  channelRequirements: const ChannelRequirements(
+    requiresPty: false,
+    supportsInput: true,
+    supportsOutput: true,
+    supportsError: true,
+  ),
 );
 
 final class _FakeProcessStarter implements ProcessStarter {
   late final _FakeProcessIo io;
-  TransportLaunchSpec? request;
+  SpawnPlan? request;
 
   @override
   Future<ProcessIo> start({
@@ -134,11 +170,17 @@ final class _FakeProcessStarter implements ProcessStarter {
     required Map<String, String> environment,
     required String workingDirectory,
   }) async {
-    request = TransportLaunchSpec(
+    request = SpawnPlan(
       executable: executable,
       arguments: arguments,
       environment: environment,
       workingDirectory: workingDirectory,
+      channelRequirements: const ChannelRequirements(
+        requiresPty: false,
+        supportsInput: true,
+        supportsOutput: true,
+        supportsError: true,
+      ),
     );
     io = _FakeProcessIo();
     return (

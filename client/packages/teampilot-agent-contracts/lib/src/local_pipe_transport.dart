@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'byte_channel.dart';
 import 'byte_transport.dart';
 import 'process_starter.dart';
-import 'transport_launch_spec.dart';
+import 'spawn_plan.dart';
 
 final class LocalPipeTransport implements ByteTransport {
   LocalPipeTransport(this._starter);
@@ -11,7 +11,10 @@ final class LocalPipeTransport implements ByteTransport {
   final ProcessStarter _starter;
 
   @override
-  Future<ByteChannel> open(TransportLaunchSpec spec) async {
+  Future<ByteChannel> open(SpawnPlan spec) async {
+    if (spec.channelRequirements.requiresPty) {
+      throw StateError('Local pipe transport cannot satisfy a PTY requirement');
+    }
     final io = await _starter.start(
       executable: spec.executable,
       arguments: spec.arguments,

@@ -23,14 +23,62 @@ void main() {
 
 final _seat = SeatRef(sessionId: 's', memberId: 'm');
 
+final _workTarget = WorkTargetRef(
+  id: 'local',
+  kind: WorkTargetKind.local,
+  path: '/work',
+  pathStyle: PlanPathStyle.posix,
+);
+
+final _launchPlan = LaunchPlan(
+  intent: LaunchIntent(
+    agentId: const AgentId('fake'),
+    seat: const SeatScope(sessionId: 's', memberId: 'm'),
+    target: _workTarget,
+    protocol: AgentProtocol.acp,
+    transport: ExecutionTransport.localPipe,
+    provider: ProviderSelection(id: 'fake'),
+    model: const ModelSelection(id: 'fake', providerId: 'fake'),
+    security: const SecurityPolicyRequest(
+      policy: LaunchSecurityPolicy.fullAccess,
+    ),
+  ),
+  spawn: SpawnPlan(
+    executable: 'fake',
+    arguments: [],
+    environment: {},
+    workingDirectory: '/work',
+    channelRequirements: const ChannelRequirements(
+      requiresPty: false,
+      supportsInput: true,
+      supportsOutput: true,
+      supportsError: true,
+    ),
+  ),
+  config: ApplyPlan(
+    workRoot: '/work',
+    pathStyle: PlanPathStyle.posix,
+    operations: [],
+  ),
+  protocol: const ProtocolPlan(protocol: AgentProtocol.acp),
+  security: const SecurityPlan(policy: LaunchSecurityPolicy.fullAccess),
+);
+
 final _binding = SeatBinding(
-  agentId: const AgentId('fake'),
+  agentId: _launchPlan.intent.agentId,
   environment: const EnvironmentRevision(planeId: 'home', revision: 1),
-  workTarget: const WorkTargetRef(id: 'local'),
+  workTarget: _workTarget,
   protocol: AgentProtocol.acp,
   transport: ExecutionTransport.localPipe,
-  launchPlanDigest: 'digest',
+  launchPlanDigest: _launchPlan.digest,
   securityPolicy: LaunchSecurityPolicy.fullAccess,
+  launchSnapshot: SeatLaunchSnapshot(
+    agentId: _launchPlan.intent.agentId,
+    flavorId: 'fake',
+    provider: _launchPlan.intent.provider,
+    model: _launchPlan.intent.model,
+    security: _launchPlan.intent.security,
+  ),
 );
 
 AgentRuntime _runtime(String id) {

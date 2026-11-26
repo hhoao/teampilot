@@ -20,13 +20,62 @@ void main() {
   });
 }
 
-SeatBinding _binding({AgentId agentId = const AgentId('fake')}) => SeatBinding(
-  agentId: agentId,
-  environment: const EnvironmentRevision(planeId: 'home', revision: 1),
-  workTarget: const WorkTargetRef(id: 'local'),
-  protocol: AgentProtocol.acp,
-  transport: ExecutionTransport.localPipe,
-  launchPlanDigest: 'digest',
-  nativeSession: const NativeSessionHandle('native-1'),
-  securityPolicy: LaunchSecurityPolicy.fullAccess,
+SeatBinding _binding({AgentId agentId = const AgentId('fake')}) {
+  final plan = _plan(agentId: agentId);
+  return SeatBinding(
+    agentId: agentId,
+    environment: const EnvironmentRevision(planeId: 'home', revision: 1),
+    workTarget: plan.intent.target,
+    protocol: AgentProtocol.acp,
+    transport: ExecutionTransport.localPipe,
+    launchPlanDigest: plan.digest,
+    nativeSession: const NativeSessionHandle('native-1'),
+    securityPolicy: LaunchSecurityPolicy.fullAccess,
+    launchSnapshot: SeatLaunchSnapshot(
+      agentId: agentId,
+      flavorId: 'fake',
+      provider: plan.intent.provider,
+      model: plan.intent.model,
+      security: plan.intent.security,
+    ),
+  );
+}
+
+LaunchPlan _plan({required AgentId agentId}) => LaunchPlan(
+  intent: LaunchIntent(
+    agentId: agentId,
+    seat: const SeatScope(sessionId: 's', memberId: 'm'),
+    target: WorkTargetRef(
+      id: 'local',
+      kind: WorkTargetKind.local,
+      path: '/work',
+      pathStyle: PlanPathStyle.posix,
+    ),
+    protocol: AgentProtocol.acp,
+    transport: ExecutionTransport.localPipe,
+    provider: ProviderSelection(id: 'fake'),
+    model: const ModelSelection(id: 'fake', providerId: 'fake'),
+    security: const SecurityPolicyRequest(
+      policy: LaunchSecurityPolicy.fullAccess,
+    ),
+  ),
+  spawn: SpawnPlan(
+    executable: 'fake',
+    arguments: [],
+    environment: {},
+    workingDirectory: '/work',
+    channelRequirements: const ChannelRequirements(
+      requiresPty: false,
+      supportsInput: true,
+      supportsOutput: true,
+      supportsError: true,
+    ),
+  ),
+  config: ApplyPlan(
+    workRoot: '/work',
+    pathStyle: PlanPathStyle.posix,
+    operations: [],
+  ),
+  protocol: const ProtocolPlan(protocol: AgentProtocol.acp),
+  security: const SecurityPlan(policy: LaunchSecurityPolicy.fullAccess),
 );
