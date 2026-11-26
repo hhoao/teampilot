@@ -1,9 +1,13 @@
 import 'dart:async';
 
 import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    as contracts;
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
 import 'package:test/test.dart';
+
+import 'support/runtime_event_test_support.dart';
 
 void main() {
   test('agent runtimes isolate seat maps and services', () async {
@@ -19,9 +23,179 @@ void main() {
     expect(b.seat(_seat), isNull);
     await b.dispose();
   });
+
+  test('owns event wiring and drains final events before disposal', () async {
+    final journal = MemoryEventJournal();
+    final publisher = BroadcastEventPublisher();
+    final projection = TestRuntimeProjection();
+    final connector = _FakeConnector();
+    await journal.append(
+      EventDraft(
+        seat: _eventSeat,
+        agentId: const AgentId('fake'),
+        source: EventSource.runtime,
+        occurredAt: _clock(),
+        payload: const contracts.SessionStarted(),
+      ),
+    );
+    final runtime = _runtime(
+      'events',
+      journal: journal,
+      publisher: publisher,
+      projections: [projection],
+      connector: connector,
+    );
+
+    expect(runtime.events, same(publisher));
+    final seat = runtime.createSeat(_binding, _seat);
+    await _waitFor(() => projection.state.sequence == 1);
+
+    final starting = seat.start();
+    await Future<void>.delayed(Duration.zero);
+    connector.channels.single.emit(
+      const SeatReadySignal(nativeSessionId: 'native-1'),
+    );
+    await starting;
+    connector.channels.single.emitContent(
+      SeatContentEvent(
+        payload: const contracts.TurnStarted(deliveryId: 'd1'),
+        nativeEventId: 'turn-1',
+      ),
+    );
+    await _waitFor(() => projection.state.activeDeliveryId == 'd1');
+
+    final publisherDone = publisher.events.drain();
+    final firstDispose = runtime.dispose();
+    final secondDispose = runtime.dispose();
+    expect(secondDispose, same(firstDispose));
+    await firstDispose;
+    await publisherDone;
+
+    expect(seat.snapshot.lifecycle, SeatLifecycleState.disposed);
+    expect(connector.channels.single.closeCalls, 1);
+    expect(projection.state.sessionEnded, isTrue);
+    expect(projection.state.presence, ProjectionPresence.ended);
+  });
+
+  test(
+    'public interaction API routes replies and native typed resolution',
+    () async {
+      final journal = MemoryEventJournal();
+      final publisher = BroadcastEventPublisher();
+      final connector = _FakeConnector();
+      final published = <EventEnvelope>[];
+      final subscription = publisher.events.listen(published.add);
+      final runtime = _runtime(
+        'interactions',
+        journal: journal,
+        publisher: publisher,
+        connector: connector,
+      );
+      addTearDown(subscription.cancel);
+      addTearDown(runtime.dispose);
+      final seat = runtime.createSeat(_binding, _seat);
+      final starting = seat.start();
+      await Future<void>.delayed(Duration.zero);
+      connector.channels.single.emit(const SeatReadySignal());
+      await starting;
+
+      const interaction = contracts.SeatInteraction(
+        id: 'permission',
+        kind: contracts.SeatInteractionKind.permission,
+        title: 'Allow?',
+        options: [],
+      );
+      final requestFuture = runtime.interactionRequests.first;
+      final pending = runtime.pendingInteraction(_eventSeat, interaction.id);
+      expect(
+        runtime.pendingInteraction(_eventSeat, interaction.id),
+        same(pending),
+      );
+      connector.channels.single.emit(
+        const InteractionRequestedSignal(interaction),
+      );
+      final request = await requestFuture;
+      expect(request.seat, _eventSeat);
+      expect(request.interaction, interaction);
+
+      final reply = contracts.SeatInteractionResponse(
+        interactionId: 'permission',
+        payload: {'optionId': 'allow'},
+      );
+      await runtime.respond(_eventSeat, reply);
+      expect(connector.channels.single.responses, [reply]);
+      expect(await pending, same(reply));
+      await expectLater(
+        runtime.pendingInteraction(_eventSeat, interaction.id),
+        throwsStateError,
+      );
+
+      connector.channels.single.emit(
+        InteractionResolvedSignal(interactionId: 'permission', response: reply),
+      );
+      final resolution = contracts.InteractionResolved(
+        interactionId: 'permission',
+        response: reply,
+      );
+      await _waitFor(
+        () => published.any((event) => event.payload == resolution),
+      );
+      final resolutions = (await journal.replay(_eventSeat).toList()).where(
+        (event) => event.payload is contracts.InteractionResolved,
+      );
+      expect(resolutions, hasLength(1));
+      expect(resolutions.single.payload, resolution);
+      expect(resolutions.single.source, EventSource.runtime);
+
+      await runtime.dispose();
+    },
+  );
+
+  test('owns and closes an injected history reader', () async {
+    final history = _HistoryReader();
+    final runtime = _runtime('history', historyReader: history);
+
+    expect(runtime.history, same(history));
+    await runtime.dispose();
+    await runtime.dispose();
+    expect(history.closeCalls, 1);
+  });
+
+  test('closing a seat detaches its projection runner', () async {
+    final publisher = BroadcastEventPublisher();
+    final projection = TestRuntimeProjection();
+    final runtime = _runtime(
+      'close-seat',
+      publisher: publisher,
+      projections: [projection],
+    );
+    runtime.createSeat(_binding, _seat);
+    await Future<void>.delayed(Duration.zero);
+
+    await runtime.closeSeat(_seat);
+    publisher.publish(
+      testEnvelope(_eventSeat, 2, const contracts.SessionStarted()),
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    expect(projection.state.sequence, 1);
+    expect(projection.state.sessionEnded, isTrue);
+    await runtime.dispose();
+  });
 }
 
+Future<void> _waitFor(bool Function() condition) async {
+  for (var attempt = 0; attempt < 100; attempt++) {
+    if (condition()) return;
+    await Future<void>.delayed(Duration.zero);
+  }
+  fail('condition was not met');
+}
+
+DateTime _clock() => DateTime.utc(2026, 11, 27);
+
 final _seat = SeatRef(sessionId: 's', memberId: 'm');
+const _eventSeat = EventSeatRef(sessionId: 's', memberId: 'm');
 
 final _workTarget = WorkTargetRef(
   id: 'local',
@@ -79,15 +253,27 @@ final _binding = SeatBinding(
   ),
 );
 
-AgentRuntime _runtime(String id) {
+AgentRuntime _runtime(
+  String id, {
+  RuntimeEventJournal? journal,
+  EventPublisher? publisher,
+  List<RuntimeProjection> projections = const [],
+  SeatConnector? connector,
+  HistoryReader? historyReader,
+}) {
   final idGenerator = _IdGenerator();
   return AgentRuntime(
     registry: _registry(id),
     services: _FakeServices(),
-    connector: _FakeConnector(),
+    connector: connector ?? _FakeConnector(),
     recovery: _FakeRecovery(),
     logger: _FakeLogger(),
+    journal: journal ?? MemoryEventJournal(),
+    publisher: publisher ?? BroadcastEventPublisher(),
+    clock: _clock,
     idGenerator: idGenerator.call,
+    projections: projections,
+    historyReader: historyReader,
   );
 }
 
@@ -102,6 +288,18 @@ AgentRegistry _registry(String id) {
       environment: const EnvironmentRevision(planeId: 'home', revision: 1),
     ),
   );
+}
+
+final class _HistoryReader implements HistoryReader {
+  int closeCalls = 0;
+
+  @override
+  Future<void> close() async {
+    closeCalls++;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
 final class _FakeServices implements AgentHostServices {}
@@ -181,15 +379,33 @@ final class _FakeTransportCapability implements TransportCapability {
 }
 
 final class _FakeConnector implements SeatConnector {
+  final channels = <_FakeChannel>[];
+
   @override
-  Future<SeatChannel> connect(SeatBinding binding) async => _FakeChannel();
+  Future<SeatChannel> connect(SeatBinding binding) async {
+    final channel = _FakeChannel();
+    channels.add(channel);
+    return channel;
+  }
 }
 
 final class _FakeChannel implements SeatChannel {
-  final controller = StreamController<SeatSignal>.broadcast();
+  final controller = StreamController<SeatSignal>.broadcast(sync: true);
+  final contentController = StreamController<SeatContentEvent>.broadcast(
+    sync: true,
+  );
+  final responses = <SeatInteractionResponse>[];
+  int closeCalls = 0;
 
   @override
   Stream<SeatSignal> get signals => controller.stream;
+
+  @override
+  Stream<SeatContentEvent> get events => contentController.stream;
+
+  void emit(SeatSignal signal) => controller.add(signal);
+
+  void emitContent(SeatContentEvent content) => contentController.add(content);
 
   @override
   Future<SeatSubmissionResult> submit(SeatSubmission submission) async =>
@@ -199,10 +415,16 @@ final class _FakeChannel implements SeatChannel {
   Future<void> cancel(SeatCancelRequest request) async {}
 
   @override
-  Future<void> respond(SeatInteractionResponse response) async {}
+  Future<void> respond(SeatInteractionResponse response) async {
+    responses.add(response);
+  }
 
   @override
-  Future<void> close() async {}
+  Future<void> close() async {
+    closeCalls++;
+    await controller.close();
+    await contentController.close();
+  }
 }
 
 final class _FakeRecovery implements SeatRecoveryHandler {

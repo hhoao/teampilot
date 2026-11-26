@@ -1,10 +1,12 @@
 import 'dart:convert';
 
-import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    hide RuntimeEventIngress;
 import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
 import 'package:teampilot_agent_tui/teampilot_agent_tui.dart';
 import 'package:test/test.dart';
 
+import '../../teampilot-agent-contracts/test/fixtures/canonical_agent_events.dart';
 import 'support/controlled_tui_protocol_events.dart';
 import 'support/scripted_tui_surface.dart';
 
@@ -26,9 +28,16 @@ void main() {
           ),
           surfaceFactory: (_) => surface,
           eventsFactory: (_) => events.stream,
+          eventDecoder: const ConservativeTuiEventDecoder(),
         ),
         launchPlanResolver: const _Resolver(),
         planApplier: const _FakeApplier(),
+      );
+      final journal = JsonlEventJournal(
+        journalRoot: '/journal',
+        storage: MemoryEventStorage(),
+        eventIdGenerator: () => 'event-generated',
+        clock: () => DateTime.utc(2026, 11, 27),
       );
       final seat = SeatRuntime(
         binding: _binding,
@@ -36,6 +45,13 @@ void main() {
         connector: connector,
         recovery: _Recovery(),
         logger: _Logger(),
+        eventIngress: RuntimeEventIngress(
+          journal: journal,
+          publisher: BroadcastEventPublisher(),
+          idGenerator: () => 'event-generated',
+          clock: () => DateTime.utc(2026, 11, 27),
+        ),
+        clock: () => DateTime.utc(2026, 11, 27),
         idGenerator: () => 'generated',
       );
       addTearDown(() async {
@@ -66,13 +82,31 @@ void main() {
         ),
       );
       events.emit(const TuiHookAcknowledged(deliveryId: 'd1'));
+      for (final record in canonicalAgentEventRecords) {
+        events.emit(
+          TuiContentObserved(
+            payload: record,
+            nativeEventId: record['nativeEventId'] as String?,
+          ),
+        );
+      }
       events.emit(const TuiIdleObserved(deliveryId: 'd1'));
       final receipt = await receiptFuture;
 
       expect(receipt.state, PromptDeliveryState.completed);
+      await _waitForJournal(journal, EventSource.tui, 5);
       expect(seat.snapshot.turn, TurnState.completed);
       expect(seat.snapshot.lifecycle, SeatLifecycleState.ready);
       expect(seat.snapshot.binding.protocol, AgentProtocol.tui);
+      final journaled = await journal
+          .replay(const EventSeatRef(sessionId: 's', memberId: 'm'))
+          .toList();
+      expect(
+        journaled
+            .where((event) => event.source == EventSource.tui)
+            .map((event) => event.payload),
+        expectedCanonicalAgentEvents,
+      );
     },
   );
 }
@@ -142,6 +176,24 @@ Future<void> _waitForSnapshot(
     await Future<void>.delayed(const Duration(milliseconds: 1));
   }
   expect(predicate(seat.snapshot), isTrue);
+}
+
+Future<void> _waitForJournal(
+  JsonlEventJournal journal,
+  EventSource source,
+  int count,
+) async {
+  final seat = const EventSeatRef(sessionId: 's', memberId: 'm');
+  final deadline = DateTime.now().add(const Duration(seconds: 1));
+  var actual = 0;
+  while (actual < count && DateTime.now().isBefore(deadline)) {
+    final events = await journal.replay(seat).toList();
+    actual = events.where((event) => event.source == source).length;
+    if (actual < count) {
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+    }
+  }
+  expect(actual, count);
 }
 
 Future<void> _waitFor(bool Function() predicate) async {

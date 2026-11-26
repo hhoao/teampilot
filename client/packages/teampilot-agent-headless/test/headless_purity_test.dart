@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 
+import '../../teampilot-agent-contracts/test/pure_dart_dependency_closure.dart';
+
 void main() {
   final lib = Directory('lib');
 
@@ -21,6 +23,48 @@ void main() {
         forbidden.hasMatch(file.readAsStringSync()),
         isFalse,
         reason: '${file.path} crosses the pure-Dart headless boundary',
+      );
+    }
+  });
+
+  test('headless production dependency closure stays pure Dart', () {
+    expectPureDartDependencyClosure(packageName: 'teampilot_agent_headless');
+  });
+
+  test('headless raw payload maps stay at the output decoder boundary', () {
+    final rawMap = RegExp(r'Map\s*<\s*String\s*,\s*Object\?\s*>');
+    for (final file
+        in lib
+            .listSync(recursive: true, followLinks: false)
+            .whereType<File>()
+            .where((file) => file.path.endsWith('.dart'))
+            .where(
+              (file) => !file.path.endsWith('headless_output_decoder.dart'),
+            )) {
+      expect(
+        rawMap.hasMatch(file.readAsStringSync()),
+        isFalse,
+        reason: '${file.path} exposes a raw JSON map',
+      );
+    }
+  });
+
+  test('Plan 8 headless tests stay within the size limit', () {
+    const names = {
+      'headless_output_decoder_test.dart',
+      'headless_seat_channel_events_test.dart',
+      'headless_seat_channel_test.dart',
+      'headless_seat_composition_test.dart',
+    };
+    for (final file
+        in Directory('test')
+            .listSync(recursive: true, followLinks: false)
+            .whereType<File>()
+            .where((file) => names.contains(file.uri.pathSegments.last))) {
+      expect(
+        file.readAsLinesSync().length,
+        lessThanOrEqualTo(600),
+        reason: file.path,
       );
     }
   });

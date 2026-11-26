@@ -1,9 +1,14 @@
 export 'src/agent_runtime.dart';
 export 'src/apply_path_sandbox.dart';
 export 'src/config_plan_builder.dart';
+export 'src/events/events.dart';
+export 'src/history/history.dart';
 export 'src/launch_planner.dart';
 export 'src/local_plan_applier.dart';
 export 'src/plan_interpreter.dart';
+export 'src/projection/interaction_dispatcher.dart';
+export 'src/projection/projection_runner.dart';
+export 'src/projection/runtime_projection.dart';
 export 'src/remote_plan_applier.dart';
 export 'src/resource_assembler.dart';
 export 'src/seat_event.dart';

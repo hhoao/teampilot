@@ -8,6 +8,16 @@ import 'support/controlled_tui_protocol_events.dart';
 import 'support/scripted_tui_surface.dart';
 
 void main() {
+  test('driver exposes the injected structured-content capability', () {
+    expect(_driver().supportsStructuredContent, isTrue);
+    expect(
+      _driver(
+        eventDecoder: const UnsupportedTuiEventDecoder(),
+      ).supportsStructuredContent,
+      isFalse,
+    );
+  });
+
   test('attach rejects a non-TUI protocol context', () async {
     final channel = InMemoryByteChannel();
     final driver = _driver();
@@ -71,6 +81,36 @@ void main() {
     },
   );
 
+  test(
+    'attach forwards structured observations to the event decoder',
+    () async {
+      final channel = InMemoryByteChannel();
+      final events = ControlledTuiProtocolEvents();
+      final decoder = _RecordingEventDecoder();
+      final seat = await _driver(
+        events: events.stream,
+        eventDecoder: decoder,
+      ).attach(channel, _context);
+      final next = seat.events.first;
+      const cursor = EventCursor(source: EventSource.hook, value: 'native-1');
+      const observation = TuiContentObserved(
+        payload: {'type': 'text', 'text': 'native'},
+        sourceCursor: cursor,
+        nativeEventId: 'native-1',
+      );
+
+      events.emit(observation);
+      final event = await next;
+
+      expect(decoder.observations, [observation]);
+      expect(event.payload, const TextDelta('decoded by injected seam'));
+      expect(event.sourceCursor, cursor);
+      expect(event.nativeEventId, 'native-1');
+      await seat.close();
+      await events.close();
+    },
+  );
+
   test('readiness dwell restarts when the probe window changes', () async {
     final channel = InMemoryByteChannel();
     final surface = ScriptedTuiSurface.fromRows(['> one'], cursorRow: 0);
@@ -120,8 +160,25 @@ TuiProtocolDriver _driver({
   ),
   ScriptedTuiSurface? surface,
   Stream<TuiProtocolEvent>? events,
+  TuiEventDecoder eventDecoder = const ConservativeTuiEventDecoder(),
 }) => TuiProtocolDriver(
   config: config,
   surfaceFactory: (_) => surface ?? ScriptedTuiSurface.fromRows(['> ready']),
   eventsFactory: (_) => events ?? const Stream<TuiProtocolEvent>.empty(),
+  eventDecoder: eventDecoder,
 );
+
+final class _RecordingEventDecoder implements TuiEventDecoder {
+  final observations = <TuiContentObserved>[];
+
+  @override
+  bool get supportsStructuredContent => true;
+
+  @override
+  List<SeatContentEvent> decode(TuiContentObserved observation) {
+    observations.add(observation);
+    return const [
+      SeatContentEvent(payload: TextDelta('decoded by injected seam')),
+    ];
+  }
+}

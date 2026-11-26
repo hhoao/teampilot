@@ -8,6 +8,7 @@ import 'tui_activity_tracker.dart';
 import 'tui_automation.dart';
 import 'tui_bracketed_paste_writer.dart';
 import 'tui_delivery_outcome.dart';
+import 'tui_event_decoder.dart';
 import 'tui_input_readiness.dart';
 import 'tui_protocol_config.dart';
 import 'tui_protocol_event.dart';
@@ -20,9 +21,11 @@ final class TuiSeatChannel implements SeatChannel {
     required ByteChannel byteChannel,
     required TuiSurface surface,
     required Stream<TuiProtocolEvent> protocolEvents,
+    required TuiEventDecoder eventDecoder,
     required TuiProtocolConfig config,
   }) : _byteChannel = byteChannel,
        _surface = surface,
+       _eventDecoder = eventDecoder,
        _config = config {
     if (config.readinessPollInterval <= Duration.zero) {
       throw ArgumentError.value(
@@ -41,6 +44,10 @@ final class TuiSeatChannel implements SeatChannel {
     _controller = StreamController<SeatSignal>.broadcast(
       onListen: _onListen,
       onCancel: _onCancel,
+    );
+    _eventsController = StreamController<SeatContentEvent>.broadcast(
+      onListen: _onEventsListen,
+      onCancel: _onEventsCancel,
     );
     _writer = TuiBracketedPasteWriter(byteChannel);
     _surfaceWatch = TuiInputSurfaceWatch();
@@ -78,8 +85,10 @@ final class TuiSeatChannel implements SeatChannel {
 
   final ByteChannel _byteChannel;
   final TuiSurface _surface;
+  final TuiEventDecoder _eventDecoder;
   final TuiProtocolConfig _config;
   late final StreamController<SeatSignal> _controller;
+  late final StreamController<SeatContentEvent> _eventsController;
   late final TuiBracketedPasteWriter _writer;
   late final TuiInputSurfaceWatch _surfaceWatch;
   late final TuiActivityTracker _activity;
@@ -94,6 +103,10 @@ final class TuiSeatChannel implements SeatChannel {
         ({SeatSubmission submission, Completer<SeatSubmissionResult> result})
       >{};
   final _pendingSignals = <SeatSignal>[];
+  final _pendingEvents = <SeatContentEvent>[];
+  int _nextContentCursor = 0;
+  bool _hasEventListener = false;
+  int _eventListenerCount = 0;
   bool _isReady = false;
   bool _closed = false;
   bool _aborted = false;
@@ -108,8 +121,14 @@ final class TuiSeatChannel implements SeatChannel {
   bool _accepted = false;
   bool _cancelRequested = false;
 
+  // Uncorrelated late content stays fenced until the next delivery is acknowledged.
+  bool _discardContentAfterCancel = false;
+
   @override
   Stream<SeatSignal> get signals => _controller.stream;
+
+  @override
+  Stream<SeatContentEvent> get events => _eventsController.stream;
 
   bool get isReady => _isReady;
 
@@ -205,7 +224,9 @@ final class TuiSeatChannel implements SeatChannel {
     await _byteChannel.close();
     final drain = _drainFuture;
     if (drain != null) await drain;
-    await _controller.close();
+    _pendingEvents.clear();
+    unawaited(_eventsController.close());
+    unawaited(_controller.close());
   }
 
   void _scheduleDrain() {
@@ -386,6 +407,8 @@ final class TuiSeatChannel implements SeatChannel {
   void _onProtocolEvent(TuiProtocolEvent event) {
     if (_closed || _aborted) return;
     switch (event) {
+      case TuiContentObserved():
+        _onContentObserved(event);
       case TuiHookAcknowledged():
         if (_matches(event.deliveryId)) _acceptActive();
       case TuiIdleObserved():
@@ -421,10 +444,36 @@ final class TuiSeatChannel implements SeatChannel {
     }
   }
 
+  void _onContentObserved(TuiContentObserved observation) {
+    if (_discardContentAfterCancel) return;
+    final deliveryId = observation.deliveryId;
+    if (deliveryId != null && deliveryId != _active?.deliveryId) return;
+    for (final event in _eventDecoder.decode(observation)) {
+      final nativeEventId = event.nativeEventId ?? observation.nativeEventId;
+      _emitEvent(
+        SeatContentEvent(
+          payload: event.payload,
+          sourceCursor:
+              event.sourceCursor ??
+              observation.sourceCursor ??
+              (nativeEventId != null
+                  ? EventCursor(source: EventSource.tui, value: nativeEventId)
+                  : EventCursor(
+                      source: EventSource.tui,
+                      value: 'tui-${++_nextContentCursor}',
+                    )),
+          nativeEventId: nativeEventId,
+          occurredAt: event.occurredAt ?? observation.occurredAt,
+        ),
+      );
+    }
+  }
+
   void _acceptActive() {
     final active = _active;
     if (active == null || _accepted) return;
     _accepted = true;
+    _discardContentAfterCancel = false;
     _emit(PromptAcknowledgedSignal(deliveryId: active.deliveryId));
     _emit(TurnStartedSignal(deliveryId: active.deliveryId));
   }
@@ -432,6 +481,7 @@ final class TuiSeatChannel implements SeatChannel {
   void _finishActive(SeatSignal signal) {
     final active = _active;
     if (active == null) return;
+    if (signal is TurnCancelledSignal) _discardContentAfterCancel = true;
     _active = null;
     _accepted = false;
     _cancelRequested = false;
@@ -484,6 +534,30 @@ final class TuiSeatChannel implements SeatChannel {
     } else {
       _pendingSignals.add(signal);
     }
+  }
+
+  void _emitEvent(SeatContentEvent event) {
+    if (_eventsController.isClosed) return;
+    if (_hasEventListener) {
+      _eventsController.add(event);
+    } else {
+      _pendingEvents.add(event);
+    }
+  }
+
+  void _onEventsListen() {
+    _eventListenerCount++;
+    _hasEventListener = true;
+    final pending = List<SeatContentEvent>.of(_pendingEvents);
+    _pendingEvents.clear();
+    for (final event in pending) {
+      if (!_eventsController.isClosed) _eventsController.add(event);
+    }
+  }
+
+  void _onEventsCancel() {
+    _eventListenerCount--;
+    if (_eventListenerCount == 0) _hasEventListener = false;
   }
 
   void _onListen() {

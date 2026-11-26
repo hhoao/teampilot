@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 
+import '../../teampilot-agent-contracts/test/pure_dart_dependency_closure.dart';
+
 void main() {
   final lib = Directory('lib');
 
@@ -57,8 +59,112 @@ void main() {
     }
   });
 
+  test(
+    'event history and projection code does not expose raw payload maps',
+    () {
+      final rawMap = RegExp(r'Map\s*<\s*String\s*,\s*Object\?\s*>');
+      for (final directory in [
+        Directory('lib/src/events'),
+        Directory('lib/src/history'),
+        Directory('lib/src/projection'),
+      ]) {
+        for (final file
+            in directory
+                .listSync(recursive: true, followLinks: false)
+                .whereType<File>()
+                .where((file) => file.path.endsWith('.dart'))) {
+          expect(
+            rawMap.hasMatch(file.readAsStringSync()),
+            isFalse,
+            reason: '${file.path} exposes a raw JSON map',
+          );
+        }
+      }
+    },
+  );
+
+  test('projection stays independent of seat and history execution', () {
+    final forbidden = RegExp(
+      r"""(?:import|export)\s+['"](?:[^'"]*(?:seat_runtime|agent_runtime|history/|events/)|package:teampilot_agent_runtime/)""",
+    );
+    for (final file
+        in Directory('lib/src/projection')
+            .listSync(recursive: true, followLinks: false)
+            .whereType<File>()
+            .where((file) => file.path.endsWith('.dart'))) {
+      expect(
+        forbidden.hasMatch(file.readAsStringSync()),
+        isFalse,
+        reason: '${file.path} crosses the pure projection boundary',
+      );
+    }
+  });
+
+  test('event history and projection resources are instance owned', () {
+    final mutableStaticResource = RegExp(
+      r'\bstatic\s+(?:late\s+)?(?:final\s+)?'
+      r'(?:Map|Set|List|Completer|StreamController|Timer|'
+      r'HistoryWorkerPool|RuntimeHistoryReader)\b',
+    );
+    for (final directory in [
+      Directory('lib/src/events'),
+      Directory('lib/src/history'),
+      Directory('lib/src/projection'),
+    ]) {
+      for (final file
+          in directory
+              .listSync(recursive: true, followLinks: false)
+              .whereType<File>()
+              .where((file) => file.path.endsWith('.dart'))) {
+        expect(
+          mutableStaticResource.hasMatch(file.readAsStringSync()),
+          isFalse,
+          reason: '${file.path} declares process-global runtime state',
+        );
+      }
+    }
+    final runtime = File('lib/src/agent_runtime.dart').readAsStringSync();
+    final reader = File(
+      'lib/src/history/runtime_history_reader.dart',
+    ).readAsStringSync();
+    expect(runtime, contains('final HistoryReader? _historyReader;'));
+    expect(runtime, contains('await _historyReader?.close();'));
+    expect(reader, contains('final HistoryWorkerPool _workerPool;'));
+    expect(reader, contains('await _workerPool.close();'));
+  });
+
+  test('Plan 8 runtime tests stay within the size limit', () {
+    const names = {
+      'broadcast_event_publisher_test.dart',
+      'history_worker_pool_test.dart',
+      'interaction_dispatcher_test.dart',
+      'jsonl_event_journal_test.dart',
+      'memory_event_storage_test.dart',
+      'projection_runner_test.dart',
+      'runtime_event_ingress_test.dart',
+      'runtime_history_reader_test.dart',
+      'runtime_projection_test.dart',
+      'seat_event_journal_test.dart',
+    };
+    for (final file
+        in Directory('test')
+            .listSync(recursive: true, followLinks: false)
+            .whereType<File>()
+            .where((file) => names.contains(file.uri.pathSegments.last))) {
+      expect(
+        file.readAsLinesSync().length,
+        lessThanOrEqualTo(600),
+        reason: file.path,
+      );
+    }
+  });
+
   test('IO helper lives outside the pure library', () {
     expect(File('bin/apply_plan_helper.dart').existsSync(), true);
+  });
+
+  test('runtime production dependency closure stays pure Dart', () {
+    expectPureDartDependencyClosure(packageName: 'teampilot_agent_runtime');
   });
 
   test('runtime pubspec has no Flutter or host transport dependencies', () {

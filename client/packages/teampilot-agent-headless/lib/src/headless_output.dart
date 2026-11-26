@@ -1,15 +1,21 @@
 import 'package:equatable/equatable.dart';
 import 'package:meta/meta.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 
 @immutable
 final class HeadlessOutput extends Equatable {
-  const HeadlessOutput({required this.line, this.resultText});
+  const HeadlessOutput({
+    required this.line,
+    this.resultText,
+    this.events = const [],
+  });
 
   final String line;
   final String? resultText;
+  final List<SeatContentEvent> events;
 
   @override
-  List<Object?> get props => [line, resultText];
+  List<Object?> get props => [line, resultText, events];
 }
 
 @immutable

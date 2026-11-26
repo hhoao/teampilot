@@ -2,7 +2,7 @@
 
 - 日期：2026-11-25
 - 设计依据：`docs/superpowers/specs/2026-11-25-agent-execution-runtime-design.md`
-- 状态：Plan 1–7 已完成；生产迁移与 legacy 删除仍待 Plan 9 / Plan 10
+- 状态：Plan 1–8 已完成；生产迁移与 legacy 删除仍待 Plan 9 / Plan 10
 
 ## 计划切分原则
 
@@ -24,7 +24,7 @@
 | 5 | TUI / Headless Drivers | TUI full-screen 与 headless one-shot driver 接入同一 SeatRuntime | 3、4 | TUI: `2026-11-25-tui-driver-migration-plan.md`；Headless: `2026-11-25-agent-headless-driver-plan.md` |
 | 6 | Launch / Resource / Apply | `LaunchIntent`、`ResourceSnapshot`、`ConfigPlan`、`ApplyPlan`、统一 applier | 1、2、5 | [2026-11-26-launch-resource-apply-plan.md](2026-11-26-launch-resource-apply-plan.md) |
 | 7 | Provider / Credential / Session Domains | 拆分 provider/auth/model/UI/session-home/trust/security 窄能力 | 1、6 | [2026-11-26-provider-credential-session-domains-plan.md](2026-11-26-provider-credential-session-domains-plan.md) |
-| 8 | Event / History Runtime | typed event plane、journal、projection、history reader、runtime-owned workers | 2、4、5 | 前序验收后创建 |
+| 8 | Event / History Runtime | typed event plane、journal、projection、history reader、runtime-owned workers | 2、4、5 | [2026-11-26-event-history-runtime-plan.md](2026-11-26-event-history-runtime-plan.md) |
 | 9 | Package Closure / Composition | 11 个 agent descriptor 闭环、bundle 生成 descriptors、AppShell runtime assembler | 1–8 | 前序验收后创建 |
 | 10 | Legacy Deletion / Architecture Gates | 删除 legacy registry/facade/全局 hook/并行 transport map，完成全量门禁 | 9 | 前序验收后创建 |
 
@@ -61,4 +61,5 @@
 - Plan 5 已完成：TUI / Headless Drivers（5A + 5B）。
 - Plan 6 已完成：Launch / Resource / Apply。新增 `LaunchIntent`、`ResourceSnapshot`、`ConfigPlan`、`ApplyPlan`、统一 local/helper applier，并在 connector 中落实 apply-before-spawn；完成包分析、定向测试、app 分析与 app 全量测试（`09:14 +12974 ~2: All tests passed!`）。未切换 app 生产流量，未迁移 11 个具体 agent，未删除 `CliToolRegistry`；实现、验收记录与已知限制见 [Plan 6](2026-11-26-launch-resource-apply-plan.md)。
 - Plan 7 已完成：Provider / Credential / Session Domains。建立纯 Dart typed provider/credential/session/trust/security 窄契约、runtime trust/security planner 与独立 Flutter UI contribution 合约包；完成包分析、定向测试、app 分析与 app 全量测试（`09:32 +12974 ~2: All tests passed!`）。未切换 app 生产流量，未迁移具体 agent，未删除 `CliToolRegistry`；实现、验收记录与已知限制见 [Plan 7](2026-11-26-provider-credential-session-domains-plan.md)。
+- Plan 8 已完成：Event / History Runtime。建立 typed event/codec/journal/ingress/publisher/projection/dispatcher、独立 HistoryReader 与 runtime-owned workers，以及 ACP/TUI/headless/hook typed decoder；完成包分析、包全量测试、app analyze（0 error）与 app 全量测试（`13:58 +12980 ~2: All tests passed!`）。尚未切换 app 生产流量或删除 legacy；实现、验收记录与已知限制见 [Plan 8](2026-11-26-event-history-runtime-plan.md)。
 - 生产 driver 迁移、legacy registry/facade 删除仍待后续 Plan 9 / Plan 10。

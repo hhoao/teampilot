@@ -1682,6 +1682,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  teampilot_agent_contracts:
+    dependency: "direct main"
+    description:
+      path: "packages/teampilot-agent-contracts"
+      relative: true
+    source: path
+    version: "0.1.0"
   teampilot_agent_cursor:
     dependency: transitive
     description:
@@ -1710,6 +1717,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  teampilot_agent_kernel:
+    dependency: transitive
+    description:
+      path: "packages/teampilot-agent-kernel"
+      relative: true
+    source: path
+    version: "0.1.0"
   teampilot_agent_opencode:
     dependency: transitive
     description:
@@ -1728,6 +1742,13 @@ packages:
     dependency: transitive
     description:
       path: "packages/teampilot-agents/teampilot-agent-qoder-cn"
+      relative: true
+    source: path
+    version: "0.1.0"
+  teampilot_agent_runtime:
+    dependency: "direct main"
+    description:
+      path: "packages/teampilot-agent-runtime"
       relative: true
     source: path
     version: "0.1.0"

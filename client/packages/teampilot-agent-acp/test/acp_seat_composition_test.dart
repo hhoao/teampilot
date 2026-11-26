@@ -3,10 +3,13 @@ import 'dart:async';
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:acpd_test/acpd_test.dart';
 import 'package:teampilot_agent_acp/teampilot_agent_acp.dart';
-import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    hide RuntimeEventIngress;
 import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
 import 'package:test/test.dart';
 
+import '../../teampilot-agent-contracts/test/fixtures/canonical_agent_events.dart';
+import 'support/canonical_acp_updates.dart';
 import 'support/pair_byte_channel.dart';
 
 void main() {
@@ -25,6 +28,12 @@ void main() {
       );
       agent.connection.onRequest('session/prompt', (params) async {
         final context = acpd.AgentContext(agent.connection);
+        for (final record in canonicalAgentEventRecords) {
+          context.sessionUpdate(
+            sessionId: 'acp-1',
+            update: canonicalAcpUpdate(record),
+          );
+        }
         final outcome = await context.requestPermission(
           acpd.RequestPermissionRequest(
             sessionId: 'acp-1',
@@ -52,12 +61,20 @@ void main() {
         launchPlanResolver: const _Resolver(),
         planApplier: const _FakeApplier(),
       );
+      final journal = _EventJournal();
       final seat = SeatRuntime(
         binding: _binding,
         seat: const SeatRef(sessionId: 's', memberId: 'm'),
         connector: connector,
         recovery: _Recovery(),
         logger: _Logger(),
+        eventIngress: RuntimeEventIngress(
+          journal: journal,
+          publisher: BroadcastEventPublisher(),
+          idGenerator: () => 'event-1',
+          clock: () => DateTime.utc(2026, 11, 27),
+        ),
+        clock: () => DateTime.utc(2026, 11, 27),
         idGenerator: () => 'd1',
       );
 
@@ -91,13 +108,40 @@ void main() {
       final receipt = await receiptFuture;
 
       expect(receipt.state, PromptDeliveryState.completed);
+      await _waitFor(
+        () =>
+            journal.events
+                .where((event) => event.source == EventSource.acp)
+                .length ==
+            expectedCanonicalAgentEvents.length,
+      );
       expect(seat.snapshot.pendingInteraction, isNull);
       expect(selected?.optionId, 'allow-once');
+      expect(
+        journal.events
+            .where((event) => event.source == EventSource.acp)
+            .map((event) => event.payload),
+        expectedCanonicalAgentEvents,
+      );
+      expect(
+        journal.events
+            .map((event) => event.payload)
+            .whereType<PermissionRequested>(),
+        hasLength(1),
+      );
 
       await seat.close();
       await agent.close();
     },
   );
+}
+
+Future<void> _waitFor(bool Function() predicate) async {
+  final deadline = DateTime.now().add(const Duration(seconds: 1));
+  while (!predicate() && DateTime.now().isBefore(deadline)) {
+    await Future<void>.delayed(const Duration(milliseconds: 1));
+  }
+  expect(predicate(), isTrue);
 }
 
 final _workTarget = WorkTargetRef(
@@ -195,4 +239,37 @@ final class _Logger implements AgentRuntimeLogger {
 
   @override
   void warning(String message, {Object? error, StackTrace? stackTrace}) {}
+}
+
+final class _EventJournal implements RuntimeEventJournal {
+  int _sequence = 0;
+  final events = <EventEnvelope>[];
+
+  @override
+  Future<EventEnvelope> append(EventDraft draft) async {
+    final event = EventEnvelope(
+      eventId: 'event-${++_sequence}',
+      seat: draft.seat,
+      agentId: draft.agentId,
+      sequence: _sequence,
+      occurredAt: draft.occurredAt,
+      source: draft.source,
+      sourceCursor: draft.sourceCursor,
+      nativeEventId: draft.nativeEventId,
+      payload: draft.payload,
+    );
+    events.add(event);
+    return event;
+  }
+
+  @override
+  Stream<EventEnvelope> replay(EventSeatRef seat, {int afterSequence = 0}) =>
+      Stream.fromIterable(
+        events.where(
+          (event) => event.seat == seat && event.sequence > afterSequence,
+        ),
+      );
+
+  @override
+  Future<List<EventSeatRef>> seatsForSession(String sessionId) async => [];
 }

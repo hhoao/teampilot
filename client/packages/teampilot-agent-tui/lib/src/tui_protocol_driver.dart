@@ -1,5 +1,6 @@
 import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 
+import 'tui_event_decoder.dart';
 import 'tui_protocol_config.dart';
 import 'tui_protocol_event.dart';
 import 'tui_seat_channel.dart';
@@ -10,11 +11,15 @@ final class TuiProtocolDriver implements ProtocolDriver {
     required this.config,
     required this.surfaceFactory,
     required this.eventsFactory,
+    required this.eventDecoder,
   });
 
   final TuiProtocolConfig config;
   final TuiSurface Function(ByteChannel channel) surfaceFactory;
   final Stream<TuiProtocolEvent> Function(ByteChannel channel) eventsFactory;
+  final TuiEventDecoder eventDecoder;
+
+  bool get supportsStructuredContent => eventDecoder.supportsStructuredContent;
 
   @override
   Future<SeatChannel> attach(
@@ -37,6 +42,7 @@ final class TuiProtocolDriver implements ProtocolDriver {
       byteChannel: channel,
       surface: surfaceFactory(channel),
       protocolEvents: eventsFactory(channel),
+      eventDecoder: eventDecoder,
       config: config,
     );
   }

@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 
+import '../../teampilot-agent-contracts/test/pure_dart_dependency_closure.dart';
+
 void main() {
   final lib = Directory('lib');
 
@@ -21,6 +23,47 @@ void main() {
         forbidden.hasMatch(file.readAsStringSync()),
         isFalse,
         reason: '${file.path} crosses the pure-Dart TUI boundary',
+      );
+    }
+  });
+
+  test('TUI production dependency closure stays pure Dart', () {
+    expectPureDartDependencyClosure(packageName: 'teampilot_agent_tui');
+  });
+
+  test('TUI raw payload maps stay at the observation decoder boundary', () {
+    final rawMap = RegExp(r'Map\s*<\s*String\s*,\s*Object\?\s*>');
+    const boundaries = {'tui_protocol_event.dart', 'tui_event_decoder.dart'};
+    for (final file
+        in lib
+            .listSync(recursive: true, followLinks: false)
+            .whereType<File>()
+            .where((file) => file.path.endsWith('.dart'))) {
+      if (boundaries.contains(file.uri.pathSegments.last)) continue;
+      expect(
+        rawMap.hasMatch(file.readAsStringSync()),
+        isFalse,
+        reason: '${file.path} exposes a raw JSON map',
+      );
+    }
+  });
+
+  test('Plan 8 TUI tests stay within the size limit', () {
+    const names = {
+      'tui_event_decoder_test.dart',
+      'tui_seat_channel_events_test.dart',
+      'tui_seat_channel_behavior_test.dart',
+      'tui_seat_composition_test.dart',
+    };
+    for (final file
+        in Directory('test')
+            .listSync(recursive: true, followLinks: false)
+            .whereType<File>()
+            .where((file) => names.contains(file.uri.pathSegments.last))) {
+      expect(
+        file.readAsLinesSync().length,
+        lessThanOrEqualTo(600),
+        reason: file.path,
       );
     }
   });

@@ -1,22 +1,22 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 
+import 'acp_event_decoder.dart';
 import 'acp_protocol_config.dart';
 
 /// Seat-facing side of one ACP session. Not exported from the package barrel.
 final class AcpSeatChannel implements SeatChannel {
   AcpSeatChannel(this._byteChannel, this._config, this._context) {
     _controller = StreamController<SeatSignal>.broadcast(
-      onListen: () {
-        _hasListener = true;
-        final pending = List<SeatSignal>.of(_pendingSignals);
-        _pendingSignals.clear();
-        for (final signal in pending) {
-          if (!_controller.isClosed) _controller.add(signal);
-        }
-      },
+      onListen: _onSignalsListen,
+      onCancel: _onSignalsCancel,
+    );
+    _eventsController = StreamController<SeatContentEvent>.broadcast(
+      onListen: _onEventsListen,
+      onCancel: _onEventsCancel,
     );
   }
 
@@ -25,16 +25,24 @@ final class AcpSeatChannel implements SeatChannel {
   final ProtocolSessionContext _context;
 
   late final StreamController<SeatSignal> _controller;
+  late final StreamController<SeatContentEvent> _eventsController;
   late final acpd.ClientConnection _connection;
   String _sessionId = '';
   bool _closed = false;
-  bool _hasListener = false;
+  int _signalListenerCount = 0;
+  int _eventListenerCount = 0;
+  int _eventCursor = 0;
   final _pendingSignals = <SeatSignal>[];
+  final _pendingEvents = <SeatContentEvent>[];
+  final _toolSnapshots = <String, ToolCallSnapshot>{};
+  final _nativeEventFingerprints = <String, String>{};
+  final _nativeContentEvents = <String, SeatContentEvent>{};
 
   final _pendingInteractions = <String, Completer<SeatInteractionResponse>>{};
   final _promptHandles = <String, acpd.RequestHandle<acpd.PromptResponse>>{};
   final _acknowledgedDeliveries = <String>{};
   String? _activeDeliveryId;
+  bool _discardContentAfterCancel = false;
 
   void attachConnection(acpd.ClientConnection connection) {
     _connection = connection;
@@ -57,20 +65,147 @@ final class AcpSeatChannel implements SeatChannel {
     emit(SeatReadySignal(nativeSessionId: sessionId));
   }
 
-  /// Consumes `session/update` only as lifecycle acceptance: the first real
-  /// update for the active session/delivery acknowledges the prompt and
-  /// starts the turn. Rich update payloads are deliberately out of scope.
+  /// Starts the existing delivery control flow and decodes content for the
+  /// active native session. Content is independent of whether a local prompt
+  /// is currently active, so resumed-session updates are not discarded.
   void handleSessionUpdate(acpd.SessionUpdateNotification notification) {
-    if (_closed || notification.sessionId != _sessionId) return;
+    if (_closed ||
+        _discardContentAfterCancel ||
+        notification.sessionId != _sessionId) {
+      return;
+    }
     final deliveryId = _activeDeliveryId;
-    if (deliveryId == null) return;
-    final handle = _promptHandles[deliveryId];
-    if (handle != null) _ensureTurnStarted(deliveryId, handle);
+    if (deliveryId != null) {
+      final handle = _promptHandles[deliveryId];
+      if (handle != null) _ensureTurnStarted(deliveryId, handle);
+    }
+
+    _publishContent(notification);
+  }
+
+  void _publishContent(acpd.SessionUpdateNotification notification) {
+    final patch = switch (notification.update) {
+      acpd.ToolCallStatusUpdate(:final update) => update,
+      _ => null,
+    };
+    final previousTool = patch == null
+        ? null
+        : _toolSnapshots[patch.toolCallId];
+    final decoded = decodeAcpSessionUpdate(
+      notification,
+      previousTool: previousTool,
+    );
+    final nativeEventId = decoded.isEmpty ? null : decoded.single.nativeEventId;
+    if (nativeEventId == null) {
+      _acceptContent(patch, previousTool, decoded);
+      return;
+    }
+
+    final fingerprint = jsonEncode(notification.toJson());
+    final previousFingerprint = _nativeEventFingerprints[nativeEventId];
+    if (previousFingerprint == fingerprint) {
+      // Replay the original value so a duplicate patch cannot be merged against
+      // newer tool state. Runtime ingress still owns durable idempotency.
+      _emitContent(_nativeContentEvents[nativeEventId]!);
+      return;
+    }
+    if (previousFingerprint != null) {
+      // A conflicting reuse of a native id must reach runtime ingress for its
+      // conflict check, but must not mutate the channel's merge baseline.
+      _publishDecoded(decoded);
+      return;
+    }
+
+    _acceptContent(patch, previousTool, decoded);
+    _nativeEventFingerprints[nativeEventId] = fingerprint;
+    _nativeContentEvents[nativeEventId] = decoded.single;
+  }
+
+  void _acceptContent(
+    acpd.ToolCallUpdate? patch,
+    ToolCallSnapshot? previousTool,
+    List<SeatContentEvent> decoded,
+  ) {
+    if (patch != null) {
+      _toolSnapshots[patch.toolCallId] = mergeAcpToolCallUpdate(
+        patch,
+        previous: previousTool,
+      );
+    }
+    _rememberTools(decoded);
+    _publishDecoded(decoded);
+  }
+
+  void _publishDecoded(List<SeatContentEvent> decoded) {
+    for (final event in decoded) {
+      _emitContent(_withSourceCursor(event));
+    }
+  }
+
+  void _rememberTools(List<SeatContentEvent> decoded) {
+    for (final event in decoded) {
+      final payload = event.payload;
+      if (payload is ToolStarted || payload is ToolUpdated) {
+        final tool = payload is ToolStarted
+            ? payload.tool
+            : (payload as ToolUpdated).tool;
+        _toolSnapshots[tool.id] = tool;
+      }
+    }
+  }
+
+  void _emitContent(SeatContentEvent event) {
+    if (_closed || _eventsController.isClosed) return;
+    if (_eventListenerCount > 0) {
+      _eventsController.add(event);
+    } else {
+      _pendingEvents.add(event);
+    }
+  }
+
+  SeatContentEvent _withSourceCursor(SeatContentEvent event) {
+    if (event.nativeEventId != null) return event;
+    return SeatContentEvent(
+      payload: event.payload,
+      sourceCursor: EventCursor(
+        source: EventSource.acp,
+        value: 'acp-${++_eventCursor}',
+      ),
+    );
+  }
+
+  void _onSignalsListen() {
+    _signalListenerCount++;
+    _flushPending(_pendingSignals, _controller);
+  }
+
+  void _onSignalsCancel() {
+    _signalListenerCount--;
+  }
+
+  void _onEventsListen() {
+    _eventListenerCount++;
+    _flushPending(_pendingEvents, _eventsController);
+  }
+
+  void _onEventsCancel() {
+    _eventListenerCount--;
+  }
+
+  static void _flushPending<T>(
+    List<T> pending,
+    StreamController<T> controller,
+  ) {
+    final events = List<T>.of(pending);
+    pending.clear();
+    for (final event in events) {
+      if (!controller.isClosed) controller.add(event);
+    }
   }
 
   void emit(SeatSignal signal) {
     if (_controller.isClosed) return;
-    if (_hasListener) {
+    if (_signalListenerCount > 0) {
       _controller.add(signal);
     } else {
       _pendingSignals.add(signal);
@@ -79,6 +214,9 @@ final class AcpSeatChannel implements SeatChannel {
 
   @override
   Stream<SeatSignal> get signals => _controller.stream;
+
+  @override
+  Stream<SeatContentEvent> get events => _eventsController.stream;
 
   @override
   Future<SeatSubmissionResult> submit(SeatSubmission submission) async {
@@ -94,6 +232,7 @@ final class AcpSeatChannel implements SeatChannel {
     );
     _promptHandles[submission.deliveryId] = handle;
     _activeDeliveryId = submission.deliveryId;
+    _discardContentAfterCancel = false;
     // Acknowledgment and turn start are driven by the first real
     // session/update for this delivery (or by terminal completion below).
     // submit only reports that the request was handed to the transport.
@@ -156,6 +295,9 @@ final class AcpSeatChannel implements SeatChannel {
     // the terminal signal so the runtime never sees a completion it did not
     // start.
     _ensureTurnStarted(deliveryId, handle);
+    if (terminal is TurnCancelledSignal && _activeDeliveryId == deliveryId) {
+      _discardContentAfterCancel = true;
+    }
     if (authRequired != null) emit(authRequired);
     emit(terminal);
     // A permission may still be held when the turn ends; never leave the seat
@@ -168,11 +310,16 @@ final class AcpSeatChannel implements SeatChannel {
 
   @override
   Future<void> cancel(SeatCancelRequest request) async {
+    final handle = _promptHandles.remove(request.deliveryId);
+    if (handle == null) return;
+    _discardContentAfterCancel = true;
     // Resolve held permissions first so both the UI and the agent unblock
     // even when the agent ignores session/cancel.
     _cancelPendingInteractions();
-    _promptHandles.remove(request.deliveryId)?.cancel();
-    if (_sessionId.isNotEmpty) _connection.client.cancel(_sessionId);
+    handle.cancel();
+    if (_activeDeliveryId == request.deliveryId && _sessionId.isNotEmpty) {
+      _connection.client.cancel(_sessionId);
+    }
   }
 
   @override
@@ -187,7 +334,12 @@ final class AcpSeatChannel implements SeatChannel {
     final completer = _pendingInteractions.remove(interactionId);
     if (completer == null || completer.isCompleted) return;
     completer.complete(response);
-    emit(InteractionResolvedSignal(interactionId: interactionId));
+    emit(
+      InteractionResolvedSignal(
+        interactionId: interactionId,
+        response: response,
+      ),
+    );
   }
 
   /// Completes every held permission as cancelled and publishes the matching
@@ -294,7 +446,14 @@ final class AcpSeatChannel implements SeatChannel {
     _promptHandles.clear();
     _acknowledgedDeliveries.clear();
     _activeDeliveryId = null;
-    await _connection.close();
-    await _controller.close();
+    _toolSnapshots.clear();
+    _nativeEventFingerprints.clear();
+    _nativeContentEvents.clear();
+    try {
+      await _connection.close();
+    } finally {
+      unawaited(_controller.close());
+      unawaited(_eventsController.close());
+    }
   }
 }

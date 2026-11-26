@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 
+import 'pure_dart_dependency_closure.dart';
+
 void main() {
   final lib = Directory('lib');
 
@@ -26,15 +28,51 @@ void main() {
   });
 
   test('contracts source files stay within the size limit', () {
-    for (final file in Directory(
-      'lib/src',
-    ).listSync(recursive: true, followLinks: false).whereType<File>()) {
-      if (!file.path.endsWith('.dart')) continue;
+    for (final file
+        in lib
+            .listSync(recursive: true, followLinks: false)
+            .whereType<File>()
+            .where((file) => file.path.endsWith('.dart'))) {
       expect(
         file.readAsLinesSync().length,
         lessThanOrEqualTo(600),
         reason: file.path,
       );
+    }
+  });
+
+  test('contracts test files stay within the size limit', () {
+    for (final file
+        in Directory('test')
+            .listSync(recursive: true, followLinks: false)
+            .whereType<File>()
+            .where((file) => file.path.endsWith('.dart'))) {
+      expect(
+        file.readAsLinesSync().length,
+        lessThanOrEqualTo(600),
+        reason: file.path,
+      );
+    }
+  });
+
+  test('typed event and history contracts confine raw maps to the codec', () {
+    final rawMap = RegExp(r'Map\s*<\s*String\s*,\s*Object\?\s*>');
+    for (final directory in [
+      Directory('lib/src/events'),
+      Directory('lib/src/history'),
+    ]) {
+      for (final file
+          in directory
+              .listSync(recursive: true, followLinks: false)
+              .whereType<File>()
+              .where((file) => file.path.endsWith('.dart'))
+              .where((file) => !file.path.endsWith('event_codec.dart'))) {
+        expect(
+          rawMap.hasMatch(file.readAsStringSync()),
+          isFalse,
+          reason: '${file.path} exposes a raw JSON map',
+        );
+      }
     }
   });
 
@@ -55,6 +93,10 @@ void main() {
         reason: '${file.path} references an app or legacy agent API',
       );
     }
+  });
+
+  test('contracts production dependency closure stays pure Dart', () {
+    expectPureDartDependencyClosure(packageName: 'teampilot_agent_contracts');
   });
 
   test('contracts pubspec has no Flutter or host transport dependencies', () {

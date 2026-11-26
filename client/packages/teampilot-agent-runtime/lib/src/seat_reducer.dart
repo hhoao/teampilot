@@ -1,4 +1,5 @@
-import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    show PromptDeliveryState;
 
 import 'seat_event.dart';
 import 'seat_state.dart';

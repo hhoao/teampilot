@@ -1,3 +1,4 @@
+import 'events/seat_content_event.dart';
 import 'seat_binding.dart';
 import 'seat_signal.dart';
 
@@ -12,6 +13,8 @@ abstract interface class SeatConnector {
 
 abstract interface class SeatChannel {
   Stream<SeatSignal> get signals;
+
+  Stream<SeatContentEvent> get events;
 
   Future<SeatSubmissionResult> submit(SeatSubmission submission);
 

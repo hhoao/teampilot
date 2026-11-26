@@ -28,6 +28,10 @@ final class HeadlessSeatChannel implements SeatChannel {
       onListen: _onListen,
       onCancel: _onCancel,
     );
+    _eventsController = StreamController<SeatContentEvent>.broadcast(
+      onListen: _onEventsListen,
+      onCancel: _onEventsCancel,
+    );
     _outputController = StreamController<HeadlessOutput>.broadcast();
     _lineDecoder = _HeadlessLineDecoder(raw: _rawStdout, onLine: _onStdoutLine);
     _stdoutSubscription = _byteChannel.input.listen(
@@ -52,6 +56,7 @@ final class HeadlessSeatChannel implements SeatChannel {
   final HeadlessOutputDecoder _decoder;
   final HeadlessProtocolConfig _config;
   late final StreamController<SeatSignal> _controller;
+  late final StreamController<SeatContentEvent> _eventsController;
   late final StreamController<HeadlessOutput> _outputController;
   late final _HeadlessLineDecoder _lineDecoder;
   late final StreamSubscription<Uint8List> _stdoutSubscription;
@@ -59,6 +64,7 @@ final class HeadlessSeatChannel implements SeatChannel {
   final _rawStdout = StringBuffer();
   final _stderr = StringBuffer();
   final _pendingSignals = <SeatSignal>[];
+  final _pendingEvents = <SeatContentEvent>[];
 
   SeatSubmission? _active;
   String? _resultText;
@@ -74,9 +80,15 @@ final class HeadlessSeatChannel implements SeatChannel {
   bool _ended = false;
   bool _hasListener = false;
   int _listenerCount = 0;
+  bool _hasEventsListener = false;
+  int _eventsListenerCount = 0;
+  int _nextEventCursor = 0;
 
   @override
   Stream<SeatSignal> get signals => _controller.stream;
+
+  @override
+  Stream<SeatContentEvent> get events => _eventsController.stream;
 
   Stream<HeadlessOutput> get output => _outputController.stream;
 
@@ -174,6 +186,9 @@ final class HeadlessSeatChannel implements SeatChannel {
       final resultText = output.resultText;
       if (resultText != null) _resultText = resultText;
       _ensureTurnStarted();
+      for (final event in output.events) {
+        _emitContent(event);
+      }
     } on Object catch (error, stackTrace) {
       _fail('Headless stdout decoding failed: $error', stackTrace);
     }
@@ -320,7 +335,28 @@ final class HeadlessSeatChannel implements SeatChannel {
     await _stdoutSubscription.cancel();
     await _stderrSubscription.cancel();
     unawaited(_controller.close());
+    unawaited(_eventsController.close());
     unawaited(_outputController.close());
+  }
+
+  void _emitContent(SeatContentEvent event) {
+    if (_eventsController.isClosed) return;
+    final content = event.sourceCursor == null
+        ? SeatContentEvent(
+            payload: event.payload,
+            sourceCursor: EventCursor(
+              source: EventSource.headless,
+              value: '${++_nextEventCursor}',
+            ),
+            nativeEventId: event.nativeEventId,
+            occurredAt: event.occurredAt,
+          )
+        : event;
+    if (_hasEventsListener) {
+      _eventsController.add(content);
+    } else {
+      _pendingEvents.add(content);
+    }
   }
 
   void _emit(SeatSignal signal) {
@@ -345,6 +381,21 @@ final class HeadlessSeatChannel implements SeatChannel {
   void _onCancel() {
     _listenerCount--;
     if (_listenerCount == 0) _hasListener = false;
+  }
+
+  void _onEventsListen() {
+    _eventsListenerCount++;
+    _hasEventsListener = true;
+    final pending = List<SeatContentEvent>.of(_pendingEvents);
+    _pendingEvents.clear();
+    for (final event in pending) {
+      if (!_eventsController.isClosed) _eventsController.add(event);
+    }
+  }
+
+  void _onEventsCancel() {
+    _eventsListenerCount--;
+    if (_eventsListenerCount == 0) _hasEventsListener = false;
   }
 }
 

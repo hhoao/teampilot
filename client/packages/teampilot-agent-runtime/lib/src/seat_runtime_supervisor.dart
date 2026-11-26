@@ -11,12 +11,17 @@ final class SeatRuntimeSupervisor {
     required this.connector,
     required this.recovery,
     required this.logger,
+    required this.eventIngress,
+    required DateTime Function() clock,
     required String Function() idGenerator,
-  }) : _idGenerator = idGenerator;
+  }) : _clock = clock,
+       _idGenerator = idGenerator;
 
   final SeatConnector connector;
   final SeatRecoveryHandler recovery;
   final AgentRuntimeLogger logger;
+  final RuntimeEventIngress eventIngress;
+  final DateTime Function() _clock;
   final String Function() _idGenerator;
   final _seats = <SeatRef, SeatRuntime>{};
 
@@ -56,6 +61,8 @@ final class SeatRuntimeSupervisor {
       connector: connector,
       recovery: recovery,
       logger: logger,
+      eventIngress: eventIngress,
+      clock: _clock,
       idGenerator: _idGenerator,
     );
     _seats[seat] = runtime;

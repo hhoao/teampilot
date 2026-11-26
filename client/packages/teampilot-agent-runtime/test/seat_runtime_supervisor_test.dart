@@ -1,8 +1,11 @@
 import 'dart:async';
 
-import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    hide RuntimeEventIngress;
 import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
 import 'package:test/test.dart';
+
+import 'support/runtime_event_test_support.dart';
 
 void main() {
   test('supervisor reuses a live seat and replaces an ended seat', () async {
@@ -91,6 +94,8 @@ void main() {
       connector: connector,
       recovery: _FakeRecovery(),
       logger: logger,
+      eventIngress: _eventIngress(),
+      clock: _clock,
       idGenerator: _IdGenerator().call,
     );
     final first = supervisor.open(_binding, _seat);
@@ -110,6 +115,15 @@ void main() {
     await supervisor.dispose();
   });
 }
+
+RuntimeEventIngress _eventIngress() => RuntimeEventIngress(
+  journal: MemoryEventJournal(),
+  publisher: BroadcastEventPublisher(),
+  idGenerator: _IdGenerator().call,
+  clock: _clock,
+);
+
+DateTime _clock() => DateTime.utc(2026, 11, 27);
 
 final _seat = SeatRef(sessionId: 's', memberId: 'm');
 
@@ -181,6 +195,8 @@ SeatRuntimeSupervisor _supervisor() {
     connector: _FakeConnector(),
     recovery: _FakeRecovery(),
     logger: _FakeLogger(),
+    eventIngress: _eventIngress(),
+    clock: _clock,
     idGenerator: idGenerator.call,
   );
 }
@@ -195,6 +211,9 @@ final class _FakeChannel implements SeatChannel {
 
   @override
   Stream<SeatSignal> get signals => controller.stream;
+
+  @override
+  Stream<SeatContentEvent> get events => const Stream.empty();
 
   @override
   Future<SeatSubmissionResult> submit(SeatSubmission submission) async =>
@@ -240,6 +259,9 @@ final class _ThrowingCloseChannel implements SeatChannel {
 
   @override
   Stream<SeatSignal> get signals => controller.stream;
+
+  @override
+  Stream<SeatContentEvent> get events => const Stream.empty();
 
   @override
   Future<SeatSubmissionResult> submit(SeatSubmission submission) async =>

@@ -82,6 +82,82 @@ void main() {
     await h.events.close();
   });
 
+  test('content after turn cancel is fenced until the next turn', () async {
+    final h = _Harness();
+    final events = <SeatContentEvent>[];
+    final sub = h.seat.events.listen(events.add);
+    await h.becomeReady();
+    await h.seat.submit(const SeatSubmission(deliveryId: 'd1', text: 'first'));
+    h.events.emit(const TuiHookAcknowledged(deliveryId: 'd1'));
+    h.events.emit(
+      const TuiContentObserved(payload: {'type': 'text', 'text': 'before'}),
+    );
+
+    await h.seat.submit(const SeatSubmission(deliveryId: 'd2', text: 'second'));
+    await h.seat.cancel(const SeatCancelRequest(deliveryId: 'd1'));
+    await _waitFor(() => h.pasteCount == 2);
+    h.events.emit(
+      const TuiContentObserved(payload: {'type': 'text', 'text': 'late'}),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(events.map((event) => event.payload), [const TextDelta('before')]);
+    h.events.emit(const TuiHookAcknowledged(deliveryId: 'd2'));
+    h.events.emit(
+      const TuiContentObserved(payload: {'type': 'text', 'text': 'next'}),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(events.map((event) => event.payload), [
+      const TextDelta('before'),
+      const TextDelta('next'),
+    ]);
+
+    await sub.cancel();
+    await h.seat.close();
+    await h.events.close();
+  });
+
+  test(
+    'content correlated with a cancelled delivery is rejected while the next is active',
+    () async {
+      final h = _Harness();
+      final events = <SeatContentEvent>[];
+      final sub = h.seat.events.listen(events.add);
+      await h.becomeReady();
+      await h.seat.submit(
+        const SeatSubmission(deliveryId: 'd1', text: 'first'),
+      );
+      h.events.emit(const TuiHookAcknowledged(deliveryId: 'd1'));
+      await h.seat.submit(
+        const SeatSubmission(deliveryId: 'd2', text: 'second'),
+      );
+
+      await h.seat.cancel(const SeatCancelRequest(deliveryId: 'd1'));
+      await _waitFor(() => h.pasteCount == 2);
+      h.events.emit(
+        const TuiContentObserved(
+          deliveryId: 'd1',
+          payload: {'type': 'text', 'text': 'late'},
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(events, isEmpty);
+
+      h.events.emit(const TuiHookAcknowledged(deliveryId: 'd2'));
+      h.events.emit(
+        const TuiContentObserved(
+          deliveryId: 'd2',
+          payload: {'type': 'text', 'text': 'fresh'},
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(events.map((event) => event.payload), [const TextDelta('fresh')]);
+
+      await sub.cancel();
+      await h.seat.close();
+      await h.events.close();
+    },
+  );
+
   test(
     'local cancel writes the interrupt plan and drains the next submission',
     () async {
@@ -195,6 +271,7 @@ final class _Harness {
       byteChannel: channel,
       surface: surface,
       protocolEvents: events.stream,
+      eventDecoder: const ConservativeTuiEventDecoder(),
       config: TuiProtocolConfig(
         timing: TuiAutomationTiming.controlledTiming,
         bootQuietAfter: Duration.zero,

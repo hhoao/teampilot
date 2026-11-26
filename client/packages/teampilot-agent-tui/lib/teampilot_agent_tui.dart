@@ -5,6 +5,7 @@ export 'src/tui_automation_needle.dart';
 export 'src/tui_bracketed_paste_writer.dart';
 export 'src/tui_cr_ack.dart';
 export 'src/tui_delivery_outcome.dart';
+export 'src/tui_event_decoder.dart';
 export 'src/tui_input_command_queue.dart';
 export 'src/tui_input_readiness.dart';
 export 'src/tui_paste_probe.dart';

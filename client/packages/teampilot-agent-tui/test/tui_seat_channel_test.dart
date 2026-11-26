@@ -103,6 +103,7 @@ final class _Harness {
       byteChannel: channel,
       surface: surface,
       protocolEvents: events.stream,
+      eventDecoder: const ConservativeTuiEventDecoder(),
       config: const TuiProtocolConfig(
         timing: TuiAutomationTiming.controlledTiming,
         bootQuietAfter: Duration.zero,

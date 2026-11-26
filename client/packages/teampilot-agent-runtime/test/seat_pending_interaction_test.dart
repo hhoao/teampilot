@@ -1,8 +1,11 @@
 import 'dart:async';
 
-import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    hide RuntimeEventIngress;
 import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
 import 'package:test/test.dart';
+
+import 'support/runtime_event_test_support.dart';
 
 void main() {
   test(
@@ -216,8 +219,19 @@ SeatRuntime _runtime(_Connector connector) => SeatRuntime(
   connector: connector,
   recovery: _Recovery(),
   logger: _Logger(),
+  eventIngress: _eventIngress(),
+  clock: _clock,
   idGenerator: () => 'd1',
 );
+
+RuntimeEventIngress _eventIngress() => RuntimeEventIngress(
+  journal: MemoryEventJournal(),
+  publisher: BroadcastEventPublisher(),
+  idGenerator: () => 'unused',
+  clock: _clock,
+);
+
+DateTime _clock() => DateTime.utc(2026, 11, 27);
 
 final class _Connector implements SeatConnector {
   final channel = _Channel();
@@ -231,6 +245,9 @@ final class _Channel implements SeatChannel {
 
   @override
   Stream<SeatSignal> get signals => controller.stream;
+
+  @override
+  Stream<SeatContentEvent> get events => const Stream.empty();
 
   void emit(SeatSignal signal) => controller.add(signal);
 

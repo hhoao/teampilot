@@ -288,6 +288,9 @@ final class _FakeSeatChannel implements SeatChannel {
   Stream<SeatSignal> get signals => const Stream.empty();
 
   @override
+  Stream<SeatContentEvent> get events => const Stream.empty();
+
+  @override
   Future<SeatSubmissionResult> submit(SeatSubmission submission) async =>
       const SeatSubmissionResult(status: SeatSubmissionStatus.submitted);
 

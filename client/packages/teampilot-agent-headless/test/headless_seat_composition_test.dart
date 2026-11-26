@@ -1,6 +1,10 @@
 import 'dart:convert';
 
-import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    hide RuntimeEventIngress, TurnCompleted;
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    as typed
+    show TurnCompleted;
 import 'package:teampilot_agent_headless/teampilot_agent_headless.dart';
 import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
 import 'package:test/test.dart';
@@ -8,59 +12,119 @@ import 'package:test/test.dart';
 import 'support/headless_byte_channel.dart';
 
 void main() {
-  test(
-    'composite connector headless driver and seat runtime complete a prompt',
-    () async {
-      final channel = HeadlessByteChannel();
-      final connector = CompositeSeatConnector(
-        transport: _SingleTransport(channel),
-        driver: const HeadlessProtocolDriver(
+  final cases =
+      <
+        ({
+          String name,
+          HeadlessOutputDecoder Function() decoderFactory,
+          String stdout,
+          String text,
+        })
+      >[
+        (
+          name: 'raw',
           decoderFactory: RawHeadlessOutputDecoder.new,
+          stdout: 'world\n',
+          text: 'world',
         ),
-        launchPlanResolver: const _Resolver(),
-        planApplier: const _FakeApplier(),
-      );
-      final seat = SeatRuntime(
-        binding: _binding,
-        seat: const SeatRef(sessionId: 's', memberId: 'm'),
-        connector: connector,
-        recovery: _Recovery(),
-        logger: _Logger(),
-        idGenerator: () => 'generated',
-      );
-      addTearDown(seat.dispose);
-
-      await seat.start();
-      await _waitForSnapshot(
-        seat,
-        (snapshot) => snapshot.lifecycle == SeatLifecycleState.ready,
-      );
-
-      final receiptFuture = seat.submitPrompt(
-        const PromptRequest(
-          seat: SeatRef(sessionId: 's', memberId: 'm'),
-          text: 'hello',
-          idempotencyKey: 'd1',
+        (
+          name: 'result-only JSONL',
+          decoderFactory: JsonlHeadlessOutputDecoder.new,
+          stdout: '{"event":"result","result":"answer"}\n',
+          text: 'answer',
         ),
-      );
-      await _waitFor(() => channel.written.isNotEmpty);
-      expect(utf8.decode(channel.written.single), 'hello');
-      expect(channel.closeInputCalls, 1);
+      ];
 
-      channel.emitStdout(utf8.encode('world\n'));
-      await channel.finish(0);
-      final receipt = await receiptFuture;
+  for (final testCase in cases) {
+    test(
+      'composite connector ${testCase.name} driver journals typed content',
+      () async {
+        final channel = HeadlessByteChannel();
+        var nextEventId = 0;
+        String eventId() => 'event-${nextEventId++}';
+        DateTime clock() => DateTime.utc(2026, 11, 27);
+        final publisher = BroadcastEventPublisher();
+        final journal = JsonlEventJournal(
+          journalRoot: '/journal',
+          storage: MemoryEventStorage(),
+          eventIdGenerator: eventId,
+          clock: clock,
+        );
+        final eventIngress = RuntimeEventIngress(
+          journal: journal,
+          publisher: publisher,
+          idGenerator: eventId,
+          clock: clock,
+        );
+        addTearDown(eventIngress.close);
+        final connector = CompositeSeatConnector(
+          transport: _SingleTransport(channel),
+          driver: HeadlessProtocolDriver(
+            decoderFactory: testCase.decoderFactory,
+          ),
+          launchPlanResolver: const _Resolver(),
+          planApplier: const _FakeApplier(),
+        );
+        final seat = SeatRuntime(
+          binding: _binding,
+          seat: const SeatRef(sessionId: 's', memberId: 'm'),
+          connector: connector,
+          recovery: _Recovery(),
+          logger: _Logger(),
+          eventIngress: eventIngress,
+          clock: clock,
+          idGenerator: eventId,
+        );
+        addTearDown(seat.dispose);
 
-      expect(receipt.state, PromptDeliveryState.completed);
-      expect(seat.snapshot.turn, TurnState.completed);
-      await _waitForSnapshot(
-        seat,
-        (snapshot) => snapshot.lifecycle == SeatLifecycleState.ended,
-      );
-      expect(seat.snapshot.connection, ConnectionState.closed);
-      expect(seat.snapshot.binding.protocol, AgentProtocol.headless);
-    },
-  );
+        await seat.start();
+        await _waitForSnapshot(
+          seat,
+          (snapshot) => snapshot.lifecycle == SeatLifecycleState.ready,
+        );
+
+        final receiptFuture = seat.submitPrompt(
+          const PromptRequest(
+            seat: SeatRef(sessionId: 's', memberId: 'm'),
+            text: 'hello',
+            idempotencyKey: 'd1',
+          ),
+        );
+        await _waitFor(() => channel.written.isNotEmpty);
+        expect(utf8.decode(channel.written.single), 'hello');
+        expect(channel.closeInputCalls, 1);
+
+        channel.emitStdout(utf8.encode(testCase.stdout));
+        await channel.finish(0);
+        final receipt = await receiptFuture;
+
+        expect(receipt.state, PromptDeliveryState.completed);
+        await _waitForJournal(journal, 1);
+        expect(seat.snapshot.turn, TurnState.completed);
+        await _waitForSnapshot(
+          seat,
+          (snapshot) => snapshot.lifecycle == SeatLifecycleState.ended,
+        );
+        expect(seat.snapshot.connection, ConnectionState.closed);
+        expect(seat.snapshot.binding.protocol, AgentProtocol.headless);
+        final journaled = await journal
+            .replay(const EventSeatRef(sessionId: 's', memberId: 'm'))
+            .toList();
+        expect(
+          journaled
+              .where((event) => event.source == EventSource.headless)
+              .map((event) => event.payload),
+          [TextDelta(testCase.text)],
+        );
+        expect(
+          journaled
+              .map((event) => event.payload)
+              .whereType<typed.TurnCompleted>(),
+          hasLength(1),
+        );
+      },
+    );
+  }
 }
 
 final _workTarget = WorkTargetRef(
@@ -128,6 +192,22 @@ Future<void> _waitForSnapshot(
     await Future<void>.delayed(const Duration(milliseconds: 1));
   }
   expect(predicate(seat.snapshot), isTrue);
+}
+
+Future<void> _waitForJournal(JsonlEventJournal journal, int count) async {
+  final seat = const EventSeatRef(sessionId: 's', memberId: 'm');
+  final deadline = DateTime.now().add(const Duration(seconds: 1));
+  var actual = 0;
+  while (actual < count && DateTime.now().isBefore(deadline)) {
+    final events = await journal.replay(seat).toList();
+    actual = events
+        .where((event) => event.source == EventSource.headless)
+        .length;
+    if (actual < count) {
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+    }
+  }
+  expect(actual, count);
 }
 
 Future<void> _waitFor(bool Function() predicate) async {

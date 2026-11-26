@@ -417,9 +417,11 @@ void main() {
     final byteChannel = HeadlessByteChannel();
     final seat = _seat(byteChannel);
     final signalSubscription = seat.signals.listen((_) {})..pause();
+    final eventSubscription = seat.events.listen((_) {})..pause();
     final outputSubscription = seat.output.listen((_) {})..pause();
     addTearDown(() async {
       await signalSubscription.cancel();
+      await eventSubscription.cancel();
       await outputSubscription.cancel();
     });
 

@@ -1,6 +1,33 @@
 import 'dart:async';
 
-import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    hide
+        SessionStarted,
+        SessionEnded,
+        TurnStarted,
+        TurnCompleted,
+        TurnFailed,
+        TurnCancelled,
+        PromptAcknowledged,
+        PermissionRequested,
+        QuestionRequested,
+        InteractionResolved,
+        AuthRequired;
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    as typed
+    show
+        AgentEvent,
+        SessionStarted,
+        SessionEnded,
+        TurnStarted,
+        TurnCompleted,
+        TurnFailed,
+        TurnCancelled,
+        PromptAcknowledged,
+        PermissionRequested,
+        QuestionRequested,
+        InteractionResolved,
+        AuthRequired;
 
 import 'seat_event.dart';
 import 'seat_reducer.dart';
@@ -17,14 +44,19 @@ final class SeatRuntime {
     required this.connector,
     required this.recovery,
     required this.logger,
+    required this.eventIngress,
+    required DateTime Function() clock,
     required String Function() idGenerator,
   }) : _binding = binding,
        _seat = seat,
+       _clock = clock,
        _idGenerator = idGenerator;
 
   final SeatConnector connector;
   final SeatRecoveryHandler recovery;
   final AgentRuntimeLogger logger;
+  final RuntimeEventIngress eventIngress;
+  final DateTime Function() _clock;
   final String Function() _idGenerator;
 
   final SeatRef _seat;
@@ -37,6 +69,7 @@ final class SeatRuntime {
   SeatBinding _binding;
   SeatChannel? _channel;
   StreamSubscription<SeatSignal>? _subscription;
+  StreamSubscription<SeatContentEvent>? _eventSubscription;
   SeatLifecycleState _lifecycle = SeatLifecycleState.created;
   ConnectionState _connection = ConnectionState.idle;
   TurnState _turn = TurnState.idle;
@@ -199,6 +232,7 @@ final class SeatRuntime {
     _generation++;
     _closeGeneration = _generation;
     if (!_isTerminalLifecycle) {
+      _recordControl(typed.SessionEnded(reason: 'seat runtime closed'));
       _lifecycle = reduceSeatLifecycle(_lifecycle, SeatEnded());
     }
     if (_connection != ConnectionState.closed) {
@@ -245,7 +279,7 @@ final class SeatRuntime {
     }
     try {
       _finalizeDispose();
-      if (!_snapshots.isClosed) await _snapshots.close();
+      if (!_snapshots.isClosed) unawaited(_snapshots.close());
       if (!completer.isCompleted) completer.complete();
     } on Object catch (error, stackTrace) {
       if (!completer.isCompleted) completer.completeError(error, stackTrace);
@@ -295,6 +329,17 @@ final class SeatRuntime {
         if (generation != _generation) return;
         logger.error(
           'seat channel error',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      },
+    );
+    _eventSubscription = channel.events.listen(
+      (content) => _onContent(content, generation),
+      onError: (Object error, StackTrace stackTrace) {
+        if (generation != _generation) return;
+        logger.error(
+          'seat content stream error',
           error: error,
           stackTrace: stackTrace,
         );
@@ -433,6 +478,9 @@ final class SeatRuntime {
           await reconnect();
         case SeatRecoveryOutcome.needsUserAction:
           if (!_isTerminalLifecycle) {
+            _recordControl(
+              typed.SessionEnded(reason: 'auth recovery needs user action'),
+            );
             _lifecycle = reduceSeatLifecycle(_lifecycle, SeatEnded());
           }
           if (_connection != ConnectionState.closed) {
@@ -444,8 +492,10 @@ final class SeatRuntime {
         case SeatRecoveryOutcome.failed:
           if (_lifecycle == SeatLifecycleState.starting ||
               _lifecycle == SeatLifecycleState.ready) {
+            _recordControl(typed.SessionEnded(reason: 'auth recovery failed'));
             _lifecycle = reduceSeatLifecycle(_lifecycle, SeatFailed());
           } else if (!_isTerminalLifecycle) {
+            _recordControl(typed.SessionEnded(reason: 'auth recovery failed'));
             _lifecycle = reduceSeatLifecycle(_lifecycle, SeatEnded());
           }
           if (_connection == ConnectionState.connecting ||
@@ -485,10 +535,13 @@ final class SeatRuntime {
 
   Future<void> _closeChannel() async {
     final subscription = _subscription;
+    final eventSubscription = _eventSubscription;
     final channel = _channel;
     _subscription = null;
+    _eventSubscription = null;
     _channel = null;
     await subscription?.cancel();
+    await eventSubscription?.cancel();
     if (channel != null) await channel.close();
   }
 

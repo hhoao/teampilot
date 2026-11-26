@@ -72,9 +72,10 @@ final class InteractionRequestedSignal implements SeatSignal {
 }
 
 final class InteractionResolvedSignal implements SeatSignal {
-  const InteractionResolvedSignal({required this.interactionId});
+  const InteractionResolvedSignal({required this.interactionId, this.response});
 
   final String interactionId;
+  final SeatInteractionResponse? response;
 }
 
 final class SeatSubmission {

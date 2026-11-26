@@ -1,8 +1,11 @@
 import 'dart:async';
 
-import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    hide RuntimeEventIngress;
 import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
 import 'package:test/test.dart';
+
+import 'support/runtime_event_test_support.dart';
 
 void main() {
   test('start publishes ready only after channel ready signal', () async {
@@ -146,6 +149,8 @@ void main() {
       connector: connector,
       recovery: _FakeRecovery(),
       logger: _FakeLogger(),
+      eventIngress: _eventIngress(),
+      clock: _clock,
       idGenerator: _IdGenerator().call,
     );
 
@@ -434,6 +439,8 @@ void main() {
       connector: harness.connector,
       recovery: recovery,
       logger: _FakeLogger(),
+      eventIngress: _eventIngress(),
+      clock: _clock,
       idGenerator: _IdGenerator().call,
     );
     await harness.start(seat);
@@ -464,6 +471,8 @@ void main() {
         connector: connector,
         recovery: _FakeRecovery(),
         logger: _FakeLogger(),
+        eventIngress: _eventIngress(),
+        clock: _clock,
         idGenerator: _IdGenerator().call,
       );
       final start = seat.start();
@@ -500,6 +509,8 @@ void main() {
       connector: connector,
       recovery: _FakeRecovery(),
       logger: logger,
+      eventIngress: _eventIngress(),
+      clock: _clock,
       idGenerator: _IdGenerator().call,
     );
     final start = seat.start();
@@ -598,10 +609,17 @@ final class _Harness {
   _Harness() {
     recovery = _FakeRecovery();
     connector = _FakeConnector();
+    eventIngress = RuntimeEventIngress(
+      journal: MemoryEventJournal(),
+      publisher: BroadcastEventPublisher(),
+      idGenerator: _IdGenerator().call,
+      clock: _clock,
+    );
   }
 
   late final _FakeRecovery recovery;
   late final _FakeConnector connector;
+  late final RuntimeEventIngress eventIngress;
 
   /// The most recently connected channel; each connection gets a fresh one.
   _FakeChannel get channel => connector.current;
@@ -612,6 +630,8 @@ final class _Harness {
     connector: connector,
     recovery: recovery,
     logger: logger ?? _FakeLogger(),
+    eventIngress: eventIngress,
+    clock: _clock,
     idGenerator: _IdGenerator().call,
   );
 
@@ -622,6 +642,15 @@ final class _Harness {
     await start;
   }
 }
+
+RuntimeEventIngress _eventIngress() => RuntimeEventIngress(
+  journal: MemoryEventJournal(),
+  publisher: BroadcastEventPublisher(),
+  idGenerator: _IdGenerator().call,
+  clock: _clock,
+);
+
+DateTime _clock() => DateTime.utc(2026, 11, 27);
 
 final _workTarget = WorkTargetRef(
   id: 'local',
@@ -719,6 +748,9 @@ final class _DelayedConnector implements SeatConnector {
 
 final class _FakeChannel implements SeatChannel {
   final controller = StreamController<SeatSignal>.broadcast(sync: true);
+  final contentController = StreamController<SeatContentEvent>.broadcast(
+    sync: true,
+  );
   final submissions = <SeatSubmission>[];
   final cancels = <SeatCancelRequest>[];
   bool closed = false;
@@ -728,7 +760,12 @@ final class _FakeChannel implements SeatChannel {
   @override
   Stream<SeatSignal> get signals => controller.stream;
 
+  @override
+  Stream<SeatContentEvent> get events => contentController.stream;
+
   void emit(SeatSignal signal) => controller.add(signal);
+
+  void emitContent(SeatContentEvent content) => contentController.add(content);
 
   @override
   Future<SeatSubmissionResult> submit(SeatSubmission submission) async {
@@ -826,6 +863,9 @@ final class _GatedCloseChannel implements SeatChannel {
 
   @override
   Stream<SeatSignal> get signals => controller.stream;
+
+  @override
+  Stream<SeatContentEvent> get events => const Stream.empty();
 
   @override
   Future<SeatSubmissionResult> submit(SeatSubmission submission) async =>
