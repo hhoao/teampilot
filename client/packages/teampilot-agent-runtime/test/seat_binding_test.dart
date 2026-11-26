@@ -55,9 +55,7 @@ LaunchPlan _plan({required AgentId agentId}) => LaunchPlan(
     transport: ExecutionTransport.localPipe,
     provider: ProviderSelection(id: 'fake'),
     model: const ModelSelection(id: 'fake', providerId: 'fake'),
-    security: const SecurityPolicyRequest(
-      policy: LaunchSecurityPolicy.fullAccess,
-    ),
+    security: SecurityPolicyRequest(policy: LaunchSecurityPolicy.fullAccess),
   ),
   spawn: SpawnPlan(
     executable: 'fake',
@@ -77,5 +75,5 @@ LaunchPlan _plan({required AgentId agentId}) => LaunchPlan(
     operations: [],
   ),
   protocol: const ProtocolPlan(protocol: AgentProtocol.acp),
-  security: const SecurityPlan(policy: LaunchSecurityPolicy.fullAccess),
+  security: SecurityPlan(policy: LaunchSecurityPolicy.fullAccess),
 );

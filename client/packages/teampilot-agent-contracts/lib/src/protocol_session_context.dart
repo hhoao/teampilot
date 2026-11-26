@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
+import 'package:teampilot_common/teampilot_common.dart'
+    show LaunchSecurityPolicy;
 
 import 'launch_target.dart';
 

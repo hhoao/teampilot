@@ -13,8 +13,12 @@ abstract interface class AgentFileSystem {
   Future<Uint8List> readBytes(String path);
 }
 
-abstract interface class AgentWritableFileSystem implements AgentFileSystem {
+abstract interface class AgentCanonicalFileSystem implements AgentFileSystem {
   Future<String> canonicalPath(String path);
+}
+
+abstract interface class AgentWritableFileSystem
+    implements AgentCanonicalFileSystem {
   Future<void> atomicWriteBytes(String path, List<int> bytes, {int? mode});
   Future<void> ensureDir(String path);
   Future<void> remove(String path, {required bool recursive});

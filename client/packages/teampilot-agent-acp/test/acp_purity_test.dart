@@ -17,7 +17,7 @@ void main() {
       final source = file.readAsStringSync();
       expect(
         RegExp(
-          r"""(?:import|export)\s+['"](?:package:flutter/|dart:io|package:dartssh2/|package:flutter_pty|package:teampilot/|package:teampilot_agents_bundle/|package:teampilot_agent_runtime/)""",
+          r"""(?:import|export)\s+['"](?:package:flutter/|dart:io|package:dartssh2/|package:flutter_pty|package:teampilot/|package:teampilot_agents_bundle/|package:teampilot_agent_api/|package:teampilot_agent_ui/|package:teampilot_agent_runtime/)""",
         ).hasMatch(source),
         isFalse,
         reason: '${file.path} crosses the pure-Dart ACP driver boundary',
@@ -34,6 +34,8 @@ void main() {
     expect(production, isNot(contains('flutter_pty')));
     expect(production, isNot(contains('teampilot_agents_bundle')));
     expect(production, isNot(contains('teampilot_agent_runtime')));
+    expect(production, isNot(contains('teampilot_agent_api')));
+    expect(production, isNot(contains('teampilot_agent_ui')));
     expect(pubspec, contains('acpd_test:'));
   });
 }

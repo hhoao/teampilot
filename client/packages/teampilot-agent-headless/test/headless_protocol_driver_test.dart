@@ -151,7 +151,7 @@ LaunchPlan _plan({required AgentProtocol protocol, WorkTargetRef? target}) =>
         transport: ExecutionTransport.localPipe,
         provider: ProviderSelection(id: 'fake'),
         model: const ModelSelection(id: 'fake', providerId: 'fake'),
-        security: const SecurityPolicyRequest(
+        security: SecurityPolicyRequest(
           policy: LaunchSecurityPolicy.fullAccess,
         ),
       ),
@@ -173,7 +173,7 @@ LaunchPlan _plan({required AgentProtocol protocol, WorkTargetRef? target}) =>
         operations: [],
       ),
       protocol: ProtocolPlan(protocol: protocol),
-      security: const SecurityPlan(policy: LaunchSecurityPolicy.fullAccess),
+      security: SecurityPlan(policy: LaunchSecurityPolicy.fullAccess),
     );
 
 final class _SingleTransport implements ByteTransport {

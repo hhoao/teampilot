@@ -13,3 +13,5 @@ export 'src/seat_runtime.dart';
 export 'src/seat_runtime_supervisor.dart';
 export 'src/seat_snapshot.dart';
 export 'src/seat_state.dart';
+export 'src/security_plan_builder.dart';
+export 'src/workspace_trust_provisioner.dart';

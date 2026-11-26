@@ -46,6 +46,22 @@ void main() {
     },
   );
 
+  test('launch digest distinguishes credential reference kinds', () {
+    final oauth = _launchPlan(
+      byte: 1,
+      credentialReference: const CredentialReference(id: 'ref', kind: 'oauth'),
+    );
+    final apiKey = _launchPlan(
+      byte: 1,
+      credentialReference: const CredentialReference(
+        id: 'ref',
+        kind: 'api-key',
+      ),
+    );
+
+    expect(oauth.digest, isNot(apiKey.digest));
+  });
+
   test('provider options are an immutable snapshot', () {
     final options = {'MODE': 'safe'};
     final plan = _launchPlan(
@@ -74,7 +90,11 @@ void main() {
   });
 }
 
-LaunchPlan _launchPlan({required int byte, ProviderSelection? provider}) {
+LaunchPlan _launchPlan({
+  required int byte,
+  ProviderSelection? provider,
+  CredentialReference? credentialReference,
+}) {
   final blob = PlanBlob.fromBytes([byte]);
   return LaunchPlan(
     intent: _intent(provider: provider),
@@ -99,7 +119,17 @@ LaunchPlan _launchPlan({required int byte, ProviderSelection? provider}) {
       blobs: [blob],
     ),
     protocol: const ProtocolPlan(protocol: AgentProtocol.acp),
-    security: const SecurityPlan(policy: LaunchSecurityPolicy.fullAccess),
+    security: SecurityPlan(
+      policy: LaunchSecurityPolicy.fullAccess,
+      secrets: [
+        if (credentialReference != null)
+          SecretRequirement(
+            reference: credentialReference,
+            destination: const EnvironmentSecretDestination('TOKEN'),
+            ttl: const Duration(minutes: 1),
+          ),
+      ],
+    ),
   );
 }
 
@@ -121,8 +151,6 @@ LaunchIntent _intent({
   transport: ExecutionTransport.localPipe,
   provider: provider ?? ProviderSelection(id: 'fake'),
   model: const ModelSelection(id: 'fake', providerId: 'fake'),
-  security: const SecurityPolicyRequest(
-    policy: LaunchSecurityPolicy.fullAccess,
-  ),
+  security: SecurityPolicyRequest(policy: LaunchSecurityPolicy.fullAccess),
   resources: [ResourceRequest(id: 'skill', kind: ResourceKind.skill)],
 );

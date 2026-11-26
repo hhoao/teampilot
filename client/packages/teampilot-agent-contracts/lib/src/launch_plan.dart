@@ -5,8 +5,8 @@ import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 
 import 'apply_plan.dart';
 import 'launch_intent.dart';
-import 'launch_target.dart';
 import 'resource_plan.dart';
+import 'security/security_plan.dart';
 import 'spawn_plan.dart';
 
 final class ProtocolPlan extends Equatable {
@@ -17,15 +17,6 @@ final class ProtocolPlan extends Equatable {
 
   @override
   List<Object?> get props => [protocol, resume];
-}
-
-final class SecurityPlan extends Equatable {
-  const SecurityPlan({required this.policy});
-
-  final LaunchSecurityPolicy policy;
-
-  @override
-  List<Object?> get props => [policy];
 }
 
 final class LaunchPlan extends Equatable {
@@ -95,7 +86,11 @@ final class LaunchPlan extends Equatable {
       'providerOptions': intent.provider.options,
       'model': intent.model.id,
       'modelProvider': intent.model.providerId,
-      'security': intent.security.policy.name,
+      'security': {
+        'approval': intent.security.policy.approval.name,
+        'sandbox': intent.security.policy.sandbox.name,
+        'hookTrust': intent.security.policy.hookTrust.name,
+      },
       'resume': intent.resume?.nativeSession.value,
       'resources': [
         for (final request in intent.resources)
@@ -133,7 +128,7 @@ final class LaunchPlan extends Equatable {
       'protocol': protocol.protocol.name,
       'resume': protocol.resume?.nativeSession.value,
     },
-    'securityPlan': security.policy.name,
+    'securityPlan': security.toJson(),
     'diagnostics': [
       for (final diagnostic in diagnostics)
         {

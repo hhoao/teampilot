@@ -1,7 +1,11 @@
+import 'dart:convert';
+
 import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
 import 'package:test/test.dart';
+
+import 'support/apply_test_support.dart';
 
 void main() {
   test(
@@ -193,6 +197,60 @@ void main() {
     );
   });
 
+  test(
+    'trust operations are planned before spawn environment validation',
+    () async {
+      const token = 'super-secret-access-token';
+      final lease = CredentialLease(
+        accessToken: token,
+        expiresAt: DateTime.utc(2026, 11, 26, 13),
+        epoch: 1,
+      );
+      final planner = _planner(
+        _Provider(),
+        securityPlanBuilder: SecurityPlanBuilder(
+          permissionPolicy: const _PermissionPolicy(),
+          trustProvisioner: WorkspaceTrustProvisioner(
+            codec: const _TrustCodec(environmentValue: 'trusted'),
+            fileSystem: MemoryFileSystem(root: '/config'),
+          ),
+        ),
+      );
+
+      final plan = await planner.build(
+        _intent(
+          security: SecurityPolicyRequest(
+            policy: LaunchSecurityPolicy.fullAccess,
+            trust: TrustPolicy(enabled: true, directories: ['/work']),
+            secrets: [
+              SecretRequirement(
+                reference: CredentialReference(id: 'opaque-ref', kind: 'oauth'),
+                destination: EnvironmentSecretDestination('API_TOKEN'),
+                ttl: Duration(minutes: 1),
+              ),
+            ],
+          ),
+        ),
+      );
+      final encoded = jsonEncode(plan.toJson());
+
+      expect(plan.config.operations.map((operation) => operation.id), [
+        'env-one',
+        'env-two',
+        'trust',
+      ]);
+      expect(plan.spawn.environment, {
+        'BASE': 'base',
+        'MODE': 'second',
+        'TRUSTED': 'trusted',
+      });
+      expect(encoded, contains('opaque-ref'));
+      expect(encoded, contains('API_TOKEN'));
+      expect(encoded, isNot(contains(token)));
+      expect(lease.toString(), isNot(contains(token)));
+    },
+  );
+
   test('preflight errors prevent resource assembly', () async {
     var assembled = false;
     final planner = _planner(
@@ -214,6 +272,7 @@ LaunchPlanner _planner(
   List<AgentDiagnostic> diagnostics = const [],
   SpawnPlanContributor spawnContributor = const _SpawnContributor(),
   Set<ProtocolTransportPair>? compatibleLaunches,
+  SecurityPlanBuilder? securityPlanBuilder,
 }) {
   final launches =
       compatibleLaunches ??
@@ -242,6 +301,15 @@ LaunchPlanner _planner(
     preflight: _Preflight(diagnostics),
     resourceAssembler: NeutralResourceAssembler([provider]),
     configPlanBuilder: const ConfigPlanBuilder(),
+    securityPlanBuilder:
+        securityPlanBuilder ??
+        SecurityPlanBuilder(
+          permissionPolicy: const _PermissionPolicy(),
+          trustProvisioner: WorkspaceTrustProvisioner(
+            codec: const _TrustCodec(),
+            fileSystem: MemoryFileSystem(root: '/config'),
+          ),
+        ),
     spawnContributor: spawnContributor,
   );
 }
@@ -290,6 +358,7 @@ LaunchIntent _intent({
   WorkTargetRef? target,
   AgentProtocol protocol = AgentProtocol.acp,
   ExecutionTransport transport = ExecutionTransport.localPipe,
+  SecurityPolicyRequest security = SecurityPolicyRequest.fullAccess,
 }) => LaunchIntent(
   agentId: const AgentId('fake'),
   seat: const SeatScope(sessionId: 'session', memberId: 'member'),
@@ -306,11 +375,64 @@ LaunchIntent _intent({
   transport: transport,
   provider: ProviderSelection(id: 'fake'),
   model: const ModelSelection(id: 'fake', providerId: 'fake'),
-  security: const SecurityPolicyRequest(
-    policy: LaunchSecurityPolicy.fullAccess,
-  ),
+  security: security,
   resources: [ResourceRequest(id: 'a', kind: ResourceKind.skill)],
 );
+
+final class _PermissionPolicy implements LaunchPermissionPolicy {
+  const _PermissionPolicy();
+
+  @override
+  Set<LaunchSecurityPolicy> policiesFor(
+    AgentProtocol protocol,
+    ExecutionTransport transport,
+  ) => {LaunchSecurityPolicy.fullAccess};
+
+  @override
+  bool supportsUserConfiguration(
+    AgentProtocol protocol,
+    ExecutionTransport transport,
+  ) => false;
+}
+
+final class _TrustCodec implements TrustPolicyCodec {
+  const _TrustCodec({this.environmentValue});
+
+  final String? environmentValue;
+
+  @override
+  TrustPolicyFormat get format => TrustPolicyFormat.json;
+
+  @override
+  String get relativePath => 'trust.json';
+
+  @override
+  TrustPolicyDocument decode(List<int> bytes) => const _TrustDocument();
+
+  @override
+  TrustPolicyDocument merge(
+    TrustPolicyDocument? current,
+    TrustPolicy requested,
+  ) => const _TrustDocument();
+
+  @override
+  ConfigPlan createPlan(
+    TrustPolicyDocument document, {
+    required String configRoot,
+    required PlanPathStyle pathStyle,
+  }) => ApplyPlan(
+    workRoot: configRoot,
+    pathStyle: pathStyle,
+    operations: [
+      if (environmentValue != null)
+        AddEnvironment(id: 'trust', name: 'TRUSTED', value: environmentValue!),
+    ],
+  );
+}
+
+final class _TrustDocument implements TrustPolicyDocument {
+  const _TrustDocument();
+}
 
 final class _Preflight implements LaunchPreflight {
   const _Preflight(this.diagnostics);

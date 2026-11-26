@@ -47,5 +47,3 @@ final class NativeSessionHandle extends Equatable {
   @override
   List<Object?> get props => [value];
 }
-
-enum LaunchSecurityPolicy { fullAccess, ask }

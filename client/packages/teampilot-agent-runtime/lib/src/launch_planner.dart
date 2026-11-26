@@ -3,6 +3,7 @@ import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 
 import 'config_plan_builder.dart';
 import 'resource_assembler.dart';
+import 'security_plan_builder.dart';
 
 final class LaunchPlanner {
   LaunchPlanner({
@@ -10,6 +11,7 @@ final class LaunchPlanner {
     required this.preflight,
     required this.resourceAssembler,
     required this.configPlanBuilder,
+    required this.securityPlanBuilder,
     required this.spawnContributor,
   });
 
@@ -17,6 +19,7 @@ final class LaunchPlanner {
   final LaunchPreflight preflight;
   final NeutralResourceAssembler resourceAssembler;
   final ConfigPlanBuilder configPlanBuilder;
+  final SecurityPlanBuilder securityPlanBuilder;
   final SpawnPlanContributor spawnContributor;
 
   Future<LaunchPlan> build(LaunchIntent intent) async {
@@ -35,7 +38,12 @@ final class LaunchPlanner {
     if (snapshot.hasErrors) {
       throw LaunchPlanningException(snapshot.diagnostics);
     }
-    final config = configPlanBuilder.build(snapshot);
+    final resourceConfig = configPlanBuilder.build(snapshot);
+    final securityBuild = await securityPlanBuilder.build(
+      intent,
+      resourceConfig,
+    );
+    final config = securityBuild.config;
     var spawn = spawnContributor.build(intent, config);
     final environment = Map<String, String>.from(spawn.environment);
     for (final operation in config.operations) {
@@ -66,7 +74,7 @@ final class LaunchPlanner {
       spawn: spawn,
       config: config,
       protocol: ProtocolPlan(protocol: intent.protocol, resume: intent.resume),
-      security: SecurityPlan(policy: intent.security.policy),
+      security: securityBuild.security,
       diagnostics: diagnostics,
     );
   }

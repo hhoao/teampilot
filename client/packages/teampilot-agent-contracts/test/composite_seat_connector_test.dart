@@ -127,9 +127,7 @@ final _launchSnapshot = SeatLaunchSnapshot(
   flavorId: 'fake',
   provider: ProviderSelection(id: 'fake'),
   model: const ModelSelection(id: 'fake', providerId: 'fake'),
-  security: const SecurityPolicyRequest(
-    policy: LaunchSecurityPolicy.fullAccess,
-  ),
+  security: SecurityPolicyRequest(policy: LaunchSecurityPolicy.fullAccess),
 );
 
 final _launchPlan = _plan();
@@ -157,9 +155,7 @@ LaunchPlan _plan({List<String> arguments = const ['--acp']}) => LaunchPlan(
     transport: ExecutionTransport.localPipe,
     provider: ProviderSelection(id: 'fake'),
     model: const ModelSelection(id: 'fake', providerId: 'fake'),
-    security: const SecurityPolicyRequest(
-      policy: LaunchSecurityPolicy.fullAccess,
-    ),
+    security: SecurityPolicyRequest(policy: LaunchSecurityPolicy.fullAccess),
   ),
   spawn: SpawnPlan(
     executable: 'fake',
@@ -179,7 +175,7 @@ LaunchPlan _plan({List<String> arguments = const ['--acp']}) => LaunchPlan(
     operations: [],
   ),
   protocol: const ProtocolPlan(protocol: AgentProtocol.acp),
-  security: const SecurityPlan(policy: LaunchSecurityPolicy.fullAccess),
+  security: SecurityPlan(policy: LaunchSecurityPolicy.fullAccess),
 );
 
 final class _FakeTransport implements ByteTransport {

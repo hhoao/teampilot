@@ -144,6 +144,12 @@ jobs:
           dart pub get
           dart analyze
 
+      - name: Agent UI contributions analyze
+        working-directory: client/packages/teampilot-agent-ui
+        run: |
+          flutter pub get
+          flutter analyze
+
       - name: Agent ACP driver analyze
         working-directory: client/packages/teampilot-agent-acp
         run: |
@@ -177,6 +183,7 @@ jobs:
           dart run tool/run_tests.dart --package packages/teampilot-agent-kernel
           dart run tool/run_tests.dart --package packages/teampilot-agent-runtime
           dart run tool/run_tests.dart --package packages/teampilot-agent-contracts
+          dart run tool/run_tests.dart --package packages/teampilot-agent-ui
           dart run tool/run_tests.dart --package packages/teampilot-agent-acp
           dart run tool/run_tests.dart --package packages/teampilot-agent-tui
           dart run tool/run_tests.dart --package packages/teampilot-agent-headless

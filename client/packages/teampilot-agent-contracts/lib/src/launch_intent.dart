@@ -1,8 +1,11 @@
 import 'package:equatable/equatable.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
+import 'package:teampilot_common/teampilot_common.dart'
+    show LaunchSecurityPolicy;
 
 import 'launch_target.dart';
 import 'resource_plan.dart';
+import 'security/security_policy.dart';
 
 final class SeatScope extends Equatable {
   const SeatScope({required this.sessionId, required this.memberId});
@@ -36,12 +39,48 @@ final class ModelSelection extends Equatable {
 }
 
 final class SecurityPolicyRequest extends Equatable {
-  const SecurityPolicyRequest({required this.policy});
+  const SecurityPolicyRequest._({
+    required this.policy,
+    this.trust = TrustPolicy.empty,
+    this.secrets = const [],
+    this.network = NetworkPolicy.empty,
+    this.workspace = WorkspaceAccessPolicy.empty,
+  });
+
+  factory SecurityPolicyRequest({
+    required LaunchSecurityPolicy policy,
+    TrustPolicy trust = TrustPolicy.empty,
+    Iterable<SecretRequirement> secrets = const [],
+    NetworkPolicy network = NetworkPolicy.empty,
+    WorkspaceAccessPolicy workspace = WorkspaceAccessPolicy.empty,
+  }) => secrets.isEmpty
+      ? SecurityPolicyRequest._(
+          policy: policy,
+          trust: trust,
+          network: network,
+          workspace: workspace,
+        )
+      : SecurityPolicyRequest._(
+          policy: policy,
+          trust: trust,
+          secrets: List.unmodifiable(secrets),
+          network: network,
+          workspace: workspace,
+        );
+
+  static const fullAccess = SecurityPolicyRequest._(
+    policy: LaunchSecurityPolicy.fullAccess,
+  );
+  static const ask = SecurityPolicyRequest._(policy: LaunchSecurityPolicy.ask);
 
   final LaunchSecurityPolicy policy;
+  final TrustPolicy trust;
+  final List<SecretRequirement> secrets;
+  final NetworkPolicy network;
+  final WorkspaceAccessPolicy workspace;
 
   @override
-  List<Object?> get props => [policy];
+  List<Object?> get props => [policy, trust, secrets, network, workspace];
 }
 
 final class ResumeRequest extends Equatable {
