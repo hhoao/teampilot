@@ -117,6 +117,11 @@ final class _FakeByteChannel implements ByteChannel {
   void write(Uint8List data) {}
 
   @override
+  Future<void> closeInput() async {
+    throw UnsupportedError('This fake does not support stdin half-close');
+  }
+
+  @override
   Future<void> close() async {
     closeCalls++;
     if (!exit.isCompleted) exit.complete(0);

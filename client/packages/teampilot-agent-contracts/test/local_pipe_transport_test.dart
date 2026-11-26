@@ -36,6 +36,74 @@ void main() {
     expect(await channel.exitCode, 3);
   });
 
+  test(
+    'stdin half-close is idempotent and keeps process output open',
+    () async {
+      final starter = _FakeProcessStarter();
+      final channel = await LocalPipeTransport(starter).open(_spec);
+
+      await channel.closeInput();
+      await channel.closeInput();
+
+      expect(starter.io.closeInputCalls, 1);
+      expect(starter.io.closeCalls, 0);
+      expect(starter.io.exit.isCompleted, isFalse);
+
+      final input = channel.input.first;
+      starter.io.stdout.add(Uint8List.fromList([2]));
+      expect(await input, [2]);
+
+      await channel.close();
+    },
+  );
+
+  test('concurrent stdin half-close calls share pending work', () async {
+    final starter = _FakeProcessStarter();
+    final channel = await LocalPipeTransport(starter).open(_spec);
+    starter.io.closeInputGate = Completer<void>();
+
+    final first = channel.closeInput();
+    final second = channel.closeInput();
+    expect(identical(first, second), isTrue);
+    expect(starter.io.closeInputCalls, 1);
+
+    starter.io.closeInputGate!.complete();
+    await Future.wait([first, second]);
+    await channel.close();
+  });
+
+  test('failed stdin half-close can be retried', () async {
+    final starter = _FakeProcessStarter();
+    final channel = await LocalPipeTransport(starter).open(_spec);
+    starter.io.closeInputError = StateError('half-close');
+
+    await expectLater(channel.closeInput(), throwsStateError);
+    starter.io.closeInputError = null;
+    await channel.closeInput();
+
+    expect(starter.io.closeInputCalls, 2);
+    expect(starter.io.closeCalls, 0);
+    expect(starter.io.exit.isCompleted, isFalse);
+    await channel.close();
+  });
+
+  test('synchronously failed stdin half-close can be retried', () async {
+    final starter = _FakeProcessStarter();
+    final channel = await LocalPipeTransport(starter).open(_spec);
+    starter.io.closeInputError = StateError('half-close');
+    starter.io.throwCloseInputSynchronously = true;
+
+    await expectLater(channel.closeInput(), throwsStateError);
+    starter.io.throwCloseInputSynchronously = false;
+    starter.io.closeInputError = null;
+    await channel.closeInput();
+
+    expect(starter.io.closeInputCalls, 2);
+    expect(starter.io.closeCalls, 0);
+    expect(starter.io.exit.isCompleted, isFalse);
+    await channel.close();
+  });
+
   test('close is idempotent and delegates once', () async {
     final starter = _FakeProcessStarter();
     final transport = LocalPipeTransport(starter);
@@ -78,6 +146,7 @@ final class _FakeProcessStarter implements ProcessStarter {
       stderr: io.stderr.stream,
       exitCode: io.exit.future,
       write: io.write,
+      closeInput: io.closeInput,
       close: io.close,
     );
   }
@@ -89,8 +158,27 @@ final class _FakeProcessIo {
   final exit = Completer<int>();
   final written = <Uint8List>[];
   int closeCalls = 0;
+  int closeInputCalls = 0;
+  Object? closeInputError;
+  bool throwCloseInputSynchronously = false;
+  Completer<void>? closeInputGate;
 
   void write(Uint8List data) => written.add(data);
+
+  Future<void> closeInput() {
+    closeInputCalls++;
+    final gate = closeInputGate;
+    return gate == null
+        ? _closeInputResult()
+        : gate.future.then((_) => _closeInputResult());
+  }
+
+  Future<void> _closeInputResult() {
+    final error = closeInputError;
+    if (error == null) return Future<void>.value();
+    if (throwCloseInputSynchronously) throw error;
+    return Future<void>.error(error);
+  }
 
   void finish(int code) {
     if (!exit.isCompleted) exit.complete(code);

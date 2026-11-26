@@ -5,6 +5,7 @@ typedef ProcessIo = ({
   Stream<Uint8List> stderr,
   Future<int> exitCode,
   void Function(Uint8List data) write,
+  Future<void> Function() closeInput,
   Future<void> Function() close,
 });
 

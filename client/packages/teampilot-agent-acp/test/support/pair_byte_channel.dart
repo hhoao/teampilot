@@ -52,6 +52,11 @@ final class PairByteChannel implements ByteChannel {
   }
 
   @override
+  Future<void> closeInput() async {
+    throw UnsupportedError('ACP byte channels do not support stdin half-close');
+  }
+
+  @override
   Future<void> close() async {
     if (_closed) return;
     _closed = true;

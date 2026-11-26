@@ -156,6 +156,12 @@ jobs:
           dart pub get
           dart analyze
 
+      - name: Agent headless driver analyze
+        working-directory: client/packages/teampilot-agent-headless
+        run: |
+          dart pub get
+          dart analyze
+
       - name: Generate agent registry
         working-directory: client/packages/teampilot-agents/teampilot-agents-bundle
         run: |
@@ -173,6 +179,7 @@ jobs:
           dart run tool/run_tests.dart --package packages/teampilot-agent-contracts
           dart run tool/run_tests.dart --package packages/teampilot-agent-acp
           dart run tool/run_tests.dart --package packages/teampilot-agent-tui
+          dart run tool/run_tests.dart --package packages/teampilot-agent-headless
           dart run tool/run_tests.dart --package packages/teampilot-agent-api
           dart run tool/run_tests.dart --package packages/teampilot-agents/teampilot-agent-claude
           dart run tool/run_tests.dart --package packages/teampilot-agents/teampilot-agents-bundle

@@ -27,6 +27,8 @@ final class _ProcessByteChannel implements ByteChannel {
 
   final ProcessIo _io;
   bool _closed = false;
+  bool _inputClosed = false;
+  Future<void>? _inputCloseFuture;
 
   @override
   Stream<Uint8List> get input => _io.stdout;
@@ -40,6 +42,26 @@ final class _ProcessByteChannel implements ByteChannel {
   @override
   void write(Uint8List data) {
     if (!_closed) _io.write(data);
+  }
+
+  @override
+  Future<void> closeInput() {
+    if (_closed || _inputClosed) return Future<void>.value();
+    return _inputCloseFuture ??= _settleCloseInput(_runCloseInput());
+  }
+
+  Future<void> _runCloseInput() async {
+    await _io.closeInput();
+    _inputClosed = true;
+  }
+
+  Future<void> _settleCloseInput(Future<void> future) async {
+    try {
+      await future;
+    } on Object {
+      _inputCloseFuture = null;
+      rethrow;
+    }
   }
 
   @override
