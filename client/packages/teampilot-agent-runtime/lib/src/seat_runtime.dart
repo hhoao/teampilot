@@ -11,6 +11,7 @@ import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
         PromptAcknowledged,
         PermissionRequested,
         QuestionRequested,
+        PlanRequested,
         InteractionResolved,
         AuthRequired;
 import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
@@ -26,6 +27,7 @@ import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
         PromptAcknowledged,
         PermissionRequested,
         QuestionRequested,
+        PlanRequested,
         InteractionResolved,
         AuthRequired;
 
@@ -182,15 +184,19 @@ final class SeatRuntime {
 
   Future<void> cancel(PromptReceipt receipt) async {
     _assertReady();
-    if ((!_isTurnCancellable() && !_isPreTurnDeliveryActive()) ||
+    final preTurnDelivery = _isPreTurnDeliveryActive();
+    final queuedDelivery = receipt.state == PromptDeliveryState.queued;
+    if ((!_isTurnCancellable() && !preTurnDelivery) ||
         receipt.state.isTerminal ||
         _activeDelivery?.deliveryId != receipt.deliveryId) {
       return;
     }
     final channel = _channel;
     if (channel == null) throw StateError('seat channel is not open');
-    _turn = reduceTurn(_turn, TurnCancelRequested());
-    _publish();
+    if (!queuedDelivery) {
+      _turn = reduceTurn(_turn, TurnCancelRequested());
+      _publish();
+    }
     await channel.cancel(SeatCancelRequest(deliveryId: receipt.deliveryId));
   }
 
@@ -363,7 +369,8 @@ final class SeatRuntime {
   bool _isPreTurnDeliveryActive() {
     final state = _activeDelivery?.state;
     return _turn == TurnState.idle &&
-        (state == PromptDeliveryState.submitted ||
+        (state == PromptDeliveryState.queued ||
+            state == PromptDeliveryState.submitted ||
             state == PromptDeliveryState.acknowledged);
   }
 

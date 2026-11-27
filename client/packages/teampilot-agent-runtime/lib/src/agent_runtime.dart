@@ -17,6 +17,7 @@ final class AgentRuntime {
   AgentRuntime({
     required this.registry,
     required this.services,
+    required this.environment,
     required this.connector,
     required this.recovery,
     required this.logger,
@@ -30,6 +31,15 @@ final class AgentRuntime {
        _publisher = publisher,
        _projections = List.unmodifiable(projections),
        _historyReader = historyReader {
+    for (final definition in registry.all) {
+      for (final port in definition.manifest.requiredPorts) {
+        if (!services.supports(port)) {
+          throw AgentConfigurationException(
+            '${definition.id.value}: required host port $port is not available',
+          );
+        }
+      }
+    }
     _eventIngress = RuntimeEventIngress(
       journal: journal,
       publisher: publisher,
@@ -49,6 +59,7 @@ final class AgentRuntime {
 
   final AgentRegistry registry;
   final AgentHostServices services;
+  final EnvironmentRevision environment;
   final SeatConnector connector;
   final SeatRecoveryHandler recovery;
   final AgentRuntimeLogger logger;
@@ -92,6 +103,9 @@ final class AgentRuntime {
 
   SeatRuntime createSeat(SeatBinding binding, SeatRef seat) {
     if (_disposed) throw StateError('agent runtime is disposed');
+    if (binding.environment != environment) {
+      throw StateError('seat environment does not match its agent runtime');
+    }
     registry.require(binding.agentId);
     final previous = _supervisor.get(seat);
     if (previous != null && _isTerminal(previous)) {

@@ -1,4 +1,6 @@
 export 'src/gemini_agent_definition.dart';
+export 'src/gemini_agent_descriptor.dart';
+export 'src/execution_host_services.dart';
 export 'src/gemini_cli_tool.dart';
 export 'src/gemini_bootstrap_entry.dart';
 export 'src/native_commands.dart';

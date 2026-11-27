@@ -11,6 +11,7 @@ import '../../../models/app_session.dart';
 import '../../../models/member_instance.dart';
 import '../../../models/session_continue_overrides.dart';
 import '../../../repositories/session_repository.dart';
+import '../../agent_runtime/production_seat_connector.dart';
 import 'session/session_launch_readiness.dart';
 import 'connect/connect_shell_result.dart';
 import 'connect/member_connect_stage.dart';
@@ -62,6 +63,7 @@ class SessionLaunchService
   SessionLaunchService(
     this._h, {
     required HomeStorage storage,
+    this.packageRuntimeOwner,
     this.onSessionTabOpened,
     LaunchGenerationStore? generations,
     this.acpRuntimeFactory,
@@ -78,6 +80,7 @@ class SessionLaunchService
 
   final SessionLaunchHost _h;
   final HomeStorage _storage;
+  final PackageAcpRuntimeOwner? packageRuntimeOwner;
   final LaunchGenerationStore _generations;
 
   /// Domain → bar handshake for newly staged session tabs (wired by the app
@@ -124,6 +127,7 @@ class SessionLaunchService
     storage: _storage,
     workspaceById: workspaceById,
     launchWorkTarget: _launchWorkTarget,
+    packageRuntimeOwner: packageRuntimeOwner,
     runtimeFactory: acpRuntimeFactory,
     preparePersonalContribution: prepareAcpContribution,
     prepareTeamConnect: prepareAcpTeamConnect,
@@ -748,6 +752,7 @@ class SessionLaunchService
     if (!transportMismatch && !cliMismatch) return;
     existing.disconnect();
     tab.memberShells.remove(shellKey);
+    unawaited(tab.closeMemberTuiRuntime(shellKey));
     if (sessionId != null) {
       _h.clearAgentStatusSeat(sessionId: sessionId, memberId: shellKey);
     }
@@ -913,6 +918,7 @@ class SessionLaunchService
     final memberId = tab.selectedMemberId;
     tab.membersPendingConnect.remove(memberId);
     tab.memberShells[memberId]?.disconnect();
+    unawaited(tab.closeMemberTuiRuntime(memberId));
     unawaited(tab.closeMemberRemotePlane(memberId));
     _h.clearAgentStatusSeat(sessionId: tab.sessionId, memberId: memberId);
     _h.clearLaunchError(tab.sessionId);
@@ -931,6 +937,7 @@ class SessionLaunchService
     if (tab == null) return;
     tab.membersPendingConnect.remove(mid);
     tab.memberShells[mid]?.disconnect();
+    unawaited(tab.closeMemberTuiRuntime(mid));
     unawaited(tab.closeMemberRemotePlane(mid));
     _h.clearAgentStatusSeat(sessionId: tab.sessionId, memberId: mid);
     _h.clearLaunchError(tab.sessionId);
@@ -954,6 +961,7 @@ class SessionLaunchService
     tab.membersPendingConnect.remove(mid);
     shell.disconnect();
     tab.memberShells.remove(mid);
+    unawaited(tab.closeMemberTuiRuntime(mid));
     tab.reclaimedMemberIds.add(mid);
     unawaited(tab.closeMemberRemotePlane(mid));
     _h.clearAgentStatusSeat(sessionId: tab.sessionId, memberId: mid);

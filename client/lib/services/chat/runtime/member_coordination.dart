@@ -2,7 +2,7 @@ import '../../../models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/member_presence.dart';
 import '../../cli/preset_resolver.dart';
-import '../../cli/registry/cli_tool_registry.dart';
+import '../../cli/registry/agent_ports/app_agent_registry.dart';
 import '../team_bus/team_bus.dart';
 import '../../terminal/terminal_session.dart';
 import 'member_coordination_scope.dart';
@@ -45,7 +45,7 @@ sealed class MemberCoordination {
     bool claudeRosterWorking = false,
     bool usesClaudeRoster = false,
     bool usesShellActivity = false,
-    CliToolRegistry? cliToolRegistry,
+    AppAgentRegistry? cliToolRegistry,
   }) {
     final personal =
         isPersonalSession ??
@@ -66,8 +66,10 @@ sealed class MemberCoordination {
       session: session,
       claudeRosterWorking: claudeRosterWorking,
     );
-    final registry = cliToolRegistry ?? CliToolRegistry.builtIn();
-    final presenceCap = registry.capability<TeamBehaviorCapability>(team.cli);
+    final registry = cliToolRegistry ?? AppAgentRegistry.instance;
+    final presenceCap = registry.executionCapability<TeamBehaviorCapability>(
+      team.cli,
+    );
     final kind = _kindFor(
       isPersonalSession: personal,
       teamMode: teamMode,
@@ -232,8 +234,8 @@ final class MixedMemberCoordination extends MemberCoordination {
       member: member,
       globalPresets: scope.globalPresets,
     );
-    final canWait = CliToolRegistry.builtIn()
-        .capability<TeamBehaviorCapability>(launchCli)
+    final canWait = AppAgentRegistry.instance
+        .executionCapability<TeamBehaviorCapability>(launchCli)
         ?.longBlockingWaitForMessage;
     if (member.effectiveForceWaitBeforeStop(scope.team, cliDefault: canWait) &&
         !b.isWaitingForMessage(member.id)) {

@@ -168,7 +168,7 @@ final _launchPlan = LaunchPlan(
 
 final _binding = SeatBinding(
   agentId: _launchPlan.intent.agentId,
-  environment: const EnvironmentRevision(planeId: 'home', revision: 1),
+  environment: const EnvironmentRevision(planeId: 'home', revision: 1, rootIdentity: '/test-home'),
   workTarget: _workTarget,
   protocol: AgentProtocol.headless,
   transport: ExecutionTransport.localPipe,

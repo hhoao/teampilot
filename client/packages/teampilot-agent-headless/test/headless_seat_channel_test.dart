@@ -51,6 +51,26 @@ void main() {
     },
   );
 
+  test('argv prompt delivery closes stdin without writing it', () async {
+    final byteChannel = HeadlessByteChannel();
+    final seat = HeadlessSeatChannel(
+      byteChannel: byteChannel,
+      decoder: const RawHeadlessOutputDecoder(),
+      config: const HeadlessProtocolConfig(promptViaStdin: false),
+    );
+    final signals = _watch(seat);
+
+    final receipt = await seat.submit(_submission('already-in-argv'));
+
+    expect(receipt.status, SeatSubmissionStatus.submitted);
+    expect(byteChannel.written, isEmpty);
+    expect(byteChannel.closeInputCalls, 1);
+    byteChannel.emitStdout(utf8.encode('answer\n'));
+    await byteChannel.finish(0);
+    await _waitFor(() => signals.last is SeatClosedSignal);
+    expect(signals.whereType<TurnCompletedSignal>(), hasLength(1));
+  });
+
   test('successful finalization waits for stdin half-close', () async {
     final byteChannel = HeadlessByteChannel()
       ..closeInputGate = Completer<void>();

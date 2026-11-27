@@ -13,6 +13,8 @@ dependencies:
     path: ../../ai_message_core
   teampilot_agent_api:
     path: ../../teampilot-agent-api
+  teampilot_agent_kernel:
+    path: ../../teampilot-agent-kernel
   teampilot_common:
     path: ../../teampilot-common
 

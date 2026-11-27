@@ -50,6 +50,10 @@ final class TerminalLaunchController {
   TerminalTransport? _transport;
   TerminalObservationBus? _observation;
   final _recentOutput = TerminalOutputBuffer();
+  final _packageOutput = StreamController<Uint8List>.broadcast(sync: true);
+  final _processExitCodes = StreamController<int>.broadcast(sync: true);
+  final _processErrors = StreamController<Object>.broadcast(sync: true);
+  var _engineFeedEnabled = true;
   var _phase = TerminalLaunchPhase.idle;
   var _startFailed = false;
   var _spawnRequested = false;
@@ -72,6 +76,14 @@ final class TerminalLaunchController {
   void Function()? onConfirmedRunning;
 
   bool get isDisposed => _disposed;
+
+  Stream<Uint8List> get packageOutput => _packageOutput.stream;
+  Stream<int> get processExitCodes => _processExitCodes.stream;
+  Stream<Object> get processErrors => _processErrors.stream;
+
+  void setEngineFeedEnabled(bool enabled) {
+    _engineFeedEnabled = enabled;
+  }
 
   /// Local PTY pid from the active transport, if any.
   int? get pid => _transport?.pid;
@@ -176,7 +188,7 @@ final class TerminalLaunchController {
     if (data.isEmpty) return;
     _recentOutput.add(utf8.decode(data, allowMalformed: true));
     _observation?.dispatchOutput(data);
-    engine.feed(data);
+    if (_engineFeedEnabled) engine.feed(data);
     _observation?.notifyPainted();
   }
 
@@ -195,6 +207,9 @@ final class TerminalLaunchController {
   void dispose() {
     markDisposed();
     disconnect();
+    unawaited(_packageOutput.close());
+    unawaited(_processExitCodes.close());
+    unawaited(_processErrors.close());
   }
 
   void _flushPendingPtyResize() {
@@ -312,6 +327,7 @@ final class TerminalLaunchController {
 
       _outputSubscription = transport.output.listen((Uint8List data) {
         if (data.isEmpty) return;
+        _packageOutput.add(data);
         feedPtyBytes(data);
       });
 
@@ -341,6 +357,7 @@ final class TerminalLaunchController {
 
       void handleExit(int code) {
         if (!isCurrentTransport()) return;
+        _processExitCodes.add(code);
         if (_starting && !_startFailed) {
           if (_observation != null) {
             _observation!.notifyProcessExited(code);
@@ -381,6 +398,7 @@ final class TerminalLaunchController {
 
       void handleTransportError(Object error, StackTrace stackTrace) {
         if (!isCurrentTransport()) return;
+        _processErrors.add(error);
         final message = 'SSH terminal transport failed: $error';
         if (_starting && !_startFailed) {
           _handleStartFailure(message);
@@ -438,6 +456,7 @@ final class TerminalLaunchController {
   }) {
     if (_startFailed) return;
     _startFailed = true;
+    _processErrors.add(StateError(message));
     _phase = TerminalLaunchPhase.failed;
     _observation?.setPhase(TerminalLaunchPhase.failed);
     _spawnRequested = false;

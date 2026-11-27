@@ -1,4 +1,5 @@
 export 'src/claude_agent_definition.dart';
+export 'src/claude_agent_descriptor.dart';
 export 'src/native_commands.dart';
 export 'src/roster_activity_capability.dart';
 export 'src/terminal_behavior.dart';
@@ -7,6 +8,7 @@ export 'src/session_usage.dart';
 export 'src/hook_support.dart';
 export 'src/ai_history_capability.dart';
 export 'src/acp.dart';
+export 'src/execution_host_services.dart';
 export 'src/acp_background_transcript.dart';
 export 'src/team_behavior.dart';
 export 'src/prompt.dart';

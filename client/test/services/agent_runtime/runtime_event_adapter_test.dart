@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
 import 'package:teampilot_common/teampilot_common.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/resource/providers/runtime_event_hook_contribution_provider.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
@@ -11,7 +10,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 void main() {
   setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
 
-  final registry = CliToolRegistry.builtIn();
+  final registry = AppAgentRegistry.instance;
   const seat = RuntimeSeatKey(sessionId: 'session-1', memberId: 'member-1');
   final now = DateTime.utc(2026, 8, 25, 12);
 
@@ -42,7 +41,7 @@ void main() {
     for (final testCase in cases) {
       test('${testCase.cli.value} normalizes its native prompt event', () {
         final event = registry
-            .capability<RuntimeEventCapability>(testCase.cli)!
+            .executionCapability<RuntimeEventCapability>(testCase.cli)!
             .normalizeRuntimeEvent(testCase.raw, seat, now);
 
         expect(event!.kind, RuntimeEventKind.promptSubmitted);

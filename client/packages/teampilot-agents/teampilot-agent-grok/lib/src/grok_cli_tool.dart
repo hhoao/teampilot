@@ -8,6 +8,7 @@ import 'capabilities/executable.dart';
 import 'capabilities/plugin.dart';
 import 'capabilities/session.dart';
 import 'capabilities/workspace_base_info.dart';
+import 'capabilities/headless.dart';
 import 'hook_writer.dart';
 import 'mcp.dart';
 import 'native_commands.dart';
@@ -39,6 +40,7 @@ final class GrokCliTool implements CliToolDefinition {
     this.hookWriter = const GrokHookWriter(),
     this.workspaceBaseInfo = const GrokWorkspaceBaseInfo(),
     this.launchSecurity = const AcpAskFullAccessCliLaunchSecurityCapability(),
+    this.headless = const GrokHeadlessCapability(),
     GrokAcpCapability? acp,
     this.transport = const CliTransportCapability(
       supported: {CliTransport.acp},
@@ -62,6 +64,7 @@ final class GrokCliTool implements CliToolDefinition {
   final HookCapability hookWriter;
   final WorkspaceBaseInfoCapability workspaceBaseInfo;
   final CliLaunchSecurityCapability launchSecurity;
+  final HeadlessCapability headless;
   final AcpCapability acp;
   final CliTransportCapability transport;
 
@@ -90,6 +93,7 @@ final class GrokCliTool implements CliToolDefinition {
     hookWriter,
     workspaceBaseInfo,
     launchSecurity,
+    headless,
     acp,
     const GrokAcpNoPtyFallback(),
     const GrokAcpUsageLog(),

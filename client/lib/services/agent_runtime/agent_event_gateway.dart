@@ -9,7 +9,7 @@ import '../../utils/logging/logger.dart';
 import '../../cubits/agent_attention_cubit.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../cli/registry/cli_tool_registry.dart';
+import '../cli/registry/agent_ports/app_agent_registry.dart';
 import 'runtime_event_journal.dart';
 import 'runtime_event_projection.dart';
 import 'seat_event_stream.dart';
@@ -29,9 +29,9 @@ final class AgentEventGateway {
     required this.resolveCli,
     Iterable<RuntimeEventProjection> projections = const [],
     Iterable<RuntimeEventHookResponderProjection> responders = const [],
-    CliToolRegistry? registry,
+    AppAgentRegistry? registry,
     DateTime Function()? clock,
-  }) : registry = registry ?? CliToolRegistry.builtIn(),
+  }) : registry = registry ?? AppAgentRegistry.instance,
        _clock = clock ?? DateTime.now,
        _projections = List<RuntimeEventProjection>.unmodifiable(projections),
        _responders = List<RuntimeEventHookResponderProjection>.unmodifiable(
@@ -48,10 +48,10 @@ final class AgentEventGateway {
     ExitPlanModeHookGate? exitPlanModeHookGate,
     ExitPlanPermissionRequestGate? exitPlanPermissionRequestGate,
     GeneralPermissionRequestGate? generalPermissionGate,
-    CliToolRegistry? registry,
+    AppAgentRegistry? registry,
     DateTime Function()? clock,
   }) {
-    final effectiveRegistry = registry ?? CliToolRegistry.builtIn();
+    final effectiveRegistry = registry ?? AppAgentRegistry.instance;
     final questionProjection = askUserHookGate == null
         ? null
         : AskUserQuestionRuntimeEventProjection(
@@ -100,7 +100,7 @@ final class AgentEventGateway {
   final RuntimeEventJournal journal;
   final SeatEventStream stream;
   final AgentId? Function(String sessionId, String memberId) resolveCli;
-  final CliToolRegistry registry;
+  final AppAgentRegistry registry;
   final DateTime Function() _clock;
   final List<RuntimeEventProjection> _projections;
   final List<RuntimeEventHookResponderProjection> _responders;
@@ -135,10 +135,12 @@ final class AgentEventGateway {
     }
 
     final runtimeDraft = registry
-        .capability<RuntimeEventCapability>(cli)
+        .executionCapability<RuntimeEventCapability>(cli)
         ?.normalizeRuntimeEvent(body, seat, _clock());
     final hasStatus =
-        registry.capability<ChatInteractionCapability>(cli)?.normalize(body) !=
+        registry
+            .executionCapability<ChatInteractionCapability>(cli)
+            ?.normalize(body) !=
         null;
     final draft = runtimeDraft == null
         ? (hasStatus

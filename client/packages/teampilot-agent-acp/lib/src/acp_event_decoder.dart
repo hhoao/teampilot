@@ -18,7 +18,8 @@ List<SeatContentEvent> decodeAcpSessionUpdate(
   final update = notification.update;
   final payload = switch (update) {
     acpd.AgentMessageChunk(:final chunk) => _textDelta(chunk.content),
-    acpd.AgentThoughtChunk(:final chunk) => _textDelta(chunk.content),
+    acpd.UserMessageChunk(:final chunk) => _userTextDelta(chunk.content),
+    acpd.AgentThoughtChunk(:final chunk) => _reasoningDelta(chunk.content),
     acpd.ToolCallUpdateSession(:final toolCall) => ToolStarted(
       _startedTool(toolCall),
     ),
@@ -26,19 +27,47 @@ List<SeatContentEvent> decodeAcpSessionUpdate(
       update,
       previousTool,
     ),
-    acpd.UsageSessionUpdate(:final used, :final cost) => UsageUpdated(
-      UsageSnapshot(
-        totalTokens: used,
-        cost: cost?.amount,
-        currency: cost?.currency,
+    acpd.UsageSessionUpdate(:final used, :final size, :final cost) =>
+      UsageUpdated(
+        UsageSnapshot(
+          totalTokens: used,
+          contextWindowTokens: size,
+          cost: cost?.amount,
+          currency: cost?.currency,
+        ),
       ),
+    acpd.PlanUpdate(:final plan) => PlanUpdated([
+      for (final entry in plan.entries)
+        PlanEntrySnapshot(
+          content: entry.content,
+          priority: switch (entry.priority) {
+            acpd.PlanEntryPriority.high => PlanEntryPriority.high,
+            acpd.PlanEntryPriority.medium => PlanEntryPriority.medium,
+            acpd.PlanEntryPriority.low => PlanEntryPriority.low,
+          },
+          status: switch (entry.status) {
+            acpd.PlanEntryStatus.pending => PlanEntryStatus.pending,
+            acpd.PlanEntryStatus.inProgress => PlanEntryStatus.inProgress,
+            acpd.PlanEntryStatus.completed => PlanEntryStatus.completed,
+          },
+        ),
+    ]),
+    acpd.AvailableCommandsSessionUpdate(:final update) =>
+      AvailableCommandsUpdated([
+        for (final command in update.availableCommands)
+          AvailableCommandSnapshot(
+            name: command.name,
+            description: command.description,
+            inputHint: command.input?.hint,
+          ),
+      ]),
+    acpd.ConfigOptionSessionUpdate(:final configOptions) =>
+      ConfigOptionsUpdated(decodeAcpConfigOptions(configOptions)),
+    acpd.CurrentModeSessionUpdate(:final currentModeId) => CurrentModeUpdated(
+      currentModeId,
     ),
-    acpd.UserMessageChunk() ||
-    acpd.PlanUpdate() ||
-    acpd.AvailableCommandsSessionUpdate() ||
-    acpd.CurrentModeSessionUpdate() ||
-    acpd.ConfigOptionSessionUpdate() ||
-    acpd.SessionInfoSessionUpdate() ||
+    acpd.SessionInfoSessionUpdate(:final title, :final updatedAt) =>
+      SessionInfoUpdated(title: title, updatedAt: updatedAt),
     _ => null,
   };
   if (payload == null) return const [];
@@ -59,6 +88,78 @@ TextDelta? _textDelta(acpd.ContentBlock content) {
   final text = _contentText(content);
   return text == null ? null : TextDelta(text);
 }
+
+UserTextDelta? _userTextDelta(acpd.ContentBlock content) {
+  final text = _contentText(content);
+  return text == null ? null : UserTextDelta(text);
+}
+
+ReasoningDelta? _reasoningDelta(acpd.ContentBlock content) {
+  final text = _contentText(content);
+  return text == null ? null : ReasoningDelta(text);
+}
+
+/// Maps ACP response or notification config options without duplicating the
+/// session-update mapping used by [decodeAcpSessionUpdate].
+List<ConfigOptionSnapshot> decodeAcpConfigOptions(
+  Iterable<acpd.SessionConfigOption> options,
+) => [for (final option in options) _configOption(option)];
+
+ConfigOptionSnapshot _configOption(acpd.SessionConfigOption option) {
+  return switch (option) {
+    acpd.SessionConfigSelectOptionValue(
+      :final id,
+      :final name,
+      :final currentValue,
+      :final options,
+      :final description,
+      :final category,
+    ) =>
+      ConfigOptionSnapshot(
+        id: id,
+        name: name,
+        type: 'select',
+        currentValue: currentValue,
+        options: _configChoices(options),
+        description: description,
+        category: category?.toJson(),
+      ),
+    acpd.SessionConfigBooleanOption(
+      :final id,
+      :final name,
+      :final currentValue,
+      :final description,
+      :final category,
+    ) =>
+      ConfigOptionSnapshot(
+        id: id,
+        name: name,
+        type: 'boolean',
+        currentBoolean: currentValue,
+        description: description,
+        category: category?.toJson(),
+      ),
+  };
+}
+
+List<ConfigChoiceSnapshot> _configChoices(
+  acpd.SessionConfigSelectOptions options,
+) => switch (options) {
+  acpd.SessionConfigUngroupedOptions(:final options) => [
+    for (final option in options) _configChoice(option),
+  ],
+  acpd.SessionConfigGroupedOptions(:final groups) => [
+    for (final group in groups)
+      for (final option in group.options) _configChoice(option),
+  ],
+};
+
+ConfigChoiceSnapshot _configChoice(acpd.SessionConfigSelectOption option) =>
+    ConfigChoiceSnapshot(
+      value: option.value,
+      name: option.name,
+      description: option.description,
+    );
 
 ToolCallSnapshot _startedTool(acpd.ToolCall call) => ToolCallSnapshot(
   id: call.toolCallId,

@@ -26,10 +26,52 @@ void main() {
     const SessionStarted(nativeSessionId: 'native-1'),
     const SessionEnded(reason: 'completed'),
     const TurnStarted(deliveryId: 'delivery-1', nativeRequestId: 'request-1'),
-    const TurnCompleted(deliveryId: 'delivery-1'),
+    const TurnCompleted(deliveryId: 'delivery-1', stopReason: 'max_tokens'),
+    const ClientNotification(
+      method: 'cursor/update_todos',
+      params: {
+        'todos': [
+          {'id': '1', 'content': 'Ship', 'status': 'pending'},
+        ],
+        'merge': true,
+      },
+    ),
     const TurnFailed(deliveryId: 'delivery-1', message: 'failed'),
     const TurnCancelled(deliveryId: 'delivery-1'),
     const TextDelta('Hello 世界'),
+    const ReasoningDelta('Thinking'),
+    PlanUpdated(const [
+      PlanEntrySnapshot(
+        content: 'Implement',
+        priority: PlanEntryPriority.high,
+        status: PlanEntryStatus.inProgress,
+      ),
+    ]),
+    AvailableCommandsUpdated(const [
+      AvailableCommandSnapshot(
+        name: 'plan',
+        description: '',
+        inputHint: 'goal',
+      ),
+    ]),
+    ConfigOptionsUpdated(const [
+      ConfigOptionSnapshot(
+        id: 'model',
+        name: 'Model',
+        type: 'select',
+        currentValue: 'sonnet',
+        options: [ConfigChoiceSnapshot(value: 'sonnet', name: 'Sonnet')],
+        category: 'model',
+      ),
+      ConfigOptionSnapshot(
+        id: 'verbose',
+        name: 'Verbose',
+        type: 'boolean',
+        currentBoolean: true,
+      ),
+    ]),
+    const CurrentModeUpdated('code'),
+    const SessionInfoUpdated(title: 'Chat', updatedAt: '2026-11-26T10:30:00Z'),
     const ToolStarted(
       ToolCallSnapshot(
         id: 'tool-1',
@@ -93,6 +135,7 @@ void main() {
         cacheReadTokens: 2,
         cacheWriteTokens: 1,
         totalTokens: 17,
+        contextWindowTokens: 200000,
         cost: 0.25,
         currency: 'USD',
       ),
@@ -104,7 +147,7 @@ void main() {
   ];
 
   test('every AgentEvent variant round-trips as draft and envelope', () {
-    expect(events, hasLength(18));
+    expect(events, hasLength(25));
     for (final event in events) {
       final draft = _draft(event, occurredAt: occurredAt);
       final draftJson = _jsonRoundTrip(codec.encodeDraft(draft));
@@ -347,13 +390,20 @@ void main() {
     expect(decoded.usage.currency, isNull);
 
     final zero = UsageUpdated(
-      UsageSnapshot(inputTokens: 0, outputTokens: 0, totalTokens: 0, cost: 0),
+      UsageSnapshot(
+        inputTokens: 0,
+        outputTokens: 0,
+        totalTokens: 0,
+        contextWindowTokens: 0,
+        cost: 0,
+      ),
     );
     final zeroUsage =
         codec.decodeDraft(codec.encodeDraft(_draft(zero))).payload
             as UsageUpdated;
     expect(zeroUsage.usage.inputTokens, 0);
     expect(zeroUsage.usage.totalTokens, 0);
+    expect(zeroUsage.usage.contextWindowTokens, 0);
     expect(zeroUsage.usage.cost, 0);
     expect(zeroUsage.usage.cacheReadTokens, isNull);
     expect(() => UsageSnapshot(inputTokens: -1), throwsArgumentError);
@@ -473,6 +523,7 @@ void main() {
             'cacheReadTokens': null,
             'cacheWriteTokens': null,
             'totalTokens': null,
+            'contextWindowTokens': null,
             'cost': null,
             'currency': null,
           },

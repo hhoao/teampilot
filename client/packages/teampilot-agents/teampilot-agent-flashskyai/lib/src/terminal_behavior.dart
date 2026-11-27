@@ -1,6 +1,7 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
-final class FlashskyaiTerminalBehavior implements TerminalBehaviorCapability {
+final class FlashskyaiTerminalBehavior
+    implements TerminalBehaviorCapability, PackageTuiExecutionCapability {
   const FlashskyaiTerminalBehavior();
   @override
   bool get supportsTurnInterrupt => true;

@@ -91,6 +91,8 @@ PromptDeliveryState reduceDelivery(
   return switch ((state, event)) {
     (PromptDeliveryState.queued, DeliverySubmitted()) =>
       PromptDeliveryState.submitted,
+    (PromptDeliveryState.queued, DeliveryAcknowledged()) =>
+      PromptDeliveryState.acknowledged,
     (PromptDeliveryState.submitted, DeliveryAcknowledged()) =>
       PromptDeliveryState.acknowledged,
     (PromptDeliveryState.queued, DeliveryRunning()) ||

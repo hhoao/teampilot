@@ -24,6 +24,56 @@ void main() {
     await b.dispose();
   });
 
+  test('runtime construction rejects missing required host ports', () {
+    expect(
+      () => _runtime('missing-port', services: const _MissingServices()),
+      throwsA(isA<AgentConfigurationException>()),
+    );
+  });
+
+  test('rejects seats bound to another environment revision', () async {
+    final runtime = _runtime('isolated');
+    addTearDown(runtime.dispose);
+    final otherEnvironment = SeatBinding(
+      agentId: _binding.agentId,
+      environment: const EnvironmentRevision(
+        planeId: 'home',
+        revision: 2,
+        rootIdentity: '/test-home',
+      ),
+      workTarget: _binding.workTarget,
+      protocol: _binding.protocol,
+      transport: _binding.transport,
+      launchPlanDigest: _binding.launchPlanDigest,
+      securityPolicy: _binding.securityPolicy,
+      launchSnapshot: _binding.launchSnapshot,
+    );
+
+    expect(() => runtime.createSeat(otherEnvironment, _seat), throwsStateError);
+    expect(runtime.seat(_seat), isNull);
+  });
+
+  test('rejects seats bound to another storage root at the same revision', () {
+    final runtime = _runtime('root-isolated');
+    addTearDown(runtime.dispose);
+    final otherRoot = SeatBinding(
+      agentId: _binding.agentId,
+      environment: const EnvironmentRevision(
+        planeId: 'home',
+        revision: 1,
+        rootIdentity: '/other-home',
+      ),
+      workTarget: _binding.workTarget,
+      protocol: _binding.protocol,
+      transport: _binding.transport,
+      launchPlanDigest: _binding.launchPlanDigest,
+      securityPolicy: _binding.securityPolicy,
+      launchSnapshot: _binding.launchSnapshot,
+    );
+
+    expect(() => runtime.createSeat(otherRoot, _seat), throwsStateError);
+  });
+
   test('owns event wiring and drains final events before disposal', () async {
     final journal = MemoryEventJournal();
     final publisher = BroadcastEventPublisher();
@@ -238,7 +288,11 @@ final _launchPlan = LaunchPlan(
 
 final _binding = SeatBinding(
   agentId: _launchPlan.intent.agentId,
-  environment: const EnvironmentRevision(planeId: 'home', revision: 1),
+  environment: const EnvironmentRevision(
+    planeId: 'home',
+    revision: 1,
+    rootIdentity: '/test-home',
+  ),
   workTarget: _workTarget,
   protocol: AgentProtocol.acp,
   transport: ExecutionTransport.localPipe,
@@ -260,11 +314,13 @@ AgentRuntime _runtime(
   List<RuntimeProjection> projections = const [],
   SeatConnector? connector,
   HistoryReader? historyReader,
+  AgentHostServices? services,
 }) {
   final idGenerator = _IdGenerator();
   return AgentRuntime(
     registry: _registry(id),
-    services: _FakeServices(),
+    services: services ?? _FakeServices(),
+    environment: _binding.environment,
     connector: connector ?? _FakeConnector(),
     recovery: _FakeRecovery(),
     logger: _FakeLogger(),
@@ -285,7 +341,11 @@ AgentRegistry _registry(String id) {
     [descriptor, _FakeDescriptor(const AgentId('fake'))],
     context: AgentBuildContext(
       services: _FakeServices(),
-      environment: const EnvironmentRevision(planeId: 'home', revision: 1),
+      environment: const EnvironmentRevision(
+        planeId: 'home',
+        revision: 1,
+        rootIdentity: '/test-home',
+      ),
     ),
   );
 }
@@ -302,7 +362,17 @@ final class _HistoryReader implements HistoryReader {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
-final class _FakeServices implements AgentHostServices {}
+final class _FakeServices implements AgentHostServices {
+  @override
+  bool supports(Type port) => port == _FakeServices;
+}
+
+final class _MissingServices implements AgentHostServices {
+  const _MissingServices();
+
+  @override
+  bool supports(Type port) => false;
+}
 
 final class _FakeDescriptor implements AgentDescriptor {
   _FakeDescriptor(this.id);

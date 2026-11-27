@@ -21,6 +21,10 @@ abstract interface class AcpNoPtyFallbackCapability
 /// ACP usage JSONL sink. Call sites read this instead of comparing CLI ids.
 abstract interface class AcpUsageLogCapability implements AgentCapability {}
 
+/// Marks ACP execution that is composed through the package seat runtime.
+abstract interface class PackageAcpExecutionCapability
+    implements AgentCapability {}
+
 abstract interface class AcpCapability implements AgentCapability {
   /// Maximum time allowed for the ACP startup handshake.
   Duration get startupTimeout => const Duration(seconds: 30);

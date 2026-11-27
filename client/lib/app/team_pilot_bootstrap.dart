@@ -182,6 +182,7 @@ class _TeamPilotBootstrapState extends State<TeamPilotBootstrap> {
         await shell.homeConnectionCubit.close();
         await _teardownConnect(shell);
         await shell.managedProviderControlPlane.close();
+        await shell.packageAgentRuntimeOwner.close();
         shell.cursorUsageApiClient.close();
         return;
       }
@@ -198,6 +199,7 @@ class _TeamPilotBootstrapState extends State<TeamPilotBootstrap> {
         await shell.homeConnectionCubit.close();
         await _teardownConnect(shell);
         await shell.managedProviderControlPlane.close();
+        await shell.packageAgentRuntimeOwner.close();
         shell.cursorUsageApiClient.close();
         return;
       }
@@ -230,6 +232,7 @@ class _TeamPilotBootstrapState extends State<TeamPilotBootstrap> {
     } on Object catch (error, stackTrace) {
       await _teardownConnect(builtShell);
       await builtShell?.managedProviderControlPlane.close();
+      await builtShell?.packageAgentRuntimeOwner.close();
       await builtShell?.homeConnectionCubit.close();
       // The failed shell is discarded: stop its catalog mutation bus before a
       // bootstrap retry constructs a new one, so the app-lifetime dispatcher

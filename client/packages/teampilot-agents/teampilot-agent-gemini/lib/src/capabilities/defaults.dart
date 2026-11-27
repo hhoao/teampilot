@@ -89,7 +89,8 @@ final class GeminiChatInteraction
 
 /// Gemini CLI is an Ink full-screen TUI like Claude Code; conservative
 /// defaults until grid automation is tuned against real output.
-final class GeminiTerminalBehavior implements TerminalBehaviorCapability {
+final class GeminiTerminalBehavior
+    implements TerminalBehaviorCapability, PackageTuiExecutionCapability {
   const GeminiTerminalBehavior();
 
   @override

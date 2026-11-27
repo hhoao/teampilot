@@ -56,7 +56,8 @@ final class GeminiAcpTranslator extends AcpAgentTranslator {
 /// `contributeLaunch`), an injected `GEMINI_API_KEY` when
 /// [credentialSource] yields one, and `SURFACE=teampilot` for upstream
 /// telemetry attribution.
-final class GeminiAcpCapability implements AcpCapability {
+final class GeminiAcpCapability
+    implements AcpCapability, PackageAcpExecutionCapability {
   const GeminiAcpCapability({AcpCredentialSource? credentialSource})
     : _credentialSource = credentialSource;
 

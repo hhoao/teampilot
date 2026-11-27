@@ -1,6 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../cli/registry/cli_tool_registry.dart';
+import '../../../cli/registry/agent_ports/app_agent_registry.dart';
 
 /// What ACP can do for one CLI on one target, ignoring user preference.
 enum AcpAvailability {
@@ -19,7 +19,7 @@ typedef MemberAcpSeed = bool Function(AgentIdentityRef cli);
 
 /// Capability-only check used by `AppSession` construction fallbacks.
 bool acpForcedByCli(AgentIdentityRef? cli) =>
-    CliToolRegistry.builtIn().launchesAcpOnly(cli);
+    AppAgentRegistry.instance.launchesAcpOnly(cli);
 
 /// Whether ACP can run for [cli] on [targetId], ignoring user preference.
 AcpAvailability acpAvailabilityFor({
@@ -27,8 +27,8 @@ AcpAvailability acpAvailabilityFor({
   required String targetId,
 }) {
   if (cli == null) return AcpAvailability.unsupported;
-  final registry = CliToolRegistry.builtIn();
-  if (registry.capability<AcpCapability>(cli) == null) {
+  final registry = AppAgentRegistry.instance;
+  if (registry.executionCapability<AcpCapability>(cli) == null) {
     return AcpAvailability.unsupported;
   }
   final kind = runtimeKindOfId(targetId);
@@ -36,10 +36,9 @@ AcpAvailability acpAvailabilityFor({
     return AcpAvailability.unsupported;
   }
   if (registry.launchesAcpOnly(cli)) return AcpAvailability.forced;
-  final canChoose =
-      registry.capability<CliTransportCapability>(cli)?.canChooseTransport ??
-      false;
-  return canChoose ? AcpAvailability.optional : AcpAvailability.unsupported;
+  return registry.canChooseTransport(cli)
+      ? AcpAvailability.optional
+      : AcpAvailability.unsupported;
 }
 
 /// Final ACP flag for one personal session or team seat.

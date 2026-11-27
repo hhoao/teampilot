@@ -24,7 +24,7 @@ SeatBinding _binding({AgentId agentId = const AgentId('fake')}) {
   final plan = _plan(agentId: agentId);
   return SeatBinding(
     agentId: agentId,
-    environment: const EnvironmentRevision(planeId: 'home', revision: 1),
+    environment: const EnvironmentRevision(planeId: 'home', revision: 1, rootIdentity: '/test-home'),
     workTarget: plan.intent.target,
     protocol: AgentProtocol.acp,
     transport: ExecutionTransport.localPipe,

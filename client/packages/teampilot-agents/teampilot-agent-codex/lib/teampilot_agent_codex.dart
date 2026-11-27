@@ -1,4 +1,5 @@
 export 'src/codex_agent_definition.dart';
+export 'src/codex_agent_descriptor.dart';
 export 'src/terminal_behavior.dart';
 export 'src/native_commands.dart';
 export 'src/team_behavior.dart';
@@ -6,6 +7,7 @@ export 'src/chat_interaction.dart';
 export 'src/root_rollout.dart';
 export 'src/session_usage.dart';
 export 'src/acp.dart';
+export 'src/execution_host_services.dart';
 export 'src/hook_writer.dart';
 export 'src/hook_support.dart';
 export 'src/codex_http_hook_script.dart';

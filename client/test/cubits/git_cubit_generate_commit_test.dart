@@ -63,11 +63,14 @@ HeadlessAiService _headless({
     resolveExecutable: (name) async => failResolve ? null : name,
     tempDirFactory: () async => Directory.systemTemp.createTempSync('gc_'),
     resolveProvisionCapability: (_) => null,
-    run:
-        (exe, args, {environment, workingDirectory, timeout, stdinData}) async {
-          onRun();
-          return ProcessResult(0, 0, '```\nfeat: generated\n```', '');
-        },
+    runRuntime: (execution, {required onLine}) async {
+      onRun();
+      return (
+        text: '```\nfeat: generated\n```',
+        rawStdout: '```\nfeat: generated\n```',
+        exitCode: 0,
+      );
+    },
     storage: fakeHomeStorage(),
   );
 }

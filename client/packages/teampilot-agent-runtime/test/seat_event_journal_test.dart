@@ -412,7 +412,7 @@ contracts.SeatInteraction _interaction(
 
 SeatBinding _binding(AgentProtocol protocol) => SeatBinding(
   agentId: const AgentId('fake'),
-  environment: const EnvironmentRevision(planeId: 'home', revision: 1),
+  environment: const EnvironmentRevision(planeId: 'home', revision: 1, rootIdentity: '/test-home'),
   workTarget: WorkTargetRef(
     id: 'local',
     kind: WorkTargetKind.local,

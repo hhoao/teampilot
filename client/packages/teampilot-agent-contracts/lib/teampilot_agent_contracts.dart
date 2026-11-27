@@ -1,10 +1,13 @@
 export 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
     show
         AgentCapability,
+        AgentHostServices,
         AgentId,
         AgentProtocol,
         EnvironmentRevision,
-        ExecutionTransport;
+        ExecutionTransport,
+        OptionalPort,
+        OptionalPortStatus;
 export 'package:teampilot_common/teampilot_common.dart'
     show LaunchSecurityPolicy;
 
@@ -20,6 +23,7 @@ export 'src/events/event_envelope.dart';
 export 'src/events/event_ports.dart';
 export 'src/events/seat_content_event.dart';
 export 'src/history/history_contracts.dart';
+export 'src/host_service_ports.dart';
 export 'src/launch_intent.dart';
 export 'src/launch_plan.dart';
 export 'src/launch_plan_resolver.dart';

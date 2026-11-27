@@ -119,7 +119,9 @@ final class HeadlessSeatChannel implements SeatChannel {
     _accepted = false;
     _startTimeout();
     try {
-      _byteChannel.write(utf8.encode(submission.text));
+      if (_config.promptViaStdin) {
+        _byteChannel.write(utf8.encode(submission.text));
+      }
       await _byteChannel.closeInput();
     } on Object catch (error) {
       await _close(

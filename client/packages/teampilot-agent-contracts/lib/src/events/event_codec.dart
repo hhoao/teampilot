@@ -144,9 +144,10 @@ final class AgentEventCodec {
       'deliveryId': deliveryId,
       if (nativeRequestId != null) 'nativeRequestId': nativeRequestId,
     },
-    TurnCompleted(:final deliveryId) => {
+    TurnCompleted(:final deliveryId, :final stopReason) => {
       'type': 'turnCompleted',
       'deliveryId': deliveryId,
+      if (stopReason != null) 'stopReason': stopReason,
     },
     TurnFailed(:final deliveryId, :final message) => {
       'type': 'turnFailed',
@@ -158,6 +159,38 @@ final class AgentEventCodec {
       'deliveryId': deliveryId,
     },
     TextDelta(:final text) => {'type': 'textDelta', 'text': text},
+    UserTextDelta(:final text) => {'type': 'userTextDelta', 'text': text},
+    OutOfTurnRunEnded(:final reason) => {
+      'type': 'outOfTurnRunEnded',
+      if (reason != null) 'reason': reason,
+    },
+    ClientNotification(:final method, :final params) => {
+      'type': 'clientNotification',
+      'method': method,
+      'params': params,
+    },
+    ReasoningDelta(:final text) => {'type': 'reasoningDelta', 'text': text},
+    PlanUpdated(:final entries) => {
+      'type': 'planUpdated',
+      'entries': [for (final entry in entries) _planEntry(entry)],
+    },
+    AvailableCommandsUpdated(:final commands) => {
+      'type': 'availableCommandsUpdated',
+      'commands': [for (final command in commands) _command(command)],
+    },
+    ConfigOptionsUpdated(:final options) => {
+      'type': 'configOptionsUpdated',
+      'options': [for (final option in options) _configOption(option)],
+    },
+    CurrentModeUpdated(:final modeId) => {
+      'type': 'currentModeUpdated',
+      'modeId': modeId,
+    },
+    SessionInfoUpdated(:final title, :final updatedAt) => {
+      'type': 'sessionInfoUpdated',
+      if (title != null) 'title': title,
+      if (updatedAt != null) 'updatedAt': updatedAt,
+    },
     ToolStarted(:final tool) => {'type': 'toolStarted', 'tool': _tool(tool)},
     ToolUpdated(:final tool) => {'type': 'toolUpdated', 'tool': _tool(tool)},
     ToolCompleted(:final toolCallId, :final result, :final snapshot) => {
@@ -172,6 +205,10 @@ final class AgentEventCodec {
     },
     QuestionRequested(:final interaction) => {
       'type': 'questionRequested',
+      'interaction': _interaction(interaction),
+    },
+    PlanRequested(:final interaction) => {
+      'type': 'planRequested',
       'interaction': _interaction(interaction),
     },
     InteractionResolved(:final interactionId, :final response) => {
@@ -216,8 +253,11 @@ final class AgentEventCodec {
           nativeRequestId: _optionalText(json, 'nativeRequestId'),
         );
       case 'turnCompleted':
-        _eventKeys(json, {'type', 'deliveryId'});
-        return TurnCompleted(deliveryId: _text(json, 'deliveryId'));
+        _eventKeys(json, {'type', 'deliveryId'}, {'stopReason'});
+        return TurnCompleted(
+          deliveryId: _text(json, 'deliveryId'),
+          stopReason: _optionalText(json, 'stopReason'),
+        );
       case 'turnFailed':
         _eventKeys(json, {'type', 'deliveryId', 'message'});
         return TurnFailed(
@@ -230,6 +270,43 @@ final class AgentEventCodec {
       case 'textDelta':
         _eventKeys(json, {'type', 'text'});
         return TextDelta(_text(json, 'text'));
+      case 'userTextDelta':
+        _eventKeys(json, {'type', 'text'});
+        return UserTextDelta(_text(json, 'text'));
+      case 'outOfTurnRunEnded':
+        _eventKeys(json, {'type'}, {'reason'});
+        return OutOfTurnRunEnded(reason: _optionalText(json, 'reason'));
+      case 'clientNotification':
+        _eventKeys(json, {'type', 'method', 'params'});
+        return ClientNotification(
+          method: _text(json, 'method'),
+          params: _object(json['params'], 'ClientNotification.params'),
+        );
+      case 'reasoningDelta':
+        _eventKeys(json, {'type', 'text'});
+        return ReasoningDelta(_text(json, 'text'));
+      case 'planUpdated':
+        _eventKeys(json, {'type', 'entries'});
+        return PlanUpdated(_list(json['entries'], _decodePlanEntry));
+      case 'availableCommandsUpdated':
+        _eventKeys(json, {'type', 'commands'});
+        return AvailableCommandsUpdated(
+          _list(json['commands'], _decodeCommand),
+        );
+      case 'configOptionsUpdated':
+        _eventKeys(json, {'type', 'options'});
+        return ConfigOptionsUpdated(
+          _list(json['options'], _decodeConfigOption),
+        );
+      case 'currentModeUpdated':
+        _eventKeys(json, {'type', 'modeId'});
+        return CurrentModeUpdated(_text(json, 'modeId'));
+      case 'sessionInfoUpdated':
+        _eventKeys(json, {'type'}, {'title', 'updatedAt'});
+        return SessionInfoUpdated(
+          title: _optionalText(json, 'title'),
+          updatedAt: _optionalText(json, 'updatedAt'),
+        );
       case 'toolStarted':
         _eventKeys(json, {'type', 'tool'});
         return ToolStarted(_decodeTool(json['tool']));
@@ -260,6 +337,9 @@ final class AgentEventCodec {
       case 'questionRequested':
         _eventKeys(json, {'type', 'interaction'});
         return QuestionRequested(_decodeInteraction(json['interaction']));
+      case 'planRequested':
+        _eventKeys(json, {'type', 'interaction'});
+        return PlanRequested(_decodeInteraction(json['interaction']));
       case 'interactionResolved':
         _eventKeys(json, {'type', 'interactionId'}, {'response'});
         final interactionId = _text(json, 'interactionId');
@@ -293,6 +373,98 @@ final class AgentEventCodec {
       default:
         throw FormatException('Unknown AgentEvent type: $type');
     }
+  }
+
+  Map<String, Object?> _planEntry(PlanEntrySnapshot entry) => {
+    'content': entry.content,
+    'priority': entry.priority.name,
+    'status': entry.status.name,
+  };
+
+  PlanEntrySnapshot _decodePlanEntry(Object? raw) {
+    final json = _object(raw, 'PlanEntrySnapshot');
+    _expectKeys(json, {'content', 'priority', 'status'});
+    return PlanEntrySnapshot(
+      content: _text(json, 'content'),
+      priority: _enum(PlanEntryPriority.values, json['priority'], 'priority'),
+      status: _enum(PlanEntryStatus.values, json['status'], 'status'),
+    );
+  }
+
+  Map<String, Object?> _command(AvailableCommandSnapshot command) => {
+    'name': command.name,
+    'description': command.description,
+    'inputHint': command.inputHint,
+  };
+
+  AvailableCommandSnapshot _decodeCommand(Object? raw) {
+    final json = _object(raw, 'AvailableCommandSnapshot');
+    _expectKeys(json, {'name', 'description', 'inputHint'});
+    return AvailableCommandSnapshot(
+      name: _text(json, 'name'),
+      description: _text(json, 'description'),
+      inputHint: _optionalText(json, 'inputHint'),
+    );
+  }
+
+  Map<String, Object?> _configOption(ConfigOptionSnapshot option) => {
+    'id': option.id,
+    'name': option.name,
+    'type': option.type,
+    'currentValue': option.currentValue,
+    'currentBoolean': option.currentBoolean,
+    'options': [
+      for (final choice in option.options)
+        {
+          'value': choice.value,
+          'name': choice.name,
+          'description': choice.description,
+        },
+    ],
+    'description': option.description,
+    'category': option.category,
+  };
+
+  ConfigOptionSnapshot _decodeConfigOption(Object? raw) {
+    final json = _object(raw, 'ConfigOptionSnapshot');
+    _expectKeys(json, {
+      'id',
+      'name',
+      'type',
+      'currentValue',
+      'currentBoolean',
+      'options',
+      'description',
+      'category',
+    });
+    final type = _text(json, 'type');
+    if (type != 'select' && type != 'boolean') {
+      throw const FormatException('Unknown config option type');
+    }
+    final currentBoolean = json['currentBoolean'];
+    if (currentBoolean != null && currentBoolean is! bool) {
+      throw const FormatException('Expected nullable boolean');
+    }
+    return ConfigOptionSnapshot(
+      id: _text(json, 'id'),
+      name: _text(json, 'name'),
+      type: type,
+      currentValue: _optionalText(json, 'currentValue'),
+      currentBoolean: currentBoolean as bool?,
+      options: _list(json['options'], _decodeConfigChoice),
+      description: _optionalText(json, 'description'),
+      category: _optionalText(json, 'category'),
+    );
+  }
+
+  ConfigChoiceSnapshot _decodeConfigChoice(Object? raw) {
+    final json = _object(raw, 'ConfigChoiceSnapshot');
+    _expectKeys(json, {'value', 'name', 'description'});
+    return ConfigChoiceSnapshot(
+      value: _text(json, 'value'),
+      name: _text(json, 'name'),
+      description: _optionalText(json, 'description'),
+    );
   }
 
   Map<String, Object?> _tool(ToolCallSnapshot tool) => {
@@ -330,6 +502,7 @@ final class AgentEventCodec {
     'cacheReadTokens': usage.cacheReadTokens,
     'cacheWriteTokens': usage.cacheWriteTokens,
     'totalTokens': usage.totalTokens,
+    'contextWindowTokens': usage.contextWindowTokens,
     'cost': usage.cost,
     'currency': usage.currency,
   };
@@ -342,6 +515,7 @@ final class AgentEventCodec {
       'cacheReadTokens',
       'cacheWriteTokens',
       'totalTokens',
+      'contextWindowTokens',
       'cost',
       'currency',
     });
@@ -351,6 +525,7 @@ final class AgentEventCodec {
       cacheReadTokens: _optionalNonNegativeInt(json, 'cacheReadTokens'),
       cacheWriteTokens: _optionalNonNegativeInt(json, 'cacheWriteTokens'),
       totalTokens: _optionalNonNegativeInt(json, 'totalTokens'),
+      contextWindowTokens: _optionalNonNegativeInt(json, 'contextWindowTokens'),
       cost: _optionalNumber(json, 'cost'),
       currency: _optionalText(json, 'currency'),
     );
@@ -513,7 +688,15 @@ void _eventKeys(
 
 String _text(Map<String, Object?> json, String key) {
   final value = json[key];
-  const mayBeEmpty = {'text', 'message', 'title', 'label'};
+  const mayBeEmpty = {
+    'text',
+    'message',
+    'title',
+    'label',
+    'description',
+    'value',
+    'currentValue',
+  };
   if (value is! String || (!mayBeEmpty.contains(key) && value.isEmpty)) {
     throw FormatException('Expected valid string: $key');
   }

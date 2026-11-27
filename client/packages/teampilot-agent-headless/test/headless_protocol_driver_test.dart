@@ -22,6 +22,22 @@ void main() {
     await seat.close();
   });
 
+  test('driver reports every decoded line through its observer', () async {
+    final channel = HeadlessByteChannel();
+    final lines = <String>[];
+    final driver = HeadlessProtocolDriver(
+      decoderFactory: RawHeadlessOutputDecoder.new,
+      onLine: lines.add,
+    );
+    final seat = await driver.attach(channel, _context(AgentProtocol.headless));
+    await seat.submit(const SeatSubmission(deliveryId: 'd1', text: 'prompt'));
+    channel.emitStdout(utf8.encode('first\n\nsecond\n'));
+    await channel.finish(0);
+    await _waitFor(() => (seat as HeadlessSeatChannel).result != null);
+
+    expect(lines, ['first', '', 'second']);
+  });
+
   test('driver creates an independent decoder for each seat', () async {
     var creations = 0;
     final driver = HeadlessProtocolDriver(
@@ -118,7 +134,11 @@ SeatBinding _binding(AgentProtocol protocol) {
   final plan = _plan(protocol: protocol);
   return SeatBinding(
     agentId: plan.intent.agentId,
-    environment: const EnvironmentRevision(planeId: 'home', revision: 1),
+    environment: const EnvironmentRevision(
+      planeId: 'home',
+      revision: 1,
+      rootIdentity: '/test-home',
+    ),
     workTarget: plan.intent.target,
     protocol: protocol,
     transport: ExecutionTransport.localPipe,

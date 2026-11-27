@@ -1647,6 +1647,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.6.1+1"
+  teampilot_agent_acp:
+    dependency: "direct main"
+    description:
+      path: "packages/teampilot-agent-acp"
+      relative: true
+    source: path
+    version: "0.1.0"
   teampilot_agent_antigravity:
     dependency: transitive
     description:
@@ -1717,8 +1724,15 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  teampilot_agent_headless:
+    dependency: "direct main"
+    description:
+      path: "packages/teampilot-agent-headless"
+      relative: true
+    source: path
+    version: "0.1.0"
   teampilot_agent_kernel:
-    dependency: transitive
+    dependency: "direct main"
     description:
       path: "packages/teampilot-agent-kernel"
       relative: true
@@ -1749,6 +1763,13 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/teampilot-agent-runtime"
+      relative: true
+    source: path
+    version: "0.1.0"
+  teampilot_agent_tui:
+    dependency: "direct main"
+    description:
+      path: "packages/teampilot-agent-tui"
       relative: true
     source: path
     version: "0.1.0"

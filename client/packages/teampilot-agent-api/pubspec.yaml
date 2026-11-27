@@ -18,6 +18,8 @@ dependencies:
   equatable: ^2.0.5
   teampilot_common:
     path: ../teampilot-common
+  teampilot_agent_kernel:
+    path: ../teampilot-agent-kernel
   ai_message_core:
     path: ../ai_message_core
   acpd:

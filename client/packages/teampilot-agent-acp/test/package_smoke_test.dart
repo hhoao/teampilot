@@ -20,6 +20,8 @@ void main() {
     expect(config.authenticateMethodId, 'login');
     expect(config.requestTimeout, const Duration(seconds: 30));
     expect(config.promptTimeout, isNull);
+    expect(config.suppressBootstrapUpdates, isTrue);
+    expect(config.permissionTimeout, const Duration(hours: 24));
   });
 
   test('prompt timeout is opt-in and independent of request timeout', () {

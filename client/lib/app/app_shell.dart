@@ -56,6 +56,8 @@ import '../cubits/chat_cubit.dart';
 import '../cubits/session_usage_cubit.dart';
 import '../services/cursor_usage/cursor_usage_api_client.dart';
 import '../services/agent_runtime/agent_runtime.dart';
+import '../services/agent_runtime/production_agent_runtime.dart';
+import '../services/ai_generation/headless_ai_service.dart';
 import '../services/event/agent_presence_projection.dart';
 import '../services/event/agent_presence_sink.dart';
 import '../services/event/event_transport_controller.dart';
@@ -181,7 +183,6 @@ import '../services/floating_workspace/surfaces/run_floating_surface.dart';
 import '../services/floating_workspace/surfaces/terminal_floating_surface.dart';
 import '../pages/home_workspace/workspace_chrome_commands.dart';
 import '../services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../services/host/host_shell_path_resolver.dart';
 import '../services/provider_usage/managed_provider_secret_store.dart';
 import '../services/provider_usage/managed_provider_usage_adapter.dart';
@@ -204,7 +205,6 @@ import '../services/ssh/ssh_profile_connection_tester.dart';
 import '../services/chat/session/session_lifecycle_service.dart';
 import '../services/plugin/plugin_repo_disk_cache_service.dart';
 import '../services/skill/registry/skill_registry_factory.dart';
-import '../services/storage/runtime_context.dart';
 import '../services/github/github_credentials_store.dart';
 import '../services/ssh/ssh_client_factory.dart';
 import '../services/ssh/ssh_connection_gate.dart';
@@ -253,6 +253,8 @@ class AppShell {
     required this.seatLeaseCubit,
     required this.agentStatusSeatLookup,
     required this.agentRuntime,
+    required this.packageAgentRuntimeOwner,
+    required this.headlessAiService,
     required this.mailboxCubit,
     required this.boardCubit,
     required this.aiHistoryCubit,
@@ -377,6 +379,8 @@ class AppShell {
   final SeatLeaseCubit seatLeaseCubit;
   final AgentStatusSeatLookup agentStatusSeatLookup;
   final AgentRuntime agentRuntime;
+  final ProductionAgentRuntimeOwner packageAgentRuntimeOwner;
+  final HeadlessAiService headlessAiService;
   final MailboxCubit mailboxCubit;
   final BoardCubit boardCubit;
   final AiHistoryCubit aiHistoryCubit;
@@ -528,6 +532,7 @@ class AppShell {
     unawaited(_contentStreamSub?.cancel());
     unawaited(_attentionSub?.cancel());
     unawaited(_attentionInbox?.dispose());
+    unawaited(packageAgentRuntimeOwner.close());
     // The workload catalog owns a HomeStorage.changes subscription; closing it
     // here keeps that subscription tied to the shell lifetime.
     unawaited(sshWorkloadProfileCubit.close());
@@ -972,6 +977,7 @@ Future<AppShell> buildAppShell({
   StreamSubscription<AttentionEvent>? attentionSub;
   AttentionInbox? attentionInbox;
   SessionAuthority? sessionAuthority;
+  ProductionAgentRuntimeOwner? packageAgentRuntimeOwner;
 
   try {
     connectionModeService = ConnectionModeService(
@@ -998,6 +1004,18 @@ Future<AppShell> buildAppShell({
       sessionPreferencesCubit: sessionPreferencesCubit,
       remoteDownloader: remoteDownloader,
       openCredentialLoginUrl: openCredentialLoginUrl,
+    );
+
+    final runtimeOwner = ProductionAgentRuntimeOwner(
+      storage: homeStorage,
+      registry: cliToolRegistry,
+    );
+    packageAgentRuntimeOwner = runtimeOwner;
+    await runtimeOwner.start();
+    final headlessAiService = HeadlessAiService(
+      storage: homeStorage,
+      runtimeOwner: runtimeOwner,
+      registry: cliToolRegistry,
     );
 
     final skillCatalog = wireSkillCatalog(storage: homeStorage);
@@ -1197,6 +1215,7 @@ Future<AppShell> buildAppShell({
       sshClientFactory: sshClientFactory,
       homeTarget: defaultTargetResolver,
       chatCubit: () => chatCubit,
+      headlessAiService: headlessAiService,
     );
     final layoutCubit = workspaces.layoutCubit;
     final floatingWorkspaceCubit = workspaces.floatingWorkspaceCubit;
@@ -1363,6 +1382,7 @@ Future<AppShell> buildAppShell({
       lifecycle: () => sessionLifecycleService,
       runtimeContexts: runtimeContextRegistry,
       cliToolRegistry: cliToolRegistry,
+      packageRuntimeOwner: runtimeOwner,
       sessionPreferences: sessionPreferencesCubit,
       identities: () => identityRepository,
       sshProfiles: () => sshProfileCubit,
@@ -2375,6 +2395,8 @@ Future<AppShell> buildAppShell({
       seatLeaseCubit: seatLeaseCubit,
       agentStatusSeatLookup: agentStatusSeatLookup,
       agentRuntime: agentRuntime,
+      packageAgentRuntimeOwner: packageAgentRuntimeOwner,
+      headlessAiService: headlessAiService,
       mailboxCubit: mailboxCubit,
       boardCubit: boardCubit,
       aiHistoryCubit: aiHistoryCubit,
@@ -2506,6 +2528,7 @@ Future<AppShell> buildAppShell({
     await attentionSub?.cancel();
     await attentionInbox?.dispose();
     await sessionAuthority?.dispose();
+    await packageAgentRuntimeOwner?.close();
     await memberPresenceCubit?.close();
     await catalogRuntime?.bus.close();
     await homeConnectionCubit?.close();

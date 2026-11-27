@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../../models/app_session.dart';
 import '../../../models/member_remote_provision_progress.dart';
 import '../../../cubits/session/acp/acp_chat_runtime_cubit.dart';
+import '../../agent_runtime/production_tui_session_runtime.dart';
 import '../../ssh/ssh_member_session.dart';
 import '../team_bus/mcp/teammate_bus_session_registry.dart';
 import '../team_bus/remote/remote_bus_mount.dart';
@@ -93,6 +94,9 @@ class ChatTab {
 
   final Map<String, TerminalSession> memberShells = {};
 
+  /// Package-owned TUI execution bound to the matching [memberShells] PTY.
+  final Map<String, PackageTuiExecutionRuntime> memberTuiRuntimes = {};
+
   /// Per-member terminal-less ACP chat runtimes (parallel to [memberShells]).
   /// Closed with the tab in [disposeBus].
   final Map<String, AcpChatRuntimeCubit> memberAcpRuntimes = {};
@@ -132,6 +136,10 @@ class ChatTab {
     await memberSshSessions.remove(memberId)?.close();
   }
 
+  Future<void> closeMemberTuiRuntime(String memberId) async {
+    await memberTuiRuntimes.remove(memberId)?.close();
+  }
+
   /// Tears down one member's session-plane SSH connection and bus mount.
   Future<void> closeMemberRemotePlane(String memberId) async {
     await closeMemberRemoteBusMount(memberId);
@@ -150,6 +158,11 @@ class ChatTab {
     busSessionRegistration = null;
     final cubits = memberAcpRuntimes.values.toList();
     memberAcpRuntimes.clear();
+    final tuiRuntimes = memberTuiRuntimes.values.toList();
+    memberTuiRuntimes.clear();
+    for (final runtime in tuiRuntimes) {
+      await runtime.close();
+    }
     for (final cubit in cubits) {
       await cubit.close();
     }

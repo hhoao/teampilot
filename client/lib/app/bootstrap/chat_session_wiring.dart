@@ -9,6 +9,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../repositories/automation_repository.dart';
 import '../../repositories/launch_profile_repository.dart';
 import '../../repositories/session_repository.dart';
+import '../../services/agent_runtime/production_agent_runtime.dart';
 import '../../services/agent_status/agent_status_seat_lookup.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import '../../services/chat/conversation/approvals/ask_user_question_answer_service.dart';
@@ -21,6 +22,7 @@ import '../../services/chat/team_bus/mcp/teammate_bus_mcp_gateway.dart';
 import '../../services/chat/team_bus/remote/remote_bus_binding_resolver.dart';
 import '../../services/chat/team_bus/remote/remote_member_bus_setup.dart';
 import '../../services/cli/registry/cli_tool_registry.dart';
+import '../../services/cli/registry/agent_ports/app_agent_registry.dart';
 import '../../services/install/install_job_registry.dart';
 import '../../services/remote/local_credential_exporter.dart';
 import '../../services/remote/remote_cli_readiness.dart';
@@ -45,6 +47,7 @@ ChatCubit wireChatSession({
   required SessionLifecycleService Function() lifecycle,
   required RuntimeContextRegistry runtimeContexts,
   required CliToolRegistry cliToolRegistry,
+  ProductionAgentRuntimeOwner? packageRuntimeOwner,
   required SessionPreferencesCubit sessionPreferences,
   required LaunchProfileRepository Function() identities,
   required SshProfileCubit Function() sshProfiles,
@@ -83,6 +86,7 @@ ChatCubit wireChatSession({
 
   final chatCubit = ChatCubit(
     storage: homeStorage,
+    packageRuntimeOwner: packageRuntimeOwner,
     promptDeliveries: promptDeliveries,
     teammateBusMcpGateway: teammateBusMcpGateway,
     agentStatusSeatLookup: agentStatusSeatLookup,
@@ -127,7 +131,7 @@ ChatCubit wireChatSession({
     // P3b (#1): connect remote (ssh) mixed-team members back to the in-process
     // bus over a reverse tunnel. Local members resolve to null (unchanged).
     remoteBusSetup: RemoteMemberBusSetup(
-      resolver: RemoteBusBindingResolver(registry: cliToolRegistry),
+      resolver: RemoteBusBindingResolver(registry: AppAgentRegistry.instance),
     ),
     sessionConnect: buildSessionConnectOrchestrator(
       lifecycle: sessionLifecycleService,

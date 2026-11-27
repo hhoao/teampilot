@@ -1,13 +1,16 @@
 import 'dart:io';
 
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 /// Statically enforces the 1B dependency-direction invariants from the
 /// design spec (§1/§5): common stays pure Dart, agent packages never reach
 /// into the app, never import each other, and the container stays pure.
 void main() {
-  final container = Directory('..');
-  final commonLib = Directory('../../teampilot-common/lib');
+  final bundleDir = Directory.current.path.endsWith('teampilot-agents-bundle')
+      ? Directory.current
+      : Directory('packages/teampilot-agents/teampilot-agents-bundle');
+  final container = Directory('${bundleDir.path}/..');
+  final commonLib = Directory('${bundleDir.path}/../../teampilot-common/lib');
 
   List<File> dartFilesUnder(Directory dir) => dir
       .listSync(recursive: true, followLinks: false)
@@ -41,7 +44,7 @@ void main() {
     final dirs = agentDirs();
     expect(dirs, isNotEmpty, reason: 'expected at least one agent package');
     for (final dir in dirs) {
-      final lib = Directory('../$dir/lib');
+      final lib = Directory('${bundleDir.path}/../$dir/lib');
       if (!lib.existsSync()) continue;
       for (final file in dartFilesUnder(lib)) {
         final source = file.readAsStringSync();
@@ -59,7 +62,7 @@ void main() {
         .map((dir) => dir.replaceAll('-', '_'))
         .toSet();
     for (final dir in agentDirs()) {
-      final lib = Directory('../$dir/lib');
+      final lib = Directory('${bundleDir.path}/../$dir/lib');
       if (!lib.existsSync()) continue;
       final self = dir.replaceAll('-', '_');
       for (final file in dartFilesUnder(lib)) {
@@ -81,20 +84,20 @@ void main() {
   test('teampilot-agents container holds only packages (no package files)', () {
     for (final name in const ['pubspec.yaml', 'build.yaml']) {
       expect(
-        File('../$name').existsSync(),
+        File('${bundleDir.path}/../$name').existsSync(),
         isFalse,
         reason: 'container must not contain $name',
       );
     }
     expect(
-      Directory('../lib').existsSync(),
+      Directory('${bundleDir.path}/../lib').existsSync(),
       isFalse,
       reason: 'container must not contain lib/',
     );
   });
 
   test('teampilot-agent-api never imports the app package', () {
-    final apiLib = Directory('../../teampilot-agent-api/lib');
+    final apiLib = Directory('${bundleDir.path}/../../teampilot-agent-api/lib');
     final files = dartFilesUnder(apiLib);
     expect(files, isNotEmpty, reason: 'api/lib must contain dart sources');
     for (final file in files) {
@@ -107,9 +110,8 @@ void main() {
         reason: '${file.path} imports package:teampilot/ (app)',
       );
     }
-    // api must also stay free of any *other* `teampilot_agent_*` package so
-    // the api -> agent direction can never form a cycle. Self-imports through
-    // its own barrel are allowed (the package is not another agent package).
+    // api may depend on the kernel contracts, but never on a concrete agent
+    // package (the api package itself is not another agent package).
     final otherAgentImport = RegExp(
       r"""(?:import|export)\s+['"]package:(teampilot_agent_[^/'"]+)/""",
     );
@@ -117,13 +119,17 @@ void main() {
       final source = file.readAsStringSync();
       final others = otherAgentImport
           .allMatches(source)
-          .where((m) => m.group(1) != 'teampilot_agent_api');
+          .where(
+            (m) =>
+                m.group(1) != 'teampilot_agent_api' &&
+                m.group(1) != 'teampilot_agent_kernel',
+          );
       expect(
         others,
         isEmpty,
         reason:
-            '${file.path} imports another teampilot_agent_* package '
-            '(api must only use relative imports)',
+            '${file.path} imports a concrete teampilot_agent_* package '
+            '(api may only depend on kernel contracts)',
       );
     }
   });
@@ -173,7 +179,7 @@ void main() {
     final dirs = agentDirs();
     expect(dirs, isNotEmpty, reason: 'expected at least one agent package');
     for (final dir in dirs) {
-      final lib = Directory('../$dir/lib');
+      final lib = Directory('${bundleDir.path}/../$dir/lib');
       if (!lib.existsSync()) continue;
       for (final file in dartFilesUnder(lib)) {
         final source = file.readAsStringSync();

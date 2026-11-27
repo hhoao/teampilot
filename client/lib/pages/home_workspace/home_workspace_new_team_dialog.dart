@@ -16,6 +16,7 @@ import '../../models/ai_feature_setting.dart';
 import '../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/ai_generation/ai_feature_setting_resolver.dart';
+import '../../services/ai_generation/headless_ai_service.dart';
 import '../../services/ai_generation/team_config_draft.dart';
 import '../../services/ai_generation/team_config_generator.dart';
 import '../../services/ai_generation/team_draft_roster_mapper.dart';
@@ -276,6 +277,7 @@ class _HomeNewTeamDialogState extends State<HomeNewTeamDialog> {
       final draft =
           await TeamConfigGenerator(
             storage: context.read<HomeStorage>(),
+            service: context.read<HeadlessAiService>(),
           ).generateStreaming(
             setting: setting,
             description: description,

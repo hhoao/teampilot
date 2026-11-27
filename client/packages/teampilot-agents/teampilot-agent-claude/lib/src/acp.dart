@@ -57,7 +57,10 @@ typedef ClaudeAcpAuthSource = ClaudeAcpAuth Function();
 /// Claude's ACP launch/env declaration. Claude speaks ACP through the
 /// `claude-agent-acp` adapter binary, not through the `claude` CLI itself.
 final class ClaudeAcpCapability
-    implements AcpCapability, AcpBackgroundTranscriptCapability {
+    implements
+        AcpCapability,
+        PackageAcpExecutionCapability,
+        AcpBackgroundTranscriptCapability {
   const ClaudeAcpCapability({
     ClaudeAcpAuthSource? authSource,
     String Function(String cliExecutable)? locateAdapter,

@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 const _builtInIds = [
   'antigravity',
@@ -31,7 +31,12 @@ const _expectedClasses = {
 };
 
 void main() {
-  final generated = File('lib/register_all.g.dart').readAsStringSync();
+  final bundleDir = Directory.current.path.endsWith('teampilot-agents-bundle')
+      ? Directory.current
+      : Directory('packages/teampilot-agents/teampilot-agents-bundle');
+  final generated = File(
+    '${bundleDir.path}/lib/register_all.g.dart',
+  ).readAsStringSync();
   final definitionLines = generated
       .split('\n')
       .where((line) => line.contains('(context),'))
@@ -52,7 +57,9 @@ void main() {
     expect(definitionLines, hasLength(11));
     expect(
       generated,
-      contains("const common.AgentId builtInDefaultAgentId = common.AgentId('claude');"),
+      contains(
+        "const common.AgentId builtInDefaultAgentId = common.AgentId('claude');",
+      ),
     );
     expect(generated, isNot(contains('registry.register(')));
 

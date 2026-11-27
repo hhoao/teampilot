@@ -17,7 +17,11 @@ void main() {
     const descriptor = _FakeDescriptor();
     final context = AgentBuildContext(
       services: _FakeHostServices(),
-      environment: const EnvironmentRevision(planeId: 'home', revision: 1),
+      environment: const EnvironmentRevision(
+        planeId: 'home',
+        revision: 1,
+        rootIdentity: '/test-home',
+      ),
     );
 
     final definition = descriptor.createDefinition(context);
@@ -28,7 +32,12 @@ void main() {
   });
 }
 
-final class _FakeHostServices implements AgentHostServices {}
+final class _FakeHostServices implements AgentHostServices {
+  const _FakeHostServices();
+
+  @override
+  bool supports(Type port) => false;
+}
 
 final class _FakeDescriptor implements AgentDescriptor {
   const _FakeDescriptor();

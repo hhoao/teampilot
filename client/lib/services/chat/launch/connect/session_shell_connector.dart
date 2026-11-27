@@ -10,6 +10,8 @@ import '../../../../models/app_session.dart';
 import '../../../../models/member_instance.dart';
 import '../../../../models/member_remote_provision_progress.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show ExecutionTransport;
 import '../../../../models/session_member_binding.dart';
 import '../../../../models/workspace.dart';
 import '../../../../models/workspace_launch_context.dart';
@@ -31,6 +33,8 @@ import '../../../agent_status/member_agent_status_endpoint_resolver.dart';
 import '../../team_bus/remote/remote_member_bus_setup.dart';
 import '../../../terminal/terminal_session.dart';
 import '../../../terminal/terminal_theme_for_launch.dart';
+import '../../../agent_runtime/production_seat_connector.dart';
+import '../../../agent_runtime/production_tui_session_runtime.dart';
 import '../../../../utils/logging/logger.dart';
 
 export '../../runtime/runtime_extra_mcp_servers.dart';
@@ -67,10 +71,12 @@ class SessionShellConnector implements SessionShellConnectPort {
     required bool Function() isLocalNative,
     Uuid? uuid,
     TermuxWorkOpsBlockResolver? termuxWorkOpsBlockFor,
+    PackageTuiRuntimeOwner? packageRuntimeOwner,
   }) : _persister = persister,
        _isLocalNative = isLocalNative,
        _uuid = uuid ?? const Uuid(),
-       _termuxWorkOpsBlockFor = termuxWorkOpsBlockFor;
+       _termuxWorkOpsBlockFor = termuxWorkOpsBlockFor,
+       _packageRuntimeOwner = packageRuntimeOwner;
 
   final SessionLaunchHost _host;
   final SessionShellConnectorDelegate _delegate;
@@ -82,6 +88,7 @@ class SessionShellConnector implements SessionShellConnectPort {
   final bool Function() _isLocalNative;
   final Uuid _uuid;
   final TermuxWorkOpsBlockResolver? _termuxWorkOpsBlockFor;
+  final PackageTuiRuntimeOwner? _packageRuntimeOwner;
 
   ChatTabStore get _tabStore => _host.tabStore;
 
@@ -570,6 +577,71 @@ class SessionShellConnector implements SessionShellConnectPort {
       if (launchTheme != null) {
         applyShellTerminalThemeForLaunch(shell, launchTheme);
       }
+      final tuiSeatKey = agentStatusSeatMemberId;
+      await tab.memberTuiRuntimes.remove(tuiSeatKey)?.close();
+      final remoteTui = usesSshTransport(launchTarget.kind);
+      final usePackageTui =
+          _packageRuntimeOwner != null &&
+          configDir.isNotEmpty &&
+          _host.cliRegistry.capability<TerminalBehaviorCapability>(launchCli)
+              is PackageTuiExecutionCapability;
+      final tuiRuntime = usePackageTui
+          ? (ProductionTuiSessionRuntime(
+              runtimeOwner: _packageRuntimeOwner,
+              shell: shell,
+              agentId: launchCli.agentId,
+              sessionId: activeSession.sessionId,
+              memberId: tuiSeatKey,
+              configDirectory: configDir,
+              transport: remoteTui
+                  ? ExecutionTransport.sshPty
+                  : ExecutionTransport.localPty,
+              securityPolicy: shellLaunch.launchContext.launchSecurityPolicy,
+              resumeSessionId: plan.resumeSessionId,
+            )..prepare())
+          : null;
+      var connectStarted = false;
+      var connectFinished = false;
+      void onProcessStarted() {
+        if (connectStarted) return;
+        connectStarted = true;
+        if (team != null && member != null) {
+          _delegate.cancelLifecycleConnectRetry(tab.sessionId, member.id);
+          tab.teamBus?.markMemberRunning(member.id);
+          _host.memberMaterializer.markMemberReady(tab.sessionId, member.id);
+        } else if (isPersonal) {
+          final personalMemberId = tab.selectedMemberId.trim();
+          if (personalMemberId.isNotEmpty) {
+            _host.memberMaterializer.markMemberReady(
+              tab.sessionId,
+              personalMemberId,
+            );
+          }
+        }
+        _host.clearLaunchError(tab.sessionId);
+        _host.updateTabRunning(tab.sessionId);
+        final r = repo ?? _host.sessionRepository;
+        if (r != null && !activeSession.sessionId.startsWith('local-')) {
+          unawaited(
+            _persister
+                .persistSessionStarted(activeSession.sessionId, repo: r)
+                .onError(
+                  (e, st) => appLogger.w(
+                    '[session] persist after start failed: $e',
+                    error: e,
+                    stackTrace: st,
+                  ),
+                ),
+          );
+        }
+      }
+
+      void finishConnect() {
+        if (connectFinished) return;
+        connectFinished = true;
+        _host.finishSessionConnect(tab.sessionId);
+      }
+
       shell.connect(
         workingDirectory: memberWork.workingDirectory,
         additionalDirectories: memberWork.addDirs,
@@ -609,6 +681,10 @@ class SessionShellConnector implements SessionShellConnectPort {
           _host.failSessionConnect(tab.sessionId, message);
         },
         onProcessExited: () {
+          final current = tab.memberTuiRuntimes.remove(tuiSeatKey);
+          if (identical(current, tuiRuntime)) {
+            unawaited(tuiRuntime?.close() ?? Future<void>.value());
+          }
           _host.clearAgentStatusSeat(
             sessionId: activeSession.sessionId,
             memberId: agentStatusSeatMemberId,
@@ -616,38 +692,31 @@ class SessionShellConnector implements SessionShellConnectPort {
           _host.updateTabRunning(tab.sessionId);
         },
         onProcessStarted: () {
-          if (team != null && member != null) {
-            _delegate.cancelLifecycleConnectRetry(tab.sessionId, member.id);
-            tab.teamBus?.markMemberRunning(member.id);
-            _host.memberMaterializer.markMemberReady(tab.sessionId, member.id);
-          } else if (isPersonal) {
-            final personalMemberId = tab.selectedMemberId.trim();
-            if (personalMemberId.isNotEmpty) {
-              _host.memberMaterializer.markMemberReady(
-                tab.sessionId,
-                personalMemberId,
-              );
-            }
-          }
-          _host.clearLaunchError(tab.sessionId);
-          _host.updateTabRunning(tab.sessionId);
-          _host.finishSessionConnect(tab.sessionId);
-          final r = repo ?? _host.sessionRepository;
-          if (r != null && !activeSession.sessionId.startsWith('local-')) {
-            unawaited(
-              _persister
-                  .persistSessionStarted(activeSession.sessionId, repo: r)
-                  .onError(
-                    (e, st) => appLogger.w(
-                      '[session] persist after start failed: $e',
-                      error: e,
-                      stackTrace: st,
-                    ),
-                  ),
-            );
-          }
+          onProcessStarted();
+          if (tuiRuntime == null) finishConnect();
         },
       );
+      if (tuiRuntime != null) {
+        final spawn = shell.preparedSpawn;
+        if (spawn == null) {
+          await tuiRuntime.close();
+          return ConnectShellResult.attached;
+        }
+        tab.memberTuiRuntimes[tuiSeatKey] = tuiRuntime;
+        try {
+          await tuiRuntime.start(spawn);
+          if (!shell.isConnected) {
+            throw StateError('TUI process exited before package seat startup');
+          }
+          onProcessStarted();
+          finishConnect();
+        } on Object {
+          tab.memberTuiRuntimes.remove(tuiSeatKey);
+          await tuiRuntime.close();
+          shell.disconnect();
+          rethrow;
+        }
+      }
       remoteMemberKeyForRollback = null;
       return ConnectShellResult.attached;
     } on Object catch (e, st) {

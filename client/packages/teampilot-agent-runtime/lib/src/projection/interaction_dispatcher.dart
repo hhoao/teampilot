@@ -110,6 +110,7 @@ final class InteractionDispatcher {
     final interaction = switch (envelope.payload) {
       PermissionRequested(:final interaction) => interaction,
       QuestionRequested(:final interaction) => interaction,
+      PlanRequested(:final interaction) => interaction,
       _ => null,
     };
     if (interaction == null) return;

@@ -33,11 +33,6 @@ final class TuiProtocolDriver implements ProtocolDriver {
         'expected AgentProtocol.tui',
       );
     }
-    if (context.nativeSession != null) {
-      throw UnsupportedError(
-        'TUI native-session resume is not part of the Plan 5A driver',
-      );
-    }
     return TuiSeatChannel(
       byteChannel: channel,
       surface: surfaceFactory(channel),

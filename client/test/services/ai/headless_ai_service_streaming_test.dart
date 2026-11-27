@@ -13,21 +13,15 @@ void main() {
         resolveProvider: (_, __) async => null,
         resolveExecutable: (name) async => '/usr/bin/$name',
         resolveProvisionCapability: (_) => null,
-        streamRun:
-            (
-              executable,
-              arguments, {
-              environment,
-              workingDirectory,
-              timeout,
-              stdinData,
-              required onStdoutLine,
-            }) async {
-              onStdoutLine('{"type":"assistant","text":"thinking"}');
-              onStdoutLine('');
-              onStdoutLine('{"type":"result","result":"{\\"members\\":[]}"}');
-              return 0;
-            },
+        runRuntime: (execution, {required onLine}) async {
+          onLine('{"type":"assistant","text":"thinking"}');
+          onLine('{"type":"result","result":"{\\"members\\":[]}"}');
+          return (
+            text: '{"members":[]}',
+            rawStdout: '{"type":"result","result":"{\\"members\\":[]}"}',
+            exitCode: 0,
+          );
+        },
         storage: fakeHomeStorage(),
       );
 
@@ -52,16 +46,8 @@ void main() {
       resolveProvider: (_, __) async => null,
       resolveExecutable: (name) async => '/usr/bin/$name',
       resolveProvisionCapability: (_) => null,
-      streamRun:
-          (
-            executable,
-            arguments, {
-            environment,
-            workingDirectory,
-            timeout,
-            stdinData,
-            required onStdoutLine,
-          }) async => 2,
+      runRuntime: (execution, {required onLine}) async =>
+          throw StateError('exit 2'),
       storage: fakeHomeStorage(),
     );
 
@@ -81,27 +67,16 @@ void main() {
 
   test('runStreaming routes a long prompt via stdin', () async {
     final longPrompt = 'x' * 2500;
-    String? ranStdin;
-    List<String>? ranArgs;
+    late bool promptViaStdin;
     final svc = HeadlessAiService(
       resolveProvider: (_, __) async => null,
       resolveExecutable: (name) async => '/usr/bin/$name',
       resolveProvisionCapability: (_) => null,
-      streamRun:
-          (
-            executable,
-            arguments, {
-            environment,
-            workingDirectory,
-            timeout,
-            stdinData,
-            required onStdoutLine,
-          }) async {
-            ranStdin = stdinData;
-            ranArgs = arguments;
-            onStdoutLine('{"type":"result","result":"ok"}');
-            return 0;
-          },
+      runRuntime: (execution, {required onLine}) async {
+        promptViaStdin = execution.context.promptViaStdin;
+        onLine('{"type":"result","result":"ok"}');
+        return (text: 'ok', rawStdout: '', exitCode: 0);
+      },
       storage: fakeHomeStorage(),
     );
 
@@ -115,8 +90,7 @@ void main() {
       onEvent: (_) {},
     );
 
-    expect(ranStdin, longPrompt);
-    expect(ranArgs!.contains(longPrompt), isFalse);
+    expect(promptViaStdin, isTrue);
     expect(result.text, 'ok');
   });
 }

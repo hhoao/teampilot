@@ -1,6 +1,7 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
-final class OpencodeTerminalBehavior implements TerminalBehaviorCapability {
+final class OpencodeTerminalBehavior
+    implements TerminalBehaviorCapability, PackageTuiExecutionCapability {
   const OpencodeTerminalBehavior();
   @override
   bool get supportsTurnInterrupt => true;

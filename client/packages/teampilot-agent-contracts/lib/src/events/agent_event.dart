@@ -40,6 +40,7 @@ final class UsageSnapshot with Equatable {
     int? cacheReadTokens,
     int? cacheWriteTokens,
     int? totalTokens,
+    int? contextWindowTokens,
     num? cost,
     String? currency,
   }) {
@@ -49,6 +50,7 @@ final class UsageSnapshot with Equatable {
       cacheReadTokens,
       cacheWriteTokens,
       totalTokens,
+      contextWindowTokens,
     ]) {
       if (value != null && value < 0) {
         throw ArgumentError.value(value, 'tokens', 'must be non-negative');
@@ -67,6 +69,7 @@ final class UsageSnapshot with Equatable {
       cacheReadTokens: cacheReadTokens,
       cacheWriteTokens: cacheWriteTokens,
       totalTokens: totalTokens,
+      contextWindowTokens: contextWindowTokens,
       cost: cost,
       currency: currency,
     );
@@ -78,6 +81,7 @@ final class UsageSnapshot with Equatable {
     this.cacheReadTokens,
     this.cacheWriteTokens,
     this.totalTokens,
+    this.contextWindowTokens,
     this.cost,
     this.currency,
   });
@@ -87,6 +91,7 @@ final class UsageSnapshot with Equatable {
   final int? cacheReadTokens;
   final int? cacheWriteTokens;
   final int? totalTokens;
+  final int? contextWindowTokens;
   final num? cost;
   final String? currency;
 
@@ -97,6 +102,7 @@ final class UsageSnapshot with Equatable {
     cacheReadTokens,
     cacheWriteTokens,
     totalTokens,
+    contextWindowTokens,
     cost,
     currency,
   ];
@@ -119,6 +125,89 @@ final class BackgroundWorkItem with Equatable {
 
   @override
   List<Object?> get props => [id, label, status];
+}
+
+enum PlanEntryPriority { high, medium, low }
+
+enum PlanEntryStatus { pending, inProgress, completed }
+
+final class PlanEntrySnapshot with Equatable {
+  const PlanEntrySnapshot({
+    required this.content,
+    required this.priority,
+    required this.status,
+  });
+
+  final String content;
+  final PlanEntryPriority priority;
+  final PlanEntryStatus status;
+
+  @override
+  List<Object?> get props => [content, priority, status];
+}
+
+final class AvailableCommandSnapshot with Equatable {
+  const AvailableCommandSnapshot({
+    required this.name,
+    required this.description,
+    this.inputHint,
+  });
+
+  final String name;
+  final String description;
+  final String? inputHint;
+
+  @override
+  List<Object?> get props => [name, description, inputHint];
+}
+
+final class ConfigChoiceSnapshot with Equatable {
+  const ConfigChoiceSnapshot({
+    required this.value,
+    required this.name,
+    this.description,
+  });
+
+  final String value;
+  final String name;
+  final String? description;
+
+  @override
+  List<Object?> get props => [value, name, description];
+}
+
+final class ConfigOptionSnapshot with Equatable {
+  const ConfigOptionSnapshot({
+    required this.id,
+    required this.name,
+    required this.type,
+    this.currentValue,
+    this.currentBoolean,
+    this.options = const [],
+    this.description,
+    this.category,
+  });
+
+  final String id;
+  final String name;
+  final String type;
+  final String? currentValue;
+  final bool? currentBoolean;
+  final List<ConfigChoiceSnapshot> options;
+  final String? description;
+  final String? category;
+
+  @override
+  List<Object?> get props => [
+    id,
+    name,
+    type,
+    currentValue,
+    currentBoolean,
+    options,
+    description,
+    category,
+  ];
 }
 
 /// Protocol-neutral content and lifecycle events published by a seat.
@@ -155,12 +244,13 @@ final class TurnStarted extends AgentEvent {
 }
 
 final class TurnCompleted extends AgentEvent {
-  const TurnCompleted({required this.deliveryId});
+  const TurnCompleted({required this.deliveryId, this.stopReason});
 
   final String deliveryId;
+  final String? stopReason;
 
   @override
-  List<Object?> get props => [deliveryId];
+  List<Object?> get props => [deliveryId, stopReason];
 }
 
 final class TurnFailed extends AgentEvent {
@@ -189,6 +279,92 @@ final class TextDelta extends AgentEvent {
 
   @override
   List<Object?> get props => [text];
+}
+
+final class UserTextDelta extends AgentEvent {
+  const UserTextDelta(this.text);
+
+  final String text;
+
+  @override
+  List<Object?> get props => [text];
+}
+
+final class OutOfTurnRunEnded extends AgentEvent {
+  const OutOfTurnRunEnded({this.reason});
+
+  final String? reason;
+
+  @override
+  List<Object?> get props => [reason];
+}
+
+final class ClientNotification extends AgentEvent {
+  const ClientNotification({required this.method, required this.params});
+
+  final String method;
+  final Map<String, Object?> params;
+
+  @override
+  List<Object?> get props => [method, params];
+}
+
+final class ReasoningDelta extends AgentEvent {
+  const ReasoningDelta(this.text);
+
+  final String text;
+
+  @override
+  List<Object?> get props => [text];
+}
+
+final class PlanUpdated extends AgentEvent {
+  PlanUpdated(Iterable<PlanEntrySnapshot> entries)
+    : entries = List.unmodifiable(entries);
+
+  final List<PlanEntrySnapshot> entries;
+
+  @override
+  List<Object?> get props => [entries];
+}
+
+final class AvailableCommandsUpdated extends AgentEvent {
+  AvailableCommandsUpdated(Iterable<AvailableCommandSnapshot> commands)
+    : commands = List.unmodifiable(commands);
+
+  final List<AvailableCommandSnapshot> commands;
+
+  @override
+  List<Object?> get props => [commands];
+}
+
+final class ConfigOptionsUpdated extends AgentEvent {
+  ConfigOptionsUpdated(Iterable<ConfigOptionSnapshot> options)
+    : options = List.unmodifiable(options);
+
+  final List<ConfigOptionSnapshot> options;
+
+  @override
+  List<Object?> get props => [options];
+}
+
+final class CurrentModeUpdated extends AgentEvent {
+  const CurrentModeUpdated(this.modeId);
+
+  final String modeId;
+
+  @override
+  List<Object?> get props => [modeId];
+}
+
+final class SessionInfoUpdated extends AgentEvent {
+  const SessionInfoUpdated({this.title, this.updatedAt});
+
+  final String? title;
+  final String? updatedAt;
+
+  @override
+  List<Object?> get props => [title, updatedAt];
 }
 
 final class ToolStarted extends AgentEvent {
@@ -236,6 +412,15 @@ final class PermissionRequested extends AgentEvent {
 
 final class QuestionRequested extends AgentEvent {
   const QuestionRequested(this.interaction);
+
+  final SeatInteraction interaction;
+
+  @override
+  List<Object?> get props => [interaction];
+}
+
+final class PlanRequested extends AgentEvent {
+  const PlanRequested(this.interaction);
 
   final SeatInteraction interaction;
 

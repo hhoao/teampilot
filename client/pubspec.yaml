@@ -41,10 +41,18 @@ dependencies:
     path: packages/teampilot-common
   teampilot_agent_api:
     path: packages/teampilot-agent-api
+  teampilot_agent_kernel:
+    path: packages/teampilot-agent-kernel
   teampilot_agent_contracts:
     path: packages/teampilot-agent-contracts
   teampilot_agent_runtime:
     path: packages/teampilot-agent-runtime
+  teampilot_agent_acp:
+    path: packages/teampilot-agent-acp
+  teampilot_agent_headless:
+    path: packages/teampilot-agent-headless
+  teampilot_agent_tui:
+    path: packages/teampilot-agent-tui
   teampilot_agents_bundle:
     path: packages/teampilot-agents/teampilot-agents-bundle
   ai_message_core:

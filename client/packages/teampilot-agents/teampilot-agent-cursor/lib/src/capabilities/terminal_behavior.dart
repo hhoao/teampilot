@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
-
 /// Classifies Cursor PTY OSC titles into permission attention.
 ///
 /// Bare native title `"Cursor Agent"` is a no-op (null) — cursor-agent re-emits
@@ -30,6 +29,7 @@ bool isCursorNativeTitle(String title) =>
 final class CursorTerminalBehavior
     implements
         TerminalBehaviorCapability,
+        PackageTuiExecutionCapability,
         AgentTerminalObservationContributor {
   const CursorTerminalBehavior();
   @override
@@ -121,7 +121,8 @@ final class CursorTerminalBehavior
   }
 }
 
-final class _StripColorSchemeReportTransform implements AgentTerminalInputTransform {
+final class _StripColorSchemeReportTransform
+    implements AgentTerminalInputTransform {
   const _StripColorSchemeReportTransform();
 
   @override

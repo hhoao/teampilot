@@ -1,7 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 import '../../../../utils/logging/logger.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../cli/registry/cli_tool_registry.dart';
+import '../../../cli/registry/agent_ports/app_agent_registry.dart';
 import '../../../terminal/terminal_session.dart';
 
 typedef MemberPtyWriter = void Function(TerminalSession shell, String text);
@@ -10,7 +10,7 @@ typedef MemberPtyWriter = void Function(TerminalSession shell, String text);
 /// from [TerminalBehaviorCapability].
 final class MemberTurnInterruptService {
   MemberTurnInterruptService({
-    required CliToolRegistry cliToolRegistry,
+    required AppAgentRegistry cliToolRegistry,
     required void Function(String sessionId, String memberId) abortMemberInject,
     Future<void> Function(Duration delay)? delay,
     MemberPtyWriter? writePty,
@@ -19,7 +19,7 @@ final class MemberTurnInterruptService {
        _delay = delay ?? Future<void>.delayed,
        _writePty = writePty ?? ((shell, text) => shell.input.writeToPty(text));
 
-  final CliToolRegistry _cliToolRegistry;
+  final AppAgentRegistry _cliToolRegistry;
   final void Function(String sessionId, String memberId) _abortMemberInject;
   final Future<void> Function(Duration delay) _delay;
   final MemberPtyWriter _writePty;
@@ -41,7 +41,8 @@ final class MemberTurnInterruptService {
       return;
     }
 
-    final cap = _cliToolRegistry.capability<TerminalBehaviorCapability>(cli);
+    final cap = _cliToolRegistry
+        .executionCapability<TerminalBehaviorCapability>(cli);
     if (cap == null || !cap.supportsTurnInterrupt) {
       appLogger.d(
         '[turn-interrupt] skip $sessionId:$memberId — no turn interrupt for $cli',

@@ -8,9 +8,10 @@ import 'package:flutter_alacritty/flutter_alacritty.dart';
 
 import '../cli/cli_executable_validator.dart';
 import '../cli/preset_resolver.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart' hide RuntimeTarget;
+import 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    hide RuntimeTarget;
 import '../cli/registry/capabilities/terminal_observation_contributor.dart';
-import '../cli/registry/cli_tool_registry.dart';
+import '../cli/registry/agent_ports/app_agent_registry.dart';
 import '../io/filesystem.dart';
 import '../event/agent_presence_event.dart';
 import '../chat/launch/connect/launch_command_builder.dart';
@@ -184,6 +185,8 @@ class TerminalSession {
 
   Map<String, String>? _extraEnvironment;
   Map<String, String>? _ptyEnvironment;
+  PreparedTerminalSpawn? _preparedSpawn;
+  int _terminalFeedClaims = 0;
   StreamSubscription<Uint8List>? _engineOutputSubscription;
 
   String _launchCwd = '';
@@ -237,6 +240,29 @@ class TerminalSession {
 
   /// Local PTY process id when the session transport exposes one.
   int? get pid => _launch.pid;
+
+  Stream<Uint8List> get rawPtyOutput => _launch.packageOutput;
+  Stream<int> get processExitCodes => _launch.processExitCodes;
+  Stream<Object> get processErrors => _launch.processErrors;
+
+  PreparedTerminalSpawn? get preparedSpawn => _preparedSpawn;
+
+  VoidCallback claimTerminalFeed() {
+    _terminalFeedClaims++;
+    _launch.setEngineFeedEnabled(false);
+    var released = false;
+    return () {
+      if (released) return;
+      released = true;
+      _terminalFeedClaims--;
+      if (_terminalFeedClaims == 0) _launch.setEngineFeedEnabled(true);
+    };
+  }
+
+  void setTerminalFeedEnabled(bool enabled) =>
+      _launch.setEngineFeedEnabled(enabled);
+
+  void writeTuiInput(Uint8List data) => engine.write(data);
 
   void _wireLaunchCallbacks() {
     _launch.writeToDisplay = _writeDisplayNotice;
@@ -375,9 +401,8 @@ class TerminalSession {
               ));
     final terminalBehavior = launchCli == null
         ? null
-        : CliToolRegistry.builtIn().capability<TerminalBehaviorCapability>(
-            launchCli,
-          );
+        : AppAgentRegistry.instance
+              .executionCapability<TerminalBehaviorCapability>(launchCli);
     if (terminalBehavior != null) {
       _pathDropBehavior = terminalBehavior.pathDropBehavior;
     }
@@ -397,6 +422,14 @@ class TerminalSession {
     _launch.onProcessFailed = onProcessFailed;
     _launch.onProcessExited = onProcessExited;
     _launch.beginStartup(invocation.executable);
+    _preparedSpawn = PreparedTerminalSpawn(
+      executable: invocation.executable,
+      arguments: List<String>.unmodifiable(launchArgs),
+      workingDirectory: ptyWorkingDirectory,
+      environment: Map<String, String>.unmodifiable(
+        _ptyEnvironment ?? const {},
+      ),
+    );
     _launch.spawnTransport(
       executable: invocation.executable,
       args: launchArgs,
@@ -419,6 +452,7 @@ class TerminalSession {
       _unbindObservation();
     }
     _launchCwd = workingDirectory;
+    _preparedSpawn = null;
     _invalidateLinkProviders();
     _launch.onProcessStarted = onProcessStarted;
     _launch.onProcessFailed = onProcessFailed;
@@ -495,6 +529,7 @@ class TerminalSession {
   void disconnect() {
     _launch.disconnect();
     _unbindObservation();
+    _preparedSpawn = null;
     _ptyEnvironment = null;
     _userTurnActive = false;
   }
@@ -594,7 +629,7 @@ class TerminalSession {
 
   Iterable<CliCapability> _cliCapabilities(AgentIdentityRef? cli) {
     if (cli == null) return const [];
-    return CliToolRegistry.builtIn().tryGet(cli)?.capabilities ?? const [];
+    return AppAgentRegistry.instance.executionCapabilitiesOf(cli);
   }
 
   void _unbindObservation() {
@@ -611,4 +646,18 @@ class TerminalSession {
     _observationBus = null;
     _teamBusIntercept = null;
   }
+}
+
+final class PreparedTerminalSpawn {
+  const PreparedTerminalSpawn({
+    required this.executable,
+    required this.arguments,
+    required this.workingDirectory,
+    required this.environment,
+  });
+
+  final String executable;
+  final List<String> arguments;
+  final String workingDirectory;
+  final Map<String, String> environment;
 }

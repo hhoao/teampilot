@@ -2,13 +2,15 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:teampilot_common/agent_id.dart';
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/session/acp/acp_transport_wiring.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    as contracts;
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 import 'package:teampilot/models/session_member_binding.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
@@ -20,6 +22,8 @@ import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_files.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
 import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot/app/bootstrap/agent_runtime_composition.dart';
+import 'package:teampilot/services/agent_runtime/production_seat_connector.dart';
 import 'package:teampilot/services/agent_status/agent_status_seat_lookup_port.dart';
 import 'package:teampilot/services/catalog/chat_data_snapshot.dart';
 import 'package:teampilot/services/chat/launch/connect/acp_launch_environment.dart';
@@ -47,7 +51,8 @@ import 'package:teampilot/services/ssh/ssh_client_factory.dart';
 import 'package:teampilot/services/ssh/ssh_member_session.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart' show opencodeEnableQuestionToolEnvKey;
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart'
+    show opencodeEnableQuestionToolEnvKey;
 
 import '../../chat/team_bus/support/fake_member_launcher.dart';
 
@@ -253,6 +258,239 @@ void main() {
       );
       expect(harness.tab.memberAcpRuntimes, isEmpty);
       expect(harness.runtime.started, isFalse);
+    },
+  );
+
+  test('local marked ACP selects the package runtime owner', () async {
+    final owner = _PackageRuntimeOwner();
+    final harness = _Harness(packageRuntimeOwner: owner, injectRuntime: false);
+    final session = _personalSession();
+
+    final handled = await harness.service.attachAcpRuntime(
+      _personalJob(session),
+      session,
+    );
+
+    expect(handled, isTrue);
+    expect(owner.currentRuntimeCalls, 1);
+    expect(harness.runtime.started, isFalse);
+    expect(harness.tab.acpRuntime, isNotNull);
+  });
+
+  test('local marked Codex ACP selects the package runtime owner', () async {
+    final owner = _PackageRuntimeOwner();
+    final harness = _Harness(packageRuntimeOwner: owner, injectRuntime: false);
+    final session = _personalSession(cli: const AgentId('codex'));
+
+    final handled = await harness.service.attachAcpRuntime(
+      _personalJob(session),
+      session,
+    );
+
+    expect(handled, isTrue);
+    expect(owner.currentRuntimeCalls, 1);
+    expect(harness.runtime.started, isFalse);
+    expect(harness.tab.acpRuntime, isNotNull);
+  });
+
+  test('remaining local ACP agents select the package runtime owner', () async {
+    const agentIds = [
+      AgentId('antigravity'),
+      AgentId('codebuddy'),
+      AgentId('cursor'),
+      AgentId('gemini'),
+      AgentId('grok'),
+      AgentId('opencode'),
+      AgentId('qoder'),
+      AgentId('qoder-cn'),
+    ];
+    for (final agentId in agentIds) {
+      final owner = _PackageRuntimeOwner();
+      final harness = _Harness(
+        packageRuntimeOwner: owner,
+        injectRuntime: false,
+      );
+      final session = _personalSession(cli: agentId);
+
+      final handled = await harness.service.attachAcpRuntime(
+        _personalJob(session),
+        session,
+      );
+
+      expect(handled, isTrue, reason: agentId.value);
+      expect(owner.currentRuntimeCalls, 1, reason: agentId.value);
+      expect(harness.runtime.started, isFalse, reason: agentId.value);
+      expect(harness.tab.acpRuntime, isNotNull, reason: agentId.value);
+      await harness.tab.acpRuntime?.close();
+    }
+  });
+
+  test('remote Codex ACP keeps the injected runtime transport', () async {
+    final owner = _PackageRuntimeOwner();
+    final harness = _Harness(
+      packageRuntimeOwner: owner,
+      launchTarget: RuntimeTarget.ssh('p1', label: 'host'),
+      remoteStaging:
+          ({
+            required session,
+            required workspace,
+            required launchTarget,
+          }) async => (
+            shellLaunch: ShellLaunchSpec(
+              plan: LaunchPlan(
+                env: const {'PATH': '/remote/bin'},
+                resume: false,
+                taskId: 's1',
+                cliTeamName: '',
+                memberConfigDir: '/remote/cfg/s1',
+                resolvedRoots: const [],
+              ),
+              launchContext: CliLaunchContext(
+                team: const TeamProfile(id: 't', name: 't'),
+                member: const TeamMemberConfig(id: 's1', name: 's1'),
+              ),
+            ),
+            warnings: const <String>[],
+            remoteCliPath: '/remote/bin/codex',
+          ),
+      sshLaunchFactory: ({required session, required launchTarget}) => (
+        profile: const SshProfile(
+          id: 'p1',
+          name: 'host',
+          host: 'host',
+          username: 'u',
+          authType: SshAuthType.password,
+        ),
+        openChannel: (_) async => throw UnimplementedError(),
+      ),
+    );
+    final session = _personalSession(cli: const AgentId('codex'));
+
+    final handled = await harness.service.attachAcpRuntime(
+      _personalJob(session),
+      session,
+    );
+
+    expect(handled, isTrue);
+    expect(owner.currentRuntimeCalls, 0);
+    expect(harness.runtime.started, isTrue);
+    expect(harness.runtime.executable, '/remote/bin/codex');
+  });
+
+  test(
+    'remote package ACP selects package runtime with SSH transport',
+    () async {
+      final owner = _PackageRuntimeOwner();
+      final harness = _Harness(
+        packageRuntimeOwner: owner,
+        injectRuntime: false,
+        launchTarget: RuntimeTarget.ssh('p1', label: 'host'),
+        remoteStaging:
+            ({
+              required session,
+              required workspace,
+              required launchTarget,
+            }) async => (
+              shellLaunch: ShellLaunchSpec(
+                plan: LaunchPlan(
+                  env: const {
+                    'PATH': '/remote/bin',
+                    'CLAUDE_CONFIG_DIR': '/remote/cfg/s1',
+                  },
+                  resume: false,
+                  taskId: 's1',
+                  cliTeamName: '',
+                  memberConfigDir: '/remote/cfg/s1',
+                  resolvedRoots: const [],
+                ),
+                launchContext: CliLaunchContext(
+                  team: const TeamProfile(id: 't', name: 't'),
+                  member: const TeamMemberConfig(id: 's1', name: 's1'),
+                ),
+              ),
+              warnings: const <String>[],
+              remoteCliPath: '/remote/bin/claude',
+            ),
+        sshLaunchFactory: ({required session, required launchTarget}) => (
+          profile: const SshProfile(
+            id: 'p1',
+            name: 'host',
+            host: 'host',
+            username: 'u',
+            authType: SshAuthType.password,
+          ),
+          openChannel: (_) async => throw UnimplementedError(),
+        ),
+      );
+      final session = _personalSession();
+
+      final handled = await harness.service.attachAcpRuntime(
+        _personalJob(session),
+        session,
+      );
+
+      expect(handled, isTrue);
+      expect(owner.currentRuntimeCalls, 1);
+      expect(harness.runtime.started, isFalse);
+      expect(harness.tab.acpRuntime, isNotNull);
+      await harness.tab.acpRuntime?.close();
+    },
+  );
+
+  test(
+    'remote ACP uses the injected runtime when the harness provides one',
+    () async {
+      final owner = _PackageRuntimeOwner();
+      final harness = _Harness(
+        packageRuntimeOwner: owner,
+        launchTarget: RuntimeTarget.ssh('p1', label: 'host'),
+        remoteStaging:
+            ({
+              required session,
+              required workspace,
+              required launchTarget,
+            }) async => (
+              shellLaunch: ShellLaunchSpec(
+                plan: LaunchPlan(
+                  env: const {
+                    'PATH': '/remote/bin',
+                    'CLAUDE_CONFIG_DIR': '/remote/cfg/s1',
+                  },
+                  resume: false,
+                  taskId: 's1',
+                  cliTeamName: '',
+                  memberConfigDir: '/remote/cfg/s1',
+                  resolvedRoots: const [],
+                ),
+                launchContext: CliLaunchContext(
+                  team: const TeamProfile(id: 't', name: 't'),
+                  member: const TeamMemberConfig(id: 's1', name: 's1'),
+                ),
+              ),
+              warnings: const <String>[],
+              remoteCliPath: '/remote/bin/claude',
+            ),
+        sshLaunchFactory: ({required session, required launchTarget}) => (
+          profile: const SshProfile(
+            id: 'p1',
+            name: 'host',
+            host: 'host',
+            username: 'u',
+            authType: SshAuthType.password,
+          ),
+          openChannel: (_) async => throw UnimplementedError(),
+        ),
+      );
+      final session = _personalSession();
+
+      final handled = await harness.service.attachAcpRuntime(
+        _personalJob(session),
+        session,
+      );
+
+      expect(handled, isTrue);
+      expect(owner.currentRuntimeCalls, 0);
+      expect(harness.runtime.started, isTrue);
     },
   );
 
@@ -833,6 +1071,27 @@ class _FakeSeatLookup implements AgentStatusSeatLookupPort {
   void clearSession(String sessionId) {}
 }
 
+final class _PackageRuntimeOwner implements PackageAcpRuntimeOwner {
+  int currentRuntimeCalls = 0;
+
+  @override
+  Future<ComposedAgentRuntime> currentRuntime() async {
+    currentRuntimeCalls++;
+    throw StateError('package ACP runtime selected');
+  }
+
+  @override
+  void registerAcpPlan(
+    contracts.LaunchPlan plan,
+    EnvironmentRevision environment,
+    AcpConnectionOptions options,
+  ) => throw StateError('unexpected register');
+
+  @override
+  void unregisterAcpPlan(String planDigest, EnvironmentRevision environment) =>
+      throw StateError('unexpected unregister');
+}
+
 class _Harness {
   _Harness({
     this.extra = const {
@@ -847,6 +1106,8 @@ class _Harness {
     this.seatLookup,
     this.remoteBusSetup,
     this.onTeamAgentStatus,
+    this.packageRuntimeOwner,
+    this.injectRuntime = true,
   }) : launchTarget = launchTarget ?? RuntimeTarget.local() {
     tabStore.setActiveWorkspaceId('w1');
     tabStore.registerSession(tab);
@@ -861,7 +1122,10 @@ class _Harness {
         remoteBusSetup: remoteBusSetup,
       ),
       storage: fakeHomeStorage(),
-      acpRuntimeFactory: ({required logger, required tool}) => runtime,
+      packageRuntimeOwner: packageRuntimeOwner,
+      acpRuntimeFactory: injectRuntime
+          ? ({required logger, required tool}) => runtime
+          : null,
       prepareAcpContribution: (session, workspace) async => const {},
       prepareAcpTeamConnect:
           ({
@@ -914,6 +1178,8 @@ class _Harness {
   final AgentStatusSeatLookupPort? seatLookup;
   final RemoteMemberBusSetupPort? remoteBusSetup;
   final void Function(MemberAgentStatusEndpoint? endpoint)? onTeamAgentStatus;
+  final PackageAcpRuntimeOwner? packageRuntimeOwner;
+  final bool injectRuntime;
   final runtime = _RecordingAcpRuntime();
   late final _RecordingMaterializer materializer;
   final tabStore = ChatTabStore(storage: fakeHomeStorage());

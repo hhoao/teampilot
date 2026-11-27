@@ -1,7 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../../cli/registry/capabilities/plugin_capability.dart';
-import '../../../cli/registry/cli_tool_registry.dart';
+import '../../../cli/registry/agent_ports/app_agent_registry.dart';
 import '../../../../utils/logging/logger.dart';
 import '../../../io/filesystem.dart';
 import '../../../remote/materialization_manifest.dart';
@@ -85,8 +85,8 @@ class RemoteAppDataMaterializer {
 
     // Seed shared opencode plugin deps on home before reconcile copies
     // cli-defaults onto the work machine. Never npm-install on workFs/SFTP.
-    final remoteAppData = CliToolRegistry.builtIn()
-        .capability<PluginCapability>(cli);
+    final remoteAppData = AppAgentRegistry.instance
+        .executionCapability<PluginCapability>(cli);
     if (remoteAppData?.needsSharedPluginDepsBeforeReconcile == true) {
       step('shared-plugin-deps begin');
       final seeder = ensureOpencodeSharedPluginDeps;

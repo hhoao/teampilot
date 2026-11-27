@@ -1,4 +1,6 @@
 export 'src/grok_agent_definition.dart';
+export 'src/grok_agent_descriptor.dart';
+export 'src/execution_host_services.dart';
 export 'src/native_commands.dart';
 export 'src/grok_constants.dart';
 export 'src/session_usage.dart';

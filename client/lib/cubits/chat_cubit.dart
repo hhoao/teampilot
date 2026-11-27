@@ -58,6 +58,7 @@ import '../services/event/session_lifecycle_event.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import '../services/acp/acp_chat_strings.dart';
 import '../services/agent_runtime/chat_agent_runtime_join.dart';
+import '../services/agent_runtime/production_agent_runtime.dart';
 import '../services/agent_status/agent_status_seat_lookup.dart';
 import '../services/chat/conversation/prompt_delivery/prompt_delivery_coordinator.dart';
 import 'agent_attention_cubit.dart';
@@ -69,6 +70,7 @@ import '../services/chat/launch/connect/session_connect_job.dart';
 import '../services/chat/launch/workspace/workspace_provision_coordinator.dart';
 import '../services/install/install_job_registry.dart';
 import '../services/cli/registry/cli_tool_registry.dart';
+import '../services/cli/registry/agent_ports/app_agent_registry.dart';
 import '../services/cli/preset_resolver.dart';
 import '../services/terminal/terminal_session.dart';
 import '../services/chat/conversation/approvals/ask_user_question_answer_service.dart';
@@ -134,6 +136,7 @@ class ChatCubit extends Cubit<ChatState>
   ChatCubit({
     required String Function() executableResolver,
     required HomeStorage storage,
+    ProductionAgentRuntimeOwner? packageRuntimeOwner,
     CliExecutableResolver? cliExecutableResolver,
     TerminalSessionFactory terminalSessionFactory =
         defaultTerminalSessionFactory,
@@ -212,6 +215,7 @@ class ChatCubit extends Cubit<ChatState>
        _lifecycle =
            lifecycleService ?? SessionLifecycleService(storage: storage),
        _storage = storage,
+       _packageRuntimeOwner = packageRuntimeOwner,
        _tabStore = ChatTabStore(storage: storage),
        _dataStore = SessionDataStore(storage: storage),
        _sessionRepository = sessionRepository,
@@ -560,6 +564,7 @@ class ChatCubit extends Cubit<ChatState>
   late final SessionLaunchService _launchService = buildSessionLaunchService(
     host: this,
     storage: _storage,
+    packageRuntimeOwner: _packageRuntimeOwner,
     termuxWorkOpsBlockFor: _termuxWorkOpsBlockFor,
     onSessionTabOpened: _forwardSessionTabOpened,
     rewindGate: _rewindGate,
@@ -680,7 +685,7 @@ class ChatCubit extends Cubit<ChatState>
       );
   late final MemberTurnInterruptService _turnInterrupt =
       MemberTurnInterruptService(
-        cliToolRegistry: CliToolRegistry.builtIn(),
+        cliToolRegistry: AppAgentRegistry.instance,
         abortMemberInject: _sessionRuntime.abortMemberInject,
       );
   late final AskUserQuestionAnswerService _askUserAnswer;
@@ -780,6 +785,7 @@ class ChatCubit extends Cubit<ChatState>
   final int Function()? _reclaimIdleTerminalAfterSeconds;
   final SessionLifecycleService _lifecycle;
   final HomeStorage _storage;
+  final ProductionAgentRuntimeOwner? _packageRuntimeOwner;
   final SessionRepository? _sessionRepository;
 
   @override
@@ -1576,7 +1582,8 @@ class ChatCubit extends Cubit<ChatState>
     final attention = _agentAttentionCubit;
     if (attention == null) return;
     final cli = _cliForPtySeat(session, memberId);
-    final cap = cliRegistry.capability<TeamBehaviorCapability>(cli);
+    final cap = AppAgentRegistry.instance
+        .executionCapability<TeamBehaviorCapability>(cli);
     if (cap == null || !cap.requiresPtyFallback) return;
     final bus = tab.teamBus;
     if (bus != null && bus.hasPendingDoorbell(memberId)) return;

@@ -168,6 +168,11 @@ void registerBuiltInCliTools(
   registry.register(
     GrokCliTool(
       acp: GrokAcpCapability(credentialSource: grokEntry?.credentialSource),
+      headless: GrokHeadlessCapability(
+        storage: homeStorage,
+        providerCatalog: catalog,
+        authority: grokEntry?.authority,
+      ),
     ),
   );
   // Real runtime assembly injects the control-plane adapter; the pre-configure
@@ -196,11 +201,6 @@ void registerBuiltInCliTools(
           done: l10n.grok.credentialsDone,
         );
       },
-    ),
-    GrokHeadlessCapability(
-      storage: homeStorage,
-      providerCatalog: catalog,
-      authority: grokEntry?.authority,
     ),
     const DefaultMemberConfigInspection(),
     const DefaultAcpSettingsCapability(usesSeparateAdapter: false),

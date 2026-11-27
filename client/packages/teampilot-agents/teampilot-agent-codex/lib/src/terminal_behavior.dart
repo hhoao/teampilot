@@ -1,6 +1,7 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
-final class CodexTerminalBehavior implements TerminalBehaviorCapability {
+final class CodexTerminalBehavior
+    implements TerminalBehaviorCapability, PackageTuiExecutionCapability {
   const CodexTerminalBehavior();
   @override
   bool get supportsTurnInterrupt => true;

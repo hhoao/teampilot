@@ -18,6 +18,35 @@ void main() {
     expect(registry.launchable.map((d) => d.id.value), ['fake']);
   });
 
+  test('missing required port fails before descriptor construction', () {
+    var constructed = false;
+    final descriptor = _TrackingDescriptor(
+      onConstruct: () => constructed = true,
+    );
+
+    expect(
+      () => AgentRegistry.fromDescriptors(
+        [descriptor],
+        context: AgentBuildContext(
+          services: const _FakeHostServices(),
+          environment: const EnvironmentRevision(
+            planeId: 'home',
+            revision: 1,
+            rootIdentity: '/test-home',
+          ),
+        ),
+      ),
+      throwsA(
+        isA<AgentConfigurationException>().having(
+          (e) => e.message,
+          'message',
+          contains('required host port _MissingPort'),
+        ),
+      ),
+    );
+    expect(constructed, isFalse);
+  });
+
   test('duplicate ids throw with both implementation types', () {
     expect(
       () => AgentRegistry.fromDefinitions([
@@ -233,7 +262,11 @@ void main() {
 
 final _context = AgentBuildContext(
   services: _FakeHostServices(),
-  environment: EnvironmentRevision(planeId: 'home', revision: 1),
+  environment: EnvironmentRevision(
+    planeId: 'home',
+    revision: 1,
+    rootIdentity: '/test-home',
+  ),
 );
 
 AgentDescriptor _descriptor(String id) =>
@@ -244,7 +277,12 @@ typedef _DefinitionFactory = AgentDefinition Function(AgentId, AgentManifest);
 AgentDefinition _definition(String id, _DefinitionFactory factory) =>
     factory(AgentId(id), _manifest());
 
-final class _FakeHostServices implements AgentHostServices {}
+final class _FakeHostServices implements AgentHostServices {
+  const _FakeHostServices();
+
+  @override
+  bool supports(Type port) => port == _FakeHostServices;
+}
 
 final class _FakeDescriptor implements AgentDescriptor {
   const _FakeDescriptor(this.id, this.manifest);
@@ -287,6 +325,36 @@ final class _FakeDefinition implements AgentDefinition {
         _FakeTransportCapability(),
         _FakeCapability(),
       ];
+}
+
+final class _TrackingDescriptor implements AgentDescriptor {
+  const _TrackingDescriptor({required this.onConstruct});
+
+  final void Function() onConstruct;
+
+  @override
+  AgentId get id => const AgentId('fake');
+
+  @override
+  AgentManifest get manifest => _manifest(requiredPorts: const {_MissingPort});
+
+  @override
+  ExecutablePolicy createExecutablePolicy() => const ExecutablePolicy(
+    defaultExecutableName: 'fake-bin',
+    preferencesPathKey: 'fakeExecutable',
+    labelKey: 'fake',
+  );
+
+  @override
+  AgentDefinition createDefinition(AgentBuildContext context) {
+    onConstruct();
+    return _FakeDefinition(id, manifest);
+  }
+}
+
+final class _MissingPort implements AgentHostServices {
+  @override
+  bool supports(Type port) => false;
 }
 
 final class _MismatchedDescriptor implements AgentDescriptor {
@@ -367,6 +435,7 @@ final class _FakeTransportCapability implements TransportCapability {
 AgentManifest _manifest({
   String flavorId = 'fake',
   CapabilityCardinality cardinality = CapabilityCardinality.exactlyOne,
+  Set<Type> requiredPorts = const {_FakeHostServices},
 }) => AgentManifest(
   engineId: 'fake-engine',
   flavorId: flavorId,
@@ -379,7 +448,7 @@ AgentManifest _manifest({
       transport: ExecutionTransport.localPipe,
     ),
   },
-  requiredPorts: const {_FakeHostServices},
+  requiredPorts: requiredPorts,
   capabilities: [
     CapabilitySpec(
       key: const CapabilityKey<_FakeCapability>(),

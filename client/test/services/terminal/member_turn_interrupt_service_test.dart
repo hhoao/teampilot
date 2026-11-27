@@ -1,6 +1,6 @@
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 import 'package:teampilot/services/chat/runtime/pty/terminal_activity_tracker.dart';
 import 'package:teampilot/services/chat/runtime/pty/member_turn_interrupt_service.dart';
 import 'package:teampilot/services/chat/runtime/pty/terminal_launch_controller.dart';
@@ -39,7 +39,7 @@ void main() {
     final aborted = <String>[];
     final writes = <String>[];
     final service = MemberTurnInterruptService(
-      cliToolRegistry: CliToolRegistry.builtIn(),
+      cliToolRegistry: AppAgentRegistry.instance,
       abortMemberInject: (s, m) => aborted.add('$s:$m'),
       writePty: (_, text) => writes.add(text),
     );
@@ -57,7 +57,7 @@ void main() {
     final aborted = <String>[];
     final writes = <String>[];
     final service = MemberTurnInterruptService(
-      cliToolRegistry: CliToolRegistry.builtIn(),
+      cliToolRegistry: AppAgentRegistry.instance,
       abortMemberInject: (s, m) => aborted.add('$s:$m'),
       writePty: (_, text) => writes.add(text),
     );
@@ -77,7 +77,7 @@ void main() {
       final aborted = <String>[];
       final writes = <String>[];
       final service = MemberTurnInterruptService(
-        cliToolRegistry: CliToolRegistry.builtIn(),
+        cliToolRegistry: AppAgentRegistry.instance,
         abortMemberInject: (s, m) => aborted.add('$s:$m'),
         writePty: (_, text) => writes.add(text),
       );

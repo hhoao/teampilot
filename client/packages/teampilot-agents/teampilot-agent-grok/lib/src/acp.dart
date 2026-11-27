@@ -47,7 +47,8 @@ final class GrokAcpTranslator extends AcpAgentTranslator {
 /// `hooks/`, `plugins/`, `rules/`, and `auth.json` stay isolated from the
 /// user's global `~/.grok`. The agent process reads MCP servers from that
 /// config file (and still accepts `session/new.mcpServers`).
-final class GrokAcpCapability implements AcpCapability {
+final class GrokAcpCapability
+    implements AcpCapability, PackageAcpExecutionCapability {
   const GrokAcpCapability({AcpCredentialSource? credentialSource})
     : _credentialSource = credentialSource;
 

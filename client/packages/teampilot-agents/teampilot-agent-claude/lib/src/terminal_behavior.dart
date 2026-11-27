@@ -1,6 +1,7 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
-final class ClaudeTerminalBehavior implements TerminalBehaviorCapability {
+final class ClaudeTerminalBehavior
+    implements TerminalBehaviorCapability, PackageTuiExecutionCapability {
   const ClaudeTerminalBehavior();
   @override
   bool get supportsTurnInterrupt => true;

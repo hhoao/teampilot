@@ -112,7 +112,8 @@ final class QoderChatInteraction
 }
 
 /// Required by the registry; ACP sessions never exercise PTY behavior.
-final class QoderTerminalBehavior implements TerminalBehaviorCapability {
+final class QoderTerminalBehavior
+    implements TerminalBehaviorCapability, PackageTuiExecutionCapability {
   const QoderTerminalBehavior();
 
   @override

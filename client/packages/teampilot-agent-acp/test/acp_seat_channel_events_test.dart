@@ -6,7 +6,6 @@ import 'package:teampilot_agent_acp/teampilot_agent_acp.dart';
 import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 import 'package:test/test.dart';
 
-import 'package:teampilot_agent_acp/src/acp_seat_channel.dart';
 import 'support/pair_byte_channel.dart';
 
 void main() {
@@ -393,6 +392,108 @@ void main() {
     );
   });
 
+  test('native stop reasons remain attached to completion signals', () async {
+    final cases = <acpd.StopReason, String>{
+      acpd.StopReason.endTurn: 'end_turn',
+      acpd.StopReason.maxTokens: 'max_tokens',
+      acpd.StopReason.refusal: 'refusal',
+    };
+    for (final entry in cases.entries) {
+      final agent = MockAgent();
+      _registerHandshake(agent);
+      agent.connection.onRequest('session/prompt', (params) async {
+        return {'stopReason': entry.key.toJson()};
+      });
+      final seat = await _attach(agent);
+      final completed = seat.signals.firstWhere(
+        (signal) => signal is TurnCompletedSignal,
+      );
+      await seat.submit(const SeatSubmission(deliveryId: 'd1', text: 'go'));
+      expect(
+        ((await completed.timeout(_testTimeout)) as TurnCompletedSignal)
+            .stopReason,
+        entry.value,
+      );
+      await seat.close();
+      await agent.close();
+    }
+  });
+
+  test(
+    'client notification requests publish decoded content and exact ack',
+    () async {
+      final agent = MockAgent();
+      _registerHandshake(agent);
+      final seat = await _attach(
+        agent,
+        config: const AcpProtocolConfig(
+          sessionCwd: '/work',
+          notificationClientMethods: ['cursor/update_todos'],
+          decodeClientNotification: _decodeNotification,
+          encodeClientNotificationAck: _encodeNotificationAck,
+        ),
+      );
+      final event = seat.events.first;
+      final ack = seat.handleClientNotificationRequest('cursor/update_todos', {
+        'todos': [
+          {'id': '1', 'content': 'Ship', 'status': 'pending'},
+        ],
+        'merge': true,
+      });
+      expect(
+        (await event.timeout(_testTimeout)).payload,
+        const ClientNotification(
+          method: 'cursor/update_todos',
+          params: {
+            'todos': [
+              {'id': '1', 'content': 'Ship', 'status': 'pending'},
+            ],
+            'merge': true,
+          },
+        ),
+      );
+      expect(ack, {
+        'outcome': {
+          'outcome': 'accepted',
+          'todos': [
+            {'id': '1', 'content': 'Ship', 'status': 'pending'},
+          ],
+        },
+      });
+    },
+  );
+
+  test(
+    'cancel fences client notification content until the next prompt',
+    () async {
+      final agent = MockAgent();
+      final responseGate = Completer<acpd.PromptResponse>();
+      _registerHandshake(agent);
+      agent.connection.onRequest('session/prompt', (params) async {
+        await responseGate.future;
+        return {'stopReason': 'end_turn'};
+      });
+      final seat = await _attach(
+        agent,
+        config: const AcpProtocolConfig(
+          sessionCwd: '/work',
+          decodeClientNotification: _decodeNotification,
+        ),
+      );
+      final events = <SeatContentEvent>[];
+      final sub = seat.events.listen(events.add);
+      addTearDown(sub.cancel);
+      await seat.submit(const SeatSubmission(deliveryId: 'd1', text: 'go'));
+      await seat.cancel(const SeatCancelRequest(deliveryId: 'd1'));
+      seat.handleClientNotification('cursor/update_todos', const {});
+      await Future<void>.delayed(Duration.zero);
+      expect(events, isEmpty);
+      responseGate.complete(
+        const acpd.PromptResponse(stopReason: acpd.StopReason.endTurn),
+      );
+    },
+  );
+
   test('close closes both streams and ignores later updates', () async {
     final agent = MockAgent();
     _registerHandshake(agent);
@@ -514,7 +615,180 @@ void main() {
       expect(events, isEmpty);
     },
   );
+  test('user message chunks remain user content', () async {
+    final agent = MockAgent();
+    _registerHandshake(agent);
+    agent.connection.onRequest('session/prompt', (params) async {
+      acpd.AgentContext(agent.connection).sessionUpdate(
+        sessionId: 'acp-1',
+        update: acpd.UserMessageChunk(
+          chunk: _chunk(const acpd.TextContentBlock(text: 'restored prompt')),
+        ),
+      );
+      return {'stopReason': 'end_turn'};
+    });
+
+    final seat = await _attach(agent);
+    final event = seat.events.first;
+    await seat.submit(const SeatSubmission(deliveryId: 'd1', text: 'go'));
+
+    expect(
+      (await event.timeout(_testTimeout)).payload,
+      const UserTextDelta('restored prompt'),
+    );
+  });
+
+  test(
+    'stop metadata translation turns a nominal completion into failure',
+    () async {
+      final agent = MockAgent();
+      _registerHandshake(agent);
+      agent.connection.onRequest('session/prompt', (params) async {
+        return {
+          'stopReason': 'refusal',
+          '_meta': {'agent/error': 'Sign in to continue'},
+        };
+      });
+
+      final seat = await _attach(
+        agent,
+        config: const AcpProtocolConfig(
+          sessionCwd: '/work',
+          translateStopMeta: _translateStopMeta,
+        ),
+      );
+      final failed = seat.signals.firstWhere(
+        (signal) => signal is TurnFailedSignal,
+      );
+      await seat.submit(const SeatSubmission(deliveryId: 'd1', text: 'go'));
+
+      expect(
+        ((await failed.timeout(_testTimeout)) as TurnFailedSignal).message,
+        'Sign in to continue',
+      );
+    },
+  );
+
+  test('translated auth failures emit AuthRequiredSignal once', () async {
+    final agent = MockAgent();
+    _registerHandshake(agent);
+    agent.connection.onRequest('session/prompt', (params) async {
+      return {
+        'stopReason': 'refusal',
+        '_meta': {'agent/error': 'Sign in to continue'},
+      };
+    });
+
+    final seat = await _attach(
+      agent,
+      config: const AcpProtocolConfig(
+        sessionCwd: '/work',
+        translateStopMeta: _translateStopMeta,
+        isAuthRequiredStop: _isAuthRequiredStop,
+      ),
+    );
+    final signals = <SeatSignal>[];
+    final signalSub = seat.signals.listen(signals.add);
+    addTearDown(signalSub.cancel);
+
+    await seat.submit(const SeatSubmission(deliveryId: 'd1', text: 'go'));
+    await seat.signals
+        .firstWhere((signal) => signal is TurnFailedSignal)
+        .timeout(_testTimeout);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(signals.whereType<AuthRequiredSignal>(), hasLength(1));
+    expect(
+      (signals.whereType<TurnFailedSignal>().single).message,
+      'Sign in to continue',
+    );
+  });
+
+  test(
+    'private out-of-turn completion is published as typed content',
+    () async {
+      final agent = MockAgent();
+      _registerHandshake(agent);
+      final seat = await _attach(
+        agent,
+        config: const AcpProtocolConfig(
+          sessionCwd: '/work',
+          translateOutOfTurnRunEnd: _translateOutOfTurn,
+        ),
+      );
+      final event = seat.events.first;
+
+      agent.connection.notify(
+        'session/update',
+        params: const {
+          'sessionId': 'acp-1',
+          'update': {'sessionUpdate': 'session_end'},
+        },
+      );
+
+      expect(
+        (await event.timeout(_testTimeout)).payload,
+        const OutOfTurnRunEnded(reason: 'end_turn'),
+      );
+    },
+  );
+
+  test(
+    'cancel waits briefly before abandoning an unresponsive prompt',
+    () async {
+      final agent = MockAgent();
+      _registerHandshake(agent);
+      agent.connection.onRequest(
+        'session/prompt',
+        (params) => Completer<Object?>().future,
+      );
+      final seat = await _attach(
+        agent,
+        config: const AcpProtocolConfig(
+          sessionCwd: '/work',
+          cancelStopGrace: Duration(milliseconds: 30),
+        ),
+      );
+      final cancelled = seat.signals.firstWhere(
+        (signal) => signal is TurnCancelledSignal,
+      );
+      await seat.submit(const SeatSubmission(deliveryId: 'd1', text: 'go'));
+      final stopwatch = Stopwatch()..start();
+
+      await seat.cancel(const SeatCancelRequest(deliveryId: 'd1'));
+      await cancelled.timeout(_testTimeout);
+
+      expect(
+        stopwatch.elapsed,
+        greaterThanOrEqualTo(const Duration(milliseconds: 25)),
+      );
+    },
+  );
 }
+
+List<SeatContentEvent> _decodeNotification(
+  String method,
+  Map<String, Object?> params,
+) => [
+  SeatContentEvent(
+    payload: ClientNotification(method: method, params: params),
+  ),
+];
+
+Map<String, Object?> _encodeNotificationAck(
+  String method,
+  Map<String, Object?> params,
+) => {
+  'outcome': {'outcome': 'accepted', 'todos': params['todos']},
+};
+
+String? _translateStopMeta(String reason, Map<String, Object?> meta) =>
+    reason == 'refusal' ? meta['agent/error'] as String? : null;
+
+bool _isAuthRequiredStop(String message) => message == 'Sign in to continue';
+
+String? _translateOutOfTurn(Map<String, Object?> update) =>
+    update['sessionUpdate'] == 'session_end' ? 'end_turn' : null;
 
 const _testTimeout = Duration(seconds: 2);
 
@@ -537,11 +811,12 @@ void _registerHandshake(MockAgent agent) {
   );
 }
 
-Future<AcpSeatChannel> _attach(MockAgent agent) async {
+Future<AcpSeatChannel> _attach(
+  MockAgent agent, {
+  AcpProtocolConfig config = const AcpProtocolConfig(sessionCwd: '/work'),
+}) async {
   final seat =
-      await AcpProtocolDriver(
-            const AcpProtocolConfig(sessionCwd: '/work'),
-          ).attach(
+      await AcpProtocolDriver(config).attach(
             PairByteChannel(agent.clientTransport),
             const ProtocolSessionContext(
               protocol: AgentProtocol.acp,

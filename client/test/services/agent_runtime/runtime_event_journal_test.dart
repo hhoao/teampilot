@@ -1,10 +1,12 @@
 import 'dart:convert';
 
-import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot/services/agent_runtime/event_storage_adapter.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event_journal.dart';
 import 'package:teampilot/services/io/filesystem.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
+import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
 import '../../support/in_memory_filesystem.dart';
 
 void main() {
@@ -105,6 +107,64 @@ void main() {
         two.sequence,
       ]);
       expect(replayed.map((event) => event.prompt), [one.prompt, two.prompt]);
+    },
+  );
+
+  test(
+    'legacy and typed journals preserve independent seat histories',
+    () async {
+      final fs = InMemoryFilesystem();
+      const legacySeat = RuntimeSeatKey(
+        sessionId: 'session',
+        memberId: 'member',
+      );
+      const typedSeat = EventSeatRef(sessionId: 'session', memberId: 'member');
+      final legacy = FileRuntimeEventJournal(
+        journalRoot: '/runtime/events',
+        fs: fs,
+      );
+      final typed = JsonlEventJournal(
+        journalRoot: '/runtime/events-v2',
+        storage: FileEventStorageAdapter(fs),
+        eventIdGenerator: _Ids().next,
+        clock: () => DateTime.utc(2026),
+      );
+
+      final legacyFirst = await legacy.append(
+        _prompt(legacySeat, 'legacy-one'),
+      );
+      final typedFirst = await typed.append(
+        _typedDraft(typedSeat, 'typed-one'),
+      );
+      final legacySecond = await legacy.append(
+        _prompt(legacySeat, 'legacy-two'),
+      );
+      final typedSecond = await typed.append(
+        _typedDraft(typedSeat, 'typed-two'),
+      );
+
+      expect([legacyFirst.sequence, legacySecond.sequence], [1, 2]);
+      expect([typedFirst.sequence, typedSecond.sequence], [1, 2]);
+      expect(
+        (await legacy.replay(legacySeat).toList()).map((event) => event.prompt),
+        ['legacy-one', 'legacy-two'],
+      );
+      expect(
+        (await typed.replay(typedSeat).toList()).map((event) => event.payload),
+        [const TextDelta('typed-one'), const TextDelta('typed-two')],
+      );
+      expect(
+        await fs.stat(
+          '/runtime/events/${_seg('session')}/${_seg('member')}.jsonl',
+        ),
+        isA<FsStat>().having((stat) => stat.exists, 'exists', isTrue),
+      );
+      expect(
+        await fs.stat(
+          '/runtime/events-v2/${_seg('session')}/${_seg('member')}.jsonl',
+        ),
+        isA<FsStat>().having((stat) => stat.exists, 'exists', isTrue),
+      );
     },
   );
 
@@ -333,6 +393,14 @@ void main() {
   );
 }
 
+EventDraft _typedDraft(EventSeatRef seat, String text) => EventDraft(
+  seat: seat,
+  agentId: AgentId('claude'),
+  source: EventSource.acp,
+  occurredAt: DateTime.utc(2026),
+  payload: TextDelta(text),
+);
+
 RuntimeEventEnvelopeDraft _prompt(RuntimeSeatKey seat, String prompt) =>
     RuntimeEventEnvelopeDraft.promptSubmitted(
       seat: seat,
@@ -340,6 +408,12 @@ RuntimeEventEnvelopeDraft _prompt(RuntimeSeatKey seat, String prompt) =>
       prompt: prompt,
       occurredAt: DateTime.utc(2026),
     );
+
+final class _Ids {
+  int _value = 0;
+
+  String next() => 'event-${_value++}';
+}
 
 String _seg(String value) =>
     base64Url.encode(utf8.encode(value)).replaceAll('=', '');

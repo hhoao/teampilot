@@ -36,27 +36,23 @@ void main() {
     await channel.close();
   });
 
-  test(
-    'attach rejects unsupported native-session resume without fallback',
-    () async {
-      final channel = InMemoryByteChannel();
-      final driver = _driver();
+  test('attach accepts a process whose argv already resumed its session', () async {
+    final channel = InMemoryByteChannel();
+    final driver = _driver();
+    final seat = await driver.attach(
+      channel,
+      const ProtocolSessionContext(
+        protocol: AgentProtocol.tui,
+        launchPlanDigest: 'digest',
+        securityPolicy: LaunchSecurityPolicy.fullAccess,
+        nativeSession: NativeSessionHandle('native-1'),
+      ),
+    );
 
-      await expectLater(
-        driver.attach(
-          channel,
-          const ProtocolSessionContext(
-            protocol: AgentProtocol.tui,
-            launchPlanDigest: 'digest',
-            securityPolicy: LaunchSecurityPolicy.fullAccess,
-            nativeSession: NativeSessionHandle('native-1'),
-          ),
-        ),
-        throwsA(isA<UnsupportedError>()),
-      );
-      await channel.close();
-    },
-  );
+    expect(seat, isA<TuiSeatChannel>());
+    await seat.close();
+    await channel.close();
+  });
 
   test(
     'attach feeds bytes to the surface and buffers an early ready signal',

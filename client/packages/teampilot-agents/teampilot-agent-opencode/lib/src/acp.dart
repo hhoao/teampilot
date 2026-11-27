@@ -32,7 +32,8 @@ final class OpencodeAcpTranslator extends AcpAgentTranslator {
   }
 }
 
-final class OpencodeAcpCapability implements AcpCapability {
+final class OpencodeAcpCapability
+    implements AcpCapability, PackageAcpExecutionCapability {
   const OpencodeAcpCapability();
 
   @override

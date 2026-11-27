@@ -86,7 +86,8 @@ final class GrokChatInteraction
 
 /// Grok is ACP-only, so this behavior is only consulted by shared defaults.
 /// Keep the conservative full-screen profile used by the Gemini family.
-final class GrokTerminalBehavior implements TerminalBehaviorCapability {
+final class GrokTerminalBehavior
+    implements TerminalBehaviorCapability, PackageTuiExecutionCapability {
   const GrokTerminalBehavior();
 
   @override

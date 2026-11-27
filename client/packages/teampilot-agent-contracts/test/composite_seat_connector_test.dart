@@ -137,7 +137,7 @@ final _binding = _bindingWithDigest(_launchPlan.digest);
 
 SeatBinding _bindingWithDigest(String digest) => SeatBinding(
   agentId: const AgentId('fake'),
-  environment: const EnvironmentRevision(planeId: 'home', revision: 1),
+  environment: const EnvironmentRevision(planeId: 'home', revision: 1, rootIdentity: '/test-home'),
   workTarget: _workTarget,
   protocol: AgentProtocol.acp,
   transport: ExecutionTransport.localPipe,

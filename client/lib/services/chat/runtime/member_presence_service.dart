@@ -3,7 +3,7 @@ import 'package:teampilot_common/agent_id.dart';
 import '../../../models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/member_presence.dart';
-import '../../cli/registry/cli_tool_registry.dart';
+import '../../cli/registry/agent_ports/app_agent_registry.dart';
 import '../../io/filesystem.dart';
 import '../../storage/home_storage.dart';
 import '../team_bus/agent_node.dart';
@@ -41,20 +41,17 @@ class MemberPresenceService {
     required HomeStorage storage,
     Filesystem? fs,
     ClaudeRosterActivitySource? claudeRoster,
-    CliToolRegistry? cliToolRegistry,
+    AppAgentRegistry? cliToolRegistry,
   }) : fs = fs ?? storage.fs,
        _claudeRoster =
            claudeRoster ?? ClaudeRosterActivitySource(fs: fs ?? storage.fs),
        _cliToolRegistry = cliToolRegistry ?? _defaultCliRegistry;
 
-  static final _defaultCliRegistry = () {
-    final r = CliToolRegistry.builtIn();
-    return r;
-  }();
+  static final AppAgentRegistry _defaultCliRegistry = AppAgentRegistry.instance;
 
   final Filesystem fs;
   final ClaudeRosterActivitySource _claudeRoster;
-  final CliToolRegistry _cliToolRegistry;
+  final AppAgentRegistry _cliToolRegistry;
 
   Future<Map<String, MemberPresence>> compute({
     required AgentIdentityRef teamCli,
@@ -64,9 +61,8 @@ class MemberPresenceService {
     required Map<String, TerminalSession> memberShells,
     PresenceSessionContext? session,
   }) async {
-    final presenceCap = _cliToolRegistry.capability<TeamBehaviorCapability>(
-      teamCli,
-    );
+    final presenceCap = _cliToolRegistry
+        .executionCapability<TeamBehaviorCapability>(teamCli);
     final usesClaudeRoster = presenceCap?.usesClaudeRoster ?? false;
     final usesShellActivity = presenceCap?.usesShellActivity ?? false;
 

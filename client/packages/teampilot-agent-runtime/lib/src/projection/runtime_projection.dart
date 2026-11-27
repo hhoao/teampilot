@@ -114,9 +114,18 @@ abstract interface class RuntimeProjection {
         TurnState.cancelled,
         PromptDeliveryState.completed,
       ),
-      // Text belongs to history, not to derived state. The envelope sequence
-      // still advances in reduce().
-      TextDelta() => state,
+      // Content and protocol metadata belong to history, not derived state.
+      // The envelope sequence still advances in reduce().
+      TextDelta() ||
+      UserTextDelta() ||
+      ReasoningDelta() ||
+      ClientNotification() ||
+      OutOfTurnRunEnded() => state,
+      PlanUpdated() ||
+      AvailableCommandsUpdated() ||
+      ConfigOptionsUpdated() ||
+      CurrentModeUpdated() ||
+      SessionInfoUpdated() => state,
       ToolStarted() => _upsertTool(state, event.tool),
       ToolUpdated() => _upsertTool(state, event.tool),
       ToolCompleted() => _completeTool(state, event),
@@ -124,8 +133,9 @@ abstract interface class RuntimeProjection {
         pendingInteraction: event.interaction,
         attention: ProjectionAttention.permission,
       ),
-      QuestionRequested() => state.copyWith(
-        pendingInteraction: event.interaction,
+      QuestionRequested(:final interaction) ||
+      PlanRequested(:final interaction) => state.copyWith(
+        pendingInteraction: interaction,
         attention: ProjectionAttention.question,
       ),
       InteractionResolved() => _resolveInteraction(state, event.interactionId),

@@ -116,7 +116,8 @@ final class CodebuddyAcpTranslator extends AcpAgentTranslator {
 /// forward MCP servers: TeamPilot stages `<configDir>/mcp.json` instead
 /// (`forwardSessionNewMcpServers = false`), matching the CLI's own config
 /// precedence.
-final class CodebuddyAcpCapability implements AcpCapability {
+final class CodebuddyAcpCapability
+    implements AcpCapability, PackageAcpExecutionCapability {
   const CodebuddyAcpCapability();
 
   static const configDirEnvKey = 'CODEBUDDY_CONFIG_DIR';

@@ -25,6 +25,15 @@ final class AgentRegistry {
     AgentId? defaultId,
   }) {
     final descriptorList = List<AgentDescriptor>.unmodifiable(descriptors);
+    for (final descriptor in descriptorList) {
+      for (final port in descriptor.manifest.requiredPorts) {
+        if (!context.services.supports(port)) {
+          throw AgentConfigurationException(
+            '${descriptor.id.value}: required host port $port is not available',
+          );
+        }
+      }
+    }
     final definitions = [
       for (final descriptor in descriptorList)
         descriptor.createDefinition(context),

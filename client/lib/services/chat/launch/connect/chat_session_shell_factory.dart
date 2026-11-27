@@ -3,7 +3,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart' as rt;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../cli/preset_resolver.dart';
 import '../../../host/remote_command_codec.dart';
-import '../../../cli/registry/cli_tool_registry.dart';
+import '../../../cli/registry/agent_ports/app_agent_registry.dart';
 import '../../../ssh/ssh_client_factory.dart';
 import '../../runtime/pty/ssh_pty_transport.dart';
 import '../../../terminal/terminal_session.dart';
@@ -197,8 +197,8 @@ class ChatSessionShellFactory {
   }
 
   Duration _startupDeadlineFor(AgentIdentityRef cli) {
-    return CliToolRegistry.builtIn()
-            .capability<TerminalBehaviorCapability>(cli)
+    return AppAgentRegistry.instance
+            .executionCapability<TerminalBehaviorCapability>(cli)
             ?.startupDeadline ??
         const Duration(seconds: 15);
   }

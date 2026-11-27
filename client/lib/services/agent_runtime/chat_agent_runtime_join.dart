@@ -7,6 +7,7 @@ import '../chat/session/session_lifecycle_service.dart';
 import '../chat/team_bus/mcp/teammate_bus_mcp_gateway.dart';
 import 'agent_event_gateway.dart';
 import 'agent_runtime.dart';
+import 'package_tui_event_bridge.dart';
 import 'runtime_event_journal.dart';
 import 'runtime_event_projection.dart';
 import 'seat_event_stream.dart';
@@ -58,6 +59,11 @@ final class ChatAgentRuntimeJoin {
       AgentRuntime(
         gateway: events,
         promptDeliveries: coordinator,
+        tuiEvents: PackageTuiEventBridge(
+          resolve: (seat) => tabStore
+              .getOpenTabBySessionId(seat.sessionId)
+              ?.memberTuiRuntimes[seat.memberId],
+        ),
         projections: projections,
       ),
     );

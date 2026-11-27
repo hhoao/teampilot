@@ -13,6 +13,7 @@ import 'package:window_manager/window_manager.dart';
 import 'app/team_pilot_bootstrap.dart';
 import 'app/team_generation_graph.dart';
 import 'services/chat/team_generation/team_generation_coordinator.dart';
+import 'services/ai_generation/headless_ai_service.dart';
 import 'services/install/install_job_registry.dart';
 import 'app/ui_zoom_baseline.dart';
 import 'app/home_index_prefetch.dart';
@@ -654,6 +655,9 @@ void main() async {
                     ),
                     RepositoryProvider<HomeStorage>.value(
                       value: shell.homeStorage,
+                    ),
+                    RepositoryProvider<HeadlessAiService>.value(
+                      value: shell.headlessAiService,
                     ),
                     RepositoryProvider<RemoteCliReadinessService>.value(
                       value: shell.remoteCliReadiness,

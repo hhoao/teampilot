@@ -127,7 +127,8 @@ final class CodebuddyChatInteraction
 /// Required by the registry. CodeBuddy sessions are terminal-less, so these
 /// values are never exercised by a PTY launch; they mirror the Gemini
 /// Ink-TUI defaults in case a terminal preview is added later.
-final class CodebuddyTerminalBehavior implements TerminalBehaviorCapability {
+final class CodebuddyTerminalBehavior
+    implements TerminalBehaviorCapability, PackageTuiExecutionCapability {
   const CodebuddyTerminalBehavior();
 
   @override

@@ -72,7 +72,12 @@ extension _SeatRuntimeSignals on SeatRuntime {
         }
         changed = _clearPendingInteraction() || deliveryChanged || turnChanged;
         if (deliveryChanged || turnChanged) {
-          _recordControl(typed.TurnCompleted(deliveryId: signal.deliveryId));
+          _recordControl(
+            typed.TurnCompleted(
+              deliveryId: signal.deliveryId,
+              stopReason: signal.stopReason,
+            ),
+          );
         }
       case TurnCancelledSignal():
         if (!_isActiveDelivery(signal.deliveryId)) return;
@@ -211,7 +216,7 @@ extension _SeatRuntimeSignals on SeatRuntime {
       case SeatInteractionKind.authChallenge:
         _recordControl(typed.AuthRequired(interaction.title));
       case SeatInteractionKind.plan:
-        break;
+        _recordControl(typed.PlanRequested(interaction));
     }
   }
 

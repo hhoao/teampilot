@@ -32,7 +32,7 @@ void main() {
   });
 
   group('text and content', () {
-    test('agent message and thought text become TextDelta', () {
+    test('agent thought text remains distinct from answer text', () {
       final message = decodeAcpSessionUpdate(
         _notification(
           acpd.AgentMessageChunk(
@@ -49,7 +49,7 @@ void main() {
       ).single;
 
       expect(message.payload, const TextDelta('answer'));
-      expect(thought.payload, const TextDelta('reasoning'));
+      expect(thought.payload, const ReasoningDelta('reasoning'));
       expect(message.nativeEventId, isNull);
       expect(message.sourceCursor, isNull);
     });
@@ -349,6 +349,7 @@ void main() {
       expect(event.payload, isA<UsageUpdated>());
       final usage = (event.payload as UsageUpdated).usage;
       expect(usage.totalTokens, 120);
+      expect(usage.contextWindowTokens, 8000);
       expect(usage.cost, 1.25);
       expect(usage.currency, 'USD');
       expect(usage.inputTokens, isNull);
@@ -406,12 +407,100 @@ void main() {
     );
   });
 
-  test('unsupported session updates produce no typed content', () {
+  test('plan, commands, config, mode and session info remain typed', () {
+    final plan = decodeAcpSessionUpdate(
+      _notification(
+        acpd.PlanUpdate(
+          plan: acpd.Plan(
+            entries: const [
+              acpd.PlanEntry(
+                content: 'Ship',
+                priority: acpd.PlanEntryPriority.high,
+                status: acpd.PlanEntryStatus.completed,
+              ),
+            ],
+          ),
+        ),
+      ),
+    ).single.payload;
+    expect(
+      plan,
+      PlanUpdated(const [
+        PlanEntrySnapshot(
+          content: 'Ship',
+          priority: PlanEntryPriority.high,
+          status: PlanEntryStatus.completed,
+        ),
+      ]),
+    );
+
+    final commands = decodeAcpSessionUpdate(
+      _notification(
+        acpd.AvailableCommandsSessionUpdate(
+          update: acpd.AvailableCommandsUpdate(
+            availableCommands: const [
+              acpd.AvailableCommand(
+                name: 'plan',
+                description: '',
+                input: acpd.UnstructuredCommandInput(hint: 'goal'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ).single.payload;
+    expect(
+      commands,
+      AvailableCommandsUpdated(const [
+        AvailableCommandSnapshot(
+          name: 'plan',
+          description: '',
+          inputHint: 'goal',
+        ),
+      ]),
+    );
+
+    final config = decodeAcpSessionUpdate(
+      _notification(
+        acpd.ConfigOptionSessionUpdate(
+          configOptions: const [
+            acpd.SessionConfigSelectOptionValue(
+              id: 'model',
+              name: 'Model',
+              currentValue: 'sonnet',
+              options: acpd.SessionConfigUngroupedOptions([
+                acpd.SessionConfigSelectOption(value: 'sonnet', name: 'Sonnet'),
+              ]),
+              category: acpd.SessionConfigOptionCategory.model,
+            ),
+          ],
+        ),
+      ),
+    ).single.payload;
+    expect(
+      config,
+      ConfigOptionsUpdated(const [
+        ConfigOptionSnapshot(
+          id: 'model',
+          name: 'Model',
+          type: 'select',
+          currentValue: 'sonnet',
+          options: [ConfigChoiceSnapshot(value: 'sonnet', name: 'Sonnet')],
+          category: 'model',
+        ),
+      ]),
+    );
     expect(
       decodeAcpSessionUpdate(
         _notification(acpd.CurrentModeSessionUpdate(currentModeId: 'code')),
-      ),
-      isEmpty,
+      ).single.payload,
+      const CurrentModeUpdated('code'),
+    );
+    expect(
+      decodeAcpSessionUpdate(
+        _notification(acpd.SessionInfoSessionUpdate(title: 'Title')),
+      ).single.payload,
+      const SessionInfoUpdated(title: 'Title'),
     );
   });
 }

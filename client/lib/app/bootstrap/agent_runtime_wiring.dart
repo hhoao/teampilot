@@ -4,6 +4,7 @@ import '../../cubits/seat_lease_cubit.dart';
 import '../../services/agent_runtime/agent_event_gateway.dart';
 import '../../services/agent_runtime/agent_runtime.dart';
 import '../../services/agent_runtime/runtime_event_journal.dart';
+import '../../services/agent_runtime/package_tui_event_bridge.dart';
 import '../../services/agent_runtime/runtime_event_projection.dart';
 import '../../services/agent_runtime/seat_event_stream.dart';
 import '../../services/agent_runtime/seat_lease_projection.dart';
@@ -162,6 +163,11 @@ AgentRuntimeWiring wireAgentRuntime({
     gateway: gateway,
     projections: projections,
     promptDeliveries: promptDeliveries,
+    tuiEvents: PackageTuiEventBridge(
+      resolve: (seat) => chat.tabStore
+          .getOpenTabBySessionId(seat.sessionId)
+          ?.memberTuiRuntimes[seat.memberId],
+    ),
   );
   lifecycle.attachAgentRuntime(agentRuntime);
 

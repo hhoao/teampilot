@@ -8,6 +8,7 @@ import '../../../repositories/ssh_credential_store.dart';
 import '../../../repositories/ssh_known_host_repository.dart';
 import '../../../repositories/session_repository.dart';
 import '../../../repositories/workspace_project_config_repository.dart';
+import '../../agent_runtime/production_agent_runtime.dart';
 import '../../cli/registry/cli_tool_registry.dart';
 import '../../expert_hub/expert_capability_resolver.dart';
 import '../../expert_hub/local_expert_store.dart';
@@ -166,6 +167,7 @@ SessionConnectOrchestrator buildDefaultSessionConnectOrchestrator({
 SessionLaunchService buildSessionLaunchService({
   required SessionLaunchHost host,
   required HomeStorage storage,
+  ProductionAgentRuntimeOwner? packageRuntimeOwner,
   TermuxWorkOpsBlockResolver? termuxWorkOpsBlockFor,
   void Function(
     String workspaceId,
@@ -184,6 +186,7 @@ SessionLaunchService buildSessionLaunchService({
   final service = SessionLaunchService(
     host,
     storage: storage,
+    packageRuntimeOwner: packageRuntimeOwner,
     onSessionTabOpened: onSessionTabOpened,
     generations: generations,
     rewindGate: rewindGate,
@@ -203,6 +206,7 @@ SessionLaunchService buildSessionLaunchService({
     persister: persistence,
     isLocalNative: () => storage.context.mode == StorageBackendMode.native,
     termuxWorkOpsBlockFor: termuxWorkOpsBlockFor,
+    packageRuntimeOwner: packageRuntimeOwner,
   );
   final executor = SessionConnectExecutor(
     preparation: service,

@@ -52,6 +52,27 @@ void main() {
     },
   );
 
+  test('acknowledgement before submit result is not lost', () async {
+    final harness = _Harness();
+    final seat = harness.runtime();
+    await harness.start(seat);
+    harness.channel.onSubmit = (submission) {
+      harness.channel.emit(
+        PromptAcknowledgedSignal(deliveryId: submission.deliveryId),
+      );
+      harness.channel.emit(
+        TurnStartedSignal(deliveryId: submission.deliveryId),
+      );
+    };
+
+    final receiptFuture = seat.submitPrompt(_prompt('d1', 'hello'));
+    await Future<void>.delayed(Duration.zero);
+    expect(seat.snapshot.activeDelivery?.state, PromptDeliveryState.running);
+    harness.channel.emit(const TurnCompletedSignal(deliveryId: 'd1'));
+
+    expect((await receiptFuture).state, PromptDeliveryState.completed);
+  });
+
   test('same idempotency key returns existing receipt', () async {
     final harness = _Harness();
     final seat = harness.runtime();
@@ -220,6 +241,27 @@ void main() {
 
     expect(seat.snapshot.turn, TurnState.cancelled);
   });
+
+  test(
+    'cancel reaches channel for a queued delivery without starting a turn',
+    () async {
+      final harness = _Harness();
+      final seat = harness.runtime();
+      await harness.start(seat);
+
+      final receiptFuture = seat.submitPrompt(_prompt('d1', 'hello'));
+      final current = seat.snapshot.activeDelivery!;
+      expect(current.state, PromptDeliveryState.queued);
+
+      await seat.cancel(current);
+
+      expect(harness.channel.cancels.single.deliveryId, 'd1');
+      expect(seat.snapshot.turn, TurnState.idle);
+      harness.channel.emit(const TurnCancelledSignal(deliveryId: 'd1'));
+      expect((await receiptFuture).state, PromptDeliveryState.completed);
+      expect(seat.snapshot.turn, TurnState.idle);
+    },
+  );
 
   for (final deliveryState in [
     PromptDeliveryState.submitted,
@@ -693,7 +735,11 @@ final _launchPlan = LaunchPlan(
 
 final _binding = SeatBinding(
   agentId: _launchPlan.intent.agentId,
-  environment: const EnvironmentRevision(planeId: 'home', revision: 1),
+  environment: const EnvironmentRevision(
+    planeId: 'home',
+    revision: 1,
+    rootIdentity: '/test-home',
+  ),
   workTarget: _workTarget,
   protocol: AgentProtocol.acp,
   transport: ExecutionTransport.localPipe,
@@ -756,6 +802,7 @@ final class _FakeChannel implements SeatChannel {
   bool closed = false;
   bool failNextClose = false;
   int closeCalls = 0;
+  void Function(SeatSubmission submission)? onSubmit;
 
   @override
   Stream<SeatSignal> get signals => controller.stream;
@@ -770,6 +817,7 @@ final class _FakeChannel implements SeatChannel {
   @override
   Future<SeatSubmissionResult> submit(SeatSubmission submission) async {
     submissions.add(submission);
+    onSubmit?.call(submission);
     return const SeatSubmissionResult(status: SeatSubmissionStatus.submitted);
   }
 

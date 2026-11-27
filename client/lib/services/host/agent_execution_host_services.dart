@@ -1,0 +1,110 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+
+import '../../repositories/app_provider_repository.dart';
+import '../storage/home_storage.dart';
+
+final class AppAgentExecutionHostServices
+    implements
+        AgentExecutionEnvironmentServices,
+        ClaudeExecutionHostServices,
+        CodexExecutionHostServices,
+        GeminiExecutionHostServices,
+        GrokExecutionHostServices,
+        AntigravityExecutionHostServices,
+        QoderCnExecutionHostServices {
+  AppAgentExecutionHostServices({
+    required HomeStorage storage,
+    CliBootstrap? bootstrap,
+  }) : _storage = storage,
+       _bootstrap = bootstrap,
+       _providerCatalog = AppProviderRepository(
+         basePath: storage.paths.basePath,
+         fs: storage.fs,
+         storage: storage,
+       );
+
+  final HomeStorage _storage;
+  final CliBootstrap? _bootstrap;
+  final AppProviderCatalog _providerCatalog;
+
+  @override
+  AgentHomeStorage get storage => _storage;
+
+  @override
+  AppProviderCatalog get providerCatalog => _providerCatalog;
+
+  @override
+  bool supports(Type port) =>
+      port == AgentExecutionEnvironmentServices ||
+      port == ClaudeExecutionHostServices ||
+      port == CodexExecutionHostServices ||
+      port == GeminiExecutionHostServices ||
+      port == GrokExecutionHostServices ||
+      port == AntigravityExecutionHostServices ||
+      port == QoderCnExecutionHostServices;
+
+  @override
+  ClaudeAcpAuthSource? get claudeAcpAuthSource => _bootstrap
+      ?.entry<ClaudeBootstrapEntry>(const AgentId('claude'))
+      ?.acpAuthSource;
+
+  @override
+  String Function(String cliExecutable)? get claudeLocateAdapter =>
+      (_) => locateClaudeAcpAdapter();
+
+  @override
+  CodexAcpAuthSource? get codexAcpAuthSource => _bootstrap
+      ?.entry<CodexBootstrapEntry>(const AgentId('codex'))
+      ?.acpAuthSource;
+
+  @override
+  String Function(String cliExecutable)? get codexLocateAdapter =>
+      (_) => locateCodexAcpAdapter();
+
+  @override
+  String Function()? get codexPathSource => _bootstrap
+      ?.entry<CodexBootstrapEntry>(const AgentId('codex'))
+      ?.codexPathSource;
+
+  @override
+  AcpCredentialSource? get geminiCredentialSource => _bootstrap
+      ?.entry<GeminiBootstrapEntry>(const AgentId('gemini'))
+      ?.credentialSource;
+
+  @override
+  AcpCredentialSource? get grokCredentialSource => _bootstrap
+      ?.entry<GrokBootstrapEntry>(const AgentId('grok'))
+      ?.credentialSource;
+
+  @override
+  AgentOAuthCredentialAuthority? get grokOAuthAuthority =>
+      _bootstrap?.entry<GrokBootstrapEntry>(const AgentId('grok'))?.authority;
+
+  @override
+  String? get antigravityModel => null;
+
+  @override
+  String? get antigravityAdapterPath => null;
+
+  @override
+  AcpAdapterInstaller? get antigravityAcpInstaller => _bootstrap
+      ?.entry<AntigravityBootstrapEntry>(const AgentId('antigravity'))
+      ?.acpInstaller;
+
+  @override
+  QoderCnSeedSessionAuth? get qoderCnSeedSessionAuth =>
+      ({required providerId, required sessionConfigDir}) =>
+          QoderAuthStore(
+            fs: _storage.fs,
+            basePath: _storage.paths.basePath,
+            pathContext: _storage.fs.pathContext,
+            machineHome: _storage.context.home,
+            namespace: 'qoder-cn',
+            useMachineFallback: false,
+          ).seedSessionAuth(
+            providerId: providerId,
+            sessionConfigDir: sessionConfigDir,
+          );
+}

@@ -5,7 +5,7 @@ import '../../../models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/member_instance.dart';
 import '../../../models/member_presence.dart';
-import '../../cli/registry/cli_tool_registry.dart';
+import '../../cli/registry/agent_ports/app_agent_registry.dart';
 import '../runtime/member_coordination.dart';
 
 export '../runtime/member_coordination.dart'
@@ -13,10 +13,10 @@ export '../runtime/member_coordination.dart'
 
 /// Session-level working indicator — same rules as the members panel.
 final class SessionWorkingResolver {
-  SessionWorkingResolver({CliToolRegistry? cliToolRegistry})
-    : _cliToolRegistry = cliToolRegistry ?? CliToolRegistry.builtIn();
+  SessionWorkingResolver({AppAgentRegistry? cliToolRegistry})
+    : _cliToolRegistry = cliToolRegistry ?? AppAgentRegistry.instance;
 
-  final CliToolRegistry _cliToolRegistry;
+  final AppAgentRegistry _cliToolRegistry;
 
   bool isPersonalTab(ChatTab tab) =>
       MemberCoordinationScope.isPersonalSession(tab: tab);

@@ -72,7 +72,10 @@ final class QoderAcpTranslator extends AcpAgentTranslator {
 /// `session/new` fails with auth-required, which is why no `authenticate`
 /// call is made.
 final class QoderAcpCapability
-    implements AcpCapability, AcpBackgroundTranscriptCapability {
+    implements
+        AcpCapability,
+        PackageAcpExecutionCapability,
+        AcpBackgroundTranscriptCapability {
   const QoderAcpCapability({
     this.transcriptFallbackPrefix = 'qoder',
     this.configDirEnvKey = 'QODER_CONFIG_DIR',

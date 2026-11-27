@@ -1,7 +1,10 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart' as kernel;
 import 'package:teampilot_agents_bundle/register_all.g.dart';
+import 'package:teampilot_agents_bundle/teampilot_agents_bundle.dart'
+    show createAgentRegistry;
 import 'package:teampilot_common/teampilot_common.dart';
 
 import '../../../catalog/catalog_mcp_policy.dart';
@@ -31,6 +34,75 @@ final class AppAgentRegistry {
 
   AgentRegistry get registry => _configuredRegistry ?? _emptyRegistry;
 
+  kernel.AgentRegistry? _executionRegistry;
+
+  /// Package-owned execution capabilities (ACP/TUI/headless/transport/team),
+  /// built from the generated descriptors with no host ports.
+  ///
+  /// Production seats resolve these from the per-revision runtime registry.
+  /// Host-side callers that only need static execution configuration (launch
+  /// routing, terminal behavior, team wait) read them here instead of the
+  /// legacy `CliToolRegistry`. Built lazily and independently of [configure],
+  /// so it is also available to tests and bootstrap-time callers.
+  kernel.AgentRegistry get executionRegistry => _executionRegistry ??= () {
+    final registry = createAgentRegistry(
+      kernel.AgentBuildContext(
+        services: const _ExecutionCapabilitySource(),
+        environment: const kernel.EnvironmentRevision(
+          planeId: 'app-execution-catalog',
+          revision: 0,
+          rootIdentity: '',
+        ),
+      ),
+    );
+    return registry;
+  }();
+
+  /// Package-owned capability for [id], or null when the agent does not
+  /// declare it. See [executionRegistry] for which capabilities are covered.
+  T? executionCapability<T extends AgentCapability>(AgentIdentityRef id) =>
+      executionRegistry.capability<T>(id.agentId);
+
+  Iterable<AgentCapability> executionCapabilitiesOf(AgentIdentityRef id) =>
+      executionRegistry
+          .tryGet(id.agentId)
+          ?.capabilities
+          .whereType<AgentCapability>() ??
+      const [];
+
+  /// Whether [id] can only launch over ACP (no PTY fallback).
+  ///
+  /// Derived from the descriptor manifest so it stays correct even when an
+  /// ACP-only agent omits the legacy `CliTransportCapability`.
+  bool launchesAcpOnly(AgentIdentityRef? id) {
+    if (id == null) return false;
+    final definition = executionRegistry.tryGet(id.agentId);
+    if (definition == null) return false;
+    final protocols = definition.manifest.supportedProtocols;
+    return protocols.contains(kernel.AgentProtocol.acp) &&
+        !protocols.contains(kernel.AgentProtocol.tui);
+  }
+
+  /// Whether [id] can launch over [transport].
+  bool supportsTransport(AgentIdentityRef id, CliTransport transport) {
+    final definition = executionRegistry.tryGet(id.agentId);
+    if (definition == null) return false;
+    final protocols = definition.manifest.supportedProtocols;
+    return switch (transport) {
+      CliTransport.acp => protocols.contains(kernel.AgentProtocol.acp),
+      CliTransport.pty => protocols.contains(kernel.AgentProtocol.tui),
+    };
+  }
+
+  /// Whether the user may choose between PTY and ACP for [id].
+  bool canChooseTransport(AgentIdentityRef id) =>
+      supportsTransport(id, CliTransport.pty) &&
+      supportsTransport(id, CliTransport.acp);
+
+  bool supportsNativeTeam(AgentIdentityRef id) =>
+      executionCapability<TeamBehaviorCapability>(id)?.supportsNativeTeam ??
+      false;
+
   /// Every built-in identity, in bundle order.
   ///
   /// Unlike `registry.all` this is a compile-time constant, so code paths that
@@ -49,9 +121,13 @@ final class AppAgentRegistry {
             ?.bindings ??
         const [];
     AgentHostHooks.catalogCursorEntries = () =>
-        CatalogMcpPolicy.cursorAllowEntries(CatalogMcpPolicy.advertisedRegistry());
+        CatalogMcpPolicy.cursorAllowEntries(
+          CatalogMcpPolicy.advertisedRegistry(),
+        );
     AgentHostHooks.catalogClaudeAllowEntries = () =>
-        CatalogMcpPolicy.claudeAllowEntries(CatalogMcpPolicy.advertisedRegistry());
+        CatalogMcpPolicy.claudeAllowEntries(
+          CatalogMcpPolicy.advertisedRegistry(),
+        );
     AgentHostHooks.promptHub =
         ({
           required AgentId cli,
@@ -64,51 +140,55 @@ final class AppAgentRegistry {
           capability: capability,
           providers: providers,
         );
-    AgentHostHooks.sessionMemberHome = ({
-      required fs,
-      required toolId,
-      required layout,
-      required workspaceId,
-      required sessionId,
-      memberId,
-      teamId,
-    }) async {
-      final tool = AgentId(toolId);
-      // New registry first; the legacy registry still owns CLIs whose session
-      // lifecycle capability was only attached by `CliToolRegistry.configure`.
-      final cap =
-          registry.capability<CliSessionCapability>(tool) ??
-          CliToolRegistry.builtIn().capability<CliSessionCapability>(tool) ??
-          const DefaultCliConfigLayout();
-      final root = cap.sessionIsolatedHomeRoot(
-        layout,
-        tool,
-        workspaceId: workspaceId,
-        sessionId: sessionId,
-        memberId: memberId,
-        teamId: teamId,
-      );
-      if (root == null || root.trim().isEmpty) return null;
-      return cap.prepareSessionIsolatedHome(fs: fs, canonicalHome: root);
-    };
+    AgentHostHooks.sessionMemberHome =
+        ({
+          required fs,
+          required toolId,
+          required layout,
+          required workspaceId,
+          required sessionId,
+          memberId,
+          teamId,
+        }) async {
+          final tool = AgentId(toolId);
+          // New registry first; the legacy registry still owns CLIs whose session
+          // lifecycle capability was only attached by `CliToolRegistry.configure`.
+          final cap =
+              registry.capability<CliSessionCapability>(tool) ??
+              CliToolRegistry.builtIn().capability<CliSessionCapability>(
+                tool,
+              ) ??
+              const DefaultCliConfigLayout();
+          final root = cap.sessionIsolatedHomeRoot(
+            layout,
+            tool,
+            workspaceId: workspaceId,
+            sessionId: sessionId,
+            memberId: memberId,
+            teamId: teamId,
+          );
+          if (root == null || root.trim().isEmpty) return null;
+          return cap.prepareSessionIsolatedHome(fs: fs, canonicalHome: root);
+        };
   }
 
   void configure({required HomeStorage storage}) {
     if (_configured) return;
     _publishApiHooks();
-    AgentHostHooks.workspaceTrust = ({
-      required toolId,
-      required workspaceId,
-      required directories,
-    }) => WorkspaceTrustProvisioner(
-      layout: RuntimeLayout(teampilotRoot: storage.rootPath, fs: storage.fs),
-      fs: storage.fs,
-      storage: storage,
-    ).provisionWorkspace(
-      workspaceId: workspaceId,
-      directories: directories,
-      tools: [toolId],
-    );
+    AgentHostHooks.workspaceTrust =
+        ({required toolId, required workspaceId, required directories}) =>
+            WorkspaceTrustProvisioner(
+              layout: RuntimeLayout(
+                teampilotRoot: storage.rootPath,
+                fs: storage.fs,
+              ),
+              fs: storage.fs,
+              storage: storage,
+            ).provisionWorkspace(
+              workspaceId: workspaceId,
+              directories: directories,
+              tools: [toolId],
+            );
     AgentHostHooks.cursorProviderId = (ctx) => resolveCursorProviderId(
       ctx,
       AppProviderRepository(
@@ -154,6 +234,20 @@ final class AppAgentRegistry {
 
   AgentMetadata? metadata(String agentId) =>
       registry.tryGet(AgentId(agentId))?.metadata;
+}
+
+/// Supplies no host-owned capabilities: the execution catalog is exactly the
+/// package-owned capability set, so a descriptor sees no host services and
+/// builds its default package capabilities.
+final class _ExecutionCapabilitySource
+    implements kernel.AgentCapabilitySource, kernel.AgentHostServices {
+  const _ExecutionCapabilitySource();
+
+  @override
+  bool supports(Type port) => port == kernel.AgentCapabilitySource;
+
+  @override
+  List<AgentCapability> capabilitiesFor(AgentId id) => const [];
 }
 
 // Builds a fully-populated AgentContext without touching the host. Keep in

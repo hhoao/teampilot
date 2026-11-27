@@ -1,3 +1,6 @@
+// Agent barrel imports are the build-time discovery inputs for the bundle.
+// ignore_for_file: unused_import
+
 @AgentManifest(defaultId: 'claude')
 library;
 

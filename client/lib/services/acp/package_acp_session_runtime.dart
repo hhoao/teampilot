@@ -1,0 +1,898 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:acpd/acpd.dart' as acpd;
+import 'package:teampilot_agent_acp/teampilot_agent_acp.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart' as api;
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
+import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart'
+    hide TurnCompleted, TurnCancelled, TurnFailed;
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../app/bootstrap/agent_runtime_composition.dart';
+import '../../utils/logging/logger_utils.dart';
+import '../agent_runtime/acp_launch_plan.dart';
+import '../agent_runtime/local_execution.dart';
+import '../agent_runtime/production_seat_connector.dart';
+import 'acp_client_extensions.dart';
+import 'acp_frame_logger.dart';
+import 'acp_session.dart';
+import 'acp_session_runtime.dart';
+
+final class PackageAcpSessionRuntime
+    implements
+        AcpSessionRuntimeApi,
+        AcpHistorySyncApi,
+        AcpModelSwitchApi,
+        AcpAvailableCommandsApi {
+  PackageAcpSessionRuntime({
+    required this.runtimeOwner,
+    required this.logger,
+    required String sessionId,
+    required this.memberId,
+    this.discoveredAdapterPath,
+    this.transport = ExecutionTransport.localPipe,
+    this.targetKind = WorkTargetKind.local,
+    this.transportOverride,
+  }) : _sessionId = sessionId;
+
+  final PackageAcpRuntimeOwner runtimeOwner;
+  final AcpFrameLogger logger;
+  final String _sessionId;
+  final String memberId;
+  final String? Function(AgentIdentityRef tool)? discoveredAdapterPath;
+  final ExecutionTransport transport;
+  final WorkTargetKind targetKind;
+  final ByteTransport? transportOverride;
+
+  final _updates = _ReplayStream<AcpSessionUpdate>();
+  final _permissionRequests = _ReplayStream<AgentPermissionRequest>();
+  final _clientRequests = _ReplayStream<AcpPendingClientRequest>();
+
+  ComposedAgentRuntime? _composed;
+  SeatRuntime? _seat;
+  AcpSeatChannel? _channel;
+  api.AcpCapability? _capability;
+  LaunchPlan? _plan;
+  StreamSubscription<EventEnvelope>? _eventSubscription;
+  StreamSubscription<AcpAuthStatus>? _authSubscription;
+  SeatInteraction? _pendingPermission;
+  AcpPendingClientRequest? _pendingClientRequest;
+  String? _pendingClientInteractionId;
+  LaunchSecurityPolicy _permissionPolicy = LaunchSecurityPolicy.fullAccess;
+  AcpAuthNotice? _lastAuthNotice;
+  bool _authRequired = false;
+  bool _cancelRequested = false;
+  bool _promptInFlight = false;
+  bool _stopSent = false;
+  bool _closing = false;
+  int _startGeneration = 0;
+  final _uuid = Uuid();
+
+  @override
+  bool get isStarted => _seat?.snapshot.lifecycle == SeatLifecycleState.ready;
+
+  @override
+  String get sessionId => _seat?.snapshot.binding.nativeSession?.value ?? '';
+
+  @override
+  Stream<AcpSessionUpdate> get updates => _updates.stream;
+
+  @override
+  Stream<AgentPermissionRequest> get permissionRequests =>
+      _permissionRequests.stream;
+
+  @override
+  Stream<AcpPendingClientRequest> get clientRequests => _clientRequests.stream;
+
+  @override
+  AcpAuthNotice? get lastAuthNotice => _lastAuthNotice;
+
+  @override
+  Future<int>? get agentProcessExitCode => _channel?.processExitCode;
+
+  @override
+  AcpModelState? get modelState {
+    final option = _channel?.modelState;
+    if (option == null || option.currentValue == null) return null;
+    return AcpModelState(
+      configId: option.id,
+      currentId: option.currentValue!,
+      options: [
+        for (final choice in option.options)
+          AcpModelOption(
+            id: choice.value,
+            name: choice.name,
+            description: choice.description,
+          ),
+      ],
+    );
+  }
+
+  @override
+  List<AcpAvailableCommand> get availableCommands => [
+    for (final command in _channel?.availableCommands ?? const [])
+      AcpAvailableCommand(
+        name: command.name.startsWith('/')
+            ? command.name.substring(1)
+            : command.name,
+        description: command.description,
+        inputHint: command.inputHint,
+      ),
+  ];
+
+  @override
+  Future<void> start({
+    required AgentIdentityRef tool,
+    required String executable,
+    required String sessionToolDir,
+    required String workingDirectory,
+    Map<String, String> baseEnv = const {},
+    List<acpd.McpServer> mcpServers = const [],
+    LaunchSecurityPolicy permissionPolicy = LaunchSecurityPolicy.fullAccess,
+    String? resumeSessionId,
+  }) async {
+    if (_seat != null || _closing) {
+      throw StateError('Package ACP session already has an open seat');
+    }
+    final generation = ++_startGeneration;
+    _permissionPolicy = permissionPolicy;
+    _authRequired = false;
+    _cancelRequested = false;
+    _promptInFlight = false;
+    _stopSent = false;
+    _lastAuthNotice = null;
+    _pendingPermission = null;
+    _updates.clear();
+    _permissionRequests.clear();
+    _clientRequests.clear();
+
+    final composed = await runtimeOwner.currentRuntime();
+    if (generation != _startGeneration || _closing) return;
+    final environment = composed.environment;
+    final agentId = AgentId(tool.value);
+    final capability = composed.runtime.registry
+        .require(agentId)
+        .capabilities
+        .whereType<api.AcpCapability>()
+        .firstOrNull;
+    if (capability == null ||
+        capability is! api.PackageAcpExecutionCapability) {
+      throw UnsupportedError('${tool.value} has no package ACP capability');
+    }
+    _composed = composed;
+    _capability = capability;
+    try {
+      final fileSystem = composed.services
+          .require<AgentPlatformServices>()
+          .fileSystem;
+      final plan =
+          await AcpLaunchPlanBuilder(
+            registry: composed.runtime.registry,
+            fileSystem: fileSystem,
+            launchPermissionPolicy: const LocalLaunchPermissionPolicy(),
+            discoveredAdapterPath: discoveredAdapterPath == null
+                ? null
+                : () => discoveredAdapterPath!(tool),
+          ).build(
+            capability: capability,
+            environment: environment,
+            agentId: agentId,
+            sessionId: _sessionId,
+            memberId: memberId,
+            executable: executable,
+            sessionToolDir: sessionToolDir,
+            workingDirectory: workingDirectory,
+            baseEnv: baseEnv,
+            securityPolicy: permissionPolicy,
+            resumeSessionId: resumeSessionId,
+            transport: transport,
+            targetKind: targetKind,
+          );
+      if (generation != _startGeneration || _closing) return;
+      _plan = plan;
+      final config = AcpProtocolConfig(
+        sessionCwd: workingDirectory,
+        mcpServers: capability.forwardSessionNewMcpServers
+            ? mcpServers
+            : const [],
+        sessionMeta: capability.sessionNewMeta(plan.spawn.environment),
+        authenticateMethodId: await capability.resolveAuthenticateMethodId(
+          plan.spawn.environment,
+        ),
+        requestTimeout: capability.startupTimeout,
+        suppressBootstrapUpdates: true,
+        supportsInPlaceSessionLoad: capability.supportsInPlaceSessionLoad,
+        clientCapabilitiesMeta:
+            capability.translator.advertisesBackgroundSubagents
+            ? const {'subagents': true}
+            : const {},
+        blockingClientMethods: capability.translator.blockingClientMethods,
+        notificationClientMethods:
+            capability.translator.notificationClientMethods,
+        translateStopMeta: (reason, meta) => capability.translator
+            .translateStopMeta(acpd.StopReason.fromJson(reason), meta),
+        translateStopError: (error, {required suppressAbort}) => capability
+            .translator
+            .translateStopError(error, suppressAbort: suppressAbort),
+        isAuthRequiredStop: (message) => message == api.acpStopAuthRequired,
+        translateOutOfTurnRunEnd: capability.translator.reportsOutOfTurnRunEnd
+            ? (update) => capability.translator
+                  .translateOutOfTurnRunEnd(update)
+                  ?.toJson()
+            : null,
+        encodeClientRequestCancelled: () => const {
+          'outcome': {'outcome': 'cancelled'},
+        },
+        decodeClientRequest: _decodeClientRequest,
+        encodeClientRequestResponse: _encodeClientRequestResponse,
+        encodeClientNotificationAck: (method, params) =>
+            encodeCursorNotificationAck(method, params),
+        decodeClientNotification: (method, params) => [
+          SeatContentEvent(
+            payload: ClientNotification(method: method, params: params),
+          ),
+        ],
+      );
+      if (generation != _startGeneration || _closing) return;
+      runtimeOwner.registerAcpPlan(
+        plan,
+        environment,
+        AcpConnectionOptions(
+          config: config,
+          transport: transportOverride,
+          onAcpChannel: (value) => _bindChannel(value, generation),
+        ),
+      );
+      final seatRef = SeatRef(sessionId: _sessionId, memberId: memberId);
+      final seat = composed.runtime.createSeat(
+        SeatBinding(
+          agentId: agentId,
+          environment: environment,
+          workTarget: plan.intent.target,
+          protocol: plan.intent.protocol,
+          transport: plan.intent.transport,
+          launchPlanDigest: plan.digest,
+          securityPolicy: plan.security.policy,
+          nativeSession: plan.intent.resume?.nativeSession,
+          launchSnapshot: SeatLaunchSnapshot(
+            agentId: agentId,
+            flavorId: agentId.value,
+            provider: plan.intent.provider,
+            model: plan.intent.model,
+            security: plan.intent.security,
+          ),
+        ),
+        seatRef,
+      );
+      _seat = seat;
+      _eventSubscription = composed.publisher.events.listen(
+        (envelope) {
+          if (envelope.seat.sessionId == seatRef.sessionId &&
+              envelope.seat.memberId == seatRef.memberId &&
+              generation == _startGeneration) {
+            _onEvent(envelope.payload);
+          }
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          AppLogger.instance.e(
+            '[package-acp] seat event stream failed',
+            error: error,
+            stackTrace: stackTrace,
+          );
+        },
+      );
+      await seat.start();
+      await _waitForOpen(seat, capability.startupTimeout);
+      if (generation != _startGeneration || _closing) return;
+    } on Object {
+      await _releaseSeat();
+      rethrow;
+    }
+  }
+
+  void _bindChannel(AcpSeatChannel channel, int generation) {
+    if (generation != _startGeneration || _closing) return;
+    final previousAuthSubscription = _authSubscription;
+    _authSubscription = null;
+    unawaited(previousAuthSubscription?.cancel() ?? Future<void>.value());
+    _channel = channel;
+    channel.setPermissionPolicy(_permissionPolicy);
+    _authSubscription = channel.authStatusChanges.listen(_onAuthStatus);
+    _onAuthStatus(channel.lastAuthStatus);
+    unawaited(
+      channel.processExitCode.then((code) {
+        if (generation != _startGeneration ||
+            !identical(_channel, channel) ||
+            !_promptInFlight ||
+            _stopSent) {
+          return;
+        }
+        _stopSent = true;
+        _updates.add(
+          AcpStop(
+            kind: AcpStopKind.error,
+            message: 'ACP process exited with code $code',
+          ),
+        );
+      }),
+    );
+  }
+
+  Future<void> _waitForOpen(SeatRuntime seat, Duration timeout) async {
+    final deadline = DateTime.now().add(timeout);
+    while (DateTime.now().isBefore(deadline)) {
+      final snapshot = seat.snapshot;
+      if (snapshot.lifecycle == SeatLifecycleState.ready) return;
+      if (_authRequired || _isAuthFailure(snapshot.error)) {
+        throw acpd.RpcError(
+          code: acpd.ErrorCode.authRequired.code,
+          message: 'ACP authentication required',
+        );
+      }
+      if (snapshot.lifecycle == SeatLifecycleState.failed ||
+          snapshot.lifecycle == SeatLifecycleState.ended) {
+        await Future<void>.delayed(Duration.zero);
+        if (_authRequired || _isAuthFailure(seat.snapshot.error)) continue;
+        throw StateError(
+          snapshot.error ?? 'ACP seat ended before it was ready',
+        );
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    throw TimeoutException('ACP session did not become ready', timeout);
+  }
+
+  static bool _isAuthFailure(String? message) {
+    final value = message?.toLowerCase() ?? '';
+    return value.contains('authentication required') ||
+        value.contains('auth_required');
+  }
+
+  void _onAuthStatus(AcpAuthStatus? auth) {
+    if (auth == null || auth.loggedIn == null) return;
+    final notice = AcpAuthNotice(
+      loggedIn: auth.loggedIn!,
+      message: auth.message,
+    );
+    if (_lastAuthNotice == notice) return;
+    _lastAuthNotice = notice;
+    _updates.add(notice);
+  }
+
+  void _onEvent(AgentEvent event) {
+    if (event is TurnCompleted ||
+        event is TurnCancelled ||
+        event is TurnFailed) {
+      _stopSent = true;
+    }
+    _updates.addAll(_contentUpdates(event));
+    switch (event) {
+      case PermissionRequested(:final interaction):
+        _pendingPermission = interaction;
+        _permissionRequests.add(
+          AgentPermissionRequest(
+            id: interaction.id,
+            description: interaction.title,
+            always: [
+              for (final option in interaction.options)
+                if (option.kind == SeatInteractionOptionKind.allowAlways)
+                  AgentPermissionAlwaysOption(
+                    label: option.label,
+                    payload: option.id,
+                  ),
+            ],
+            sessionID: sessionId,
+            toolCallID: interaction.id,
+          ),
+        );
+      case QuestionRequested(:final interaction):
+      case PlanRequested(:final interaction):
+        final method = interaction.payload['method'];
+        final pending = method is String
+            ? parseCursorBlockingRequest(method, interaction.payload)
+            : null;
+        if (pending != null) {
+          _pendingClientRequest = pending;
+          _pendingClientInteractionId = interaction.id;
+          _clientRequests.add(pending);
+        }
+      case InteractionResolved(:final interactionId):
+        if (_pendingPermission?.id == interactionId) _pendingPermission = null;
+        if (_pendingClientInteractionId == interactionId) {
+          _pendingClientRequest = null;
+          _pendingClientInteractionId = null;
+        }
+      case AuthRequired():
+        _authRequired = true;
+      case TurnCompleted():
+        _cancelRequested = false;
+      case TurnCancelled():
+        _cancelRequested = false;
+      case TurnFailed():
+        _cancelRequested = false;
+      case SessionEnded(:final reason):
+        _pendingPermission = null;
+        if (_promptInFlight && !_stopSent) {
+          _stopSent = true;
+          _updates.add(
+            AcpStop(
+              kind: AcpStopKind.error,
+              message: _authRequired ? api.acpStopAuthRequired : reason,
+            ),
+          );
+        }
+      default:
+        break;
+    }
+  }
+
+  List<AcpSessionUpdate> _contentUpdates(AgentEvent event) => switch (event) {
+    TextDelta(:final text) => [
+      AcpMessageChunk(role: AcpRole.assistant, content: text, isThought: false),
+    ],
+    UserTextDelta(:final text) => [
+      AcpMessageChunk(role: AcpRole.user, content: text, isThought: false),
+    ],
+    OutOfTurnRunEnded(:final reason) => [
+      AcpOutOfTurnStop(kind: _stopKind(reason)),
+    ],
+    ClientNotification(:final method, :final params) => [
+      if (handleCursorNotification(method, params) case final update?) update,
+    ],
+    ReasoningDelta(:final text) => [
+      AcpMessageChunk(role: AcpRole.assistant, content: text, isThought: true),
+    ],
+    ToolStarted(:final tool) || ToolUpdated(:final tool) => [_toolUpdate(tool)],
+    ToolCompleted(:final toolCallId, :final result, :final snapshot) => [
+      AcpToolCallUpdate(
+        toolCallId: toolCallId,
+        title: snapshot?.title,
+        status: AcpToolCallStatus.completed,
+        args: snapshot == null ? null : _decodeObject(snapshot.inputText),
+        result: _decodeResult(result),
+        background: _isBackground(snapshot?.inputText, snapshot?.outputText),
+      ),
+    ],
+    PlanUpdated(:final entries) => [
+      AcpPlan(
+        entries: [
+          for (final entry in entries)
+            AcpPlanEntry(
+              content: entry.content,
+              priority: switch (entry.priority) {
+                PlanEntryPriority.high => AcpPlanEntryPriority.high,
+                PlanEntryPriority.medium => AcpPlanEntryPriority.medium,
+                PlanEntryPriority.low => AcpPlanEntryPriority.low,
+              },
+              status: switch (entry.status) {
+                PlanEntryStatus.pending => AcpPlanEntryStatus.pending,
+                PlanEntryStatus.inProgress => AcpPlanEntryStatus.inProgress,
+                PlanEntryStatus.completed => AcpPlanEntryStatus.completed,
+              },
+            ),
+        ],
+      ),
+    ],
+    UsageUpdated(:final usage) => [
+      AcpUsageUpdate(
+        used: usage.totalTokens,
+        size: usage.contextWindowTokens,
+        cost: usage.cost == null || usage.currency == null
+            ? null
+            : acpd.Cost(
+                amount: usage.cost!.toDouble(),
+                currency: usage.currency!,
+              ),
+      ),
+    ],
+    AvailableCommandsUpdated(:final commands) => [
+      if (commands.isNotEmpty)
+        AcpAvailableCommandsUpdate([
+          for (final command in commands)
+            AcpAvailableCommand(
+              name: command.name.startsWith('/')
+                  ? command.name.substring(1)
+                  : command.name,
+              description: command.description,
+              inputHint: command.inputHint,
+            ),
+        ]),
+    ],
+    ConfigOptionsUpdated() => [AcpModelStateUpdate(state: modelState)],
+    TurnCompleted(:final stopReason) => [AcpStop(kind: _stopKind(stopReason))],
+    TurnCancelled() => [const AcpStop(kind: AcpStopKind.cancelled)],
+    TurnFailed(:final message) => _failedStop(message),
+    _ => const [],
+  };
+
+  SeatInteraction? _decodeClientRequest(
+    String method,
+    Map<String, Object?> params,
+  ) {
+    final pending = parseCursorBlockingRequest(method, params);
+    if (pending == null) return null;
+    final id = pending is AcpPendingAsk
+        ? pending.toolCallId
+        : (pending as AcpPendingPlan).toolCallId;
+    return SeatInteraction(
+      id: id.isEmpty ? method : id,
+      kind: pending is AcpPendingAsk
+          ? SeatInteractionKind.question
+          : SeatInteractionKind.plan,
+      title: pending is AcpPendingAsk
+          ? 'Agent question'
+          : ((pending as AcpPendingPlan).name ?? 'Agent plan'),
+      options: const [],
+      payload: {'method': method, ...params},
+    );
+  }
+
+  Map<String, Object?> _encodeClientRequestResponse(
+    String method,
+    SeatInteraction interaction,
+    SeatInteractionResponse response,
+  ) {
+    final payload = response.payload;
+    if (payload['cancelled'] == true) {
+      return const {
+        'outcome': {'outcome': 'cancelled'},
+      };
+    }
+    if (method == cursorCreatePlanMethod) {
+      return {
+        'outcome': {
+          'outcome': payload['accepted'] == true ? 'accepted' : 'rejected',
+          if (payload['reason'] is String)
+            'reason': payload['reason'] as String,
+        },
+      };
+    }
+    if (payload['skipped'] == true) {
+      return const {
+        'outcome': {'outcome': 'skipped'},
+      };
+    }
+    return {
+      'outcome': {
+        'outcome': 'answered',
+        'answers': payload['answers'] ?? const [],
+      },
+    };
+  }
+
+  AcpStopKind _stopKind(String? reason) => switch (reason) {
+    null || 'end_turn' => AcpStopKind.endTurn,
+    'max_tokens' || 'max_turn_requests' => AcpStopKind.maxTokens,
+    'cancelled' => AcpStopKind.cancelled,
+    _ => AcpStopKind.aborted,
+  };
+
+  List<AcpSessionUpdate> _failedStop(String message) {
+    if (_authRequired) {
+      return const [
+        AcpStop(kind: AcpStopKind.error, message: api.acpStopAuthRequired),
+      ];
+    }
+    final translated = _capability?.translator.translateStopError(
+      message,
+      suppressAbort: _cancelRequested,
+    );
+    return [
+      AcpStop(
+        kind: translated == api.acpStopCancelled
+            ? AcpStopKind.cancelled
+            : AcpStopKind.error,
+        message: translated == api.acpStopCancelled
+            ? null
+            : translated ?? message,
+      ),
+    ];
+  }
+
+  AcpToolCallUpdate _toolUpdate(ToolCallSnapshot tool) => AcpToolCallUpdate(
+    toolCallId: tool.id,
+    title: tool.title,
+    status: switch (tool.status) {
+      ToolCallStatus.pending => AcpToolCallStatus.pending,
+      ToolCallStatus.running => AcpToolCallStatus.inProgress,
+      ToolCallStatus.completed => AcpToolCallStatus.completed,
+      ToolCallStatus.failed => AcpToolCallStatus.failed,
+      ToolCallStatus.cancelled => AcpToolCallStatus.failed,
+    },
+    args: _decodeObject(tool.inputText),
+    result: _decodeResult(tool.outputText),
+    background: _isBackground(tool.inputText, tool.outputText),
+  );
+
+  Map<String, Object?>? _decodeObject(String? text) {
+    if (text == null) return null;
+    try {
+      final value = jsonDecode(text);
+      return value is Map<String, Object?> ? value : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Object? _decodeResult(String? text) {
+    if (text == null) return null;
+    try {
+      final value = jsonDecode(text);
+      if (value is Map && value['text'] is String) return value['text'];
+      return value;
+    } on FormatException {
+      return text;
+    }
+  }
+
+  bool _isBackground(String? input, String? output) {
+    for (final text in [input, output]) {
+      final value = _decodeObject(text);
+      if (value == null) continue;
+      if (value['background'] == true ||
+          value['run_in_background'] == true ||
+          value['isBackground'] == true) {
+        return true;
+      }
+      final blockUntilMs = value['block_until_ms'];
+      if (blockUntilMs is num && blockUntilMs <= 0) return true;
+    }
+    return false;
+  }
+
+  @override
+  Future<void> prompt(String text) async {
+    final seat = _seat;
+    if (seat == null || !isStarted) {
+      throw StateError('Package ACP session is not ready');
+    }
+    _cancelRequested = false;
+    _promptInFlight = true;
+    _stopSent = false;
+    try {
+      await seat.submitPrompt(
+        PromptRequest(
+          seat: SeatRef(sessionId: _sessionId, memberId: memberId),
+          text: text,
+          idempotencyKey: _uuid.v4(),
+        ),
+      );
+    } finally {
+      _promptInFlight = false;
+    }
+  }
+
+  @override
+  Future<AgentPermissionReplyKind?> answerPermission(
+    AgentPermissionReplyKind reply, {
+    AgentPermissionAlwaysOption? always,
+  }) async {
+    final interaction = _pendingPermission;
+    final seat = _seat;
+    final composed = _composed;
+    if (interaction == null || seat == null || composed == null) return null;
+    final optionId = switch (reply) {
+      AgentPermissionReplyKind.allowOnce => _optionId(
+        interaction,
+        SeatInteractionOptionKind.allowOnce,
+      ),
+      AgentPermissionReplyKind.always =>
+        always?.payload is String
+            ? always!.payload as String
+            : _optionId(interaction, SeatInteractionOptionKind.allowAlways),
+      AgentPermissionReplyKind.reject => null,
+    };
+    await composed.runtime.respond(
+      EventSeatRef(sessionId: _sessionId, memberId: memberId),
+      SeatInteractionResponse(
+        interactionId: interaction.id,
+        payload: optionId == null
+            ? const {'cancelled': true}
+            : {'optionId': optionId},
+      ),
+    );
+    _pendingPermission = null;
+    return reply;
+  }
+
+  String? _optionId(
+    SeatInteraction interaction,
+    SeatInteractionOptionKind kind,
+  ) {
+    for (final option in interaction.options) {
+      if (option.kind == kind) return option.id;
+    }
+    return null;
+  }
+
+  @override
+  Future<void> answerAsk(AcpAskHoldReply reply) async {
+    final pending = _pendingClientRequest;
+    if (pending is! AcpPendingAsk) return;
+    final payload = <String, Object?>{
+      if (reply.cancelled) 'cancelled': true,
+      if (reply.skipped) 'skipped': true,
+      if (!reply.cancelled && !reply.skipped)
+        'answers': [
+          for (var i = 0; i < pending.questions.length; i++)
+            {
+              'questionId': pending.questions[i].id ?? 'q$i',
+              'selectedOptionIds': i < (reply.submission?.answers.length ?? 0)
+                  ? reply.submission!.answers[i]
+                  : const [],
+            },
+        ],
+    };
+    await _respondClientRequest(
+      _pendingClientInteractionId ?? pending.toolCallId,
+      payload,
+    );
+  }
+
+  @override
+  Future<void> answerPlan(AcpPlanHoldReply reply) async {
+    final pending = _pendingClientRequest;
+    if (pending is! AcpPendingPlan) return;
+    await _respondClientRequest(
+      _pendingClientInteractionId ?? pending.toolCallId,
+      {
+        if (reply.cancelled) 'cancelled': true,
+        if (reply.rejected) 'reason': reply.reason,
+        'accepted': !reply.cancelled && !reply.rejected,
+      },
+    );
+  }
+
+  Future<void> _respondClientRequest(
+    String interactionId,
+    Map<String, Object?> payload,
+  ) async {
+    final composed = _composed;
+    if (composed == null) return;
+    await composed.runtime.respond(
+      EventSeatRef(sessionId: _sessionId, memberId: memberId),
+      SeatInteractionResponse(interactionId: interactionId, payload: payload),
+    );
+    _pendingClientRequest = null;
+  }
+
+  @override
+  void setPermissionPolicy(LaunchSecurityPolicy policy) {
+    _permissionPolicy = policy;
+    _channel?.setPermissionPolicy(policy);
+  }
+
+  @override
+  Future<void> setModel(String modelId) async {
+    final channel = _channel;
+    if (channel == null) {
+      throw StateError('Cannot switch model before the ACP session is open.');
+    }
+    await channel.setModel(modelId);
+  }
+
+  @override
+  Future<List<AcpSessionUpdate>> loadHistory() async {
+    final channel = _channel;
+    if (channel == null || !(_capability?.supportsInPlaceSessionLoad ?? true)) {
+      return const [];
+    }
+    final events = await channel.loadHistory();
+    return [for (final event in events) ..._contentUpdates(event.payload)];
+  }
+
+  @override
+  void cancel() {
+    final seat = _seat;
+    final receipt = seat?.snapshot.activeDelivery;
+    if (seat == null || receipt == null) return;
+    _cancelRequested = true;
+    unawaited(seat.cancel(receipt));
+  }
+
+  @override
+  Future<void> close() async {
+    if (_closing) return;
+    _closing = true;
+    _startGeneration++;
+    try {
+      await _releaseSeat();
+    } finally {
+      await _eventSubscription?.cancel();
+      _eventSubscription = null;
+      _composed = null;
+      _seat = null;
+      _channel = null;
+      _capability = null;
+      _plan = null;
+      _pendingPermission = null;
+      await _updates.close();
+      await _permissionRequests.close();
+      await _clientRequests.close();
+      _closing = false;
+    }
+  }
+
+  Future<void> _releaseSeat() async {
+    final plan = _plan;
+    final composed = _composed;
+    final seat = _seat;
+    _seat = null;
+    _channel = null;
+    await _eventSubscription?.cancel();
+    _eventSubscription = null;
+    await _authSubscription?.cancel();
+    _authSubscription = null;
+    try {
+      if (seat != null && composed != null) {
+        await composed.runtime.closeSeat(
+          SeatRef(sessionId: _sessionId, memberId: memberId),
+        );
+      }
+    } finally {
+      if (plan != null) {
+        runtimeOwner.unregisterAcpPlan(plan.digest, composed!.environment);
+      }
+      _plan = null;
+      _composed = null;
+      _capability = null;
+    }
+  }
+}
+
+final class _ReplayStream<T> {
+  _ReplayStream() {
+    _controller = StreamController<T>.broadcast(
+      onListen: _flush,
+      onCancel: _onCancel,
+    );
+  }
+
+  late final StreamController<T> _controller;
+  final _pending = <T>[];
+  int _listeners = 0;
+
+  Stream<T> get stream => _controller.stream;
+
+  void add(T value) {
+    if (_controller.isClosed) return;
+    if (_listeners == 0) {
+      _pending.add(value);
+    } else {
+      _controller.add(value);
+    }
+  }
+
+  void addAll(Iterable<T> values) {
+    if (_controller.isClosed) return;
+    if (_listeners == 0) {
+      _pending.addAll(values);
+    } else {
+      for (final value in values) {
+        _controller.add(value);
+      }
+    }
+  }
+
+  void clear() => _pending.clear();
+
+  void _flush() {
+    _listeners++;
+    final values = List<T>.of(_pending);
+    _pending.clear();
+    for (final value in values) {
+      if (!_controller.isClosed) _controller.add(value);
+    }
+  }
+
+  void _onCancel() {
+    if (_listeners > 0) _listeners--;
+  }
+
+  Future<void> close() async {
+    await _controller.close();
+  }
+}

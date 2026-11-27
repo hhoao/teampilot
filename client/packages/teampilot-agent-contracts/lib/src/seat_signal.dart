@@ -25,9 +25,10 @@ final class TurnStartedSignal implements SeatSignal {
 }
 
 final class TurnCompletedSignal implements SeatSignal {
-  const TurnCompletedSignal({required this.deliveryId});
+  const TurnCompletedSignal({required this.deliveryId, this.stopReason});
 
   final String deliveryId;
+  final String? stopReason;
 }
 
 final class TurnCancelledSignal implements SeatSignal {

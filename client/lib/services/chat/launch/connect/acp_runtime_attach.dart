@@ -1,28 +1,34 @@
 import 'dart:io';
 
-import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    show WorkTargetKind;
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show ExecutionTransport;
 
 import '../../../../models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart' as api;
 import '../../../../models/workspace.dart';
 import '../../../../models/workspace_launch_context.dart';
 import '../../../acp/acp_chat_strings.dart';
 import '../../../acp/acp_chat_transcript.dart';
 import '../../../acp/acp_agent_session_store.dart';
-import 'package:teampilot_common/teampilot_common.dart';
 import '../../../acp/acp_frame_logger.dart';
 import '../../../acp/acp_mcp_servers.dart';
 import '../../../acp/acp_session_files.dart';
 import '../../../acp/acp_proxy_install.dart';
 import '../../../acp/acp_proxy_route.dart';
 import '../../../acp/acp_session_runtime.dart';
+import '../../../acp/package_acp_session_runtime.dart';
+import '../../../agent_runtime/acp_transport_byte_adapter.dart';
+import '../../../agent_runtime/production_seat_connector.dart';
 import '../../../acp/acp_ssh_transport.dart';
-import '../../../cli/registry/cli_tool_registry.dart';
+import '../../../cli/registry/agent_ports/app_agent_registry.dart';
 import '../../../ssh/ssh_client_factory.dart';
 import '../../../ssh/ssh_member_session.dart';
 import '../../../storage/home_storage.dart';
-import '../../../storage/runtime_context.dart';
 import '../../team_bus/mcp/member_bus_mcp_transport_resolver.dart';
 import '../../team_bus/remote/remote_member_bus_setup.dart';
 import '../../runtime/runtime_extra_mcp_servers.dart';
@@ -82,6 +88,7 @@ class AcpRuntimeAttach {
     required HomeStorage storage,
     required this.workspaceById,
     required this.launchWorkTarget,
+    this.packageRuntimeOwner,
     this.runtimeFactory,
     this.preparePersonalContribution,
     this.prepareTeamConnect,
@@ -100,6 +107,10 @@ class AcpRuntimeAttach {
   final Workspace? Function(String workspaceId) workspaceById;
   final RuntimeTarget Function(AppSession session, {String? memberId})
   launchWorkTarget;
+
+  /// App-owned package runtime. Null keeps tests and legacy callers on the
+  /// existing [AcpSessionRuntime] path unless [runtimeFactory] is supplied.
+  final PackageAcpRuntimeOwner? packageRuntimeOwner;
   final AcpRuntimeFactory? runtimeFactory;
   final AcpContributionEnvBuilder? preparePersonalContribution;
   final AcpTeamConnectPrepare? prepareTeamConnect;
@@ -675,36 +686,67 @@ class AcpRuntimeAttach {
   }) {
     final remote = usesSshTransport(launchTarget.kind);
     final logger = AcpFrameLogger();
-    final runtime =
-        runtimeFactory?.call(logger: logger, tool: cli) ??
-        AcpSessionRuntime(
-          spawner: productionAcpSpawner(
-            registry: _host.cliRegistry,
-            tool: cli,
-            workingDirectory: processWorkingDirectory,
-            logger: logger,
-            transportStarter: acpStarterForTarget(
-              launchTarget: launchTarget,
-              sshLaunch: sshLaunch,
-              probeProxy: probeProxy,
-              openForward: openForward,
-              onKeepAliveUnavailable: (reason) {
-                appLogger.i(
-                  '[acp-proxy] keep-alive unavailable: $reason cli=${cli.value}',
-                );
-              },
-            ),
-          ),
+    final AcpSessionRuntimeApi runtime;
+    final injectedRuntime = runtimeFactory?.call(logger: logger, tool: cli);
+    if (injectedRuntime != null) {
+      runtime = injectedRuntime;
+    } else if (packageRuntimeOwner != null &&
+        _host.cliRegistry.capability<AcpCapability>(cli)
+            is api.PackageAcpExecutionCapability) {
+      final remoteTransport = remote
+          ? AcpTransportByteTransport(
+              acpStarterForTarget(
+                launchTarget: launchTarget,
+                sshLaunch: sshLaunch,
+                probeProxy: probeProxy,
+                openForward: openForward,
+              )!,
+            )
+          : null;
+      runtime = PackageAcpSessionRuntime(
+        runtimeOwner: packageRuntimeOwner!,
+        logger: logger,
+        sessionId: session.sessionId,
+        memberId: personal ? session.sessionId : memberId!,
+        transport: remote
+            ? ExecutionTransport.sshExec
+            : ExecutionTransport.localPipe,
+        targetKind: remote ? WorkTargetKind.ssh : WorkTargetKind.local,
+        transportOverride: remoteTransport,
+        discoveredAdapterPath: remote
+            ? ((_) => remoteAdapterPath?.trim() ?? '')
+            : _host.discoveredAcpAdapterPath,
+      );
+    } else {
+      runtime = AcpSessionRuntime(
+        spawner: productionAcpSpawner(
+          registry: _host.cliRegistry,
+          tool: cli,
+          workingDirectory: processWorkingDirectory,
           logger: logger,
-          launchPlanFor: acpLaunchPlanResolver(
-            _host.cliRegistry,
-            discoveredAdapterPath: acpAdapterPathResolverFor(
-              remote: remote,
-              remoteAdapterPath: remoteAdapterPath,
-              localResolver: _host.discoveredAcpAdapterPath,
-            ),
+          transportStarter: acpStarterForTarget(
+            launchTarget: launchTarget,
+            sshLaunch: sshLaunch,
+            probeProxy: probeProxy,
+            openForward: openForward,
+            onKeepAliveUnavailable: (reason) {
+              appLogger.i(
+                '[acp-proxy] keep-alive unavailable: $reason cli=${cli.value}',
+              );
+            },
           ),
-        );
+        ),
+        logger: logger,
+        launchPlanFor: acpLaunchPlanResolver(
+          _host.cliRegistry,
+          discoveredAdapterPath: acpAdapterPathResolverFor(
+            remote: remote,
+            remoteAdapterPath: remoteAdapterPath,
+            localResolver: _host.discoveredAcpAdapterPath,
+          ),
+        ),
+      );
+    }
     return AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: session.sessionId,
@@ -965,8 +1007,8 @@ class AcpRuntimeAttach {
   ) {
     if (!agentStatusStaged) return env;
     final extra =
-        CliToolRegistry.builtIn()
-            .capability<AcpCapability>(cli)
+        AppAgentRegistry.instance
+            .executionCapability<AcpCapability>(cli)
             ?.agentStatusEnvironment ??
         const <String, String>{};
     return extra.isEmpty ? env : {...env, ...extra};

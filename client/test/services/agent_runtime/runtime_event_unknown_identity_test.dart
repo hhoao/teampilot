@@ -121,7 +121,7 @@ void main() {
           );
         }
         expect(
-          source.contains('.capability<ChatInteractionCapability>('),
+          source.contains('.executionCapability<ChatInteractionCapability>('),
           isTrue,
           reason: '$path should still resolve capabilities by identity',
         );

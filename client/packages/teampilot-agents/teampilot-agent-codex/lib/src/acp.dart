@@ -32,7 +32,8 @@ class CodexAcpAuth {
 
 typedef CodexAcpAuthSource = CodexAcpAuth Function();
 
-final class CodexAcpCapability implements AcpCapability {
+final class CodexAcpCapability
+    implements AcpCapability, PackageAcpExecutionCapability {
   const CodexAcpCapability({
     CodexAcpAuthSource? authSource,
     String Function(String cliExecutable)? locateAdapter,

@@ -15,10 +15,13 @@ dependencies:
     path: ../../ai_message_core
   teampilot_agent_api:
     path: ../../teampilot-agent-api
+  teampilot_agent_kernel:
+    path: ../../teampilot-agent-kernel
   teampilot_common:
     path: ../../teampilot-common
   shared_ui:
     path: ../../shared_ui
+  sqlite3: ^3.3.1
 
 dev_dependencies:
   flutter_test:

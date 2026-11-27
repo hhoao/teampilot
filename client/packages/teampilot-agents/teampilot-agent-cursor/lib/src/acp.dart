@@ -42,7 +42,10 @@ final class CursorAcpTranslator extends AcpAgentTranslator {
 }
 
 final class CursorAcpCapability
-    implements AcpCapability, AcpBackgroundLivenessCapability {
+    implements
+        AcpCapability,
+        PackageAcpExecutionCapability,
+        AcpBackgroundLivenessCapability {
   const CursorAcpCapability({this.fs, this.platform});
 
   final AgentWritableFileSystem? fs;

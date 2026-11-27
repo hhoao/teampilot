@@ -4,7 +4,7 @@ import 'package:teampilot/services/agent_runtime/agent_event_gateway.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event_journal.dart';
 import 'package:teampilot/services/agent_runtime/seat_event_stream.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 
 void main() {
   test(
@@ -21,7 +21,7 @@ void main() {
       final gateway = AgentEventGateway(
         journal: journal,
         stream: stream,
-        registry: CliToolRegistry.builtIn(),
+        registry: AppAgentRegistry.instance,
         resolveCli: (_, __) => AgentId('codex'),
         clock: () => DateTime.utc(2026, 8, 25),
       );
@@ -50,7 +50,7 @@ void main() {
       final first = AgentEventGateway(
         journal: journal,
         stream: SeatEventStream(),
-        registry: CliToolRegistry.builtIn(),
+        registry: AppAgentRegistry.instance,
         resolveCli: (_, __) => AgentId('codex'),
         clock: () => DateTime.utc(2026, 8, 25),
       );
@@ -63,7 +63,7 @@ void main() {
       final restarted = AgentEventGateway(
         journal: journal,
         stream: SeatEventStream(),
-        registry: CliToolRegistry.builtIn(),
+        registry: AppAgentRegistry.instance,
         resolveCli: (_, __) => AgentId('codex'),
         clock: () => DateTime.utc(2026, 8, 25),
       );

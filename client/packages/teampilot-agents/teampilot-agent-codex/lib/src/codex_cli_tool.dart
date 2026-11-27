@@ -48,6 +48,7 @@ final class CodexCliTool implements CliToolDefinition {
     this.transport = const CliTransportCapability(
       supported: {CliTransport.pty, CliTransport.acp},
     ),
+    this.headless,
   });
 
   final CliSessionCapability session;
@@ -70,6 +71,7 @@ final class CodexCliTool implements CliToolDefinition {
   final PromptCapability prompt;
   final HookCapability hookWriter;
   final CodexAcpCapability acp;
+  final HeadlessCapability? headless;
   final CliTransportCapability transport;
 
   @override
@@ -100,6 +102,7 @@ final class CodexCliTool implements CliToolDefinition {
     prompt,
     hookWriter,
     acp,
+    if (headless != null) headless!,
     transport,
   ];
 }

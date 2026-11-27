@@ -57,6 +57,52 @@ void main() {
     },
   );
 
+  test(
+    'policy changes affect subsequent permissions, not held requests',
+    () async {
+      final agent = MockAgent();
+      final seen = <acpd.RequestPermissionOutcome>[];
+      _registerAgent(agent, seen);
+
+      final channel = PairByteChannel(agent.clientTransport);
+      final seat = await _attach(channel, LaunchSecurityPolicy.ask);
+      final signals = <SeatSignal>[];
+      final sub = seat.signals.listen(signals.add);
+      addTearDown(() async {
+        await sub.cancel();
+        await seat.close();
+        await agent.close();
+      });
+      final requested = seat.signals.firstWhere(
+        (signal) => signal is InteractionRequestedSignal,
+      );
+
+      await seat.submit(const SeatSubmission(deliveryId: 'd1', text: 'go'));
+      await requested.timeout(_testTimeout);
+      seat.setPermissionPolicy(LaunchSecurityPolicy.fullAccess);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(seen, isEmpty);
+
+      await seat.respond(
+        const SeatInteractionResponse(
+          interactionId: 'call-1',
+          payload: {'optionId': 'allow-once'},
+        ),
+      );
+      expect(
+        (await _waitForOutcome(seen) as acpd.PermissionSelected).optionId,
+        'allow-once',
+      );
+
+      await seat.submit(const SeatSubmission(deliveryId: 'd2', text: 'again'));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(seen, hasLength(2));
+      expect(seen.last, isA<acpd.PermissionSelected>());
+      expect((seen.last as acpd.PermissionSelected).optionId, 'allow-once');
+      expect(signals.whereType<InteractionRequestedSignal>(), hasLength(1));
+    },
+  );
+
   test('cancel resolves a pending permission and unblocks the agent', () async {
     final agent = MockAgent();
     final permissionOutcome = Completer<acpd.RequestPermissionOutcome>();
@@ -227,6 +273,200 @@ void main() {
     },
   );
 
+  test('held permission times out cancelled and is removed cleanly', () async {
+    final agent = MockAgent();
+    final seen = <acpd.RequestPermissionOutcome>[];
+    _registerAgent(agent, seen);
+
+    final channel = PairByteChannel(agent.clientTransport);
+    final seat = await _attach(
+      channel,
+      LaunchSecurityPolicy.ask,
+      config: const AcpProtocolConfig(
+        sessionCwd: '/work',
+        permissionTimeout: Duration(milliseconds: 20),
+      ),
+    );
+    final signals = <SeatSignal>[];
+    final sub = seat.signals.listen(signals.add);
+    addTearDown(() async {
+      await sub.cancel();
+      await seat.close();
+      await agent.close();
+    });
+
+    await seat.submit(const SeatSubmission(deliveryId: 'd1', text: 'go'));
+    final outcome = await _waitForOutcome(seen);
+    expect(outcome, isA<acpd.PermissionCancelled>());
+    final resolved = signals.whereType<InteractionResolvedSignal>().single;
+    expect(resolved.response?.payload, {'cancelled': true});
+
+    await seat.respond(
+      const SeatInteractionResponse(
+        interactionId: 'call-1',
+        payload: {'optionId': 'allow-once'},
+      ),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(signals.whereType<InteractionResolvedSignal>(), hasLength(1));
+  });
+
+  test(
+    'ask auto-allows teammate-bus permission during session setup',
+    () async {
+      final agent = MockAgent();
+      final seen = <acpd.RequestPermissionOutcome>[];
+      _registerHandshake(agent);
+      agent.connection.onRequest('session/new', (params) async {
+        seen.add(
+          await acpd.AgentContext(agent.connection).requestPermission(
+            acpd.RequestPermissionRequest(
+              sessionId: 'acp-1',
+              toolCall: const acpd.ToolCallUpdate(
+                toolCallId: 'setup-bus',
+                title: 'teammate-bus-send_message: send_message',
+              ),
+              options: [
+                acpd.PermissionOption(
+                  optionId: 'setup-allow-id',
+                  name: 'Allow',
+                  kind: acpd.PermissionOptionKind.allowOnce,
+                ),
+              ],
+            ),
+          ),
+        );
+        return {'sessionId': 'acp-1'};
+      });
+
+      final seat = await _attach(
+        PairByteChannel(agent.clientTransport),
+        LaunchSecurityPolicy.ask,
+      );
+      final signals = <SeatSignal>[];
+      final sub = seat.signals.listen(signals.add);
+      addTearDown(() async {
+        await sub.cancel();
+        await seat.close();
+        await agent.close();
+      });
+
+      expect(
+        (await _waitForOutcome(seen) as acpd.PermissionSelected).optionId,
+        'setup-allow-id',
+      );
+      expect(signals.whereType<InteractionRequestedSignal>(), isEmpty);
+    },
+  );
+
+  test(
+    'ask auto-allows teammate-bus detected in nested raw metadata',
+    () async {
+      final agent = MockAgent();
+      final seen = <acpd.RequestPermissionOutcome>[];
+      _registerHandshake(agent);
+      agent.connection.onRequest('session/prompt', (params) async {
+        seen.add(
+          await acpd.AgentContext(agent.connection).requestPermission(
+            acpd.RequestPermissionRequest(
+              sessionId: 'acp-1',
+              toolCall: acpd.ToolCallUpdate(
+                toolCallId: 'bus-1',
+                title: 'read_messages',
+                rawInput: const {'channel': 'general'},
+                meta: const {
+                  'mcp': {'server': 'teammate-bus'},
+                },
+              ),
+              options: const [
+                acpd.PermissionOption(
+                  optionId: 'Exact.Allow-Once-ID',
+                  name: 'Allow once',
+                  kind: acpd.PermissionOptionKind.allowOnce,
+                ),
+                acpd.PermissionOption(
+                  optionId: 'reject-once',
+                  name: 'Reject',
+                  kind: acpd.PermissionOptionKind.rejectOnce,
+                ),
+              ],
+            ),
+          ),
+        );
+        return {'stopReason': 'end_turn'};
+      });
+
+      final channel = PairByteChannel(agent.clientTransport);
+      final seat = await _attach(channel, LaunchSecurityPolicy.ask);
+      final signals = <SeatSignal>[];
+      final sub = seat.signals.listen(signals.add);
+      addTearDown(() async {
+        await sub.cancel();
+        await seat.close();
+        await agent.close();
+      });
+
+      await seat.submit(const SeatSubmission(deliveryId: 'd1', text: 'go'));
+      final outcome = await _waitForOutcome(seen);
+      expect(outcome, isA<acpd.PermissionSelected>());
+      expect(
+        (outcome as acpd.PermissionSelected).optionId,
+        'Exact.Allow-Once-ID',
+      );
+      expect(signals.whereType<InteractionRequestedSignal>(), isEmpty);
+    },
+  );
+
+  test(
+    'full access prefers grantable allowAlways with exact option id',
+    () async {
+      final agent = MockAgent();
+      final seen = <acpd.RequestPermissionOutcome>[];
+      _registerHandshake(agent);
+      agent.connection.onRequest('session/prompt', (params) async {
+        seen.add(
+          await acpd.AgentContext(agent.connection).requestPermission(
+            acpd.RequestPermissionRequest(
+              sessionId: 'acp-1',
+              toolCall: const acpd.ToolCallUpdate(
+                toolCallId: 'call-1',
+                title: 'write file',
+              ),
+              options: const [
+                acpd.PermissionOption(
+                  optionId: 'once-id',
+                  name: 'Allow once',
+                  kind: acpd.PermissionOptionKind.allowOnce,
+                ),
+                acpd.PermissionOption(
+                  optionId: 'Always.Exact-ID',
+                  name: 'Always allow',
+                  kind: acpd.PermissionOptionKind.allowAlways,
+                ),
+              ],
+            ),
+          ),
+        );
+        return {'stopReason': 'end_turn'};
+      });
+
+      final channel = PairByteChannel(agent.clientTransport);
+      final seat = await _attach(channel, LaunchSecurityPolicy.fullAccess);
+      final signals = <SeatSignal>[];
+      final sub = seat.signals.listen(signals.add);
+      addTearDown(() async {
+        await sub.cancel();
+        await seat.close();
+        await agent.close();
+      });
+
+      await seat.submit(const SeatSubmission(deliveryId: 'd1', text: 'go'));
+      final outcome = await _waitForOutcome(seen);
+      expect((outcome as acpd.PermissionSelected).optionId, 'Always.Exact-ID');
+      expect(signals.whereType<InteractionRequestedSignal>(), isEmpty);
+    },
+  );
+
   test('full access auto-selects allowOnce without an interaction', () async {
     final agent = MockAgent();
     final seen = <acpd.RequestPermissionOutcome>[];
@@ -249,7 +489,100 @@ void main() {
     await seat.close();
     await agent.close();
   });
+  test('Cursor blocking client request is held and answered exactly', () async {
+    final agent = MockAgent();
+    final outcome = Completer<Object?>();
+    _registerHandshake(agent);
+    agent.connection.onRequest('session/prompt', (params) async {
+      outcome.complete(
+        await agent.connection.sendRequest<Object?>(
+          'cursor/ask_question',
+          params: const {
+            'toolCallId': 'ask-1',
+            'questions': [
+              {
+                'id': 'q1',
+                'question': 'Continue?',
+                'options': [
+                  {'id': 'yes', 'label': 'Yes'},
+                ],
+              },
+            ],
+          },
+          mapResult: (result) => result,
+        ),
+      );
+      return {'stopReason': 'end_turn'};
+    });
+    final seat = await _attach(
+      PairByteChannel(agent.clientTransport),
+      LaunchSecurityPolicy.ask,
+      config: const AcpProtocolConfig(
+        sessionCwd: '/work',
+        blockingClientMethods: ['cursor/ask_question'],
+        decodeClientRequest: _decodeClientRequest,
+        encodeClientRequestResponse: _encodeClientRequestResponse,
+      ),
+    );
+    final requested = seat.signals.firstWhere(
+      (signal) => signal is InteractionRequestedSignal,
+    );
+
+    await seat.submit(const SeatSubmission(deliveryId: 'd1', text: 'go'));
+    final interaction =
+        ((await requested.timeout(_testTimeout)) as InteractionRequestedSignal)
+            .interaction;
+    expect(interaction.id, 'ask-1');
+    expect(interaction.kind, SeatInteractionKind.question);
+
+    await seat.respond(
+      SeatInteractionResponse(
+        interactionId: 'ask-1',
+        payload: const {
+          'answers': [
+            {
+              'questionId': 'q1',
+              'selectedOptionIds': ['yes'],
+            },
+          ],
+        },
+      ),
+    );
+
+    expect(await outcome.future.timeout(_testTimeout), {
+      'outcome': {
+        'outcome': 'answered',
+        'answers': [
+          {
+            'questionId': 'q1',
+            'selectedOptionIds': ['yes'],
+          },
+        ],
+      },
+    });
+  });
 }
+
+SeatInteraction? _decodeClientRequest(
+  String method,
+  Map<String, Object?> params,
+) => method == 'cursor/ask_question'
+    ? SeatInteraction(
+        id: params['toolCallId'] as String,
+        kind: SeatInteractionKind.question,
+        title: 'Agent question',
+        options: const [],
+        payload: params,
+      )
+    : null;
+
+Map<String, Object?> _encodeClientRequestResponse(
+  String method,
+  SeatInteraction interaction,
+  SeatInteractionResponse response,
+) => {
+  'outcome': {'outcome': 'answered', 'answers': response.payload['answers']},
+};
 
 const _testTimeout = Duration(seconds: 2);
 
@@ -296,12 +629,28 @@ acpd.RequestPermissionRequest _permissionRequest() =>
       ],
     );
 
-Future<SeatChannel> _attach(ByteChannel channel, LaunchSecurityPolicy policy) =>
-    AcpProtocolDriver(const AcpProtocolConfig(sessionCwd: '/work')).attach(
-      channel,
-      ProtocolSessionContext(
-        protocol: AgentProtocol.acp,
-        launchPlanDigest: 'digest',
-        securityPolicy: policy,
-      ),
-    );
+Future<AcpSeatChannel> _attach(
+  ByteChannel channel,
+  LaunchSecurityPolicy policy, {
+  AcpProtocolConfig config = const AcpProtocolConfig(sessionCwd: '/work'),
+}) async =>
+    await AcpProtocolDriver(config).attach(
+          channel,
+          ProtocolSessionContext(
+            protocol: AgentProtocol.acp,
+            launchPlanDigest: 'digest',
+            securityPolicy: policy,
+          ),
+        )
+        as AcpSeatChannel;
+
+Future<acpd.RequestPermissionOutcome> _waitForOutcome(
+  List<acpd.RequestPermissionOutcome> seen,
+) async {
+  final deadline = DateTime.now().add(_testTimeout);
+  while (seen.isEmpty && DateTime.now().isBefore(deadline)) {
+    await Future<void>.delayed(Duration.zero);
+  }
+  expect(seen, hasLength(1));
+  return seen.single;
+}
