@@ -3,6 +3,7 @@ import 'dart:io';
 import '../../../../l10n/app_localizations.dart';
 import '../../cli_tool_locator.dart';
 import '../../installer_types.dart';
+import '../../platform_script.dart';
 import '../../remote_cli_locator.dart';
 import '../../registry/capabilities/cli_executable_capability.dart';
 import '../../registry/installer/installer_context.dart';
@@ -30,6 +31,11 @@ final class GrokExecutableCapability
 
   static String get unixInstallScript =>
       'curl -fsSL ${GrokConstants.installUrl} | bash';
+
+  static const installPlatformScript = PlatformScript(
+    posix: 'curl -fsSL ${GrokConstants.installUrl} | bash',
+    powershell: "irm '${GrokConstants.powershellInstallUrl}' | iex",
+  );
 
   static String get _postInstallLocateScript => grokPostInstallLocateScript(
     fallbackScript: NpmInstallerCapability.remotePostInstallLocateScript(
@@ -126,16 +132,8 @@ final class GrokExecutableCapability
 
   Future<CliInstallResult> _installLocal(CliInstallContext context) async {
     final host = context.host;
-    final installCommand = host.isWindows
-        ? CliInstallerCommand('powershell', [
-            '-NoProfile',
-            '-Command',
-            "irm '${GrokConstants.powershellInstallUrl}' | iex",
-          ])
-        : CliInstallerCommand.unixShellScript(unixInstallScript);
-
-    final install = await host.runLocal(
-      installCommand,
+    final install = await host.runLocalScript(
+      installPlatformScript,
       phase: CliInstallPhase.installingCli,
       streamOutput: true,
     );

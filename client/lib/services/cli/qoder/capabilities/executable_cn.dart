@@ -1,7 +1,6 @@
-import 'dart:io' show Platform;
-
 import '../../../../l10n/app_localizations.dart';
 import '../../installer_types.dart';
+import '../../platform_script.dart';
 import '../../remote_cli_locator.dart';
 import '../../registry/capabilities/cli_executable_capability.dart';
 import '../../registry/installer/installer_context.dart';
@@ -17,8 +16,14 @@ final class QoderCnExecutableCapability implements CliExecutableCapability {
 
   static const executableName = 'qoderclicn';
   static const displayName = 'Qoder CLI CN';
-  static const installScript =
-      'curl -fsSL https://qoder.com.cn/install | bash';
+  static const installScript = 'curl -fsSL https://qoder.com.cn/install | bash';
+
+  static const installPlatformScript = PlatformScript(
+    posix: 'curl -fsSL https://qoder.com.cn/install | bash',
+    powershell: 'irm https://qoder.com.cn/install.ps1 | iex',
+    cmd:
+        r'curl.exe -fsSL https://qoder.com.cn/install.cmd -o "%TEMP%\qoder-install.cmd" && "%TEMP%\qoder-install.cmd"',
+  );
 
   @override
   String label(AppLocalizations l10n) => l10n.appProvider.toolQoderCn;
@@ -47,20 +52,10 @@ final class QoderCnExecutableCapability implements CliExecutableCapability {
       );
 
   @override
-  bool get supportsInstaller => !Platform.isWindows;
+  bool get supportsInstaller => true;
 
   @override
   Future<CliInstallResult> install(CliInstallContext context) {
-    if (Platform.isWindows) {
-      return Future.value(
-        const CliInstallResult(
-          success: false,
-          message:
-              'Qoder CLI CN has no supported in-app installer on Windows. '
-              'Install qoderclicn manually, then set its path here.',
-        ),
-      );
-    }
     return switch (context.mode) {
       CliInstallMode.local => _installLocal(context),
       CliInstallMode.ssh => _installSsh(context),
@@ -69,16 +64,18 @@ final class QoderCnExecutableCapability implements CliExecutableCapability {
 
   Future<CliInstallResult> _installLocal(CliInstallContext context) async {
     final host = context.host;
-    host.report(CliInstallPhase.installingCli, detail: displayName);
-    final install = await host.runLocal(
-      CliInstallerCommand.unixShellScript(installScript),
+    final install = await host.runLocalScript(
+      installPlatformScript,
       phase: CliInstallPhase.installingCli,
       streamOutput: true,
     );
     if (install.exitCode != 0) {
       return CliInstallResult(
         success: false,
-        message: installerFailureMessage('$displayName install failed', install),
+        message: installerFailureMessage(
+          '$displayName install failed',
+          install,
+        ),
       );
     }
     if (host.isCancelled) return _cancelled();
@@ -104,7 +101,8 @@ final class QoderCnExecutableCapability implements CliExecutableCapability {
     if (profile == null) {
       return const CliInstallResult(
         success: false,
-        message: 'Select an SSH server before installing Qoder CLI CN remotely.',
+        message:
+            'Select an SSH server before installing Qoder CLI CN remotely.',
       );
     }
     final host = context.host;

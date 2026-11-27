@@ -1,11 +1,17 @@
 import '../../../../l10n/app_localizations.dart';
 import '../../installer_types.dart';
+import '../../platform_script.dart';
 import '../../remote_cli_locator.dart';
 import '../../registry/capabilities/cli_executable_capability.dart';
 import '../../registry/installer/installer_context.dart';
 
 final class AntigravityExecutableCapability implements CliExecutableCapability {
   const AntigravityExecutableCapability();
+
+  static const installPlatformScript = PlatformScript(
+    posix: 'curl -fsSL https://antigravity.google/cli/install.sh | bash',
+    powershell: 'irm https://antigravity.google/cli/install.ps1 | iex',
+  );
 
   @override
   String get defaultExecutableName => 'agy';
@@ -28,18 +34,8 @@ final class AntigravityExecutableCapability implements CliExecutableCapability {
     if (context.mode == CliInstallMode.ssh) {
       return _installSsh(context);
     }
-    context.host.report(CliInstallPhase.installingCli);
-    final script = context.host.isWindows
-        ? 'irm https://antigravity.google/cli/install.ps1 | iex'
-        : 'curl -fsSL https://antigravity.google/cli/install.sh | bash';
-    final result = await context.host.runLocal(
-      context.host.isWindows
-          ? CliInstallerCommand('powershell', [
-              '-NoProfile',
-              '-Command',
-              script,
-            ])
-          : CliInstallerCommand.unixShellScript(script),
+    final result = await context.host.runLocalScript(
+      installPlatformScript,
       phase: CliInstallPhase.installingCli,
       streamOutput: true,
     );

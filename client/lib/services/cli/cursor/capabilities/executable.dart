@@ -1,5 +1,6 @@
 import '../../../../l10n/app_localizations.dart';
 import '../../installer_types.dart';
+import '../../platform_script.dart';
 import '../../remote_cli_locator.dart';
 import '../../registry/capabilities/cli_executable_capability.dart';
 import '../../registry/installer/installer_context.dart';
@@ -22,6 +23,11 @@ final class CursorExecutableCapability implements CliExecutableCapability {
   static const winInstallUrl = 'https://cursor.com/install?win32=true';
   static const executableName = 'cursor-agent';
   static const displayName = 'Cursor CLI';
+
+  static const installPlatformScript = PlatformScript(
+    posix: 'curl $installUrl -fsS | bash',
+    powershell: "irm '$winInstallUrl' | iex",
+  );
 
   static const termuxUnsupportedMessage =
       'Cursor CLI install is not supported on Termux (Android). '
@@ -67,16 +73,8 @@ final class CursorExecutableCapability implements CliExecutableCapability {
 
   Future<CliInstallResult> _installLocal(CliInstallContext context) async {
     final host = context.host;
-    final installCommand = host.isWindows
-        ? CliInstallerCommand('powershell', [
-            '-NoProfile',
-            '-Command',
-            "irm '$winInstallUrl' | iex",
-          ])
-        : CliInstallerCommand.unixShellScript('curl $installUrl -fsS | bash');
-
-    final install = await host.runLocal(
-      installCommand,
+    final install = await host.runLocalScript(
+      installPlatformScript,
       phase: CliInstallPhase.installingCli,
       streamOutput: true,
     );
