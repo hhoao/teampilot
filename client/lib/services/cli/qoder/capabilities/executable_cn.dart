@@ -22,7 +22,7 @@ final class QoderCnExecutableCapability implements CliExecutableCapability {
     posix: 'curl -fsSL https://qoder.com.cn/install | bash',
     powershell: 'irm https://qoder.com.cn/install.ps1 | iex',
     cmd:
-        r'curl.exe -fsSL https://qoder.com.cn/install.cmd -o "%TEMP%\qoder-install.cmd" && "%TEMP%\qoder-install.cmd"',
+        r'curl.exe -fsSL https://qoder.com.cn/install.cmd -o %TEMP%\qoder-install.cmd && call %TEMP%\qoder-install.cmd',
   );
 
   @override
