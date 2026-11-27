@@ -16,6 +16,30 @@ void main() {
       expect(prefs.openExistingSessionStartsTerminal, false);
     });
 
+    test('defaultTerminalShellPath defaults empty and round-trips', () {
+      expect(SessionPreferences().defaultTerminalShellPath, '');
+      final prefs = SessionPreferences(defaultTerminalShellPath: '/bin/bash');
+      expect(
+        SessionPreferences.fromJson(prefs.toJson()).defaultTerminalShellPath,
+        '/bin/bash',
+      );
+      expect(
+        SessionPreferences.fromJson(
+          const <String, Object?>{},
+        ).defaultTerminalShellPath,
+        '',
+      );
+    });
+
+    test('copyWith updates defaultTerminalShellPath', () {
+      expect(
+        SessionPreferences()
+            .copyWith(defaultTerminalShellPath: '/bin/zsh')
+            .defaultTerminalShellPath,
+        '/bin/zsh',
+      );
+    });
+
     test('toJson/fromJson round-trips', () {
       final prefs = SessionPreferences(
         cliExecutablePaths: const {

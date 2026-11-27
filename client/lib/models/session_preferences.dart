@@ -9,6 +9,7 @@ class SessionPreferences {
     Map<String, bool> personalAcpDefaults = const {},
     this.defaultSshWorkingDirectory = '',
     this.sshUseLoginShell = false,
+    this.defaultTerminalShellPath = '',
     this.autoLaunchAllMembersOnConnect = false,
     this.reclaimIdleTerminals = true,
     this.reclaimIdleTerminalAfterSeconds = 180,
@@ -46,6 +47,8 @@ class SessionPreferences {
       defaultSshWorkingDirectory:
           json['defaultSshWorkingDirectory'] as String? ?? '',
       sshUseLoginShell: json['sshUseLoginShell'] as bool? ?? false,
+      defaultTerminalShellPath:
+          json['defaultTerminalShellPath'] as String? ?? '',
       autoLaunchAllMembersOnConnect:
           json['autoLaunchAllMembersOnConnect'] as bool? ?? false,
       reclaimIdleTerminals: json['reclaimIdleTerminals'] as bool? ?? true,
@@ -90,6 +93,10 @@ class SessionPreferences {
   /// When true, SSH launches run through `bash -lc` so remote shell startup
   /// files can populate PATH and related environment.
   final bool sshUseLoginShell;
+
+  /// Persisted local terminal executable. Empty means "auto": new terminals use
+  /// the system default and local installers use PowerShell on Windows.
+  final String defaultTerminalShellPath;
 
   /// When true, connecting or restarting the shell session starts every valid
   /// team member instead of only the selected one. Default false (lazy spawn).
@@ -165,6 +172,7 @@ class SessionPreferences {
     Map<String, bool>? personalAcpDefaults,
     String? defaultSshWorkingDirectory,
     bool? sshUseLoginShell,
+    String? defaultTerminalShellPath,
     bool? autoLaunchAllMembersOnConnect,
     bool? reclaimIdleTerminals,
     int? reclaimIdleTerminalAfterSeconds,
@@ -185,6 +193,8 @@ class SessionPreferences {
       defaultSshWorkingDirectory:
           defaultSshWorkingDirectory ?? this.defaultSshWorkingDirectory,
       sshUseLoginShell: sshUseLoginShell ?? this.sshUseLoginShell,
+      defaultTerminalShellPath:
+          defaultTerminalShellPath ?? this.defaultTerminalShellPath,
       autoLaunchAllMembersOnConnect:
           autoLaunchAllMembersOnConnect ?? this.autoLaunchAllMembersOnConnect,
       reclaimIdleTerminals: reclaimIdleTerminals ?? this.reclaimIdleTerminals,
@@ -218,6 +228,7 @@ class SessionPreferences {
       'toolchainPaths': toolchainPaths,
       'defaultSshWorkingDirectory': defaultSshWorkingDirectory,
       'sshUseLoginShell': sshUseLoginShell,
+      'defaultTerminalShellPath': defaultTerminalShellPath,
       'autoLaunchAllMembersOnConnect': autoLaunchAllMembersOnConnect,
       'reclaimIdleTerminals': reclaimIdleTerminals,
       'reclaimIdleTerminalAfterSeconds': reclaimIdleTerminalAfterSeconds,

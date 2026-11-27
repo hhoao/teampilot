@@ -498,4 +498,18 @@ void main() {
     expect(cubit.acpDefaultFor(CliTool.cursor), isFalse);
     expect(cubit.state.preferences.acpDefaultFor(CliTool.cursor), isFalse);
   });
+
+  test('setDefaultTerminalShellPath persists and emits', () async {
+    final cubit = await makeCubit();
+    await cubit.load();
+    final seen = <String>[];
+    final sub = cubit.stream.listen(
+      (state) => seen.add(state.preferences.defaultTerminalShellPath),
+    );
+    await cubit.setDefaultTerminalShellPath('/bin/bash');
+    expect(cubit.state.preferences.defaultTerminalShellPath, '/bin/bash');
+    await Future<void>.delayed(Duration.zero);
+    expect(seen, contains('/bin/bash'));
+    await sub.cancel();
+  });
 }
