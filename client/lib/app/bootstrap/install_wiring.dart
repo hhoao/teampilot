@@ -97,6 +97,8 @@ Future<InstallWiring> wireInstallJobs({
           preferredNodePath: () => sessionPreferences.toolchainPath(
             SessionPreferences.toolchainNode,
           ),
+          defaultTerminalShellPath: () =>
+              sessionPreferences.state.preferences.defaultTerminalShellPath,
         ),
         sshProfileById: sshProfileById,
         adapterResolver: (target) {

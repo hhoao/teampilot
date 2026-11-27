@@ -2,6 +2,7 @@ import '../../../../models/ssh_profile.dart';
 import '../../../host/host_execution_environment.dart';
 import '../../../host/host_script_runner.dart';
 import '../../installer_types.dart';
+import '../../platform_script.dart';
 import 'teampilot_node_install.dart';
 
 /// Runtime facade for [CliExecutableCapability] implementations.
@@ -16,6 +17,13 @@ abstract interface class CliInstallerHost {
 
   Future<CliInstallerCommandResult> runLocal(
     CliInstallerCommand command, {
+    required CliInstallPhase phase,
+    bool streamOutput = false,
+  });
+
+  /// Resolves [script] against the user's default terminal and runs it.
+  Future<CliInstallerCommandResult> runLocalScript(
+    PlatformScript script, {
     required CliInstallPhase phase,
     bool streamOutput = false,
   });

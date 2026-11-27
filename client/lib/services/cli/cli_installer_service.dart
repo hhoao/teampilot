@@ -7,6 +7,8 @@ import '../../models/ssh_profile.dart';
 import '../../models/team_config.dart';
 import 'cli_tool_locator.dart';
 import 'installer_types.dart';
+import 'platform_script.dart';
+import 'platform_script_resolver.dart';
 import 'registry/capabilities/cli_executable_capability.dart';
 import 'registry/cli_tool_registry.dart';
 import 'registry/installer/acp_adapter_installer.dart';
@@ -16,11 +18,15 @@ import 'registry/installer/termux_remote_detect.dart';
 import 'remote_install_task.dart';
 import '../host/host_executable_locator.dart';
 import '../host/host_execution_environment.dart';
+import '../host/host_interactive_shell.dart';
+import '../host/host_interactive_shell_kind.dart';
 import '../host/host_login_shell_lookup.dart';
+import '../host/host_script_dialect.dart';
 import '../host/host_script_runner.dart';
 import '../host/macos_npm_path_candidates.dart';
 import '../ssh/ssh_client_factory.dart';
 import 'ssh_streaming_command_runner.dart';
+import '../../utils/logging/logger.dart';
 
 export 'installer_types.dart';
 
@@ -36,6 +42,7 @@ class CliInstallerService {
     HostExecutionEnvironment? hostEnvironment,
     CliToolRegistry? cliToolRegistry,
     String? Function()? preferredNodePath,
+    String? Function()? defaultTerminalShellPath,
   }) : _localRunner = localRunner ?? _runLocal,
        _sshRunnerOverride = sshRunner,
        _sshStreamingRunnerOverride = sshStreamingRunner,
@@ -46,7 +53,8 @@ class CliInstallerService {
              isWindowsHost: isWindowsOverride ?? Platform.isWindows,
            ),
        _cliToolRegistry = cliToolRegistry ?? _defaultCliRegistry,
-       _preferredNodePath = preferredNodePath;
+       _preferredNodePath = preferredNodePath,
+       _defaultTerminalShellPath = defaultTerminalShellPath;
 
   static final _defaultCliRegistry = () {
     final r = CliToolRegistry.builtIn();
@@ -65,6 +73,7 @@ class CliInstallerService {
   final HostExecutionEnvironment _hostEnvironment;
   final CliToolRegistry _cliToolRegistry;
   final String? Function()? _preferredNodePath;
+  final String? Function()? _defaultTerminalShellPath;
   CliInstallProgressCallback? _onProgress;
   CliInstallOutputLine? _onOutputLine;
   bool Function()? _isCancelled;
@@ -72,6 +81,74 @@ class CliInstallerService {
 
   SshStreamingInstallRunner? get _resolvedStreamingRunner =>
       _sshStreamingRunnerOverride ?? _taskStreamingRunner;
+
+  HostInteractiveShellSpec? get _installerShellSpec {
+    final stored = _defaultTerminalShellPath?.call()?.trim() ?? '';
+    if (stored.isEmpty) return null;
+    return HostInteractiveShell.configuredOrDefault(stored);
+  }
+
+  HostScriptDialect get _installerDialect {
+    if (!_hostEnvironment.isWindowsHost) return HostScriptDialect.bash;
+    final kind = _installerShellSpec?.kind;
+    if (kind == null) return HostScriptDialect.powershell;
+    return switch (kind) {
+      HostInteractiveShellKind.bash ||
+      HostInteractiveShellKind.zsh ||
+      HostInteractiveShellKind.fish => HostScriptDialect.bash,
+      _ => HostScriptDialect.powershell,
+    };
+  }
+
+  HostExecutionEnvironment get _installerEnvironment =>
+      HostExecutionEnvironment(
+        dialect: _installerDialect,
+        isWindowsHost: _hostEnvironment.isWindowsHost,
+        storageMode: _hostEnvironment.storageMode,
+      );
+
+  String get _installerPosixInlineShell {
+    final shell = _installerShellSpec;
+    if (_hostEnvironment.isWindowsHost &&
+        shell?.kind == HostInteractiveShellKind.bash) {
+      return shell!.executable;
+    }
+    return 'sh';
+  }
+
+  String get _installerPosixFileShell {
+    final shell = _installerShellSpec;
+    if (_hostEnvironment.isWindowsHost &&
+        shell?.kind == HostInteractiveShellKind.bash) {
+      return shell!.executable;
+    }
+    return 'bash';
+  }
+
+  String get _installerPowerShell {
+    final shell = _installerShellSpec;
+    final preferPwsh = shell?.kind == HostInteractiveShellKind.pwsh;
+    final resolved = HostInteractiveShell.resolvePowerShell(
+      preferPwsh: preferPwsh,
+    );
+    return resolved?.path ?? 'powershell';
+  }
+
+  HostScriptRunner get _installerScriptRunner => HostScriptRunner(
+    _installerEnvironment,
+    posixInlineShell: _installerPosixInlineShell,
+    posixFileShell: _installerPosixFileShell,
+    powerShellExecutable: _installerPowerShell,
+  );
+
+  PlatformScriptResolver get _platformScriptResolver => PlatformScriptResolver(
+    environment: _installerEnvironment,
+    shell: _installerShellSpec,
+    powerShellExecutable: ({required preferPwsh}) =>
+        HostInteractiveShell.resolvePowerShell(preferPwsh: preferPwsh) ??
+        (path: preferPwsh ? 'pwsh' : 'powershell', isPwsh: preferPwsh),
+    posixInlineShell: _installerPosixInlineShell,
+  );
 
   Future<CliInstallResult> install({
     required CliTool cli,
@@ -460,7 +537,7 @@ final class _CliInstallerHost implements CliInstallerHost {
   bool get isWindows => hostEnvironment.isWindowsHost;
 
   @override
-  HostScriptRunner get scriptRunner => hostEnvironment.scriptRunner;
+  HostScriptRunner get scriptRunner => _service._installerScriptRunner;
 
   @override
   void report(CliInstallPhase phase, {String? detail}) =>
@@ -476,6 +553,25 @@ final class _CliInstallerHost implements CliInstallerHost {
     phase: phase,
     streamOutput: streamOutput,
   );
+
+  @override
+  Future<CliInstallerCommandResult> runLocalScript(
+    PlatformScript script, {
+    required CliInstallPhase phase,
+    bool streamOutput = false,
+  }) async {
+    final ResolvedPlatformScript resolved;
+    try {
+      resolved = _service._platformScriptResolver.resolve(script);
+    } on PlatformScriptUnavailable catch (error) {
+      return CliInstallerCommandResult(exitCode: 126, stderr: error.message);
+    }
+    final fallback = resolved.fallback;
+    if (fallback != null) {
+      appLogger.w('[cli-install] script fallback ${fallback.name}');
+    }
+    return runLocal(resolved.command, phase: phase, streamOutput: streamOutput);
+  }
 
   @override
   Future<CliInstallerCommandResult> runSsh(

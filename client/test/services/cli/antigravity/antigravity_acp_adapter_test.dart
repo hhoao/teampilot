@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/ssh_profile.dart';
 import 'package:teampilot/services/cli/antigravity/capabilities/acp_adapter_installer.dart';
 import 'package:teampilot/services/cli/installer_types.dart';
+import 'package:teampilot/services/cli/platform_script.dart';
 import 'package:teampilot/services/cli/registry/installer/acp_adapter_installer.dart';
 import 'package:teampilot/services/cli/registry/installer/binary_archive_installer.dart';
 import 'package:teampilot/services/cli/registry/installer/installer_context.dart';
@@ -276,6 +277,13 @@ final class _FakeHost implements CliInstallerHost {
   @override
   Future<CliInstallerCommandResult> runLocal(
     CliInstallerCommand command, {
+    required CliInstallPhase phase,
+    bool streamOutput = false,
+  }) async => const CliInstallerCommandResult(exitCode: 1);
+
+  @override
+  Future<CliInstallerCommandResult> runLocalScript(
+    PlatformScript script, {
     required CliInstallPhase phase,
     bool streamOutput = false,
   }) async => const CliInstallerCommandResult(exitCode: 1);

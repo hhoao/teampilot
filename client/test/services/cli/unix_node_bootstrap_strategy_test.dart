@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/ssh_profile.dart';
 import 'package:teampilot/services/cli/installer_types.dart';
+import 'package:teampilot/services/cli/platform_script.dart';
 import 'package:teampilot/services/cli/claude/capabilities/executable.dart';
 import 'package:teampilot/services/cli/cursor/capabilities/executable.dart';
 import 'package:teampilot/services/cli/registry/installer/installer_context.dart';
@@ -234,6 +235,13 @@ final class _FakeHost implements CliInstallerHost {
   }) async => const CliInstallerCommandResult(exitCode: 1);
 
   @override
+  Future<CliInstallerCommandResult> runLocalScript(
+    PlatformScript script, {
+    required CliInstallPhase phase,
+    bool streamOutput = false,
+  }) async => const CliInstallerCommandResult(exitCode: 1);
+
+  @override
   Future<CliInstallerCommandResult> runSsh(
     SshProfile profile,
     CliInstallerCommand command,
@@ -300,6 +308,13 @@ final class _ClaudeFakeHost implements CliInstallerHost {
   @override
   Future<CliInstallerCommandResult> runLocal(
     CliInstallerCommand command, {
+    required CliInstallPhase phase,
+    bool streamOutput = false,
+  }) async => const CliInstallerCommandResult(exitCode: 1);
+
+  @override
+  Future<CliInstallerCommandResult> runLocalScript(
+    PlatformScript script, {
     required CliInstallPhase phase,
     bool streamOutput = false,
   }) async => const CliInstallerCommandResult(exitCode: 1);
