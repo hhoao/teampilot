@@ -6,7 +6,6 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 
 import '../support/post_frame_test_harness.dart';

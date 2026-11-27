@@ -3,16 +3,13 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/provider/agent_oauth_authority_adapter.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot/services/cli/registry/built_in_cli_tools.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/provider/credential_lease_endpoint.dart';
 import 'package:teampilot/services/provider/oauth_credential_authority.dart';
 import 'package:teampilot/services/provider/session_provider_registry.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import '../../../support/test_agent_catalog.dart';
 
 final class _CountingRefresher implements CredentialRefresher {
   int calls = 0;
@@ -78,7 +75,7 @@ void main() {
 
     // Build a real registry through the same path production uses, including
     // a bootstrap entry. All the registerBuiltInCliTools asserts must hold.
-    final registry = CliToolRegistry();
+    final registry = TestAgentCatalog();
     registerBuiltInCliTools(
       registry,
       bootstrap: CliBootstrap({

@@ -1,7 +1,7 @@
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/hook/import/hook_import_parser.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 
@@ -181,7 +181,7 @@ void main() {
           reason: '${id.value} is listed but has no dialect',
         );
         expect(
-          AppAgentRegistry.instance.builtInIds,
+          AgentCatalog.instance.builtInIds,
           contains(id),
           reason: '${id.value} has no registered agent',
         );
@@ -194,7 +194,7 @@ void main() {
       final listed = {
         for (final id in HookImportParser.supportedCliIds) id.value,
       };
-      for (final id in AppAgentRegistry.instance.builtInIds) {
+      for (final id in AgentCatalog.instance.builtInIds) {
         final result = await parser().parseJson(cli: id, jsonText: '{}');
         final supported = !result.warnings.any(
           (w) => w.contains('cli_unsupported'),

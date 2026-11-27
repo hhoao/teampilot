@@ -1,24 +1,20 @@
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'dart:convert';
 
-import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
-import 'package:teampilot_agent_api/ports.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/resource/providers/runtime_event_hook_contribution_provider.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/resource/cli_resource_provisioner.dart';
 import 'package:teampilot/services/resource/providers/catalog_mcp_contribution_provider.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import '../../support/cursor_lifecycle_test_paths.dart';
+import '../../support/test_agent_catalog.dart';
 
 void main() {
-  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
   test(
     'assembles registry providers before injected providers and materializes after all four assemblers',
     () async {
@@ -285,7 +281,7 @@ void main() {
   test(
     'uses the requested real CLI capability for every launchable CLI',
     () async {
-      final registry = CliToolRegistry.builtIn();
+      final registry = AgentCatalog.instance;
       final launchable = [
         const AgentId('claude'),
         const AgentId('flashskyai'),
@@ -645,15 +641,15 @@ CliResourceProvisionContext _context({
   resourceProviders: injected,
 );
 
-CliToolRegistry _registry(
-  List<CliCapability> capabilities, {
+AgentCapabilityCatalog _registry(
+  List<AgentCapability> capabilities, {
   AgentIdentityRef id = const AgentId('claude'),
-}) => CliToolRegistry()..register(_Tool(capabilities, id: id));
+}) => TestAgentCatalog()..register(_Tool(capabilities, id: id));
 
-final class _Tool implements CliToolDefinition {
+final class _Tool implements TestCliTool {
   const _Tool(this.capabilities, {this.id = const AgentId('claude')});
   @override
-  final List<CliCapability> capabilities;
+  final List<AgentCapability> capabilities;
   @override
   final AgentIdentityRef id;
   @override
@@ -661,7 +657,7 @@ final class _Tool implements CliToolDefinition {
 }
 
 final class _RecordingPromptProvider
-    implements CliCapability, PromptContributionProvider {
+    implements AgentCapability, PromptContributionProvider {
   const _RecordingPromptProvider(this.providerId, this.events);
   @override
   final String providerId;
@@ -685,7 +681,7 @@ final class _RecordingPromptProvider
 }
 
 final class _FailingPromptProvider
-    implements CliCapability, PromptContributionProvider {
+    implements AgentCapability, PromptContributionProvider {
   @override
   String get providerId => 'failing-prompt';
   @override
@@ -694,7 +690,7 @@ final class _FailingPromptProvider
 }
 
 final class _FailingHookProvider
-    implements CliCapability, HookContributionProvider {
+    implements AgentCapability, HookContributionProvider {
   @override
   String get providerId => 'failing-hook';
 
@@ -704,7 +700,7 @@ final class _FailingHookProvider
 }
 
 final class _RecordingSkillProvider
-    implements CliCapability, SkillContributionProvider {
+    implements AgentCapability, SkillContributionProvider {
   const _RecordingSkillProvider(
     this.providerId,
     this.events, {
@@ -733,7 +729,7 @@ final class _RecordingSkillProvider
 }
 
 final class _RecordingMcpProvider
-    implements CliCapability, McpContributionProvider {
+    implements AgentCapability, McpContributionProvider {
   const _RecordingMcpProvider(this.providerId, this.events);
   @override
   final String providerId;
@@ -819,7 +815,7 @@ final class _ManagedMcpProvider implements McpContributionProvider {
 }
 
 final class _RecordingHookProvider
-    implements CliCapability, HookContributionProvider {
+    implements AgentCapability, HookContributionProvider {
   const _RecordingHookProvider(this.providerId, this.events);
   @override
   final String providerId;

@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_assembler.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_common/agent_id.dart';
@@ -22,7 +22,7 @@ void main() {
     expect(cap.isSupported, isTrue);
     final run = ctx(effort: 'high');
     final args = const CliLaunchArgAssembler().assembleHeadless(
-      CliToolRegistry.builtIn().tryGet(const AgentId('codex'))!,
+      AgentCatalog.instance.tryGet(const AgentId('codex'))!,
       run,
     );
     expect(args.first, 'exec');
@@ -36,7 +36,7 @@ void main() {
   test('codex: promptViaStdin passes - as the prompt positional', () {
     const cap = CodexHeadlessCapability();
     final args = const CliLaunchArgAssembler().assembleHeadless(
-      CliToolRegistry.builtIn().tryGet(const AgentId('codex'))!,
+      AgentCatalog.instance.tryGet(const AgentId('codex'))!,
       HeadlessRunContext(
         prompt: 'P',
         model: 'm',
@@ -54,7 +54,7 @@ void main() {
     const cap = CursorHeadlessCapability();
     final run = ctx();
     final args = const CliLaunchArgAssembler().assembleHeadless(
-      CliToolRegistry.builtIn().tryGet(const AgentId('cursor'))!,
+      AgentCatalog.instance.tryGet(const AgentId('cursor'))!,
       run,
     );
     expect(args, containsAllInOrder(['-p', 'P']));
@@ -78,7 +78,7 @@ void main() {
   test('cursor: promptViaStdin omits the argv prompt', () {
     const cap = CursorHeadlessCapability();
     final args = const CliLaunchArgAssembler().assembleHeadless(
-      CliToolRegistry.builtIn().tryGet(const AgentId('cursor'))!,
+      AgentCatalog.instance.tryGet(const AgentId('cursor'))!,
       HeadlessRunContext(
         prompt: 'P',
         model: 'm',
@@ -95,7 +95,7 @@ void main() {
     const cap = OpencodeHeadlessCapability();
     final run = ctx();
     final args = const CliLaunchArgAssembler().assembleHeadless(
-      CliToolRegistry.builtIn().tryGet(const AgentId('opencode'))!,
+      AgentCatalog.instance.tryGet(const AgentId('opencode'))!,
       run,
     );
     expect(args, containsAllInOrder(['--standalone', 'run']));
@@ -110,7 +110,7 @@ void main() {
 
   test('flashskyai: -p print mode', () {
     final args = const CliLaunchArgAssembler().assembleHeadless(
-      CliToolRegistry.builtIn().tryGet(const AgentId('flashskyai'))!,
+      AgentCatalog.instance.tryGet(const AgentId('flashskyai'))!,
       ctx(),
     );
     expect(args, containsAllInOrder(['-p', 'P']));

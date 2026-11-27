@@ -12,8 +12,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/home_workspace/workspace/config/cli_presets_manage_dialog.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/repositories/cli_presets_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 import '../../../../support/in_memory_filesystem.dart';
 
@@ -88,8 +87,8 @@ void main() {
     await cubit.load();
     await appProviderCubit.load(reconcileCredentials: false);
     await tester.pumpWidget(
-      CliToolRegistryScope(
-        registry: CliToolRegistry.builtIn(),
+      AgentCatalogScope(
+        registry: AgentCatalog.instance,
         child: MultiBlocProvider(
           providers: [
             BlocProvider.value(value: appProviderCubit),
@@ -314,8 +313,8 @@ void main() {
     await seedProviderCatalog();
     await cubit.load();
     await tester.pumpWidget(
-      CliToolRegistryScope(
-        registry: CliToolRegistry.builtIn(),
+      AgentCatalogScope(
+        registry: AgentCatalog.instance,
         child: MultiBlocProvider(
           providers: [
             BlocProvider.value(value: appProviderCubit),
@@ -368,8 +367,8 @@ void main() {
     await cubit.load();
     await appProviderCubit.load(reconcileCredentials: false);
     await tester.pumpWidget(
-      CliToolRegistryScope(
-        registry: CliToolRegistry.builtIn(),
+      AgentCatalogScope(
+        registry: AgentCatalog.instance,
         child: MultiBlocProvider(
           providers: [
             BlocProvider.value(value: appProviderCubit),

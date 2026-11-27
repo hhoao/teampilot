@@ -4,7 +4,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/landing_launch_context.dart';
 import '../../models/simple_launch_identity.dart';
 import '../../services/cli/preset_resolver.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../services/home_workspace/landing_prefs_store.dart';
 import '../../services/storage/home_storage.dart';
 
@@ -46,7 +46,7 @@ SimpleLaunchIdentity resolveLandingSimpleLaunchIdentity({
 }
 
 String? _officialProviderId(AgentIdentityRef cli) =>
-    CliToolRegistry.builtIn().defaultOfficialProviderId(cli);
+    AgentCatalog.instance.defaultOfficialProviderId(cli);
 
 /// Expands [identity.presetId] into provider/model/effort when the session
 /// still follows that preset.

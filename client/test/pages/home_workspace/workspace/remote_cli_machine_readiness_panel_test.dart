@@ -6,8 +6,7 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/cli_binary_kind.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/home_workspace/workspace/remote_cli_machine_readiness_panel.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/remote/remote_cli_readiness.dart';
 import 'package:teampilot/services/remote/remote_cli_requirements.dart';
 import 'package:teampilot/services/ssh/ssh_client_factory.dart';
@@ -54,8 +53,8 @@ Widget _wrap(Widget child) {
     theme: theme,
     home: TpTheme(
       data: TpThemeData.fromColorScheme(theme.colorScheme, scale: 1),
-      child: CliToolRegistryScope(
-        registry: CliToolRegistry.builtIn(),
+      child: AgentCatalogScope(
+        registry: AgentCatalog.instance,
         child: Scaffold(body: child),
       ),
     ),
@@ -65,7 +64,7 @@ Widget _wrap(Widget child) {
 class _FakeReadiness extends RemoteCliReadinessService {
   _FakeReadiness()
     : super(
-        registry: CliToolRegistry.builtIn(),
+        registry: AgentCatalog.instance,
         sshClientFactory: _ThrowingSshClientFactory(),
         profileById: (_) => null,
         cliPathOverride: (_, __) async => null,

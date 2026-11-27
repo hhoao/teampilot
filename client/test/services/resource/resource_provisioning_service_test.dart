@@ -1,11 +1,11 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/io/filesystem.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/resource/resource_provisioning_service.dart';
 
 import 'package:teampilot_common/agent_id.dart';
 import '../../support/post_frame_test_harness.dart';
+import '../../support/test_agent_catalog.dart';
 
 void main() {
   setUp(() {
@@ -27,7 +27,7 @@ void main() {
 
       final service = ResourceProvisioningService(
         fs: fs,
-        registry: CliToolRegistry.builtIn(),
+        registry: AgentCatalog.instance,
         storage: testHomeStorage,
       );
 
@@ -73,7 +73,7 @@ void main() {
 
     final service = ResourceProvisioningService(
       fs: fs,
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       storage: testHomeStorage,
     );
 
@@ -141,7 +141,7 @@ void main() {
       );
       final service = ResourceProvisioningService(
         fs: fs,
-        registry: CliToolRegistry.builtIn(),
+        registry: AgentCatalog.instance,
         storage: testHomeStorage,
       );
       const scope = SimpleResourceScope(
@@ -275,19 +275,19 @@ void main() {
   );
 }
 
-CliToolRegistry _registryWithCapabilities(
-  Iterable<CliCapability> capabilities,
+AgentCapabilityCatalog _registryWithCapabilities(
+  Iterable<AgentCapability> capabilities,
 ) {
-  final registry = CliToolRegistry();
+  final registry = TestAgentCatalog();
   registry.register(_TestCliTool(capabilities));
   return registry;
 }
 
-final class _TestCliTool implements CliToolDefinition {
+final class _TestCliTool implements TestCliTool {
   const _TestCliTool(this.capabilities);
 
   @override
-  final Iterable<CliCapability> capabilities;
+  final Iterable<AgentCapability> capabilities;
 
   @override
   AgentIdentityRef get id => const AgentId('claude');

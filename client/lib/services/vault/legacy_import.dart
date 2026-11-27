@@ -1,5 +1,5 @@
 import 'package:teampilot_common/agent_id.dart';
-import '../cli/registry/agent_ports/app_agent_registry.dart';
+import '../cli/registry/agent_ports/agent_catalog.dart';
 import '../../models/managed_provider.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../repositories/app_provider_repository.dart';
@@ -143,7 +143,7 @@ class VaultLegacyImportService {
     var failed = false;
     failed = !await _guard('github', _importGithub) || failed;
     failed = !await _guard('ssh', _importSsh) || failed;
-    for (final cli in AppAgentRegistry.instance.builtInIds) {
+    for (final cli in AgentCatalog.instance.builtInIds) {
       failed =
           !await _guard(
             'appProvider:${cli.value}',

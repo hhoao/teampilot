@@ -1,10 +1,8 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 import 'dart:io';
 
 import 'package:acpd/acpd.dart' as acpd;
 
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../utils/logging/logger_utils.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'acp_client_extensions.dart';
@@ -41,7 +39,7 @@ typedef AcpConnectionSpawner =
 /// Injected instead of importing `services/cli/registry` from here — the
 /// registry's AcpCapability already imports `services/acp`, so a reverse
 /// import would be a cycle. Production passes
-/// `CliToolRegistry.builtIn().capability<AcpCapability>`.
+/// `AgentCatalog.instance.capability<AcpCapability>`.
 typedef AcpLaunchPlanResolver = AcpLaunchPlan? Function(AgentIdentityRef tool);
 
 /// The per-CLI ACP launch declaration the runtime needs to spawn the agent.

@@ -3,7 +3,7 @@ import 'package:teampilot_common/agent_id.dart';
 import '../../../models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/member_presence.dart';
-import '../../cli/registry/agent_ports/app_agent_registry.dart';
+import '../../cli/registry/agent_ports/agent_catalog.dart';
 import '../../io/filesystem.dart';
 import '../../storage/home_storage.dart';
 import '../team_bus/agent_node.dart';
@@ -41,17 +41,17 @@ class MemberPresenceService {
     required HomeStorage storage,
     Filesystem? fs,
     ClaudeRosterActivitySource? claudeRoster,
-    AppAgentRegistry? cliToolRegistry,
+    AgentCatalog? cliToolRegistry,
   }) : fs = fs ?? storage.fs,
        _claudeRoster =
            claudeRoster ?? ClaudeRosterActivitySource(fs: fs ?? storage.fs),
        _cliToolRegistry = cliToolRegistry ?? _defaultCliRegistry;
 
-  static final AppAgentRegistry _defaultCliRegistry = AppAgentRegistry.instance;
+  static final AgentCatalog _defaultCliRegistry = AgentCatalog.instance;
 
   final Filesystem fs;
   final ClaudeRosterActivitySource _claudeRoster;
-  final AppAgentRegistry _cliToolRegistry;
+  final AgentCatalog _cliToolRegistry;
 
   Future<Map<String, MemberPresence>> compute({
     required AgentIdentityRef teamCli,

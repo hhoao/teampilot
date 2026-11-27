@@ -1,5 +1,4 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../extension/extension_provisioner.dart';
 
 /// Converts optional extension hook inputs to neutral contributions.
 final class ExtensionHookContributionProvider

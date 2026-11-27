@@ -16,7 +16,6 @@ import 'package:teampilot/services/acp/acp_session_runtime.dart';
 import 'package:teampilot/services/acp/acp_transport.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   const sessionId = 'sess-1';

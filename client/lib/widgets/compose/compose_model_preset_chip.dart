@@ -5,8 +5,7 @@ import 'package:shared_ui/shared_ui.dart';
 
 import '../../cubits/session_preferences_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../utils/logging/logger_utils.dart';
 import '../cli/cli_brand_icon.dart';
 
@@ -110,10 +109,10 @@ class ComposeCascadeCliGroup {
 /// capabilities so open cascade menus rebuild when a live catalog refresh
 /// lands.
 final class CascadeCatalogListenable extends ChangeNotifier {
-  CascadeCatalogListenable({required CliToolRegistry registry})
+  CascadeCatalogListenable({required AgentCapabilityCatalog registry})
     : _registry = registry;
 
-  final CliToolRegistry _registry;
+  final AgentCapabilityCatalog _registry;
   final Set<ProviderCapability> _capabilities = <ProviderCapability>{};
 
   void attach(Iterable<AgentIdentityRef> clis) {
@@ -146,7 +145,7 @@ final class CascadeCatalogListenable extends ChangeNotifier {
 /// authoritative list for that seat: the catalog may offer ids the running
 /// agent does not serve, and picking one only fails on the next turn.
 List<ComposeCascadeCliGroup> resolveComposeCascadeCliGroups({
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   required Map<AgentIdentityRef, List<AppProviderConfig>> providersByCli,
   required List<AgentIdentityRef> cliItems,
   Map<String, List<String>> liveModelsByNamespace = const {},
@@ -248,7 +247,7 @@ Future<void> refreshComposeCascadeCatalog(
   required String providerId,
   required AppProviderConfig? provider,
 }) async {
-  final registry = CliToolRegistryScope.maybeOf(context);
+  final registry = AgentCatalogScope.maybeOf(context);
   final capability = registry?.capability<ProviderCapability>(cli);
   if (capability is! RefreshableProviderModelCapability) return;
   SessionPreferencesCubit? prefs;

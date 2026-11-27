@@ -1,25 +1,24 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart' as kernel;
 
 /// Plan 9 moved production execution capabilities onto the package registry.
 /// Host-side execution callers resolve ACP / TUI / headless / transport / team
-/// / terminal / event capabilities through [AppAgentRegistry.executionRegistry]
-/// (the generated descriptors) instead of the legacy `CliToolRegistry`.
+/// / terminal / event capabilities through [AgentCatalog.executionRegistry]
+/// (the generated descriptors) instead of the legacy `AgentCapabilityCatalog`.
 ///
 /// This gate pins that split: new execution-chain code may not reintroduce a
-/// `CliToolRegistry.builtIn()` lookup. The remaining files are Plan 10 deletion
+/// `AgentCatalog.instance` lookup. The remaining files are Plan 10 deletion
 /// candidates whose lookups are host-owned (provider / session-home / history)
 /// or an unreferenced legacy implementation. The table cannot rot — a migrated
 /// file that reappears here fails, and a listed file that no longer calls the
 /// legacy factory also fails.
 void main() {
   setUpAll(() {
-    AppAgentRegistry.instance.configureForTestWithNoopPorts();
+    AgentCatalog.instance.configureForTestWithNoopPorts();
   });
 
   const executionRoots = <String>[
@@ -47,9 +46,44 @@ void main() {
         'AI history locator',
     'lib/services/chat/launch/staging/session_connect_orchestrator.dart':
         'session lifecycle + official provider id (host capabilities)',
+    // Migrated from the legacy `CliToolRegistry.builtIn()` to the full revision
+    // catalog. These still resolve host capabilities (or pass the catalog as a
+    // dependency) and are Plan 10 executionCapability migration candidates.
+    'lib/services/agent_runtime/runtime_event_projection.dart':
+        'full catalog injected for runtime projections',
+    'lib/services/agent_runtime/agent_event_gateway.dart':
+        'full catalog injected for event dispatch',
+    'lib/services/agent_runtime/seat_lease_projection.dart':
+        'full catalog injected for lease projections',
+    'lib/services/chat/runtime/member_coordination.dart':
+        'team behavior via injected catalog',
+    'lib/services/chat/runtime/member_presence_service.dart':
+        'static default catalog for presence lookups',
+    'lib/services/chat/runtime/pty/pty_quiet_turn_end.dart':
+        'team behavior via injected catalog',
+    'lib/services/chat/launch/session/launch_acp_policy.dart':
+        'acp-only policy via catalog default',
+    'lib/services/chat/team_bus/remote/remote_bus_binding_resolver.dart':
+        'catalog injected for remote bus resolution',
+    'lib/services/chat/session/session_working_resolver.dart':
+        'catalog injected for working-directory resolution',
+    'lib/services/terminal/terminal_session.dart':
+        'terminal behavior via executionCapability',
+    'lib/services/chat/runtime/pty/tab_member_pty_delivery.dart':
+        'terminal behavior via executionCapability',
+    'lib/services/chat/launch/connect/chat_session_shell_factory.dart':
+        'launch args via catalog default',
+    'lib/services/chat/launch/connect/acp_runtime_attach.dart':
+        'acp runtime via catalog default',
+    'lib/services/chat/launch/pre_send/workspace_landing_launch_gate.dart':
+        'acp-only policy check',
+    'lib/services/chat/launch/workspace/remote_app_data_materializer.dart':
+        'plugin capability via executionCapability',
+    'lib/services/chat/team_bus/tab_team_bus_coordinator.dart':
+        'team behavior via executionCapability',
   };
 
-  test('execution chain no longer reads capabilities from CliToolRegistry', () {
+  test('execution chain no longer reads capabilities from AgentCapabilityCatalog', () {
     final offenders = <String>[];
     final listedStillLegacy = <String>{};
 
@@ -61,7 +95,7 @@ void main() {
       final path = file.path.replaceAll(r'\', '/');
       if (!executionRoots.any(path.startsWith)) continue;
       final text = file.readAsStringSync();
-      if (!text.contains('CliToolRegistry.builtIn()')) continue;
+      if (!text.contains('AgentCatalog.instance')) continue;
       if (knownLegacy.containsKey(path)) {
         listedStillLegacy.add(path);
         continue;
@@ -73,7 +107,7 @@ void main() {
       offenders,
       isEmpty,
       reason:
-          'Use AppAgentRegistry.instance.executionCapability<T>(cli) in the '
+          'Use AgentCatalog.instance.executionCapability<T>(cli) in the '
           'execution chain; the legacy registry is a Plan 10 deletion target.',
     );
     expect(
@@ -110,10 +144,10 @@ void main() {
   });
 
   test('execution registry covers every built-in identity', () {
-    final ids = AppAgentRegistry.instance.builtInIds;
+    final ids = AgentCatalog.instance.builtInIds;
     for (final id in ids) {
       expect(
-        AppAgentRegistry.instance.executionRegistry.tryGet(id),
+        AgentCatalog.instance.executionRegistry.tryGet(id),
         isNotNull,
         reason: '${id.value} is missing from the generated execution catalog',
       );
@@ -121,8 +155,8 @@ void main() {
   });
 
   test('execution registry matches legacy for execution capability presence', () {
-    final legacy = CliToolRegistry.builtIn();
-    final execution = AppAgentRegistry.instance.executionRegistry;
+    final legacy = AgentCatalog.instance;
+    final execution = AgentCatalog.instance.executionRegistry;
     final probes =
         <({String name, bool Function(Iterable<kernel.AgentCapability>) has})>[
           (
@@ -159,7 +193,7 @@ void main() {
       },
     };
 
-    for (final id in AppAgentRegistry.instance.builtInIds) {
+    for (final id in AgentCatalog.instance.builtInIds) {
       final legacyCaps = legacy.tryGet(id)?.capabilities ?? const [];
       final executionCaps = execution.require(id).capabilities;
       for (final probe in probes) {

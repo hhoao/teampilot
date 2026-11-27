@@ -1,4 +1,4 @@
-import '../../services/cli/registry/agent_ports/app_agent_registry.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -590,7 +590,7 @@ class _ManagedProviderEditorPageState extends State<ManagedProviderEditorPage> {
     final options = <(String, String)>[
       ('', l10n.managedProviders.credentialLinkManual),
     ];
-    for (final cli in AppAgentRegistry.instance.builtInIds) {
+    for (final cli in AgentCatalog.instance.builtInIds) {
       for (final row in appCubit.state.providersFor(cli)) {
         if (!row.requiresApiKey) continue;
         if (row.credentialLink.trim() == _entryId) continue;

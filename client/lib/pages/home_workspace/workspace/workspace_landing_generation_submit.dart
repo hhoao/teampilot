@@ -12,7 +12,7 @@ import '../../../models/ai_feature_setting.dart';
 import '../../../models/simple_launch_identity.dart';
 import '../../../models/workspace.dart';
 import '../../../services/ai_generation/ai_feature_setting_resolver.dart';
-import '../../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../../services/chat/team_generation/team_generation_coordinator.dart';
 import '../../../utils/logging/logger.dart';
 
@@ -48,7 +48,7 @@ Future<bool> submitWorkspaceLandingGeneration(
       .state
       .settingFor(AiFeatureId.teamGenerate);
   final appProviders = context.read<AppProviderCubit>().state;
-  final registry = CliToolRegistryScope.of(context);
+  final registry = AgentCatalogScope.of(context);
   final presets = context.read<CliPresetsCubit>().state.presets;
   final generatorConfigured = aiFeatureIsConfigured(
     stored: generatorSetting,

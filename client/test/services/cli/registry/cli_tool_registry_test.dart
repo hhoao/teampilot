@@ -1,8 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot/services/cli/registry/built_in_cli_tools.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import '../../../support/test_agent_catalog.dart';
 
 void main() {
   test(
@@ -10,7 +9,7 @@ void main() {
     () {
       final first = MarkerCapability('first');
       final second = MarkerCapability('second');
-      final registry = CliToolRegistry()
+      final registry = TestAgentCatalog()
         ..register(FakeCliTool([first, OtherCapability(), second]));
 
       expect(
@@ -28,7 +27,7 @@ void main() {
     'identity lookups accept AgentId and AgentIdentityRef interchangeably',
     () {
       final capability = MarkerCapability('shared');
-      final registry = CliToolRegistry()..register(FakeCliTool([capability]));
+      final registry = TestAgentCatalog()..register(FakeCliTool([capability]));
 
       // Keyed by identity value, so both spellings resolve the same definition.
       expect(
@@ -44,7 +43,7 @@ void main() {
   );
 
   test('capabilitiesOf returns an empty iterable for an unknown tool', () {
-    final registry = CliToolRegistry();
+    final registry = TestAgentCatalog();
 
     expect(
       registry.capabilitiesOf<MarkerCapability>(const AgentId('claude')),
@@ -53,7 +52,7 @@ void main() {
   });
 
   test('launchSecurityFor throws when the capability is not registered', () {
-    final registry = CliToolRegistry()
+    final registry = TestAgentCatalog()
       ..register(FakeCliTool([OtherCapability()]));
 
     expect(
@@ -69,7 +68,7 @@ void main() {
   });
 
   test('launchesAcpOnly marks only ACP-only CLIs', () {
-    final registry = CliToolRegistry();
+    final registry = TestAgentCatalog();
     registerBuiltInCliTools(registry);
 
     expect(registry.launchesAcpOnly(const AgentId('gemini')), isTrue);
@@ -103,11 +102,11 @@ void main() {
   });
 }
 
-final class FakeCliTool implements CliToolDefinition {
+final class FakeCliTool implements TestCliTool {
   FakeCliTool(this.capabilities);
 
   @override
-  final List<CliCapability> capabilities;
+  final List<AgentCapability> capabilities;
 
   @override
   AgentIdentityRef get id => const AgentId('claude');
@@ -116,10 +115,10 @@ final class FakeCliTool implements CliToolDefinition {
   bool get isLaunchSupported => true;
 }
 
-final class MarkerCapability implements CliCapability {
+final class MarkerCapability implements AgentCapability {
   MarkerCapability(this.name);
 
   final String name;
 }
 
-final class OtherCapability implements CliCapability {}
+final class OtherCapability implements AgentCapability {}

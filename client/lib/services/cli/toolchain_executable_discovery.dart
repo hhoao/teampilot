@@ -1,5 +1,3 @@
-import 'package:teampilot/services/cli/remote_cli_locator.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../models/session_preferences.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'git_installer.dart';

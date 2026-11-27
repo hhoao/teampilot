@@ -4,7 +4,7 @@ import 'package:teampilot/models/cli_binary_kind.dart';
 import 'package:teampilot/models/landing_launch_context.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/chat/launch/session/launch_acp_policy.dart';
 import 'package:teampilot/services/chat/launch/pre_send/workspace_landing_launch_gate.dart';
 import 'package:teampilot/services/remote/remote_cli_readiness.dart';
@@ -583,7 +583,7 @@ class _AlwaysValidTeamConfigValidator extends TeamConfigLaunchValidator {
 class _FakeRemoteCliReadiness extends RemoteCliReadinessService {
   _FakeRemoteCliReadiness({this.alwaysReady = false, this.onProbe})
     : super(
-        registry: CliToolRegistry.builtIn(),
+        registry: AgentCatalog.instance,
         sshClientFactory: _ThrowingSshClientFactory(),
         profileById: (_) => null,
         cliPathOverride: (_, __) async => null,

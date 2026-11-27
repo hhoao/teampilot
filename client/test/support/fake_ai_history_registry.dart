@@ -1,8 +1,8 @@
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'test_agent_catalog.dart';
 
 /// Minimal [AiHistoryCapability] for loader/locator tests.
 final class FakeAiHistoryCapability implements AiHistoryCapability {
@@ -84,7 +84,7 @@ final class FakeAiHistoryCapability implements AiHistoryCapability {
       _resolvers.categoryResolver;
 }
 
-class _FakeHistoryCliTool implements CliToolDefinition {
+class _FakeHistoryCliTool implements TestCliTool {
   const _FakeHistoryCliTool(this.id, this._history);
 
   final AiHistoryCapability _history;
@@ -96,11 +96,11 @@ class _FakeHistoryCliTool implements CliToolDefinition {
   bool get isLaunchSupported => true;
 
   @override
-  Iterable<CliCapability> get capabilities => [_history];
+  Iterable<AgentCapability> get capabilities => [_history];
 }
 
 /// Registers a single CLI with the given history capability.
-CliToolRegistry fakeAiHistoryRegistry({
+AgentCapabilityCatalog fakeAiHistoryRegistry({
   required AgentIdentityRef cli,
   required AiTranscriptAdapter adapter,
   Future<AiTranscriptBundle?> Function(SessionHistoryContext ctx)? locate,
@@ -111,7 +111,7 @@ CliToolRegistry fakeAiHistoryRegistry({
   AiTranscriptLineAppend? lineAppend,
   AiTranscriptPageReader? pageReader,
 }) {
-  final registry = CliToolRegistry();
+  final registry = TestAgentCatalog();
   registry.register(
     _FakeHistoryCliTool(
       cli,

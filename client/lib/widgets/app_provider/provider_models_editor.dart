@@ -4,8 +4,7 @@ import 'package:teampilot_common/agent_id.dart';
 
 import '../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 
 /// One model row stored under `provider.config['models']`.
 @immutable
@@ -116,7 +115,7 @@ class ProviderModelsEditor extends StatelessWidget {
 
   List<String> _suggestions(BuildContext context) {
     final registry =
-        CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
+        AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
     final capability = registry.capability<ProviderCapability>(cli);
     if (capability == null) return const [];
     final draft = draftProvider();
@@ -129,7 +128,7 @@ class ProviderModelsEditor extends StatelessWidget {
 
   bool _supportsTiers(BuildContext context) {
     final registry =
-        CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
+        AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
     return registry.capability<ProviderCapability>(cli)?.supportsModelTiers ??
         false;
   }

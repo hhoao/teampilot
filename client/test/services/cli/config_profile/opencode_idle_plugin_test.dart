@@ -3,18 +3,17 @@ import 'dart:io';
 
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/cli/registry/capabilities/provider_session_home.dart';
 
 void main() {
-  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
   Future<SessionHomeContribution> contribute(
     OpencodeProviderHost capability,
     ConfigProfileLaunchContext ctx,

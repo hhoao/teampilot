@@ -1,4 +1,4 @@
-import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
@@ -8,8 +8,8 @@ abstract final class HookEventCapability {
   HookEventCapability._();
 
   static HookCliSupport support(HookEvent event, AgentIdentityRef cli) =>
-      AppAgentRegistry.instance
-          .capability<HookSupportCapability>(cli.value)
+      AgentCatalog.instance
+          .capability<HookSupportCapability>(cli)
           ?.support(event) ??
       const HookCliSupport(supported: false);
 
@@ -21,6 +21,6 @@ abstract final class HookEventCapability {
 
   /// The agent's full hook table (empty when the identity has no support).
   static HookSupportCapability supportFor(AgentIdentityRef cli) =>
-      AppAgentRegistry.instance.capability<HookSupportCapability>(cli.value) ??
+      AgentCatalog.instance.capability<HookSupportCapability>(cli) ??
       const HookSupportCapability({});
 }

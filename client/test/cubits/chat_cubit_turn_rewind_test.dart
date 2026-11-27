@@ -12,7 +12,6 @@ import 'package:teampilot/services/chat/conversation/history/ai_history_loader.d
 import 'package:teampilot/services/chat/conversation/history/session_history_context_builder.dart';
 import 'package:teampilot/services/chat/rewind/seat_rewind_paths.dart';
 import 'package:teampilot/services/chat/rewind/seat_rewind_store.dart';
-import 'package:teampilot_common/agent_id.dart';
 
 import '../integration/support/session_idle_busy_harness.dart';
 import '../support/post_frame_test_harness.dart';

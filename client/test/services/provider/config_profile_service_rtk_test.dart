@@ -4,24 +4,20 @@ import 'dart:io';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/extension/extension_detector.dart';
-import 'package:teampilot/services/host/host_execution_environment.dart';
 import 'package:teampilot/services/host/script_file_hook_provisioner.dart';
-import 'package:teampilot/services/storage/runtime_context.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 
 import '../../support/in_memory_filesystem.dart';
 
 const _testWorkspaceId = 'workspace-1';
 
 void main() {
-  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
   group('ConfigProfileService extension settings hooks', () {
     late Directory base;
     late ConfigProfileService service;
@@ -39,9 +35,7 @@ void main() {
         home: base.path,
         cwd: base.path,
       );
-      CliToolRegistry.builtIn().configure(
-        CliBootstrap(const {}, storage: homeStorage),
-      );
+      AgentCatalog.instance.configure(storage: homeStorage);
       service = ConfigProfileService(
         basePath: base.path,
         fs: fs,

@@ -46,7 +46,7 @@ import 'package:teampilot/services/chat/team_bus/agent_node.dart';
 import 'package:teampilot/services/chat/team_bus/remote/remote_member_bus_setup.dart';
 import 'package:teampilot/services/chat/team_bus/team_bus.dart';
 import 'package:teampilot/services/io/filesystem.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/ssh/ssh_client_factory.dart';
 import 'package:teampilot/services/ssh/ssh_member_session.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
@@ -1339,7 +1339,7 @@ class _Host implements SessionLaunchHost {
       ChatSessionShellFactory(executableResolver: () => '/usr/bin/claude');
 
   @override
-  CliToolRegistry get cliRegistry => CliToolRegistry.builtIn();
+  AgentCapabilityCatalog get cliRegistry => AgentCatalog.instance;
 
   @override
   ChatDataSnapshot stateSnapshot() => const ChatDataSnapshot(

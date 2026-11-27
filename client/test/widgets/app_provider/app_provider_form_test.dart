@@ -6,8 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/widgets/app_provider/app_provider_form_sheet.dart';
 import 'package:shared_ui/shared_ui.dart';
 import '../../support/in_memory_filesystem.dart';
@@ -55,8 +54,8 @@ void main() {
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: appLocalizationsSupportedLocales,
-        home: CliToolRegistryScope(
-          registry: CliToolRegistry.builtIn(),
+        home: AgentCatalogScope(
+          registry: AgentCatalog.instance,
           child: BlocProvider(
             create: (_) => AppProviderCubit(storage: fakeHomeStorage()),
             child: StatefulBuilder(
@@ -152,8 +151,8 @@ Widget _wrapForm(Widget form) {
       GlobalCupertinoLocalizations.delegate,
     ],
     supportedLocales: appLocalizationsSupportedLocales,
-    home: CliToolRegistryScope(
-      registry: CliToolRegistry.builtIn(),
+    home: AgentCatalogScope(
+      registry: AgentCatalog.instance,
       child: BlocProvider(
         create: (_) => AppProviderCubit(storage: fakeHomeStorage()),
         child: Scaffold(body: SizedBox(width: 1000, height: 1400, child: form)),

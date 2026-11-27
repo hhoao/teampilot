@@ -11,7 +11,6 @@ import 'package:teampilot/services/attention/attention_log.dart';
 import 'package:teampilot/services/session_protocol/session_authority.dart';
 import 'package:teampilot/services/session_sync/chat_session_activity_source.dart';
 import 'package:teampilot/services/session_sync/chat_session_control_port.dart';
-import 'package:teampilot_common/agent_id.dart';
 
 import '../../integration/support/session_idle_busy_harness.dart';
 import '../../support/in_memory_filesystem.dart';

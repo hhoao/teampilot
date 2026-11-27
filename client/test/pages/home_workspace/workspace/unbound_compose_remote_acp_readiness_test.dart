@@ -21,8 +21,7 @@ import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/pages/home_workspace/workspace/unbound_compose_body.dart';
 import 'package:teampilot/repositories/ssh_profile_repository.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_draft_cache.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/commands/command_bus.dart';
 import 'package:teampilot/services/remote/remote_cli_readiness.dart';
 import 'package:teampilot/services/ssh/ssh_client_factory.dart';
@@ -71,7 +70,7 @@ CliPreset _preset(String id, AgentId cli) => CliPreset(
 class _AdapterMissingReadiness extends RemoteCliReadinessService {
   _AdapterMissingReadiness()
     : super(
-        registry: CliToolRegistry.builtIn(),
+        registry: AgentCatalog.instance,
         sshClientFactory: _ThrowingSshClientFactory(),
         profileById: (_) => null,
         cliPathOverride: (_, __) async => null,
@@ -207,8 +206,8 @@ void main() {
               BlocProvider<SkillCubit>.value(value: skillCubit),
               BlocProvider<WorktreeCubit>.value(value: worktreeCubit),
             ],
-            child: CliToolRegistryScope(
-              registry: CliToolRegistry.builtIn(),
+            child: AgentCatalogScope(
+              registry: AgentCatalog.instance,
               child: MaterialApp(
                 theme: theme,
                 localizationsDelegates: appLocalizationsDelegates,

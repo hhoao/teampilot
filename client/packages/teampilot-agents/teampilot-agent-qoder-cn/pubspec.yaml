@@ -17,6 +17,8 @@ dependencies:
     path: ../../teampilot-agent-api
   teampilot_agent_kernel:
     path: ../../teampilot-agent-kernel
+  teampilot_agent_qoder:
+    path: ../teampilot-agent-qoder
   teampilot_common:
     path: ../../teampilot-common
 

@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 
-import '../../services/cli/registry/agent_ports/app_agent_registry.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../app_toast/app_toast.dart';
 import '../tp_password_input.dart';
 import '../../cubits/app_provider_cubit.dart';
@@ -13,8 +13,6 @@ import '../../cubits/managed_provider_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/managed_provider.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../services/provider/credential_binding.dart';
 import '../../services/provider_usage/managed_provider_link_binding.dart';
@@ -84,9 +82,9 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
 
   bool get _isEditing => widget.existing != null;
 
-  CliToolRegistry _registry([BuildContext? context]) =>
-      (context != null ? CliToolRegistryScope.maybeOf(context) : null) ??
-      CliToolRegistry.builtIn();
+  AgentCapabilityCatalog _registry([BuildContext? context]) =>
+      (context != null ? AgentCatalogScope.maybeOf(context) : null) ??
+      AgentCatalog.instance;
 
   ProviderCapability _formCap([BuildContext? context]) {
     final cap = _registry(context).capability<ProviderCapability>(widget.cli);
@@ -341,7 +339,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
                   SizedBox(
                     width: 180,
                     child: TpSelect<AgentId>(
-                      items: AppAgentRegistry.instance.builtInIds,
+                      items: AgentCatalog.instance.builtInIds,
                       initialItem: widget.cli,
                       itemLabel: (cli) => l10n.appProviderToolLabel(cli),
                       itemBuilder: (context, cli) => cliDropdownRow(
@@ -875,7 +873,7 @@ class _DefaultModelField extends StatelessWidget {
   Widget build(BuildContext context) {
     final draft = draftProvider();
     final registry =
-        CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
+        AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
     final capability = registry.capability<ProviderCapability>(cli);
     if (capability != null &&
         capability.pickerMode(draft) != ProviderModelPickerMode.hidden) {

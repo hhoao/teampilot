@@ -13,8 +13,7 @@ import 'package:teampilot/models/team_generation_settings.dart';
 import 'package:teampilot/pages/home_workspace/workspace/workspace_landing_generate_settings_dialog.dart';
 import 'package:teampilot/repositories/app_settings_repository.dart';
 import 'package:teampilot/repositories/cli_presets_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/services/chat/team_generation/team_generation_settings_store.dart';
@@ -79,8 +78,8 @@ Widget buildGenerateSettingsTestHost() {
         BlocProvider<AppProviderCubit>(create: (_) => appProviderCubit),
         BlocProvider<CliPresetsCubit>(create: (_) => presetsCubit),
       ],
-      child: CliToolRegistryScope(
-        registry: CliToolRegistry.builtIn(),
+      child: AgentCatalogScope(
+        registry: AgentCatalog.instance,
         child: MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: appLocalizationsSupportedLocales,
@@ -129,7 +128,7 @@ void main() {
   tearDown(tearDownTestAppStorage);
 
   test('native team launchable excludes non-native clis like codex', () {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
     final nativeIds = {
       for (final definition in registry.nativeTeamLaunchable) definition.id,
     };
@@ -142,7 +141,7 @@ void main() {
   test(
     'generator may use any launchable cli even when native team is locked',
     () {
-      final registry = CliToolRegistry.builtIn();
+      final registry = AgentCatalog.instance;
       final launchable = {
         for (final definition in registry.launchable) definition.id,
       };

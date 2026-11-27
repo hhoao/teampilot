@@ -1,6 +1,4 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/host/host_execution_environment.dart';
-import 'package:teampilot/services/storage/runtime_context.dart';
 
 typedef FakeSshResponse =
     CliInstallerCommandResult Function(CliInstallerCommand command);

@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/cli/registry/cli_display_name.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../services/hub_publish/hub_publish_record_store.dart';
 import '../hub_publish/hub_publish_badge.dart';
 import '../team_hub/team_hub_cards.dart';
@@ -51,9 +50,9 @@ class _MyTeamsCardState extends State<MyTeamsCard> {
     final styles = TpTextStyles.of(context);
     final team = widget.team;
     final registry =
-        CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
+        AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
     final def = registry.tryGet(team.cli);
-    final cliLabel = def == null ? team.cli.value : cliDisplayName(def, l10n);
+    final cliLabel = def == null ? team.cli.value : cliDisplayName(def.id, l10n);
     final modeLabel = switch (team.teamMode) {
       TeamMode.native => l10n.team.modeNative,
       TeamMode.mixed => l10n.team.modeMixed,

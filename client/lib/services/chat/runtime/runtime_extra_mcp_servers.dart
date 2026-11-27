@@ -3,7 +3,7 @@ import '../../../models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/workspace.dart';
 import '../../catalog/catalog_mcp_transport.dart';
-import '../../cli/registry/cli_tool_registry.dart';
+import '../../cli/registry/agent_ports/agent_catalog.dart';
 import '../../ssh/mcp/session_ssh_mcp_transport.dart';
 import '../team_generation/mcp/team_composer_mcp_transport.dart';
 
@@ -46,7 +46,7 @@ Map<String, Map<String, Object?>> composeRuntimeExtraMcpServers({
   required String memberId,
   required AgentIdentityRef cli,
   required RuntimeKind launchKind,
-  required CliToolRegistry cliRegistry,
+  required AgentCapabilityCatalog cliRegistry,
   required Uri catalogEndpoint,
   required Uri composerEndpoint,
   required bool isLocalNative,

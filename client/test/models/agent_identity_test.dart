@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/agent_identity.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
-import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 void main() {
@@ -63,7 +62,7 @@ void main() {
     });
 
     test('every registered identity string decodes to itself', () {
-      for (final id in AppAgentRegistry.instance.builtInIds) {
+      for (final id in AgentCatalog.instance.builtInIds) {
         expect(
           decodeAgentId(id.value, fallback: 'claude'),
           id,
@@ -108,7 +107,7 @@ void main() {
 
     test('every alias points at a registered built-in identity', () {
       final builtIn = {
-        for (final id in AppAgentRegistry.instance.builtInIds) id.value,
+        for (final id in AgentCatalog.instance.builtInIds) id.value,
       };
       for (final entry in kLegacyAgentIdAliases.entries) {
         expect(builtIn, contains(entry.value), reason: entry.key);

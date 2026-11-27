@@ -4,8 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/team_hub/team_hub_clone_options_dialog.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 DiscoverableTeam _undeclared() => const DiscoverableTeam(
   key: 'o/r/s',
@@ -33,8 +32,8 @@ Future<void> _pumpHost(WidgetTester tester, {required Widget home}) async {
     tester.view.resetDevicePixelRatio();
   });
   await tester.pumpWidget(
-    CliToolRegistryScope(
-      registry: CliToolRegistry.builtIn(),
+    AgentCatalogScope(
+      registry: AgentCatalog.instance,
       child: MaterialApp(
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: appLocalizationsSupportedLocales,

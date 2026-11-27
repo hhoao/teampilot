@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot_common/teampilot_common.dart';
-import 'package:teampilot_common/agent_id.dart';
 
 import '../support/post_frame_test_harness.dart';
 

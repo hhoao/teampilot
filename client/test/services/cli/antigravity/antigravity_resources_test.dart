@@ -3,12 +3,10 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot/services/cli/registry/built_in_cli_tools.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import '../../../support/test_agent_catalog.dart';
 
 void main() {
   test('writes mcp_config.json with mcpServers', () async {
@@ -73,7 +71,7 @@ void main() {
   });
 
   test('antigravity registers MCP and the default skills capability', () {
-    final registry = CliToolRegistry();
+    final registry = TestAgentCatalog();
     registerBuiltInCliTools(registry);
 
     final mcp = registry.capability<McpCapability>(

@@ -5,8 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/widgets/compose/simple_custom_launch_dialog.dart';
 
 import '../../support/post_frame_test_harness.dart';
@@ -34,8 +33,8 @@ final _claudeProviders = AppProviderState(
 
 Widget _host({required AppProviderCubit providers, required Widget home}) {
   // Scope + cubit must wrap MaterialApp so showDialog overlays inherit them.
-  return CliToolRegistryScope(
-    registry: CliToolRegistry.builtIn(),
+  return AgentCatalogScope(
+    registry: AgentCatalog.instance,
     child: BlocProvider<AppProviderCubit>.value(
       value: providers,
       child: MaterialApp(

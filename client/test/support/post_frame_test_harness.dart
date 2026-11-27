@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/services/cli/registry/agent_ports/app_agent_ports.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/cubits/automation_cubit.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/cubits/skill_cubit.dart';
@@ -19,7 +20,6 @@ import 'package:teampilot/services/automation/automation_prompt_delivery.dart';
 import 'package:teampilot/services/automation/automation_schedule_calculator.dart';
 import 'package:teampilot/services/automation/automation_scheduler.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/git/git_command_runner.dart';
 import 'package:teampilot/services/git/git_service.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
@@ -77,9 +77,10 @@ void setUpTestAppStorage() {
   // Production parity: app bootstrap configures the CLI registry with the
   // home storage right after binding it, so capabilities (trust provisioning,
   // credential actions) get storage. Mirror that for every harness user.
-  CliToolRegistry.builtIn().configure(
-    CliBootstrap(const {}, storage: testHomeStorage),
-  );
+  AgentCatalog.instance.configure(storage: testHomeStorage);
+  AgentCatalog.instance
+    ..resetForTest()
+    ..configure(storage: testHomeStorage);
   AppAgentPorts.installCatalogHost(testHomeStorage);
   // The source control panel self-builds a GitService that would otherwise
   // spawn a real `git` process on mount, leaking timers in widget tests. Use a

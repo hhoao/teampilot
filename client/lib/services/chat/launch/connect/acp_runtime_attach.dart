@@ -25,7 +25,7 @@ import '../../../acp/package_acp_session_runtime.dart';
 import '../../../agent_runtime/acp_transport_byte_adapter.dart';
 import '../../../agent_runtime/production_seat_connector.dart';
 import '../../../acp/acp_ssh_transport.dart';
-import '../../../cli/registry/agent_ports/app_agent_registry.dart';
+import '../../../cli/registry/agent_ports/agent_catalog.dart';
 import '../../../ssh/ssh_client_factory.dart';
 import '../../../ssh/ssh_member_session.dart';
 import '../../../storage/home_storage.dart';
@@ -1007,7 +1007,7 @@ class AcpRuntimeAttach {
   ) {
     if (!agentStatusStaged) return env;
     final extra =
-        AppAgentRegistry.instance
+        AgentCatalog.instance
             .executionCapability<AcpCapability>(cli)
             ?.agentStatusEnvironment ??
         const <String, String>{};

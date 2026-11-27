@@ -1,10 +1,10 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../../services/cli/registry/cli_tool_registry.dart';
+import '../../../../services/cli/registry/agent_ports/agent_catalog.dart';
 
 /// Show effort picker when the tool exposes any effort UI for [provider]/[model].
 bool workspaceCliShowsEffortPicker({
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   required AgentIdentityRef cli,
   required AppProviderConfig? provider,
   required String model,
@@ -25,7 +25,7 @@ bool workspaceCliShowsEffortPicker({
 }
 
 List<String> workspaceCliEffortCandidates({
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   required AgentIdentityRef cli,
   required AppProviderConfig? provider,
   required String model,
@@ -36,7 +36,7 @@ List<String> workspaceCliEffortCandidates({
 }
 
 String workspaceCliDefaultEffort({
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   required AgentIdentityRef cli,
   required AppProviderConfig? provider,
   required String model,

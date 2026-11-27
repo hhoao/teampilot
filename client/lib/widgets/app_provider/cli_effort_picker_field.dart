@@ -2,7 +2,7 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 /// Registry-driven effort picker for team / member / provider forms.
@@ -36,7 +36,7 @@ class CliEffortPickerField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final capability = CliToolRegistryScope.of(
+    final capability = AgentCatalogScope.of(
       context,
     ).capability<ProviderCapability>(cli);
     if (capability == null) return const SizedBox.shrink();

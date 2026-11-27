@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'terminal_behavior.dart';
@@ -59,21 +58,4 @@ final class CodexAgentDefinition implements AgentDefinition {
     iconKey: 'openai',
     usageColor: 0xFF10A37F,
   );
-
-  @override
-  AgentUiFactory get ui => const _CodexUiFactory();
-}
-
-final class _CodexUiFactory implements AgentUiFactory {
-  const _CodexUiFactory();
-
-  @override
-  Widget buildProviderFormSection(BuildContext context) =>
-      const SizedBox.shrink();
-
-  @override
-  Future<bool> showLoginDialog(
-    BuildContext context, {
-    required String executable,
-  }) async => false;
 }

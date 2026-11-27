@@ -14,7 +14,7 @@ import '../../repositories/skill_repository.dart';
 import '../../repositories/workspace_project_config_repository.dart';
 import '../../services/app/connection_mode_service.dart';
 import '../../services/chat/session/session_lifecycle_service.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../services/extension/builtin_manifests.dart';
 import '../../services/ssh/ssh_client_factory.dart';
 import '../../services/ssh/ssh_connection_gate.dart';
@@ -91,7 +91,7 @@ SessionStateWiring wireSessionState({
   required ExtensionRepository extensionRepository,
   required WorkspaceProjectConfigRepository workspaceConfig,
   required CliPresetsRepository cliPresets,
-  required CliToolRegistry cliToolRegistry,
+  required AgentCapabilityCatalog cliToolRegistry,
   required SkillRepository skillRepository,
   required SessionPreferencesCubit sessionPreferences,
   required CliPresetsCubit Function() cliPresetsCubit,

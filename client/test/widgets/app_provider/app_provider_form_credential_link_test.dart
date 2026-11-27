@@ -10,8 +10,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/repositories/managed_provider_repository.dart';
 import 'package:teampilot/repositories/managed_provider_usage_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/widgets/app_provider/app_provider_form_sheet.dart';
 
@@ -60,8 +59,8 @@ void main() {
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: appLocalizationsSupportedLocales,
-      home: CliToolRegistryScope(
-        registry: CliToolRegistry.builtIn(),
+      home: AgentCatalogScope(
+        registry: AgentCatalog.instance,
         child: MultiBlocProvider(
           providers: [
             BlocProvider(create: (_) => AppProviderCubit(storage: storage)),

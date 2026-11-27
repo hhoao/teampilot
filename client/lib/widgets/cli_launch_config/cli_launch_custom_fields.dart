@@ -6,7 +6,7 @@ import 'package:teampilot/models/agent_identity.dart';
 import '../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/cli/registry/cli_display_name.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../pages/home_workspace/workspace/config/workspace_cli_config_helpers.dart';
 import '../../pages/home_workspace/workspace/config/workspace_cli_effort_helpers.dart';
 import '../../pages/team_config/team_config_helpers.dart';
@@ -60,7 +60,7 @@ class CliLaunchCustomFields extends StatelessWidget {
   final String providerId;
   final String modelId;
   final String effortId;
-  final CliToolRegistry registry;
+  final AgentCapabilityCatalog registry;
   final ValueChanged<String> onProviderChanged;
   final ValueChanged<String> onModelChanged;
   final ValueChanged<String> onEffortChanged;
@@ -211,7 +211,7 @@ class CliLaunchCustomFields extends StatelessWidget {
             decoration: dropdownDeco,
             itemLabel: (cli) {
               final def = registry.tryGet(cli);
-              return def == null ? cli.value : cliDisplayName(def, l10n);
+              return def == null ? cli.value : cliDisplayName(def.id, l10n);
             },
             onChanged: (cli) {
               if (cli == null || cli == catalogCli) return;
@@ -231,7 +231,7 @@ class CliLaunchCustomFields extends StatelessWidget {
             decoration: dropdownDeco,
             itemLabel: (cli) {
               final def = registry.tryGet(cli);
-              return def == null ? cli.value : cliDisplayName(def, l10n);
+              return def == null ? cli.value : cliDisplayName(def.id, l10n);
             },
             onChanged: (value) {
               if (value == null || value == catalogCli) return;
@@ -242,7 +242,7 @@ class CliLaunchCustomFields extends StatelessWidget {
               return cliDropdownRow(
                 ctx,
                 cli: cli,
-                label: def == null ? cli.value : cliDisplayName(def, l10n),
+                label: def == null ? cli.value : cliDisplayName(def.id, l10n),
                 registry: registry,
               );
             },
@@ -259,7 +259,7 @@ class CliLaunchCustomFields extends StatelessWidget {
             decoration: dropdownDeco,
             itemLabel: (value) {
               final def = registry.tryGet(decodeRegisteredAgentId(value));
-              return def == null ? value : cliDisplayName(def, l10n);
+              return def == null ? value : cliDisplayName(def.id, l10n);
             },
             onChanged: (value) {
               if (value == null || value == cliToken) return;
@@ -271,7 +271,7 @@ class CliLaunchCustomFields extends StatelessWidget {
               return cliDropdownRow(
                 ctx,
                 cli: cli,
-                label: def == null ? value : cliDisplayName(def, l10n),
+                label: def == null ? value : cliDisplayName(def.id, l10n),
                 registry: registry,
               );
             },

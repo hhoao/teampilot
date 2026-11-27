@@ -1,9 +1,6 @@
 import '../../../../models/app_session.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../cli/preset_resolver.dart';
-import '../../../cli/registry/capabilities/cli_session_capability.dart';
-import '../../../cli/registry/capabilities/workspace_base_info_capability.dart';
-import '../../../cli/registry/cli_tool_registry.dart';
+import '../../../cli/registry/agent_ports/agent_catalog.dart';
 import '../../../cli/registry/config_profile/config_profile_context.dart';
 
 /// Result of running the CLI session lifecycle machine before PTY attach.
@@ -76,7 +73,7 @@ final class MemberLifecycleConnectGate {
     this.workspaceBaseInfoFor,
   });
 
-  final CliToolRegistry cliRegistry;
+  final AgentCapabilityCatalog cliRegistry;
   final TeammateBusMcpGatewayPort teammateBusMcpGateway;
   final Future<ConfigProfileDelegate> Function(
     AppSession session,

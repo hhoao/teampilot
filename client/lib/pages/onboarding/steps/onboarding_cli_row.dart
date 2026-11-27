@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../../l10n/l10n_extensions.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart' as kernel;
 import '../../../utils/ui/app_keys.dart';
 import '../../../widgets/cli/cli_brand_icon.dart';
 
@@ -22,7 +22,7 @@ class OnboardingCliRow extends StatelessWidget {
     required this.onInstall,
   });
 
-  final CliToolDefinition definition;
+  final kernel.AgentDefinition definition;
   final String label;
   final TextEditingController controller;
   final String? detectedPath;

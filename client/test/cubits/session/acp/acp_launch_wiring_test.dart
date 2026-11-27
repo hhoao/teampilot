@@ -12,7 +12,7 @@ import 'package:teampilot/services/acp/acp_frame_logger.dart';
 import 'package:teampilot/services/acp/acp_proxy_forward_transport.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
 import 'package:teampilot/services/acp/acp_transport.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/ssh/ssh_forward_channel.dart';
 import 'package:teampilot_common/agent_id.dart';
 
@@ -214,7 +214,7 @@ void main() {
       }
 
       final spawner = productionAcpSpawner(
-        registry: CliToolRegistry.builtIn(),
+        registry: AgentCatalog.instance,
         tool: const AgentId('opencode'),
         workingDirectory: '/remote/work',
         logger: AcpFrameLogger(),
@@ -250,7 +250,7 @@ void main() {
     });
 
     final spawner = productionAcpSpawner(
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       tool: const AgentId('cursor'),
       workingDirectory: '/remote/work',
       logger: AcpFrameLogger(mirrorToLog: false),

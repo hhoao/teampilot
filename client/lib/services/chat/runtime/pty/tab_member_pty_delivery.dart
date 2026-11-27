@@ -4,7 +4,7 @@ import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
     as contracts;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../agent_runtime/production_tui_session_runtime.dart';
-import '../../../cli/registry/agent_ports/app_agent_registry.dart';
+import '../../../cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import '../../team_bus/mailbox_delivery.dart';
 import '../../team_bus/team_bus.dart';
@@ -69,7 +69,7 @@ final class TabMemberPtyDelivery {
   static const _bootGateNudgeGap = Duration(milliseconds: 600);
 
   TerminalBehaviorCapability? _behaviorFor(String sessionId, String memberId) {
-    return AppAgentRegistry.instance
+    return AgentCatalog.instance
         .executionCapability<TerminalBehaviorCapability>(
           _memberCli(sessionId, memberId),
         );
@@ -613,14 +613,14 @@ final class TabMemberPtyDelivery {
 
   bool _memberUsesFullScreen(String sessionId, String memberId) {
     final cli = _memberCli(sessionId, memberId);
-    final behavior = AppAgentRegistry.instance
+    final behavior = AgentCatalog.instance
         .executionCapability<TerminalBehaviorCapability>(cli);
     return behavior?.usesFullScreenInput ?? false;
   }
 
   bool _memberUsesGridPasteAck(String sessionId, String memberId) {
     final cli = _memberCli(sessionId, memberId);
-    final behavior = AppAgentRegistry.instance
+    final behavior = AgentCatalog.instance
         .executionCapability<TerminalBehaviorCapability>(cli);
     return behavior?.usesGridPasteAck ?? true;
   }
@@ -631,7 +631,7 @@ final class TabMemberPtyDelivery {
     required bool automation,
   }) {
     final cli = _memberCli(sessionId, memberId);
-    final behavior = AppAgentRegistry.instance
+    final behavior = AgentCatalog.instance
         .executionCapability<TerminalBehaviorCapability>(cli);
     final base =
         behavior?.fullScreenPasteSettleDelay ??
@@ -644,7 +644,7 @@ final class TabMemberPtyDelivery {
 
   FullscreenCrAckConfig _crAckForMember(String sessionId, String memberId) {
     final cli = _memberCli(sessionId, memberId);
-    final behavior = AppAgentRegistry.instance
+    final behavior = AgentCatalog.instance
         .executionCapability<TerminalBehaviorCapability>(cli);
     return FullscreenCrAckConfig(
       strategy:
@@ -758,7 +758,7 @@ final class TabPromptDeliveryCommands implements PromptDeliveryCommands {
         .getOpenTabBySessionId(delivery.seat.sessionId)
         ?.memberShells[delivery.seat.memberId];
     if (shell == null) return PromptSubmissionResult.failed;
-    final behavior = AppAgentRegistry.instance
+    final behavior = AgentCatalog.instance
         .executionCapability<TerminalBehaviorCapability>(delivery.cli);
     final outcome = await _automation.deliverPasteAndSubmit(
       port: TerminalFullscreenPtyPort(

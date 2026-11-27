@@ -13,7 +13,7 @@ import '../../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../services/app/onboarding_service.dart';
 import '../../../services/cli/registry/cli_display_name.dart';
-import '../../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../../widgets/app_provider/brand_dropdown_rows.dart';
 import '../../../widgets/app_provider/cli_effort_picker_field.dart';
 import '../../../widgets/app_provider/provider_model_picker_field.dart';
@@ -199,7 +199,7 @@ class OnboardingDefaultPresetStepState
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final dropdownDeco = TpSelectDecorations.themed(context);
     final providers = _providersForCli(_cli);
     final selectedProvider = _selectedProvider();
@@ -221,7 +221,7 @@ class OnboardingDefaultPresetStepState
         value: _cli.value,
         entries: [
           for (final def in registry.launchable)
-            (def.id.value, cliDisplayName(def, l10n)),
+            (def.id.value, cliDisplayName(def.id, l10n)),
         ],
         itemBuilder: (context, value) {
           final cli = AgentId(value);
@@ -230,14 +230,14 @@ class OnboardingDefaultPresetStepState
             children: [
               CliBrandIcon(
                 cli: cli,
-                label: def != null ? cliDisplayName(def, l10n) : cli.value,
+                label: def != null ? cliDisplayName(def.id, l10n) : cli.value,
                 size: 20,
                 borderRadius: 5,
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  def != null ? cliDisplayName(def, l10n) : cli.value,
+                  def != null ? cliDisplayName(def.id, l10n) : cli.value,
                 ),
               ),
             ],

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/cli/registry/cli_display_name.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../cli/cli_brand_icon.dart';
 import 'provider_brand_icon.dart';
 
@@ -47,7 +47,7 @@ Widget cliDropdownRow(
   BuildContext context, {
   required AgentIdentityRef cli,
   required String label,
-  CliToolRegistry? registry,
+  AgentCapabilityCatalog? registry,
   TextStyle? style,
 }) {
   final definition = registry?.tryGet(cli);
@@ -90,12 +90,12 @@ Widget providerDropdownRow(
 
 Widget Function(BuildContext context, AgentIdentityRef cli)
 cliDropdownItemBuilder({
-  required CliToolRegistry? registry,
+  required AgentCapabilityCatalog? registry,
   required dynamic l10n,
 }) {
   return (context, cli) {
     final def = registry?.tryGet(cli);
-    final label = def == null ? cli.value : cliDisplayName(def, l10n);
+    final label = def == null ? cli.value : cliDisplayName(def.id, l10n);
     return cliDropdownRow(context, cli: cli, label: label, registry: registry);
   };
 }

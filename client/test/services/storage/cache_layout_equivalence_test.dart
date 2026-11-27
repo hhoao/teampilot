@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agents_bundle/register_all.g.dart';
@@ -54,7 +54,7 @@ const Map<String, List<CliCacheBinding>> _expected = {
 };
 
 void main() {
-  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
 
   test('every cli cache layout matches the frozen legacy table', () {
     for (final cli in builtInAgentIds) {
@@ -64,9 +64,7 @@ void main() {
         isNotNull,
         reason: '${cli.value} missing from frozen expectation table',
       );
-      final cap = AppAgentRegistry.instance.capability<CacheLayoutCapability>(
-        cli.value,
-      );
+      final cap = AgentCatalog.instance.capability<CacheLayoutCapability>(cli);
       expect(
         cap,
         isNotNull,

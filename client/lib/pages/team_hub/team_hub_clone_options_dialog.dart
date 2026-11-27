@@ -5,7 +5,7 @@ import 'package:shared_ui/shared_ui.dart';
 import '../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/cli/registry/cli_display_name.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../widgets/app_provider/brand_dropdown_rows.dart';
 
 /// Clone-time launch params resolved for a hub team whose manifest omitted them.
@@ -64,7 +64,7 @@ class _TeamHubCloneOptionsDialogState extends State<TeamHubCloneOptionsDialog> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final team = widget.team;
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final clis = registry.nativeTeamLaunchable.toList()
       ..sort((a, b) => a.id.value.compareTo(b.id.value));
 
@@ -109,7 +109,7 @@ class _TeamHubCloneOptionsDialogState extends State<TeamHubCloneOptionsDialog> {
             TpCompactSelect<AgentIdentityRef>(
               value: _cli,
               entries: [
-                for (final def in clis) (def.id, cliDisplayName(def, l10n)),
+                for (final def in clis) (def.id, cliDisplayName(def.id, l10n)),
               ],
               itemBuilder: cliDropdownItemBuilder(
                 registry: registry,

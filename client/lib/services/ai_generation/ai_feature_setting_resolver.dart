@@ -6,14 +6,14 @@ import '../../l10n/app_localizations.dart';
 import '../../models/ai_feature_setting.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../cli/registry/cli_display_name.dart';
-import '../cli/registry/cli_tool_registry.dart';
+import '../cli/registry/agent_ports/agent_catalog.dart';
 
 /// Resolves the effective [AiFeatureSetting] for a feature, filling in CLI,
 /// provider, and model from stored prefs, active preset, and global defaults.
 AiFeatureSetting resolveAiFeatureSetting({
   required AiFeatureSetting? stored,
   required AppProviderState appProviders,
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   List<CliPreset> globalPresets = const [],
   AgentIdentityRef defaultCli = kDefaultAgentId,
 }) {
@@ -67,7 +67,7 @@ AiFeatureSetting resolveAiFeatureSetting({
   );
 }
 
-AgentId? _catalogCli(CliToolRegistry registry, AgentId cli) {
+AgentId? _catalogCli(AgentCapabilityCatalog registry, AgentId cli) {
   return registry.capability<ProviderCapability>(cli) != null ? cli : null;
 }
 
@@ -87,7 +87,7 @@ String _defaultProviderId(
 List<AppProviderConfig> aiFeatureProvidersForCli(
   AgentId cli,
   AppProviderState appProviders,
-  CliToolRegistry registry,
+  AgentCapabilityCatalog registry,
 ) {
   final catalogCli = _catalogCli(registry, cli);
   if (catalogCli == null) return const [];
@@ -99,7 +99,7 @@ List<AppProviderConfig> aiFeatureProvidersForCli(
 /// [stored] must be non-null — global provider defaults alone do not count.
 bool aiFeatureIsConfigured({
   required AiFeatureSetting? stored,
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   required AppProviderState appProviders,
   List<CliPreset> globalPresets = const [],
 }) {
@@ -135,7 +135,7 @@ bool aiFeatureIsConfigured({
 /// Config line under the feature intro (preset name or CLI · provider · model).
 String aiFeatureConfigLine({
   required AppLocalizations l10n,
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   required bool configured,
   required AiFeatureSetting? stored,
   required AiFeatureSetting resolved,
@@ -152,7 +152,7 @@ String aiFeatureConfigLine({
         final def = registry.tryGet(preset.cli);
         final cliLabel = def == null
             ? preset.cli.value
-            : cliDisplayName(def, l10n);
+            : cliDisplayName(def.id, l10n);
         final providerName = provider?.name.trim() ?? preset.provider.trim();
         final modelLabel = preset.model.trim();
         final effortLabel = preset.effort.trim();
@@ -175,7 +175,7 @@ String aiFeatureConfigLine({
   }
 
   final def = registry.tryGet(resolved.cli);
-  final cliLabel = def == null ? resolved.cli.value : cliDisplayName(def, l10n);
+  final cliLabel = def == null ? resolved.cli.value : cliDisplayName(def.id, l10n);
   final providerName = provider?.name.trim() ?? '';
   final modelLabel = resolved.model.trim();
   final effortLabel = resolved.effort.trim();

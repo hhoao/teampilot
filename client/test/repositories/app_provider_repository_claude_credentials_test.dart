@@ -7,7 +7,6 @@ import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import '../support/test_runtime_context.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot/services/provider/credential_binding.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 
 import '../support/in_memory_filesystem.dart';

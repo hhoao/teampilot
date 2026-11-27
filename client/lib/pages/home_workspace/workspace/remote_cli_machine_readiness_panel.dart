@@ -13,10 +13,8 @@ import '../../../models/install_job/install_job_scope.dart';
 import '../../../models/install_job/install_job_spec.dart';
 import '../../../models/workspace.dart';
 import '../../../models/workspace_topology.dart';
-import '../../../services/cli/registry/capabilities/acp_settings_capability.dart';
 import '../../../services/cli/registry/cli_display_name.dart';
-import '../../../services/cli/registry/cli_tool_registry_scope.dart';
-import '../../../services/cli/registry/cli_tool_registry.dart';
+import '../../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../../services/install/install_job_keys.dart';
 import '../../../services/install/install_job_registry.dart';
 import '../../../services/remote/remote_cli_readiness.dart';
@@ -155,10 +153,10 @@ class _RemoteCliMachineReadinessPanelState
     try {
       final registry = context.read<InstallJobRegistry>();
       final l10n = context.l10n;
-      final cliRegistry = CliToolRegistryScope.of(context);
+      final cliRegistry = AgentCatalogScope.of(context);
       final def = cliRegistry.tryGet(requirement.cli);
       final cliLabel = def != null
-          ? cliDisplayName(def, l10n, registry: cliRegistry)
+          ? cliDisplayName(def.id, l10n, registry: cliRegistry)
           : requirement.cli.value;
       final hostLabel = requirement.target.label.trim().isNotEmpty
           ? requirement.target.label
@@ -239,7 +237,7 @@ class _RemoteCliMachineReadinessPanelState
 
     final l10n = context.l10n;
     final cs = Theme.of(context).colorScheme;
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
 
     return Padding(
       padding: const EdgeInsets.only(top: 12),
@@ -293,7 +291,7 @@ class _CliReadinessRow extends StatelessWidget {
 
   final RemoteCliRequirement requirement;
   final RemoteCliReadiness? readiness;
-  final CliToolRegistry registry;
+  final AgentCapabilityCatalog registry;
   final bool installing;
   final VoidCallback onInstall;
 
@@ -303,7 +301,7 @@ class _CliReadinessRow extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final def = registry.tryGet(requirement.cli);
     final cliLabel = def != null
-        ? cliDisplayName(def, l10n, registry: registry)
+        ? cliDisplayName(def.id, l10n, registry: registry)
         : requirement.cli.value;
     final isAdapter = requirement.kind == CliBinaryKind.adapter;
     final displayLabel = isAdapter

@@ -2,9 +2,10 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_assembler.dart';
 import 'package:teampilot/services/chat/launch/connect/launch_command_builder.dart';
+import '../../support/test_agent_catalog.dart';
 
 void main() {
   test('assembles Cursor startup arguments from named providers', () {
@@ -261,7 +262,7 @@ List<String> _assemble({
   LaunchSecurityPolicy? launchSecurityPolicy,
 }) {
   return const CliLaunchArgAssembler().assemble(
-    CursorCliTool(),
+    kernelDefinitionOf(CursorCliTool()),
     CliLaunchContext(
       team: team,
       member: member,
@@ -276,13 +277,13 @@ List<String> _assemble({
   );
 }
 
-CliToolRegistry _registryWithEmptyCursorTool() {
-  final registry = CliToolRegistry();
+AgentCapabilityCatalog _registryWithEmptyCursorTool() {
+  final registry = TestAgentCatalog();
   registry.register(_EmptyCursorTool());
   return registry;
 }
 
-final class _EmptyCursorTool implements CliToolDefinition {
+final class _EmptyCursorTool implements TestCliTool {
   @override
   AgentIdentityRef get id => const AgentId('cursor');
 
@@ -290,7 +291,7 @@ final class _EmptyCursorTool implements CliToolDefinition {
   bool get isLaunchSupported => true;
 
   @override
-  Iterable<CliCapability> get capabilities => const [
+  Iterable<AgentCapability> get capabilities => const [
     FullAccessOnlyCliLaunchSecurityCapability(),
   ];
 }

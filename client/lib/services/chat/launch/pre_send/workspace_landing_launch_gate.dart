@@ -7,7 +7,7 @@ import '../../../../models/workspace.dart';
 import '../../../../models/workspace_topology.dart';
 import '../../../../utils/workspace/landing_draft_resolver.dart';
 import '../../../cli/preset_resolver.dart';
-import '../../../cli/registry/agent_ports/app_agent_registry.dart';
+import '../../../cli/registry/agent_ports/agent_catalog.dart';
 import '../../../remote/remote_cli_readiness.dart';
 import '../../../remote/remote_cli_requirements.dart';
 import '../../../storage/home_storage.dart';
@@ -265,7 +265,7 @@ class WorkspaceLandingLaunchGate {
     required String targetId,
   }) {
     if (cli == null) return null;
-    if (!AppAgentRegistry.instance.launchesAcpOnly(cli)) return null;
+    if (!AgentCatalog.instance.launchesAcpOnly(cli)) return null;
     if (acpAvailabilityFor(cli: cli, targetId: targetId) !=
         AcpAvailability.unsupported) {
       return null;

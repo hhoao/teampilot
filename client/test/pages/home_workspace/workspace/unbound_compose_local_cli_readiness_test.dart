@@ -19,8 +19,7 @@ import 'package:teampilot/pages/home_workspace/workspace/local_cli_readiness_ban
 import 'package:teampilot/pages/home_workspace/workspace/unbound_compose_body.dart';
 import 'package:teampilot/repositories/session_preferences_repository.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_draft_cache.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/commands/command_bus.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/theme/app_theme.dart';
@@ -111,8 +110,8 @@ Future<void> _pumpLanding(
           BlocProvider<SkillCubit>.value(value: skillCubit),
           BlocProvider<WorktreeCubit>.value(value: worktreeCubit),
         ],
-        child: CliToolRegistryScope(
-          registry: CliToolRegistry.builtIn(),
+        child: AgentCatalogScope(
+          registry: AgentCatalog.instance,
           child: MaterialApp(
             theme: theme,
             localizationsDelegates: appLocalizationsDelegates,

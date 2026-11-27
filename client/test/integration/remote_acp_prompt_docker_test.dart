@@ -1,6 +1,8 @@
 @Tags(['integration', 'docker'])
 library;
 
+import '../support/test_agent_catalog.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -17,7 +19,7 @@ import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
 import 'package:teampilot/services/acp/acp_ssh_transport.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/remote/remote_cli_readiness.dart';
 import 'package:teampilot/services/ssh/ssh_client_factory.dart';
 import 'package:teampilot_common/agent_id.dart';
@@ -97,7 +99,7 @@ void main() {
     );
 
     final readiness = RemoteCliReadinessService(
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       sshClientFactory: factory,
       profileById: (id) => id == profile.id ? profile : null,
       cliPathOverride: (t, c) async => cliOverrides['$t|$c'],
@@ -141,7 +143,7 @@ void main() {
     );
     sshWatch.stop();
 
-    final registry = CliToolRegistry()
+    final registry = TestAgentCatalog()
       ..register(
         ClaudeCliTool(
           acp: ClaudeAcpCapability(

@@ -1,5 +1,5 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../cli/registry/cli_tool_registry.dart';
+import '../../cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
 
 /// Contributes capability-owned runtime HookEntry values to the shared hook
@@ -9,12 +9,12 @@ final class RuntimeEventHookContributionProvider
   RuntimeEventHookContributionProvider({
     required this.endpoint,
     required this.memberId,
-    CliToolRegistry? registry,
-  }) : _registry = registry ?? CliToolRegistry.builtIn();
+    AgentCapabilityCatalog? registry,
+  }) : _registry = registry ?? AgentCatalog.instance;
 
   final MemberAgentStatusEndpoint endpoint;
   final String memberId;
-  final CliToolRegistry _registry;
+  final AgentCapabilityCatalog _registry;
 
   @override
   String get providerId => 'runtime-event';

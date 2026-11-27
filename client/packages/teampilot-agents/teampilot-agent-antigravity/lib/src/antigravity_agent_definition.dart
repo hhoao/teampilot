@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'native_commands.dart';
@@ -50,21 +49,4 @@ final class AntigravityAgentDefinition implements AgentDefinition {
     iconKey: 'gemini',
     usageColor: 0xFF34A853,
   );
-
-  @override
-  AgentUiFactory get ui => const _AntigravityUiFactory();
-}
-
-final class _AntigravityUiFactory implements AgentUiFactory {
-  const _AntigravityUiFactory();
-
-  @override
-  Widget buildProviderFormSection(BuildContext context) =>
-      const SizedBox.shrink();
-
-  @override
-  Future<bool> showLoginDialog(
-    BuildContext context, {
-    required String executable,
-  }) async => false;
 }

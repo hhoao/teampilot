@@ -6,7 +6,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../models/mcp_server.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../services/expert_hub/expert_hub_catalog.dart';
 import '../services/expert_hub/expert_member_materializer.dart';
 import '../repositories/mcp_repository.dart';
@@ -14,7 +13,7 @@ import '../repositories/plugin_repository.dart';
 import '../repositories/launch_profile_repository.dart';
 import '../repositories/session_repository.dart';
 import '../repositories/workspace_project_config_repository.dart';
-import '../services/cli/registry/cli_tool_registry.dart';
+import '../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../services/chat/launch/config_profile_service.dart';
 import '../services/chat/session/session_lifecycle_service.dart';
 import '../services/team_config/team_settings_commit_service.dart';
@@ -794,7 +793,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
     required AgentIdentityRef cli,
     required TeamMode teamMode,
   }) {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
     final def = registry.tryGet(cli);
     if (def == null || !def.isLaunchSupported) return false;
     if (teamMode == TeamMode.native && !registry.supportsNativeTeam(cli)) {

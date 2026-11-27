@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:teampilot_common/agent_id.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -13,7 +12,7 @@ import '../../cubits/session_preferences_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../home_storage_scope.dart';
 import '../../utils/debounce/debounce.dart';
 import 'provider_credential_messages.dart';
@@ -43,7 +42,7 @@ class _ProviderCredentialActionBarState
   var _deviceDialogOpen = false;
 
   ProviderCapability? _capability(BuildContext context) {
-    return CliToolRegistryScope.of(
+    return AgentCatalogScope.of(
       context,
     ).capability<ProviderCapability>(widget.provider.cli);
   }
@@ -246,7 +245,7 @@ class _ProviderCredentialActionBarState
 
   /// Configured executable path wins over the bare CLI name.
   String _loginExecutable(InteractiveCliLoginCapability capability) {
-    final executable = CliToolRegistryScope.of(
+    final executable = AgentCatalogScope.of(
       context,
     ).capability<CliExecutableCapability>(widget.provider.cli);
     final key = executable?.preferencesPathKey ?? widget.provider.cli.value;

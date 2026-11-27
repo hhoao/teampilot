@@ -2,8 +2,7 @@ import 'package:teampilot_common/agent_id.dart';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/team_generation_settings.dart';
-import '../../cli/registry/capabilities/cli_session_capability.dart';
-import '../../cli/registry/cli_tool_registry.dart';
+import '../../cli/registry/agent_ports/agent_catalog.dart';
 
 /// One typed compatibility issue; [code] drives localized remediation.
 final class TeamGenerationIssue {
@@ -44,7 +43,7 @@ final class TeamGenerationCompatibilityResult {
 final class TeamGenerationCompatibility {
   const TeamGenerationCompatibility({required this.registry});
 
-  final CliToolRegistry registry;
+  final AgentCapabilityCatalog registry;
 
   TeamGenerationCompatibilityResult evaluateGenerator({
     required AgentIdentityRef cli,

@@ -4,12 +4,12 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/host/agent_runtime_host_adapters.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart' as api;
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import '../../support/test_agent_catalog.dart';
 
 void main() {
   test('filesystem adapter preserves bytes and link semantics', () async {
@@ -88,7 +88,7 @@ Future<void> main() async {
   }, timeout: const Timeout(Duration(minutes: 1)));
 
   test('registry capability source excludes execution capabilities', () {
-    final registry = CliToolRegistry();
+    final registry = TestAgentCatalog();
     registry.register(
       _Definition(const AgentId('fake'), [
         const _Capability(),
@@ -109,7 +109,7 @@ Future<void> main() async {
   });
 }
 
-final class _Definition implements api.CliToolDefinition {
+final class _Definition implements TestCliTool {
   const _Definition(this.id, this.capabilities);
 
   @override

@@ -22,7 +22,7 @@ import '../services/chat/session/session_team_counter.dart';
 import '../services/chat/launch/session/launch_acp_policy.dart';
 import '../services/chat/launch/session/member_acp_stamp.dart';
 import '../services/chat/launch/session/team_session_member_plan.dart';
-import '../services/cli/registry/cli_tool_registry.dart';
+import '../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../services/storage/home_runtime_identity.dart';
 import '../services/storage/home_storage.dart';
 import '../services/storage/plane_snapshot_cache.dart';
@@ -1492,7 +1492,7 @@ class SessionRepository {
 
       final persisted = source.nativeSessionIds[tool]?.trim() ?? '';
       final pinsOwnTranscript =
-          CliToolRegistry.builtIn()
+          AgentCatalog.instance
               .capability<AiHistoryCapability>(cli)
               ?.binding ==
           ResumeBinding.clientPinned;

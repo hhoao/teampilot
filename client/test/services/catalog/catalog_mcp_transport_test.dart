@@ -2,8 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/catalog/catalog_mcp_constants.dart';
 import 'package:teampilot/services/catalog/catalog_mcp_transport.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot_common/agent_id.dart';
+import '../../support/test_agent_catalog.dart';
 
 class _FakeTeamBehavior implements TeamBehaviorCapability {
   const _FakeTeamBehavior({required this.supportsLocalStdioBridge});
@@ -30,7 +31,7 @@ class _FakeTeamBehavior implements TeamBehaviorCapability {
   MemberAgentPresetStyle? get agentPresetStyle => null;
 }
 
-class _FakeTool implements CliToolDefinition {
+class _FakeTool implements TestCliTool {
   const _FakeTool(this.id, this.capabilities);
 
   @override
@@ -38,14 +39,14 @@ class _FakeTool implements CliToolDefinition {
   @override
   bool get isLaunchSupported => true;
   @override
-  final Iterable<CliCapability> capabilities;
+  final Iterable<AgentCapability> capabilities;
 }
 
-CliToolRegistry _registry({
+AgentCapabilityCatalog _registry({
   required bool supportsBridge,
   required AgentIdentityRef cli,
 }) {
-  final registry = CliToolRegistry();
+  final registry = TestAgentCatalog();
   registry.register(
     _FakeTool(cli, [
       _FakeTeamBehavior(supportsLocalStdioBridge: supportsBridge),

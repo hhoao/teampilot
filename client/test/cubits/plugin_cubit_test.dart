@@ -9,7 +9,6 @@ import 'package:teampilot/repositories/plugin_repository.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import '../support/test_runtime_context.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
-import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/plugin/plugin_repo_disk_cache_service.dart';
 import 'package:teampilot/services/plugin/plugin_repo_git_service.dart';

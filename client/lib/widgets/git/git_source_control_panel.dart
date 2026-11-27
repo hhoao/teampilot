@@ -14,7 +14,7 @@ import '../../models/ai_feature_setting.dart';
 import '../../models/diff_identity.dart';
 import '../../pages/git_graph/open_git_graph.dart';
 import '../../services/ai_generation/ai_feature_setting_resolver.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/git_operation.dart';
 import '../../models/git_status.dart';
@@ -658,7 +658,7 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
                       .state
                       .settingFor(AiFeatureId.commitMessage);
                   final appProviders = context.read<AppProviderCubit>().state;
-                  final registry = CliToolRegistryScope.of(context);
+                  final registry = AgentCatalogScope.of(context);
                   final presets = context.read<CliPresetsCubit>().state.presets;
                   if (!aiFeatureIsConfigured(
                     stored: stored,

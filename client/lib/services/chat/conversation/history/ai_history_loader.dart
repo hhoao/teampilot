@@ -1,10 +1,9 @@
 import 'dart:async';
 
-import 'package:teampilot_common/agent_id.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../../cli/registry/agent_ports/app_agent_registry.dart';
+import '../../../cli/registry/agent_ports/agent_catalog.dart';
 
 import '../../../../models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
@@ -13,7 +12,6 @@ import '../../../../utils/logging/logger.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import '../../../ai_history/tool_call_category_annotator.dart';
 import '../../../cli/preset_resolver.dart';
-import '../../../cli/registry/cli_tool_registry.dart';
 import '../../../storage/runtime_context.dart';
 import '../../session/session_member_cli_resolver.dart';
 import 'ai_history_incremental.dart';
@@ -52,7 +50,7 @@ final class AiHistoryLoader {
     SessionHistoryContextBuilder contextBuilder =
         const SessionHistoryContextBuilder(),
     required AiHistoryWorkContextResolver resolveWorkContext,
-    CliToolRegistry? registry,
+    AgentCapabilityCatalog? registry,
     AiHistoryLocator? locator,
     SessionHistoryCacheTokenResolver? resolveCacheToken,
     List<CliPreset> Function()? globalPresets,
@@ -60,10 +58,10 @@ final class AiHistoryLoader {
     HistoryParseExecutor? parseExecutor,
   }) : _contextBuilder = contextBuilder,
        _resolveWorkContext = resolveWorkContext,
-       _registry = registry ?? CliToolRegistry.builtIn(),
+       _registry = registry ?? AgentCatalog.instance,
        _locator =
            locator ??
-           AiHistoryLocator(registry: registry ?? CliToolRegistry.builtIn()),
+           AiHistoryLocator(registry: registry ?? AgentCatalog.instance),
        _resolveCacheToken = resolveCacheToken,
        _globalPresets = globalPresets,
        _timings = timings,
@@ -71,7 +69,7 @@ final class AiHistoryLoader {
 
   final SessionHistoryContextBuilder _contextBuilder;
   final AiHistoryWorkContextResolver _resolveWorkContext;
-  final CliToolRegistry _registry;
+  final AgentCapabilityCatalog _registry;
   final AiHistoryLocator _locator;
   final SessionHistoryCacheTokenResolver? _resolveCacheToken;
   final List<CliPreset> Function()? _globalPresets;
@@ -1518,7 +1516,7 @@ final class AiHistoryLoader {
       return;
     }
     _bumpToolResultIndexRevision();
-    for (final cli in AppAgentRegistry.instance.builtInIds) {
+    for (final cli in AgentCatalog.instance.builtInIds) {
       final enricher = _registry
           .capability<AiHistoryCapability>(cli)
           ?.toolResultEnricher;

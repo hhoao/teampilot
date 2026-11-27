@@ -1,11 +1,12 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/capabilities/workspace_base_info_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart' as kernel;
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
-Iterable<CliToolDefinition> _launchable(CliToolRegistry registry) =>
-    registry.launchable;
+Iterable<kernel.AgentDefinition> _launchable(
+  AgentCapabilityCatalog registry,
+) => registry.launchable;
 
 Set<String> _expectedPromptProviderIds(AgentIdentityRef cli) {
   return {cli.value, workspaceBaseInfoProviderId};
@@ -13,7 +14,7 @@ Set<String> _expectedPromptProviderIds(AgentIdentityRef cli) {
 
 void main() {
   test('every launchable CLI wires all resource target capabilities', () {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
 
     for (final definition in _launchable(registry)) {
       final cli = definition.id;
@@ -43,7 +44,7 @@ void main() {
   test(
     'real CLI registry exposes each built-in prompt as a source provider',
     () {
-      final registry = CliToolRegistry.builtIn();
+      final registry = AgentCatalog.instance;
 
       for (final definition in _launchable(registry)) {
         final providers = registry
@@ -72,7 +73,7 @@ void main() {
   test(
     'provider lookup keeps dynamic resource providers out of CLI definitions',
     () {
-      final registry = CliToolRegistry.builtIn();
+      final registry = AgentCatalog.instance;
 
       for (final definition in _launchable(registry)) {
         final set = ResourceProviderSet.fromRegistryAndInjected(

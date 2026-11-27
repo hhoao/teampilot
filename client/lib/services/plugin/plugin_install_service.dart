@@ -6,7 +6,6 @@ import 'package:path/path.dart' as p;
 
 import '../../utils/logging/logger.dart';
 import '../storage/home_storage.dart';
-import '../io/filesystem.dart';
 import 'plugin_exceptions.dart';
 import 'plugin_fetch_service.dart';
 import 'plugin_manifest_service.dart';

@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../host/host_execution_environment.dart';
 
 /// Result of a git detection or installation operation.
 class GitInstallResult {

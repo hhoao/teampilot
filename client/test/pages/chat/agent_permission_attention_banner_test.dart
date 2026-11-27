@@ -13,7 +13,6 @@ import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/chat/conversation/approvals/ask_user_question_answer_service.dart';
 import 'package:teampilot/theme/app_typography_scale.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
-import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/post_frame_test_harness.dart';
 

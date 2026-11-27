@@ -1,0 +1,293 @@
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_host_capabilities.dart';
+import 'package:teampilot/services/host/agent_execution_host_services.dart';
+import 'package:teampilot/services/storage/home_storage.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart' as kernel;
+import 'package:teampilot_agents_bundle/register_all.g.dart';
+import 'package:teampilot_agents_bundle/teampilot_agents_bundle.dart'
+    show createAgentRegistry;
+import 'package:teampilot_common/teampilot_common.dart';
+
+/// Legacy `TestCliTool` shape used only by test fakes. It is exactly the
+/// package-facing [CliToolDefinition] interface, so package `*CliTool` objects
+/// and hand-written fakes are interchangeable.
+typedef TestCliTool = CliToolDefinition;
+
+/// Mutable catalog for tests that need to inject explicit capabilities.
+final class TestAgentCatalog implements AgentCapabilityCatalog {
+  final Map<AgentId, TestCliTool> _tools = {};
+
+  void register(TestCliTool tool) {
+    _tools[tool.id.agentId] = tool;
+    _cachedRegistry = null;
+  }
+
+  void registerCapabilities(
+    AgentIdentityRef id,
+    Iterable<AgentCapability> capabilities, {
+    bool launchSupported = true,
+  }) => register(
+    _CapabilityTool(id, capabilities.toList(growable: false), launchSupported),
+  );
+
+  kernel.AgentRegistry? _cachedRegistry;
+
+  kernel.AgentRegistry get _registry =>
+      _cachedRegistry ??= kernel.AgentRegistry.fromDefinitions([
+        for (final tool in _tools.values) _definitionFor(tool),
+      ]);
+
+  kernel.AgentDefinition _definitionFor(TestCliTool tool) {
+    final launches = tool.isLaunchSupported
+        ? {
+            const kernel.ProtocolTransportPair(
+              protocol: kernel.AgentProtocol.acp,
+              transport: kernel.ExecutionTransport.localPipe,
+            ),
+          }
+        : const <kernel.ProtocolTransportPair>{};
+    final capabilities = <kernel.AgentCapability>[
+      ...tool.capabilities,
+      // The kernel registry requires protocol/transport capabilities to match
+      // the manifest for every launchable definition.
+      if (tool.isLaunchSupported) ...[
+        const kernel.StaticProtocolCapability(kernel.AgentProtocol.acp),
+        kernel.StaticTransportCapability(launches),
+      ],
+    ];
+    return _TestCatalogDefinition(
+      id: tool.id.agentId,
+      capabilities: capabilities,
+      manifest: kernel.AgentManifest(
+        engineId: tool.id.value,
+        flavorId: 'test',
+        supportedAgentVersions: const {'*'},
+        supportedProtocols: tool.isLaunchSupported
+            ? const {kernel.AgentProtocol.acp}
+            : const {},
+        supportedTransports: tool.isLaunchSupported
+            ? const {kernel.ExecutionTransport.localPipe}
+            : const {},
+        compatibleLaunches: launches,
+        requiredPorts: const {},
+        capabilities: const [],
+        metadata: kernel.AgentMetadata(
+          displayName: tool.id.value,
+          icon: '',
+          usageCategory: 'cli',
+        ),
+      ),
+    );
+  }
+
+  @override
+  T? capability<T extends AgentCapability>(AgentIdentityRef id) =>
+      _registry.capability<T>(id.agentId);
+
+  @override
+  Iterable<T> capabilitiesOf<T extends AgentCapability>(AgentIdentityRef id) =>
+      _registry.capabilitiesOf<T>(id.agentId);
+
+  @override
+  kernel.AgentDefinition? tryGet(AgentIdentityRef id) =>
+      _registry.tryGet(id.agentId);
+
+  @override
+  kernel.AgentMetadata? metadata(AgentIdentityRef id) =>
+      _registry.tryGet(id.agentId)?.manifest.metadata;
+
+  @override
+  Iterable<kernel.AgentDefinition> get all => _registry.all;
+
+  @override
+  Iterable<kernel.AgentDefinition> get launchable => _registry.launchable;
+
+  @override
+  Iterable<kernel.AgentDefinition> get nativeTeamLaunchable =>
+      launchable.where((definition) => supportsNativeTeam(definition.id));
+
+  @override
+  bool launchesAcpOnly(AgentIdentityRef? id) {
+    if (id == null) return false;
+    final transport = capability<CliTransportCapability>(id);
+    if (transport == null) return false;
+    return transport.supported.length == 1 &&
+        transport.supported.contains(CliTransport.acp);
+  }
+
+  @override
+  bool supportsTransport(AgentIdentityRef id, CliTransport transport) =>
+      capability<CliTransportCapability>(id)?.supported.contains(transport) ??
+      false;
+
+  @override
+  bool canChooseTransport(AgentIdentityRef id) =>
+      supportsTransport(id, CliTransport.pty) &&
+      supportsTransport(id, CliTransport.acp);
+
+  @override
+  bool supportsNativeTeam(AgentIdentityRef id) =>
+      capability<TeamBehaviorCapability>(id)?.supportsNativeTeam ?? false;
+
+  @override
+  MemberAgentPresetStyle? memberAgentPresetStyle(AgentIdentityRef id) =>
+      capability<TeamBehaviorCapability>(id)?.agentPresetStyle;
+
+  @override
+  bool supportsMemberAgentPreset(AgentIdentityRef id) =>
+      memberAgentPresetStyle(id) != null;
+
+  @override
+  String? defaultOfficialProviderId(AgentIdentityRef id) =>
+      capability<ProviderCapability>(id)?.defaultOfficialProviderId;
+
+  @override
+  CliSessionCapability lifecycleFor(AgentIdentityRef id) =>
+      capability<CliSessionCapability>(id) ?? const NoopCliSessionCapability();
+
+  @override
+  CliLaunchSecurityCapability launchSecurityFor(AgentIdentityRef id) {
+    final launchSecurity = capability<CliLaunchSecurityCapability>(id);
+    if (launchSecurity == null) {
+      throw StateError(
+        'CLI ${id.value} must register CliLaunchSecurityCapability',
+      );
+    }
+    return launchSecurity;
+  }
+
+  @override
+  Iterable<kernel.AgentDefinition> withCapability<T extends AgentCapability>() =>
+      _registry.withCapability<T>();
+
+  @override
+  Iterable<T> providersOf<T>(AgentIdentityRef id) =>
+      _registry
+          .capabilitiesOf<kernel.AgentCapability>(id.agentId)
+          .whereType<T>();
+}
+
+final class _TestCatalogDefinition implements kernel.AgentDefinition {
+  _TestCatalogDefinition({
+    required this.id,
+    required this.manifest,
+    required List<kernel.AgentCapability> capabilities,
+  }) : capabilities = List.unmodifiable(capabilities);
+
+  @override
+  final AgentId id;
+
+  @override
+  final kernel.AgentManifest manifest;
+
+  @override
+  final List<kernel.AgentCapability> capabilities;
+}
+
+
+final class _CapabilityTool implements TestCliTool {
+  const _CapabilityTool(this.id, this.capabilities, this.isLaunchSupported);
+
+  @override
+  final AgentIdentityRef id;
+
+  @override
+  final List<AgentCapability> capabilities;
+
+  @override
+  final bool isLaunchSupported;
+}
+
+/// Minimal kernel manifest for tests that need to satisfy
+/// [kernel.AgentDefinition] without a full package descriptor.
+kernel.AgentManifest testKernelManifest(String engineId) => kernel.AgentManifest(
+  engineId: engineId,
+  flavorId: 'test',
+  supportedAgentVersions: const {'*'},
+  supportedProtocols: const {kernel.AgentProtocol.acp},
+  supportedTransports: const {kernel.ExecutionTransport.localPipe},
+  compatibleLaunches: {
+    const kernel.ProtocolTransportPair(
+      protocol: kernel.AgentProtocol.acp,
+      transport: kernel.ExecutionTransport.localPipe,
+    ),
+  },
+  requiredPorts: const {},
+  capabilities: const [],
+  metadata: kernel.AgentMetadata(
+    displayName: engineId,
+    icon: '',
+    usageCategory: 'cli',
+  ),
+);
+
+/// Wraps a package-facing [CliToolDefinition] as a kernel
+/// [kernel.AgentDefinition] so launch-assembler unit tests can keep using the
+/// package-built capability sets without a full build context.
+kernel.AgentDefinition kernelDefinitionOf(CliToolDefinition tool) =>
+    _CliToolKernelAdapter(tool);
+
+final class _CliToolKernelAdapter implements kernel.AgentDefinition {
+  _CliToolKernelAdapter(this._tool);
+
+  final CliToolDefinition _tool;
+
+  @override
+  AgentId get id => _tool.id.agentId;
+
+  @override
+  kernel.AgentManifest get manifest => testKernelManifest(_tool.id.value);
+
+  @override
+  List<kernel.AgentCapability> get capabilities =>
+      _tool.capabilities.cast<kernel.AgentCapability>().toList(growable: false);
+}
+
+/// Mirrors the deleted legacy `registerBuiltInCliTools` for tests that need
+/// the full built-in capability set on an injectable catalog.
+void registerBuiltInCliTools(
+  TestAgentCatalog registry, {
+  CliBootstrap? bootstrap,
+  HomeStorage? storage,
+}) {
+  final resolvedStorage =
+      storage ??
+      (bootstrap?.storage is HomeStorage
+          ? bootstrap!.storage as HomeStorage
+          : null);
+  final host = buildAppHostCapabilities(
+    storage: resolvedStorage,
+    bootstrap: bootstrap,
+  );
+  // Mirror the production `AgentCatalog.configure`: with a storage the package
+  // definitions are built through the host-aware execution services so
+  // bootstrap entries (ACP auth sources, provider catalogs, …) are wired in.
+  // Without one, fall back to the port-free execution catalog plus host caps.
+  final packageRegistry = resolvedStorage == null
+      ? AgentCatalog.instance.executionRegistry
+      : createAgentRegistry(
+          kernel.AgentBuildContext(
+            services: AppAgentExecutionHostServices(
+              storage: resolvedStorage,
+              bootstrap: bootstrap,
+              hostCapabilities: host,
+            ),
+            environment: const kernel.EnvironmentRevision(
+              planeId: 'test-built-in-catalog',
+              revision: 0,
+              rootIdentity: '',
+            ),
+          ),
+        );
+  for (final id in AgentCatalog.instance.builtInIds) {
+    final definition = packageRegistry.tryGet(id);
+    final packageCapabilities =
+        definition?.capabilities.whereType<AgentCapability>() ??
+        const <AgentCapability>[];
+    registry.registerCapabilities(id, [
+      ...packageCapabilities,
+      if (resolvedStorage == null) ...?host[id],
+    ]);
+  }
+}

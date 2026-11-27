@@ -1,4 +1,3 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
@@ -7,7 +6,7 @@ import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/services/chat/runtime/pty/terminal_activity_tracker.dart';
 import 'package:teampilot/services/chat/conversation/approvals/ask_user_question_answer_service.dart';
@@ -17,6 +16,7 @@ import 'package:teampilot/services/terminal/terminal_session.dart';
 import '../support/post_frame_test_harness.dart';
 import '../support/rust_lib_test_init.dart';
 import '../support/in_memory_filesystem.dart';
+import '../support/test_agent_catalog.dart';
 
 class _FakeShell extends TerminalSession {
   _FakeShell({required this.connected})
@@ -41,7 +41,7 @@ class _FakeShell extends TerminalSession {
   bool get isConnected => connected;
 }
 
-class _StubTool implements CliToolDefinition {
+class _StubTool implements TestCliTool {
   _StubTool({required this.id, required this.chatCap});
 
   @override
@@ -50,14 +50,14 @@ class _StubTool implements CliToolDefinition {
   final ChatInteractionCapability chatCap;
 
   @override
-  Iterable<CliCapability> get capabilities => [chatCap];
+  Iterable<AgentCapability> get capabilities => [chatCap];
 
   @override
   bool get isLaunchSupported => false;
 }
 
-CliToolRegistry _ptyRegistry() {
-  final registry = CliToolRegistry();
+AgentCapabilityCatalog _ptyRegistry() {
+  final registry = TestAgentCatalog();
   registry.register(
     _StubTool(
       id: const AgentId('claude'),
@@ -67,8 +67,8 @@ CliToolRegistry _ptyRegistry() {
   return registry;
 }
 
-CliToolRegistry _opencodeRegistry() {
-  final registry = CliToolRegistry();
+AgentCapabilityCatalog _opencodeRegistry() {
+  final registry = TestAgentCatalog();
   registry.register(
     _StubTool(
       id: const AgentId('opencode'),

@@ -7,7 +7,6 @@ import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot_common/teampilot_common.dart';
-import 'package:teampilot_common/agent_id.dart';
 
 import '../integration/support/session_idle_busy_harness.dart';
 import '../support/post_frame_test_harness.dart';

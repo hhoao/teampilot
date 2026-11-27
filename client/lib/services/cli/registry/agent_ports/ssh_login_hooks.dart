@@ -1,12 +1,10 @@
 import 'dart:convert';
 
-import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../../remote/remote_profile_context.dart';
-import '../../remote_cli_locator.dart';
 import '../../../ssh/agent_ssh_session_adapter.dart';
 import '../../../ssh/ssh_client_factory.dart';
 import '../../../ssh/ssh_member_session.dart';

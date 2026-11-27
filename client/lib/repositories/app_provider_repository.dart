@@ -9,7 +9,6 @@ import '../utils/logging/logger.dart';
 
 import '../services/io/filesystem.dart';
 import '../services/storage/home_storage.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 export 'package:teampilot_agent_api/teampilot_agent_api.dart'
     show AppProviderRepositoryException;

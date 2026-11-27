@@ -4,7 +4,7 @@ import 'package:mock_model_gateway/scenarios/mixed_collab_3plus.dart';
 import 'package:mock_model_gateway/scenarios/simple_3turn.dart';
 import 'package:teampilot/services/catalog/catalog_mcp_constants.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
 import 'package:teampilot_common/agent_id.dart';
 
@@ -99,14 +99,14 @@ final class CliTestProfile {
   /// How to point the CLI at the loopback gateway (baseUrl / fake creds).
   final String gatewayRedirectNotes;
 
-  /// Derived from production [CliToolRegistry.supportsNativeTeam] — not a
+  /// Derived from production [AgentCapabilityCatalog.supportsNativeTeam] — not a
   /// hand-maintained duplicate.
   bool get supportsNativeTeam =>
-      CliToolRegistry.builtIn().supportsNativeTeam(tool);
+      AgentCatalog.instance.supportsNativeTeam(tool);
 
   /// Derived from [TeamBehaviorCapability.longBlockingWaitForMessage].
   CliTestBusStyle get busStyle {
-    final bus = CliToolRegistry.builtIn().capability<TeamBehaviorCapability>(
+    final bus = AgentCatalog.instance.capability<TeamBehaviorCapability>(
       tool,
     );
     if (bus != null && !bus.longBlockingWaitForMessage) {

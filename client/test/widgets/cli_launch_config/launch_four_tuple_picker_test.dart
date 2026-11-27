@@ -7,8 +7,7 @@ import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/widgets/cli_launch_config/launch_four_tuple_picker.dart';
 import 'package:teampilot/widgets/compose/compose_model_preset_chip.dart';
 
@@ -67,8 +66,8 @@ void main() {
     await tester.pumpWidget(
       BlocProvider<AppProviderCubit>.value(
         value: providerCubit,
-        child: CliToolRegistryScope(
-          registry: CliToolRegistry.builtIn(),
+        child: AgentCatalogScope(
+          registry: AgentCatalog.instance,
           child: MaterialApp(
             localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: appLocalizationsSupportedLocales,

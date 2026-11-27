@@ -1,20 +1,19 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/cli/registry/prompt/prompt_hub_service.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import '../../../support/test_agent_catalog.dart';
 
 void main() {
   test(
     'provisionForCli returns empty result when CLI has no PromptCapability',
     () async {
-      final registry = CliToolRegistry();
+      final registry = TestAgentCatalog();
       final result = await PromptHubService(registry: registry).provisionForCli(
         cli: const AgentId('claude'),
         ctx: const PromptMaterializeContext(),

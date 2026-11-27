@@ -13,8 +13,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/onboarding/steps/default_preset_step.dart';
 import 'package:teampilot/repositories/cli_presets_repository.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/widgets/app_provider/cli_effort_picker_field.dart';
 import 'package:teampilot/widgets/app_provider/provider_model_picker_field.dart';
 
@@ -66,8 +65,8 @@ Future<void> _pumpDefaultPresetStep(
           BlocProvider.value(value: cliPresetsCubit),
           BlocProvider<AppProviderCubit>.value(value: providerCubit),
         ],
-        child: CliToolRegistryScope(
-          registry: CliToolRegistry.builtIn(),
+        child: AgentCatalogScope(
+          registry: AgentCatalog.instance,
           child: const Scaffold(
             body: SingleChildScrollView(child: OnboardingDefaultPresetStep()),
           ),
@@ -242,8 +241,8 @@ void main() {
               BlocProvider.value(value: cliPresetsCubit),
               BlocProvider<AppProviderCubit>.value(value: providerCubit),
             ],
-            child: CliToolRegistryScope(
-              registry: CliToolRegistry.builtIn(),
+            child: AgentCatalogScope(
+              registry: AgentCatalog.instance,
               child: const Scaffold(
                 body: SingleChildScrollView(
                   child: OnboardingDefaultPresetStep(),

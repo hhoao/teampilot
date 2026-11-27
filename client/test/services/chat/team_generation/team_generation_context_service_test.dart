@@ -4,7 +4,7 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/team_generation_settings.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/chat/team_generation/mcp/team_composer_mcp_handler.dart';
 import 'package:teampilot/services/chat/team_generation/models/team_generation_job.dart';
 import 'package:teampilot/services/chat/team_generation/models/team_generation_launch.dart';
@@ -38,7 +38,7 @@ void main() {
         minimumMemberCount: 8,
       ),
       presets: const [],
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       capturedAt: 42,
     );
     await store.create(

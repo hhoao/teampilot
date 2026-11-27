@@ -15,8 +15,7 @@ import 'package:teampilot/cubits/worktree_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/pages/home_workspace/workspace/workspace_chat_landing.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/commands/command_bus.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_draft.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_draft_cache.dart';
@@ -240,8 +239,8 @@ Widget _landing({required String? initialText}) {
         BlocProvider<SkillCubit>.value(value: skillCubit),
         BlocProvider<WorktreeCubit>.value(value: worktreeCubit),
       ],
-      child: CliToolRegistryScope(
-        registry: CliToolRegistry.builtIn(),
+      child: AgentCatalogScope(
+        registry: AgentCatalog.instance,
         child: MaterialApp(
           theme: theme,
           localizationsDelegates: appLocalizationsDelegates,

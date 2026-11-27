@@ -1,5 +1,3 @@
-import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -8,9 +6,7 @@ import 'package:teampilot_common/teampilot_common.dart';
 import '../repositories/app_provider_repository.dart';
 import '../services/storage/home_storage.dart';
 import '../repositories/managed_provider_repository.dart';
-import '../services/provider/credential_binding.dart';
-import '../services/cli/registry/agent_ports/app_agent_registry.dart';
-import '../services/cli/registry/cli_tool_registry.dart';
+import '../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../services/provider/credential_login_progress.dart';
 import '../services/provider/provider_import_service.dart';
 import '../services/provider_usage/managed_provider_link_binding.dart';
@@ -183,7 +179,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
       state.selectedProviderIdByCli,
     );
     final loaded = await Future.wait(
-      AppAgentRegistry.instance.builtInIds.map((cli) async {
+      AgentCatalog.instance.builtInIds.map((cli) async {
         final providers = await _repository.loadProviders(
           cli,
           reconcileCredentials: reconcileCredentials,
@@ -223,7 +219,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
       state.providersByCli,
     );
     final reconciled = await Future.wait(
-      AppAgentRegistry.instance.builtInIds.map((cli) async {
+      AgentCatalog.instance.builtInIds.map((cli) async {
         final current = byCli[cli];
         if (current == null) return (cli, current);
         final providers = await _repository.reconcileProviders(cli, current);
@@ -377,7 +373,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
       effectiveApiKey = '';
     }
     final normalizedConfig =
-        CliToolRegistry.builtIn()
+        AgentCatalog.instance
             .capability<ProviderCapability>(legacyCli)
             ?.normalizeConfig(providerId: trimmedId, config: provider.config) ??
         provider.config;
@@ -541,7 +537,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     String? homeDirectory,
   }) async {
     final legacyCli = provider.cli;
-    final capability = CliToolRegistry.builtIn().capability<ProviderCapability>(
+    final capability = AgentCatalog.instance.capability<ProviderCapability>(
       legacyCli,
     );
     if (capability == null || !capability.appliesTo(provider)) {
@@ -589,7 +585,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     AppProviderConfig provider,
     CredentialBindingKind binding,
   ) async {
-    final capability = CliToolRegistry.builtIn().capability<ProviderCapability>(
+    final capability = AgentCatalog.instance.capability<ProviderCapability>(
       provider.cli,
     );
     if (capability == null || !capability.supportsCredentialBinding) {
@@ -732,7 +728,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
   }
 
   Future<bool> _refreshCredentialStatus(AgentId cli, String providerId) async {
-    final capability = CliToolRegistry.builtIn().capability<ProviderCapability>(
+    final capability = AgentCatalog.instance.capability<ProviderCapability>(
       cli,
     );
     if (capability == null) return false;
@@ -777,7 +773,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     final selectedByCli = Map<AgentId, String?>.from(
       state.selectedProviderIdByCli,
     );
-    for (final item in AppAgentRegistry.instance.builtInIds) {
+    for (final item in AgentCatalog.instance.builtInIds) {
       final providers = await _repository.loadProviders(
         item,
         importCredentialsFromGlobal: true,

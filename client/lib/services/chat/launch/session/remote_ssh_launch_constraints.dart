@@ -2,7 +2,6 @@ import 'package:dartssh2/dartssh2.dart';
 import 'package:tp_sshd/tp_sshd.dart' show SSHHostInfo, TpExecCodec;
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_common/teampilot_common.dart';
 import '../../../../utils/logging/logger.dart';
 import '../../../ssh/ssh_member_session.dart';
 import 'shell_launch_spec.dart';

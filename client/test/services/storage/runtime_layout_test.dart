@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
@@ -23,7 +23,7 @@ class _NoSymlinkFilesystem extends InMemoryFilesystem {
 }
 
 void main() {
-  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
 
   const workspaceId = 'proj-1';
 
@@ -55,19 +55,19 @@ void main() {
     test(
       'transcriptSearchRoots returns app + team + workspace + session for each tool',
       () {
+        const tools = ['claude', 'codex'];
         final roots = layout.transcriptSearchRoots(
           workspaceId: workspaceId,
           sessionId: 'sess-1',
           profileId: 'team-a',
+          tools: tools,
         );
         expect(roots, [
-          for (final tool in runtimeLayoutDefaultTools)
-            '/tp/cli-defaults/$tool',
-          for (final tool in runtimeLayoutDefaultTools)
-            '/tp/identities-runtime/team-a/$tool',
-          for (final tool in runtimeLayoutDefaultTools)
+          for (final tool in tools) '/tp/cli-defaults/$tool',
+          for (final tool in tools) '/tp/identities-runtime/team-a/$tool',
+          for (final tool in tools)
             '/tp/workspace/workspaces/proj-1/config/$tool',
-          for (final tool in runtimeLayoutDefaultTools)
+          for (final tool in tools)
             '/tp/workspace/workspaces/proj-1/sessions/sess-1/runtime/$tool',
         ]);
       },

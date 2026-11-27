@@ -2,10 +2,11 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/pages/usage/usage_format.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/widgets/cli/cli_brand_icon.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart' as kernel;
+
+import '../../support/kernel_agent_definition.dart';
 
 /// A deliberately divergent `'qoder-cn'` definition. Every value differs
 /// from both the real qoder-cn definition AND the deleted fallback switch
@@ -14,48 +15,23 @@ import 'package:teampilot_common/teampilot_common.dart';
 /// registry (e.g. re-adds an equivalent `switch (cli)` or hardcodes the
 /// constants), these assertions FAIL. Registered in its own isolate via
 /// the test seam, so it never collides with `registerAllAgents`' 11 ids.
-final class _SentinelAgentDefinition implements AgentDefinition {
-  const _SentinelAgentDefinition();
-
-  @override
-  AgentId get id => const AgentId('qoder-cn');
-
-  @override
-  Iterable<AgentCapability> get capabilities => const [];
-
-  @override
-  AgentMetadata get metadata => const AgentMetadata(
-    displayName: 'Sentinel',
-    icon: 'sentinel.svg',
-    hookSupport: {},
-    providerPersistenceStrategy: 'default',
-    usageCategory: 'cli',
-    transport: {'pty'},
-    iconKey: 'sentinel',
-    usageColor: 0xFF000001,
-  );
-
-  @override
-  AgentUiFactory get ui => const _SentinelUiFactory();
-}
-
-final class _SentinelUiFactory implements AgentUiFactory {
-  const _SentinelUiFactory();
-
-  @override
-  Widget buildProviderFormSection(BuildContext context) =>
-      const SizedBox.shrink();
-
-  @override
-  Future<bool> showLoginDialog(
-    BuildContext context, {
-    required String executable,
-  }) async => false;
+final class _SentinelAgentDefinition extends TestKernelAgentDefinition {
+  const _SentinelAgentDefinition()
+    : super(
+        id: const AgentId('qoder-cn'),
+        metadata: const kernel.AgentMetadata(
+          displayName: 'Sentinel',
+          icon: 'sentinel.svg',
+          usageCategory: 'cli',
+          iconKey: 'sentinel',
+          usageColor: 0xFF000001,
+        ),
+      );
 }
 
 void main() {
   setUpAll(() {
-    AppAgentRegistry.instance.configureForTestWithDefinitions(const [
+    AgentCatalog.instance.configureForTestWithDefinitions(const [
       _SentinelAgentDefinition(),
     ]);
   });

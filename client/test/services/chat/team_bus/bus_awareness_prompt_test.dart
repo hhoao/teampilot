@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 
@@ -52,7 +52,7 @@ void main() {
         member: worker,
         pushDelivery: false,
       );
-      final payload = CliToolRegistry.builtIn()
+      final payload = AgentCatalog.instance
           .capability<HookCapability>(const AgentId('claude'))!
           .sessionStartStdoutPayload(additionalContext: context);
       expect(payload['additional_context'], isNull);
@@ -67,7 +67,7 @@ void main() {
       member: worker,
       pushDelivery: true,
     );
-    final payload = CliToolRegistry.builtIn()
+    final payload = AgentCatalog.instance
         .capability<HookCapability>(const AgentId('cursor'))!
         .sessionStartStdoutPayload(additionalContext: context);
     expect(payload['additional_context'], context);

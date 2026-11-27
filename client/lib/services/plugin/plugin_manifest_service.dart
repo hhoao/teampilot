@@ -1,7 +1,5 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
-import '../cli/registry/capabilities/plugin_capability.dart';
-import '../io/filesystem.dart';
 import '../io/local_filesystem.dart';
 import 'plugin_exceptions.dart';
 

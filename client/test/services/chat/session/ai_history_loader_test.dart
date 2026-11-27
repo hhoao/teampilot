@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:teampilot_common/agent_id.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -14,7 +13,7 @@ import 'package:teampilot/models/workspace_launch_context.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/cli/registry/capabilities/cli_session_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/cli/tasks/cli_task_board.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_load_result.dart';
@@ -31,6 +30,7 @@ import 'package:teampilot/services/storage/runtime_context.dart';
 import '../../../support/fake_ai_history_registry.dart';
 import '../../../support/opencode_v2_sqlite.dart';
 import '../../../support/post_frame_test_harness.dart';
+import '../../../support/test_agent_catalog.dart';
 
 void main() {
   late Directory base;
@@ -69,13 +69,13 @@ void main() {
 
   AiHistoryLoader buildLoader({
     AiHistoryLocator? locator,
-    CliToolRegistry? registry,
+    AgentCapabilityCatalog? registry,
     AiHistoryWorkContextResolver? resolveWorkContext,
     bool useCapabilityToken = false,
     AiHistoryLoadTimings? timings,
     HistoryParseExecutor? parseExecutor,
   }) {
-    final resolvedRegistry = registry ?? CliToolRegistry.builtIn();
+    final resolvedRegistry = registry ?? AgentCatalog.instance;
     return AiHistoryLoader(
       contextBuilder: const SessionHistoryContextBuilder(),
       resolveWorkContext:
@@ -303,7 +303,7 @@ void main() {
 
   test('throws StateError when capability missing for launch CLI', () async {
     final session = simpleSession();
-    final loader = buildLoader(registry: CliToolRegistry());
+    final loader = buildLoader(registry: TestAgentCatalog());
     await expectLater(
       () => loader.load(
         session: session,
@@ -539,7 +539,7 @@ void main() {
   );
 
   test('built-in registry exposes Claude AiHistoryCapability', () {
-    final cap = CliToolRegistry.builtIn().capability<AiHistoryCapability>(
+    final cap = AgentCatalog.instance.capability<AiHistoryCapability>(
       const AgentId('claude'),
     );
     expect(cap, isNotNull);
@@ -1987,7 +1987,7 @@ void main() {
       ).writeAsString(_sideTranscriptJsonl(lines: 1));
 
       final resolver = _CountingSubagentSideResolver();
-      final builtInCap = CliToolRegistry.builtIn()
+      final builtInCap = AgentCatalog.instance
           .capability<AiHistoryCapability>(const AgentId('claude'))!;
       final registry = fakeAiHistoryRegistry(
         cli: const AgentId('claude'),
@@ -2051,7 +2051,7 @@ void main() {
             );
           },
         );
-        final builtInCap = CliToolRegistry.builtIn()
+        final builtInCap = AgentCatalog.instance
             .capability<AiHistoryCapability>(const AgentId('claude'))!;
         final registry = fakeAiHistoryRegistry(
           cli: const AgentId('claude'),
@@ -2135,7 +2135,7 @@ void main() {
       ).writeAsString(_sideTranscriptJsonl(lines: 1));
 
       final resolver = _CountingSubagentSideResolver();
-      final builtInCap = CliToolRegistry.builtIn()
+      final builtInCap = AgentCatalog.instance
           .capability<AiHistoryCapability>(const AgentId('claude'))!;
       final registry = fakeAiHistoryRegistry(
         cli: const AgentId('claude'),
@@ -2222,7 +2222,7 @@ void main() {
         ),
         delegate: delegate,
       );
-      final builtInCap = CliToolRegistry.builtIn()
+      final builtInCap = AgentCatalog.instance
           .capability<AiHistoryCapability>(const AgentId('claude'))!;
       final registry = fakeAiHistoryRegistry(
         cli: const AgentId('claude'),
@@ -2297,7 +2297,7 @@ void main() {
       await File(parentPath).writeAsString('${_agentToolUseJsonl()}\n');
 
       final resolver = _CountingSubagentSideResolver();
-      final builtInCap = CliToolRegistry.builtIn()
+      final builtInCap = AgentCatalog.instance
           .capability<AiHistoryCapability>(const AgentId('claude'))!;
       final registry = fakeAiHistoryRegistry(
         cli: const AgentId('claude'),
@@ -2897,8 +2897,8 @@ class _CountingLocator extends AiHistoryLocator {
 }
 
 class _CapturingLocator extends AiHistoryLocator {
-  _CapturingLocator({required this.onLocate, CliToolRegistry? registry})
-    : super(registry: registry ?? CliToolRegistry.builtIn());
+  _CapturingLocator({required this.onLocate, AgentCapabilityCatalog? registry})
+    : super(registry: registry ?? AgentCatalog.instance);
 
   final void Function(SessionHistoryContext ctx) onLocate;
 
@@ -3046,9 +3046,9 @@ Future<_SeatResolve> _resolveSeatForLoader(
   AppSession session, {
   required LocalFilesystem fs,
   required RuntimeLayout layout,
-  CliToolRegistry? registry,
+  AgentCapabilityCatalog? registry,
 }) async {
-  final reg = registry ?? CliToolRegistry.builtIn();
+  final reg = registry ?? AgentCatalog.instance;
   final builder = const SessionHistoryContextBuilder();
   final cli = session.cli == null ? const AgentId('claude') : session.cli!;
   final cap = reg.capability<AiHistoryCapability>(cli);

@@ -13,10 +13,10 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart'
         TerminalBehaviorCapability;
 import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
-    show AgentCapabilitySource;
+    show AgentCapabilitySource, ProtocolCapability, TransportCapability;
 
 import '../../utils/logging/logger.dart';
-import '../cli/registry/cli_tool_registry.dart';
+import '../cli/registry/agent_ports/agent_catalog.dart';
 import '../io/filesystem.dart';
 
 final class AgentFilesystemAdapter implements AgentWritableFileSystem {
@@ -229,7 +229,7 @@ final class AppAgentRuntimeLogger implements AgentRuntimeLogger {
 final class RegistryHostCapabilitySource implements AgentCapabilitySource {
   RegistryHostCapabilitySource(this.registry);
 
-  final CliToolRegistry registry;
+  final AgentCapabilityCatalog registry;
 
   @override
   bool supports(Type port) => port == AgentCapabilitySource;
@@ -241,6 +241,8 @@ final class RegistryHostCapabilitySource implements AgentCapabilitySource {
     return List<AgentCapability>.unmodifiable(
       definition.capabilities.where(
         (capability) =>
+            capability is! ProtocolCapability &&
+            capability is! TransportCapability &&
             capability is! AcpCapability &&
             capability is! HeadlessCapability &&
             capability is! TerminalBehaviorCapability &&

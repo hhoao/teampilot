@@ -4,7 +4,7 @@ import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/team_generation_settings.dart';
 import 'package:teampilot/services/catalog/catalog_mcp_constants.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/manifest_executor.dart';
 import 'package:teampilot/services/chat/launch/connect/session_shell_connector.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
@@ -43,9 +43,7 @@ ResourceProviderSet _graphResourceProvidersForSession(
 void main() {
   setUp(() {
     setUpTestAppStorage();
-    CliToolRegistry.builtIn().configure(
-      CliBootstrap(const {}, storage: testHomeStorage),
-    );
+    AgentCatalog.instance.configure(storage: testHomeStorage);
   });
   tearDown(tearDownTestAppStorage);
 
@@ -136,7 +134,7 @@ void main() {
             memberId: session.sessionId,
             cli: const AgentId('claude'),
             launchKind: RuntimeKind.local,
-            cliRegistry: CliToolRegistry.builtIn(),
+            cliRegistry: AgentCatalog.instance,
             catalogEndpoint: Uri.parse('http://127.0.0.1:4312/catalog/mcp'),
             composerEndpoint: Uri.parse(
               'http://127.0.0.1:4312/team-composer/mcp',

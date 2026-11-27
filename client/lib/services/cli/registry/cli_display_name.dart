@@ -1,18 +1,19 @@
 import '../../../l10n/app_localizations.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'cli_tool_registry.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'agent_ports/agent_catalog.dart';
 
 /// UI display name via [CliExecutableCapability]; falls back to the raw
 /// [AgentIdentityRef.value].
 String cliDisplayName(
-  CliToolDefinition def,
+  AgentIdentityRef id,
   AppLocalizations l10n, {
-  CliToolRegistry? registry,
+  AgentCapabilityCatalog? registry,
 }) {
-  final cap = (registry ?? CliToolRegistry.builtIn())
-      .capability<CliExecutableCapability>(def.id);
+  final cap = (registry ?? AgentCatalog.instance)
+      .capability<CliExecutableCapability>(id);
   if (cap != null) return cliDisplayLabel(cap.labelKey, l10n);
-  return def.id.value;
+  return id.value;
 }
 
 /// Resolves a capability's `labelKey` to localized UI text.

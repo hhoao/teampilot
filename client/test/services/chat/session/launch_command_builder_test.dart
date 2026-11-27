@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/chat/launch/connect/launch_command_builder.dart';
 import 'package:teampilot/services/chat/launch/session/shell_launch_spec.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../../support/test_agent_catalog.dart';
 
 void main() {
   const member = TeamMemberConfig(
@@ -51,7 +51,7 @@ void main() {
   });
 
   test('uses registered launch providers', () {
-    final registry = CliToolRegistry()
+    final registry = TestAgentCatalog()
       ..register(
         _FakeLaunchTool(
           const AgentId('flashskyai'),
@@ -78,7 +78,7 @@ void main() {
   });
 
   test('rejects a missing tool definition with a typed capability error', () {
-    final registry = CliToolRegistry();
+    final registry = TestAgentCatalog();
 
     expect(
       () => LaunchCommandBuilder.buildArgumentsFromContext(
@@ -116,7 +116,7 @@ void main() {
   });
 
   test('rejects a non-launchable tool definition with a typed error', () {
-    final registry = CliToolRegistry()
+    final registry = TestAgentCatalog()
       ..register(
         const _FakeLaunchTool(
           AgentId('codex'),
@@ -159,7 +159,7 @@ void main() {
   });
 
   test('rejects a tool with no launch argument providers', () {
-    final registry = CliToolRegistry()
+    final registry = TestAgentCatalog()
       ..register(const _FakeLegacyTool(AgentId('codex')));
 
     expect(
@@ -717,7 +717,7 @@ void main() {
   });
 }
 
-final class _FakeLaunchTool implements CliToolDefinition {
+final class _FakeLaunchTool implements TestCliTool {
   const _FakeLaunchTool(
     this.id,
     this.provider, {
@@ -730,7 +730,7 @@ final class _FakeLaunchTool implements CliToolDefinition {
   final CliLaunchArgProvider provider;
 
   @override
-  List<CliCapability> get capabilities => [
+  List<AgentCapability> get capabilities => [
     const FullAccessOnlyCliLaunchSecurityCapability(),
     provider,
   ];
@@ -754,14 +754,14 @@ final class _FakeLaunchProvider implements CliLaunchArgProvider {
   ];
 }
 
-final class _FakeLegacyTool implements CliToolDefinition {
+final class _FakeLegacyTool implements TestCliTool {
   const _FakeLegacyTool(this.id);
 
   @override
   final AgentIdentityRef id;
 
   @override
-  List<CliCapability> get capabilities => const [];
+  List<AgentCapability> get capabilities => const [];
 
   @override
   bool get isLaunchSupported => true;

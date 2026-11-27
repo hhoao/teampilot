@@ -1,6 +1,4 @@
-import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 export 'package:teampilot_agent_api/teampilot_agent_api.dart'
@@ -9,7 +7,6 @@ export 'package:teampilot_agent_api/teampilot_agent_api.dart'
         WorkspaceBaseInfoCapabilityBase,
         WorkspaceBaseInfoPromptInputs,
         WorkspaceRemoteFolderInfo,
-        WorkspaceRemoteFolderInfoTarget,
         WorkspaceSeatSnapshot,
         composeWorkspaceBaseInfoPrompt,
         workspaceBaseInfoProviderId;

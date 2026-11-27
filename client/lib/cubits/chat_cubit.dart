@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:teampilot_common/agent_id.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:collection/collection.dart';
 import 'package:file_picker/file_picker.dart';
@@ -69,8 +68,7 @@ import '../services/chat/launch/staging/session_connect_orchestrator.dart';
 import '../services/chat/launch/connect/session_connect_job.dart';
 import '../services/chat/launch/workspace/workspace_provision_coordinator.dart';
 import '../services/install/install_job_registry.dart';
-import '../services/cli/registry/cli_tool_registry.dart';
-import '../services/cli/registry/agent_ports/app_agent_registry.dart';
+import '../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../services/cli/preset_resolver.dart';
 import '../services/terminal/terminal_session.dart';
 import '../services/chat/conversation/approvals/ask_user_question_answer_service.dart';
@@ -685,7 +683,7 @@ class ChatCubit extends Cubit<ChatState>
       );
   late final MemberTurnInterruptService _turnInterrupt =
       MemberTurnInterruptService(
-        cliToolRegistry: AppAgentRegistry.instance,
+        cliToolRegistry: AgentCatalog.instance,
         abortMemberInject: _sessionRuntime.abortMemberInject,
       );
   late final AskUserQuestionAnswerService _askUserAnswer;
@@ -1160,7 +1158,7 @@ class ChatCubit extends Cubit<ChatState>
   InstallJobRegistry? get installJobRegistry => _installJobRegistry;
 
   @override
-  CliToolRegistry get cliRegistry => _lifecycle.cliToolRegistry;
+  AgentCapabilityCatalog get cliRegistry => _lifecycle.cliToolRegistry;
 
   @override
   Future<TeamProfile?> teamProfileById(String teamId) async {
@@ -1582,7 +1580,7 @@ class ChatCubit extends Cubit<ChatState>
     final attention = _agentAttentionCubit;
     if (attention == null) return;
     final cli = _cliForPtySeat(session, memberId);
-    final cap = AppAgentRegistry.instance
+    final cap = AgentCatalog.instance
         .executionCapability<TeamBehaviorCapability>(cli);
     if (cap == null || !cap.requiresPtyFallback) return;
     final bus = tab.teamBus;

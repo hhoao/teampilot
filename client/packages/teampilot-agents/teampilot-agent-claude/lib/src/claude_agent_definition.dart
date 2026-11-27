@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
@@ -55,21 +54,4 @@ final class ClaudeAgentDefinition implements AgentDefinition {
     iconKey: 'claude',
     usageColor: 0xFFD97757,
   );
-
-  @override
-  AgentUiFactory get ui => const _ClaudeUiFactory();
-}
-
-final class _ClaudeUiFactory implements AgentUiFactory {
-  const _ClaudeUiFactory();
-
-  @override
-  Widget buildProviderFormSection(BuildContext context) =>
-      const SizedBox.shrink();
-
-  @override
-  Future<bool> showLoginDialog(
-    BuildContext context, {
-    required String executable,
-  }) async => false;
 }

@@ -1,10 +1,7 @@
-import 'package:teampilot/services/cli/remote_cli_locator.dart';
 import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../cli/cli_installer_service.dart';
 import '../cli/remote_cli_installer.dart';
-import '../cli/registry/cli_tool_registry.dart';
-import '../host/host_execution_environment.dart';
+import '../cli/registry/agent_ports/agent_catalog.dart';
 
 /// Runs the full remote CLI install path (npm locate → Node bootstrap →
 /// `npm install -g`) over an existing [SshCommandRunner] during P3c preflight.
@@ -12,7 +9,7 @@ import '../host/host_execution_environment.dart';
 /// Reuses [CliInstallerService] with an injected [SshCliInstallRunner] so the
 /// install shares the preflight SSH session instead of opening a second client.
 RemoteInstallAction buildRemotePreflightCliInstall({
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   required SshProfile profile,
   required AgentIdentityRef cli,
   String? Function()? preferredNodePath,

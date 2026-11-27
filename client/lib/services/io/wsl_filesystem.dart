@@ -10,7 +10,7 @@ import 'filesystem.dart';
 typedef ProcessRunner =
     Future<ProcessResult> Function(String executable, List<String> arguments);
 
-class WslFilesystem implements Filesystem {
+class WslFilesystem with FilesystemLstatFallback implements Filesystem {
   WslFilesystem({String? distro, ProcessRunner? processRunner})
     : _distro = distro?.trim(),
       _processRunner = processRunner ?? Process.run;

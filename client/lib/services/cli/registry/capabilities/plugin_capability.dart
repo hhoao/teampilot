@@ -1,7 +1,7 @@
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
-import '../cli_tool_registry.dart';
+import '../agent_ports/agent_catalog.dart';
 
 export 'package:teampilot_agent_api/teampilot_agent_api.dart'
     show
@@ -19,6 +19,6 @@ export 'package:teampilot_agent_api/teampilot_agent_api.dart'
 
 PluginCapability? pluginCapabilityForTool(
   AgentIdentityRef tool, {
-  CliToolRegistry? registry,
+  AgentCapabilityCatalog? registry,
 }) =>
-    (registry ?? CliToolRegistry.builtIn()).capability<PluginCapability>(tool);
+    (registry ?? AgentCatalog.instance).capability<PluginCapability>(tool);

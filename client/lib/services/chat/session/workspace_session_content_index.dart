@@ -5,7 +5,7 @@ import 'package:teampilot_agents_bundle/register_all.g.dart';
 
 import '../../../models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../cli/registry/cli_tool_registry.dart';
+import '../../cli/registry/agent_ports/agent_catalog.dart';
 import '../../io/filesystem.dart';
 import '../conversation/history/ai_history_locator.dart';
 import '../conversation/history/session_history_context_builder.dart';
@@ -89,20 +89,20 @@ class WorkspaceSessionContentIndex {
     required Filesystem fs,
     required RuntimeLayout layout,
     required String appDataRoot,
-    CliToolRegistry? registry,
+    AgentCapabilityCatalog? registry,
     this.cachedHistoryMessages,
   }) : _fs = fs,
        _layout = layout,
        _appDataRoot = appDataRoot,
-       _registry = registry ?? CliToolRegistry.builtIn(),
+       _registry = registry ?? AgentCatalog.instance,
        _locator = AiHistoryLocator(
-         registry: registry ?? CliToolRegistry.builtIn(),
+         registry: registry ?? AgentCatalog.instance,
        );
 
   final Filesystem _fs;
   final RuntimeLayout _layout;
   final String _appDataRoot;
-  final CliToolRegistry _registry;
+  final AgentCapabilityCatalog _registry;
   final AiHistoryLocator _locator;
 
   /// Chat-history messages for a seat when the transcript [token] still

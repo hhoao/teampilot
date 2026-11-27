@@ -5,7 +5,6 @@ import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
-import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import '../support/session_idle_busy_harness.dart';

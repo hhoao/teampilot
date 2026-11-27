@@ -1,9 +1,11 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart' as kernel;
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_assembler.dart';
 import 'package:teampilot_agents_bundle/register_all.g.dart';
+import '../../../../support/test_agent_catalog.dart';
 
 void main() {
   const assembler = CliLaunchArgAssembler();
@@ -12,8 +14,10 @@ void main() {
     member: TeamMemberConfig(id: 'member', name: 'Member'),
   );
 
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
+
   test('rejects policies not declared by built-in security capabilities', () {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
     final unsupportedContext = CliLaunchContext(
       team: TeamProfile(id: 'team', name: 'Team'),
       member: TeamMemberConfig(id: 'member', name: 'Member'),
@@ -45,7 +49,7 @@ void main() {
   });
 
   test('rejects undeclared headless launch security policies', () {
-    final tool = CliToolRegistry.builtIn().tryGet(const AgentId('codex'))!;
+    final tool = AgentCatalog.instance.tryGet(const AgentId('codex'))!;
     const headlessContext = CliHeadlessLaunchContext(
       prompt: 'hello',
       model: '',
@@ -293,24 +297,24 @@ void main() {
   });
 }
 
-final class FakeCliTool implements CliToolDefinition {
+final class FakeCliTool implements kernel.AgentDefinition {
   FakeCliTool(this._capabilities, {this.includeLaunchSecurity = true});
 
   @override
-  Iterable<CliCapability> get capabilities => [
+  List<kernel.AgentCapability> get capabilities => [
     if (includeLaunchSecurity)
       const FullAccessOnlyCliLaunchSecurityCapability(),
     ..._capabilities,
   ];
 
-  final List<CliCapability> _capabilities;
+  final List<AgentCapability> _capabilities;
   final bool includeLaunchSecurity;
 
   @override
-  AgentIdentityRef get id => const AgentId('claude');
+  AgentId get id => const AgentId('claude');
 
   @override
-  bool get isLaunchSupported => true;
+  kernel.AgentManifest get manifest => testKernelManifest('claude');
 }
 
 final class FakeLaunchProvider implements CliLaunchArgProvider {
@@ -337,4 +341,4 @@ final class MultiLaunchProvider implements CliLaunchArgProvider {
   ) => contributions;
 }
 
-final class OtherCapability implements CliCapability {}
+final class OtherCapability implements AgentCapability {}

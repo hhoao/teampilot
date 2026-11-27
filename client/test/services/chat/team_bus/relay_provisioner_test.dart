@@ -2,14 +2,14 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/team_bus/remote/relay_provisioner.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   group('TeamBehaviorCapability per CLI', () {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
 
     test('long-blocking CLIs are true, cursor (doorbell) is false', () {
       bool blocking(AgentIdentityRef cli) => registry

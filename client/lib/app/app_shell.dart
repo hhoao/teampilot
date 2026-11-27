@@ -182,7 +182,7 @@ import '../services/floating_workspace/surfaces/html_preview_floating_surface.da
 import '../services/floating_workspace/surfaces/run_floating_surface.dart';
 import '../services/floating_workspace/surfaces/terminal_floating_surface.dart';
 import '../pages/home_workspace/workspace_chrome_commands.dart';
-import '../services/cli/registry/cli_tool_registry.dart';
+import '../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../services/host/host_shell_path_resolver.dart';
 import '../services/provider_usage/managed_provider_secret_store.dart';
 import '../services/provider_usage/managed_provider_usage_adapter.dart';
@@ -362,7 +362,7 @@ class AppShell {
     required this.uiZoomBaseline,
   });
 
-  final CliToolRegistry cliToolRegistry;
+  final AgentCapabilityCatalog cliToolRegistry;
   final HomeWorkspaceUiCache homeWorkspaceUiCache;
   final HomeTargetController homeTargetController;
   final WorkspaceDirectoryPicker directoryPicker;
@@ -997,8 +997,7 @@ Future<AppShell> buildAppShell({
       await homePlaneSwitch.persistSshHomePathCacheIfLive();
     };
 
-    wireCliBootstrap(
-      cliToolRegistry: cliToolRegistry,
+    final cliBootstrap = wireCliBootstrap(
       homeStorage: homeStorage,
       appProviderCubit: appProviderCubit,
       sessionPreferencesCubit: sessionPreferencesCubit,
@@ -1008,7 +1007,7 @@ Future<AppShell> buildAppShell({
 
     final runtimeOwner = ProductionAgentRuntimeOwner(
       storage: homeStorage,
-      registry: cliToolRegistry,
+      bootstrap: cliBootstrap,
     );
     packageAgentRuntimeOwner = runtimeOwner;
     await runtimeOwner.start();
@@ -1307,7 +1306,7 @@ Future<AppShell> buildAppShell({
       catalogRuntime.handler,
       resolveSession: catalogRuntime.resolveSession,
     );
-    final grokBootstrap = cliToolRegistry.bootstrap?.entry<GrokBootstrapEntry>(
+    final grokBootstrap = cliBootstrap.entry<GrokBootstrapEntry>(
       const AgentId('grok'),
     );
     if (grokBootstrap != null) {

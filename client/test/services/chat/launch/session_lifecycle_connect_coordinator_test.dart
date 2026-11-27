@@ -2,16 +2,11 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/launch/session_launch_host.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_session_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/workspace_base_info_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/chat/launch/connect/session_lifecycle_connect_coordinator.dart';
 import 'package:teampilot/services/chat/launch/connect/session_connect_job.dart';
 import 'package:teampilot/services/chat/launch/connect/session_shell_connector.dart';
@@ -22,9 +17,10 @@ import 'package:teampilot/services/ssh/mcp/session_ssh_mcp_transport.dart';
 import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_gateway.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import '../../../support/test_agent_catalog.dart';
 
 void main() {
-  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
 
   test(
     'ssh launch without binding does not leave Remote projects after overlay rematerialize',
@@ -32,7 +28,7 @@ void main() {
       final fs = InMemoryFilesystem();
       final storage = fakeHomeStorage(filesystem: fs);
       final capturing = _CapturingLifecycle();
-      final registry = CliToolRegistry()
+      final registry = TestAgentCatalog()
         ..register(_LifecycleTool(const AgentId('cursor'), capturing));
       const profile = SshProfile(
         id: 'home-server',
@@ -187,7 +183,7 @@ final class _CapturingLifecycle extends NoopCliSessionCapability {
   }
 }
 
-class _LifecycleTool implements CliToolDefinition {
+class _LifecycleTool implements TestCliTool {
   const _LifecycleTool(this.id, this._lifecycle);
 
   @override
@@ -198,7 +194,7 @@ class _LifecycleTool implements CliToolDefinition {
   bool get isLaunchSupported => true;
 
   @override
-  Iterable<CliCapability> get capabilities => [_lifecycle];
+  Iterable<AgentCapability> get capabilities => [_lifecycle];
 }
 
 class _Host implements SessionLaunchHost {
@@ -212,7 +208,7 @@ class _Host implements SessionLaunchHost {
   final SessionLifecycleService lifecycle;
 
   @override
-  final CliToolRegistry cliRegistry;
+  final AgentCapabilityCatalog cliRegistry;
 
   @override
   final TeammateBusMcpGateway teammateBusMcpGateway;

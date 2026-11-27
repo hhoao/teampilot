@@ -8,7 +8,7 @@ import '../../cubits/app_provider_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../pages/home_workspace/workspace/config/workspace_cli_effort_helpers.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../cli_launch_config/cli_launch_custom_fields.dart';
 
 /// Explicit Simple launch four-tuple chosen in [showSimpleCustomLaunchDialog].
@@ -199,7 +199,7 @@ class _SimpleCustomLaunchDialogState extends State<_SimpleCustomLaunchDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final dropdownDeco = TpSelectDecorations.themed(context);
     final catalogCli = _catalogCli;
     final providers = context

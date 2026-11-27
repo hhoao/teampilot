@@ -3,13 +3,12 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:teampilot_common/agent_id.dart';
 
 import '../../utils/logging/logger.dart';
 import '../../cubits/agent_attention_cubit.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../cli/registry/agent_ports/app_agent_registry.dart';
+import '../cli/registry/agent_ports/agent_catalog.dart';
 import 'runtime_event_journal.dart';
 import 'runtime_event_projection.dart';
 import 'seat_event_stream.dart';
@@ -29,9 +28,9 @@ final class AgentEventGateway {
     required this.resolveCli,
     Iterable<RuntimeEventProjection> projections = const [],
     Iterable<RuntimeEventHookResponderProjection> responders = const [],
-    AppAgentRegistry? registry,
+    AgentCatalog? registry,
     DateTime Function()? clock,
-  }) : registry = registry ?? AppAgentRegistry.instance,
+  }) : registry = registry ?? AgentCatalog.instance,
        _clock = clock ?? DateTime.now,
        _projections = List<RuntimeEventProjection>.unmodifiable(projections),
        _responders = List<RuntimeEventHookResponderProjection>.unmodifiable(
@@ -48,10 +47,10 @@ final class AgentEventGateway {
     ExitPlanModeHookGate? exitPlanModeHookGate,
     ExitPlanPermissionRequestGate? exitPlanPermissionRequestGate,
     GeneralPermissionRequestGate? generalPermissionGate,
-    AppAgentRegistry? registry,
+    AgentCatalog? registry,
     DateTime Function()? clock,
   }) {
-    final effectiveRegistry = registry ?? AppAgentRegistry.instance;
+    final effectiveRegistry = registry ?? AgentCatalog.instance;
     final questionProjection = askUserHookGate == null
         ? null
         : AskUserQuestionRuntimeEventProjection(
@@ -100,7 +99,7 @@ final class AgentEventGateway {
   final RuntimeEventJournal journal;
   final SeatEventStream stream;
   final AgentId? Function(String sessionId, String memberId) resolveCli;
-  final AppAgentRegistry registry;
+  final AgentCatalog registry;
   final DateTime Function() _clock;
   final List<RuntimeEventProjection> _projections;
   final List<RuntimeEventHookResponderProjection> _responders;

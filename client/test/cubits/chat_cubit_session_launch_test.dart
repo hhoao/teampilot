@@ -11,13 +11,12 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/expert_hub/builtin_member_templates.dart';
 import 'package:teampilot/services/expert_hub/expert_hub_catalog.dart';
 import 'package:teampilot/services/expert_hub/expert_member_materializer.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/storage/launch_profile_provisioner.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 
 import '../support/fake_terminal_session.dart';
 import '../support/fixed_resume_lifecycle_service.dart';
@@ -42,12 +41,10 @@ Future<void> _tearDownChatCubitWithSessionPersist(
 ) => tearDownChatCubitWithSessionPersist(cubit, postFrame);
 
 void main() {
-  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
   setUp(() {
     setUpTestAppStorage();
-    CliToolRegistry.builtIn().configure(
-      CliBootstrap(const {}, storage: testHomeStorage),
-    );
+    AgentCatalog.instance.configure(storage: testHomeStorage);
   });
 
   tearDown(() {

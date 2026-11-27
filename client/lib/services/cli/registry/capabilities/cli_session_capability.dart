@@ -3,7 +3,7 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../io/filesystem.dart';
-import '../cli_tool_registry.dart';
+import '../agent_ports/agent_catalog.dart';
 
 export 'package:teampilot_agent_api/teampilot_agent_api.dart'
     show
@@ -22,9 +22,9 @@ export 'package:teampilot_agent_api/teampilot_agent_api.dart'
 
 CliSessionCapability _sessionCapabilityFor(
   AgentIdentityRef tool, {
-  CliToolRegistry? registry,
+  AgentCapabilityCatalog? registry,
 }) {
-  return (registry ?? CliToolRegistry.builtIn())
+  return (registry ?? AgentCatalog.instance)
           .capability<CliSessionCapability>(tool) ??
       const DefaultCliConfigLayout();
 }
@@ -39,7 +39,7 @@ String sessionConfigDirForTool(
   required String sessionId,
   String? memberId,
   String? teamId,
-  CliToolRegistry? registry,
+  AgentCapabilityCatalog? registry,
 }) {
   final cap = _sessionCapabilityFor(tool, registry: registry);
   return cap.sessionConfigDir(
@@ -60,7 +60,7 @@ String? sessionIsolatedHomeRootForTool(
   required String sessionId,
   String? memberId,
   String? teamId,
-  CliToolRegistry? registry,
+  AgentCapabilityCatalog? registry,
 }) {
   final cap = _sessionCapabilityFor(tool, registry: registry);
   return cap.sessionIsolatedHomeRoot(
@@ -82,7 +82,7 @@ Future<String?> sessionMemberHomePreparedForResourceWrites({
   required String sessionId,
   String? memberId,
   String? teamId,
-  CliToolRegistry? registry,
+  AgentCapabilityCatalog? registry,
 }) async {
   final cap = _sessionCapabilityFor(tool, registry: registry);
   final root = cap.sessionIsolatedHomeRoot(
@@ -104,7 +104,7 @@ SessionHookMaterializationPaths hookMaterializationPathsForTool(
   required String memberToolDir,
   String? memberHome,
   TeamMemberConfig? member,
-  CliToolRegistry? registry,
+  AgentCapabilityCatalog? registry,
 }) {
   final cap = _sessionCapabilityFor(tool, registry: registry);
   return cap.hookMaterializationPaths(

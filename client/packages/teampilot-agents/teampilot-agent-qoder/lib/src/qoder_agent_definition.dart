@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'mcp.dart';
@@ -46,21 +45,4 @@ final class QoderAgentDefinition implements AgentDefinition {
     iconKey: 'qoder',
     usageColor: 0xFF6B4EFF,
   );
-
-  @override
-  AgentUiFactory get ui => const _QoderUiFactory();
-}
-
-final class _QoderUiFactory implements AgentUiFactory {
-  const _QoderUiFactory();
-
-  @override
-  Widget buildProviderFormSection(BuildContext context) =>
-      const SizedBox.shrink();
-
-  @override
-  Future<bool> showLoginDialog(
-    BuildContext context, {
-    required String executable,
-  }) async => false;
 }

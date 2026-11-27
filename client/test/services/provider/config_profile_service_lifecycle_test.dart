@@ -2,16 +2,12 @@ import 'dart:io';
 
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/built_in_cli_tools.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_session_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/host/host_execution_environment.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
-import 'package:teampilot/services/storage/runtime_context.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import '../../support/test_agent_catalog.dart';
 
 final class _RecordingLifecycle extends NoopCliSessionCapability {
   var ensurePersistedCalls = 0;
@@ -27,35 +23,19 @@ final class _RecordingLifecycle extends NoopCliSessionCapability {
   }
 }
 
-class _ToolWithLifecycleOverride implements CliToolDefinition {
-  const _ToolWithLifecycleOverride(this._inner, this._lifecycle);
-
-  final CliToolDefinition _inner;
-  final CliSessionCapability _lifecycle;
-
-  @override
-  AgentIdentityRef get id => _inner.id;
-
-  @override
-  bool get isLaunchSupported => _inner.isLaunchSupported;
-
-  @override
-  Iterable<CliCapability> get capabilities => [
-    for (final cap in _inner.capabilities)
-      if (cap is! CliSessionCapability) cap,
-    _lifecycle,
-  ];
-}
-
-CliToolRegistry _registryWithLifecycle(
+AgentCapabilityCatalog _registryWithLifecycle(
   AgentIdentityRef cli,
   CliSessionCapability lifecycle,
 ) {
-  final registry = CliToolRegistry();
+  final registry = TestAgentCatalog();
   registerBuiltInCliTools(registry);
-  final inner = registry.tryGet(cli);
-  expect(inner, isNotNull);
-  registry.register(_ToolWithLifecycleOverride(inner!, lifecycle));
+  final existing = registry.capabilitiesOf<AgentCapability>(cli).toList();
+  expect(existing, isNotEmpty);
+  registry.registerCapabilities(cli, [
+    for (final cap in existing)
+      if (cap is! CliSessionCapability) cap,
+    lifecycle,
+  ]);
   return registry;
 }
 

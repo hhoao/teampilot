@@ -10,12 +10,6 @@ import 'workspace_layout.dart';
 
 import 'lock_pool.dart';
 
-/// Tools with a `cli-defaults/{tool}/` tree (see [RuntimeLayout]).
-///
-/// The host installs the registered agent ids at startup (`AppAgentRegistry`);
-/// api itself cannot import the app registry, and a hard-coded list would drift.
-List<String> runtimeLayoutDefaultTools = const [];
-
 /// Canonical paths for CLI **runtime config** under TeamPilot app data.
 ///
 /// See [docs/workspace-storage-layout.md] for the full tree. [WorkspaceLayout]
@@ -136,18 +130,15 @@ class RuntimeLayout implements SessionRuntimePaths {
   List<String> transcriptSearchRoots({
     required String workspaceId,
     required String sessionId,
+    required Iterable<String> tools,
     String? profileId,
     String? memberId,
-    Iterable<String>? tools,
   }) {
     final trimmedIdentity = profileId?.trim() ?? '';
     final trimmedWorkspace = workspaceId.trim();
     final trimmedSession = sessionId.trim();
     final trimmedMember = memberId?.trim() ?? '';
-    final tt = (tools ?? runtimeLayoutDefaultTools)
-        .map((e) => e.trim())
-        .where((e) => e.isNotEmpty)
-        .toList();
+    final tt = tools.map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
     return [
       for (final tool in tt) appToolRoot(tool),
       if (trimmedIdentity.isNotEmpty)

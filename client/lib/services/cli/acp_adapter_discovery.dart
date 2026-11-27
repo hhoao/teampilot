@@ -1,16 +1,15 @@
 import 'package:teampilot/services/cli/remote_cli_locator.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_common/agent_id.dart';
 import '../../utils/logging/logger.dart';
 import 'acp_adapter_locator.dart';
 import 'registry/capabilities/acp_settings_capability.dart';
-import 'registry/cli_tool_registry.dart';
+import 'registry/agent_ports/agent_catalog.dart';
 
 class AcpAdapterDiscovery {
-  AcpAdapterDiscovery({required CliToolRegistry registry})
+  AcpAdapterDiscovery({required AgentCapabilityCatalog registry})
     : _registry = registry;
 
-  final CliToolRegistry _registry;
+  final AgentCapabilityCatalog _registry;
 
   Future<Map<AgentIdentityRef, String>> locateLocal({
     Map<String, String>? environment,

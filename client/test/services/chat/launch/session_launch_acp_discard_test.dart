@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:teampilot_common/agent_id.dart';
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,7 +17,7 @@ import 'package:teampilot/services/chat/launch/session_launch_service.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
 import 'package:teampilot/services/chat/session/chat_tab_info.dart';
 import 'package:teampilot/services/chat/session/chat_tab_store.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/ssh/ssh_member_session.dart';
 
 import '../../../support/in_memory_filesystem.dart';
@@ -198,7 +197,7 @@ class _Host implements SessionLaunchHost {
       ChatSessionShellFactory(executableResolver: () => '/usr/bin/claude');
 
   @override
-  CliToolRegistry get cliRegistry => CliToolRegistry.builtIn();
+  AgentCapabilityCatalog get cliRegistry => AgentCatalog.instance;
 
   @override
   void updateTabRunning(String tabId) => updatedTabRunning.add(tabId);

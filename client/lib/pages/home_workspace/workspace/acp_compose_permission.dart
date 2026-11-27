@@ -17,8 +17,7 @@ import '../../../services/chat/launch/session/launch_acp_policy.dart';
 import '../../../services/chat/launch/session/session_member_cli_locks.dart';
 import '../../../services/chat/launch/session/team_session_member_plan.dart';
 import '../../../services/chat/session/chat_tab.dart';
-import '../../../services/cli/registry/cli_tool_registry.dart';
-import '../../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../../widgets/compose/compose_chrome.dart';
 import 'claude_acp_launch_switch.dart';
 
@@ -131,7 +130,7 @@ ComposePermissionControl? buildLandingAcpComposePermissionControl({
   required bool requested,
   required List<SessionMemberBinding> stampedMembers,
   required LaunchSecurityPolicy current,
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   required AppLocalizations l10n,
   required ValueChanged<LaunchSecurityPolicy> onSelected,
   required String targetId,
@@ -188,7 +187,7 @@ ComposePermissionControl? landingAcpPermissionControl({
         )
       : const <SessionMemberBinding>[];
   final registry =
-      CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
+      AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
   return buildLandingAcpComposePermissionControl(
     isPersonal: isPersonal,
     launchCli: launchCli,
@@ -209,7 +208,7 @@ ComposePermissionControl? landingAcpPermissionControl({
 ComposePermissionControl? buildSessionAcpComposePermissionControl({
   required AppSession session,
   required String selectedMemberId,
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   required AppLocalizations l10n,
   required ValueChanged<LaunchSecurityPolicy> onSelected,
 }) {
@@ -241,7 +240,7 @@ ComposePermissionControl? sessionAcpPermissionControl({
   AcpChatRuntimeCubit? runtime,
 }) {
   final registry =
-      CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
+      AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
   return buildSessionAcpComposePermissionControl(
     session: session,
     selectedMemberId: selectedMemberId,

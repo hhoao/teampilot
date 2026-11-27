@@ -3,9 +3,7 @@ import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 
-import '../../../extension/extension_provisioner.dart';
 import '../../../io/filesystem.dart';
-import '../../../host/host_execution_environment.dart';
 import '../../../provider/provider_catalog_access.dart';
 
 export 'package:teampilot_agent_api/teampilot_agent_api.dart';

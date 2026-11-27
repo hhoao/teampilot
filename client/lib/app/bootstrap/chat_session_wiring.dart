@@ -21,8 +21,7 @@ import '../../services/chat/session/session_lifecycle_service.dart';
 import '../../services/chat/team_bus/mcp/teammate_bus_mcp_gateway.dart';
 import '../../services/chat/team_bus/remote/remote_bus_binding_resolver.dart';
 import '../../services/chat/team_bus/remote/remote_member_bus_setup.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
-import '../../services/cli/registry/agent_ports/app_agent_registry.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../services/install/install_job_registry.dart';
 import '../../services/remote/local_credential_exporter.dart';
 import '../../services/remote/remote_cli_readiness.dart';
@@ -46,7 +45,7 @@ ChatCubit wireChatSession({
   required SessionRepository Function() sessions,
   required SessionLifecycleService Function() lifecycle,
   required RuntimeContextRegistry runtimeContexts,
-  required CliToolRegistry cliToolRegistry,
+  required AgentCapabilityCatalog cliToolRegistry,
   ProductionAgentRuntimeOwner? packageRuntimeOwner,
   required SessionPreferencesCubit sessionPreferences,
   required LaunchProfileRepository Function() identities,
@@ -131,7 +130,7 @@ ChatCubit wireChatSession({
     // P3b (#1): connect remote (ssh) mixed-team members back to the in-process
     // bus over a reverse tunnel. Local members resolve to null (unchanged).
     remoteBusSetup: RemoteMemberBusSetup(
-      resolver: RemoteBusBindingResolver(registry: AppAgentRegistry.instance),
+      resolver: RemoteBusBindingResolver(registry: AgentCatalog.instance),
     ),
     sessionConnect: buildSessionConnectOrchestrator(
       lifecycle: sessionLifecycleService,

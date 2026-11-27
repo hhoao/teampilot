@@ -2,15 +2,13 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot/services/cli/registry/built_in_cli_tools.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import '../../../support/test_agent_catalog.dart';
 
 void main() {
   test('claude registers AcpCapability that spawns the adapter', () {
-    final registry = CliToolRegistry();
+    final registry = TestAgentCatalog();
     registerBuiltInCliTools(registry);
     final cap = registry.capability<AcpCapability>(const AgentId('claude'));
     expect(cap, isNotNull);
@@ -37,7 +35,7 @@ void main() {
 
     test('auth source is invoked at buildEnvironment, not at registration', () {
       var calls = 0;
-      final registry = CliToolRegistry();
+      final registry = TestAgentCatalog();
       registerBuiltInCliTools(
         registry,
         bootstrap: CliBootstrap({

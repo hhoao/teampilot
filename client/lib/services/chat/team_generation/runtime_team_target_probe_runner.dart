@@ -6,14 +6,14 @@ import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/workspace.dart';
 import '../../cli/cli_executable_discovery.dart';
-import '../../cli/registry/cli_tool_registry.dart';
+import '../../cli/registry/agent_ports/agent_catalog.dart';
 import '../../remote/remote_cli_readiness.dart';
 import 'models/team_target_probe.dart';
 
 /// Read-only CLI and target probe used by team generation validation.
 final class RuntimeTeamTargetProbeRunner implements TeamTargetProbeRunner {
   RuntimeTeamTargetProbeRunner({
-    required CliToolRegistry registry,
+    required AgentCapabilityCatalog registry,
     required Future<RuntimeTarget?> Function(String targetId) targetResolver,
     CliExecutableDiscovery? localDiscovery,
     RemoteCliReadinessService? remoteReadiness,
@@ -29,7 +29,7 @@ final class RuntimeTeamTargetProbeRunner implements TeamTargetProbeRunner {
            wslRunnerFactory ??
            ((target) => WslHostOneShotRunner(distro: target.wslDistro));
 
-  final CliToolRegistry _registry;
+  final AgentCapabilityCatalog _registry;
   final Future<RuntimeTarget?> Function(String targetId) _targetResolver;
   final CliExecutableDiscovery _localDiscovery;
   final RemoteCliReadinessService? _remoteReadiness;

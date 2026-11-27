@@ -4,12 +4,11 @@ import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot/services/cli/registry/built_in_cli_tools.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import '../../../support/posix_path.dart';
+import '../../../support/test_agent_catalog.dart';
 
 const _toolDir = '/tp/runtime/s1/dev/antigravity';
 
@@ -171,7 +170,7 @@ void main() {
   });
 
   test('registers sessionUsage on the Antigravity tool', () {
-    final registry = CliToolRegistry();
+    final registry = TestAgentCatalog();
     registerBuiltInCliTools(registry);
 
     expect(

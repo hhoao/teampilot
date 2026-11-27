@@ -13,8 +13,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/team_config/team_config_member_section.dart';
 import 'package:teampilot/repositories/cli_presets_repository.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/expert_hub/builtin_member_templates.dart';
 import 'package:teampilot/services/expert_hub/composite_expert_hub_source.dart';
 import 'package:teampilot/services/expert_hub/expert_hub_source.dart';
@@ -81,8 +80,8 @@ Future<void> _pumpMemberForm(
           BlocProvider.value(value: cliPresetsCubit),
           BlocProvider.value(value: providerCubit),
         ],
-        child: CliToolRegistryScope(
-          registry: CliToolRegistry.builtIn(),
+        child: AgentCatalogScope(
+          registry: AgentCatalog.instance,
           child: const Scaffold(
             body: SingleChildScrollView(
               child: TeamMemberConfigForm(

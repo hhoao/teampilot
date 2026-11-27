@@ -7,7 +7,7 @@ import 'package:path/path.dart' as p;
 import '../../../io/filesystem.dart';
 import '../../member_config/member_config_detail.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../cli_tool_registry.dart';
+import '../agent_ports/agent_catalog.dart';
 import 'plugin_capability.dart';
 
 /// Inputs for [MemberConfigInspectionCapability.inspect], resolved by
@@ -38,7 +38,7 @@ class MemberConfigContext {
 /// Reads a member's on-disk config for a single CLI. Default behaviour lives in
 /// [DefaultMemberConfigInspection]; CLIs whose layout differs register a subclass.
 abstract interface class MemberConfigInspectionCapability
-    implements CliCapability {
+    implements AgentCapability {
   Future<MemberConfigDetail> inspect(MemberConfigContext ctx);
 }
 
@@ -75,7 +75,7 @@ class DefaultMemberConfigInspection
     MemberConfigContext ctx,
     List<SectionWarning> warnings,
   ) async {
-    final skill = CliToolRegistry.builtIn().capability<SkillCapability>(
+    final skill = AgentCatalog.instance.capability<SkillCapability>(
       ctx.cli,
     );
     final skillsSubdir = skill?.skillsSubdir ?? 'skills';

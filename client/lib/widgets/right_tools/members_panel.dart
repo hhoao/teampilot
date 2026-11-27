@@ -12,8 +12,7 @@ import '../../models/member_presence.dart';
 import '../../models/workspace_topology.dart';
 import '../../services/cli/preset_resolver.dart';
 import '../../services/cli/registry/cli_display_name.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../theme/workspace_surface_layers.dart';
 import '../../utils/ui/app_keys.dart';
 import '../../utils/team/members_machine_groups.dart';
@@ -257,7 +256,7 @@ class _MembersPanelTile extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final styles = TpTextStyles.of(context);
     final l10n = context.l10n;
-    final registry = CliToolRegistryScope.maybeOf(context);
+    final registry = AgentCatalogScope.maybeOf(context);
     final selected = member.id == selectedMemberId;
     final presence = watchMemberPresence(
       context,
@@ -374,7 +373,7 @@ class _MachineSectionHeader extends StatelessWidget {
 enum _MemberMenuAction { viewDetail, switchTo, open, openConfigDir, launchAll }
 
 AgentIdentityRef _catalogCli(
-  CliToolRegistry? registry,
+  AgentCapabilityCatalog? registry,
   AgentIdentityRef memberCli,
 ) {
   if (registry != null &&
@@ -397,13 +396,13 @@ AppProviderConfig? _memberProvider(
 }
 
 String _cliDisplayLabel(
-  CliToolRegistry? registry,
+  AgentCapabilityCatalog? registry,
   AgentIdentityRef cli,
   AppLocalizations l10n,
 ) {
   final def = registry?.tryGet(cli);
   if (def != null) {
-    return cliDisplayName(def, l10n, registry: registry);
+    return cliDisplayName(def.id, l10n, registry: registry);
   }
   return cli.value;
 }

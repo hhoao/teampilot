@@ -4,7 +4,7 @@ import '../../cubits/session_usage_cubit.dart';
 import '../../models/cursor_usage_range.dart';
 import '../../repositories/launch_profile_repository.dart';
 import '../../repositories/session_repository.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../services/cursor_usage/cursor_usage_api_client.dart';
 import '../../services/cursor_usage/cursor_usage_event_source.dart';
 import '../../services/notification/notification_recorder.dart';
@@ -32,7 +32,7 @@ typedef SessionUsageWiring = ({
 /// returned `warmStartupCaches` keeps tracking the active plane.
 SessionUsageWiring wireSessionUsage({
   required HomeStorage storage,
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   required SessionRepository sessions,
   required LaunchProfileRepository teams,
 }) {

@@ -5,7 +5,7 @@ import '../storage/remote_file_store.dart';
 import 'filesystem.dart';
 import '../storage/storage_failure.dart';
 
-class SftpFilesystem implements Filesystem {
+class SftpFilesystem with FilesystemLstatFallback implements Filesystem {
   SftpFilesystem(this.store);
 
   final RemoteFileStore store;

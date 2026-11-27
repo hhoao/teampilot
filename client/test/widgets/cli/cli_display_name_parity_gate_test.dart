@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/l10n/l10n_extensions.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 /// There are two independent sources of a CLI's user-visible name:
 ///
 ///   * `appProviderToolLabel(id)` — localized, from `appProvider_<lang>.i18n.json`
 ///     (`toolClaude`, …). Used by provider/config/launch surfaces.
-///   * `AppAgentRegistry.metadata(id).displayName` — a hard-coded English string
+///   * `AgentCatalog.metadata(id).displayName` — a hard-coded English string
 ///     shipped by each agent package. `usageCliLabel` reads this, so the usage
 ///     page shows it verbatim (not localized).
 ///
@@ -22,7 +22,7 @@ import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.d
 /// "known" gap no longer diverges, so this table cannot rot.
 void main() {
   setUpAll(() {
-    AppAgentRegistry.instance.configureForTestWithNoopPorts();
+    AgentCatalog.instance.configureForTestWithNoopPorts();
   });
 
   /// id -> (enLabel == displayName, zhLabel == displayName).
@@ -37,8 +37,8 @@ void main() {
     final en = AppLocalizationsEn();
     final zh = AppLocalizationsZh();
 
-    for (final id in AppAgentRegistry.instance.builtInIds) {
-      final agent = AppAgentRegistry.instance.metadata(id.value)!.displayName;
+    for (final id in AgentCatalog.instance.builtInIds) {
+      final agent = AgentCatalog.instance.metadata(id)!.displayName;
       final enMatches = en.appProviderToolLabel(id) == agent;
       final zhMatches = zh.appProviderToolLabel(id) == agent;
 
@@ -65,7 +65,7 @@ void main() {
 
   test('known divergence table only lists real gaps', () {
     final builtIn = {
-      for (final id in AppAgentRegistry.instance.builtInIds) id.value,
+      for (final id in AgentCatalog.instance.builtInIds) id.value,
     };
     for (final id in known.keys) {
       expect(builtIn, contains(id), reason: '$id is not a built-in identity');

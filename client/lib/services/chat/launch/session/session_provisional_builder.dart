@@ -5,7 +5,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/simple_launch_identity.dart';
 import '../../../../models/workspace.dart';
 import '../../../../models/workspace_folder.dart';
-import '../../../cli/registry/cli_tool_registry.dart';
+import '../../../cli/registry/agent_ports/agent_catalog.dart';
 import '../../../storage/work_target_canonicalizer.dart';
 import 'launch_acp_policy.dart';
 
@@ -41,7 +41,7 @@ AppSession buildProvisionalSession({
               cli: cli?.agentId,
               expertKey: expertKey,
               officialProviderId:
-                  CliToolRegistry.builtIn().defaultOfficialProviderId,
+                  AgentCatalog.instance.defaultOfficialProviderId,
             ))
       : null;
 

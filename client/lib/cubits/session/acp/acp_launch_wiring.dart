@@ -9,7 +9,7 @@ import '../../../services/acp/acp_connection.dart';
 import '../../../services/acp/acp_frame_logger.dart';
 import '../../../services/acp/acp_proxy_forward_transport.dart';
 import '../../../services/acp/acp_session_runtime.dart';
-import '../../../services/cli/registry/cli_tool_registry.dart';
+import '../../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../../utils/logging/logger_utils.dart';
 import 'acp_transport_wiring.dart';
 
@@ -69,7 +69,7 @@ AcpLaunchPlan? capabilityToPlan(
 
 /// Resolves the launch plan for [tool] from [registry] (runtime resolver).
 AcpLaunchPlanResolver acpLaunchPlanResolver(
-  CliToolRegistry registry, {
+  AgentCapabilityCatalog registry, {
   String? Function(AgentIdentityRef tool)? discoveredAdapterPath,
 }) {
   return (tool) => capabilityToPlan(
@@ -100,7 +100,7 @@ AcpLaunchPlanResolver acpLaunchPlanResolver(
 /// - everything else (handshake timeout, malformed response, zero exit) →
 ///   rethrown as a normal error — a timeout must NOT burn another candidate.
 AcpConnectionSpawner productionAcpSpawner({
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   required AgentIdentityRef tool,
   required String workingDirectory,
   required AcpFrameLogger logger,

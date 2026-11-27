@@ -1,4 +1,3 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../chat/runtime/pty/terminal_activity_tracker.dart';

@@ -1,6 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../cli/registry/cli_tool_registry.dart';
+import '../cli/registry/agent_ports/agent_catalog.dart';
 import '../chat/team_bus/mcp/bus_bridge_locator.dart';
 import 'catalog_mcp_constants.dart';
 
@@ -13,7 +13,7 @@ import 'catalog_mcp_constants.dart';
 /// [isLocalNative] reports whether the home plane is a native local backend
 /// (the host loopback bridge exe is only reachable from a local native PTY).
 Map<String, Object?> resolveCatalogMcpTransportConfig({
-  required CliToolRegistry cliRegistry,
+  required AgentCapabilityCatalog cliRegistry,
   required Uri catalogEndpoint,
   required String sessionId,
   required String memberId,

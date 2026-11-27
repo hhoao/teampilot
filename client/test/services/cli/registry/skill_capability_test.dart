@@ -1,13 +1,13 @@
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agents_bundle/register_all.g.dart';
 
 void main() {
-  // CliToolRegistry.builtIn() exists and calls registerBuiltInCliTools internally.
-  CliToolRegistry buildRegistry() => CliToolRegistry.builtIn();
+  // AgentCatalog.instance exists and calls registerBuiltInCliTools internally.
+  AgentCapabilityCatalog buildRegistry() => AgentCatalog.instance;
 
   test('every launchable CLI exposes a SkillCapability', () {
     final registry = buildRegistry();
@@ -101,7 +101,7 @@ void main() {
 
   group('registry wiring', () {
     test('all launch CLIs expose SkillCapability', () {
-      final registry = CliToolRegistry.builtIn();
+      final registry = AgentCatalog.instance;
       for (final cli in [
         const AgentId('claude'),
         const AgentId('flashskyai'),
@@ -118,7 +118,7 @@ void main() {
     });
 
     test(r'only codex uses the $ prefix', () {
-      final registry = CliToolRegistry.builtIn();
+      final registry = AgentCatalog.instance;
       for (final cli in [
         const AgentId('claude'),
         const AgentId('flashskyai'),
@@ -137,7 +137,7 @@ void main() {
     });
 
     test('opencode tool wires the space-prefixed syntax', () {
-      final cap = CliToolRegistry.builtIn().capability<SkillCapability>(
+      final cap = AgentCatalog.instance.capability<SkillCapability>(
         const AgentId('opencode'),
       );
       expect(cap, isA<OpencodeSkillCapability>());

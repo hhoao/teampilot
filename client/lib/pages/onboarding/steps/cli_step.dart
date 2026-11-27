@@ -1,5 +1,4 @@
 import 'package:teampilot/services/cli/remote_cli_locator.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
@@ -14,11 +13,11 @@ import '../../../cubits/termux_cubit.dart';
 import '../../../l10n/l10n_extensions.dart';
 import '../../../models/install_job/install_job_key.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart' as kernel;
 import '../../../services/app/connection_mode_service.dart';
 import '../../../services/cli/cli_executable_discovery.dart';
 import '../../../services/cli/registry/cli_display_name.dart';
-import '../../../services/cli/registry/cli_tool_registry.dart';
-import '../../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../../services/install/install_job_enqueue.dart';
 import '../../../services/install/install_job_keys.dart';
 import '../../../services/install/install_job_registry.dart';
@@ -84,10 +83,10 @@ class _OnboardingCliStepState extends State<OnboardingCliStep> {
     super.dispose();
   }
 
-  CliToolRegistry get _registry =>
-      CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
+  AgentCapabilityCatalog get _registry =>
+      AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
 
-  List<CliToolDefinition> get _launchable => _registry.launchable.toList();
+  List<kernel.AgentDefinition> get _launchable => _registry.launchable.toList();
 
   TextEditingController _controllerFor(AgentIdentityRef cli) =>
       _controllers.putIfAbsent(cli, TextEditingController.new);
@@ -204,7 +203,7 @@ class _OnboardingCliStepState extends State<OnboardingCliStep> {
           : context.read<SshProfileCubit>().state.selectedProfile;
       final def = _registry.tryGet(cli);
       final cliLabel = def != null
-          ? cliDisplayName(def, context.l10n, registry: _registry)
+          ? cliDisplayName(def.id, context.l10n, registry: _registry)
           : cli.value;
       final scope = installJobScopeForProfile(sshProfile);
       final registry = context.read<InstallJobRegistry>();
@@ -328,7 +327,7 @@ class _OnboardingCliStepState extends State<OnboardingCliStep> {
                 for (var i = 0; i < launchable.length; i++) ...[
                   OnboardingCliRow(
                     definition: launchable[i],
-                    label: cliDisplayName(launchable[i], l10n),
+                    label: cliDisplayName(launchable[i].id, l10n),
                     controller: _controllerFor(launchable[i].id),
                     detectedPath: _detectedPaths[launchable[i].id],
                     supportsInstall: _supportsInstall(launchable[i].id),

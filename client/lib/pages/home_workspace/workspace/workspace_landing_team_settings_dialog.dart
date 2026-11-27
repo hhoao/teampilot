@@ -18,7 +18,7 @@ import '../../../models/workspace_topology.dart';
 import '../../../repositories/session_repository.dart';
 import '../../../services/cli/preset_resolver.dart';
 import '../../../services/cli/registry/cli_display_name.dart';
-import '../../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../../services/team_config/member_placement_save.dart';
 import '../../../services/team_config/team_settings_commit_service.dart';
 import '../../../services/workspace/workspace_pane_policy.dart';
@@ -469,7 +469,7 @@ class _TeamPane extends StatelessWidget {
     final catalogCli = catalogCliForTeam(context, team.cli);
     final showDelegateRow =
         catalogCli != null &&
-        (CliToolRegistryScope.of(
+        (AgentCatalogScope.of(
               context,
             ).capability<ProviderCapability>(catalogCli)?.supportsDelegate ??
             false);
@@ -527,7 +527,7 @@ class _TeamDefaultPresetSummary extends StatelessWidget {
     final l10n = context.l10n;
     final cs = Theme.of(context).colorScheme;
     final styles = TpTextStyles.of(context);
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final presets = context.watch<CliPresetsCubit>().state.presets;
     final catalogCli = team.cli;
     final activePreset = team.activePresetId != null
@@ -625,7 +625,7 @@ class _TeamDefaultPresetSummary extends StatelessWidget {
                   ? CliBrandIcon(
                       cli: displayCli,
                       definition: catalogDef,
-                      label: cliDisplayName(catalogDef, l10n),
+                      label: cliDisplayName(catalogDef.id, l10n),
                       size: 40,
                       borderRadius: 10,
                     )
@@ -760,7 +760,7 @@ class _MemberRow extends StatelessWidget {
     final l10n = context.l10n;
     final cs = Theme.of(context).colorScheme;
     final styles = TpTextStyles.of(context);
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final presets = context.watch<CliPresetsCubit>().state.presets;
     final providers = context
         .watch<AppProviderCubit>()

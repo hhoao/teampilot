@@ -1,4 +1,5 @@
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    hide AgentCapability;
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
@@ -8,6 +9,7 @@ import '../storage/home_storage.dart';
 final class AppAgentExecutionHostServices
     implements
         AgentExecutionEnvironmentServices,
+        AgentCapabilitySource,
         ClaudeExecutionHostServices,
         CodexExecutionHostServices,
         GeminiExecutionHostServices,
@@ -17,8 +19,10 @@ final class AppAgentExecutionHostServices
   AppAgentExecutionHostServices({
     required HomeStorage storage,
     CliBootstrap? bootstrap,
+    Map<AgentId, List<AgentCapability>> hostCapabilities = const {},
   }) : _storage = storage,
        _bootstrap = bootstrap,
+       _hostCapabilities = hostCapabilities,
        _providerCatalog = AppProviderRepository(
          basePath: storage.paths.basePath,
          fs: storage.fs,
@@ -27,6 +31,7 @@ final class AppAgentExecutionHostServices
 
   final HomeStorage _storage;
   final CliBootstrap? _bootstrap;
+  final Map<AgentId, List<AgentCapability>> _hostCapabilities;
   final AppProviderCatalog _providerCatalog;
 
   @override
@@ -38,6 +43,7 @@ final class AppAgentExecutionHostServices
   @override
   bool supports(Type port) =>
       port == AgentExecutionEnvironmentServices ||
+      port == AgentCapabilitySource ||
       port == ClaudeExecutionHostServices ||
       port == CodexExecutionHostServices ||
       port == GeminiExecutionHostServices ||
@@ -107,4 +113,8 @@ final class AppAgentExecutionHostServices
             providerId: providerId,
             sessionConfigDir: sessionConfigDir,
           );
+
+  @override
+  List<AgentCapability> capabilitiesFor(AgentId id) =>
+      _hostCapabilities[id] ?? const [];
 }

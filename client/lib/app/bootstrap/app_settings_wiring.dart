@@ -13,7 +13,7 @@ import '../../services/cli/acp_adapter_discovery.dart';
 import '../../services/cli/cli_executable_discovery.dart';
 import '../../services/cli/cli_local_discovery_bootstrap.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../services/cli/toolchain_executable_discovery.dart';
 import '../../services/storage/app_paths.dart';
 import '../../utils/logging/logger.dart';
@@ -28,7 +28,7 @@ typedef AppSettingsWiring = ({
   SessionPreferencesCubit sessionPreferencesCubit,
   String defaultWorkspaceDirectory,
   CliExecutableDiscovery cliExecutableDiscovery,
-  CliToolRegistry cliToolRegistry,
+  AgentCapabilityCatalog cliToolRegistry,
 });
 
 /// Builds the app-settings cubits and resolves the workspace directory.
@@ -44,7 +44,7 @@ Future<AppSettingsWiring> wireAppSettings({
   final documentsFuture =
       defaultWorkspaceDirectoryFuture ??
       DefaultWorkspaceDirectory.resolve(preferences: preferences);
-  final cliToolRegistry = CliToolRegistry.builtIn();
+  final cliToolRegistry = AgentCatalog.instance;
   final cliExecutableDiscovery = CliExecutableDiscovery(
     registry: cliToolRegistry,
   );

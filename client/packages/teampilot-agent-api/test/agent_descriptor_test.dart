@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
@@ -79,28 +78,10 @@ final class _FakeDefinition implements AgentDefinition {
 
   @override
   Iterable<AgentCapability> get capabilities => const [_FakeCapability()];
-
-  @override
-  AgentUiFactory get ui => const _FakeUiFactory();
 }
 
 final class _FakeCapability implements AgentCapability {
   const _FakeCapability();
-}
-
-final class _FakeUiFactory implements AgentUiFactory {
-  const _FakeUiFactory();
-
-  @override
-  Widget buildProviderFormSection(BuildContext context) =>
-      const SizedBox.shrink();
-
-  @override
-  Future<bool> showLoginDialog(
-    BuildContext context, {
-    required String executable,
-  }) async =>
-      false;
 }
 
 final class _FakeExecutableCapability implements CliExecutableCapability {
@@ -110,15 +91,16 @@ final class _FakeExecutableCapability implements CliExecutableCapability {
   String get defaultExecutableName => 'fake-bin';
 
   @override
-  CliExecutablePathRowSpec get executablePathRowSpec => const CliExecutablePathRowSpec(
-    titleKey: null,
-    subtitleKey: null,
-    fieldKey: 'fake',
-    browseKey: 'fakeBrowse',
-    resetKey: 'fakeReset',
-    debouncerTag: 'fake',
-    installKey: 'fakeInstall',
-  );
+  CliExecutablePathRowSpec get executablePathRowSpec =>
+      const CliExecutablePathRowSpec(
+        titleKey: null,
+        subtitleKey: null,
+        fieldKey: 'fake',
+        browseKey: 'fakeBrowse',
+        resetKey: 'fakeReset',
+        debouncerTag: 'fake',
+        installKey: 'fakeInstall',
+      );
 
   @override
   Future<CliInstallResult> install(CliInstallContext context) async =>
@@ -182,8 +164,7 @@ final class _Stub
     String path,
     int offset,
     int length,
-  ) async =>
-      null;
+  ) async => null;
 
   @override
   Map<String, Object?>? readJson(String path) => null;
@@ -197,8 +178,7 @@ final class _Stub
     List<String> arguments, {
     Map<String, String>? environment,
     String? workingDirectory,
-  }) =>
-      (exitCode: 0, stdout: '', stderr: '');
+  }) => (exitCode: 0, stdout: '', stderr: '');
 
   @override
   List<Map<String, Object?>> providers(AgentId id) => const [];

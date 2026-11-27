@@ -12,7 +12,7 @@ import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/pages/home_workspace/workspace/acp_compose_permission.dart';
 import 'package:teampilot/repositories/session_preferences_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/widgets/compose/compose_chrome.dart';
 
 void main() {
@@ -286,7 +286,7 @@ void main() {
 
   group('buildLandingAcpComposePermissionControl', () {
     final l10n = AppLocalizationsEn();
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
 
     test('non-null for Gemini personal desktop', () {
       expect(
@@ -333,7 +333,7 @@ void main() {
 
   group('buildSessionAcpComposePermissionControl', () {
     final l10n = AppLocalizationsEn();
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
 
     test('non-null for personal ACP Claude', () {
       final session = AppSession(

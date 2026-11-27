@@ -1,7 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 import '../../../../utils/logging/logger.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../cli/registry/agent_ports/app_agent_registry.dart';
+import '../../../cli/registry/agent_ports/agent_catalog.dart';
 import '../../../terminal/terminal_session.dart';
 
 typedef MemberPtyWriter = void Function(TerminalSession shell, String text);
@@ -10,7 +10,7 @@ typedef MemberPtyWriter = void Function(TerminalSession shell, String text);
 /// from [TerminalBehaviorCapability].
 final class MemberTurnInterruptService {
   MemberTurnInterruptService({
-    required AppAgentRegistry cliToolRegistry,
+    required AgentCatalog cliToolRegistry,
     required void Function(String sessionId, String memberId) abortMemberInject,
     Future<void> Function(Duration delay)? delay,
     MemberPtyWriter? writePty,
@@ -19,7 +19,7 @@ final class MemberTurnInterruptService {
        _delay = delay ?? Future<void>.delayed,
        _writePty = writePty ?? ((shell, text) => shell.input.writeToPty(text));
 
-  final AppAgentRegistry _cliToolRegistry;
+  final AgentCatalog _cliToolRegistry;
   final void Function(String sessionId, String memberId) _abortMemberInject;
   final Future<void> Function(Duration delay) _delay;
   final MemberPtyWriter _writePty;

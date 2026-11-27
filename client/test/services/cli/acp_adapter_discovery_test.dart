@@ -3,11 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/acp_adapter_discovery.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import '../../support/test_agent_catalog.dart';
 
 void main() {
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
+
   test('locateLocal returns only absolute Claude/Codex adapter hits', () async {
-    final discovery = AcpAdapterDiscovery(registry: CliToolRegistry.builtIn());
+    final discovery = AcpAdapterDiscovery(registry: AgentCatalog.instance);
     final located = await discovery.locateLocal(
       environment: const {'PATH': '/opt/bin', 'HOME': '/home/u'},
       fileExists: (p) => p == '/opt/bin/claude-agent-acp',
@@ -19,15 +22,15 @@ void main() {
   });
 
   test('locateLocal prefers a managed adapter installed path', () async {
-    final registry = CliToolRegistry()
-      ..register(const AntigravityCliTool());
-    registry.decorate(const AgentId('antigravity'), [
-      AntigravityAcpSettings(
-        installer: const _FakeAdapterInstaller(
-          installedPath: '/data/toolchain/antigravity-acp/agy_acp_server.par',
+    final registry = TestAgentCatalog()
+      ..registerCapabilities(const AgentId('antigravity'), [
+        ...const AntigravityCliTool().capabilities,
+        AntigravityAcpSettings(
+          installer: const _FakeAdapterInstaller(
+            installedPath: '/data/toolchain/antigravity-acp/agy_acp_server.par',
+          ),
         ),
-      ),
-    ]);
+      ]);
     final discovery = AcpAdapterDiscovery(registry: registry);
     final located = await discovery.locateLocal(
       environment: const {'PATH': '/opt/bin', 'HOME': '/home/u'},
@@ -42,7 +45,7 @@ void main() {
   });
 
   test('locateRemote maps only separate-adapter CLIs via the probe', () async {
-    final discovery = AcpAdapterDiscovery(registry: CliToolRegistry.builtIn());
+    final discovery = AcpAdapterDiscovery(registry: AgentCatalog.instance);
     final located = await discovery.locateRemote(
       run: (command) async {
         if (command.contains('claude-agent-acp')) {

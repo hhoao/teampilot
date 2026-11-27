@@ -1,11 +1,12 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart' as kernel;
 
 /// Collects, validates, orders, and flattens launch argument contributions.
 final class CliLaunchArgAssembler {
   const CliLaunchArgAssembler();
 
-  List<String> assemble(CliToolDefinition tool, CliLaunchContext context) {
+  List<String> assemble(kernel.AgentDefinition tool, CliLaunchContext context) {
     _validateLaunchSecurityPolicy(tool, context.launchSecurityPolicy);
     return _assemble(
       cli: tool.id,
@@ -22,7 +23,7 @@ final class CliLaunchArgAssembler {
   }
 
   List<String> assembleHeadless(
-    CliToolDefinition tool,
+    kernel.AgentDefinition tool,
     CliHeadlessLaunchContext context,
   ) {
     _validateLaunchSecurityPolicy(tool, context.securityPolicy);
@@ -41,7 +42,7 @@ final class CliLaunchArgAssembler {
   }
 
   void _validateLaunchSecurityPolicy(
-    CliToolDefinition tool,
+    kernel.AgentDefinition tool,
     LaunchSecurityPolicy policy,
   ) {
     final capabilities = tool.capabilities
@@ -69,9 +70,9 @@ final class CliLaunchArgAssembler {
 
   List<String> _assemble({
     required AgentIdentityRef cli,
-    required Iterable<CliCapability> capabilities,
-    required void Function(CliCapability) validate,
-    required Iterable<CliLaunchArgContribution> Function(CliCapability)
+    required Iterable<kernel.AgentCapability> capabilities,
+    required void Function(kernel.AgentCapability) validate,
+    required Iterable<CliLaunchArgContribution> Function(kernel.AgentCapability)
     contributions,
   }) {
     final collected = <_CollectedContribution>[];

@@ -1,4 +1,4 @@
-import '../../../services/cli/registry/agent_ports/app_agent_registry.dart';
+import '../../../services/cli/registry/agent_ports/agent_catalog.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -54,7 +54,7 @@ class _OnboardingProviderImportStepState
 
   List<AppProviderConfig> _allProviders(AppProviderCubit cubit) {
     return [
-      for (final cli in AppAgentRegistry.instance.builtInIds)
+      for (final cli in AgentCatalog.instance.builtInIds)
         ...cubit.state.providersFor(cli),
     ];
   }

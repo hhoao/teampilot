@@ -24,7 +24,7 @@ import '../../services/expert_hub/expert_hub_catalog.dart';
 import '../../services/expert_hub/local_expert_store.dart';
 import '../../services/storage/home_storage.dart';
 import '../../services/cli/registry/cli_display_name.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../widgets/app_provider/brand_dropdown_rows.dart';
 import '../../widgets/app_provider/provider_brand_icon.dart';
 import '../../widgets/cli/cli_brand_icon.dart';
@@ -136,13 +136,13 @@ class _HomeNewTeamDialogState extends State<HomeNewTeamDialog> {
   }
 
   AgentIdentityRef? _providerCatalogCli(AgentIdentityRef cli) {
-    final registry = CliToolRegistryScope.maybeOf(context);
+    final registry = AgentCatalogScope.maybeOf(context);
     if (registry == null) return null;
     return registry.capability<ProviderCapability>(cli) != null ? cli : null;
   }
 
   void _ensureNativeTeamCli() {
-    final registry = CliToolRegistryScope.maybeOf(context);
+    final registry = AgentCatalogScope.maybeOf(context);
     if (registry == null) return;
     if (registry.supportsNativeTeam(_cli)) return;
     final fallback = registry.nativeTeamLaunchable.firstOrNull?.id;
@@ -239,7 +239,7 @@ class _HomeNewTeamDialogState extends State<HomeNewTeamDialog> {
       AiFeatureId.teamGenerate,
     );
     final appProviders = context.read<AppProviderCubit>().state;
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final presets = context.read<CliPresetsCubit>().state.presets;
     if (!aiFeatureIsConfigured(
       stored: stored,
@@ -646,7 +646,7 @@ class _NativeTeamOptionsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final nativeTeamClis = registry.nativeTeamLaunchable.toList()
       ..sort((a, b) => a.id.value.compareTo(b.id.value));
     final catalogCli = registry.capability<ProviderCapability>(cli) != null
@@ -678,7 +678,7 @@ class _NativeTeamOptionsCard extends StatelessWidget {
               value: cli,
               entries: [
                 for (final def in nativeTeamClis)
-                  (def.id, cliDisplayName(def, l10n)),
+                  (def.id, cliDisplayName(def.id, l10n)),
               ],
               itemBuilder: cliDropdownItemBuilder(
                 registry: registry,

@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
@@ -11,7 +11,7 @@ import 'package:toml/toml.dart';
 import '../../../support/in_memory_filesystem.dart';
 
 void main() {
-  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
   group('MCP', () {
     test('merges server tables without clobbering unrelated config', () async {
       final fs = InMemoryFilesystem();

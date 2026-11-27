@@ -9,8 +9,7 @@ import '../../models/workspace_topology.dart';
 import '../../utils/workspace/workspace_path_utils.dart';
 import '../cli/preset_resolver.dart';
 import '../chat/launch/session/launch_acp_policy.dart';
-import '../cli/registry/capabilities/acp_settings_capability.dart';
-import '../cli/registry/cli_tool_registry.dart';
+import '../cli/registry/agent_ports/agent_catalog.dart';
 import '../storage/work_target_canonicalizer.dart';
 
 /// One required remote binary (a CLI, or a separate ACP adapter) for an SSH
@@ -33,7 +32,7 @@ class RemoteCliRequirement {
 
 /// True when [cli]'s ACP mode needs a separate adapter binary.
 bool cliUsesSeparateAcpAdapter(AgentIdentityRef cli) {
-  final settings = CliToolRegistry.builtIn().capability<AcpSettingsCapability>(
+  final settings = AgentCatalog.instance.capability<AcpSettingsCapability>(
     cli,
   );
   return settings?.usesSeparateAdapter == true;

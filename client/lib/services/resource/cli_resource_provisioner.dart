@@ -1,12 +1,9 @@
 import '../cli/registry/capabilities/hook_event_capability.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert';
 
 import 'package:teampilot_common/teampilot_common.dart';
-import '../cli/registry/cli_tool_registry.dart';
+import '../cli/registry/agent_ports/agent_catalog.dart';
 import '../cli/registry/config_profile/config_profile_context.dart';
-import '../host/host_execution_environment.dart';
 import '../io/filesystem.dart';
 import 'assemblers/mcp_assembler.dart';
 import 'assemblers/prompt_assembler.dart';
@@ -154,12 +151,12 @@ class ResourceProvisionReport {
 final class CliResourceProvisioner {
   CliResourceProvisioner({
     required Filesystem fs,
-    required CliToolRegistry registry,
+    required AgentCapabilityCatalog registry,
   }) : _fs = fs,
        _registry = registry;
 
   final Filesystem _fs;
-  final CliToolRegistry _registry;
+  final AgentCapabilityCatalog _registry;
 
   Future<ResourceProvisionReport> provision(
     CliResourceProvisionContext context,

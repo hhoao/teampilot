@@ -80,7 +80,7 @@ void main() {
 }
 
 final class _NamedContributor
-    implements CliCapability, TerminalObservationContributor {
+    implements AgentCapability, TerminalObservationContributor {
   _NamedContributor(this.name, this.order);
 
   final String name;
@@ -112,4 +112,4 @@ final class _NamedOutputObserver implements TerminalOutputObserver {
   }
 }
 
-final class _PlainCapability implements CliCapability {}
+final class _PlainCapability implements AgentCapability {}

@@ -1,9 +1,8 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../repositories/app_provider_repository.dart';
-import '../cli/registry/cli_tool_registry.dart';
+import '../cli/registry/agent_ports/agent_catalog.dart';
 import '../storage/home_storage.dart';
-import 'remote_credential_materializer.dart';
 
 /// Exports home (control-plane) provider catalog + credential files for
 /// opt-in push to a remote work machine.
@@ -52,7 +51,7 @@ class LocalCredentialExporter {
     AgentIdentityRef cli,
     AppProviderConfig provider,
   ) async {
-    final cap = CliToolRegistry.builtIn().capability<ProviderCapability>(cli);
+    final cap = AgentCatalog.instance.capability<ProviderCapability>(cli);
     if (cap == null) return null;
     return cap.exportCredential(
       fs: _storage.fs,

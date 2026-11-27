@@ -7,15 +7,11 @@ import 'dart:io';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/acp/acp_process_transport.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/provider/credential_binding.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 import '../support/post_frame_test_harness.dart';
 
@@ -45,8 +41,9 @@ void main() {
         basePath: root,
         resolveHomeDirectory: () => home,
       );
-      CliToolRegistry.builtIn().configure(
-        CliBootstrap({
+      AgentCatalog.instance.configure(
+        storage: testHomeStorage,
+        bootstrap: CliBootstrap({
           const AgentId('claude').value: ClaudeBootstrapEntry(
             credentialsService: credentials,
             acpAuthSource: () => claudeAcpAuthForProvider(
@@ -140,7 +137,7 @@ void main() {
         contains('"accessToken":"oauth-access-token"'),
       );
 
-      final cap = CliToolRegistry.builtIn().capability<AcpCapability>(
+      final cap = AgentCatalog.instance.capability<AcpCapability>(
         const AgentId('claude'),
       )!;
       expect(cap, isA<ClaudeAcpCapability>());

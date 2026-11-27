@@ -2,10 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/widgets/app_provider/provider_credential_action_bar.dart';
 import 'package:teampilot/widgets/app_provider/provider_credential_messages.dart';
-import 'package:teampilot_common/agent_id.dart';
 
 /// The credential message functions key off [AgentId.value] strings rather
 /// than an exhaustive [AgentIdentityRef] switch, so the compiler can no longer prove
@@ -17,7 +16,7 @@ void main() {
   final l10n = AppLocalizationsEn();
   // The generated identity list is the authority (Spec 10.27). Using it here
   // means a newly generated agent without message cases fails this gate.
-  final identities = AppAgentRegistry.instance.builtInIds;
+  final identities = AgentCatalog.instance.builtInIds;
 
   test('every registered identity resolves a success message', () {
     for (final id in identities) {

@@ -23,7 +23,7 @@ import 'package:teampilot/services/chat/conversation/compose/compose_draft.dart'
 import 'package:teampilot/services/chat/conversation/compose/compose_draft_cache.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_draft_store.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 import '../support/post_frame_test_harness.dart';
 import '../support/in_memory_filesystem.dart';
@@ -119,7 +119,7 @@ class _FakeTerminalSession extends TerminalSession {
 }
 
 void main() {
-  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
   setUp(setUpTestAppStorage);
   setUp(() => composeDraftCache.clear());
   tearDown(tearDownTestAppStorage);

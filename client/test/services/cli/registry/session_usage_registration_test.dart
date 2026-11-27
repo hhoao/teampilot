@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   test('local transcript CLIs register usage extraction', () {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
 
     expect(
       registry.capability<SessionUsageCapability>(const AgentId('claude')),
@@ -30,7 +30,7 @@ void main() {
   });
 
   test('clis without transcript extraction stay null', () {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
 
     // Cursor uses the dashboard import path instead of a session parser.
     expect(

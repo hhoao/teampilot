@@ -1,13 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/built_in_cli_tools.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/capabilities/plugin_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot_common/agent_id.dart';
+import '../../../support/test_agent_catalog.dart';
 
 void main() {
   test('grok registers every required capability', () {
-    final registry = CliToolRegistry();
+    final registry = TestAgentCatalog();
     registerBuiltInCliTools(registry);
     final def = registry.tryGet(const AgentId('grok'));
     expect(def, isNotNull);
@@ -55,7 +54,7 @@ void main() {
   });
 
   test('grok provider presets expose the official xAI row', () {
-    final registry = CliToolRegistry();
+    final registry = TestAgentCatalog();
     registerBuiltInCliTools(registry);
     final provider =
         registry.capability<ProviderCapability>(const AgentId('grok'))!
@@ -69,7 +68,7 @@ void main() {
   });
 
   test('grok plugin supports the expected components', () {
-    final registry = CliToolRegistry();
+    final registry = TestAgentCatalog();
     registerBuiltInCliTools(registry);
     final plugin = registry.capability<PluginCapability>(
       const AgentId('grok'),

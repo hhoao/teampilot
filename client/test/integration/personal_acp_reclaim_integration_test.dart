@@ -3,7 +3,6 @@ library;
 
 import 'dart:async';
 
-import 'package:teampilot_common/agent_id.dart';
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/session/acp/acp_chat_runtime_cubit.dart';
@@ -28,7 +27,7 @@ import 'package:teampilot/services/chat/session/chat_tab_store.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart'
     show SessionLifecycleService;
 import 'package:teampilot/services/chat/session/session_open_request.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 import '../support/in_memory_filesystem.dart';
 import '../support/stub_tab_member_materializer.dart';
@@ -180,7 +179,7 @@ class _Host implements SessionLaunchHost {
       ChatSessionShellFactory(executableResolver: () => '/usr/bin/claude');
 
   @override
-  CliToolRegistry get cliRegistry => CliToolRegistry.builtIn();
+  AgentCapabilityCatalog get cliRegistry => AgentCatalog.instance;
 
   @override
   ChatDataSnapshot stateSnapshot() => const ChatDataSnapshot(

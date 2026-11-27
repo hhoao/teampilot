@@ -13,7 +13,7 @@ import '../../models/install_job/install_job_scope.dart';
 import '../../models/install_job/install_job_spec.dart';
 import '../../services/acp/acp_proxy_install.dart';
 import '../../services/acp/acp_proxy_route.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../services/install/install_job_registry.dart';
 import '../../services/remote/remote_profile_context.dart';
 import '../../services/ssh/ssh_client_factory.dart';
@@ -132,7 +132,7 @@ class _AcpProxyMachineCardState extends State<AcpProxyMachineCard> {
     final factory = context.read<SshClientFactory>();
     final jobs = context.read<InstallJobRegistry>();
     final installer = AcpProxyRemoteInstaller(
-      cliIds: acpProxyCliIds(CliToolRegistry.builtIn()),
+      cliIds: acpProxyCliIds(AgentCatalog.instance),
     );
     final l10n = context.l10n;
     return jobs.enqueue(

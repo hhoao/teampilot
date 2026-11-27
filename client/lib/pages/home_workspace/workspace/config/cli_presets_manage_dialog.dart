@@ -8,7 +8,7 @@ import '../../../../cubits/cli_presets_cubit.dart';
 import '../../../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../services/cli/registry/cli_display_name.dart';
-import '../../../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../../../services/cli/registry/agent_ports/agent_catalog.dart';
 import 'cli_preset_edit_dialog.dart';
 import 'cli_preset_provider_navigation.dart';
 
@@ -120,9 +120,9 @@ class _PresetRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final def = registry.tryGet(preset.cli);
-    final cliName = def != null ? cliDisplayName(def, l10n) : preset.cli.value;
+    final cliName = def != null ? cliDisplayName(def.id, l10n) : preset.cli.value;
     final cs = Theme.of(context).colorScheme;
     final styles = TpTextStyles.of(context);
     final subtitle = _subtitle(preset);

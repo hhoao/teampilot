@@ -1,12 +1,10 @@
 import 'package:teampilot/models/agent_identity.dart';
 
 import '../../../../models/app_session.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/session_member_binding.dart';
 import '../../../../models/workspace.dart';
 import '../../../../utils/workspace/landing_draft_resolver.dart';
-import '../../../cli/registry/capabilities/cli_session_capability.dart';
-import '../../../cli/registry/cli_tool_registry.dart';
+import '../../../cli/registry/agent_ports/agent_catalog.dart';
 import '../../../cli/preset_resolver.dart';
 import '../config_profile_service.dart';
 import '../../session/session_continue_overrides_apply.dart';
@@ -46,8 +44,8 @@ class SessionConnectOrchestrator {
     required this.homeContext,
     required this.manifestExecutor,
     required this.runtimePlanBuilder,
-    CliToolRegistry? registry,
-  }) : registry = registry ?? CliToolRegistry.builtIn();
+    AgentCapabilityCatalog? registry,
+  }) : registry = registry ?? AgentCatalog.instance;
 
   final SessionLifecycleService lifecycle;
   final WorkspaceProvisionCoordinator workspaceProvision;
@@ -55,7 +53,7 @@ class SessionConnectOrchestrator {
   final RuntimeContext Function() homeContext;
   final ManifestExecutor manifestExecutor;
   final SessionRuntimePlanBuilder runtimePlanBuilder;
-  final CliToolRegistry registry;
+  final AgentCapabilityCatalog registry;
 
   final _inFlight = <String, Future<SessionBootstrapResult>>{};
   final _done = <String, SessionBootstrapResult>{};
@@ -121,7 +119,7 @@ class SessionConnectOrchestrator {
     // provider resolution existed.
     final identity = enrichSimpleLaunchIdentityFromPreset(
       identity: session.simpleIdentity.withOfficialDefaultProvider(
-        CliToolRegistry.builtIn().defaultOfficialProviderId,
+        AgentCatalog.instance.defaultOfficialProviderId,
       ),
       presets: lifecycle.globalPresets,
     );

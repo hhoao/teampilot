@@ -11,7 +11,7 @@ import '../cli/preset_resolver.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart'
     hide RuntimeTarget;
 import '../cli/registry/capabilities/terminal_observation_contributor.dart';
-import '../cli/registry/agent_ports/app_agent_registry.dart';
+import '../cli/registry/agent_ports/agent_catalog.dart';
 import '../io/filesystem.dart';
 import '../event/agent_presence_event.dart';
 import '../chat/launch/connect/launch_command_builder.dart';
@@ -401,7 +401,7 @@ class TerminalSession {
               ));
     final terminalBehavior = launchCli == null
         ? null
-        : AppAgentRegistry.instance
+        : AgentCatalog.instance
               .executionCapability<TerminalBehaviorCapability>(launchCli);
     if (terminalBehavior != null) {
       _pathDropBehavior = terminalBehavior.pathDropBehavior;
@@ -627,9 +627,9 @@ class TerminalSession {
     }
   }
 
-  Iterable<CliCapability> _cliCapabilities(AgentIdentityRef? cli) {
+  Iterable<AgentCapability> _cliCapabilities(AgentIdentityRef? cli) {
     if (cli == null) return const [];
-    return AppAgentRegistry.instance.executionCapabilitiesOf(cli);
+    return AgentCatalog.instance.executionCapabilitiesOf(cli);
   }
 
   void _unbindObservation() {

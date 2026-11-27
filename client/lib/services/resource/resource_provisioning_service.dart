@@ -1,7 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
-import '../cli/registry/capabilities/plugin_capability.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../cli/registry/cli_tool_registry.dart';
+import '../cli/registry/agent_ports/agent_catalog.dart';
 import '../io/filesystem.dart';
 import '../storage/home_storage.dart';
 import 'resource_resolver.dart';
@@ -18,7 +17,7 @@ class ResourceProvisioningService {
   ResourceProvisioningService({
     required HomeStorage storage,
     required Filesystem fs,
-    required CliToolRegistry registry,
+    required AgentCapabilityCatalog registry,
     ResourceResolver? resolver,
     ResourceMaterializer? materializer,
   }) : _fs = fs,
@@ -27,7 +26,7 @@ class ResourceProvisioningService {
        _materializer = materializer ?? ResourceMaterializer(fs: fs);
 
   final Filesystem _fs;
-  final CliToolRegistry _registry;
+  final AgentCapabilityCatalog _registry;
   final ResourceResolver _resolver;
   final ResourceMaterializer _materializer;
 

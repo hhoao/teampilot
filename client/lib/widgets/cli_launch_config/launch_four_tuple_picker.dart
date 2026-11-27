@@ -13,8 +13,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../pages/home_workspace/workspace/config/cli_preset_edit_dialog.dart';
 import '../../pages/home_workspace/workspace/config/cli_presets_manage_dialog.dart';
 import '../../services/cli/preset_resolver.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../cli/cli_brand_icon.dart';
 import '../compose/compose_model_preset_chip.dart';
 import '../compose/simple_custom_launch_dialog.dart';
@@ -64,13 +63,13 @@ class LaunchFourTuplePicker extends StatefulWidget {
 
 class _LaunchFourTuplePickerState extends State<LaunchFourTuplePicker> {
   CascadeCatalogListenable? _catalog;
-  CliToolRegistry? _registry;
+  AgentCapabilityCatalog? _registry;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final registry =
-        CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
+        AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
     if (!identical(registry, _registry)) {
       _catalog?.dispose();
       _registry = registry;

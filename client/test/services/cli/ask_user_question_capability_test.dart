@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   test('claude family supports in-chat single-select pty', () {
-    final reg = CliToolRegistry.builtIn();
+    final reg = AgentCatalog.instance;
     final cap = reg.capability<ChatInteractionCapability>(
       const AgentId('claude'),
     )!;
@@ -20,7 +20,7 @@ void main() {
   });
 
   test('flashskyai supports in-chat single-select pty', () {
-    final reg = CliToolRegistry.builtIn();
+    final reg = AgentCatalog.instance;
     final cap = reg.capability<ChatInteractionCapability>(
       const AgentId('flashskyai'),
     )!;
@@ -35,7 +35,7 @@ void main() {
   });
 
   test('codex supports in-chat single-select pty', () {
-    final reg = CliToolRegistry.builtIn();
+    final reg = AgentCatalog.instance;
     final cap = reg.capability<ChatInteractionCapability>(
       const AgentId('codex'),
     )!;
@@ -50,7 +50,7 @@ void main() {
   });
 
   test('Claude family supports in-chat permission replies', () {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
     for (final cli in [
       const AgentId('claude'),
       const AgentId('flashskyai'),
@@ -73,7 +73,7 @@ void main() {
   });
 
   test('opencode supports pluginSdkReply + multi', () {
-    final reg = CliToolRegistry.builtIn();
+    final reg = AgentCatalog.instance;
     final cap = reg.capability<ChatInteractionCapability>(
       const AgentId('opencode'),
     )!;
@@ -88,7 +88,7 @@ void main() {
   });
 
   test('cursor has none / no in-chat', () {
-    final reg = CliToolRegistry.builtIn();
+    final reg = AgentCatalog.instance;
     final cap = reg.capability<ChatInteractionCapability>(
       const AgentId('cursor'),
     )!;

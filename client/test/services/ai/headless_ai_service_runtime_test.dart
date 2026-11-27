@@ -8,11 +8,11 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/ai_feature_setting.dart';
 import 'package:teampilot/services/ai_generation/headless_ai_service.dart';
 import 'package:teampilot/services/agent_runtime/production_agent_runtime.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
+import '../../support/test_agent_catalog.dart';
 
 void main() {
   late Directory root;
@@ -56,11 +56,13 @@ Future<void> main() async {
         paths: AppPaths(p.join(root.path, 'app-data')),
       ),
     );
-    final registry = CliToolRegistry()
+    final registry = TestAgentCatalog()
       ..register(_Tool(_FakeHeadlessCapability(script.path)));
     final owner = ProductionAgentRuntimeOwner(
       storage: storage,
-      registry: registry,
+      hostCapabilities: {
+        const AgentId('claude'): [_FakeHeadlessCapability(script.path)],
+      },
     );
     await owner.start();
     addTearDown(owner.close);
@@ -128,7 +130,7 @@ RuntimeContext _context(String root) => RuntimeContext(
   paths: AppPaths(root),
 );
 
-final class _Tool implements CliToolDefinition {
+final class _Tool implements TestCliTool {
   const _Tool(this.headless);
 
   final HeadlessCapability headless;
@@ -140,7 +142,7 @@ final class _Tool implements CliToolDefinition {
   bool get isLaunchSupported => true;
 
   @override
-  Iterable<CliCapability> get capabilities => [
+  Iterable<AgentCapability> get capabilities => [
     headless,
     const AcpAskFullAccessCliLaunchSecurityCapability(),
   ];

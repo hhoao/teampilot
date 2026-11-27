@@ -1,4 +1,3 @@
-import 'package:teampilot_common/agent_id.dart';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/workspace.dart';

@@ -1,6 +1,8 @@
 @Tags(['integration'])
 library;
 
+import '../support/test_agent_catalog.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -11,7 +13,6 @@ import 'package:teampilot/services/acp/acp_frame_logger.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
@@ -54,7 +55,7 @@ void main() {
       return;
     }
 
-    final registry = CliToolRegistry()..register(const AntigravityCliTool());
+    final registry = TestAgentCatalog()..register(const AntigravityCliTool());
     final logger = AcpFrameLogger(mirrorToLog: false);
     final runtime = AcpSessionRuntime(
       spawner: productionAcpSpawner(

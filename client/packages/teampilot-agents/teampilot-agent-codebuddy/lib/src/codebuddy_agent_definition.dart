@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'mcp.dart';
@@ -46,21 +45,4 @@ final class CodebuddyAgentDefinition implements AgentDefinition {
     iconKey: 'codebuddy',
     usageColor: 0xFF1E6FFF,
   );
-
-  @override
-  AgentUiFactory get ui => const _CodebuddyUiFactory();
-}
-
-final class _CodebuddyUiFactory implements AgentUiFactory {
-  const _CodebuddyUiFactory();
-
-  @override
-  Widget buildProviderFormSection(BuildContext context) =>
-      const SizedBox.shrink();
-
-  @override
-  Future<bool> showLoginDialog(
-    BuildContext context, {
-    required String executable,
-  }) async => false;
 }

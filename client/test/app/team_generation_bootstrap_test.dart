@@ -6,7 +6,7 @@ import 'package:teampilot/cubits/workbench/workbench_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/repositories/launch_profile_repository.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/chat/launch/connect/session_shell_connector.dart';
 import 'package:teampilot/services/remote/remote_cli_readiness.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
@@ -98,7 +98,7 @@ void main() {
         teamCubit: teamCubit,
         sessionRepo: sessionRepository,
         identityRepository: profileRepository,
-        cliToolRegistry: CliToolRegistry.builtIn(),
+        cliToolRegistry: AgentCatalog.instance,
         targetRegistry: _TargetRegistry(),
         remoteCliReadiness: _RemoteCliReadiness(),
         storage: testHomeStorage,

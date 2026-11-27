@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:shared_ui/shared_ui.dart';
 import '../../pages/team_config/team_config_helpers.dart';
 
@@ -31,7 +31,7 @@ class MemberAgentPresetField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final style = registry.memberAgentPresetStyle(cli);
     if (style == null) return const SizedBox.shrink();
 

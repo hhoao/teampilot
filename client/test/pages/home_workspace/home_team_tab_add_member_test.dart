@@ -15,8 +15,7 @@ import 'package:teampilot/pages/home_workspace/home_workspace_team_tab.dart';
 import 'package:teampilot/pages/team_config/team_config_section.dart';
 import 'package:teampilot/repositories/cli_presets_repository.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/expert_hub/builtin_member_templates.dart';
 import 'package:teampilot/services/expert_hub/composite_expert_hub_source.dart';
 import 'package:teampilot/services/expert_hub/expert_hub_catalog.dart';
@@ -150,8 +149,8 @@ void main() {
             BlocProvider.value(value: cliPresetsCubit),
             BlocProvider.value(value: providerCubit),
           ],
-          child: CliToolRegistryScope(
-            registry: CliToolRegistry.builtIn(),
+          child: AgentCatalogScope(
+            registry: AgentCatalog.instance,
             child: MaterialApp(
               localizationsDelegates: appLocalizationsDelegates,
               supportedLocales: appLocalizationsSupportedLocales,

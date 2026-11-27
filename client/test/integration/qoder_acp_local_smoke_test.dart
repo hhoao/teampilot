@@ -1,6 +1,8 @@
 @Tags(['integration'])
 library;
 
+import '../support/test_agent_catalog.dart';
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -10,7 +12,6 @@ import 'package:teampilot/services/acp/acp_frame_logger.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 /// End-to-end local smoke for the Qoder CLI over ACP.
@@ -48,7 +49,7 @@ void main() {
       File(p.join(auth, name)).copySync(p.join(temp.path, '.auth', name));
     }
 
-    final registry = CliToolRegistry()..register(QoderCliTool());
+    final registry = TestAgentCatalog()..register(QoderCliTool());
     final logger = AcpFrameLogger(mirrorToLog: false);
     final runtime = AcpSessionRuntime(
       spawner: productionAcpSpawner(

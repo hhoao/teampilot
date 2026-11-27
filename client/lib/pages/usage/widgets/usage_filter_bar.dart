@@ -2,7 +2,7 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_ui/shared_ui.dart';
 
-import '../../../services/cli/registry/agent_ports/app_agent_registry.dart';
+import '../../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../../cubits/session_usage_cubit.dart';
 import '../../../l10n/l10n_extensions.dart';
 import '../../../widgets/cli/cli_brand_icon.dart';
@@ -107,7 +107,7 @@ class _CliFilter extends StatelessWidget {
                   selected: state.cli == null,
                   onTap: () => cubit.setCli(null),
                 ),
-                for (final cli in AppAgentRegistry.instance.builtInIds)
+                for (final cli in AgentCatalog.instance.builtInIds)
                   Tooltip(
                     message: usageCliLabel(cli),
                     waitDuration: const Duration(milliseconds: 500),

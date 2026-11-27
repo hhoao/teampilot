@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
@@ -56,10 +55,10 @@ void main() {
       ),
     ]);
 
-    expect(
-      registry.capabilitiesOf<_FakeCapability>(const AgentId('fake')),
-      [first, second],
-    );
+    expect(registry.capabilitiesOf<_FakeCapability>(const AgentId('fake')), [
+      first,
+      second,
+    ]);
   });
 
   test('withCapability returns definitions in registration order', () {
@@ -69,28 +68,24 @@ void main() {
       _OtherDefinition(AgentId('third')),
     ]);
 
-    expect(
-      registry.withCapability<_FakeCapability>().map((d) => d.id.value),
-      ['first'],
-    );
-    expect(
-      registry.withCapability<_OtherCapability>().map((d) => d.id.value),
-      ['third'],
-    );
+    expect(registry.withCapability<_FakeCapability>().map((d) => d.id.value), [
+      'first',
+    ]);
+    expect(registry.withCapability<_OtherCapability>().map((d) => d.id.value), [
+      'third',
+    ]);
   });
 
   test('defaultId is constructor-only and must be registered', () {
-    final registry = AgentRegistry.fromDefinitions(
-      const [_FakeDefinition(AgentId('fake'))],
-      defaultId: const AgentId('fake'),
-    );
+    final registry = AgentRegistry.fromDefinitions(const [
+      _FakeDefinition(AgentId('fake')),
+    ], defaultId: const AgentId('fake'));
     expect(registry.defaultId, const AgentId('fake'));
 
     expect(
-      () => AgentRegistry.fromDefinitions(
-        const [_FakeDefinition(AgentId('fake'))],
-        defaultId: const AgentId('ghost'),
-      ),
+      () => AgentRegistry.fromDefinitions(const [
+        _FakeDefinition(AgentId('fake')),
+      ], defaultId: const AgentId('ghost')),
       throwsA(
         isA<StateError>().having(
           (e) => e.message,
@@ -110,10 +105,7 @@ void main() {
       () => registry.require(const AgentId('ghost')),
       throwsA(isA<UnknownAgentException>()),
     );
-    expect(
-      requireAgent(registry, const AgentId('fake')).id.value,
-      'fake',
-    );
+    expect(requireAgent(registry, const AgentId('fake')).id.value, 'fake');
   });
 
   test('construction materializes capabilities once', () {
@@ -136,10 +128,7 @@ void main() {
       _FakeDefinition(const AgentId('fake'), caps: [cap]),
     ]);
 
-    expect(
-      registry.providersOf<_FakeCapability>(const AgentId('fake')),
-      [cap],
-    );
+    expect(registry.providersOf<_FakeCapability>(const AgentId('fake')), [cap]);
   });
 }
 
@@ -174,9 +163,6 @@ final class _FakeDefinition implements AgentDefinition {
     usageCategory: 'cli',
     transport: {'pty'},
   );
-
-  @override
-  AgentUiFactory get ui => const _FakeUiFactory();
 }
 
 final class _OtherDefinition implements AgentDefinition {
@@ -199,9 +185,6 @@ final class _OtherDefinition implements AgentDefinition {
     usageCategory: 'cli',
     transport: {'acp'},
   );
-
-  @override
-  AgentUiFactory get ui => const _FakeUiFactory();
 }
 
 final class _CountingDefinition implements AgentDefinition {
@@ -228,22 +211,4 @@ final class _CountingDefinition implements AgentDefinition {
     usageCategory: 'cli',
     transport: {'pty'},
   );
-
-  @override
-  AgentUiFactory get ui => const _FakeUiFactory();
-}
-
-final class _FakeUiFactory implements AgentUiFactory {
-  const _FakeUiFactory();
-
-  @override
-  Widget buildProviderFormSection(BuildContext context) =>
-      const SizedBox.shrink();
-
-  @override
-  Future<bool> showLoginDialog(
-    BuildContext context, {
-    required String executable,
-  }) async =>
-      false;
 }

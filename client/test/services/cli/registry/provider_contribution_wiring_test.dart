@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import '../../../support/test_agent_catalog.dart';
 
 void main() {
   test('provider set preserves definition order before injected providers', () {
@@ -215,15 +215,15 @@ void main() {
   });
 }
 
-CliToolRegistry _registryWithCapabilities(List<CliCapability> capabilities) {
-  return CliToolRegistry()..register(_FakeCliTool(capabilities));
+AgentCapabilityCatalog _registryWithCapabilities(List<AgentCapability> capabilities) {
+  return TestAgentCatalog()..register(_FakeCliTool(capabilities));
 }
 
-final class _FakeCliTool implements CliToolDefinition {
+final class _FakeCliTool implements TestCliTool {
   const _FakeCliTool(this.capabilities);
 
   @override
-  final List<CliCapability> capabilities;
+  final List<AgentCapability> capabilities;
 
   @override
   AgentIdentityRef get id => const AgentId('claude');
@@ -233,7 +233,7 @@ final class _FakeCliTool implements CliToolDefinition {
 }
 
 final class _PromptProvider
-    implements CliCapability, PromptContributionProvider {
+    implements AgentCapability, PromptContributionProvider {
   const _PromptProvider(this.providerId);
 
   @override
@@ -245,7 +245,7 @@ final class _PromptProvider
   ) => const [];
 }
 
-final class _SkillProvider implements CliCapability, SkillContributionProvider {
+final class _SkillProvider implements AgentCapability, SkillContributionProvider {
   const _SkillProvider(this.providerId);
 
   @override
@@ -256,7 +256,7 @@ final class _SkillProvider implements CliCapability, SkillContributionProvider {
       const [];
 }
 
-final class _McpProvider implements CliCapability, McpContributionProvider {
+final class _McpProvider implements AgentCapability, McpContributionProvider {
   const _McpProvider(this.providerId);
 
   @override
@@ -267,7 +267,7 @@ final class _McpProvider implements CliCapability, McpContributionProvider {
       const [];
 }
 
-final class _HookProvider implements CliCapability, HookContributionProvider {
+final class _HookProvider implements AgentCapability, HookContributionProvider {
   const _HookProvider(this.providerId);
 
   @override

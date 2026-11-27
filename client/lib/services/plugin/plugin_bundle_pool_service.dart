@@ -2,8 +2,6 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 
 import '../../utils/logging/logger.dart';
-import '../cli/registry/capabilities/plugin_capability.dart';
-import '../io/filesystem.dart';
 import '../storage/app_paths.dart';
 
 /// Result of reconciling one session plugin pool.

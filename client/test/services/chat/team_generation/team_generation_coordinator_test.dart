@@ -10,7 +10,7 @@ import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_topology.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/expert_hub/local_expert_store.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery_coordinator.dart';
@@ -30,6 +30,7 @@ import 'package:teampilot/services/chat/team_generation/models/team_target_probe
 
 import '../../../support/in_memory_filesystem.dart';
 import '../../../support/post_frame_test_harness.dart';
+import '../../../support/test_agent_catalog.dart';
 
 class _RecordingSessionPort implements TeamGenerationSessionPort {
   _RecordingSessionPort({this.kickoffOutcomes}) : failBuilderTitle = false;
@@ -267,7 +268,7 @@ void main() {
         ),
       );
       final compatibility = TeamGenerationCompatibility(
-        registry: CliToolRegistry.builtIn(),
+        registry: AgentCatalog.instance,
       );
       final probeService = TeamTargetProbeService(runner: _EmptyProbeRunner());
       final handoff = TeamGenerationHandoffService(
@@ -327,7 +328,7 @@ void main() {
         jobStore: jobStore,
         settingsStore: settingsStore,
         sessionPort: port,
-        compatibility: TeamGenerationCompatibility(registry: CliToolRegistry()),
+        compatibility: TeamGenerationCompatibility(registry: TestAgentCatalog()),
         probeService: probeService,
         planValidator: GeneratedTeamPlanValidator(),
         handoffService: handoff,
@@ -533,7 +534,7 @@ void main() {
         settingsStore: settingsStore,
         sessionPort: port,
         compatibility: TeamGenerationCompatibility(
-          registry: CliToolRegistry.builtIn(),
+          registry: AgentCatalog.instance,
         ),
         probeService: TeamTargetProbeService(runner: _EmptyProbeRunner()),
         planValidator: GeneratedTeamPlanValidator(),

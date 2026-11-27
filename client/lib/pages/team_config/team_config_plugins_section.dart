@@ -7,7 +7,7 @@ import '../../cubits/plugin_cubit.dart';
 import '../../cubits/launch_profile_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../utils/github/github_source_url.dart';
 import '../../widgets/github_details_button.dart';
 import 'team_config_cards.dart';
@@ -45,7 +45,7 @@ class TeamPluginsSection extends StatelessWidget {
     final assignedCount = installed
         .where((p) => team.pluginIds.contains(p.id))
         .length;
-    final teamToolDef = CliToolRegistryScope.maybeOf(context)?.tryGet(team.cli);
+    final teamToolDef = AgentCatalogScope.maybeOf(context)?.tryGet(team.cli);
     final codexUnsupported = teamToolDef?.isLaunchSupported == false;
 
     return SingleChildScrollView(

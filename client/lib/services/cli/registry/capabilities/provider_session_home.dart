@@ -1,10 +1,8 @@
 export 'package:teampilot_agent_api/teampilot_agent_api.dart'
     show SessionHomeContext, SessionHomeContribution, SessionHomeMaterializer;
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 import '../config_profile/config_profile_context.dart';
-import './provider_session_home.dart';
 
 /// Converts a launch context into session-home inputs for [materializeSessionHome].
 SessionHomeContext sessionHomeContextFromLaunch(

@@ -10,7 +10,9 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 /// [Filesystem] that records mutations into [manifest] and reads through
 /// [readDelegate]. Destructive ops are staged only — [readDelegate] is never
 /// mutated (safe when it is the control-plane home catalog during off-home prep).
-class ManifestFilesystem implements Filesystem, OverlayFilesystem {
+class ManifestFilesystem
+    with FilesystemLstatFallback
+    implements Filesystem, OverlayFilesystem {
   ManifestFilesystem({
     required this.manifest,
     required this.readDelegate,

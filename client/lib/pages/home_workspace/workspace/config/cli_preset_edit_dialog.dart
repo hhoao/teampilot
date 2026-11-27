@@ -10,7 +10,7 @@ import '../../../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'cli_preset_provider_navigation.dart';
 import '../../../../services/cli/registry/cli_display_name.dart';
-import '../../../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../../../widgets/app_provider/brand_dropdown_rows.dart';
 import '../../../../widgets/app_provider/cli_effort_picker_field.dart';
 import '../../../../widgets/app_provider/provider_model_picker_field.dart';
@@ -108,7 +108,7 @@ class _CliPresetEditDialogState extends State<CliPresetEditDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final dropdownDeco = TpSelectDecorations.themed(context);
     final providers = context
         .watch<AppProviderCubit>()
@@ -178,13 +178,13 @@ class _CliPresetEditDialogState extends State<CliPresetEditDialog> {
                   },
                   itemLabel: (value) {
                     final def = registry.tryGet(AgentId(value));
-                    return def == null ? value : cliDisplayName(def, l10n);
+                    return def == null ? value : cliDisplayName(def.id, l10n);
                   },
                   itemBuilder: (context, value) => cliDropdownRow(
                     context,
                     cli: AgentId(value),
                     label: cliDisplayName(
-                      registry.tryGet(AgentId(value))!,
+                      registry.tryGet(AgentId(value))!.id,
                       l10n,
                     ),
                     registry: registry,

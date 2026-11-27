@@ -1,4 +1,3 @@
-import 'package:teampilot/services/cli/remote_cli_locator.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -6,8 +5,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'registry/cli_tool_registry.dart';
-import '../host/host_execution_environment.dart';
+import 'registry/agent_ports/agent_catalog.dart';
 import '../host/macos_npm_path_candidates.dart';
 import '../ssh/ssh_client_factory.dart';
 
@@ -20,7 +18,7 @@ class CliInstallerService {
     SshClientFactory? sshClientFactory,
     bool? isWindowsOverride,
     HostExecutionEnvironment? hostEnvironment,
-    CliToolRegistry? cliToolRegistry,
+    AgentCapabilityCatalog? cliToolRegistry,
     String? Function()? preferredNodePath,
   }) : _localRunner = localRunner ?? _runLocal,
        _sshRunner = sshRunner ?? _SshCommandRunner(sshClientFactory).run,
@@ -33,14 +31,14 @@ class CliInstallerService {
        _preferredNodePath = preferredNodePath;
 
   static final _defaultCliRegistry = () {
-    final r = CliToolRegistry.builtIn();
+    final r = AgentCatalog.instance;
     return r;
   }();
 
   final LocalCliInstallRunner _localRunner;
   final SshCliInstallRunner _sshRunner;
   final HostExecutionEnvironment _hostEnvironment;
-  final CliToolRegistry _cliToolRegistry;
+  final AgentCapabilityCatalog _cliToolRegistry;
   final String? Function()? _preferredNodePath;
   CliInstallProgressCallback? _onProgress;
   bool Function()? _isCancelled;

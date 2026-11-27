@@ -1,12 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot_common/agent_id.dart';
 
 void main() {
-  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
   const completer = HookSeatContextCompleter();
 
   test('bus idle hooks are stop + stopFailure with blockOnDecision', () {
@@ -38,7 +36,7 @@ void main() {
     const worker = TeamMemberConfig(id: 'implementer', name: 'Implementer');
     final entries = completer.busAwarenessHooks(
       member: worker,
-      hook: CliToolRegistry.builtIn().capability<HookCapability>(
+      hook: AgentCatalog.instance.capability<HookCapability>(
         const AgentId('claude'),
       ),
     );
@@ -59,7 +57,7 @@ void main() {
     expect(
       action.scriptContent,
       BusAwarenessPrompt.sessionStartScript(
-        payload: CliToolRegistry.builtIn()
+        payload: AgentCatalog.instance
             .capability<HookCapability>(const AgentId('claude'))!
             .sessionStartStdoutPayload(additionalContext: context),
       ),
@@ -71,7 +69,7 @@ void main() {
     expect(
       completer.busAwarenessHooks(
         member: worker,
-        hook: CliToolRegistry.builtIn().capability<HookCapability>(
+        hook: AgentCatalog.instance.capability<HookCapability>(
           const AgentId('opencode'),
         ),
       ),

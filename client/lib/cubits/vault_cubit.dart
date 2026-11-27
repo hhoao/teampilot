@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import '../services/cli/registry/agent_ports/app_agent_registry.dart';
+import '../services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -310,7 +310,7 @@ class VaultCubit extends Cubit<VaultState> {
     // profile + per-CLI file reads add avoidable latency.
     final results = await Future.wait<Object>([
       _sshProfiles.loadAll(),
-      for (final cli in AppAgentRegistry.instance.builtInIds)
+      for (final cli in AgentCatalog.instance.builtInIds)
         _appProviders.loadProviders(cli, reconcileCredentials: false),
     ]);
     final profiles = results.first as List<SshProfile>;

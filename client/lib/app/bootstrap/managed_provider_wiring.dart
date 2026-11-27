@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import '../../services/cli/registry/agent_ports/app_agent_registry.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:collection/collection.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -111,7 +111,7 @@ ManagedProviderWiring wireManagedProviders({
       },
       (entryId) async {
         final perCli = await Future.wait([
-          for (final cli in AppAgentRegistry.instance.builtInIds)
+          for (final cli in AgentCatalog.instance.builtInIds)
             AppProviderRepository(
               storage: storage,
             ).loadProviders(cli, reconcileCredentials: false),

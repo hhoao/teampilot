@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   test('built-in tools expose only the approved native command matrix', () {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
     List<String> names(AgentIdentityRef cli) => registry
         .capability<NativeCommandCapability>(cli)!
         .commands

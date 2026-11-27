@@ -1,12 +1,12 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 void main() {
   test('built-in registry registers effort on CLIs that support it', () {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
     final withEffort = {
       const AgentId('claude'),
       const AgentId('codex'),

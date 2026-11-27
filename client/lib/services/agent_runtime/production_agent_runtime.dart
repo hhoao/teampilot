@@ -1,9 +1,10 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart' as api;
 import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
 
 import '../../app/bootstrap/agent_runtime_composition.dart';
 import '../../utils/logging/logger.dart';
-import '../cli/registry/cli_tool_registry.dart';
+import '../cli/registry/agent_ports/app_host_capabilities.dart';
 import '../host/agent_execution_host_services.dart';
 import '../host/agent_runtime_host_adapters.dart';
 import '../storage/home_storage.dart';
@@ -14,17 +15,31 @@ final class ProductionAgentRuntimeOwner
     implements PackageAcpRuntimeOwner, PackageTuiRuntimeOwner {
   ProductionAgentRuntimeOwner({
     required HomeStorage storage,
-    required CliToolRegistry registry,
+    api.CliBootstrap? bootstrap,
+    Map<AgentId, List<api.AgentCapability>>? hostCapabilities,
     void Function(Object error, StackTrace stackTrace)? onError,
   }) : _storage = storage {
     final processStarter = LocalAgentProcessStarter(
       includeParentEnvironment: true,
     );
-    final capabilities = RegistryHostCapabilitySource(registry);
+    final capabilities =
+        hostCapabilities ??
+        Map<AgentId, List<api.AgentCapability>>.fromEntries(
+          buildAppHostCapabilities(
+            storage: storage,
+            bootstrap: bootstrap,
+          ).entries,
+        );
+    final capabilitySource = AppHostCapabilitySource(capabilities);
+    final executionServices = AppAgentExecutionHostServices(
+      storage: storage,
+      bootstrap: bootstrap,
+      hostCapabilities: capabilities,
+    );
     _controller = AgentRuntimeController(
       storage: storage,
       assembler: AgentRuntimeAssembler(
-        capabilities: capabilities,
+        capabilities: capabilitySource,
         connectorFactory:
             ({
               required registry,
@@ -63,10 +78,7 @@ final class ProductionAgentRuntimeOwner
               ),
             ),
         launchPlanResolverFactory: RevisionLaunchPlanResolver.new,
-        executionServices: AppAgentExecutionHostServices(
-          storage: storage,
-          bootstrap: registry.bootstrap,
-        ),
+        executionServices: executionServices,
         logger: const AppAgentRuntimeLogger(),
       ),
       onError:

@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import 'agent_identity.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../services/cli/registry/cli_tool_registry.dart';
+import '../services/cli/registry/agent_ports/agent_catalog.dart';
 
 const kDefaultMinimumGeneratedTeamMembers = 3;
 
@@ -585,7 +585,7 @@ CliPreset syntheticPoolPreset(GenerateModelPoolEntry entry) {
 TeamGenerationSettingsSnapshot resolveTeamGenerationSettingsSnapshot({
   required TeamGenerationSettings settings,
   required List<CliPreset> presets,
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   required int capturedAt,
 }) {
   final normalizedSettings = hydrateTeamGenerationSettings(

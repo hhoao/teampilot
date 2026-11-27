@@ -6,7 +6,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../pages/team_config/team_config_helpers.dart';
 import '../../services/cli/preset_resolver.dart';
 import '../../services/cli/registry/cli_display_name.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'cli_launch_config_dropdown.dart';
 import 'member_launch_config_kind.dart';
@@ -74,7 +74,7 @@ class MemberLaunchInheritSummary extends StatelessWidget {
 
   final TeamProfile team;
   final List<CliPreset> presets;
-  final CliToolRegistry registry;
+  final AgentCapabilityCatalog registry;
   final AppProviderState providerState;
 
   @override
@@ -111,7 +111,7 @@ class MemberLaunchInheritSummary extends StatelessWidget {
 
   static String _bundleSummary({
     required AppLocalizations l10n,
-    required CliToolRegistry registry,
+    required AgentCapabilityCatalog registry,
     required TeamLaunchBundle bundle,
     required AppProviderState providerState,
   }) {
@@ -130,7 +130,7 @@ class MemberLaunchInheritSummary extends StatelessWidget {
     }
 
     final def = registry.tryGet(bundle.cli);
-    final cliName = def != null ? cliDisplayName(def, l10n) : bundle.cli.value;
+    final cliName = def != null ? cliDisplayName(def.id, l10n) : bundle.cli.value;
     AppProviderConfig? provider;
     for (final p in providerState.providersFor(bundle.cli)) {
       if (p.id == bundle.provider.trim()) {
@@ -167,7 +167,7 @@ class MemberLaunchPresetField extends StatelessWidget {
   final List<String> items;
   final String currentToken;
   final List<CliPreset> eligiblePresets;
-  final CliToolRegistry registry;
+  final AgentCapabilityCatalog registry;
   final AppProviderState providerState;
   final ValueChanged<String> onChanged;
   final TpSelectDecoration? decoration;

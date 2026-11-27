@@ -1,11 +1,6 @@
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/ports.dart';
 
-void _installAgentLstatHook() {
-  agentLstatHook = (fs, path) async => (fs as Filesystem).lstat(path);
-}
-
-
 enum FsEntityKind { file, directory, symlink, notFound }
 
 class FsStat implements AgentFileStat, AgentSymlinkStat {
@@ -163,6 +158,19 @@ abstract interface class Filesystem implements AgentWritableFileSystem {
   Future<void> appendString(String path, String content);
 }
 
+/// Link-aware [Filesystem.lstat] for backends without a native no-follow stat.
+mixin FilesystemLstatFallback {
+  Future<String?> readSymlinkTarget(String linkPath);
+  Future<FsStat> stat(String path);
+
+  Future<AgentFileStat> lstat(String path) async {
+    if (await readSymlinkTarget(path) != null) {
+      return const FsStat(kind: FsEntityKind.symlink);
+    }
+    return stat(path);
+  }
+}
+
 /// Staging overlay that records mutations instead of writing them.
 ///
 /// [readDelegate] is the real disk (or home catalog). Callers that need to
@@ -200,5 +208,3 @@ extension FilesystemLstat on Filesystem {
     return stat(path);
   }
 }
-
-final _agentLstatHook = _installAgentLstatHook();

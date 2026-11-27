@@ -6,7 +6,7 @@ import 'package:teampilot_agent_headless/teampilot_agent_headless.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
 
-import '../cli/registry/cli_tool_registry.dart' as legacy;
+import '../cli/registry/agent_ports/agent_catalog.dart' as legacy;
 import '../storage/home_storage.dart';
 import '../storage/runtime_context.dart';
 import 'headless_launch_plan.dart';
@@ -28,7 +28,7 @@ final class HeadlessRuntimeExecution {
 
   final HomeStorage storage;
   final ProductionAgentRuntimeOwner? runtimeOwner;
-  final legacy.CliToolRegistry registry;
+  final legacy.AgentCapabilityCatalog registry;
   final api.HeadlessCapability capability;
   final api.HeadlessLaunchContext context;
   final api.HeadlessProvisionResult provision;

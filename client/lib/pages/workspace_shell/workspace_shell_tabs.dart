@@ -16,7 +16,7 @@ import '../../cubits/shortcut_cubit.dart';
 import '../../cubits/workbench/workbench_cubit.dart';
 import '../../cubits/workbench/workbench_tab.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../services/commands/command_ids.dart';
 import '../../services/commands/command_tooltip.dart';
 import '../../services/commands/key_chord.dart';
@@ -622,7 +622,7 @@ class _WorkbenchStripLeading extends StatelessWidget {
     if (cliTool == null) {
       return Icon(icon, size: context.tpIconSizes.md);
     }
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     return CliBrandIcon(
       cli: cliTool,
       definition: registry.tryGet(cliTool),

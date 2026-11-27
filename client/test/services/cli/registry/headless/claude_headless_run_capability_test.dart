@@ -5,6 +5,8 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_assembler.dart';
 
+import '../../../../support/test_agent_catalog.dart';
+
 HeadlessRunContext _ctx({
   String model = 'sonnet',
   String effort = '',
@@ -25,7 +27,7 @@ void main() {
   test('headless assembler passes prompt, model, json flag and config env', () {
     final ctx = _ctx(expectJson: true);
     final args = const CliLaunchArgAssembler().assembleHeadless(
-      ClaudeCliTool(headless: cap),
+      kernelDefinitionOf(ClaudeCliTool(headless: cap)),
       ctx,
     );
     expect(args, [
@@ -42,7 +44,7 @@ void main() {
 
   test('headless assembler omits json flag when expectJson is false', () {
     final args = const CliLaunchArgAssembler().assembleHeadless(
-      ClaudeCliTool(headless: cap),
+      kernelDefinitionOf(ClaudeCliTool(headless: cap)),
       _ctx(),
     );
     expect(args.contains('--output-format'), isFalse);
@@ -65,7 +67,7 @@ void main() {
   test('supportsStreaming and stream args', () {
     expect(cap.supportsStreaming, isTrue);
     final args = const CliLaunchArgAssembler().assembleHeadless(
-      ClaudeCliTool(headless: cap),
+      kernelDefinitionOf(ClaudeCliTool(headless: cap)),
       _ctx(),
     );
     // non-stream ctx: no stream flags
@@ -80,7 +82,7 @@ void main() {
 
   test('stream ctx adds --output-format stream-json --verbose', () {
     final args = const CliLaunchArgAssembler().assembleHeadless(
-      ClaudeCliTool(headless: cap),
+      kernelDefinitionOf(ClaudeCliTool(headless: cap)),
       const HeadlessLaunchContext(
         prompt: 'x',
         model: 'sonnet',
@@ -97,7 +99,7 @@ void main() {
 
   test('promptViaStdin omits the argv prompt (piped stdin is the prompt)', () {
     final args = const CliLaunchArgAssembler().assembleHeadless(
-      ClaudeCliTool(headless: cap),
+      kernelDefinitionOf(ClaudeCliTool(headless: cap)),
       const HeadlessLaunchContext(
         prompt: 'a very long prompt delivered via stdin',
         model: 'sonnet',

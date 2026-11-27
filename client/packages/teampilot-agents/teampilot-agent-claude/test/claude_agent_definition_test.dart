@@ -5,7 +5,7 @@ import 'package:teampilot_agent_claude/teampilot_agent_claude.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 void main() {
-  test('ClaudeAgentDefinition exposes id, metadata, capability and ui', () {
+  test('ClaudeAgentDefinition exposes id, metadata and capability', () {
     final definition = ClaudeAgentDefinition(
       AgentContext(
         ports: AgentPorts(
@@ -53,7 +53,6 @@ void main() {
       definition.capabilities.whereType<TerminalBehaviorCapability>(),
       hasLength(1),
     );
-    expect(definition.ui, isA<AgentUiFactory>());
   });
 }
 

@@ -2,9 +2,9 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/team_generation_settings.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_session_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/chat/team_generation/team_generation_compatibility.dart';
+import '../../../support/test_agent_catalog.dart';
 
 CliPreset preset(String id, AgentId cli) => CliPreset(
   id: id,
@@ -29,19 +29,19 @@ EffectiveGenerateModelPoolEntry poolEntry(String id, AgentIdentityRef cli) =>
     );
 
 /// Configurable fake definition so tests compose capabilities explicitly.
-class _FakeDefinition implements CliToolDefinition {
-  _FakeDefinition(this.id, {this.caps = const <CliCapability>[]});
+class _FakeDefinition implements TestCliTool {
+  _FakeDefinition(this.id, {this.caps = const <AgentCapability>[]});
 
   @override
   final AgentIdentityRef id;
 
-  final List<CliCapability> caps;
+  final List<AgentCapability> caps;
 
   @override
   bool get isLaunchSupported => true;
 
   @override
-  Iterable<CliCapability> get capabilities => caps;
+  Iterable<AgentCapability> get capabilities => caps;
 }
 
 class _SessionCap implements CliSessionCapability {
@@ -79,15 +79,15 @@ class _NativeCap implements TeamBehaviorCapability {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-CliToolRegistry registryWith({
+AgentCapabilityCatalog registryWith({
   bool session = true,
   bool skill = true,
   bool mcp = true,
   bool nativeTeam = false,
   bool launch = true,
 }) {
-  final registry = CliToolRegistry();
-  final caps = <CliCapability>[
+  final registry = TestAgentCatalog();
+  final caps = <AgentCapability>[
     if (session) const _SessionCap(),
     if (skill) _SkillCap(),
     if (mcp) _McpCap(),
@@ -97,7 +97,7 @@ CliToolRegistry registryWith({
   registry.register(
     _FakeDefinition(
       const AgentId('codex'),
-      caps: launch ? caps : const <CliCapability>[],
+      caps: launch ? caps : const <AgentCapability>[],
     ),
   );
   return registry;

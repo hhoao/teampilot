@@ -1,8 +1,5 @@
 import 'package:path/path.dart' as p;
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/registry/config_profile/config_profile_context.dart';
-import 'package:teampilot/services/extension/extension_provisioner.dart';
-import 'package:teampilot/services/host/host_execution_environment.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 
 /// Minimal [ConfigProfileDelegate] for cursor lifecycle unit tests.

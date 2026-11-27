@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'native_commands.dart';
@@ -62,21 +61,4 @@ final class CursorAgentDefinition implements AgentDefinition {
     iconKey: 'cursor',
     usageColor: 0xFF2F80ED,
   );
-
-  @override
-  AgentUiFactory get ui => const _CursorUiFactory();
-}
-
-final class _CursorUiFactory implements AgentUiFactory {
-  const _CursorUiFactory();
-
-  @override
-  Widget buildProviderFormSection(BuildContext context) =>
-      const SizedBox.shrink();
-
-  @override
-  Future<bool> showLoginDialog(
-    BuildContext context, {
-    required String executable,
-  }) async => false;
 }

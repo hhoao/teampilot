@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/team_generation_settings.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_gateway.dart';
 import 'package:teampilot/services/chat/team_generation/mcp/team_composer_mcp_constants.dart';
 import 'package:teampilot/services/chat/team_generation/mcp/team_composer_mcp_handler.dart';
@@ -53,7 +53,7 @@ void main() {
     final settings = resolveTeamGenerationSettingsSnapshot(
       settings: TeamGenerationSettings(teamMode: TeamMode.mixed),
       presets: const [],
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       capturedAt: 42,
     );
     await jobStore.create(

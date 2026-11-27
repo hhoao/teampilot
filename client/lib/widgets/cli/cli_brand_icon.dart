@@ -1,14 +1,14 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 
-import '../../services/cli/registry/agent_ports/app_agent_registry.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart' as kernel;
 import '../app_provider/provider_brand_icon.dart';
 import '../app_provider/provider_icon_registry.dart';
 
 /// Bundled provider icon id for a CLI, when not using the TeamPilot mark.
 String? cliBrandIconKey(AgentIdentityRef cli) =>
-    AppAgentRegistry.instance.metadata(cli.value)?.iconKey;
+    AgentCatalog.instance.metadata(cli)?.iconKey;
 
 /// Fallback Material icon per agent identity (`AgentId.value`), used when no
 /// bundled provider icon exists. Keyed by identity string so a new agent only
@@ -48,7 +48,7 @@ class CliBrandIcon extends StatelessWidget {
   });
 
   final AgentIdentityRef cli;
-  final CliToolDefinition? definition;
+  final kernel.AgentDefinition? definition;
   final String? label;
   final double size;
   final double borderRadius;

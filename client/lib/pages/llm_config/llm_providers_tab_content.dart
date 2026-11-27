@@ -10,7 +10,7 @@ import '../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/layout_preferences.dart';
 import '../../services/app/platform_utils.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../widgets/app_provider/app_provider_detail_panel.dart';
 import '../../widgets/app_provider/app_provider_form_sheet.dart';
 import '../../widgets/split_view/two_pane_split_view.dart';
@@ -119,7 +119,7 @@ class LlmProvidersTabContentState extends State<LlmProvidersTabContent> {
               onModelsBack: () => setState(() => _modelsProviderId = null),
               onShowModels: (selected) {
                 final canShowModels =
-                    CliToolRegistry.builtIn()
+                    AgentCatalog.instance
                         .capability<ProviderCapability>(selected.cli)
                         ?.hasModelPanel ==
                     true;
@@ -219,7 +219,7 @@ class _LlmProvidersRightPanel extends StatelessWidget {
         final showModels =
             modelsProviderId != null &&
             modelsProviderId == selected.id &&
-            CliToolRegistry.builtIn()
+            AgentCatalog.instance
                     .capability<ProviderCapability>(selected.cli)
                     ?.hasModelPanel ==
                 true;

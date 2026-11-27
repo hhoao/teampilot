@@ -1,4 +1,4 @@
-import '../../services/cli/registry/agent_ports/app_agent_registry.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_ui/shared_ui.dart';
 
@@ -371,7 +371,7 @@ class HookSupportMatrixDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final clis = AppAgentRegistry.instance.builtInIds;
+    final clis = AgentCatalog.instance.builtInIds;
     return TpDialog(
       maxWidth: 640,
       maxHeight: 560,

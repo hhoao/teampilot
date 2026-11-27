@@ -1,5 +1,4 @@
 import 'package:teampilot/services/cli/remote_cli_locator.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';

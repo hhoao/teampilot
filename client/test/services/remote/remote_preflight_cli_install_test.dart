@@ -1,7 +1,7 @@
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/remote/remote_preflight_cli_install.dart';
 import 'package:teampilot_common/agent_id.dart';
 
@@ -38,7 +38,7 @@ void main() {
     () async {
       final calls = <String>[];
       final install = buildRemotePreflightCliInstall(
-        registry: CliToolRegistry.builtIn(),
+        registry: AgentCatalog.instance,
         profile: profile,
         cli: const AgentId('claude'),
       );
@@ -91,7 +91,7 @@ void main() {
     'Node bootstrap failure includes remote stderr in the thrown message',
     () async {
       final install = buildRemotePreflightCliInstall(
-        registry: CliToolRegistry.builtIn(),
+        registry: AgentCatalog.instance,
         profile: profile,
         cli: const AgentId('claude'),
       );

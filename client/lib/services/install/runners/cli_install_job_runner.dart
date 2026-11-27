@@ -4,7 +4,6 @@ import '../../../models/install_job/install_job_context.dart';
 import '../../../models/install_job/install_job_key.dart';
 import '../../../models/install_job/install_job_scope.dart';
 import '../../../models/install_job/install_job_spec.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../cli/cli_installer_service.dart';
 

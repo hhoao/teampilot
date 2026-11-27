@@ -1,12 +1,8 @@
 import 'package:teampilot_common/agent_id.dart';
 
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../cli/registry/config_profile/config_profile_context.dart';
 import '../chat/launch/staging/manifest/work_plane_paths.dart';
 import '../provider/credential_binding.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../storage/home_storage.dart';
 import 'provider_catalog_access.dart';

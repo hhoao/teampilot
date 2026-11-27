@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'native_commands.dart';
@@ -49,21 +48,4 @@ final class GeminiAgentDefinition implements AgentDefinition {
     iconKey: 'gemini',
     usageColor: 0xFF4285F4,
   );
-
-  @override
-  AgentUiFactory get ui => const _GeminiUiFactory();
-}
-
-final class _GeminiUiFactory implements AgentUiFactory {
-  const _GeminiUiFactory();
-
-  @override
-  Widget buildProviderFormSection(BuildContext context) =>
-      const SizedBox.shrink();
-
-  @override
-  Future<bool> showLoginDialog(
-    BuildContext context, {
-    required String executable,
-  }) async => false;
 }

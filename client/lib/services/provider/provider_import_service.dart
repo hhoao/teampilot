@@ -2,7 +2,7 @@ import 'package:teampilot_common/agent_id.dart';
 import '../../repositories/app_provider_repository.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../cli/registry/cli_tool_registry.dart';
+import '../cli/registry/agent_ports/agent_catalog.dart';
 import '../storage/home_storage.dart';
 
 class ProviderImportResult {
@@ -33,18 +33,18 @@ class ProviderImportService {
     required HomeStorage storage,
     AppProviderRepository? repository,
     String? flashskyaiExecutablePath,
-    CliToolRegistry? cliRegistry,
+    AgentCapabilityCatalog? cliRegistry,
     ProviderCatalogLoadContext? catalogLoadContext,
   }) : _storage = storage,
        _repository = repository ?? AppProviderRepository(storage: storage),
        _flashskyaiExecutablePath = flashskyaiExecutablePath,
-       _cliRegistry = cliRegistry ?? CliToolRegistry.builtIn(),
+       _cliRegistry = cliRegistry ?? AgentCatalog.instance,
        _catalogLoadContextOverride = catalogLoadContext;
 
   final HomeStorage _storage;
   final AppProviderRepository _repository;
   final String? _flashskyaiExecutablePath;
-  final CliToolRegistry _cliRegistry;
+  final AgentCapabilityCatalog _cliRegistry;
   final ProviderCatalogLoadContext? _catalogLoadContextOverride;
 
   ProviderCatalogLoadContext get catalogLoadContext =>

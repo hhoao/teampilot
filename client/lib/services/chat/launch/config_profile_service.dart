@@ -4,22 +4,17 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:path/path.dart' as p;
 
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/extension_manifest.dart';
 import '../../../utils/logging/logger.dart';
 import '../../extension/extension_detector.dart';
-import '../../extension/extension_provisioner.dart';
-import '../../host/host_execution_environment.dart';
 import '../../host/script_file_hook_provisioner.dart';
-import '../../cli/registry/capabilities/plugin_capability.dart';
-import '../../cli/registry/cli_tool_registry.dart';
+import '../../cli/registry/agent_ports/agent_catalog.dart';
 import '../../plugin/marketplace_shared_store.dart';
 import '../../plugin/plugin_bundle_pool_service.dart';
 import '../../../repositories/workspace_project_config_repository.dart';
 import '../../io/filesystem.dart';
 import '../../mcp/mcp_registry_service.dart';
 import '../../resource/cli_resource_provisioner.dart';
-import '../../cli/registry/capabilities/workspace_base_info_capability.dart';
 import '../../catalog/providers/catalog_prompt_provider.dart';
 import '../../catalog/providers/managed_catalog_skill_provider.dart';
 import '../../resource/providers/catalog_skill_contribution_provider.dart';
@@ -42,7 +37,6 @@ import '../../hook/hook_library_resolver.dart';
 import '../../resource/providers/hook_library_contribution_provider.dart';
 import '../../cli/registry/config_profile/config_profile_context.dart';
 import '../../provider/config_profile_infrastructure.dart';
-import '../../cli/registry/capabilities/hook_event_capability.dart';
 import '../../cli/registry/capabilities/provider_session_home.dart';
 
 export '../../cli/registry/config_profile/config_profile_context.dart';
@@ -65,7 +59,7 @@ class TeamLaunchOutcome {
 
 /// Orchestrates config-profile layout, MCP/plugin merge, and per-CLI capabilities.
 class ConfigProfileService implements ConfigProfileDelegate {
-  static final _defaultCliRegistry = CliToolRegistry.builtIn();
+  static final _defaultCliRegistry = AgentCatalog.instance;
   static final _nativePluginLocks = <String, Future<void>>{};
 
   ConfigProfileService({
@@ -89,7 +83,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
     HostOneShotRunner? hostOneShotRunner,
     String? cliExecutable,
     String? Function()? preferredNodePath,
-    CliToolRegistry? cliRegistry,
+    AgentCapabilityCatalog? cliRegistry,
     Future<List<Skill>> Function()? loadInstalledSkills,
     Future<List<CliPreset>> Function() loadGlobalPresets =
         _defaultLoadGlobalPresets,
@@ -124,7 +118,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
   ConfigProfileService._fromInfrastructure({
     required ConfigProfileInfrastructure infra,
     ConfigProfilePaths? catalog,
-    CliToolRegistry? cliRegistry,
+    AgentCapabilityCatalog? cliRegistry,
     Future<List<Skill>> Function()? loadInstalledSkills,
     Future<List<CliPreset>> Function() loadGlobalPresets =
         _defaultLoadGlobalPresets,
@@ -150,7 +144,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
   /// User-configured or startup-discovered node path, resolved lazily so late
   /// toolchain discovery is picked up. Mirrors `CliInstallerService`.
   final String? Function()? _preferredNodePath;
-  final CliToolRegistry _cliRegistry;
+  final AgentCapabilityCatalog _cliRegistry;
   final Future<List<Skill>> Function()? _loadInstalledSkills;
   final Future<List<CliPreset>> Function() _loadGlobalPresets;
   final WorkspaceProjectConfigRepository? _projectConfigRepository;

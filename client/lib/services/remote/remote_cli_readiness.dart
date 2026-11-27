@@ -1,13 +1,11 @@
 import 'package:teampilot/services/cli/remote_cli_locator.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
 import '../../models/cli_binary_kind.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../utils/logging/logger.dart';
 import '../cli/acp_adapter_discovery.dart';
-import '../cli/registry/capabilities/acp_settings_capability.dart';
-import '../cli/registry/cli_tool_registry.dart';
+import '../cli/registry/agent_ports/agent_catalog.dart';
 import '../cli/remote_cli_installer.dart';
 import '../ssh/ssh_client_factory.dart';
 import '../ssh/ssh_connection_gate.dart';
@@ -111,7 +109,7 @@ class RemoteCliReadinessService {
        setAcpAdapterPathOverride =
            setAcpAdapterPathOverride ?? ((_, __, ___) async {});
 
-  final CliToolRegistry registry;
+  final AgentCapabilityCatalog registry;
   final SshClientFactory sshClientFactory;
   final SshProfile? Function(String profileId) profileById;
   final Future<String?> Function(String targetId, String cliValue)

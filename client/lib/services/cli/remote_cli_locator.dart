@@ -1,12 +1,10 @@
-import 'package:teampilot/services/cli/remote_cli_locator.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../utils/logging/logger.dart';
 import '../ssh/ssh_client_factory.dart';
 import '../ssh/ssh_storage_io.dart';
-import 'registry/cli_tool_registry.dart';
+import 'registry/agent_ports/agent_catalog.dart';
 
 export 'package:teampilot_agent_api/teampilot_agent_api.dart' show SshCommandResult, SshCommandRunner, CliExecutableCapability;
 export 'package:teampilot_agent_api/teampilot_agent_api.dart'
@@ -17,10 +15,10 @@ export 'package:teampilot_agent_api/teampilot_agent_api.dart'
 /// over the injected [SshCommandRunner]. Generalizes the former
 /// flashskyai-only `RemoteFlashskyaiCliLocator` across all 5 CLIs.
 class RemoteCliLocator {
-  RemoteCliLocator({CliToolRegistry? registry})
-    : _registry = registry ?? CliToolRegistry.builtIn();
+  RemoteCliLocator({AgentCapabilityCatalog? registry})
+    : _registry = registry ?? AgentCatalog.instance;
 
-  final CliToolRegistry _registry;
+  final AgentCapabilityCatalog _registry;
 
   Future<String?> resolve({
     required AgentIdentityRef cli,

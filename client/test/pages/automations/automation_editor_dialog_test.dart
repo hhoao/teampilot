@@ -23,8 +23,7 @@ import 'package:teampilot/widgets/cli/cli_preset_dropdown_field.dart';
 import 'package:teampilot/services/automation/automation_schedule_defaults.dart';
 import 'package:teampilot/repositories/cli_presets_repository.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/expert_hub/composite_expert_hub_source.dart';
 import 'package:teampilot/services/expert_hub/expert_hub_source.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -272,8 +271,8 @@ Widget _host({
     home: Scaffold(
       body: MultiBlocProvider(
         providers: providers,
-        child: CliToolRegistryScope(
-          registry: CliToolRegistry.builtIn(),
+        child: AgentCatalogScope(
+          registry: AgentCatalog.instance,
           child: child,
         ),
       ),

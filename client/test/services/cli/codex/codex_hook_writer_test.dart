@@ -1,17 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 import 'package:teampilot/services/resource/providers/runtime_event_hook_contribution_provider.dart';
-import 'package:teampilot/services/host/host_execution_environment.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/storage/runtime_context.dart';
-import 'package:teampilot_common/agent_id.dart';
 
 void main() {
-  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
   const writer = CodexHookWriter();
   const ctx = HookRenderContext(
     hooksDir: '/s/hooks',
@@ -254,7 +250,7 @@ void main() {
 }
 
 List<HookEntry> _runtimeHooks(MemberAgentStatusEndpoint endpoint) =>
-    CliToolRegistry.builtIn()
+    AgentCatalog.instance
         .capability<RuntimeEventCapability>(const AgentId('codex'))!
         .managedHookEntries(
           RuntimeEventHookContext(

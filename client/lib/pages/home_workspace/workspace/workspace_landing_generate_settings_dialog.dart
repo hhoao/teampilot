@@ -13,8 +13,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/team_generation_settings.dart';
 import '../../../services/ai_generation/ai_feature_setting_resolver.dart';
 import '../../../services/cli/registry/cli_display_name.dart';
-import '../../../services/cli/registry/cli_tool_registry.dart';
-import '../../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../../services/storage/home_storage.dart';
 import '../../../services/chat/team_generation/team_generation_settings_store.dart';
 import '../../../widgets/cli_launch_config/launch_four_tuple_picker.dart';
@@ -138,8 +137,8 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
     });
   }
 
-  CliToolRegistry get _registry =>
-      CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
+  AgentCapabilityCatalog get _registry =>
+      AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
 
   List<AgentIdentityRef> get _launchableCliItems => [
     for (final definition in _registry.launchable) definition.id,
@@ -335,7 +334,7 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
                         final definition = registry.tryGet(tool);
                         return definition == null
                             ? tool.value
-                            : cliDisplayName(definition, l10n);
+                            : cliDisplayName(definition.id, l10n);
                       },
                       onChanged: (value) {
                         if (value == null) return;

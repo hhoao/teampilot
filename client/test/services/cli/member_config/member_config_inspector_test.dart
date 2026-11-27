@@ -5,7 +5,7 @@ import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
 import 'package:teampilot/services/cli/member_config/member_config_detail.dart';
 import 'package:teampilot/services/cli/member_config/member_config_inspector.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 
@@ -34,7 +34,7 @@ void main() {
     inspector = MemberConfigInspector(
       layout: layout,
       fs: fs,
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       storage: fakeHomeStorage(filesystem: fs),
     );
   });

@@ -3,8 +3,7 @@ import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/agent_status/ask_user_question_policy.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 void main() {
   const permissionRequest = AgentPermissionRequest(
@@ -252,7 +251,7 @@ void main() {
     });
 
     test('hook-hold channel needs no request id', () {
-      final claude = CliToolRegistry.builtIn()
+      final claude = AgentCatalog.instance
           .capability<ChatInteractionCapability>(const AgentId('claude'));
       expect(
         shouldShowPermissionCard(
@@ -268,7 +267,7 @@ void main() {
     });
 
     test('plugin-SDK channel still requires a request id', () {
-      final opencode = CliToolRegistry.builtIn()
+      final opencode = AgentCatalog.instance
           .capability<ChatInteractionCapability>(const AgentId('opencode'));
       expect(
         shouldShowPermissionCard(

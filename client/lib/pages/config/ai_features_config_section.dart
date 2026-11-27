@@ -11,8 +11,7 @@ import '../../l10n/l10n_extensions.dart';
 import '../../models/ai_feature_setting.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/ai_generation/ai_feature_setting_resolver.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../widgets/app_provider/provider_brand_icon.dart';
 import '../../widgets/cli/cli_brand_icon.dart';
 import '../../widgets/cli_launch_config/cli_launch_custom_fields.dart';
@@ -98,7 +97,7 @@ class AiFeatureConfigRow extends StatelessWidget {
     final l10n = context.l10n;
     final cs = Theme.of(context).colorScheme;
     final styles = TpTextStyles.of(context);
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final appProviders = context.watch<AppProviderCubit>().state;
     final presets = context.watch<CliPresetsCubit>().state.presets;
 
@@ -154,7 +153,7 @@ class AiFeatureConfigRow extends StatelessWidget {
                   ? CliBrandIcon(
                       cli: cli,
                       definition: cliDef,
-                      label: cliDisplayName(cliDef, l10n),
+                      label: cliDisplayName(cliDef.id, l10n),
                       size: 40,
                       borderRadius: 10,
                     )
@@ -281,7 +280,7 @@ class _AiFeatureConfigureDialogState extends State<AiFeatureConfigureDialog> {
   late String _modelId;
   late String _effortId;
 
-  List<AgentIdentityRef> _cliItems(CliToolRegistry registry) => [
+  List<AgentIdentityRef> _cliItems(AgentCapabilityCatalog registry) => [
     // Temporary gate: Antigravity's headless calls cannot provision provider
     // credentials into the isolated config dir yet, so offering it here would
     // produce unauthenticated runs. Remove once the headless provisioning
@@ -331,7 +330,7 @@ class _AiFeatureConfigureDialogState extends State<AiFeatureConfigureDialog> {
   }
 
   void _applyCli(AgentIdentityRef nextCli) {
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final appProviders = context.read<AppProviderCubit>().state;
     final nextProviders = aiFeatureProvidersForCli(
       nextCli.agentId,
@@ -362,7 +361,7 @@ class _AiFeatureConfigureDialogState extends State<AiFeatureConfigureDialog> {
   }
 
   void _applyProvider(String value) {
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final appProviders = context.read<AppProviderCubit>().state;
     final providers = aiFeatureProvidersForCli(
       _cli.agentId,
@@ -383,7 +382,7 @@ class _AiFeatureConfigureDialogState extends State<AiFeatureConfigureDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final dropdownDeco = TpSelectDecorations.themed(context);
     final appProviders = context.watch<AppProviderCubit>().state;
     final allPresets = context.watch<CliPresetsCubit>().state.presets;

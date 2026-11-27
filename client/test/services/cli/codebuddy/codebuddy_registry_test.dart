@@ -1,9 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/built_in_cli_tools.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/capabilities/acp_settings_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot_common/agent_id.dart';
+import '../../../support/test_agent_catalog.dart';
 
 void main() {
   test('codebuddy registers all required capabilities on the built-in '
@@ -12,7 +11,7 @@ void main() {
     // MemberConfigInspection / CliSession / TeamBehavior / CliExecutable /
     // TerminalBehavior / Plugin / ChatInteraction / RuntimeEvent — reaching
     // the expects below means they passed.
-    final registry = CliToolRegistry();
+    final registry = TestAgentCatalog();
     registerBuiltInCliTools(registry);
     final def = registry.tryGet(const AgentId('codebuddy'));
     expect(def, isNotNull, reason: 'codebuddy must be registered');
@@ -55,7 +54,7 @@ void main() {
   });
 
   test('codebuddy stays out of native-team and member-agent-preset sets', () {
-    final registry = CliToolRegistry();
+    final registry = TestAgentCatalog();
     registerBuiltInCliTools(registry);
     expect(registry.supportsNativeTeam(const AgentId('codebuddy')), isFalse);
     expect(

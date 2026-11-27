@@ -6,15 +6,13 @@ import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/cli/registry/built_in_cli_tools.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_session_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import '../../support/in_memory_filesystem.dart';
+import '../../support/test_agent_catalog.dart';
 
 final class _DenyGateLifecycle extends NoopCliSessionCapability {
   var initializeCalls = 0;
@@ -33,38 +31,22 @@ final class _DenyGateLifecycle extends NoopCliSessionCapability {
       const CliSessionGateDecision(allowed: false, reason: 'test-deny');
 }
 
-class _ToolWithExtraCapability implements CliToolDefinition {
-  const _ToolWithExtraCapability(this._inner, this._extra);
-
-  final CliToolDefinition _inner;
-  final CliCapability _extra;
-
-  @override
-  AgentIdentityRef get id => _inner.id;
-
-  @override
-  bool get isLaunchSupported => _inner.isLaunchSupported;
-
-  @override
-  Iterable<CliCapability> get capabilities => [
-    for (final cap in _inner.capabilities)
-      if (cap is! CliSessionCapability) cap,
-    _extra,
-  ];
-}
-
-CliToolRegistry _registryWithLifecycle(
+AgentCapabilityCatalog _registryWithLifecycle(
   AgentIdentityRef cli,
   CliSessionCapability lifecycle,
 ) {
-  final registry = CliToolRegistry();
+  final registry = TestAgentCatalog();
   registerBuiltInCliTools(
     registry,
     bootstrap: CliBootstrap(const {}, storage: testHomeStorage),
   );
-  final inner = registry.tryGet(cli);
-  expect(inner, isNotNull);
-  registry.register(_ToolWithExtraCapability(inner!, lifecycle));
+  final existing = registry.capabilitiesOf<AgentCapability>(cli).toList();
+  expect(existing, isNotEmpty);
+  registry.registerCapabilities(cli, [
+    for (final cap in existing)
+      if (cap is! CliSessionCapability) cap,
+    lifecycle,
+  ]);
   return registry;
 }
 
@@ -102,7 +84,7 @@ class _SpyTerminalSession extends TerminalSession {
 }
 
 void main() {
-  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
   setUp(setUpTestAppStorage);
   tearDown(tearDownTestAppStorage);
 

@@ -29,9 +29,8 @@ import '../../repositories/workspace_project_config_repository.dart';
 import '../../services/cli/preset_resolver.dart';
 import '../../services/commands/key_chord.dart';
 import '../../services/commands/shortcut_focus.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../services/chat/session/session_member_cli_resolver.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
 import '../../services/cli/tasks/cli_task_board_controller.dart';
 import '../../services/chat/conversation/compose/compose_clip.dart';
 import '../../services/chat/conversation/compose/compose_draft.dart';
@@ -1317,7 +1316,7 @@ class _SessionChatViewState extends State<SessionChatView> {
         chat.isMemberWorking(widget.session.sessionId, _shellMemberId) &&
         !_userStoppedTurn.value;
     final registry =
-        CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
+        AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
     final lockedCli = _lockedCli(
       session: _readDisplaySession(context),
       team: _readLiveTeam(context),
@@ -1731,7 +1730,7 @@ class _SessionChatViewState extends State<SessionChatView> {
     final selectedMemberId = widget.selectedMemberId;
 
     final registry =
-        CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
+        AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
 
     // lockedCli is still needed by the parent for historyCap (subagent tools).
     final presets = seatSelect<CliPresetsCubit, List<CliPreset>>(

@@ -8,7 +8,7 @@ import '../../storage/runtime_context.dart' show RuntimeContext;
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../registry/capabilities/cli_session_capability.dart';
 import '../registry/capabilities/member_config_inspection_capability.dart';
-import '../registry/cli_tool_registry.dart';
+import '../registry/agent_ports/agent_catalog.dart';
 import 'member_config_detail.dart';
 
 /// Resolves a team member's real CLI CONFIG_DIR (runtime dir, with team-layer
@@ -18,7 +18,7 @@ class MemberConfigInspector {
     required HomeStorage storage,
     RuntimeLayout? layout,
     Filesystem? fs,
-    CliToolRegistry? registry,
+    AgentCapabilityCatalog? registry,
   }) : _fs = fs ?? storage.fs,
        _layout =
            layout ??
@@ -26,11 +26,11 @@ class MemberConfigInspector {
              teampilotRoot: storage.appDataRoot,
              fs: fs ?? storage.fs,
            ),
-       _registry = registry ?? CliToolRegistry.builtIn();
+       _registry = registry ?? AgentCatalog.instance;
 
   final Filesystem _fs;
   final RuntimeLayout _layout;
-  final CliToolRegistry _registry;
+  final AgentCapabilityCatalog _registry;
 
   Future<MemberConfigDetail> inspect({
     required String workspaceId,

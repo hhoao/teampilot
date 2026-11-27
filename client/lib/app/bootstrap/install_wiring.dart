@@ -1,15 +1,13 @@
 import '../../cubits/progress_activity_cubit.dart';
 import '../../cubits/repo_clone_cubit.dart';
 import '../../cubits/session_preferences_cubit.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/session_preferences.dart';
 import '../../models/skill_registry_source.dart';
 import '../../repositories/app_settings_repository.dart';
 import '../../repositories/ssh_profile_repository.dart';
 import '../../services/app/app_update_service.dart';
 import '../../services/cli/cli_installer_service.dart';
-import '../../services/cli/registry/capabilities/acp_settings_capability.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../services/file_tree_import/workspace_import_service.dart';
 import '../../services/host/process_run_handle.dart';
 import '../../services/install/install_job_registry.dart';
@@ -49,7 +47,7 @@ Future<InstallWiring> wireInstallJobs({
   required RuntimeContextRegistry runtimeContexts,
   required RuntimeTarget Function() homeTarget,
   required ProgressActivityCubit progressActivity,
-  required CliToolRegistry cliToolRegistry,
+  required AgentCapabilityCatalog cliToolRegistry,
   required SessionPreferencesCubit sessionPreferences,
   required WorkspaceImportService importService,
   required AppUpdateService appUpdateService,

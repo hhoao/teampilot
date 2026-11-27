@@ -7,7 +7,7 @@ import 'package:teampilot_common/teampilot_common.dart';
 import '../../repositories/app_provider_repository.dart';
 import '../agent_runtime/headless_runtime_execution.dart';
 import '../agent_runtime/production_agent_runtime.dart';
-import '../cli/registry/cli_tool_registry.dart';
+import '../cli/registry/agent_ports/agent_catalog.dart';
 import '../storage/home_storage.dart';
 
 /// Thrown when a headless AI call cannot run or fails.
@@ -60,7 +60,7 @@ class HeadlessAiService {
   HeadlessAiService({
     required HomeStorage storage,
     ProductionAgentRuntimeOwner? runtimeOwner,
-    CliToolRegistry? registry,
+    AgentCapabilityCatalog? registry,
     HeadlessProviderResolver? resolveProvider,
     HeadlessExecutableResolver? resolveExecutable,
     HeadlessRuntimeRunner? runRuntime,
@@ -69,7 +69,7 @@ class HeadlessAiService {
     Future<Directory> Function()? tempDirFactory,
   }) : _storage = storage,
        _runtimeOwner = runtimeOwner,
-       _registry = registry ?? CliToolRegistry.builtIn(),
+       _registry = registry ?? AgentCatalog.instance,
        _resolveProvider =
            resolveProvider ?? AppProviderRepository(storage: storage).findById,
        _resolveExecutable =
@@ -83,7 +83,7 @@ class HeadlessAiService {
              if (owner != null) {
                return owner.packageCapability<HeadlessCapability>(cli.agentId);
              }
-             return (registry ?? CliToolRegistry.builtIn())
+             return (registry ?? AgentCatalog.instance)
                  .capability<HeadlessCapability>(cli);
            }),
        _resolveProvisionCapability = resolveProvisionCapability,
@@ -93,7 +93,7 @@ class HeadlessAiService {
 
   final HomeStorage _storage;
   final ProductionAgentRuntimeOwner? _runtimeOwner;
-  final CliToolRegistry _registry;
+  final AgentCapabilityCatalog _registry;
   final HeadlessProviderResolver _resolveProvider;
   final HeadlessExecutableResolver _resolveExecutable;
   final HeadlessRuntimeRunner _runRuntime;

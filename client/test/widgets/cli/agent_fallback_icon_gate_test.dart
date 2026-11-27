@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/widgets/cli/cli_brand_icon.dart';
 
 /// Completeness gate for the identity-keyed fallback icon table. The table is
@@ -7,13 +7,13 @@ import 'package:teampilot/widgets/cli/cli_brand_icon.dart';
 /// compiler; this test is what keeps a newly registered agent from silently
 /// falling back to the generic terminal icon.
 void main() {
-  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
 
   test('every registered agent declares a fallback icon', () {
-    final ids = AppAgentRegistry.instance.registry.all
+    final ids = AgentCatalog.instance.registry.all
         .map((d) => d.id.value)
         .toList();
-    expect(ids, hasLength(AppAgentRegistry.instance.builtInIds.length));
+    expect(ids, hasLength(AgentCatalog.instance.builtInIds.length));
     for (final id in ids) {
       expect(
         agentFallbackIcon(id),
@@ -26,7 +26,7 @@ void main() {
   test(
     'cliToolIconData resolves every built-in identity through the table',
     () {
-      for (final id in AppAgentRegistry.instance.builtInIds) {
+      for (final id in AgentCatalog.instance.builtInIds) {
         expect(
           cliToolIconData(id),
           agentFallbackIcon(id.value),

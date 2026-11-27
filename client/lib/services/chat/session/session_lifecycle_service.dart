@@ -1,4 +1,6 @@
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agents_bundle/teampilot_agents_bundle.dart'
+    show builtInDescriptorAgentIds;
 import 'dart:io' show Platform;
 
 import 'package:teampilot_common/agent_id.dart';
@@ -7,7 +9,6 @@ import 'package:flutter/foundation.dart';
 
 import '../../../models/workspace.dart';
 import '../../../models/app_session.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/session_member_binding.dart';
 import '../../../models/member_instance.dart';
 import '../../../repositories/cli_presets_repository.dart';
@@ -22,7 +23,7 @@ import '../../storage/work_target_canonicalizer.dart';
 import '../../cli/registry/capabilities/workspace_base_info_capability.dart';
 import '../../cli/preset_resolver.dart';
 import '../../agent_runtime/agent_runtime.dart';
-import '../../cli/registry/cli_tool_registry.dart';
+import '../../cli/registry/agent_ports/agent_catalog.dart';
 import '../../provider/control_plane_profile_paths.dart';
 import '../launch/config_profile_service.dart';
 import '../../io/local_filesystem.dart';
@@ -48,7 +49,7 @@ typedef SessionResourceProviderResolver =
 
 class SessionLifecycleService {
   static final _defaultCliRegistry = () {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
     return registry;
   }();
 
@@ -61,7 +62,7 @@ class SessionLifecycleService {
     Future<RuntimeContext> Function()? catalogContextResolver,
     Future<Set<String>> Function({String? teamId, String? workspaceId})?
     loadEnabledExtensionIds,
-    CliToolRegistry? cliToolRegistry,
+    AgentCapabilityCatalog? cliToolRegistry,
     LaunchProfileRepository? identityRepository,
     Future<List<Skill>> Function()? loadInstalledSkills,
     CliPresetsRepository? cliPresetsRepository,
@@ -111,7 +112,7 @@ class SessionLifecycleService {
   final Future<RuntimeContext> Function()? _catalogContextResolver;
   final Future<Set<String>> Function({String? teamId, String? workspaceId})?
   _loadEnabledExtensionIds;
-  final CliToolRegistry _cliToolRegistry;
+  final AgentCapabilityCatalog _cliToolRegistry;
   final LaunchProfileRepository? _identityRepository;
   final Future<List<Skill>> Function()? _loadInstalledSkills;
   final CliPresetsRepository? _cliPresetsRepository;
@@ -197,7 +198,7 @@ class SessionLifecycleService {
   /// Global CLI presets used by [resolveMemberLaunch] and launch validation.
   List<CliPreset> get globalPresets => _loadPresets?.call() ?? const [];
 
-  CliToolRegistry get cliToolRegistry => _cliToolRegistry;
+  AgentCapabilityCatalog get cliToolRegistry => _cliToolRegistry;
 
   /// Resolves a global CLI preset by id.
   Future<CliPreset?> resolvePresetById(String presetId) async {
@@ -1682,7 +1683,9 @@ class SessionLifecycleService {
       return const _CliStateProbeResult(exists: false);
     }
 
-    final tools = cli != null ? [cli.value] : runtimeLayoutDefaultTools;
+    final tools = cli != null
+        ? [cli.value]
+        : builtInDescriptorAgentIds.map((id) => id.value).toList();
     final trimmedWorkspaceId = workspaceId?.trim() ?? '';
     final toolRoots = trimmedWorkspaceId.isNotEmpty
         ? _standaloneTranscriptSearchRoots(

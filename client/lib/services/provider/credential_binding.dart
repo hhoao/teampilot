@@ -6,19 +6,19 @@ export 'package:teampilot_agent_api/teampilot_agent_api.dart'
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
-import '../cli/registry/cli_tool_registry.dart';
+import '../cli/registry/agent_ports/agent_catalog.dart';
 
 /// Resolves the binding for [provider]: an explicit config key wins; otherwise
 /// the provider's CLI capability decides (Claude official → global link).
 CredentialBindingKind resolveCredentialBinding(
   AppProviderConfig provider, {
-  CliToolRegistry? registry,
+  AgentCapabilityCatalog? registry,
 }) {
   final raw = provider.config[credentialBindingConfigKey];
   if (raw != null) {
     return CredentialBindingKind.parse(raw);
   }
-  final capability = (registry ?? CliToolRegistry.builtIn())
+  final capability = (registry ?? AgentCatalog.instance)
       .capability<ProviderCapability>(provider.cli);
   return capability?.defaultBinding(provider) ?? CredentialBindingKind.isolated;
 }

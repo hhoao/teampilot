@@ -5,8 +5,7 @@ import 'package:teampilot_common/agent_id.dart';
 
 import '../../utils/logging/logger.dart';
 import '../cli/registry/capabilities/plugin_capability.dart';
-import '../cli/registry/cli_tool_registry.dart';
-import '../io/filesystem.dart';
+import '../cli/registry/agent_ports/agent_catalog.dart';
 import '../storage/app_paths.dart';
 import 'plugin_repo_disk_cache_service.dart';
 import 'plugin_repo_service.dart';
@@ -14,11 +13,11 @@ import 'plugin_repo_service.dart';
 /// Tools whose plugin provisioning consumes marketplaces from the session
 /// CONFIG_DIR (`{config}/plugins/marketplaces`).
 Iterable<AgentIdentityRef> get marketplaceConsumerTools =>
-    CliToolRegistry.builtIn()
+    AgentCatalog.instance
         .withCapability<PluginCapability>()
         .where(
           (def) =>
-              CliToolRegistry.builtIn()
+              AgentCatalog.instance
                   .capability<PluginCapability>(def.id)
                   ?.consumesMarketplaces ==
               true,

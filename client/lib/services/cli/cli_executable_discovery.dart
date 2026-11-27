@@ -1,17 +1,16 @@
 import 'package:teampilot/services/cli/remote_cli_locator.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'registry/cli_tool_registry.dart';
+import 'registry/agent_ports/agent_catalog.dart';
 
 /// Locates CLI executables on the local machine or over SSH using registry
 /// metadata — no per-CLI special cases in bootstrap.
 class CliExecutableDiscovery {
-  CliExecutableDiscovery({CliToolRegistry? registry})
-    : _registry = registry ?? CliToolRegistry.builtIn();
+  CliExecutableDiscovery({AgentCapabilityCatalog? registry})
+    : _registry = registry ?? AgentCatalog.instance;
 
-  final CliToolRegistry _registry;
+  final AgentCapabilityCatalog _registry;
 
   Iterable<AgentIdentityRef> get _localDiscoverable => _registry.launchable
       .map((definition) => definition.id)

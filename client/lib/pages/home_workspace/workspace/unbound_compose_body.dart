@@ -44,8 +44,7 @@ import '../../../services/expert_hub/expert_hub_recent_store.dart';
 import '../../../services/expert_hub/local_expert_store.dart';
 import '../../../services/expert_hub/expert_landing_preflight.dart';
 import '../../../services/expert_hub/expert_member_resolver.dart';
-import '../../../services/cli/registry/cli_tool_registry.dart';
-import '../../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../../services/cli/preset_resolver.dart';
 import '../../../pages/home_workspace/home_workspace_route.dart';
 import '../../../utils/workspace/landing_draft_resolver.dart';
@@ -363,7 +362,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     super.didChangeDependencies();
     _cascadeCatalog ??= CascadeCatalogListenable(
       registry:
-          CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn(),
+          AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance,
     );
     _runtimeTargetsLoad ??= _loadRuntimeTargets();
     _reloadDraftIfRouteExpertChanged();
@@ -1487,7 +1486,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
           .where((p) => p.id == _selectedPresetId)
           .firstOrNull;
       final cli = _selectedCli;
-      final registry = CliToolRegistryScope.of(context);
+      final registry = AgentCatalogScope.of(context);
       return simpleLaunchChipLabel(
         presetName: preset?.name,
         cli: cli,
@@ -1556,7 +1555,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     required List<TeamProfile> teams,
   }) {
     if (_conversationMode == _LandingConversationMode.simple) {
-      final registry = CliToolRegistryScope.of(context);
+      final registry = AgentCatalogScope.of(context);
       final providerCubit = context.read<AppProviderCubit>();
       final cliItems = registry.launchable
           .map((d) => d.id)
@@ -1668,7 +1667,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
         ? _selectedTeamProfile(teams)
         : null;
     final cli = _cliForDraft(presets: presets, selectedTeam: selectedTeam);
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final skillSyntax = cli == null
         ? null
         : registry.capability<SkillCapability>(cli);

@@ -13,8 +13,7 @@ import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/repositories/ssh_known_host_repository.dart';
 import 'package:teampilot/repositories/ssh_profile_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/chat/launch/launch_factory.dart';
 import 'package:teampilot/services/chat/launch/staging/session_runtime_plan_builder.dart';
 import 'package:teampilot/services/expert_hub/expert_capability_resolver.dart';
@@ -203,11 +202,11 @@ class MixedTeamIntegrationHarness {
       sshProfileById: profileById,
       defaultTargetResolver: RuntimeTarget.local,
       remoteBusSetup: RemoteMemberBusSetup(
-        resolver: RemoteBusBindingResolver(registry: AppAgentRegistry.instance),
+        resolver: RemoteBusBindingResolver(registry: AgentCatalog.instance),
       ),
       sessionConnect: buildSessionConnectOrchestrator(
         lifecycle: lifecycle,
-        registry: CliToolRegistry.builtIn(),
+        registry: AgentCatalog.instance,
         sshClientFactory: remote.sshClientFactory,
         profileById: profileById,
         contextForTarget: registry.forTarget,

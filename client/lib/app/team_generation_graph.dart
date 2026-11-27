@@ -28,7 +28,7 @@ import '../services/chat/conversation/prompt_delivery/prompt_delivery_store.dart
 import '../models/app_session.dart';
 import 'package:uuid/uuid.dart';
 import '../cubits/workbench/workbench_cubit.dart';
-import '../services/cli/registry/cli_tool_registry.dart';
+import '../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../services/storage/home_storage.dart';
 
 import '../services/chat/team_generation/team_generation_context_payload.dart';
@@ -202,7 +202,7 @@ TeamGenerationGraph buildTeamGenerationGraph({
   required LaunchProfileCubit teamCubit,
   required SessionRepository sessionRepo,
   required LaunchProfileRepository identityRepository,
-  required CliToolRegistry cliToolRegistry,
+  required AgentCapabilityCatalog cliToolRegistry,
   required RuntimeTargetRegistry targetRegistry,
   required RemoteCliReadinessService remoteCliReadiness,
   required HomeStorage storage,

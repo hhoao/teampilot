@@ -4,8 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/pages/automations/automation_session_picker.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 AppSession _session(String id) => AppSession(
   sessionId: id,
@@ -19,8 +18,8 @@ Widget _host(Widget child) => MaterialApp(
   localizationsDelegates: appLocalizationsDelegates,
   supportedLocales: appLocalizationsSupportedLocales,
   home: Scaffold(
-    body: CliToolRegistryScope(
-      registry: CliToolRegistry.builtIn(),
+    body: AgentCatalogScope(
+      registry: AgentCatalog.instance,
       child: child,
     ),
   ),

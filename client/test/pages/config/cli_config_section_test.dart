@@ -10,11 +10,10 @@ import 'package:teampilot/cubits/session_preferences_cubit.dart';
 import 'package:teampilot/cubits/ssh_profile_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/cli_binary_kind.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/session_preferences.dart';
 import 'package:teampilot/pages/config/cli_config_section.dart';
 import 'package:teampilot/pages/config/cli_readiness_card.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/repositories/session_preferences_repository.dart';
 import 'package:teampilot/services/app/connection_mode_service.dart';
 import 'package:teampilot/services/cli/cli_installer_service.dart';
@@ -768,7 +767,7 @@ void main() {
     await tester.pumpWidget(_wrap(cubit));
     await tester.pump();
 
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
     final clis = registry.launchable
         .where(
           (def) => registry.capability<CliExecutableCapability>(def.id) != null,
@@ -830,7 +829,7 @@ class _MockSshProfileCubit extends Mock implements SshProfileCubit {}
 class _FakeRemoteReadiness extends RemoteCliReadinessService {
   _FakeRemoteReadiness()
     : super(
-        registry: CliToolRegistry.builtIn(),
+        registry: AgentCatalog.instance,
         sshClientFactory: _ThrowingSshClientFactory(),
         profileById: (_) => null,
         cliPathOverride: (_, __) async => null,

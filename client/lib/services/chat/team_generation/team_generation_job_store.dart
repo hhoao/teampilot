@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import '../../../models/app_session.dart';
 import '../../../models/team_generation_settings.dart';
 import '../../io/filesystem.dart';
 import '../../storage/home_storage.dart';

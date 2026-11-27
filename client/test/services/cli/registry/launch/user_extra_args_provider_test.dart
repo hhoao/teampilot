@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart' as kernel;
 import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_assembler.dart';
 import 'package:teampilot_common/agent_id.dart';
+import '../../../../support/test_agent_catalog.dart';
 
 void main() {
   final context = CliLaunchContext(
@@ -68,22 +70,22 @@ void main() {
   });
 }
 
-final class _FakeCliTool implements CliToolDefinition {
+final class _FakeCliTool implements kernel.AgentDefinition {
   _FakeCliTool(this._capabilities);
 
   @override
-  Iterable<CliCapability> get capabilities => [
+  List<kernel.AgentCapability> get capabilities => [
     const FullAccessOnlyCliLaunchSecurityCapability(),
     ..._capabilities,
   ];
 
-  final List<CliCapability> _capabilities;
+  final List<AgentCapability> _capabilities;
 
   @override
-  AgentIdentityRef get id => const AgentId('claude');
+  AgentId get id => const AgentId('claude');
 
   @override
-  bool get isLaunchSupported => true;
+  kernel.AgentManifest get manifest => testKernelManifest('claude');
 }
 
 final class _EarlierProvider implements CliLaunchArgProvider {

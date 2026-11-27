@@ -1,12 +1,8 @@
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
-import 'package:teampilot/services/host/host_execution_environment.dart';
-import 'package:teampilot/services/storage/runtime_context.dart';
-import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 
 HookRenderContext bashCtx(String hooksDir) => HookRenderContext(
   hooksDir: hooksDir,
@@ -21,7 +17,7 @@ HookRenderContext bashCtx(String hooksDir) => HookRenderContext(
 );
 
 void main() {
-  setUp(() => AppAgentRegistry.instance.configureForTestWithNoopPorts());
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
   const writer = ClaudeFamilyHookWriter(hookSupport: claudeHookSupport);
 
   test(
@@ -123,7 +119,7 @@ void main() {
     const worker = TeamMemberConfig(id: 'implementer', name: 'Implementer');
     final entries = const HookSeatContextCompleter().busAwarenessHooks(
       member: worker,
-      hook: CliToolRegistry.builtIn().capability<HookCapability>(
+      hook: AgentCatalog.instance.capability<HookCapability>(
         const AgentId('claude'),
       ),
     );

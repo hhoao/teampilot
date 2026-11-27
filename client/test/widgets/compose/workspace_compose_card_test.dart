@@ -4,7 +4,6 @@ import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_text_controller.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_token_document.dart';
-import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/chat/session_model_menu.dart';
 import 'package:teampilot/services/acp/acp_session.dart';

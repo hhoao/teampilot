@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/session_member_binding.dart';
 import 'package:teampilot/services/chat/launch/session/member_acp_stamp.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 void main() {
   List<SessionMemberBinding> stamp({
@@ -16,10 +16,10 @@ void main() {
     seedCodexMemberAcp: false,
   );
 
-  // `CliToolRegistry.builtIn()` lazily installs the built-in CLIs (including
+  // `AgentCatalog.instance` lazily installs the built-in CLIs (including
   // Qoder's ACP-only transport), so no per-test registry install is needed.
   test('qoder is registered ACP-only', () {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
     expect(registry.launchesAcpOnly(const AgentId('qoder')), isTrue);
     final transport = registry.capability<CliTransportCapability>(
       const AgentId('qoder'),

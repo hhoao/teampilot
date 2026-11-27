@@ -1,10 +1,9 @@
 import 'package:teampilot_common/agent_id.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../cubits/session_preferences_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../services/cli/registry/cli_tool_registry.dart';
+import '../../../services/cli/registry/agent_ports/agent_catalog.dart';
 
 export '../../../services/chat/launch/session/member_acp_stamp.dart'
     show resolveMemberBindingAcp, shouldAttachMemberAcp, stampMemberAcp;
@@ -18,7 +17,7 @@ bool readAcpDefault(BuildContext context, AgentIdentityRef? cli) {
         .preferences
         .acpDefaultFor(cli);
   } on ProviderNotFoundException {
-    return CliToolRegistry.builtIn()
+    return AgentCatalog.instance
             .capability<CliTransportCapability>(cli)
             ?.defaultTransport ==
         CliTransport.acp;

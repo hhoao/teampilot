@@ -5,7 +5,6 @@ import 'package:path/path.dart' as p;
 
 import '../../utils/git_process_stderr.dart';
 import '../../utils/logging/logger.dart';
-import '../io/filesystem.dart';
 import 'plugin_exceptions.dart';
 import '../skill/skill_fetch_service.dart';
 

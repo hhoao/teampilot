@@ -15,7 +15,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../utils/ui/app_keys.dart';
 import '../../utils/debounce/debounce.dart';
 import '../../services/cli/registry/cli_display_name.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../widgets/app_provider/cli_effort_picker_field.dart';
 import '../../widgets/app_provider/provider_brand_icon.dart';
 import '../../widgets/cli/cli_brand_icon.dart';
@@ -133,7 +133,7 @@ class TeamInfoSectionState extends State<TeamInfoSection> {
         : null;
     final showDelegateRow =
         catalogCli != null &&
-        (CliToolRegistryScope.of(
+        (AgentCatalogScope.of(
               context,
             ).capability<ProviderCapability>(catalogCli)?.supportsDelegate ??
             false);
@@ -327,7 +327,7 @@ class TeamDefaultPresetRow extends StatelessWidget {
     final l10n = context.l10n;
     final cs = Theme.of(context).colorScheme;
     final styles = TpTextStyles.of(context);
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final presets = context.watch<CliPresetsCubit>().state.presets;
     final currentTeam = context
         .watch<LaunchProfileCubit>()
@@ -436,7 +436,7 @@ class TeamDefaultPresetRow extends StatelessWidget {
                   ? CliBrandIcon(
                       cli: displayCli,
                       definition: catalogDef,
-                      label: cliDisplayName(catalogDef, l10n),
+                      label: cliDisplayName(catalogDef.id, l10n),
                       size: 40,
                       borderRadius: 10,
                     )

@@ -8,22 +8,13 @@ import '../../cubits/app_provider_cubit.dart';
 import '../../cubits/session_preferences_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import '../../services/cli/registry/agent_ports/app_agent_registry.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../services/cli/registry/installer/binary_archive_installer.dart';
 import '../../services/cli/registry/installer/agent_binary_installer_adapter.dart';
 import '../../services/host/host_one_shot_runner_for_context.dart';
 import '../../services/host/host_process_starter_for_context.dart';
 import '../../services/provider/api_model_catalog_service.dart';
 import '../../services/provider/agent_oauth_authority_adapter.dart';
-import '../../services/provider/credential_lease_endpoint.dart';
 import '../../services/provider/oauth_credential_authority.dart';
 import '../../services/provider/session_provider_registry.dart';
 import '../../services/provider/provider_credential_host_runner.dart';
@@ -34,8 +25,7 @@ import '../../services/storage/home_storage.dart';
 /// sources, model catalogs, installers) on [cliToolRegistry] against the live
 /// [homeStorage] plane, and keeps the cached ACP credential sources current by
 /// refreshing them whenever [appProviderCubit] publishes.
-void wireCliBootstrap({
-  required CliToolRegistry cliToolRegistry,
+CliBootstrap wireCliBootstrap({
   required HomeStorage homeStorage,
   required AppProviderCubit appProviderCubit,
   required SessionPreferencesCubit sessionPreferencesCubit,
@@ -133,66 +123,62 @@ void wireCliBootstrap({
     unawaited(appProviderCubit.reconcileCredentials());
   });
 
-  cliToolRegistry.configure(
-    CliBootstrap({
-      'claude': ClaudeBootstrapEntry(
-        credentialsService: claudeCredentialsService,
-        acpAuthSource: () => claudeAcpAuthForProvider(
-          cachedClaudeProvider,
-          claudeCredentialsService,
-        ),
-        modelsService: ApiModelCatalogService(
-          storage: homeStorage,
-          protocol: ApiModelCatalogProtocol.anthropic,
-          cacheDirectory: 'claude_models',
-        ),
+  final bootstrap = CliBootstrap({
+    'claude': ClaudeBootstrapEntry(
+      credentialsService: claudeCredentialsService,
+      acpAuthSource: () => claudeAcpAuthForProvider(
+        cachedClaudeProvider,
+        claudeCredentialsService,
       ),
-      'cursor': CursorBootstrapEntry(
-        credentialsService: cursorCredentialsService,
-        agentModelsService: CursorAgentModelsService(storage: homeStorage),
-      ),
-      'codex': CodexBootstrapEntry(
-        credentialsService: codexCredentialsService,
-        acpAuthSource: () => codexAcpAuthForProvider(cachedCodexProvider),
-        codexPathSource: () =>
-            sessionPreferencesCubit.resolveExecutable(const AgentId('codex')),
-        modelsService: ApiModelCatalogService(
-          storage: homeStorage,
-          protocol: ApiModelCatalogProtocol.openAi,
-          cacheDirectory: 'codex_models',
-        ),
-      ),
-      'opencode': OpencodeBootstrapEntry(modelsService: opencodeModelsService),
-      'gemini': GeminiBootstrapEntry(
-        credentialSource: () => cachedGeminiApiKey,
-      ),
-      'grok': GrokBootstrapEntry(
-        credentialSource: () => cachedGrokApiKey,
-        authority: AgentOAuthAuthorityAdapter(grokAuthority),
-        adapter: grokAdapter,
-        leaseEndpoint: grokLeaseEndpoint,
-      ),
-      'antigravity': AntigravityBootstrapEntry(
+      modelsService: ApiModelCatalogService(
         storage: homeStorage,
-        acpInstaller: AntigravityAcpAdapterInstaller(
-          storage: homeStorage,
-          binary: AgentBinaryArchiveInstallerAdapter(
-            BinaryArchiveInstaller(
-              fs: homeStorage.fs,
-              fetch: (uri, {expectedSha256, onProgress, isCancelled}) =>
-                  remoteDownloader.fetch(
-                    uri,
-                    destFileName: 'antigravity-acp.zip',
-                    expectedSha256: expectedSha256,
-                    onProgress: onProgress,
-                    isCancelled: isCancelled,
-                  ),
-            ),
+        protocol: ApiModelCatalogProtocol.anthropic,
+        cacheDirectory: 'claude_models',
+      ),
+    ),
+    'cursor': CursorBootstrapEntry(
+      credentialsService: cursorCredentialsService,
+      agentModelsService: CursorAgentModelsService(storage: homeStorage),
+    ),
+    'codex': CodexBootstrapEntry(
+      credentialsService: codexCredentialsService,
+      acpAuthSource: () => codexAcpAuthForProvider(cachedCodexProvider),
+      codexPathSource: () =>
+          sessionPreferencesCubit.resolveExecutable(const AgentId('codex')),
+      modelsService: ApiModelCatalogService(
+        storage: homeStorage,
+        protocol: ApiModelCatalogProtocol.openAi,
+        cacheDirectory: 'codex_models',
+      ),
+    ),
+    'opencode': OpencodeBootstrapEntry(modelsService: opencodeModelsService),
+    'gemini': GeminiBootstrapEntry(credentialSource: () => cachedGeminiApiKey),
+    'grok': GrokBootstrapEntry(
+      credentialSource: () => cachedGrokApiKey,
+      authority: AgentOAuthAuthorityAdapter(grokAuthority),
+      adapter: grokAdapter,
+      leaseEndpoint: grokLeaseEndpoint,
+    ),
+    'antigravity': AntigravityBootstrapEntry(
+      storage: homeStorage,
+      acpInstaller: AntigravityAcpAdapterInstaller(
+        storage: homeStorage,
+        binary: AgentBinaryArchiveInstallerAdapter(
+          BinaryArchiveInstaller(
+            fs: homeStorage.fs,
+            fetch: (uri, {expectedSha256, onProgress, isCancelled}) =>
+                remoteDownloader.fetch(
+                  uri,
+                  destFileName: 'antigravity-acp.zip',
+                  expectedSha256: expectedSha256,
+                  onProgress: onProgress,
+                  isCancelled: isCancelled,
+                ),
           ),
         ),
       ),
-    }, storage: homeStorage),
-  );
+    ),
+  }, storage: homeStorage);
   // Keep the cached Gemini API key current: the credential source must be
   // sync (AcpCredentialSource), but provider rows load asynchronously.
   var geminiCredentialRefreshInFlight = false;
@@ -279,7 +265,11 @@ void wireCliBootstrap({
     refreshGrokCredential();
   }, onDone: () {});
 
-  AppAgentRegistry.instance.configure(storage: homeStorage);
+  AgentCatalog.instance.configure(
+    storage: homeStorage,
+    bootstrap: bootstrap,
+  );
+  return bootstrap;
 }
 
 /// xAI OAuth refresh against the IdP discovered at [_xaiIssuer].

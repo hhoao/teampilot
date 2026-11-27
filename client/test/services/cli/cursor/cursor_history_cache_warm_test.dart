@@ -11,7 +11,7 @@ import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/cli/registry/capabilities/cli_session_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_loader.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_locator.dart';
@@ -76,7 +76,7 @@ void main() {
       );
 
   AiHistoryLoader buildLoader() {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
     return AiHistoryLoader(
       contextBuilder: const SessionHistoryContextBuilder(),
       resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(

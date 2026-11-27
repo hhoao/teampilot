@@ -19,7 +19,7 @@ import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_deli
     show PromptDelivery;
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery_coordinator.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery_store.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/host/agent_runtime_host_adapters.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
@@ -362,7 +362,7 @@ final class _Services implements AgentCapabilitySource, AgentPlatformServices {
   _Services(this.environment, this.fileSystem, this.processStarter);
 
   final EnvironmentRevision environment;
-  final _capabilities = RegistryHostCapabilitySource(CliToolRegistry.builtIn());
+  final _capabilities = RegistryHostCapabilitySource(AgentCatalog.instance);
 
   @override
   final AgentWritableFileSystem fileSystem;

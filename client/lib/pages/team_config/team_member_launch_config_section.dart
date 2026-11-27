@@ -15,7 +15,7 @@ import '../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/cli/preset_resolver.dart';
 import '../../services/cli/registry/cli_display_name.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../widgets/app_provider/provider_brand_icon.dart';
 import '../../widgets/cli/cli_brand_icon.dart';
 import '../../widgets/cli_launch_config/cli_launch_custom_fields.dart';
@@ -73,7 +73,7 @@ class _MemberLaunchConfigRowBody extends StatelessWidget {
     final l10n = context.l10n;
     final cs = Theme.of(context).colorScheme;
     final styles = TpTextStyles.of(context);
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final cubit = context.read<LaunchProfileCubit>();
     final team = LaunchProfileSelectors.teamById(
       cubit.state,
@@ -157,7 +157,7 @@ class _MemberLaunchConfigRowBody extends StatelessWidget {
                   ? CliBrandIcon(
                       cli: catalogCli,
                       definition: catalogDef,
-                      label: cliDisplayName(catalogDef, l10n),
+                      label: cliDisplayName(catalogDef.id, l10n),
                       size: 40,
                       borderRadius: 10,
                     )
@@ -435,7 +435,7 @@ class _MemberLaunchConfigureDialogState
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final dropdownDeco = TpSelectDecorations.themed(context);
     final allPresets = context.watch<CliPresetsCubit>().state.presets;
     final team = widget.team;

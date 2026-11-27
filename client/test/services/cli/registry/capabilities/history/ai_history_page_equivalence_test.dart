@@ -6,7 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot_common/agent_id.dart';
@@ -31,7 +31,7 @@ void main() {
   test(
     'launch CLIs expose a paged transcript reader with full-parse fallback',
     () {
-      final registry = CliToolRegistry.builtIn();
+      final registry = AgentCatalog.instance;
 
       for (final cli in [
         const AgentId('claude'),

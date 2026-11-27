@@ -1,10 +1,8 @@
-import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot/models/agent_identity.dart';
 
 import '../../models/mcp_registry_source.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
-import '../cli/registry/cli_tool_registry.dart';
+import '../cli/registry/agent_ports/agent_catalog.dart';
 import '../cli/registry/capabilities/cli_session_capability.dart';
 import '../io/filesystem.dart';
 import '../storage/app_paths.dart';
@@ -22,7 +20,7 @@ class McpRegistryService {
     required this.layout,
     required HomeStorage storage,
     McpRegistryConfigService? registryConfigService,
-    CliToolRegistry? cliRegistry,
+    AgentCapabilityCatalog? cliRegistry,
   }) : _storage = storage,
        _fs = storage.fs,
        _registryConfigService =
@@ -31,13 +29,13 @@ class McpRegistryService {
              fs: storage.fs,
              teampilotRoot: layout.teampilotRoot,
            ),
-       _cliRegistry = cliRegistry ?? CliToolRegistry.builtIn();
+       _cliRegistry = cliRegistry ?? AgentCatalog.instance;
 
   final RuntimeLayout layout;
   final Filesystem _fs;
   final HomeStorage? _storage;
   final McpRegistryConfigService _registryConfigService;
-  final CliToolRegistry _cliRegistry;
+  final AgentCapabilityCatalog _cliRegistry;
   final McpAssembler _assembler = const McpAssembler();
 
   Future<void> writeForSession({

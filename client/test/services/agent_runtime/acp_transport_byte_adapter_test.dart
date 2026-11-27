@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/cubits/session/acp/acp_transport_wiring.dart';
 import 'package:teampilot/services/agent_runtime/acp_transport_byte_adapter.dart';
 import 'package:teampilot/services/acp/acp_transport.dart';
 import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';

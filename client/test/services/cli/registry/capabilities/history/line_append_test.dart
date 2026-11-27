@@ -5,8 +5,7 @@ import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 /// Per-fixture expected consumed flags (true = produced or mutated a message).
 final _expectedConsumed = {
@@ -72,7 +71,7 @@ List<bool> _replay(
 }
 
 void main() {
-  final registry = CliToolRegistry.builtIn();
+  final registry = AgentCatalog.instance;
 
   for (final (cli, fixture) in [
     (const AgentId('claude'), 'claude/basic.jsonl'),

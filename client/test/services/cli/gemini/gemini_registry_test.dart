@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/built_in_cli_tools.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot_common/agent_id.dart';
+import '../../../support/test_agent_catalog.dart';
 
 void main() {
   test('gemini registers all required capabilities on the built-in registry', () {
@@ -10,7 +10,7 @@ void main() {
     // Provider / MemberConfigInspection / CliSession / TeamBehavior /
     // CliExecutable / TerminalBehavior / Plugin / ChatInteraction /
     // RuntimeEvent capabilities — reaching the expects below means they passed.
-    final registry = CliToolRegistry();
+    final registry = TestAgentCatalog();
     registerBuiltInCliTools(registry);
     final def = registry.tryGet(const AgentId('gemini'));
     expect(def, isNotNull, reason: 'gemini must be registered');
@@ -25,7 +25,7 @@ void main() {
   });
 
   test('gemini launches only over ACP', () {
-    final registry = CliToolRegistry();
+    final registry = TestAgentCatalog();
     registerBuiltInCliTools(registry);
     final transport = registry.capability<CliTransportCapability>(
       const AgentId('gemini'),
@@ -43,7 +43,7 @@ void main() {
   test(
     'gemini stays out of native-team and member-agent-preset allowed sets',
     () {
-      final registry = CliToolRegistry();
+      final registry = TestAgentCatalog();
       registerBuiltInCliTools(registry);
       expect(registry.supportsNativeTeam(const AgentId('gemini')), isFalse);
       expect(

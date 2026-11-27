@@ -3,7 +3,7 @@ import 'dart:async';
 import '../../cubits/agent_attention_cubit.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../cli/registry/agent_ports/app_agent_registry.dart';
+import '../cli/registry/agent_ports/agent_catalog.dart';
 import 'seat_event_stream.dart';
 
 /// Applies a seat's durable runtime events to one derived state owner.
@@ -20,9 +20,9 @@ class RuntimeEventProjection {
     required AgentAttentionCubit attention,
     required bool Function(String sessionId, String memberId)
     resolveSkipPermissions,
-    AppAgentRegistry? registry,
+    AgentCatalog? registry,
   }) {
-    final effectiveRegistry = registry ?? AppAgentRegistry.instance;
+    final effectiveRegistry = registry ?? AgentCatalog.instance;
     return RuntimeEventProjection(
       onEvent: (event) {
         if (event.kind == RuntimeEventKind.seatIdle) {
@@ -83,12 +83,12 @@ final class AskUserQuestionRuntimeEventProjection extends RuntimeEventProjection
     implements RuntimeEventHookResponderProjection {
   AskUserQuestionRuntimeEventProjection({
     required this.hookGate,
-    AppAgentRegistry? registry,
-  }) : _registry = registry ?? AppAgentRegistry.instance,
+    AgentCatalog? registry,
+  }) : _registry = registry ?? AgentCatalog.instance,
        super(onEvent: (_) {});
 
   final AskUserQuestionHookGate hookGate;
-  final AppAgentRegistry _registry;
+  final AgentCatalog _registry;
   final _responses = <(RuntimeSeatKey, int), Future<Map<String, Object?>?>>{};
 
   @override
@@ -135,13 +135,13 @@ final class ExitPlanModeRuntimeEventProjection extends RuntimeEventProjection
   ExitPlanModeRuntimeEventProjection({
     required this.hookGate,
     required this.permissionGate,
-    AppAgentRegistry? registry,
-  }) : _registry = registry ?? AppAgentRegistry.instance,
+    AgentCatalog? registry,
+  }) : _registry = registry ?? AgentCatalog.instance,
        super(onEvent: (_) {});
 
   final ExitPlanModeHookGate hookGate;
   final ExitPlanPermissionRequestGate permissionGate;
-  final AppAgentRegistry _registry;
+  final AgentCatalog _registry;
   final _responses = <(RuntimeSeatKey, int), Future<Map<String, Object?>?>>{};
 
   @override
@@ -220,12 +220,12 @@ final class GeneralPermissionRuntimeEventProjection
     implements RuntimeEventHookResponderProjection {
   GeneralPermissionRuntimeEventProjection({
     required this.gate,
-    AppAgentRegistry? registry,
-  }) : _registry = registry ?? AppAgentRegistry.instance,
+    AgentCatalog? registry,
+  }) : _registry = registry ?? AgentCatalog.instance,
        super(onEvent: (_) {});
 
   final GeneralPermissionRequestGate gate;
-  final AppAgentRegistry _registry;
+  final AgentCatalog _registry;
   final _responses = <(RuntimeSeatKey, int), Future<Map<String, Object?>?>>{};
 
   @override
@@ -268,7 +268,7 @@ final class AgentAttentionRuntimeEventProjection {
     required AgentAttentionCubit attention,
     required bool Function(String sessionId, String memberId)
     resolveSkipPermissions,
-    AppAgentRegistry? registry,
+    AgentCatalog? registry,
   }) : _projection = RuntimeEventProjection(
          onEvent: RuntimeEventProjection.attention(
            attention: attention,

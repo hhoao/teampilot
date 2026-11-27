@@ -16,8 +16,7 @@ import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/pages/home_workspace/workspace/workspace_landing_team_settings_dialog.dart';
 import 'package:teampilot/repositories/cli_presets_repository.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/workspace/workspace_pane_policy.dart';
 
 import '../../../support/in_memory_filesystem.dart';
@@ -93,8 +92,8 @@ Widget _wrap({
       BlocProvider<AppProviderCubit>.value(value: providerCubit),
       BlocProvider<ChatCubit>.value(value: chatCubit),
     ],
-    child: CliToolRegistryScope(
-      registry: CliToolRegistry.builtIn(),
+    child: AgentCatalogScope(
+      registry: AgentCatalog.instance,
       child: RepositoryProvider<SessionRepository>.value(
         value: SessionRepository(storage: testHomeStorage),
         child: MaterialApp(

@@ -1,7 +1,7 @@
 import '../../../models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../cli/preset_resolver.dart';
-import '../../cli/registry/agent_ports/app_agent_registry.dart';
+import '../../cli/registry/agent_ports/agent_catalog.dart';
 import 'agent_node.dart';
 import 'artifacts/artifact_transfer_service.dart';
 import 'bus_user_line_capture.dart';
@@ -109,7 +109,7 @@ class TabTeamBusCoordinator implements TeamBusUserInputPort {
             member: m,
             globalPresets: presets,
           );
-          final canWait = AppAgentRegistry.instance
+          final canWait = AgentCatalog.instance
               .executionCapability<TeamBehaviorCapability>(launchCli)
               ?.longBlockingWaitForMessage;
           return m.effectiveForceWaitBeforeStop(team, cliDefault: canWait);

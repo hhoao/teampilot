@@ -3,15 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 
-import '../../services/cli/registry/agent_ports/app_agent_registry.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
 import '../../cubits/app_provider_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../theme/workspace_surface_layers.dart';
 import '../../utils/ui/app_keys.dart';
 import '../../services/cli/registry/cli_display_name.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
 import 'brand_dropdown_rows.dart';
 import 'provider_brand_icon.dart';
 
@@ -323,17 +321,17 @@ class _ProviderListControls extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
           child: TpSelect<AgentId>(
-            items: AppAgentRegistry.instance.builtInIds,
+            items: AgentCatalog.instance.builtInIds,
             initialItem: selectedCli,
             itemLabel: (cli) {
-              final def = CliToolRegistryScope.maybeOf(context)?.tryGet(cli);
-              return def == null ? cli.value : cliDisplayName(def, l10n);
+              final def = AgentCatalogScope.maybeOf(context)?.tryGet(cli);
+              return def == null ? cli.value : cliDisplayName(def.id, l10n);
             },
             itemBuilder: (context, cli) => cliDropdownRow(
               context,
               cli: cli,
               label: l10n.appProviderToolLabel(cli),
-              registry: CliToolRegistryScope.maybeOf(context),
+              registry: AgentCatalogScope.maybeOf(context),
             ),
             onChanged: (cli) {
               if (cli != null) onCliChanged(cli);
@@ -379,7 +377,7 @@ class _ProviderListTile extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final styles = TpTextStyles.of(context);
     final hasModelCount =
-        CliToolRegistry.builtIn()
+        AgentCatalog.instance
             .capability<ProviderCapability>(provider.cli)
             ?.showModelCount ==
         true;

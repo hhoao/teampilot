@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/catalog/catalog_mcp_constants.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agents_bundle/register_all.g.dart';
@@ -8,8 +8,8 @@ import 'package:teampilot_agents_bundle/register_all.g.dart';
 import 'cli_test_profile.dart';
 
 void main() {
-  test('supportsNativeTeam derives from CliToolRegistry for all five CLIs', () {
-    final registry = CliToolRegistry.builtIn();
+  test('supportsNativeTeam derives from AgentCapabilityCatalog for all five CLIs', () {
+    final registry = AgentCatalog.instance;
     for (final tool in builtInAgentIds) {
       final profile = CliTestProfiles.forTool(tool);
       expect(

@@ -2,7 +2,7 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/team_generation_settings.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 void main() {
   test('defaults and normalizes the generated team minimum to three', () {
@@ -69,13 +69,13 @@ void main() {
     final low = resolveTeamGenerationSettingsSnapshot(
       settings: TeamGenerationSettings(minimumMemberCount: 3),
       presets: const [],
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       capturedAt: 42,
     );
     final high = resolveTeamGenerationSettingsSnapshot(
       settings: TeamGenerationSettings(minimumMemberCount: 8),
       presets: const [],
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       capturedAt: 42,
     );
 
@@ -161,7 +161,7 @@ void main() {
         ],
       ),
       presets: const [],
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       capturedAt: 42,
     );
     expect(snapshot.modelPool.single.rank, 1);
@@ -177,7 +177,7 @@ void main() {
         ],
       ),
       presets: const [],
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       capturedAt: 1,
     );
     expect(snapshot.modelPool, isEmpty);
@@ -200,7 +200,7 @@ void main() {
         ],
       ),
       presets: const [],
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       capturedAt: 42,
     );
 
@@ -222,7 +222,7 @@ void main() {
     final firstSnapshot = resolveTeamGenerationSettingsSnapshot(
       settings: settings,
       presets: const [],
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       capturedAt: 42,
     );
 
@@ -231,7 +231,7 @@ void main() {
     final secondSnapshot = resolveTeamGenerationSettingsSnapshot(
       settings: settings,
       presets: const [],
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       capturedAt: 42,
     );
 
@@ -257,7 +257,7 @@ void main() {
         ],
       ),
       presets: const [],
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       capturedAt: 42,
     );
 
@@ -271,7 +271,7 @@ void main() {
     final snapshot = resolveTeamGenerationSettingsSnapshot(
       settings: TeamGenerationSettings(retainBuilderSession: true),
       presets: const [],
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       capturedAt: 42,
     );
 
@@ -287,7 +287,7 @@ void main() {
       return resolveTeamGenerationSettingsSnapshot(
         settings: TeamGenerationSettings(retainBuilderSession: retain),
         presets: const [],
-        registry: CliToolRegistry.builtIn(),
+        registry: AgentCatalog.instance,
         capturedAt: 42,
       );
     }

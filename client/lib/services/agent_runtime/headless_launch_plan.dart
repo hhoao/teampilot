@@ -34,9 +34,8 @@ final class HeadlessLaunchPlanBuilder {
     required LaunchSecurityPolicy securityPolicy,
   }) async {
     final definition = registry.require(agentId);
-    final tool = _CliToolDefinition(definition);
     final arguments = const CliLaunchArgAssembler().assembleHeadless(
-      tool,
+      definition,
       context,
     );
     final configFiles = capability.configFiles(context);
@@ -155,20 +154,4 @@ final class _HeadlessSpawnContributor implements SpawnPlanContributor {
       supportsError: true,
     ),
   );
-}
-
-final class _CliToolDefinition implements api.CliToolDefinition {
-  const _CliToolDefinition(this._definition);
-
-  final AgentDefinition _definition;
-
-  @override
-  AgentId get id => _definition.id;
-
-  @override
-  bool get isLaunchSupported => true;
-
-  @override
-  Iterable<api.CliCapability> get capabilities =>
-      _definition.capabilities.whereType<api.CliCapability>();
 }

@@ -13,8 +13,7 @@ import 'package:teampilot/pages/home_workspace/home_workspace_new_team_dialog.da
 import 'package:teampilot/repositories/app_settings_repository.dart';
 import 'package:teampilot/repositories/cli_presets_repository.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/workspace/workspace_pane_policy.dart';
 import 'package:teampilot/services/expert_hub/local_expert_store.dart';
@@ -91,8 +90,8 @@ void main() {
           ),
           home: TpTheme(
             data: TpThemeData.fromColorScheme(scheme, scale: 1.0),
-            child: CliToolRegistryScope(
-              registry: CliToolRegistry.builtIn(),
+            child: AgentCatalogScope(
+              registry: AgentCatalog.instance,
               child: Builder(
                 builder: (context) => Scaffold(
                   body: TextButton(

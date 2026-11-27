@@ -29,7 +29,7 @@ import '../../services/chat/session/chat_tab.dart';
 import '../../services/workbench/ai_tool_file_open_coordinator.dart';
 import '../../services/workbench/session_member_filesystem.dart';
 import '../../services/workbench/workbench_editor_opener.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../services/workspace/workspace_tools_scope.dart';
 import '../../widgets/app_toast/app_toast.dart';
 import 'ai_message_strings_from_l10n.dart';
@@ -163,7 +163,7 @@ class SessionChatMessageArea extends StatelessWidget {
     // Promote to local so the ternary below can promote to non-null.
     final cap = historyCap;
 
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final toolResolvers = registry.capability<AiHistoryCapability>(
       session.cli ?? kDefaultAgentId,
     );

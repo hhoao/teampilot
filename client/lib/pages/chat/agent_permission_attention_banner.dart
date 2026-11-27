@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:ai_message_ui/ai_message_ui.dart';
 import 'package:flutter/material.dart';
@@ -18,8 +16,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import '../../services/agent_status/ask_user_question_policy.dart';
 import '../../services/cli/preset_resolver.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../services/chat/conversation/compose/compose_at_file_refs.dart';
 import '../../widgets/home_storage_scope.dart';
 import '../../services/chat/conversation/approvals/ask_user_question_answer_service.dart';
@@ -78,7 +75,7 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
     required AppSession session,
     required String selectedMemberId,
     required AgentIdentityRef seatCli,
-    CliToolRegistry? registry,
+    AgentCapabilityCatalog? registry,
   }) {
     final seatId = attentionMemberId(
       session: session,
@@ -91,7 +88,7 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
     if (entry == null || entry.attention != AgentSeatAttention.waiting) {
       return false;
     }
-    final toolRegistry = registry ?? CliToolRegistry.builtIn();
+    final toolRegistry = registry ?? AgentCatalog.instance;
     final capability = toolRegistry.capability<ChatInteractionCapability>(
       seatCli,
     );
@@ -138,7 +135,7 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
     final askRequestId = entry.lastEvent?.askRequestId;
     final lockedCli = _resolveSeatCli(context, seatId: seatId);
     final registry =
-        CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
+        AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
     final capability = registry.capability<ChatInteractionCapability>(
       lockedCli,
     );

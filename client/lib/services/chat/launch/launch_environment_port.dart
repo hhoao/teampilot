@@ -1,6 +1,6 @@
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 
-import '../../cli/registry/cli_tool_registry.dart';
+import '../../cli/registry/agent_ports/agent_catalog.dart';
 import '../../install/install_job_registry.dart';
 import 'workspace/workspace_provision_coordinator.dart';
 import '../session/session_lifecycle_service.dart';
@@ -16,7 +16,7 @@ abstract interface class LaunchEnvironmentPort {
 
   WorkspaceProvisionCoordinator get workspaceProvision;
 
-  CliToolRegistry get cliRegistry;
+  AgentCapabilityCatalog get cliRegistry;
 
   InstallJobRegistry? get installJobRegistry;
 

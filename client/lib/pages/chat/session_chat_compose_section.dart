@@ -25,8 +25,7 @@ import '../../repositories/session_repository.dart';
 import '../../services/acp/acp_client_extensions.dart';
 import '../../services/acp/acp_model_ref.dart';
 import '../../services/cli/preset_resolver.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../services/chat/conversation/compose/compose_at_file_refs.dart';
 import '../../widgets/home_storage_scope.dart';
 import '../../services/chat/conversation/compose/compose_clip.dart';
@@ -206,7 +205,7 @@ class SessionChatComposeSection extends StatelessWidget {
     final acpModelState = acpRuntime == null ? null : acpUi?.modelState;
 
     final registry =
-        CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
+        AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
 
     final chat = context.read<ChatCubit>();
     watchSessionSeatWorking(
@@ -1405,7 +1404,7 @@ class _CascadeCatalogLive extends StatefulWidget {
     required this.builder,
   });
 
-  final CliToolRegistry registry;
+  final AgentCapabilityCatalog registry;
   final AgentIdentityRef cli;
   final bool enabled;
   final WidgetBuilder builder;

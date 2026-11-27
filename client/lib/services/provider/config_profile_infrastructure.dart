@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:path/path.dart' as p;
 
 import '../../models/extension_manifest.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../utils/workspace/trusted_project_paths.dart';
 import '../cli/registry/config_profile/config_profile_context.dart';
 import 'package:teampilot_common/teampilot_common.dart';

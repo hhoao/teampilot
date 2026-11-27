@@ -6,21 +6,20 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/cli/preset_resolver.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../services/cli/registry/cli_display_name.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../widgets/cli_launch_config/team_launch_config_kind.dart';
 
 AgentIdentityRef? catalogCliForTeam(
   BuildContext context,
   AgentIdentityRef cli,
 ) {
-  final registry = CliToolRegistryScope.maybeOf(context);
+  final registry = AgentCatalogScope.maybeOf(context);
   if (registry == null) return null;
   return registry.capability<ProviderCapability>(cli) != null ? cli : null;
 }
 
 bool memberSupportsAgentPreset(BuildContext context, AgentIdentityRef cli) {
-  final registry = CliToolRegistryScope.maybeOf(context);
+  final registry = AgentCatalogScope.maybeOf(context);
   if (registry == null) return false;
   return registry.supportsMemberAgentPreset(cli);
 }
@@ -56,7 +55,7 @@ bool memberShowsAgentPresetUi(
   required TeamProfile team,
   required TeamMemberConfig member,
 }) {
-  final registry = CliToolRegistryScope.maybeOf(context);
+  final registry = AgentCatalogScope.maybeOf(context);
   if (registry == null) return false;
   return computeMemberShowsAgentPreset(
     team: team,
@@ -86,12 +85,12 @@ String teamCliDisplayLabel(
   AppLocalizations l10n,
   AgentIdentityRef cli,
 ) {
-  final def = CliToolRegistryScope.maybeOf(context)?.tryGet(cli);
+  final def = AgentCatalogScope.maybeOf(context)?.tryGet(cli);
   if (def != null) {
     return cliDisplayName(
-      def,
+      def.id,
       l10n,
-      registry: CliToolRegistryScope.maybeOf(context),
+      registry: AgentCatalogScope.maybeOf(context),
     );
   }
   return cli.value;
@@ -103,7 +102,7 @@ bool teamShowsEffortPicker(
   required EffortPickerPlacement placement,
   String model = '',
 }) {
-  final registry = CliToolRegistryScope.maybeOf(context);
+  final registry = AgentCatalogScope.maybeOf(context);
   if (registry == null) return false;
   final capability = registry.capability<ProviderCapability>(cli);
   if (capability == null) return false;
@@ -132,13 +131,13 @@ AppProviderConfig? providerConfigForPreset({
 
 /// Subtitle for preset picker list items (CLI · provider · model · effort).
 String presetPickerSubtitle({
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   required AppLocalizations l10n,
   required CliPreset preset,
   AppProviderConfig? provider,
 }) {
   final def = registry.tryGet(preset.cli);
-  final cliName = def != null ? cliDisplayName(def, l10n) : preset.cli.value;
+  final cliName = def != null ? cliDisplayName(def.id, l10n) : preset.cli.value;
   final providerName = provider?.name.trim().isNotEmpty == true
       ? provider!.name.trim()
       : preset.provider.trim();
@@ -185,14 +184,14 @@ String teamLaunchSummaryLine({
 /// Summary line for team custom defaults (not preset-backed).
 String teamCustomLaunchConfigLine({
   required AppLocalizations l10n,
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   required TeamProfile team,
   required AgentIdentityRef catalogCli,
   AppProviderConfig? provider,
   required bool hidesModelPicker,
 }) {
   final def = registry.tryGet(catalogCli);
-  final cliLabel = def == null ? catalogCli.value : cliDisplayName(def, l10n);
+  final cliLabel = def == null ? catalogCli.value : cliDisplayName(def.id, l10n);
   final providerName =
       provider?.name.trim() ?? team.providerForCli(catalogCli.agentId);
   final modelLabel = team.modelForCli(catalogCli.agentId);
@@ -220,13 +219,13 @@ String teamCustomLaunchConfigLine({
 /// Summary line for the team default preset row (CLI · provider · model · effort).
 String teamPresetConfigLine({
   required AppLocalizations l10n,
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   required CliPreset preset,
   AppProviderConfig? provider,
   required bool hidesModelPicker,
 }) {
   final def = registry.tryGet(preset.cli);
-  final cliLabel = def == null ? preset.cli.value : cliDisplayName(def, l10n);
+  final cliLabel = def == null ? preset.cli.value : cliDisplayName(def.id, l10n);
   final providerName = provider?.name.trim() ?? preset.provider.trim();
   final modelLabel = preset.model.trim();
   final effortLabel = preset.effort.trim();

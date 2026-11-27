@@ -1,7 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 import '../../../resource/assemblers/prompt_assembler.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../cli_tool_registry.dart';
+import '../agent_ports/agent_catalog.dart';
 
 class PromptHubService {
   const PromptHubService({
@@ -9,7 +9,7 @@ class PromptHubService {
     this.assembler = const PromptAssembler(),
   });
 
-  final CliToolRegistry? registry;
+  final AgentCapabilityCatalog? registry;
   final PromptAssembler assembler;
 
   Future<PromptMaterializeResult> provisionForCli({
@@ -18,7 +18,7 @@ class PromptHubService {
     PromptCapability? capability,
     Iterable<PromptContributionProvider>? providers,
   }) async {
-    final activeRegistry = registry ?? CliToolRegistry.builtIn();
+    final activeRegistry = registry ?? AgentCatalog.instance;
     final target =
         capability ?? activeRegistry.capability<PromptCapability>(cli);
     final sourceProviders =

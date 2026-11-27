@@ -1,5 +1,5 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../cli/registry/cli_tool_registry.dart';
+import '../cli/registry/agent_ports/agent_catalog.dart';
 import 'acp_proxy_route.dart';
 
 /// Must match `acpProxyVersion` in `client/packages/acp_proxy`.
@@ -18,7 +18,7 @@ const acpProxySha256 = <String, String>{
 };
 
 /// CLI ids the detached proxy should listen for, in registry order.
-List<String> acpProxyCliIds(CliToolRegistry registry) => [
+List<String> acpProxyCliIds(AgentCapabilityCatalog registry) => [
   for (final definition in registry.withCapability<AcpCapability>())
     definition.id.value,
 ];

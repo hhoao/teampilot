@@ -1,7 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/widgets/compose/compose_model_preset_chip.dart';
 
 AppProviderConfig provider(
@@ -27,7 +27,7 @@ CliPreset preset(String id, String name) => CliPreset(
 );
 
 void main() {
-  final registry = CliToolRegistry.builtIn();
+  final registry = AgentCatalog.instance;
 
   group('resolveComposeCascadeCliGroups', () {
     test('builds providers with models and custom-entry flag', () {

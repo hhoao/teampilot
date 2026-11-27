@@ -1,6 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../cli/registry/agent_ports/app_agent_registry.dart';
+import '../../../cli/registry/agent_ports/agent_catalog.dart';
 
 /// What ACP can do for one CLI on one target, ignoring user preference.
 enum AcpAvailability {
@@ -19,7 +19,7 @@ typedef MemberAcpSeed = bool Function(AgentIdentityRef cli);
 
 /// Capability-only check used by `AppSession` construction fallbacks.
 bool acpForcedByCli(AgentIdentityRef? cli) =>
-    AppAgentRegistry.instance.launchesAcpOnly(cli);
+    AgentCatalog.instance.launchesAcpOnly(cli);
 
 /// Whether ACP can run for [cli] on [targetId], ignoring user preference.
 AcpAvailability acpAvailabilityFor({
@@ -27,7 +27,7 @@ AcpAvailability acpAvailabilityFor({
   required String targetId,
 }) {
   if (cli == null) return AcpAvailability.unsupported;
-  final registry = AppAgentRegistry.instance;
+  final registry = AgentCatalog.instance;
   if (registry.executionCapability<AcpCapability>(cli) == null) {
     return AcpAvailability.unsupported;
   }

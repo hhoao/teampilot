@@ -10,7 +10,6 @@ import '../../../agent_runtime/agent_event_gateway.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import '../../../catalog/catalog_mcp_constants.dart';
 import '../../../catalog/catalog_mcp_handler.dart';
-import '../../../provider/credential_lease_endpoint.dart';
 import '../../../ssh/mcp/session_ssh_mcp_constants.dart';
 import '../../../ssh/mcp/session_ssh_mcp_http.dart';
 import '../../team_generation/mcp/team_composer_mcp_constants.dart';

@@ -5,7 +5,7 @@ import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/session_usage_dashboard.dart';
 import 'package:teampilot/pages/usage/widgets/usage_table_columns.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_agent_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 UsageGroup _row(
   String label, {
@@ -30,7 +30,7 @@ UsageGroup _row(
 
 void main() {
   setUp(() {
-    AppAgentRegistry.instance.configureForTestWithNoopPorts();
+    AgentCatalog.instance.configureForTestWithNoopPorts();
   });
 
   test('sortUsageRows sorts descending and ascending with stable ties', () {

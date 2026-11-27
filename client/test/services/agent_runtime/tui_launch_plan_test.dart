@@ -5,7 +5,6 @@ import 'package:teampilot/services/host/agent_runtime_host_adapters.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
-import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
 
 void main() {
   test('TUI launch plan preserves the prepared shell invocation', () async {

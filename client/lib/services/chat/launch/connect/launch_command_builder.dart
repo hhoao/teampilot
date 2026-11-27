@@ -9,7 +9,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart' as launch_context;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart' as launch_args;
 import '../session/shell_launch_spec.dart';
-import '../../../cli/registry/cli_tool_registry.dart';
+import '../../../cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 typedef ProcessStarter =
@@ -26,13 +26,13 @@ class LaunchCommandBuilder {
   const LaunchCommandBuilder._();
 
   static final _defaultCliRegistry = () {
-    final r = CliToolRegistry.builtIn();
+    final r = AgentCatalog.instance;
     return r;
   }();
 
   static List<String> buildArgumentsFromContext(
     launch_context.CliLaunchContext context, {
-    CliToolRegistry? cliRegistry,
+    AgentCapabilityCatalog? cliRegistry,
   }) {
     final registry = cliRegistry ?? _defaultCliRegistry;
     final cli = stagedMemberLaunchCli(context.team, context.member);
@@ -85,7 +85,7 @@ class LaunchCommandBuilder {
     String? resumeSessionId,
     Map<String, String>? environment,
     bool useWslPaths = false,
-    CliToolRegistry? cliRegistry,
+    AgentCapabilityCatalog? cliRegistry,
   }) {
     return buildArgumentsFromContext(
       spec.launchContext.copyWith(
@@ -358,7 +358,7 @@ class LaunchCommandBuilder {
   }
 
   static Iterable<String> _launchSettingsFileEnvKeys([
-    CliToolRegistry? cliRegistry,
+    AgentCapabilityCatalog? cliRegistry,
   ]) {
     final registry = cliRegistry ?? _defaultCliRegistry;
     return registry.launchable
@@ -387,7 +387,7 @@ class LaunchCommandBuilder {
     return value == null || value.isEmpty ? null : value;
   }
 
-  static Set<String> _launchOnlyEnvKeys([CliToolRegistry? cliRegistry]) => {
+  static Set<String> _launchOnlyEnvKeys([AgentCapabilityCatalog? cliRegistry]) => {
     ..._launchSettingsFileEnvKeys(cliRegistry),
     MemberRoleProvision.appendSystemPromptFileEnvKey,
   };

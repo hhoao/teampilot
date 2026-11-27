@@ -1,5 +1,4 @@
 import 'package:teampilot/services/cli/remote_cli_locator.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../services/cli/registry/cli_display_name.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
@@ -19,8 +18,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/app/connection_mode_service.dart';
 import '../../services/cli/acp_adapter_discovery.dart';
 import '../../services/cli/cli_executable_discovery.dart';
-import '../../services/cli/registry/capabilities/acp_settings_capability.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../services/install/install_job_enqueue.dart';
 import '../../services/install/install_job_keys.dart';
 import '../../services/install/install_job_registry.dart';
@@ -89,7 +87,7 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
   String _remoteAdapterPath = '';
   bool _installingRemoteAdapter = false;
 
-  CliToolRegistry get _registry => CliToolRegistry.builtIn();
+  AgentCapabilityCatalog get _registry => AgentCatalog.instance;
 
   CliExecutableCapability? get _executable =>
       _registry.capability<CliExecutableCapability>(widget.cli);

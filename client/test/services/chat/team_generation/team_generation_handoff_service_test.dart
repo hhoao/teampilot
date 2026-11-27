@@ -1,4 +1,3 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
@@ -15,7 +14,7 @@ import 'package:teampilot/services/chat/team_generation/team_generation_handoff_
 import 'package:teampilot/services/chat/team_generation/team_generation_job_store.dart';
 import 'package:teampilot/services/chat/team_generation/team_generation_session_port.dart';
 import 'package:teampilot/models/team_generation_settings.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 
@@ -220,7 +219,7 @@ void main() {
     final settings = resolveTeamGenerationSettingsSnapshot(
       settings: TeamGenerationSettings(teamMode: TeamMode.mixed),
       presets: const [],
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       capturedAt: 42,
     );
     await store.create(

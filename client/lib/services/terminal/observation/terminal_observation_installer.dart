@@ -12,7 +12,7 @@ final class TerminalObservationConnectRequest {
   });
 
   final bool isWorkspaceShell;
-  final Iterable<CliCapability> cliCapabilities;
+  final Iterable<AgentCapability> cliCapabilities;
   final List<TerminalObservationContributor> sessionModules;
 }
 

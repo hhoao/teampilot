@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../cubits/app_provider_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../pages/team_config/team_config_helpers.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'cli_launch_config_dropdown.dart';
@@ -37,7 +37,7 @@ class PresetLaunchPickerField extends StatelessWidget {
   final List<String> items;
   final String currentToken;
   final List<CliPreset> eligiblePresets;
-  final CliToolRegistry registry;
+  final AgentCapabilityCatalog registry;
   final AppProviderState providerState;
   final ValueChanged<String> onChanged;
   final TpSelectDecoration? decoration;
@@ -98,7 +98,7 @@ Widget presetLaunchPickerListItem(
   required String value,
   required List<CliPreset> eligiblePresets,
   required AppLocalizations l10n,
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   required AppProviderState providerState,
 }) {
   if (value == kPresetLaunchCustomOption) {

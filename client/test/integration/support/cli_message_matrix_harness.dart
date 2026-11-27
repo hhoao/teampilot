@@ -24,7 +24,7 @@ import 'package:teampilot/pages/chat/session_history_review_submit.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/catalog/catalog_runtime.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_loader.dart';
 import 'package:teampilot/services/chat/conversation/history/session_history_context_builder.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
@@ -341,7 +341,7 @@ final class CliMessageMatrixHarness {
           contextBuilder: const SessionHistoryContextBuilder(),
           resolveWorkContext: (launchCtx, {String? memberId}) =>
               life.launchWorkContext(launchCtx, memberId: memberId),
-          registry: CliToolRegistry.builtIn(),
+          registry: AgentCatalog.instance,
         ),
         loadMailboxRecords: (sessionId, memberId) async {
           final bus = created.sessionRuntime.busForSession(sessionId);

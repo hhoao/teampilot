@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot_agent_api/ports.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/mcp/mcp_registry_service.dart';
@@ -12,13 +11,13 @@ import 'package:teampilot/models/mcp_registry_source.dart';
 import 'package:teampilot/models/mcp_server.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/mcp/profile_mcp_linker_service.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import '../../support/test_agent_catalog.dart';
 
 HomeStorage _storageFor(Directory root) => HomeStorage.forTesting(
   filesystem: LocalFilesystem(),
@@ -34,9 +33,7 @@ void main() {
   setUp(() async {
     root = await Directory.systemTemp.createTemp('mcp_registry_');
     layout = RuntimeLayout(teampilotRoot: root.path, fs: LocalFilesystem());
-    CliToolRegistry.builtIn().configure(
-      CliBootstrap(const {}, storage: _storageFor(root)),
-    );
+    AgentCatalog.instance.configure(storage: _storageFor(root));
   });
 
   tearDown(() async {
@@ -317,7 +314,7 @@ void main() {
         layout: layout,
         storage: _storageFor(root),
         registryConfigService: config,
-        cliRegistry: CliToolRegistry()..register(_CursorTestTool(writer)),
+        cliRegistry: TestAgentCatalog()..register(_CursorTestTool(writer)),
       );
 
       await service.writeForSession(
@@ -393,7 +390,7 @@ final class _CountingMcpRegistryConfigService extends McpRegistryConfigService {
   }
 }
 
-final class _CursorTestTool implements CliToolDefinition {
+final class _CursorTestTool implements TestCliTool {
   const _CursorTestTool(this.writer);
 
   final McpCapability writer;
@@ -405,7 +402,7 @@ final class _CursorTestTool implements CliToolDefinition {
   bool get isLaunchSupported => true;
 
   @override
-  Iterable<CliCapability> get capabilities => [writer];
+  Iterable<AgentCapability> get capabilities => [writer];
 }
 
 final class _RecordingMcpCapability implements McpCapability {

@@ -1,7 +1,7 @@
 import '../../cubits/seat_lease_cubit.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../cli/registry/agent_ports/app_agent_registry.dart';
+import '../cli/registry/agent_ports/agent_catalog.dart';
 import 'runtime_event_projection.dart';
 
 /// Projects normalized hook status into [SeatLeaseCubit]:
@@ -17,9 +17,9 @@ import 'runtime_event_projection.dart';
 /// clear on the paired notification, their TTL, or seat teardown.
 RuntimeEventProjection seatLeaseProjection({
   required SeatLeaseCubit leases,
-  AppAgentRegistry? registry,
+  AgentCatalog? registry,
 }) {
-  final effectiveRegistry = registry ?? AppAgentRegistry.instance;
+  final effectiveRegistry = registry ?? AgentCatalog.instance;
   return RuntimeEventProjection(
     onEvent: (event) {
       final raw = event.raw;

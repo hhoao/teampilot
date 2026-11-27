@@ -10,7 +10,7 @@ import '../models/session_usage_sync_state.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../repositories/launch_profile_repository.dart';
 import '../repositories/session_repository.dart';
-import '../services/cli/registry/cli_tool_registry.dart';
+import '../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../services/storage/home_storage.dart';
 import '../services/usage/json_usage_cursor_store.dart';
 import '../services/usage/json_usage_pricing_store.dart';
@@ -69,7 +69,7 @@ final class SessionUsageServices {
 
   factory SessionUsageServices.forStorage({
     required HomeStorage storage,
-    CliToolRegistry? registry,
+    AgentCapabilityCatalog? registry,
     SessionRepository? sessions,
     LaunchProfileRepository? teams,
     Future<List<AppSession>> Function()? loadSessions,
@@ -84,7 +84,7 @@ final class SessionUsageServices {
     Future<List<TeamProfile>> Function()? loadTeams,
     Future<List<SessionUsageEvent>> Function()? loadCursorAccountUsage,
   }) {
-    final registryForPlane = registry ?? CliToolRegistry.builtIn();
+    final registryForPlane = registry ?? AgentCatalog.instance;
 
     // Default loaders construct a repository per call so they follow the
     // current plane; injected loaders take precedence.

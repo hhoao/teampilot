@@ -7,7 +7,6 @@ import '../../utils/async_keyed_coalescer.dart';
 import '../../utils/logging/logger.dart';
 import '../../utils/repo_disk_sync_coalescer.dart';
 import '../storage/app_paths.dart';
-import '../io/filesystem.dart';
 import 'plugin_exceptions.dart';
 import 'plugin_repo_git_service.dart';
 import '../skill/skill_fetch_service.dart';

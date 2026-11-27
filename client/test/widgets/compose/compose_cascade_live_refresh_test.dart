@@ -16,14 +16,14 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/pages/home_workspace/workspace/workspace_chat_landing.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/commands/command_bus.dart';
 import 'package:teampilot/theme/app_theme.dart';
 import 'package:teampilot/widgets/compose/compose_model_preset_chip.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import '../../support/test_agent_catalog.dart';
 
 class _FakeRefreshableCapability implements RefreshableProviderModelCapability {
   final ChangeNotifier updates = ChangeNotifier();
@@ -80,7 +80,7 @@ class _FakeRefreshableCapability implements RefreshableProviderModelCapability {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakeDefinition implements CliToolDefinition {
+class _FakeDefinition implements TestCliTool {
   _FakeDefinition(this.capability);
 
   final ProviderCapability capability;
@@ -92,7 +92,7 @@ class _FakeDefinition implements CliToolDefinition {
   bool get isLaunchSupported => true;
 
   @override
-  Iterable<CliCapability> get capabilities => [capability];
+  Iterable<AgentCapability> get capabilities => [capability];
 }
 
 class _MockChatCubit extends Mock implements ChatCubit {}
@@ -130,8 +130,8 @@ void main() {
     final capability = _FakeRefreshableCapability();
     var done = false;
     await tester.pumpWidget(
-      CliToolRegistryScope(
-        registry: CliToolRegistry()..register(_FakeDefinition(capability)),
+      AgentCatalogScope(
+        registry: TestAgentCatalog()..register(_FakeDefinition(capability)),
         child: MaterialApp(
           home: Builder(
             builder: (context) => TextButton(
@@ -230,8 +230,8 @@ void main() {
             BlocProvider<SkillCubit>.value(value: skillCubit),
             BlocProvider<WorktreeCubit>.value(value: worktreeCubit),
           ],
-          child: CliToolRegistryScope(
-            registry: CliToolRegistry()..register(_FakeDefinition(capability)),
+          child: AgentCatalogScope(
+            registry: TestAgentCatalog()..register(_FakeDefinition(capability)),
             child: MaterialApp(
               theme: theme,
               localizationsDelegates: appLocalizationsDelegates,

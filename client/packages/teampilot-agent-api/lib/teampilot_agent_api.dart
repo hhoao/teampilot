@@ -9,7 +9,6 @@ export 'src/agent_metadata.dart';
 export 'src/execution_environment_services.dart';
 export 'src/agent_ports.dart';
 export 'src/agent_registry.dart';
-export 'src/agent_ui_factory.dart';
 export 'src/annotation.dart';
 export 'src/capabilities/native_command_capability.dart';
 export 'src/capabilities/cli_transport_capability.dart';

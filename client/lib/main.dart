@@ -51,7 +51,7 @@ import 'repositories/ssh_credential_store.dart';
 import 'repositories/ssh_known_host_repository.dart';
 import 'repositories/ssh_profile_repository.dart';
 import 'router/app_router.dart';
-import 'services/cli/registry/cli_tool_registry_scope.dart';
+import 'services/cli/registry/agent_ports/agent_catalog.dart';
 import 'services/commands/command_bus.dart';
 import 'services/commands/key_chord.dart';
 import 'services/commands/run_command_registrar.dart';
@@ -803,7 +803,7 @@ void main() async {
                       BlocProvider.value(value: shell.discoverySettingsCubit),
                       BlocProvider.value(value: shell.shortcutCubit),
                     ],
-                    child: CliToolRegistryScope(
+                    child: AgentCatalogScope(
                       registry: shell.cliToolRegistry,
                       child: SshConnectionBinder(
                         child: BackgroundAttentionKeeper(

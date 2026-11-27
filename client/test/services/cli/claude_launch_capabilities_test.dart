@@ -4,6 +4,8 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_assembler.dart';
 
+import '../../support/test_agent_catalog.dart';
+
 void main() {
   const member = TeamMemberConfig(
     id: 'member-1',
@@ -214,7 +216,7 @@ List<String> _assemble({
   LaunchSecurityPolicy? launchSecurityPolicy,
 }) {
   return const CliLaunchArgAssembler().assemble(
-    ClaudeCliTool(),
+    kernelDefinitionOf(ClaudeCliTool()),
     CliLaunchContext(
       team: team,
       member: member,

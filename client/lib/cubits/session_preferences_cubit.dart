@@ -6,7 +6,7 @@ import 'package:teampilot/models/agent_identity.dart';
 import '../models/cli_binary_kind.dart';
 import '../models/session_preferences.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../services/cli/registry/cli_tool_registry.dart';
+import '../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../repositories/session_preferences_repository.dart';
 
 class SessionPreferencesState extends Equatable {
@@ -50,7 +50,7 @@ class SessionPreferencesCubit extends Cubit<SessionPreferencesState> {
     Map<AgentIdentityRef, String> locatedExecutables = const {},
     Map<AgentIdentityRef, String> locatedAcpAdapters = const {},
     Map<String, String> locatedToolchains = const {},
-    CliToolRegistry? cliToolRegistry,
+    AgentCapabilityCatalog? cliToolRegistry,
   }) : _repository = repository,
        _locatedExecutables = _normalizeLocatedExecutables(locatedExecutables),
        _locatedAcpAdapters = _normalizeLocatedAcpAdapters(locatedAcpAdapters),
@@ -59,7 +59,7 @@ class SessionPreferencesCubit extends Cubit<SessionPreferencesState> {
        super(SessionPreferencesState());
 
   static final _defaultCliRegistry = () {
-    final r = CliToolRegistry.builtIn();
+    final r = AgentCatalog.instance;
     return r;
   }();
 
@@ -67,7 +67,7 @@ class SessionPreferencesCubit extends Cubit<SessionPreferencesState> {
   final Map<String, String> _locatedExecutables;
   final Map<String, String> _locatedAcpAdapters;
   final Map<String, String> _locatedToolchains;
-  final CliToolRegistry _cliToolRegistry;
+  final AgentCapabilityCatalog _cliToolRegistry;
   final Map<(String, CliBinaryKind), String> _installedVersions = {};
   final Map<(String, CliBinaryKind), String> _latestVersions = {};
   var _localDiscoveryCompleted = false;
