@@ -9246,6 +9246,15 @@ class AppLocalizations$terminal$en {
 	/// en: 'Shift+drag to copy'
 	String get copySelectHint => 'Shift+drag to copy';
 
+	/// en: 'Auto (system default)'
+	String get defaultShellAuto => 'Auto (system default)';
+
+	/// en: 'New terminals and local CLI installs use this shell. Auto follows the system default.'
+	String get defaultShellDescription => 'New terminals and local CLI installs use this shell. Auto follows the system default.';
+
+	/// en: 'Default terminal'
+	String get defaultShellTitle => 'Default terminal';
+
 	/// Shown when a dragged file lives on a different machine than the terminal it was dropped on.
 	///
 	/// en: 'Can't drop a local file onto a remote terminal'
@@ -13138,6 +13147,9 @@ extension on AppLocalizations {
 			'teamHub.title' => 'TeamHub',
 			'terminal.clear' => 'Clear terminal',
 			'terminal.copySelectHint' => 'Shift+drag to copy',
+			'terminal.defaultShellAuto' => 'Auto (system default)',
+			'terminal.defaultShellDescription' => 'New terminals and local CLI installs use this shell. Auto follows the system default.',
+			'terminal.defaultShellTitle' => 'Default terminal',
 			'terminal.dropCrossMachineRejected' => 'Can\'t drop a local file onto a remote terminal',
 			'terminal.exportScrollback' => 'Export scrollback…',
 			'terminal.find' => 'Find in terminal',
@@ -13392,11 +13404,11 @@ extension on AppLocalizations {
 			'workspace.searchFilesToInclude' => 'Files to include:',
 			'workspace.searchFilterAll' => 'All',
 			'workspace.searchFilterConversations' => 'Tasks',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.searchFilterFiles' => 'Files',
 			'workspace.searchGitignore' => '.gitignore',
 			'workspace.searchHint' => 'Search sessions, files and transcript content',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.searchIncludeHint' => 'Include (glob, comma-separated)',
 			'workspace.searchIndexing' => 'Indexing…',
 			'workspace.searchNoResults' => 'No matches',

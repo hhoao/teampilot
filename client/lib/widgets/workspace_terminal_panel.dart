@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../cubits/chat_cubit.dart';
 import '../cubits/layout_cubit.dart';
+import '../cubits/session_preferences_cubit.dart';
 import '../cubits/termux_cubit.dart';
 import '../l10n/l10n_extensions.dart';
 import '../models/runtime_target.dart';
@@ -211,7 +212,13 @@ class _WorkspaceTerminalPanelState extends State<WorkspaceTerminalPanel> {
       defaultSessionSpecFor(
         cwd: cwd,
         folders: _folders,
-        fallbackLocalShell: HostInteractiveShell.defaultExecutable(),
+        fallbackLocalShell: HostInteractiveShell.configuredOrDefault(
+          context
+              .read<SessionPreferencesCubit>()
+              .state
+              .preferences
+              .defaultTerminalShellPath,
+        ).executable,
         home: context.read<HomeTargetController>().current,
         usesPosixPaths: _usesPosixPaths,
       );

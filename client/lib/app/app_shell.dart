@@ -182,6 +182,7 @@ import '../services/floating_workspace/surfaces/terminal_floating_surface.dart';
 import '../pages/home_workspace/workspace_chrome_commands.dart';
 import '../services/cli/registry/cli_tool_registry.dart';
 import '../services/cli/grok/grok_bootstrap_entry.dart';
+import '../services/host/host_interactive_shell.dart';
 import '../services/host/host_shell_path_resolver.dart';
 import '../services/provider_usage/managed_provider_secret_store.dart';
 import '../services/provider_usage/managed_provider_usage_adapter.dart';
@@ -2151,6 +2152,9 @@ Future<AppShell> buildAppShell({
           sessionPreferencesCubit.state.preferences.defaultSshWorkingDirectory,
       termuxConnected: () => termuxGateCubit?.state.connected ?? true,
       termuxWorkOpsBlockedMessage: TermuxWorkOpsMessage.disconnectedBlocked,
+      fallbackLocalShell: () => HostInteractiveShell.configuredOrDefault(
+        sessionPreferencesCubit.state.preferences.defaultTerminalShellPath,
+      ).executable,
     );
     workbenchShellLauncher = resolvedShellLauncher;
     final floatingSurfaceRegistry = FloatingSurfaceRegistry.withDefaults(

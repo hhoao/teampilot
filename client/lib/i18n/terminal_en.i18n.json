@@ -1,6 +1,9 @@
 {
   "clear": "Clear terminal",
   "copySelectHint": "Shift+drag to copy",
+  "defaultShellAuto": "Auto (system default)",
+  "defaultShellDescription": "New terminals and local CLI installs use this shell. Auto follows the system default.",
+  "defaultShellTitle": "Default terminal",
   "dropCrossMachineRejected": "Can't drop a local file onto a remote terminal",
   "@dropCrossMachineRejected": "Shown when a dragged file lives on a different machine than the terminal it was dropped on.",
   "exportScrollback": "Export scrollback…",

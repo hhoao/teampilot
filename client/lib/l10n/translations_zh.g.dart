@@ -3607,6 +3607,9 @@ class _AppLocalizations$terminal$zh extends AppLocalizations$terminal$en {
 	// Translations
 	@override String get clear => '清除终端';
 	@override String get copySelectHint => '按住 Shift 选择复制';
+	@override String get defaultShellAuto => '自动（系统默认）';
+	@override String get defaultShellDescription => '新建终端和本地 CLI 安装使用这个 shell；自动表示跟随系统默认。';
+	@override String get defaultShellTitle => '默认终端';
 
 	/// Shown when a dragged file lives on a different machine than the terminal it was dropped on.
 	@override String get dropCrossMachineRejected => '无法将本地文件拖入远程终端';
@@ -6839,6 +6842,9 @@ extension on AppLocalizationsZh {
 			'teamHub.title' => '团队中心',
 			'terminal.clear' => '清除终端',
 			'terminal.copySelectHint' => '按住 Shift 选择复制',
+			'terminal.defaultShellAuto' => '自动（系统默认）',
+			'terminal.defaultShellDescription' => '新建终端和本地 CLI 安装使用这个 shell；自动表示跟随系统默认。',
+			'terminal.defaultShellTitle' => '默认终端',
 			'terminal.dropCrossMachineRejected' => '无法将本地文件拖入远程终端',
 			'terminal.exportScrollback' => '导出滚动缓冲…',
 			'terminal.find' => '在终端中查找',
@@ -7093,11 +7099,11 @@ extension on AppLocalizationsZh {
 			'workspace.searchFilesToInclude' => '包含的文件：',
 			'workspace.searchFilterAll' => '全部',
 			'workspace.searchFilterConversations' => '任务',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.searchFilterFiles' => '文件',
 			'workspace.searchGitignore' => '.gitignore',
 			'workspace.searchHint' => '搜索会话、文件和会话内容',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.searchIncludeHint' => '包含 (glob，逗号分隔)',
 			'workspace.searchIndexing' => '正在索引…',
 			'workspace.searchNoResults' => '没有匹配结果',
