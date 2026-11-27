@@ -27,6 +27,14 @@ import '../../services/chat/conversation/compose/compose_token_document.dart';
 import '../../services/inline_token/inline_token_palette.dart';
 import 'package:shared_ui/shared_ui.dart';
 
+/// Line height of the compose input text.
+///
+/// Matches the chat body rhythm (`MarkdownTokens.body`, 1.7) so typed text keeps
+/// the same line spacing as the transcript. It is also what separates stacked
+/// `@` file token chips: each chip's line box is taller than the text line, so
+/// a taller line height leaves visible air between wrapped chip rows.
+const double kComposeInputLineHeight = 1.7;
+
 /// Paste key pressed in the compose field. Re-routes Ctrl/Cmd+V out of
 /// EditableText's default [PasteTextIntent] so a clipboard image can be
 /// imported *without* the clipboard's text side (e.g. the file path GNOME
@@ -372,7 +380,10 @@ class _ComposeTriggerFieldState extends State<ComposeTriggerField> {
           overflow: TextOverflow.ellipsis,
           style: (style ?? const TextStyle()).copyWith(
             color: palette.foreground,
-            height: 1.2,
+            // Keep the chip's line box below [kComposeInputLineHeight] so the
+            // row height comes from the text line, leaving a gap between
+            // wrapped chips instead of stacking them edge to edge.
+            height: 1.0,
           ),
         ),
       ),
@@ -713,7 +724,9 @@ class _ComposeTriggerFieldState extends State<ComposeTriggerField> {
   @override
   Widget build(BuildContext context) {
     final styles = TpTextStyles.of(context);
-    final textStyle = styles.mdColored(widget.mutedColor);
+    final textStyle = styles
+        .mdColored(widget.mutedColor)
+        .copyWith(height: kComposeInputLineHeight);
 
     if (_overlayVisible) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -721,7 +734,9 @@ class _ComposeTriggerFieldState extends State<ComposeTriggerField> {
       });
     }
 
-    final lineHeight = (textStyle.fontSize ?? 14) * (textStyle.height ?? 1.35);
+    final lineHeight =
+        (textStyle.fontSize ?? 14) *
+        (textStyle.height ?? kComposeInputLineHeight);
     final minH = lineHeight * 3;
     final maxH = lineHeight * 6;
 
@@ -790,7 +805,9 @@ class _ComposeTriggerFieldState extends State<ComposeTriggerField> {
                       filled: false,
                       hoverColor: Colors.transparent,
                       hintText: widget.hint,
-                      hintStyle: styles.mdColored(widget.hintColor),
+                      hintStyle: styles
+                          .mdColored(widget.hintColor)
+                          .copyWith(height: kComposeInputLineHeight),
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,

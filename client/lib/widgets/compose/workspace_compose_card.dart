@@ -584,8 +584,12 @@ class _ComposeFieldMountPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final styles = TpTextStyles.of(context);
-    final textStyle = styles.mdColored(mutedColor);
-    final lineHeight = (textStyle.fontSize ?? 14) * (textStyle.height ?? 1.35);
+    final textStyle = styles
+        .mdColored(mutedColor)
+        .copyWith(height: kComposeInputLineHeight);
+    final lineHeight =
+        (textStyle.fontSize ?? 14) *
+        (textStyle.height ?? kComposeInputLineHeight);
     final minH = lineHeight * 3;
 
     return SizedBox(
@@ -597,7 +601,9 @@ class _ComposeFieldMountPlaceholder extends StatelessWidget {
           hint,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: styles.mdColored(hintColor),
+          style: styles
+              .mdColored(hintColor)
+              .copyWith(height: kComposeInputLineHeight),
         ),
       ),
     );
