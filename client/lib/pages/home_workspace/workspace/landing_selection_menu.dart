@@ -140,3 +140,29 @@ LandingSelectionTagKind resolveLandingSelectionTagKind({
       ? LandingSelectionTagKind.generate
       : LandingSelectionTagKind.team;
 }
+
+/// Resolved label for the landing toolbar tag, given the kind and candidates.
+String resolveLandingSelectionTagLabel({
+  required LandingSelectionTagKind kind,
+  required String expertLabel,
+  required String? teamName,
+  required String selectTeamLabel,
+  required String generateLabel,
+}) {
+  switch (kind) {
+    case LandingSelectionTagKind.none:
+      return '';
+    case LandingSelectionTagKind.expert:
+      return expertLabel;
+    case LandingSelectionTagKind.generate:
+      return generateLabel;
+    case LandingSelectionTagKind.team:
+      final name = teamName?.trim() ?? '';
+      return name.isEmpty ? selectTeamLabel : name;
+  }
+}
+
+/// True when clearing the tag must clear the expert (simple mode) instead of
+/// the team.
+bool landingSelectionTagClearsExpert(LandingSelectionTagKind kind) =>
+    kind == LandingSelectionTagKind.expert;

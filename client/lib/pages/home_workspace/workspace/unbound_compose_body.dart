@@ -1394,36 +1394,31 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
       generateLaunch: _generateLaunch,
       expertKey: _selectedExpertKey,
     );
-    switch (kind) {
-      case LandingSelectionTagKind.none:
-        return null;
-      case LandingSelectionTagKind.expert:
-        return ComposeSelectionTagSpec(
-          icon: Icons.psychology_outlined,
-          label: ExpertMemberResolver.labelForKey(
-            key: _selectedExpertKey,
-            fallbackLabel: l10n.expert.hubNoneSelected,
-            hubState: hubState,
-          ),
-          clearTooltip: l10n.cancel,
-          onClear: _clearExpertSelection,
-        );
-      case LandingSelectionTagKind.generate:
-        return ComposeSelectionTagSpec(
-          icon: Icons.auto_awesome_outlined,
-          label: l10n.team.generateLaunch,
-          clearTooltip: l10n.cancel,
-          onClear: _clearTeamSelection,
-        );
-      case LandingSelectionTagKind.team:
-        final name = selectedTeam?.name.trim() ?? '';
-        return ComposeSelectionTagSpec(
-          icon: Icons.groups_outlined,
-          label: name.isEmpty ? l10n.selectTeam : name,
-          clearTooltip: l10n.cancel,
-          onClear: _clearTeamSelection,
-        );
-    }
+    if (kind == LandingSelectionTagKind.none) return null;
+    final label = resolveLandingSelectionTagLabel(
+      kind: kind,
+      expertLabel: ExpertMemberResolver.labelForKey(
+        key: _selectedExpertKey,
+        fallbackLabel: l10n.expert.hubNoneSelected,
+        hubState: hubState,
+      ),
+      teamName: selectedTeam?.name,
+      selectTeamLabel: l10n.selectTeam,
+      generateLabel: l10n.team.generateLaunch,
+    );
+    final icon = switch (kind) {
+      LandingSelectionTagKind.generate => Icons.auto_awesome_outlined,
+      LandingSelectionTagKind.team => Icons.groups_outlined,
+      _ => Icons.psychology_outlined,
+    };
+    return ComposeSelectionTagSpec(
+      icon: icon,
+      label: label,
+      clearTooltip: l10n.cancel,
+      onClear: landingSelectionTagClearsExpert(kind)
+          ? _clearExpertSelection
+          : _clearTeamSelection,
+    );
   }
 
   Future<void> _openGenerateSettings() async {

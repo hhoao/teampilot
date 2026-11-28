@@ -119,4 +119,94 @@ void main() {
       },
     );
   });
+
+  group('resolveLandingSelectionTagLabel + clear predicate', () {
+    test('team label falls back to select-team when the name is missing', () {
+      expect(
+        resolveLandingSelectionTagLabel(
+          kind: LandingSelectionTagKind.team,
+          expertLabel: 'Reviewer',
+          teamName: null,
+          selectTeamLabel: 'Select team',
+          generateLabel: 'Generate',
+        ),
+        'Select team',
+      );
+      expect(
+        resolveLandingSelectionTagLabel(
+          kind: LandingSelectionTagKind.team,
+          expertLabel: 'Reviewer',
+          teamName: '   ',
+          selectTeamLabel: 'Select team',
+          generateLabel: 'Generate',
+        ),
+        'Select team',
+      );
+    });
+
+    test('team label trims and uses a concrete name', () {
+      expect(
+        resolveLandingSelectionTagLabel(
+          kind: LandingSelectionTagKind.team,
+          expertLabel: 'Reviewer',
+          teamName: '  Team One  ',
+          selectTeamLabel: 'Select team',
+          generateLabel: 'Generate',
+        ),
+        'Team One',
+      );
+    });
+
+    test('expert/generate/none labels', () {
+      expect(
+        resolveLandingSelectionTagLabel(
+          kind: LandingSelectionTagKind.expert,
+          expertLabel: 'Reviewer',
+          teamName: null,
+          selectTeamLabel: 'Select team',
+          generateLabel: 'Generate',
+        ),
+        'Reviewer',
+      );
+      expect(
+        resolveLandingSelectionTagLabel(
+          kind: LandingSelectionTagKind.generate,
+          expertLabel: 'Reviewer',
+          teamName: 'Team One',
+          selectTeamLabel: 'Select team',
+          generateLabel: 'Generate',
+        ),
+        'Generate',
+      );
+      expect(
+        resolveLandingSelectionTagLabel(
+          kind: LandingSelectionTagKind.none,
+          expertLabel: 'Reviewer',
+          teamName: 'Team One',
+          selectTeamLabel: 'Select team',
+          generateLabel: 'Generate',
+        ),
+        '',
+      );
+    });
+
+    test('only the expert tag clears the expert', () {
+      expect(
+        landingSelectionTagClearsExpert(LandingSelectionTagKind.expert),
+        isTrue,
+      );
+      expect(
+        landingSelectionTagClearsExpert(LandingSelectionTagKind.team),
+        isFalse,
+      );
+      expect(
+        landingSelectionTagClearsExpert(LandingSelectionTagKind.generate),
+        isFalse,
+      );
+      expect(
+        landingSelectionTagClearsExpert(LandingSelectionTagKind.none),
+        isFalse,
+      );
+    });
+  });
 }
