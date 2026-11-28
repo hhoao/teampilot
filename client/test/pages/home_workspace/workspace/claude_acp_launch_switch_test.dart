@@ -7,6 +7,8 @@ import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/pages/home_workspace/workspace/claude_acp_launch_switch.dart';
 import 'package:teampilot/pages/home_workspace/workspace/workspace_session_actions.dart';
 import 'package:teampilot/services/chat/launch/session/launch_acp_policy.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 void main() {
   group('resolveAcpOnTarget', () {
@@ -125,22 +127,25 @@ void main() {
       },
     );
 
-    test('team create copies CLI seeds and leaves request.acp false', () {
+    test('team create copies the CLI ACP preference and leaves request.acp false', () {
       final request = buildWorkspaceConversationCreateRequest(
         workspace: workspace,
         isPersonal: false,
         cli: null,
         acp: true,
-        seedClaudeMemberAcp: true,
-        seedCodexMemberAcp: true,
-        seedCursorMemberAcp: true,
-        seedOpencodeMemberAcp: true,
+        memberAcpSeed: (cli) => switch (cli.value) {
+          'claude' => true,
+          'codex' => true,
+          'cursor' => true,
+          'opencode' => true,
+          _ => true,
+        },
       );
       expect(request.acp, isFalse);
-      expect(request.seedClaudeMemberAcp, isTrue);
-      expect(request.seedCodexMemberAcp, isTrue);
-      expect(request.seedCursorMemberAcp, isTrue);
-      expect(request.seedOpencodeMemberAcp, isTrue);
+      expect(request.memberAcpSeed(const AgentId('claude')), isTrue);
+      expect(request.memberAcpSeed(const AgentId('codex')), isTrue);
+      expect(request.memberAcpSeed(const AgentId('cursor')), isTrue);
+      expect(request.memberAcpSeed(const AgentId('opencode')), isTrue);
     });
 
     test('team create seed defaults match preference defaults', () {
@@ -150,10 +155,10 @@ void main() {
         cli: const AgentId('claude'),
       );
       expect(request.acp, isFalse);
-      expect(request.seedClaudeMemberAcp, isTrue);
-      expect(request.seedCodexMemberAcp, isTrue);
-      expect(request.seedCursorMemberAcp, isTrue);
-      expect(request.seedOpencodeMemberAcp, isTrue);
+      expect(request.memberAcpSeed(const AgentId('claude')), isTrue);
+      expect(request.memberAcpSeed(const AgentId('codex')), isTrue);
+      expect(request.memberAcpSeed(const AgentId('cursor')), isTrue);
+      expect(request.memberAcpSeed(const AgentId('opencode')), isTrue);
     });
   });
 
@@ -224,10 +229,13 @@ void main() {
       members: members,
       memberTargets:
           targets ?? {for (final m in members) m.rosterMemberId: 'local'},
-      seedClaudeMemberAcp: seedClaude,
-      seedCodexMemberAcp: seedCodex,
-      seedCursorMemberAcp: seedCursor,
-      seedOpencodeMemberAcp: seedOpencode,
+      acpSeed: (cli) => switch (cli.value) {
+          'claude' => seedClaude,
+          'codex' => seedCodex,
+          'cursor' => seedCursor,
+          'opencode' => seedOpencode,
+          _ => true,
+        },
       acpPermission: acpPermission,
     );
 
@@ -236,14 +244,14 @@ void main() {
         stamp(
           members: [member(const AgentId('claude'), 'lead')],
           seedClaude: true,
-        ).single.acp,
+        ).single.isAcp,
         isTrue,
       );
       expect(
         stamp(
           members: [member(const AgentId('claude'), 'lead')],
           seedClaude: false,
-        ).single.acp,
+        ).single.isAcp,
         isFalse,
       );
     });
@@ -255,41 +263,41 @@ void main() {
           seedClaude: false,
           seedCodex: false,
           seedCursor: false,
-        ).single.acp,
+        ).single.isAcp,
         isTrue,
       );
     });
 
-    test('Cursor follows seedCursorMemberAcp', () {
+    test('Cursor follows the Cursor ACP preference', () {
       expect(
         stamp(
           members: [member(const AgentId('cursor'), 'cursor')],
           seedCursor: true,
-        ).single.acp,
+        ).single.isAcp,
         isTrue,
       );
       expect(
         stamp(
           members: [member(const AgentId('cursor'), 'cursor')],
           seedCursor: false,
-        ).single.acp,
+        ).single.isAcp,
         isFalse,
       );
     });
 
-    test('OpenCode follows seedOpencodeMemberAcp', () {
+    test('OpenCode follows the OpenCode ACP preference', () {
       expect(
         stamp(
           members: [member(const AgentId('opencode'), 'oc')],
           seedOpencode: true,
-        ).single.acp,
+        ).single.isAcp,
         isTrue,
       );
       expect(
         stamp(
           members: [member(const AgentId('opencode'), 'oc')],
           seedOpencode: false,
-        ).single.acp,
+        ).single.isAcp,
         isFalse,
       );
     });
@@ -299,21 +307,21 @@ void main() {
         stamp(
           members: [member(const AgentId('claude'), 'lead')],
           targets: const {'lead': 'ssh:prod'},
-        ).single.acp,
+        ).single.isAcp,
         isTrue,
       );
       expect(
         stamp(
           members: [member(const AgentId('gemini'), 'gem')],
           targets: const {'gem': 'ssh:prod'},
-        ).single.acp,
+        ).single.isAcp,
         isTrue,
       );
       expect(
         stamp(
           members: [member(const AgentId('claude'), 'wsl')],
           targets: const {'wsl': 'wsl:Ubuntu'},
-        ).single.acp,
+        ).single.isAcp,
         isFalse,
       );
     });
@@ -327,9 +335,9 @@ void main() {
         seedClaude: true,
         acpPermission: LaunchSecurityPolicy.ask,
       );
-      expect(mixed.first.acp, isTrue);
+      expect(mixed.first.isAcp, isTrue);
       expect(mixed.first.acpPermission, LaunchSecurityPolicy.ask);
-      expect(mixed.last.acp, isFalse);
+      expect(mixed.last.isAcp, isFalse);
       expect(mixed.last.acpPermission, LaunchSecurityPolicy.fullAccess);
     });
   });
@@ -346,7 +354,7 @@ void main() {
             rosterMemberId: 'lead',
             taskId: 't',
             cli: AgentId('claude'),
-            acp: true,
+            protocol: AgentProtocol.acp,
           ),
         ],
       );
@@ -371,7 +379,7 @@ void main() {
             rosterMemberId: 'lead',
             taskId: 't',
             cli: AgentId('opencode'),
-            acp: true,
+            protocol: AgentProtocol.acp,
           ),
         ],
       );
@@ -396,7 +404,7 @@ void main() {
             rosterMemberId: 'lead',
             taskId: 't',
             cli: AgentId('claude'),
-            acp: true,
+            protocol: AgentProtocol.acp,
           ),
         ],
       );

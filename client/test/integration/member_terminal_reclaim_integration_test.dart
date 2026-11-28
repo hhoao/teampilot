@@ -66,7 +66,7 @@ void main() {
         final bus = tab.teamBus!;
 
         // Worker is running + idle at prompt (not lead, not displayed, no unread).
-        expect(tab.memberShells.containsKey('worker-1'), isTrue);
+        expect(tab.shells.containsKey('worker-1'), isTrue);
         expect(bus.memberById('worker-1')!.lifecycle, MemberLifecycle.running);
 
         // Seed the idle timer, then wait past the 2s threshold.
@@ -76,7 +76,7 @@ void main() {
         await drainPendingAsyncWork();
 
         expect(
-          tab.memberShells.containsKey('worker-1'),
+          tab.shells.containsKey('worker-1'),
           isFalse,
           reason: 'idle worker terminal should be reclaimed',
         );
@@ -109,7 +109,7 @@ void main() {
         await postFrame.flush();
 
         expect(
-          tab.memberShells.containsKey('worker-1'),
+          tab.shells.containsKey('worker-1'),
           isTrue,
           reason: 'message must re-create the reclaimed worker shell',
         );
@@ -135,7 +135,7 @@ void main() {
       await drainPendingAsyncWork();
 
       expect(
-        tab.memberShells.containsKey('team-lead'),
+        tab.shells.containsKey('team-lead'),
         isTrue,
         reason: 'the lead terminal is protected from idle reclaim',
       );
@@ -196,7 +196,7 @@ void main() {
         );
         await drainPendingAsyncWork();
         final tab = cubit.activeTab!;
-        expect(tab.memberShells, isNotEmpty);
+        expect(tab.shells, isNotEmpty);
 
         cubit.debugTickReclaimWatch();
         await Future<void>.delayed(const Duration(milliseconds: 2500));
@@ -204,7 +204,7 @@ void main() {
         await drainPendingAsyncWork();
 
         expect(
-          tab.memberShells,
+          tab.shells,
           isEmpty,
           reason: 'idle simple terminal should be reclaimed',
         );
@@ -218,7 +218,7 @@ void main() {
         await postFrame.flush();
 
         expect(
-          tab.memberShells,
+          tab.shells,
           isNotEmpty,
           reason:
               'reconnect must re-create the reclaimed simple terminal shell',

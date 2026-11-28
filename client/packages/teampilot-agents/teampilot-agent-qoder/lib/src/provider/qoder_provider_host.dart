@@ -56,7 +56,10 @@ final class QoderProviderHost
     this.effortFieldBuilder,
     this.loginLabels,
     this.starter,
+    this.hostEnvironment = const AgentHostEnvironment.standard(),
   });
+
+  final AgentHostEnvironment hostEnvironment;
 
   /// Distribution identity (global vs CN binary/account store).
   final QoderFlavor flavor;
@@ -82,7 +85,7 @@ final class QoderProviderHost
     final home = storage;
     if (home != null) {
       try {
-        return AgentProviderCatalogHost.forLaunch(
+        return hostEnvironment.providerCatalogForLaunch(
           storage: home,
           basePath: catalog.basePath,
           fs: catalog.fs,
@@ -91,7 +94,7 @@ final class QoderProviderHost
         // Bare bootstrap / tests that never installed the host factory.
       }
     }
-    AgentLog.current.warning(
+    hostEnvironment.logger.warning(
       'QoderProviderHost: no AppProviderCatalog; provider settings will be '
       'skipped',
     );
@@ -200,7 +203,7 @@ final class QoderProviderHost
     final providerId = provider?.id.trim() ?? ctx.member?.provider.trim() ?? '';
     final authStore = _authStore;
     if (authStore == null) {
-      AgentLog.current.warning(
+      hostEnvironment.logger.warning(
         'qoder: auth store unavailable; session .auth not seeded '
         '(provider "$providerId")',
       );
@@ -217,7 +220,7 @@ final class QoderProviderHost
               sessionConfigDir: configDir,
             );
       if (!seeded) {
-        AgentLog.current.warning(
+        hostEnvironment.logger.warning(
           'qoder: session .auth not seeded; the session will need a sign-in '
           '(provider "$providerId")',
         );
@@ -257,6 +260,7 @@ final class QoderProviderHost
       machineHome: home.home,
       namespace: flavor.authNamespace,
       useMachineFallback: flavor.allowMachineAuthFallback,
+      environment: hostEnvironment,
     );
   }
 
@@ -285,7 +289,7 @@ final class QoderProviderHost
     ]) {
       final from = store.pathContext.join(source, name);
       final to = work.joinWork(targetDir, name);
-      final handled = await AgentHostHooks.copyFilePrivate(
+      final handled = await hostEnvironment.copyFilePrivate(
         fs: fs,
         source: from,
         destination: to,

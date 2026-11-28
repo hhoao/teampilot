@@ -1,3 +1,5 @@
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -809,10 +811,7 @@ class SessionRepository {
     Map<String, String>? memberTargets,
     Workspace? knownWorkspace,
     bool acp = false,
-    bool seedClaudeMemberAcp = true,
-    bool seedCodexMemberAcp = true,
-    bool seedCursorMemberAcp = true,
-    bool seedOpencodeMemberAcp = true,
+    MemberAcpSeed memberAcpSeed = alwaysAcpMemberSeed,
     LaunchSecurityPolicy acpPermission = LaunchSecurityPolicy.fullAccess,
   }) async {
     final total = Stopwatch()..start();
@@ -880,10 +879,7 @@ class SessionRepository {
         resolvedMembers = stampMemberAcp(
           members: plan.members,
           memberTargets: plan.memberTargets,
-          seedClaudeMemberAcp: seedClaudeMemberAcp,
-          seedCodexMemberAcp: seedCodexMemberAcp,
-          seedCursorMemberAcp: seedCursorMemberAcp,
-          seedOpencodeMemberAcp: seedOpencodeMemberAcp,
+          acpSeed: memberAcpSeed,
           acpPermission: acpPermission,
         );
         sessionTargets = plan.memberTargets;
@@ -929,7 +925,7 @@ class SessionRepository {
               : workflowId.trim())
         : '';
     // Personal-only by contract: team ACP is stamped per member seat
-    // (`SessionMemberBinding.acp` / `isAcpChatSeat`), so a team session keeps
+    // (`SessionMemberBinding.isAcp` / `isAcpChatSeat`), so a team session keeps
     // `acp: false` no matter what the caller requests.
     final sessionFolders = Workspace.foldersForPrimaryPath(
       workspace.folders,
@@ -969,7 +965,7 @@ class SessionRepository {
       continueOverrides: continueOverrides ?? const SessionContinueOverrides(),
       purpose: purpose,
       workflowId: resolvedWorkflowId,
-      acp: resolvedAcp,
+      protocol: resolvedAcp ? AgentProtocol.acp : AgentProtocol.tui,
       acpPermission: resolvedAcp
           ? acpPermission
           : LaunchSecurityPolicy.fullAccess,
@@ -1246,7 +1242,7 @@ class SessionRepository {
 
   /// Persists ACP compose permission for a personal session or mixed ACP seat.
   ///
-  /// Personal writes [AppSession.acpPermission] when [AppSession.acp] is true.
+  /// Personal writes [AppSession.acpPermission] when [AppSession.isAcp] is true.
   /// Mixed writes the named binding when that binding is ACP. PTY personal,
   /// missing/non-ACP bindings, and unknown sessions are no-ops.
   Future<AppSession?> updateAcpPermission(
@@ -1259,7 +1255,7 @@ class SessionRepository {
       final existing = await _findSession(fs, sessionId);
       if (existing == null) return null;
       final now = DateTime.now().millisecondsSinceEpoch;
-      if (existing.acp) {
+      if (existing.isAcp) {
         if (existing.acpPermission == policy) return existing;
         final updated = existing.copyWith(
           acpPermission: policy,
@@ -1271,7 +1267,7 @@ class SessionRepository {
       final id = memberId?.trim() ?? '';
       if (id.isEmpty) return existing;
       final binding = existing.bindingFor(id);
-      if (binding == null || !binding.acp) return existing;
+      if (binding == null || !binding.isAcp) return existing;
       if (binding.acpPermission == policy) return existing;
       final updatedBinding = SessionMemberBinding(
         rosterMemberId: binding.rosterMemberId,
@@ -1279,7 +1275,7 @@ class SessionRepository {
         typeId: binding.typeId,
         cli: binding.cli,
         nativeSessionIds: binding.nativeSessionIds,
-        acp: binding.acp,
+        protocol: binding.protocol,
         acpPermission: policy,
       );
       final updated = existing.copyWith(

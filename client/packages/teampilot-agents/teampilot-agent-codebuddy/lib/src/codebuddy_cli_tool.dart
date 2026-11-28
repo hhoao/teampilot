@@ -37,9 +37,6 @@ final class CodebuddyCliTool implements CliToolDefinition {
     this.workspaceBaseInfo = const CodebuddyWorkspaceBaseInfo(),
     this.launchSecurity = const AcpAskFullAccessCliLaunchSecurityCapability(),
     this.acp = const CodebuddyAcpCapability(),
-    this.transport = const CliTransportCapability(
-      supported: {CliTransport.acp},
-    ),
   });
 
   final CliSessionCapability session;
@@ -60,7 +57,6 @@ final class CodebuddyCliTool implements CliToolDefinition {
   final WorkspaceBaseInfoCapability workspaceBaseInfo;
   final CliLaunchSecurityCapability launchSecurity;
   final AcpCapability acp;
-  final CliTransportCapability transport;
 
   @override
   AgentIdentityRef get id => const AgentId('codebuddy');
@@ -88,6 +84,5 @@ final class CodebuddyCliTool implements CliToolDefinition {
     workspaceBaseInfo,
     launchSecurity,
     acp,
-    transport,
   ];
 }

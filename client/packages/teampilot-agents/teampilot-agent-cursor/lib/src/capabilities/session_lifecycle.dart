@@ -31,6 +31,7 @@ typedef CursorSessionProviderResolver =
 final class CursorSessionLifecycleCapability implements CliSessionCapability {
   const CursorSessionLifecycleCapability({
     this.storage,
+    this.environment = const AgentHostEnvironment.standard(),
     CliSessionManifestStore? manifestStore,
     CursorSessionAuthSync? authSync,
     CursorSessionProviderResolver? resolveProviderId,
@@ -44,6 +45,8 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
   /// for credential actions (auth sync reads the provider store). Null only
   /// for `const`-constructed capabilities outside the registry (tests).
   final AgentHomeStorage? storage;
+
+  final AgentHostEnvironment environment;
 
   final CliSessionManifestStore? _manifestStoreOverride;
   static final Map<String, CliSessionManifestStore> _storesByRoot = {};
@@ -97,6 +100,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
   }) => CursorWindowsHomeJunction.ensureAgentHome(
     fs: fs,
     canonicalHome: canonicalHome,
+    environment: environment,
   );
 
   @override
@@ -139,25 +143,26 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
         memberHomeRoot: memberHome,
       );
       if (script.isEmpty) return;
-      AgentLog.current.debug(
+      environment.logger.debug(
         '[session-launch] cursor home passthrough via ssh begin '
         'realHome=$realHome',
       );
       await runner.runScript(script, operation: 'Cursor home passthrough');
-      AgentLog.current.debug(
+      environment.logger.debug(
         '[session-launch] cursor home passthrough via ssh done '
         'ms=${DateTime.now().difference(started).inMilliseconds}',
       );
       return;
     }
 
-    AgentLog.current.debug(
+    environment.logger.debug(
       '[session-launch] cursor home passthrough begin realHome=$realHome',
     );
     await CursorMemberHomePassthrough(
       fs: ctx.workFs as AgentWritableFileSystem,
+      environment: environment,
     ).mirror(realHomeRoot: realHome, memberHomeRoot: memberHome);
-    AgentLog.current.debug(
+    environment.logger.debug(
       '[session-launch] cursor home passthrough done '
       'ms=${DateTime.now().difference(started).inMilliseconds}',
     );
@@ -684,6 +689,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
         credentials: credentials,
         layout: homeLayout,
         runtimeLayout: (ctx.paths as SessionHomePaths).layout,
+        environment: environment,
       ).provisionOverlayOnly(
         memberHome: memberHome,
         member: member,
@@ -777,7 +783,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
   Future<String?> _providerIdFor(CliSessionInitContext ctx) async {
     final resolver = _resolveProviderId;
     if (resolver != null) return resolver(ctx);
-    return AgentHostHooks.cursorProviderId?.call(ctx);
+    return environment.cursorProviderId?.call(ctx);
   }
 
   AgentHomeStorage _requireStorage() {

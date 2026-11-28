@@ -219,7 +219,7 @@ not-json
         .toList();
     expect(tools.map((t) => t.toolName), ['Edit', 'Edit']);
 
-    const flashskyai = FlashskyaiAiHistoryCapability();
+    final flashskyai = FlashskyaiAiHistoryCapability();
     for (final tool in tools) {
       final target = flashskyai.editResolver.resolve(tool);
       expect(

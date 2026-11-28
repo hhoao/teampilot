@@ -11,6 +11,7 @@ final class DefaultRemoteCliLocator {
   const DefaultRemoteCliLocator(
     this.executableName, {
     this.extraWellKnownProbes = const [],
+    this.logger = const NoopAgentLogger(),
   });
 
   final String executableName;
@@ -18,8 +19,10 @@ final class DefaultRemoteCliLocator {
   /// Tried before `command -v` (official install dirs that beat PATH).
   final List<String> extraWellKnownProbes;
 
+  final AgentLogger logger;
+
   Future<String?> locate(SshCommandRunner run) async {
-    final failures = _ProbeFailures();
+    final failures = _ProbeFailures(logger);
     for (final extra in extraWellKnownProbes) {
       final located = await _tryCommand(run, extra, failures);
       if (located != null) return located;
@@ -89,6 +92,9 @@ final class DefaultRemoteCliLocator {
 /// Aggregates probe exceptions for one [DefaultRemoteCliLocator.locate] pass so
 /// the whole lookup emits a single warning instead of one per failed command.
 class _ProbeFailures {
+  _ProbeFailures(this.logger);
+
+  final AgentLogger logger;
   int _count = 0;
   Object? _firstError;
   StackTrace? _firstStackTrace;
@@ -101,7 +107,7 @@ class _ProbeFailures {
 
   void logSummary(String executableName) {
     if (_count == 0) return;
-    AgentLog.current.warning(
+    logger.warning(
       'Remote CLI lookup failed for "$executableName" after '
       '$_count probe(s), first: $_firstError',
       error: _firstError,

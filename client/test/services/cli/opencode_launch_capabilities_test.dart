@@ -160,7 +160,7 @@ void main() {
   });
 
   test('OpenCode permission provider rejects non-full headless access', () {
-    const context = CliHeadlessLaunchContext(
+    const context = HeadlessLaunchContext(
       prompt: 'hello',
       model: '',
       effort: '',

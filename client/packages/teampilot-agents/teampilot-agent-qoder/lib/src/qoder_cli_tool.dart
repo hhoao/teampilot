@@ -41,9 +41,6 @@ final class QoderCliTool implements CliToolDefinition {
     CliLaunchSecurityCapability launchSecurity =
         const AcpAskFullAccessCliLaunchSecurityCapability(),
     QoderAcpCapability? acp,
-    CliTransportCapability transport = const CliTransportCapability(
-      supported: {CliTransport.acp},
-    ),
   }) : _flavor = flavor,
        teamBehavior = teamBehavior,
        executable = executable ?? qoderExecutableForFlavor(flavor),
@@ -69,8 +66,7 @@ final class QoderCliTool implements CliToolDefinition {
          transcriptFallbackPrefix: flavor.cli.value,
          configDirEnvKey: flavor.configDirEnvKey,
          tokenUsageEnvKey: flavor.tokenUsageEnvKey,
-       ),
-       transport = transport;
+       );
 
   final QoderFlavor _flavor;
   final CliSessionCapability session;
@@ -91,7 +87,6 @@ final class QoderCliTool implements CliToolDefinition {
   final WorkspaceBaseInfoCapability workspaceBaseInfo;
   final CliLaunchSecurityCapability launchSecurity;
   final AcpCapability acp;
-  final CliTransportCapability transport;
 
   @override
   AgentIdentityRef get id => _flavor.cli;
@@ -119,7 +114,6 @@ final class QoderCliTool implements CliToolDefinition {
     workspaceBaseInfo,
     launchSecurity,
     acp,
-    transport,
   ];
 }
 

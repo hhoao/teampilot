@@ -6,10 +6,11 @@ import 'package:teampilot_common/teampilot_common.dart';
 import 'ai_transcript.dart';
 
 final class FlashskyaiAiHistoryCapability implements AiHistoryCapability {
-  const FlashskyaiAiHistoryCapability({
+  FlashskyaiAiHistoryCapability({
     SubagentSideResolver? subagentSideResolver,
     ToolResultEnricher? toolResultEnricher,
     this.pageFilesystem,
+    this.environment = const AgentHostEnvironment.standard(),
   }) : _subagentSideResolver = subagentSideResolver,
        _toolResultEnricher = toolResultEnricher;
 
@@ -17,19 +18,19 @@ final class FlashskyaiAiHistoryCapability implements AiHistoryCapability {
   final AgentFileSystem? pageFilesystem;
   final ToolResultEnricher? _toolResultEnricher;
   final SubagentSideResolver? _subagentSideResolver;
+  final AgentHostEnvironment environment;
 
-  static final _defaultSideResolver = ClaudeCompatibleSideResolver(
-    logger: AgentLog.current,
-    isTransportFailure: AgentHostHooks.isTransportFailure,
+  late final SubagentSideResolver _defaultSideResolver = ClaudeCompatibleSideResolver(
+    logger: environment.logger,
+    isTransportFailure: environment.isTransportFailure,
   );
 
   @override
   SubagentSideResolver get subagentSideResolver =>
       _subagentSideResolver ?? _defaultSideResolver;
 
-  static final _defaultEnricher = ClaudeCompatibleToolResultEnricher(
-    logger: AgentLog.current,
-  );
+  late final ToolResultEnricher _defaultEnricher =
+      ClaudeCompatibleToolResultEnricher(logger: environment.logger);
 
   static const _resolvers = SharedToolCallResolvers();
 

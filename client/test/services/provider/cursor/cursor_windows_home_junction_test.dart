@@ -12,13 +12,10 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../support/in_memory_filesystem.dart';
 
 void main() {
-  // The host installs these in AppAgentPorts.build; the junction reads them
-  // through AgentHostHooks so it can live in api.
-  setUpAll(() {
-    AgentHostHooks.diskFileSystem = (fs) =>
-        fs is Filesystem ? filesystemDisk(fs) : fs;
-    AgentHostHooks.isSymlinkStat = (stat) => stat is FsStat && stat.isSymlink;
-  });
+  final environment = AgentHostEnvironment(
+    diskFileSystem: (fs) => fs is Filesystem ? filesystemDisk(fs) : fs,
+    isSymlinkStat: (stat) => stat is FsStat && stat.isSymlink,
+  );
 
   group('WindowsCliRuntimeJunction', () {
     const cursorSpec = WindowsCliRuntimeJunctionSpec(
@@ -70,6 +67,7 @@ void main() {
           canonicalHome: canonical,
           localAppDataRoot: localRoot,
           forceJunction: true,
+          environment: environment,
         );
         await const ManifestExecutor().flush(
           manifest: manifest,

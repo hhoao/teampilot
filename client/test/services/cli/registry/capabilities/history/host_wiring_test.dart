@@ -6,16 +6,16 @@ import 'package:teampilot/services/storage/storage_failure.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
-  // The host installs its classifier once at boot (`AppAgentPorts.build`);
-  // the capability defaults read it lazily.
-  setUpAll(() => AgentHostHooks.isTransportFailure = isStorageTransportFailure);
+  final environment = AgentHostEnvironment(
+    isTransportFailure: isStorageTransportFailure,
+  );
 
   // Both hosts must inject `isStorageTransportFailure` into their default
   // side resolver. 1B-7 once silently dropped that wiring; this test makes
   // a missing (or always-false) classifier a hard failure.
   for (final name in const ['claude', 'flashskyai']) {
     test('$name default resolver propagates transport failures', () async {
-      final resolver = _hosts()[name]!;
+      final resolver = _hosts(environment)[name]!;
       final ctx = SessionHistoryContext(
         fs: const _TransportClosedFs(),
         taskId: 't1',
@@ -36,9 +36,15 @@ void main() {
   }
 }
 
-Map<String, SubagentSideResolver> _hosts() => {
-  'claude': const ClaudeAiHistoryCapability().subagentSideResolver,
-  'flashskyai': const FlashskyaiAiHistoryCapability().subagentSideResolver,
+Map<String, SubagentSideResolver> _hosts(
+  AgentHostEnvironment environment,
+) => {
+  'claude': ClaudeAiHistoryCapability(
+    environment: environment,
+  ).subagentSideResolver,
+  'flashskyai': FlashskyaiAiHistoryCapability(
+    environment: environment,
+  ).subagentSideResolver,
 };
 
 /// `isStorageTransportFailure` matches the literal 'transport is closed'

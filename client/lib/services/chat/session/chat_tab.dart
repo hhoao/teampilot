@@ -9,16 +9,17 @@ import '../team_bus/mcp/teammate_bus_session_registry.dart';
 import '../team_bus/remote/remote_bus_mount.dart';
 import '../team_bus/team_bus.dart';
 import '../../terminal/terminal_session.dart';
+import 'chat_seat.dart';
 import 'chat_tab_info.dart';
 import 'session_workbench_view.dart';
 
 /// True when [session] is a terminal-less ACP chat session (phase 1: a
 /// personal gemini session). Such sessions skip shell-connect and attach an
 /// [AcpChatRuntimeCubit] instead; the chat center view is their only view.
-bool isAcpChatSession(AppSession session) => session.isSimple && session.acp;
+bool isAcpChatSession(AppSession session) => session.isSimple && session.isAcp;
 
 bool isAcpChatSeat(AppSession session, String memberId) =>
-    !session.isSimple && (session.bindingFor(memberId)?.acp ?? false);
+    !session.isSimple && (session.bindingFor(memberId)?.isAcp ?? false);
 
 /// Cubit for the chat surface the user is looking at.
 ///
@@ -30,7 +31,7 @@ AcpChatRuntimeCubit? acpRuntimeForView({
   required String selectedMemberId,
 }) {
   if (isAcpChatSession(session)) return tab.acpRuntime;
-  return tab.memberAcpRuntimes[selectedMemberId];
+  return tab.acpFor(selectedMemberId);
 }
 
 /// Chat-only seats have no terminal view to toggle to.
@@ -85,32 +86,115 @@ class ChatTab {
   /// member runtimes) must read this getter instead.
   String get sessionId => persistedSession?.sessionId ?? info.id;
 
-  /// Shared [LaunchPlan.memberConfigDir] from the most recent member connect
+  /// Shared [SeatLaunchConfig.memberConfigDir] from the most recent member connect
   /// (used by presence). Per-member paths live in [memberConfigDirs].
   String? memberToolConfigDir;
 
-  /// Per-member [LaunchPlan.memberConfigDir] from successful connects.
+  /// Per-member [SeatLaunchConfig.memberConfigDir] from successful connects.
   final Map<String, String> memberConfigDirs = {};
 
-  final Map<String, TerminalSession> memberShells = {};
+  /// One seat per member id (or session id for personal seats).
+  ///
+  /// A seat owns the single runtime surface for that member: the PTY shell,
+  /// package TUI runtime, terminal-less ACP cubit, SSH session, and bus mount.
+  /// [SeatBinding] (populated once the package runtime opens the seat) is the
+  /// identity all launch/resume/history paths key on.
+  final Map<String, ChatSeat> seats = {};
 
-  /// Package-owned TUI execution bound to the matching [memberShells] PTY.
-  final Map<String, PackageTuiExecutionRuntime> memberTuiRuntimes = {};
+  ChatSeat seatOf(String memberId) =>
+      seats.putIfAbsent(memberId, ChatSeat.new);
 
-  /// Per-member terminal-less ACP chat runtimes (parallel to [memberShells]).
-  /// Closed with the tab in [disposeBus].
-  final Map<String, AcpChatRuntimeCubit> memberAcpRuntimes = {};
+  TerminalSession? shellFor(String memberId) => seats[memberId]?.shell;
+  PackageTuiExecutionRuntime? tuiRuntimeFor(String memberId) =>
+      seats[memberId]?.tuiRuntime;
+  AcpChatRuntimeCubit? acpFor(String memberId) =>
+      seats[memberId]?.acpRuntime;
+  SshMemberSession? sshSessionFor(String memberId) =>
+      seats[memberId]?.sshSession;
+  RemoteBusMount? busMountFor(String memberId) =>
+      seats[memberId]?.remoteBusMount;
 
-  /// Personal-session alias into [memberAcpRuntimes] for the tab's own session
-  /// seat. Team UI must not use this for a selected teammate — use the map.
-  AcpChatRuntimeCubit? get acpRuntime => memberAcpRuntimes[sessionId];
+  void attachShell(String memberId, TerminalSession shell) =>
+      seatOf(memberId).shell = shell;
+  void attachTuiRuntime(String memberId, PackageTuiExecutionRuntime runtime) =>
+      seatOf(memberId).tuiRuntime = runtime;
+  void attachAcp(String memberId, AcpChatRuntimeCubit cubit) =>
+      seatOf(memberId).acpRuntime = cubit;
+  void attachSshSession(String memberId, SshMemberSession session) =>
+      seatOf(memberId).sshSession = session;
+  void attachBusMount(String memberId, RemoteBusMount mount) =>
+      seatOf(memberId).remoteBusMount = mount;
+
+  TerminalSession? detachShell(String memberId) {
+    final seat = seats[memberId];
+    final shell = seat?.shell;
+    seat?.shell = null;
+    return shell;
+  }
+
+  PackageTuiExecutionRuntime? detachTuiRuntime(String memberId) {
+    final seat = seats[memberId];
+    final runtime = seat?.tuiRuntime;
+    seat?.tuiRuntime = null;
+    return runtime;
+  }
+
+  AcpChatRuntimeCubit? detachAcp(String memberId) {
+    final seat = seats[memberId];
+    final cubit = seat?.acpRuntime;
+    seat?.acpRuntime = null;
+    return cubit;
+  }
+
+  SshMemberSession? detachSshSession(String memberId) {
+    final seat = seats[memberId];
+    final session = seat?.sshSession;
+    seat?.sshSession = null;
+    return session;
+  }
+
+  RemoteBusMount? detachBusMount(String memberId) {
+    final seat = seats[memberId];
+    final mount = seat?.remoteBusMount;
+    seat?.remoteBusMount = null;
+    return mount;
+  }
+
+  Map<String, TerminalSession> get shells => {
+    for (final entry in seats.entries)
+      if (entry.value.shell != null) entry.key: entry.value.shell!,
+  };
+
+  Map<String, PackageTuiExecutionRuntime> get tuiRuntimes => {
+    for (final entry in seats.entries)
+      if (entry.value.tuiRuntime != null) entry.key: entry.value.tuiRuntime!,
+  };
+
+  Map<String, AcpChatRuntimeCubit> get acpRuntimes => {
+    for (final entry in seats.entries)
+      if (entry.value.acpRuntime != null) entry.key: entry.value.acpRuntime!,
+  };
+
+  Map<String, SshMemberSession> get sshSessions => {
+    for (final entry in seats.entries)
+      if (entry.value.sshSession != null) entry.key: entry.value.sshSession!,
+  };
+
+  Map<String, RemoteBusMount> get busMounts => {
+    for (final entry in seats.entries)
+      if (entry.value.remoteBusMount != null)
+        entry.key: entry.value.remoteBusMount!,
+  };
+
+  /// Personal-session alias into [acpRuntimes] for the tab's own session seat.
+  /// Team UI must not use this for a selected teammate — use [acpFor].
+  AcpChatRuntimeCubit? get acpRuntime => acpFor(sessionId);
 
   set acpRuntime(AcpChatRuntimeCubit? value) {
-    final key = sessionId;
     if (value == null) {
-      memberAcpRuntimes.remove(key);
+      detachAcp(sessionId);
     } else {
-      memberAcpRuntimes[key] = value;
+      attachAcp(sessionId, value);
     }
   }
 
@@ -118,26 +202,16 @@ class ChatTab {
   TeamBus? teamBus;
   TeammateBusSessionRegistration? busSessionRegistration;
 
-  /// Per-member reverse-tunnel bus mounts (session plane). One mount per remote
-  /// roster member so auto-launching multiple ssh members does not tear down
-  /// siblings.
-  final Map<String, RemoteBusMount> memberRemoteBusMounts = {};
-
-  /// Session-plane SSH connections keyed by roster member id (or session id for
-  /// personal remote). Closed when the member shell disconnects or the tab bus
-  /// is disposed — not pooled with storage SFTP.
-  final Map<String, SshMemberSession> memberSshSessions = {};
-
   Future<void> closeMemberRemoteBusMount(String memberId) async {
-    await memberRemoteBusMounts.remove(memberId)?.close();
+    await detachBusMount(memberId)?.close();
   }
 
   Future<void> closeMemberSshSession(String memberId) async {
-    await memberSshSessions.remove(memberId)?.close();
+    await detachSshSession(memberId)?.close();
   }
 
   Future<void> closeMemberTuiRuntime(String memberId) async {
-    await memberTuiRuntimes.remove(memberId)?.close();
+    await detachTuiRuntime(memberId)?.close();
   }
 
   /// Tears down one member's session-plane SSH connection and bus mount.
@@ -147,25 +221,13 @@ class ChatTab {
   }
 
   Future<void> disposeBus() async {
-    for (final id in memberRemoteBusMounts.keys.toList()) {
-      await closeMemberRemoteBusMount(id);
+    for (final seat in seats.values.toList()) {
+      await seat.close();
     }
-    for (final id in memberSshSessions.keys.toList()) {
-      await closeMemberSshSession(id);
-    }
+    seats.clear();
     teamBus?.dispose();
     teamBus = null;
     busSessionRegistration = null;
-    final cubits = memberAcpRuntimes.values.toList();
-    memberAcpRuntimes.clear();
-    final tuiRuntimes = memberTuiRuntimes.values.toList();
-    memberTuiRuntimes.clear();
-    for (final runtime in tuiRuntimes) {
-      await runtime.close();
-    }
-    for (final cubit in cubits) {
-      await cubit.close();
-    }
   }
 
   /// Member ids with a scheduled or in-flight member connect.
@@ -186,7 +248,7 @@ class ChatTab {
 
   Iterable<TerminalSession> get sessions sync* {
     if (resumeSession != null) yield resumeSession!;
-    yield* memberShells.values;
+    yield* shells.values;
   }
 
   /// ACP cubit whose [AcpChatRuntimeCubit.seatMemberId] is [memberId].
@@ -195,9 +257,9 @@ class ChatTab {
   /// as [AcpChatRuntimeCubit.acpMemberId]; mixed seats use the roster id for
   /// both. Direct map lookup covers the mixed case; the scan covers personal.
   AcpChatRuntimeCubit? acpRuntimeForSeatMember(String memberId) {
-    final direct = memberAcpRuntimes[memberId];
+    final direct = acpFor(memberId);
     if (direct != null) return direct;
-    for (final cubit in memberAcpRuntimes.values) {
+    for (final cubit in acpRuntimes.values) {
       if (cubit.seatMemberId == memberId) return cubit;
     }
     return null;
@@ -208,7 +270,7 @@ class ChatTab {
   /// Terminal-less: they never appear in [sessions], so callers asking "is this
   /// tab doing work" must consult both.
   Iterable<AcpChatRuntimeCubit> get liveAcpRuntimes sync* {
-    for (final cubit in memberAcpRuntimes.values) {
+    for (final cubit in acpRuntimes.values) {
       if (!cubit.isClosed && cubit.state.phase != AcpChatPhase.ended) {
         yield cubit;
       }

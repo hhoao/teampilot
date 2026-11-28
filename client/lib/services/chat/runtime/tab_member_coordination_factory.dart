@@ -29,7 +29,7 @@ final class TabMemberCoordinationFactory {
   void endTurnForMember(String sessionId, String memberId) {
     final tab = _tabStore.getOpenTabBySessionId(sessionId);
     if (tab == null) return;
-    final shell = tab.memberShells[memberId];
+    final shell = tab.shells[memberId];
     if (shell == null) return;
     final isPersonal = _sessionWorking.isPersonalTab(tab);
     forTabMember(
@@ -47,7 +47,7 @@ final class TabMemberCoordinationFactory {
   }) {
     final tab = _tabStore.getOpenTabBySessionId(sessionId);
     if (tab == null) return null;
-    final shell = tab.memberShells[memberId];
+    final shell = tab.shells[memberId];
     if (shell == null || !shell.isConnected) return null;
 
     final isPersonal = _sessionWorking.isPersonalTab(tab);

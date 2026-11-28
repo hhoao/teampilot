@@ -110,7 +110,7 @@ void main() {
               folders: const [],
               createdAt: 0,
             )
-            ..memberShells['agent'] = shell;
+            ..attachShell('agent', shell);
 
       expect(
         resolver.tabHasWorkingMember(
@@ -140,7 +140,7 @@ void main() {
               folders: const [],
               createdAt: 0,
             )
-            ..memberShells['agent'] = shell;
+            ..attachShell('agent', shell);
 
       expect(
         resolver.tabHasWorkingMember(
@@ -172,7 +172,7 @@ void main() {
               folders: const [],
               createdAt: 0,
             )
-            ..memberShells['agent'] = shell;
+            ..attachShell('agent', shell);
 
       expect(
         resolver.tabHasWorkingMember(
@@ -206,7 +206,7 @@ void main() {
               cliTeamName: 'team-a',
             )
             ..teamBus = bus
-            ..memberShells['worker'] = shell;
+            ..attachShell('worker', shell);
 
       final team = const TeamProfile(
         id: 't',
@@ -247,7 +247,7 @@ void main() {
               cliTeamName: 'team-a',
             )
             ..teamBus = bus
-            ..memberShells['worker'] = shell;
+            ..attachShell('worker', shell);
 
       final team = const TeamProfile(
         id: 't',

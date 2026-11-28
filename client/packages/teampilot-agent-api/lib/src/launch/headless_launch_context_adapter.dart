@@ -4,7 +4,7 @@ import 'package:teampilot_common/agent_id.dart';
 /// Adapts common headless semantics to the existing interactive providers so
 /// session/workspace/security/user-argument encodings remain single-sourced.
 CliLaunchContext interactiveContextForHeadless(
-  CliHeadlessLaunchContext context,
+  HeadlessLaunchContext context,
   AgentIdentityRef cli,
 ) {
   return CliLaunchContext(

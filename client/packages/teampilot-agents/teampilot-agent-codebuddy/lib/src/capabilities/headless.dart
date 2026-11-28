@@ -15,9 +15,15 @@ import '../provider/codebuddy_provider_settings_resolver.dart';
 final class CodebuddyHeadlessCapability
     with AgentHeadlessProvisionSupport
     implements HeadlessCapability {
-  const CodebuddyHeadlessCapability({this.storage, this.providerCatalog});
+  const CodebuddyHeadlessCapability({
+    this.storage,
+    this.providerCatalog,
+    this.environment = const AgentHostEnvironment.standard(),
+  });
 
   @override
+  final AgentHostEnvironment environment;
+
   @override
   final AgentHomeStorage? storage;
 
@@ -46,11 +52,11 @@ final class CodebuddyHeadlessCapability
   };
 
   @override
-  List<HeadlessConfigFile> configFiles(HeadlessRunContext ctx) => const [];
+  List<HeadlessConfigFile> configFiles(HeadlessLaunchContext ctx) => const [];
 
   @override
   Iterable<CliLaunchArgContribution> buildHeadlessLaunchArgs(
-    CliHeadlessLaunchContext ctx,
+    HeadlessLaunchContext ctx,
   ) sync* {
     final interactive = interactiveContextForHeadless(
       ctx,
@@ -131,7 +137,7 @@ final class CodebuddyHeadlessCapability
 
   @override
   Future<HeadlessProvisionResult> provision(
-    HeadlessProvisionContext ctx,
+    HeadlessLaunchContext ctx,
   ) async {
     final fs = this.fs;
     await fs.ensureDir(ctx.configDir);
@@ -183,7 +189,7 @@ final class CodebuddyHeadlessCapability
   }
 
   Future<AppProviderConfig?> _resolveProvider(
-    HeadlessProvisionContext ctx,
+    HeadlessLaunchContext ctx,
   ) async {
     if (ctx.provider != null) return ctx.provider;
     final home = storage;
@@ -195,7 +201,7 @@ final class CodebuddyHeadlessCapability
   }
 
   String _resolveModel(
-    HeadlessProvisionContext ctx,
+    HeadlessLaunchContext ctx,
     AppProviderConfig? provider,
   ) {
     final fromCtx = ctx.model.trim();

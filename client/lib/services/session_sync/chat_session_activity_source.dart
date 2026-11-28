@@ -53,10 +53,10 @@ final class ChatSessionActivitySource {
       final activity = state.sessionActivities[sessionId];
       final selected = tab.selectedMemberId.trim();
       final memberIds = <String>{
-        if (tab.memberShells.isEmpty && tab.memberAcpRuntimes.isEmpty)
+        if (tab.shells.isEmpty && tab.acpRuntimes.isEmpty)
           sessionId,
-        ...tab.memberShells.keys,
-        ...tab.memberAcpRuntimes.keys,
+        ...tab.shells.keys,
+        ...tab.acpRuntimes.keys,
       };
       if (memberIds.isEmpty) {
         memberIds.add(selected.isEmpty ? sessionId : selected);

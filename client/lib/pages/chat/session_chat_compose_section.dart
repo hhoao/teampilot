@@ -1285,7 +1285,7 @@ class SessionChatComposeSection extends StatelessWidget {
         false;
     if (!restartNow || !context.mounted) return;
     if (session.isSimple) {
-      // Terminal-less ACP seats are not `memberShells`, so the PTY disconnect
+      // Terminal-less ACP seats are not `shells`, so the PTY disconnect
       // below cannot tear them down. Close the runtime first or attach reuses
       // the old process/config and the switch never lands.
       if (isAcpChatSession(session)) {

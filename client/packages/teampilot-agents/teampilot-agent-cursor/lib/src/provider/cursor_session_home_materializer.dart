@@ -15,11 +15,17 @@ import 'cursor_workspace_trust_provisioner.dart';
 ///
 /// Host services are consumed through api contracts: provider catalog via
 /// [AppProviderCatalog], isolated member home via
-/// [AgentHostHooks.sessionMemberHome], workspace trust via
-/// [AgentHostHooks.workspaceTrust], and prompt assembly through the cursor
+/// session home and workspace trust through the injected
+/// [AgentHostEnvironment], and prompt assembly through the cursor
 /// prompt capability.
 final class CursorSessionHomeMaterializer implements SessionHomeMaterializer {
-  const CursorSessionHomeMaterializer({this.storage, this.catalog});
+  const CursorSessionHomeMaterializer({
+    this.storage,
+    this.catalog,
+    this.hostEnvironment = const AgentHostEnvironment.standard(),
+  });
+
+  final AgentHostEnvironment hostEnvironment;
 
   /// Home control-plane storage; drives credential handling and path semantics.
   final AgentHomeStorage? storage;
@@ -35,7 +41,7 @@ final class CursorSessionHomeMaterializer implements SessionHomeMaterializer {
     final home = storage;
     if (home != null) {
       try {
-        return AgentProviderCatalogHost.forLaunch(
+        return hostEnvironment.providerCatalogForLaunch(
           storage: home,
           basePath: catalog.basePath,
           fs: catalog.fs,
@@ -44,7 +50,7 @@ final class CursorSessionHomeMaterializer implements SessionHomeMaterializer {
         // Bare bootstrap / tests that never installed the host factory.
       }
     }
-    AgentLog.current.warning(
+    hostEnvironment.logger.warning(
       'CursorSessionHomeMaterializer: no AppProviderCatalog; '
       'provider settings will be skipped',
     );
@@ -120,6 +126,7 @@ final class CursorSessionHomeMaterializer implements SessionHomeMaterializer {
       credentials: credentials,
       layout: layout,
       runtimeLayout: paths.layout,
+      environment: hostEnvironment,
     ).provision(
       memberHome: home,
       providerId: providerId.isEmpty ? null : providerId,
@@ -159,6 +166,7 @@ final class CursorSessionHomeMaterializer implements SessionHomeMaterializer {
       await CursorHomeProvisioner(
         fs: paths.fs,
         layout: CursorHomeLayout(pathContext: paths.fs.pathContext),
+        environment: hostEnvironment,
       ).writeHooks(
         memberHome: home,
         entries: assembledHooks.entries,
@@ -297,6 +305,7 @@ final class CursorSessionHomeMaterializer implements SessionHomeMaterializer {
         await CursorHomeProvisioner(
           fs: paths.fs,
           layout: CursorHomeLayout(pathContext: paths.fs.pathContext),
+          environment: hostEnvironment,
         ).writeHooks(
           memberHome: agentHome,
           entries: assembledHooks.entries,
@@ -346,7 +355,7 @@ final class CursorSessionHomeMaterializer implements SessionHomeMaterializer {
     SessionHomeContext ctx, {
     String? memberId,
   }) {
-    final hook = AgentHostHooks.sessionMemberHome;
+    final hook = hostEnvironment.sessionMemberHome;
     if (hook == null) {
       throw StateError(
         'CursorSessionHomeMaterializer requires the sessionMemberHome host '
@@ -374,7 +383,7 @@ final class CursorSessionHomeMaterializer implements SessionHomeMaterializer {
       for (final directory in ctx.additionalDirectories)
         if (directory.trim().isNotEmpty) directory.trim(),
     ];
-    final hook = AgentHostHooks.workspaceTrust;
+    final hook = hostEnvironment.workspaceTrust;
     if (hook != null) {
       await hook(
         toolId: toolId,
@@ -382,7 +391,7 @@ final class CursorSessionHomeMaterializer implements SessionHomeMaterializer {
         directories: directories,
       );
     } else if (directories.isNotEmpty) {
-      AgentLog.current.debug(
+      hostEnvironment.logger.debug(
         'CursorSessionHomeMaterializer: workspaceTrust hook not installed; '
         'skipping workspace-level pre-trust',
       );

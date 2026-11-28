@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_claude/teampilot_agent_claude.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 import 'package:teampilot_common/teampilot_common.dart';
 
 void main() {
@@ -29,13 +31,13 @@ void main() {
     );
     expect(definition.metadata.transport, containsAll(<String>['pty', 'acp']));
     expect(definition.capabilities, isNotEmpty);
-    expect(
-      definition.capabilities
-          .whereType<CliTransportCapability>()
-          .single
-          .supports(CliTransport.acp),
-      isTrue,
-    );
+    const descriptor = ClaudeAgentDescriptor();
+    expect(descriptor.manifest.supportedProtocols, {
+      AgentProtocol.acp,
+      AgentProtocol.tui,
+      AgentProtocol.headless,
+    });
+    expect(descriptor.manifest.ptyFallback, isTrue);
     expect(
       definition.capabilities
           .whereType<NativeCommandCapability>()

@@ -341,7 +341,7 @@ void main() {
 
     test('subagentToolNames 含 agent/task', () {
       expect(
-        const CursorAiHistoryCapability().subagentToolNames,
+        CursorAiHistoryCapability().subagentToolNames,
         containsAll(['agent', 'task']),
       );
     });

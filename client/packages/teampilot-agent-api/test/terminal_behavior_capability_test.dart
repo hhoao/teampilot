@@ -25,8 +25,8 @@ void main() {
     expect(LaunchArgPhase.values.last, LaunchArgPhase.user);
   });
 
-  test('CliHeadlessLaunchContext defaults to full access and no stdin', () {
-    const context = CliHeadlessLaunchContext(
+  test('HeadlessLaunchContext defaults to full access and no stdin', () {
+    const context = HeadlessLaunchContext(
       prompt: 'p',
       model: 'm',
       effort: 'high',

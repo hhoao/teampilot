@@ -1,13 +1,19 @@
+import '../models/app_provider_config.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
-/// Normalized semantic inputs for one-shot/headless CLI argument providers.
-final class CliHeadlessLaunchContext {
-  const CliHeadlessLaunchContext({
-    required this.prompt,
+/// Normalized inputs for one headless (one-shot) CLI launch.
+///
+/// Merges the former `HeadlessLaunchContext` (argv inputs) and
+/// `HeadlessLaunchContext` (isolated config-dir provisioning) so a single
+/// request drives both argument assembly and provisioning.
+final class HeadlessLaunchContext {
+  const HeadlessLaunchContext({
     required this.model,
     required this.effort,
     required this.configDir,
+    this.provider,
     this.providerId = '',
+    this.prompt = '',
     this.agent = '',
     this.workingDirectory,
     this.additionalDirectories = const [],
@@ -22,12 +28,13 @@ final class CliHeadlessLaunchContext {
     this.promptViaStdin = false,
   });
 
+  final AppProviderConfig? provider;
+  final String providerId;
   final String prompt;
   final String model;
   final String effort;
-  final String configDir;
-  final String providerId;
   final String agent;
+  final String configDir;
   final String? workingDirectory;
   final List<String> additionalDirectories;
   final String? fixedSessionId;

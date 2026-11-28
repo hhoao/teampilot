@@ -66,7 +66,7 @@ void main() {
   test(
     'Cursor fixture: Shell without tool_result enriches stdout from terminals',
     () async {
-      const cap = CursorAiHistoryCapability();
+      final cap = CursorAiHistoryCapability();
       const chatId = 'chat-shell-missing-result';
 
       final bundle = await locateCursorTranscript(cursorCtx(chatId: chatId));
@@ -93,7 +93,7 @@ void main() {
   test(
     'Claude fixture: truncated Bash enriches stdout from toolUseResult',
     () async {
-      const cap = ClaudeAiHistoryCapability();
+      final cap = ClaudeAiHistoryCapability();
       final bytes = await File(
         'test/fixtures/session_history/claude/truncated_bash.jsonl',
       ).readAsBytes();
@@ -138,7 +138,7 @@ void main() {
   test(
     'flashskyai streamed_tools fixture: truncated Bash enriches stdout',
     () async {
-      const cap = FlashskyaiAiHistoryCapability();
+      final cap = FlashskyaiAiHistoryCapability();
       final bytes = await File(
         'test/fixtures/session_history/flashskyai/streamed_tools.jsonl',
       ).readAsBytes();

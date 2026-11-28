@@ -31,6 +31,8 @@ import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 import '../support/in_memory_filesystem.dart';
 import '../support/stub_tab_member_materializer.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 /// Personal (terminal-less) ACP idle reclaim + restore, wired across the real
 /// reclaim watch and the launch-service discard/attach seams.
@@ -132,7 +134,7 @@ AppSession _personalSession() => AppSession(
   sessionId: 's1',
   workspaceId: 'w1',
   cli: AgentId('claude'),
-  acp: true,
+  protocol: AgentProtocol.acp,
   createdAt: 1,
 );
 

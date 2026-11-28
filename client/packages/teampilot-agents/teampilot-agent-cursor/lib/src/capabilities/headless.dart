@@ -27,9 +27,15 @@ import 'workspace_base_info.dart';
 final class CursorHeadlessCapability
     with AgentHeadlessProvisionSupport
     implements HeadlessCapability {
-  const CursorHeadlessCapability({this.storage, this.providerCatalog});
+  const CursorHeadlessCapability({
+    this.storage,
+    this.providerCatalog,
+    this.environment = const AgentHostEnvironment.standard(),
+  });
 
   @override
+  final AgentHostEnvironment environment;
+
   @override
   final AgentHomeStorage? storage;
 
@@ -60,11 +66,11 @@ final class CursorHeadlessCapability
       );
 
   @override
-  List<HeadlessConfigFile> configFiles(HeadlessRunContext ctx) => const [];
+  List<HeadlessConfigFile> configFiles(HeadlessLaunchContext ctx) => const [];
 
   @override
   Iterable<CliLaunchArgContribution> buildHeadlessLaunchArgs(
-    CliHeadlessLaunchContext ctx,
+    HeadlessLaunchContext ctx,
   ) sync* {
     final interactive = interactiveContextForHeadless(
       ctx,
@@ -99,7 +105,7 @@ final class CursorHeadlessCapability
 
   @override
   Future<HeadlessProvisionResult> provision(
-    HeadlessProvisionContext ctx,
+    HeadlessLaunchContext ctx,
   ) async {
     final fs = this.fs;
     final layout = CursorHomeLayout(pathContext: fs.pathContext);
@@ -139,7 +145,7 @@ final class CursorHeadlessCapability
   }
 
   Future<AppProviderConfig?> _resolveProvider(
-    HeadlessProvisionContext ctx,
+    HeadlessLaunchContext ctx,
   ) async {
     final direct = ctx.provider;
     if (direct != null) return direct;

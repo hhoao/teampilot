@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/launch/connect/launch_command_builder.dart';
-import 'package:teampilot/services/chat/launch/session/shell_launch_spec.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:flutter_test/flutter_test.dart';
 import '../../../support/test_agent_catalog.dart';
@@ -274,7 +273,7 @@ void main() {
     );
   });
 
-  test('direct context and shell context share the assembled argv', () {
+  test('direct context and prepared command share the assembled argv', () {
     const team = TeamProfile(
       id: 'context-team',
       name: 'context-team',
@@ -287,25 +286,17 @@ void main() {
       additionalDirectories: ['/work/shared'],
       fixedSessionId: 'fixed-id',
     );
-    final shellSpec = ShellLaunchSpec(
-      plan: const LaunchPlan(
-        env: {},
-        resume: false,
-        taskId: 'member-1',
-        cliTeamName: 'runtime-team',
-        memberConfigDir: '',
-        resolvedRoots: [],
-      ),
-      launchContext: context,
-    );
 
     final direct = LaunchCommandBuilder.buildArgumentsFromContext(context);
-    final shell = LaunchCommandBuilder.buildShellArguments(
-      shellSpec,
+    final command = LaunchCommandBuilder.prepareTuiLaunchCommand(
+      executable: 'flashskyai',
+      launchContext: context,
+      workingDirectory: '/work',
       fixedSessionId: 'fixed-id',
+      extraEnvironment: const {},
     );
 
-    expect(shell, direct);
+    expect(command.arguments, direct);
     expect(
       LaunchCommandBuilder.preview(
         team,

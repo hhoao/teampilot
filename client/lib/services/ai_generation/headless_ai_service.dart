@@ -173,19 +173,7 @@ class HeadlessAiService {
           : cap;
       final provision = provisionCap == null
           ? const HeadlessProvisionResult()
-          : await provisionCap.provision(
-              HeadlessProvisionContext(
-                provider: provider,
-                providerId: setting.providerId,
-                model: model,
-                effort: effort,
-                configDir: dir.path,
-                workingDirectory: workingDirectory,
-                additionalDirectories: additionalDirectories,
-                securityPolicy: securityPolicy,
-                useWslPaths: useWslPaths,
-              ),
-            );
+          : await provisionCap.provision(ctx);
       if (!provision.credentialsReady) {
         throw HeadlessAiException(_credentialsMessage(cli, provision.warnings));
       }
@@ -307,19 +295,7 @@ class HeadlessAiService {
           : cap;
       final provision = provisionCap == null
           ? const HeadlessProvisionResult()
-          : await provisionCap.provision(
-              HeadlessProvisionContext(
-                provider: provider,
-                providerId: setting.providerId,
-                model: model,
-                effort: effort,
-                configDir: dir.path,
-                workingDirectory: workingDirectory,
-                additionalDirectories: additionalDirectories,
-                securityPolicy: securityPolicy,
-                useWslPaths: useWslPaths,
-              ),
-            );
+          : await provisionCap.provision(ctx);
       if (!provision.credentialsReady) {
         throw HeadlessAiException(_credentialsMessage(cli, provision.warnings));
       }

@@ -14,12 +14,16 @@ import 'codex_provider_settings_resolver.dart';
 
 /// Renders a Codex member session home.
 ///
-/// Host services are consumed through api contracts: provider catalog via
-/// [AppProviderCatalog], prompt assembly via [AgentHostHooks.promptHub],
-/// workspace trust via [AgentHostHooks.workspaceTrust], and trusted project
-/// keys via [agentCollectTrustedProjectKeys].
+/// Host services are consumed through the injected [AgentHostEnvironment]:
+/// prompt assembly, workspace trust and trusted project keys.
 final class CodexSessionHomeMaterializer implements SessionHomeMaterializer {
-  const CodexSessionHomeMaterializer({this.storage, this.catalog});
+  const CodexSessionHomeMaterializer({
+    this.storage,
+    this.catalog,
+    this.hostEnvironment = const AgentHostEnvironment.standard(),
+  });
+
+  final AgentHostEnvironment hostEnvironment;
 
   /// Home control-plane storage; drives credential copy and path semantics.
   final AgentHomeStorage? storage;
@@ -35,7 +39,7 @@ final class CodexSessionHomeMaterializer implements SessionHomeMaterializer {
     final home = storage;
     if (home != null) {
       try {
-        return AgentProviderCatalogHost.forLaunch(
+        return hostEnvironment.providerCatalogForLaunch(
           storage: home,
           basePath: catalog.basePath,
           fs: catalog.fs,
@@ -44,7 +48,7 @@ final class CodexSessionHomeMaterializer implements SessionHomeMaterializer {
         // Bare bootstrap / tests that never installed the host factory.
       }
     }
-    AgentLog.current.warning(
+    hostEnvironment.logger.warning(
       'CodexSessionHomeMaterializer: no AppProviderCatalog; '
       'provider settings will be skipped',
     );
@@ -216,7 +220,7 @@ final class CodexSessionHomeMaterializer implements SessionHomeMaterializer {
     };
 
     if (!ctx.promptAlreadyMaterialized) {
-      final promptHub = AgentHostHooks.promptHub;
+      final promptHub = hostEnvironment.promptHub;
       if (promptHub != null) {
         await promptHub(
           cli: const AgentId('codex'),
@@ -248,11 +252,11 @@ final class CodexSessionHomeMaterializer implements SessionHomeMaterializer {
       for (final directory in additionalDirectories)
         if (directory.trim().isNotEmpty) directory.trim(),
     ];
-    final hook = AgentHostHooks.workspaceTrust;
+    final hook = hostEnvironment.workspaceTrust;
     if (hook == null) {
       // The host installs this hook before any session launch; absence means a
       // test/bare bootstrap. Session metadata still carries trust flags.
-      AgentLog.current.debug(
+      hostEnvironment.logger.debug(
         'CodexSessionHomeMaterializer: workspaceTrust hook not installed; '
         'skipping workspace-level pre-trust',
       );

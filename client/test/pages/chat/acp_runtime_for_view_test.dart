@@ -11,6 +11,8 @@ import 'package:teampilot/services/acp/acp_session_runtime.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
 import 'package:teampilot/services/chat/session/chat_tab_info.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 class _FakeAcpRuntime implements AcpSessionRuntimeApi {
   @override
@@ -87,7 +89,7 @@ void main() {
       workspaceId: 'w1',
       createdAt: 1,
       cli: AgentId('claude'),
-      acp: true,
+      protocol: AgentProtocol.acp,
     );
     final personal = _cubit('s1');
     addTearDown(personal.close);
@@ -114,7 +116,7 @@ void main() {
         SessionMemberBinding(
           rosterMemberId: 'lead',
           taskId: 'task-lead',
-          acp: true,
+          protocol: AgentProtocol.acp,
         ),
         SessionMemberBinding(rosterMemberId: 'worker', taskId: 'task-worker'),
       ],
@@ -125,7 +127,7 @@ void main() {
       info: const ChatTabInfo(id: 's1', title: 'S', subtitle: ''),
       cliTeamName: 'team-1',
     )..persistedSession = session;
-    tab.memberAcpRuntimes['lead'] = lead;
+    tab.attachAcp('lead', lead);
 
     expect(
       acpRuntimeForView(session: session, tab: tab, selectedMemberId: 'lead'),
@@ -147,7 +149,7 @@ void main() {
         SessionMemberBinding(
           rosterMemberId: 'lead',
           taskId: 'task-lead',
-          acp: true,
+          protocol: AgentProtocol.acp,
         ),
         SessionMemberBinding(rosterMemberId: 'worker', taskId: 'task-worker'),
       ],
@@ -158,7 +160,7 @@ void main() {
       info: const ChatTabInfo(id: 's1', title: 'S', subtitle: ''),
       cliTeamName: 'team-1',
     )..persistedSession = session;
-    tab.memberAcpRuntimes['lead'] = lead;
+    tab.attachAcp('lead', lead);
 
     expect(
       acpRuntimeForView(session: session, tab: tab, selectedMemberId: 'worker'),

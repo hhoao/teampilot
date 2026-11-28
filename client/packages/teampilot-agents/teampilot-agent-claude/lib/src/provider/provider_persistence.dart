@@ -12,9 +12,13 @@ final class ClaudeProviderPersistence extends ProviderPersistenceStrategy
     with CredentialProbeSupport {
   ClaudeProviderPersistence({
     required ClaudeProviderCredentialsService credentials,
+    this.logger = const NoopAgentLogger(),
   }) : _credentials = credentials;
 
   final ClaudeProviderCredentialsService _credentials;
+
+  @override
+  final AgentLogger logger;
 
   @override
   AgentId get cli => const AgentId('claude');
@@ -137,7 +141,7 @@ final class ClaudeProviderPersistence extends ProviderPersistenceStrategy
     String providerId,
     CredentialActionResult importResult,
   ) {
-    AgentLog.current.debug(
+    logger.debug(
       'Credential import failed for $providerId: '
       '${importResult.failure?.code.name}'
       '${importResult.failure?.path == null ? '' : ' (${importResult.failure!.path})'}',

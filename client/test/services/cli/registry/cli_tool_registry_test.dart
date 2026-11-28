@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 import '../../../support/test_agent_catalog.dart';
 
 void main() {
@@ -87,15 +89,15 @@ void main() {
       reason: 'team sessions never infer ACP from a CLI',
     );
     expect(
-      registry.supportsTransport(const AgentId('claude'), CliTransport.pty),
+      registry.supportsProtocol(const AgentId('claude'), AgentProtocol.tui),
       isTrue,
     );
     expect(
-      registry.supportsTransport(const AgentId('claude'), CliTransport.acp),
+      registry.supportsProtocol(const AgentId('claude'), AgentProtocol.acp),
       isTrue,
     );
     expect(
-      registry.supportsTransport(const AgentId('flashskyai'), CliTransport.acp),
+      registry.supportsProtocol(const AgentId('flashskyai'), AgentProtocol.acp),
       isFalse,
       reason: 'FlashskyAI has no ACP capability',
     );

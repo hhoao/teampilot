@@ -19,6 +19,7 @@ import 'package:teampilot/utils/ui/app_keys.dart';
 
 import '../support/desktop_app_harness.dart';
 import '../support/fake_terminal_session.dart';
+import '../support/idle_acp_runtime.dart';
 import '../support/post_frame_test_harness.dart';
 import '../support/rust_lib_test_init.dart';
 import '../support/in_memory_filesystem.dart';
@@ -60,6 +61,10 @@ void main() {
       postFrameScheduler: postFrame.scheduler,
       sessionRepository: desktopHarnessSessionRepo,
       storage: testHomeStorage,
+      // The harness has no package runtime owner; a test runtime keeps the
+      // real ACP attach path without spawning the CLI.
+      acpRuntimeFactory: ({required logger, required tool}) =>
+          TestIdleAcpRuntime(),
     );
     late final Workspace workspace;
     late final Directory workspaceDir;
@@ -131,7 +136,7 @@ void main() {
     expect(openTab.info.id.startsWith('local-'), isFalse);
     // The default team's CLIs prefer ACP, so the lead attaches an ACP runtime
     // instead of a PTY shell.
-    expect(openTab.memberAcpRuntimes.keys, contains('team-lead'));
+    expect(openTab.acpRuntimes.keys, contains('team-lead'));
     await pumpPhaseTransitions(tester);
     // Session exits compose: prefs dock restored (default: right tools hidden).
     final workbenchCubit = tester

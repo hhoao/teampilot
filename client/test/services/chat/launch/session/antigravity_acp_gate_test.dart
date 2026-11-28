@@ -7,6 +7,7 @@ import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/pages/home_workspace/workspace/acp_compose_permission.dart';
 import 'package:teampilot/services/chat/launch/session/member_acp_stamp.dart';
 import 'package:teampilot/services/chat/launch/session/session_provisional_builder.dart';
+import '../../../../support/member_acp_seed.dart';
 
 /// Antigravity is ACP-only on personal desktop and forced to ACP for mixed-team
 /// local seats; Android never launches personal ACP.
@@ -25,7 +26,7 @@ void main() {
         cli: AgentId('antigravity'),
         createdAt: 0,
       );
-      expect(session.acp, isTrue);
+      expect(session.isAcp, isTrue);
     });
 
     test('provisional builder infers acp for Antigravity', () {
@@ -36,7 +37,7 @@ void main() {
         usesPosixPaths: true,
         cli: const AgentId('antigravity'),
       );
-      expect(session.acp, isTrue);
+      expect(session.isAcp, isTrue);
     });
 
     test('team session does not infer acp from the CLI', () {
@@ -48,7 +49,7 @@ void main() {
         cli: const AgentId('antigravity'),
         sessionTeamId: 'team-1',
       );
-      expect(session.acp, isFalse);
+      expect(session.isAcp, isFalse);
     });
 
     test('willLaunchAcp accepts local and SSH, rejects WSL', () {
@@ -120,20 +121,18 @@ void main() {
       final stamped = stampMemberAcp(
         members: [member('agy')],
         memberTargets: const {'agy': 'local'},
-        seedClaudeMemberAcp: false,
-        seedCodexMemberAcp: false,
+        acpSeed: memberAcpSeedOf({'claude': false, 'codex': false}),
       );
-      expect(stamped.single.acp, isTrue);
+      expect(stamped.single.isAcp, isTrue);
     });
 
     test('stampMemberAcp keeps ACP off on WSL', () {
       final stamped = stampMemberAcp(
         members: [member('agy')],
         memberTargets: const {'agy': 'wsl:Ubuntu'},
-        seedClaudeMemberAcp: false,
-        seedCodexMemberAcp: false,
+        acpSeed: memberAcpSeedOf({'claude': false, 'codex': false}),
       );
-      expect(stamped.single.acp, isFalse);
+      expect(stamped.single.isAcp, isFalse);
     });
   });
 }

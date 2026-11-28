@@ -59,7 +59,7 @@ void main() {
       members: const [TeamMemberConfig(id: 'team-lead', name: 'team-lead')],
       cliTeamName: 't-1',
       memberToolConfigDir: null,
-      memberShells: {'team-lead': shell},
+      shells: {'team-lead': shell},
     );
 
     expect(presence['team-lead']!.connection, MemberConnection.offline);
@@ -83,7 +83,7 @@ void main() {
         members: const [TeamMemberConfig(id: 'dev', name: 'developer')],
         cliTeamName: 't-1',
         memberToolConfigDir: null,
-        memberShells: {'dev': shell},
+        shells: {'dev': shell},
         session: _session(cli: AgentId('flashskyai')),
       );
       expect(booting['dev']!.availability, MemberAvailability.booting);
@@ -97,7 +97,7 @@ void main() {
         members: const [TeamMemberConfig(id: 'dev', name: 'developer')],
         cliTeamName: 't-1',
         memberToolConfigDir: null,
-        memberShells: {'dev': shell},
+        shells: {'dev': shell},
         session: _session(cli: AgentId('flashskyai')),
       );
       expect(working['dev']!.availability, MemberAvailability.working);
@@ -117,7 +117,7 @@ void main() {
       members: const [TeamMemberConfig(id: 'waiter', name: 'waiter')],
       cliTeamName: 't-1',
       memberToolConfigDir: '/tmp/cfg',
-      memberShells: {'waiter': shell},
+      shells: {'waiter': shell},
       session: PresenceSessionContext(
         team: const TeamProfile(
           id: 't',
@@ -136,7 +136,7 @@ void main() {
       members: const [TeamMemberConfig(id: 'waiter', name: 'waiter')],
       cliTeamName: 't-1',
       memberToolConfigDir: '/tmp/cfg',
-      memberShells: {'waiter': shell},
+      shells: {'waiter': shell},
       session: PresenceSessionContext(
         team: const TeamProfile(
           id: 't',
@@ -162,7 +162,7 @@ void main() {
       members: const [TeamMemberConfig(id: 'waiter', name: 'waiter')],
       cliTeamName: 't-1',
       memberToolConfigDir: '/tmp/cfg',
-      memberShells: {'waiter': shell},
+      shells: {'waiter': shell},
       session: PresenceSessionContext(
         team: const TeamProfile(
           id: 't',
@@ -185,7 +185,7 @@ void main() {
       members: const [TeamMemberConfig(id: 'offline', name: 'offline')],
       cliTeamName: 't-1',
       memberToolConfigDir: null,
-      memberShells: const {},
+      shells: const {},
       session: PresenceSessionContext(
         team: const TeamProfile(id: 't', name: 'T', teamMode: TeamMode.mixed),
         teamBus: bus,
@@ -205,7 +205,7 @@ void main() {
         members: const [TeamMemberConfig(id: 'team-lead', name: 'Lead')],
         cliTeamName: 't-1',
         memberToolConfigDir: '/tmp/cfg',
-        memberShells: const {},
+        shells: const {},
         session: PresenceSessionContext(
           team: const TeamProfile(
             id: 't',
@@ -234,7 +234,7 @@ void main() {
       members: const [TeamMemberConfig(id: 'architect', name: 'Architect')],
       cliTeamName: 't-1',
       memberToolConfigDir: null,
-      memberShells: const {},
+      shells: const {},
       session: PresenceSessionContext(
         team: const TeamProfile(id: 't', name: 'T', teamMode: TeamMode.mixed),
         acpSeatPresence: (_) =>
@@ -261,7 +261,7 @@ void main() {
       members: const [TeamMemberConfig(id: 'builder-0', name: 'Builder')],
       cliTeamName: 't-1',
       memberToolConfigDir: '/tmp/cfg',
-      memberShells: const {},
+      shells: const {},
       session: PresenceSessionContext(
         team: const TeamProfile(id: 't', name: 'T', teamMode: TeamMode.mixed),
         teamBus: bus,

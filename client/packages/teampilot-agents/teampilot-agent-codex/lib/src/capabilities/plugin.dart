@@ -9,7 +9,11 @@ import '../provider/codex_session_config_dir.dart';
 /// session's native plugin store. TeamPilot deliberately never writes the
 /// managed `$CODEX_HOME/plugins` tree.
 final class CodexPluginCapability implements PluginCapability {
-  const CodexPluginCapability();
+  const CodexPluginCapability({
+    this.environment = const AgentHostEnvironment.standard(),
+  });
+
+  final AgentHostEnvironment environment;
 
   @override
   bool get writesAssembledMcp => false;
@@ -44,7 +48,7 @@ final class CodexPluginCapability implements PluginCapability {
       paths: manifestPaths!,
     );
     final specs = source.plugins;
-    AgentLog.current.debug(
+    environment.logger.debug(
       '[session-launch] native-plugin-source done '
       'cli=${ctx.tool.value} plugins=${specs.length} '
       'changed=${source.sourceChanged} '

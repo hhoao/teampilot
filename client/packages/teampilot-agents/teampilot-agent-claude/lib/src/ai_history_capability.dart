@@ -4,28 +4,28 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 final class ClaudeAiHistoryCapability implements AiHistoryCapability {
-  const ClaudeAiHistoryCapability({
+  ClaudeAiHistoryCapability({
     SubagentSideResolver? subagentSideResolver,
     ToolResultEnricher? toolResultEnricher,
     this.pageFilesystem,
+    this.environment = const AgentHostEnvironment.standard(),
   }) : _subagentSideResolver = subagentSideResolver,
        _toolResultEnricher = toolResultEnricher;
 
   /// Test seam; production reads go through [SessionHistoryContext.fs].
   final AgentFileSystem? pageFilesystem;
   final ToolResultEnricher? _toolResultEnricher;
+  final AgentHostEnvironment environment;
 
-  /// Resolved lazily so the host's log/transport hooks are installed by then.
-  static final _defaultSideResolver = ClaudeSideResolver(
+  late final SubagentSideResolver _defaultSideResolver = ClaudeSideResolver(
     compatible: ClaudeCompatibleSideResolver(
-      logger: AgentLog.current,
-      isTransportFailure: AgentHostHooks.isTransportFailure,
+      logger: environment.logger,
+      isTransportFailure: environment.isTransportFailure,
     ),
   );
 
-  static final _defaultEnricher = ClaudeCompatibleToolResultEnricher(
-    logger: AgentLog.current,
-  );
+  late final ToolResultEnricher _defaultEnricher =
+      ClaudeCompatibleToolResultEnricher(logger: environment.logger);
 
   final SubagentSideResolver? _subagentSideResolver;
 

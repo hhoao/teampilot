@@ -124,8 +124,12 @@ LIMIT 1
 Future<OpencodeSqliteReadHandle?> resolveOpencodeSqliteReadPath({
   required AgentFileSystem fs,
   required String dbPath,
+  bool? isLocalFileSystem,
 }) async {
-  if (AgentHostHooks.isLocalFileSystem(fs)) {
+  final local =
+      isLocalFileSystem ??
+      (fs is AgentWritableFileSystem ? !fs.isRemote : false);
+  if (local) {
     final st = await fs.stat(dbPath);
     if (!st.isFile) return null;
     // Watch targets: the main DB plus any WAL sidecar, so poll-fallback

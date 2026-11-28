@@ -19,8 +19,11 @@ final class CursorProviderHost extends CursorProviderCapability
     CursorProviderCredentialsService? credentials,
     this.storage,
     this.catalog,
+    this.environment = const AgentHostEnvironment.standard(),
   }) : _modelsService = modelsService,
        _credentials = credentials;
+
+  final AgentHostEnvironment environment;
 
   final CursorAgentModelsService? _modelsService;
   final CursorProviderCredentialsService? _credentials;
@@ -171,6 +174,7 @@ final class CursorProviderHost extends CursorProviderCapability
   ) => CursorSessionHomeMaterializer(
     storage: storage,
     catalog: catalog,
+    hostEnvironment: environment,
   ).materializeSessionHome(ctx);
 }
 

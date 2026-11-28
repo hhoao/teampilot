@@ -1,3 +1,5 @@
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../../../models/app_session.dart';
@@ -84,6 +86,6 @@ AppSession buildProvisionalSession({
         : (expertKey?.trim() ?? ''),
     purpose: purpose,
     workflowId: workflowId,
-    acp: resolvedAcp,
+    protocol: resolvedAcp ? AgentProtocol.acp : AgentProtocol.tui,
   );
 }

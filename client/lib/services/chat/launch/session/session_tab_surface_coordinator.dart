@@ -88,7 +88,7 @@ class SessionTabSurfaceCoordinator {
         sessionConnectAlreadyScheduled &&
         memberId.isNotEmpty &&
         (existing.membersPendingConnect.contains(memberId) ||
-            existing.memberShells[memberId]?.isConnecting == true);
+            existing.shells[memberId]?.isConnecting == true);
     final generation = sessionConnectAlreadyScheduled
         ? _generations.current(session.sessionId)
         : _generations.bump(session.sessionId);

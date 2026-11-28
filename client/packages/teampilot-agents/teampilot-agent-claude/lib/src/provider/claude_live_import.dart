@@ -15,8 +15,9 @@ abstract final class ClaudeLiveImport {
   ClaudeLiveImport._();
 
   static Future<ProviderCatalogSnapshot> loadSnapshot(
-    ProviderCatalogLoadContext context,
-  ) async {
+    ProviderCatalogLoadContext context, {
+    AgentHostEnvironment environment = const AgentHostEnvironment.standard(),
+  }) async {
     const importer = ClaudeCcSwitchImport();
     final runtime = await importer.loadRuntime(
       fs: context.fs,
@@ -34,6 +35,7 @@ abstract final class ClaudeLiveImport {
       context.fs,
       context.homeDirectory,
       now,
+      environment,
     )) {
       byId[provider.id] = provider;
       sources.add('live');
@@ -61,6 +63,7 @@ abstract final class ClaudeLiveImport {
     AgentFileSystem fs,
     String homeDirectory,
     int now,
+    AgentHostEnvironment environment,
   ) async {
     final home = homeDirectory.trim();
     if (home.isEmpty) return const [];
@@ -85,7 +88,7 @@ abstract final class ClaudeLiveImport {
 
     final providers = <AppProviderConfig>[];
     for (final named in files) {
-      final config = await _readJsonObject(fs, named.path);
+      final config = await _readJsonObject(fs, named.path, environment);
       if (config == null || named.id.isEmpty) continue;
       providers.add(providerFromSettings(named.id, config, now));
     }
@@ -153,6 +156,7 @@ abstract final class ClaudeLiveImport {
 Future<Map<String, Object?>?> _readJsonObject(
   AgentFileSystem fs,
   String path,
+  AgentHostEnvironment environment,
 ) async {
   try {
     final content = await fs.readString(path);
@@ -162,7 +166,7 @@ Future<Map<String, Object?>?> _readJsonObject(
     return Map<String, Object?>.from(decoded);
   } on Object catch (error) {
     // Transport failures are not "this session has no live config".
-    if (AgentHostHooks.isTransportFailure(error)) rethrow;
+    if (environment.isTransportFailure(error)) rethrow;
     return null;
   }
 }

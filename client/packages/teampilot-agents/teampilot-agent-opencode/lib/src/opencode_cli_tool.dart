@@ -29,6 +29,7 @@ import 'terminal_behavior.dart';
 /// decorated by the app.
 final class OpencodeCliTool implements CliToolDefinition {
   OpencodeCliTool({
+    AgentHostEnvironment environment = const AgentHostEnvironment.standard(),
     this.teamBehavior = const OpencodeTeamBehavior(),
     this.standalone = const OpencodeStandaloneLaunch(),
     this.sessionSelection = const OpencodeSessionSelectionLaunch(),
@@ -39,11 +40,11 @@ final class OpencodeCliTool implements CliToolDefinition {
     this.agentLaunch = const OpencodeAgentLaunch(),
     this.userExtraArgs = const OpencodeUserExtraArgsLaunch(),
     this.session = const OpencodeCliSessionCapability(),
-    this.executable = const OpencodeExecutableCapability(),
+    OpencodeExecutableCapability? executable,
     this.terminalBehavior = const OpencodeTerminalBehavior(),
     this.chatInteraction = const OpencodeChatInteraction(),
     this.runtimeEvents = const OpencodeChatInteraction(),
-    this.aiHistory = const OpencodeAiHistoryCapability(),
+    OpencodeAiHistoryCapability? aiHistory,
     this.sessionUsage = const OpencodeSessionUsageCapability(),
     this.skill = const OpencodeSkillCapability(),
     this.mcp = const OpencodeMcpCapability(),
@@ -51,10 +52,10 @@ final class OpencodeCliTool implements CliToolDefinition {
     this.nativeCommands = const OpencodeNativeCommands(),
     this.prompt = const OpencodePromptCapability(),
     this.acp = const OpencodeAcpCapability(),
-    this.transport = const CliTransportCapability(
-      supported: {CliTransport.pty, CliTransport.acp},
-    ),
-  });
+  }) : executable =
+           executable ?? OpencodeExecutableCapability(environment: environment),
+       aiHistory =
+           aiHistory ?? OpencodeAiHistoryCapability(environment: environment);
 
   final CliSessionCapability session;
   final CliExecutableCapability executable;
@@ -78,7 +79,6 @@ final class OpencodeCliTool implements CliToolDefinition {
   final NativeCommandCapability nativeCommands;
   final PromptCapability prompt;
   final OpencodeAcpCapability acp;
-  final CliTransportCapability transport;
 
   @override
   AgentIdentityRef get id => const AgentId('opencode');
@@ -110,6 +110,5 @@ final class OpencodeCliTool implements CliToolDefinition {
     nativeCommands,
     prompt,
     acp,
-    transport,
   ];
 }

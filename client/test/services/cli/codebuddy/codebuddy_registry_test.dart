@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot_common/agent_id.dart';
 import '../../../support/test_agent_catalog.dart';
@@ -30,11 +32,13 @@ void main() {
       reason: 'ACP is the only launch mode',
     );
     expect(
-      registry
-          .capability<CliTransportCapability>(const AgentId('codebuddy'))!
-          .supported,
-      {CliTransport.acp},
+      registry.supportsProtocol(const AgentId('codebuddy'), AgentProtocol.acp),
+      isTrue,
       reason: 'session create infers ACP for ACP-only CLIs',
+    );
+    expect(
+      registry.supportsProtocol(const AgentId('codebuddy'), AgentProtocol.tui),
+      isFalse,
     );
     expect(registry.launchesAcpOnly(const AgentId('codebuddy')), isTrue);
     expect(

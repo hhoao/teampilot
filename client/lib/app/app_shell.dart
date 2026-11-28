@@ -997,7 +997,7 @@ Future<AppShell> buildAppShell({
       await homePlaneSwitch.persistSshHomePathCacheIfLive();
     };
 
-    final cliBootstrap = wireCliBootstrap(
+    final cliWiring = wireCliBootstrap(
       homeStorage: homeStorage,
       appProviderCubit: appProviderCubit,
       sessionPreferencesCubit: sessionPreferencesCubit,
@@ -1005,8 +1005,10 @@ Future<AppShell> buildAppShell({
       openCredentialLoginUrl: openCredentialLoginUrl,
     );
 
+    final cliBootstrap = cliWiring.bootstrap;
     final runtimeOwner = ProductionAgentRuntimeOwner(
       storage: homeStorage,
+      hostEnvironment: cliWiring.hostEnvironment,
       bootstrap: cliBootstrap,
     );
     packageAgentRuntimeOwner = runtimeOwner;

@@ -18,6 +18,8 @@ import 'package:teampilot/services/chat/session/session_working_resolver.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 const _testAcpStrings = AcpChatStrings(
   launchFailedVersion: 'v',
@@ -134,7 +136,7 @@ void main() {
         folders: const [],
         createdAt: 0,
       )
-      ..memberShells['agent'] = shell;
+      ..attachShell('agent', shell);
   }
 
   test('inTurn from member working yields inTurn only', () {
@@ -194,7 +196,7 @@ void main() {
       workspaceId: 'ws',
       folders: const [],
       createdAt: 0,
-      acp: true,
+      protocol: AgentProtocol.acp,
     );
     tab.acpRuntime = AcpChatRuntimeCubit(
       runtime: _StubAcpRuntime(),

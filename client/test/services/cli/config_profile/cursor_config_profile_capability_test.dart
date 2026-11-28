@@ -4,10 +4,10 @@ import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_host_environment.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/cli/registry/capabilities/provider_session_home.dart';
-import 'package:teampilot/services/cli/registry/prompt/prompt_hub_service.dart';
 
 void main() {
   Future<SessionHomeContribution> contribute(
@@ -31,18 +31,12 @@ void main() {
 
   setUp(() {
     AgentCatalog.instance.configureForTestWithNoopPorts();
-    AgentHostHooks.promptHub =
-        ({
-          required cli,
-          required ctx,
-          capability,
-          providers,
-        }) => const PromptHubService().provisionForCli(
-          cli: cli,
-          ctx: ctx,
-          capability: capability,
-          providers: providers,
-        );
+    final hostEnvironment = buildAppHostEnvironment(
+      storage: null,
+      sessionCapability: (id) =>
+          AgentCatalog.instance.capability<CliSessionCapability>(id) ??
+          const DefaultCliConfigLayout(),
+    );
     fs = InMemoryFilesystem();
     final storage = fakeHomeStorage(filesystem: fs);
     final repository = AppProviderRepository(
@@ -50,7 +44,11 @@ void main() {
       fs: fs,
       storage: storage,
     );
-    capability = CursorProviderHost(storage: storage, catalog: repository);
+    capability = CursorProviderHost(
+      storage: storage,
+      catalog: repository,
+      environment: hostEnvironment,
+    );
     layout = CursorHomeLayout(pathContext: fs.pathContext);
     paths = ConfigProfileService(
       basePath: base,

@@ -156,7 +156,7 @@ void main() {
       expect(shellLaunch.launchContext.member.playbook, contains('approved'));
       expect(shellLaunch.launchContext.team.skillIds, ['ex-skill', 'ws-skill']);
       expect(shellLaunch.launchContext.team.cli, const AgentId('claude'));
-      expect(shellLaunch.plan.env['CLAUDE_CONFIG_DIR'], isNotEmpty);
+      expect(shellLaunch.config.env['CLAUDE_CONFIG_DIR'], isNotEmpty);
     },
   );
 

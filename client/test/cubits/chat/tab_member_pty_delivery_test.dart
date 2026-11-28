@@ -580,7 +580,7 @@ final class _DeliveryHarness {
             cli: const AgentId('claude'),
             createdAt: 0,
           );
-    tab.memberTuiRuntimes['m'] = runtime;
+    tab.attachTuiRuntime('m', runtime);
     tabStore.registerSession(tab);
     final delivery = TabMemberPtyDelivery(
       tabStore: tabStore,
@@ -693,7 +693,7 @@ final class _DeliveryHarness {
             cli: cli.agentId,
             createdAt: 0,
           );
-    tab.memberShells['m'] = shell.session;
+    tab.attachShell('m', shell.session);
     tabStore.registerSession(tab);
     return tabStore;
   }
@@ -720,6 +720,8 @@ final class _DeliveryHarness {
 }
 
 final class _FakePackageTuiRuntime implements PackageTuiExecutionRuntime {
+  @override
+  contracts.SeatBinding? binding;
   final prompts = <String>[];
   final _starts = <String, Future<contracts.PromptReceipt>>{};
   Completer<void>? _startGate;

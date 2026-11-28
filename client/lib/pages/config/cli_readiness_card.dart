@@ -97,11 +97,7 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
 
   bool get _separateAdapter => _settings?.usesSeparateAdapter == true;
 
-  bool get _canChooseTransport =>
-      _registry
-          .capability<CliTransportCapability>(widget.cli)
-          ?.canChooseTransport ??
-      false;
+  bool get _canChooseTransport => _registry.canChooseProtocol(widget.cli);
 
   String? _remoteTargetId;
   bool _localRefreshStarted = false;

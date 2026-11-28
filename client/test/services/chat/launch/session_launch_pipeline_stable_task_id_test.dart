@@ -31,6 +31,9 @@ import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
+import 'package:teampilot/services/chat/launch/session/launch_acp_policy.dart';
 
 void main() {
   group('stable member taskId staging', () {
@@ -405,12 +408,9 @@ class _CapturingSessionRepository extends Fake implements SessionRepository {
     List<SessionMemberBinding>? members,
     Map<String, String>? memberTargets,
     Workspace? knownWorkspace,
+    MemberAcpSeed memberAcpSeed = alwaysAcpMemberSeed,
     bool acp = false,
     TeamMode teamMode = TeamMode.native,
-    bool seedClaudeMemberAcp = true,
-    bool seedCodexMemberAcp = false,
-    bool seedCursorMemberAcp = true,
-    bool seedOpencodeMemberAcp = true,
     LaunchSecurityPolicy acpPermission = LaunchSecurityPolicy.fullAccess,
   }) async {
     createCalls.add(
@@ -427,7 +427,7 @@ class _CapturingSessionRepository extends Fake implements SessionRepository {
       sessionTeam: sessionTeam,
       members: members ?? const [],
       memberTargets: memberTargets ?? const {},
-      acp: acp,
+      protocol: acp ? AgentProtocol.acp : AgentProtocol.tui,
       createdAt: 1,
       updatedAt: 1,
     );

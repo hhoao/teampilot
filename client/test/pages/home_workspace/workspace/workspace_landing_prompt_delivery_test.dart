@@ -12,6 +12,8 @@ import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
 import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 void main() {
   late _FakeAcpRuntime runtime;
@@ -47,7 +49,7 @@ void main() {
       sessionId: 'sess-acp',
       workspaceId: 'ws',
       cli: AgentId('claude'),
-      acp: true,
+      protocol: AgentProtocol.acp,
       createdAt: 1,
     );
     var ptyCalls = 0;
@@ -82,7 +84,7 @@ void main() {
       sessionId: 'sess-acp',
       workspaceId: 'ws',
       cli: AgentId('claude'),
-      acp: true,
+      protocol: AgentProtocol.acp,
       createdAt: 1,
     );
     expect(
@@ -122,7 +124,7 @@ void main() {
       sessionId: 'sess-acp',
       workspaceId: 'ws',
       cli: AgentId('claude'),
-      acp: true,
+      protocol: AgentProtocol.acp,
       createdAt: 1,
     );
     var ptyCalls = 0;
@@ -253,7 +255,7 @@ AppSession _mixedAcpSession() => AppSession(
       rosterMemberId: 'team-lead',
       taskId: 't1',
       cli: AgentId('cursor'),
-      acp: true,
+      protocol: AgentProtocol.acp,
     ),
   ],
   createdAt: 1,

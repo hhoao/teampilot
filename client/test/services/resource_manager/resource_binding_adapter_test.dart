@@ -10,6 +10,8 @@ import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
 import 'package:teampilot/services/chat/session/chat_tab_info.dart';
 import 'package:teampilot/services/resource_manager/resource_binding_adapter.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 const _testStrings = AcpChatStrings(
   launchFailedVersion: 'v',
@@ -100,7 +102,7 @@ void main() {
     tab.persistedSession = AppSession(
       sessionId: 's1',
       workspaceId: 'ws1',
-      acp: true,
+      protocol: AgentProtocol.acp,
       createdAt: 1,
     );
     tab.acpRuntime = _cubit(4242);
@@ -125,8 +127,8 @@ void main() {
       cliTeamName: '',
     );
     tab.workspaceId = 'ws1';
-    tab.memberAcpRuntimes['lead'] = _cubit(7);
-    tab.memberAcpRuntimes['dev'] = _cubit(null);
+    tab.attachAcp('lead', _cubit(7));
+    tab.attachAcp('dev', _cubit(null));
 
     final refs = acpSeatRefsForWorkspace(
       workspaceId: 'ws1',

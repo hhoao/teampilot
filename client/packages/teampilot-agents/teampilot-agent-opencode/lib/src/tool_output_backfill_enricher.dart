@@ -33,7 +33,11 @@ final _savedToHint = RegExp(r'Full output saved to:\s*(.+)$', multiLine: true);
 /// that appears during incremental refresh keeps its placeholder until the
 /// next full parse.
 final class OpencodeToolOutputBackfillEnricher implements ToolResultEnricher {
-  const OpencodeToolOutputBackfillEnricher();
+  const OpencodeToolOutputBackfillEnricher({
+    this.environment = const AgentHostEnvironment.standard(),
+  });
+
+  final AgentHostEnvironment environment;
 
   @override
   String? get workerId => null;
@@ -87,7 +91,7 @@ final class OpencodeToolOutputBackfillEnricher implements ToolResultEnricher {
       }
       return updated;
     } catch (e, st) {
-      AgentLog.current.warning(
+      environment.logger.warning(
         '[tool-result-enricher] opencode output backfill failed: $e',
         error: e,
         stackTrace: st,

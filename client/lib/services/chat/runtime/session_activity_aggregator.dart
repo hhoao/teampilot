@@ -83,7 +83,7 @@ final class SessionActivityAggregator {
     return null;
   }
 
-  /// Terminal-less ACP seats have no [ChatTab.memberShells], so neither the
+  /// Terminal-less ACP seats have no [ChatTab.shells], so neither the
   /// shell latch nor the presence snapshot can see their turn. Ask the runtime
   /// itself: `AcpChatRuntimeCubit.state.inTurn` is set when the prompt is
   /// dispatched and only cleared by the turn's stop/cancel event. It is the

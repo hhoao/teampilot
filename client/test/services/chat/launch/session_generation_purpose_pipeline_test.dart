@@ -25,6 +25,9 @@ import 'package:teampilot/services/chat/launch/session/team_config_launch_valida
 import 'package:teampilot/services/chat/launch/launch_factory.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
+import 'package:teampilot/services/chat/launch/session/launch_acp_policy.dart';
 
 class _CreateSessionCall {
   const _CreateSessionCall({
@@ -62,14 +65,11 @@ class CapturingSessionRepository extends Fake implements SessionRepository {
     List<SessionMemberBinding>? members,
     Map<String, String>? memberTargets,
     Workspace? knownWorkspace,
+    MemberAcpSeed memberAcpSeed = alwaysAcpMemberSeed,
     SessionPurpose purpose = SessionPurpose.normal,
     String workflowId = '',
     bool acp = false,
     TeamMode teamMode = TeamMode.native,
-    bool seedClaudeMemberAcp = true,
-    bool seedCodexMemberAcp = false,
-    bool seedCursorMemberAcp = true,
-    bool seedOpencodeMemberAcp = true,
     LaunchSecurityPolicy acpPermission = LaunchSecurityPolicy.fullAccess,
   }) async {
     createCalls.add(
@@ -88,7 +88,7 @@ class CapturingSessionRepository extends Fake implements SessionRepository {
       expertKey: expertKey ?? '',
       members: members ?? const [],
       memberTargets: memberTargets ?? const {},
-      acp: acp,
+      protocol: acp ? AgentProtocol.acp : AgentProtocol.tui,
       createdAt: 1,
       updatedAt: 1,
     );

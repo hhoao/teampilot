@@ -83,7 +83,12 @@ abstract final class FlashskyaiAgentCatalog {
 
 /// Lists user-defined agent ids from `config-profiles/flashskyai/agents/*.md`.
 class FlashskyaiAgentCatalogService {
-  FlashskyaiAgentCatalogService({required this.storage});
+  FlashskyaiAgentCatalogService({
+    required this.storage,
+    this.environment = const AgentHostEnvironment.standard(),
+  });
+
+  final AgentHostEnvironment environment;
 
   /// Home control-plane storage backing the agent catalog directory.
   final AgentHomeStorage storage;
@@ -120,7 +125,7 @@ class FlashskyaiAgentCatalogService {
       ids.sort();
       return ids;
     } on Object catch (error) {
-      if (AgentHostHooks.isTransportFailure(error)) rethrow;
+      if (environment.isTransportFailure(error)) rethrow;
       return const [];
     }
   }

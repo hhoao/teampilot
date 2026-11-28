@@ -17,6 +17,9 @@ enum AcpAvailability {
 /// Settings seed: does this CLI default to ACP chat (personal + members)?
 typedef MemberAcpSeed = bool Function(AgentIdentityRef cli);
 
+/// Default preference when the host has no per-CLI ACP setting.
+bool alwaysAcpMemberSeed(AgentIdentityRef cli) => true;
+
 /// Capability-only check used by `AppSession` construction fallbacks.
 bool acpForcedByCli(AgentIdentityRef? cli) =>
     AgentCatalog.instance.launchesAcpOnly(cli);
@@ -36,7 +39,7 @@ AcpAvailability acpAvailabilityFor({
     return AcpAvailability.unsupported;
   }
   if (registry.launchesAcpOnly(cli)) return AcpAvailability.forced;
-  return registry.canChooseTransport(cli)
+  return registry.canChooseProtocol(cli)
       ? AcpAvailability.optional
       : AcpAvailability.unsupported;
 }

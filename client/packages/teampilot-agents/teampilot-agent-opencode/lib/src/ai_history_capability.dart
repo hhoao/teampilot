@@ -9,12 +9,20 @@ import 'side_resolver.dart';
 import 'tool_output_backfill_enricher.dart';
 
 final class OpencodeAiHistoryCapability implements AiHistoryCapability {
-  const OpencodeAiHistoryCapability({
-    this.subagentSideResolver = const OpencodeSideResolver(),
-    this.toolResultEnricher = const OpencodeToolOutputBackfillEnricher(),
+  OpencodeAiHistoryCapability({
+    SubagentSideResolver? subagentSideResolver,
+    ToolResultEnricher? toolResultEnricher,
     this.liveCacheTokenImpl = opencodeLiveCacheToken,
     this.pageReaderOverride,
-  });
+    this.environment = const AgentHostEnvironment.standard(),
+  }) : subagentSideResolver =
+           subagentSideResolver ??
+           OpencodeSideResolver(environment: environment),
+       toolResultEnricher =
+           toolResultEnricher ??
+           OpencodeToolOutputBackfillEnricher(environment: environment);
+
+  final AgentHostEnvironment environment;
 
   final Future<String?> Function(SessionHistoryContext ctx) liveCacheTokenImpl;
 

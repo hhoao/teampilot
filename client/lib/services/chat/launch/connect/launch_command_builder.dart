@@ -2,15 +2,54 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../cli/preset_resolver.dart';
 import '../../../cli/registry/launch/cli_launch_arg_assembler.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart' as launch_context;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart' as launch_args;
-import '../session/shell_launch_spec.dart';
 import '../../../cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+/// Final transport input for one TUI seat.
+///
+/// Executable and argv are resolved once at the seat boundary; the terminal
+/// transport spawns this command verbatim. [environment] is the normalized CLI
+/// environment (including launch-settings keys); the PTY environment is built
+/// from it by the transport.
+final class TuiLaunchCommand {
+  const TuiLaunchCommand({
+    required this.executable,
+    required this.arguments,
+    required this.environment,
+    required this.workingDirectory,
+    required this.usesWsl,
+    required this.launchCli,
+    required this.memberId,
+    this.sessionTeam,
+    this.fixedSessionId,
+    this.resumeSessionId,
+    this.additionalDirectories = const [],
+  });
+
+  final String executable;
+  final List<String> arguments;
+  final Map<String, String> environment;
+
+  /// Process working directory after WSL path translation.
+  final String workingDirectory;
+  final bool usesWsl;
+
+  /// CLI identity and member whose argv this command was built for.
+  final AgentIdentityRef launchCli;
+  final String memberId;
+  final String? sessionTeam;
+
+  final String? fixedSessionId;
+  final String? resumeSessionId;
+  final List<String> additionalDirectories;
+}
 
 typedef ProcessStarter =
     Future<Process> Function(
@@ -78,26 +117,77 @@ class LaunchCommandBuilder {
     return const CliLaunchArgAssembler().assemble(tool, context);
   }
 
-  /// CLI argv for [TerminalSession.connect] after env normalization.
-  static List<String> buildShellArguments(
-    ShellLaunchSpec spec, {
+  /// Resolves executable, argv, cwd, and normalized env for one TUI seat.
+  ///
+  /// This is the single argv-assembly point for the embedded terminal and the
+  /// package TUI runtime; [TerminalSession.connect] only spawns the result.
+  static TuiLaunchCommand prepareTuiLaunchCommand({
+    required String executable,
+    required CliLaunchContext launchContext,
+    required String workingDirectory,
+    String? executableOverride,
     String? fixedSessionId,
     String? resumeSessionId,
-    Map<String, String>? environment,
-    bool useWslPaths = false,
+    Map<String, String>? extraEnvironment,
+    bool parseExecutable = true,
     AgentCapabilityCatalog? cliRegistry,
   }) {
-    return buildArgumentsFromContext(
-      spec.launchContext.copyWith(
+    final override = executableOverride?.trim() ?? '';
+    final effectiveExecutable = override.isNotEmpty ? override : executable;
+    final invocation = parseExecutable
+        ? CliInvocation.fromExecutable(effectiveExecutable)
+        : CliInvocation(executable: effectiveExecutable);
+    final normalizedEnvironment =
+        normalizeEnvironmentForCli(
+          extraEnvironment,
+          useWslPaths: invocation.usesWsl,
+        ) ??
+        const <String, String>{};
+    final args = buildArgumentsFromContext(
+      launchContext.copyWith(
         fixedSessionId: fixedSessionId,
         resumeSessionId: resumeSessionId,
-        settingsPath: settingsPathFromEnvironment(environment),
+        settingsPath: settingsPathFromEnvironment(normalizedEnvironment),
         appendSystemPromptFile: appendSystemPromptFileFromEnvironment(
-          environment,
+          normalizedEnvironment,
         ),
-        useWslPaths: useWslPaths,
+        useWslPaths: invocation.usesWsl,
       ),
       cliRegistry: cliRegistry,
+    );
+    var launchArgs = invocation.withArgs(
+      args,
+      environment: launchEnvironmentForProcess(normalizedEnvironment),
+    );
+    if (invocation.usesWsl) {
+      final linuxCwd = normalizePathForCli(
+        workingDirectory,
+        useWslPaths: true,
+      ).trim();
+      if (linuxCwd.isNotEmpty && !launchArgs.contains('--cd')) {
+        launchArgs = ['--cd', linuxCwd, ...launchArgs];
+      }
+    }
+    return TuiLaunchCommand(
+      executable: invocation.executable,
+      arguments: List<String>.unmodifiable(launchArgs),
+      environment: Map<String, String>.unmodifiable(normalizedEnvironment),
+      workingDirectory: workingDirectoryForProcess(
+        workingDirectory,
+        useWslPaths: invocation.usesWsl,
+      ),
+      usesWsl: invocation.usesWsl,
+      launchCli: stagedMemberLaunchCli(
+        launchContext.team,
+        launchContext.member,
+      ),
+      memberId: launchContext.member.id,
+      sessionTeam: launchContext.sessionTeam,
+      fixedSessionId: fixedSessionId,
+      resumeSessionId: resumeSessionId,
+      additionalDirectories: List<String>.unmodifiable(
+        launchContext.additionalDirectories,
+      ),
     );
   }
 

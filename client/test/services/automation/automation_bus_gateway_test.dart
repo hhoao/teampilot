@@ -18,6 +18,8 @@ import 'package:teampilot/services/chat/session/chat_tab_info.dart';
 import 'package:teampilot/services/chat/session/chat_tab_store.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 void main() {
   late List<AcpChatRuntimeCubit> cubits;
@@ -183,7 +185,7 @@ void main() {
       activatePersonalAcp: (sessionId) async => personalActivations++,
       activateMemberSeat: (sessionId, memberId) async {
         memberActivations++;
-        tab.memberAcpRuntimes[memberId] = cubit;
+        tab.attachAcp(memberId, cubit);
       },
     );
 
@@ -234,7 +236,7 @@ AppSession _personalAcpSession() => AppSession(
   sessionId: 'sess-acp',
   workspaceId: 'ws',
   cli: AgentId('claude'),
-  acp: true,
+  protocol: AgentProtocol.acp,
   createdAt: 1,
 );
 
@@ -248,7 +250,7 @@ AppSession _mixedSession({required bool acp}) => AppSession(
       typeId: 'builder',
       taskId: 'task-builder-1',
       cli: AgentId('cursor'),
-      acp: acp,
+      protocol: acp ? AgentProtocol.acp : AgentProtocol.tui,
     ),
   ],
   createdAt: 1,

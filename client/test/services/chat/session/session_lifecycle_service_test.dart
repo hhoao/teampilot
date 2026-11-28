@@ -163,7 +163,7 @@ void main() {
         },
       );
       expect(
-        spec.plan.memberConfigDir,
+        spec.config.memberConfigDir,
         '/runtime/s1/team-lead/codebuddy',
         reason:
             'ACP attach spawns the CLI with this dir; empty falls back to '

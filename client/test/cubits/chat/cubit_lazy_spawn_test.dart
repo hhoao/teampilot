@@ -78,7 +78,7 @@ void main() {
       );
       final tab = cubit.activeTab!;
       // Model a reclaimed/declared worker: no live shell.
-      tab.memberShells.remove('worker-1');
+      tab.detachShell('worker-1');
       tab.reclaimedMemberIds.add('worker-1');
       tab.workbenchView = SessionWorkbenchView.terminal;
       tab.persistedSession = (await repo.loadSessions()).firstWhere(
@@ -107,7 +107,7 @@ void main() {
         postFrame: postFrame,
       );
       final tab = cubit.activeTab!;
-      tab.memberShells.remove('team-lead');
+      tab.detachShell('team-lead');
       tab.reclaimedMemberIds.add('team-lead');
       tab.workbenchView = SessionWorkbenchView.chat;
       tab.selectedMemberId = 'team-lead';
@@ -139,7 +139,7 @@ void main() {
         postFrame: postFrame,
       );
       final tab = cubit.activeTab!;
-      tab.memberShells.remove('worker-1');
+      tab.detachShell('worker-1');
       tab.reclaimedMemberIds.add('worker-1');
       tab.workbenchView = SessionWorkbenchView.terminal;
       tab.selectedMemberId = 'team-lead';

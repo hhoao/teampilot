@@ -10,6 +10,7 @@ final class CodebuddyProviderHost
     implements ProviderSessionHomeHost, ProviderLoginHost {
   const CodebuddyProviderHost({
     required this.storage,
+    this.environment = const AgentHostEnvironment.standard(),
     this.modelsService,
     this.catalog,
     this.labels,
@@ -17,6 +18,7 @@ final class CodebuddyProviderHost
   });
 
   final AgentHomeStorage? storage;
+  final AgentHostEnvironment environment;
   final CodebuddyModelsService? modelsService;
   final AppProviderCatalog? catalog;
   final CodebuddyLoginLabels Function(BuildContext context)? labels;

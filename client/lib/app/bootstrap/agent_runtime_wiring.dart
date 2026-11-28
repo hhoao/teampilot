@@ -166,7 +166,7 @@ AgentRuntimeWiring wireAgentRuntime({
     tuiEvents: PackageTuiEventBridge(
       resolve: (seat) => chat.tabStore
           .getOpenTabBySessionId(seat.sessionId)
-          ?.memberTuiRuntimes[seat.memberId],
+          ?.tuiRuntimes[seat.memberId],
     ),
   );
   lifecycle.attachAgentRuntime(agentRuntime);

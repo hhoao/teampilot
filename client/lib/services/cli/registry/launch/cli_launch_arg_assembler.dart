@@ -24,7 +24,7 @@ final class CliLaunchArgAssembler {
 
   List<String> assembleHeadless(
     kernel.AgentDefinition tool,
-    CliHeadlessLaunchContext context,
+    HeadlessLaunchContext context,
   ) {
     _validateLaunchSecurityPolicy(tool, context.securityPolicy);
     return _assemble(

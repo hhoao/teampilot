@@ -18,6 +18,7 @@ final class AgentManifest {
     required Set<Type> requiredPorts,
     required List<CapabilitySpec> capabilities,
     required this.metadata,
+    this.ptyFallback = true,
   }) : supportedAgentVersions = Set.unmodifiable(supportedAgentVersions),
        supportedProtocols = Set.unmodifiable(supportedProtocols),
        supportedTransports = Set.unmodifiable(supportedTransports),
@@ -67,6 +68,12 @@ final class AgentManifest {
   final List<CapabilitySpec> capabilities;
   final AgentMetadata metadata;
 
+  /// Whether a PTY terminal launch may stand in when ACP attach fails.
+  ///
+  /// Only meaningful for ACP-only CLIs; the default keeps the historical
+  /// Gemini/CodeBuddy/Qoder attach-decline behavior.
+  final bool ptyFallback;
+
   @override
   bool operator ==(Object other) =>
       other is AgentManifest &&
@@ -78,7 +85,8 @@ final class AgentManifest {
       _equality.equals(compatibleLaunches, other.compatibleLaunches) &&
       _equality.equals(requiredPorts, other.requiredPorts) &&
       _equality.equals(capabilities, other.capabilities) &&
-      metadata == other.metadata;
+      metadata == other.metadata &&
+      ptyFallback == other.ptyFallback;
 
   @override
   int get hashCode => Object.hash(
@@ -91,5 +99,6 @@ final class AgentManifest {
     _equality.hash(requiredPorts),
     _equality.hash(capabilities),
     metadata,
+    ptyFallback,
   );
 }

@@ -23,20 +23,20 @@ class PresenceTarget {
   const PresenceTarget({
     required this.cliTeamName,
     required this.memberToolConfigDir,
-    required this.memberShells,
+    required this.shells,
     this.session,
   });
 
   final String cliTeamName;
   final String? memberToolConfigDir;
-  final Map<String, TerminalSession> memberShells;
+  final Map<String, TerminalSession> shells;
 
   /// Team + bus context for [MemberPresenceService.compute]. Null for tabs
   /// without a team session (personal / local-only).
   final PresenceSessionContext? session;
 
   bool get eligible =>
-      memberShells.isNotEmpty ||
+      shells.isNotEmpty ||
       (memberToolConfigDir?.trim().isNotEmpty ?? false) ||
       session?.acpSeatPresence != null;
 }
@@ -263,7 +263,7 @@ class MemberPresenceCubit extends Cubit<MemberPresenceState> {
   /// turn latch / boot flip refreshes presence without waiting for the poll.
   void _attachPresencePushTriggers(PresenceTarget? target) {
     if (!_presenceEventsWired) return;
-    final shells = target?.memberShells;
+    final shells = target?.shells;
     if (shells == null) return;
     for (final shell in shells.values) {
       shell.onPresenceInputsChanged = _presencePushTrigger;
@@ -273,7 +273,7 @@ class MemberPresenceCubit extends Cubit<MemberPresenceState> {
   /// Clears only triggers this cubit installed, so a session is never left
   /// calling into a cubit whose target is gone.
   void _detachPresencePushTriggers(PresenceTarget? target) {
-    final shells = target?.memberShells;
+    final shells = target?.shells;
     if (shells == null) return;
     for (final shell in shells.values) {
       if (identical(shell.onPresenceInputsChanged, _presencePushTrigger)) {
@@ -303,7 +303,7 @@ class MemberPresenceCubit extends Cubit<MemberPresenceState> {
         members: members,
         cliTeamName: target.cliTeamName,
         memberToolConfigDir: target.memberToolConfigDir,
-        memberShells: target.memberShells,
+        shells: target.shells,
         session: target.session,
       );
       if (isClosed ||
@@ -348,7 +348,7 @@ class MemberPresenceCubit extends Cubit<MemberPresenceState> {
     final out = <String, MemberPresence>{};
     for (final entry in computed.entries) {
       final presence = entry.value;
-      final seat = target.memberShells[entry.key]?.presenceSeat;
+      final seat = target.shells[entry.key]?.presenceSeat;
       final connected = presence.connection == MemberConnection.connected;
       if (seat == null) {
         out[entry.key] = presence;

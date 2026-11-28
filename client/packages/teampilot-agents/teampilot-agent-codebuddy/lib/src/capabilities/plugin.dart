@@ -4,7 +4,11 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 /// `plugins/`, `installed_plugins.json`, `known_marketplaces.json`,
 /// `settings.json#enabledPlugins`).
 final class CodebuddyPluginCapability implements PluginCapability {
-  const CodebuddyPluginCapability();
+  const CodebuddyPluginCapability({
+    this.environment = const AgentHostEnvironment.standard(),
+  });
+
+  final AgentHostEnvironment environment;
 
   static const pluginManifestPaths = PluginManifestPaths(
     manifestDirName: '.codebuddy-plugin',
@@ -39,6 +43,7 @@ final class CodebuddyPluginCapability implements PluginCapability {
     await ClaudeFlavorRegistryWriter(
       fs: ctx.fs,
       teampilotRoot: ctx.teampilotRoot,
+      logger: environment.logger,
     ).write(
       configDir: ctx.configDir,
       memberPluginsDir: ctx.bundlePoolDir,

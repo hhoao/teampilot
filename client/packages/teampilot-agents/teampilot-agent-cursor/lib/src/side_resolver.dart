@@ -7,7 +7,11 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'ai_transcript.dart';
 
 final class CursorSideResolver implements SubagentSideResolver {
-  const CursorSideResolver();
+  const CursorSideResolver({
+    this.environment = const AgentHostEnvironment.standard(),
+  });
+
+  final AgentHostEnvironment environment;
 
   @override
   Future<SubagentSideResolveResult?> resolve({
@@ -35,6 +39,7 @@ final class CursorSideResolver implements SubagentSideResolver {
         ctx: ctx,
         transcriptsRoot: transcriptsRoot,
         uuid: resumeUuid,
+        environment: environment,
       );
     }
 
@@ -44,6 +49,7 @@ final class CursorSideResolver implements SubagentSideResolver {
       transcriptsRoot: transcriptsRoot,
       parentTranscriptPath: parentTranscriptPath,
       toolCallAt: toolCallAt,
+      environment: environment,
     );
   }
 
@@ -82,7 +88,7 @@ final class CursorSideResolver implements SubagentSideResolver {
       // A dropped transport must not read as "this side has no transcript":
       // the resolver would pick the other side (or none) and the session
       // would resume from the wrong history.
-      if (AgentHostHooks.isTransportFailure(error)) rethrow;
+      if (environment.isTransportFailure(error)) rethrow;
       return null;
     }
     entries.sort((a, b) => a.name.compareTo(b.name));
@@ -161,15 +167,16 @@ Future<SubagentSideResolveResult?> _resolveByUuid({
   required SessionHistoryContext ctx,
   required String transcriptsRoot,
   required String uuid,
+  required AgentHostEnvironment environment,
 }) async {
   final path = ctx.fs.pathContext;
   final nested = path.join(transcriptsRoot, uuid, '$uuid.jsonl');
   if ((await ctx.fs.stat(nested)).isFile) {
-    return _buildResult(ctx, nested);
+    return _buildResult(ctx, nested, environment);
   }
   final flat = path.join(transcriptsRoot, '$uuid.jsonl');
   if ((await ctx.fs.stat(flat)).isFile) {
-    return _buildResult(ctx, flat);
+    return _buildResult(ctx, flat, environment);
   }
   return null;
 }
@@ -180,6 +187,7 @@ Future<SubagentSideResolveResult?> _resolveByPromptHeuristic({
   required String transcriptsRoot,
   required String parentTranscriptPath,
   DateTime? toolCallAt,
+  required AgentHostEnvironment environment,
 }) async {
   final prompt = _taskPromptFromPart(part);
   if (prompt == null) return null;
@@ -211,7 +219,7 @@ Future<SubagentSideResolveResult?> _resolveByPromptHeuristic({
       .toList();
   if (winners.length != 1) return null;
 
-  return _buildResult(ctx, winners.single.path);
+  return _buildResult(ctx, winners.single.path, environment);
 }
 
 String? _taskPromptFromPart(AiToolCallPart part) {
@@ -356,6 +364,7 @@ String? normalizeCursorTaskPrompt(String raw) {
 Future<SubagentSideResolveResult?> _buildResult(
   SessionHistoryContext ctx,
   String sidePath,
+  AgentHostEnvironment environment,
 ) async {
   try {
     final bytes = await ctx.fs.readBytes(sidePath);
@@ -376,7 +385,7 @@ Future<SubagentSideResolveResult?> _buildResult(
       handle: SubagentFileHandle(sidePath),
     );
   } catch (e, st) {
-    AgentLog.current.warning(
+    environment.logger.warning(
       '[subagent-inflate] Cursor side transcript failed path=$sidePath: $e',
       error: e,
       stackTrace: st,

@@ -20,7 +20,10 @@ final class AntigravityProviderHost
     this.catalog,
     this.labels,
     this.starter,
+    this.environment = const AgentHostEnvironment.standard(),
   });
+
+  final AgentHostEnvironment environment;
 
   /// Home control-plane storage injected at registry construction; required to
   /// read the provider catalog and to host the local login terminal.
@@ -43,7 +46,7 @@ final class AntigravityProviderHost
     final home = storage;
     if (home != null) {
       try {
-        return AgentProviderCatalogHost.forLaunch(
+        return environment.providerCatalogForLaunch(
           storage: home,
           basePath: catalog.basePath,
           fs: catalog.fs,
@@ -52,7 +55,7 @@ final class AntigravityProviderHost
         // Bare bootstrap / tests that never installed the host factory.
       }
     }
-    AgentLog.current.warning(
+    environment.logger.warning(
       'AntigravityProviderHost: no AppProviderCatalog; provider settings will '
       'be skipped',
     );
@@ -70,7 +73,7 @@ final class AntigravityProviderHost
       throw StateError('AntigravityProviderHost requires labels');
     }
     final copy = labels(context);
-    final ssh = AgentHostHooks.sshLoginContext?.call(
+    final ssh = environment.sshLoginContext?.call(
       context,
       tool: const AgentId('antigravity'),
       executable: executable,

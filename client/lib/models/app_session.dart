@@ -11,6 +11,8 @@ import 'session_continue_overrides.dart';
 import 'session_member_binding.dart';
 import 'simple_launch_identity.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 import 'workspace_folder.dart';
 import 'workspace_topology.dart';
 
@@ -140,7 +142,7 @@ class AppSession {
     this.archived = false,
     this.purpose = SessionPurpose.normal,
     String workflowId = '',
-    this.acp = false,
+    this.protocol = AgentProtocol.tui,
     this.acpPermission = LaunchSecurityPolicy.fullAccess,
   }) : workflowId = purpose == SessionPurpose.teamGeneration ? workflowId : '';
 
@@ -171,11 +173,15 @@ class AppSession {
     bool archived = false,
     SessionPurpose purpose = SessionPurpose.normal,
     String workflowId = '',
-    bool? acp,
+    AgentProtocol? protocol,
     LaunchSecurityPolicy acpPermission = LaunchSecurityPolicy.fullAccess,
   }) {
     final trimmedTeam = sessionTeam.trim();
-    final resolvedAcp = acp ?? (trimmedTeam.isEmpty && acpForcedByCli(cli));
+    final resolvedProtocol =
+        protocol ??
+        (trimmedTeam.isEmpty && acpForcedByCli(cli)
+            ? AgentProtocol.acp
+            : AgentProtocol.tui);
     return AppSession._(
       sessionId: sessionId,
       workspaceId: workspaceId,
@@ -206,8 +212,8 @@ class AppSession {
       archived: archived,
       purpose: purpose,
       workflowId: workflowId,
-      acp: resolvedAcp,
-      acpPermission: resolvedAcp
+      protocol: resolvedProtocol,
+      acpPermission: resolvedProtocol == AgentProtocol.acp
           ? acpPermission
           : LaunchSecurityPolicy.fullAccess,
     );
@@ -275,7 +281,7 @@ class AppSession {
       archived: json['archived'] as bool? ?? false,
       purpose: SessionPurpose.decode(json['purpose']),
       workflowId: json['workflowId'] as String? ?? '',
-      acp: json.containsKey('acp') ? json['acp'] == true : null,
+      protocol: _protocolOrNull(json['protocol']),
       acpPermission: acpPermissionFromJson(json['acpPermission']),
     );
   }
@@ -364,11 +370,13 @@ class AppSession {
   /// Workflow this session belongs to (builder sessions only; otherwise '').
   final String workflowId;
 
-  /// True when this session uses terminal-less ACP chat (Gemini simple default).
-  final bool acp;
+  /// Launch protocol for this session (`tui` or `acp`).
+  final AgentProtocol protocol;
+
+  bool get isAcp => protocol == AgentProtocol.acp;
 
   /// Durable ACP compose permission. Forced to [LaunchSecurityPolicy.fullAccess]
-  /// when [acp] is false. Missing JSON key → fullAccess.
+  /// when [isAcp] is false. Missing JSON key → fullAccess.
   final LaunchSecurityPolicy acpPermission;
 
   /// True when this session has no team roster (Simple / unteamed).
@@ -433,7 +441,7 @@ class AppSession {
     bool? archived,
     SessionPurpose? purpose,
     String? workflowId,
-    bool? acp,
+    AgentProtocol? protocol,
     LaunchSecurityPolicy? acpPermission,
   }) {
     final nextPurpose = purpose ?? this.purpose;
@@ -465,7 +473,7 @@ class AppSession {
       workflowId: nextPurpose == SessionPurpose.teamGeneration
           ? (workflowId ?? this.workflowId).trim()
           : '',
-      acp: acp ?? this.acp,
+      protocol: protocol ?? this.protocol,
       acpPermission: acpPermission ?? this.acpPermission,
     );
   }
@@ -503,8 +511,8 @@ class AppSession {
       // Always persisted (true or false). An absent key is still read back as
       // "infer from the CLI" for legacy files, so leaving false implicit would
       // let a later default change flip a session that was created as PTY.
-      'acp': acp,
-      if (acp)
+      'protocol': protocol.name,
+      if (isAcp)
         if (acpPermissionToJson(acpPermission) case final id?)
           'acpPermission': id,
     };
@@ -540,7 +548,7 @@ class AppSession {
             archived == other.archived &&
             purpose == other.purpose &&
             workflowId == other.workflowId &&
-            acp == other.acp &&
+            protocol == other.protocol &&
             acpPermission == other.acpPermission;
   }
 
@@ -573,7 +581,13 @@ class AppSession {
     archived,
     purpose,
     workflowId,
-    acp,
+    protocol,
     acpPermission,
   ]);
 }
+
+AgentProtocol? _protocolOrNull(Object? value) => switch (value) {
+  'acp' => AgentProtocol.acp,
+  'tui' => AgentProtocol.tui,
+  _ => null,
+};

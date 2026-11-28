@@ -51,7 +51,7 @@ void main() {
       'messages=${messages.length}',
     );
 
-    final cap = const OpencodeAiHistoryCapability();
+    final cap = OpencodeAiHistoryCapability();
     final token = await cap.liveCacheToken(ctx);
     // ignore: avoid_print
     print('[repro] liveCacheToken=$token');

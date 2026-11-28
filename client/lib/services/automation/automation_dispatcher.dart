@@ -354,10 +354,7 @@ class AutomationDispatcher {
           workingDirectory: workingDirectory,
           emptyDisplayTitleFallback: resolvedTitle,
           fixedSessionId: plannedSessionId,
-          seedClaudeMemberAcp: _acpDefaultFor(const AgentId('claude')),
-          seedCodexMemberAcp: _acpDefaultFor(const AgentId('codex')),
-          seedCursorMemberAcp: _acpDefaultFor(const AgentId('cursor')),
-          seedOpencodeMemberAcp: _acpDefaultFor(const AgentId('opencode')),
+          memberAcpSeed: _acpDefaultFor,
           acpPermission: LaunchSecurityPolicy.fullAccess,
         ),
       );

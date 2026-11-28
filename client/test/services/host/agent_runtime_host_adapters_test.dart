@@ -94,7 +94,6 @@ Future<void> main() async {
         const _Capability(),
         _AcpCapability(),
         _HeadlessCapability(),
-        const api.CliTransportCapability(supported: {}),
       ]),
     );
     final source = RegistryHostCapabilitySource(registry);

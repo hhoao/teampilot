@@ -4,14 +4,11 @@ import '../models/app_provider_config.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import '../agent_capability.dart';
 import '../launch/cli_headless_launch_arg_provider.dart';
-import '../launch/cli_headless_launch_context.dart';
+import '../launch/headless_launch_context.dart';
 
-export '../launch/cli_headless_launch_context.dart';
+export '../launch/headless_launch_context.dart';
 
-typedef HeadlessLaunchContext = CliHeadlessLaunchContext;
-typedef HeadlessRunContext = CliHeadlessLaunchContext;
-
-/// A file the service writes into [HeadlessRunContext.configDir] before running.
+/// A file the service writes into [HeadlessLaunchContext.configDir] before running.
 class HeadlessConfigFile {
   const HeadlessConfigFile({
     required this.relativePath,
@@ -38,31 +35,6 @@ class HeadlessProvisionResult {
 
   /// False when OAuth credentials are required but missing for the provider.
   final bool credentialsReady;
-}
-
-/// Inputs for provisioning a temp config dir before a one-shot CLI call.
-class HeadlessProvisionContext {
-  const HeadlessProvisionContext({
-    required this.provider,
-    required this.providerId,
-    required this.model,
-    required this.effort,
-    required this.configDir,
-    this.workingDirectory,
-    this.additionalDirectories = const [],
-    this.securityPolicy = LaunchSecurityPolicy.fullAccess,
-    this.useWslPaths = false,
-  });
-
-  final AppProviderConfig? provider;
-  final String providerId;
-  final String model;
-  final String effort;
-  final String configDir;
-  final String? workingDirectory;
-  final List<String> additionalDirectories;
-  final LaunchSecurityPolicy securityPolicy;
-  final bool useWslPaths;
 }
 
 /// Per-CLI one-shot (non-interactive) invocation support, plus credential /
@@ -100,10 +72,10 @@ abstract interface class HeadlessCapability
 
   /// Given one NDJSON stdout line, return the final result text if this line is
   /// the terminal result event, else null. Only meaningful when
-  /// [supportsStreaming] and the context requested [HeadlessRunContext.stream].
+  /// [supportsStreaming] and the context requested [HeadlessLaunchContext.stream].
   String? streamResultText(String line);
 
-  Future<HeadlessProvisionResult> provision(HeadlessProvisionContext ctx);
+  Future<HeadlessProvisionResult> provision(HeadlessLaunchContext ctx);
 }
 
 /// Marker: this CLI can run headless one-shots, but its [HeadlessCapability.provision]

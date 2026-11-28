@@ -41,7 +41,7 @@ final class AntigravityHeadlessCapability
 
   @override
   Iterable<CliLaunchArgContribution> buildHeadlessLaunchArgs(
-    CliHeadlessLaunchContext context,
+    HeadlessLaunchContext context,
   ) => [
     CliLaunchArgContribution(
       key: 'antigravity-headless',
@@ -99,6 +99,6 @@ final class AntigravityHeadlessCapability
 
   @override
   Future<HeadlessProvisionResult> provision(
-    HeadlessProvisionContext ctx,
+    HeadlessLaunchContext ctx,
   ) async => const HeadlessProvisionResult();
 }

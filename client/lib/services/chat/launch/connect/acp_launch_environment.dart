@@ -10,7 +10,7 @@ import '../../../../utils/logging/logger.dart';
 import '../../../acp/acp_frame_logger.dart';
 import '../../../acp/acp_mcp_servers.dart';
 import '../../../acp/acp_session_runtime.dart';
-import '../session/shell_launch_spec.dart';
+import '../session/seat_launch_config.dart';
 
 /// Injected ACP runtime for tests; production builds [AcpSessionRuntime].
 typedef AcpRuntimeFactory =
@@ -34,13 +34,7 @@ typedef AcpContributionEnvBuilder =
 /// CLIs (opencode/cursor) materialize them even though `session/new` MCP is
 /// not forwarded. [agentStatus] drives the question bridge.
 typedef AcpSimpleConnectPrepare =
-    Future<
-      ({
-        ShellLaunchSpec shellLaunch,
-        List<String> warnings,
-        String remoteCliPath,
-      })
-    >
+    Future<PreparedSeatConnect>
     Function({
       required AppSession session,
       required Workspace workspace,
@@ -54,13 +48,7 @@ typedef AcpSimpleConnectPrepare =
 /// ACP attach supplies the extra MCP map; bus-idle and agent-status stay on
 /// the production wrapper because mixed ACP seats are local.
 typedef AcpTeamConnectPrepare =
-    Future<
-      ({
-        ShellLaunchSpec shellLaunch,
-        List<String> warnings,
-        String remoteCliPath,
-      })
-    >
+    Future<PreparedSeatConnect>
     Function({
       required AppSession session,
       required TeamProfile team,
@@ -112,7 +100,7 @@ Future<Map<String, String>> prepareAcpLaunchEnvironment({
   );
   return {
     'PATH': path ?? Platform.environment['PATH'] ?? '',
-    ...prepared.shellLaunch.plan.env,
+    ...prepared.launch.config.env,
   };
 }
 
@@ -153,26 +141,22 @@ Future<AcpTeamLaunchStaging> prepareAcpTeamLaunchEnvironment({
     agentStatus: agentStatus,
   );
   final stagedCwd =
-      prepared.shellLaunch.launchContext.workingDirectory?.trim() ?? '';
+      prepared.launch.launchContext.workingDirectory?.trim() ?? '';
   final remote = usesSshTransport(launchTarget.kind);
   return (
     env: {
       if (!remote) 'PATH': path ?? Platform.environment['PATH'] ?? '',
-      ...prepared.shellLaunch.plan.env,
+      ...prepared.launch.config.env,
     },
     mcpServers: mcpServers,
     workingDirectory: stagedCwd.isNotEmpty ? stagedCwd : workingDirectory,
-    memberConfigDir: prepared.shellLaunch.plan.memberConfigDir,
+    memberConfigDir: prepared.launch.config.memberConfigDir,
     remoteCliPath: remote ? prepared.remoteCliPath.trim() : '',
   );
 }
 
 /// Result shape of `prepareSimpleConnect` / `prepareTeamConnect`.
-typedef AcpPreparedSimpleConnect = ({
-  ShellLaunchSpec shellLaunch,
-  List<String> warnings,
-  String remoteCliPath,
-});
+typedef AcpPreparedSimpleConnect = PreparedSeatConnect;
 
 /// Test seam: skips the production remote staging (`prepareSimpleConnect`).
 typedef AcpRemoteStagingBuilder =
@@ -202,7 +186,7 @@ AcpPersonalLaunch selectAcpRemoteLaunch({
   required String localSessionToolDir,
 }) {
   final remoteCli = prepared.remoteCliPath.trim();
-  final memberConfigDir = prepared.shellLaunch.plan.memberConfigDir.trim();
+  final memberConfigDir = prepared.launch.config.memberConfigDir.trim();
   if (remoteCli.isEmpty) {
     appLogger.w(
       '[acp-remote] empty remote CLI path; falling back to the local '
@@ -216,7 +200,7 @@ AcpPersonalLaunch selectAcpRemoteLaunch({
     );
   }
   return (
-    env: Map<String, String>.of(prepared.shellLaunch.plan.env),
+    env: Map<String, String>.of(prepared.launch.config.env),
     executable: remoteCli.isEmpty ? localExecutable : remoteCli,
     sessionToolDir: memberConfigDir.isEmpty
         ? localSessionToolDir

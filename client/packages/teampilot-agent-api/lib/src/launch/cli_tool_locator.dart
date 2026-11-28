@@ -35,9 +35,13 @@ Future<ProcessResult> cliToolDefaultProcessRun(
 /// Resolves a CLI executable on PATH, with login-shell fallback for GUI
 /// launches that start with a sparse environment.
 class CliToolLocator {
-  const CliToolLocator(this.executableName);
+  const CliToolLocator(
+    this.executableName, {
+    this.logger = const NoopAgentLogger(),
+  });
 
   final String executableName;
+  final AgentLogger logger;
 
   String get lookupCommand =>
       HostLoginShellLookup.commandForExecutable(executableName);
@@ -94,14 +98,14 @@ class CliToolLocator {
       if (!includeShellFallback) return null;
       return await _locateWithShellFallback(runner, isWindows: isWindows);
     } on ProcessException catch (error, stackTrace) {
-      AgentLog.current.warning(
+      logger.warning(
         'Failed to locate $executableName: $error',
         stackTrace: stackTrace,
       );
       if (!includeShellFallback) return null;
       return await _locateWithShellFallback(runner, isWindows: isWindows);
     } on Object catch (error, stackTrace) {
-      AgentLog.current.warning(
+      logger.warning(
         'Failed to locate $executableName: $error',
         stackTrace: stackTrace,
       );

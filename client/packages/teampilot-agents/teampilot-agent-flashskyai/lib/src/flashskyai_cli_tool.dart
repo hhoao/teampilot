@@ -23,7 +23,8 @@ import 'terminal_behavior.dart';
 /// headless, plugin, MCP, member-config inspection) are attached by the app
 /// registry via `decorate`.
 final class FlashskyaiCliTool implements CliToolDefinition {
-  const FlashskyaiCliTool({
+  FlashskyaiCliTool({
+    AgentHostEnvironment environment = const AgentHostEnvironment.standard(),
     this.teamBehavior = const FlashskyaiTeamBehavior(),
     this.sessionSelection = const FlashskyaiSessionSelectionLaunch(),
     this.workspaceBaseInfo = const FlashskyaiWorkspaceBaseInfo(),
@@ -35,18 +36,18 @@ final class FlashskyaiCliTool implements CliToolDefinition {
     this.session = const FlashskyaiCliSessionCapability(),
     this.executable = const FlashskyaiExecutableCapability(),
     this.terminalBehavior = const FlashskyaiTerminalBehavior(),
-    this.plugin = const FlashskyaiPluginCapability(),
+    FlashskyaiPluginCapability? plugin,
     this.chatInteraction = const FlashskyaiChatInteraction(),
     this.runtimeEvents = const FlashskyaiChatInteraction(),
-    this.aiHistory = const FlashskyaiAiHistoryCapability(),
+    FlashskyaiAiHistoryCapability? aiHistory,
     this.skill = const DefaultSkillCapability(),
     this.nativeCommands = const FlashskyaiNativeCommands(),
     this.hookWriter = const FlashskyaiHookWriter(),
     this.prompt = const FlashskyaiPromptCapability(),
-    this.transport = const CliTransportCapability(
-      supported: {CliTransport.pty},
-    ),
-  });
+  }) : plugin = plugin ?? FlashskyaiPluginCapability(environment: environment),
+       aiHistory =
+           aiHistory ??
+           FlashskyaiAiHistoryCapability(environment: environment);
 
   final CliSessionCapability session;
   final CliExecutableCapability executable;
@@ -67,7 +68,6 @@ final class FlashskyaiCliTool implements CliToolDefinition {
   final FlashskyaiAiHistoryCapability aiHistory;
   final SkillCapability skill;
   final NativeCommandCapability nativeCommands;
-  final CliTransportCapability transport;
 
   @override
   AgentIdentityRef get id => const AgentId('flashskyai');
@@ -96,6 +96,5 @@ final class FlashskyaiCliTool implements CliToolDefinition {
     nativeCommands,
     hookWriter,
     prompt,
-    transport,
   ];
 }

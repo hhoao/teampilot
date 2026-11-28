@@ -7,12 +7,14 @@ import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_host_environment.dart';
 
 void main() {
   setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
   late InMemoryFilesystem fs;
   late CursorHomeProvisioner provisioner;
   late CursorHomeLayout layout;
+  late AgentHostEnvironment hostEnvironment;
 
   const memberHome = '/data/tp/members/planner/cursor/home';
 
@@ -27,7 +29,11 @@ void main() {
   setUp(() {
     fs = InMemoryFilesystem();
     layout = CursorHomeLayout(pathContext: fs.pathContext);
-    provisioner = CursorHomeProvisioner(fs: fs);
+    hostEnvironment = buildAppHostEnvironment(
+      storage: null,
+      sessionCapability: (_) => const DefaultCliConfigLayout(),
+    );
+    provisioner = CursorHomeProvisioner(fs: fs, environment: hostEnvironment);
   });
 
   group('CursorHomeProvisioner.provisionOverlayOnly', () {
@@ -199,6 +205,7 @@ void main() {
       await CursorHomeProvisioner(
         fs: fs,
         runtimeLayout: runtime,
+        environment: hostEnvironment,
       ).provisionOverlayOnly(
         memberHome: sessionHome,
         member: member,
@@ -351,7 +358,10 @@ void main() {
       // Sftp/WslFilesystem whose atomicWrite does not create parents.
       final strictFs = _ParentStrictFilesystem();
       final strictLayout = CursorHomeLayout(pathContext: strictFs.pathContext);
-      final strictProvisioner = CursorHomeProvisioner(fs: strictFs);
+      final strictProvisioner = CursorHomeProvisioner(
+        fs: strictFs,
+        environment: hostEnvironment,
+      );
       await strictFs.ensureDir(strictLayout.cursorDir(memberHome));
       await strictFs.ensureDir(
         strictFs.pathContext.join(

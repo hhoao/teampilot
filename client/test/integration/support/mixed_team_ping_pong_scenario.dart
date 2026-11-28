@@ -8,6 +8,7 @@ import '../../support/post_frame_test_harness.dart';
 import 'docker_ssh_server.dart';
 import 'integration_prerequisites.dart';
 import 'mixed_team_integration_harness.dart';
+import '../../support/member_acp_seed.dart';
 
 /// Shared L2/L3 mixed-team ping/pong scenarios (ChatCubit + mock model gateway).
 abstract final class MixedTeamPingPongScenario {
@@ -41,7 +42,7 @@ abstract final class MixedTeamPingPongScenario {
         },
         // These scenarios drive real Claude PTYs. The repository default
         // stamps Claude seats as ACP, which never opens a PTY.
-        seedClaudeMemberAcp: false,
+        memberAcpSeed: memberAcpSeedOf({'claude': false}),
       )).session;
 
       await cubit.requestOpenSession(
@@ -130,7 +131,7 @@ abstract final class MixedTeamPingPongScenario {
         },
         // These scenarios drive real Claude PTYs. The repository default
         // stamps Claude seats as ACP, which never opens a PTY.
-        seedClaudeMemberAcp: false,
+        memberAcpSeed: memberAcpSeedOf({'claude': false}),
       )).session;
       session = (await repo.loadSessions()).firstWhere(
         (s) => s.sessionId == session!.sessionId,

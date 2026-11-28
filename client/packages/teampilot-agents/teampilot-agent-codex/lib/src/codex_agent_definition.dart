@@ -26,8 +26,8 @@ final class CodexAgentDefinition implements AgentDefinition {
   AgentId get id => const AgentId('codex');
 
   @override
-  Iterable<AgentCapability> get capabilities => const [
-    CodexPromptCapability(),
+  Iterable<AgentCapability> get capabilities => [
+    const CodexPromptCapability(),
     CodexAiHistoryCapability(),
     CodexHookWriter(),
     CodexAcpCapability(),

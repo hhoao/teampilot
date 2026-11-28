@@ -58,7 +58,7 @@ class MemberPresenceService {
     required List<TeamMemberConfig> members,
     required String cliTeamName,
     required String? memberToolConfigDir,
-    required Map<String, TerminalSession> memberShells,
+    required Map<String, TerminalSession> shells,
     PresenceSessionContext? session,
   }) async {
     final presenceCap = _cliToolRegistry
@@ -91,7 +91,7 @@ class MemberPresenceService {
         out[member.id] = acp;
         continue;
       }
-      final shell = memberShells[member.id];
+      final shell = shells[member.id];
       final connection = _connectionOf(shell, bus?.memberById(member.id));
       final availability = switch (connection) {
         MemberConnection.connected => MemberCoordination.resolve(

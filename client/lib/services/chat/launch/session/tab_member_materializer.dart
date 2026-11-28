@@ -150,7 +150,7 @@ class TabMemberMaterializer implements MemberMaterializer {
       );
       final shell = _tabStore
           .getOpenTabBySessionId(sessionId)
-          ?.memberShells[memberId];
+          ?.shells[memberId];
       if (shell != null &&
           memberInputWaitSawRunning(
             MemberShellReadySnapshot(
@@ -237,7 +237,7 @@ class TabMemberMaterializer implements MemberMaterializer {
     }
     final shell = _tabStore
         .getOpenTabBySessionId(sessionId)
-        ?.memberShells[memberId];
+        ?.shells[memberId];
     if (shell == null) return;
     final snap = MemberShellReadySnapshot(
       startFailed: shell.startFailed,
@@ -257,9 +257,9 @@ class TabMemberMaterializer implements MemberMaterializer {
   String _inputReadyGateSummary(String sessionId, String memberId) {
     final tab = _tabStore.getOpenTabBySessionId(sessionId);
     if (tab == null) return 'gate=no-tab';
-    final shell = tab.memberShells[memberId];
+    final shell = tab.shells[memberId];
     if (shell == null) {
-      return 'gate=no-shell keys=${tab.memberShells.keys.toList()} '
+      return 'gate=no-shell keys=${tab.shells.keys.toList()} '
           'selected=${tab.selectedMemberId}';
     }
     final coord = _runtime.isMemberReadyForAutomationInput(
@@ -296,7 +296,7 @@ class TabMemberMaterializer implements MemberMaterializer {
     if (MemberCoordinationScope.isPersonalSession(tab: tab)) {
       final ready = Completer<void>();
       _memberReady[(sessionId, memberId)] = ready;
-      final shell = tab.memberShells[memberId];
+      final shell = tab.shells[memberId];
       if (shell != null && shell.isRunning) {
         markMemberReady(sessionId, memberId);
       } else {
@@ -306,7 +306,7 @@ class TabMemberMaterializer implements MemberMaterializer {
           'shellNull=${shell == null} '
           'running=${shell?.isRunning} '
           'connecting=${shell?.isConnecting} '
-          'keys=${tab.memberShells.keys.toList()} '
+          'keys=${tab.shells.keys.toList()} '
           'selected=${tab.selectedMemberId}',
         );
       }
@@ -333,7 +333,7 @@ class TabMemberMaterializer implements MemberMaterializer {
 
     if (_isMemberConnectOwnedElsewhere(sessionId, memberId) ||
         tab.membersPendingConnect.contains(memberId)) {
-      final shell = tab.memberShells[memberId];
+      final shell = tab.shells[memberId];
       if (shell != null && shell.isRunning) {
         // Reuse/connect-in-progress can set owned_elsewhere without a fresh
         // onProcessStarted (already-running PTY). Unblock ready waiters.
@@ -358,7 +358,7 @@ class TabMemberMaterializer implements MemberMaterializer {
       }
     }
 
-    final shell = tab.memberShells[memberId];
+    final shell = tab.shells[memberId];
     if (shell != null && shell.isRunning) {
       markMemberReady(sessionId, memberId);
       await _awaitMemberReady(sessionId, memberId, ready);
@@ -480,7 +480,7 @@ class TabMemberMaterializer implements MemberMaterializer {
         );
         return;
       }
-      final cubit = tab.memberAcpRuntimes[memberId];
+      final cubit = tab.acpRuntimes[memberId];
       final phase = cubit?.state.phase;
       if (cubit != null && phase == AcpChatPhase.ended) {
         appLogger.d(
@@ -560,7 +560,7 @@ class TabMemberMaterializer implements MemberMaterializer {
   bool _sendAcpPrompt(String sessionId, String memberId, String text) {
     final cubit = _tabStore
         .getOpenTabBySessionId(sessionId)
-        ?.memberAcpRuntimes[memberId];
+        ?.acpRuntimes[memberId];
     if (cubit == null) return false;
     cubit.sendPrompt(text);
     return true;

@@ -64,11 +64,13 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
     this.storage,
     this.catalog,
     this.formLabels,
+    this.environment = const AgentHostEnvironment.standard(),
   }) : _modelsService = modelsService,
        _credentials = credentials;
 
   final AgentApiModelCatalog? _modelsService;
   final ClaudeProviderCredentialsService? _credentials;
+  final AgentHostEnvironment environment;
 
   /// Home control-plane storage injected at registry construction; used to
   /// resolve the user home directory and credential artifacts.
@@ -83,7 +85,7 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
   @override
   Future<ProviderCatalogSnapshot> loadFromLiveSources(
     ProviderCatalogLoadContext context,
-  ) => ClaudeLiveImport.loadSnapshot(context);
+  ) => ClaudeLiveImport.loadSnapshot(context, environment: environment);
 
   @override
   List<ModelCatalogSource> get catalogSources => [
@@ -250,6 +252,7 @@ final class ClaudeProviderHost extends ClaudeProviderCapability
   ) => ClaudeSessionHomeMaterializer(
     storage: storage,
     catalog: catalog,
+    hostEnvironment: environment,
   ).materializeSessionHome(ctx);
 }
 

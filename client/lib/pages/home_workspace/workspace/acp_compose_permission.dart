@@ -39,7 +39,7 @@ bool showLandingAcpPermissionChip({
   if (isPersonal) {
     return willLaunchAcp(cli: cli, requested: requested, targetId: targetId);
   }
-  return stampedMembers.any((member) => member.acp);
+  return stampedMembers.any((member) => member.isAcp);
 }
 
 /// Compose chrome for ACP Ask vs Full access, or null when the pair is incomplete.
@@ -68,10 +68,7 @@ ComposePermissionControl? acpComposePermissionControl({
 List<SessionMemberBinding> stampedLandingMembers({
   required TeamProfile team,
   required Workspace workspace,
-  required bool seedClaudeMemberAcp,
-  required bool seedCodexMemberAcp,
-  required bool seedCursorMemberAcp,
-  bool seedOpencodeMemberAcp = true,
+  MemberAcpSeed acpSeed = alwaysAcpMemberSeed,
   List<CliPreset> globalPresets = const [],
   LaunchSecurityPolicy acpPermission = LaunchSecurityPolicy.fullAccess,
 }) {
@@ -90,10 +87,7 @@ List<SessionMemberBinding> stampedLandingMembers({
     return stampMemberAcp(
       members: plan.members,
       memberTargets: plan.memberTargets,
-      seedClaudeMemberAcp: seedClaudeMemberAcp,
-      seedCodexMemberAcp: seedCodexMemberAcp,
-      seedCursorMemberAcp: seedCursorMemberAcp,
-      seedOpencodeMemberAcp: seedOpencodeMemberAcp,
+      acpSeed: acpSeed,
       acpPermission: acpPermission,
     );
   } on Object {
@@ -113,7 +107,7 @@ AgentIdentityRef? landingAcpPolicyCli({
   AgentIdentityRef? fallback;
   for (final member in stampedMembers) {
     final cli = member.cli;
-    if (!member.acp || cli == null) continue;
+    if (!member.isAcp || cli == null) continue;
     fallback ??= cli;
     final policies = policiesForAcp(cli);
     if (policies.contains(LaunchSecurityPolicy.ask) &&
@@ -175,13 +169,7 @@ ComposePermissionControl? landingAcpPermissionControl({
       ? stampedLandingMembers(
           team: selectedTeam,
           workspace: workspace,
-          seedClaudeMemberAcp: readAcpDefault(context, const AgentId('claude')),
-          seedCodexMemberAcp: readAcpDefault(context, const AgentId('codex')),
-          seedCursorMemberAcp: readAcpDefault(context, const AgentId('cursor')),
-          seedOpencodeMemberAcp: readAcpDefault(
-            context,
-            const AgentId('opencode'),
-          ),
+          acpSeed: (cli) => readAcpDefault(context, AgentId(cli.value)),
           globalPresets: presets,
           acpPermission: current,
         )

@@ -2,7 +2,11 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Claude Code plugin registration (`enabledPlugins`, installed_plugins v2).
 final class ClaudePluginCapability implements PluginCapability {
-  const ClaudePluginCapability();
+  const ClaudePluginCapability({
+    this.environment = const AgentHostEnvironment.standard(),
+  });
+
+  final AgentHostEnvironment environment;
 
   @override
   bool get writesAssembledMcp => false;
@@ -31,6 +35,7 @@ final class ClaudePluginCapability implements PluginCapability {
     await ClaudeFlavorRegistryWriter(
       fs: ctx.fs,
       teampilotRoot: ctx.teampilotRoot,
+      logger: environment.logger,
     ).write(
       configDir: ctx.configDir,
       memberPluginsDir: ctx.bundlePoolDir,

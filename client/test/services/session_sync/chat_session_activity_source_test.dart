@@ -74,8 +74,8 @@ void main() {
     });
 
     final tab = cubit.activeTab!;
-    final memberId = tab.memberShells.keys.single;
-    final shell = tab.memberShells[memberId]!;
+    final memberId = tab.shells.keys.single;
+    final shell = tab.shells[memberId]!;
     shell.activityTracker.latchBootFrameReadyForTest(
       DateTime.now().subtract(const Duration(seconds: 5)),
     );

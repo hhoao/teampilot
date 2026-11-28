@@ -2,8 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
-  test('HeadlessRunContext exposes its fields verbatim', () {
-    const ctx = HeadlessRunContext(
+  test('HeadlessLaunchContext exposes its fields verbatim', () {
+    const ctx = HeadlessLaunchContext(
       prompt: 'hi',
       model: 'sonnet',
       effort: 'high',

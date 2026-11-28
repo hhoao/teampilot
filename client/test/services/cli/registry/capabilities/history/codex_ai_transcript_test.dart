@@ -173,7 +173,7 @@ void main() {
     () async {
       await _writeParentAndChildRollouts(base.path);
 
-      final got = await const CodexAiHistoryCapability().detectNativeId(
+      final got = await CodexAiHistoryCapability().detectNativeId(
         ResumeContext(
           fs: fs,
           toolValue: 'codex',
@@ -193,7 +193,7 @@ void main() {
     () async {
       await _writeParentAndChildRollouts(base.path);
 
-      final got = await const CodexAiHistoryCapability().detectNativeId(
+      final got = await CodexAiHistoryCapability().detectNativeId(
         ResumeContext(
           fs: fs,
           toolValue: 'codex',

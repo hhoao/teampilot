@@ -13,12 +13,16 @@ import 'claude_provider_settings_resolver.dart';
 
 /// Renders a Claude member session home.
 ///
-/// Host services are consumed through api contracts: provider catalog via
-/// [AppProviderCatalog], prompt assembly via [AgentHostHooks.promptHub],
-/// catalog read allows via [AgentHostHooks.catalogClaudeAllowEntries], and
-/// workspace trust via [AgentHostHooks.workspaceTrust].
+/// Host services are consumed through the injected [AgentHostEnvironment]:
+/// prompt assembly, catalog read allows and workspace trust.
 final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
-  const ClaudeSessionHomeMaterializer({this.storage, this.catalog});
+  const ClaudeSessionHomeMaterializer({
+    this.storage,
+    this.catalog,
+    this.hostEnvironment = const AgentHostEnvironment.standard(),
+  });
+
+  final AgentHostEnvironment hostEnvironment;
 
   /// Home control-plane storage; used for credential linking and as the
   /// fallback source of an [AppProviderCatalog].
@@ -35,7 +39,7 @@ final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
     final home = storage;
     if (home != null) {
       try {
-        return AgentProviderCatalogHost.forLaunch(
+        return hostEnvironment.providerCatalogForLaunch(
           storage: home,
           basePath: catalog.basePath,
           fs: catalog.fs,
@@ -44,7 +48,7 @@ final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
         // Bare bootstrap / tests that never installed the host factory.
       }
     }
-    AgentLog.current.warning(
+    hostEnvironment.logger.warning(
       'ClaudeSessionHomeMaterializer: no AppProviderCatalog; '
       'provider settings will be skipped',
     );
@@ -66,7 +70,7 @@ final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
     final stepSw = simple ? (Stopwatch()..start()) : null;
     final providerCatalog = _catalogFor(ctx.catalog);
     if (simple) {
-      AgentLog.current.debug(
+      hostEnvironment.logger.debug(
         '[session-lifecycle] contributeLaunch start session=$sessionId '
         'cli=claude',
       );
@@ -127,6 +131,7 @@ final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
       final resolvedProviderId = providerId.isNotEmpty ? providerId : null;
       if (stepSw != null) {
         _logContributeLaunchStep(
+          hostEnvironment.logger,
           stepSw,
           'resolveProviderSettings',
           sessionId,
@@ -149,7 +154,7 @@ final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
       additionalDirectories: ctx.additionalDirectories,
     );
     if (stepSw != null) {
-      _logContributeLaunchStep(stepSw, 'writeMetadata', sessionId);
+      _logContributeLaunchStep(hostEnvironment.logger, stepSw, 'writeMetadata', sessionId);
     }
     final effortLevel = _resolveClaudeEffort(
       team: team,
@@ -172,7 +177,7 @@ final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
       simple: simple,
     );
     if (stepSw != null) {
-      _logContributeLaunchStep(stepSw, 'writeSettings', sessionId);
+      _logContributeLaunchStep(hostEnvironment.logger, stepSw, 'writeSettings', sessionId);
     }
     final appendPromptEnv = await _writeMemberProfiles(
       delegate: delegate,
@@ -194,7 +199,7 @@ final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
       hooksAlreadyMaterialized: ctx.hooksAlreadyMaterialized,
     );
     if (stepSw != null) {
-      _logContributeLaunchStep(stepSw, 'writeMemberProfiles', sessionId);
+      _logContributeLaunchStep(hostEnvironment.logger, stepSw, 'writeMemberProfiles', sessionId);
     }
 
     // Credential linking is best-effort — failures must not prevent the
@@ -217,6 +222,7 @@ final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
     }
     if (stepSw != null) {
       _logContributeLaunchStep(
+        hostEnvironment.logger,
         stepSw,
         'linkOfficialCredentials',
         sessionId,
@@ -265,7 +271,7 @@ final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
 
     if (stepSw != null) {
       stepSw.stop();
-      AgentLog.current.debug(
+      hostEnvironment.logger.debug(
         '[session-lifecycle] contributeLaunch done session=$sessionId '
         'cli=claude',
       );
@@ -402,12 +408,12 @@ final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
       for (final directory in additionalDirectories)
         if (directory.trim().isNotEmpty) directory.trim(),
     ];
-    final hook = AgentHostHooks.workspaceTrust;
+    final hook = hostEnvironment.workspaceTrust;
     if (hook == null) {
       // The host installs this hook before any session launch. Absence means
       // a test/bare bootstrap: session metadata below still trusts the
       // directories, so skipping workspace-level pre-trust is safe.
-      AgentLog.current.debug(
+      hostEnvironment.logger.debug(
         'ClaudeSessionHomeMaterializer: workspaceTrust hook not installed; '
         'skipping workspace-level pre-trust',
       );
@@ -780,7 +786,7 @@ final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
     );
     final isLead = TeamMemberNaming.isTeamLead(member);
     if (!promptAlreadyMaterialized) {
-      final promptHub = AgentHostHooks.promptHub;
+      final promptHub = hostEnvironment.promptHub;
       if (promptHub != null) {
         final promptContribution = await promptHub(
           cli: const AgentId('claude'),
@@ -826,7 +832,7 @@ final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
     );
     settings = MemberRoleProvision.applyCatalogReadAllows(
       settings,
-      claudeEntries: AgentHostHooks.catalogClaudeAllowEntries?.call() ?? const [],
+      claudeEntries: hostEnvironment.catalogClaudeAllowEntries?.call() ?? const [],
     );
     settings = MemberRoleProvision.applySessionSshMcpAllows(
       settings,
@@ -887,6 +893,7 @@ final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
           fs: delegate.fs,
           joinWork: delegate.joinWork,
           logPrefix: '[hook-writer] claude',
+          logger: hostEnvironment.logger,
         ).provision(
           writer: const ClaudeFamilyHookWriter(hookSupport: claudeHookSupport),
           entries: entries,
@@ -975,7 +982,7 @@ final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
           .map((e) => CliPreset.fromJson(e))
           .toList(growable: false);
     } on Object catch (e) {
-      AgentLog.current.warning('[cli-presets] load failed: $e');
+      hostEnvironment.logger.warning('[cli-presets] load failed: $e');
       return const [];
     }
   }
@@ -1172,6 +1179,7 @@ final class _EmptyAppProviderCatalog implements AppProviderCatalog {
 }
 
 void _logContributeLaunchStep(
+  AgentLogger logger,
   Stopwatch sw,
   String step,
   String sessionId, {
@@ -1183,7 +1191,7 @@ void _logContributeLaunchStep(
     ..reset()
     ..start();
   final suffix = extra == null ? '' : ' $extra';
-  AgentLog.current.debug(
+  logger.debug(
     '[session-lifecycle] contributeLaunch step=$step '
     'elapsedMs=$elapsedMs session=$sessionId cli=claude$suffix',
   );

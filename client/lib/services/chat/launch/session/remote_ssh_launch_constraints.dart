@@ -4,7 +4,7 @@ import 'package:tp_sshd/tp_sshd.dart' show SSHHostInfo, TpExecCodec;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../utils/logging/logger.dart';
 import '../../../ssh/ssh_member_session.dart';
-import 'shell_launch_spec.dart';
+import 'seat_launch_config.dart';
 
 /// Mirrors Claude Code `setup.ts` root + bypass check: root is allowed when
 /// `IS_SANDBOX=1` (containers / TPU devspaces) or bubblewrap is enabled.
@@ -123,21 +123,21 @@ RemoteRootSecurityPolicy resolveRemoteRootSecurityPolicy({
 }
 
 /// Applies Claude Code launch constraints for remote SSH (P3c).
-Future<ShellLaunchSpec> applyRemoteSshLaunchConstraints({
-  required ShellLaunchSpec spec,
+Future<PreparedSeatLaunch> applyRemoteSshLaunchConstraints({
+  required PreparedSeatLaunch launch,
   required RuntimeTarget memberTarget,
   required SshMemberSession? memberSession,
   required SshProfile? profile,
   bool injectRootSandboxEnv = false,
 }) async {
   if (!usesSshTransport(memberTarget.kind)) {
-    return spec;
+    return launch;
   }
-  final securityPolicy = spec.launchContext.launchSecurityPolicy;
-  if (!securityPolicy.requiresDangerousExecution) return spec;
+  final securityPolicy = launch.launchContext.launchSecurityPolicy;
+  if (!securityPolicy.requiresDangerousExecution) return launch;
   if (memberSession == null || profile == null) {
     throw CliLaunchCapabilityException(
-      cli: spec.launchContext.team.cli,
+      cli: launch.launchContext.team.cli,
       contributionKey: 'remote-ssh-security-prerequisites',
       reason:
           'A dangerous SSH launch requires both an active member session and '
@@ -153,7 +153,7 @@ Future<ShellLaunchSpec> applyRemoteSshLaunchConstraints({
   );
   if (runsAsRoot == null) {
     throw CliLaunchCapabilityException(
-      cli: spec.launchContext.team.cli,
+      cli: launch.launchContext.team.cli,
       contributionKey: 'remote-ssh-root-security',
       reason: embeddedTarget
           ? 'Unable to determine the remote SSH user identity: the embedded '
@@ -174,7 +174,7 @@ Future<ShellLaunchSpec> applyRemoteSshLaunchConstraints({
       : RemoteSshDockerStatus.confirmedNonContainer;
   if (dockerStatus == RemoteSshDockerStatus.unknown) {
     throw CliLaunchCapabilityException(
-      cli: spec.launchContext.team.cli,
+      cli: launch.launchContext.team.cli,
       contributionKey: 'remote-ssh-container-security',
       reason: embeddedTarget
           ? 'Unable to determine whether the remote SSH host is a Docker '
@@ -200,9 +200,9 @@ Future<ShellLaunchSpec> applyRemoteSshLaunchConstraints({
   );
 
   return switch (policy) {
-    RemoteRootSecurityPolicy.unchanged => spec,
+    RemoteRootSecurityPolicy.unchanged => launch,
     RemoteRootSecurityPolicy.injectSandboxEnv => () {
-      final plan = spec.plan;
+      final plan = launch.config;
       final env = Map<String, String>.from(plan.env);
       env[claudeCodeSandboxEnvKey] = claudeCodeSandboxEnvValue;
       final reason = remoteInDocker ? 'container root' : 'target opt-in';
@@ -210,8 +210,8 @@ Future<ShellLaunchSpec> applyRemoteSshLaunchConstraints({
         '[remote-ssh-launch] $reason on ${profile.hostIdentifier}: '
         'injecting $claudeCodeSandboxEnvKey=$claudeCodeSandboxEnvValue',
       );
-      return ShellLaunchSpec(
-        plan: LaunchPlan(
+      return (
+        config: SeatLaunchConfig(
           env: env,
           resume: plan.resume,
           taskId: plan.taskId,
@@ -224,12 +224,12 @@ Future<ShellLaunchSpec> applyRemoteSshLaunchConstraints({
           toolValue: plan.toolValue,
           warnings: plan.warnings,
         ),
-        launchContext: spec.launchContext,
+        launchContext: launch.launchContext,
       );
     }(),
     RemoteRootSecurityPolicy.dropDangerousPolicy =>
       throw CliLaunchCapabilityException(
-        cli: spec.launchContext.team.cli,
+        cli: launch.launchContext.team.cli,
         contributionKey: 'remote-ssh-root-security',
         reason:
             'Dangerous full-access SSH launches as root are unsupported '

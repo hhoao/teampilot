@@ -7,6 +7,7 @@ import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_host_environment.dart';
 import 'package:teampilot/services/chat/launch/connect/session_lifecycle_connect_coordinator.dart';
 import 'package:teampilot/services/chat/launch/connect/session_connect_job.dart';
 import 'package:teampilot/services/chat/launch/connect/session_shell_connector.dart';
@@ -117,7 +118,13 @@ void main() {
 
       const memberHome = '/data/tp/members/m1/cursor/home';
       final layout = CursorHomeLayout(pathContext: fs.pathContext);
-      final provisioner = CursorHomeProvisioner(fs: fs);
+      final provisioner = CursorHomeProvisioner(
+        fs: fs,
+        environment: buildAppHostEnvironment(
+          storage: storage,
+          sessionCapability: (_) => const DefaultCliConfigLayout(),
+        ),
+      );
       const staleInjected = WorkspaceBaseInfoPromptInputs(
         sshMcpInjected: true,
         remoteFolders: [

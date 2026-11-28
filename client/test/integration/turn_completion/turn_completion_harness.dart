@@ -51,7 +51,7 @@ Future<OpenSimpleTurnResult> openSimpleTurnSession({
   await drainPendingAsyncWork();
   await postFrame.flush();
   final tab = cubit.activeTab!;
-  final shell = tab.memberShells.values.single;
+  final shell = tab.shells.values.single;
   shell.activityTracker.latchBootFrameReadyForTest(
     DateTime.now().subtract(const Duration(seconds: 5)),
   );

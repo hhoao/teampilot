@@ -475,10 +475,10 @@ final class _HeadlessCapability implements api.HeadlessCapability {
       const {};
   @override
   Iterable<api.CliLaunchArgContribution> buildHeadlessLaunchArgs(
-    api.CliHeadlessLaunchContext context,
+    api.HeadlessLaunchContext context,
   ) => const [];
   @override
-  List<api.HeadlessConfigFile> configFiles(api.HeadlessRunContext context) =>
+  List<api.HeadlessConfigFile> configFiles(api.HeadlessLaunchContext context) =>
       const [
         api.HeadlessConfigFile(relativePath: 'config.json', contents: '{}'),
       ];
@@ -496,7 +496,7 @@ final class _HeadlessCapability implements api.HeadlessCapability {
 
   @override
   Future<api.HeadlessProvisionResult> provision(
-    api.HeadlessProvisionContext context,
+    api.HeadlessLaunchContext context,
   ) async => const api.HeadlessProvisionResult(credentialsReady: true);
 }
 

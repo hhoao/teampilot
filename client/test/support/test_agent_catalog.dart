@@ -1,10 +1,10 @@
 import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/app_host_capabilities.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_host_environment.dart';
 import 'package:teampilot/services/host/agent_execution_host_services.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart' as kernel;
-import 'package:teampilot_agents_bundle/register_all.g.dart';
 import 'package:teampilot_agents_bundle/teampilot_agents_bundle.dart'
     show createAgentRegistry;
 import 'package:teampilot_common/teampilot_common.dart';
@@ -17,6 +17,9 @@ typedef TestCliTool = CliToolDefinition;
 /// Mutable catalog for tests that need to inject explicit capabilities.
 final class TestAgentCatalog implements AgentCapabilityCatalog {
   final Map<AgentId, TestCliTool> _tools = {};
+
+  @override
+  AgentHostEnvironment hostEnvironment = const AgentHostEnvironment.standard();
 
   void register(TestCliTool tool) {
     _tools[tool.id.agentId] = tool;
@@ -110,21 +113,36 @@ final class TestAgentCatalog implements AgentCapabilityCatalog {
   @override
   bool launchesAcpOnly(AgentIdentityRef? id) {
     if (id == null) return false;
-    final transport = capability<CliTransportCapability>(id);
-    if (transport == null) return false;
-    return transport.supported.length == 1 &&
-        transport.supported.contains(CliTransport.acp);
+    final protocols = _protocolsFor(id.agentId);
+    return protocols.contains(kernel.AgentProtocol.acp) &&
+        !protocols.contains(kernel.AgentProtocol.tui);
   }
 
   @override
-  bool supportsTransport(AgentIdentityRef id, CliTransport transport) =>
-      capability<CliTransportCapability>(id)?.supported.contains(transport) ??
-      false;
+  bool supportsProtocol(
+    AgentIdentityRef id,
+    kernel.AgentProtocol protocol,
+  ) => _protocolsFor(id.agentId).contains(protocol);
 
   @override
-  bool canChooseTransport(AgentIdentityRef id) =>
-      supportsTransport(id, CliTransport.pty) &&
-      supportsTransport(id, CliTransport.acp);
+  bool canChooseProtocol(AgentIdentityRef id) =>
+      supportsProtocol(id, kernel.AgentProtocol.acp) &&
+      supportsProtocol(id, kernel.AgentProtocol.tui);
+
+  @override
+  bool supportsPtyFallback(AgentIdentityRef id) =>
+      AgentCatalog.instance.executionRegistry
+          .tryGet(id.agentId)
+          ?.manifest
+          .ptyFallback ??
+      _registry.tryGet(id.agentId)?.manifest.ptyFallback ??
+      true;
+
+  Set<kernel.AgentProtocol> _protocolsFor(AgentId id) {
+    final real = AgentCatalog.instance.executionRegistry.tryGet(id);
+    if (real != null) return real.manifest.supportedProtocols;
+    return _registry.tryGet(id)?.manifest.supportedProtocols ?? const {};
+  }
 
   @override
   bool supportsNativeTeam(AgentIdentityRef id) =>
@@ -256,8 +274,18 @@ void registerBuiltInCliTools(
       (bootstrap?.storage is HomeStorage
           ? bootstrap!.storage as HomeStorage
           : null);
+  final hostEnvironment = resolvedStorage == null
+      ? const AgentHostEnvironment.standard()
+      : buildAppHostEnvironment(
+          storage: resolvedStorage,
+          sessionCapability: (id) =>
+              registry.capability<CliSessionCapability>(id) ??
+              const DefaultCliConfigLayout(),
+        );
+  registry.hostEnvironment = hostEnvironment;
   final host = buildAppHostCapabilities(
     storage: resolvedStorage,
+    environment: hostEnvironment,
     bootstrap: bootstrap,
   );
   // Mirror the production `AgentCatalog.configure`: with a storage the package
@@ -270,6 +298,7 @@ void registerBuiltInCliTools(
           kernel.AgentBuildContext(
             services: AppAgentExecutionHostServices(
               storage: resolvedStorage,
+              hostEnvironment: hostEnvironment,
               bootstrap: bootstrap,
               hostCapabilities: host,
             ),

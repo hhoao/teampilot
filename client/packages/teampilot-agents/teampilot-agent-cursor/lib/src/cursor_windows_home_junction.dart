@@ -30,6 +30,7 @@ abstract final class CursorWindowsHomeJunction {
   static Future<String> resolveAgentHome({
     required AgentWritableFileSystem fs,
     required String canonicalHome,
+    AgentHostEnvironment environment = const AgentHostEnvironment.standard(),
   }) => WindowsCliRuntimeJunction.resolvePhysicalHome(
     fs: fs,
     canonicalHome: canonicalHome,
@@ -76,11 +77,13 @@ abstract final class CursorWindowsHomeJunction {
     required AgentWritableFileSystem fs,
     required String canonicalHome,
     String? localAppDataRoot,
+    AgentHostEnvironment environment = const AgentHostEnvironment.standard(),
   }) => WindowsCliRuntimeJunction.ensurePhysicalHome(
     fs: fs,
     spec: _spec,
     canonicalHome: canonicalHome,
     localAppDataRoot: localAppDataRoot,
+    environment: environment,
   );
 
   static String physicalHomePath({

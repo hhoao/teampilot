@@ -15,8 +15,9 @@ abstract final class CodexLiveImport {
   CodexLiveImport._();
 
   static Future<ProviderCatalogSnapshot> loadSnapshot(
-    ProviderCatalogLoadContext context,
-  ) async {
+    ProviderCatalogLoadContext context, {
+    AgentHostEnvironment environment = const AgentHostEnvironment.standard(),
+  }) async {
     const importer = CodexCcSwitchImport();
     final runtime = await importer.loadRuntime(
       fs: context.fs,
@@ -30,7 +31,11 @@ abstract final class CodexLiveImport {
       byId['default'] = importer.buildLiveDefaultProvider(runtime, now);
       sources.add('live');
     }
-    for (final provider in await _loadExtraProfiles(context, now)) {
+    for (final provider in await _loadExtraProfiles(
+      context,
+      now,
+      environment,
+    )) {
       byId[provider.id] = provider;
       sources.add('live');
     }
@@ -56,6 +61,7 @@ abstract final class CodexLiveImport {
   static Future<List<AppProviderConfig>> _loadExtraProfiles(
     ProviderCatalogLoadContext context,
     int now,
+    AgentHostEnvironment environment,
   ) async {
     final fs = context.fs;
     final ctx = fs.pathContext;
@@ -88,7 +94,9 @@ abstract final class CodexLiveImport {
         dirPath,
         id == 'default' ? 'config.toml' : 'config-$id.toml',
       );
-      final auth = await _readJsonObject(fs, authPath) ?? <String, Object?>{};
+      final auth =
+          await _readJsonObject(fs, authPath, environment) ??
+          <String, Object?>{};
       final toml = await fs.readString(tomlPath) ?? '';
       if (auth.isEmpty && toml.trim().isEmpty) continue;
       providers.add(providerFromConfig(id, auth, toml, now));
@@ -143,6 +151,7 @@ abstract final class CodexLiveImport {
 Future<Map<String, Object?>?> _readJsonObject(
   AgentFileSystem fs,
   String path,
+  AgentHostEnvironment environment,
 ) async {
   try {
     final content = await fs.readString(path);
@@ -152,7 +161,7 @@ Future<Map<String, Object?>?> _readJsonObject(
     return Map<String, Object?>.from(decoded);
   } on Object catch (error) {
     // Transport failures are not "this session has no live config".
-    if (AgentHostHooks.isTransportFailure(error)) rethrow;
+    if (environment.isTransportFailure(error)) rethrow;
     return null;
   }
 }

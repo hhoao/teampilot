@@ -23,7 +23,11 @@ final class GrokHeadlessCapability
     this.storage,
     this.providerCatalog,
     this.authority,
+    this.environment = const AgentHostEnvironment.standard(),
   });
+
+  @override
+  final AgentHostEnvironment environment;
 
   @override
   final AgentHomeStorage? storage;
@@ -54,11 +58,11 @@ final class GrokHeadlessCapability
   };
 
   @override
-  List<HeadlessConfigFile> configFiles(HeadlessRunContext ctx) => const [];
+  List<HeadlessConfigFile> configFiles(HeadlessLaunchContext ctx) => const [];
 
   @override
   Iterable<CliLaunchArgContribution> buildHeadlessLaunchArgs(
-    CliHeadlessLaunchContext ctx,
+    HeadlessLaunchContext ctx,
   ) sync* {
     final interactive = interactiveContextForHeadless(
       ctx,
@@ -183,7 +187,7 @@ final class GrokHeadlessCapability
 
   @override
   Future<HeadlessProvisionResult> provision(
-    HeadlessProvisionContext ctx,
+    HeadlessLaunchContext ctx,
   ) async {
     final fs = this.fs;
     await fs.ensureDir(ctx.configDir);
@@ -263,7 +267,7 @@ final class GrokHeadlessCapability
         }
       }
     } on CredentialTransientException catch (error) {
-      AgentLog.current.warning(
+      environment.logger.warning(
         'GrokHeadlessCapability: credential refresh temporarily unavailable '
         'for provider $providerId (${error.cause.runtimeType})',
       );

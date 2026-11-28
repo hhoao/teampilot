@@ -23,10 +23,11 @@ import '../../../../models/install_job/install_job_scope.dart';
 import '../../../../models/install_job/install_job_spec.dart';
 import '../../../cli/preset_resolver.dart';
 import 'connect_shell_result.dart';
+import 'launch_command_builder.dart';
 import '../session/session_persistence_writer.dart';
 import 'session_shell_connect_port.dart';
 import '../../team_bus/mcp/member_bus_mcp_transport_resolver.dart';
-import '../session/shell_launch_spec.dart';
+import '../session/seat_launch_config.dart';
 import '../session/remote_ssh_launch_constraints.dart';
 import '../../../ssh/ssh_member_session.dart';
 import '../../../agent_status/member_agent_status_endpoint_resolver.dart';
@@ -307,7 +308,7 @@ class SessionShellConnector implements SessionShellConnectPort {
           );
       RemoteBusBinding? remoteBinding;
       String? remoteCliPath;
-      ShellLaunchSpec shellLaunch;
+      PreparedSeatLaunch launch;
       final launchWarnings = <String>[];
       MemberAgentStatusEndpoint? agentStatus;
       late final Map<String, Map<String, Object?>> extraMcpServers;
@@ -359,7 +360,7 @@ class SessionShellConnector implements SessionShellConnectPort {
           isPersonal: true,
           memberId: activeSession.sessionId,
         );
-        shellLaunch = connectResult.shellLaunch;
+        launch = connectResult.launch;
         remoteCliPath = connectResult.remoteCliPath;
         launchWarnings.addAll(connectResult.warnings);
       } else {
@@ -460,7 +461,7 @@ class SessionShellConnector implements SessionShellConnectPort {
           memberId: preflightMemberId,
           lockedCli: launchCli,
         );
-        shellLaunch = connectResult.shellLaunch;
+        launch = connectResult.launch;
         remoteCliPath = connectResult.remoteCliPath;
         launchWarnings.addAll(connectResult.warnings);
       }
@@ -499,8 +500,8 @@ class SessionShellConnector implements SessionShellConnectPort {
         final injectRootSandboxEnv = await _host.isWorkspaceRootSandboxEnvOptIn(
           activeSession.workspaceId,
         );
-        shellLaunch = await applyRemoteSshLaunchConstraints(
-          spec: shellLaunch,
+        launch = await applyRemoteSshLaunchConstraints(
+          launch: launch,
           memberTarget: launchTarget,
           memberSession: memberSshSession,
           profile: _host.shellFactory.profileFor(launchTarget),
@@ -519,7 +520,7 @@ class SessionShellConnector implements SessionShellConnectPort {
       }
 
       // After SSH constraints may transform the security policy for root.
-      final skipPermissions = shellLaunch
+      final skipPermissions = launch
           .launchContext
           .launchSecurityPolicy
           .requiresDangerousExecution;
@@ -531,7 +532,7 @@ class SessionShellConnector implements SessionShellConnectPort {
         agentStatus: agentStatus,
       );
 
-      final plan = shellLaunch.plan;
+      final plan = launch.config;
       appLogger.d(
         '[session-launch] launch plan ready '
         'session=${tab.sessionId} member=$memberLabel '
@@ -578,7 +579,7 @@ class SessionShellConnector implements SessionShellConnectPort {
         applyShellTerminalThemeForLaunch(shell, launchTheme);
       }
       final tuiSeatKey = agentStatusSeatMemberId;
-      await tab.memberTuiRuntimes.remove(tuiSeatKey)?.close();
+      await tab.detachTuiRuntime(tuiSeatKey)?.close();
       final remoteTui = usesSshTransport(launchTarget.kind);
       final usePackageTui =
           _packageRuntimeOwner != null &&
@@ -596,7 +597,7 @@ class SessionShellConnector implements SessionShellConnectPort {
               transport: remoteTui
                   ? ExecutionTransport.sshPty
                   : ExecutionTransport.localPty,
-              securityPolicy: shellLaunch.launchContext.launchSecurityPolicy,
+              securityPolicy: launch.launchContext.launchSecurityPolicy,
               resumeSessionId: plan.resumeSessionId,
             )..prepare())
           : null;
@@ -642,14 +643,19 @@ class SessionShellConnector implements SessionShellConnectPort {
         _host.finishSessionConnect(tab.sessionId);
       }
 
-      shell.connect(
+      final launchCommand = LaunchCommandBuilder.prepareTuiLaunchCommand(
+        executable: shell.executable,
+        launchContext: launch.launchContext,
         workingDirectory: memberWork.workingDirectory,
-        additionalDirectories: memberWork.addDirs,
         executableOverride: remoteCliPath,
         fixedSessionId: plan.createSessionId,
         resumeSessionId: plan.resumeSessionId,
-        shellLaunch: shellLaunch,
         extraEnvironment: plan.env.isEmpty ? null : plan.env,
+        parseExecutable: shell.parseExecutable,
+      );
+      shell.connect(
+        workingDirectory: memberWork.workingDirectory,
+        launchCommand: launchCommand,
         busUserInputRouting: team != null && member != null
             ? _host.teamBus.busUserInputRouting(tab, team, member)
             : null,
@@ -681,7 +687,7 @@ class SessionShellConnector implements SessionShellConnectPort {
           _host.failSessionConnect(tab.sessionId, message);
         },
         onProcessExited: () {
-          final current = tab.memberTuiRuntimes.remove(tuiSeatKey);
+          final current = tab.detachTuiRuntime(tuiSeatKey);
           if (identical(current, tuiRuntime)) {
             unawaited(tuiRuntime?.close() ?? Future<void>.value());
           }
@@ -702,7 +708,7 @@ class SessionShellConnector implements SessionShellConnectPort {
           await tuiRuntime.close();
           return ConnectShellResult.attached;
         }
-        tab.memberTuiRuntimes[tuiSeatKey] = tuiRuntime;
+        tab.attachTuiRuntime(tuiSeatKey, tuiRuntime);
         try {
           await tuiRuntime.start(spawn);
           if (!shell.isConnected) {
@@ -711,7 +717,7 @@ class SessionShellConnector implements SessionShellConnectPort {
           onProcessStarted();
           finishConnect();
         } on Object {
-          tab.memberTuiRuntimes.remove(tuiSeatKey);
+          tab.detachTuiRuntime(tuiSeatKey);
           await tuiRuntime.close();
           shell.disconnect();
           rethrow;
@@ -808,20 +814,13 @@ class SessionShellConnector implements SessionShellConnectPort {
   }
 
   Future<
-    ({ShellLaunchSpec shellLaunch, List<String> warnings, String remoteCliPath})
+    PreparedSeatConnect
   >
   _prepareConnectWithProvisionUi({
     required ChatTab tab,
     required String memberId,
     required RuntimeTarget launchTarget,
-    required Future<
-      ({
-        ShellLaunchSpec shellLaunch,
-        List<String> warnings,
-        String remoteCliPath,
-      })
-    >
-    Function(void Function(CliInstallProgress progress)? onProgress)
+    required Future<PreparedSeatConnect> Function(void Function(CliInstallProgress progress)? onProgress)
     prepare,
   }) async {
     final hostLabel = _provisionHostLabel(launchTarget);
@@ -837,14 +836,7 @@ class SessionShellConnector implements SessionShellConnectPort {
       _host.setMemberRemoteProvisionProgress(tab.sessionId, memberId, latest);
     }
 
-    Future<
-      ({
-        ShellLaunchSpec shellLaunch,
-        List<String> warnings,
-        String remoteCliPath,
-      })
-    >
-    runPrepare(void Function(CliInstallProgress progress)? onProgress) async {
+    Future<PreparedSeatConnect> runPrepare(void Function(CliInstallProgress progress)? onProgress) async {
       try {
         final result = await prepare(onProgress);
         _host.setMemberRemoteProvisionProgress(tab.sessionId, memberId, null);
@@ -1125,7 +1117,7 @@ class SessionShellConnector implements SessionShellConnectPort {
     await tab.closeMemberRemotePlane(memberKey);
 
     final session = await SshMemberSession.open(factory, profile);
-    tab.memberSshSessions[memberKey] = session;
+    tab.attachSshSession(memberKey, session);
     return session;
   }
 

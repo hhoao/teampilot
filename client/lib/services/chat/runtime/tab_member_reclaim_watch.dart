@@ -99,7 +99,7 @@ class TabMemberReclaimWatch {
     final now = _now();
     for (final tab in _tabStore.openTabs) {
       final sessionId = tab.sessionId;
-      for (final entry in tab.memberShells.entries.toList()) {
+      for (final entry in tab.shells.entries.toList()) {
         final memberId = entry.key;
         final shell = entry.value;
         final snapshot = _snapshotFor(tab, memberId, shell, team);
@@ -128,7 +128,7 @@ class TabMemberReclaimWatch {
         // Personal ACP lives in the same map (keyed by the session id) but its
         // visibility is tab-level: the chat surface has no member selection.
         final personal = session != null && isAcpChatSession(session);
-        for (final entry in tab.memberAcpRuntimes.entries.toList()) {
+        for (final entry in tab.acpRuntimes.entries.toList()) {
           final memberId = entry.key;
           final snapshot = _acpSnapshotFor(
             tab,

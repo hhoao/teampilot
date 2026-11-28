@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 
 import 'agent_identity.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 @immutable
 class SessionMemberBinding {
@@ -12,10 +14,12 @@ class SessionMemberBinding {
     String? typeId,
     this.cli,
     this.nativeSessionIds = const {},
-    this.acp = false,
+    this.protocol = AgentProtocol.tui,
     LaunchSecurityPolicy acpPermission = LaunchSecurityPolicy.fullAccess,
   }) : typeId = typeId ?? rosterMemberId,
-       acpPermission = acp ? acpPermission : LaunchSecurityPolicy.fullAccess;
+       acpPermission = protocol == AgentProtocol.acp
+           ? acpPermission
+           : LaunchSecurityPolicy.fullAccess;
 
   factory SessionMemberBinding.fromJson(Map<String, Object?> json) {
     final instanceId = json['rosterMemberId'] as String? ?? '';
@@ -32,7 +36,7 @@ class SessionMemberBinding {
       typeId: json['typeId'] as String? ?? instanceId,
       cli: tryDecodeAgentId(json['cli']),
       nativeSessionIds: native,
-      acp: json['acp'] == true,
+      protocol: _protocolFromJson(json['protocol']),
       acpPermission: acpPermissionFromJson(json['acpPermission']),
     );
   }
@@ -53,10 +57,13 @@ class SessionMemberBinding {
   /// `docs/session-resume-architecture.md`.
   final Map<String, String> nativeSessionIds;
 
-  final bool acp;
+  /// Launch protocol for this mixed seat (`tui` or `acp`).
+  final AgentProtocol protocol;
+
+  bool get isAcp => protocol == AgentProtocol.acp;
 
   /// Durable ACP compose permission for this mixed seat. Forced to
-  /// [LaunchSecurityPolicy.fullAccess] when [acp] is false.
+  /// [LaunchSecurityPolicy.fullAccess] when [isAcp] is false.
   final LaunchSecurityPolicy acpPermission;
 
   /// Returns this binding with [nativeId] recorded for [toolValue], or `this`
@@ -71,7 +78,7 @@ class SessionMemberBinding {
       typeId: typeId,
       cli: cli,
       nativeSessionIds: {...nativeSessionIds, tool: id},
-      acp: acp,
+      protocol: protocol,
       acpPermission: acpPermission,
     );
   }
@@ -82,10 +89,10 @@ class SessionMemberBinding {
     'taskId': taskId,
     if (cli != null) 'cli': cli!.value,
     if (nativeSessionIds.isNotEmpty) 'nativeSessionIds': nativeSessionIds,
-    // Always persisted (true or false), so a seat's mode never depends on a
-    // missing key being interpreted by a future default.
-    'acp': acp,
-    if (acp)
+    // Always persisted, so a seat's mode never depends on a missing key being
+    // interpreted by a future default.
+    'protocol': protocol.name,
+    if (isAcp)
       if (acpPermissionToJson(acpPermission) case final id?)
         'acpPermission': id,
   };
@@ -100,7 +107,7 @@ class SessionMemberBinding {
             taskId == other.taskId &&
             cli == other.cli &&
             mapEquals(nativeSessionIds, other.nativeSessionIds) &&
-            acp == other.acp &&
+            protocol == other.protocol &&
             acpPermission == other.acpPermission;
   }
 
@@ -113,7 +120,12 @@ class SessionMemberBinding {
     Object.hashAll(
       nativeSessionIds.entries.map((e) => Object.hash(e.key, e.value)),
     ),
-    acp,
+    protocol,
     acpPermission,
   );
 }
+
+AgentProtocol _protocolFromJson(Object? value) => switch (value) {
+  'acp' => AgentProtocol.acp,
+  _ => AgentProtocol.tui,
+};

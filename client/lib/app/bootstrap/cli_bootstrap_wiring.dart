@@ -9,6 +9,7 @@ import '../../cubits/session_preferences_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import '../../services/cli/registry/agent_ports/app_host_environment.dart';
 import '../../services/cli/registry/installer/binary_archive_installer.dart';
 import '../../services/cli/registry/installer/agent_binary_installer_adapter.dart';
 import '../../services/host/host_one_shot_runner_for_context.dart';
@@ -25,7 +26,8 @@ import '../../services/storage/home_storage.dart';
 /// sources, model catalogs, installers) on [cliToolRegistry] against the live
 /// [homeStorage] plane, and keeps the cached ACP credential sources current by
 /// refreshing them whenever [appProviderCubit] publishes.
-CliBootstrap wireCliBootstrap({
+({CliBootstrap bootstrap, AgentHostEnvironment hostEnvironment})
+wireCliBootstrap({
   required HomeStorage homeStorage,
   required AppProviderCubit appProviderCubit,
   required SessionPreferencesCubit sessionPreferencesCubit,
@@ -265,11 +267,18 @@ CliBootstrap wireCliBootstrap({
     refreshGrokCredential();
   }, onDone: () {});
 
+  final hostEnvironment = buildAppHostEnvironment(
+    storage: homeStorage,
+    sessionCapability: (id) =>
+        AgentCatalog.instance.capability<CliSessionCapability>(id) ??
+        const DefaultCliConfigLayout(),
+  );
   AgentCatalog.instance.configure(
     storage: homeStorage,
     bootstrap: bootstrap,
+    hostEnvironment: hostEnvironment,
   );
-  return bootstrap;
+  return (bootstrap: bootstrap, hostEnvironment: hostEnvironment);
 }
 
 /// xAI OAuth refresh against the IdP discovered at [_xaiIssuer].

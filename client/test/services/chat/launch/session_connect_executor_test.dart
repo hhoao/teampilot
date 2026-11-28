@@ -18,6 +18,8 @@ import 'package:teampilot/services/terminal/terminal_session.dart';
 
 import '../../../support/fake_terminal_session.dart';
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 void main() {
   late List<String> events;
@@ -392,13 +394,13 @@ SessionConnectJob _job({
     workspaceId: workspace.workspaceId,
     sessionTeam: sessionTeam ?? (simple ? '' : team.id),
     cli: cli?.agentId,
-    acp: acp,
+    protocol: acp ? AgentProtocol.acp : AgentProtocol.tui,
     members: bindingAcp
         ? <SessionMemberBinding>[
             SessionMemberBinding(
               rosterMemberId: member.id,
               taskId: 'task-1',
-              acp: true,
+              protocol: AgentProtocol.acp,
             ),
           ]
         : const <SessionMemberBinding>[],

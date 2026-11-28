@@ -9,6 +9,7 @@ import 'package:teampilot/services/resource/assemblers/prompt_assembler.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_host_environment.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/cli/registry/capabilities/provider_session_home.dart';
@@ -321,8 +322,15 @@ void main() {
       memberId: 'm1',
     );
 
+    final storage = fakeHomeStorage();
     await contribute(
-      OpencodeProviderHost(storage: fakeHomeStorage()),
+      OpencodeProviderHost(
+        storage: storage,
+        environment: buildAppHostEnvironment(
+          storage: storage,
+          sessionCapability: (_) => const DefaultCliConfigLayout(),
+        ),
+      ),
       ConfigProfileLaunchContext(
         workspaceId: 'workspace-1',
         teamId: 'team-a',

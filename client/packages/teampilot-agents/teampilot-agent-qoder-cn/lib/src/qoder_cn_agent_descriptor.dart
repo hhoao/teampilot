@@ -4,6 +4,8 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart'
         AgentExecutionEnvironmentServices,
         CacheLayoutCapability,
         TeamBehaviorCapability;
+import 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show AgentHostEnvironment, AgentHostEnvironmentServices;
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 import 'package:teampilot_agent_qoder/teampilot_agent_qoder.dart'
     show QoderCliTool, QoderFlavor;
@@ -107,6 +109,11 @@ final class QoderCnAgentDescriptor implements AgentDescriptor {
     // The global Qoder tool already carries the full capability set for both
     // flavors; reuse its CN flavor and replace only the CN-specific ACP/team/
     // hook pieces so qoder-cn keeps its seed-session headless wiring.
+    final environment = context.services.supports(AgentHostEnvironmentServices)
+        ? context.services
+              .require<AgentHostEnvironmentServices>()
+              .hostEnvironment
+        : const AgentHostEnvironment.standard();
     final tool = QoderCliTool(flavor: QoderFlavor.cn);
     final packageCapabilities = <AgentCapability>[
       for (final capability in tool.capabilities)
@@ -120,6 +127,7 @@ final class QoderCnAgentDescriptor implements AgentDescriptor {
         storage: host?.storage,
         providerCatalog: host?.providerCatalog,
         seedSessionAuth: hostExecution?.qoderCnSeedSessionAuth,
+        environment: environment,
       ),
       const CacheLayoutCapability([]),
     ];

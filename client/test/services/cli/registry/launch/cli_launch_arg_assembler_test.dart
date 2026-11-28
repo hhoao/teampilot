@@ -50,7 +50,7 @@ void main() {
 
   test('rejects undeclared headless launch security policies', () {
     final tool = AgentCatalog.instance.tryGet(const AgentId('codex'))!;
-    const headlessContext = CliHeadlessLaunchContext(
+    const headlessContext = HeadlessLaunchContext(
       prompt: 'hello',
       model: '',
       effort: '',

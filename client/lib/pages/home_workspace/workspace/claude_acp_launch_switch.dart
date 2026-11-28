@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../cubits/session_preferences_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 import '../../../services/cli/registry/agent_ports/agent_catalog.dart';
 
 export '../../../services/chat/launch/session/member_acp_stamp.dart'
@@ -17,10 +19,10 @@ bool readAcpDefault(BuildContext context, AgentIdentityRef? cli) {
         .preferences
         .acpDefaultFor(cli);
   } on ProviderNotFoundException {
-    return AgentCatalog.instance
-            .capability<CliTransportCapability>(cli)
-            ?.defaultTransport ==
-        CliTransport.acp;
+    return AgentCatalog.instance.supportsProtocol(
+      cli,
+      AgentProtocol.acp,
+    );
   }
 }
 

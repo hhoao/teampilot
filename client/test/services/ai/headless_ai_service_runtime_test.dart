@@ -60,6 +60,7 @@ Future<void> main() async {
       ..register(_Tool(_FakeHeadlessCapability(script.path)));
     final owner = ProductionAgentRuntimeOwner(
       storage: storage,
+      hostEnvironment: const AgentHostEnvironment.standard(),
       hostCapabilities: {
         const AgentId('claude'): [_FakeHeadlessCapability(script.path)],
       },
@@ -170,7 +171,7 @@ final class _FakeHeadlessCapability implements HeadlessCapability {
 
   @override
   Iterable<CliLaunchArgContribution> buildHeadlessLaunchArgs(
-    CliHeadlessLaunchContext context,
+    HeadlessLaunchContext context,
   ) => [
     CliLaunchArgContribution(
       key: 'script-path',
@@ -186,7 +187,7 @@ final class _FakeHeadlessCapability implements HeadlessCapability {
   ];
 
   @override
-  List<HeadlessConfigFile> configFiles(HeadlessRunContext ctx) => const [];
+  List<HeadlessConfigFile> configFiles(HeadlessLaunchContext ctx) => const [];
 
   @override
   String extractText(ProcessResult result) {
@@ -205,6 +206,6 @@ final class _FakeHeadlessCapability implements HeadlessCapability {
 
   @override
   Future<HeadlessProvisionResult> provision(
-    HeadlessProvisionContext ctx,
+    HeadlessLaunchContext ctx,
   ) async => const HeadlessProvisionResult();
 }

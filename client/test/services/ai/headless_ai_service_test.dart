@@ -25,17 +25,17 @@ class _NotReadyProvision implements HeadlessCapability {
       const {};
   @override
   Iterable<CliLaunchArgContribution> buildHeadlessLaunchArgs(
-    CliHeadlessLaunchContext context,
+    HeadlessLaunchContext context,
   ) => const [];
   @override
-  List<HeadlessConfigFile> configFiles(HeadlessRunContext ctx) => const [];
+  List<HeadlessConfigFile> configFiles(HeadlessLaunchContext ctx) => const [];
   @override
   String extractText(ProcessResult result) => throw UnimplementedError();
   @override
   String? streamResultText(String line) => null;
   @override
   Future<HeadlessProvisionResult> provision(
-    HeadlessProvisionContext ctx,
+    HeadlessLaunchContext ctx,
   ) async => const HeadlessProvisionResult(
     credentialsReady: false,
     warnings: ['claude_credentials_missing'],

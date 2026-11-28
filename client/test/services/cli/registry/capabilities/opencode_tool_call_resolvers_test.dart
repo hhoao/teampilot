@@ -270,7 +270,7 @@ void main() {
 
   group('subagentToolNames', () {
     test('opencode subagent set is exactly {task}', () {
-      expect(const OpencodeAiHistoryCapability().subagentToolNames, {'task'});
+      expect(OpencodeAiHistoryCapability().subagentToolNames, {'task'});
     });
 
     test('task resolves to subagent category', () {

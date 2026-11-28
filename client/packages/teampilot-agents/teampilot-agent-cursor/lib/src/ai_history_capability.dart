@@ -12,11 +12,15 @@ import 'side_resolver.dart';
 import 'terminal_tool_result_enricher.dart';
 
 final class CursorAiHistoryCapability implements AiHistoryCapability {
-  const CursorAiHistoryCapability({
+  CursorAiHistoryCapability({
     this.shellResolver = CursorToolCallResolvers.shellResolverInstance,
-    this.subagentSideResolver = const CursorSideResolver(),
+    SubagentSideResolver? subagentSideResolver,
     this.pageFilesystem,
-  });
+    this.environment = const AgentHostEnvironment.standard(),
+  }) : subagentSideResolver =
+           subagentSideResolver ?? CursorSideResolver(environment: environment);
+
+  final AgentHostEnvironment environment;
 
   /// Test seam; production reads go through [SessionHistoryContext.fs].
   final AgentWritableFileSystem? pageFilesystem;
@@ -55,7 +59,10 @@ final class CursorAiHistoryCapability implements AiHistoryCapability {
 
   @override
   ToolResultEnricher get toolResultEnricher =>
-      CursorTerminalToolResultEnricher(shellResolver: shellResolver);
+      CursorTerminalToolResultEnricher(
+        shellResolver: shellResolver,
+        environment: environment,
+      );
 
   @override
   Future<String?> resolveParentTranscriptPath(SessionHistoryContext ctx) =>

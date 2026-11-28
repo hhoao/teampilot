@@ -106,15 +106,19 @@ registry API；provider/session-history 等 host 能力仍可从 catalog 解析�
 
 ## Task 4: legacy launch 与并行 transport map
 
-- [ ] ACP/TUI/headless 全部经 `LaunchIntent → LaunchPlan → ApplyPlan →
+- [x] ACP/TUI/headless 全部经 `LaunchIntent → LaunchPlan → ApplyPlan →
       SeatRuntime.start`；删除 `ShellLaunchSpec`、`AcpLaunchPlan`、
       `CliHeadlessLaunchContext` 三套表示。
-- [ ] 删除 `CliTransport { pty, acp }`、`CliTransportCapability` 的 boolean
+      TUI argv 现在只在 seat 边界组装一次（`TuiLaunchCommand`），
+      `TerminalSession.connect` 只 spawn；package TUI seat 从同一 spawn
+      构建 kernel `LaunchPlan` 并启动 `SeatRuntime`。无 package TUI 能力的
+      内嵌 PTY 仍由 `TerminalSession` 直接 spawn（transport 层）。
+- [x] 删除 `CliTransport { pty, acp }`、`CliTransportCapability` 的 boolean
       transport 语义和 `AcpNoPtyFallbackCapability`；查询统一使用
       `(AgentProtocol, ExecutionTransport)`。
-- [ ] 删除 `memberShells` / `memberAcpRuntimes` / `memberSshSessions` /
+- [x] 删除 `memberShells` / `memberAcpRuntimes` / `memberSshSessions` /
       `memberRemoteBusMounts`；session/member 只通过 `SeatBinding` 访问运行态。
-- [ ] 删除 `AppSession.acp`、`SessionMemberBinding.acp`、`seed*MemberAcp`。
+- [x] 删除 `AppSession.acp`、`SessionMemberBinding.acp`、`seed*MemberAcp`。
 
 **Acceptance:** 生产只有一份 seat binding/runtime；本地/SSH ACP、TUI、headless
 golden path 与 cancel/permission/resume/history 测试通过。
@@ -193,3 +197,64 @@ golden path 与 cancel/permission/resume/history 测试通过。
     增至 21 项，后续 `executionCapability` 迁移需将其归零。
     qoder-cn 独立包测试因传递依赖 `flutter_pty_new` 版本不匹配无法编译（与
     antigravity/codebuddy/grok/qoder/opencode 同属既有问题）。
+- 2026-11-28：Task 4 大部分完成（未提交）。
+  - 4A transport 语义：kernel `AgentManifest.ptyFallback` + `(protocol,
+    transport)` 查询；删除 `CliTransport`、`CliTransportCapability`、
+    `AcpNoPtyFallbackCapability` 及 2 个测试文件；app/包调用点改为
+    `supportsProtocol` / `canChooseProtocol` / `supportsPtyFallback`。
+  - 4B-ACP：删除 legacy `AcpSessionRuntime`、`AcpLaunchPlan`、
+    `AcpAgentConnection`、`AcpAgentSession`、`acp_launch_wiring.dart` 与
+    `acp_proxy_session_meta`/`acp_host_mcp_permission` 死代码；生产 ACP 只走
+    `PackageAcpSessionRuntime`，错误分类改为 `acpd.RpcError`；删除 6 个依赖
+    legacy runtime 的测试/集成 smoke 文件。
+  - 4B-headless：合并 `CliHeadlessLaunchContext` 与
+    `HeadlessProvisionContext` 为单一 `HeadlessLaunchContext`，`provision`
+    与 argv 组装共用同一请求；删除旧文件与 typedef。
+  - 4C-transport maps：`ChatTab` 的 5 张并行 map 改为单一
+    `Map<String, ChatSeat>`（`lib/services/chat/session/chat_seat.dart`）；
+    `ChatSeat.binding` 由 `PackageAcpSessionRuntime` /
+    `ProductionTuiSessionRuntime` 暴露的 `SeatBinding` 计算；迁移 lib 23 个
+    文件与 test 34 个文件。
+  - 4C-schema：`AppSession` / `SessionMemberBinding` / `SessionListEntry`
+    的 `acp` boolean 改为 `AgentProtocol protocol` + `isAcp` getter，持久化键
+    改为 `protocol`；删除 4 个 `seed*MemberAcp` 参数，改用
+    `MemberAcpSeed`（`memberAcpSeedOf` 测试辅助）。
+  - 验证：`flutter analyze` 0 error；定向测试（registry/ACP/headless/
+    repository/ChatTab/rewind/automation/pages）全部通过。
+  - 全量回归修复（Task 3/4 合并后的首次全量共 11 个失败）：
+    - 4 个 config-profile / cursor overlay 测试仍在用未注入 host
+      environment 的 host 构造（`ClaudeProviderHost`、`OpencodeProviderHost`、
+      `CursorHomeProvisioner`），Task 3 删除全局 prompt hook 后 promptHub 为
+      null；测试改为显式传入 `buildAppHostEnvironment(...)`。
+    - `app_shell_smoke_test` 在删除 legacy ACP 后没有 package runtime owner；
+      为 `ChatCubit`/`buildSessionLaunchService` 增加 `acpRuntimeFactory`
+      测试缝（`SessionLaunchService` 已有），smoke 注入 idle runtime，仍走
+      真实 ACP attach/staging 路径但不 spawn CLI。
+    - 6 个 team-config 页面测试暴露 Task 2 registry 迁移遗留 bug：
+      `TeamMemberConfigFormState` 在 `initState` 调用
+      `AgentCatalogScope.of(context)`；改为 `didChangeDependencies` 首次加载
+      （新增 `_userAgentsRequested` 防重复）。
+  - 全量复跑通过：`20261128T024455987-434242-0b4a` →
+    `16:41 +12896 ~2: All tests passed!`；`flutter analyze` 0 error
+    （仅剩 4 个未改动文件的既有 warning）。
+- 2026-11-28：Task 4 收尾完成（未提交）。
+  - 删除 `shell_launch_spec.dart` 与 `ShellLaunchSpec`；staging 返回
+    `PreparedSeatLaunch`（`SeatLaunchConfig` + `CliLaunchContext`）与
+    `PreparedSeatConnect`（`seat_launch_config.dart`）。legacy `LaunchPlan`
+    改名 `SeatLaunchConfig`，与 kernel `LaunchPlan` 不再重名。
+  - 新增 `TuiLaunchCommand` 与
+    `LaunchCommandBuilder.prepareTuiLaunchCommand`：executable/argv/
+    normalized env/cwd/WSL/`--cd`/launchCli 只在 seat 边界解析一次；
+    `TerminalSession.connect` 不再接收 team/member/spec，只 spawn 命令。
+    `SessionShellConnector` 在 SSH 约束后构建命令，并把同一
+    `PreparedTerminalSpawn` 交给 `ProductionTuiSessionRuntime` 构建 kernel
+    `LaunchPlan`。
+  - `remote_ssh_launch_constraints` 改收/回 `PreparedSeatLaunch`；ACP staging
+    改读 `launch.config` / `launch.launchContext`。
+  - 验证：`flutter analyze` 0 error（仅 4 个既有 warning）；
+    `ShellLaunchSpec` / `shell_launch_spec` / `AcpLaunchPlan` /
+    `CliHeadlessLaunchContext` 全库归零；全量
+    `20261128T082219888-1462479-bbe8` →
+    `15:46 +12896 ~2: All tests passed!`。
+  - 说明：无 package TUI capability 的内嵌 PTY 仍由 `TerminalSession` 直接
+    spawn（transport 层），但只消费唯一 `TuiLaunchCommand`。

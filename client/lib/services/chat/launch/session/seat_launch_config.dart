@@ -1,7 +1,12 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
-class LaunchPlan {
-  const LaunchPlan({
+/// Config-provisioning result for one seat launch.
+///
+/// Carries the environment and resume ids produced by staging; executable and
+/// argv live in the [TuiLaunchCommand] built at the seat boundary. This is not
+/// the kernel `LaunchPlan`.
+class SeatLaunchConfig {
+  const SeatLaunchConfig({
     required this.env,
     required this.resume,
     required this.taskId,
@@ -48,46 +53,20 @@ class LaunchPlan {
   final List<String> warnings;
 }
 
-/// Config provisioning ([plan]) plus CLI argv context for a single PTY spawn.
+/// Config result plus the semantic argv context for one seat launch.
 ///
-/// Built by [SessionLifecycleService.prepareShellLaunch]. Personal and team
-/// sessions share this type; [launchContext] holds the semantic
-/// `TeamProfile` / `TeamMemberConfig` pair (standalone profiles are converted
-/// in the lifecycle layer, not at the terminal boundary).
-class ShellLaunchSpec {
-  const ShellLaunchSpec({required this.plan, required this.launchContext});
+/// Executable and argv are assembled once at the seat boundary
+/// ([LaunchCommandBuilder.prepareTuiLaunchCommand]) and never inside the
+/// terminal transport.
+typedef PreparedSeatLaunch = ({
+  SeatLaunchConfig config,
+  CliLaunchContext launchContext,
+});
 
-  final LaunchPlan plan;
-  final CliLaunchContext launchContext;
-
-  /// Lightweight spec when only CLI argv matter (tests, external-terminal preview).
-  factory ShellLaunchSpec.teamMember({
-    required TeamProfile team,
-    required TeamMemberConfig member,
-    String? sessionTeam,
-    String workingDirectory = '',
-    List<String> additionalDirectories = const [],
-  }) {
-    final runtimeTeam = sessionTeam?.trim().isNotEmpty == true
-        ? sessionTeam!.trim()
-        : team.name.trim();
-    return ShellLaunchSpec(
-      plan: LaunchPlan(
-        env: const {},
-        resume: false,
-        taskId: '',
-        cliTeamName: runtimeTeam,
-        memberConfigDir: '',
-        resolvedRoots: const [],
-      ),
-      launchContext: CliLaunchContext(
-        team: team,
-        member: member,
-        launchSecurityPolicy: LaunchSecurityPolicy.fullAccess,
-        sessionTeam: runtimeTeam,
-        workingDirectory: workingDirectory,
-        additionalDirectories: additionalDirectories,
-      ),
-    );
-  }
-}
+/// Staging result for simple/team connect: the prepared launch plus warnings
+/// and the CLI path resolved on the remote work plane (empty when local).
+typedef PreparedSeatConnect = ({
+  PreparedSeatLaunch launch,
+  List<String> warnings,
+  String remoteCliPath,
+});

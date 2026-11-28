@@ -184,12 +184,12 @@ void main() {
       await fs.atomicWrite('$dir/machine_id', 'MID');
     }
 
-    HeadlessProvisionContext provisionCtx({
+    HeadlessLaunchContext provisionCtx({
       String providerId = 'work',
       AppProviderConfig? provider,
       String model = '',
       String effort = '',
-    }) => HeadlessProvisionContext(
+    }) => HeadlessLaunchContext(
       provider: provider,
       providerId: providerId,
       model: model,

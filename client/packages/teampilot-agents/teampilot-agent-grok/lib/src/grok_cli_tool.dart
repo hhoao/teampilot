@@ -42,9 +42,6 @@ final class GrokCliTool implements CliToolDefinition {
     this.launchSecurity = const AcpAskFullAccessCliLaunchSecurityCapability(),
     this.headless = const GrokHeadlessCapability(),
     GrokAcpCapability? acp,
-    this.transport = const CliTransportCapability(
-      supported: {CliTransport.acp},
-    ),
   }) : acp = acp ?? const GrokAcpCapability();
 
   final TeamBehaviorCapability teamBehavior;
@@ -66,7 +63,6 @@ final class GrokCliTool implements CliToolDefinition {
   final CliLaunchSecurityCapability launchSecurity;
   final HeadlessCapability headless;
   final AcpCapability acp;
-  final CliTransportCapability transport;
 
   @override
   AgentIdentityRef get id => const AgentId('grok');
@@ -95,8 +91,6 @@ final class GrokCliTool implements CliToolDefinition {
     launchSecurity,
     headless,
     acp,
-    const GrokAcpNoPtyFallback(),
     const GrokAcpUsageLog(),
-    transport,
   ];
 }

@@ -25,6 +25,7 @@ import 'team_behavior.dart';
 /// decorated by the app.
 final class CursorCliTool implements CliToolDefinition {
   CursorCliTool({
+    AgentHostEnvironment environment = const AgentHostEnvironment.standard(),
     this.teamBehavior = const CursorTeamBehavior(),
     this.sessionSelection = const CursorSessionSelectionLaunch(),
     this.workspaceBaseInfo = const CursorWorkspaceBaseInfo(),
@@ -34,19 +35,19 @@ final class CursorCliTool implements CliToolDefinition {
     this.userExtraArgs = const UserExtraArgsProvider(),
     this.executable = const CursorExecutableCapability(),
     this.mcp = const CursorMcpCapability(),
-    this.plugin = const CursorPluginCapability(),
+    CursorPluginCapability? plugin,
     this.chatInteraction = const CursorChatInteraction(),
     this.runtimeEvents = const CursorChatInteraction(),
-    this.aiHistory = const CursorAiHistoryCapability(),
+    CursorAiHistoryCapability? aiHistory,
     this.skill = const CursorSkillCapability(),
     this.nativeCommands = const CursorNativeCommands(),
     this.hookWriter = const CursorHookWriter(),
     this.prompt = const CursorPromptCapability(),
-    this.acp = const CursorAcpCapability(),
-    this.transport = const CliTransportCapability(
-      supported: {CliTransport.pty, CliTransport.acp},
-    ),
-  });
+    CursorAcpCapability? acp,
+  }) : plugin = plugin ?? CursorPluginCapability(environment: environment),
+       aiHistory =
+           aiHistory ?? CursorAiHistoryCapability(environment: environment),
+       acp = acp ?? CursorAcpCapability(environment: environment);
 
   final CliExecutableCapability executable;
   final CursorMcpCapability mcp;
@@ -66,7 +67,6 @@ final class CursorCliTool implements CliToolDefinition {
   final NativeCommandCapability nativeCommands;
   final PromptCapability prompt;
   final CursorAcpCapability acp;
-  final CliTransportCapability transport;
 
   @override
   AgentIdentityRef get id => const AgentId('cursor');
@@ -94,6 +94,5 @@ final class CursorCliTool implements CliToolDefinition {
     mcp,
     plugin,
     acp,
-    transport,
   ];
 }

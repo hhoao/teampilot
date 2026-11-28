@@ -59,7 +59,7 @@ class RemoteMemberBusSetup implements RemoteMemberBusSetupPort {
       storageFs: storageFs,
       arch: arch,
     );
-    tab.memberRemoteBusMounts[memberId] = mount;
+    tab.attachBusMount(memberId, mount);
     return _resolver.bindMember(mount: mount, memberId: memberId, cli: cli);
   }
 
@@ -80,7 +80,7 @@ class RemoteMemberBusSetup implements RemoteMemberBusSetupPort {
       arch: arch,
       token: token,
     );
-    tab.memberRemoteBusMounts[memberId] = mount;
+    tab.attachBusMount(memberId, mount);
     return mount.bindHttpMember(memberId);
   }
 }

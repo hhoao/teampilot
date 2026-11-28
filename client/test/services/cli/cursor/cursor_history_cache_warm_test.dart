@@ -112,7 +112,7 @@ void main() {
         bucket: '',
         persistedNativeId: chatId,
       );
-      const cap = CursorAiHistoryCapability();
+      final cap = CursorAiHistoryCapability();
       final path = await cap.resolveParentTranscriptPath(ctx);
       expect(path, isNotNull);
       expect(path, contains('agent-transcripts'));

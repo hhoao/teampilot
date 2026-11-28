@@ -78,7 +78,7 @@ final class TabMemberPtyDelivery {
   Future<void> syncMemberInputSurface(String sessionId, String memberId) async {
     final shell = _tabStore
         .getOpenTabBySessionId(sessionId)
-        ?.memberShells[memberId];
+        ?.shells[memberId];
     if (shell == null) return;
     await shell.probe.syncDisplayGrid();
   }
@@ -86,7 +86,7 @@ final class TabMemberPtyDelivery {
   bool isMemberComposerSurfaceReady(String sessionId, String memberId) {
     final shell = _tabStore
         .getOpenTabBySessionId(sessionId)
-        ?.memberShells[memberId];
+        ?.shells[memberId];
     if (shell == null || !shell.activityTracker.isBootFrameReady) {
       return false;
     }
@@ -107,7 +107,7 @@ final class TabMemberPtyDelivery {
   void maybeNudgeMemberBootGate(String sessionId, String memberId) {
     final shell = _tabStore
         .getOpenTabBySessionId(sessionId)
-        ?.memberShells[memberId];
+        ?.shells[memberId];
     if (shell == null) return;
     final readiness = _behaviorFor(sessionId, memberId)?.inputReadiness;
     if (readiness == null || !readiness.waitsForSurface) return;
@@ -132,7 +132,7 @@ final class TabMemberPtyDelivery {
     _directEpochBySeat.update(key, (value) => value + 1, ifAbsent: () => 1);
     final packageRuntime = _tabStore
         .getOpenTabBySessionId(sessionId)
-        ?.memberTuiRuntimes[memberId];
+        ?.tuiRuntimes[memberId];
     if (packageRuntime != null) {
       unawaited(packageRuntime.cancelActivePrompt());
       return;
@@ -157,7 +157,7 @@ final class TabMemberPtyDelivery {
   }) async {
     final shell = _tabStore
         .getOpenTabBySessionId(sessionId)
-        ?.memberShells[memberId];
+        ?.shells[memberId];
     if (shell == null) {
       appLogger.w(
         '[session-runtime] pty-inject skipped no-shell '
@@ -181,7 +181,7 @@ final class TabMemberPtyDelivery {
     if (usesFullScreen) {
       final packageRuntime = _tabStore
           .getOpenTabBySessionId(sessionId)
-          ?.memberTuiRuntimes[memberId];
+          ?.tuiRuntimes[memberId];
       if (packageRuntime != null) {
         final issued = await _issuePackagePrompt(
           sessionId: sessionId,
@@ -255,7 +255,7 @@ final class TabMemberPtyDelivery {
   ) async {
     final shell = _tabStore
         .getOpenTabBySessionId(sessionId)
-        ?.memberShells[memberId];
+        ?.shells[memberId];
     if (shell == null) {
       appLogger.w(
         '[session-runtime] retry-delivery skipped no-shell '
@@ -325,7 +325,7 @@ final class TabMemberPtyDelivery {
     }
     final packageRuntime = _tabStore
         .getOpenTabBySessionId(sessionId)
-        ?.memberTuiRuntimes[memberId];
+        ?.tuiRuntimes[memberId];
     if (packageRuntime != null) {
       final issued = await _issuePackagePrompt(
         sessionId: sessionId,
@@ -365,7 +365,7 @@ final class TabMemberPtyDelivery {
     _onUserActivity?.call(sessionId);
     final packageRuntime = _tabStore
         .getOpenTabBySessionId(sessionId)
-        ?.memberTuiRuntimes[memberId];
+        ?.tuiRuntimes[memberId];
     if (packageRuntime != null) {
       final issued = await _issuePackagePrompt(
         sessionId: sessionId,
@@ -756,7 +756,7 @@ final class TabPromptDeliveryCommands implements PromptDeliveryCommands {
   }) async {
     final shell = _tabStore
         .getOpenTabBySessionId(delivery.seat.sessionId)
-        ?.memberShells[delivery.seat.memberId];
+        ?.shells[delivery.seat.memberId];
     if (shell == null) return PromptSubmissionResult.failed;
     final behavior = AgentCatalog.instance
         .executionCapability<TerminalBehaviorCapability>(delivery.cli);

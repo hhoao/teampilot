@@ -1,4 +1,4 @@
-import '../agent_hooks.dart';
+import '../agent_ports.dart';
 import '../models/credential_lease.dart';
 import 'agent_oauth_authority.dart';
 
@@ -15,12 +15,14 @@ final class CredentialLeaseEndpoint {
   CredentialLeaseEndpoint({
     required this.authority,
     required this.sessionProviderId,
+    this.logger = const NoopAgentLogger(),
     DateTime Function()? now,
   }) : _now = now ?? (() => DateTime.now().toUtc());
 
   static const path = '/credentials/lease';
 
   final AgentOAuthCredentialAuthority authority;
+  final AgentLogger logger;
 
   /// Maps a session id to the provider id it is allowed to request. Returns
   /// null when the session is unknown.
@@ -36,7 +38,7 @@ final class CredentialLeaseEndpoint {
     if (sessionId.trim().isEmpty ||
         (busToken ?? '').trim().isEmpty ||
         providerId.trim().isEmpty) {
-      AgentLog.current.warning(
+      logger.warning(
         'CredentialLeaseEndpoint: 401 unauthorized (missing session/token/'
         'provider) for provider=$providerId',
       );
@@ -44,7 +46,7 @@ final class CredentialLeaseEndpoint {
     }
     final allowed = sessionProviderId(sessionId);
     if (allowed == null || allowed != providerId) {
-      AgentLog.current.warning(
+      logger.warning(
         'CredentialLeaseEndpoint: 401 provider mismatch for '
         'provider=$providerId',
       );
@@ -63,7 +65,7 @@ final class CredentialLeaseEndpoint {
         'epoch': lease.epoch,
       });
     } on CredentialUnavailableException catch (error) {
-      AgentLog.current.warning(
+      logger.warning(
         'CredentialLeaseEndpoint: 409 unavailable for provider=$providerId '
         'health=${error.health.name}',
       );
@@ -72,7 +74,7 @@ final class CredentialLeaseEndpoint {
       // IdP outage / timeout: the RT is intact, so tell the shim (and the
       // cubit recovery path) to retry rather than sign in. Never log the
       // cause (it may quote token material).
-      AgentLog.current.warning(
+      logger.warning(
         'CredentialLeaseEndpoint: 503 temporarily unavailable for '
         'provider=$providerId',
       );

@@ -34,9 +34,6 @@ final class ClaudeAgentDefinition implements AgentDefinition {
     ClaudeSessionUsageCapability(),
     ClaudeChatInteraction(),
     const ClaudeNativeCommands(),
-    const CliTransportCapability(
-      supported: {CliTransport.pty, CliTransport.acp},
-    ),
     ClaudeRosterActivityCapability(fs: context.ports.fileSystem!),
     const ClaudeTerminalBehavior(),
     claudeHookSupport,

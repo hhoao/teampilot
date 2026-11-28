@@ -15,10 +15,13 @@ final class GrokCredentialAdapter implements SessionCredentialCapability {
     required this.authority,
     required this.sessionProviderId,
     this.onSessionMaterialized,
+    this.logger = const NoopAgentLogger(),
     DateTime Function()? now,
     bool? isWindows,
   }) : _now = now ?? (() => DateTime.now().toUtc()),
        _isWindows = isWindows ?? Platform.isWindows;
+
+  final AgentLogger logger;
 
   final AgentOAuthCredentialAuthority authority;
 
@@ -75,7 +78,7 @@ final class GrokCredentialAdapter implements SessionCredentialCapability {
         ctx.workPlaneOs == RemoteOs.windows ||
         (!ctx.crossMachine && _isWindows);
     if (workPlaneIsWindows) {
-      AgentLog.current.warning(
+      logger.warning(
         'grok external auth provider unsupported on windows work plane',
       );
       throw const CredentialUnavailableException(CredentialHealth.missing);
@@ -85,7 +88,7 @@ final class GrokCredentialAdapter implements SessionCredentialCapability {
     // below, so a custom providerId is legitimate).
     final allowed = sessionProviderId(ctx.sessionId);
     if (allowed != null && allowed != providerId) {
-      AgentLog.current.debug(
+      logger.debug(
         'grok external auth provider: seat provider $providerId differs from '
         'resolved session provider $allowed',
       );

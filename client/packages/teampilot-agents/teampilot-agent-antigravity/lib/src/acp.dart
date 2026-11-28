@@ -37,7 +37,6 @@ final class AntigravityAcpCapability
     implements
         AcpCapability,
         PackageAcpExecutionCapability,
-        AcpNoPtyFallbackCapability,
         AcpUsageLogCapability {
   const AntigravityAcpCapability({this.model, this.adapterPath});
 

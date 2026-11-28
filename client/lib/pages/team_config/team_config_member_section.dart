@@ -96,6 +96,7 @@ class TeamMemberConfigFormState extends State<TeamMemberConfigForm> {
   List<String> _userAgentIds = const [];
   LaunchProfileCubit? _profileCubit;
   bool _controllersSynced = false;
+  bool _userAgentsRequested = false;
 
   LaunchProfileCubit get _cubit {
     final cached = _profileCubit;
@@ -132,6 +133,10 @@ class TeamMemberConfigFormState extends State<TeamMemberConfigForm> {
         _memberSnapshot(_profileCubit!, widget.memberId),
       );
     }
+    if (!_userAgentsRequested) {
+      _userAgentsRequested = true;
+      _loadUserAgents();
+    }
   }
 
   @override
@@ -140,7 +145,6 @@ class TeamMemberConfigFormState extends State<TeamMemberConfigForm> {
     _initControllersForMember(null);
     _initFocusNodes();
     _initDebouncer();
-    _loadUserAgents();
   }
 
   void _initControllersForMember(TeamMemberConfig? member) {
@@ -178,6 +182,7 @@ class TeamMemberConfigFormState extends State<TeamMemberConfigForm> {
   Future<void> _loadUserAgents() async {
     final ids = await FlashskyaiAgentCatalogService(
       storage: homeStorageOf(context),
+      environment: AgentCatalogScope.of(context).hostEnvironment,
     ).listUserAgentIds();
     if (!mounted) return;
     setState(() => _userAgentIds = ids);

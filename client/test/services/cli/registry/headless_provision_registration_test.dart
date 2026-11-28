@@ -33,7 +33,7 @@ void main() {
       );
       expect(cap, isNotNull);
       final result = await cap!.provision(
-        const HeadlessProvisionContext(
+        const HeadlessLaunchContext(
           provider: null,
           providerId: 'cursor-official',
           model: '',

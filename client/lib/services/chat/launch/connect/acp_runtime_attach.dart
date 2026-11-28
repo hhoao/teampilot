@@ -36,7 +36,6 @@ import '../../rewind/rewind_work_gate.dart';
 import '../../rewind/seat_rewind_policy.dart';
 import '../../rewind/seat_rewind_store.dart';
 import '../../../../cubits/session/acp/acp_chat_runtime_cubit.dart';
-import '../../../../cubits/session/acp/acp_launch_wiring.dart';
 import '../../../../cubits/session/acp/acp_transport_wiring.dart';
 import '../../../../utils/logging/logger.dart';
 import '../session/member_acp_stamp.dart';
@@ -66,20 +65,6 @@ typedef AcpMemberLifecycleGate =
       Map<String, Map<String, Object?>>? extraMcpServers,
     });
 
-/// Adapter-path resolver for one ACP launch plan.
-///
-/// Remote launches use the per-target absolute override (or `null` → the plain
-/// adapter name via PATH). Local launches use the boot-discovered map.
-String? Function(AgentIdentityRef tool) acpAdapterPathResolverFor({
-  required bool remote,
-  required String? remoteAdapterPath,
-  String Function(AgentIdentityRef tool)? localResolver,
-}) {
-  if (remote) return (_) => remoteAdapterPath;
-  final resolve = localResolver;
-  return resolve == null ? (_) => null : (tool) => resolve(tool);
-}
-
 /// Personal and mixed-seat ACP attach. [SessionLaunchService] delegates here
 /// so the service does not grow the spawn path.
 class AcpRuntimeAttach {
@@ -108,8 +93,8 @@ class AcpRuntimeAttach {
   final RuntimeTarget Function(AppSession session, {String? memberId})
   launchWorkTarget;
 
-  /// App-owned package runtime. Null keeps tests and legacy callers on the
-  /// existing [AcpSessionRuntime] path unless [runtimeFactory] is supplied.
+  /// App-owned package runtime. Null is only valid when [runtimeFactory]
+  /// injects a test runtime; production always passes an owner.
   final PackageAcpRuntimeOwner? packageRuntimeOwner;
   final AcpRuntimeFactory? runtimeFactory;
   final AcpContributionEnvBuilder? preparePersonalContribution;
@@ -245,7 +230,6 @@ class AcpRuntimeAttach {
       probeProxy: proxyHooks?.probe,
       openForward: proxyHooks?.openForward,
       remoteAdapterPath: remoteAdapterPath,
-      processWorkingDirectory: workingDirectory,
       launchProvider: session.provider,
       launchModel: session.model,
       onTurnCheckpoint: _turnCheckpointCallback(
@@ -363,10 +347,10 @@ class AcpRuntimeAttach {
       );
     }
     final key = memberId ?? session.sessionId;
-    final existing = tab.memberSshSessions[key];
+    final existing = tab.sshSessions[key];
     if (existing != null) return existing;
     final opened = await SshMemberSession.open(factory, profile);
-    tab.memberSshSessions[key] = opened;
+    tab.attachSshSession(key, opened);
     return opened;
   }
 
@@ -448,7 +432,7 @@ class AcpRuntimeAttach {
     }
     final tab = _host.tabStore.getOpenTabBySessionId(session.sessionId);
     if (tab == null) return false;
-    final existing = tab.memberAcpRuntimes[member.id];
+    final existing = tab.acpRuntimes[member.id];
     if (existing != null) {
       _host.updateTabRunning(tab.sessionId);
       return true;
@@ -581,7 +565,6 @@ class AcpRuntimeAttach {
       probeProxy: proxyHooks?.probe,
       openForward: proxyHooks?.openForward,
       remoteAdapterPath: remoteAdapterPath,
-      processWorkingDirectory: staged.workingDirectory,
       launchProvider: member.provider,
       launchModel: member.model,
       onTurnCheckpoint: _turnCheckpointCallback(
@@ -591,7 +574,7 @@ class AcpRuntimeAttach {
         launchTarget: launchTarget,
       ),
     );
-    tab.memberAcpRuntimes[member.id] = cubit;
+    tab.attachAcp(member.id, cubit);
     _listenForMemberIdle(tab, member.id, cubit);
     _host.updateTabRunning(tab.sessionId);
     // Same moment as PTY `onProcessStarted`: unblock send()'s materialize
@@ -674,7 +657,6 @@ class AcpRuntimeAttach {
     required bool personal,
     required String? memberId,
     required RuntimeTarget launchTarget,
-    required String processWorkingDirectory,
     String launchProvider = '',
     String launchModel = '',
     AcpSshLaunch? sshLaunch,
@@ -690,9 +672,20 @@ class AcpRuntimeAttach {
     final injectedRuntime = runtimeFactory?.call(logger: logger, tool: cli);
     if (injectedRuntime != null) {
       runtime = injectedRuntime;
-    } else if (packageRuntimeOwner != null &&
-        _host.cliRegistry.capability<AcpCapability>(cli)
-            is api.PackageAcpExecutionCapability) {
+    } else {
+      final owner = packageRuntimeOwner;
+      if (owner == null) {
+        throw StateError(
+          'ACP launch for ${cli.value} requires a package runtime owner',
+        );
+      }
+      if (_host.cliRegistry.capability<AcpCapability>(cli)
+          is! api.PackageAcpExecutionCapability) {
+        throw StateError(
+          'ACP launch for ${cli.value} requires a '
+          'PackageAcpExecutionCapability',
+        );
+      }
       final remoteTransport = remote
           ? AcpTransportByteTransport(
               acpStarterForTarget(
@@ -704,7 +697,7 @@ class AcpRuntimeAttach {
             )
           : null;
       runtime = PackageAcpSessionRuntime(
-        runtimeOwner: packageRuntimeOwner!,
+        runtimeOwner: owner,
         logger: logger,
         sessionId: session.sessionId,
         memberId: personal ? session.sessionId : memberId!,
@@ -716,35 +709,6 @@ class AcpRuntimeAttach {
         discoveredAdapterPath: remote
             ? ((_) => remoteAdapterPath?.trim() ?? '')
             : _host.discoveredAcpAdapterPath,
-      );
-    } else {
-      runtime = AcpSessionRuntime(
-        spawner: productionAcpSpawner(
-          registry: _host.cliRegistry,
-          tool: cli,
-          workingDirectory: processWorkingDirectory,
-          logger: logger,
-          transportStarter: acpStarterForTarget(
-            launchTarget: launchTarget,
-            sshLaunch: sshLaunch,
-            probeProxy: probeProxy,
-            openForward: openForward,
-            onKeepAliveUnavailable: (reason) {
-              appLogger.i(
-                '[acp-proxy] keep-alive unavailable: $reason cli=${cli.value}',
-              );
-            },
-          ),
-        ),
-        logger: logger,
-        launchPlanFor: acpLaunchPlanResolver(
-          _host.cliRegistry,
-          discoveredAdapterPath: acpAdapterPathResolverFor(
-            remote: remote,
-            remoteAdapterPath: remoteAdapterPath,
-            localResolver: _host.discoveredAcpAdapterPath,
-          ),
-        ),
       );
     }
     return AcpChatRuntimeCubit(
@@ -1116,7 +1080,7 @@ class AcpRuntimeAttach {
     required RuntimeTarget launchTarget,
     required String key,
   }) async {
-    final existing = tab.memberSshSessions[key];
+    final existing = tab.sshSessions[key];
     if (existing != null) return existing;
     final factory = _host.shellFactory.sshClientFactory;
     final profile = _host.shellFactory.profileFor(launchTarget);
@@ -1126,7 +1090,7 @@ class AcpRuntimeAttach {
       );
     }
     final opened = await SshMemberSession.open(factory, profile);
-    tab.memberSshSessions[key] = opened;
+    tab.attachSshSession(key, opened);
     return opened;
   }
 

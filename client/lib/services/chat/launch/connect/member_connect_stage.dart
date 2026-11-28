@@ -324,7 +324,7 @@ class MemberConnectStage {
       return;
     }
     tab.persistedSession = activeSession;
-    final shell = tab.memberShells[memberId];
+    final shell = tab.shells[memberId];
     final memberConnectPending = tab.membersPendingConnect.contains(memberId);
     if (shell != null &&
         (shell.isRunning || shell.isConnecting) &&
@@ -517,7 +517,7 @@ class MemberConnectStage {
       return;
     }
 
-    final liveShell = memberId.isEmpty ? null : tab.memberShells[memberId];
+    final liveShell = memberId.isEmpty ? null : tab.shells[memberId];
     if (liveShell != null && (liveShell.isRunning || liveShell.isConnecting)) {
       // History compose uses ExistingSessionConnect. Re-opening a live seat
       // recovers in-flight doorbell to submittedUnknown and relaunches the PTY.
@@ -602,10 +602,10 @@ class MemberConnectStage {
       final tab = restartTab ?? _activeTab();
       if (tab != null) {
         tab.membersPendingConnect.clear();
-        for (final shell in tab.memberShells.values) {
+        for (final shell in tab.shells.values) {
           shell.disconnect();
         }
-        for (final memberId in tab.memberSshSessions.keys.toList()) {
+        for (final memberId in tab.sshSessions.keys.toList()) {
           unawaited(tab.closeMemberRemotePlane(memberId));
         }
         _host.updateTabRunning(tab.sessionId);
@@ -670,7 +670,7 @@ bool shouldSerializeConnect({
         memberId.isNotEmpty &&
         tab != null &&
         (tab.membersPendingConnect.contains(memberId) ||
-            tab.memberShells[memberId]?.isConnecting == true);
+            tab.shells[memberId]?.isConnecting == true);
     return isSessionConnecting(session.sessionId) || memberOwnedElsewhere;
   }
   return isMaterializingInFlight;

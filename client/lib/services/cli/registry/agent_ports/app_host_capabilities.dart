@@ -32,6 +32,7 @@ final class AppHostCapabilitySource implements kernel.AgentCapabilitySource {
 /// hook/prompt support that the registry catalog still exposes to the app.
 Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
   required HomeStorage? storage,
+  required AgentHostEnvironment environment,
   CliBootstrap? bootstrap,
 }) {
   final catalog = storage == null
@@ -51,6 +52,7 @@ Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
 
   final codebuddyProviderHost = CodebuddyProviderHost(
     storage: storage,
+    environment: environment,
     modelsService: codebuddyModelsService,
     catalog: catalog,
     starter: defaultTransportStarter,
@@ -71,6 +73,7 @@ Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
   );
   final antigravityProviderHost = AntigravityProviderHost(
     storage: storage,
+    environment: environment,
     labels: (context) {
       final l10n = context.l10n;
       return AntigravityLoginLabels(
@@ -100,6 +103,7 @@ Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
   QoderProviderHost qoderHost(QoderFlavor flavor) => QoderProviderHost(
     flavor: flavor,
     storage: storage,
+    hostEnvironment: environment,
     formLabels: (context) {
       final l10n = context.l10n;
       return QoderFormLabels(
@@ -154,6 +158,7 @@ Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
   return {
     const AgentId('claude'): [
       ClaudeProviderHost(
+        environment: environment,
         modelsService: bootstrap
             ?.entry<ClaudeBootstrapEntry>(const AgentId('claude'))
             ?.modelsService,
@@ -183,6 +188,7 @@ Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
     ],
     const AgentId('codex'): [
       CodexProviderHost(
+        environment: environment,
         modelsService: bootstrap
             ?.entry<CodexBootstrapEntry>(const AgentId('codex'))
             ?.modelsService,
@@ -213,6 +219,7 @@ Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
     ],
     const AgentId('opencode'): [
       OpencodeProviderHost(
+        environment: environment,
         modelsService: bootstrap
             ?.entry<OpencodeBootstrapEntry>(const AgentId('opencode'))
             ?.modelsService,
@@ -272,6 +279,7 @@ Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
     ],
     const AgentId('cursor'): [
       CursorProviderHost(
+        environment: environment,
         modelsService: bootstrap
             ?.entry<CursorBootstrapEntry>(const AgentId('cursor'))
             ?.agentModelsService,
@@ -280,7 +288,10 @@ Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
             ?.credentialsService,
         storage: storage,
       ),
-      CursorSessionLifecycleCapability(storage: storage),
+      CursorSessionLifecycleCapability(
+        storage: storage,
+        environment: environment,
+      ),
       const DefaultMemberConfigInspection(),
       const DefaultAcpSettingsCapability(),
       cursorHookSupport,
@@ -297,7 +308,7 @@ Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
       ]),
     ],
     const AgentId('flashskyai'): [
-      const FlashskyaiProviderHost(),
+      FlashskyaiProviderHost(environment: environment),
       const DefaultMemberConfigInspection(),
       const FlashskyaiMcpCapability(),
       flashskyaiHookSupport,
@@ -312,6 +323,7 @@ Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
     const AgentId('grok'): [
       GrokProviderHost(
         storage: storage,
+        hostEnvironment: environment,
         fallbackCredentialSource: bootstrap
             ?.entry<GrokBootstrapEntry>(const AgentId('grok'))
             ?.credentialSource,

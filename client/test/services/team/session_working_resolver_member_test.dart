@@ -30,8 +30,8 @@ void main() {
               createdAt: 0,
             )
             ..teamBus = TeamBus(launcher: FakeMemberLauncher())
-            ..memberShells['worker'] = _ConnectedShell()
-            ..memberShells['idle-peer'] = _ConnectedShell();
+            ..attachShell('worker', _ConnectedShell())
+            ..attachShell('idle-peer', _ConnectedShell());
 
       const team = TeamProfile(
         id: 'team-1',

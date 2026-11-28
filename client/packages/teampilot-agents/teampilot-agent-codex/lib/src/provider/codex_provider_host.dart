@@ -20,8 +20,11 @@ final class CodexProviderHost extends CodexProviderCapability
     this.cliModelsService,
     this.storage,
     this.catalog,
+    this.environment = const AgentHostEnvironment.standard(),
   }) : _modelsService = modelsService,
        _credentials = credentials;
+
+  final AgentHostEnvironment environment;
 
   final AgentApiModelCatalog? _modelsService;
   final CodexProviderCredentialsService? _credentials;
@@ -38,7 +41,7 @@ final class CodexProviderHost extends CodexProviderCapability
   @override
   Future<ProviderCatalogSnapshot> loadFromLiveSources(
     ProviderCatalogLoadContext context,
-  ) => CodexLiveImport.loadSnapshot(context);
+  ) => CodexLiveImport.loadSnapshot(context, environment: environment);
 
   @override
   List<ModelCatalogSource> get catalogSources => [
@@ -152,5 +155,6 @@ final class CodexProviderHost extends CodexProviderCapability
   ) => CodexSessionHomeMaterializer(
     storage: storage,
     catalog: catalog,
+    hostEnvironment: environment,
   ).materializeSessionHome(ctx);
 }

@@ -21,6 +21,7 @@ import 'package:teampilot/services/chat/launch/session/session_launch_workspace_
 import 'package:teampilot/services/chat/launch/connect/session_connect_job.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/chat/launch/session/launch_acp_policy.dart';
 
 void main() {
   group('SessionDefaultMaterializer', () {
@@ -143,7 +144,7 @@ void main() {
     });
 
     test(
-      'mixed local Gemini materialize persists binding.acp and keeps session.acp false',
+      'mixed local Gemini materialize persists binding.isAcp and keeps session.isAcp false',
       () async {
         final tmp = await Directory.systemTemp.createTemp(
           'fs_materialize_member_acp_',
@@ -190,9 +191,9 @@ void main() {
           workspace.workspaceId,
         );
         expect(loaded, hasLength(1));
-        expect(loaded.single.acp, isFalse);
+        expect(loaded.single.isAcp, isFalse);
         expect(loaded.single.members.single.cli, const AgentId('gemini'));
-        expect(loaded.single.members.single.acp, isTrue);
+        expect(loaded.single.members.single.isAcp, isTrue);
       },
     );
   });
@@ -310,12 +311,9 @@ class _MaterializeRepo extends Fake implements SessionRepository {
     List<SessionMemberBinding>? members,
     Map<String, String>? memberTargets,
     Workspace? knownWorkspace,
+    MemberAcpSeed memberAcpSeed = alwaysAcpMemberSeed,
     bool acp = false,
     TeamMode teamMode = TeamMode.native,
-    bool seedClaudeMemberAcp = true,
-    bool seedCodexMemberAcp = false,
-    bool seedCursorMemberAcp = true,
-    bool seedOpencodeMemberAcp = true,
     LaunchSecurityPolicy acpPermission = LaunchSecurityPolicy.fullAccess,
   }) async {
     createCalls++;

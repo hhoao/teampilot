@@ -32,7 +32,7 @@ void main() {
     store.registerSession(tab);
 
     final shell = await ConnectedRecordingShell.connect();
-    tab.memberShells['s1'] = shell.session;
+    tab.attachShell('s1', shell.session);
 
     final coordination = TabMemberCoordinationFactory(
       tabStore: store,
@@ -84,7 +84,7 @@ void main() {
       store.registerSession(tab);
 
       final shell = await ConnectedRecordingShell.connect();
-      tab.memberShells['s1'] = shell.session;
+      tab.attachShell('s1', shell.session);
 
       final coordination = TabMemberCoordinationFactory(
         tabStore: store,
@@ -144,7 +144,7 @@ void main() {
     store.registerSession(tab);
 
     final shell = await ConnectedRecordingShell.connect();
-    tab.memberShells['s1'] = shell.session;
+    tab.attachShell('s1', shell.session);
 
     final coordination = TabMemberCoordinationFactory(
       tabStore: store,

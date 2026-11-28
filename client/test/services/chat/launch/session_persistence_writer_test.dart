@@ -58,7 +58,7 @@ void main() {
     ],
   );
 
-  LaunchPlan makePlan({String? nativeId, String? tool}) => LaunchPlan(
+  SeatLaunchConfig makePlan({String? nativeId, String? tool}) => SeatLaunchConfig(
     env: const {},
     resume: false,
     taskId: 'task',

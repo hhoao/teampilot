@@ -18,9 +18,11 @@ final class AppAgentExecutionHostServices
         QoderCnExecutionHostServices {
   AppAgentExecutionHostServices({
     required HomeStorage storage,
+    required AgentHostEnvironment hostEnvironment,
     CliBootstrap? bootstrap,
     Map<AgentId, List<AgentCapability>> hostCapabilities = const {},
   }) : _storage = storage,
+       _hostEnvironment = hostEnvironment,
        _bootstrap = bootstrap,
        _hostCapabilities = hostCapabilities,
        _providerCatalog = AppProviderRepository(
@@ -30,9 +32,13 @@ final class AppAgentExecutionHostServices
        );
 
   final HomeStorage _storage;
+  final AgentHostEnvironment _hostEnvironment;
   final CliBootstrap? _bootstrap;
   final Map<AgentId, List<AgentCapability>> _hostCapabilities;
   final AppProviderCatalog _providerCatalog;
+
+  @override
+  AgentHostEnvironment get hostEnvironment => _hostEnvironment;
 
   @override
   AgentHomeStorage get storage => _storage;
@@ -43,6 +49,7 @@ final class AppAgentExecutionHostServices
   @override
   bool supports(Type port) =>
       port == AgentExecutionEnvironmentServices ||
+      port == AgentHostEnvironmentServices ||
       port == AgentCapabilitySource ||
       port == ClaudeExecutionHostServices ||
       port == CodexExecutionHostServices ||

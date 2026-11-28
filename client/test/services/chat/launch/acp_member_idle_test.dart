@@ -15,7 +15,8 @@ import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/catalog/chat_data_snapshot.dart';
 import 'package:teampilot/services/chat/launch/connect/chat_session_shell_factory.dart';
 import 'package:teampilot/services/chat/launch/connect/session_connect_job.dart';
-import 'package:teampilot/services/chat/launch/session/shell_launch_spec.dart';
+import 'package:teampilot/services/chat/launch/session/seat_launch_config.dart';
+import '../../../support/seat_launch_fixture.dart';
 import 'package:teampilot/services/chat/launch/session/tab_member_materializer.dart';
 import 'package:teampilot/services/chat/launch/session_launch_service.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
@@ -29,6 +30,8 @@ import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import '../../../support/stub_tab_member_materializer.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 void main() {
   test(
@@ -47,7 +50,7 @@ void main() {
         (team: team, member: member, cli: const AgentId('claude')),
       );
 
-      final cubit = harness.tab.memberAcpRuntimes['lead'];
+      final cubit = harness.tab.acpRuntimes['lead'];
       expect(handled, isTrue);
       expect(cubit, isNotNull);
       expect(cubit!.state.phase, AcpChatPhase.ready);
@@ -91,7 +94,7 @@ void main() {
         (team: team, member: member, cli: const AgentId('claude')),
       );
 
-      final cubit = harness.tab.memberAcpRuntimes['lead']!;
+      final cubit = harness.tab.acpRuntimes['lead']!;
       harness.runtime.add(const AcpStop(kind: AcpStopKind.endTurn));
       await pumpEventQueue();
       expect(cubit.state.phase, AcpChatPhase.idle);
@@ -131,7 +134,7 @@ void main() {
       (team: team, member: member, cli: const AgentId('claude')),
     );
 
-    final cubit = harness.tab.memberAcpRuntimes['lead']!;
+    final cubit = harness.tab.acpRuntimes['lead']!;
     expect(cubit.state.phase, AcpChatPhase.ready);
     harness.runtime.completeExit(1);
     await pumpEventQueue();
@@ -151,7 +154,7 @@ void main() {
         sessionId: 's1',
         workspaceId: 'w1',
         cli: AgentId('claude'),
-        acp: true,
+        protocol: AgentProtocol.acp,
         createdAt: 1,
       );
       final workspace = Workspace(workspaceId: 'w1', createdAt: 1);
@@ -200,8 +203,8 @@ class _Harness {
             agentStatus,
           }) async {
             return (
-              shellLaunch: ShellLaunchSpec(
-                plan: LaunchPlan(
+              launch: testSeatLaunch(
+                plan: SeatLaunchConfig(
                   env: const {'ACP_TEAM_STAGING': 'mixed-lead'},
                   resume: false,
                   taskId: member.id,
@@ -265,7 +268,7 @@ AppSession _mixedSession() => AppSession(
       rosterMemberId: 'lead',
       taskId: 'task-lead',
       cli: AgentId('claude'),
-      acp: true,
+      protocol: AgentProtocol.acp,
     ),
   ],
   memberTargets: const {'lead': 'local'},

@@ -9,7 +9,7 @@ void main() {
   late Directory tmp;
   late LocalFilesystem fs;
   late String toolRoot;
-  const capability = ClaudeAiHistoryCapability();
+  final capability = ClaudeAiHistoryCapability();
 
   setUp(() async {
     tmp = await Directory.systemTemp.createTemp('claude_persisted_id_');

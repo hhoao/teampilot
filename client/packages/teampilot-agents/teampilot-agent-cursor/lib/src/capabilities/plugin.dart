@@ -5,7 +5,11 @@ import '../mcp.dart';
 
 /// Cursor plugin materialization + Claude-flavor registry registration.
 final class CursorPluginCapability implements PluginCapability {
-  const CursorPluginCapability();
+  const CursorPluginCapability({
+    this.environment = const AgentHostEnvironment.standard(),
+  });
+
+  final AgentHostEnvironment environment;
 
   @override
   PluginRuntimeOwnership get runtimeOwnership =>
@@ -51,6 +55,7 @@ final class CursorPluginCapability implements PluginCapability {
     await ClaudeFlavorRegistryWriter(
       fs: ctx.fs,
       teampilotRoot: ctx.teampilotRoot,
+      logger: environment.logger,
     ).write(
       configDir: ctx.configDir,
       memberPluginsDir: localDir,

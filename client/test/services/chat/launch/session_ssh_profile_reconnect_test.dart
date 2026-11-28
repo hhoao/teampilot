@@ -142,7 +142,7 @@ void main() {
       ));
 
       expect(selected, same(shell));
-      expect(tab.memberShells, isEmpty);
+      expect(tab.shells, isEmpty);
     },
   );
 
@@ -169,7 +169,7 @@ void main() {
         cliTeamName: '',
       )..persistedSession = session;
       final shell = FakeTerminalSession(fs: InMemoryFilesystem());
-      tab.memberShells[session.sessionId] = shell;
+      tab.attachShell(session.sessionId, shell);
       addTearDown(shell.dispose);
       final host = _ReconnectHost(
         lifecycle: _SshProfileLifecycle(
@@ -226,11 +226,11 @@ void main() {
       ],
       createdAt: 1,
     );
-    final memberShells = <String, TerminalSession>{};
+    final shells = <String, TerminalSession>{};
     for (final member in members) {
       final shell = FakeTerminalSession(fs: InMemoryFilesystem());
       shell.connect(workingDirectory: '/work');
-      memberShells[member.id] = shell;
+      shells[member.id] = shell;
       addTearDown(shell.dispose);
     }
     final host = _ReconnectHost(
@@ -260,7 +260,7 @@ void main() {
             session: session,
           ),
         ],
-        memberShells: {session.sessionId: memberShells},
+        shells: {session.sessionId: shells},
       ),
     );
 
@@ -303,11 +303,11 @@ void main() {
       members: const [],
       createdAt: 1,
     );
-    final memberShells = <String, TerminalSession>{};
+    final shells = <String, TerminalSession>{};
     for (final id in ['team-lead', 'builder-0', 'builder-1']) {
       final shell = FakeTerminalSession(fs: InMemoryFilesystem());
       shell.connect(workingDirectory: '/work');
-      memberShells[id] = shell;
+      shells[id] = shell;
       addTearDown(shell.dispose);
     }
     final host = _ReconnectHost(
@@ -337,7 +337,7 @@ void main() {
             session: session,
           ),
         ],
-        memberShells: {session.sessionId: memberShells},
+        shells: {session.sessionId: shells},
       ),
     );
 
@@ -421,24 +421,24 @@ class _FakeReconnectSeats implements SshReconnectSeatPort {
   _FakeReconnectSeats({
     required this.openSessions,
     Map<String, TerminalSession>? resumeShells,
-    Map<String, Map<String, TerminalSession>>? memberShells,
+    Map<String, Map<String, TerminalSession>>? shells,
   }) : _resumeShells = resumeShells ?? const {},
-       _memberShells = memberShells ?? const {};
+       _shells = shells ?? const {};
 
   @override
   final Iterable<SshReconnectOpenSession> openSessions;
   final Map<String, TerminalSession> _resumeShells;
-  final Map<String, Map<String, TerminalSession>> _memberShells;
+  final Map<String, Map<String, TerminalSession>> _shells;
 
   @override
   TerminalSession? memberShell(String sessionId, String memberId) =>
-      _memberShells[sessionId]?[memberId];
+      _shells[sessionId]?[memberId];
 
   @override
   TerminalSession? personalResumeShell(String sessionId, AppSession session) {
     final resume = _resumeShells[sessionId];
     if (resume != null && !resume.isDisposed) return resume;
-    final byId = _memberShells[sessionId]?[session.sessionId];
+    final byId = _shells[sessionId]?[session.sessionId];
     if (byId != null && !byId.isDisposed) return byId;
     return null;
   }

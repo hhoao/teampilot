@@ -24,6 +24,7 @@ import 'staging/session_runtime_plan_builder.dart';
 import 'staging/manifest/manifest_executor.dart';
 import 'workspace/workspace_provision_coordinator.dart';
 import 'workspace/workspace_provisioner.dart';
+import 'connect/acp_launch_environment.dart';
 import 'connect/member_connect_stage.dart';
 import 'connect/session_connect_executor.dart';
 import 'connect/launch_flow_host_adapter.dart';
@@ -168,6 +169,7 @@ SessionLaunchService buildSessionLaunchService({
   required SessionLaunchHost host,
   required HomeStorage storage,
   ProductionAgentRuntimeOwner? packageRuntimeOwner,
+  AcpRuntimeFactory? acpRuntimeFactory,
   TermuxWorkOpsBlockResolver? termuxWorkOpsBlockFor,
   void Function(
     String workspaceId,
@@ -187,6 +189,7 @@ SessionLaunchService buildSessionLaunchService({
     host,
     storage: storage,
     packageRuntimeOwner: packageRuntimeOwner,
+    acpRuntimeFactory: acpRuntimeFactory,
     onSessionTabOpened: onSessionTabOpened,
     generations: generations,
     rewindGate: rewindGate,

@@ -1,3 +1,4 @@
+import '../chat/launch/session/launch_acp_policy.dart';
 import 'dart:async';
 
 import 'package:teampilot_common/agent_id.dart';
@@ -495,10 +496,7 @@ class WorkspaceCatalog {
     SessionContinueOverrides? continueOverrides,
     List<SessionMemberBinding>? members,
     Map<String, String>? memberTargets,
-    bool seedClaudeMemberAcp = true,
-    bool seedCodexMemberAcp = true,
-    bool seedCursorMemberAcp = true,
-    bool seedOpencodeMemberAcp = true,
+    MemberAcpSeed memberAcpSeed = alwaysAcpMemberSeed,
   }) async {
     final ws = workspaceById(workspaceId);
     final result = await repo.createSession(
@@ -518,10 +516,7 @@ class WorkspaceCatalog {
       members: members,
       memberTargets: memberTargets,
       knownWorkspace: ws,
-      seedClaudeMemberAcp: seedClaudeMemberAcp,
-      seedCodexMemberAcp: seedCodexMemberAcp,
-      seedCursorMemberAcp: seedCursorMemberAcp,
-      seedOpencodeMemberAcp: seedOpencodeMemberAcp,
+      memberAcpSeed: memberAcpSeed,
     );
     _sessions = [..._sessions, result.session];
     patchWorkspace(

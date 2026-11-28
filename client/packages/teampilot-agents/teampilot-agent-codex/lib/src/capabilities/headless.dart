@@ -17,9 +17,15 @@ import 'workspace_base_info.dart';
 final class CodexHeadlessCapability
     with AgentHeadlessProvisionSupport
     implements HeadlessCapability {
-  const CodexHeadlessCapability({this.storage, this.providerCatalog});
+  const CodexHeadlessCapability({
+    this.storage,
+    this.providerCatalog,
+    this.environment = const AgentHostEnvironment.standard(),
+  });
 
   @override
+  final AgentHostEnvironment environment;
+
   @override
   final AgentHomeStorage? storage;
 
@@ -44,11 +50,11 @@ final class CodexHeadlessCapability
   };
 
   @override
-  List<HeadlessConfigFile> configFiles(HeadlessRunContext ctx) => const [];
+  List<HeadlessConfigFile> configFiles(HeadlessLaunchContext ctx) => const [];
 
   @override
   Iterable<CliLaunchArgContribution> buildHeadlessLaunchArgs(
-    CliHeadlessLaunchContext ctx,
+    HeadlessLaunchContext ctx,
   ) sync* {
     final interactive = interactiveContextForHeadless(
       ctx,
@@ -107,7 +113,7 @@ final class CodexHeadlessCapability
 
   @override
   Future<HeadlessProvisionResult> provision(
-    HeadlessProvisionContext ctx,
+    HeadlessLaunchContext ctx,
   ) async {
     final fs = this.fs;
     await fs.ensureDir(ctx.configDir);

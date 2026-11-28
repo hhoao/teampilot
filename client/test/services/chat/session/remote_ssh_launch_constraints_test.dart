@@ -5,7 +5,7 @@ import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/launch/session/remote_ssh_launch_constraints.dart';
-import 'package:teampilot/services/chat/launch/session/shell_launch_spec.dart';
+import '../../../support/seat_launch_fixture.dart';
 import 'package:teampilot/services/ssh/ssh_member_session.dart';
 import 'package:tp_sshd/tp_sshd.dart';
 
@@ -149,7 +149,7 @@ void main() {
 
       await expectLater(
         applyRemoteSshLaunchConstraints(
-          spec: ShellLaunchSpec.teamMember(
+          launch: testSeatLaunchForTeam(
             team: const TeamProfile(id: 'team', name: 'Team'),
             member: member,
           ),
@@ -187,7 +187,7 @@ void main() {
 
       await expectLater(
         applyRemoteSshLaunchConstraints(
-          spec: ShellLaunchSpec.teamMember(
+          launch: testSeatLaunchForTeam(
             team: const TeamProfile(id: 'team', name: 'Team'),
             member: member,
           ),
@@ -272,7 +272,7 @@ void main() {
 
         await expectLater(
           applyRemoteSshLaunchConstraints(
-            spec: ShellLaunchSpec.teamMember(
+            launch: testSeatLaunchForTeam(
               team: const TeamProfile(id: 'team', name: 'Team'),
               member: member,
             ),
@@ -306,7 +306,7 @@ void main() {
 
       await expectLater(
         applyRemoteSshLaunchConstraints(
-          spec: ShellLaunchSpec.teamMember(
+          launch: testSeatLaunchForTeam(
             team: const TeamProfile(id: 'team', name: 'Team'),
             member: member,
           ),
@@ -339,7 +339,7 @@ void main() {
 
       await expectLater(
         applyRemoteSshLaunchConstraints(
-          spec: ShellLaunchSpec.teamMember(
+          launch: testSeatLaunchForTeam(
             team: const TeamProfile(id: 'team', name: 'Team'),
             member: member,
           ),
@@ -368,7 +368,7 @@ void main() {
 
         await expectLater(
           applyRemoteSshLaunchConstraints(
-            spec: ShellLaunchSpec.teamMember(
+            launch: testSeatLaunchForTeam(
               team: const TeamProfile(id: 'team', name: 'Team'),
               member: member,
             ),
@@ -398,7 +398,7 @@ void main() {
 
         await expectLater(
           applyRemoteSshLaunchConstraints(
-            spec: ShellLaunchSpec.teamMember(
+            launch: testSeatLaunchForTeam(
               team: const TeamProfile(id: 'team', name: 'Team'),
               member: member,
             ),
@@ -433,7 +433,7 @@ void main() {
 
         await expectLater(
           applyRemoteSshLaunchConstraints(
-            spec: ShellLaunchSpec.teamMember(
+            launch: testSeatLaunchForTeam(
               team: const TeamProfile(id: 'team', name: 'Team'),
               member: member,
             ),
@@ -597,7 +597,7 @@ void main() {
         addTearDown(embedded.close);
 
         final spec = await applyRemoteSshLaunchConstraints(
-          spec: ShellLaunchSpec.teamMember(
+          launch: testSeatLaunchForTeam(
             team: const TeamProfile(id: 'team', name: 'Team'),
             member: member,
           ),
@@ -607,7 +607,7 @@ void main() {
         );
 
         expect(
-          spec.plan.env[claudeCodeSandboxEnvKey],
+          spec.config.env[claudeCodeSandboxEnvKey],
           claudeCodeSandboxEnvValue,
         );
         expect(commands, everyElement(TpExecCodec.encodeHostInfoQuery()));

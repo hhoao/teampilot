@@ -12,7 +12,7 @@ import '../../../../models/session_member_binding.dart';
 import '../../../../repositories/session_repository.dart';
 import '../../../../utils/logging/logger.dart';
 import 'session_preset_follow_sync.dart';
-import 'shell_launch_spec.dart';
+import 'seat_launch_config.dart';
 
 /// Session-row persistence performed during a seat connect.
 ///
@@ -93,7 +93,7 @@ class SessionPersistenceWriter {
   Future<void> persistNativeSessionId({
     required AppSession session,
     required SessionMemberBinding? binding,
-    required LaunchPlan plan,
+    required SeatLaunchConfig plan,
     SessionRepository? repo,
   }) async {
     final id = plan.nativeSessionIdToPersist?.trim() ?? '';

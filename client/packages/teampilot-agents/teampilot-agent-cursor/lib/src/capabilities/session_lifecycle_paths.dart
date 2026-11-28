@@ -17,6 +17,7 @@ final class CursorSessionLifecyclePaths {
     required String teamId,
     required String workingDirectory,
     CursorHomeLayout? homeLayout,
+    this.environment = const AgentHostEnvironment.standard(),
   }) : _fs = fs,
        _layout = layout,
        _workspaceId = workspaceId.trim(),
@@ -36,6 +37,7 @@ final class CursorSessionLifecyclePaths {
   final String _teamId;
   final String _workingDirectory;
   final CursorHomeLayout _homeLayout;
+  final AgentHostEnvironment environment;
 
   p.Context get _ctx => _fs.pathContext;
 
@@ -64,6 +66,7 @@ final class CursorSessionLifecyclePaths {
       CursorWindowsHomeJunction.resolveAgentHome(
         fs: _fs,
         canonicalHome: memberHomeRoot(memberId),
+        environment: environment,
       );
 
   String memberCursorDir(String memberHome) =>
@@ -126,7 +129,7 @@ final class CursorSessionLifecyclePaths {
   Future<void> ensureMemberHomeLayout({required String memberId}) async {
     final canonicalHome = memberHomeRoot(memberId);
     final memberHome =
-        await AgentHostHooks.sessionMemberHome?.call(
+        await environment.sessionMemberHome?.call(
           fs: _fs,
           toolId: 'cursor',
           layout: _layout,

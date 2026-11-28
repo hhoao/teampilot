@@ -41,9 +41,6 @@ final class GeminiCliTool implements CliToolDefinition {
     this.workspaceBaseInfo = const GeminiWorkspaceBaseInfo(),
     this.launchSecurity = const AcpAskFullAccessCliLaunchSecurityCapability(),
     this.acp = const GeminiAcpCapability(),
-    this.transport = const CliTransportCapability(
-      supported: {CliTransport.acp},
-    ),
   });
 
   final TeamBehaviorCapability teamBehavior;
@@ -65,7 +62,6 @@ final class GeminiCliTool implements CliToolDefinition {
   final WorkspaceBaseInfoCapability workspaceBaseInfo;
   final CliLaunchSecurityCapability launchSecurity;
   final AcpCapability acp;
-  final CliTransportCapability transport;
 
   @override
   AgentIdentityRef get id => const AgentId('gemini');
@@ -94,6 +90,5 @@ final class GeminiCliTool implements CliToolDefinition {
     workspaceBaseInfo,
     launchSecurity,
     acp,
-    transport,
   ];
 }

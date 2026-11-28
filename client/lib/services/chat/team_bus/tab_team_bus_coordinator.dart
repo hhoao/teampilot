@@ -208,7 +208,7 @@ class TabTeamBusCoordinator implements TeamBusUserInputPort {
     final bus = tab.teamBus;
     if (team.teamMode != TeamMode.mixed || bus == null) return null;
     final memberId = member.id;
-    final shell = tab.memberShells[memberId];
+    final shell = tab.shells[memberId];
     return BusUserInputRouting(
       shouldIntercept: () => bus.isWaitingForMessage(memberId),
       onUserLine: (line) => bus.deliverUserCommand(memberId, line),

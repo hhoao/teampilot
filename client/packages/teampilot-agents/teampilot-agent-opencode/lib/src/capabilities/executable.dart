@@ -15,7 +15,11 @@ final class OpencodeExecutableCapability
         CliLocalExecutableLocator,
         CliPreferredLaunchExecutable,
         CliRemoteOverrideGuard {
-  const OpencodeExecutableCapability();
+  const OpencodeExecutableCapability({
+    this.environment = const AgentHostEnvironment.standard(),
+  });
+
+  final AgentHostEnvironment environment;
 
   static const installUrl = 'https://opencode.ai/v2/install';
   static const executableName = 'opencode';
@@ -52,7 +56,7 @@ final class OpencodeExecutableCapability
     final resolved = path?.trim() ?? '';
     if (resolved.isEmpty) return null;
     if (await _remoteIsPreV2(run, resolved)) {
-      AgentLog.current.warning(
+      environment.logger.warning(
         '[opencode] remote $resolved is older than '
         'v$opencodeMinimumRemoteMajorVersion; TeamPilot writes v2 opencode.json '
         'so it is reported as not ready',

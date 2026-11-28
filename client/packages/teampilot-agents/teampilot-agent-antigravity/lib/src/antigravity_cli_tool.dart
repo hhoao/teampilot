@@ -42,9 +42,6 @@ final class AntigravityCliTool implements CliToolDefinition {
     this.acp = const AntigravityAcpCapability(),
     this.aiHistory = const AntigravityAiHistoryCapability(),
     this.sessionUsage = const AntigravitySessionUsageCapability(),
-    this.transport = const CliTransportCapability(
-      supported: {CliTransport.acp},
-    ),
   });
 
   final CliSessionCapability session;
@@ -66,7 +63,6 @@ final class AntigravityCliTool implements CliToolDefinition {
   final AcpCapability acp;
   final AiHistoryCapability aiHistory;
   final AntigravitySessionUsageCapability sessionUsage;
-  final CliTransportCapability transport;
 
   @override
   AgentIdentityRef get id => const AgentId('antigravity');
@@ -95,6 +91,5 @@ final class AntigravityCliTool implements CliToolDefinition {
     acp,
     aiHistory,
     sessionUsage,
-    transport,
   ];
 }

@@ -142,8 +142,7 @@ void main() {
 
       const sessionId = 'sess-ok';
       seedWaitingTab(cubit, sessionId: sessionId);
-      cubit.tabStore.getOpenTabBySessionId(sessionId)!.memberShells[sessionId] =
-          _FakeShell(connected: true);
+      cubit.tabStore.getOpenTabBySessionId(sessionId)!.attachShell(sessionId, _FakeShell(connected: true));
 
       final result = await cubit.answerAskUserQuestion(
         sessionId: sessionId,
@@ -206,8 +205,7 @@ void main() {
 
       const sessionId = 'sess-cancel';
       seedWaitingTab(cubit, sessionId: sessionId);
-      cubit.tabStore.getOpenTabBySessionId(sessionId)!.memberShells[sessionId] =
-          _FakeShell(connected: true);
+      cubit.tabStore.getOpenTabBySessionId(sessionId)!.attachShell(sessionId, _FakeShell(connected: true));
 
       final result = await cubit.cancelAskUserQuestion(
         sessionId: sessionId,

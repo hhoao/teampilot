@@ -39,10 +39,15 @@ Iterable<AgentIdentityRef> get marketplaceConsumerTools =>
 /// shared git clone. Symlinks fall back to a copy when the backend lacks
 /// symlink support.
 class MarketplaceSharedStore {
-  MarketplaceSharedStore({required this.fs, required this.teampilotRoot});
+  MarketplaceSharedStore({
+    required this.fs,
+    required this.teampilotRoot,
+    this.environment = const AgentHostEnvironment.standard(),
+  });
 
   final AgentWritableFileSystem fs;
   final String teampilotRoot;
+  final AgentHostEnvironment environment;
 
   static final LockPool _locks = LockPool();
 
@@ -207,7 +212,7 @@ class MarketplaceSharedStore {
     required String shared,
   }) async {
     final destStat = await agentLstat(fs, dest);
-    if (AgentHostHooks.isSymlinkStat(destStat)) {
+    if (environment.isSymlinkStat(destStat)) {
       final target = await fs.readSymlinkTarget(dest);
       if (target != null &&
           _ctx.normalize(_ctx.absolute(target)) ==
@@ -409,7 +414,7 @@ class MarketplaceSharedStore {
         );
         if ((await fs.stat(stamp)).exists) continue;
         final stat = await agentLstat(fs, dest);
-        if (AgentHostHooks.isSymlinkStat(stat) || !stat.isDirectory) continue;
+        if (environment.isSymlinkStat(stat) || !stat.isDirectory) continue;
         candidates.add(
           _MarketplaceCandidate(
             dest: dest,
@@ -442,7 +447,7 @@ class MarketplaceSharedStore {
 
   Future<void> _sweepOne({required String dest, required String shared}) async {
     final stat = await agentLstat(fs, dest);
-    if (AgentHostHooks.isSymlinkStat(stat)) {
+    if (environment.isSymlinkStat(stat)) {
       final target = await fs.readSymlinkTarget(dest);
       if (target != null && _samePath(target, shared)) return;
     } else if (stat.exists) {

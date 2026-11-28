@@ -408,7 +408,7 @@ void main() {
         );
 
         expect(
-          harness.cubit!.activeTab!.memberShells.keys,
+          harness.cubit!.activeTab!.shells.keys,
           containsAll([worker0, 'developer-1']),
           reason: harness.diagnosticsBundle(),
         );

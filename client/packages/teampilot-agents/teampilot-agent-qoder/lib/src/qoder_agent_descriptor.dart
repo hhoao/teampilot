@@ -1,5 +1,7 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart'
     show AgentExecutionEnvironmentServices;
+import 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show AgentHostEnvironment, AgentHostEnvironmentServices;
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 
 import 'capabilities/headless.dart';
@@ -93,6 +95,11 @@ final class QoderAgentDescriptor implements AgentDescriptor {
         ? context.services.require<AgentExecutionEnvironmentServices>()
         : null;
     const flavor = QoderFlavor.global;
+    final environment = context.services.supports(AgentHostEnvironmentServices)
+        ? context.services
+              .require<AgentHostEnvironmentServices>()
+              .hostEnvironment
+        : const AgentHostEnvironment.standard();
     final tool = QoderCliTool(flavor: flavor);
     final packageCapabilities = <AgentCapability>[
       ...tool.capabilities,
@@ -100,6 +107,7 @@ final class QoderAgentDescriptor implements AgentDescriptor {
         storage: host?.storage,
         providerCatalog: host?.providerCatalog,
         flavor: flavor,
+        environment: environment,
       ),
     ];
     final packageTypes = packageCapabilities

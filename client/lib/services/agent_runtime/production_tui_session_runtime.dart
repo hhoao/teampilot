@@ -15,6 +15,9 @@ import 'tui_host_adapter.dart';
 import 'tui_launch_plan.dart';
 
 abstract interface class PackageTuiExecutionRuntime {
+  /// Runtime-issued binding for the live seat, once started.
+  SeatBinding? get binding;
+
   Future<PromptReceipt> startPrompt(String text, {String? deliveryId});
   Future<void> cancelActivePrompt();
   void acknowledgePrompt({
@@ -73,6 +76,9 @@ final class ProductionTuiSessionRuntime implements PackageTuiExecutionRuntime {
   bool _closed = false;
 
   SeatRef get seatRef => SeatRef(sessionId: sessionId, memberId: memberId);
+
+  /// The runtime-issued binding for the live seat, once [start] opened one.
+  SeatBinding? get binding => _seat?.snapshot.binding;
 
   void prepare() {
     if (_closed || _channelInitialized) {

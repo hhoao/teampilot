@@ -36,9 +36,9 @@ import '../launch/staging/session_runtime_plan_builder.dart';
 import '../../expert_hub/builtin_member_templates.dart';
 import '../../skill/skill_pack_install_store.dart';
 import 'session_continue_overrides_apply.dart';
-import '../launch/session/shell_launch_spec.dart';
+import '../launch/session/seat_launch_config.dart';
 
-export '../launch/session/shell_launch_spec.dart';
+export '../launch/session/seat_launch_config.dart';
 
 typedef StorageRootsResolver = Future<RuntimeContext> Function();
 typedef SessionResourceProviderResolver =
@@ -222,7 +222,7 @@ class SessionLifecycleService {
     return null;
   }
 
-  Future<LaunchPlan> prepareLaunch({
+  Future<SeatLaunchConfig> prepareLaunch({
     required AppSession session,
     required TeamProfile team,
     TeamMemberConfig? member,
@@ -244,7 +244,7 @@ class SessionLifecycleService {
     )).plan;
   }
 
-  Future<ShellLaunchSpec> prepareShellLaunch({
+  Future<PreparedSeatLaunch> prepareShellLaunch({
     required AppSession session,
     required TeamProfile team,
     TeamMemberConfig? member,
@@ -265,8 +265,8 @@ class SessionLifecycleService {
       agentStatus: agentStatus,
     );
 
-    return ShellLaunchSpec(
-      plan: prepared.plan,
+    return (
+      config: prepared.plan,
       launchContext: _buildShellLaunchContextFromPlan(
         session: session,
         plan: prepared.plan,
@@ -284,8 +284,8 @@ class SessionLifecycleService {
     );
   }
 
-  /// Prepare PTY [LaunchPlan] from an already-built [SessionRuntimePlan].
-  Future<LaunchPlan> prepareLaunchFromRuntimePlan({
+  /// Prepare PTY [SeatLaunchConfig] from an already-built [SessionRuntimePlan].
+  Future<SeatLaunchConfig> prepareLaunchFromRuntimePlan({
     required AppSession session,
     required Workspace workspace,
     required SessionRuntimePlan plan,
@@ -309,8 +309,8 @@ class SessionLifecycleService {
     )).plan;
   }
 
-  /// Prepare [ShellLaunchSpec] from an already-built [SessionRuntimePlan].
-  Future<ShellLaunchSpec> prepareShellLaunchFromRuntimePlan({
+  /// Prepare [PreparedSeatLaunch] from an already-built [SessionRuntimePlan].
+  Future<PreparedSeatLaunch> prepareShellLaunchFromRuntimePlan({
     required AppSession session,
     required Workspace workspace,
     required SessionRuntimePlan plan,
@@ -332,8 +332,8 @@ class SessionLifecycleService {
       busIdle: busIdle,
       agentStatus: agentStatus,
     );
-    return ShellLaunchSpec(
-      plan: prepared.plan,
+    return (
+      config: prepared.plan,
       launchContext: _buildShellLaunchContextFromPlan(
         session: session,
         plan: prepared.plan,
@@ -345,9 +345,9 @@ class SessionLifecycleService {
     );
   }
 
-  /// Builds [ShellLaunchSpec] after session config was applied on the work
+  /// Builds [PreparedSeatLaunch] after session config was applied on the work
   /// machine (Phase B). Consumes [SessionRuntimePlan] for member + bundle.
-  Future<ShellLaunchSpec> prepareShellLaunchFromEnvironmentPlan({
+  Future<PreparedSeatLaunch> prepareShellLaunchFromEnvironmentPlan({
     required AppSession session,
     required Workspace workspace,
     required SessionRuntimePlan plan,
@@ -371,8 +371,8 @@ class SessionLifecycleService {
       busIdle: busIdle,
       agentStatus: agentStatus,
     );
-    return ShellLaunchSpec(
-      plan: prepared.plan,
+    return (
+      config: prepared.plan,
       launchContext: _buildShellLaunchContextFromPlan(
         session: session,
         plan: prepared.plan,
@@ -384,9 +384,9 @@ class SessionLifecycleService {
     );
   }
 
-  /// Builds [ShellLaunchSpec] for team sessions after config was applied on the
+  /// Builds [PreparedSeatLaunch] for team sessions after config was applied on the
   /// work machine (Phase B). Only resolves resume ids and assembles launch context.
-  Future<ShellLaunchSpec> prepareTeamShellLaunchFromEnvironment({
+  Future<PreparedSeatLaunch> prepareTeamShellLaunchFromEnvironment({
     required AppSession session,
     required TeamProfile team,
     required TeamMemberConfig member,
@@ -425,8 +425,8 @@ class SessionLifecycleService {
       member: prepared.resolvedMember,
     );
 
-    return ShellLaunchSpec(
-      plan: prepared.plan,
+    return (
+      config: prepared.plan,
       launchContext: _buildShellLaunchContextFromPlan(
         session: session,
         plan: prepared.plan,
@@ -537,7 +537,7 @@ class SessionLifecycleService {
 
   Future<
     ({
-      LaunchPlan plan,
+      SeatLaunchConfig plan,
       CliPreset? activePreset,
       TeamMemberConfig resolvedMember,
     })
@@ -691,7 +691,7 @@ class SessionLifecycleService {
       teamId: isSimple ? null : teamId,
     );
 
-    final launchPlan = LaunchPlan(
+    final launchPlan = SeatLaunchConfig(
       env: launchEnv,
       resume: resume.resumeSessionId != null,
       taskId: taskId,
@@ -719,7 +719,7 @@ class SessionLifecycleService {
 
   Future<
     ({
-      LaunchPlan plan,
+      SeatLaunchConfig plan,
       CliPreset? activePreset,
       TeamMemberConfig resolvedMember,
     })
@@ -843,7 +843,7 @@ class SessionLifecycleService {
       teamId: isSimple ? null : teamId,
     );
 
-    final launchPlan = LaunchPlan(
+    final launchPlan = SeatLaunchConfig(
       env: launchEnv,
       resume: resume.resumeSessionId != null,
       taskId: taskId,
@@ -961,7 +961,7 @@ class SessionLifecycleService {
 
   CliLaunchContext _buildShellLaunchContextFromPlan({
     required AppSession session,
-    required LaunchPlan plan,
+    required SeatLaunchConfig plan,
     required SessionRuntimePlan runtimePlan,
     required Workspace workspace,
     TeamProfile? team,
@@ -1064,7 +1064,7 @@ class SessionLifecycleService {
     );
   }
 
-  Future<({LaunchPlan plan, TeamMemberConfig resolvedMember})>
+  Future<({SeatLaunchConfig plan, TeamMemberConfig resolvedMember})>
   _prepareTeamLaunchPlanFromEnvironment({
     required AppSession session,
     required TeamProfile team,
@@ -1135,7 +1135,7 @@ class SessionLifecycleService {
       teamId: teamId,
     );
 
-    final plan = LaunchPlan(
+    final plan = SeatLaunchConfig(
       env: environment,
       resume: resume.resumeSessionId != null,
       taskId: taskId,
@@ -1159,7 +1159,7 @@ class SessionLifecycleService {
 
   Future<
     ({
-      LaunchPlan plan,
+      SeatLaunchConfig plan,
       SessionRuntimePlan runtimePlan,
       CliPreset? activePreset,
       TeamMemberConfig resolvedMember,
@@ -1396,7 +1396,7 @@ class SessionLifecycleService {
 
   String _resolveSessionTeam(
     AppSession session,
-    LaunchPlan plan,
+    SeatLaunchConfig plan,
     bool isPersonal,
   ) {
     if (isPersonal) return plan.cliTeamName;

@@ -23,7 +23,10 @@ final class GrokProviderHost extends GrokProviderCapability
     this.catalog,
     this.labels,
     this.starter,
+    this.hostEnvironment = const AgentHostEnvironment.standard(),
   });
+
+  final AgentHostEnvironment hostEnvironment;
 
   final AgentHomeStorage? storage;
 
@@ -245,7 +248,7 @@ final class GrokProviderHost extends GrokProviderCapability
           // with a stable, non-leaking error instead of letting the raw
           // transient (which may quote internal text / token material) reach
           // the UI. The refresh token is intact, so a retry can succeed.
-          AgentLog.current.warning(
+          hostEnvironment.logger.warning(
             'GrokProviderHost: credential refresh temporarily '
             'unavailable for provider $providerId (${error.cause.runtimeType})',
           );

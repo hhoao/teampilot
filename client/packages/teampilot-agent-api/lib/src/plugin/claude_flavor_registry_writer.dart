@@ -2,7 +2,6 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_common/teampilot_common.dart' show pathContextForDataRoot;
 import 'dart:convert';
 
-import '../agent_hooks.dart';
 import '../agent_ports.dart';
 import '../capabilities/plugin_manifest_paths.dart';
 import '../models/plugin.dart';
@@ -14,10 +13,15 @@ import 'installed_plugin_catalog.dart';
 ///
 /// Used by Claude Code, FlashskyAI, and Cursor provisioners.
 class ClaudeFlavorRegistryWriter {
-  ClaudeFlavorRegistryWriter({required this.fs, required this.teampilotRoot});
+  ClaudeFlavorRegistryWriter({
+    required this.fs,
+    required this.teampilotRoot,
+    this.logger = const NoopAgentLogger(),
+  });
 
   final AgentWritableFileSystem fs;
   final String teampilotRoot;
+  final AgentLogger logger;
 
   static const installedPluginsFileName = 'installed_plugins.json';
   static const knownMarketplacesFileName = 'known_marketplaces.json';
@@ -544,7 +548,7 @@ class ClaudeFlavorRegistryWriter {
       teampilotCacheDir: teampilotCacheDir,
     )) {
       await CliPluginLayout.projectBundleToFlavor(fs, dest, paths);
-      AgentLog.current.debug(
+      logger.debug(
         '[CliPluginRegistry] materializeMarketplace: skipped copy ($marketplaceName)',
       );
       return dest;

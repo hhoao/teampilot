@@ -4,13 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
-List<String> argsFor(CliHeadlessLaunchContext ctx) =>
+List<String> argsFor(HeadlessLaunchContext ctx) =>
     const AntigravityHeadlessCapability()
         .buildHeadlessLaunchArgs(ctx)
         .expand((contribution) => contribution.args)
         .toList();
 
-CliHeadlessLaunchContext ctx({
+HeadlessLaunchContext ctx({
   String prompt = 'hi',
   String model = 'gemini-3.8-flash-medium',
   String effort = 'high',
@@ -18,7 +18,7 @@ CliHeadlessLaunchContext ctx({
   bool stream = false,
   bool expectJson = false,
   bool promptViaStdin = false,
-}) => CliHeadlessLaunchContext(
+}) => HeadlessLaunchContext(
   prompt: prompt,
   model: model,
   effort: effort,

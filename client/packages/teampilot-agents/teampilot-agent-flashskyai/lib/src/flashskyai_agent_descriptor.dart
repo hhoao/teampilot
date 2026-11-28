@@ -1,5 +1,7 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart'
     show AgentExecutionEnvironmentServices;
+import 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show AgentHostEnvironment, AgentHostEnvironmentServices;
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 
 import 'capabilities/headless.dart';
@@ -92,10 +94,16 @@ final class FlashskyaiAgentDescriptor implements AgentDescriptor {
     final host = context.services.supports(AgentExecutionEnvironmentServices)
         ? context.services.require<AgentExecutionEnvironmentServices>()
         : null;
-    final tool = FlashskyaiCliTool();
+    final environment = context.services.supports(AgentHostEnvironmentServices)
+        ? context.services
+              .require<AgentHostEnvironmentServices>()
+              .hostEnvironment
+        : const AgentHostEnvironment.standard();
+    final tool = FlashskyaiCliTool(environment: environment);
     final headless = FlashskyaiHeadlessCapability(
       storage: host?.storage,
       providerCatalog: host?.providerCatalog,
+      environment: environment,
     );
     final packageCapabilities = <AgentCapability>[
       ...tool.capabilities,

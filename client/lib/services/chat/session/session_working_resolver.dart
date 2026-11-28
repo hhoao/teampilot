@@ -39,7 +39,7 @@ final class SessionWorkingResolver {
     required List<CliPreset> globalPresets,
     Map<String, bool> claudeWorkingByMemberId = const {},
   }) {
-    if (tab.memberShells.isEmpty) return false;
+    if (tab.shells.isEmpty) return false;
 
     final session = tab.persistedSession;
     final members = team != null
@@ -47,7 +47,7 @@ final class SessionWorkingResolver {
                   ? sessionRosterMembers(session, team)
                   : runtimeRosterMembers(team))
               .where((m) => m.isValid)
-        : tab.memberShells.keys.map((id) => TeamMemberConfig(id: id, name: id));
+        : tab.shells.keys.map((id) => TeamMemberConfig(id: id, name: id));
 
     for (final member in members) {
       if (isMemberWorking(
@@ -76,7 +76,7 @@ final class SessionWorkingResolver {
       return presence[memberId]?.isWorking ?? false;
     }
 
-    final shell = tab.memberShells[memberId];
+    final shell = tab.shells[memberId];
     if (shell == null || !shell.isConnected) return false;
 
     final resolvedTeam = team ?? _fallbackTeam(tab);

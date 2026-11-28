@@ -22,6 +22,7 @@ import '../support/fake_terminal_session.dart';
 import '../support/fixed_resume_lifecycle_service.dart';
 import '../support/post_frame_test_harness.dart';
 import '../support/test_runtime_context.dart';
+import '../support/member_acp_seed.dart';
 
 String _testExecutable() => 'flashskyai';
 
@@ -71,7 +72,7 @@ void main() {
       workspace.workspaceId,
       sessionTeam: team.id,
       rosterMembers: team.members,
-      seedClaudeMemberAcp: false,
+      memberAcpSeed: memberAcpSeedOf({'claude': false}),
 
       memberClis: {for (final m in team.members) m.id: const AgentId('claude')},
     )).session;
@@ -272,7 +273,7 @@ void main() {
         workspace.workspaceId,
         sessionTeam: team.id,
         rosterMembers: team.members,
-        seedClaudeMemberAcp: false,
+        memberAcpSeed: memberAcpSeedOf({'claude': false}),
 
         memberClis: {
           for (final m in team.members) m.id: const AgentId('claude'),
@@ -340,7 +341,7 @@ void main() {
         workspace.workspaceId,
         sessionTeam: team.id,
         rosterMembers: team.members,
-        seedClaudeMemberAcp: false,
+        memberAcpSeed: memberAcpSeedOf({'claude': false}),
 
         memberClis: {
           for (final m in team.members) m.id: const AgentId('claude'),
@@ -472,7 +473,7 @@ void main() {
       workspace.workspaceId,
       sessionTeam: team.id,
       rosterMembers: team.members,
-      seedClaudeMemberAcp: false,
+      memberAcpSeed: memberAcpSeedOf({'claude': false}),
 
       memberClis: {for (final m in team.members) m.id: const AgentId('claude')},
     );
@@ -527,7 +528,7 @@ void main() {
       workspace.workspaceId,
       sessionTeam: team.id,
       rosterMembers: team.members,
-      seedClaudeMemberAcp: false,
+      memberAcpSeed: memberAcpSeedOf({'claude': false}),
 
       memberClis: {for (final m in team.members) m.id: const AgentId('claude')},
     )).session;
@@ -588,7 +589,7 @@ void main() {
         workspace.workspaceId,
         sessionTeam: team.id,
         rosterMembers: team.members,
-        seedClaudeMemberAcp: false,
+        memberAcpSeed: memberAcpSeedOf({'claude': false}),
 
         memberClis: {
           for (final m in team.members) m.id: const AgentId('claude'),
@@ -653,7 +654,7 @@ void main() {
         workspace.workspaceId,
         sessionTeam: team.id,
         rosterMembers: team.members,
-        seedClaudeMemberAcp: false,
+        memberAcpSeed: memberAcpSeedOf({'claude': false}),
 
         memberClis: {
           for (final m in team.members) m.id: const AgentId('claude'),
@@ -759,18 +760,18 @@ void main() {
       final tab = cubit.tabStore.activeTabs.single;
       expect(tab.selectedMemberId, 'team-lead');
       // Simulate a stale idle shell created under the live Cursor profile.
-      tab.memberShells['team-lead']?.disconnect();
+      tab.shells['team-lead']?.disconnect();
       final stale = FakeTerminalSession(
         fs: testHomeStorage.fs,
         executable: 'bin-cursor',
       );
-      tab.memberShells['team-lead'] = stale;
+      tab.attachShell('team-lead', stale);
 
       final ensured = cubit.ensureSession(liveTeam);
       expect(ensured, isNotNull);
       expect(ensured, isNot(same(stale)));
       expect(ensured!.executable, 'bin-claude');
-      expect(tab.memberShells['team-lead']?.executable, 'bin-claude');
+      expect(tab.shells['team-lead']?.executable, 'bin-claude');
     },
   );
 }

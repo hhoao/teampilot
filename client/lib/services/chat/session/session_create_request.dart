@@ -1,3 +1,4 @@
+import '../launch/session/launch_acp_policy.dart';
 import 'package:teampilot_common/agent_id.dart';
 import '../../../models/app_session.dart';
 import '../../../models/simple_launch_identity.dart';
@@ -25,10 +26,7 @@ class SessionCreateRequest {
     this.continueOverrides,
     this.preserveWorkbenchView = false,
     this.acp = false,
-    this.seedClaudeMemberAcp = true,
-    this.seedCodexMemberAcp = true,
-    this.seedCursorMemberAcp = true,
-    this.seedOpencodeMemberAcp = true,
+    this.memberAcpSeed = alwaysAcpMemberSeed,
     this.acpPermission = LaunchSecurityPolicy.fullAccess,
   });
 
@@ -68,17 +66,8 @@ class SessionCreateRequest {
   /// Personal ACP chat runtime preference; ignored for teams.
   final bool acp;
 
-  /// Mixed-seat Claude ACP seed (`claudePersonalAcpDefault`, default true).
-  final bool seedClaudeMemberAcp;
-
-  /// Mixed-seat Codex ACP seed (`codexPersonalAcpDefault`, default true).
-  final bool seedCodexMemberAcp;
-
-  /// Mixed-seat Cursor ACP seed (`cursorPersonalAcpDefault`, default true).
-  final bool seedCursorMemberAcp;
-
-  /// Mixed-seat OpenCode ACP seed (`opencodePersonalAcpDefault`, default true).
-  final bool seedOpencodeMemberAcp;
+  /// Per-CLI ACP preference used when stamping a mixed team's members.
+  final MemberAcpSeed memberAcpSeed;
 
   /// ACP compose permission seed for personal sessions and mixed ACP seats.
   final LaunchSecurityPolicy acpPermission;

@@ -17,7 +17,14 @@ import 'workspace_base_info.dart';
 final class FlashskyaiHeadlessCapability
     with AgentHeadlessProvisionSupport
     implements HeadlessCapability {
-  const FlashskyaiHeadlessCapability({this.storage, this.providerCatalog});
+  const FlashskyaiHeadlessCapability({
+    this.storage,
+    this.providerCatalog,
+    this.environment = const AgentHostEnvironment.standard(),
+  });
+
+  @override
+  final AgentHostEnvironment environment;
 
   @override
   final AgentHomeStorage? storage;
@@ -44,11 +51,11 @@ final class FlashskyaiHeadlessCapability
   };
 
   @override
-  List<HeadlessConfigFile> configFiles(HeadlessRunContext ctx) => const [];
+  List<HeadlessConfigFile> configFiles(HeadlessLaunchContext ctx) => const [];
 
   @override
   Iterable<CliLaunchArgContribution> buildHeadlessLaunchArgs(
-    CliHeadlessLaunchContext ctx,
+    HeadlessLaunchContext ctx,
   ) sync* {
     final interactive = interactiveContextForHeadless(
       ctx,
@@ -101,11 +108,11 @@ final class FlashskyaiHeadlessCapability
 
   @override
   Future<HeadlessProvisionResult> provision(
-    HeadlessProvisionContext ctx,
+    HeadlessLaunchContext ctx,
   ) async {
     await fs.ensureDir(ctx.configDir);
 
-    final infra = AgentProfileInfrastructureHost.of(_homeStorage);
+    final infra = environment.profileInfrastructureOf(_homeStorage);
     final directories = <String>[
       if (ctx.workingDirectory != null &&
           ctx.workingDirectory!.trim().isNotEmpty)

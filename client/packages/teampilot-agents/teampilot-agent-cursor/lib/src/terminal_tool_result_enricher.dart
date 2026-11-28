@@ -5,9 +5,13 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'terminal_file.dart';
 
 final class CursorTerminalToolResultEnricher implements ToolResultEnricher {
-  const CursorTerminalToolResultEnricher({required this.shellResolver});
+  const CursorTerminalToolResultEnricher({
+    required this.shellResolver,
+    this.environment = const AgentHostEnvironment.standard(),
+  });
 
   final AiShellToolTargetResolver shellResolver;
+  final AgentHostEnvironment environment;
 
   @override
   String? get workerId => null;
@@ -93,7 +97,7 @@ final class CursorTerminalToolResultEnricher implements ToolResultEnricher {
 
       return updated;
     } catch (e, st) {
-      AgentLog.current.warning(
+      environment.logger.warning(
         '[tool-result-enricher] Cursor terminals enrich failed path=$transcriptPath: $e',
         error: e,
         stackTrace: st,

@@ -107,7 +107,7 @@ void main() {
       cubit.setActiveWorkspace('B');
       final bTab = _tab('b-session');
       const shellId = 'b-shell';
-      bTab.memberShells[shellId] = _RunningShell();
+      bTab.attachShell(shellId, _RunningShell());
       cubit.tabStore.registerSession(bTab);
 
       cubit.setActiveWorkspace('A');

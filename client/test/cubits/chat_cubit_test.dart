@@ -15,7 +15,6 @@ import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/chat/team_bus/bus_user_line_capture.dart';
-import 'package:teampilot/services/chat/launch/session/shell_launch_spec.dart';
 import 'package:teampilot/services/chat/runtime/pty/terminal_activity_tracker.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
 import 'package:teampilot/services/chat/runtime/pty/terminal_launch_controller.dart';
@@ -27,6 +26,8 @@ import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 import '../support/post_frame_test_harness.dart';
 import '../support/in_memory_filesystem.dart';
+import '../support/member_acp_seed.dart';
+import 'package:teampilot/services/chat/launch/connect/launch_command_builder.dart';
 
 String _executable() => 'flashskyai';
 
@@ -81,10 +82,7 @@ class _FakeTerminalSession extends TerminalSession {
   @override
   void connect({
     required String workingDirectory,
-    List<String> additionalDirectories = const [],
-    String? fixedSessionId,
-    String? resumeSessionId,
-    ShellLaunchSpec? shellLaunch,
+    TuiLaunchCommand? launchCommand,
     Map<String, String>? extraEnvironment,
     void Function()? onProcessStarted,
     void Function(String message)? onProcessFailed,
@@ -96,11 +94,11 @@ class _FakeTerminalSession extends TerminalSession {
     TerminalObservationAttach? observation,
   }) {
     _connecting = true;
-    final member = shellLaunch?.launchContext.member;
-    if (member != null) {
-      connectedMembers.add(member.id);
+    final memberId = launchCommand?.memberId;
+    if (memberId != null) {
+      connectedMembers.add(memberId);
     }
-    connectedSessionTeams.add(shellLaunch?.launchContext.sessionTeam);
+    connectedSessionTeams.add(launchCommand?.sessionTeam);
     _connecting = false;
     _running = true;
     onProcessStarted?.call();
@@ -583,7 +581,7 @@ void main() {
           workspace.workspaceId,
           sessionTeam: team.id,
           rosterMembers: team.members,
-          seedClaudeMemberAcp: false,
+          memberAcpSeed: memberAcpSeedOf({'claude': false}),
 
           memberClis: {
             for (final m in team.members) m.id: const AgentId('claude'),
@@ -1183,7 +1181,7 @@ void main() {
         workspace.workspaceId,
         sessionTeam: team.id,
         rosterMembers: team.members,
-        seedClaudeMemberAcp: false,
+        memberAcpSeed: memberAcpSeedOf({'claude': false}),
 
         memberClis: {
           for (final m in team.members) m.id: const AgentId('claude'),
@@ -1267,7 +1265,7 @@ void main() {
           workspace.workspaceId,
           sessionTeam: team.id,
           rosterMembers: team.members,
-          seedClaudeMemberAcp: false,
+          memberAcpSeed: memberAcpSeedOf({'claude': false}),
 
           memberClis: {
             for (final m in team.members) m.id: const AgentId('claude'),
@@ -1356,7 +1354,7 @@ void main() {
           workspace.workspaceId,
           sessionTeam: team.id,
           rosterMembers: team.members,
-          seedClaudeMemberAcp: false,
+          memberAcpSeed: memberAcpSeedOf({'claude': false}),
 
           memberClis: {
             for (final m in team.members) m.id: const AgentId('claude'),

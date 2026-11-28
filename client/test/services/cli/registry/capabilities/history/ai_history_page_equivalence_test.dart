@@ -78,7 +78,7 @@ void main() {
       ).readAsBytes(),
     );
 
-    const capability = ClaudeAiHistoryCapability();
+    final capability = ClaudeAiHistoryCapability();
     final ctx = SessionHistoryContext(
       fs: fs,
       taskId: 'task-1',
@@ -166,7 +166,7 @@ void main() {
     final db = sqlite3.open(p.join(dataDir, 'opencode.db'));
     db.execute('CREATE TABLE unrelated (id TEXT)');
     db.close();
-    const capability = OpencodeAiHistoryCapability();
+    final capability = OpencodeAiHistoryCapability();
     final ctx = SessionHistoryContext(
       fs: fs,
       taskId: 'task-1',
@@ -182,7 +182,7 @@ void main() {
   test('OpenCode readOlder returns null for a mutated sourceToken', () async {
     final dataDir = p.join(base.path, 'oc-mutated-token');
     await _writeOpencodeDb(p.join(dataDir, 'opencode.db'), extraTurns: 2);
-    const capability = OpencodeAiHistoryCapability();
+    final capability = OpencodeAiHistoryCapability();
     final ctx = SessionHistoryContext(
       fs: fs,
       taskId: 'task-1',
@@ -212,7 +212,7 @@ void main() {
   test('OpenCode readOlder returns null for a mismatched lineHash', () async {
     final dataDir = p.join(base.path, 'oc-bad-hash');
     await _writeOpencodeDb(p.join(dataDir, 'opencode.db'), extraTurns: 2);
-    const capability = OpencodeAiHistoryCapability();
+    final capability = OpencodeAiHistoryCapability();
     final ctx = SessionHistoryContext(
       fs: fs,
       taskId: 'task-1',
@@ -466,7 +466,7 @@ Future<_Fixture> _opencodeStorageFamily(
   );
   return (
     label: label,
-    capability: const OpencodeAiHistoryCapability(),
+    capability: OpencodeAiHistoryCapability(),
     context: SessionHistoryContext(
       fs: fs,
       taskId: 'task-1',

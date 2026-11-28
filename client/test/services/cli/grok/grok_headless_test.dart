@@ -181,11 +181,11 @@ void main() {
     Future<void> seedAuthority() =>
         authority.importFromLogin('xai', utf8.encode(_authJson()));
 
-    HeadlessProvisionContext provisionCtx({
+    HeadlessLaunchContext provisionCtx({
       String providerId = 'xai',
       AppProviderConfig? provider,
       String model = '',
-    }) => HeadlessProvisionContext(
+    }) => HeadlessLaunchContext(
       provider: provider,
       providerId: providerId,
       model: model,
@@ -320,7 +320,7 @@ void main() {
       );
 
       final result = await cap.provision(
-        const HeadlessProvisionContext(
+        const HeadlessLaunchContext(
           provider: null,
           providerId: 'xai',
           model: '',
@@ -367,7 +367,7 @@ void main() {
       );
 
       final result = await cap.provision(
-        const HeadlessProvisionContext(
+        const HeadlessLaunchContext(
           provider: null,
           providerId: 'xai',
           model: '',

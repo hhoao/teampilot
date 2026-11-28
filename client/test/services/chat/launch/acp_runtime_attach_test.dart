@@ -32,7 +32,8 @@ import 'package:teampilot/services/chat/launch/connect/chat_session_shell_factor
 import 'package:teampilot/services/chat/launch/connect/connect_shell_result.dart';
 import 'package:teampilot/services/chat/launch/connect/member_connector.dart';
 import 'package:teampilot/services/chat/launch/connect/session_connect_job.dart';
-import 'package:teampilot/services/chat/launch/session/shell_launch_spec.dart';
+import 'package:teampilot/services/chat/launch/session/seat_launch_config.dart';
+import '../../../support/seat_launch_fixture.dart';
 import 'package:teampilot/services/chat/launch/session/tab_member_materializer.dart';
 import 'package:teampilot/services/chat/launch/session_launch_service.dart';
 import 'package:teampilot/services/chat/runtime/tab_session_runtime_coordinator.dart';
@@ -74,7 +75,7 @@ void main() {
     'attachMemberAcpRuntime returns false when the seat is not ACP',
     () async {
       final harness = _Harness();
-      final session = _mixedSession(acp: false);
+      final session = _mixedSession(protocol: AgentProtocol.tui);
       final team = _mixedTeam();
       final member = _lead();
 
@@ -85,7 +86,7 @@ void main() {
       );
 
       expect(handled, isFalse);
-      expect(harness.tab.memberAcpRuntimes, isEmpty);
+      expect(harness.tab.acpRuntimes, isEmpty);
       expect(harness.runtime.started, isFalse);
     },
   );
@@ -98,7 +99,7 @@ void main() {
           'teammate-bus': {'type': 'http'},
         },
       );
-      final session = _mixedSession(acp: true);
+      final session = _mixedSession(protocol: AgentProtocol.acp);
       final team = _mixedTeam();
       final member = _lead();
 
@@ -116,7 +117,7 @@ void main() {
           ),
         ),
       );
-      expect(harness.tab.memberAcpRuntimes, isEmpty);
+      expect(harness.tab.acpRuntimes, isEmpty);
       expect(harness.runtime.started, isFalse);
     },
   );
@@ -140,7 +141,7 @@ void main() {
             },
       );
       harness.runtime.onStart = () => events.add('start');
-      final session = _mixedSession(acp: true);
+      final session = _mixedSession(protocol: AgentProtocol.acp);
       final team = _mixedTeam();
       final member = _lead();
 
@@ -152,7 +153,7 @@ void main() {
 
       expect(handled, isTrue);
       expect(events, ['gate', 'start']);
-      expect(harness.tab.memberAcpRuntimes['lead'], isNotNull);
+      expect(harness.tab.acpRuntimes['lead'], isNotNull);
     },
   );
 
@@ -170,8 +171,8 @@ void main() {
       harness.tab.teamBus = bus;
 
       final attach = harness.service.attachMemberAcpRuntime(
-        _job(_mixedSession(acp: true), _mixedTeam(), _lead()),
-        _mixedSession(acp: true),
+        _job(_mixedSession(protocol: AgentProtocol.acp), _mixedTeam(), _lead()),
+        _mixedSession(protocol: AgentProtocol.acp),
         (team: _mixedTeam(), member: _lead(), cli: const AgentId('claude')),
       );
 
@@ -201,7 +202,7 @@ void main() {
               extraMcpServers,
             }) async => ConnectShellResult.failed,
       );
-      final session = _mixedSession(acp: true);
+      final session = _mixedSession(protocol: AgentProtocol.acp);
       final team = _mixedTeam();
       final member = _lead();
 
@@ -219,7 +220,7 @@ void main() {
           ),
         ),
       );
-      expect(harness.tab.memberAcpRuntimes, isEmpty);
+      expect(harness.tab.acpRuntimes, isEmpty);
       expect(harness.runtime.started, isFalse);
     },
   );
@@ -238,7 +239,7 @@ void main() {
               extraMcpServers,
             }) async => ConnectShellResult.deferred,
       );
-      final session = _mixedSession(acp: true);
+      final session = _mixedSession(protocol: AgentProtocol.acp);
       final team = _mixedTeam();
       final member = _lead();
 
@@ -256,7 +257,7 @@ void main() {
           ),
         ),
       );
-      expect(harness.tab.memberAcpRuntimes, isEmpty);
+      expect(harness.tab.acpRuntimes, isEmpty);
       expect(harness.runtime.started, isFalse);
     },
   );
@@ -336,8 +337,8 @@ void main() {
             required workspace,
             required launchTarget,
           }) async => (
-            shellLaunch: ShellLaunchSpec(
-              plan: LaunchPlan(
+            launch: testSeatLaunch(
+              plan: SeatLaunchConfig(
                 env: const {'PATH': '/remote/bin'},
                 resume: false,
                 taskId: 's1',
@@ -391,8 +392,8 @@ void main() {
               required workspace,
               required launchTarget,
             }) async => (
-              shellLaunch: ShellLaunchSpec(
-                plan: LaunchPlan(
+              launch: testSeatLaunch(
+                plan: SeatLaunchConfig(
                   env: const {
                     'PATH': '/remote/bin',
                     'CLAUDE_CONFIG_DIR': '/remote/cfg/s1',
@@ -450,8 +451,8 @@ void main() {
               required workspace,
               required launchTarget,
             }) async => (
-              shellLaunch: ShellLaunchSpec(
-                plan: LaunchPlan(
+              launch: testSeatLaunch(
+                plan: SeatLaunchConfig(
                   env: const {
                     'PATH': '/remote/bin',
                     'CLAUDE_CONFIG_DIR': '/remote/cfg/s1',
@@ -517,7 +518,7 @@ void main() {
     () async {
       final harness = _Harness();
       final session = _mixedSession(
-        acp: true,
+        protocol: AgentProtocol.acp,
         acpPermission: LaunchSecurityPolicy.ask,
       );
       final team = _mixedTeam();
@@ -547,8 +548,8 @@ void main() {
               required workspace,
               required launchTarget,
             }) async => (
-              shellLaunch: ShellLaunchSpec(
-                plan: LaunchPlan(
+              launch: testSeatLaunch(
+                plan: SeatLaunchConfig(
                   env: const {
                     'PATH': '/remote/bin',
                     'CLAUDE_CONFIG_DIR': '/remote/cfg/s1',
@@ -630,7 +631,7 @@ void main() {
             rosterMemberId: 'lead',
             taskId: 'task-lead',
             cli: AgentId('claude'),
-            acp: true,
+            protocol: AgentProtocol.acp,
           ),
         ],
         memberTargets: const {'lead': 'ssh:p1'},
@@ -647,7 +648,7 @@ void main() {
 
       expect(handled, isTrue);
       expect(sshLaunchBuilt, isTrue);
-      expect(harness.tab.memberAcpRuntimes.keys, contains('lead'));
+      expect(harness.tab.acpRuntimes.keys, contains('lead'));
       expect(harness.runtime.started, isTrue);
       // The member spawns the CLI staged on the remote work plane, never the
       // desktop path, and the desktop PATH is not injected into the seat env.
@@ -678,7 +679,7 @@ void main() {
       ),
     );
     harness.tab.teamBus = TeamBus(launcher: FakeMemberLauncher());
-    harness.tab.memberSshSessions['lead'] = _FakeMemberSshSession();
+    harness.tab.attachSshSession('lead', _FakeMemberSshSession());
     final session = AppSession(
       sessionId: 's1',
       workspaceId: 'w1',
@@ -688,7 +689,7 @@ void main() {
           rosterMemberId: 'lead',
           taskId: 'task-lead',
           cli: AgentId('claude'),
-          acp: true,
+          protocol: AgentProtocol.acp,
         ),
       ],
       memberTargets: const {'lead': 'ssh:p1'},
@@ -733,7 +734,7 @@ void main() {
             rosterMemberId: 'lead',
             taskId: 'task-lead',
             cli: AgentId('claude'),
-            acp: true,
+            protocol: AgentProtocol.acp,
           ),
         ],
         memberTargets: const {'lead': 'ssh:p1'},
@@ -800,7 +801,7 @@ void main() {
             RuntimeTarget.ssh('p1', label: 'host'),
       );
       final target = RuntimeTarget.ssh('p1', label: 'host');
-      final session = _mixedSession(acp: true);
+      final session = _mixedSession(protocol: AgentProtocol.acp);
 
       // The fake client cannot build a real `SSHSession`, so `openChannel`
       // fails after the member session is registered. That is enough: the key
@@ -823,7 +824,7 @@ void main() {
       await openChannel(null);
 
       expect(
-        tab.memberSshSessions.keys.toSet(),
+        tab.sshSessions.keys.toSet(),
         {'lead', 'builder', 's1'},
         reason:
             'team seats are keyed by member id; personal falls back to the '
@@ -911,8 +912,8 @@ void main() {
               required workspace,
               required launchTarget,
             }) async => (
-              shellLaunch: ShellLaunchSpec(
-                plan: LaunchPlan(
+              launch: testSeatLaunch(
+                plan: SeatLaunchConfig(
                   env: const {'PATH': '/remote/bin'},
                   resume: false,
                   taskId: 's1',
@@ -963,7 +964,7 @@ void main() {
         seatLookup: lookup,
         onTeamAgentStatus: (endpoint) => seen = endpoint,
       );
-      final session = _mixedSession(acp: true);
+      final session = _mixedSession(protocol: AgentProtocol.acp);
       final team = _mixedTeam();
       final member = _lead();
 
@@ -1140,8 +1141,8 @@ class _Harness {
           }) async {
             onTeamAgentStatus?.call(agentStatus);
             return (
-              shellLaunch: ShellLaunchSpec(
-                plan: LaunchPlan(
+              launch: testSeatLaunch(
+                plan: SeatLaunchConfig(
                   env: const {'ACP_TEAM_STAGING': 'mixed-lead'},
                   resume: false,
                   taskId: member.id,
@@ -1201,7 +1202,7 @@ TeamMemberConfig _lead() =>
     const TeamMemberConfig(id: 'lead', name: 'Lead', cli: AgentId('claude'));
 
 AppSession _mixedSession({
-  required bool acp,
+  required AgentProtocol protocol,
   LaunchSecurityPolicy acpPermission = LaunchSecurityPolicy.fullAccess,
 }) => AppSession(
   sessionId: 's1',
@@ -1212,7 +1213,7 @@ AppSession _mixedSession({
       rosterMemberId: 'lead',
       taskId: 'task-lead',
       cli: AgentId('claude'),
-      acp: acp,
+      protocol: protocol,
       acpPermission: acpPermission,
     ),
   ],
@@ -1227,7 +1228,7 @@ AppSession _personalSession({
   sessionId: 's1',
   workspaceId: 'w1',
   cli: cli.agentId,
-  acp: true,
+  protocol: AgentProtocol.acp,
   acpPermission: acpPermission,
   createdAt: 1,
 );

@@ -40,11 +40,11 @@ final class _CubitSeatProcess implements SeatProcess {
       shell = displayedPersonalResumeShell(
         sessionId: _session.sessionId,
         resumeSession: tab?.resumeSession,
-        memberShells: tab?.memberShells ?? const {},
+        shells: tab?.shells ?? const {},
       );
       shell?.disconnect();
     } else {
-      shell = tab?.memberShells[_memberId];
+      shell = tab?.shells[_memberId];
       _cubit.disconnectMemberShell(_session.sessionId, _memberId);
     }
     final deadline = DateTime.now().add(const Duration(seconds: 15));

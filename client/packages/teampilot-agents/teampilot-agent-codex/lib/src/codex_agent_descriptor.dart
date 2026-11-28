@@ -1,3 +1,5 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show AgentHostEnvironment, AgentHostEnvironmentServices;
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 
 import 'acp.dart';
@@ -105,7 +107,13 @@ final class CodexAgentDescriptor implements AgentDescriptor {
     final host = context.services.supports(CodexExecutionHostServices)
         ? context.services.require<CodexExecutionHostServices>()
         : null;
+    final environment = context.services.supports(AgentHostEnvironmentServices)
+        ? context.services
+              .require<AgentHostEnvironmentServices>()
+              .hostEnvironment
+        : const AgentHostEnvironment.standard();
     final tool = CodexCliTool(
+      environment: environment,
       acp: CodexAcpCapability(
         authSource: host?.codexAcpAuthSource,
         locateAdapter: host?.codexLocateAdapter,
@@ -114,6 +122,7 @@ final class CodexAgentDescriptor implements AgentDescriptor {
       headless: CodexHeadlessCapability(
         storage: host?.storage,
         providerCatalog: host?.providerCatalog,
+        environment: environment,
       ),
     );
     final packageTypes = tool.capabilities

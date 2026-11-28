@@ -15,6 +15,7 @@ final class ProductionAgentRuntimeOwner
     implements PackageAcpRuntimeOwner, PackageTuiRuntimeOwner {
   ProductionAgentRuntimeOwner({
     required HomeStorage storage,
+    required api.AgentHostEnvironment hostEnvironment,
     api.CliBootstrap? bootstrap,
     Map<AgentId, List<api.AgentCapability>>? hostCapabilities,
     void Function(Object error, StackTrace stackTrace)? onError,
@@ -27,12 +28,14 @@ final class ProductionAgentRuntimeOwner
         Map<AgentId, List<api.AgentCapability>>.fromEntries(
           buildAppHostCapabilities(
             storage: storage,
+            environment: hostEnvironment,
             bootstrap: bootstrap,
           ).entries,
         );
     final capabilitySource = AppHostCapabilitySource(capabilities);
     final executionServices = AppAgentExecutionHostServices(
       storage: storage,
+      hostEnvironment: hostEnvironment,
       bootstrap: bootstrap,
       hostCapabilities: capabilities,
     );

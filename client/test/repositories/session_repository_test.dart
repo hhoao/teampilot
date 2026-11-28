@@ -14,6 +14,7 @@ import 'package:teampilot/services/workspace/target_liveness.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/in_memory_filesystem.dart';
+import '../support/member_acp_seed.dart';
 
 HomeStorage _repoStorage(Directory root) => HomeStorage.forTesting(
   filesystem: LocalFilesystem(),
@@ -1169,7 +1170,7 @@ void main() {
         cli: const AgentId('claude'),
         acp: true,
       )).session;
-      expect(session.acp, isTrue);
+      expect(session.isAcp, isTrue);
       expect(session.acpPermission, LaunchSecurityPolicy.fullAccess);
 
       final updated = await repo.updateAcpPermission(
@@ -1200,7 +1201,7 @@ void main() {
       workspace.workspaceId,
       cli: const AgentId('claude'),
     )).session;
-    expect(session.acp, isFalse);
+    expect(session.isAcp, isFalse);
     expect(session.acpPermission, LaunchSecurityPolicy.fullAccess);
 
     final updated = await repo.updateAcpPermission(
@@ -1238,12 +1239,12 @@ void main() {
         'lead': const AgentId('claude'),
         'op': const AgentId('opencode'),
       },
-      seedOpencodeMemberAcp: false,
+      memberAcpSeed: memberAcpSeedOf({'opencode': false}),
     )).session;
-    expect(session.acp, isFalse);
+    expect(session.isAcp, isFalse);
     expect(session.acpPermission, LaunchSecurityPolicy.fullAccess);
-    expect(session.bindingFor('lead')!.acp, isTrue);
-    expect(session.bindingFor('op')!.acp, isFalse);
+    expect(session.bindingFor('lead')!.isAcp, isTrue);
+    expect(session.bindingFor('op')!.isAcp, isFalse);
 
     final updated = await repo.updateAcpPermission(
       session.sessionId,

@@ -8,7 +8,8 @@ import 'package:teampilot/services/chat/launch/staging/session_runtime_plan.dart
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'in_memory_filesystem.dart';
 
-/// Forces [LaunchPlan.resume] so open-session tests can assert session-id vs resume.
+/// Forces [SeatLaunchConfig.resume] so open-session tests can assert
+/// session-id vs resume.
 class FixedResumeLifecycleService extends SessionLifecycleService {
   FixedResumeLifecycleService({required this.resume})
     : super(
@@ -19,7 +20,7 @@ class FixedResumeLifecycleService extends SessionLifecycleService {
   final bool resume;
 
   @override
-  Future<ShellLaunchSpec> prepareShellLaunch({
+  Future<PreparedSeatLaunch> prepareShellLaunch({
     required AppSession session,
     required TeamProfile team,
     TeamMemberConfig? member,
@@ -43,7 +44,7 @@ class FixedResumeLifecycleService extends SessionLifecycleService {
   }
 
   @override
-  Future<ShellLaunchSpec> prepareShellLaunchFromEnvironmentPlan({
+  Future<PreparedSeatLaunch> prepareShellLaunchFromEnvironmentPlan({
     required AppSession session,
     required Workspace workspace,
     required SessionRuntimePlan plan,
@@ -71,7 +72,7 @@ class FixedResumeLifecycleService extends SessionLifecycleService {
   }
 
   @override
-  Future<ShellLaunchSpec> prepareTeamShellLaunchFromEnvironment({
+  Future<PreparedSeatLaunch> prepareTeamShellLaunchFromEnvironment({
     required AppSession session,
     required TeamProfile team,
     required TeamMemberConfig member,
@@ -92,10 +93,10 @@ class FixedResumeLifecycleService extends SessionLifecycleService {
     return _withFixedResume(spec);
   }
 
-  ShellLaunchSpec _withFixedResume(ShellLaunchSpec spec) {
-    final plan = spec.plan;
-    return ShellLaunchSpec(
-      plan: LaunchPlan(
+  PreparedSeatLaunch _withFixedResume(PreparedSeatLaunch launch) {
+    final plan = launch.config;
+    return (
+      config: SeatLaunchConfig(
         env: plan.env,
         resume: resume,
         taskId: plan.taskId,
@@ -106,7 +107,7 @@ class FixedResumeLifecycleService extends SessionLifecycleService {
         resolvedRoots: plan.resolvedRoots,
         warnings: plan.warnings,
       ),
-      launchContext: spec.launchContext,
+      launchContext: launch.launchContext,
     );
   }
 }

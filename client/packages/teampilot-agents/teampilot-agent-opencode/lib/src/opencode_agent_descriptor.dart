@@ -1,5 +1,7 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart'
     show AgentExecutionEnvironmentServices;
+import 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show AgentHostEnvironment, AgentHostEnvironmentServices;
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 
 import 'acp.dart';
@@ -106,10 +108,19 @@ final class OpencodeAgentDescriptor implements AgentDescriptor {
     final host = context.services.supports(AgentExecutionEnvironmentServices)
         ? context.services.require<AgentExecutionEnvironmentServices>()
         : null;
-    final tool = OpencodeCliTool(acp: OpencodeAcpCapability());
+    final environment = context.services.supports(AgentHostEnvironmentServices)
+        ? context.services
+              .require<AgentHostEnvironmentServices>()
+              .hostEnvironment
+        : const AgentHostEnvironment.standard();
+    final tool = OpencodeCliTool(
+      environment: environment,
+      acp: OpencodeAcpCapability(),
+    );
     final headless = OpencodeHeadlessCapability(
       storage: host?.storage,
       providerCatalog: host?.providerCatalog,
+      environment: environment,
     );
     final packageCapabilities = <AgentCapability>[
       ...tool.capabilities,

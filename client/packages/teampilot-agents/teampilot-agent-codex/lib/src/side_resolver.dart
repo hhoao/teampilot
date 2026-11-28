@@ -5,7 +5,11 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'ai_transcript.dart';
 
 final class CodexSideResolver implements SubagentSideResolver {
-  const CodexSideResolver();
+  const CodexSideResolver({
+    this.environment = const AgentHostEnvironment.standard(),
+  });
+
+  final AgentHostEnvironment environment;
 
   @override
   Future<SubagentSideResolveResult?> resolve({
@@ -35,17 +39,19 @@ final class CodexSideResolver implements SubagentSideResolver {
         ctx: ctx,
         searchRoot: path.dirname(parentTranscriptPath),
         agentId: agentId,
+        environment: environment,
       );
     } else {
       sidePath = await _locateRolloutGlobal(
         ctx: ctx,
         sessionsDir: sessionsDir,
         agentId: agentId,
+        environment: environment,
       );
     }
     if (sidePath == null) return null;
 
-    return _buildResult(ctx, sidePath);
+    return _buildResult(ctx, sidePath, environment);
   }
 
   // The agent id (and thus the rollout) is only discoverable from the tool
@@ -89,6 +95,7 @@ Future<String?> _locateRolloutScoped({
   required SessionHistoryContext ctx,
   required String searchRoot,
   required String agentId,
+  required AgentHostEnvironment environment,
 }) async {
   final wanted = agentId.trim().toLowerCase();
   final path = ctx.fs.pathContext;
@@ -100,7 +107,7 @@ Future<String?> _locateRolloutScoped({
   try {
     entries = await ctx.fs.listDir(searchRoot);
   } on Object catch (error) {
-    if (AgentHostHooks.isTransportFailure(error)) rethrow;
+    if (environment.isTransportFailure(error)) rethrow;
     return null;
   }
 
@@ -152,6 +159,7 @@ Future<String?> _locateRolloutGlobal({
   required SessionHistoryContext ctx,
   required String sessionsDir,
   required String agentId,
+  required AgentHostEnvironment environment,
 }) async {
   final path = ctx.fs.pathContext;
   final wanted = agentId.trim().toLowerCase();
@@ -183,6 +191,7 @@ bool _isUnderSubagents(String relativePath) {
 Future<SubagentSideResolveResult?> _buildResult(
   SessionHistoryContext ctx,
   String sidePath,
+  AgentHostEnvironment environment,
 ) async {
   try {
     final bytes = await ctx.fs.readBytes(sidePath);
@@ -203,7 +212,7 @@ Future<SubagentSideResolveResult?> _buildResult(
       handle: SubagentFileHandle(sidePath),
     );
   } catch (e, st) {
-    AgentLog.current.warning(
+    environment.logger.warning(
       '[subagent-inflate] Codex side rollout failed path=$sidePath: $e',
       error: e,
       stackTrace: st,

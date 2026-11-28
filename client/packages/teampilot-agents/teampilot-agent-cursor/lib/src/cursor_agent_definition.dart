@@ -26,8 +26,8 @@ final class CursorAgentDefinition implements AgentDefinition {
   AgentId get id => const AgentId('cursor');
 
   @override
-  Iterable<AgentCapability> get capabilities => const [
-    CursorAcpCapability(),
+  Iterable<AgentCapability> get capabilities => [
+    const CursorAcpCapability(),
     CursorAiHistoryCapability(),
     CursorPromptCapability(),
     CursorTeamBehavior(),

@@ -8,8 +8,8 @@ import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_assembler.
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_common/agent_id.dart';
 
-HeadlessRunContext ctx({String effort = '', String model = 'm'}) =>
-    HeadlessRunContext(
+HeadlessLaunchContext ctx({String effort = '', String model = 'm'}) =>
+    HeadlessLaunchContext(
       prompt: 'P',
       model: model,
       effort: effort,
@@ -37,7 +37,7 @@ void main() {
     const cap = CodexHeadlessCapability();
     final args = const CliLaunchArgAssembler().assembleHeadless(
       AgentCatalog.instance.tryGet(const AgentId('codex'))!,
-      HeadlessRunContext(
+      HeadlessLaunchContext(
         prompt: 'P',
         model: 'm',
         effort: '',
@@ -79,7 +79,7 @@ void main() {
     const cap = CursorHeadlessCapability();
     final args = const CliLaunchArgAssembler().assembleHeadless(
       AgentCatalog.instance.tryGet(const AgentId('cursor'))!,
-      HeadlessRunContext(
+      HeadlessLaunchContext(
         prompt: 'P',
         model: 'm',
         effort: '',

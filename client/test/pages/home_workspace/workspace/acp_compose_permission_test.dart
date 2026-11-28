@@ -14,6 +14,9 @@ import 'package:teampilot/pages/home_workspace/workspace/acp_compose_permission.
 import 'package:teampilot/repositories/session_preferences_repository.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/widgets/compose/compose_chrome.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
+import '../../../support/member_acp_seed.dart';
 
 void main() {
   test('willLaunchAcp is true for Gemini and for requested Claude desktop', () {
@@ -159,7 +162,7 @@ void main() {
               rosterMemberId: 'gem',
               taskId: 'task-gem',
               cli: AgentId('gemini'),
-              acp: true,
+              protocol: AgentProtocol.acp,
             ),
           ],
           targetId: 'local',
@@ -242,12 +245,10 @@ void main() {
       final stamped = stampedLandingMembers(
         team: team,
         workspace: workspace,
-        seedClaudeMemberAcp: false,
-        seedCodexMemberAcp: false,
-        seedCursorMemberAcp: false,
+        acpSeed: memberAcpSeedOf({'claude': false, 'codex': false, 'cursor': false}),
       );
       expect(stamped, isNotEmpty);
-      expect(stamped.any((m) => m.acp), isTrue);
+      expect(stamped.any((m) => m.isAcp), isTrue);
       expect(
         showLandingAcpPermissionChip(
           isPersonal: false,
@@ -276,11 +277,8 @@ void main() {
       final stamped = stampedLandingMembers(
         team: team,
         workspace: workspace,
-        seedClaudeMemberAcp: true,
-        seedCodexMemberAcp: true,
-        seedCursorMemberAcp: true,
       );
-      expect(stamped.single.acp, isTrue);
+      expect(stamped.single.isAcp, isTrue);
     });
   });
 
@@ -340,7 +338,7 @@ void main() {
         sessionId: 's1',
         workspaceId: 'w1',
         cli: AgentId('claude'),
-        acp: true,
+        protocol: AgentProtocol.acp,
         acpPermission: LaunchSecurityPolicy.ask,
         createdAt: 1,
       );
@@ -361,7 +359,7 @@ void main() {
         sessionId: 's1',
         workspaceId: 'w1',
         cli: AgentId('claude'),
-        acp: false,
+        protocol: AgentProtocol.tui,
         createdAt: 1,
       );
       expect(

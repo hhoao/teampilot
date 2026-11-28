@@ -140,7 +140,7 @@ void main() {
       );
       await drainPendingAsyncWork();
       final shell = created.single;
-      final memberId = cubit.activeTab!.memberShells.keys.single;
+      final memberId = cubit.activeTab!.shells.keys.single;
 
       shell.markUserTurnStarted();
       shell.activityTracker.isWorking;
@@ -206,7 +206,7 @@ void main() {
         );
         await drainPendingAsyncWork();
         final shell = created.single;
-        final memberId = cubit.activeTab!.memberShells.keys.single;
+        final memberId = cubit.activeTab!.shells.keys.single;
 
         // Real submit path: shell latch + operator-turn callback (attention).
         shell.markUserTurnStarted();
@@ -262,7 +262,7 @@ void main() {
           ),
         );
         await drainPendingAsyncWork();
-        final memberId = cubit.activeTab!.memberShells.keys.single;
+        final memberId = cubit.activeTab!.shells.keys.single;
 
         attention.applyEvent(
           sessionId: session.sessionId,
@@ -324,7 +324,7 @@ void main() {
           ),
         );
 
-        final shell = cubit.activeTab!.memberShells.values.single;
+        final shell = cubit.activeTab!.shells.values.single;
         shell.activityTracker.latchBootFrameReadyForTest(
           DateTime.now().subtract(const Duration(seconds: 5)),
         );
@@ -393,7 +393,7 @@ void main() {
         );
         await drainPendingAsyncWork();
         final shell = created.single;
-        final memberId = cubit.activeTab!.memberShells.keys.single;
+        final memberId = cubit.activeTab!.shells.keys.single;
 
         // Simulate permission hold ending the PTY latch (quiet wait).
         shell.markUserTurnStarted();
@@ -458,7 +458,7 @@ void main() {
           ),
         );
         await drainPendingAsyncWork();
-        final memberId = cubit.activeTab!.memberShells.keys.single;
+        final memberId = cubit.activeTab!.shells.keys.single;
 
         // Agent is mid-turn: attention hook reports working (real agent hook).
         attention.applyEvent(
@@ -566,7 +566,7 @@ void main() {
         ),
       );
       await drainPendingAsyncWork();
-      final memberId = cubit.activeTab!.memberShells.keys.single;
+      final memberId = cubit.activeTab!.shells.keys.single;
 
       final result = await cubit.submitSessionOperatorMessage(
         sessionId: session.sessionId,

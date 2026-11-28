@@ -8,6 +8,7 @@ import 'package:teampilot/services/io/filesystem.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_host_environment.dart';
 
 void main() {
   setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
@@ -15,6 +16,7 @@ void main() {
   late CursorHomeProvisioner provisioner;
   late CursorProviderCredentialsService credentials;
   late CursorHomeLayout layout;
+  late AgentHostEnvironment hostEnvironment;
   const base = '/data/tp';
 
   const loggedInCliConfig = '''
@@ -51,7 +53,15 @@ void main() {
       basePath: base,
       storage: fakeHomeStorage(filesystem: fs),
     );
-    provisioner = CursorHomeProvisioner(fs: fs, credentials: credentials);
+    hostEnvironment = buildAppHostEnvironment(
+      storage: null,
+      sessionCapability: (_) => const DefaultCliConfigLayout(),
+    );
+    provisioner = CursorHomeProvisioner(
+      fs: fs,
+      credentials: credentials,
+      environment: hostEnvironment,
+    );
   });
 
   const localBusIdle = MemberBusIdleEndpoint(url: 'http://127.0.0.1:4321/idle');
@@ -493,7 +503,11 @@ void main() {
         runtime.sessionRuntimeToolDir('proj-1', 's1', 'cursor'),
         'home',
       );
-      await CursorHomeProvisioner(fs: fs, runtimeLayout: runtime).provision(
+      await CursorHomeProvisioner(
+        fs: fs,
+        runtimeLayout: runtime,
+        environment: hostEnvironment,
+      ).provision(
         memberHome: memberHome,
         providerId: 'acct-1',
         member: member,
@@ -557,7 +571,11 @@ void main() {
         runtime.sessionRuntimeToolDir('proj-1', 's1', 'cursor'),
         'home',
       );
-      await CursorHomeProvisioner(fs: fs, runtimeLayout: runtime).provision(
+      await CursorHomeProvisioner(
+        fs: fs,
+        runtimeLayout: runtime,
+        environment: hostEnvironment,
+      ).provision(
         memberHome: memberHome,
         providerId: 'acct-1',
         member: member,

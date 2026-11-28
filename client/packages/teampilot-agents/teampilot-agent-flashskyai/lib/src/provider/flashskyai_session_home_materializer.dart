@@ -7,14 +7,16 @@ import 'flashskyai_provider.dart';
 
 /// Renders a FlashSkyAI member session home.
 ///
-/// Host services are consumed through api contracts: prompt assembly via
-/// [AgentHostHooks.promptHub], catalog read allows via
-/// [AgentHostHooks.catalogClaudeAllowEntries], workspace trust via
-/// [AgentHostHooks.workspaceTrust], and hook persistence through
-/// [ManagedHookProvisioner] with the package-owned [FlashskyaiHookWriter].
+/// Host services are consumed through the injected [AgentHostEnvironment]:
+/// prompt assembly, catalog read allows and workspace trust. Hook persistence
+/// uses [ManagedHookProvisioner] with the package-owned [FlashskyaiHookWriter].
 final class FlashskyaiSessionHomeMaterializer
     implements SessionHomeMaterializer {
-  const FlashskyaiSessionHomeMaterializer();
+  const FlashskyaiSessionHomeMaterializer({
+    this.hostEnvironment = const AgentHostEnvironment.standard(),
+  });
+
+  final AgentHostEnvironment hostEnvironment;
 
   static const toolId = FlashskyaiProviderCapability.toolId;
 
@@ -138,12 +140,12 @@ final class FlashskyaiSessionHomeMaterializer
       for (final directory in additionalDirectories)
         if (directory.trim().isNotEmpty) directory.trim(),
     ];
-    final hook = AgentHostHooks.workspaceTrust;
+    final hook = hostEnvironment.workspaceTrust;
     if (hook == null) {
       // The host installs this hook before any session launch. Absence means
       // a test/bare bootstrap: session metadata below still trusts the
       // directories, so skipping workspace-level pre-trust is safe.
-      AgentLog.current.debug(
+      hostEnvironment.logger.debug(
         'FlashskyaiSessionHomeMaterializer: workspaceTrust hook not installed; '
         'skipping workspace-level pre-trust',
       );
@@ -307,7 +309,7 @@ final class FlashskyaiSessionHomeMaterializer
     );
     final isLead = TeamMemberNaming.isTeamLead(member);
     if (!promptAlreadyMaterialized) {
-      final promptHub = AgentHostHooks.promptHub;
+      final promptHub = hostEnvironment.promptHub;
       if (promptHub != null) {
         final promptContribution = await promptHub(
           cli: const AgentId('flashskyai'),
@@ -337,7 +339,7 @@ final class FlashskyaiSessionHomeMaterializer
     settings = MemberRoleProvision.applyCatalogReadAllows(
       settings,
       claudeEntries:
-          AgentHostHooks.catalogClaudeAllowEntries?.call() ?? const [],
+          hostEnvironment.catalogClaudeAllowEntries?.call() ?? const [],
     );
     settings = MemberRoleProvision.applySessionSshMcpAllows(
       settings,
@@ -436,6 +438,7 @@ final class FlashskyaiSessionHomeMaterializer
           fs: delegate.fs,
           joinWork: delegate.joinWork,
           logPrefix: '[hook-writer] flashskyai',
+          logger: hostEnvironment.logger,
         ).provision(
           writer: const FlashskyaiHookWriter(),
           entries: entries,

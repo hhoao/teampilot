@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../agent_host_environment.dart';
 import '../agent_ports.dart';
 
 /// Port-based headless provisioning helpers (Spec 11 §89.55).
@@ -8,6 +9,8 @@ import '../agent_ports.dart';
 /// app keeps the concrete `HomeStorage`/repository types until its last user
 /// migrates.
 mixin AgentHeadlessProvisionSupport {
+  AgentHostEnvironment get environment;
+
   AgentHomeStorage? get storage;
 
   /// Provider catalog; headless provisioning that resolves a provider needs it.
@@ -27,7 +30,7 @@ mixin AgentHeadlessProvisionSupport {
   String get home => homeStorage.home;
 
   AppProviderCatalog get repository =>
-      providerCatalog ?? AgentProviderCatalogHost.of(homeStorage);
+      providerCatalog ?? environment.providerCatalogOf(homeStorage);
 
   Future<void> writeJson(String path, Map<String, Object?> value) async {
     await fs.atomicWrite(

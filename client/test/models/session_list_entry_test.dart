@@ -4,6 +4,8 @@ import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_list_entry.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 void main() {
   test('fromSession keeps list fields and folder metadata', () {
@@ -56,20 +58,20 @@ void main() {
         workspaceId: 'w1',
         display: 'ACP',
         cli: AgentId('claude'),
-        acp: true,
+        protocol: AgentProtocol.acp,
         createdAt: 10,
       );
       final acpEntry = SessionListEntry.fromSession(acp);
-      expect(acpEntry.acp, isTrue);
+      expect(acpEntry.isAcp, isTrue);
       expect(acpEntry.cli, const AgentId('claude'));
 
       final acpStub = acpEntry.toListSession('w1');
-      expect(acpStub.acp, isTrue);
+      expect(acpStub.isAcp, isTrue);
       expect(acpStub.cli, const AgentId('claude'));
       expect(isAcpChatSession(acpStub), isTrue);
 
       final roundTripped = SessionListEntry.fromJson(acpEntry.toJson());
-      expect(roundTripped.acp, isTrue);
+      expect(roundTripped.isAcp, isTrue);
       expect(roundTripped.cli, const AgentId('claude'));
       expect(isAcpChatSession(roundTripped.toListSession('w1')), isTrue);
 
@@ -81,15 +83,15 @@ void main() {
         createdAt: 11,
       );
       final ptyEntry = SessionListEntry.fromSession(pty);
-      expect(ptyEntry.acp, isFalse);
-      expect(ptyEntry.toJson()['acp'], isFalse);
+      expect(ptyEntry.isAcp, isFalse);
+      expect(ptyEntry.toJson()['protocol'], 'tui');
 
       final legacy = SessionListEntry.fromJson({
         'sessionId': 's3',
         'display': 'legacy',
         'createdAt': 1,
       });
-      expect(legacy.acp, isFalse);
+      expect(legacy.isAcp, isFalse);
       expect(legacy.cli, isNull);
     },
   );

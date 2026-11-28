@@ -17,9 +17,13 @@ final class CodexProviderPersistence extends ProviderPersistenceStrategy
     with CredentialProbeSupport {
   CodexProviderPersistence({
     required CodexProviderCredentialsService credentials,
+    this.logger = const NoopAgentLogger(),
   }) : _credentials = credentials;
 
   final CodexProviderCredentialsService _credentials;
+
+  @override
+  final AgentLogger logger;
 
   @override
   AgentId get cli => const AgentId('codex');

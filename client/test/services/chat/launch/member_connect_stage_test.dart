@@ -334,7 +334,7 @@ void main() {
       )..persistedSession = session;
       final running = FakeTerminalSession(fs: InMemoryFilesystem());
       running.connect(workingDirectory: '/tmp');
-      tab.memberShells['m1'] = running;
+      tab.attachShell('m1', running);
       final team = TeamProfile(
         id: 'team-1',
         name: 'Team',

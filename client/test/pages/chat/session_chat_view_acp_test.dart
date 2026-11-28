@@ -73,6 +73,8 @@ import '../../support/compose_field_test_utils.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 /// [InMemoryFilesystem] that can simulate a dropped SSH home connection on
 /// the next transcript read (mobile remote-viewer path).
@@ -490,7 +492,7 @@ void main() {
     workspaceId: 'ws-1',
     folders: const [],
     cli: AgentId('gemini'),
-    acp: acp,
+    protocol: acp ? AgentProtocol.acp : AgentProtocol.tui,
     createdAt: 1,
   );
 
@@ -505,7 +507,7 @@ void main() {
       SessionMemberBinding(
         rosterMemberId: 'lead',
         taskId: 'task-lead',
-        acp: true,
+        protocol: AgentProtocol.acp,
       ),
       SessionMemberBinding(rosterMemberId: 'worker', taskId: 'task-worker'),
     ],

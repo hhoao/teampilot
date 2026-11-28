@@ -128,16 +128,16 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
       buf.write(tab.sessionId);
       buf.write('\x1f');
       buf.write(tab.info.title);
-      for (final e in tab.memberShells.entries) {
+      for (final e in tab.shells.entries) {
         buf.write('\x1f');
         buf.write(e.key);
         buf.write(':');
         buf.write(e.value.pid ?? 0);
         buf.write(e.value.isConnected || e.value.isRunning ? '1' : '0');
       }
-      // Terminal-less ACP seats never land in memberShells; fingerprint their
+      // Terminal-less ACP seats never land in shells; fingerprint their
       // inventory + pid + liveness so a start/reclaim refreshes the bindings.
-      for (final e in tab.memberAcpRuntimes.entries) {
+      for (final e in tab.acpRuntimes.entries) {
         buf.write('\x1facp:');
         buf.write(e.key);
         buf.write(':');

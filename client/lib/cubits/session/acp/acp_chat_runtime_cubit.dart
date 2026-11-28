@@ -8,6 +8,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    show SeatBinding;
 import '../../../services/acp/acp_agent_session_store.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import '../../../services/acp/acp_chat_extension_fold.dart';
@@ -21,6 +23,7 @@ import '../../../services/acp/acp_model_ref.dart';
 import '../../../services/acp/acp_rpc_error.dart';
 import '../../../services/acp/acp_session.dart';
 import '../../../services/acp/acp_session_runtime.dart';
+import '../../../services/acp/package_acp_session_runtime.dart';
 import '../../../services/acp/acp_stream_channel_parts.dart';
 import '../../../utils/logging/logger.dart';
 
@@ -47,12 +50,10 @@ enum AcpChatActivity { none, thinking, generating, toolRunning }
 
 /// Why the session ended / errored.
 enum AcpChatErrorKind {
-  /// Every ACP flag candidate failed (old CLI version) —
-  /// [AcpLaunchException] with [acpLaunchFailedVersion].
+  /// Every ACP flag candidate failed (old CLI version).
   launchFailedVersion,
 
-  /// The separate ACP adapter binary is not installed —
-  /// [AcpLaunchException] with [acpLaunchFailedAdapter].
+  /// The separate ACP adapter binary is not installed.
   launchFailedAdapter,
 
   /// The agent process could not be spawned or never completed the handshake
@@ -233,6 +234,13 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   static const _uuid = Uuid();
 
   final AcpSessionRuntimeApi _runtime;
+
+  /// Runtime-issued binding for this seat, or null for test fakes / before
+  /// the package runtime opened the seat.
+  SeatBinding? get seatBinding => switch (_runtime) {
+    final PackageAcpSessionRuntime runtime => runtime.binding,
+    _ => null,
+  };
   final String sessionId;
   final AgentIdentityRef tool;
   final String seatMemberId;
@@ -536,9 +544,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   ///
   /// On success: subscribes to updates + permissions (before any prompt),
   /// stamps the attention seat idle, and moves to [AcpChatPhase.ready].
-  /// On [AcpLaunchException]: inline system message + ended phase.
-  /// [AcpAuthenticateException] and authenticate [TimeoutException] use
-  /// not-logged-in copy. [acpd.RpcError] from `session/new` uses
+  /// Authenticate [TimeoutException] uses not-logged-in copy. [acpd.RpcError] from `session/new` uses
   /// session-open-failed copy plus the agent's nested reason when present,
   /// except auth-required (`-32000`), which re-mints the launch credentials
   /// via [authRecovery] and retries once. A successful retry continues through
@@ -580,28 +586,6 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         permissionPolicy: permissionPolicy,
         resumeSessionId: resumeId,
       );
-    } on AcpLaunchException catch (error) {
-      if (error.reason == acpLaunchFailedAdapter) {
-        _endWith(
-          AcpChatErrorKind.launchFailedAdapter,
-          _strings?.launchFailedAdapter ??
-              defaultAcpChatStrings.launchFailedAdapter,
-        );
-        return;
-      }
-      _endWith(
-        AcpChatErrorKind.launchFailedVersion,
-        error.reason == acpLaunchFailedVersion
-            ? _strings?.launchFailedVersion ?? error.reason
-            : error.reason,
-      );
-      return;
-    } on AcpAuthenticateException {
-      _endWith(
-        AcpChatErrorKind.launchFailed,
-        _strings?.notLoggedIn ?? defaultAcpChatStrings.notLoggedIn,
-      );
-      return;
     } on TimeoutException catch (error, stackTrace) {
       if ((error.message ?? error.toString()).contains('authenticate')) {
         _endWith(
@@ -2541,23 +2525,29 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         resumeSessionId: resumeSessionId,
       );
       return _AuthRecoveryOutcome.recovered;
-    } on AcpLaunchException catch (error, stackTrace) {
-      // The credential is fine but the retried process could not launch (e.g.
-      // the adapter binary went missing): report a launch failure, not a login
-      // problem.
+    } on acpd.RpcError catch (error, stackTrace) {
+      appLogger.e(
+        '[acp-chat] session $sessionId auth recovery launch failed: $error',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return error.code == acpd.ErrorCode.authRequired.code
+          ? _AuthRecoveryOutcome.needsLogin
+          : _AuthRecoveryOutcome.launchFailure;
+    } on TimeoutException catch (error, stackTrace) {
+      appLogger.e(
+        '[acp-chat] session $sessionId auth recovery launch timed out: $error',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return _AuthRecoveryOutcome.needsLogin;
+    } on Object catch (error, stackTrace) {
       appLogger.e(
         '[acp-chat] session $sessionId auth recovery launch failed: $error',
         error: error,
         stackTrace: stackTrace,
       );
       return _AuthRecoveryOutcome.launchFailure;
-    } on Object catch (error, stackTrace) {
-      appLogger.e(
-        '[acp-chat] session $sessionId auth recovery failed: $error',
-        error: error,
-        stackTrace: stackTrace,
-      );
-      return _AuthRecoveryOutcome.needsLogin;
     }
   }
 

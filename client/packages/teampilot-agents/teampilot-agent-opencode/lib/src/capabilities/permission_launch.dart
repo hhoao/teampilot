@@ -15,7 +15,7 @@ final class OpencodePermissionLaunch
   }
 
   @override
-  void validateHeadlessLaunch(CliHeadlessLaunchContext context) {
+  void validateHeadlessLaunch(HeadlessLaunchContext context) {
     _validate(context.securityPolicy);
   }
 

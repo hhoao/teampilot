@@ -83,5 +83,5 @@ abstract interface class ProviderCredentialHost {
 
 /// Host-only one-shot provisioning for a CLI.
 abstract interface class HeadlessProvisionHost {
-  Future<HeadlessProvisionResult> provision(HeadlessProvisionContext ctx);
+  Future<HeadlessProvisionResult> provision(HeadlessLaunchContext ctx);
 }

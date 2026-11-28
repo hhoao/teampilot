@@ -9,9 +9,13 @@ final class CursorProviderPersistence extends ProviderPersistenceStrategy
     with CredentialProbeSupport {
   CursorProviderPersistence({
     required CursorProviderCredentialsService credentials,
+    this.logger = const NoopAgentLogger(),
   }) : _credentials = credentials;
 
   final CursorProviderCredentialsService _credentials;
+
+  @override
+  final AgentLogger logger;
 
   @override
   AgentId get cli => const AgentId('cursor');

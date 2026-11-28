@@ -1,4 +1,3 @@
-import '../agent_hooks.dart';
 import '../agent_ports.dart';
 import 'link_strategy.dart';
 import 'resource_kind.dart';
@@ -17,11 +16,13 @@ class ResourceMaterializer {
   ResourceMaterializer({
     required AgentWritableFileSystem fs,
     LinkStrategy? linkStrategy,
+    this.logger = const NoopAgentLogger(),
   }) : _fs = fs,
        _link = linkStrategy ?? LinkStrategy(fs);
 
   final AgentWritableFileSystem _fs;
   final LinkStrategy _link;
+  final AgentLogger logger;
 
   Future<MaterializeResult> reconcile({
     required String kindDir,
@@ -68,7 +69,7 @@ class ResourceMaterializer {
         linked.add(ref.linkName);
       } catch (e) {
         errors.add('${ref.id}: $e');
-        AgentLog.current.warning('[resource] link failed for ${ref.id}: $e');
+        logger.warning('[resource] link failed for ${ref.id}: $e');
       }
     }
     return MaterializeResult(linked: linked, errors: errors);

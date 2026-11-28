@@ -36,7 +36,10 @@ final class OpencodeProviderHost extends OpencodeProviderCapability
     this.storage,
     this.catalog,
     this.formLabels,
+    this.environment = const AgentHostEnvironment.standard(),
   }) : _modelsService = modelsService;
+
+  final AgentHostEnvironment environment;
 
   final OpencodeModelsService? _modelsService;
 
@@ -144,6 +147,7 @@ final class OpencodeProviderHost extends OpencodeProviderCapability
     storage: storage,
     catalog: catalog,
     modelsService: _modelsService,
+    hostEnvironment: environment,
   ).materializeSessionHome(ctx);
 }
 

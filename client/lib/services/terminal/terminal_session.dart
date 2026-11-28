@@ -7,7 +7,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 
 import '../cli/cli_executable_validator.dart';
-import '../cli/preset_resolver.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart'
     hide RuntimeTarget;
 import '../cli/registry/capabilities/terminal_observation_contributor.dart';
@@ -15,7 +14,6 @@ import '../cli/registry/agent_ports/agent_catalog.dart';
 import '../io/filesystem.dart';
 import '../event/agent_presence_event.dart';
 import '../chat/launch/connect/launch_command_builder.dart';
-import '../chat/launch/session/shell_launch_spec.dart';
 import '../ssh/ssh_member_session.dart';
 import 'observation/modules/activity_observation_module.dart';
 import 'observation/modules/launch_start_module.dart';
@@ -302,10 +300,7 @@ class TerminalSession {
 
   void connect({
     required String workingDirectory,
-    List<String> additionalDirectories = const [],
-    String? fixedSessionId,
-    String? resumeSessionId,
-    ShellLaunchSpec? shellLaunch,
+    TuiLaunchCommand? launchCommand,
     Map<String, String>? extraEnvironment,
     VoidCallback? onProcessStarted,
     void Function(String message)? onProcessFailed,
@@ -324,27 +319,32 @@ class TerminalSession {
       onProcessExited: onProcessExited,
     );
 
-    final effectiveExecutable =
-        (executableOverride != null && executableOverride.trim().isNotEmpty)
-        ? executableOverride.trim()
-        : executable;
-    final invocation = parseExecutable
-        ? CliInvocation.fromExecutable(effectiveExecutable)
-        : CliInvocation(executable: effectiveExecutable);
+    final command = launchCommand;
+    final effectiveExecutable = command?.executable ??
+        ((executableOverride != null && executableOverride.trim().isNotEmpty)
+            ? executableOverride.trim()
+            : executable);
+    final invocation = command == null
+        ? (parseExecutable
+              ? CliInvocation.fromExecutable(effectiveExecutable)
+              : CliInvocation(executable: effectiveExecutable))
+        : null;
+    final usesWsl = command?.usesWsl ?? invocation!.usesWsl;
 
     if (!(_runtimeTarget?.namespace.isSsh ?? false)) {
-      _runtimeTarget = invocation.usesWsl
+      _runtimeTarget = usesWsl
           ? RuntimeTarget.wsl(workingDirectory: workingDirectory)
           : _localRuntimeTarget(workingDirectory);
     }
-    final ptyWorkingDirectory = LaunchCommandBuilder.workingDirectoryForProcess(
-      workingDirectory,
-      useWslPaths: invocation.usesWsl,
-    );
-    final normalizedEnvironment =
+    final ptyWorkingDirectory = command?.workingDirectory ??
+        LaunchCommandBuilder.workingDirectoryForProcess(
+          workingDirectory,
+          useWslPaths: usesWsl,
+        );
+    final normalizedEnvironment = command?.environment ??
         LaunchCommandBuilder.normalizeEnvironmentForCli(
           extraEnvironment,
-          useWslPaths: invocation.usesWsl,
+          useWslPaths: usesWsl,
         );
     _extraEnvironment = LaunchCommandBuilder.launchEnvironmentForProcess(
       normalizedEnvironment,
@@ -356,27 +356,11 @@ class TerminalSession {
       inheritHostEnvironment: !sshRemote,
     );
 
-    final args = shellLaunch != null
-        ? LaunchCommandBuilder.buildShellArguments(
-            shellLaunch,
-            fixedSessionId: fixedSessionId,
-            resumeSessionId: resumeSessionId,
-            environment: normalizedEnvironment,
-            useWslPaths: invocation.usesWsl,
-          )
-        : const <String>[];
-    var launchArgs = invocation.withArgs(args, environment: _extraEnvironment);
-    if (invocation.usesWsl) {
-      final linuxCwd = LaunchCommandBuilder.normalizePathForCli(
-        workingDirectory,
-        useWslPaths: true,
-      ).trim();
-      if (linuxCwd.isNotEmpty && !launchArgs.contains('--cd')) {
-        launchArgs = ['--cd', linuxCwd, ...launchArgs];
-      }
-    }
+    final launchArgs = command?.arguments ??
+        invocation!.withArgs(const <String>[], environment: _extraEnvironment);
+    final spawnExecutable = command?.executable ?? invocation!.executable;
 
-    if (!_validateBeforeSpawn(invocation.executable, ptyWorkingDirectory)) {
+    if (!_validateBeforeSpawn(spawnExecutable, ptyWorkingDirectory)) {
       return;
     }
 
@@ -384,21 +368,14 @@ class TerminalSession {
       '--------------------------------\n'
       'Starting transport:\n'
       '--------------------------------\n'
-      'Executable: ${invocation.executable},\n'
+      'Executable: $spawnExecutable,\n'
       'Arguments: ${launchArgs.join(' ')},\n'
       'WorkingDirectory: $ptyWorkingDirectory,\n'
       'Environment: ${stringifyEnvironmentForLog(normalizedEnvironment)}\n'
       '--------------------------------\n',
     );
 
-    final launchCli =
-        observation?.cli ??
-        (shellLaunch == null
-            ? null
-            : stagedMemberLaunchCli(
-                shellLaunch.launchContext.team,
-                shellLaunch.launchContext.member,
-              ));
+    final launchCli = observation?.cli ?? command?.launchCli;
     final terminalBehavior = launchCli == null
         ? null
         : AgentCatalog.instance
@@ -409,7 +386,7 @@ class TerminalSession {
 
     _bindObservation(
       isWorkspaceShell: false,
-      startupExecutable: invocation.executable,
+      startupExecutable: spawnExecutable,
       observation: observation,
       launchCli: launchCli,
       policy: terminalBehavior,
@@ -421,9 +398,9 @@ class TerminalSession {
     _launch.onProcessStarted = onProcessStarted;
     _launch.onProcessFailed = onProcessFailed;
     _launch.onProcessExited = onProcessExited;
-    _launch.beginStartup(invocation.executable);
+    _launch.beginStartup(spawnExecutable);
     _preparedSpawn = PreparedTerminalSpawn(
-      executable: invocation.executable,
+      executable: spawnExecutable,
       arguments: List<String>.unmodifiable(launchArgs),
       workingDirectory: ptyWorkingDirectory,
       environment: Map<String, String>.unmodifiable(
@@ -431,7 +408,7 @@ class TerminalSession {
       ),
     );
     _launch.spawnTransport(
-      executable: invocation.executable,
+      executable: spawnExecutable,
       args: launchArgs,
       cwd: ptyWorkingDirectory,
       environment: _ptyEnvironment,

@@ -1,3 +1,5 @@
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 import 'dart:async';
 
 import 'package:ai_message_core/ai_message_core.dart';
@@ -95,6 +97,7 @@ import 'chat_connect_state_mixin.dart';
 import '../services/chat/session/session_data_store.dart';
 import '../services/chat/launch/connect/chat_session_shell_factory.dart';
 import '../services/chat/session/chat_tab_store.dart';
+import '../services/chat/launch/connect/acp_launch_environment.dart';
 import '../services/chat/launch/session_launch_service.dart';
 import '../services/team_config/team_settings_commit_service.dart';
 import '../services/chat/launch/session/tab_member_materializer.dart';
@@ -135,6 +138,7 @@ class ChatCubit extends Cubit<ChatState>
     required String Function() executableResolver,
     required HomeStorage storage,
     ProductionAgentRuntimeOwner? packageRuntimeOwner,
+    AcpRuntimeFactory? acpRuntimeFactory,
     CliExecutableResolver? cliExecutableResolver,
     TerminalSessionFactory terminalSessionFactory =
         defaultTerminalSessionFactory,
@@ -214,6 +218,7 @@ class ChatCubit extends Cubit<ChatState>
            lifecycleService ?? SessionLifecycleService(storage: storage),
        _storage = storage,
        _packageRuntimeOwner = packageRuntimeOwner,
+       _acpRuntimeFactory = acpRuntimeFactory,
        _tabStore = ChatTabStore(storage: storage),
        _dataStore = SessionDataStore(storage: storage),
        _sessionRepository = sessionRepository,
@@ -563,6 +568,7 @@ class ChatCubit extends Cubit<ChatState>
     host: this,
     storage: _storage,
     packageRuntimeOwner: _packageRuntimeOwner,
+    acpRuntimeFactory: _acpRuntimeFactory,
     termuxWorkOpsBlockFor: _termuxWorkOpsBlockFor,
     onSessionTabOpened: _forwardSessionTabOpened,
     rewindGate: _rewindGate,
@@ -784,6 +790,9 @@ class ChatCubit extends Cubit<ChatState>
   final SessionLifecycleService _lifecycle;
   final HomeStorage _storage;
   final ProductionAgentRuntimeOwner? _packageRuntimeOwner;
+
+  /// Test seam: skip the process-backed ACP runtime (see [SessionLaunchService]).
+  final AcpRuntimeFactory? _acpRuntimeFactory;
   final SessionRepository? _sessionRepository;
 
   @override
@@ -1454,7 +1463,7 @@ class ChatCubit extends Cubit<ChatState>
     // PTY / mailbox path below never reaches an ACP runtime. The seat key's
     // member id is the runtime map key for both personal aliases (session id)
     // and mixed seats (member id).
-    final acp = tab?.memberAcpRuntimes[memberId];
+    final acp = tab?.acpRuntimes[memberId];
     if (acp != null) {
       return _deliverFollowUpToAcpSeat(
         sessionId: sessionId,
@@ -1483,7 +1492,7 @@ class ChatCubit extends Cubit<ChatState>
     // itself be the terminal-less ACP seat.
     final resolvedAcp = shellMemberId == memberId
         ? null
-        : tab?.memberAcpRuntimes[shellMemberId];
+        : tab?.acpRuntimes[shellMemberId];
     if (resolvedAcp != null) {
       return _deliverFollowUpToAcpSeat(
         sessionId: sessionId,
@@ -1846,7 +1855,7 @@ class ChatCubit extends Cubit<ChatState>
     // below can never report them busy. The cubit's inTurn is the same truth
     // the members panel publishes via `acpCubitMemberPresence`; the compose
     // submit gate reads this to queue follow-ups instead of dropping them.
-    final acp = tab.memberAcpRuntimes[memberId];
+    final acp = tab.acpRuntimes[memberId];
     if (acp != null) return !acp.isClosed && acp.state.inTurn;
 
     final presence = _presenceCubit?.state.presence ?? const {};
@@ -1899,7 +1908,7 @@ class ChatCubit extends Cubit<ChatState>
     await _turnInterrupt.interrupt(
       sessionId: sid,
       memberId: mid,
-      shell: tab.memberShells[mid],
+      shell: tab.shells[mid],
       cli: cli,
     );
   }
@@ -1944,7 +1953,7 @@ class ChatCubit extends Cubit<ChatState>
       cli: cli,
       sessionId: sessionId,
       memberId: mid,
-      shell: tab.memberShells[mid],
+      shell: tab.shells[mid],
       askRequestId: resolvedAskRequestId,
       optionIndex: optionIndex,
       optionIndices: optionIndices,
@@ -1997,7 +2006,7 @@ class ChatCubit extends Cubit<ChatState>
       cli: cli,
       sessionId: sessionId,
       memberId: mid,
-      shell: tab.memberShells[mid],
+      shell: tab.shells[mid],
       askRequestId: resolvedAskRequestId,
     );
     if (result is AskUserAnswerOk) {
@@ -2190,7 +2199,7 @@ class ChatCubit extends Cubit<ChatState>
       PresenceTarget(
         cliTeamName: tab.effectiveCliTeamName,
         memberToolConfigDir: tab.memberToolConfigDir,
-        memberShells: tab.memberShells,
+        shells: tab.shells,
         session: _presenceSessionContext(tab),
       ),
     );
@@ -2213,7 +2222,7 @@ class ChatCubit extends Cubit<ChatState>
       teamBus: tab.teamBus,
       globalPresets: _lifecycle.globalPresets,
       acpSeatPresence: (memberId) {
-        final cubit = tab.memberAcpRuntimes[memberId];
+        final cubit = tab.acpRuntimes[memberId];
         if (cubit == null) return null;
         final state = cubit.state;
         return acpCubitMemberPresence(
@@ -2307,7 +2316,7 @@ class ChatCubit extends Cubit<ChatState>
   TerminalSession? get currentSession {
     final tab = _activeTab;
     if (tab == null) return null;
-    final memberShell = tab.memberShells[tab.selectedMemberId];
+    final memberShell = tab.shells[tab.selectedMemberId];
     return memberShell ?? tab.resumeSession;
   }
 
@@ -2557,7 +2566,9 @@ class ChatCubit extends Cubit<ChatState>
       archived: row.archived,
       purpose: row.purpose,
       workflowId: row.workflowId,
-      acp: row.acp || current.acp,
+      protocol: (row.isAcp || current.isAcp)
+          ? AgentProtocol.acp
+          : AgentProtocol.tui,
     );
   }
 
@@ -3122,11 +3133,11 @@ class ChatCubit extends Cubit<ChatState>
 
   /// Whether the member's PTY is up (spawning through running).
   ///
-  /// [memberId] is the shell key (`memberShells` / History `shellMemberId`),
+  /// [memberId] is the shell key (`shells` / History `shellMemberId`),
   /// not only the active workspace tab.
   bool isMemberRunning({required String sessionId, required String memberId}) {
     final tab = _tabStore.getOpenTabBySessionId(sessionId);
-    final shell = tab?.memberShells[memberId];
+    final shell = tab?.shells[memberId];
     return shell?.isRunning ?? false;
   }
 

@@ -45,7 +45,11 @@ String? _trimmedSessionId(Object? value) {
 }
 
 final class OpencodeSideResolver implements SubagentSideResolver {
-  const OpencodeSideResolver();
+  const OpencodeSideResolver({
+    this.environment = const AgentHostEnvironment.standard(),
+  });
+
+  final AgentHostEnvironment environment;
 
   @override
   Future<SubagentSideResolveResult?> resolve({
@@ -101,7 +105,7 @@ final class OpencodeSideResolver implements SubagentSideResolver {
       }
       return result;
     } catch (e, st) {
-      AgentLog.current.warning(
+      environment.logger.warning(
         '[subagent-inflate] OpenCode child session failed '
         'sessionId=$resolvedId: $e',
         error: e,
@@ -296,6 +300,7 @@ final class OpencodeSideResolver implements SubagentSideResolver {
     final handle = await resolveOpencodeSqliteReadPath(
       fs: ctx.fs,
       dbPath: dbPath,
+      isLocalFileSystem: environment.isLocalFileSystem(ctx.fs),
     );
     if (handle == null) return null;
 

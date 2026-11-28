@@ -7,11 +7,15 @@ import 'root_rollout.dart';
 import 'side_resolver.dart';
 
 final class CodexAiHistoryCapability implements AiHistoryCapability {
-  const CodexAiHistoryCapability({
-    this.subagentSideResolver = const CodexSideResolver(),
+  CodexAiHistoryCapability({
+    SubagentSideResolver? subagentSideResolver,
     this.toolResultEnricher = const NoOpToolResultEnricher(),
     this.pageFilesystem,
-  });
+    this.environment = const AgentHostEnvironment.standard(),
+  }) : subagentSideResolver =
+           subagentSideResolver ?? CodexSideResolver(environment: environment);
+
+  final AgentHostEnvironment environment;
 
   /// Test seam; production reads go through [SessionHistoryContext.fs].
   final AgentFileSystem? pageFilesystem;

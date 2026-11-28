@@ -24,6 +24,7 @@ final class CursorHomeProvisioner {
     CursorProviderCredentialsService? credentials,
     PromptCapability? promptProvision,
     RuntimeLayout? runtimeLayout,
+    this.environment = const AgentHostEnvironment.standard(),
   }) : _fs = fs,
        _layout = layout ?? CursorHomeLayout(pathContext: fs.pathContext),
        _credentials = credentials,
@@ -36,6 +37,7 @@ final class CursorHomeProvisioner {
            );
 
   final AgentWritableFileSystem _fs;
+  final AgentHostEnvironment environment;
   final CursorHomeLayout _layout;
   final CursorProviderCredentialsService? _credentials;
   final RuntimeLayout? _runtimeLayout;
@@ -120,7 +122,7 @@ final class CursorHomeProvisioner {
   }
 
   Future<void> _provisionPrompt({required PromptMaterializeContext ctx}) async {
-    final hook = AgentHostHooks.promptHub;
+    final hook = environment.promptHub;
     if (hook == null) return;
     await hook(
       cli: const AgentId('cursor'),
@@ -194,6 +196,7 @@ final class CursorHomeProvisioner {
     await CursorMemberHomePassthrough(
       fs: _fs,
       layout: _layout,
+      environment: environment,
     ).mirror(realHomeRoot: realHome, memberHomeRoot: memberHome);
   }
 
@@ -263,7 +266,7 @@ final class CursorHomeProvisioner {
       base: base,
       memberOverrides: baseJson != null ? onDisk : const {},
       cursorCatalogEntries:
-          AgentHostHooks.catalogCursorEntries?.call() ?? const [],
+          environment.catalogCursorEntries?.call() ?? const [],
       cursorSshEntries: SessionSshMcpPolicy.cursorAllowEntries,
     );
     await _fs.atomicWrite(path, _jsonPretty(merged));
@@ -276,7 +279,7 @@ final class CursorHomeProvisioner {
       CursorCliConfigPolicy.applyCatalogReadPolicy(
         onDisk,
         cursorEntries:
-            AgentHostHooks.catalogCursorEntries?.call() ?? const [],
+            environment.catalogCursorEntries?.call() ?? const [],
       ),
       cursorEntries: SessionSshMcpPolicy.cursorAllowEntries,
     );

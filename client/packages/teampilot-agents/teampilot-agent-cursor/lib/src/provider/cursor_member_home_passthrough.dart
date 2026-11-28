@@ -35,11 +35,13 @@ final class CursorMemberHomePassthrough {
     required AgentWritableFileSystem fs,
     CursorHomeLayout? layout,
     CursorHomeLocalScriptRunner? localScriptRunner,
+    this.environment = const AgentHostEnvironment.standard(),
   }) : _fs = fs,
        _layout = layout ?? CursorHomeLayout(pathContext: fs.pathContext),
        _localScriptRunner = localScriptRunner;
 
   final AgentWritableFileSystem _fs;
+  final AgentHostEnvironment environment;
   final CursorHomeLayout _layout;
   final CursorHomeLocalScriptRunner? _localScriptRunner;
 
@@ -165,7 +167,7 @@ fi
       if (script.isNotEmpty && await _tryRunMirrorScript(script)) {
         return;
       }
-    } else if (!Platform.isWindows && AgentHostHooks.isLocalFileSystem(_fs)) {
+    } else if (!Platform.isWindows && environment.isLocalFileSystem(_fs)) {
       _mirrorViaDartIo(realHome: realHome, memberHome: memberHome);
       return;
     }

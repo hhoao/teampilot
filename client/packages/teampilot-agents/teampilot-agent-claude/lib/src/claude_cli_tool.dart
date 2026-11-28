@@ -25,6 +25,7 @@ import 'terminal_behavior.dart';
 /// settings/member-config inspection stay host-side and are decorated by the app.
 final class ClaudeCliTool implements CliToolDefinition {
   ClaudeCliTool({
+    AgentHostEnvironment environment = const AgentHostEnvironment.standard(),
     this.teamBehavior = const ClaudeTeamBehavior(),
     this.sessionSelection = const ClaudeSessionSelectionLaunch(),
     this.workspaceBaseInfo = const ClaudeWorkspaceBaseInfo(),
@@ -36,21 +37,21 @@ final class ClaudeCliTool implements CliToolDefinition {
     this.session = const ClaudeCliSessionCapability(),
     this.executable = const ClaudeExecutableCapability(),
     this.terminalBehavior = const ClaudeTerminalBehavior(),
-    this.plugin = const ClaudePluginCapability(),
+    PluginCapability? plugin,
     this.chatInteraction = const ClaudeChatInteraction(),
     this.runtimeEvents = const ClaudeChatInteraction(),
-    this.aiHistory = const ClaudeAiHistoryCapability(),
+    ClaudeAiHistoryCapability? aiHistory,
     this.sessionUsage = const ClaudeSessionUsageCapability(),
     this.skill = const DefaultSkillCapability(),
     this.nativeCommands = const ClaudeNativeCommands(),
     this.prompt = const ClaudePromptCapability(),
     this.acp = const ClaudeAcpCapability(),
-    this.transport = const CliTransportCapability(
-      supported: {CliTransport.pty, CliTransport.acp},
-    ),
     this.headless,
     HookCapability? hookWriter,
-  }) : hookWriter =
+  }) : plugin = plugin ?? ClaudePluginCapability(environment: environment),
+       aiHistory =
+           aiHistory ?? ClaudeAiHistoryCapability(environment: environment),
+       hookWriter =
            hookWriter ?? ClaudeFamilyHookWriter(hookSupport: claudeHookSupport);
 
   final HookCapability hookWriter;
@@ -75,7 +76,6 @@ final class ClaudeCliTool implements CliToolDefinition {
   final NativeCommandCapability nativeCommands;
   final PromptCapability prompt;
   final ClaudeAcpCapability acp;
-  final CliTransportCapability transport;
 
   @override
   AgentIdentityRef get id => const AgentId('claude');
@@ -107,6 +107,5 @@ final class ClaudeCliTool implements CliToolDefinition {
     hookWriter,
     acp,
     if (headless != null) headless!,
-    transport,
   ];
 }

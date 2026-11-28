@@ -3,6 +3,8 @@ import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_member_binding.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
 import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 void main() {
   AppSession session({AgentIdentityRef? cli, String team = '', bool? acp}) =>
@@ -12,7 +14,9 @@ void main() {
         createdAt: 1,
         cli: cli?.agentId,
         sessionTeam: team,
-        acp: acp,
+        protocol: acp == null
+            ? null
+            : (acp ? AgentProtocol.acp : AgentProtocol.tui),
       );
 
   test('gemini simple is ACP', () {
@@ -46,7 +50,11 @@ void main() {
       createdAt: 1,
       sessionTeam: 't1',
       members: const [
-        SessionMemberBinding(rosterMemberId: 'lead', taskId: 't', acp: true),
+        SessionMemberBinding(
+          rosterMemberId: 'lead',
+          taskId: 't',
+          protocol: AgentProtocol.acp,
+        ),
       ],
     );
     expect(isAcpChatSeat(mixed, 'lead'), isTrue);

@@ -46,8 +46,13 @@ final class CursorAcpCapability
         AcpCapability,
         PackageAcpExecutionCapability,
         AcpBackgroundLivenessCapability {
-  const CursorAcpCapability({this.fs, this.platform});
+  const CursorAcpCapability({
+    this.fs,
+    this.platform,
+    this.environment = const AgentHostEnvironment.standard(),
+  });
 
+  final AgentHostEnvironment environment;
   final AgentWritableFileSystem? fs;
   final CursorHomePlatform? platform;
 
@@ -81,7 +86,7 @@ final class CursorAcpCapability
   Future<String?> resolveAuthenticateMethodId(Map<String, String> env) async {
     final home = (env['HOME'] ?? env['USERPROFILE'] ?? '').trim();
     if (home.isEmpty) return authenticateMethodId;
-    final filesystem = fs ?? AgentHostHooks.localFileSystem();
+    final filesystem = fs ?? environment.requireLocalFileSystem();
     final layout = CursorHomeLayout(
       pathContext: filesystem.pathContext,
       platform: platform,

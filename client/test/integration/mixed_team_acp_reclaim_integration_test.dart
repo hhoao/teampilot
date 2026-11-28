@@ -17,7 +17,8 @@ import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/chat/launch/connect/chat_session_shell_factory.dart';
 import 'package:teampilot/services/chat/launch/connect/connect_shell_result.dart';
 import 'package:teampilot/services/chat/launch/connect/session_connect_job.dart';
-import 'package:teampilot/services/chat/launch/session/shell_launch_spec.dart';
+import 'package:teampilot/services/chat/launch/session/seat_launch_config.dart';
+import '../support/seat_launch_fixture.dart';
 import 'package:teampilot/services/chat/launch/session/tab_member_materializer.dart';
 import 'package:teampilot/services/chat/launch/session_launch_service.dart';
 import 'package:teampilot/services/chat/runtime/pty/terminal_reclaim_policy.dart';
@@ -30,6 +31,8 @@ import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 import '../support/in_memory_filesystem.dart';
 import '../support/stub_tab_member_materializer.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 /// Mixed-team ACP idle-reclaim + restore, wired across the real reclaim watch
 /// and the launch-service discard/attach seams.
@@ -59,7 +62,7 @@ void main() {
       resolved,
     );
     expect(handled, isTrue);
-    final firstCubit = harness.tab.memberAcpRuntimes['worker-1'];
+    final firstCubit = harness.tab.acpRuntimes['worker-1'];
     expect(firstCubit, isNotNull);
 
     // Run a turn to completion so the seat idles at the prompt.
@@ -75,7 +78,7 @@ void main() {
     watch.tick();
 
     expect(
-      harness.tab.memberAcpRuntimes.containsKey('worker-1'),
+      harness.tab.acpRuntimes.containsKey('worker-1'),
       isFalse,
       reason: 'the idle hidden ACP seat must be discarded',
     );
@@ -90,7 +93,7 @@ void main() {
       session,
       resolved,
     );
-    final secondCubit = harness.tab.memberAcpRuntimes['worker-1'];
+    final secondCubit = harness.tab.acpRuntimes['worker-1'];
     expect(reattached, isTrue);
     expect(secondCubit, isNotNull);
     expect(identical(secondCubit, firstCubit), isFalse);
@@ -144,8 +147,8 @@ class _Harness {
             agentStatus,
           }) async {
             return (
-              shellLaunch: ShellLaunchSpec(
-                plan: LaunchPlan(
+              launch: testSeatLaunch(
+                plan: SeatLaunchConfig(
                   env: const {'ACP_TEAM_STAGING': 'mixed-worker'},
                   resume: false,
                   taskId: member.id,
@@ -203,7 +206,7 @@ AppSession _mixedSession() => AppSession(
       rosterMemberId: 'worker-1',
       taskId: 'task-worker',
       cli: AgentId('claude'),
-      acp: true,
+      protocol: AgentProtocol.acp,
     ),
   ],
   memberTargets: const {'worker-1': 'local'},

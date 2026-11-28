@@ -17,6 +17,8 @@ import 'package:teampilot/services/storage/home_storage.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 class _FakeSessionRepository implements SessionRepository {
   _FakeSessionRepository(this.sessions);
@@ -183,7 +185,7 @@ void main() {
       sessionId: 'sess-acp',
       workspaceId: 'ws1',
       cli: AgentId('claude'),
-      acp: true,
+      protocol: AgentProtocol.acp,
       createdAt: 1,
     );
     final workspace = Workspace(workspaceId: 'ws1', createdAt: 1);
@@ -231,7 +233,7 @@ void main() {
           typeId: 'builder',
           taskId: 'task-builder-1',
           cli: AgentId('cursor'),
-          acp: true,
+          protocol: AgentProtocol.acp,
         ),
       ],
     );
@@ -896,10 +898,10 @@ void main() {
     );
 
     expect(captured!.acp, isFalse);
-    expect(captured!.seedClaudeMemberAcp, isFalse);
-    expect(captured!.seedCodexMemberAcp, isTrue);
-    expect(captured!.seedCursorMemberAcp, isFalse);
-    expect(captured!.seedOpencodeMemberAcp, isFalse);
+    expect(captured!.memberAcpSeed(const AgentId('claude')), isFalse);
+    expect(captured!.memberAcpSeed(const AgentId('codex')), isTrue);
+    expect(captured!.memberAcpSeed(const AgentId('cursor')), isFalse);
+    expect(captured!.memberAcpSeed(const AgentId('opencode')), isFalse);
   });
 
   test(

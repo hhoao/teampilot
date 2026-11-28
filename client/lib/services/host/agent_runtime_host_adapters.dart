@@ -7,7 +7,6 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart'
         AcpCapability,
         CliLaunchArgProvider,
         CliLaunchConstraint,
-        CliTransportCapability,
         HeadlessCapability,
         PackageTuiExecutionCapability,
         TerminalBehaviorCapability;
@@ -247,7 +246,6 @@ final class RegistryHostCapabilitySource implements AgentCapabilitySource {
             capability is! HeadlessCapability &&
             capability is! TerminalBehaviorCapability &&
             capability is! PackageTuiExecutionCapability &&
-            capability is! CliTransportCapability &&
             capability is! CliLaunchArgProvider &&
             capability is! CliLaunchConstraint,
       ),

@@ -23,6 +23,7 @@ void main() {
   late CursorHomeLayout homeLayout;
   late _TestPaths pathsDelegate;
   late _RecordingAuthSync authSync;
+  late AgentHostEnvironment hostEnvironment;
 
   const busIdle = MemberBusIdleEndpoint(
     url: 'http://127.0.0.1:9100/idle',
@@ -65,6 +66,7 @@ void main() {
   Future<CursorSessionLifecycleCapability> capability() async {
     return CursorSessionLifecycleCapability(
       storage: fakeHomeStorage(filesystem: fs),
+      environment: hostEnvironment,
       manifestStore: store,
       authSync: authSync.call,
       resolveProviderId: (_) async => providerId,
@@ -74,6 +76,7 @@ void main() {
   Future<void> seedPersisted() async {
     final cap = CursorSessionLifecycleCapability(
       storage: fakeHomeStorage(filesystem: fs),
+      environment: hostEnvironment,
       manifestStore: store,
       authSync: authSync.call,
       resolveProviderId: (_) async => providerId,
@@ -92,18 +95,20 @@ void main() {
   }
 
   setUp(() {
-    AgentHostHooks.promptHub =
-        ({
-          required cli,
-          required ctx,
-          capability,
-          providers,
-        }) => const PromptHubService().provisionForCli(
-          cli: cli,
-          ctx: ctx,
-          capability: capability,
-          providers: providers,
-        );
+    hostEnvironment = AgentHostEnvironment(
+      promptHub:
+          ({
+            required cli,
+            required ctx,
+            capability,
+            providers,
+          }) => const PromptHubService().provisionForCli(
+            cli: cli,
+            ctx: ctx,
+            capability: capability,
+            providers: providers,
+          ),
+    );
     fs = InMemoryFilesystem();
     layout = RuntimeLayout(teampilotRoot: '/tp', fs: fs);
     store = CliSessionManifestStore(fs: fs, layout: layout);

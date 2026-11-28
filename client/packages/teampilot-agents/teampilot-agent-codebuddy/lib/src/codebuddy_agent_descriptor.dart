@@ -1,5 +1,7 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart'
     show AgentExecutionEnvironmentServices;
+import 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show AgentHostEnvironment, AgentHostEnvironmentServices;
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 
 import 'acp.dart';
@@ -92,6 +94,11 @@ final class CodebuddyAgentDescriptor implements AgentDescriptor {
     final host = context.services.supports(AgentExecutionEnvironmentServices)
         ? context.services.require<AgentExecutionEnvironmentServices>()
         : null;
+    final environment = context.services.supports(AgentHostEnvironmentServices)
+        ? context.services
+              .require<AgentHostEnvironmentServices>()
+              .hostEnvironment
+        : const AgentHostEnvironment.standard();
     final tool = CodebuddyCliTool(acp: CodebuddyAcpCapability());
     final headless = CodebuddyHeadlessCapability(
       storage: host?.storage,

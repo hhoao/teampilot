@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_host_environment.dart';
 
 import '../../../../support/post_frame_test_harness.dart';
 
@@ -19,15 +21,23 @@ void main() {
   late String configDir;
 
   setUp(() {
-    cap = CursorHeadlessCapability(storage: testHomeStorage);
+    cap = CursorHeadlessCapability(
+      storage: testHomeStorage,
+      environment: buildAppHostEnvironment(
+        storage: testHomeStorage,
+        sessionCapability: (id) =>
+            AgentCatalog.instance.capability<CliSessionCapability>(id) ??
+            const DefaultCliConfigLayout(),
+      ),
+    );
     layout = CursorHomeLayout(pathContext: testHomeStorage.fs.pathContext);
     configDir = p.join(testHomeStorage.home, 'headless-home');
   });
 
-  HeadlessProvisionContext ctx({
+  HeadlessLaunchContext ctx({
     String providerId = 'work',
     AppProviderConfig? provider,
-  }) => HeadlessProvisionContext(
+  }) => HeadlessLaunchContext(
     provider: provider,
     providerId: providerId,
     model: '',

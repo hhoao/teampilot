@@ -1,3 +1,5 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show AgentHostEnvironment, AgentHostEnvironmentServices;
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 
 import 'acp.dart';
@@ -105,7 +107,13 @@ final class ClaudeAgentDescriptor implements AgentDescriptor {
     final host = context.services.supports(ClaudeExecutionHostServices)
         ? context.services.require<ClaudeExecutionHostServices>()
         : null;
+    final environment = context.services.supports(AgentHostEnvironmentServices)
+        ? context.services
+              .require<AgentHostEnvironmentServices>()
+              .hostEnvironment
+        : const AgentHostEnvironment.standard();
     final tool = ClaudeCliTool(
+      environment: environment,
       acp: ClaudeAcpCapability(
         authSource: host?.claudeAcpAuthSource,
         locateAdapter: host?.claudeLocateAdapter,
@@ -113,6 +121,7 @@ final class ClaudeAgentDescriptor implements AgentDescriptor {
       headless: ClaudeHeadlessCapability(
         storage: host?.storage,
         providerCatalog: host?.providerCatalog,
+        environment: environment,
       ),
     );
     final packageTypes = tool.capabilities

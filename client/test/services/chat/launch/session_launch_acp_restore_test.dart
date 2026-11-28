@@ -11,7 +11,8 @@ import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/chat/launch/connect/chat_session_shell_factory.dart';
 import 'package:teampilot/services/chat/launch/connect/connect_shell_result.dart';
 import 'package:teampilot/services/chat/launch/connect/session_connect_job.dart';
-import 'package:teampilot/services/chat/launch/session/shell_launch_spec.dart';
+import 'package:teampilot/services/chat/launch/session/seat_launch_config.dart';
+import '../../../support/seat_launch_fixture.dart';
 import 'package:teampilot/services/chat/launch/session/tab_member_materializer.dart';
 import 'package:teampilot/services/chat/launch/session_launch_service.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
@@ -22,6 +23,8 @@ import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import '../../../support/stub_tab_member_materializer.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 /// Non-integration regression guard for the mixed-ACP idle-reclaim restore
 /// contract: `discardAcpSeat` tears the seat down and marks it reclaimed; the
@@ -51,26 +54,26 @@ void main() {
         session,
         resolved,
       );
-      final firstCubit = harness.tab.memberAcpRuntimes['lead'];
+      final firstCubit = harness.tab.acpRuntimes['lead'];
       expect(firstHandled, isTrue);
       expect(firstCubit, isNotNull);
 
       // Idle reclaim discards the seat: cubit removed, seat marked reclaimed.
       harness.service.discardAcpSeat('s1', 'lead');
-      expect(harness.tab.memberAcpRuntimes.containsKey('lead'), isFalse);
+      expect(harness.tab.acpRuntimes.containsKey('lead'), isFalse);
       expect(harness.tab.reclaimedMemberIds, contains('lead'));
 
       await pumpEventQueue();
       expect(firstCubit!.isClosed, isTrue);
 
       // Restore: the member-connect funnel re-attaches a *fresh* cubit because
-      // the discarded seat was removed from `memberAcpRuntimes`.
+      // the discarded seat was removed from `acpRuntimes`.
       final secondHandled = await harness.service.attachMemberAcpRuntime(
         job,
         session,
         resolved,
       );
-      final secondCubit = harness.tab.memberAcpRuntimes['lead'];
+      final secondCubit = harness.tab.acpRuntimes['lead'];
       expect(secondHandled, isTrue);
       expect(secondCubit, isNotNull);
       expect(identical(secondCubit, firstCubit), isFalse);
@@ -139,8 +142,8 @@ class _Harness {
             agentStatus,
           }) async {
             return (
-              shellLaunch: ShellLaunchSpec(
-                plan: LaunchPlan(
+              launch: testSeatLaunch(
+                plan: SeatLaunchConfig(
                   env: const {'ACP_TEAM_STAGING': 'mixed-lead'},
                   resume: false,
                   taskId: member.id,
@@ -192,7 +195,7 @@ AppSession _mixedSession() => AppSession(
       rosterMemberId: 'lead',
       taskId: 'task-lead',
       cli: AgentId('claude'),
-      acp: true,
+      protocol: AgentProtocol.acp,
     ),
   ],
   memberTargets: const {'lead': 'local'},

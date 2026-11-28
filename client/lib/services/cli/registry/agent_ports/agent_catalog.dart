@@ -7,14 +7,10 @@ import 'package:teampilot_agents_bundle/teampilot_agents_bundle.dart'
     show createAgentRegistry;
 import 'package:teampilot_common/teampilot_common.dart';
 
-import '../../../../repositories/app_provider_repository.dart';
-import '../../../catalog/catalog_mcp_policy.dart';
 import '../../../host/agent_execution_host_services.dart';
-import '../../../provider/workspace_trust_provisioner.dart';
 import '../../../storage/home_storage.dart';
-import '../prompt/prompt_hub_service.dart';
-import 'app_agent_ports.dart';
 import 'app_host_capabilities.dart';
+import 'app_host_environment.dart';
 
 /// Narrow capability lookup used by services and widgets.
 ///
@@ -42,9 +38,14 @@ abstract interface class AgentCapabilityCatalog
 
   bool launchesAcpOnly(AgentIdentityRef? id);
 
-  bool supportsTransport(AgentIdentityRef id, CliTransport transport);
+  bool supportsProtocol(
+    AgentIdentityRef id,
+    kernel.AgentProtocol protocol,
+  );
 
-  bool canChooseTransport(AgentIdentityRef id);
+  bool canChooseProtocol(AgentIdentityRef id);
+
+  bool supportsPtyFallback(AgentIdentityRef id);
 
   bool supportsNativeTeam(AgentIdentityRef id);
 
@@ -57,6 +58,8 @@ abstract interface class AgentCapabilityCatalog
   CliSessionCapability lifecycleFor(AgentIdentityRef id);
 
   CliLaunchSecurityCapability launchSecurityFor(AgentIdentityRef id);
+
+  AgentHostEnvironment get hostEnvironment;
 }
 
 /// Kernel-definition view helpers for code migrated off `CliToolDefinition`.
@@ -82,7 +85,8 @@ final class AgentCatalog implements AgentCapabilityCatalog {
   /// The app singleton lazily builds a default catalog (see [registry]).
   AgentCatalog._lazy() : _lazyDefault = true;
 
-  static final AgentCatalog instance = AgentCatalog._lazy().._publishApiHooks();
+  static final AgentCatalog instance = AgentCatalog._lazy()
+    .._publishCacheBindings();
 
   final bool _lazyDefault;
   kernel.AgentRegistry? _configuredRegistry;
@@ -104,9 +108,16 @@ final class AgentCatalog implements AgentCapabilityCatalog {
   }
 
   kernel.AgentRegistry _buildNoopRegistry() {
+    final environment = _buildEnvironment(storage: null);
     return createAgentRegistry(
       kernel.AgentBuildContext(
-        services: _TestHostServices(buildAppHostCapabilities(storage: null)),
+        services: _TestHostServices(
+          buildAppHostCapabilities(
+            storage: null,
+            environment: environment,
+          ),
+          environment,
+        ),
         environment: const kernel.EnvironmentRevision(
           planeId: 'app-catalog-default',
           revision: 0,
@@ -116,7 +127,21 @@ final class AgentCatalog implements AgentCapabilityCatalog {
     );
   }
 
+  AgentHostEnvironment _buildEnvironment({required HomeStorage? storage}) {
+    return buildAppHostEnvironment(
+      storage: storage,
+      sessionCapability: (id) =>
+          capability<CliSessionCapability>(id) ??
+          const DefaultCliConfigLayout(),
+    );
+  }
+
   kernel.AgentRegistry? _executionRegistry;
+  AgentHostEnvironment? _hostEnvironment;
+
+  @override
+  AgentHostEnvironment get hostEnvironment =>
+      _hostEnvironment ??= _buildEnvironment(storage: null);
 
   /// Package-owned execution catalog built without host ports.
   kernel.AgentRegistry get executionRegistry => _executionRegistry ??= () {
@@ -181,20 +206,22 @@ final class AgentCatalog implements AgentCapabilityCatalog {
   }
 
   @override
-  bool supportsTransport(AgentIdentityRef id, CliTransport transport) {
+  bool supportsProtocol(
+    AgentIdentityRef id,
+    kernel.AgentProtocol protocol,
+  ) {
     final definition = executionRegistry.tryGet(id.agentId);
-    if (definition == null) return false;
-    final protocols = definition.manifest.supportedProtocols;
-    return switch (transport) {
-      CliTransport.acp => protocols.contains(kernel.AgentProtocol.acp),
-      CliTransport.pty => protocols.contains(kernel.AgentProtocol.tui),
-    };
+    return definition?.manifest.supportedProtocols.contains(protocol) ?? false;
   }
 
   @override
-  bool canChooseTransport(AgentIdentityRef id) =>
-      supportsTransport(id, CliTransport.pty) &&
-      supportsTransport(id, CliTransport.acp);
+  bool canChooseProtocol(AgentIdentityRef id) =>
+      supportsProtocol(id, kernel.AgentProtocol.acp) &&
+      supportsProtocol(id, kernel.AgentProtocol.tui);
+
+  @override
+  bool supportsPtyFallback(AgentIdentityRef id) =>
+      executionRegistry.tryGet(id.agentId)?.manifest.ptyFallback ?? true;
 
   @override
   bool supportsNativeTeam(AgentIdentityRef id) =>
@@ -234,91 +261,33 @@ final class AgentCatalog implements AgentCapabilityCatalog {
   Iterable<T> providersOf<T>(AgentIdentityRef id) =>
       registry.capabilitiesOf<kernel.AgentCapability>(id.agentId).whereType<T>();
 
-  void _publishApiHooks() {
+  void _publishCacheBindings() {
     WorkspaceCliCache.bindingLookup = (tool) =>
         registry
             .capability<CacheLayoutCapability>(AgentId(tool.value))
             ?.bindings ??
         const [];
-    AgentHostHooks.catalogCursorEntries = () =>
-        CatalogMcpPolicy.cursorAllowEntries(
-          CatalogMcpPolicy.advertisedRegistry(),
-        );
-    AgentHostHooks.catalogClaudeAllowEntries = () =>
-        CatalogMcpPolicy.claudeAllowEntries(
-          CatalogMcpPolicy.advertisedRegistry(),
-        );
-    AgentHostHooks.promptHub =
-        ({
-          required AgentId cli,
-          required PromptMaterializeContext ctx,
-          PromptCapability? capability,
-          Iterable<PromptContributionProvider>? providers,
-        }) => const PromptHubService().provisionForCli(
-          cli: cli,
-          ctx: ctx,
-          capability: capability,
-          providers: providers,
-        );
-    AgentHostHooks.sessionMemberHome =
-        ({
-          required fs,
-          required toolId,
-          required layout,
-          required workspaceId,
-          required sessionId,
-          memberId,
-          teamId,
-        }) async {
-          final tool = AgentId(toolId);
-          final cap =
-              registry.capability<CliSessionCapability>(tool) ??
-              const DefaultCliConfigLayout();
-          final root = cap.sessionIsolatedHomeRoot(
-            layout,
-            tool,
-            workspaceId: workspaceId,
-            sessionId: sessionId,
-            memberId: memberId,
-            teamId: teamId,
-          );
-          if (root == null || root.trim().isEmpty) return null;
-          return cap.prepareSessionIsolatedHome(fs: fs, canonicalHome: root);
-        };
   }
 
-  void configure({required HomeStorage storage, CliBootstrap? bootstrap}) {
+  void configure({
+    required HomeStorage storage,
+    CliBootstrap? bootstrap,
+    AgentHostEnvironment? hostEnvironment,
+  }) {
     // Unlike the noop test setup, a storage-backed configure is authoritative:
-    // it re-installs host hooks and rebuilds the registry so a test that
-    // configures storage after a noop default still gets host capabilities.
-    _publishApiHooks();
-    AppAgentPorts.installCatalogHost(storage);
-    AgentHostHooks.workspaceTrust =
-        ({required toolId, required workspaceId, required directories}) =>
-            WorkspaceTrustProvisioner(
-              layout: RuntimeLayout(
-                teampilotRoot: storage.rootPath,
-                fs: storage.fs,
-              ),
-              fs: storage.fs,
-              storage: storage,
-            ).provisionWorkspace(
-              workspaceId: workspaceId,
-              directories: directories,
-              tools: [toolId],
-            );
-    AgentHostHooks.cursorProviderId = (ctx) => resolveCursorProviderId(
-      ctx,
-      AppProviderRepository(
-        basePath: ctx.credentialBasePath ?? ctx.paths.basePath,
-        storage: storage,
-      ),
+    // it rebuilds the registry so a test that configures storage after a noop
+    // default still gets host capabilities.
+    _publishCacheBindings();
+    final environment = _hostEnvironment = hostEnvironment ?? _buildEnvironment(
+      storage: storage,
     );
     final services = AppAgentExecutionHostServices(
       storage: storage,
+      hostEnvironment: environment,
       bootstrap: bootstrap,
       hostCapabilities: buildAppHostCapabilities(
         storage: storage,
+        environment: environment,
         bootstrap: bootstrap,
       ),
     );
@@ -337,7 +306,7 @@ final class AgentCatalog implements AgentCapabilityCatalog {
 
   void configureForTestWithNoopPorts() {
     if (_configured) return;
-    _publishApiHooks();
+    _publishCacheBindings();
     _configuredRegistry = _buildNoopRegistry();
     _configured = true;
   }
@@ -346,7 +315,7 @@ final class AgentCatalog implements AgentCapabilityCatalog {
     Iterable<kernel.AgentDefinition> definitions,
   ) {
     if (_configured) return;
-    _publishApiHooks();
+    _publishCacheBindings();
     _configuredRegistry = kernel.AgentRegistry.fromDefinitions(definitions);
     _configured = true;
   }
@@ -355,6 +324,7 @@ final class AgentCatalog implements AgentCapabilityCatalog {
     _configured = false;
     _configuredRegistry = null;
     _autoRegistry = null;
+    _hostEnvironment = null;
   }
 
   T? capabilityByString<T extends AgentCapability>(String agentId) =>
@@ -397,20 +367,29 @@ final class _TestHostServices
     implements
         kernel.AgentCapabilitySource,
         AgentExecutionEnvironmentServices,
+        AgentHostEnvironmentServices,
         ClaudeExecutionHostServices,
         CodexExecutionHostServices,
         GeminiExecutionHostServices,
         GrokExecutionHostServices,
         AntigravityExecutionHostServices,
         QoderCnExecutionHostServices {
-  const _TestHostServices(this._capabilities);
+  const _TestHostServices(
+    this._capabilities, [
+    this._environment = const AgentHostEnvironment.standard(),
+  ]);
 
   final Map<AgentId, List<AgentCapability>> _capabilities;
+  final AgentHostEnvironment _environment;
+
+  @override
+  AgentHostEnvironment get hostEnvironment => _environment;
 
   @override
   bool supports(Type port) =>
       port == kernel.AgentCapabilitySource ||
       port == AgentExecutionEnvironmentServices ||
+      port == AgentHostEnvironmentServices ||
       port == ClaudeExecutionHostServices ||
       port == CodexExecutionHostServices ||
       port == GeminiExecutionHostServices ||

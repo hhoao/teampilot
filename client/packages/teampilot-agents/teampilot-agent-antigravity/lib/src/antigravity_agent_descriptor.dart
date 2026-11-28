@@ -29,6 +29,7 @@ final _antigravityManifest = AgentManifest(
     ExecutionTransport.localPipe,
     ExecutionTransport.sshExec,
   },
+  ptyFallback: false,
   compatibleLaunches: _antigravityLaunches,
   requiredPorts: const {AgentCapabilitySource},
   capabilities: const [

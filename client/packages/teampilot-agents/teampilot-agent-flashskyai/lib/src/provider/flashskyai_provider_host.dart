@@ -8,7 +8,11 @@ import 'flashskyai_session_home_materializer.dart';
 /// materialization.
 final class FlashskyaiProviderHost extends FlashskyaiProviderCapability
     implements SessionHomeMaterializer {
-  const FlashskyaiProviderHost();
+  const FlashskyaiProviderHost({
+    this.environment = const AgentHostEnvironment.standard(),
+  });
+
+  final AgentHostEnvironment environment;
 
   @override
   Future<ProviderCatalogSnapshot> loadFromLiveSources(
@@ -18,5 +22,7 @@ final class FlashskyaiProviderHost extends FlashskyaiProviderCapability
   @override
   Future<SessionHomeContribution> materializeSessionHome(
     SessionHomeContext ctx,
-  ) => const FlashskyaiSessionHomeMaterializer().materializeSessionHome(ctx);
+  ) => FlashskyaiSessionHomeMaterializer(
+    hostEnvironment: environment,
+  ).materializeSessionHome(ctx);
 }

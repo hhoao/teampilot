@@ -117,8 +117,8 @@ openMixedSessionWithShells({
   final installedBus = bus!;
   final leadShell = await ConnectedRecordingShell.connect();
   final workerShell = await ConnectedRecordingShell.connect();
-  tab.memberShells['team-lead'] = leadShell.session;
-  tab.memberShells['worker-1'] = workerShell.session;
+  tab.attachShell('team-lead', leadShell.session);
+  tab.attachShell('worker-1', workerShell.session);
   final bootAt = DateTime.now().subtract(const Duration(seconds: 5));
   leadShell.session.activityTracker.latchBootFrameReadyForTest(bootAt);
   workerShell.session.activityTracker.latchBootFrameReadyForTest(bootAt);

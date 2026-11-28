@@ -2,8 +2,10 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/session_member_binding.dart';
 import 'package:teampilot/services/chat/launch/session/member_acp_stamp.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import '../../../../support/member_acp_seed.dart';
 
 void main() {
   List<SessionMemberBinding> stamp({
@@ -12,8 +14,7 @@ void main() {
   }) => stampMemberAcp(
     members: members,
     memberTargets: targets,
-    seedClaudeMemberAcp: false,
-    seedCodexMemberAcp: false,
+    acpSeed: memberAcpSeedOf({'claude': false, 'codex': false}),
   );
 
   // `AgentCatalog.instance` lazily installs the built-in CLIs (including
@@ -21,10 +22,10 @@ void main() {
   test('qoder is registered ACP-only', () {
     final registry = AgentCatalog.instance;
     expect(registry.launchesAcpOnly(const AgentId('qoder')), isTrue);
-    final transport = registry.capability<CliTransportCapability>(
-      const AgentId('qoder'),
+    expect(
+      registry.supportsProtocol(const AgentId('qoder'), AgentProtocol.acp),
+      isTrue,
     );
-    expect(transport?.supported, {CliTransport.acp});
   });
 
   test('local mixed qoder seat is stamped ACP without a preference', () {
@@ -38,7 +39,7 @@ void main() {
       ],
       targets: const {'r1': 'local'},
     );
-    expect(stamped.single.acp, isTrue);
+    expect(stamped.single.isAcp, isTrue);
   });
 
   test('qoder seat stays off on WSL', () {
@@ -52,7 +53,7 @@ void main() {
       ],
       targets: const {'r1': 'wsl:Ubuntu'},
     );
-    expect(stamped.single.acp, isFalse);
+    expect(stamped.single.isAcp, isFalse);
   });
 
   test('qoder seat without a placement binding stays PTY', () {
@@ -66,7 +67,7 @@ void main() {
       ],
       targets: const {},
     );
-    expect(stamped.single.acp, isFalse);
+    expect(stamped.single.isAcp, isFalse);
   });
 
   test('ssh qoder seat is stamped ACP', () {
@@ -80,7 +81,7 @@ void main() {
       ],
       targets: const {'r1': 'ssh:prod'},
     );
-    expect(stamped.single.acp, isTrue);
+    expect(stamped.single.isAcp, isTrue);
   });
 
   test('mixed qoder/codebuddy/claude team stamps only ACP-only seats', () {
@@ -104,6 +105,6 @@ void main() {
       ],
       targets: const {'r1': 'local', 'r2': 'local', 'r3': 'local'},
     );
-    expect(stamped.map((m) => m.acp), [true, true, false]);
+    expect(stamped.map((m) => m.isAcp), [true, true, false]);
   });
 }

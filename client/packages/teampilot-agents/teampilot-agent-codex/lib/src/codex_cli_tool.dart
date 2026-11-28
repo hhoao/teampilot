@@ -25,6 +25,7 @@ import 'terminal_behavior.dart';
 /// settings/member-config inspection stay host-side and are decorated by the app.
 final class CodexCliTool implements CliToolDefinition {
   CodexCliTool({
+    AgentHostEnvironment environment = const AgentHostEnvironment.standard(),
     this.teamBehavior = const CodexTeamBehavior(),
     this.sessionSelection = const CodexSessionSelectionLaunch(),
     this.workspaceBaseInfo = const CodexWorkspaceBaseInfo(),
@@ -35,21 +36,20 @@ final class CodexCliTool implements CliToolDefinition {
     this.session = const CodexCliSessionCapability(),
     this.executable = const CodexExecutableCapability(),
     this.terminalBehavior = const CodexTerminalBehavior(),
-    this.plugin = const CodexPluginCapability(),
+    CodexPluginCapability? plugin,
     this.chatInteraction = const CodexChatInteraction(),
     this.runtimeEvents = const CodexChatInteraction(),
-    this.aiHistory = const CodexAiHistoryCapability(),
+    CodexAiHistoryCapability? aiHistory,
     this.sessionUsage = const CodexSessionUsageCapability(),
     this.skill = const CodexSkillCapability(),
     this.nativeCommands = const CodexNativeCommands(),
     this.prompt = const CodexPromptCapability(),
     this.hookWriter = const CodexHookWriter(),
     this.acp = const CodexAcpCapability(),
-    this.transport = const CliTransportCapability(
-      supported: {CliTransport.pty, CliTransport.acp},
-    ),
     this.headless,
-  });
+  }) : plugin = plugin ?? CodexPluginCapability(environment: environment),
+       aiHistory =
+           aiHistory ?? CodexAiHistoryCapability(environment: environment);
 
   final CliSessionCapability session;
   final CliExecutableCapability executable;
@@ -72,7 +72,6 @@ final class CodexCliTool implements CliToolDefinition {
   final HookCapability hookWriter;
   final CodexAcpCapability acp;
   final HeadlessCapability? headless;
-  final CliTransportCapability transport;
 
   @override
   AgentIdentityRef get id => const AgentId('codex');
@@ -103,6 +102,5 @@ final class CodexCliTool implements CliToolDefinition {
     hookWriter,
     acp,
     if (headless != null) headless!,
-    transport,
   ];
 }

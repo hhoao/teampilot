@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot_common/agent_id.dart';
 import '../../../support/test_agent_catalog.dart';
@@ -31,18 +33,17 @@ void main() {
     );
 
     expect(
-      registry
-          .capability<CliTransportCapability>(const AgentId('grok'))!
-          .supported,
-      {CliTransport.acp},
+      registry.supportsProtocol(const AgentId('grok'), AgentProtocol.acp),
+      isTrue,
+    );
+    expect(
+      registry.supportsProtocol(const AgentId('grok'), AgentProtocol.tui),
+      isFalse,
     );
     expect(registry.launchesAcpOnly(const AgentId('grok')), isTrue);
+    expect(registry.supportsPtyFallback(const AgentId('grok')), isFalse);
     expect(registry.supportsNativeTeam(const AgentId('grok')), isFalse);
     expect(registry.supportsMemberAgentPreset(const AgentId('grok')), isFalse);
-    expect(
-      registry.capability<AcpNoPtyFallbackCapability>(const AgentId('grok')),
-      isNotNull,
-    );
     expect(
       registry.capability<AcpUsageLogCapability>(const AgentId('grok')),
       isNotNull,

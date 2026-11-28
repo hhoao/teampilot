@@ -507,7 +507,7 @@ class _ChatWorkbenchBody extends StatelessWidget {
     final memberId = slice.selectedMemberId.isNotEmpty
         ? slice.selectedMemberId
         : matchedTab.selectedMemberId;
-    final shell = matchedTab.memberShells[memberId] ?? matchedTab.resumeSession;
+    final shell = matchedTab.shells[memberId] ?? matchedTab.resumeSession;
     if (shell != null) return shell;
 
     // Pre-connect placeholder shell for the foreground team tab only.

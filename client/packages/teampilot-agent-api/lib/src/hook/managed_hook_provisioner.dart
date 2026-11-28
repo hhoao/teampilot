@@ -26,9 +26,12 @@ final class ManagedHookProvisioner {
     this.ensureParentDirs = false,
     this.logPrefix,
     this.targetOverride,
+    this.logger = const NoopAgentLogger(),
   });
 
   final AgentWritableFileSystem fs;
+
+  final AgentLogger logger;
 
   /// `(dir, fileName) → 落盘路径`：默认目标 =
   /// `joinWork(ctx.hooksDir, fileName)`。
@@ -61,7 +64,7 @@ final class ManagedHookProvisioner {
     final prefix = logPrefix;
     if (prefix != null) {
       for (final warning in result.warnings) {
-        AgentLog.current.debug('$prefix $warning');
+        logger.debug('$prefix $warning');
       }
     }
     return result;

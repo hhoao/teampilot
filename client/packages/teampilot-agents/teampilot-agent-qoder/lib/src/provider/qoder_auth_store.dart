@@ -22,6 +22,7 @@ class QoderAuthStore {
     String? machineHome,
     this.namespace = 'qoder',
     this.useMachineFallback = true,
+    this.environment = const AgentHostEnvironment.standard(),
   }) : machineHome =
            machineHome ??
            (Platform.environment['HOME'] ??
@@ -40,6 +41,7 @@ class QoderAuthStore {
   /// Whether an unconfigured provider may seed from `~/.qoder/.auth`. Disabled
   /// for builds whose account store is not the machine's global login.
   final bool useMachineFallback;
+  final AgentHostEnvironment environment;
 
   static const userFileName = 'user';
   static const machineIdFileName = 'machine_id';
@@ -128,7 +130,7 @@ class QoderAuthStore {
     final providerDir = providerAuthDir(providerId);
     if ((await fs.stat(providerDir)).exists) {
       if (await _hasAuthPair(providerDir)) return providerDir;
-      AgentLog.current.warning(
+      environment.logger.warning(
         'qoder: provider "$providerId" auth is incomplete; '
         'not falling back to the machine login',
       );

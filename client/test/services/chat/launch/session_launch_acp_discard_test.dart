@@ -22,6 +22,8 @@ import 'package:teampilot/services/ssh/ssh_member_session.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import '../../../support/stub_tab_member_materializer.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 void main() {
   test('discardAcpSeat closes the cubit and marks it reclaimed', () async {
@@ -36,9 +38,9 @@ void main() {
     final service = SessionLaunchService(host, storage: fakeHomeStorage());
 
     final readyCubit = await _readyCubit();
-    tab.memberAcpRuntimes['worker-1'] = readyCubit;
+    tab.attachAcp('worker-1', readyCubit);
     tab.membersPendingConnect.add('worker-1');
-    tab.memberSshSessions['worker-1'] = SshMemberSession.testing(
+    tab.attachSshSession('worker-1', SshMemberSession.testing(
       profile: const SshProfile(
         id: 'p1',
         name: 'host',
@@ -47,11 +49,11 @@ void main() {
         authType: SshAuthType.password,
       ),
       client: _InstantAuthClient(),
-    );
+    ));
 
     service.discardAcpSeat('sess', 'worker-1');
 
-    expect(tab.memberAcpRuntimes.containsKey('worker-1'), isFalse);
+    expect(tab.acpRuntimes.containsKey('worker-1'), isFalse);
     expect(tab.membersPendingConnect.contains('worker-1'), isFalse);
     expect(tab.reclaimedMemberIds, contains('worker-1'));
     expect(host.clearedLaunchError, contains('sess'));
@@ -60,7 +62,7 @@ void main() {
     await pumpEventQueue();
     expect(readyCubit.isClosed, isTrue);
     expect(
-      tab.memberSshSessions.containsKey('worker-1'),
+      tab.sshSessions.containsKey('worker-1'),
       isFalse,
       reason: 'a reclaimed remote ACP seat must not leak its SSH plane',
     );
@@ -80,7 +82,7 @@ void main() {
         workspaceId: 'w1',
         createdAt: 1,
         sessionTeam: '',
-        acp: true,
+        protocol: AgentProtocol.acp,
       );
       tabStore.registerSession(tab);
       final host = _Host(tabStore);

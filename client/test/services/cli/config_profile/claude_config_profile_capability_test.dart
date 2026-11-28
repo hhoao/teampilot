@@ -5,6 +5,7 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/app_host_environment.dart';
 import 'package:teampilot/models/member_instance.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/cli/preset_resolver.dart';
@@ -113,8 +114,13 @@ void main() {
         fs: fs,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       );
+      final storage = _homeStorageFor(base.path, fs);
       final capability = ClaudeProviderHost(
-        storage: _homeStorageFor(base.path, fs),
+        storage: storage,
+        environment: buildAppHostEnvironment(
+          storage: storage,
+          sessionCapability: (_) => const DefaultCliConfigLayout(),
+        ),
       );
       const launched = TeamMemberConfig(
         id: 'm1',

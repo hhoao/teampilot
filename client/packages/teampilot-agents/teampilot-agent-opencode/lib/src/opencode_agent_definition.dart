@@ -25,8 +25,8 @@ final class OpencodeAgentDefinition implements AgentDefinition {
   AgentId get id => const AgentId('opencode');
 
   @override
-  Iterable<AgentCapability> get capabilities => const [
-    OpencodeSessionUsageCapability(),
+  Iterable<AgentCapability> get capabilities => [
+    const OpencodeSessionUsageCapability(),
     OpencodeAiHistoryCapability(),
     OpencodePromptCapability(),
     OpencodeAcpCapability(),

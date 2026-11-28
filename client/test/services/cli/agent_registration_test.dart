@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 import 'package:teampilot_agents_bundle/register_all.g.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
@@ -58,15 +61,18 @@ void main() {
     ]);
   });
 
-  test('registered claude exposes the api CliTransportCapability', () {
-    final registry = buildRegistry();
+  test('registered claude exposes both launch protocols', () {
+    final catalog = AgentCatalog.instance;
 
-    final transport = registry.capability<CliTransportCapability>(
-      const AgentId('claude'),
+    expect(
+      catalog.supportsProtocol(const AgentId('claude'), AgentProtocol.tui),
+      isTrue,
     );
-    expect(transport?.supports(CliTransport.pty), isTrue);
-    expect(transport?.supports(CliTransport.acp), isTrue);
-    expect(transport?.acpOnly, isFalse);
+    expect(
+      catalog.supportsProtocol(const AgentId('claude'), AgentProtocol.acp),
+      isTrue,
+    );
+    expect(catalog.launchesAcpOnly(const AgentId('claude')), isFalse);
   });
 
   test(
@@ -166,8 +172,11 @@ final class _Stub
   @override
   Future<List<int>?> readBytes(String path) async => null;
   @override
-  Future<List<int>?> readBytesRange(String path, int offset, int length) async =>
-      null;
+  Future<List<int>?> readBytesRange(
+    String path,
+    int offset,
+    int length,
+  ) async => null;
   @override
   Future<List<AgentDirEntry>> listDir(String path) async => const [];
   @override

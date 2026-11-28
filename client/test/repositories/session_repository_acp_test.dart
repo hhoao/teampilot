@@ -9,6 +9,9 @@ import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 
 import '../support/in_memory_filesystem.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
+import '../support/member_acp_seed.dart';
 
 void main() {
   late Directory tmp;
@@ -37,7 +40,7 @@ void main() {
       cli: const AgentId('claude'),
       acp: true,
     )).session;
-    expect(session.acp, isTrue);
+    expect(session.isAcp, isTrue);
   });
 
   test('personal Claude acp true persists ask permission', () async {
@@ -61,11 +64,11 @@ void main() {
       workspaceId,
       cli: const AgentId('claude'),
     )).session;
-    expect(session.acp, isFalse);
+    expect(session.isAcp, isFalse);
   });
 
   test(
-    'session.json records acp explicitly so the mode is never inferred',
+    'session.json records protocol explicitly so the mode is never inferred',
     () async {
       Map<String, dynamic> sessionJson(String sessionId) {
         final key = fs.files.keys.singleWhere(
@@ -79,8 +82,8 @@ void main() {
         cli: const AgentId('claude'),
       )).session;
       final ptyRaw = sessionJson(pty.sessionId);
-      expect(ptyRaw.containsKey('acp'), isTrue);
-      expect(ptyRaw['acp'], isFalse);
+      expect(ptyRaw.containsKey('protocol'), isTrue);
+      expect(ptyRaw['protocol'], 'tui');
       expect(ptyRaw.containsKey('acpPermission'), isFalse);
 
       final acp = (await repo.createSession(
@@ -88,22 +91,22 @@ void main() {
         cli: const AgentId('claude'),
         acp: true,
       )).session;
-      expect(sessionJson(acp.sessionId)['acp'], isTrue);
+      expect(sessionJson(acp.sessionId)['protocol'], 'acp');
 
       final mixed = (await repo.createSession(
         workspaceId,
         sessionTeam: 'team-explicit-acp',
         rosterMembers: const [TeamMemberConfig(id: 'lead', name: 'Lead')],
         memberClis: {'lead': const AgentId('claude')},
-        seedClaudeMemberAcp: false,
+        memberAcpSeed: memberAcpSeedOf({'claude': false}),
       )).session;
       final mixedRaw = sessionJson(mixed.sessionId);
-      expect(mixedRaw['acp'], isFalse);
+      expect(mixedRaw['protocol'], 'tui');
       final binding = (mixedRaw['members'] as List)
           .cast<Map<String, dynamic>>()
           .single;
-      expect(binding.containsKey('acp'), isTrue);
-      expect(binding['acp'], isFalse);
+      expect(binding.containsKey('protocol'), isTrue);
+      expect(binding['protocol'], 'tui');
     },
   );
 
@@ -114,7 +117,7 @@ void main() {
       acp: false,
       acpPermission: LaunchSecurityPolicy.ask,
     )).session;
-    expect(session.acp, isFalse);
+    expect(session.isAcp, isFalse);
     expect(session.acpPermission, LaunchSecurityPolicy.fullAccess);
   });
 
@@ -124,7 +127,7 @@ void main() {
       cli: const AgentId('gemini'),
       acp: false,
     )).session;
-    expect(session.acp, isTrue);
+    expect(session.isAcp, isTrue);
   });
 
   test('personal CodeBuddy persists true even when acp is false', () async {
@@ -133,7 +136,7 @@ void main() {
       cli: const AgentId('codebuddy'),
       acp: false,
     )).session;
-    expect(session.acp, isTrue);
+    expect(session.isAcp, isTrue);
   });
 
   test('ACP-only CLI stays false on WSL', () async {
@@ -145,7 +148,7 @@ void main() {
       cli: const AgentId('gemini'),
       acp: false,
     )).session;
-    expect(session.acp, isFalse);
+    expect(session.isAcp, isFalse);
   });
 
   test('Antigravity ACP persists true on SSH', () async {
@@ -157,7 +160,7 @@ void main() {
       cli: const AgentId('antigravity'),
       acp: false,
     )).session;
-    expect(session.acp, isTrue);
+    expect(session.isAcp, isTrue);
   });
 
   test('uses the working directory target, not the first folder', () async {
@@ -171,7 +174,7 @@ void main() {
       workingDirectory: '/remote',
       acp: true,
     )).session;
-    expect(session.acp, isTrue);
+    expect(session.isAcp, isTrue);
     expect(session.folders.first.targetId, 'ssh:box');
   });
 
@@ -182,14 +185,14 @@ void main() {
       acp: false,
       acpPermission: LaunchSecurityPolicy.ask,
     )).session;
-    expect(session.acp, isTrue);
+    expect(session.isAcp, isTrue);
     expect(session.acpPermission, LaunchSecurityPolicy.ask);
 
     final loaded = await repo.loadSessionsForWorkspace(workspaceId);
     final reloaded = loaded.singleWhere(
       (s) => s.sessionId == session.sessionId,
     );
-    expect(reloaded.acp, isTrue);
+    expect(reloaded.isAcp, isTrue);
     expect(reloaded.acpPermission, LaunchSecurityPolicy.ask);
   });
 
@@ -206,12 +209,12 @@ void main() {
           rosterMemberId: 'team-lead',
           taskId: 'task-lead',
           cli: AgentId('claude'),
-          acp: true,
+          protocol: AgentProtocol.acp,
         ),
       ],
     )).session;
-    expect(session.acp, isFalse);
-    expect(session.members.first.acp, isTrue);
+    expect(session.isAcp, isFalse);
+    expect(session.members.first.isAcp, isTrue);
   });
 
   test(
@@ -227,50 +230,50 @@ void main() {
       final session = loaded.singleWhere(
         (s) => s.sessionId == created.session.sessionId,
       );
-      expect(session.acp, isFalse);
+      expect(session.isAcp, isFalse);
       expect(session.members.single.cli, const AgentId('gemini'));
-      expect(session.members.single.acp, isTrue);
+      expect(session.members.single.isAcp, isTrue);
     },
   );
 
-  test('mixed local Claude plan path follows seedClaudeMemberAcp', () async {
+  test('mixed local Claude plan path follows the Claude ACP preference', () async {
     final on = (await repo.createSession(
       workspaceId,
       sessionTeam: 'team-claude-on',
       rosterMembers: const [TeamMemberConfig(id: 'lead', name: 'Lead')],
       memberClis: {'lead': const AgentId('claude')},
     )).session;
-    expect(on.acp, isFalse);
-    expect(on.members.single.acp, isTrue);
+    expect(on.isAcp, isFalse);
+    expect(on.members.single.isAcp, isTrue);
 
     final off = (await repo.createSession(
       workspaceId,
       sessionTeam: 'team-claude-off',
       rosterMembers: const [TeamMemberConfig(id: 'lead', name: 'Lead')],
       memberClis: {'lead': const AgentId('claude')},
-      seedClaudeMemberAcp: false,
+      memberAcpSeed: memberAcpSeedOf({'claude': false}),
     )).session;
-    expect(off.members.single.acp, isFalse);
+    expect(off.members.single.isAcp, isFalse);
   });
 
-  test('mixed local Codex plan path follows seedCodexMemberAcp', () async {
+  test('mixed local Codex plan path follows the Codex ACP preference', () async {
     final on = (await repo.createSession(
       workspaceId,
       sessionTeam: 'team-codex-on',
       rosterMembers: const [TeamMemberConfig(id: 'lead', name: 'Lead')],
       memberClis: {'lead': const AgentId('codex')},
     )).session;
-    expect(on.acp, isFalse);
-    expect(on.members.single.acp, isTrue);
+    expect(on.isAcp, isFalse);
+    expect(on.members.single.isAcp, isTrue);
 
     final off = (await repo.createSession(
       workspaceId,
       sessionTeam: 'team-codex-off',
       rosterMembers: const [TeamMemberConfig(id: 'lead', name: 'Lead')],
       memberClis: {'lead': const AgentId('codex')},
-      seedCodexMemberAcp: false,
+      memberAcpSeed: memberAcpSeedOf({'codex': false}),
     )).session;
-    expect(off.members.single.acp, isFalse);
+    expect(off.members.single.isAcp, isFalse);
   });
 
   test(
@@ -283,9 +286,9 @@ void main() {
         memberClis: {'lead': const AgentId('claude')},
         acpPermission: LaunchSecurityPolicy.ask,
       );
-      expect(created.session.acp, isFalse);
+      expect(created.session.isAcp, isFalse);
       expect(created.session.acpPermission, LaunchSecurityPolicy.fullAccess);
-      expect(created.session.members.single.acp, isTrue);
+      expect(created.session.members.single.isAcp, isTrue);
       expect(
         created.session.members.single.acpPermission,
         LaunchSecurityPolicy.ask,
@@ -295,7 +298,7 @@ void main() {
       final session = loaded.singleWhere(
         (s) => s.sessionId == created.session.sessionId,
       );
-      expect(session.acp, isFalse);
+      expect(session.isAcp, isFalse);
       expect(session.acpPermission, LaunchSecurityPolicy.fullAccess);
       expect(session.members.single.acpPermission, LaunchSecurityPolicy.ask);
     },
@@ -308,7 +311,7 @@ void main() {
       rosterMembers: const [TeamMemberConfig(id: 'gem', name: 'Gem')],
       memberClis: {'gem': const AgentId('gemini')},
     )).session;
-    expect(session.acp, isFalse);
-    expect(session.members.single.acp, isTrue);
+    expect(session.isAcp, isFalse);
+    expect(session.members.single.isAcp, isTrue);
   });
 }

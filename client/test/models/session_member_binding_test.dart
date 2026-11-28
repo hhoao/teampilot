@@ -2,6 +2,8 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/session_member_binding.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 void main() {
   test('typeId round-trips; defaults to the instance id when absent', () {
@@ -44,30 +46,30 @@ void main() {
     expect(kept.nativeSessionIds['cursor'], 'native-1');
   });
 
-  test('acp defaults false, persists explicitly, round-trips true', () {
+  test('protocol defaults to tui, persists explicitly, round-trips acp', () {
     const off = SessionMemberBinding(rosterMemberId: 'lead', taskId: 't1');
-    expect(off.acp, isFalse);
+    expect(off.isAcp, isFalse);
     // Explicit false: a seat's mode must not depend on a missing key.
-    expect(off.toJson()['acp'], isFalse);
-    expect(SessionMemberBinding.fromJson(off.toJson()).acp, isFalse);
+    expect(off.toJson()['protocol'], 'tui');
+    expect(SessionMemberBinding.fromJson(off.toJson()).isAcp, isFalse);
     expect(
       SessionMemberBinding.fromJson({
         'rosterMemberId': 'lead',
         'taskId': 't1',
-      }).acp,
+      }).isAcp,
       isFalse,
     );
 
     const on = SessionMemberBinding(
       rosterMemberId: 'lead',
       taskId: 't1',
-      acp: true,
+      protocol: AgentProtocol.acp,
     );
-    expect(on.toJson()['acp'], isTrue);
-    expect(SessionMemberBinding.fromJson(on.toJson()).acp, isTrue);
+    expect(on.toJson()['protocol'], 'acp');
+    expect(SessionMemberBinding.fromJson(on.toJson()).isAcp, isTrue);
 
     final kept = on.withNativeSessionId('cursor', 'n1');
-    expect(kept.acp, isTrue);
+    expect(kept.isAcp, isTrue);
     expect(on, isNot(off));
     expect(on.hashCode, isNot(off.hashCode));
   });
@@ -80,14 +82,14 @@ void main() {
     const acpFull = SessionMemberBinding(
       rosterMemberId: 'lead',
       taskId: 't1',
-      acp: true,
+      protocol: AgentProtocol.acp,
     );
     expect(acpFull.toJson().containsKey('acpPermission'), isFalse);
 
     const ask = SessionMemberBinding(
       rosterMemberId: 'lead',
       taskId: 't1',
-      acp: true,
+      protocol: AgentProtocol.acp,
       acpPermission: LaunchSecurityPolicy.ask,
     );
     expect(ask.toJson()['acpPermission'], 'ask');

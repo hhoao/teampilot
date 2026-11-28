@@ -61,7 +61,7 @@ void main() {
       );
       await drainPendingAsyncWork();
       final tab = cubit.activeTab!;
-      final memberId = tab.memberShells.keys.single;
+      final memberId = tab.shells.keys.single;
       tab.persistedSession = tab.persistedSession!.withNativeSessionId(
         const AgentId('claude').value,
         'native-1',
@@ -217,7 +217,7 @@ void main() {
         ),
       );
       await drainPendingAsyncWork();
-      final memberId = cubit.activeTab!.memberShells.keys.single;
+      final memberId = cubit.activeTab!.shells.keys.single;
       final commits = <String>[];
       cubit.debugCommitPtyTurn =
           ({
@@ -353,8 +353,8 @@ void main() {
       );
       await drainPendingAsyncWork();
       final tab = cubit.activeTab!;
-      final memberId = tab.memberShells.keys.single;
-      final shell = tab.memberShells.values.single;
+      final memberId = tab.shells.keys.single;
+      final shell = tab.shells.values.single;
       final commits = <String>[];
       cubit.debugCommitPtyTurn =
           ({
@@ -481,8 +481,8 @@ void main() {
       );
       await drainPendingAsyncWork();
       final tab = cubit.activeTab!;
-      final memberId = tab.memberShells.keys.single;
-      final shell = tab.memberShells.values.single;
+      final memberId = tab.shells.keys.single;
+      final shell = tab.shells.values.single;
 
       final started = Completer<void>();
       final release = Completer<void>();
@@ -607,7 +607,7 @@ void main() {
         ),
       );
       await drainPendingAsyncWork();
-      final memberId = cubit.activeTab!.memberShells.keys.single;
+      final memberId = cubit.activeTab!.shells.keys.single;
 
       cubit.debugCommitPtyTurn =
           ({

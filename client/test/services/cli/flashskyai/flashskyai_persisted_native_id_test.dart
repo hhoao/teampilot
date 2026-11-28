@@ -9,7 +9,7 @@ void main() {
   late Directory tmp;
   late LocalFilesystem fs;
   late String toolRoot;
-  const capability = FlashskyaiAiHistoryCapability();
+  final capability = FlashskyaiAiHistoryCapability();
 
   setUp(() async {
     tmp = await Directory.systemTemp.createTemp('flashskyai_persisted_id_');

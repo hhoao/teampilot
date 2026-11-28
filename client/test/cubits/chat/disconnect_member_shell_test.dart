@@ -119,8 +119,8 @@ void main() {
       );
       shellA.connect(workingDirectory: '/work');
       shellB.connect(workingDirectory: '/work');
-      tabA.memberShells[memberId] = shellA;
-      tabB.memberShells[memberId] = shellB;
+      tabA.attachShell(memberId, shellA);
+      tabB.attachShell(memberId, shellB);
       tabA.selectedMemberId = memberId;
       tabB.selectedMemberId = memberId;
 
@@ -141,7 +141,7 @@ void main() {
 
       expect(shellB.isRunning, isFalse);
       expect(shellA.isRunning, isTrue);
-      expect(tabB.memberShells.containsKey(memberId), isTrue);
+      expect(tabB.shells.containsKey(memberId), isTrue);
       expect(
         podNotifications,
         greaterThan(0),

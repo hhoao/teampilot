@@ -3,6 +3,8 @@ import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/app_session.dart';
 import '../../../../models/session_member_binding.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 import '../../session/chat_tab.dart';
 import 'launch_acp_policy.dart';
 
@@ -19,20 +21,6 @@ bool resolveMemberBindingAcp({
   return resolveAcpOnTarget(cli: cli, targetId: targetId, requested: requested);
 }
 
-bool _requestedMemberAcpSeed(
-  AgentId? cli, {
-  required bool seedClaudeMemberAcp,
-  required bool seedCodexMemberAcp,
-  required bool seedCursorMemberAcp,
-  required bool seedOpencodeMemberAcp,
-}) => switch (cli?.value) {
-  'claude' => seedClaudeMemberAcp,
-  'codex' => seedCodexMemberAcp,
-  'cursor' => seedCursorMemberAcp,
-  'opencode' => seedOpencodeMemberAcp,
-  _ => false,
-};
-
 /// Stamps member bindings with ACP from CLI settings seeds.
 ///
 /// ACP-only CLIs are forced whenever the target supports ACP. Team session
@@ -42,10 +30,7 @@ bool _requestedMemberAcpSeed(
 List<SessionMemberBinding> stampMemberAcp({
   required List<SessionMemberBinding> members,
   required Map<String, String> memberTargets,
-  required bool seedClaudeMemberAcp,
-  required bool seedCodexMemberAcp,
-  bool seedCursorMemberAcp = true,
-  bool seedOpencodeMemberAcp = true,
+  MemberAcpSeed acpSeed = alwaysAcpMemberSeed,
   LaunchSecurityPolicy acpPermission = LaunchSecurityPolicy.fullAccess,
 }) {
   return [
@@ -54,13 +39,10 @@ List<SessionMemberBinding> stampMemberAcp({
         final String targetId => resolveMemberBindingAcp(
           targetId: targetId,
           cli: member.cli,
-          requested: _requestedMemberAcpSeed(
-            member.cli,
-            seedClaudeMemberAcp: seedClaudeMemberAcp,
-            seedCodexMemberAcp: seedCodexMemberAcp,
-            seedCursorMemberAcp: seedCursorMemberAcp,
-            seedOpencodeMemberAcp: seedOpencodeMemberAcp,
-          ),
+          requested: switch (member.cli) {
+            final cli? => acpSeed(cli),
+            null => false,
+          },
         ),
         null => false,
       }, acpPermission),
@@ -75,7 +57,7 @@ SessionMemberBinding _bindingWithAcp(
   final resolvedPermission = acp
       ? acpPermission
       : LaunchSecurityPolicy.fullAccess;
-  if (member.acp == acp && member.acpPermission == resolvedPermission) {
+  if (member.isAcp == acp && member.acpPermission == resolvedPermission) {
     return member;
   }
   return SessionMemberBinding(
@@ -84,7 +66,7 @@ SessionMemberBinding _bindingWithAcp(
     typeId: member.typeId,
     cli: member.cli,
     nativeSessionIds: member.nativeSessionIds,
-    acp: acp,
+    protocol: acp ? AgentProtocol.acp : AgentProtocol.tui,
     acpPermission: resolvedPermission,
   );
 }

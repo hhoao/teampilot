@@ -48,7 +48,10 @@ final class OpencodeSessionHomeMaterializer implements SessionHomeMaterializer {
     this.storage,
     this.catalog,
     this.modelsService,
+    this.hostEnvironment = const AgentHostEnvironment.standard(),
   });
+
+  final AgentHostEnvironment hostEnvironment;
 
   /// Home control-plane storage; decides whether the host loopback bridge exe
   /// is reachable (native backend).
@@ -68,7 +71,7 @@ final class OpencodeSessionHomeMaterializer implements SessionHomeMaterializer {
     final home = storage;
     if (home != null) {
       try {
-        return AgentProviderCatalogHost.forLaunch(
+        return hostEnvironment.providerCatalogForLaunch(
           storage: home,
           basePath: catalog.basePath,
           fs: catalog.fs,
@@ -77,7 +80,7 @@ final class OpencodeSessionHomeMaterializer implements SessionHomeMaterializer {
         // Bare bootstrap / tests that never installed the host factory.
       }
     }
-    AgentLog.current.warning(
+    hostEnvironment.logger.warning(
       'OpencodeSessionHomeMaterializer: no AppProviderCatalog; provider '
       'settings will be skipped',
     );
@@ -112,7 +115,7 @@ final class OpencodeSessionHomeMaterializer implements SessionHomeMaterializer {
         layout: ctx.catalog.layout,
         fs: ctx.catalog.fs,
       ).ensureSharedInstalled();
-      AgentLog.current.debug(
+      hostEnvironment.logger.debug(
         '[session-launch] opencode ensure-shared-plugin-deps '
         'session=${ctx.scope.sessionId} ms=${depsSw.elapsedMilliseconds}',
       );
@@ -122,7 +125,7 @@ final class OpencodeSessionHomeMaterializer implements SessionHomeMaterializer {
         ctx.scope.sessionId,
         memberId: ctx.scope.memberId,
       );
-      AgentLog.current.debug(
+      hostEnvironment.logger.debug(
         '[session-launch] opencode inherit-plugin-deps '
         'session=${ctx.scope.sessionId} ms=${inheritSw.elapsedMilliseconds}',
       );
@@ -225,7 +228,7 @@ final class OpencodeSessionHomeMaterializer implements SessionHomeMaterializer {
     }
 
     if (!ctx.promptAlreadyMaterialized) {
-      final promptHub = AgentHostHooks.promptHub;
+      final promptHub = hostEnvironment.promptHub;
       if (promptHub != null) {
         final promptContribution = await promptHub(
           cli: const AgentId('opencode'),
@@ -266,7 +269,7 @@ final class OpencodeSessionHomeMaterializer implements SessionHomeMaterializer {
           sessionId: busIdle.sessionId,
         );
         if (!busIdle.isRemote) {
-          final bridgePath = AgentHostHooks.busBridgePath?.call(storage);
+          final bridgePath = hostEnvironment.busBridgePath?.call(storage);
           config = mergeOpencodeTeammateBusMcp(
             config,
             member.id,

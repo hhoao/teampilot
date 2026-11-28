@@ -96,7 +96,7 @@ void main() {
         fs: InMemoryFilesystem(),
       );
       shell.connect(workingDirectory: '/work');
-      tab.memberShells[memberId] = shell;
+      tab.attachShell(memberId, shell);
       tab.selectedMemberId = memberId;
       expect(shell.isRunning, isTrue);
 
@@ -110,7 +110,7 @@ void main() {
       cubit.discardMemberTerminal(session.sessionId, memberId);
 
       expect(
-        tab.memberShells.containsKey(memberId),
+        tab.shells.containsKey(memberId),
         isFalse,
         reason: 'reclaimed shell is removed from the live member shells',
       );
@@ -198,7 +198,7 @@ void main() {
         fs: InMemoryFilesystem(),
       );
       expect(idleShell.isRunning, isFalse);
-      tab.memberShells[memberId] = idleShell;
+      tab.attachShell(memberId, idleShell);
       tab.selectedMemberId = memberId;
 
       cubit.discardMemberTerminal(session.sessionId, memberId);
@@ -209,7 +209,7 @@ void main() {
         reason: 'a non-running shell is nothing to reclaim → no-op',
       );
       expect(
-        tab.memberShells[memberId],
+        tab.shells[memberId],
         same(idleShell),
         reason: 'shell stays in place when not reclaimed',
       );

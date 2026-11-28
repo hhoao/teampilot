@@ -21,6 +21,8 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/utils/logging/logger.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 class _RecordingConnector implements MemberConnector {
   var scheduleCalls = 0;
@@ -296,7 +298,7 @@ void main() {
             workspaceId: 'ws-1',
             sessionTeam: '',
             cli: AgentId('claude'),
-            acp: true,
+            protocol: AgentProtocol.acp,
             createdAt: 0,
           );
     store.registerSession(tab);
@@ -363,7 +365,7 @@ void main() {
     () async {
       final harness = _AcpSeatHarness();
       final worker = _RecordingPromptCubit(memberId: 'worker');
-      harness.tab.memberAcpRuntimes['worker'] = worker;
+      harness.tab.attachAcp('worker', worker);
       final before = await appLogger.getPendingLogLines();
 
       harness.materializer.injectMemberStdin('sess-1', 'worker', 'hello');
@@ -378,7 +380,7 @@ void main() {
   test('non-ACP member injectMemberStdin still delivers PTY stdin', () async {
     final harness = _AcpSeatHarness();
     final worker = _RecordingPromptCubit(memberId: 'worker');
-    harness.tab.memberAcpRuntimes['worker'] = worker;
+    harness.tab.attachAcp('worker', worker);
     final before = await appLogger.getPendingLogLines();
 
     harness.materializer.injectMemberStdin('sess-1', 'pty-worker', 'hello');
@@ -399,7 +401,7 @@ void main() {
   test('ACP seat retryDelivery calls sendPrompt and skips PTY retry', () async {
     final harness = _AcpSeatHarness();
     final worker = _RecordingPromptCubit(memberId: 'worker');
-    harness.tab.memberAcpRuntimes['worker'] = worker;
+    harness.tab.attachAcp('worker', worker);
     final before = await appLogger.getPendingLogLines();
 
     harness.materializer.retryDelivery('sess-1', 'worker', 'ping');
@@ -420,7 +422,7 @@ void main() {
         sessionToolDir: '/tmp/tool',
         workingDirectory: '/w',
       );
-      harness.tab.memberAcpRuntimes['worker'] = worker;
+      harness.tab.attachAcp('worker', worker);
       expect(worker.state.phase, AcpChatPhase.ready);
 
       await harness.materializer.ensureMemberInputReady(
@@ -455,7 +457,7 @@ void main() {
       );
       harness.runtime.add(const AcpStop(kind: AcpStopKind.endTurn));
       await pumpEventQueue();
-      harness.tab.memberAcpRuntimes['worker'] = worker;
+      harness.tab.attachAcp('worker', worker);
       expect(worker.state.phase, AcpChatPhase.idle);
 
       await harness.materializer.ensureMemberInputReady(
@@ -475,7 +477,7 @@ void main() {
     () async {
       final harness = _AcpSeatHarness();
       final worker = harness.liveCubit('worker');
-      harness.tab.memberAcpRuntimes['worker'] = worker;
+      harness.tab.attachAcp('worker', worker);
       expect(worker.state.phase, AcpChatPhase.launching);
 
       final pending = harness.materializer.ensureMemberInputReady(
@@ -509,7 +511,7 @@ void main() {
         waitCap: const Duration(seconds: 2),
       );
       await Future<void>.delayed(const Duration(milliseconds: 40));
-      expect(harness.tab.memberAcpRuntimes['worker'], isNull);
+      expect(harness.tab.acpRuntimes['worker'], isNull);
 
       final worker = harness.liveCubit('worker');
       await worker.start(
@@ -517,7 +519,7 @@ void main() {
         sessionToolDir: '/tmp/tool',
         workingDirectory: '/w',
       );
-      harness.tab.memberAcpRuntimes['worker'] = worker;
+      harness.tab.attachAcp('worker', worker);
 
       await pending;
       expect(worker.state.phase, AcpChatPhase.ready);
@@ -537,7 +539,7 @@ void main() {
         workingDirectory: '/w',
       );
       worker.handleProcessExited(1);
-      harness.tab.memberAcpRuntimes['worker'] = worker;
+      harness.tab.attachAcp('worker', worker);
       expect(worker.state.phase, AcpChatPhase.ended);
 
       final started = DateTime.now();
@@ -579,7 +581,7 @@ class _AcpSeatHarness {
           rosterMemberId: 'worker',
           taskId: 't1',
           cli: AgentId('claude'),
-          acp: true,
+          protocol: AgentProtocol.acp,
         ),
         SessionMemberBinding(
           rosterMemberId: 'pty-worker',

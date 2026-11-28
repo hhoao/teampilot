@@ -7,11 +7,11 @@ import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_assembler.
 
 import '../../../../support/test_agent_catalog.dart';
 
-HeadlessRunContext _ctx({
+HeadlessLaunchContext _ctx({
   String model = 'sonnet',
   String effort = '',
   bool expectJson = false,
-}) => HeadlessRunContext(
+}) => HeadlessLaunchContext(
   prompt: 'Write a commit message',
   model: model,
   effort: effort,

@@ -188,10 +188,7 @@ class SessionLaunchCoordinator
           members: stampMemberAcp(
             members: plan.members,
             memberTargets: plan.memberTargets,
-            seedClaudeMemberAcp: request.seedClaudeMemberAcp,
-            seedCodexMemberAcp: request.seedCodexMemberAcp,
-            seedCursorMemberAcp: request.seedCursorMemberAcp,
-            seedOpencodeMemberAcp: request.seedOpencodeMemberAcp,
+            acpSeed: request.memberAcpSeed,
             acpPermission: request.acpPermission,
           ),
           memberTargets: plan.memberTargets,

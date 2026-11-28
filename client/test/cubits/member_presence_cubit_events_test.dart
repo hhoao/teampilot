@@ -50,7 +50,7 @@ class _StubPresenceService extends MemberPresenceService {
     required List<TeamMemberConfig> members,
     required String cliTeamName,
     required String? memberToolConfigDir,
-    required Map<String, TerminalSession> memberShells,
+    required Map<String, TerminalSession> shells,
     PresenceSessionContext? session,
   }) async {
     computeCalls++;
@@ -107,7 +107,7 @@ _wiredEventsPath() {
 PresenceTarget _target(TerminalSession shell) => PresenceTarget(
   cliTeamName: 'team-a-1',
   memberToolConfigDir: '/tmp/cfg',
-  memberShells: {'m-lead': shell},
+  shells: {'m-lead': shell},
 );
 
 const _connectedWorking = MemberPresence(

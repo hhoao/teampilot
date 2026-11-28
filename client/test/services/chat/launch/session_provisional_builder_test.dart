@@ -20,7 +20,7 @@ void main() {
       cli: const AgentId('claude'),
       acp: true,
     );
-    expect(session.acp, isTrue);
+    expect(session.isAcp, isTrue);
   });
 
   test('personal Claude default is false', () {
@@ -31,7 +31,7 @@ void main() {
       usesPosixPaths: true,
       cli: const AgentId('claude'),
     );
-    expect(session.acp, isFalse);
+    expect(session.isAcp, isFalse);
   });
 
   test('personal Gemini is always acp true', () {
@@ -43,7 +43,7 @@ void main() {
       cli: const AgentId('gemini'),
       acp: false,
     );
-    expect(session.acp, isTrue);
+    expect(session.isAcp, isTrue);
   });
 
   test('team session is always acp false, even when requested', () {
@@ -56,7 +56,7 @@ void main() {
       sessionTeamId: 'team-1',
       acp: true,
     );
-    expect(requested.acp, isFalse);
+    expect(requested.isAcp, isFalse);
 
     final defaulted = buildProvisionalSession(
       sessionId: 's2',
@@ -66,7 +66,7 @@ void main() {
       cli: const AgentId('claude'),
       sessionTeamId: 'team-1',
     );
-    expect(defaulted.acp, isFalse);
+    expect(defaulted.isAcp, isFalse);
   });
 
   test('team session stays acp false for an ACP-only CLI', () {
@@ -78,6 +78,6 @@ void main() {
       cli: const AgentId('gemini'),
       sessionTeamId: 'team-1',
     );
-    expect(session.acp, isFalse);
+    expect(session.isAcp, isFalse);
   });
 }

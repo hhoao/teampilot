@@ -4,7 +4,7 @@ enum SessionRuntimeMode { simple, team }
 
 /// Per-seat launch input for prepare/connect.
 ///
-/// Not the PTY [LaunchPlan] in `shell_launch_spec.dart` — this is the upstream
+/// Not the config [SeatLaunchConfig] in `seat_launch_config.dart` — this is the upstream
 /// session config (merged bundle + materialized member) for one seat.
 class SessionRuntimePlan {
   const SessionRuntimePlan({

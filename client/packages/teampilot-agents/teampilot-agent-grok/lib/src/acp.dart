@@ -7,10 +7,6 @@ import 'grok_constants.dart';
 ///
 /// Grok speaks ACP natively via `grok agent stdio`. User aborts surface as a
 /// cancelled prompt; an unauthenticated agent reports ACP `auth_required`.
-final class GrokAcpNoPtyFallback implements AcpNoPtyFallbackCapability {
-  const GrokAcpNoPtyFallback();
-}
-
 final class GrokAcpUsageLog implements AcpUsageLogCapability {
   const GrokAcpUsageLog();
 }

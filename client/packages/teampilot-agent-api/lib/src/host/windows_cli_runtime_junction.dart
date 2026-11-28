@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
-import '../agent_hooks.dart';
+import '../agent_host_environment.dart';
 import '../agent_ports.dart';
 
 /// Per-CLI knobs for [WindowsCliRuntimeJunction].
@@ -29,9 +29,9 @@ final class WindowsCliRuntimeJunctionSpec {
 /// Windows-only junction helper for isolated CLI runtime homes that would
 /// exceed `MAX_PATH` under the canonical TeamPilot session tree.
 ///
-/// Two behaviours come from the host through [AgentHostHooks]
-/// (`diskFileSystem`, `isSymlinkStat`); the host installs them at boot, and
-/// tests that exercise migration must install them in `setUpAll` too.
+/// Two behaviours come from the injected [AgentHostEnvironment]
+/// (`diskFileSystem`, `isSymlinkStat`). Callers that migrate overlay writes
+/// must pass the host environment; the defaults are correct for a plain disk.
 ///
 /// Physical layout:
 /// `%LOCALAPPDATA%/com.hhoa.teampilot/cli-runtime-homes/{toolId}/{hash}/{homeSegment}`
@@ -91,6 +91,7 @@ abstract final class WindowsCliRuntimeJunction {
     required String canonicalHome,
     String? localAppDataRoot,
     bool forceJunction = false,
+    AgentHostEnvironment environment = const AgentHostEnvironment.standard(),
   }) async {
     final canonical = fs.pathContext.normalize(
       fs.pathContext.absolute(canonicalHome.trim()),
@@ -119,8 +120,14 @@ abstract final class WindowsCliRuntimeJunction {
       spec: spec,
       canonicalHome: canonical,
       physicalHome: physical,
+      environment: environment,
     );
-    await _ensureJunction(fs: fs, linkPath: canonical, target: physical);
+    await _ensureJunction(
+      fs: fs,
+      linkPath: canonical,
+      target: physical,
+      environment: environment,
+    );
     await fs.atomicWrite(
       markerPathForCanonicalHome(canonical, pathContext: fs.pathContext),
       '$physical\n',
@@ -244,14 +251,15 @@ abstract final class WindowsCliRuntimeJunction {
     required WindowsCliRuntimeJunctionSpec spec,
     required String canonicalHome,
     required String physicalHome,
+    required AgentHostEnvironment environment,
   }) async {
     final overlayStat = await fs.stat(canonicalHome);
     if (!overlayStat.exists || !overlayStat.isDirectory) return;
-    if (await _isJunctionTo(fs, canonicalHome, physicalHome)) return;
+    if (await _isJunctionTo(fs, canonicalHome, physicalHome, environment)) {
+      return;
+    }
 
-    final diskStat = await AgentHostHooks.diskFileSystem(
-      fs,
-    ).stat(canonicalHome);
+    final diskStat = await environment.diskFileSystem(fs).stat(canonicalHome);
     if (diskStat.exists && diskStat.isDirectory) {
       final probe = spec.occupancyProbeRelativePath?.trim() ?? '';
       if (probe.isNotEmpty) {
@@ -296,8 +304,9 @@ abstract final class WindowsCliRuntimeJunction {
     required AgentWritableFileSystem fs,
     required String linkPath,
     required String target,
+    required AgentHostEnvironment environment,
   }) async {
-    if (await _isJunctionTo(fs, linkPath, target)) return;
+    if (await _isJunctionTo(fs, linkPath, target, environment)) return;
     final stat = await fs.stat(linkPath);
     if (stat.exists) {
       await fs.removeRecursive(linkPath);
@@ -312,13 +321,14 @@ abstract final class WindowsCliRuntimeJunction {
     AgentWritableFileSystem fs,
     String linkPath,
     String target,
+    AgentHostEnvironment environment,
   ) async {
     final stat = await fs.stat(linkPath);
     if (!stat.exists) return false;
     final normalizedTarget = fs.pathContext.normalize(
       fs.pathContext.absolute(target),
     );
-    if (AgentHostHooks.isSymlinkStat(stat)) {
+    if (environment.isSymlinkStat(stat)) {
       final existing = await fs.readSymlinkTarget(linkPath);
       if (existing == null) return false;
       return fs.pathContext.normalize(fs.pathContext.absolute(existing)) ==

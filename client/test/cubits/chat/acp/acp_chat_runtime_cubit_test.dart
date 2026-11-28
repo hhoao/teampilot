@@ -2219,44 +2219,6 @@ void main() {
     },
   );
 
-  test('AcpLaunchException → inline error message + ended phase', () async {
-    runtime.startError = AcpLaunchException(reason: acpLaunchFailedVersion);
-    final cubit = bootCubit();
-    await cubit.start(
-      executable: 'gemini',
-      sessionToolDir: '/tmp/tool',
-      workingDirectory: '/w',
-    );
-
-    expect(cubit.state.phase, AcpChatPhase.ended);
-    expect(cubit.state.error?.kind, AcpChatErrorKind.launchFailedVersion);
-    final message = cubit.state.messages.single;
-    expect(message.role, AiRole.system);
-    expect(
-      (message.parts.single as AiTextPart).text,
-      contains('Gemini ACP unsupported'),
-    );
-    await cubit.close();
-  });
-
-  test('adapter launch failure → launchFailedAdapter kind + copy', () async {
-    runtime.startError = AcpLaunchException(reason: acpLaunchFailedAdapter);
-    final cubit = bootCubit();
-    await cubit.start(
-      executable: 'claude',
-      sessionToolDir: '/tmp/tool',
-      workingDirectory: '/w',
-    );
-
-    expect(cubit.state.phase, AcpChatPhase.ended);
-    expect(cubit.state.error?.kind, AcpChatErrorKind.launchFailedAdapter);
-    expect(
-      (cubit.state.messages.single.parts.single as AiTextPart).text,
-      'Adapter missing',
-    );
-    await cubit.close();
-  });
-
   test(
     'generic launch failure → launchFailed kind + localized copy (not raw)',
     () async {
@@ -2280,27 +2242,6 @@ void main() {
       expect(
         (message.parts.single as AiTextPart).text,
         isNot(contains('ProcessException')),
-      );
-      await cubit.close();
-    },
-  );
-
-  test(
-    'AcpAuthenticateException → launchFailed kind + notLoggedIn copy',
-    () async {
-      runtime.startError = AcpAuthenticateException('x');
-      final cubit = bootCubit();
-      await cubit.start(
-        executable: 'cursor-agent',
-        sessionToolDir: '/tmp/tool',
-        workingDirectory: '/w',
-      );
-
-      expect(cubit.state.phase, AcpChatPhase.ended);
-      expect(cubit.state.error?.kind, AcpChatErrorKind.launchFailed);
-      expect(
-        (cubit.state.messages.single.parts.single as AiTextPart).text,
-        'Not logged in',
       );
       await cubit.close();
     },
@@ -4546,9 +4487,7 @@ void main() {
         authRecovery: (sessionId) async {
           // Lease renewed, but the retried process fails to launch: the user
           // does not need to sign in, so this is not a login problem.
-          runtime.startError = AcpLaunchException(
-            reason: acpLaunchFailedAdapter,
-          );
+          runtime.startError = StateError('ProcessException: not found');
           return true;
         },
       );

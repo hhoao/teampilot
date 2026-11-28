@@ -6,7 +6,8 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/session_member_binding.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
-import 'package:teampilot/services/chat/launch/session/shell_launch_spec.dart';
+import 'package:teampilot/services/chat/launch/session/seat_launch_config.dart';
+import '../../../support/seat_launch_fixture.dart';
 import 'package:teampilot/services/acp/acp_chat_strings.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
@@ -27,6 +28,8 @@ import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import '../../../support/stub_tab_member_materializer.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 void main() {
   test('attachAcpRuntime requires session.cli instead of defaulting', () async {
@@ -45,7 +48,7 @@ void main() {
     final session = AppSession(
       sessionId: 's1',
       workspaceId: 'w1',
-      acp: true,
+      protocol: AgentProtocol.acp,
       createdAt: 1,
     );
     final workspace = Workspace(workspaceId: 'w1', createdAt: 1);
@@ -101,7 +104,7 @@ void main() {
         sessionId: 's1',
         workspaceId: 'w1',
         cli: AgentId('claude'),
-        acp: true,
+        protocol: AgentProtocol.acp,
         createdAt: 1,
       );
       final workspace = Workspace(workspaceId: 'w1', createdAt: 1);
@@ -144,7 +147,7 @@ void main() {
         sessionId: 's1',
         workspaceId: 'w1',
         cli: AgentId('codex'),
-        acp: true,
+        protocol: AgentProtocol.acp,
         createdAt: 1,
       );
       final workspace = Workspace(workspaceId: 'w1', createdAt: 1);
@@ -218,7 +221,7 @@ void main() {
         sessionId: 's1',
         workspaceId: 'w1',
         cli: AgentId('codex'),
-        acp: true,
+        protocol: AgentProtocol.acp,
         createdAt: 1,
       );
       final workspace = Workspace(workspaceId: 'w1', createdAt: 1);
@@ -264,7 +267,7 @@ void main() {
       sessionId: 's1',
       workspaceId: 'w1',
       cli: AgentId('codex'),
-      acp: true,
+      protocol: AgentProtocol.acp,
       createdAt: 1,
     );
     final workspace = Workspace(workspaceId: 'w1', createdAt: 1);
@@ -323,8 +326,8 @@ void main() {
             seenExtra = extraMcpServers;
             expect(launchTarget.kind, RuntimeKind.local);
             return (
-              shellLaunch: ShellLaunchSpec(
-                plan: LaunchPlan(
+              launch: testSeatLaunch(
+                plan: SeatLaunchConfig(
                   env: const {'ACP_TEAM_STAGING': 'mixed-lead'},
                   resume: false,
                   taskId: 'lead',
@@ -355,7 +358,7 @@ void main() {
           rosterMemberId: 'lead',
           taskId: 'task-lead',
           cli: AgentId('claude'),
-          acp: true,
+          protocol: AgentProtocol.acp,
         ),
       ],
       memberTargets: const {'lead': 'local'},
@@ -383,8 +386,8 @@ void main() {
     ));
 
     expect(handled, isTrue);
-    expect(tab.memberAcpRuntimes['lead'], isNotNull);
-    expect(tab.memberAcpRuntimes['lead']!.seatMemberId, 'lead');
+    expect(tab.acpRuntimes['lead'], isNotNull);
+    expect(tab.acpRuntimes['lead']!.seatMemberId, 'lead');
     expect(tab.acpRuntime, isNull);
     expect(seenExtra?.containsKey('teammate-bus'), isTrue);
     expect(runtime.started, isTrue);

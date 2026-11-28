@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/cubits/session/acp/acp_launch_wiring.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
@@ -19,7 +18,6 @@ void main() {
       ['/usr/bin/cursor-agent', 'acp'],
     ]);
     expect(cap.authenticateMethodId, 'cursor_login');
-    expect(capabilityToPlan(cap)!.authenticateMethodId, 'cursor_login');
-    expect(capabilityToPlan(cap)!.forwardSessionNewMcpServers, isFalse);
+    expect(cap.forwardSessionNewMcpServers, isFalse);
   });
 }

@@ -6,6 +6,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart'
         AcpAdapterInstaller,
         AcpCredentialSource,
         AgentExecutionEnvironmentServices,
+        AgentHostEnvironment,
         AgentHomeStorage,
         AgentOAuthCredentialAuthority,
         AppProviderCatalog;
@@ -395,6 +396,10 @@ final class _RevisionHostServices
   final EventPublisher publisher;
   final HistoryReader? _historyReader;
   final AgentHostServices? executionServices;
+
+  @override
+  AgentHostEnvironment get hostEnvironment =>
+      (executionServices! as AgentExecutionEnvironmentServices).hostEnvironment;
 
   @override
   AgentHomeStorage? get storage =>

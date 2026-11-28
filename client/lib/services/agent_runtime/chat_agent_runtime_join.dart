@@ -62,7 +62,7 @@ final class ChatAgentRuntimeJoin {
         tuiEvents: PackageTuiEventBridge(
           resolve: (seat) => tabStore
               .getOpenTabBySessionId(seat.sessionId)
-              ?.memberTuiRuntimes[seat.memberId],
+              ?.tuiRuntimes[seat.memberId],
         ),
         projections: projections,
       ),

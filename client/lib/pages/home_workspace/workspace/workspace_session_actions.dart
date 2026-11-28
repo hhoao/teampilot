@@ -1,3 +1,4 @@
+import '../../../services/chat/launch/session/launch_acp_policy.dart';
 import 'dart:async';
 
 import 'package:teampilot_common/agent_id.dart';
@@ -635,7 +636,7 @@ Future<bool> submitWorkspaceLandingMessage(
         // Queue sendPrompt as soon as the cubit is attached (before
         // handshake). Waiting for connect first paints the CLI probe
         // "not logged in" row, then replaces it with the user bubble.
-        // Mixed seats live on [ChatTab.memberAcpRuntimes], not [ChatTab.acpRuntime].
+        // Mixed seats live on [ChatTab.acpRuntimes], not [ChatTab.acpRuntime].
         final result = await queueAcpLandingPromptDuringConnect(
           connect: _ensureLandingSessionConnected(
             chatCubit: chatCubit,
@@ -889,10 +890,7 @@ SessionCreateRequest buildWorkspaceConversationCreateRequest({
   SessionPurpose purpose = SessionPurpose.normal,
   String workflowId = '',
   bool acp = false,
-  bool seedClaudeMemberAcp = true,
-  bool seedCodexMemberAcp = true,
-  bool seedCursorMemberAcp = true,
-  bool seedOpencodeMemberAcp = true,
+  MemberAcpSeed memberAcpSeed = alwaysAcpMemberSeed,
   LaunchSecurityPolicy acpPermission = LaunchSecurityPolicy.fullAccess,
 }) {
   return SessionCreateRequest(
@@ -912,10 +910,7 @@ SessionCreateRequest buildWorkspaceConversationCreateRequest({
     purpose: purpose,
     workflowId: workflowId,
     acp: isPersonal ? acp : false,
-    seedClaudeMemberAcp: seedClaudeMemberAcp,
-    seedCodexMemberAcp: seedCodexMemberAcp,
-    seedCursorMemberAcp: seedCursorMemberAcp,
-    seedOpencodeMemberAcp: seedOpencodeMemberAcp,
+    memberAcpSeed: memberAcpSeed,
     acpPermission: acpPermission,
   );
 }
@@ -939,13 +934,8 @@ Future<SessionOpenStatus?> _requestCreateWorkspaceConversation(
   final chatCubit = context.read<ChatCubit>();
   final repo = context.read<SessionRepository>();
   final l10n = context.l10n;
-  final seedClaudeMemberAcp = readAcpDefault(context, const AgentId('claude'));
-  final seedCodexMemberAcp = readAcpDefault(context, const AgentId('codex'));
-  final seedCursorMemberAcp = readAcpDefault(context, const AgentId('cursor'));
-  final seedOpencodeMemberAcp = readAcpDefault(
-    context,
-    const AgentId('opencode'),
-  );
+  final memberAcpSeed = (AgentIdentityRef cli) =>
+      readAcpDefault(context, AgentId(cli.value));
   final acpPermission = readAcpPermissionDefault(context);
   final team = isPersonal ? null : _teamProfileById(context, sessionTeamId);
 
@@ -982,10 +972,7 @@ Future<SessionOpenStatus?> _requestCreateWorkspaceConversation(
         purpose: purpose,
         workflowId: workflowId,
         acp: acp,
-        seedClaudeMemberAcp: seedClaudeMemberAcp,
-        seedCodexMemberAcp: seedCodexMemberAcp,
-        seedCursorMemberAcp: seedCursorMemberAcp,
-        seedOpencodeMemberAcp: seedOpencodeMemberAcp,
+        memberAcpSeed: memberAcpSeed,
         acpPermission: acpPermission,
       ),
     );

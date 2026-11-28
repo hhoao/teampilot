@@ -76,6 +76,9 @@ abstract class ProviderPersistenceStrategy {
 
 /// Shared official-account credential probe loop for the OAuth-style CLIs.
 mixin CredentialProbeSupport on ProviderPersistenceStrategy {
+  /// Host logger injected through the provider host constructor.
+  AgentLogger get logger;
+
   /// Whether [provider] is an official account row that should be probed.
   bool appliesToProbe(AppProviderConfig provider);
 
@@ -102,7 +105,7 @@ mixin CredentialProbeSupport on ProviderPersistenceStrategy {
         replace: replace,
       );
       if (!importResult.ok) {
-        AgentLog.current.debug(
+        logger.debug(
           'Credential import failed for ${provider.id}: '
           '${importResult.failure?.code.name}'
           '${importResult.failure?.path == null ? '' : ' (${importResult.failure!.path})'}',

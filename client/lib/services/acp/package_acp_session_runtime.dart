@@ -71,6 +71,9 @@ final class PackageAcpSessionRuntime
   int _startGeneration = 0;
   final _uuid = Uuid();
 
+  /// The runtime-issued binding for the live seat, once [start] opened one.
+  SeatBinding? get binding => _seat?.snapshot.binding;
+
   @override
   bool get isStarted => _seat?.snapshot.lifecycle == SeatLifecycleState.ready;
 

@@ -102,9 +102,7 @@ class SessionConnectOrchestrator {
     }
   }
 
-  Future<
-    ({ShellLaunchSpec shellLaunch, List<String> warnings, String remoteCliPath})
-  >
+  Future<PreparedSeatConnect>
   prepareSimpleConnect({
     required AppSession session,
     required Workspace workspace,
@@ -154,9 +152,7 @@ class SessionConnectOrchestrator {
     );
   }
 
-  Future<
-    ({ShellLaunchSpec shellLaunch, List<String> warnings, String remoteCliPath})
-  >
+  Future<PreparedSeatConnect>
   prepareTeamConnect({
     required AppSession session,
     required TeamProfile team,
@@ -226,9 +222,7 @@ class SessionConnectOrchestrator {
     );
   }
 
-  Future<
-    ({ShellLaunchSpec shellLaunch, List<String> warnings, String remoteCliPath})
-  >
+  Future<PreparedSeatConnect>
   _prepareConnectFromPlan({
     required AppSession session,
     required Workspace workspace,
@@ -462,7 +456,7 @@ class SessionConnectOrchestrator {
         ? normalizeWorkEnvironment(workContext.fs, staged.outcome.environment)
         : staged.outcome.environment;
 
-    final shellLaunch = await lifecycle.prepareShellLaunchFromEnvironmentPlan(
+    final launch = await lifecycle.prepareShellLaunchFromEnvironmentPlan(
       session: session,
       workspace: workspace,
       plan: plan,
@@ -475,8 +469,8 @@ class SessionConnectOrchestrator {
     );
 
     return (
-      shellLaunch: shellLaunch,
-      warnings: [...staged.outcome.warnings, ...shellLaunch.plan.warnings],
+      launch: launch,
+      warnings: [...staged.outcome.warnings, ...launch.config.warnings],
       remoteCliPath: remoteCliPath,
     );
   }

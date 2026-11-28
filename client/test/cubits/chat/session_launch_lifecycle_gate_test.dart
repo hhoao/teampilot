@@ -13,6 +13,8 @@ import 'package:teampilot/services/terminal/terminal_session.dart';
 import '../../support/post_frame_test_harness.dart';
 import '../../support/in_memory_filesystem.dart';
 import '../../support/test_agent_catalog.dart';
+import 'package:teampilot/services/chat/launch/connect/launch_command_builder.dart';
+import 'package:teampilot/services/chat/team_bus/bus_user_line_capture.dart';
 
 final class _DenyGateLifecycle extends NoopCliSessionCapability {
   var initializeCalls = 0;
@@ -62,19 +64,16 @@ class _SpyTerminalSession extends TerminalSession {
   @override
   void connect({
     required String workingDirectory,
-    List<String> additionalDirectories = const [],
-    String? fixedSessionId,
-    String? resumeSessionId,
-    shellLaunch,
+    TuiLaunchCommand? launchCommand,
     Map<String, String>? extraEnvironment,
     void Function()? onProcessStarted,
     void Function(String message)? onProcessFailed,
     void Function()? onProcessExited,
     void Function(String line)? onFirstUserLineSubmitted,
     void Function(String line)? onEveryUserLineSubmitted,
-    busUserInputRouting,
+    BusUserInputRouting? busUserInputRouting,
     String? executableOverride,
-    observation,
+    TerminalObservationAttach? observation,
   }) {
     connectCalls++;
   }

@@ -58,7 +58,7 @@ Future<({String sessionId, ChatCubit cubit})> openCursorMixedSession({
   final tab = cubit.activeTab!;
   final bus = tab.teamBus!;
   final workerShell = await ConnectedRecordingShell.connect();
-  tab.memberShells['worker-1'] = workerShell.session;
+  tab.attachShell('worker-1', workerShell.session);
   final bootAt = DateTime.now().subtract(const Duration(seconds: 5));
   workerShell.session.activityTracker.latchBootFrameReadyForTest(bootAt);
   bus.markMemberRunning('worker-1');
@@ -148,7 +148,7 @@ void main() {
       postFrame: postFrame,
     );
     final bus = cubit.activeTab!.teamBus!;
-    final shell = cubit.activeTab!.memberShells['worker-1']!;
+    final shell = cubit.activeTab!.shells['worker-1']!;
 
     bus.markTurnStarted('worker-1');
     cubit.debugTickIdleWatch();

@@ -8,38 +8,38 @@ import 'package:teampilot_agents_bundle/register_all.g.dart';
 void main() {
   test('history capabilities expose toolResultEnricher', () {
     for (final cap in [
-      const ClaudeAiHistoryCapability(),
-      const FlashskyaiAiHistoryCapability(),
-      const CursorAiHistoryCapability(),
-      const CodexAiHistoryCapability(),
-      const OpencodeAiHistoryCapability(),
+      ClaudeAiHistoryCapability(),
+      FlashskyaiAiHistoryCapability(),
+      CursorAiHistoryCapability(),
+      CodexAiHistoryCapability(),
+      OpencodeAiHistoryCapability(),
     ]) {
       expect(cap.toolResultEnricher, isNotNull);
     }
     expect(
-      const ClaudeAiHistoryCapability().toolResultEnricher,
+      ClaudeAiHistoryCapability().toolResultEnricher,
       isA<ClaudeCompatibleToolResultEnricher>(),
     );
     expect(
-      const FlashskyaiAiHistoryCapability().toolResultEnricher,
+      FlashskyaiAiHistoryCapability().toolResultEnricher,
       isA<ClaudeCompatibleToolResultEnricher>(),
     );
     expect(
-      const CursorAiHistoryCapability().toolResultEnricher,
+      CursorAiHistoryCapability().toolResultEnricher,
       isA<CursorTerminalToolResultEnricher>(),
     );
     expect(
-      const CodexAiHistoryCapability().toolResultEnricher,
+      CodexAiHistoryCapability().toolResultEnricher,
       isA<NoOpToolResultEnricher>(),
     );
     expect(
-      const OpencodeAiHistoryCapability().toolResultEnricher,
+      OpencodeAiHistoryCapability().toolResultEnricher,
       isA<OpencodeToolOutputBackfillEnricher>(),
     );
   });
 
   test('Claude capability recognizes Workflow as a subagent tool', () {
-    final cap = const ClaudeAiHistoryCapability();
+    final cap = ClaudeAiHistoryCapability();
     expect(cap.subagentToolNames, contains('workflow'));
     expect(cap.subagentToolNames, contains('agent'));
     expect(cap.subagentToolNames, contains('task'));

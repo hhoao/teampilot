@@ -462,7 +462,7 @@ final class _ComposerHarness {
     store.registerSession(tab);
 
     final shell = await ConnectedRecordingShell.connect();
-    tab.memberShells[_memberId] = shell.session;
+    tab.attachShell(_memberId, shell.session);
     shell.session.activityTracker.latchBootFrameReadyForTest(
       DateTime.now().subtract(const Duration(seconds: 5)),
     );

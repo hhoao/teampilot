@@ -85,7 +85,7 @@ final class TabSessionIdleWatch {
         bus.reengageIdleWorkers();
       }
       final isPersonal = _coordinationFactory.sessionWorking.isPersonalTab(tab);
-      tab.memberShells.forEach((memberId, shell) {
+      tab.shells.forEach((memberId, shell) {
         final key = '${tab.sessionId}:$memberId';
         const pendingDelivery = false;
         final coordination = _coordinationFactory.forTabMember(

@@ -1,4 +1,4 @@
-import '../agent_hooks.dart';
+import '../agent_host_environment.dart';
 import '../agent_ports.dart';
 import '../capabilities/plugin_capability.dart';
 import '../capabilities/plugin_manifest_paths.dart';
@@ -279,6 +279,7 @@ class CliPluginProvisionCache {
     required AgentWritableFileSystem fs,
     required String memberPluginsDir,
     required Map<String, Object?> saved,
+    AgentHostEnvironment environment = const AgentHostEnvironment.standard(),
   }) async {
     final bundles = (saved['bundles'] as List? ?? const [])
         .whereType<Map>()
@@ -291,7 +292,7 @@ class CliPluginProvisionCache {
       if (dirName == null || dirName.isEmpty) return false;
       final dest = fs.pathContext.join(memberPluginsDir, dirName);
       final stat = await fs.stat(dest);
-      return stat.isDirectory || AgentHostHooks.isSymlinkStat(stat);
+      return stat.isDirectory || environment.isSymlinkStat(stat);
     });
     final results = await Future.wait(checks);
     return results.every((ok) => ok);

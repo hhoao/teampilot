@@ -35,6 +35,7 @@ class PluginBundlePoolService {
     required AgentWritableFileSystem fs,
     String? teampilotRoot,
     String? sourceRoot,
+    this.environment = const AgentHostEnvironment.standard(),
   }) : _fs = fs,
        _sourceRoot =
            sourceRoot ??
@@ -44,6 +45,7 @@ class PluginBundlePoolService {
 
   final AgentWritableFileSystem _fs;
   final String _sourceRoot;
+  final AgentHostEnvironment environment;
 
   /// Entries inside the pool dir that the writer manages, never bundles.
   static const _managedNames = {'marketplaces'};
@@ -118,7 +120,7 @@ class PluginBundlePoolService {
         // lstat (not stat): a self-referencing symlink loop reports as
         // `notFound` from stat (ELOOP swallowed) and would never be cleaned.
         final stat = await agentLstat(_fs, path);
-        if (!(stat.isDirectory || AgentHostHooks.isSymlinkStat(stat))) continue;
+        if (!(stat.isDirectory || environment.isSymlinkStat(stat))) continue;
         await _fs.removeRecursive(path);
       }
     }

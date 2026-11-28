@@ -29,6 +29,8 @@ import '../support/fake_terminal_session.dart';
 import '../support/fixed_resume_lifecycle_service.dart';
 import '../support/in_memory_filesystem.dart';
 import '../support/post_frame_test_harness.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 TeamProfile _withBuiltinMembers(TeamProfile team) =>
     ExpertMemberMaterializer.materializeTeam(
@@ -184,7 +186,7 @@ void main() {
         workingDirectory: '/w',
       );
       env.tab.acpRuntime = acp;
-      env.tab.persistedSession = env.tab.persistedSession!.copyWith(acp: true);
+      env.tab.persistedSession = env.tab.persistedSession!.copyWith(protocol: AgentProtocol.acp);
 
       final rewind = env.cubit.switchSeatVersion(
         sessionId: env.session.sessionId,

@@ -21,9 +21,12 @@ final class QoderHeadlessCapability
     this.storage,
     this.providerCatalog,
     this.flavor = QoderFlavor.global,
+    this.environment = const AgentHostEnvironment.standard(),
   });
 
   @override
+  final AgentHostEnvironment environment;
+
   @override
   final AgentHomeStorage? storage;
 
@@ -54,11 +57,11 @@ final class QoderHeadlessCapability
   };
 
   @override
-  List<HeadlessConfigFile> configFiles(HeadlessRunContext ctx) => const [];
+  List<HeadlessConfigFile> configFiles(HeadlessLaunchContext ctx) => const [];
 
   @override
   Iterable<CliLaunchArgContribution> buildHeadlessLaunchArgs(
-    CliHeadlessLaunchContext ctx,
+    HeadlessLaunchContext ctx,
   ) sync* {
     final interactive = interactiveContextForHeadless(ctx, flavor.cli);
     yield CliLaunchArgContribution(
@@ -140,7 +143,7 @@ final class QoderHeadlessCapability
 
   @override
   Future<HeadlessProvisionResult> provision(
-    HeadlessProvisionContext ctx,
+    HeadlessLaunchContext ctx,
   ) async {
     final fs = this.fs;
     await fs.ensureDir(ctx.configDir);
@@ -179,7 +182,7 @@ final class QoderHeadlessCapability
     )) {
       return const HeadlessProvisionResult();
     }
-    AgentLog.current.warning(
+    environment.logger.warning(
       'qoder: headless .auth not seeded; the run will need a sign-in '
       '(provider "$providerId")',
     );
@@ -190,7 +193,7 @@ final class QoderHeadlessCapability
   }
 
   Future<AppProviderConfig?> _resolveProvider(
-    HeadlessProvisionContext ctx,
+    HeadlessLaunchContext ctx,
   ) async {
     if (ctx.provider != null) return ctx.provider;
     if (storage == null) return null;
@@ -204,7 +207,7 @@ final class QoderHeadlessCapability
   }
 
   String _resolveModel(
-    HeadlessProvisionContext ctx,
+    HeadlessLaunchContext ctx,
     AppProviderConfig? provider,
   ) {
     final fromCtx = ctx.model.trim();

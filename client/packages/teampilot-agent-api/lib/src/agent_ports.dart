@@ -153,6 +153,20 @@ abstract interface class AgentLogger {
   void warning(String message, {Object? error, StackTrace? stackTrace});
 }
 
+/// Logger that drops everything; used when no host logger was injected.
+final class NoopAgentLogger implements AgentLogger {
+  const NoopAgentLogger();
+
+  @override
+  void debug(String message, {Object? error, StackTrace? stackTrace}) {}
+
+  @override
+  void info(String message, {Object? error, StackTrace? stackTrace}) {}
+
+  @override
+  void warning(String message, {Object? error, StackTrace? stackTrace}) {}
+}
+
 /// Path fields a moved CLI implementation may read.
 ///
 /// Kept one field wide today: packages only need the app-data root to place
@@ -194,54 +208,6 @@ abstract interface class AppProviderCatalog {
   Future<AppProviderConfig?> findById(AgentId cli, String providerId);
 
   Future<void> saveProviders(AgentId cli, List<AppProviderConfig> providers);
-}
-
-/// Host-installed factory for the provider catalog.
-///
-/// Packages cannot construct the app repository, but headless provisioning that
-/// only received home storage still needs a catalog. The host installs a factory
-/// (`AppAgentPorts.build`, test harness) so the fallback works without threading
-/// a second object through every constructor.
-abstract final class AgentProviderCatalogHost {
-  AgentProviderCatalogHost._();
-
-  static AppProviderCatalog Function(AgentHomeStorage storage)? factory;
-
-  /// Builds a catalog over the launch control-plane base path while sharing
-  /// the host's storage (credential lookup). Packages use this when the launch
-  /// context's catalog paths differ from the bootstrap home.
-  static AppProviderCatalog Function({
-    required AgentHomeStorage storage,
-    required String basePath,
-    required AgentWritableFileSystem fs,
-  })?
-  launchFactory;
-
-  static AppProviderCatalog of(AgentHomeStorage storage) {
-    final f = factory;
-    if (f == null) {
-      throw StateError(
-        'No AppProviderCatalog factory installed; pass providerCatalog or run '
-        'through AppAgentPorts.build.',
-      );
-    }
-    return f(storage);
-  }
-
-  static AppProviderCatalog forLaunch({
-    required AgentHomeStorage storage,
-    required String basePath,
-    required AgentWritableFileSystem fs,
-  }) {
-    final f = launchFactory;
-    if (f == null) {
-      throw StateError(
-        'No launch AppProviderCatalog factory installed; pass providerCatalog '
-        'or run through AppAgentPorts.build.',
-      );
-    }
-    return f(storage: storage, basePath: basePath, fs: fs);
-  }
 }
 
 /// Host-side ports injected into every agent definition.

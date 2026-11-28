@@ -15,6 +15,8 @@ import 'package:teampilot/services/chat/conversation/follow_up/follow_up_queue.d
 import 'package:teampilot/services/chat/session/chat_tab.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 /// ACP follow-ups reuse [ChatCubit.followUpQueue]: a terminal-less seat has no
 /// PTY shell, so the queue gate + drainer must read the cubit's turn state and
@@ -192,7 +194,7 @@ final class _RecordingChatCubit extends ChatCubit {
             workspaceId: 'workspace-1',
             sessionTeam: '',
             cli: AgentId('gemini'),
-            acp: true,
+            protocol: AgentProtocol.acp,
             createdAt: 0,
           );
     tab.acpRuntime = acp;

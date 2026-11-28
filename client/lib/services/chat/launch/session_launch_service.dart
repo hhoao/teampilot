@@ -209,9 +209,9 @@ class SessionLaunchService
   /// connect as failed instead of spawning a PTY for a CLI that never uses one.
   @override
   bool supportsPtyTransport(AgentIdentityRef cli) {
-    // Antigravity has no useful PTY fallback. Gemini/CodeBuddy are ACP-only
-    // but keep their existing attach-decline behavior.
-    return _h.cliRegistry.capability<AcpNoPtyFallbackCapability>(cli) == null;
+    // Antigravity/Grok have no useful PTY fallback; Gemini/CodeBuddy/Qoder
+    // keep their existing attach-decline behavior.
+    return _h.cliRegistry.supportsPtyFallback(cli);
   }
 
   ChatDataSnapshot get _state => _h.stateSnapshot();
@@ -540,7 +540,7 @@ class SessionLaunchService
       final resumeSession = displayedPersonalResumeShell(
         sessionId: session.sessionId,
         resumeSession: tab.resumeSession,
-        memberShells: tab.memberShells,
+        shells: tab.shells,
       );
       if (resumeSession == null || resumeSession.isDisposed) {
         throw StateError(
@@ -726,10 +726,11 @@ class SessionLaunchService
       needsRemoteLaunch: needsRemoteLaunch,
       sessionId: tab.sessionId,
     );
-    return tab.memberShells.putIfAbsent(
-      shellKey,
-      () => _h.shellFactory.newSession(cli, workTarget: workTarget),
-    );
+    final existing = tab.shellFor(shellKey);
+    if (existing != null) return existing;
+    final shell = _h.shellFactory.newSession(cli, workTarget: workTarget);
+    tab.attachShell(shellKey, shell);
+    return shell;
   }
 
   /// Drop an idle shell when transport or CLI executable no longer matches.
@@ -743,7 +744,7 @@ class SessionLaunchService
     required bool needsRemoteLaunch,
     String? sessionId,
   }) {
-    final existing = tab.memberShells[shellKey];
+    final existing = tab.shells[shellKey];
     if (existing == null) return;
     if (existing.isRunning || existing.isConnecting) return;
     final expectedExecutable = _h.shellFactory.executableFor(cli);
@@ -751,7 +752,7 @@ class SessionLaunchService
     final cliMismatch = existing.executable != expectedExecutable;
     if (!transportMismatch && !cliMismatch) return;
     existing.disconnect();
-    tab.memberShells.remove(shellKey);
+    tab.detachShell(shellKey);
     unawaited(tab.closeMemberTuiRuntime(shellKey));
     if (sessionId != null) {
       _h.clearAgentStatusSeat(sessionId: sessionId, memberId: shellKey);
@@ -842,7 +843,7 @@ class SessionLaunchService
             true) {
       return true;
     }
-    final shell = tab.memberShells[memberId];
+    final shell = tab.shells[memberId];
     return shell?.isConnecting ?? false;
   }
 
@@ -896,10 +897,11 @@ class SessionLaunchService
         cli: cli,
         needsRemoteLaunch: false,
       );
-      return tab.memberShells.putIfAbsent(
-        memberId,
-        () => _h.shellFactory.newSession(cli),
-      );
+      final existing = tab.shellFor(memberId);
+      if (existing != null) return existing;
+      final shell = _h.shellFactory.newSession(cli);
+      tab.attachShell(memberId, shell);
+      return shell;
     }
     return tab.resumeSession ??= _h.shellFactory.newSession(team.cli);
   }
@@ -917,7 +919,7 @@ class SessionLaunchService
     if (tab == null) return;
     final memberId = tab.selectedMemberId;
     tab.membersPendingConnect.remove(memberId);
-    tab.memberShells[memberId]?.disconnect();
+    tab.shells[memberId]?.disconnect();
     unawaited(tab.closeMemberTuiRuntime(memberId));
     unawaited(tab.closeMemberRemotePlane(memberId));
     _h.clearAgentStatusSeat(sessionId: tab.sessionId, memberId: memberId);
@@ -936,7 +938,7 @@ class SessionLaunchService
     final tab = _tabStore.getOpenTabBySessionId(id);
     if (tab == null) return;
     tab.membersPendingConnect.remove(mid);
-    tab.memberShells[mid]?.disconnect();
+    tab.shells[mid]?.disconnect();
     unawaited(tab.closeMemberTuiRuntime(mid));
     unawaited(tab.closeMemberRemotePlane(mid));
     _h.clearAgentStatusSeat(sessionId: tab.sessionId, memberId: mid);
@@ -955,12 +957,12 @@ class SessionLaunchService
     if (id.isEmpty || mid.isEmpty) return;
     final tab = _tabStore.getOpenTabBySessionId(id);
     if (tab == null) return;
-    final shell = tab.memberShells[mid];
+    final shell = tab.shells[mid];
     if (shell == null || !shell.isRunning) return;
     tab.teamBus?.markMemberDiscarded(mid);
     tab.membersPendingConnect.remove(mid);
     shell.disconnect();
-    tab.memberShells.remove(mid);
+    tab.detachShell(mid);
     unawaited(tab.closeMemberTuiRuntime(mid));
     tab.reclaimedMemberIds.add(mid);
     unawaited(tab.closeMemberRemotePlane(mid));
@@ -984,11 +986,11 @@ class SessionLaunchService
     if (id.isEmpty || mid.isEmpty) return;
     final tab = _tabStore.getOpenTabBySessionId(id);
     if (tab == null) return;
-    final cubit = tab.memberAcpRuntimes[mid];
+    final cubit = tab.acpRuntimes[mid];
     if (cubit == null) return;
     tab.teamBus?.markMemberDiscarded(mid);
     tab.membersPendingConnect.remove(mid);
-    tab.memberAcpRuntimes.remove(mid);
+    tab.detachAcp(mid);
     tab.reclaimedMemberIds.add(mid);
     unawaited(tab.closeMemberRemotePlane(mid));
     _h.clearAgentStatusSeat(sessionId: tab.sessionId, memberId: mid);
@@ -1041,7 +1043,7 @@ class SessionLaunchService
     if (id.isEmpty || mid.isEmpty) return;
     final tab = _tabStore.getOpenTabBySessionId(id);
     if (tab == null) return;
-    final shell = tab.memberShells[mid];
+    final shell = tab.shells[mid];
     if (shell != null && (shell.isRunning || shell.isConnecting)) return;
     if (tab.membersPendingConnect.contains(mid)) return;
     final session = _freshestSessionForTab(tab);

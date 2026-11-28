@@ -11,7 +11,7 @@ import 'package:teampilot/services/terminal/terminal_export.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
 import 'package:teampilot/services/terminal/terminal_transport.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/chat/launch/session/shell_launch_spec.dart';
+import '../../support/seat_launch_fixture.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/utils/logging/logger.dart';
 
@@ -668,18 +668,18 @@ void main() {
         devSession.dispose();
       });
 
-      final shellLaunch = ShellLaunchSpec.teamMember(
+      final shellLaunch = testTuiLaunchCommand(
         team: team,
         member: lead,
         workingDirectory: Directory.systemTemp.path,
       );
       leadSession.connect(
         workingDirectory: Directory.systemTemp.path,
-        shellLaunch: shellLaunch,
+        launchCommand: shellLaunch,
       );
       devSession.connect(
         workingDirectory: Directory.systemTemp.path,
-        shellLaunch: ShellLaunchSpec.teamMember(
+        launchCommand: testTuiLaunchCommand(
           team: team,
           member: dev,
           workingDirectory: Directory.systemTemp.path,
@@ -745,7 +745,7 @@ void main() {
 
       leadSession.connect(
         workingDirectory: Directory.systemTemp.path,
-        shellLaunch: ShellLaunchSpec.teamMember(
+        launchCommand: testTuiLaunchCommand(
           team: team,
           member: lead,
           workingDirectory: Directory.systemTemp.path,
@@ -753,7 +753,7 @@ void main() {
       );
       devSession.connect(
         workingDirectory: Directory.systemTemp.path,
-        shellLaunch: ShellLaunchSpec.teamMember(
+        launchCommand: testTuiLaunchCommand(
           team: team,
           member: dev,
           workingDirectory: Directory.systemTemp.path,
@@ -872,12 +872,7 @@ void main() {
       await handle.outputController.close();
     });
 
-    session.connect(
-      workingDirectory: Directory.systemTemp.path,
-      additionalDirectories: const ['/tmp/shared'],
-      fixedSessionId: 'fixed-id',
-      resumeSessionId: 'resume-id',
-    );
+    session.connect(workingDirectory: Directory.systemTemp.path);
     await Future<void>.delayed(const Duration(milliseconds: 300));
 
     expect(startedArguments, isEmpty);
@@ -1195,7 +1190,7 @@ void main() {
     const member = TeamMemberConfig(id: 'member', name: 'team-lead');
     session.connect(
       workingDirectory: r'C:\Users\haung\git\teampilot\client',
-      shellLaunch: ShellLaunchSpec.teamMember(
+      launchCommand: testTuiLaunchCommand(
         team: team,
         member: member,
         workingDirectory: r'C:\Users\haung\git\teampilot\client',

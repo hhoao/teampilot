@@ -112,7 +112,7 @@ void main() {
       final tab = cubit.activeTab!;
 
       // All members idle-at-prompt on the bus; PTY would look "busy".
-      for (final shell in tab.memberShells.values) {
+      for (final shell in tab.shells.values) {
         shell.activityTracker.markActive();
       }
 
@@ -237,7 +237,7 @@ void main() {
           postFrame: postFrame,
         );
         final bus = cubit.activeTab!.teamBus!;
-        final shell = cubit.activeTab!.memberShells['team-lead']!;
+        final shell = cubit.activeTab!.shells['team-lead']!;
 
         bus.markTurnStarted('team-lead');
         cubit.debugTickIdleWatch();
@@ -332,7 +332,7 @@ void main() {
           postFrame: postFrame,
         );
         final bus = cubit.activeTab!.teamBus!;
-        final shell = cubit.activeTab!.memberShells['team-lead']!;
+        final shell = cubit.activeTab!.shells['team-lead']!;
 
         bus.markTurnStarted('team-lead');
         final waiting = bus.receive('team-lead');
@@ -510,7 +510,7 @@ void main() {
         postFrame: postFrame,
       );
       final bus = chatCubit.activeTab!.teamBus!;
-      final shell = chatCubit.activeTab!.memberShells['team-lead']!;
+      final shell = chatCubit.activeTab!.shells['team-lead']!;
       bus.markTurnStarted('team-lead');
       bus.onMemberIdle('team-lead');
       armActivityTracker(shell);
@@ -664,8 +664,8 @@ void main() {
         );
         await drainPendingAsyncWork();
         final tab = cubit.activeTab!;
-        final memberId = tab.memberShells.keys.single;
-        final shell = tab.memberShells[memberId]!;
+        final memberId = tab.shells.keys.single;
+        final shell = tab.shells[memberId]!;
 
         cubit.debugTickIdleWatch();
         expect(cubit.state.busySessionIds, isEmpty);

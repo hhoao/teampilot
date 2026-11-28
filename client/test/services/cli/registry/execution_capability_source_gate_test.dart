@@ -172,10 +172,6 @@ void main() {
             has: (caps) => caps.any((c) => c is TeamBehaviorCapability),
           ),
           (
-            name: 'CliTransportCapability',
-            has: (caps) => caps.any((c) => c is CliTransportCapability),
-          ),
-          (
             name: 'ChatInteractionCapability',
             has: (caps) => caps.any((c) => c is ChatInteractionCapability),
           ),
@@ -189,7 +185,6 @@ void main() {
       'qoder-cn': {
         'TerminalBehaviorCapability',
         'ChatInteractionCapability',
-        'CliTransportCapability',
       },
     };
 

@@ -44,6 +44,7 @@ import 'chat_thread_assertions.dart';
 import 'cli_test_profile.dart';
 import 'integration_prerequisites.dart';
 import 'roster_shape.dart';
+import '../../support/member_acp_seed.dart';
 
 export 'roster_shape.dart'
     show
@@ -479,7 +480,7 @@ final class CliMessageMatrixHarness {
         memberClis: {for (final m in builtTeam.members) m.id: profile.tool},
         // Claude matrix cells boot real PTYs. Leave the seat on the shell
         // path; ACP is a separate launch and has no PTY to compose into.
-        seedClaudeMemberAcp: false,
+        memberAcpSeed: memberAcpSeedOf({'claude': false}),
       )).session;
       session = created;
       await chat.requestOpenSession(
@@ -530,7 +531,7 @@ final class CliMessageMatrixHarness {
         'selected=$selected '
         'launchError=${chat?.state.sessionLaunchError} '
         'tabLaunchError=${tab?.info.launchError} '
-        'shellKeys=${tab?.memberShells.keys.toList()} '
+        'shellKeys=${tab?.shells.keys.toList()} '
         'isRunning=${activeId == null ? null : chat!.isMemberRunning(sessionId: activeId, memberId: memberId)}\n'
         '${diagnosticsBundle(memberId: memberId)}',
       );
@@ -570,7 +571,7 @@ final class CliMessageMatrixHarness {
     while (DateTime.now().isBefore(deadline)) {
       await drainPendingAsyncWork();
       await postFrame?.flush();
-      final shell = chat.activeTab?.memberShells[memberId];
+      final shell = chat.activeTab?.shells[memberId];
       if (shell != null && (shell.isRunning || shell.isConnecting)) {
         return;
       }
@@ -578,7 +579,7 @@ final class CliMessageMatrixHarness {
     }
     throw StateError(
       'connectMember timed out waiting for shell member=$memberId '
-      'shellKeys=${chat.activeTab?.memberShells.keys.toList()}\n'
+      'shellKeys=${chat.activeTab?.shells.keys.toList()}\n'
       '${diagnosticsBundle(memberId: memberId)}',
     );
   }

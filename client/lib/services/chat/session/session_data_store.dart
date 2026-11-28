@@ -1,3 +1,4 @@
+import '../launch/session/launch_acp_policy.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:collection/collection.dart';
 
@@ -305,10 +306,7 @@ class SessionDataStore {
     String? fixedSessionId,
     List<SessionMemberBinding>? members,
     Map<String, String>? memberTargets,
-    bool seedClaudeMemberAcp = true,
-    bool seedCodexMemberAcp = true,
-    bool seedCursorMemberAcp = true,
-    bool seedOpencodeMemberAcp = true,
+    MemberAcpSeed memberAcpSeed = alwaysAcpMemberSeed,
   }) async {
     return (await repo.createSession(
       workspaceId,
@@ -320,10 +318,7 @@ class SessionDataStore {
       fixedSessionId: fixedSessionId,
       members: members,
       memberTargets: memberTargets,
-      seedClaudeMemberAcp: seedClaudeMemberAcp,
-      seedCodexMemberAcp: seedCodexMemberAcp,
-      seedCursorMemberAcp: seedCursorMemberAcp,
-      seedOpencodeMemberAcp: seedOpencodeMemberAcp,
+      memberAcpSeed: memberAcpSeed,
     )).session;
   }
 

@@ -4,13 +4,15 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/services/automation/automation_prompt_delivery.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 void main() {
   final acpSession = AppSession(
     sessionId: 'sess-acp',
     workspaceId: 'ws',
     cli: AgentId('claude'),
-    acp: true,
+    protocol: AgentProtocol.acp,
     createdAt: 1,
   );
   final ptySession = AppSession(

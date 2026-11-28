@@ -24,9 +24,9 @@ final class FlashskyaiAgentDefinition implements AgentDefinition {
   AgentId get id => const AgentId('flashskyai');
 
   @override
-  Iterable<AgentCapability> get capabilities => const [
-    FlashskyaiPromptCapability(),
-    FlashskyaiTeamBehavior(),
+  Iterable<AgentCapability> get capabilities => [
+    const FlashskyaiPromptCapability(),
+    const FlashskyaiTeamBehavior(),
     FlashskyaiAiHistoryCapability(),
     FlashskyaiHookWriter(),
     FlashskyaiChatInteraction(),

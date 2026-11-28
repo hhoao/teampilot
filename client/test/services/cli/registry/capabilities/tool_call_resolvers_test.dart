@@ -16,9 +16,9 @@ AiToolCallPart part(
 }
 
 void main() {
-  const claude = ClaudeAiHistoryCapability();
-  const codex = CodexAiHistoryCapability();
-  const flashskyai = FlashskyaiAiHistoryCapability();
+  final claude = ClaudeAiHistoryCapability();
+  final codex = CodexAiHistoryCapability();
+  final flashskyai = FlashskyaiAiHistoryCapability();
 
   group('claude', () {
     // spl@93c9991: Edit{file_path,old_string,new_string,replace_all}
@@ -140,7 +140,7 @@ void main() {
 
     test('subagentToolNames 含 agent/task/workflow', () {
       expect(
-        const ClaudeAiHistoryCapability().subagentToolNames,
+        ClaudeAiHistoryCapability().subagentToolNames,
         containsAll(['agent', 'task', 'workflow']),
       );
     });
@@ -299,7 +299,7 @@ void main() {
     });
 
     test('G-2 接受差异固化：subagentToolNames 仅 agent/task（无 workflow run 侧解析）', () {
-      expect(const FlashskyaiAiHistoryCapability().subagentToolNames, {
+      expect(FlashskyaiAiHistoryCapability().subagentToolNames, {
         'agent',
         'task',
       });

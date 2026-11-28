@@ -17,7 +17,8 @@ class FlashskyaiProviderMirror {
   FlashskyaiProviderMirror({
     required AgentHomeStorage storage,
     AppProviderCatalog? repository,
-  }) : _repository = repository ?? AgentProviderCatalogHost.of(storage);
+    AgentHostEnvironment environment = const AgentHostEnvironment.standard(),
+  }) : _repository = repository ?? environment.providerCatalogOf(storage);
 
   final AppProviderCatalog _repository;
 
