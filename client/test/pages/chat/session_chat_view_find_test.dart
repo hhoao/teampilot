@@ -301,7 +301,7 @@ void main() {
     expect(panel().borderRadius, FindBarPanel.kCardRadius);
   });
 
-  group('SessionChatView find-in-chat open path', () {
+  group('SessionChatView transcript menu actions', () {
     late _MockAiHistorySeat seat;
     late ExternalStoreAiThreadRuntime runtime;
 
@@ -572,6 +572,38 @@ void main() {
         expect(find.byType(ChatFindBar), findsOneWidget);
       },
     );
+
+    testWidgets('right-click Jump to user message opens the dialog', (
+      tester,
+    ) async {
+      final messages = <AiMessage>[
+        for (var i = 0; i < 3; i++)
+          AiMessage(
+            id: 'm$i',
+            role: AiRole.user,
+            parts: [AiTextPart(text: 'jump $i')],
+          ),
+      ];
+      runtime.setMessages(messages);
+      when(() => seat.loadedMessages).thenReturn(messages);
+
+      await pumpSession(tester, session: _session('s-jump'));
+
+      expect(find.text('jump 0'), findsOneWidget);
+
+      // Use the newest message: the thread anchors to the bottom, so older
+      // turns may sit above the viewport and not be hit-testable.
+      await _openTranscriptMenu(tester, 'jump 2');
+      expect(isTpActionMenuOpen, isTrue);
+      expect(find.text('Jump to user message'), findsOneWidget);
+
+      await tester.tap(find.text('Jump to user message'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('User messages'), findsOneWidget);
+      expect(find.text('Filter user messages'), findsOneWidget);
+      expect(find.text('jump 1'), findsWidgets);
+    });
   });
 }
 
