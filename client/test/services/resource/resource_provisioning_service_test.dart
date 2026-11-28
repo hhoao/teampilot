@@ -290,7 +290,7 @@ final class _TestCliTool implements TestCliTool {
   final Iterable<AgentCapability> capabilities;
 
   @override
-  AgentIdentityRef get id => const AgentId('claude');
+  AgentId get id => const AgentId('claude');
 
   @override
   bool get isLaunchSupported => true;
@@ -314,10 +314,9 @@ final class _UnsupportedSkillCapability implements SkillCapability {
       '/$skillName';
 
   @override
-  Future<MaterializeResult> materializeSkills({
+  Future<SkillMaterializePlan> planSkills({
     required AgentWritableFileSystem fs,
     required String configDir,
     required Iterable<SkillContribution> contributions,
-    ResourceMaterializer? materializer,
   }) async => throw StateError('must not materialize unsupported skills');
 }

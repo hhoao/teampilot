@@ -43,7 +43,7 @@ Map<String, Object?> resolveSessionSshMcpTransportConfig({
   required Uri sessionSshMcpEndpoint,
   required String sessionId,
   required String memberId,
-  required AgentIdentityRef cli,
+  required AgentId cli,
   required bool isLocalNative,
   RemoteBusBinding? remoteBinding,
   String? Function()? bridgeLocator,

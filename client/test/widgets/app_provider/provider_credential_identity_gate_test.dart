@@ -7,7 +7,7 @@ import 'package:teampilot/widgets/app_provider/provider_credential_action_bar.da
 import 'package:teampilot/widgets/app_provider/provider_credential_messages.dart';
 
 /// The credential message functions key off [AgentId.value] strings rather
-/// than an exhaustive [AgentIdentityRef] switch, so the compiler can no longer prove
+/// than an exhaustive [AgentId] switch, so the compiler can no longer prove
 /// every registered identity has a message. This gate keeps that guarantee:
 /// each identity must resolve to a real message (not the `_ => cli.value`
 /// wildcard), and an unknown identity must actually hit the wildcard — the

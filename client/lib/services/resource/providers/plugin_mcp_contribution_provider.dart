@@ -125,7 +125,7 @@ final class PluginMcpContributionProvider
   }
 
   ResourceAssemblyDiagnostic _warning(
-    AgentIdentityRef cli,
+    AgentId cli,
     String sourceId,
     String message,
   ) => ResourceAssemblyDiagnostic(

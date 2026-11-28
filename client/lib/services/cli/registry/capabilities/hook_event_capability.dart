@@ -7,20 +7,20 @@ import 'package:teampilot_common/teampilot_common.dart';
 abstract final class HookEventCapability {
   HookEventCapability._();
 
-  static HookCliSupport support(HookEvent event, AgentIdentityRef cli) =>
+  static HookCliSupport support(HookEvent event, AgentId cli) =>
       AgentCatalog.instance
           .capability<HookSupportCapability>(cli)
           ?.support(event) ??
       const HookCliSupport(supported: false);
 
-  static bool supports(HookEvent event, AgentIdentityRef cli) =>
+  static bool supports(HookEvent event, AgentId cli) =>
       support(event, cli).supported;
 
-  static String? nativeEvent(HookEvent event, AgentIdentityRef cli) =>
+  static String? nativeEvent(HookEvent event, AgentId cli) =>
       support(event, cli).nativeEvent;
 
   /// The agent's full hook table (empty when the identity has no support).
-  static HookSupportCapability supportFor(AgentIdentityRef cli) =>
+  static HookSupportCapability supportFor(AgentId cli) =>
       AgentCatalog.instance.capability<HookSupportCapability>(cli) ??
       const HookSupportCapability({});
 }

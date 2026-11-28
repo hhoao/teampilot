@@ -152,6 +152,11 @@ void main() {
       for (final operation in <ConfigOperation>[
         RemovePath(id: 'remove', path: 'missing'),
         LinkDirectory(id: 'link', path: 'linked', target: 'shared'),
+        MaterializeDirectory(
+          id: 'materialize',
+          path: 'materialized',
+          source: '/external/shared',
+        ),
         RunArtifactStep(id: 'step', stepId: 'install', idempotencyKey: 'key-1'),
       ]) {
         final fileSystem = MemoryFileSystem();

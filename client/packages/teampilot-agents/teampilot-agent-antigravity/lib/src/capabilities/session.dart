@@ -9,7 +9,7 @@ final class AntigravityCliSessionCapability extends NoopCliSessionCapability {
 
   String _home(
     RuntimeLayout layout,
-    AgentIdentityRef tool, {
+    AgentId tool, {
     required String workspaceId,
     required String sessionId,
     String? memberId,
@@ -26,7 +26,7 @@ final class AntigravityCliSessionCapability extends NoopCliSessionCapability {
   @override
   String? sessionIsolatedHomeRoot(
     RuntimeLayout layout,
-    AgentIdentityRef tool, {
+    AgentId tool, {
     required String workspaceId,
     required String sessionId,
     String? memberId,
@@ -42,7 +42,7 @@ final class AntigravityCliSessionCapability extends NoopCliSessionCapability {
   @override
   String sessionConfigDir(
     RuntimeLayout layout,
-    AgentIdentityRef tool, {
+    AgentId tool, {
     required String workspaceId,
     required String sessionId,
     String? memberId,

@@ -6,14 +6,18 @@ import '../../../io/filesystem.dart';
 
 /// Persists delivery-state records in their owning session directory.
 class FailedMessageStore {
-  FailedMessageStore({required Filesystem fs, required String rootPath})
-    : _fs = fs,
-      _layout = WorkspaceLayout(teampilotRoot: rootPath, fs: fs);
+  FailedMessageStore({
+    required Filesystem fs,
+    required String rootPath,
+    LockPool? locks,
+  }) : _fs = fs,
+       _layout = WorkspaceLayout(teampilotRoot: rootPath, fs: fs),
+       _mutationLocks = locks ?? LockPool();
 
   final Filesystem _fs;
   final WorkspaceLayout _layout;
 
-  static final _mutationLocks = LockPool();
+  final LockPool _mutationLocks;
 
   Future<List<FailedMessageRecord>> load(
     String workspaceId,

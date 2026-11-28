@@ -14,12 +14,8 @@ import 'seat_rewind_store.dart';
 abstract interface class PtyCheckpointHost {
   AppSession? ptySessionFor(String sessionId);
   bool ptyIsAcp(AppSession session, String memberId);
-  AgentIdentityRef ptyCliFor(AppSession session, String memberId);
-  String? ptyNativeSessionId(
-    AppSession session,
-    String memberId,
-    AgentIdentityRef cli,
-  );
+  AgentId ptyCliFor(AppSession session, String memberId);
+  String? ptyNativeSessionId(AppSession session, String memberId, AgentId cli);
   List<AiMessage>? ptySeatMessages(String sessionId, String historyMemberId);
   List<AiMessage>? ptyLoaderMessages(String sessionId, String historyMemberId);
   Future<void> ptyReloadSeat(String sessionId, String historyMemberId);

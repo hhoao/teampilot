@@ -23,7 +23,7 @@ import 'claude_acp_launch_switch.dart';
 
 /// Final ACP flag for the landing surface.
 bool willLaunchAcp({
-  required AgentIdentityRef? cli,
+  required AgentId? cli,
   required bool requested,
   required String targetId,
 }) => resolveAcpOnTarget(cli: cli, targetId: targetId, requested: requested);
@@ -31,7 +31,7 @@ bool willLaunchAcp({
 /// Whether Landing should show the ACP Ask / Full access permission chip.
 bool showLandingAcpPermissionChip({
   required bool isPersonal,
-  required AgentIdentityRef? cli,
+  required AgentId? cli,
   required bool requested,
   required String targetId,
   List<SessionMemberBinding> stampedMembers = const [],
@@ -96,15 +96,14 @@ List<SessionMemberBinding> stampedLandingMembers({
 }
 
 /// Personal uses [launchCli]; mixed prefers an ACP member whose policies include ask.
-AgentIdentityRef? landingAcpPolicyCli({
+AgentId? landingAcpPolicyCli({
   required bool isPersonal,
-  required AgentIdentityRef? launchCli,
+  required AgentId? launchCli,
   required List<SessionMemberBinding> stampedMembers,
-  required Set<LaunchSecurityPolicy> Function(AgentIdentityRef cli)
-  policiesForAcp,
+  required Set<LaunchSecurityPolicy> Function(AgentId cli) policiesForAcp,
 }) {
   if (isPersonal) return launchCli;
-  AgentIdentityRef? fallback;
+  AgentId? fallback;
   for (final member in stampedMembers) {
     final cli = member.cli;
     if (!member.isAcp || cli == null) continue;
@@ -120,7 +119,7 @@ AgentIdentityRef? landingAcpPolicyCli({
 
 ComposePermissionControl? buildLandingAcpComposePermissionControl({
   required bool isPersonal,
-  required AgentIdentityRef? launchCli,
+  required AgentId? launchCli,
   required bool requested,
   required List<SessionMemberBinding> stampedMembers,
   required LaunchSecurityPolicy current,
@@ -157,7 +156,7 @@ ComposePermissionControl? buildLandingAcpComposePermissionControl({
 ComposePermissionControl? landingAcpPermissionControl({
   required BuildContext context,
   required bool isPersonal,
-  required AgentIdentityRef? launchCli,
+  required AgentId? launchCli,
   required AppLocalizations l10n,
   TeamProfile? selectedTeam,
   Workspace? workspace,
@@ -174,8 +173,7 @@ ComposePermissionControl? landingAcpPermissionControl({
           acpPermission: current,
         )
       : const <SessionMemberBinding>[];
-  final registry =
-      AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
+  final registry = AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
   return buildLandingAcpComposePermissionControl(
     isPersonal: isPersonal,
     launchCli: launchCli,
@@ -227,8 +225,7 @@ ComposePermissionControl? sessionAcpPermissionControl({
   required AppLocalizations l10n,
   AcpChatRuntimeCubit? runtime,
 }) {
-  final registry =
-      AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
+  final registry = AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
   return buildSessionAcpComposePermissionControl(
     session: session,
     selectedMemberId: selectedMemberId,

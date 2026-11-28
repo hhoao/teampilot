@@ -7,13 +7,15 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import '../../../support/test_agent_catalog.dart';
+import '../../../support/config_plan_test_support.dart';
 
 void main() {
   test('writes mcp_config.json with mcpServers', () async {
     final fs = InMemoryFilesystem();
     const cap = AntigravityMcpCapability();
 
-    await cap.write(
+    await applyMcpConfig(
+      cap,
       fs: fs,
       configDir: '/cfg',
       servers: const [
@@ -54,7 +56,8 @@ void main() {
     );
     const cap = AntigravityMcpCapability();
 
-    await cap.write(
+    await applyMcpConfig(
+      cap,
       fs: fs,
       configDir: '/cfg',
       servers: const [StdioMcpServer(name: 'bus', command: 'node')],

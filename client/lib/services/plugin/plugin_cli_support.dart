@@ -12,7 +12,7 @@ class PluginCliSupportStatus {
     this.dropped = const {},
   });
 
-  final AgentIdentityRef tool;
+  final AgentId tool;
   final PluginCliSupportLevel level;
   final Set<PluginComponentKind> dropped;
 }
@@ -29,7 +29,7 @@ Set<PluginComponentKind> presentPluginComponentKinds(PluginCapabilities caps) {
 
 PluginCliSupportStatus analyzePluginCliSupport({
   required PluginCapabilities capabilities,
-  required AgentIdentityRef tool,
+  required AgentId tool,
   AgentCapabilityCatalog? registry,
 }) {
   final present = presentPluginComponentKinds(capabilities);

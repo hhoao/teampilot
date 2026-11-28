@@ -1,13 +1,14 @@
 import 'dart:async';
 
 /// Coordinates provider-ID usage mutations with configuration deletions.
+///
+/// One instance is shared per home plane through `RuntimeLocks.helper`, so
+/// separately constructed repositories still coordinate.
 class ManagedProviderIdDeletionBarrier {
-  ManagedProviderIdDeletionBarrier._();
+  final Map<String, _ProviderIdState> _states = {};
+  Future<void> _deletionTail = Future<void>.value();
 
-  static final Map<String, _ProviderIdState> _states = {};
-  static Future<void> _deletionTail = Future<void>.value();
-
-  static Future<bool> runUsageMutation(
+  Future<bool> runUsageMutation(
     String providerId,
     Future<void> Function() mutation,
   ) async {
@@ -35,7 +36,7 @@ class ManagedProviderIdDeletionBarrier {
     }
   }
 
-  static Future<T> runConditionalUsageMutation<T>(
+  Future<T> runConditionalUsageMutation<T>(
     String providerId,
     Future<T> Function() mutation, {
     required T blockedResult,
@@ -63,7 +64,7 @@ class ManagedProviderIdDeletionBarrier {
     }
   }
 
-  static Future<void> runDeletion(
+  Future<void> runDeletion(
     Iterable<String> providerIds,
     Future<void> Function() deletion,
   ) async {

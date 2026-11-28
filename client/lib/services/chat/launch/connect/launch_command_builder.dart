@@ -42,7 +42,7 @@ final class TuiLaunchCommand {
   final bool usesWsl;
 
   /// CLI identity and member whose argv this command was built for.
-  final AgentIdentityRef launchCli;
+  final AgentId launchCli;
   final String memberId;
   final String? sessionTeam;
 
@@ -477,7 +477,9 @@ class LaunchCommandBuilder {
     return value == null || value.isEmpty ? null : value;
   }
 
-  static Set<String> _launchOnlyEnvKeys([AgentCapabilityCatalog? cliRegistry]) => {
+  static Set<String> _launchOnlyEnvKeys([
+    AgentCapabilityCatalog? cliRegistry,
+  ]) => {
     ..._launchSettingsFileEnvKeys(cliRegistry),
     MemberRoleProvision.appendSystemPromptFileEnvKey,
   };

@@ -36,7 +36,9 @@ class PluginBundlePoolService {
     String? teampilotRoot,
     String? sourceRoot,
     this.environment = const AgentHostEnvironment.standard(),
+    LockPool? locks,
   }) : _fs = fs,
+       _reconcileLocks = locks ?? LockPool(),
        _sourceRoot =
            sourceRoot ??
            (teampilotRoot == null || teampilotRoot.isEmpty
@@ -50,7 +52,9 @@ class PluginBundlePoolService {
   /// Entries inside the pool dir that the writer manages, never bundles.
   static const _managedNames = {'marketplaces'};
 
-  static final LockPool _reconcileLocks = LockPool();
+  /// Cross-instance serialization per pool dir; production passes the home
+  /// plane's pool.
+  final LockPool _reconcileLocks;
 
   Future<PluginBundlePoolResult> reconcile({
     required String poolDir,

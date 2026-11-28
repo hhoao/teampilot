@@ -100,7 +100,7 @@ void main() {
 
   test('resolveHub forwards teamMode/cli overrides to the cloner', () async {
     TeamMode? seenMode;
-    AgentIdentityRef? seenCli;
+    AgentId? seenCli;
     final selection = TeamLandingSelection(
       cloneTeam: (t, {teamMode, cli}) async {
         seenMode = teamMode;

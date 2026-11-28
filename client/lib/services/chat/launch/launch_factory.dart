@@ -57,7 +57,7 @@ SessionConnectOrchestrator buildSessionConnectOrchestrator({
   required Future<void> Function(String targetId, String cliValue, String path)
   setCliPathOverride,
   required LocalCredentialsLoader loadLocalCredentials,
-  required Future<String> Function(AgentIdentityRef cli) localCliPath,
+  required Future<String> Function(AgentId cli) localCliPath,
   required SessionRuntimePlanBuilder runtimePlanBuilder,
   RemoteResourceLinker? linkResources,
   RemoteRelayProvisioner? provisionRelay,
@@ -104,7 +104,7 @@ SessionConnectOrchestrator buildSessionConnectOrchestrator({
 SessionConnectOrchestrator buildDefaultSessionConnectOrchestrator({
   required SessionLifecycleService lifecycle,
   required HomeStorage storage,
-  required Future<String> Function(AgentIdentityRef cli) localCliPath,
+  required Future<String> Function(AgentId cli) localCliPath,
   SessionRuntimePlanBuilder? runtimePlanBuilder,
   SshClientFactory? sshClientFactory,
   SshProfile? Function(String profileId)? profileById,

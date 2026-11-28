@@ -15,18 +15,17 @@ enum AcpAvailability {
 }
 
 /// Settings seed: does this CLI default to ACP chat (personal + members)?
-typedef MemberAcpSeed = bool Function(AgentIdentityRef cli);
+typedef MemberAcpSeed = bool Function(AgentId cli);
 
 /// Default preference when the host has no per-CLI ACP setting.
-bool alwaysAcpMemberSeed(AgentIdentityRef cli) => true;
+bool alwaysAcpMemberSeed(AgentId cli) => true;
 
 /// Capability-only check used by `AppSession` construction fallbacks.
-bool acpForcedByCli(AgentIdentityRef? cli) =>
-    AgentCatalog.instance.launchesAcpOnly(cli);
+bool acpForcedByCli(AgentId? cli) => AgentCatalog.instance.launchesAcpOnly(cli);
 
 /// Whether ACP can run for [cli] on [targetId], ignoring user preference.
 AcpAvailability acpAvailabilityFor({
-  required AgentIdentityRef? cli,
+  required AgentId? cli,
   required String targetId,
 }) {
   if (cli == null) return AcpAvailability.unsupported;
@@ -46,7 +45,7 @@ AcpAvailability acpAvailabilityFor({
 
 /// Final ACP flag for one personal session or team seat.
 bool resolveAcpOnTarget({
-  required AgentIdentityRef? cli,
+  required AgentId? cli,
   required String targetId,
   required bool requested,
 }) {
@@ -58,9 +57,6 @@ bool resolveAcpOnTarget({
 }
 
 /// True when the user can choose PTY vs ACP for this CLI on this target.
-bool canChooseAcpTransport({
-  required AgentIdentityRef? cli,
-  required String targetId,
-}) =>
+bool canChooseAcpTransport({required AgentId? cli, required String targetId}) =>
     acpAvailabilityFor(cli: cli, targetId: targetId) ==
     AcpAvailability.optional;

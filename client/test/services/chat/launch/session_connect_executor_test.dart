@@ -369,7 +369,7 @@ void main() {
 SessionConnectJob _job({
   bool connectShell = true,
   bool propagateErrors = false,
-  AgentIdentityRef? cli,
+  AgentId? cli,
   bool acp = false,
   bool simple = false,
   List<TeamMemberConfig>? members,
@@ -393,7 +393,7 @@ SessionConnectJob _job({
     sessionId: 'session-1',
     workspaceId: workspace.workspaceId,
     sessionTeam: sessionTeam ?? (simple ? '' : team.id),
-    cli: cli?.agentId,
+    cli: cli,
     protocol: acp ? AgentProtocol.acp : AgentProtocol.tui,
     members: bindingAcp
         ? <SessionMemberBinding>[
@@ -544,7 +544,7 @@ class _FakePreparation implements SessionConnectPreparationPort {
   bool isValid(SessionConnectJob job) => valid;
 
   @override
-  bool supportsPtyTransport(AgentIdentityRef cli) => ptySupported;
+  bool supportsPtyTransport(AgentId cli) => ptySupported;
 
   @override
   void rollback(SessionConnectJob job, AppSession session) {

@@ -64,7 +64,7 @@ final class PromptAssembler {
     }
   }
 
-  void _validateId(PromptContribution contribution, AgentIdentityRef cli) {
+  void _validateId(PromptContribution contribution, AgentId cli) {
     if (contribution.id.trim().isNotEmpty) return;
     throw ResourceAssemblyException([
       ResourceAssemblyError.provider(
@@ -81,7 +81,7 @@ final class PromptAssembler {
     required List<_PromptSectionBuilder> sections,
     required List<ResourceAssemblyDiagnostic> diagnostics,
     required PromptContribution contribution,
-    required AgentIdentityRef cli,
+    required AgentId cli,
   }) {
     final role = contribution.mergeRole;
     if (role == PromptMergeRole.append) {

@@ -34,7 +34,7 @@ final class _DenyGateLifecycle extends NoopCliSessionCapability {
 }
 
 AgentCapabilityCatalog _registryWithLifecycle(
-  AgentIdentityRef cli,
+  AgentId cli,
   CliSessionCapability lifecycle,
 ) {
   final registry = TestAgentCatalog();

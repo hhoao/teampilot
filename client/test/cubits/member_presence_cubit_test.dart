@@ -74,7 +74,7 @@ class _DelayedPresenceService extends MemberPresenceService {
 
   @override
   Future<Map<String, MemberPresence>> compute({
-    required AgentIdentityRef teamCli,
+    required AgentId teamCli,
     required List<TeamMemberConfig> members,
     required String cliTeamName,
     required String? memberToolConfigDir,
@@ -95,7 +95,7 @@ class _TrackingPresenceService extends MemberPresenceService {
 
   @override
   Future<Map<String, MemberPresence>> compute({
-    required AgentIdentityRef teamCli,
+    required AgentId teamCli,
     required List<TeamMemberConfig> members,
     required String cliTeamName,
     required String? memberToolConfigDir,
@@ -126,7 +126,7 @@ class _ShellAwarePresenceService extends MemberPresenceService {
 
   @override
   Future<Map<String, MemberPresence>> compute({
-    required AgentIdentityRef teamCli,
+    required AgentId teamCli,
     required List<TeamMemberConfig> members,
     required String cliTeamName,
     required String? memberToolConfigDir,
@@ -512,9 +512,7 @@ void main() {
             sessionTeam: team.id,
             createdAt: 0,
           );
-          teamTab.attachShell('m-lead', _FakeTerminalSession(
-            executable: 't',
-          ));
+          teamTab.attachShell('m-lead', _FakeTerminalSession(executable: 't'));
           chatCubit.tabStore.registerSession(teamTab);
           bridge.onSessionTabOpened(workspaceId, 'team-sess');
 
@@ -531,9 +529,10 @@ void main() {
             workspaceId: workspaceId,
             createdAt: 0,
           );
-          simpleTab.attachShell('simple-sess', _FakeTerminalSession(
-            executable: 's',
-          ));
+          simpleTab.attachShell(
+            'simple-sess',
+            _FakeTerminalSession(executable: 's'),
+          );
           chatCubit.tabStore.registerSession(simpleTab);
           bridge.onSessionTabOpened(workspaceId, 'simple-sess');
 

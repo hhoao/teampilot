@@ -28,7 +28,7 @@ class SessionChatIdentity {
   final String workspaceId;
   final String sessionTeam;
   final String profileId;
-  final AgentIdentityRef? cli;
+  final AgentId? cli;
   final String provider;
   final String model;
   final String effort;
@@ -86,7 +86,7 @@ class SessionChatIdentity {
     return base.copyWith(
       sessionTeam: sessionTeam,
       profileId: profileId,
-      cli: cli?.agentId,
+      cli: cli,
       provider: provider,
       model: model,
       effort: effort,

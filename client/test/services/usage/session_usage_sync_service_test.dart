@@ -24,7 +24,7 @@ final class _FakeTool implements TestCliTool {
   _FakeTool(this.id, this.capabilities);
 
   @override
-  final AgentIdentityRef id;
+  final AgentId id;
   @override
   final List<AgentCapability> capabilities;
   @override

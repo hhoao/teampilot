@@ -35,12 +35,16 @@ final class MemoryFileSystem implements AgentWritableFileSystem {
   }
 
   final p.Context context;
-  final files = <String, Uint8List>{};
+  final Map<String, Uint8List> files = <String, Uint8List>{};
   final directories = <String>{};
   final links = <String, String>{};
   final writes = <String>[];
   final removals = <String>[];
   Object? writeError;
+
+  /// When false, [createLink] reports an unsupported backend so plans fall
+  /// back to [copyTree].
+  bool linkSupported = true;
 
   @override
   Future<AgentFileStat> stat(String path) async {
@@ -133,11 +137,47 @@ final class MemoryFileSystem implements AgentWritableFileSystem {
   }
 
   @override
-  Future<void> createLink({
+  Future<bool> createLink({
     required String target,
     required String linkPath,
   }) async {
+    if (!linkSupported) return false;
     links[await canonicalPath(linkPath)] = context.normalize(target);
+    return true;
+  }
+
+  @override
+  Future<void> copyTree({
+    required String source,
+    required String destination,
+  }) async {
+    final from = await canonicalPath(source);
+    final to = await canonicalPath(destination);
+    final prefix = '$from/';
+    String? relative(String path) =>
+        path.startsWith(prefix) ? path.substring(prefix.length) : null;
+    final copiedFiles = {
+      for (final entry in files.entries)
+        if (relative(entry.key) case final rel?) rel: entry.value,
+    };
+    final copiedDirs = {
+      for (final dir in directories)
+        if (relative(dir) case final rel?) rel,
+    };
+    final copiedLinks = {
+      for (final entry in links.entries)
+        if (relative(entry.key) case final rel?) rel: entry.value,
+    };
+    directories.add(to);
+    for (final entry in copiedFiles.entries) {
+      files[context.join(to, entry.key)] = Uint8List.fromList(entry.value);
+    }
+    for (final dir in copiedDirs) {
+      directories.add(context.join(to, dir));
+    }
+    for (final entry in copiedLinks.entries) {
+      links[context.join(to, entry.key)] = entry.value;
+    }
   }
 
   @override

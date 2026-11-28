@@ -32,7 +32,7 @@ typedef AutomationSessionLookup =
 
 int _automationDefaultNowMs() => DateTime.now().millisecondsSinceEpoch;
 
-bool _defaultAcpDefaultFor(AgentIdentityRef cli) => true;
+bool _defaultAcpDefaultFor(AgentId cli) => true;
 
 class AutomationDispatcher {
   AutomationDispatcher({
@@ -49,7 +49,7 @@ class AutomationDispatcher {
     CliPreset? Function(String id)? resolveCliPreset,
     AutomationSessionLookup? sessionById,
     Future<void> Function(String sessionId, String title)? applySessionTitle,
-    bool Function(AgentIdentityRef cli)? acpDefaultFor,
+    bool Function(AgentId cli)? acpDefaultFor,
     int Function()? nowMs,
     Duration memberReadyTimeout = const Duration(seconds: 60),
     Future<T> Function<T>(String sessionId, Future<T> Function() action)?
@@ -87,7 +87,7 @@ class AutomationDispatcher {
   final AutomationSessionLookup? _sessionById;
   final Future<void> Function(String sessionId, String title)?
   _applySessionTitle;
-  final bool Function(AgentIdentityRef cli) _acpDefaultFor;
+  final bool Function(AgentId cli) _acpDefaultFor;
   final int Function() _nowMs;
   final Duration _memberReadyTimeout;
   final Future<T> Function<T>(String sessionId, Future<T> Function() action)?

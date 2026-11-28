@@ -668,9 +668,7 @@ Future<AppShell> buildAppShell({
       '[boot] ssh profile migration failed; continuing with current targets',
     );
   }
-  Future<Map<AgentIdentityRef, String>> locateRemoteClis(
-    SshProfile profile,
-  ) async {
+  Future<Map<AgentId, String>> locateRemoteClis(SshProfile profile) async {
     try {
       await sshClientFactory.ensureStorageConnected(profile);
       return await cliExecutableDiscovery.locateRemote(
@@ -1427,15 +1425,15 @@ Future<AppShell> buildAppShell({
         launchFailedVersion: l10n.acp.launchFailedVersion,
         launchFailedAdapter: adapter,
         launchFailed: l10n.acp.chatLaunchFailed(
-          cliName: l10n.appProviderToolLabel(tool.agentId),
+          cliName: l10n.appProviderToolLabel(tool),
         ),
         turnFailed: l10n.acp.chatTurnFailed,
         processExited: l10n.acp.chatProcessExited(
-          cliName: l10n.appProviderToolLabel(tool.agentId),
+          cliName: l10n.appProviderToolLabel(tool),
         ),
         notLoggedIn: notLoggedIn,
         sessionOpenFailed: l10n.acp.chatSessionOpenFailed(
-          cliName: l10n.appProviderToolLabel(tool.agentId),
+          cliName: l10n.appProviderToolLabel(tool),
         ),
       );
     };

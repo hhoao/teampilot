@@ -26,7 +26,7 @@ class ResourceAssemblyDiagnostic {
 
   final ResourceAssemblyDiagnosticSeverity severity;
   final ResourceContributionKind resourceKind;
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final String providerId;
   final String? sourceId;
 
@@ -90,7 +90,7 @@ class ResourceAssemblyError extends ResourceAssemblyDiagnostic {
 
   const ResourceAssemblyError.provider({
     required ResourceContributionKind resourceKind,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required String providerId,
     String? sourceId,
     required String message,
@@ -109,7 +109,7 @@ class ResourceAssemblyError extends ResourceAssemblyDiagnostic {
 
   const ResourceAssemblyError.conflict({
     required ResourceContributionKind resourceKind,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required String providerId,
     String? sourceId,
     String? previousProviderId,
@@ -128,7 +128,7 @@ class ResourceAssemblyError extends ResourceAssemblyDiagnostic {
 
   const ResourceAssemblyError.unsupported({
     required ResourceContributionKind resourceKind,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required String providerId,
     String? sourceId,
     required String message,

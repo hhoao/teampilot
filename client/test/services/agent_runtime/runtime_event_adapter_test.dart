@@ -14,7 +14,7 @@ void main() {
   final now = DateTime.utc(2026, 8, 25, 12);
 
   group('prompt event adapters', () {
-    final cases = <({AgentIdentityRef cli, Map<String, Object?> raw})>[
+    final cases = <({AgentId cli, Map<String, Object?> raw})>[
       (
         cli: const AgentId('claude'),
         raw: {'hook_event_name': 'UserPromptSubmit', 'prompt': 'claude'},
@@ -95,7 +95,7 @@ void main() {
         expect(action, isA<HttpHookAction>());
         final native = HookEventCapability.nativeEvent(
           contribution.entry.event,
-          cli.agentId,
+          cli,
         );
         expect((action as HttpHookAction).url, contains('event=$native'));
       }

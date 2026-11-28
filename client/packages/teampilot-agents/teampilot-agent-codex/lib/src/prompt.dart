@@ -37,7 +37,7 @@ final class CodexPromptCapability
   }
 
   @override
-  Future<PromptMaterializeResult> materialize(
+  Future<ApplyPlan?> plan(
     PromptMaterializeContext ctx, {
     required PromptDocument document,
   }) async {
@@ -45,20 +45,21 @@ final class CodexPromptCapability
     final scope = ctx.scope;
     final member = ctx.member;
     if (paths == null || scope == null || member == null || !member.isValid) {
-      return const PromptMaterializeResult();
+      return null;
     }
     final prompt = document.content;
-    if (prompt.isEmpty) return const PromptMaterializeResult();
+    if (prompt.isEmpty) return null;
     final codexHome = paths.sessionToolDir(
       scope.workspaceId,
       scope.sessionId,
       toolId,
       memberId: scope.memberId,
     );
-    await paths.fs.atomicWrite(
-      paths.joinWork(codexHome, agentsFileName),
-      '$prompt\n',
-    );
-    return const PromptMaterializeResult(written: true);
+    final plan = AgentConfigPlanBuilder(
+      fs: paths.fs,
+      workRoot: codexHome,
+      operationPrefix: toolId,
+    )..writeText(paths.joinWork(codexHome, agentsFileName), '$prompt\n');
+    return plan.build();
   }
 }

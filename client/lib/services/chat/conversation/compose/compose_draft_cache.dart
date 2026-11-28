@@ -28,7 +28,11 @@ class ComposeDraftCache {
 
   ComposeDraftStore _persistentStore(HomeStorage storage) =>
       _persistentStoreOverride ??
-      ComposeDraftStore(fs: storage.fs, rootPath: storage.appDataRoot);
+      ComposeDraftStore(
+        fs: storage.fs,
+        rootPath: storage.appDataRoot,
+        locks: storage.locks.pool('compose-drafts'),
+      );
 
   // ── Landing compose (workspace "New Chat") ──────────────────────────────
 

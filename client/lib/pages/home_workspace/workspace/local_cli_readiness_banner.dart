@@ -106,7 +106,7 @@ class _LocalCliReadinessBannerState extends State<LocalCliReadinessBanner> {
     InstallJobRegistry jobs,
     SessionPreferencesCubit cubit,
     AgentCapabilityCatalog registry,
-    AgentIdentityRef cli,
+    AgentId cli,
     AppLocalizations l10n,
   ) async {
     final installer = registry

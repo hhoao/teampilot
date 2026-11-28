@@ -63,9 +63,28 @@
 - Plan 7 已完成：Provider / Credential / Session Domains。建立纯 Dart typed provider/credential/session/trust/security 窄契约、runtime trust/security planner 与独立 Flutter UI contribution 合约包；完成包分析、定向测试、app 分析与 app 全量测试（`09:32 +12974 ~2: All tests passed!`）。未切换 app 生产流量，未迁移具体 agent，未删除 `CliToolRegistry`；实现、验收记录与已知限制见 [Plan 7](2026-11-26-provider-credential-session-domains-plan.md)。
 - Plan 8 已完成并提交（`8f243fdc0`）：Event / History Runtime。建立 typed event/codec/journal/ingress/publisher/projection/dispatcher、独立 HistoryReader 与 runtime-owned workers，以及 ACP/TUI/headless/hook typed decoder；完成包分析、包全量测试、app analyze（0 error）与 app 全量测试（`13:58 +12980 ~2: All tests passed!`）。尚未切换 app 生产流量或删除 legacy；实现、验收记录与已知限制见 [Plan 8](2026-11-26-event-history-runtime-plan.md)。
 - Plan 9 已完成：Package Closure / Composition。11 个 descriptor 自带包内 ACP/TUI/headless 能力；本地与远程 ACP/TUI、headless、hook/history 均接 package revision runtime；`AppAgentRegistry.executionRegistry` 提供包执行能力目录，执行链生产者不再从 `CliToolRegistry` 取执行能力；新增执行链/导入门禁。provider/session-home/plugin/profile/history 等非执行能力与 legacy 物理删除交给 Plan 10。见 [Plan 9](2026-11-27-agent-package-closure-composition-plan.md)。
-- 生产 driver 迁移已完成（Plan 9）；Plan 10 进行中：Task 1（外围删除）与
-  Task 3（kernel registry 承载 host 能力）已完成，`AgentUiFactory`、
-  `runtimeLayoutDefaultTools`、`agentLstatHook` 已删除，生产 runtime 已改用
-  host capability source；legacy registry、bootstrap、全局 host hooks、并行
-  transport map 仍在 Task 4–5 删除中。见
-  [Plan 10](2026-11-27-legacy-deletion-architecture-gates-plan.md)。
+- 生产 driver 迁移已完成（Plan 9）；Plan 10 进行中，最新提交 `3d0dc3c3f`：
+  - Task 1 完成：`AgentUiFactory`、`runtimeLayoutDefaultTools`、
+    `agentLstatHook`、`WorkspaceCliCache.bindingLookup` 全部归零。
+  - Task 2 主体完成（`a1364b1ff`）：`AgentCatalog` +
+    `AppHostCapabilitySource`，81 处消费者迁移；`executionRegistry`
+    合并决策留待 Task 6 门禁。
+  - Task 3 完成（`3d0dc3c3f`）：`AgentHostHooks` / `AgentLog.current` /
+    `AgentProviderCatalogHost` / `AgentProfileInfrastructureHost` 归零，
+    改为注入 `AgentHostEnvironment`。
+  - Task 4 完成（`3d0dc3c3f`）：legacy launch 表示、session `acp` schema、
+    五张并行 transport map 删除，收敛到 `ChatSeat`；全量
+    `15:46 +12896 ~2: All tests passed!`。
+  - Task 5 部分完成：5.4 `AgentIdentityRef → AgentId` 全库收敛；5.3 的
+    lifecycle no-op 兜底、journal 进程级锁、cache binding 静态挂载、其余
+    进程级锁表（`HomeStorage.locks` 共享注册表）全部清理。
+    5.1 完成（MCP + Prompt + skills capability 均产出 `ApplyPlan`，app 新增
+    `ConfigPlanApplier`，生产调用点全部 plan + apply；skills 通过新增
+    `MaterializeDirectory` 支持外部目录 symlink→copy）。5.2（删除 ssh plan
+    compiler）依赖 spec §10.4 远程 helper，待独立切片。
+  - Task 6（验证与文档收尾）完成：app analyze 0 error、受影响定向测试
+    全部通过、app 全量测试 `20261128T103648607-2709293-2f70`
+    `17:59 +12900 ~2: All tests passed!`。
+  - 剩余（明确延期，均有前置依赖）：5.2 删除 ssh plan compiler（远程 helper
+    前置）；Task 2 的 21 条执行链 `AgentCatalog.instance` allowlist。
+  见 [Plan 10](2026-11-27-legacy-deletion-architecture-gates-plan.md)。

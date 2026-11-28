@@ -115,7 +115,7 @@ final class QoderSessionUsageCapability implements SessionUsageCapability {
       final requestId = '${flavor.cli.value}:$messageId';
       final event = SessionUsageEvent(
         requestId: requestId,
-        cli: flavor.cli.agentId,
+        cli: flavor.cli,
         model: model,
         inputTokens: tokens.input,
         outputTokens: tokens.output,

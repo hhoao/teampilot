@@ -78,7 +78,7 @@ final class ClaudeCliTool implements CliToolDefinition {
   final ClaudeAcpCapability acp;
 
   @override
-  AgentIdentityRef get id => const AgentId('claude');
+  AgentId get id => const AgentId('claude');
 
   @override
   bool get isLaunchSupported => true;

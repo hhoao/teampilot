@@ -118,7 +118,7 @@ final class SkillAssembler {
     }
   }
 
-  void _validate(SkillContribution contribution, AgentIdentityRef cli) {
+  void _validate(SkillContribution contribution, AgentId cli) {
     if (contribution.id.trim().isEmpty) {
       throw ResourceAssemblyException([
         ResourceAssemblyError.provider(
@@ -144,7 +144,7 @@ final class SkillAssembler {
   }
 
   ResourceAssemblyDiagnostic _warning({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required SkillContribution contribution,
     required String message,
   }) => ResourceAssemblyDiagnostic(

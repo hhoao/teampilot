@@ -134,7 +134,7 @@ final class PluginSkillContributionProvider
   }
 
   ResourceAssemblyDiagnostic _warning({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required String sourceId,
     required String message,
   }) => ResourceAssemblyDiagnostic(

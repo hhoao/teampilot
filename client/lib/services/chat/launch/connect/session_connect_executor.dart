@@ -14,7 +14,7 @@ import 'session_shell_connect_port.dart';
 typedef ResolvedLaunchMembers = ({
   TeamProfile? team,
   TeamMemberConfig member,
-  AgentIdentityRef cli,
+  AgentId cli,
 });
 
 /// Application-owned preparation steps required before shell attachment.
@@ -60,7 +60,7 @@ abstract interface class SessionConnectPreparationPort {
   /// Whether [cli] can still launch over a PTY shell when member ACP attach
   /// declines. An ACP-only CLI (no PTY transport) must not fall through to a
   /// shell; the executor settles such a connect as failed instead.
-  bool supportsPtyTransport(AgentIdentityRef cli);
+  bool supportsPtyTransport(AgentId cli);
 
   TerminalSession shellForLaunch(
     SessionConnectJob job,

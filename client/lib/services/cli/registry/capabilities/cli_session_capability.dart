@@ -21,11 +21,12 @@ export 'package:teampilot_agent_api/teampilot_agent_api.dart'
         SessionHookMaterializationPaths;
 
 CliSessionCapability _sessionCapabilityFor(
-  AgentIdentityRef tool, {
+  AgentId tool, {
   AgentCapabilityCatalog? registry,
 }) {
-  return (registry ?? AgentCatalog.instance)
-          .capability<CliSessionCapability>(tool) ??
+  return (registry ?? AgentCatalog.instance).capability<CliSessionCapability>(
+        tool,
+      ) ??
       const DefaultCliConfigLayout();
 }
 
@@ -33,7 +34,7 @@ CliSessionCapability _sessionCapabilityFor(
 /// falling back to [DefaultCliConfigLayout] when the CLI registers no session
 /// capability.
 String sessionConfigDirForTool(
-  AgentIdentityRef tool,
+  AgentId tool,
   RuntimeLayout layout, {
   required String workspaceId,
   required String sessionId,
@@ -54,7 +55,7 @@ String sessionConfigDirForTool(
 
 /// Isolated member home root for resource/prompt/hook writers, if any.
 String? sessionIsolatedHomeRootForTool(
-  AgentIdentityRef tool,
+  AgentId tool,
   RuntimeLayout layout, {
   required String workspaceId,
   required String sessionId,
@@ -76,7 +77,7 @@ String? sessionIsolatedHomeRootForTool(
 /// Resolves and prepares isolated member home before Phase-A resource writes.
 Future<String?> sessionMemberHomePreparedForResourceWrites({
   required Filesystem fs,
-  required AgentIdentityRef tool,
+  required AgentId tool,
   required RuntimeLayout layout,
   required String workspaceId,
   required String sessionId,
@@ -99,7 +100,7 @@ Future<String?> sessionMemberHomePreparedForResourceWrites({
 
 /// Hook materialization paths for [tool] via [CliSessionCapability].
 SessionHookMaterializationPaths hookMaterializationPathsForTool(
-  AgentIdentityRef tool, {
+  AgentId tool, {
   required p.Context pathContext,
   required String memberToolDir,
   String? memberHome,

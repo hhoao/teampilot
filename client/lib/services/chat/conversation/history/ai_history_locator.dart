@@ -13,7 +13,7 @@ class AiHistoryLocator {
 
   Future<AiTranscriptBundle?> locate({
     required SessionHistoryContext ctx,
-    required AgentIdentityRef cli,
+    required AgentId cli,
   }) {
     final cap = _registry.capability<AiHistoryCapability>(cli);
     if (cap == null) {

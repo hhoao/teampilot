@@ -11,6 +11,7 @@ import '../../../provider/config_profile_infrastructure.dart';
 import '../../../provider/workspace_trust_provisioner.dart';
 import '../../../storage/home_storage.dart';
 import '../../../storage/storage_failure.dart';
+import '../../../resource/config_plan_applier.dart';
 import '../prompt/prompt_hub_service.dart';
 import 'app_agent_logger.dart';
 import 'ssh_login_hooks.dart';
@@ -22,8 +23,7 @@ import 'ssh_login_hooks.dart';
 /// different storage never observes this plane's hooks.
 AgentHostEnvironment buildAppHostEnvironment({
   required HomeStorage? storage,
-  required CliSessionCapability Function(AgentIdentityRef id)
-  sessionCapability,
+  required CliSessionCapability Function(AgentId id) sessionCapability,
   AgentLogger logger = const AppAgentLogger(),
 }) {
   return AgentHostEnvironment(
@@ -67,6 +67,7 @@ AgentHostEnvironment buildAppHostEnvironment({
           capability: capability,
           providers: providers,
         ),
+    configPlanExecutor: (fs, plan) => ConfigPlanApplier(fs).apply(plan),
     catalogCursorEntries: () => CatalogMcpPolicy.cursorAllowEntries(
       CatalogMcpPolicy.advertisedRegistry(),
     ),
@@ -127,13 +128,15 @@ AgentHostEnvironment buildAppHostEnvironment({
   );
 }
 
-final class _ProfileInfrastructureAdapter implements AgentProfileInfrastructure {
+final class _ProfileInfrastructureAdapter
+    implements AgentProfileInfrastructure {
   _ProfileInfrastructureAdapter(this._infra);
 
   final ConfigProfileInfrastructure _infra;
 
   @override
-  String get flashskyaiLlmConfigFile => _infra.layout.appFlashskyaiLlmConfigFile;
+  String get flashskyaiLlmConfigFile =>
+      _infra.layout.appFlashskyaiLlmConfigFile;
 
   @override
   Future<Map<String, Object?>> metadataWithTrustedProjects({

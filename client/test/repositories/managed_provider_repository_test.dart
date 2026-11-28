@@ -434,14 +434,15 @@ void main() {
     test(
       'concurrent upserts from separate instances do not lose updates',
       () async {
+        final storage = fakeHomeStorage();
         final first = ManagedProviderRepository(
-          storage: fakeHomeStorage(),
+          storage: storage,
           fs: fs,
           configPath: path,
           onProvidersDeleted: (_) async {},
         );
         final second = ManagedProviderRepository(
-          storage: fakeHomeStorage(),
+          storage: storage,
           fs: fs,
           configPath: path,
           onProvidersDeleted: (_) async {},
@@ -553,14 +554,15 @@ void main() {
       () async {
         const cachePath = '/tp/providers/managed/usage-cache.json';
         final blockingFs = _BlockingCacheReadFilesystem(cachePath);
+        final storage = fakeHomeStorage(filesystem: blockingFs);
         final usageRepo = ManagedProviderUsageRepository(
-          storage: fakeHomeStorage(filesystem: blockingFs),
+          storage: storage,
           fs: blockingFs,
           cachePath: cachePath,
         );
         late Future<void> saveDuringDeletion;
         final providerRepo = ManagedProviderRepository(
-          storage: fakeHomeStorage(filesystem: blockingFs),
+          storage: storage,
           fs: blockingFs,
           configPath: path,
           onProvidersDeleted: (ids) async {
@@ -597,14 +599,15 @@ void main() {
     test('queued usage save surfaces cleanup failure', () async {
       const cachePath = '/tp/providers/managed/usage-cache.json';
       final usageFs = InMemoryFilesystem();
+      final storage = fakeHomeStorage(filesystem: usageFs);
       final usageRepo = ManagedProviderUsageRepository(
-        storage: fakeHomeStorage(filesystem: usageFs),
+        storage: storage,
         fs: usageFs,
         cachePath: cachePath,
       );
       late Future<void> saveDuringDeletion;
       final providerRepo = ManagedProviderRepository(
-        storage: fakeHomeStorage(filesystem: usageFs),
+        storage: storage,
         fs: usageFs,
         configPath: path,
         onProvidersDeleted: (_) async {
@@ -626,14 +629,15 @@ void main() {
     test('queued usage save surfaces config-write failure', () async {
       const cachePath = '/tp/providers/managed/usage-cache.json';
       final failingFs = _FailingConfigWriteFilesystem(path);
+      final storage = fakeHomeStorage(filesystem: failingFs);
       final usageRepo = ManagedProviderUsageRepository(
-        storage: fakeHomeStorage(filesystem: failingFs),
+        storage: storage,
         fs: failingFs,
         cachePath: cachePath,
       );
       late Future<void> saveDuringDeletion;
       final providerRepo = ManagedProviderRepository(
-        storage: fakeHomeStorage(filesystem: failingFs),
+        storage: storage,
         fs: failingFs,
         configPath: path,
         onProvidersDeleted: (ids) async {

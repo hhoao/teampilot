@@ -50,7 +50,7 @@ base class FlashskyaiProviderCapability extends CatalogModelCapability
 
   // ---- ProviderCatalogCapability ----
   @override
-  AgentIdentityRef get catalogCli => const AgentId('flashskyai');
+  AgentId get catalogCli => const AgentId('flashskyai');
 
   @override
   String? get defaultOfficialProviderId => null;

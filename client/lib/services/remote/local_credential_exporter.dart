@@ -22,7 +22,7 @@ class LocalCredentialExporter {
   String get _basePath => _basePathOverride ?? _storage.appDataRoot;
   String get _home => _homeOverride ?? _storage.home;
 
-  Future<List<CredentialFile>> export(AgentIdentityRef cli) async {
+  Future<List<CredentialFile>> export(AgentId cli) async {
     final fs = _storage.fs;
     final repo = AppProviderRepository(
       storage: _storage,
@@ -31,14 +31,14 @@ class LocalCredentialExporter {
     );
     final files = <CredentialFile>[];
 
-    final providersJson = await fs.readString(repo.providersPath(cli.agentId));
+    final providersJson = await fs.readString(repo.providersPath(cli));
     if (providersJson != null && providersJson.trim().isNotEmpty) {
       files.add(
         CredentialFile(relativePath: 'providers.json', content: providersJson),
       );
     }
 
-    final providers = await repo.loadProviders(cli.agentId);
+    final providers = await repo.loadProviders(cli);
     for (final provider in providers) {
       final exported = await _exportCredential(cli, provider);
       if (exported != null) files.add(exported);
@@ -48,7 +48,7 @@ class LocalCredentialExporter {
   }
 
   Future<CredentialFile?> _exportCredential(
-    AgentIdentityRef cli,
+    AgentId cli,
     AppProviderConfig provider,
   ) async {
     final cap = AgentCatalog.instance.capability<ProviderCapability>(cli);

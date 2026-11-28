@@ -123,7 +123,7 @@ void main() {
 
   test('clone forwards teamMode/cli overrides to the cloner', () async {
     TeamMode? seenMode;
-    AgentIdentityRef? seenCli;
+    AgentId? seenCli;
     final spy = TeamHubCubit(
       source: source,
       loadFavorites: () async => const {},

@@ -163,6 +163,7 @@ class ShellBootController {
       await MarketplaceSharedStore(
         fs: homeStorage.fs,
         teampilotRoot: homeStorage.paths.basePath,
+        locks: homeStorage.locks.pool('marketplace-shared'),
       ).sweepAll(
         workspaceIds: [
           for (final workspace in chatCubit.state.workspaces)

@@ -16,8 +16,7 @@ import '../session/team_config_launch_validator.dart';
 import 'local_binary_requirements.dart';
 
 /// Answers whether a local binary is known (configured path or discovery).
-typedef LocalBinaryKnown =
-    bool Function(AgentIdentityRef cli, CliBinaryKind kind);
+typedef LocalBinaryKnown = bool Function(AgentId cli, CliBinaryKind kind);
 
 /// Why compose landing cannot start a team session yet.
 sealed class WorkspaceLandingLaunchBlock {
@@ -71,7 +70,7 @@ final class AcpUnsupportedTargetLaunchBlock
     required this.targetId,
   });
 
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final String targetId;
 }
 
@@ -261,7 +260,7 @@ class WorkspaceLandingLaunchGate {
   }
 
   WorkspaceLandingLaunchBlock? _unsupportedFor({
-    required AgentIdentityRef? cli,
+    required AgentId? cli,
     required String targetId,
   }) {
     if (cli == null) return null;

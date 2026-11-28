@@ -33,7 +33,7 @@ class CliPresetEditDialog extends StatefulWidget {
 
   /// When non-null, the CLI dropdown is disabled and forced to this value.
   /// Used in native mode to lock presets to the team CLI.
-  final AgentIdentityRef? lockCli;
+  final AgentId? lockCli;
 
   bool get isEditing => existing != null;
 
@@ -44,7 +44,7 @@ class CliPresetEditDialog extends StatefulWidget {
 class _CliPresetEditDialogState extends State<CliPresetEditDialog> {
   final _formKey = GlobalKey<TpFormState>();
   late final TextEditingController _nameCtl;
-  late AgentIdentityRef _cli;
+  late AgentId _cli;
   late String _providerId;
   late String _modelId;
   late String _effortId;
@@ -113,7 +113,7 @@ class _CliPresetEditDialogState extends State<CliPresetEditDialog> {
     final providers = context
         .watch<AppProviderCubit>()
         .state
-        .providersFor(_cli.agentId)
+        .providersFor(_cli)
         .toList(growable: false);
     final selectedProvider = _selectedProvider(providers);
     final hideModelPicker = workspaceCliHidesModelPicker(

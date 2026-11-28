@@ -320,7 +320,8 @@ class TerminalSession {
     );
 
     final command = launchCommand;
-    final effectiveExecutable = command?.executable ??
+    final effectiveExecutable =
+        command?.executable ??
         ((executableOverride != null && executableOverride.trim().isNotEmpty)
             ? executableOverride.trim()
             : executable);
@@ -336,12 +337,14 @@ class TerminalSession {
           ? RuntimeTarget.wsl(workingDirectory: workingDirectory)
           : _localRuntimeTarget(workingDirectory);
     }
-    final ptyWorkingDirectory = command?.workingDirectory ??
+    final ptyWorkingDirectory =
+        command?.workingDirectory ??
         LaunchCommandBuilder.workingDirectoryForProcess(
           workingDirectory,
           useWslPaths: usesWsl,
         );
-    final normalizedEnvironment = command?.environment ??
+    final normalizedEnvironment =
+        command?.environment ??
         LaunchCommandBuilder.normalizeEnvironmentForCli(
           extraEnvironment,
           useWslPaths: usesWsl,
@@ -356,7 +359,8 @@ class TerminalSession {
       inheritHostEnvironment: !sshRemote,
     );
 
-    final launchArgs = command?.arguments ??
+    final launchArgs =
+        command?.arguments ??
         invocation!.withArgs(const <String>[], environment: _extraEnvironment);
     final spawnExecutable = command?.executable ?? invocation!.executable;
 
@@ -378,8 +382,9 @@ class TerminalSession {
     final launchCli = observation?.cli ?? command?.launchCli;
     final terminalBehavior = launchCli == null
         ? null
-        : AgentCatalog.instance
-              .executionCapability<TerminalBehaviorCapability>(launchCli);
+        : AgentCatalog.instance.executionCapability<TerminalBehaviorCapability>(
+            launchCli,
+          );
     if (terminalBehavior != null) {
       _pathDropBehavior = terminalBehavior.pathDropBehavior;
     }
@@ -540,7 +545,7 @@ class TerminalSession {
     required bool isWorkspaceShell,
     required String startupExecutable,
     TerminalObservationAttach? observation,
-    AgentIdentityRef? launchCli,
+    AgentId? launchCli,
     TerminalBehaviorCapability? policy,
     void Function(String line)? onFirstUserLineSubmitted,
     void Function(String line)? onEveryUserLineSubmitted,
@@ -604,7 +609,7 @@ class TerminalSession {
     }
   }
 
-  Iterable<AgentCapability> _cliCapabilities(AgentIdentityRef? cli) {
+  Iterable<AgentCapability> _cliCapabilities(AgentId? cli) {
     if (cli == null) return const [];
     return AgentCatalog.instance.executionCapabilitiesOf(cli);
   }

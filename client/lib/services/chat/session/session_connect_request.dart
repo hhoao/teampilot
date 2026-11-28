@@ -19,7 +19,7 @@ final class PersonalSessionConnect extends SessionConnectRequest {
   PersonalSessionConnect({required this.workspaceId, this.cliOverride});
 
   final String workspaceId;
-  final AgentIdentityRef? cliOverride;
+  final AgentId? cliOverride;
 }
 
 /// Connect an already-open review tab for a specific persisted session.

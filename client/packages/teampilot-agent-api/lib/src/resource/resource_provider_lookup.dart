@@ -5,5 +5,5 @@ import 'package:teampilot_common/agent_id.dart';
 /// The app's CliToolRegistry implements it, so call sites keep passing a
 /// registry while the composition logic lives in api.
 abstract interface class ResourceProviderLookup {
-  Iterable<T> providersOf<T>(AgentIdentityRef id);
+  Iterable<T> providersOf<T>(AgentId id);
 }

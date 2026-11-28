@@ -23,7 +23,7 @@ class RemoteCliRequirement {
   });
 
   final RuntimeTarget target;
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final String hostLabel;
   final CliBinaryKind kind;
 
@@ -31,10 +31,8 @@ class RemoteCliRequirement {
 }
 
 /// True when [cli]'s ACP mode needs a separate adapter binary.
-bool cliUsesSeparateAcpAdapter(AgentIdentityRef cli) {
-  final settings = AgentCatalog.instance.capability<AcpSettingsCapability>(
-    cli,
-  );
+bool cliUsesSeparateAcpAdapter(AgentId cli) {
+  final settings = AgentCatalog.instance.capability<AcpSettingsCapability>(cli);
   return settings?.usesSeparateAdapter == true;
 }
 
@@ -153,7 +151,7 @@ RuntimeTarget? sshTargetForProjectFolder({
 List<RemoteCliRequirement> remoteCliRequirementsForSimpleLaunch({
   required Workspace workspace,
   required String projectFolderPath,
-  required AgentIdentityRef cli,
+  required AgentId cli,
   required List<RuntimeTarget> selectableTargets,
   required RuntimeTarget home,
   required bool usesPosixPaths,

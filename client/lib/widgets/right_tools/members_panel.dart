@@ -275,7 +275,7 @@ class _MembersPanelTile extends StatelessWidget {
     final memberCli = launch.cli;
     final catalogCli = _catalogCli(registry, memberCli);
     final memberProvider = _memberProvider(
-      providersByCli[catalogCli.agentId] ?? const [],
+      providersByCli[catalogCli] ?? const [],
       launch.provider,
     );
     final brandLabel =
@@ -372,10 +372,7 @@ class _MachineSectionHeader extends StatelessWidget {
 
 enum _MemberMenuAction { viewDetail, switchTo, open, openConfigDir, launchAll }
 
-AgentIdentityRef _catalogCli(
-  AgentCapabilityCatalog? registry,
-  AgentIdentityRef memberCli,
-) {
+AgentId _catalogCli(AgentCapabilityCatalog? registry, AgentId memberCli) {
   if (registry != null &&
       registry.capability<ProviderCapability>(memberCli) != null) {
     return memberCli;
@@ -397,7 +394,7 @@ AppProviderConfig? _memberProvider(
 
 String _cliDisplayLabel(
   AgentCapabilityCatalog? registry,
-  AgentIdentityRef cli,
+  AgentId cli,
   AppLocalizations l10n,
 ) {
   final def = registry?.tryGet(cli);

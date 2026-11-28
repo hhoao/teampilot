@@ -1,7 +1,10 @@
 import 'dart:convert';
 
 import 'package:teampilot_agent_api/ports.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    show ApplyPlan;
 
+import '../resource/agent_config_plan.dart';
 import 'teammate_bus_mcp_config.dart';
 
 /// Claude Code project-scoped MCP file at the repo / working-directory root.
@@ -19,31 +22,32 @@ List<String> projectMcpRootsFromLaunch({
   }.toList(growable: false);
 }
 
-/// Drops stale project-scope teammate-bus entries before session-scoped MCP is
-/// written (see [removeClaudeProjectMcpServers]).
-Future<void> maybeRemoveStaleProjectTeammateBus({
+/// Plans removal of stale project-scope teammate-bus entries before
+/// session-scoped MCP is written (see [planRemoveClaudeProjectMcpServers]).
+Future<List<ApplyPlan>> planStaleProjectTeammateBusRemoval({
   required AgentFileSystem fs,
   Map<String, Map<String, Object?>>? extraServers,
   required Iterable<String> projectRoots,
 }) async {
   if (extraServers == null ||
       !extraServers.containsKey(teammateBusMcpServerName)) {
-    return;
+    return const [];
   }
-  await removeClaudeProjectMcpServers(
+  return planRemoveClaudeProjectMcpServers(
     fs: fs,
     projectRoots: projectRoots,
     serverNames: const [teammateBusMcpServerName],
   );
 }
 
-/// Removes [serverNames] from project `.mcp.json` under each [projectRoots].
+/// Plans removal of [serverNames] from project `.mcp.json` under each
+/// [projectRoots].
 ///
 /// TeamPilot provisions session-scoped teammate-bus MCP in the isolated
 /// `CLAUDE_CONFIG_DIR` (user scope). Stale project `.mcp.json` copies — often
 /// left after SSH reconnect with a new tunnel token/port — make Claude Code
 /// report conflicting scopes and mark the server failed.
-Future<void> removeClaudeProjectMcpServers({
+Future<List<ApplyPlan>> planRemoveClaudeProjectMcpServers({
   required AgentFileSystem fs,
   required Iterable<String> projectRoots,
   required Iterable<String> serverNames,
@@ -52,11 +56,16 @@ Future<void> removeClaudeProjectMcpServers({
     for (final name in serverNames)
       if (name.trim().isNotEmpty) name.trim(),
   };
-  if (names.isEmpty) return;
+  final plans = <ApplyPlan>[];
+  if (names.isEmpty) return plans;
 
   for (final root in projectRoots) {
     final trimmedRoot = root.trim();
-    if (trimmedRoot.isEmpty) continue;
+    // Plans use absolute workRoots; a relative project root is never a
+    // provisioned workspace directory.
+    if (trimmedRoot.isEmpty || !fs.pathContext.isAbsolute(trimmedRoot)) {
+      continue;
+    }
 
     final path = fs.pathContext.join(trimmedRoot, claudeProjectMcpFileName);
     final stat = await fs.stat(path);
@@ -87,16 +96,22 @@ Future<void> removeClaudeProjectMcpServers({
       rootMap['mcpServers'] = servers;
     }
 
-    if (_isEffectivelyEmptyProjectMcp(rootMap)) {
-      await fs.removeRecursive(path);
-      continue;
-    }
-
-    await fs.atomicWrite(
-      path,
-      const JsonEncoder.withIndent('  ').convert(rootMap),
+    final builder = AgentConfigPlanBuilder(
+      fs: fs,
+      workRoot: trimmedRoot,
+      operationPrefix: 'project-mcp-cleanup',
     );
+    if (_isEffectivelyEmptyProjectMcp(rootMap)) {
+      builder.removePath(path);
+    } else {
+      builder.writeText(
+        path,
+        const JsonEncoder.withIndent('  ').convert(rootMap),
+      );
+    }
+    plans.add(builder.build());
   }
+  return plans;
 }
 
 bool _isEffectivelyEmptyProjectMcp(Map<String, Object?> root) {

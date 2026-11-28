@@ -43,7 +43,7 @@ class CliSessionPersistContext {
   final String workspaceId;
   final String sessionId;
   final String? memberId;
-  final AgentIdentityRef tool;
+  final AgentId tool;
   final SessionHomePaths paths;
   final TeamProfile? team;
   final MemberBusIdleEndpoint? busIdle;
@@ -72,7 +72,7 @@ class CliSessionInitContext {
   final String workspaceId;
   final String sessionId;
   final String memberId;
-  final AgentIdentityRef tool;
+  final AgentId tool;
   final SessionHomePaths paths;
   final TeamProfile? team;
   final MemberBusIdleEndpoint? busIdle;
@@ -105,7 +105,7 @@ class CliSessionGateContext {
   final String workspaceId;
   final String sessionId;
   final String memberId;
-  final AgentIdentityRef tool;
+  final AgentId tool;
   final SessionHomePaths? paths;
   final TeamProfile? team;
   final MemberBusIdleEndpoint? busIdle;
@@ -129,7 +129,7 @@ class CliSessionFinalizeContext {
   final String workspaceId;
   final String sessionId;
   final String? memberId;
-  final AgentIdentityRef tool;
+  final AgentId tool;
   final SessionHomePaths paths;
   final TeamProfile? team;
   final MemberBusIdleEndpoint? busIdle;
@@ -221,7 +221,7 @@ abstract interface class CliSessionCapability implements AgentCapability {
   /// of `if (cli == …)` branches scattered across services.
   String sessionConfigDir(
     RuntimeLayout layout,
-    AgentIdentityRef tool, {
+    AgentId tool, {
     required String workspaceId,
     required String sessionId,
     String? memberId,
@@ -234,7 +234,7 @@ abstract interface class CliSessionCapability implements AgentCapability {
   /// (most CLIs use [sessionConfigDir] only).
   String? sessionIsolatedHomeRoot(
     RuntimeLayout layout,
-    AgentIdentityRef tool, {
+    AgentId tool, {
     required String workspaceId,
     required String sessionId,
     String? memberId,
@@ -289,7 +289,7 @@ final class DefaultCliConfigLayout implements CliSessionCapability {
   @override
   String sessionConfigDir(
     RuntimeLayout layout,
-    AgentIdentityRef tool, {
+    AgentId tool, {
     required String workspaceId,
     required String sessionId,
     String? memberId,
@@ -304,7 +304,7 @@ final class DefaultCliConfigLayout implements CliSessionCapability {
   @override
   String? sessionIsolatedHomeRoot(
     RuntimeLayout layout,
-    AgentIdentityRef tool, {
+    AgentId tool, {
     required String workspaceId,
     required String sessionId,
     String? memberId,

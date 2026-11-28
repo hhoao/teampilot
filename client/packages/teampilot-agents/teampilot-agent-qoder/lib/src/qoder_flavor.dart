@@ -20,7 +20,7 @@ final class QoderFlavor {
     required this.allowMachineAuthFallback,
   });
 
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final String executableName;
   final String displayName;
   final String providerId;

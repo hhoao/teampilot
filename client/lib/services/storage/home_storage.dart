@@ -7,6 +7,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../io/filesystem.dart';
 import 'app_paths.dart';
 import 'runtime_context.dart';
+import 'runtime_locks.dart';
 
 /// A home-plane swap: the context published so far, the context published by
 /// the swap, and the generation it produced.
@@ -31,12 +32,19 @@ class StoragePlaneChange {
 /// to the runtime-context registry / SSH client factory) is drain-safe by
 /// contract (Task 5: tracked in-flight ops, deferred transport close).
 class HomeStorage implements AgentHomeStorage {
-  HomeStorage(RuntimeContext context, {this.retire}) : _current = context;
+  HomeStorage(RuntimeContext context, {this.retire, RuntimeLocks? locks})
+    : _current = context,
+      locks = locks ?? RuntimeLocks();
 
   /// Invoked with the outgoing context after a swap published the new one.
   /// Drains and evicts the old transport (registry dispose → SSH profile
   /// disconnect with deferred close).
   final Future<void> Function(RuntimeContext old)? retire;
+
+  /// Lock/helper tables shared by services of this plane that are constructed
+  /// per call. One storage instance survives home swaps, so cross-instance
+  /// serialization keeps working across swaps.
+  final RuntimeLocks locks;
 
   RuntimeContext _current;
   int _generation = 0;

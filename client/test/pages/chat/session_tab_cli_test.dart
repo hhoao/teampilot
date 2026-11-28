@@ -10,7 +10,7 @@ import 'package:teampilot/pages/chat/session_tab_cli.dart';
 void main() {
   ChatTab tab({
     required String id,
-    AgentIdentityRef? sessionCli,
+    AgentId? sessionCli,
     String memberId = 'team-lead',
     String sessionTeam = '',
     List<SessionMemberBinding> members = const [],
@@ -23,7 +23,7 @@ void main() {
         sessionId: id,
         workspaceId: 'ws',
         sessionTeam: sessionTeam,
-        cli: sessionCli?.agentId,
+        cli: sessionCli,
         members: members,
         createdAt: 0,
       )

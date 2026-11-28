@@ -22,7 +22,7 @@ class CliEffortPickerField extends StatelessWidget {
     super.key,
   });
 
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final String value;
   final ValueChanged<String> onChanged;
   final TeamProfile? team;

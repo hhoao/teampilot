@@ -275,12 +275,12 @@ class AiFeatureConfigureDialog extends StatefulWidget {
 
 class _AiFeatureConfigureDialogState extends State<AiFeatureConfigureDialog> {
   late String? _activePresetId;
-  late AgentIdentityRef _cli;
+  late AgentId _cli;
   late String _providerId;
   late String _modelId;
   late String _effortId;
 
-  List<AgentIdentityRef> _cliItems(AgentCapabilityCatalog registry) => [
+  List<AgentId> _cliItems(AgentCapabilityCatalog registry) => [
     // Temporary gate: Antigravity's headless calls cannot provision provider
     // credentials into the isolated config dir yet, so offering it here would
     // produce unauthenticated runs. Remove once the headless provisioning
@@ -319,7 +319,7 @@ class _AiFeatureConfigureDialogState extends State<AiFeatureConfigureDialog> {
       widget.feature,
       AiFeatureSetting(
         activePresetId: _isPresetActive ? _activePresetId : null,
-        cli: _cli.agentId,
+        cli: _cli,
         providerId: _providerId,
         model: _modelId,
         effort: _effortId,
@@ -329,11 +329,11 @@ class _AiFeatureConfigureDialogState extends State<AiFeatureConfigureDialog> {
     Navigator.of(context).pop();
   }
 
-  void _applyCli(AgentIdentityRef nextCli) {
+  void _applyCli(AgentId nextCli) {
     final registry = AgentCatalogScope.of(context);
     final appProviders = context.read<AppProviderCubit>().state;
     final nextProviders = aiFeatureProvidersForCli(
-      nextCli.agentId,
+      nextCli,
       appProviders,
       registry,
     );
@@ -363,11 +363,7 @@ class _AiFeatureConfigureDialogState extends State<AiFeatureConfigureDialog> {
   void _applyProvider(String value) {
     final registry = AgentCatalogScope.of(context);
     final appProviders = context.read<AppProviderCubit>().state;
-    final providers = aiFeatureProvidersForCli(
-      _cli.agentId,
-      appProviders,
-      registry,
-    );
+    final providers = aiFeatureProvidersForCli(_cli, appProviders, registry);
     final nextProvider = providers.where((p) => p.id == value).firstOrNull;
     final modelCap = registry.capability<ProviderCapability>(_cli);
     final nextModel =
@@ -392,11 +388,7 @@ class _AiFeatureConfigureDialogState extends State<AiFeatureConfigureDialog> {
       mode: PresetLaunchPickerMode.withCustomOption,
       eligiblePresets: eligiblePresets,
     );
-    final providers = aiFeatureProvidersForCli(
-      _cli.agentId,
-      appProviders,
-      registry,
-    );
+    final providers = aiFeatureProvidersForCli(_cli, appProviders, registry);
 
     return TpDialog(
       maxWidth: 680,
@@ -492,11 +484,11 @@ class _AiFeatureConfigureDialogState extends State<AiFeatureConfigureDialog> {
 }
 
 String _defaultProviderIdForCli(
-  AgentIdentityRef cli,
+  AgentId cli,
   List<AppProviderConfig> providers,
   AppProviderState appProviders,
 ) {
-  final global = appProviders.selectedProviderIdByCli[cli.agentId];
+  final global = appProviders.selectedProviderIdByCli[cli];
   if (global != null && providers.any((p) => p.id == global)) {
     return global;
   }

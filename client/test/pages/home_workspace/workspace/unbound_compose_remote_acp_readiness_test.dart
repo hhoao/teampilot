@@ -80,7 +80,7 @@ class _AdapterMissingReadiness extends RemoteCliReadinessService {
   @override
   Future<RemoteCliReadiness> probe({
     required RuntimeTarget target,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     CliBinaryKind kind = CliBinaryKind.cli,
   }) async {
     if (kind == CliBinaryKind.adapter) {

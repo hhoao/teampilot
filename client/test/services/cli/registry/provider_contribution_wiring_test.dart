@@ -215,7 +215,9 @@ void main() {
   });
 }
 
-AgentCapabilityCatalog _registryWithCapabilities(List<AgentCapability> capabilities) {
+AgentCapabilityCatalog _registryWithCapabilities(
+  List<AgentCapability> capabilities,
+) {
   return TestAgentCatalog()..register(_FakeCliTool(capabilities));
 }
 
@@ -226,7 +228,7 @@ final class _FakeCliTool implements TestCliTool {
   final List<AgentCapability> capabilities;
 
   @override
-  AgentIdentityRef get id => const AgentId('claude');
+  AgentId get id => const AgentId('claude');
 
   @override
   bool get isLaunchSupported => true;
@@ -245,7 +247,8 @@ final class _PromptProvider
   ) => const [];
 }
 
-final class _SkillProvider implements AgentCapability, SkillContributionProvider {
+final class _SkillProvider
+    implements AgentCapability, SkillContributionProvider {
   const _SkillProvider(this.providerId);
 
   @override

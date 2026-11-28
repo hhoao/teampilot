@@ -21,7 +21,7 @@ AppSession? findBoundSession(String? sessionId, List<AppSession> sessions) {
 ///
 /// Team launch prompts have no preset picker, and an unavailable bound session
 /// cannot supply a CLI — both return null (no filtering).
-AgentIdentityRef? bindingCliFilter(AppSession? boundSession) {
+AgentId? bindingCliFilter(AppSession? boundSession) {
   if (boundSession == null || !boundSession.isSimple) return null;
   return boundSession.cli ?? kDefaultAgentId;
 }

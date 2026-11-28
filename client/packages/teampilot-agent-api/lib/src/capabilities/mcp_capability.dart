@@ -1,35 +1,41 @@
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    show ApplyPlan;
 import 'package:teampilot_common/teampilot_common.dart';
 
 import '../agent_capability.dart';
 import '../agent_ports.dart';
 
-/// Writes neutral [McpServerSpec] lists into a CLI's native MCP config files.
+/// Plans neutral [McpServerSpec] merges into a CLI's native MCP config files.
+///
+/// The capability only reads the existing config to compute the merged
+/// content; the host applies the returned plan to the target plane.
 abstract interface class McpCapability implements AgentCapability {
-  Future<void> write({
+  Future<ApplyPlan> planConfig({
     required AgentFileSystem fs,
     required String configDir,
     required List<McpServerSpec> servers,
   });
 
-  /// Merges app-level OAuth credential entries into the session config dir.
+  /// Plans the app-level OAuth credential merge into the session config dir.
   ///
-  /// Default: no-op. CLIs that store MCP OAuth tokens on disk override this.
-  /// [fallbackAppConfigDir] is used when [appConfigDir] has no OAuth pool (e.g.
-  /// tokens saved under the claude app defaults dir).
-  Future<void> mergeAppCredentials({
+  /// Default: null (no-op). CLIs that store MCP OAuth tokens on disk override
+  /// this. [fallbackAppConfigDir] is used when [appConfigDir] has no OAuth pool
+  /// (e.g. tokens saved under the claude app defaults dir).
+  Future<ApplyPlan?> planAppCredentials({
     required AgentFileSystem fs,
     required String appConfigDir,
     required String sessionConfigDir,
     String? fallbackAppConfigDir,
-  }) async {}
+  }) async => null;
 
-  /// Drops stale project-scope teammate-bus MCP entries before session-scoped
-  /// MCP is written. Default: no-op. CLIs that read a project `.mcp.json`
-  /// override this.
-  Future<void> maybeRemoveStaleProjectTeammateBus({
+  /// Plans removal of stale project-scope teammate-bus MCP entries before
+  /// session-scoped MCP is written.
+  ///
+  /// Default: no plans. CLIs that read a project `.mcp.json` override this.
+  Future<List<ApplyPlan>> planStaleProjectTeammateBusRemoval({
     required AgentFileSystem fs,
     Map<String, Map<String, Object?>>? extraServers,
     required String workingDirectory,
     Iterable<String> additionalDirectories = const [],
-  }) async {}
+  }) async => const [];
 }

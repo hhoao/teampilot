@@ -41,7 +41,7 @@ final class ClaudePromptCapability
   }
 
   @override
-  Future<PromptMaterializeResult> materialize(
+  Future<ApplyPlan?> plan(
     PromptMaterializeContext ctx, {
     required PromptDocument document,
   }) async {
@@ -49,7 +49,7 @@ final class ClaudePromptCapability
     final scope = ctx.scope;
     final member = ctx.member;
     if (paths == null || scope == null || member == null || !member.isValid) {
-      return const PromptMaterializeResult();
+      return null;
     }
     final memberToolDir = paths.sessionToolDir(
       scope.workspaceId,
@@ -61,16 +61,23 @@ final class ClaudePromptCapability
     );
     final rolePath = MemberRoleProvision.rolePromptPath(memberToolDir, member);
     final body = document.content;
-    final stat = await paths.fs.stat(rolePath);
-    if (body.isEmpty) {
-      if (stat.exists) await paths.fs.removeRecursive(rolePath);
-      return const PromptMaterializeResult();
-    }
-    await paths.fs.ensureDir(paths.fs.pathContext.dirname(rolePath));
-    await paths.fs.atomicWrite(rolePath, '$body\n');
-    return PromptMaterializeResult(
-      written: true,
-      environment: {MemberRoleProvision.appendSystemPromptFileEnvKey: rolePath},
+    final builder = AgentConfigPlanBuilder(
+      fs: paths.fs,
+      workRoot: memberToolDir,
+      operationPrefix: toolId,
     );
+    if (body.isEmpty) {
+      final stat = await paths.fs.stat(rolePath);
+      if (!stat.exists) return null;
+      builder.removePath(rolePath);
+      return builder.build();
+    }
+    builder
+      ..writeText(rolePath, '$body\n')
+      ..addEnvironment(
+        MemberRoleProvision.appendSystemPromptFileEnvKey,
+        rolePath,
+      );
+    return builder.build();
   }
 }

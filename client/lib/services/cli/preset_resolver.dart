@@ -188,7 +188,7 @@ List<TeamMemberConfig> resolveTeamRosterForLaunch({
 }
 
 /// Launch CLI for [member] (single entry point for spawn / adapters).
-AgentIdentityRef memberLaunchCli({
+AgentId memberLaunchCli({
   required TeamProfile team,
   required TeamMemberConfig member,
   required List<CliPreset> globalPresets,
@@ -204,7 +204,7 @@ AgentIdentityRef memberLaunchCli({
 ///
 /// Use when a persisted [session] exists. Preview / create paths that only
 /// have a live profile should keep calling [memberLaunchCli].
-AgentIdentityRef sessionMemberLaunchCli({
+AgentId sessionMemberLaunchCli({
   required AppSession? session,
   required TeamProfile team,
   required TeamMemberConfig member,
@@ -237,10 +237,7 @@ AgentIdentityRef sessionMemberLaunchCli({
 }
 
 /// Presets whose [CliPreset.cli] matches [catalogCli].
-List<CliPreset> presetsForCli(
-  List<CliPreset> allPresets,
-  AgentIdentityRef catalogCli,
-) {
+List<CliPreset> presetsForCli(List<CliPreset> allPresets, AgentId catalogCli) {
   return allPresets
       .where((p) => p.cli.value == catalogCli.value)
       .toList(growable: false);
@@ -281,10 +278,7 @@ List<CliPreset> teamPresetPickerItems({
 
 /// Launch CLI from a member record staged by [memberForLaunch] (mixed members
 /// carry resolved CLI on [TeamMemberConfig.cli]).
-AgentIdentityRef stagedMemberLaunchCli(
-  TeamProfile team,
-  TeamMemberConfig stagedMember,
-) {
+AgentId stagedMemberLaunchCli(TeamProfile team, TeamMemberConfig stagedMember) {
   return team.teamMode == TeamMode.mixed
       ? (stagedMember.cli ?? team.cli)
       : team.cli;
@@ -295,10 +289,7 @@ CliPreset? presetById(String id, List<CliPreset> presets) {
 }
 
 /// CLI for a pinned global preset id (landing compose, automation, etc.).
-AgentIdentityRef? cliForPresetId(
-  String? presetId,
-  List<CliPreset> globalPresets,
-) {
+AgentId? cliForPresetId(String? presetId, List<CliPreset> globalPresets) {
   final preset = presetById(presetId ?? '', globalPresets);
   return preset?.cli;
 }

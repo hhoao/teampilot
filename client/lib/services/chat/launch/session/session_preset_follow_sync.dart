@@ -51,7 +51,7 @@ AppSession? staleFollowingTeamSession({
   required AppSession session,
   required String memberId,
   required List<CliPreset> presets,
-  AgentIdentityRef? lockedCli,
+  AgentId? lockedCli,
 }) {
   if (session.isSimple) return null;
   final id = memberId.trim();

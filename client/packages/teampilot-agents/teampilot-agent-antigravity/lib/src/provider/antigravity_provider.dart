@@ -58,7 +58,7 @@ final class AntigravityProviderCapability extends CatalogModelCapability
 
   // ---- ProviderCatalogCapability ----
   @override
-  AgentIdentityRef get catalogCli => const AgentId('antigravity');
+  AgentId get catalogCli => const AgentId('antigravity');
 
   @override
   String? get defaultOfficialProviderId => 'antigravity';

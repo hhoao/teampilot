@@ -396,7 +396,7 @@ final class _CursorTestTool implements TestCliTool {
   final McpCapability writer;
 
   @override
-  AgentIdentityRef get id => const AgentId('cursor');
+  AgentId get id => const AgentId('cursor');
 
   @override
   bool get isLaunchSupported => true;
@@ -410,29 +410,35 @@ final class _RecordingMcpCapability implements McpCapability {
   int mergeCalls = 0;
 
   @override
-  Future<void> write({
+  Future<ApplyPlan> planConfig({
     required AgentFileSystem fs,
     required String configDir,
     required List<McpServerSpec> servers,
   }) async {
     writeCalls++;
+    return AgentConfigPlanBuilder(
+      fs: fs,
+      workRoot: configDir,
+      operationPrefix: 'recording-mcp',
+    ).build();
   }
 
   @override
-  Future<void> mergeAppCredentials({
+  Future<ApplyPlan?> planAppCredentials({
     required AgentFileSystem fs,
     required String appConfigDir,
     required String sessionConfigDir,
     String? fallbackAppConfigDir,
   }) async {
     mergeCalls++;
+    return null;
   }
 
   @override
-  Future<void> maybeRemoveStaleProjectTeammateBus({
+  Future<List<ApplyPlan>> planStaleProjectTeammateBusRemoval({
     required AgentFileSystem fs,
     Map<String, Map<String, Object?>>? extraServers,
     required String workingDirectory,
     Iterable<String> additionalDirectories = const [],
-  }) async {}
+  }) async => const [];
 }

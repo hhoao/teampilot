@@ -40,7 +40,7 @@ base class NoopCliSessionCapability implements CliSessionCapability {
   @override
   String sessionConfigDir(
     RuntimeLayout layout,
-    AgentIdentityRef tool, {
+    AgentId tool, {
     required String workspaceId,
     required String sessionId,
     String? memberId,
@@ -57,7 +57,7 @@ base class NoopCliSessionCapability implements CliSessionCapability {
   @override
   String? sessionIsolatedHomeRoot(
     RuntimeLayout layout,
-    AgentIdentityRef tool, {
+    AgentId tool, {
     required String workspaceId,
     required String sessionId,
     String? memberId,

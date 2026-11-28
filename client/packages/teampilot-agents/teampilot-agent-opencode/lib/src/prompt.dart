@@ -41,27 +41,28 @@ final class OpencodePromptCapability
   }
 
   @override
-  Future<PromptMaterializeResult> materialize(
+  Future<ApplyPlan?> plan(
     PromptMaterializeContext ctx, {
     required PromptDocument document,
   }) async {
     final paths = ctx.paths;
     final scope = ctx.scope;
     if (paths == null || scope == null) {
-      return const PromptMaterializeResult();
+      return null;
     }
     final body = document.content;
-    if (body.isEmpty) return const PromptMaterializeResult();
+    if (body.isEmpty) return null;
     final opencodeDir = paths.sessionToolDir(
       scope.workspaceId,
       scope.sessionId,
       toolId,
       memberId: scope.memberId,
     );
-    await paths.fs.atomicWrite(
-      paths.joinWork(opencodeDir, agentsFileName),
-      '$body\n',
-    );
-    return const PromptMaterializeResult(written: true);
+    final plan = AgentConfigPlanBuilder(
+      fs: paths.fs,
+      workRoot: opencodeDir,
+      operationPrefix: toolId,
+    )..writeText(paths.joinWork(opencodeDir, agentsFileName), '$body\n');
+    return plan.build();
   }
 }

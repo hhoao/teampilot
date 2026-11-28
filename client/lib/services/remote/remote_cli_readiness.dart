@@ -18,7 +18,7 @@ sealed class RemoteCliReadiness {
   const RemoteCliReadiness({required this.targetId, required this.cli});
 
   final String targetId;
-  final AgentIdentityRef cli;
+  final AgentId cli;
 }
 
 final class RemoteCliProbing extends RemoteCliReadiness {
@@ -91,7 +91,7 @@ class RemoteCliReadinessService {
     setAcpAdapterPathOverride,
     RemoteCliInstaller? installer,
     RemoteInstallAction Function(
-      AgentIdentityRef cli,
+      AgentId cli,
       SshProfile profile,
       SshCommandRunner run,
     )?
@@ -123,7 +123,7 @@ class RemoteCliReadinessService {
 
   final RemoteCliInstaller _installer;
   final RemoteInstallAction Function(
-    AgentIdentityRef cli,
+    AgentId cli,
     SshProfile profile,
     SshCommandRunner run,
   )?
@@ -153,7 +153,7 @@ class RemoteCliReadinessService {
   /// Locate only. Never installs.
   Future<RemoteCliReadiness> probe({
     required RuntimeTarget target,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     CliBinaryKind kind = CliBinaryKind.cli,
   }) async {
     if (!usesSshTransport(target.kind)) {
@@ -193,7 +193,7 @@ class RemoteCliReadinessService {
   /// Locate and remember the resolved path. Never installs.
   Future<RemoteCliReadiness> locate({
     required RuntimeTarget target,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     CliBinaryKind kind = CliBinaryKind.cli,
   }) async {
     if (!usesSshTransport(target.kind)) {
@@ -255,7 +255,7 @@ class RemoteCliReadinessService {
   /// User-driven install on [target]. Remembers the resolved path on success.
   Future<RemoteCliReadiness> install({
     required RuntimeTarget target,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     CliBinaryKind kind = CliBinaryKind.cli,
     void Function(CliInstallProgress progress)? onProgress,
   }) {
@@ -267,7 +267,7 @@ class RemoteCliReadinessService {
 
   Future<RemoteCliReadiness> _installCli({
     required RuntimeTarget target,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     void Function(CliInstallProgress progress)? onProgress,
   }) async {
     if (!usesSshTransport(target.kind)) {
@@ -341,7 +341,7 @@ class RemoteCliReadinessService {
 
   Future<RemoteCliReadiness> _installAdapter({
     required RuntimeTarget target,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     void Function(CliInstallProgress progress)? onProgress,
   }) async {
     if (!usesSshTransport(target.kind)) {
@@ -410,7 +410,7 @@ class RemoteCliReadinessService {
 
   Future<String?> _locateCli({
     required RuntimeTarget target,
-    required AgentIdentityRef cli,
+    required AgentId cli,
   }) async {
     final profile = profileById(target.sshProfileId ?? '');
     if (profile == null) {
@@ -422,7 +422,7 @@ class RemoteCliReadinessService {
 
   Future<String?> _locateCliWithRun({
     required RuntimeTarget target,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required SshCommandRunner run,
   }) async {
     final storedPath = (await cliPathOverride(target.id, cli.value) ?? '')
@@ -436,7 +436,7 @@ class RemoteCliReadinessService {
 
   Future<String?> _locateAdapter({
     required RuntimeTarget target,
-    required AgentIdentityRef cli,
+    required AgentId cli,
   }) async {
     final profile = profileById(target.sshProfileId ?? '');
     if (profile == null) {
@@ -448,7 +448,7 @@ class RemoteCliReadinessService {
 
   Future<String?> _locateAdapterWithRun({
     required RuntimeTarget target,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required SshCommandRunner run,
   }) async {
     final stored = (await acpAdapterPathOverride(target.id, cli.value) ?? '')

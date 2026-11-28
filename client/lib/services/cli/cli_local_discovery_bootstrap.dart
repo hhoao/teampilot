@@ -7,8 +7,8 @@ import '../../models/cli_binary_kind.dart';
 Future<({int cliCount, int adapterCount, int toolchainCount})>
 runLocalCliDiscovery({
   required SessionPreferencesCubit cubit,
-  required Future<Map<AgentIdentityRef, String>> Function() locateCli,
-  required Future<Map<AgentIdentityRef, String>> Function() locateAdapters,
+  required Future<Map<AgentId, String>> Function() locateCli,
+  required Future<Map<AgentId, String>> Function() locateAdapters,
   required Future<Map<String, String>> Function() locateToolchains,
   required Future<String?> Function(String path) probeInstalled,
 }) async {
@@ -22,11 +22,7 @@ runLocalCliDiscovery({
   // probing below is cosmetic and must not delay first submit.
   cubit.markLocalDiscoveryCompleted();
 
-  Future<void> probe(
-    AgentIdentityRef cli,
-    CliBinaryKind kind,
-    String path,
-  ) async {
+  Future<void> probe(AgentId cli, CliBinaryKind kind, String path) async {
     final version = await probeInstalled(path);
     cubit.mergeBinaryVersion(cli: cli, kind: kind, installed: version);
   }

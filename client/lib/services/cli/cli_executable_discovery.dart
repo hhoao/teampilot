@@ -12,22 +12,21 @@ class CliExecutableDiscovery {
 
   final AgentCapabilityCatalog _registry;
 
-  Iterable<AgentIdentityRef> get _localDiscoverable => _registry.launchable
+  Iterable<AgentId> get _localDiscoverable => _registry.launchable
       .map((definition) => definition.id)
       .where(
         (cli) => _registry.capability<CliExecutableCapability>(cli) != null,
       );
 
-  Iterable<AgentIdentityRef> get _remoteDiscoverable =>
-      _localDiscoverable.where(
-        (cli) => _registry.capability<CliExecutableCapability>(cli) != null,
-      );
+  Iterable<AgentId> get _remoteDiscoverable => _localDiscoverable.where(
+    (cli) => _registry.capability<CliExecutableCapability>(cli) != null,
+  );
 
-  Future<Map<AgentIdentityRef, String>> locateLocal({
+  Future<Map<AgentId, String>> locateLocal({
     ProcessRunner runner = cliToolDefaultProcessRun,
     bool includeShellFallback = true,
   }) async {
-    final located = <AgentIdentityRef, String>{};
+    final located = <AgentId, String>{};
     final discoveries = await Future.wait([
       for (final cli in _localDiscoverable)
         () async {
@@ -47,7 +46,7 @@ class CliExecutableDiscovery {
   }
 
   Future<String?> locateLocalCli(
-    AgentIdentityRef cli, {
+    AgentId cli, {
     ProcessRunner runner = cliToolDefaultProcessRun,
     bool includeShellFallback = true,
   }) {
@@ -59,7 +58,7 @@ class CliExecutableDiscovery {
   }
 
   Future<String?> _locateLocalCli(
-    AgentIdentityRef cli, {
+    AgentId cli, {
     required ProcessRunner runner,
     required bool includeShellFallback,
   }) async {
@@ -81,11 +80,11 @@ class CliExecutableDiscovery {
     return trimmed.isEmpty ? null : trimmed;
   }
 
-  Future<Map<AgentIdentityRef, String>> locateRemote({
+  Future<Map<AgentId, String>> locateRemote({
     required SshCommandRunner run,
   }) async {
     final locator = RemoteCliLocator(registry: _registry);
-    final located = <AgentIdentityRef, String>{};
+    final located = <AgentId, String>{};
     for (final cli in _remoteDiscoverable) {
       final path = await locator.resolve(cli: cli, run: run);
       if (path != null && path.isNotEmpty) {
@@ -96,7 +95,7 @@ class CliExecutableDiscovery {
   }
 
   Future<String?> locateRemoteCli({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required SshCommandRunner run,
   }) {
     return RemoteCliLocator(registry: _registry).resolve(cli: cli, run: run);

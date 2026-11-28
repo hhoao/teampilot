@@ -21,7 +21,7 @@ typedef TeamCloner =
     Future<CloneResult> Function(
       DiscoverableTeam team, {
       TeamMode? teamMode,
-      AgentIdentityRef? cli,
+      AgentId? cli,
     });
 
 /// Loads the set of local skill/plugin/MCP ids already installed, so the detail
@@ -241,7 +241,7 @@ class TeamHubCubit extends Cubit<TeamHubState> {
   Future<CloneResult> clone(
     DiscoverableTeam team, {
     TeamMode? teamMode,
-    AgentIdentityRef? cli,
+    AgentId? cli,
   }) async {
     emit(state.copyWith(cloningKeys: {...state.cloningKeys, team.key}));
     try {

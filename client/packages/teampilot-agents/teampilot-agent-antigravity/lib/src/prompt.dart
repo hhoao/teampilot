@@ -51,14 +51,14 @@ final class AntigravityPromptCapability
   }
 
   @override
-  Future<PromptMaterializeResult> materialize(
+  Future<ApplyPlan?> plan(
     PromptMaterializeContext ctx, {
     required PromptDocument document,
   }) async {
     final paths = ctx.paths;
     final scope = ctx.scope;
     if (paths == null || scope == null) {
-      return const PromptMaterializeResult();
+      return null;
     }
     final toolDir = paths.sessionToolDir(
       scope.workspaceId,
@@ -68,13 +68,18 @@ final class AntigravityPromptCapability
     );
     final path = AntigravityPromptPaths.rulesPath(toolDir);
     final body = document.content;
+    final builder = AgentConfigPlanBuilder(
+      fs: paths.fs,
+      workRoot: toolDir,
+      operationPrefix: toolId,
+    );
     if (body.isEmpty) {
       final stat = await paths.fs.stat(path);
-      if (stat.exists) await paths.fs.removeRecursive(path);
-      return const PromptMaterializeResult();
+      if (!stat.exists) return null;
+      builder.removePath(path);
+      return builder.build();
     }
-    await paths.fs.ensureDir(paths.fs.pathContext.dirname(path));
-    await paths.fs.atomicWrite(path, '$body\n');
-    return const PromptMaterializeResult(written: true);
+    builder.writeText(path, '$body\n');
+    return builder.build();
   }
 }

@@ -385,7 +385,7 @@ class AppSession {
   /// Denormalized Simple launch identity. Throws if this is a team session.
   /// Provider is returned as stored; legacy rows with an empty provider can be
   /// back-filled via [SimpleLaunchIdentity.withOfficialDefaultProvider] at the
-  /// connect seam (the model never switches on [AgentIdentityRef]).
+  /// connect seam (the model never switches on [AgentId]).
   SimpleLaunchIdentity get simpleIdentity {
     if (!isSimple) {
       throw StateError('simpleIdentity requires a Simple (unteamed) session');

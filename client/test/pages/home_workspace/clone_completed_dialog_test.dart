@@ -282,7 +282,7 @@ class _ThrowingChatCubit extends ChatCubit {
     SessionRepository repo, {
     String sessionTeamId = '',
     List<TeamMemberConfig> rosterMembers = const [],
-    Map<String, AgentIdentityRef> memberClis = const {},
+    Map<String, AgentId> memberClis = const {},
     TeamProfile? team,
     String display = '',
     bool allowDuplicate = false,

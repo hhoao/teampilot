@@ -97,7 +97,7 @@ class _MemberLaunchConfigRowBody extends StatelessWidget {
       ).cli,
     );
     final providers = context.select<AppProviderCubit, List<AppProviderConfig>>(
-      (c) => c.state.providersFor(catalogCli.agentId).toList(growable: false),
+      (c) => c.state.providersFor(catalogCli).toList(growable: false),
     );
     final resolved = resolveMemberLaunch(
       team: team,
@@ -296,7 +296,7 @@ class _MemberLaunchConfigureDialogState
     _presetToken = memberLaunchPresetToken(widget.member);
   }
 
-  AgentIdentityRef _customCatalogCli(TeamProfile team) {
+  AgentId _customCatalogCli(TeamProfile team) {
     if (team.teamMode == TeamMode.mixed && _cliToken.isNotEmpty) {
       return decodeRegisteredAgentId(_cliToken);
     }
@@ -358,7 +358,7 @@ class _MemberLaunchConfigureDialogState
 
   /// Applies a preset choice when configuration type is [MemberLaunchConfigKind.preset].
   void _applyPresetChoice(String token, List<CliPreset> allPresets) {
-    AgentIdentityRef? syncCli;
+    AgentId? syncCli;
     for (final preset in allPresets) {
       if (preset.id == token) {
         syncCli = preset.cli;
@@ -387,7 +387,7 @@ class _MemberLaunchConfigureDialogState
           updated = await widget.cubit.updateMember(
             widget.member.id,
             widget.member.copyWith(
-              cli: nextCli?.agentId,
+              cli: nextCli,
               updateCli: mixed,
               provider: _providerId,
               model: _modelId,
@@ -407,7 +407,7 @@ class _MemberLaunchConfigureDialogState
             );
             return;
           }
-          AgentIdentityRef? syncCli;
+          AgentId? syncCli;
           for (final preset in allPresets) {
             if (preset.id == _presetToken) {
               syncCli = preset.cli;
@@ -462,7 +462,7 @@ class _MemberLaunchConfigureDialogState
     final providers = context
         .watch<AppProviderCubit>()
         .state
-        .providersFor(catalogCli.agentId)
+        .providersFor(catalogCli)
         .toList(growable: false);
     final mixedMemberCliItems = mixed
         ? registry.launchable.map((d) => d.id.value).toList(growable: false)

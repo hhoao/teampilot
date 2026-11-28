@@ -93,7 +93,7 @@ final class QoderProviderCapability extends CatalogModelCapability
   }
 
   @override
-  AgentIdentityRef get catalogCli => flavor.cli;
+  AgentId get catalogCli => flavor.cli;
 
   @override
   String? get defaultOfficialProviderId => flavor.providerId;

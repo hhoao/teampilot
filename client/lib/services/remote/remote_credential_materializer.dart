@@ -19,7 +19,7 @@ class RemoteCredentialMaterializer {
   final MaterializationManifest manifest;
 
   Future<void> materialize({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required Filesystem workFs,
     required String machineRoot,
     required String localRoot,

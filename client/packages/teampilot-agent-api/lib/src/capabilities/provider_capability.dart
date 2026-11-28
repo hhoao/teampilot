@@ -79,7 +79,7 @@ abstract base class CatalogModelCapability implements ProviderCapability {
 /// Launch precedence: member → team → provider config → capability default.
 String resolveLaunchEffort({
   required ProviderCapability capability,
-  required AgentIdentityRef cli,
+  required AgentId cli,
   required EffortResolveContext context,
 }) {
   final model = resolveContextModel(context);
@@ -92,7 +92,7 @@ String resolveLaunchEffort({
     return memberEffort;
   }
 
-  final teamEffort = context.team?.effortForCli(cli.agentId).trim() ?? '';
+  final teamEffort = context.team?.effortForCli(cli).trim() ?? '';
   if (teamEffort.isNotEmpty &&
       capability.teamPickerPlacement() != EffortPickerPlacement.hidden) {
     return teamEffort;
@@ -151,7 +151,7 @@ String resolveDefaultProviderModel(
 /// 查询,不再散落 `if (cli == …)` 分支。
 abstract interface class ProviderCapability implements AgentCapability {
   // ---- ProviderCatalogCapability ----
-  AgentIdentityRef get catalogCli;
+  AgentId get catalogCli;
 
   /// Preferred official catalog id used when a Simple launch provider is unset.
   /// Null when the CLI has no official catalog row (flashskyai).

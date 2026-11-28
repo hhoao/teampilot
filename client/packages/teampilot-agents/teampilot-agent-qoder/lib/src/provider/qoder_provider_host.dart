@@ -33,13 +33,14 @@ final class QoderFormLabels {
 }
 
 /// Builds the CLI reasoning-effort picker (app widget).
-typedef QoderEffortFieldBuilder = Widget Function(
-  BuildContext context, {
-  required String value,
-  required String model,
-  required AppProviderConfig provider,
-  required ValueChanged<String> onChanged,
-});
+typedef QoderEffortFieldBuilder =
+    Widget Function(
+      BuildContext context, {
+      required String value,
+      required String model,
+      required AppProviderConfig provider,
+      required ValueChanged<String> onChanged,
+    });
 
 /// Host side of the Qoder provider: per-session settings files and `.auth`
 /// seeding, the login terminal, and the effort/context-window form fields.
@@ -134,7 +135,7 @@ final class QoderProviderHost
         model: props.defaultModel,
         provider: AppProviderConfig(
           id: '${flavor.cli.value}-form',
-          cli: flavor.cli.agentId,
+          cli: flavor.cli,
           name: flavor.providerLabel,
           defaultModel: props.defaultModel,
         ),
@@ -307,7 +308,7 @@ final class QoderProviderHost
   ) async {
     final resolver = QoderProviderSettingsResolver(
       catalog: _catalogFor(ctx.catalog),
-      cli: flavor.cli.agentId,
+      cli: flavor.cli,
     );
     final team = ctx.team;
     if (team != null) {

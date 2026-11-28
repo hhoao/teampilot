@@ -76,17 +76,13 @@ final class TabMemberPtyDelivery {
   }
 
   Future<void> syncMemberInputSurface(String sessionId, String memberId) async {
-    final shell = _tabStore
-        .getOpenTabBySessionId(sessionId)
-        ?.shells[memberId];
+    final shell = _tabStore.getOpenTabBySessionId(sessionId)?.shells[memberId];
     if (shell == null) return;
     await shell.probe.syncDisplayGrid();
   }
 
   bool isMemberComposerSurfaceReady(String sessionId, String memberId) {
-    final shell = _tabStore
-        .getOpenTabBySessionId(sessionId)
-        ?.shells[memberId];
+    final shell = _tabStore.getOpenTabBySessionId(sessionId)?.shells[memberId];
     if (shell == null || !shell.activityTracker.isBootFrameReady) {
       return false;
     }
@@ -105,9 +101,7 @@ final class TabMemberPtyDelivery {
   }
 
   void maybeNudgeMemberBootGate(String sessionId, String memberId) {
-    final shell = _tabStore
-        .getOpenTabBySessionId(sessionId)
-        ?.shells[memberId];
+    final shell = _tabStore.getOpenTabBySessionId(sessionId)?.shells[memberId];
     if (shell == null) return;
     final readiness = _behaviorFor(sessionId, memberId)?.inputReadiness;
     if (readiness == null || !readiness.waitsForSurface) return;
@@ -155,9 +149,7 @@ final class TabMemberPtyDelivery {
     required bool automation,
     bool latchUserTurn = true,
   }) async {
-    final shell = _tabStore
-        .getOpenTabBySessionId(sessionId)
-        ?.shells[memberId];
+    final shell = _tabStore.getOpenTabBySessionId(sessionId)?.shells[memberId];
     if (shell == null) {
       appLogger.w(
         '[session-runtime] pty-inject skipped no-shell '
@@ -253,9 +245,7 @@ final class TabMemberPtyDelivery {
     String memberId,
     String notice,
   ) async {
-    final shell = _tabStore
-        .getOpenTabBySessionId(sessionId)
-        ?.shells[memberId];
+    final shell = _tabStore.getOpenTabBySessionId(sessionId)?.shells[memberId];
     if (shell == null) {
       appLogger.w(
         '[session-runtime] retry-delivery skipped no-shell '
@@ -392,7 +382,7 @@ final class TabMemberPtyDelivery {
     final delivery = await _promptDeliveries.submit(
       PromptDeliveryRequest(
         seat: RuntimeSeatKey(sessionId: sessionId, memberId: memberId),
-        cli: _memberCli(sessionId, memberId).agentId,
+        cli: _memberCli(sessionId, memberId),
         text: message,
         deliveryId: deliveryId,
       ),
@@ -499,7 +489,7 @@ final class TabMemberPtyDelivery {
     final delivery = await _promptDeliveries.submit(
       PromptDeliveryRequest(
         seat: RuntimeSeatKey(sessionId: sessionId, memberId: memberId),
-        cli: _memberCli(sessionId, memberId).agentId,
+        cli: _memberCli(sessionId, memberId),
         text: message,
         deliveryId: deliveryId,
       ),
@@ -600,7 +590,7 @@ final class TabMemberPtyDelivery {
     return false;
   }
 
-  AgentIdentityRef _memberCli(String sessionId, String memberId) {
+  AgentId _memberCli(String sessionId, String memberId) {
     final tab = _tabStore.getOpenTabBySessionId(sessionId);
     return SessionMemberCliResolver.resolve(
       persistedSession: tab?.persistedSession,

@@ -71,11 +71,11 @@ class SessionPreferences {
     );
   }
 
-  /// CLI executable paths keyed by [AgentIdentityRef.value]. Empty value means fall
+  /// CLI executable paths keyed by [AgentId.value]. Empty value means fall
   /// back to startup discovery, then the tool name on PATH.
   final Map<String, String> cliExecutablePaths;
 
-  /// ACP adapter executable paths keyed by [AgentIdentityRef.value]. Empty value means
+  /// ACP adapter executable paths keyed by [AgentId.value]. Empty value means
   /// fall back to startup discovery.
   final Map<String, String> acpAdapterPaths;
 
@@ -137,7 +137,7 @@ class SessionPreferences {
   /// background.
   final bool chatSubmitSwitchesToTerminal;
 
-  /// New-session ACP defaults keyed by [AgentIdentityRef.value] (the JSON key keeps its
+  /// New-session ACP defaults keyed by [AgentId.value] (the JSON key keeps its
   /// legacy `personalAcpDefaults` name). Missing key means "launch new sessions
   /// as ACP" — controlled from the CLI card's transport pill; existing sessions
   /// keep the runtime they were started with.
@@ -154,10 +154,9 @@ class SessionPreferences {
       acpAdapterPaths[toolId]?.trim() ?? '';
 
   /// Whether new sessions for [cli] launch as ACP chat.
-  bool acpDefaultFor(AgentIdentityRef cli) =>
-      personalAcpDefaults[cli.value] ?? true;
+  bool acpDefaultFor(AgentId cli) => personalAcpDefaults[cli.value] ?? true;
 
-  SessionPreferences withAcpDefault(AgentIdentityRef cli, bool value) =>
+  SessionPreferences withAcpDefault(AgentId cli, bool value) =>
       copyWith(personalAcpDefaults: {...personalAcpDefaults, cli.value: value});
 
   SessionPreferences copyWith({

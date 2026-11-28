@@ -6,6 +6,7 @@ import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/resource/config_plan_applier.dart';
 
 void main() {
   group('OpencodePluginCapability', () {
@@ -301,6 +302,7 @@ Future<void> _provision(
       layout: RuntimeLayout(teampilotRoot: '/tp', fs: fs),
       tool: const AgentId('opencode'),
       assembledMcpServers: assembledMcpServers,
+      configPlanExecutor: ConfigPlanApplier.execute,
     ),
   );
 }

@@ -33,6 +33,7 @@ class CursorUsageStack {
              storage: storage,
            ),
          ).findById(providerId).then((provider) => provider?.name),
+         locks: storage.locks.pool('cursor-accounts'),
        ),
        cacheStore = CursorUsageCacheStore(
          fs: storage.fs,

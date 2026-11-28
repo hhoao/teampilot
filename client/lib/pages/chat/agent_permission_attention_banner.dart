@@ -74,7 +74,7 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
     required AgentAttentionCubit attention,
     required AppSession session,
     required String selectedMemberId,
-    required AgentIdentityRef seatCli,
+    required AgentId seatCli,
     AgentCapabilityCatalog? registry,
   }) {
     final seatId = attentionMemberId(
@@ -379,10 +379,7 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
   }
 
   /// Seat CLI — same lock resolution as compose / turn interrupt.
-  AgentIdentityRef _resolveSeatCli(
-    BuildContext context, {
-    required String seatId,
-  }) {
+  AgentId _resolveSeatCli(BuildContext context, {required String seatId}) {
     if (session.isSimple || session.sessionTeam.trim().isEmpty) {
       return session.cli == null ? kDefaultAgentId : session.cli!;
     }
@@ -445,12 +442,12 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
   Widget _withStrings(
     BuildContext context,
     Widget child, {
-    required AgentIdentityRef seatCli,
+    required AgentId seatCli,
   }) {
     return AiMessageStringsScope(
       strings: aiMessageStringsFromL10n(
         context.l10n,
-        permissionCliName: context.l10n.appProviderToolLabel(seatCli.agentId),
+        permissionCliName: context.l10n.appProviderToolLabel(seatCli),
       ),
       child: child,
     );

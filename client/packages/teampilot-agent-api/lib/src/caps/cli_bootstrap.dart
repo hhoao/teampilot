@@ -23,7 +23,7 @@ class CliBootstrap {
   final AgentHomeStorage storage;
 
   /// Returns the [CliBootstrapEntry] for [cli] cast to [T], or `null`.
-  T? entry<T extends CliBootstrapEntry>(AgentIdentityRef cli) {
+  T? entry<T extends CliBootstrapEntry>(AgentId cli) {
     final e = _entries[cli.value];
     return e is T ? e : null;
   }

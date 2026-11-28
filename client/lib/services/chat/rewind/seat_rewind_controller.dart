@@ -20,7 +20,7 @@ import 'seat_rewind_store.dart';
 abstract interface class SeatRewindHost {
   bool get rewindIsClosed;
   AppSession? rewindSessionFor(String sessionId);
-  AgentIdentityRef rewindCliFor(AppSession session, String memberId);
+  AgentId rewindCliFor(AppSession session, String memberId);
   bool rewindIsAcp(AppSession session, String memberId);
   SeatProcess rewindSeatProcess(AppSession session, String memberId);
   ForkSessionCreator rewindForkCreator(

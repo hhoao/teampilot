@@ -276,7 +276,7 @@ void main() {
       final providerSpec = specs.firstWhere((s) => s.isSubmenu);
       expect(providerSpec.label, 'Prov');
       providerSpec.onOpen?.call();
-      final tuple = captured! as (AgentIdentityRef, String, AppProviderConfig);
+      final tuple = captured! as (AgentId, String, AppProviderConfig);
       expect(tuple.$1, const AgentId('claude'));
       expect(tuple.$2, 'prov-1');
       expect(identical(tuple.$3, config), isTrue);

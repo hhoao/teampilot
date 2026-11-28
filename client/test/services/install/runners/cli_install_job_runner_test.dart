@@ -16,7 +16,7 @@ class _FakeCliInstallerService extends CliInstallerService {
   _FakeCliInstallerService(this._handler) : super(isWindowsOverride: false);
 
   final Future<CliInstallResult> Function({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required CliInstallMode mode,
     SshProfile? sshProfile,
     CliInstallProgressCallback? onProgress,
@@ -27,7 +27,7 @@ class _FakeCliInstallerService extends CliInstallerService {
 
   @override
   Future<CliInstallResult> install({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required CliInstallMode mode,
     SshProfile? sshProfile,
     CliInstallProgressCallback? onProgress,
@@ -61,7 +61,7 @@ class _AdapterRecordingService extends CliInstallerService {
 
   @override
   Future<CliInstallResult> install({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required CliInstallMode mode,
     SshProfile? sshProfile,
     CliInstallProgressCallback? onProgress,
@@ -122,7 +122,7 @@ void main() {
   });
 
   group('CliInstallJobRunner', () {
-    test('supports cliExecutable keys with known AgentIdentityRef targets', () {
+    test('supports cliExecutable keys with known AgentId targets', () {
       final runner = CliInstallJobRunner(
         installerFactory: () => _FakeCliInstallerService(({
           required cli,
@@ -160,7 +160,7 @@ void main() {
     });
 
     test('run installs locally and returns CliInstallResult', () async {
-      AgentIdentityRef? capturedCli;
+      AgentId? capturedCli;
       CliInstallMode? capturedMode;
       final runner = CliInstallJobRunner(
         installerFactory: () => _FakeCliInstallerService(({

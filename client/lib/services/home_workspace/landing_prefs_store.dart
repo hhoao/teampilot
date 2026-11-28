@@ -32,7 +32,7 @@ class LandingPrefs {
   final String? projectFolderPath;
   final String? expertKey;
   final String? workingDirectoryPath;
-  final AgentIdentityRef? cli;
+  final AgentId? cli;
   final String? provider;
   final String? model;
   final String? effort;

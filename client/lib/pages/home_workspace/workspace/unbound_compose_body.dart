@@ -132,7 +132,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
   var _conversationMode = _LandingConversationMode.simple;
   var _generateLaunch = false;
   String? _selectedPresetId;
-  AgentIdentityRef? _selectedCli;
+  AgentId? _selectedCli;
   String? _selectedProvider;
   String? _selectedModel;
   String? _selectedEffort;
@@ -361,8 +361,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _cascadeCatalog ??= CascadeCatalogListenable(
-      registry:
-          AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance,
+      registry: AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance,
     );
     _runtimeTargetsLoad ??= _loadRuntimeTargets();
     _reloadDraftIfRouteExpertChanged();
@@ -586,11 +585,11 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
 
   /// CLI that will receive the composed prompt: the selected preset's CLI
   /// (simple) or the team lead's CLI (team).
-  AgentIdentityRef? _cliForDraft({
+  AgentId? _cliForDraft({
     required List<CliPreset> presets,
     required TeamProfile? selectedTeam,
   }) {
-    AgentIdentityRef? cli;
+    AgentId? cli;
     if (_conversationMode == _LandingConversationMode.simple) {
       final preset = presets
           .where((p) => p.id == _selectedPresetId)
@@ -1002,7 +1001,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
           ? null
           : selectedWorktreePath,
       // Keep custom four-tuple across Simple↔Team switches (ignored on Team submit).
-      cli: _selectedCli?.agentId,
+      cli: _selectedCli,
       provider: _selectedProvider,
       model: _selectedModel,
       effort: _selectedEffort,
@@ -1253,7 +1252,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     final draft = CliPreset(
       id: '',
       name: '',
-      cli: (_selectedCli ?? kDefaultAgentId).agentId,
+      cli: (_selectedCli ?? kDefaultAgentId),
       provider: _selectedProvider ?? '',
       model: _selectedModel ?? '',
       effort: _selectedEffort ?? '',
@@ -1516,7 +1515,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
   }) {
     if (_conversationMode != _LandingConversationMode.simple) return null;
     final preset = presets.where((p) => p.id == _selectedPresetId).firstOrNull;
-    final AgentIdentityRef? cli =
+    final AgentId? cli =
         (preset?.cli) ??
         _selectedCli ??
         (_selectedPresetId?.trim().isNotEmpty == true
@@ -1565,9 +1564,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
         registry: registry,
         providersByCli: {
           for (final cli in cliItems)
-            cli: providerCubit.state
-                .providersFor(cli.agentId)
-                .toList(growable: false),
+            cli: providerCubit.state.providersFor(cli).toList(growable: false),
         },
         cliItems: cliItems,
       );

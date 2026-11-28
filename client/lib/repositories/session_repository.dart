@@ -797,8 +797,8 @@ class SessionRepository {
     SessionPurpose purpose = SessionPurpose.normal,
     String workflowId = '',
     List<TeamMemberConfig> rosterMembers = const [],
-    Map<String, AgentIdentityRef> memberClis = const {},
-    AgentIdentityRef? cli,
+    Map<String, AgentId> memberClis = const {},
+    AgentId? cli,
     String? provider,
     String? model,
     String? effort,
@@ -905,6 +905,7 @@ class SessionRepository {
       final counter = SessionTeamCounter(
         fs: counterCtx.fs,
         layout: counterCtx.layout,
+        locks: _storage.locks.pool('session-team-counters'),
       );
       cliTeamName = await counter.nextCliTeamName(trimmedTeam);
       mark('team-plan');
@@ -951,7 +952,7 @@ class SessionRepository {
       sessionTeam: sessionTeam,
       profileId: '',
       cliTeamName: cliTeamName,
-      cli: trimmedTeam.isEmpty ? cli?.agentId : null,
+      cli: trimmedTeam.isEmpty ? cli : null,
       provider: trimmedTeam.isEmpty ? (provider?.trim() ?? '') : '',
       model: trimmedTeam.isEmpty ? (model?.trim() ?? '') : '',
       effort: trimmedTeam.isEmpty ? (effort?.trim() ?? '') : '',
@@ -1098,7 +1099,7 @@ class SessionRepository {
   Future<SessionMemberBinding> ensureMemberBinding(
     String sessionId,
     String rosterMemberId, {
-    required AgentIdentityRef cli,
+    required AgentId cli,
     String? typeId,
     String? workspaceId,
   }) {
@@ -1128,7 +1129,7 @@ class SessionRepository {
         rosterMemberId: trimmedMemberId,
         typeId: (typeId ?? trimmedMemberId).trim(),
         taskId: const Uuid().v4(),
-        cli: cli.agentId,
+        cli: cli,
       );
       await _writeSession(
         fs,
@@ -1488,9 +1489,7 @@ class SessionRepository {
 
       final persisted = source.nativeSessionIds[tool]?.trim() ?? '';
       final pinsOwnTranscript =
-          AgentCatalog.instance
-              .capability<AiHistoryCapability>(cli)
-              ?.binding ==
+          AgentCatalog.instance.capability<AiHistoryCapability>(cli)?.binding ==
           ResumeBinding.clientPinned;
       final seededNativeId = persisted.isNotEmpty
           ? persisted
@@ -1644,6 +1643,7 @@ class SessionRepository {
         final counter = SessionTeamCounter(
           fs: counterCtx.fs,
           layout: counterCtx.layout,
+          locks: _storage.locks.pool('session-team-counters'),
         );
         cliTeamName = await counter.nextCliTeamName(trimmedTeam);
         members = [

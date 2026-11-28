@@ -211,8 +211,33 @@ final class IoFileSystem implements AgentWritableFileSystem {
   }
 
   @override
-  Future<void> createLink({required String target, required String linkPath}) =>
-      Link(linkPath).create(target);
+  Future<bool> createLink({
+    required String target,
+    required String linkPath,
+  }) async {
+    await Link(linkPath).create(target);
+    return true;
+  }
+
+  @override
+  Future<void> copyTree({
+    required String source,
+    required String destination,
+  }) async {
+    await Directory(destination).create(recursive: true);
+    await for (final entity in Directory(
+      source,
+    ).list(recursive: false, followLinks: false)) {
+      final target = p.join(destination, p.basename(entity.path));
+      if (entity is Link) {
+        await Link(target).create(await entity.target());
+      } else if (entity is Directory) {
+        await copyTree(source: entity.path, destination: target);
+      } else if (entity is File) {
+        await entity.copy(target);
+      }
+    }
+  }
 
   @override
   Future<String?> readLink(String path) async {

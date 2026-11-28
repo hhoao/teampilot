@@ -7,7 +7,7 @@ import 'package:teampilot/services/chat/session/session_member_cli_resolver.dart
 
 void main() {
   group('SessionMemberCliResolver', () {
-    AgentIdentityRef cliForMember(
+    AgentId cliForMember(
       TeamProfile team,
       String memberId, {
       List<CliPreset> globalPresets = const [],

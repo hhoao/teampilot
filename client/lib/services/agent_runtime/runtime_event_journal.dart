@@ -64,18 +64,27 @@ final class MemoryRuntimeEventJournal implements RuntimeEventJournal {
 /// A seat's append operation is serialized before its record is written, so a
 /// returned envelope is always recoverable through [replay].
 ///
-/// Sequence assignment and incremental replay use a process-wide cursor keyed
+/// Sequence assignment and incremental replay use a per-journal cursor keyed
 /// by file path: a matching `stat.size` hits the in-memory last sequence and
 /// line-end offsets; a cold start reads only the last complete line.
 final class FileRuntimeEventJournal implements RuntimeEventJournal {
-  FileRuntimeEventJournal({required this.journalRoot, required Filesystem fs})
-    : _fs = fs;
+  FileRuntimeEventJournal({
+    required this.journalRoot,
+    required Filesystem fs,
+    JournalSeatState? seatState,
+  }) : _fs = fs,
+       _seatState = seatState ?? JournalSeatState();
 
   final String journalRoot;
   final Filesystem _fs;
 
-  static final Map<String, Future<void>> _seatLocks = {};
-  static final Map<String, _SeatCursor> _cursors = {};
+  /// Per-file append state. Owned by one runtime; journal instances that
+  /// target the same physical store may share it explicitly.
+  final JournalSeatState _seatState;
+
+  Map<String, Future<void>> get _seatLocks => _seatState._locks;
+
+  Map<String, _SeatCursor> get _cursors => _seatState._cursors;
 
   static const _tailWindows = <int>[
     4 * 1024,
@@ -86,10 +95,10 @@ final class FileRuntimeEventJournal implements RuntimeEventJournal {
   static const _readChunkBytes = 64 * 1024;
 
   @visibleForTesting
-  static int get activeSeatLockCount => _seatLocks.length;
+  int get activeSeatLockCount => _seatLocks.length;
 
   @visibleForTesting
-  static void debugResetSeatState() {
+  void debugResetSeatState() {
     _seatLocks.clear();
     _cursors.clear();
   }
@@ -302,6 +311,15 @@ final class FileRuntimeEventJournal implements RuntimeEventJournal {
       }
     }
   }
+}
+
+/// Mutable append state shared by journals that target the same store.
+///
+/// One instance belongs to one runtime; two filesystem views of the same
+/// physical journal root must share it to keep seat appends serialized.
+final class JournalSeatState {
+  final Map<String, Future<void>> _locks = {};
+  final Map<String, _SeatCursor> _cursors = {};
 }
 
 final class _SeatCursor {

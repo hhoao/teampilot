@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/mcp/mcp_registry_service.dart';
+import 'package:teampilot/services/resource/config_plan_applier.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:path/path.dart' as p;
 
@@ -13,7 +14,7 @@ import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 
 void main() {
-  group('removeClaudeProjectMcpServers', () {
+  group('planRemoveClaudeProjectMcpServers', () {
     test('removes named servers and deletes empty project mcp file', () async {
       final fs = InMemoryFilesystem();
       const projectRoot = '/repo';
@@ -30,11 +31,13 @@ void main() {
         }),
       );
 
-      await removeClaudeProjectMcpServers(
+      final plans = await planRemoveClaudeProjectMcpServers(
         fs: fs,
         projectRoots: const [projectRoot],
         serverNames: const [teammateBusMcpServerName],
       );
+      expect(plans, hasLength(1));
+      await ConfigPlanApplier(fs).apply(plans.single);
 
       final raw = await fs.readString('$projectRoot/.mcp.json');
       final decoded = jsonDecode(raw!) as Map<String, Object?>;
@@ -43,13 +46,15 @@ void main() {
       expect(servers.containsKey('fetch'), isTrue);
     });
 
-    test('no-op when project mcp file is missing', () async {
+    test('no plans when project mcp file is missing', () async {
       final fs = InMemoryFilesystem();
-      await removeClaudeProjectMcpServers(
+      final plans = await planRemoveClaudeProjectMcpServers(
         fs: fs,
         projectRoots: const ['/missing'],
         serverNames: const [teammateBusMcpServerName],
       );
+      expect(plans, isEmpty);
+      expect((await fs.stat('/missing/.mcp.json')).exists, isFalse);
     });
   });
 

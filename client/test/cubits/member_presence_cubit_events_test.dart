@@ -46,7 +46,7 @@ class _StubPresenceService extends MemberPresenceService {
 
   @override
   Future<Map<String, MemberPresence>> compute({
-    required AgentIdentityRef teamCli,
+    required AgentId teamCli,
     required List<TeamMemberConfig> members,
     required String cliTeamName,
     required String? memberToolConfigDir,

@@ -52,8 +52,8 @@ class CapturingSessionRepository extends Fake implements SessionRepository {
     String workspaceId, {
     String sessionTeam = '',
     List<TeamMemberConfig> rosterMembers = const [],
-    Map<String, AgentIdentityRef> memberClis = const {},
-    AgentIdentityRef? cli,
+    Map<String, AgentId> memberClis = const {},
+    AgentId? cli,
     String? provider,
     String? model,
     String? effort,

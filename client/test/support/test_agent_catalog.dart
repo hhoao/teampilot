@@ -22,12 +22,12 @@ final class TestAgentCatalog implements AgentCapabilityCatalog {
   AgentHostEnvironment hostEnvironment = const AgentHostEnvironment.standard();
 
   void register(TestCliTool tool) {
-    _tools[tool.id.agentId] = tool;
+    _tools[tool.id] = tool;
     _cachedRegistry = null;
   }
 
   void registerCapabilities(
-    AgentIdentityRef id,
+    AgentId id,
     Iterable<AgentCapability> capabilities, {
     bool launchSupported = true,
   }) => register(
@@ -60,7 +60,7 @@ final class TestAgentCatalog implements AgentCapabilityCatalog {
       ],
     ];
     return _TestCatalogDefinition(
-      id: tool.id.agentId,
+      id: tool.id,
       capabilities: capabilities,
       manifest: kernel.AgentManifest(
         engineId: tool.id.value,
@@ -85,20 +85,19 @@ final class TestAgentCatalog implements AgentCapabilityCatalog {
   }
 
   @override
-  T? capability<T extends AgentCapability>(AgentIdentityRef id) =>
-      _registry.capability<T>(id.agentId);
+  T? capability<T extends AgentCapability>(AgentId id) =>
+      _registry.capability<T>(id);
 
   @override
-  Iterable<T> capabilitiesOf<T extends AgentCapability>(AgentIdentityRef id) =>
-      _registry.capabilitiesOf<T>(id.agentId);
+  Iterable<T> capabilitiesOf<T extends AgentCapability>(AgentId id) =>
+      _registry.capabilitiesOf<T>(id);
 
   @override
-  kernel.AgentDefinition? tryGet(AgentIdentityRef id) =>
-      _registry.tryGet(id.agentId);
+  kernel.AgentDefinition? tryGet(AgentId id) => _registry.tryGet(id);
 
   @override
-  kernel.AgentMetadata? metadata(AgentIdentityRef id) =>
-      _registry.tryGet(id.agentId)?.manifest.metadata;
+  kernel.AgentMetadata? metadata(AgentId id) =>
+      _registry.tryGet(id)?.manifest.metadata;
 
   @override
   Iterable<kernel.AgentDefinition> get all => _registry.all;
@@ -111,31 +110,29 @@ final class TestAgentCatalog implements AgentCapabilityCatalog {
       launchable.where((definition) => supportsNativeTeam(definition.id));
 
   @override
-  bool launchesAcpOnly(AgentIdentityRef? id) {
+  bool launchesAcpOnly(AgentId? id) {
     if (id == null) return false;
-    final protocols = _protocolsFor(id.agentId);
+    final protocols = _protocolsFor(id);
     return protocols.contains(kernel.AgentProtocol.acp) &&
         !protocols.contains(kernel.AgentProtocol.tui);
   }
 
   @override
-  bool supportsProtocol(
-    AgentIdentityRef id,
-    kernel.AgentProtocol protocol,
-  ) => _protocolsFor(id.agentId).contains(protocol);
+  bool supportsProtocol(AgentId id, kernel.AgentProtocol protocol) =>
+      _protocolsFor(id).contains(protocol);
 
   @override
-  bool canChooseProtocol(AgentIdentityRef id) =>
+  bool canChooseProtocol(AgentId id) =>
       supportsProtocol(id, kernel.AgentProtocol.acp) &&
       supportsProtocol(id, kernel.AgentProtocol.tui);
 
   @override
-  bool supportsPtyFallback(AgentIdentityRef id) =>
+  bool supportsPtyFallback(AgentId id) =>
       AgentCatalog.instance.executionRegistry
-          .tryGet(id.agentId)
+          .tryGet(id)
           ?.manifest
           .ptyFallback ??
-      _registry.tryGet(id.agentId)?.manifest.ptyFallback ??
+      _registry.tryGet(id)?.manifest.ptyFallback ??
       true;
 
   Set<kernel.AgentProtocol> _protocolsFor(AgentId id) {
@@ -145,27 +142,27 @@ final class TestAgentCatalog implements AgentCapabilityCatalog {
   }
 
   @override
-  bool supportsNativeTeam(AgentIdentityRef id) =>
+  bool supportsNativeTeam(AgentId id) =>
       capability<TeamBehaviorCapability>(id)?.supportsNativeTeam ?? false;
 
   @override
-  MemberAgentPresetStyle? memberAgentPresetStyle(AgentIdentityRef id) =>
+  MemberAgentPresetStyle? memberAgentPresetStyle(AgentId id) =>
       capability<TeamBehaviorCapability>(id)?.agentPresetStyle;
 
   @override
-  bool supportsMemberAgentPreset(AgentIdentityRef id) =>
+  bool supportsMemberAgentPreset(AgentId id) =>
       memberAgentPresetStyle(id) != null;
 
   @override
-  String? defaultOfficialProviderId(AgentIdentityRef id) =>
+  String? defaultOfficialProviderId(AgentId id) =>
       capability<ProviderCapability>(id)?.defaultOfficialProviderId;
 
   @override
-  CliSessionCapability lifecycleFor(AgentIdentityRef id) =>
+  CliSessionCapability lifecycleFor(AgentId id) =>
       capability<CliSessionCapability>(id) ?? const NoopCliSessionCapability();
 
   @override
-  CliLaunchSecurityCapability launchSecurityFor(AgentIdentityRef id) {
+  CliLaunchSecurityCapability launchSecurityFor(AgentId id) {
     final launchSecurity = capability<CliLaunchSecurityCapability>(id);
     if (launchSecurity == null) {
       throw StateError(
@@ -176,14 +173,12 @@ final class TestAgentCatalog implements AgentCapabilityCatalog {
   }
 
   @override
-  Iterable<kernel.AgentDefinition> withCapability<T extends AgentCapability>() =>
-      _registry.withCapability<T>();
+  Iterable<kernel.AgentDefinition>
+  withCapability<T extends AgentCapability>() => _registry.withCapability<T>();
 
   @override
-  Iterable<T> providersOf<T>(AgentIdentityRef id) =>
-      _registry
-          .capabilitiesOf<kernel.AgentCapability>(id.agentId)
-          .whereType<T>();
+  Iterable<T> providersOf<T>(AgentId id) =>
+      _registry.capabilitiesOf<kernel.AgentCapability>(id).whereType<T>();
 }
 
 final class _TestCatalogDefinition implements kernel.AgentDefinition {
@@ -203,12 +198,11 @@ final class _TestCatalogDefinition implements kernel.AgentDefinition {
   final List<kernel.AgentCapability> capabilities;
 }
 
-
 final class _CapabilityTool implements TestCliTool {
   const _CapabilityTool(this.id, this.capabilities, this.isLaunchSupported);
 
   @override
-  final AgentIdentityRef id;
+  final AgentId id;
 
   @override
   final List<AgentCapability> capabilities;
@@ -219,26 +213,27 @@ final class _CapabilityTool implements TestCliTool {
 
 /// Minimal kernel manifest for tests that need to satisfy
 /// [kernel.AgentDefinition] without a full package descriptor.
-kernel.AgentManifest testKernelManifest(String engineId) => kernel.AgentManifest(
-  engineId: engineId,
-  flavorId: 'test',
-  supportedAgentVersions: const {'*'},
-  supportedProtocols: const {kernel.AgentProtocol.acp},
-  supportedTransports: const {kernel.ExecutionTransport.localPipe},
-  compatibleLaunches: {
-    const kernel.ProtocolTransportPair(
-      protocol: kernel.AgentProtocol.acp,
-      transport: kernel.ExecutionTransport.localPipe,
-    ),
-  },
-  requiredPorts: const {},
-  capabilities: const [],
-  metadata: kernel.AgentMetadata(
-    displayName: engineId,
-    icon: '',
-    usageCategory: 'cli',
-  ),
-);
+kernel.AgentManifest testKernelManifest(String engineId) =>
+    kernel.AgentManifest(
+      engineId: engineId,
+      flavorId: 'test',
+      supportedAgentVersions: const {'*'},
+      supportedProtocols: const {kernel.AgentProtocol.acp},
+      supportedTransports: const {kernel.ExecutionTransport.localPipe},
+      compatibleLaunches: {
+        const kernel.ProtocolTransportPair(
+          protocol: kernel.AgentProtocol.acp,
+          transport: kernel.ExecutionTransport.localPipe,
+        ),
+      },
+      requiredPorts: const {},
+      capabilities: const [],
+      metadata: kernel.AgentMetadata(
+        displayName: engineId,
+        icon: '',
+        usageCategory: 'cli',
+      ),
+    );
 
 /// Wraps a package-facing [CliToolDefinition] as a kernel
 /// [kernel.AgentDefinition] so launch-assembler unit tests can keep using the
@@ -252,7 +247,7 @@ final class _CliToolKernelAdapter implements kernel.AgentDefinition {
   final CliToolDefinition _tool;
 
   @override
-  AgentId get id => _tool.id.agentId;
+  AgentId get id => _tool.id;
 
   @override
   kernel.AgentManifest get manifest => testKernelManifest(_tool.id.value);

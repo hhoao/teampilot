@@ -62,11 +62,13 @@ final class QoderCliTool implements CliToolDefinition {
            QoderHookWriter(flavor: flavor, hookSupport: qoderHookSupport),
        workspaceBaseInfo = workspaceBaseInfo,
        launchSecurity = launchSecurity,
-       acp = acp ?? QoderAcpCapability(
-         transcriptFallbackPrefix: flavor.cli.value,
-         configDirEnvKey: flavor.configDirEnvKey,
-         tokenUsageEnvKey: flavor.tokenUsageEnvKey,
-       );
+       acp =
+           acp ??
+           QoderAcpCapability(
+             transcriptFallbackPrefix: flavor.cli.value,
+             configDirEnvKey: flavor.configDirEnvKey,
+             tokenUsageEnvKey: flavor.tokenUsageEnvKey,
+           );
 
   final QoderFlavor _flavor;
   final CliSessionCapability session;
@@ -89,7 +91,7 @@ final class QoderCliTool implements CliToolDefinition {
   final AcpCapability acp;
 
   @override
-  AgentIdentityRef get id => _flavor.cli;
+  AgentId get id => _flavor.cli;
 
   @override
   bool get isLaunchSupported => true;

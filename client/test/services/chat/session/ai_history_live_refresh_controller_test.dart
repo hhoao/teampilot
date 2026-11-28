@@ -674,7 +674,7 @@ class _ScriptedLocator extends AiHistoryLocator {
   @override
   Future<AiTranscriptBundle?> locate({
     required SessionHistoryContext ctx,
-    required AgentIdentityRef cli,
+    required AgentId cli,
   }) async {
     if (error != null) throw error!;
     if (onLocate != null) return onLocate!();

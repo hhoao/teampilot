@@ -407,7 +407,7 @@ class MemberConnectStage {
 
   Future<void> _connectPersonalSession({
     required String workspaceId,
-    AgentIdentityRef? cliOverride,
+    AgentId? cliOverride,
     SessionRepository? repo,
   }) async {
     final r = repo ?? _host.sessionRepository;

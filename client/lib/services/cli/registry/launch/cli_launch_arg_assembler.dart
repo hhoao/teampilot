@@ -69,7 +69,7 @@ final class CliLaunchArgAssembler {
   }
 
   List<String> _assemble({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required Iterable<kernel.AgentCapability> capabilities,
     required void Function(kernel.AgentCapability) validate,
     required Iterable<CliLaunchArgContribution> Function(kernel.AgentCapability)

@@ -1987,8 +1987,9 @@ void main() {
       ).writeAsString(_sideTranscriptJsonl(lines: 1));
 
       final resolver = _CountingSubagentSideResolver();
-      final builtInCap = AgentCatalog.instance
-          .capability<AiHistoryCapability>(const AgentId('claude'))!;
+      final builtInCap = AgentCatalog.instance.capability<AiHistoryCapability>(
+        const AgentId('claude'),
+      )!;
       final registry = fakeAiHistoryRegistry(
         cli: const AgentId('claude'),
         adapter: const ClaudeAiTranscriptAdapter(),
@@ -2135,8 +2136,9 @@ void main() {
       ).writeAsString(_sideTranscriptJsonl(lines: 1));
 
       final resolver = _CountingSubagentSideResolver();
-      final builtInCap = AgentCatalog.instance
-          .capability<AiHistoryCapability>(const AgentId('claude'))!;
+      final builtInCap = AgentCatalog.instance.capability<AiHistoryCapability>(
+        const AgentId('claude'),
+      )!;
       final registry = fakeAiHistoryRegistry(
         cli: const AgentId('claude'),
         adapter: const ClaudeAiTranscriptAdapter(),
@@ -2222,8 +2224,9 @@ void main() {
         ),
         delegate: delegate,
       );
-      final builtInCap = AgentCatalog.instance
-          .capability<AiHistoryCapability>(const AgentId('claude'))!;
+      final builtInCap = AgentCatalog.instance.capability<AiHistoryCapability>(
+        const AgentId('claude'),
+      )!;
       final registry = fakeAiHistoryRegistry(
         cli: const AgentId('claude'),
         adapter: const ClaudeAiTranscriptAdapter(),
@@ -2297,8 +2300,9 @@ void main() {
       await File(parentPath).writeAsString('${_agentToolUseJsonl()}\n');
 
       final resolver = _CountingSubagentSideResolver();
-      final builtInCap = AgentCatalog.instance
-          .capability<AiHistoryCapability>(const AgentId('claude'))!;
+      final builtInCap = AgentCatalog.instance.capability<AiHistoryCapability>(
+        const AgentId('claude'),
+      )!;
       final registry = fakeAiHistoryRegistry(
         cli: const AgentId('claude'),
         adapter: const ClaudeAiTranscriptAdapter(),
@@ -2892,7 +2896,7 @@ class _CountingLocator extends AiHistoryLocator {
   @override
   Future<AiTranscriptBundle?> locate({
     required SessionHistoryContext ctx,
-    required AgentIdentityRef cli,
+    required AgentId cli,
   }) => _onLocate();
 }
 
@@ -2905,7 +2909,7 @@ class _CapturingLocator extends AiHistoryLocator {
   @override
   Future<AiTranscriptBundle?> locate({
     required SessionHistoryContext ctx,
-    required AgentIdentityRef cli,
+    required AgentId cli,
   }) {
     onLocate(ctx);
     return super.locate(ctx: ctx, cli: cli);
@@ -3039,7 +3043,7 @@ class _SeatResolve {
 
   final SessionHistoryContext ctx;
   final AiHistoryCapability cap;
-  final AgentIdentityRef cli;
+  final AgentId cli;
 }
 
 Future<_SeatResolve> _resolveSeatForLoader(
@@ -3858,21 +3862,18 @@ Future<List<_LoaderFamily>> _loaderFixtureFamilies({
   ];
 }
 
-String _sessionConfigDir(
-  RuntimeLayout layout,
-  AgentIdentityRef cli,
-  String sessionId,
-) => sessionConfigDirForTool(
-  cli,
-  layout,
-  workspaceId: 'ws-1',
-  sessionId: sessionId,
-);
+String _sessionConfigDir(RuntimeLayout layout, AgentId cli, String sessionId) =>
+    sessionConfigDirForTool(
+      cli,
+      layout,
+      workspaceId: 'ws-1',
+      sessionId: sessionId,
+    );
 
 Future<_LoaderFamily> _installPinnedJsonlFamily({
   required RuntimeLayout layout,
   required AppSession Function({String id}) sessionFor,
-  required AgentIdentityRef cli,
+  required AgentId cli,
   required String name,
 }) async {
   final label = '${cli.value}/$name';
@@ -3881,10 +3882,7 @@ Future<_LoaderFamily> _installPinnedJsonlFamily({
   final bucket = RuntimeLayout.workspaceBucketForPrimaryPath('/work/project');
   final dest = p.join(toolRoot, 'projects', bucket, '$sessionId.jsonl');
   await _copyFile('test/fixtures/session_history/${cli.value}/$name', dest);
-  return (
-    label: label,
-    session: sessionFor(id: sessionId).copyWith(cli: cli.agentId),
-  );
+  return (label: label, session: sessionFor(id: sessionId).copyWith(cli: cli));
 }
 
 Future<_LoaderFamily> _installCodexFamily({

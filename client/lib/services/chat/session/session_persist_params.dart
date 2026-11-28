@@ -28,7 +28,7 @@ class SessionPersistParams {
   /// Team-generation workflow id when [purpose] is teamGeneration.
   final String workflowId;
   final List<TeamMemberConfig> rosterMembers;
-  final AgentIdentityRef? cli;
+  final AgentId? cli;
 
   /// Simple launch: denormalized identity written to [AppSession].
   final SimpleLaunchIdentity? simpleIdentity;

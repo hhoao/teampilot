@@ -46,7 +46,7 @@ class AcpPermissionCard extends StatelessWidget {
     return AiMessageStringsScope(
       strings: aiMessageStringsFromL10n(
         l10n,
-        permissionCliName: l10n.appProviderToolLabel(runtime.tool.agentId),
+        permissionCliName: l10n.appProviderToolLabel(runtime.tool),
       ),
       child: AiPermissionCard(
         description: pendingPermission.description,

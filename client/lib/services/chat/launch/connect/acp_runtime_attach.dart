@@ -279,7 +279,7 @@ class AcpRuntimeAttach {
   /// Reads the per-target ACP adapter override for a remote launch. `null`
   /// keeps today's behavior (resolve the bare adapter name via remote PATH).
   Future<String?> _resolveRemoteAdapterPath(
-    AgentIdentityRef cli,
+    AgentId cli,
     RuntimeTarget launchTarget,
   ) async {
     final resolver = _host.acpAdapterPathOverride;
@@ -653,7 +653,7 @@ class AcpRuntimeAttach {
 
   AcpChatRuntimeCubit _cubit({
     required AppSession session,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required bool personal,
     required String? memberId,
     required RuntimeTarget launchTarget,
@@ -770,7 +770,7 @@ class AcpRuntimeAttach {
   Future<void> Function(String messageId, String userMessageId)?
   _turnCheckpointCallback({
     required AppSession session,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required String? memberId,
     required RuntimeTarget launchTarget,
   }) {
@@ -813,7 +813,7 @@ class AcpRuntimeAttach {
   /// (SSH / Termux) transcripts live on the work plane, which this watch does
   /// not read yet — those keep the `session/load` reconciliation.
   AcpBackgroundTranscriptSourceFactory? _backgroundTranscriptFactory(
-    AgentIdentityRef cli, {
+    AgentId cli, {
     required bool remote,
   }) {
     if (remote) return null;
@@ -832,7 +832,7 @@ class AcpRuntimeAttach {
   /// Same constraint as the transcript source: the agent's metadata lives on
   /// the machine the CLI runs on, so a remote seat keeps the replay watch.
   AcpBackgroundLivenessProbeFactory? _backgroundLivenessFactory(
-    AgentIdentityRef cli, {
+    AgentId cli, {
     required bool remote,
   }) {
     if (remote) return null;
@@ -858,7 +858,7 @@ class AcpRuntimeAttach {
     return workspace?.firstFolderPath ?? '';
   }
 
-  String _sessionToolDir(AppSession session, AgentIdentityRef cli) {
+  String _sessionToolDir(AppSession session, AgentId cli) {
     return _storage.context.layout.sessionRuntimeToolDir(
       session.workspaceId,
       session.sessionId,
@@ -868,7 +868,7 @@ class AcpRuntimeAttach {
 
   String _memberSessionToolDir(
     AppSession session,
-    AgentIdentityRef cli,
+    AgentId cli,
     String stagedDir,
   ) {
     final staged = stagedDir.trim();
@@ -926,7 +926,7 @@ class AcpRuntimeAttach {
   Map<String, Map<String, Object?>> _personalExtraMcp({
     required AppSession session,
     required Workspace workspace,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required RuntimeTarget launchTarget,
     required MemberAgentStatusEndpoint? agentStatus,
   }) {
@@ -965,7 +965,7 @@ class AcpRuntimeAttach {
 
   /// Merges the CLI's declared agent-status env once the plugin is staged.
   Map<String, String> _withAgentStatusEnvironment(
-    AgentIdentityRef cli,
+    AgentId cli,
     bool agentStatusStaged,
     Map<String, String> env,
   ) {
@@ -988,7 +988,7 @@ class AcpRuntimeAttach {
     required AppSession session,
     required RuntimeTarget launchTarget,
     required String memberId,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required bool skipPermissions,
   }) async {
     if (usesSshTransport(launchTarget.kind)) {
@@ -1099,7 +1099,7 @@ class AcpRuntimeAttach {
     required AppSession session,
     required RuntimeTarget launchTarget,
     required TeamMemberConfig member,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required SshMemberSession memberSession,
   }) async {
     final setup = _host.remoteBusSetup;
@@ -1130,7 +1130,7 @@ class AcpRuntimeAttach {
     required AppSession session,
     required TeamProfile? team,
     required TeamMemberConfig member,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required RuntimeTarget launchTarget,
     required Workspace workspace,
     RemoteBusBinding? mixedRemoteBinding,
@@ -1173,7 +1173,7 @@ class AcpRuntimeAttach {
 
   AcpChatTranscriptWriter _transcript(
     AppSession session, {
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required String? memberId,
     required bool personal,
   }) {

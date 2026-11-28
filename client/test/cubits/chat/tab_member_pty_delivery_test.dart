@@ -604,7 +604,7 @@ final class _DeliveryHarness {
     required PromptDeliveryCommands commands,
     required void Function(String sessionId, String memberId)
     onAfterTurnLatched,
-    AgentIdentityRef cli = const AgentId('codex'),
+    AgentId cli = const AgentId('codex'),
   }) {
     final tabStore = _connectedTabStore(shell, cli: cli);
     final coordinator = PromptDeliveryCoordinator(
@@ -678,7 +678,7 @@ final class _DeliveryHarness {
 
   static ChatTabStore _connectedTabStore(
     ConnectedRecordingShell shell, {
-    AgentIdentityRef cli = const AgentId('codex'),
+    AgentId cli = const AgentId('codex'),
   }) {
     final tabStore = ChatTabStore(storage: fakeHomeStorage());
     final tab =
@@ -690,7 +690,7 @@ final class _DeliveryHarness {
             sessionId: 's',
             workspaceId: 'workspace',
             sessionTeam: '',
-            cli: cli.agentId,
+            cli: cli,
             createdAt: 0,
           );
     tab.attachShell('m', shell.session);

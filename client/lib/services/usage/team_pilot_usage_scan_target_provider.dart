@@ -87,7 +87,7 @@ class TeamPilotUsageScanTargetProvider implements UsageScanTargetProvider {
 
   UsageScanContext? _build({
     required AppSession session,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required String memberId,
   }) {
     try {

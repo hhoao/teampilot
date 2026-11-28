@@ -44,7 +44,7 @@ class AutomationEditorLaunchSection extends StatelessWidget {
   final String? presetId;
 
   /// Bound-session CLI filter for the preset picker.
-  final AgentIdentityRef? cliFilter;
+  final AgentId? cliFilter;
   final String? teamId;
   final String? expertKey;
   final String targetMemberId;

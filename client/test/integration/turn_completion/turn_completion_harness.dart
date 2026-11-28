@@ -18,7 +18,7 @@ typedef OpenSimpleTurnResult = ({
 });
 
 Future<OpenSimpleTurnResult> openSimpleTurnSession({
-  required AgentIdentityRef cli,
+  required AgentId cli,
   required SessionRepository repo,
   required PostFrameTestHarness postFrame,
 }) async {

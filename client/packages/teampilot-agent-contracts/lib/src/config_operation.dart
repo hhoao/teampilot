@@ -116,6 +116,26 @@ final class LinkDirectory extends ConfigOperation {
   List<Object?> get props => [id, path, target];
 }
 
+/// Materializes an external host directory at [path].
+///
+/// Unlike [LinkDirectory], [source] is an absolute path outside the plan
+/// workRoot (e.g. the shared skills install root). The interpreter prefers a
+/// symbolic link and falls back to a recursive copy when the backend cannot
+/// create links.
+final class MaterializeDirectory extends ConfigOperation {
+  const MaterializeDirectory({
+    required super.id,
+    required this.path,
+    required this.source,
+  });
+
+  final String path;
+  final String source;
+
+  @override
+  List<Object?> get props => [id, path, source];
+}
+
 final class RemovePath extends ConfigOperation {
   const RemovePath({
     required super.id,

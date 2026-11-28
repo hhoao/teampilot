@@ -51,7 +51,7 @@ class TeamDefaultPresetConfigureDialog extends StatefulWidget {
 
 class _TeamDefaultPresetConfigureDialogState
     extends State<TeamDefaultPresetConfigureDialog> {
-  late AgentIdentityRef _catalogCli;
+  late AgentId _catalogCli;
   late String _providerId;
   late String _modelId;
   late String _effortId;
@@ -64,22 +64,22 @@ class _TeamDefaultPresetConfigureDialogState
   void initState() {
     super.initState();
     _catalogCli = widget.team.cli;
-    _providerId = widget.team.providerForCli(_catalogCli.agentId);
-    _modelId = widget.team.modelForCli(_catalogCli.agentId);
-    _effortId = widget.team.effortForCli(_catalogCli.agentId);
+    _providerId = widget.team.providerForCli(_catalogCli);
+    _modelId = widget.team.modelForCli(_catalogCli);
+    _effortId = widget.team.effortForCli(_catalogCli);
     _configKind = teamLaunchConfigKind(widget.team);
     _presetToken = teamLaunchPresetToken(widget.team);
   }
 
   TeamProfile get _baselineTeam => widget.team;
 
-  void _applyCatalogCliChange(AgentIdentityRef cli) {
-    final nextProviderId = _baselineTeam.providerForCli(cli.agentId);
+  void _applyCatalogCliChange(AgentId cli) {
+    final nextProviderId = _baselineTeam.providerForCli(cli);
     setState(() {
       _catalogCli = cli;
       _providerId = nextProviderId;
-      _modelId = _baselineTeam.modelForCli(cli.agentId);
-      _effortId = _baselineTeam.effortForCli(cli.agentId);
+      _modelId = _baselineTeam.modelForCli(cli);
+      _effortId = _baselineTeam.effortForCli(cli);
     });
     // The provider field stays mounted across the CLI switch; sync its form
     // value with the reset state so save-time validation cannot pass on the
@@ -91,9 +91,9 @@ class _TeamDefaultPresetConfigureDialogState
     setState(() {
       _configKind = kind;
       if (kind == TeamLaunchConfigKind.custom) {
-        _providerId = _baselineTeam.providerForCli(_catalogCli.agentId);
-        _modelId = _baselineTeam.modelForCli(_catalogCli.agentId);
-        _effortId = _baselineTeam.effortForCli(_catalogCli.agentId);
+        _providerId = _baselineTeam.providerForCli(_catalogCli);
+        _modelId = _baselineTeam.modelForCli(_catalogCli);
+        _effortId = _baselineTeam.effortForCli(_catalogCli);
       } else if (kind == TeamLaunchConfigKind.preset) {
         _ensurePresetTokenSelected();
       }
@@ -123,7 +123,7 @@ class _TeamDefaultPresetConfigureDialogState
   }
 
   void _applyPresetChoice(String token) {
-    AgentIdentityRef? syncCli;
+    AgentId? syncCli;
     for (final preset in context.read<CliPresetsCubit>().state.presets) {
       if (preset.id == token) {
         syncCli = preset.cli;
@@ -162,7 +162,7 @@ class _TeamDefaultPresetConfigureDialogState
           );
           return;
         }
-        AgentIdentityRef? syncCli;
+        AgentId? syncCli;
         for (final preset in context.read<CliPresetsCubit>().state.presets) {
           if (preset.id == _presetToken) {
             syncCli = preset.cli;
@@ -204,12 +204,12 @@ class _TeamDefaultPresetConfigureDialogState
     final providers = context
         .watch<AppProviderCubit>()
         .state
-        .providersFor(_catalogCli.agentId)
+        .providersFor(_catalogCli)
         .toList(growable: false);
     final mixed = team.teamMode == TeamMode.mixed;
     final cliItems = mixed
         ? registry.launchable.map((d) => d.id).toList(growable: false)
-        : <AgentIdentityRef>[];
+        : <AgentId>[];
     final providerState = context.watch<AppProviderCubit>().state;
 
     return TpDialog(

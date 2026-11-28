@@ -51,7 +51,7 @@ class SessionMemberBinding {
   /// Session-pinned CLI for this member. Null on legacy bindings.
   final AgentId? cli;
 
-  /// CLI-native resume ids keyed by [AgentIdentityRef.value]. Empty for `clientPinned`
+  /// CLI-native resume ids keyed by [AgentId.value]. Empty for `clientPinned`
   /// CLIs (claude/flashskyai), where the native id equals [taskId]. Holds the
   /// pre-allocated cursor chat id and captured codex/opencode session ids. See
   /// `docs/session-resume-architecture.md`.

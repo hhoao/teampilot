@@ -9,10 +9,7 @@ import '../home_workspace/workspace/config/workspace_cli_config_helpers.dart';
 
 /// Catalog CLI for provider/model pickers when member uses **custom** config.
 /// Requires [member.cli] on mixed teams (no team fallback).
-AgentIdentityRef memberCustomCatalogCli(
-  TeamProfile team,
-  TeamMemberConfig member,
-) {
+AgentId memberCustomCatalogCli(TeamProfile team, TeamMemberConfig member) {
   if (team.teamMode == TeamMode.mixed) {
     return member.cli ?? team.cli;
   }
@@ -108,7 +105,9 @@ String _rawConfigLine({
     globalPresets: presets,
   );
   final def = registry.tryGet(resolved.cli);
-  final cliLabel = def == null ? resolved.cli.value : cliDisplayName(def.id, l10n);
+  final cliLabel = def == null
+      ? resolved.cli.value
+      : cliDisplayName(def.id, l10n);
 
   final providerName = provider?.name.trim() ?? resolved.provider.trim();
   final modelLabel = resolved.model.trim();

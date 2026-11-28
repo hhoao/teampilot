@@ -67,7 +67,7 @@ class ProviderModelsEditor extends StatelessWidget {
     super.key,
   });
 
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final AppProviderConfig Function() draftProvider;
   final Map<String, Object?>? models;
   final String defaultModel;

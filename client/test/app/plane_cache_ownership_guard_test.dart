@@ -14,11 +14,6 @@ const _guardedDirs = [
 // hold no plane data. Add an entry only with a comment explaining why it is
 // not a plane cache.
 const _allowlist = {
-  // Serializes concurrent writers per storage path; entries are removed
-  // when the mutation finishes.
-  'lib/repositories/managed_provider_storage_lock.dart:_tails',
-  // Tracks in-flight provider-id deletions; entries are removed at idle.
-  'lib/repositories/managed_provider_id_deletion_barrier.dart:_states',
   // Serializes read-modify-write per launch-profile index path; holds locks,
   // not profiles.
   'lib/repositories/launch_profile_index_store.dart:_mutationLocks',
@@ -28,9 +23,6 @@ const _allowlist = {
   // Serializes read-modify-write per workspace index path; holds locks, not
   // workspace data.
   'lib/repositories/workspace_index_store.dart:_mutationLocks',
-  // Monotonic per-catalog-path revision counters used to reject stale
-  // results; holds counters, not provider data.
-  'lib/repositories/managed_provider_repository.dart:_values',
 };
 
 /// Declarations of static fields that can hold a mutable collection or a

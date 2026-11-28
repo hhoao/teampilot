@@ -6,9 +6,42 @@ import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 import '../../support/in_memory_filesystem.dart';
+
+const _cursorBindings = <CliCacheBinding>[
+  CliCacheBinding(
+    cacheRel: 'plugins/cache',
+    toolRel: 'home/.cursor/plugins/cache',
+  ),
+  CliCacheBinding(
+    cacheRel: 'statsig-cache.json',
+    toolRel: 'home/.cursor/statsig-cache.json',
+    isFile: true,
+  ),
+];
+const _codexBindings = <CliCacheBinding>[
+  CliCacheBinding(cacheRel: 'tmp-plugins', toolRel: '.tmp/plugins'),
+  CliCacheBinding(cacheRel: 'plugins-cache', toolRel: 'plugins/cache'),
+  CliCacheBinding(
+    cacheRel: 'remote-plugin-catalog',
+    toolRel: 'cache/remote_plugin_catalog',
+  ),
+];
+const _opencodeBindings = <CliCacheBinding>[
+  CliCacheBinding(
+    cacheRel: 'package.json',
+    toolRel: 'package.json',
+    isFile: true,
+  ),
+  CliCacheBinding(
+    cacheRel: 'package-lock.json',
+    toolRel: 'package-lock.json',
+    isFile: true,
+  ),
+  CliCacheBinding(cacheRel: 'node_modules', toolRel: 'node_modules'),
+];
 
 final _posixPath = p.Context(style: p.Style.posix);
 
@@ -224,7 +257,11 @@ void main() {
         'stale',
       );
 
-      await layout.ensureSessionOwnsCodexTmpPlugins(workspaceId, 'sess-1');
+      await layout.ensureSessionOwnsCodexTmpPlugins(
+        workspaceId,
+        'sess-1',
+        bindings: _codexBindings,
+      );
 
       final sessionPlugins = fs.pathContext.join(
         layout.sessionRuntimeToolDir(workspaceId, 'sess-1', 'codex'),
@@ -253,7 +290,11 @@ void main() {
       );
       await fs.writeString(p.join(global, 'catalog.json'), '{"v":1}');
 
-      await layout.ensureSessionOwnsCodexTmpPlugins(workspaceId, 'sess-1');
+      await layout.ensureSessionOwnsCodexTmpPlugins(
+        workspaceId,
+        'sess-1',
+        bindings: _codexBindings,
+      );
 
       final sessionCatalog = fs.pathContext.join(
         layout.sessionRuntimeToolDir(workspaceId, 'sess-1', 'codex'),
@@ -572,6 +613,7 @@ void main() {
         await layout.ensureSessionInheritsOpencodePluginDeps(
           workspaceId,
           'sess-oc',
+          bindings: _opencodeBindings,
         );
 
         final linkedNm = _posixPath.join(sessionDir, 'node_modules');
@@ -620,6 +662,7 @@ void main() {
         await layout.ensureSessionInheritsOpencodePluginDeps(
           workspaceId,
           'sess-oc-lock',
+          bindings: _opencodeBindings,
         );
 
         final linkedLock = p.join(sessionDir, 'package-lock.json');
@@ -664,6 +707,7 @@ void main() {
         await layout.ensureSessionInheritsOpencodePluginDeps(
           workspaceId,
           'sess-oc-relink',
+          bindings: _opencodeBindings,
         );
 
         expect(
@@ -706,6 +750,7 @@ void main() {
         await layout.ensureSessionInheritsOpencodePluginDeps(
           workspaceId,
           'sess-mixed',
+          bindings: _opencodeBindings,
           memberId: 'coder-1',
         );
 
@@ -742,9 +787,21 @@ void main() {
         ).create(recursive: true);
 
         await Future.wait([
-          layout.ensureSessionInheritsOpencodePluginDeps(workspaceId, 'sess-a'),
-          layout.ensureSessionInheritsOpencodePluginDeps(workspaceId, 'sess-b'),
-          layout.ensureSessionInheritsOpencodePluginDeps(workspaceId, 'sess-c'),
+          layout.ensureSessionInheritsOpencodePluginDeps(
+            workspaceId,
+            'sess-a',
+            bindings: _opencodeBindings,
+          ),
+          layout.ensureSessionInheritsOpencodePluginDeps(
+            workspaceId,
+            'sess-b',
+            bindings: _opencodeBindings,
+          ),
+          layout.ensureSessionInheritsOpencodePluginDeps(
+            workspaceId,
+            'sess-c',
+            bindings: _opencodeBindings,
+          ),
         ]);
 
         for (final sessionId in ['sess-a', 'sess-b', 'sess-c']) {
@@ -826,6 +883,7 @@ void main() {
           workspaceId: 'proj-1',
           sessionId: 's1',
           tool: const AgentId('cursor'),
+          bindings: _cursorBindings,
           providerId: 'acct-1',
         );
 
@@ -857,6 +915,7 @@ void main() {
         workspaceId: 'proj-1',
         sessionId: 's1',
         tool: const AgentId('cursor'),
+        bindings: _cursorBindings,
         providerId: 'acct-1',
       );
 
@@ -895,6 +954,7 @@ void main() {
         workspaceId: 'proj-1',
         sessionId: 's1',
         tool: const AgentId('cursor'),
+        bindings: _cursorBindings,
         providerId: 'acct-1',
       );
 
@@ -928,6 +988,7 @@ void main() {
         workspaceId: 'proj-1',
         sessionId: 's1',
         tool: const AgentId('cursor'),
+        bindings: _cursorBindings,
         providerId: 'acct-1',
       );
 

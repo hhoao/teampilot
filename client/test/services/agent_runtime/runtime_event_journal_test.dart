@@ -10,8 +10,6 @@ import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
 import '../../support/in_memory_filesystem.dart';
 
 void main() {
-  setUp(FileRuntimeEventJournal.debugResetSeatState);
-
   test('append assigns monotonically increasing sequences per seat', () async {
     final journal = MemoryRuntimeEventJournal();
     const seat = RuntimeSeatKey(sessionId: 'session', memberId: 'member');
@@ -192,13 +190,16 @@ void main() {
     () async {
       final backing = InMemoryFilesystem();
       const seat = RuntimeSeatKey(sessionId: 'session', memberId: 'member');
+      final state = JournalSeatState();
       final first = FileRuntimeEventJournal(
         journalRoot: '/runtime/events',
         fs: _FilesystemView(backing),
+        seatState: state,
       );
       final second = FileRuntimeEventJournal(
         journalRoot: '/runtime/events',
         fs: _FilesystemView(backing),
+        seatState: state,
       );
 
       final events = await Future.wait([
@@ -248,7 +249,7 @@ void main() {
 
     await journal.append(_prompt(seat, 'one'));
 
-    expect(FileRuntimeEventJournal.activeSeatLockCount, 0);
+    expect(journal.activeSeatLockCount, 0);
   });
 
   test('warm append does not reread prior journal bytes', () async {
@@ -286,7 +287,6 @@ void main() {
       final path = _fileFor(inner, '/runtime/events-reopen', seat);
       final fileSize = (await inner.stat(path)).size!;
 
-      FileRuntimeEventJournal.debugResetSeatState();
       final counting = _CountingFilesystem(inner);
       final reopened = FileRuntimeEventJournal(
         journalRoot: '/runtime/events-reopen',
@@ -376,7 +376,6 @@ void main() {
       final first = await journal.append(_prompt(seat, 'one'));
       final path = _fileFor(fs, '/runtime/events-partial', seat);
       await fs.appendBytes(path, utf8.encode('{"partial":true'));
-      FileRuntimeEventJournal.debugResetSeatState();
 
       final reopened = FileRuntimeEventJournal(
         journalRoot: '/runtime/events-partial',

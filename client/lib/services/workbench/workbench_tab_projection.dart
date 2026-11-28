@@ -11,7 +11,7 @@ List<TabInfo> projectWorkbenchTabs({
   required List<WorkbenchTabId> tabOrder,
   required Map<String, String> sessionTitles,
   required Map<String, bool> sessionWorking,
-  required Map<String, AgentIdentityRef?> sessionCli,
+  required Map<String, AgentId?> sessionCli,
   required WorkspaceEditorBucket editorBucket,
   required Set<WorkbenchTabId> previewTabIds,
   Set<WorkbenchTabId> pinnedTabIds = const {},

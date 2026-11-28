@@ -44,7 +44,7 @@ class SessionCreateRequest {
   final TeamProfile? team;
   final TeamMemberConfig? member;
   final SessionRepository? repo;
-  final AgentIdentityRef? cli;
+  final AgentId? cli;
 
   /// Simple launch: resolved identity (cli/provider/model/effort/expert/preset).
   final SimpleLaunchIdentity? simpleIdentity;

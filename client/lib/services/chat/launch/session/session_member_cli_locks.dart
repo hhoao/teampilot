@@ -8,12 +8,12 @@ import '../../../cli/preset_resolver.dart';
 /// Keys are roster **type** ids ([TeamMemberConfig.id]), not pod instance ids.
 /// Replicas of one type share one locked CLI; this also avoids mismatch when
 /// create-time placement healing renumbers instances (`builder` → `builder-0`).
-Map<String, AgentIdentityRef> resolveSessionMemberCliLocks({
+Map<String, AgentId> resolveSessionMemberCliLocks({
   required TeamProfile team,
   required List<TeamMemberConfig> rosterMembers,
   List<CliPreset> globalPresets = const [],
 }) {
-  final out = <String, AgentIdentityRef>{};
+  final out = <String, AgentId>{};
   for (final type in rosterMembers.where((m) => m.isValid)) {
     out[type.id] = memberLaunchCli(
       team: team,

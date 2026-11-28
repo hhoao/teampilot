@@ -22,7 +22,7 @@ class MemberAgentPresetField extends StatelessWidget {
     this.fieldKeyPrefix = 'member',
   });
 
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final String agent;
   final List<String> userAgentIds;
   final ValueChanged<String> onAgentChanged;

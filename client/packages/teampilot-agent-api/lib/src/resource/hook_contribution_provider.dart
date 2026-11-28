@@ -26,7 +26,7 @@ class HookProviderContext {
     this.hookSupport,
   }) : endpoints = Map.unmodifiable(endpoints);
 
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final TeamMemberConfig? member;
   final bool supportsHttp;
   final Map<String, String> endpoints;

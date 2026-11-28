@@ -63,7 +63,7 @@ final class CliTestProfile {
     this.collabWorkerMarkers = const [markWorker1],
   });
 
-  final AgentIdentityRef tool;
+  final AgentId tool;
   final CliTestWire wire;
 
   /// Optional provider catalog `provider_type` pin (flashskyai → `openai`).
@@ -101,14 +101,11 @@ final class CliTestProfile {
 
   /// Derived from production [AgentCapabilityCatalog.supportsNativeTeam] — not a
   /// hand-maintained duplicate.
-  bool get supportsNativeTeam =>
-      AgentCatalog.instance.supportsNativeTeam(tool);
+  bool get supportsNativeTeam => AgentCatalog.instance.supportsNativeTeam(tool);
 
   /// Derived from [TeamBehaviorCapability.longBlockingWaitForMessage].
   CliTestBusStyle get busStyle {
-    final bus = AgentCatalog.instance.capability<TeamBehaviorCapability>(
-      tool,
-    );
+    final bus = AgentCatalog.instance.capability<TeamBehaviorCapability>(tool);
     if (bus != null && !bus.longBlockingWaitForMessage) {
       return CliTestBusStyle.doorbell;
     }
@@ -148,7 +145,7 @@ final class CliTestProfile {
 abstract final class CliTestProfiles {
   CliTestProfiles._();
 
-  static CliTestProfile forTool(AgentIdentityRef tool) {
+  static CliTestProfile forTool(AgentId tool) {
     return switch (tool.value) {
       'claude' => _claude,
       'flashskyai' => _flashskyai,

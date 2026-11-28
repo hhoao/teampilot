@@ -35,7 +35,7 @@ class _FakeTool implements TestCliTool {
   const _FakeTool(this.id, this.capabilities);
 
   @override
-  final AgentIdentityRef id;
+  final AgentId id;
   @override
   bool get isLaunchSupported => true;
   @override
@@ -44,7 +44,7 @@ class _FakeTool implements TestCliTool {
 
 AgentCapabilityCatalog _registry({
   required bool supportsBridge,
-  required AgentIdentityRef cli,
+  required AgentId cli,
 }) {
   final registry = TestAgentCatalog();
   registry.register(
@@ -61,7 +61,7 @@ void main() {
 
   Map<String, Object?> resolve({
     required bool supportsBridge,
-    AgentIdentityRef cli = const AgentId('claude'),
+    AgentId cli = const AgentId('claude'),
     RemoteBusBinding? remoteBinding,
     String? Function()? bridgeLocator,
   }) => resolveCatalogMcpTransportConfig(

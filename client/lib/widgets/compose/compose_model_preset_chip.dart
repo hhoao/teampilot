@@ -17,7 +17,7 @@ const double kComposeCascadePresetsMaxHeight = 320;
 enum ComposeModelPresetChipAction { manage, savePreset }
 
 sealed class CascadeSelection {
-  final AgentIdentityRef cli;
+  final AgentId cli;
 
   /// Provider catalog row id (what the session/preset persists as `provider`).
   final String providerId;
@@ -100,7 +100,7 @@ class ComposeCascadeProvider {
 }
 
 class ComposeCascadeCliGroup {
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final List<ComposeCascadeProvider> providers;
   const ComposeCascadeCliGroup({required this.cli, required this.providers});
 }
@@ -115,7 +115,7 @@ final class CascadeCatalogListenable extends ChangeNotifier {
   final AgentCapabilityCatalog _registry;
   final Set<ProviderCapability> _capabilities = <ProviderCapability>{};
 
-  void attach(Iterable<AgentIdentityRef> clis) {
+  void attach(Iterable<AgentId> clis) {
     detach();
     for (final cli in clis) {
       final capability = _registry.capability<ProviderCapability>(cli);
@@ -146,8 +146,8 @@ final class CascadeCatalogListenable extends ChangeNotifier {
 /// agent does not serve, and picking one only fails on the next turn.
 List<ComposeCascadeCliGroup> resolveComposeCascadeCliGroups({
   required AgentCapabilityCatalog registry,
-  required Map<AgentIdentityRef, List<AppProviderConfig>> providersByCli,
-  required List<AgentIdentityRef> cliItems,
+  required Map<AgentId, List<AppProviderConfig>> providersByCli,
+  required List<AgentId> cliItems,
   Map<String, List<String>> liveModelsByNamespace = const {},
 }) {
   final groups = <ComposeCascadeCliGroup>[];
@@ -243,7 +243,7 @@ List<ComposeCascadeCliGroup> resolveComposeCascadeCliGroups({
 
 Future<void> refreshComposeCascadeCatalog(
   BuildContext context, {
-  required AgentIdentityRef cli,
+  required AgentId cli,
   required String providerId,
   required AppProviderConfig? provider,
 }) async {
@@ -295,7 +295,7 @@ SimpleLaunchFourTuple? decodeComposeCascadeValue(Object? value) {
 }
 
 class SimpleLaunchFourTuple {
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final String providerId;
   final String namespace;
   final String modelId;
@@ -335,19 +335,14 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
   required String managePresetsLabel,
   required List<ComposeCascadeCliGroup> cliGroups,
   required bool groupByCli,
-  void Function(
-    AgentIdentityRef cli,
-    String providerId,
-    AppProviderConfig config,
-  )?
+  void Function(AgentId cli, String providerId, AppProviderConfig config)?
   onModelsOpened,
 
   /// Optional friendly label for a model id; ids stay the persisted value.
-  String Function(AgentIdentityRef cli, String providerId, String modelId)?
-  modelLabel,
+  String Function(AgentId cli, String providerId, String modelId)? modelLabel,
 
   /// Optional hover text (capabilities / credit multiplier).
-  String? Function(AgentIdentityRef cli, String providerId, String modelId)?
+  String? Function(AgentId cli, String providerId, String modelId)?
   modelTooltip,
   bool showSavePreset = true,
   bool showManagePresets = true,
@@ -547,7 +542,7 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
 /// identifies the tool (same visual pattern as presets that show only a name).
 String simpleLaunchChipLabel({
   required String? presetName,
-  required AgentIdentityRef? cli,
+  required AgentId? cli,
   required String? provider,
   required String? model,
   required String emptyLabel,
@@ -568,7 +563,7 @@ String simpleLaunchChipLabel({
 class _PresetCliMenuIcon extends StatelessWidget {
   const _PresetCliMenuIcon({required this.cli});
 
-  final AgentIdentityRef cli;
+  final AgentId cli;
 
   @override
   Widget build(BuildContext context) {

@@ -29,10 +29,7 @@ String presetModelId(CliPreset? preset) {
   return preset?.model.trim() ?? '';
 }
 
-AgentIdentityRef presetCli(
-  CliPreset? preset, {
-  AgentIdentityRef fallback = kDefaultAgentId,
-}) {
+AgentId presetCli(CliPreset? preset, {AgentId fallback = kDefaultAgentId}) {
   return preset == null ? fallback : preset.cli;
 }
 

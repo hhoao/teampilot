@@ -716,7 +716,7 @@ final class _FakeLaunchTool implements TestCliTool {
   });
 
   @override
-  final AgentIdentityRef id;
+  final AgentId id;
 
   final CliLaunchArgProvider provider;
 
@@ -749,7 +749,7 @@ final class _FakeLegacyTool implements TestCliTool {
   const _FakeLegacyTool(this.id);
 
   @override
-  final AgentIdentityRef id;
+  final AgentId id;
 
   @override
   List<AgentCapability> get capabilities => const [];

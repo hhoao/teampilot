@@ -18,17 +18,17 @@ import 'app_host_environment.dart';
 /// catalog without touching the app singleton.
 abstract interface class AgentCapabilityCatalog
     implements ResourceProviderLookup {
-  T? capability<T extends AgentCapability>(AgentIdentityRef id);
+  T? capability<T extends AgentCapability>(AgentId id);
 
-  Iterable<T> capabilitiesOf<T extends AgentCapability>(AgentIdentityRef id);
+  Iterable<T> capabilitiesOf<T extends AgentCapability>(AgentId id);
 
-  Iterable<T> providersOf<T>(AgentIdentityRef id);
+  Iterable<T> providersOf<T>(AgentId id);
 
   Iterable<kernel.AgentDefinition> withCapability<T extends AgentCapability>();
 
-  kernel.AgentDefinition? tryGet(AgentIdentityRef id);
+  kernel.AgentDefinition? tryGet(AgentId id);
 
-  kernel.AgentMetadata? metadata(AgentIdentityRef id);
+  kernel.AgentMetadata? metadata(AgentId id);
 
   Iterable<kernel.AgentDefinition> get all;
 
@@ -36,28 +36,25 @@ abstract interface class AgentCapabilityCatalog
 
   Iterable<kernel.AgentDefinition> get nativeTeamLaunchable;
 
-  bool launchesAcpOnly(AgentIdentityRef? id);
+  bool launchesAcpOnly(AgentId? id);
 
-  bool supportsProtocol(
-    AgentIdentityRef id,
-    kernel.AgentProtocol protocol,
-  );
+  bool supportsProtocol(AgentId id, kernel.AgentProtocol protocol);
 
-  bool canChooseProtocol(AgentIdentityRef id);
+  bool canChooseProtocol(AgentId id);
 
-  bool supportsPtyFallback(AgentIdentityRef id);
+  bool supportsPtyFallback(AgentId id);
 
-  bool supportsNativeTeam(AgentIdentityRef id);
+  bool supportsNativeTeam(AgentId id);
 
-  MemberAgentPresetStyle? memberAgentPresetStyle(AgentIdentityRef id);
+  MemberAgentPresetStyle? memberAgentPresetStyle(AgentId id);
 
-  bool supportsMemberAgentPreset(AgentIdentityRef id);
+  bool supportsMemberAgentPreset(AgentId id);
 
-  String? defaultOfficialProviderId(AgentIdentityRef id);
+  String? defaultOfficialProviderId(AgentId id);
 
-  CliSessionCapability lifecycleFor(AgentIdentityRef id);
+  CliSessionCapability lifecycleFor(AgentId id);
 
-  CliLaunchSecurityCapability launchSecurityFor(AgentIdentityRef id);
+  CliLaunchSecurityCapability launchSecurityFor(AgentId id);
 
   AgentHostEnvironment get hostEnvironment;
 }
@@ -68,10 +65,9 @@ extension AgentDefinitionCatalogView on kernel.AgentDefinition {
 
   bool get isLaunchSupported => manifest.compatibleLaunches.isNotEmpty;
 
-  bool get isNativeTeamSupported =>
-      capabilities.whereType<TeamBehaviorCapability>().any(
-        (capability) => capability.supportsNativeTeam,
-      );
+  bool get isNativeTeamSupported => capabilities
+      .whereType<TeamBehaviorCapability>()
+      .any((capability) => capability.supportsNativeTeam);
 }
 
 /// App-side owner of the production kernel `AgentRegistry`.
@@ -85,15 +81,13 @@ final class AgentCatalog implements AgentCapabilityCatalog {
   /// The app singleton lazily builds a default catalog (see [registry]).
   AgentCatalog._lazy() : _lazyDefault = true;
 
-  static final AgentCatalog instance = AgentCatalog._lazy()
-    .._publishCacheBindings();
+  static final AgentCatalog instance = AgentCatalog._lazy();
 
   final bool _lazyDefault;
   kernel.AgentRegistry? _configuredRegistry;
   kernel.AgentRegistry? _autoRegistry;
-  final kernel.AgentRegistry _emptyRegistry = kernel.AgentRegistry.fromDefinitions(
-    const [],
-  );
+  final kernel.AgentRegistry _emptyRegistry =
+      kernel.AgentRegistry.fromDefinitions(const []);
   bool _configured = false;
 
   /// The app singleton behaves like the legacy `CliToolRegistry.builtIn()`:
@@ -112,10 +106,7 @@ final class AgentCatalog implements AgentCapabilityCatalog {
     return createAgentRegistry(
       kernel.AgentBuildContext(
         services: _TestHostServices(
-          buildAppHostCapabilities(
-            storage: null,
-            environment: environment,
-          ),
+          buildAppHostCapabilities(storage: null, environment: environment),
           environment,
         ),
         environment: const kernel.EnvironmentRevision(
@@ -157,33 +148,29 @@ final class AgentCatalog implements AgentCapabilityCatalog {
     );
   }();
 
-  T? executionCapability<T extends AgentCapability>(AgentIdentityRef id) =>
-      executionRegistry.capability<T>(id.agentId);
+  T? executionCapability<T extends AgentCapability>(AgentId id) =>
+      executionRegistry.capability<T>(id);
 
-  Iterable<AgentCapability> executionCapabilitiesOf(AgentIdentityRef id) =>
-      executionRegistry
-          .tryGet(id.agentId)
-          ?.capabilities
-          .whereType<AgentCapability>() ??
+  Iterable<AgentCapability> executionCapabilitiesOf(AgentId id) =>
+      executionRegistry.tryGet(id)?.capabilities.whereType<AgentCapability>() ??
       const [];
 
   List<AgentId> get builtInIds => builtInAgentIds;
 
   @override
-  T? capability<T extends AgentCapability>(AgentIdentityRef id) =>
-      registry.capability<T>(id.agentId);
+  T? capability<T extends AgentCapability>(AgentId id) =>
+      registry.capability<T>(id);
 
   @override
-  Iterable<T> capabilitiesOf<T extends AgentCapability>(AgentIdentityRef id) =>
-      registry.capabilitiesOf<T>(id.agentId);
+  Iterable<T> capabilitiesOf<T extends AgentCapability>(AgentId id) =>
+      registry.capabilitiesOf<T>(id);
 
   @override
-  kernel.AgentDefinition? tryGet(AgentIdentityRef id) =>
-      registry.tryGet(id.agentId);
+  kernel.AgentDefinition? tryGet(AgentId id) => registry.tryGet(id);
 
   @override
-  kernel.AgentMetadata? metadata(AgentIdentityRef id) =>
-      registry.tryGet(id.agentId)?.manifest.metadata;
+  kernel.AgentMetadata? metadata(AgentId id) =>
+      registry.tryGet(id)?.manifest.metadata;
 
   @override
   Iterable<kernel.AgentDefinition> get all => registry.all;
@@ -196,9 +183,9 @@ final class AgentCatalog implements AgentCapabilityCatalog {
       launchable.where((definition) => supportsNativeTeam(definition.id));
 
   @override
-  bool launchesAcpOnly(AgentIdentityRef? id) {
+  bool launchesAcpOnly(AgentId? id) {
     if (id == null) return false;
-    final definition = executionRegistry.tryGet(id.agentId);
+    final definition = executionRegistry.tryGet(id);
     if (definition == null) return false;
     final protocols = definition.manifest.supportedProtocols;
     return protocols.contains(kernel.AgentProtocol.acp) &&
@@ -206,68 +193,64 @@ final class AgentCatalog implements AgentCapabilityCatalog {
   }
 
   @override
-  bool supportsProtocol(
-    AgentIdentityRef id,
-    kernel.AgentProtocol protocol,
-  ) {
-    final definition = executionRegistry.tryGet(id.agentId);
+  bool supportsProtocol(AgentId id, kernel.AgentProtocol protocol) {
+    final definition = executionRegistry.tryGet(id);
     return definition?.manifest.supportedProtocols.contains(protocol) ?? false;
   }
 
   @override
-  bool canChooseProtocol(AgentIdentityRef id) =>
+  bool canChooseProtocol(AgentId id) =>
       supportsProtocol(id, kernel.AgentProtocol.acp) &&
       supportsProtocol(id, kernel.AgentProtocol.tui);
 
   @override
-  bool supportsPtyFallback(AgentIdentityRef id) =>
-      executionRegistry.tryGet(id.agentId)?.manifest.ptyFallback ?? true;
+  bool supportsPtyFallback(AgentId id) =>
+      executionRegistry.tryGet(id)?.manifest.ptyFallback ?? true;
 
   @override
-  bool supportsNativeTeam(AgentIdentityRef id) =>
+  bool supportsNativeTeam(AgentId id) =>
       executionCapability<TeamBehaviorCapability>(id)?.supportsNativeTeam ??
       false;
 
   @override
-  MemberAgentPresetStyle? memberAgentPresetStyle(AgentIdentityRef id) =>
+  MemberAgentPresetStyle? memberAgentPresetStyle(AgentId id) =>
       capability<TeamBehaviorCapability>(id)?.agentPresetStyle;
 
   @override
-  bool supportsMemberAgentPreset(AgentIdentityRef id) =>
+  bool supportsMemberAgentPreset(AgentId id) =>
       memberAgentPresetStyle(id) != null;
 
   @override
-  String? defaultOfficialProviderId(AgentIdentityRef id) =>
+  String? defaultOfficialProviderId(AgentId id) =>
       capability<ProviderCapability>(id)?.defaultOfficialProviderId;
 
   @override
-  CliSessionCapability lifecycleFor(AgentIdentityRef id) =>
-      capability<CliSessionCapability>(id) ?? const NoopCliSessionCapability();
+  CliSessionCapability lifecycleFor(AgentId id) {
+    final lifecycle = capability<CliSessionCapability>(id);
+    if (lifecycle == null) {
+      throw StateError('CLI ${id.value} must register CliSessionCapability');
+    }
+    return lifecycle;
+  }
 
   @override
-  CliLaunchSecurityCapability launchSecurityFor(AgentIdentityRef id) {
+  CliLaunchSecurityCapability launchSecurityFor(AgentId id) {
     final launchSecurity = capability<CliLaunchSecurityCapability>(id);
     if (launchSecurity == null) {
-      throw StateError('CLI ${id.value} must register CliLaunchSecurityCapability');
+      throw StateError(
+        'CLI ${id.value} must register CliLaunchSecurityCapability',
+      );
     }
     return launchSecurity;
   }
 
   @override
-  Iterable<kernel.AgentDefinition> withCapability<T extends AgentCapability>() =>
-      registry.withCapability<T>();
+  Iterable<kernel.AgentDefinition>
+  withCapability<T extends AgentCapability>() => registry.withCapability<T>();
 
   @override
-  Iterable<T> providersOf<T>(AgentIdentityRef id) =>
-      registry.capabilitiesOf<kernel.AgentCapability>(id.agentId).whereType<T>();
-
-  void _publishCacheBindings() {
-    WorkspaceCliCache.bindingLookup = (tool) =>
-        registry
-            .capability<CacheLayoutCapability>(AgentId(tool.value))
-            ?.bindings ??
-        const [];
-  }
+  Iterable<T> providersOf<T>(AgentId id) =>
+      registry.capabilitiesOf<kernel.AgentCapability>(id).whereType<T>();
 
   void configure({
     required HomeStorage storage,
@@ -277,10 +260,8 @@ final class AgentCatalog implements AgentCapabilityCatalog {
     // Unlike the noop test setup, a storage-backed configure is authoritative:
     // it rebuilds the registry so a test that configures storage after a noop
     // default still gets host capabilities.
-    _publishCacheBindings();
-    final environment = _hostEnvironment = hostEnvironment ?? _buildEnvironment(
-      storage: storage,
-    );
+    final environment = _hostEnvironment =
+        hostEnvironment ?? _buildEnvironment(storage: storage);
     final services = AppAgentExecutionHostServices(
       storage: storage,
       hostEnvironment: environment,
@@ -306,7 +287,6 @@ final class AgentCatalog implements AgentCapabilityCatalog {
 
   void configureForTestWithNoopPorts() {
     if (_configured) return;
-    _publishCacheBindings();
     _configuredRegistry = _buildNoopRegistry();
     _configured = true;
   }
@@ -315,7 +295,6 @@ final class AgentCatalog implements AgentCapabilityCatalog {
     Iterable<kernel.AgentDefinition> definitions,
   ) {
     if (_configured) return;
-    _publishCacheBindings();
     _configuredRegistry = kernel.AgentRegistry.fromDefinitions(definitions);
     _configured = true;
   }

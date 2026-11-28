@@ -3,6 +3,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
+import 'package:teampilot/services/resource/config_plan_applier.dart';
+
+Future<void> _materialize(
+  SkillCapability cap,
+  AgentWritableFileSystem fs,
+  String configDir,
+  List<SkillContribution> contributions,
+) async {
+  final planned = await cap.planSkills(
+    fs: fs,
+    configDir: configDir,
+    contributions: contributions,
+  );
+  expect(planned.errors, isEmpty);
+  await ConfigPlanApplier(fs).apply(planned.plan);
+}
 
 void main() {
   test('claude-family leaves plugin skills out of skills/', () async {
@@ -52,11 +68,10 @@ void main() {
       ),
     );
 
-    await const DefaultSkillCapability().materializeSkills(
-      fs: fs,
-      configDir: configDir,
-      contributions: [_catalog(catalogSrc), _plugin(pluginSrc)],
-    );
+    await _materialize(const DefaultSkillCapability(), fs, configDir, [
+      _catalog(catalogSrc),
+      _plugin(pluginSrc),
+    ]);
 
     final listed = await fs.listDir(fs.pathContext.join(configDir, 'skills'));
     expect(listed.map((e) => e.name), ['catalog-skill']);
@@ -96,11 +111,10 @@ Future<List<String>> _linkedNames(SkillCapability cap) async {
   await fs.ensureDir(pluginSrc);
   final configDir = fs.pathContext.join(tmp, 'cfg');
 
-  await cap.materializeSkills(
-    fs: fs,
-    configDir: configDir,
-    contributions: [_catalog(catalogSrc), _plugin(pluginSrc)],
-  );
+  await _materialize(cap, fs, configDir, [
+    _catalog(catalogSrc),
+    _plugin(pluginSrc),
+  ]);
 
   final listed = await fs.listDir(
     fs.pathContext.join(configDir, cap.skillsSubdir),

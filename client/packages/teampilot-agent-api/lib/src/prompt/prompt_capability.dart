@@ -1,5 +1,7 @@
-import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    show ApplyPlan;
 
+import '../agent_ports.dart';
 import '../models/team_config.dart';
 import '../resource/resource_assembly_error.dart';
 import '../resource/resource_assembly_result.dart';
@@ -44,16 +46,19 @@ class PromptVirtualizeContext {
   final WorkspaceBaseInfoPromptInputs workspaceBaseInfo;
 }
 
-/// Each CLI declares a target writer for an assembled prompt document.
+/// Each CLI plans the target write for an assembled prompt document.
 ///
-/// 各实现只读自己需要的 ctx 字段，必需输入缺失时返回空贡献（written: false）：
+/// 各实现只读自己需要的 ctx 字段，必需输入缺失时返回 null（无目标变更）：
 /// - claude / flashskyai / codex / opencode：需要 [PromptMaterializeContext.paths]
 ///   与 [PromptMaterializeContext.scope]（sessionToolDir 定位）；
 /// - cursor：需要 [PromptMaterializeContext.memberHome]；写入源（ctx.paths 或构造
-///   注入 fs/layout）齐备才写入，仅缺写入源时抛 [StateError]。
+///   注入 fs/layout）齐备才产出计划，仅缺写入源时抛 [StateError]。
 abstract interface class PromptCapability implements AgentCapability {
-  /// Writes the assembled document to the CLI-native target.
-  Future<PromptMaterializeResult> materialize(
+  /// Plans the assembled document's target write without touching the target.
+  ///
+  /// Returns null when the capability needs no target change (missing inputs,
+  /// empty body with no stale file, or a no-op CLI).
+  Future<ApplyPlan?> plan(
     PromptMaterializeContext ctx, {
     required PromptDocument document,
   });
@@ -70,6 +75,7 @@ class PromptMaterializeContext {
     this.additionalDirectories = const [],
     this.memberHome,
     this.workspaceBaseInfo = WorkspaceBaseInfoPromptInputs.empty,
+    this.planTarget,
   });
 
   final PromptPathDelegate? paths;
@@ -86,6 +92,10 @@ class PromptMaterializeContext {
   /// cursor 专用：fake HOME，由装配点解析后传入。
   final String? memberHome;
   final WorkspaceBaseInfoPromptInputs workspaceBaseInfo;
+
+  /// Plane the plan applies to when the caller has no [paths] delegate
+  /// (cursor's overlay-only fake HOME).
+  final AgentWritableFileSystem? planTarget;
 }
 
 class PromptMaterializeResult {

@@ -54,7 +54,7 @@ class ChatSessionShellFactory {
 
   SshProfile? profileFor(rt.RuntimeTarget target) => _profileFor(target);
 
-  String executableFor(AgentIdentityRef cli) => _resolveExecutableFor(cli);
+  String executableFor(AgentId cli) => _resolveExecutableFor(cli);
 
   SshProfile? profileById(String id) => _sshProfileById?.call(id);
 
@@ -81,10 +81,10 @@ class ChatSessionShellFactory {
 
   int get _scrollbackLines => _terminalScrollbackLinesResolver?.call() ?? 10000;
 
-  String _resolveExecutableFor(AgentIdentityRef cli) =>
+  String _resolveExecutableFor(AgentId cli) =>
       _cliExecutableResolver?.call(cli) ?? _executableResolver();
 
-  AgentIdentityRef cliForMember(
+  AgentId cliForMember(
     TeamProfile team,
     String memberId, {
     List<CliPreset> globalPresets = const [],
@@ -101,10 +101,7 @@ class ChatSessionShellFactory {
     return team.cli;
   }
 
-  TerminalSession newSession(
-    AgentIdentityRef cli, {
-    rt.RuntimeTarget? workTarget,
-  }) {
+  TerminalSession newSession(AgentId cli, {rt.RuntimeTarget? workTarget}) {
     final executable = _resolveExecutableFor(cli);
     final scrollback = _scrollbackLines;
     final target = _effectiveTarget(workTarget);
@@ -196,7 +193,7 @@ class ChatSessionShellFactory {
         : codec.encodeLegacy(spec, useLoginShell: useLoginShell);
   }
 
-  Duration _startupDeadlineFor(AgentIdentityRef cli) {
+  Duration _startupDeadlineFor(AgentId cli) {
     return AgentCatalog.instance
             .executionCapability<TerminalBehaviorCapability>(cli)
             ?.startupDeadline ??

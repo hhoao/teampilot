@@ -9,16 +9,13 @@ import '../../services/cli/registry/cli_display_name.dart';
 import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 import '../../widgets/cli_launch_config/team_launch_config_kind.dart';
 
-AgentIdentityRef? catalogCliForTeam(
-  BuildContext context,
-  AgentIdentityRef cli,
-) {
+AgentId? catalogCliForTeam(BuildContext context, AgentId cli) {
   final registry = AgentCatalogScope.maybeOf(context);
   if (registry == null) return null;
   return registry.capability<ProviderCapability>(cli) != null ? cli : null;
 }
 
-bool memberSupportsAgentPreset(BuildContext context, AgentIdentityRef cli) {
+bool memberSupportsAgentPreset(BuildContext context, AgentId cli) {
   final registry = AgentCatalogScope.maybeOf(context);
   if (registry == null) return false;
   return registry.supportsMemberAgentPreset(cli);
@@ -28,7 +25,7 @@ bool memberSupportsAgentPreset(BuildContext context, AgentIdentityRef cli) {
 bool computeMemberShowsAgentPreset({
   required TeamProfile team,
   required TeamMemberConfig member,
-  required bool Function(AgentIdentityRef cli) supportsPreset,
+  required bool Function(AgentId cli) supportsPreset,
   List<CliPreset> globalPresets = const [],
 }) {
   if (team.teamMode == TeamMode.mixed &&
@@ -65,7 +62,7 @@ bool memberShowsAgentPresetUi(
 }
 
 /// CLI backing [memberShowsAgentPresetUi] when true.
-AgentIdentityRef? memberAgentPresetCli({
+AgentId? memberAgentPresetCli({
   required TeamProfile team,
   required TeamMemberConfig member,
   List<CliPreset> globalPresets = const [],
@@ -83,7 +80,7 @@ AgentIdentityRef? memberAgentPresetCli({
 String teamCliDisplayLabel(
   BuildContext context,
   AppLocalizations l10n,
-  AgentIdentityRef cli,
+  AgentId cli,
 ) {
   final def = AgentCatalogScope.maybeOf(context)?.tryGet(cli);
   if (def != null) {
@@ -98,7 +95,7 @@ String teamCliDisplayLabel(
 
 bool teamShowsEffortPicker(
   BuildContext context, {
-  required AgentIdentityRef cli,
+  required AgentId cli,
   required EffortPickerPlacement placement,
   String model = '',
 }) {
@@ -154,7 +151,7 @@ String presetPickerSubtitle({
 bool teamLaunchDefaultsConfigured({
   required TeamProfile team,
   required List<CliPreset> presets,
-  required AgentIdentityRef catalogCli,
+  required AgentId catalogCli,
 }) {
   if (team.activePresetId != null) {
     for (final preset in presets) {
@@ -162,7 +159,7 @@ bool teamLaunchDefaultsConfigured({
     }
     return false;
   }
-  return team.hasCustomLaunchDefaultsFor(catalogCli.agentId);
+  return team.hasCustomLaunchDefaultsFor(catalogCli);
 }
 
 /// Config-type label for team default summary (matches configure-dialog picker).
@@ -186,16 +183,17 @@ String teamCustomLaunchConfigLine({
   required AppLocalizations l10n,
   required AgentCapabilityCatalog registry,
   required TeamProfile team,
-  required AgentIdentityRef catalogCli,
+  required AgentId catalogCli,
   AppProviderConfig? provider,
   required bool hidesModelPicker,
 }) {
   final def = registry.tryGet(catalogCli);
-  final cliLabel = def == null ? catalogCli.value : cliDisplayName(def.id, l10n);
-  final providerName =
-      provider?.name.trim() ?? team.providerForCli(catalogCli.agentId);
-  final modelLabel = team.modelForCli(catalogCli.agentId);
-  final effortLabel = team.effortForCli(catalogCli.agentId);
+  final cliLabel = def == null
+      ? catalogCli.value
+      : cliDisplayName(def.id, l10n);
+  final providerName = provider?.name.trim() ?? team.providerForCli(catalogCli);
+  final modelLabel = team.modelForCli(catalogCli);
+  final effortLabel = team.effortForCli(catalogCli);
 
   if (providerName.isEmpty) return cliLabel;
   if (modelLabel.isEmpty && hidesModelPicker) {
@@ -225,7 +223,9 @@ String teamPresetConfigLine({
   required bool hidesModelPicker,
 }) {
   final def = registry.tryGet(preset.cli);
-  final cliLabel = def == null ? preset.cli.value : cliDisplayName(def.id, l10n);
+  final cliLabel = def == null
+      ? preset.cli.value
+      : cliDisplayName(def.id, l10n);
   final providerName = provider?.name.trim() ?? preset.provider.trim();
   final modelLabel = preset.model.trim();
   final effortLabel = preset.effort.trim();

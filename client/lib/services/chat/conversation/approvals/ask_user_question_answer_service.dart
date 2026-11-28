@@ -53,7 +53,7 @@ final class AskUserQuestionAnswerService {
   static const String nextQuestionKey = '\x1b[C';
 
   Future<AskUserAnswerResult> answer({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required String sessionId,
     required String memberId,
     required TerminalSession? shell,
@@ -97,7 +97,7 @@ final class AskUserQuestionAnswerService {
   }
 
   Future<AskUserAnswerResult> cancel({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required String sessionId,
     required String memberId,
     required TerminalSession? shell,
@@ -131,7 +131,7 @@ final class AskUserQuestionAnswerService {
   /// decision — allow-once, allow + echoed suggestion (`alwaysPayload`), or
   /// deny with a message.
   Future<AskUserAnswerResult> answerPermission({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required String sessionId,
     required String memberId,
     String? requestId,
@@ -186,7 +186,7 @@ final class AskUserQuestionAnswerService {
   /// Releases a held Claude-family permission hook so the gateway answers `{}`
   /// and the native TUI prompt appears (card "answer in terminal").
   Future<AskUserAnswerResult> releasePermission({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required String sessionId,
     required String memberId,
   }) async {
@@ -198,7 +198,7 @@ final class AskUserQuestionAnswerService {
         : const AskUserAnswerFailed('no_pending_permission');
   }
 
-  AskUserAnswerKind _answerKind(AgentIdentityRef cli) {
+  AskUserAnswerKind _answerKind(AgentId cli) {
     return _registry.capability<ChatInteractionCapability>(cli)?.answerKind ??
         AskUserAnswerKind.none;
   }

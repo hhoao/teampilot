@@ -105,18 +105,14 @@ final class AgentFilesystemAdapter implements AgentWritableFileSystem {
   }
 
   @override
-  Future<void> createLink({
-    required String target,
-    required String linkPath,
-  }) async {
-    final created = await filesystem.createSymlink(
-      target: target,
-      linkPath: linkPath,
-    );
-    if (!created) {
-      throw FileSystemException('Unable to create link', linkPath);
-    }
-  }
+  Future<bool> createLink({required String target, required String linkPath}) =>
+      filesystem.createSymlink(target: target, linkPath: linkPath);
+
+  @override
+  Future<void> copyTree({
+    required String source,
+    required String destination,
+  }) => filesystem.copyTree(source: source, destination: destination);
 
   @override
   Future<String?> readLink(String path) => filesystem.readSymlinkTarget(path);

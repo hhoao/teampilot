@@ -406,14 +406,22 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
                     ClaudeCredentialBindingField(
                       value: _credentialBinding,
                       title: context.l10n.appProvider.claudeCredentialBinding,
-                      linkedLabel:
-                          context.l10n.appProvider.claudeCredentialBindingLinked,
-                      isolatedLabel:
-                          context.l10n.appProvider.claudeCredentialBindingIsolated,
-                      linkedHint:
-                          context.l10n.appProvider.claudeCredentialBindingLinkedHint,
-                      isolatedHint:
-                          context.l10n.appProvider.claudeCredentialBindingIsolatedHint,
+                      linkedLabel: context
+                          .l10n
+                          .appProvider
+                          .claudeCredentialBindingLinked,
+                      isolatedLabel: context
+                          .l10n
+                          .appProvider
+                          .claudeCredentialBindingIsolated,
+                      linkedHint: context
+                          .l10n
+                          .appProvider
+                          .claudeCredentialBindingLinkedHint,
+                      isolatedHint: context
+                          .l10n
+                          .appProvider
+                          .claudeCredentialBindingIsolatedHint,
                       onChanged: (binding) {
                         setState(() => _credentialBinding = binding);
                       },
@@ -863,7 +871,7 @@ class _DefaultModelField extends StatelessWidget {
     required this.onChanged,
   });
 
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final AppProviderConfig Function() draftProvider;
   final TextEditingController controller;
   final String label;

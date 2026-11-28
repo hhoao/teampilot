@@ -8,12 +8,12 @@ import '../../services/cli/preset_resolver.dart';
 import '../../services/chat/session/session_member_cli_resolver.dart';
 
 /// CLI brand shown on a workspace session tab.
-AgentIdentityRef resolveSessionTabCli({
+AgentId resolveSessionTabCli({
   required ChatTab tab,
   required List<AppSession> sessions,
   required bool isPersonal,
   TeamProfile? team,
-  AgentIdentityRef? personalFallbackCli,
+  AgentId? personalFallbackCli,
   List<CliPreset> globalPresets = const [],
 }) {
   final session = _sessionForTab(tab, sessions);

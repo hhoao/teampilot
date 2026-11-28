@@ -1,8 +1,7 @@
-
 import 'package:teampilot_common/teampilot_common.dart';
 
 /// Seat identity passed into [TerminalSession.connect] so observation modules
-/// and CLI contributors can bind without the session knowing any [AgentIdentityRef] UI.
+/// and CLI contributors can bind without the session knowing any [AgentId] UI.
 final class TerminalObservationAttach {
   const TerminalObservationAttach({
     required this.sessionId,
@@ -14,7 +13,7 @@ final class TerminalObservationAttach {
 
   final String sessionId;
   final String memberId;
-  final AgentIdentityRef? cli;
+  final AgentId? cli;
   final AgentAttentionPort? attention;
   final bool Function()? skipPermissions;
 }

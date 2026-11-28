@@ -22,7 +22,7 @@ class UsageScanContext {
   });
 
   final AgentWritableFileSystem fs;
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final Map<String, String> env;
   final List<String> transcriptRoots;
 

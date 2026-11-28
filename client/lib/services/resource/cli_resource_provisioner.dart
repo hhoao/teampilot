@@ -8,6 +8,7 @@ import '../io/filesystem.dart';
 import 'assemblers/mcp_assembler.dart';
 import 'assemblers/prompt_assembler.dart';
 import 'assemblers/skill_assembler.dart';
+import 'config_plan_applier.dart';
 
 /// All target paths and launch data needed by one actual CLI member.
 ///
@@ -42,7 +43,7 @@ class CliResourceProvisionContext {
   }) : members = List.unmodifiable(members),
        additionalDirectories = List.unmodifiable(additionalDirectories);
 
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final ResourceScope scope;
   final ConfigBundle runtimeBundle;
   final Filesystem fs;
@@ -239,18 +240,19 @@ final class CliResourceProvisioner {
             );
       } else {
         try {
-          final result = await capability.materializeSkills(
+          final planned = await capability.planSkills(
             fs: _fs,
             configDir: context.configDir,
             contributions: skills,
           );
-          warnings.addAll(_materializeWarnings(context.cli, result.errors));
+          warnings.addAll(_materializeWarnings(context.cli, planned.errors));
+          await ConfigPlanApplier(_fs).apply(planned.plan);
           materializations[ResourceContributionKind.skill] =
               ResourceMaterializationResult(
                 kind: ResourceContributionKind.skill,
                 attempted: true,
-                materialized: result.errors.isEmpty,
-                warnings: result.errors,
+                materialized: planned.errors.isEmpty,
+                warnings: planned.errors,
                 diagnostics: const [],
               );
         } on Object catch (error, stackTrace) {
@@ -293,20 +295,25 @@ final class CliResourceProvisioner {
             );
       } else {
         try {
-          final result = await capability.materialize(
-            PromptMaterializeContext(
-              paths: context.paths,
-              scope: context.launchScope,
-              member: context.member,
-              forceTeamLeadDelegateMode: context.forceTeamLeadDelegateMode,
-              mixed: context.mixed,
-              pushDelivery: context.pushDelivery,
-              additionalDirectories: context.additionalDirectories,
-              memberHome: context.memberHome,
-              workspaceBaseInfo: context.workspaceBaseInfo,
-            ),
+          final materializeContext = PromptMaterializeContext(
+            paths: context.paths,
+            scope: context.launchScope,
+            member: context.member,
+            forceTeamLeadDelegateMode: context.forceTeamLeadDelegateMode,
+            mixed: context.mixed,
+            pushDelivery: context.pushDelivery,
+            additionalDirectories: context.additionalDirectories,
+            memberHome: context.memberHome,
+            workspaceBaseInfo: context.workspaceBaseInfo,
+            planTarget: context.paths?.fs ?? _fs,
+          );
+          final plan = await capability.plan(
+            materializeContext,
             document: prompt,
           );
+          final result = plan == null || plan.operations.isEmpty
+              ? const PromptMaterializeResult()
+              : await _applyPromptPlan(materializeContext, plan);
           promptMaterialization = result;
           warnings.addAll(result.diagnostics.where(_isWarning));
           materializations[ResourceContributionKind.prompt] =
@@ -355,11 +362,12 @@ final class CliResourceProvisioner {
             );
       } else {
         try {
-          await capability.write(
+          final plan = await capability.planConfig(
             fs: _fs,
             configDir: context.configDir,
             servers: mcpServers,
           );
+          await ConfigPlanApplier(_fs).apply(plan);
           materializations[ResourceContributionKind.mcp] =
               ResourceMaterializationResult(
                 kind: ResourceContributionKind.mcp,
@@ -450,14 +458,17 @@ final class CliResourceProvisioner {
         mcpAssembly?.hasCatalogCredentialSource == true &&
         _registry.capability<McpCapability>(context.cli) != null) {
       try {
-        await _registry
+        final plan = await _registry
             .capability<McpCapability>(context.cli)!
-            .mergeAppCredentials(
+            .planAppCredentials(
               fs: _fs,
               appConfigDir: context.appConfigDir!,
               sessionConfigDir: context.configDir,
               fallbackAppConfigDir: context.fallbackAppConfigDir,
             );
+        if (plan != null) {
+          await ConfigPlanApplier(_fs).apply(plan);
+        }
       } on Object catch (error, stackTrace) {
         hard.add(
           _materializerFailure(
@@ -848,7 +859,7 @@ final class CliResourceProvisioner {
       diagnostic.severity == ResourceAssemblyDiagnosticSeverity.warning;
 
   List<ResourceAssemblyDiagnostic> _materializeWarnings(
-    AgentIdentityRef cli,
+    AgentId cli,
     List<String> errors,
   ) => [
     for (final error in errors)
@@ -862,7 +873,7 @@ final class CliResourceProvisioner {
   ];
 
   List<ResourceAssemblyDiagnostic> _hookWarnings(
-    AgentIdentityRef cli,
+    AgentId cli,
     List<String> values,
   ) => [
     for (final value in values)
@@ -875,9 +886,24 @@ final class CliResourceProvisioner {
       ),
   ];
 
+  Future<PromptMaterializeResult> _applyPromptPlan(
+    PromptMaterializeContext ctx,
+    ApplyPlan plan,
+  ) async {
+    final target = ctx.paths?.fs ?? ctx.planTarget;
+    if (target == null) {
+      throw StateError('Prompt plan has no target filesystem');
+    }
+    final result = await ConfigPlanApplier(target).apply(plan);
+    return PromptMaterializeResult(
+      environment: result.environment,
+      written: planWritesContent(plan),
+    );
+  }
+
   ResourceAssemblyError _unsupported(
     ResourceContributionKind kind,
-    AgentIdentityRef cli,
+    AgentId cli,
   ) => ResourceAssemblyError.unsupported(
     resourceKind: kind,
     cli: cli,
@@ -888,7 +914,7 @@ final class CliResourceProvisioner {
 
   ResourceAssemblyError _providerFailure(
     ResourceContributionKind kind,
-    AgentIdentityRef cli,
+    AgentId cli,
     Object error,
     StackTrace stackTrace,
   ) => ResourceAssemblyError.provider(
@@ -903,7 +929,7 @@ final class CliResourceProvisioner {
 
   ResourceAssemblyError _materializerFailure(
     ResourceContributionKind kind,
-    AgentIdentityRef cli,
+    AgentId cli,
     Object error,
     StackTrace stackTrace, {
     String? message,

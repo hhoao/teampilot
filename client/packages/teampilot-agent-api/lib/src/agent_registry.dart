@@ -37,9 +37,7 @@ final class AgentRegistry
     }
 
     if (defaultId != null && !definitionsById.containsKey(defaultId)) {
-      throw StateError(
-        'default AgentId ${defaultId.value} is not registered',
-      );
+      throw StateError('default AgentId ${defaultId.value} is not registered');
     }
 
     return AgentRegistry._(
@@ -85,8 +83,7 @@ final class AgentRegistry
       all.where((d) => d.metadata.transport.isNotEmpty);
 
   @override
-  Iterable<T> providersOf<T>(AgentIdentityRef id) =>
-      capabilitiesOf<T>(id.agentId);
+  Iterable<T> providersOf<T>(AgentId id) => capabilitiesOf<T>(id);
 
   AgentDefinition require(AgentId id) {
     final definition = tryGet(id);

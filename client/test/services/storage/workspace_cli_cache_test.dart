@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 import '../../support/in_memory_filesystem.dart';
 
@@ -30,16 +30,20 @@ void main() {
   });
 
   test('workspace tool rel for cursor plugins is fake-home path', () {
-    final binding = WorkspaceCliCache.bindingFor(
+    final binding = _bindingsFor(
       const AgentId('cursor'),
     ).singleWhere((b) => b.cacheRel == 'plugins/cache');
     expect(binding.toolRel, 'home/.cursor/plugins/cache');
   });
 
   test('codex binds the remote plugin catalog cache', () {
-    final binding = WorkspaceCliCache.bindingFor(const AgentId('codex')).singleWhere(
+    final binding = _bindingsFor(const AgentId('codex')).singleWhere(
       (b) => b.cacheRel == WorkspaceCliCache.codexRemoteCatalogCacheRel,
     );
     expect(binding.toolRel, 'cache/remote_plugin_catalog');
   });
 }
+
+List<CliCacheBinding> _bindingsFor(AgentId id) =>
+    AgentCatalog.instance.capability<CacheLayoutCapability>(id)?.bindings ??
+    const [];

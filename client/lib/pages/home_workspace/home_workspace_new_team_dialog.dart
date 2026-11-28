@@ -35,7 +35,7 @@ enum _TeamCreationMethod { custom, ai }
 typedef _NewTeamDialogResult = ({
   String name,
   TeamMode mode,
-  AgentIdentityRef cli,
+  AgentId cli,
   Map<String, String> providerIdsByTool,
   List<TeamRosterSlot>? roster,
   String description,
@@ -87,7 +87,7 @@ class _HomeNewTeamDialogState extends State<HomeNewTeamDialog> {
   late final TextEditingController _nameController;
   _TeamCreationMethod _creationMethod = _TeamCreationMethod.custom;
   TeamMode? _mode;
-  AgentIdentityRef _cli = kDefaultAgentId;
+  AgentId _cli = kDefaultAgentId;
   String _providerId = '';
   final _formKey = GlobalKey<TpFormState>();
   bool _didSeedProvider = false;
@@ -135,7 +135,7 @@ class _HomeNewTeamDialogState extends State<HomeNewTeamDialog> {
     return context.l10n.homeWorkspace.newTeam;
   }
 
-  AgentIdentityRef? _providerCatalogCli(AgentIdentityRef cli) {
+  AgentId? _providerCatalogCli(AgentId cli) {
     final registry = AgentCatalogScope.maybeOf(context);
     if (registry == null) return null;
     return registry.capability<ProviderCapability>(cli) != null ? cli : null;
@@ -154,15 +154,15 @@ class _HomeNewTeamDialogState extends State<HomeNewTeamDialog> {
     _syncDefaultProviderForCli(fallback);
   }
 
-  void _syncDefaultProviderForCli(AgentIdentityRef cli) {
+  void _syncDefaultProviderForCli(AgentId cli) {
     final catalogCli = _providerCatalogCli(cli);
     if (catalogCli == null) {
       if (_providerId.isNotEmpty) setState(() => _providerId = '');
       return;
     }
     final appProviders = context.read<AppProviderCubit>().state;
-    final providers = appProviders.providersFor(catalogCli.agentId);
-    final global = appProviders.selectedProviderIdByCli[catalogCli.agentId];
+    final providers = appProviders.providersFor(catalogCli);
+    final global = appProviders.selectedProviderIdByCli[catalogCli];
     final next = global != null && providers.any((p) => p.id == global)
         ? global
         : providers.firstOrNull?.id ?? '';
@@ -638,9 +638,9 @@ class _NativeTeamOptionsCard extends StatelessWidget {
     required this.onProviderChanged,
   });
 
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final String providerId;
-  final ValueChanged<AgentIdentityRef> onCliChanged;
+  final ValueChanged<AgentId> onCliChanged;
   final ValueChanged<String?> onProviderChanged;
 
   @override
@@ -654,9 +654,7 @@ class _NativeTeamOptionsCard extends StatelessWidget {
         : null;
     final providers = catalogCli == null
         ? const <AppProviderConfig>[]
-        : context.watch<AppProviderCubit>().state.providersFor(
-            catalogCli.agentId,
-          );
+        : context.watch<AppProviderCubit>().state.providersFor(catalogCli);
     final providerEntries = [
       ('', l10n.selectProvider),
       for (final provider in providers) (provider.id, provider.name),
@@ -674,7 +672,7 @@ class _NativeTeamOptionsCard extends StatelessWidget {
             title: l10n.team.cliLabel,
             subtitle: l10n.team.cliSubtitle,
             titleLeading: CliBrandIcon(cli: cli, size: 28, borderRadius: 7),
-            trailing: TpCompactSelect<AgentIdentityRef>(
+            trailing: TpCompactSelect<AgentId>(
               value: cli,
               entries: [
                 for (final def in nativeTeamClis)

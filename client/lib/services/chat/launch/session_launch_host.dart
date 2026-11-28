@@ -123,10 +123,10 @@ abstract interface class SessionLaunchHost
   /// Localized copy for terminal-less ACP chat sessions (gemini phase 1).
   /// Null in tests / before the app shell wires l10n — the launch service
   /// falls back to bare diagnostic strings.
-  AcpChatStrings? Function(AgentIdentityRef tool)? get acpChatStrings => null;
+  AcpChatStrings? Function(AgentId tool)? get acpChatStrings => null;
 
   /// Boot-time located ACP adapter paths for spawn (null in tests).
-  String Function(AgentIdentityRef tool)? get discoveredAcpAdapterPath => null;
+  String Function(AgentId tool)? get discoveredAcpAdapterPath => null;
 
   /// Per-target ACP adapter path override (`targets.json`), used to spawn a
   /// remote adapter by absolute path. Null in tests / when not wired.

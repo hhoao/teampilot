@@ -72,7 +72,7 @@ class _PermissionRecordingChatCubit extends _RecordingChatCubit {
 
 AppSession _simpleSession({
   String id = 'sess-1',
-  AgentIdentityRef cli = const AgentId('claude'),
+  AgentId cli = const AgentId('claude'),
 }) {
   return AppSession(
     sessionId: id,
@@ -80,7 +80,7 @@ AppSession _simpleSession({
     folders: const [WorkspaceFolder(path: '/tmp')],
     createdAt: 1,
     updatedAt: 1,
-    cli: cli.agentId,
+    cli: cli,
   );
 }
 

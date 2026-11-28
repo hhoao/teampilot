@@ -64,7 +64,7 @@ void main() {
   });
 
   test(
-    'every AgentIdentityRef registers non-empty resolvers via AiHistoryCapability',
+    'every AgentId registers non-empty resolvers via AiHistoryCapability',
     () {
       final registry = AgentCatalog.instance;
       for (final cli in builtInAgentIds) {

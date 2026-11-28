@@ -44,7 +44,7 @@ Map<String, Map<String, Object?>> composeRuntimeExtraMcpServers({
   required Map<String, Map<String, Object?>> extra,
   required AppSession session,
   required String memberId,
-  required AgentIdentityRef cli,
+  required AgentId cli,
   required RuntimeKind launchKind,
   required AgentCapabilityCatalog cliRegistry,
   required Uri catalogEndpoint,

@@ -162,7 +162,7 @@ final class PlanInterpreter {
           sandbox,
         );
       case LinkDirectory(:final path, :final target):
-        final resolved = await sandbox.resolve(path);
+        final resolved = await sandbox.resolveNode(path);
         final resolvedTarget = await sandbox.resolve(target);
         if (!(await fileSystem.stat(resolvedTarget)).isDirectory) {
           throw PlanApplyException(
@@ -173,10 +173,38 @@ final class PlanInterpreter {
         await fileSystem.ensureDir(await sandbox.parent(path));
         final linkTarget = await sandbox.linkTarget(path, target);
         await fileSystem.remove(resolved, recursive: true);
-        await fileSystem.createLink(target: linkTarget, linkPath: resolved);
+        final linked = await fileSystem.createLink(
+          target: linkTarget,
+          linkPath: resolved,
+        );
+        if (!linked) {
+          throw PlanApplyException(
+            'Link creation is not supported: $path',
+            code: 'invalid_link_target',
+          );
+        }
+        return AppliedOperation(operationId: operation.id, path: path);
+      case MaterializeDirectory(:final path, :final source):
+        final resolved = await sandbox.resolveNode(path);
+        final sourceStat = await fileSystem.stat(source);
+        if (!sourceStat.isDirectory) {
+          throw PlanApplyException(
+            'Materialize source is not a directory: $source',
+            code: 'invalid_link_target',
+          );
+        }
+        await fileSystem.ensureDir(await sandbox.parent(path));
+        await fileSystem.remove(resolved, recursive: true);
+        final linked = await fileSystem.createLink(
+          target: source,
+          linkPath: resolved,
+        );
+        if (!linked) {
+          await fileSystem.copyTree(source: source, destination: resolved);
+        }
         return AppliedOperation(operationId: operation.id, path: path);
       case RemovePath(:final path, :final recursive):
-        final resolved = await sandbox.resolve(path);
+        final resolved = await sandbox.resolveNode(path);
         await fileSystem.remove(resolved, recursive: recursive);
         return AppliedOperation(operationId: operation.id, path: path);
       case AddEnvironment(:final name, :final value):
@@ -259,7 +287,12 @@ final class PlanInterpreter {
       return;
     }
     final sandbox = ApplyPathSandbox(fileSystem: fileSystem, plan: plan);
-    final resolved = await sandbox.resolve(path);
+    final resolved =
+        operation is RemovePath ||
+            operation is LinkDirectory ||
+            operation is MaterializeDirectory
+        ? await sandbox.resolveNode(path)
+        : await sandbox.resolve(path);
     switch (operation) {
       case RemovePath():
         if ((await fileSystem.stat(resolved)).exists) {
@@ -273,6 +306,20 @@ final class PlanInterpreter {
         if (await fileSystem.readLink(resolved) != expectedTarget) {
           throw const PlanApplyException(
             'Link target drifted',
+            code: 'journal_drift',
+          );
+        }
+      case MaterializeDirectory(:final source):
+        final link = await fileSystem.readLink(resolved);
+        if (link != null && link != source) {
+          throw const PlanApplyException(
+            'Materialized link target drifted',
+            code: 'journal_drift',
+          );
+        }
+        if (link == null && !(await fileSystem.stat(resolved)).isDirectory) {
+          throw const PlanApplyException(
+            'Materialized directory is missing',
             code: 'journal_drift',
           );
         }
@@ -306,6 +353,7 @@ bool _isAtomicWrite(ConfigOperation operation) => switch (operation) {
   WriteBytes() ||
   WriteScript() => true,
   LinkDirectory() ||
+  MaterializeDirectory() ||
   RemovePath() ||
   AddEnvironment() ||
   RunArtifactStep() => false,

@@ -21,7 +21,7 @@ Map<String, Object?> resolveTeamComposerMcpTransportConfig({
   required Uri composerEndpoint,
   required String sessionId,
   required String memberId,
-  required AgentIdentityRef cli,
+  required AgentId cli,
   required String workflowToken,
   required bool isLocalNative,
   RemoteBusBinding? remoteBinding,

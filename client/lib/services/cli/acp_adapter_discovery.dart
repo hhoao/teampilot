@@ -11,12 +11,12 @@ class AcpAdapterDiscovery {
 
   final AgentCapabilityCatalog _registry;
 
-  Future<Map<AgentIdentityRef, String>> locateLocal({
+  Future<Map<AgentId, String>> locateLocal({
     Map<String, String>? environment,
     bool Function(String path)? fileExists,
     bool? isWindows,
   }) async {
-    final located = <AgentIdentityRef, String>{};
+    final located = <AgentId, String>{};
     for (final def in _registry.launchable) {
       final settings = _registry.capability<AcpSettingsCapability>(def.id);
       if (settings == null ||
@@ -48,10 +48,10 @@ class AcpAdapterDiscovery {
 
   /// Locates separate ACP adapters (Claude / Codex) on a remote host over
   /// [run]. Entries are omitted when the probe cannot resolve an absolute path.
-  Future<Map<AgentIdentityRef, String>> locateRemote({
+  Future<Map<AgentId, String>> locateRemote({
     required SshCommandRunner run,
   }) async {
-    final located = <AgentIdentityRef, String>{};
+    final located = <AgentId, String>{};
     for (final def in _registry.launchable) {
       final settings = _registry.capability<AcpSettingsCapability>(def.id);
       final name = settings?.adapterExecutableName?.trim() ?? '';

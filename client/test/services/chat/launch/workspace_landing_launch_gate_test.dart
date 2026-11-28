@@ -593,7 +593,7 @@ class _FakeRemoteCliReadiness extends RemoteCliReadinessService {
   final bool alwaysReady;
   final Future<RemoteCliReadiness> Function(
     RuntimeTarget target,
-    AgentIdentityRef cli,
+    AgentId cli,
     CliBinaryKind kind,
   )?
   onProbe;
@@ -601,7 +601,7 @@ class _FakeRemoteCliReadiness extends RemoteCliReadinessService {
   @override
   Future<RemoteCliReadiness> probe({
     required RuntimeTarget target,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     CliBinaryKind kind = CliBinaryKind.cli,
   }) async {
     final custom = onProbe;

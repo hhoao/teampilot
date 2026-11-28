@@ -81,7 +81,7 @@ final class OpencodeCliTool implements CliToolDefinition {
   final OpencodeAcpCapability acp;
 
   @override
-  AgentIdentityRef get id => const AgentId('opencode');
+  AgentId get id => const AgentId('opencode');
 
   @override
   bool get isLaunchSupported => true;

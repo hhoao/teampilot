@@ -51,7 +51,7 @@ final class RosterSlotPreview {
   final String activePresetId;
 
   /// Set only for a mixed explicit preset; otherwise null (inherit team cli).
-  final AgentIdentityRef? cli;
+  final AgentId? cli;
   final int replicas;
 }
 

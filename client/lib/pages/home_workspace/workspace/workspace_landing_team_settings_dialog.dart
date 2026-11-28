@@ -545,7 +545,7 @@ class _TeamDefaultPresetSummary extends StatelessWidget {
     AppProviderConfig? selectedProvider;
     var hidesModelPicker = false;
     String configLine;
-    AgentIdentityRef displayCli = catalogCli;
+    AgentId displayCli = catalogCli;
     if (activePreset != null) {
       displayCli = activePreset.cli;
       final providers = context
@@ -582,9 +582,9 @@ class _TeamDefaultPresetSummary extends StatelessWidget {
       final providers = context
           .watch<AppProviderCubit>()
           .state
-          .providersFor(catalogCli.agentId)
+          .providersFor(catalogCli)
           .toList(growable: false);
-      final prov = team.providerForCli(catalogCli.agentId);
+      final prov = team.providerForCli(catalogCli);
       if (prov.isNotEmpty) {
         for (final p in providers) {
           if (p.id == prov) {
@@ -765,7 +765,7 @@ class _MemberRow extends StatelessWidget {
     final providers = context
         .watch<AppProviderCubit>()
         .state
-        .providersFor(memberCustomCatalogCli(team, member).agentId)
+        .providersFor(memberCustomCatalogCli(team, member))
         .toList(growable: false);
     AppProviderConfig? selectedProvider;
     final resolved = resolveMemberLaunch(

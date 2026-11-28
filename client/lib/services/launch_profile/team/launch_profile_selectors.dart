@@ -47,7 +47,7 @@ class TeamMemberFormShell extends Equatable {
 
   final String id;
   final TeamMode teamMode;
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final int memberCount;
 
   @override
@@ -71,16 +71,16 @@ class MemberLaunchContext extends Equatable {
 
   final String teamId;
   final TeamMode teamMode;
-  final AgentIdentityRef teamCli;
+  final AgentId teamCli;
   final String? teamActivePresetId;
   final String memberId;
-  final AgentIdentityRef? memberCli;
+  final AgentId? memberCli;
   final String memberProvider;
   final String memberModel;
   final String memberEffort;
   final String? memberActivePresetId;
 
-  AgentIdentityRef get catalogCli =>
+  AgentId get catalogCli =>
       teamMode == TeamMode.mixed ? (memberCli ?? teamCli) : teamCli;
 
   factory MemberLaunchContext.from(TeamProfile team, TeamMemberConfig member) {

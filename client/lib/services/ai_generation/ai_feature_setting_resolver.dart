@@ -15,7 +15,7 @@ AiFeatureSetting resolveAiFeatureSetting({
   required AppProviderState appProviders,
   required AgentCapabilityCatalog registry,
   List<CliPreset> globalPresets = const [],
-  AgentIdentityRef defaultCli = kDefaultAgentId,
+  AgentId defaultCli = kDefaultAgentId,
 }) {
   final presetId = stored?.activePresetId?.trim();
   if (presetId != null && presetId.isNotEmpty) {
@@ -37,7 +37,7 @@ AiFeatureSetting resolveAiFeatureSetting({
     }
   }
 
-  final cli = stored?.cli ?? defaultCli.agentId;
+  final cli = stored?.cli ?? defaultCli;
   final catalogCli = _catalogCli(registry, cli);
   final providers = catalogCli == null
       ? const <AppProviderConfig>[]
@@ -175,7 +175,9 @@ String aiFeatureConfigLine({
   }
 
   final def = registry.tryGet(resolved.cli);
-  final cliLabel = def == null ? resolved.cli.value : cliDisplayName(def.id, l10n);
+  final cliLabel = def == null
+      ? resolved.cli.value
+      : cliDisplayName(def.id, l10n);
   final providerName = provider?.name.trim() ?? '';
   final modelLabel = resolved.model.trim();
   final effortLabel = resolved.effort.trim();

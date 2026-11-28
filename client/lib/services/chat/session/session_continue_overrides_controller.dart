@@ -39,7 +39,7 @@ class SessionContinueOverridesController {
     required AppSession session,
     required CliPreset preset,
     String? memberId,
-    required AgentIdentityRef lockedCli,
+    required AgentId lockedCli,
   }) {
     if (preset.cli != lockedCli) return null;
 

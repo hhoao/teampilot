@@ -194,7 +194,7 @@ class _LifecycleTool implements TestCliTool {
   const _LifecycleTool(this.id, this._lifecycle);
 
   @override
-  final AgentIdentityRef id;
+  final AgentId id;
   final CliSessionCapability _lifecycle;
 
   @override

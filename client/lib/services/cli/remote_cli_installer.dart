@@ -22,7 +22,7 @@ enum RemoteCliUnavailableReason {
 
 class RemoteCliUnavailableException implements Exception {
   RemoteCliUnavailableException(this.cli, this.reason);
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final RemoteCliUnavailableReason reason;
 
   @override
@@ -51,7 +51,7 @@ class RemoteCliInstaller {
 
   /// Locate only (manual override or remote probes). Never installs.
   Future<String?> locate({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required SshCommandRunner run,
     String manualPathOverride = '',
   }) {
@@ -64,7 +64,7 @@ class RemoteCliInstaller {
 
   /// Locate → optional install. Used for **user-driven** Machines install only.
   Future<String> ensure({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required SshCommandRunner run,
     required bool optIn,
     required bool supportsInstaller,

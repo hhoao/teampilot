@@ -24,7 +24,7 @@ class McpProviderContext {
        credentials = Map.unmodifiable(credentials),
        mcpServerIds = List.unmodifiable(mcpServerIds);
 
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final LaunchProfileScope? scope;
   final List<String> mcpServerIds;
   final List<McpServerSpec> extraServers;

@@ -13,7 +13,7 @@ class RemoteBusBindingResolver {
   Future<RemoteBusBinding> bindMember({
     required RemoteBusMount mount,
     required String memberId,
-    required AgentIdentityRef cli,
+    required AgentId cli,
   }) async {
     final longBlocking =
         _registry

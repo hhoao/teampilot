@@ -65,7 +65,7 @@ final class AntigravityCliTool implements CliToolDefinition {
   final AntigravitySessionUsageCapability sessionUsage;
 
   @override
-  AgentIdentityRef get id => const AgentId('antigravity');
+  AgentId get id => const AgentId('antigravity');
 
   @override
   bool get isLaunchSupported => true;

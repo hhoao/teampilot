@@ -23,7 +23,7 @@ base class GrokProviderCapability extends CatalogModelCapability
   static const defaultProviderId = GrokConstants.defaultProviderId;
 
   @override
-  AgentIdentityRef get catalogCli => const AgentId('grok');
+  AgentId get catalogCli => const AgentId('grok');
 
   @override
   String? get defaultOfficialProviderId => defaultProviderId;

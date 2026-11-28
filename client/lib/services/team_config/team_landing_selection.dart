@@ -48,7 +48,7 @@ typedef TeamLandingCloner =
     Future<CloneResult> Function(
       DiscoverableTeam team, {
       TeamMode? teamMode,
-      AgentIdentityRef? cli,
+      AgentId? cli,
     });
 
 class TeamLandingSelection {
@@ -78,7 +78,7 @@ class TeamLandingSelection {
     required DiscoverableTeam team,
     required List<TeamProfile> teams,
     TeamMode? teamMode,
-    AgentIdentityRef? cli,
+    AgentId? cli,
   }) async {
     final existing = earliestTeamWithHubSourceKey(teams, team.key);
     if (existing != null) {

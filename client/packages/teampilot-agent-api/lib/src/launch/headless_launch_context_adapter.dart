@@ -5,13 +5,13 @@ import 'package:teampilot_common/agent_id.dart';
 /// session/workspace/security/user-argument encodings remain single-sourced.
 CliLaunchContext interactiveContextForHeadless(
   HeadlessLaunchContext context,
-  AgentIdentityRef cli,
+  AgentId cli,
 ) {
   return CliLaunchContext(
     team: TeamProfile(
       id: 'headless',
       name: 'headless',
-      cli: cli.agentId,
+      cli: cli,
       teamMode: TeamMode.mixed,
       extraArgs: context.teamExtraArgs,
     ),

@@ -11,6 +11,16 @@ import 'hook_writer.dart';
 import 'ai_history_capability.dart';
 import 'prompt.dart';
 
+/// Shared-cache mirror layout owned by the codex package.
+const codexCacheBindings = <CliCacheBinding>[
+  CliCacheBinding(cacheRel: 'tmp-plugins', toolRel: '.tmp/plugins'),
+  CliCacheBinding(cacheRel: 'plugins-cache', toolRel: 'plugins/cache'),
+  CliCacheBinding(
+    cacheRel: 'remote-plugin-catalog',
+    toolRel: 'cache/remote_plugin_catalog',
+  ),
+];
+
 @TeampilotAgent(
   id: 'codex',
   displayName: 'Codex',
@@ -37,14 +47,7 @@ final class CodexAgentDefinition implements AgentDefinition {
     CodexNativeCommands(),
     CodexTerminalBehavior(),
     codexHookSupport,
-    CacheLayoutCapability([
-      CliCacheBinding(cacheRel: 'tmp-plugins', toolRel: '.tmp/plugins'),
-      CliCacheBinding(cacheRel: 'plugins-cache', toolRel: 'plugins/cache'),
-      CliCacheBinding(
-        cacheRel: 'remote-plugin-catalog',
-        toolRel: 'cache/remote_plugin_catalog',
-      ),
-    ]),
+    CacheLayoutCapability(codexCacheBindings),
   ];
 
   @override

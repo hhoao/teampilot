@@ -480,6 +480,7 @@ MergeToml
 WriteText
 WriteBytes
 LinkDirectory
+MaterializeDirectory
 RemovePath
 WriteScript
 AddEnvironment
@@ -488,6 +489,10 @@ RunArtifactStep
 
 - `HookCapability.render()` 的纯渲染模式推广到所有 resource target。
 - `McpCapability.write()`、`SkillCapability.materializeSkills()`、`PromptCapability.materialize()` 等直接 IO 接口删除。
+  MCP、Prompt 与 skills 均已改为 `planConfig()` / `plan()` / `planSkills()`
+  返回 `ApplyPlan`，由宿主 `ConfigPlanApplier` 执行；`MaterializeDirectory`
+  以绝对外部目录为 source，优先创建符号链接，后端不支持时回退递归复制
+  （skills 的 symlink→copy 语义）。
 - import/export/inspection 与 materialization 共用同一个 format codec。
 - source provider 只接收 neutral `ResourceRequest`，不接收 target filesystem/config dir。
 
@@ -886,7 +891,9 @@ ConnectionState.reconnecting
 - `AppSession.acp` / `SessionMemberBinding.acp` / `seed*MemberAcp`。
 - `ShellLaunchSpec`、`AcpLaunchPlan`、`CliHeadlessLaunchContext` 三套 launch 表示。
 - `memberShells` / `memberAcpRuntimes` / `memberSshSessions` / `memberRemoteBusMounts` 并行 transport map。
-- `McpCapability.write` / `SkillCapability.materializeSkills` / `PromptCapability.materialize` 直接 target IO。
+- `McpCapability.write` / `PromptCapability.materialize` /
+  `SkillCapability.materializeSkills` 直接 target IO（已删除；改为
+  `planConfig` / `plan` / `planSkills` 产出 `ApplyPlan`）。
 - `apply_plan_ssh_compiler.dart` 及长期 bash/tar plan interpreter。
 - `AgentUiFactory` 接口与全部 no-op 实现。
 - production no-op required ports。

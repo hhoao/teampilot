@@ -59,7 +59,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
   @override
   String sessionConfigDir(
     RuntimeLayout layout,
-    AgentIdentityRef tool, {
+    AgentId tool, {
     required String workspaceId,
     required String sessionId,
     String? memberId,
@@ -75,7 +75,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
   @override
   String? sessionIsolatedHomeRoot(
     RuntimeLayout layout,
-    AgentIdentityRef tool, {
+    AgentId tool, {
     required String workspaceId,
     required String sessionId,
     String? memberId,
@@ -549,9 +549,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
     final authFile = paths.memberAuthFile(memberHome);
     final providerId = await _providerIdFor(ctx);
     if (providerId != null) {
-      if (!(await (ctx.paths as SessionHomePaths).fs.stat(
-        authFile,
-      )).isFile) {
+      if (!(await (ctx.paths as SessionHomePaths).fs.stat(authFile)).isFile) {
         await _syncSessionAuth(
           ctx: ctx,
           providerId: providerId,
@@ -592,10 +590,7 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
         continue;
       }
       await paths.ensureMemberAuthDir(memberHome: memberHome);
-      await (ctx.paths as SessionHomePaths).fs.atomicWrite(
-        authFile,
-        content,
-      );
+      await (ctx.paths as SessionHomePaths).fs.atomicWrite(authFile, content);
       return;
     }
   }

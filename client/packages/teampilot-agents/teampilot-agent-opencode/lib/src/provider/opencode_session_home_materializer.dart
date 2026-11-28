@@ -4,6 +4,7 @@ import 'package:teampilot_common/teampilot_common.dart';
 import '../capabilities/awareness_plugin.dart';
 import '../capabilities/idle_plugin.dart';
 import '../capabilities/opencode_hook_writer.dart';
+import '../opencode_agent_definition.dart';
 import '../opencode_config.dart';
 import '../opencode_shared_plugin_deps.dart';
 import 'opencode_credential_kind.dart';
@@ -123,6 +124,7 @@ final class OpencodeSessionHomeMaterializer implements SessionHomeMaterializer {
       await paths.layout.ensureSessionInheritsOpencodePluginDeps(
         ctx.scope.workspaceId,
         ctx.scope.sessionId,
+        bindings: opencodeCacheBindings,
         memberId: ctx.scope.memberId,
       );
       hostEnvironment.logger.debug(

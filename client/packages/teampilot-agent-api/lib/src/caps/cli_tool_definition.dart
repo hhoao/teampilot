@@ -9,7 +9,7 @@ import 'cli_capability.dart';
 /// [CliCapability] is an alias of `AgentCapability`, so package-owned
 /// capabilities and contracts from this package stay assignable.
 abstract interface class CliToolDefinition {
-  AgentIdentityRef get id;
+  AgentId get id;
   bool get isLaunchSupported;
 
   /// Capabilities are ordered by semantic definition order.

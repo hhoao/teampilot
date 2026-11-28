@@ -48,7 +48,7 @@ void _stubCubit<TState>(Cubit<TState> cubit, TState state) {
 }
 
 Future<SessionPreferencesCubit> _prefsCubit({
-  Map<AgentIdentityRef, String> locatedExecutables = const {},
+  Map<AgentId, String> locatedExecutables = const {},
 }) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();

@@ -6,6 +6,7 @@ import 'package:teampilot_common/teampilot_common.dart';
 import '../agent_capability.dart';
 import '../agent_ports.dart';
 import '../host/agent_one_shot_runner.dart';
+import '../resource/agent_config_plan.dart';
 import '../models/plugin.dart';
 import '../storage/runtime_layout.dart';
 import 'plugin_manifest_paths.dart';
@@ -34,6 +35,7 @@ class PluginProvisionContext {
     this.hostOneShotRunner,
     this.executable,
     this.pathPrepend = const [],
+    this.configPlanExecutor,
   });
 
   final AgentWritableFileSystem fs;
@@ -43,7 +45,7 @@ class PluginProvisionContext {
   final List<String> enabledPluginIds;
   final List<Plugin> installedCatalog;
   final RuntimeLayout layout;
-  final AgentIdentityRef tool;
+  final AgentId tool;
   final String? memberProvisionJson;
   final List<McpServerSpec> assembledMcpServers;
 
@@ -56,6 +58,18 @@ class PluginProvisionContext {
   /// Target-runtime paths required by native CLI shims, such as Node's bin
   /// directory for npm-installed commands.
   final List<String> pathPrepend;
+
+  /// Applies config plans produced while provisioning (plugin-owned MCP
+  /// merges) on the host interpreter.
+  final AgentConfigPlanExecutor? configPlanExecutor;
+
+  Future<ApplyResult> applyConfigPlan(ApplyPlan plan) {
+    final executor = configPlanExecutor;
+    if (executor == null) {
+      throw StateError('The host did not install a config plan executor');
+    }
+    return executor(fs, plan);
+  }
 }
 
 /// PluginHub contract: plugin materialization + marketplace consumption +

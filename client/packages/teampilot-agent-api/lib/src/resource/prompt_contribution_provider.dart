@@ -21,7 +21,7 @@ class PromptProviderContext {
     this.workspaceBaseInfo = WorkspaceBaseInfoPromptInputs.empty,
   }) : additionalDirectories = List.unmodifiable(additionalDirectories);
 
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final LaunchProfileScope? scope;
   final TeamMemberConfig? member;
   final bool forceTeamLeadDelegateMode;

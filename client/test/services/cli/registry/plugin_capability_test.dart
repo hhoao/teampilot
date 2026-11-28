@@ -18,7 +18,7 @@ void main() {
 
   test('manifest paths follow each CLI plugin format', () {
     final registry = buildRegistry();
-    PluginManifestPaths? paths(AgentIdentityRef cli) =>
+    PluginManifestPaths? paths(AgentId cli) =>
         registry.capability<PluginCapability>(cli)!.manifestPaths;
     expect(paths(const AgentId('claude'))?.manifestDirName, '.claude-plugin');
     expect(

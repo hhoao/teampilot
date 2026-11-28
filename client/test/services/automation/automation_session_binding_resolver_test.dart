@@ -24,7 +24,7 @@ Automation _launch({bool isPersonal = true, String? teamId}) => Automation(
 AppSession _session({
   required String id,
   String workspaceId = 'ws1',
-  AgentIdentityRef? cli = const AgentId('claude'),
+  AgentId? cli = const AgentId('claude'),
   String sessionTeam = '',
   bool archived = false,
   SessionPurpose purpose = SessionPurpose.normal,
@@ -33,7 +33,7 @@ AppSession _session({
   sessionId: id,
   workspaceId: workspaceId,
   display: 'Session $id',
-  cli: cli?.agentId,
+  cli: cli,
   sessionTeam: sessionTeam,
   archived: archived,
   purpose: purpose,

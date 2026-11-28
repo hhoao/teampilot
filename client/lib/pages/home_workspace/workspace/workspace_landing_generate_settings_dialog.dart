@@ -59,7 +59,7 @@ class _GenerateSettingsDialog extends StatefulWidget {
 
 class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
   TeamMode _teamMode = TeamMode.mixed;
-  AgentIdentityRef _nativeCli = kDefaultAgentId;
+  AgentId _nativeCli = kDefaultAgentId;
   bool _retainBuilderSession = false;
   final List<_PoolRow> _rows = [];
   final _minimumMemberCountController = TextEditingController();
@@ -140,11 +140,11 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
   AgentCapabilityCatalog get _registry =>
       AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
 
-  List<AgentIdentityRef> get _launchableCliItems => [
+  List<AgentId> get _launchableCliItems => [
     for (final definition in _registry.launchable) definition.id,
   ];
 
-  List<AgentIdentityRef> get _nativeCliItems {
+  List<AgentId> get _nativeCliItems {
     final items = [
       for (final definition in _registry.nativeTeamLaunchable) definition.id,
     ]..sort((a, b) => a.value.compareTo(b.value));
@@ -152,7 +152,7 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
   }
 
   /// Pool pickers only — native mode locks to [\_nativeCli].
-  List<AgentIdentityRef> get _poolCliItems =>
+  List<AgentId> get _poolCliItems =>
       _teamMode == TeamMode.native ? [_nativeCli] : _launchableCliItems;
 
   bool _isVisibleRow(_PoolRow row) =>
@@ -178,7 +178,7 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
     if (generator == null) return null;
     return AiFeatureSetting(
       activePresetId: null,
-      cli: generator.cli.agentId,
+      cli: generator.cli,
       providerId: generator.providerId,
       model: generator.modelId,
       effort: generator.effort,
@@ -321,7 +321,7 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
                     SizedBox(height: spacing.md),
                     _SectionLabel(l10n.team.generateNativeCli),
                     SizedBox(height: spacing.sm),
-                    TpSelect<AgentIdentityRef>(
+                    TpSelect<AgentId>(
                       key: ValueKey(
                         'native-cli-${_nativeCliItems.map((c) => c.value).join(',')}',
                       ),
@@ -589,7 +589,7 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
       AiFeatureId.teamGenerate,
       AiFeatureSetting(
         activePresetId: null,
-        cli: generator.cli.agentId,
+        cli: generator.cli,
         providerId: generator.providerId,
         model: generator.modelId,
         effort: generator.effort,
@@ -598,7 +598,7 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
     await _store.save(
       TeamGenerationSettings(
         teamMode: _teamMode,
-        nativeCli: _nativeCli.agentId,
+        nativeCli: _nativeCli,
         retainBuilderSession: _retainBuilderSession,
         minimumMemberCount: minimumMemberCount,
         modelPool: _rows.map((row) => row.toEntry()).toList(),
@@ -620,7 +620,7 @@ class _PoolRow {
   }) : tags = tags ?? [];
 
   String id;
-  AgentIdentityRef cli;
+  AgentId cli;
   String provider;
   String model;
   String effort;
@@ -629,7 +629,7 @@ class _PoolRow {
 
   GenerateModelPoolEntry toEntry() => GenerateModelPoolEntry(
     id: id,
-    cli: cli.agentId,
+    cli: cli,
     provider: provider,
     model: model,
     effort: effort,

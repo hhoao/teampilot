@@ -49,7 +49,7 @@ class TabSessionRuntimeCoordinator {
     void Function(String sessionId, String memberId)? onAfterTurnStarted,
     Future<void> Function(String sessionId, String memberId)? onBeforeTurnEnded,
     void Function(String sessionId, String memberId)? onAfterTurnEnded,
-    AgentIdentityRef? Function(ChatTab tab, String memberId)? memberCli,
+    AgentId? Function(ChatTab tab, String memberId)? memberCli,
     String? Function()? activeSessionId,
     Map<String, MemberPresence> Function()? presence,
     bool Function(String sessionId)? sessionBusyFromAttention,

@@ -9,7 +9,7 @@ import '../../../support/test_agent_catalog.dart';
 void main() {
   test('codebuddy registers all required capabilities on the built-in '
       'registry', () {
-    // registerBuiltInCliTools asserts every AgentIdentityRef registers Provider /
+    // registerBuiltInCliTools asserts every AgentId registers Provider /
     // MemberConfigInspection / CliSession / TeamBehavior / CliExecutable /
     // TerminalBehavior / Plugin / ChatInteraction / RuntimeEvent — reaching
     // the expects below means they passed.

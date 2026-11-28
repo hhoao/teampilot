@@ -16,7 +16,7 @@ class ProviderImportResult {
     this.sources = const [],
   });
 
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final int added;
   final int updated;
   final int skipped;
@@ -58,7 +58,7 @@ class ProviderImportService {
       );
 
   Future<ProviderImportResult> importForCli(
-    AgentIdentityRef cli, {
+    AgentId cli, {
     required bool onlyIfEmpty,
   }) async {
     final cap = _cliRegistry.capability<ProviderCapability>(cli);
@@ -80,11 +80,11 @@ class ProviderImportService {
   }
 
   Future<ProviderImportResult> applySnapshot(
-    AgentIdentityRef cli,
+    AgentId cli,
     ProviderCatalogSnapshot snapshot, {
     required bool onlyIfEmpty,
   }) async {
-    final existing = await _repository.loadProviders(cli.agentId);
+    final existing = await _repository.loadProviders(cli);
     if (onlyIfEmpty && existing.isNotEmpty) {
       return ProviderImportResult(cli: cli, skipped: existing.length);
     }
@@ -106,7 +106,7 @@ class ProviderImportService {
       }
       currentById[provider.id] = provider;
     }
-    await _repository.saveProviders(cli.agentId, currentById.values.toList());
+    await _repository.saveProviders(cli, currentById.values.toList());
 
     var mirrored = 0;
     var mirrorSkipped = 0;

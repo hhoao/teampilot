@@ -69,7 +69,7 @@ void main() {
 
   Future<void> pumpCompose(
     WidgetTester tester, {
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required bool preferenceDefault,
     bool codexPreferenceDefault = false,
     required List<LandingLaunchContext> submitted,
@@ -88,7 +88,7 @@ void main() {
     _stubCubit(appProviderCubit, const AppProviderState());
     _stubCubit(
       cliPresetsCubit,
-      CliPresetsState(presets: [_preset('preset-1', cli.agentId)]),
+      CliPresetsState(presets: [_preset('preset-1', cli)]),
     );
     _stubCubit(launchProfileCubit, const LaunchProfileState());
     _stubCubit(pluginCubit, const PluginState());

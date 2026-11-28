@@ -20,7 +20,7 @@ Map<String, Object?> resolveMemberBusMcpTransportConfig({
   required Uri endpoint,
   required String sessionId,
   required String memberId,
-  required AgentIdentityRef cli,
+  required AgentId cli,
   required bool isLocalNative,
   RemoteBusBinding? remoteBinding,
 }) {

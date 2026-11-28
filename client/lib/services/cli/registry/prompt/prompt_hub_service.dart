@@ -1,5 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import '../../../resource/assemblers/prompt_assembler.dart';
+import '../../../resource/config_plan_applier.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../agent_ports/agent_catalog.dart';
 
@@ -13,7 +14,7 @@ class PromptHubService {
   final PromptAssembler assembler;
 
   Future<PromptMaterializeResult> provisionForCli({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required PromptMaterializeContext ctx,
     PromptCapability? capability,
     Iterable<PromptContributionProvider>? providers,
@@ -53,14 +54,19 @@ class PromptHubService {
         ),
       ]);
     }
-    final materialized = await target.materialize(
-      ctx,
-      document: assembly.document,
-    );
+    final plan = await target.plan(ctx, document: assembly.document);
+    if (plan == null || plan.operations.isEmpty) {
+      return PromptMaterializeResult(assembly: assembly.assembly);
+    }
+    final targetFs = ctx.paths?.fs ?? ctx.planTarget;
+    if (targetFs == null) {
+      throw StateError('Prompt plan for ${cli.value} has no target filesystem');
+    }
+    final applied = await ConfigPlanApplier(targetFs).apply(plan);
     return PromptMaterializeResult(
-      environment: materialized.environment,
-      written: materialized.written,
-      assembly: materialized.assembly ?? assembly.assembly,
+      environment: applied.environment,
+      written: planWritesContent(plan),
+      assembly: assembly.assembly,
     );
   }
 }

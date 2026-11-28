@@ -16,7 +16,7 @@ base class CursorProviderCapability extends CatalogModelCapability
 
   // ---- ProviderCatalogCapability ----
   @override
-  AgentIdentityRef get catalogCli => const AgentId('cursor');
+  AgentId get catalogCli => const AgentId('cursor');
 
   @override
   String? get defaultOfficialProviderId => null;

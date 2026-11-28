@@ -17,7 +17,7 @@ class CliPresetsManageDialog extends StatelessWidget {
 
   /// When non-null, passed through to [CliPresetEditDialog] to lock the CLI
   /// dropdown. Used in native mode to restrict presets to the team CLI.
-  final AgentIdentityRef? lockCli;
+  final AgentId? lockCli;
 
   @override
   Widget build(BuildContext context) {
@@ -122,7 +122,9 @@ class _PresetRow extends StatelessWidget {
     final l10n = context.l10n;
     final registry = AgentCatalogScope.of(context);
     final def = registry.tryGet(preset.cli);
-    final cliName = def != null ? cliDisplayName(def.id, l10n) : preset.cli.value;
+    final cliName = def != null
+        ? cliDisplayName(def.id, l10n)
+        : preset.cli.value;
     final cs = Theme.of(context).colorScheme;
     final styles = TpTextStyles.of(context);
     final subtitle = _subtitle(preset);

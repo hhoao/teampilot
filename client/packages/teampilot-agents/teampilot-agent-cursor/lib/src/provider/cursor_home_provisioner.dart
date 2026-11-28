@@ -5,6 +5,7 @@ import 'package:teampilot_common/agent_id.dart';
 
 import '../capabilities/cli_config_merger.dart';
 import '../capabilities/workspace_base_info.dart';
+import '../cursor_agent_definition.dart';
 import '../cursor_auth_artifacts.dart';
 import 'cursor_cli_config_policy.dart';
 import 'cursor_home_bus_overlay.dart';
@@ -102,6 +103,7 @@ final class CursorHomeProvisioner {
           pushDelivery: false,
           additionalDirectories: additionalDirectories,
           workspaceBaseInfo: workspaceBaseInfo,
+          planTarget: _fs,
         ),
       );
       return;
@@ -171,6 +173,7 @@ final class CursorHomeProvisioner {
         pushDelivery: true,
         additionalDirectories: additionalDirectories,
         workspaceBaseInfo: workspaceBaseInfo,
+        planTarget: _fs,
       ),
     );
 
@@ -278,8 +281,7 @@ final class CursorHomeProvisioner {
     final merged = CursorCliConfigPolicy.applySessionSshMcpPolicy(
       CursorCliConfigPolicy.applyCatalogReadPolicy(
         onDisk,
-        cursorEntries:
-            environment.catalogCursorEntries?.call() ?? const [],
+        cursorEntries: environment.catalogCursorEntries?.call() ?? const [],
       ),
       cursorEntries: SessionSshMcpPolicy.cursorAllowEntries,
     );
@@ -301,6 +303,7 @@ final class CursorHomeProvisioner {
       workspaceId: workspace,
       sessionId: session,
       tool: const AgentId('cursor'),
+      bindings: cursorCacheBindings,
       providerId: providerId,
       memberId: memberId,
     );

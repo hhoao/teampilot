@@ -111,7 +111,7 @@ final class TeamGenerationCoordinator {
     required String originalPrompt,
 
     /// Resolved generator CLI; null means the AI feature is not configured.
-    AgentIdentityRef? generatorCli,
+    AgentId? generatorCli,
   }) async {
     final issues = <TeamGenerationPreflightIssue>[];
     void addIssue(String code) {

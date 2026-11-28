@@ -12,6 +12,7 @@ import '../session/session_launch_config_snapshot.dart';
 import '../../session/session_lifecycle_service.dart';
 import '../../../cli/registry/capabilities/workspace_base_info_capability.dart';
 import '../../../storage/runtime_context.dart';
+import '../../../resource/config_plan_applier.dart';
 import '../../../../utils/logging/logger.dart';
 import 'manifest/launch_manifest.dart';
 import 'manifest/manifest_executor.dart';
@@ -102,8 +103,7 @@ class SessionConnectOrchestrator {
     }
   }
 
-  Future<PreparedSeatConnect>
-  prepareSimpleConnect({
+  Future<PreparedSeatConnect> prepareSimpleConnect({
     required AppSession session,
     required Workspace workspace,
     required RuntimeTarget launchTarget,
@@ -152,8 +152,7 @@ class SessionConnectOrchestrator {
     );
   }
 
-  Future<PreparedSeatConnect>
-  prepareTeamConnect({
+  Future<PreparedSeatConnect> prepareTeamConnect({
     required AppSession session,
     required TeamProfile team,
     required TeamMemberConfig member,
@@ -222,8 +221,7 @@ class SessionConnectOrchestrator {
     );
   }
 
-  Future<PreparedSeatConnect>
-  _prepareConnectFromPlan({
+  Future<PreparedSeatConnect> _prepareConnectFromPlan({
     required AppSession session,
     required Workspace workspace,
     required SessionRuntimePlan plan,
@@ -246,7 +244,7 @@ class SessionConnectOrchestrator {
             team: team!,
             member: member,
             globalPresets: lifecycle.globalPresets,
-          ).agentId;
+          );
 
     final offHome = workspaceProvision.isOffHome(launchTarget);
     late final RuntimeContext workContext;
@@ -367,14 +365,19 @@ class SessionConnectOrchestrator {
         agentStatus: agentStatus,
       );
 
-      await registry
-          .capability<McpCapability>(cli)
-          ?.maybeRemoveStaleProjectTeammateBus(
-            fs: workContext.fs,
-            extraServers: extraMcpServers,
-            workingDirectory: workingDirectory,
-            additionalDirectories: additionalDirectories,
-          );
+      final cleanupPlans =
+          await registry
+              .capability<McpCapability>(cli)
+              ?.planStaleProjectTeammateBusRemoval(
+                fs: workContext.fs,
+                extraServers: extraMcpServers,
+                workingDirectory: workingDirectory,
+                additionalDirectories: additionalDirectories,
+              ) ??
+          const <ApplyPlan>[];
+      for (final plan in cleanupPlans) {
+        await ConfigPlanApplier(workContext.fs).apply(plan);
+      }
     }
 
     appLogger.d(

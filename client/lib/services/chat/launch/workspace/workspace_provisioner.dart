@@ -60,7 +60,7 @@ class WorkspaceProvisioner {
   final LocalCredentialsLoader loadLocalCredentials;
   final Future<ConfigProfileService> Function(RuntimeContext workContext)
   configProfileFactory;
-  final Future<String> Function(AgentIdentityRef cli) localCliPath;
+  final Future<String> Function(AgentId cli) localCliPath;
   final RemoteResourceLinker? linkResources;
   final RemoteRelayProvisioner? provisionRelay;
 
@@ -70,7 +70,7 @@ class WorkspaceProvisioner {
   Future<WorkspaceProvisionResult> getProvision({
     required RuntimeTarget target,
     required String workspaceId,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     Iterable<String> trustedDirectories = const [],
     void Function(CliInstallProgress progress)? onProgress,
   }) async {
@@ -158,7 +158,7 @@ class WorkspaceProvisioner {
   /// Locate-only. Never installs — install from Machines UI.
   Future<String> getCliLocation({
     required RuntimeTarget target,
-    required AgentIdentityRef cli,
+    required AgentId cli,
   }) async {
     if (!usesSshTransport(target.kind)) {
       return localCliPath(cli);

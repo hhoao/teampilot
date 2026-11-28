@@ -468,6 +468,12 @@ abstract final class ConfigOperationCodec {
           'path': path,
           'target': target,
         },
+        MaterializeDirectory(:final id, :final path, :final source) => {
+          'op': 'materializeDirectory',
+          'id': id,
+          'path': path,
+          'source': source,
+        },
         RemovePath(:final id, :final path, :final recursive) => {
           'op': 'removePath',
           'id': id,
@@ -548,6 +554,11 @@ abstract final class ConfigOperationCodec {
         id: id,
         path: json['path']! as String,
         target: json['target']! as String,
+      ),
+      'materializeDirectory' => MaterializeDirectory(
+        id: id,
+        path: json['path']! as String,
+        source: json['source']! as String,
       ),
       'removePath' => RemovePath(
         id: id,

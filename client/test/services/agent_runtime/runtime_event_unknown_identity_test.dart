@@ -25,7 +25,7 @@ void main() {
   // `cliToolOf(event.cli) ?? kDefaultCli`. An unrecognized identity therefore
   // inherited claude's ChatInteractionCapability and could fabricate an
   // attention/lease state for an agent nobody registered. Since Spec 10.25 the
-  // registry is keyed by identity value and accepts AgentIdentityRef, so the
+  // registry is keyed by identity value and accepts AgentId, so the
   // conversion is gone and an unknown identity simply has no capability.
   const permissionRaw = <String, Object?>{
     'hook_event_name': 'PermissionRequest',

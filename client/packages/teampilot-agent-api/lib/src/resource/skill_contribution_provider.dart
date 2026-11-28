@@ -16,7 +16,7 @@ class SkillProviderContext {
     this.sourceId,
   });
 
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final ResourceScope? scope;
   final AgentWritableFileSystem? filesystem;
   final String? targetConfigDir;

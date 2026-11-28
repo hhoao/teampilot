@@ -43,7 +43,7 @@ abstract interface class RuntimeEventCapability implements AgentCapability {
 /// its own files. Native event names are kept in the endpoint query so a hook
 /// payload which omits its event name is still normalized correctly.
 List<HookEntry> managedRuntimeEventHookEntries({
-  required AgentIdentityRef cli,
+  required AgentId cli,
   required RuntimeEventHookContext context,
 }) {
   const events = [

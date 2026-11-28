@@ -16,16 +16,16 @@ CliPreset preset(String id, AgentId cli) => CliPreset(
   updatedAt: 0,
 );
 
-EffectiveGenerateModelPoolEntry poolEntry(String id, AgentIdentityRef cli) =>
+EffectiveGenerateModelPoolEntry poolEntry(String id, AgentId cli) =>
     EffectiveGenerateModelPoolEntry(
       rank: 1,
       source: GenerateModelPoolEntry(
         id: id,
-        cli: cli.agentId,
+        cli: cli,
         provider: 'official',
         model: 'model',
       ),
-      preset: preset(id, cli.agentId),
+      preset: preset(id, cli),
     );
 
 /// Configurable fake definition so tests compose capabilities explicitly.
@@ -33,7 +33,7 @@ class _FakeDefinition implements TestCliTool {
   _FakeDefinition(this.id, {this.caps = const <AgentCapability>[]});
 
   @override
-  final AgentIdentityRef id;
+  final AgentId id;
 
   final List<AgentCapability> caps;
 

@@ -1,14 +1,12 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_common/agent_id.dart';
 
 import 'lock_pool.dart';
 import 'workspace_cli_cache.dart';
 import 'workspace_layout.dart';
-
-import 'lock_pool.dart';
 
 /// Canonical paths for CLI **runtime config** under TeamPilot app data.
 ///
@@ -321,12 +319,14 @@ class RuntimeLayout implements SessionRuntimePaths {
   Future<void> ensureSessionInheritsOpencodePluginDeps(
     String workspaceId,
     String sessionId, {
+    required List<CliCacheBinding> bindings,
     String? memberId,
   }) async {
     await ensureSessionInheritsCliCache(
       workspaceId: workspaceId,
       sessionId: sessionId,
       tool: const AgentId('opencode'),
+      bindings: bindings,
       memberId: memberId,
     );
   }
@@ -337,14 +337,14 @@ class RuntimeLayout implements SessionRuntimePaths {
   Future<void> ensureSessionInheritsCliCache({
     required String workspaceId,
     required String sessionId,
-    required AgentIdentityRef tool,
+    required AgentId tool,
+    required List<CliCacheBinding> bindings,
     String? providerId,
     String? memberId,
   }) async {
     final trimmedWorkspace = workspaceId.trim();
     final trimmedSession = sessionId.trim();
     if (trimmedWorkspace.isEmpty || trimmedSession.isEmpty) return;
-    final bindings = WorkspaceCliCache.bindingFor(tool);
     if (bindings.isEmpty) return;
 
     await _workspaceInheritLocks.synchronized(
@@ -395,12 +395,14 @@ class RuntimeLayout implements SessionRuntimePaths {
   Future<void> ensureSessionOwnsCodexTmpPlugins(
     String workspaceId,
     String sessionId, {
+    required List<CliCacheBinding> bindings,
     String? memberId,
   }) async {
     await ensureSessionInheritsCliCache(
       workspaceId: workspaceId,
       sessionId: sessionId,
       tool: const AgentId('codex'),
+      bindings: bindings,
       memberId: memberId,
     );
   }

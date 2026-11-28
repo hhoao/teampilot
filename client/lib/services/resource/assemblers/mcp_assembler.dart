@@ -136,7 +136,7 @@ final class McpAssembler {
     }
   }
 
-  void _validate(McpContribution contribution, AgentIdentityRef cli) {
+  void _validate(McpContribution contribution, AgentId cli) {
     if (contribution.sourceId.trim().isNotEmpty &&
         contribution.server.name.trim().isNotEmpty) {
       return;

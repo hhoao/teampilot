@@ -38,7 +38,7 @@ void main() {
 
   AppSession simpleSession({
     String id = 'session-1',
-    AgentIdentityRef cli = const AgentId('claude'),
+    AgentId cli = const AgentId('claude'),
     AppSessionLaunchState launchState = AppSessionLaunchState.started,
     Map<String, String> nativeSessionIds = const {},
     String folder = '/work/project',
@@ -46,7 +46,7 @@ void main() {
     sessionId: id,
     workspaceId: 'ws-1',
     folders: [WorkspaceFolder(path: folder)],
-    cli: cli.agentId,
+    cli: cli,
     launchState: launchState,
     nativeSessionIds: nativeSessionIds,
     createdAt: 1,

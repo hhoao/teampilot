@@ -48,10 +48,10 @@ class _Seat {
   });
 
   final String memberId;
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final String memberLabel;
 
-  _Seat copyWith({AgentIdentityRef? cli}) =>
+  _Seat copyWith({AgentId? cli}) =>
       _Seat(memberId: memberId, cli: cli ?? this.cli, memberLabel: memberLabel);
 }
 
@@ -95,9 +95,7 @@ class WorkspaceSessionContentIndex {
        _layout = layout,
        _appDataRoot = appDataRoot,
        _registry = registry ?? AgentCatalog.instance,
-       _locator = AiHistoryLocator(
-         registry: registry ?? AgentCatalog.instance,
-       );
+       _locator = AiHistoryLocator(registry: registry ?? AgentCatalog.instance);
 
   final Filesystem _fs;
   final RuntimeLayout _layout;
@@ -242,9 +240,11 @@ class WorkspaceSessionContentIndex {
 
   /// Locates the seat's transcript with its resolved CLI, falling back to each
   /// remaining supported CLI (cheap stat probes) when the primary guess misses.
-  Future<({AiTranscriptBundle bundle, AgentIdentityRef cli})?>
-  _locateTranscript(AppSession session, _Seat seat) async {
-    final tools = <AgentIdentityRef>[
+  Future<({AiTranscriptBundle bundle, AgentId cli})?> _locateTranscript(
+    AppSession session,
+    _Seat seat,
+  ) async {
+    final tools = <AgentId>[
       seat.cli,
       ...builtInAgentIds.where((t) => t != seat.cli),
     ];

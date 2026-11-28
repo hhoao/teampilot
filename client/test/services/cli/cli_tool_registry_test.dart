@@ -38,7 +38,7 @@ class _FakeTeamBehavior implements TeamBehaviorCapability {
 class _FakeTool implements TestCliTool {
   const _FakeTool(this.id, this.isLaunchSupported, this.capabilities);
   @override
-  final AgentIdentityRef id;
+  final AgentId id;
   @override
   final bool isLaunchSupported;
   @override
@@ -125,7 +125,7 @@ void main() {
     );
   });
 
-  test('built-in registry covers every AgentIdentityRef value', () {
+  test('built-in registry covers every AgentId value', () {
     final registry = AgentCatalog.instance;
     expect(registry.all.length, builtInAgentIds.length);
     for (final cli in builtInAgentIds) {

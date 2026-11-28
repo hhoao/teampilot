@@ -43,7 +43,7 @@ class SimpleLaunchIdentity {
     String? effort,
     String? expertKey,
     String? presetId,
-    String? Function(AgentIdentityRef cli)? officialProviderId,
+    String? Function(AgentId cli)? officialProviderId,
   }) {
     final resolvedCli = preset == null ? (cli ?? kDefaultAgentId) : preset.cli;
     final fromPresetId = preset?.id.trim() ?? '';
@@ -96,7 +96,7 @@ class SimpleLaunchIdentity {
   /// Defensive fallback for legacy rows whose provider predates persistence:
   /// fills the CLI's official default catalog id when unset.
   SimpleLaunchIdentity withOfficialDefaultProvider(
-    String? Function(AgentIdentityRef cli) resolveOfficialProvider,
+    String? Function(AgentId cli) resolveOfficialProvider,
   ) {
     if (provider.trim().isNotEmpty) return this;
     return copyWith(provider: resolveOfficialProvider(cli)?.trim() ?? '');

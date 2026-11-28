@@ -16,7 +16,7 @@ abstract interface class SeatProcess {
 abstract interface class ForkSessionCreator {
   Future<String> createPersonal({
     required String workspaceId,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required String display,
     required String? workingDirectory,
     required String? nativeSessionId,
@@ -79,7 +79,7 @@ final class RewindForkService {
     required String destWorkTree,
     required ForkSessionCreator sessions,
     required String workspaceId,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required String display,
     required String? workingDirectory,
   }) async {

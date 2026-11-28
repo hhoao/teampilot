@@ -144,7 +144,7 @@ class ChatCubit extends Cubit<ChatState>
         defaultTerminalSessionFactory,
     PostFrameScheduler? postFrameScheduler,
     bool Function()? autoLaunchAllMembersOnConnect,
-    String Function(AgentIdentityRef tool)? discoveredAcpAdapterPath,
+    String Function(AgentId tool)? discoveredAcpAdapterPath,
     Future<String?> Function(String targetId, String cliValue)?
     acpAdapterPathOverride,
     bool Function()? reclaimIdleTerminalsEnabled,
@@ -782,7 +782,7 @@ class ChatCubit extends Cubit<ChatState>
   final PostFrameScheduler _postFrameScheduler;
   final bool _awaitPublicLaunchCompletion;
   final bool Function()? _autoLaunchAllMembersOnConnect;
-  final String Function(AgentIdentityRef tool)? _discoveredAcpAdapterPath;
+  final String Function(AgentId tool)? _discoveredAcpAdapterPath;
   final Future<String?> Function(String targetId, String cliValue)?
   _acpAdapterPathOverride;
   final bool Function()? _reclaimIdleTerminalsEnabled;
@@ -917,8 +917,11 @@ class ChatCubit extends Cubit<ChatState>
     onCancelSeedHistoryPending?.call(sessionId, text);
   }
 
-  FailedMessageStore get _failedMessageStore =>
-      FailedMessageStore(fs: _storage.fs, rootPath: _storage.appDataRoot);
+  FailedMessageStore get _failedMessageStore => FailedMessageStore(
+    fs: _storage.fs,
+    rootPath: _storage.appDataRoot,
+    locks: _storage.locks.pool('failed-messages'),
+  );
 
   /// Persists the optimistic user bubble for landing create+send (same record
   /// model as History continue) so it survives tab close and app restart.
@@ -1138,7 +1141,7 @@ class ChatCubit extends Cubit<ChatState>
       _autoLaunchAllMembersOnConnect;
 
   @override
-  String Function(AgentIdentityRef tool)? get discoveredAcpAdapterPath =>
+  String Function(AgentId tool)? get discoveredAcpAdapterPath =>
       _discoveredAcpAdapterPath;
 
   @override
@@ -1202,12 +1205,11 @@ class ChatCubit extends Cubit<ChatState>
   /// shell (which owns the locale); null until then — the launch service
   /// falls back to diagnostic strings.
   @override
-  AcpChatStrings? Function(AgentIdentityRef tool)? get acpChatStrings =>
+  AcpChatStrings? Function(AgentId tool)? get acpChatStrings =>
       _acpChatStringsResolver;
-  AcpChatStrings? Function(AgentIdentityRef tool)? _acpChatStringsResolver;
-  set acpChatStringsResolver(
-    AcpChatStrings? Function(AgentIdentityRef tool)? value,
-  ) => _acpChatStringsResolver = value;
+  AcpChatStrings? Function(AgentId tool)? _acpChatStringsResolver;
+  set acpChatStringsResolver(AcpChatStrings? Function(AgentId tool)? value) =>
+      _acpChatStringsResolver = value;
 
   /// Drops cached Phase A provision for [workspace] (e.g. after folder/target edits).
   void invalidateWorkspaceProvision(Workspace workspace) {
@@ -1597,7 +1599,7 @@ class ChatCubit extends Cubit<ChatState>
     attention.clearWorkingIfWorking(sessionId: sessionId, memberId: memberId);
   }
 
-  AgentIdentityRef _cliForPtySeat(AppSession session, String memberId) {
+  AgentId _cliForPtySeat(AppSession session, String memberId) {
     return SessionMemberCliResolver.resolve(
       persistedSession: session,
       team: _activeTeam,
@@ -1658,15 +1660,11 @@ class ChatCubit extends Cubit<ChatState>
       isAcpChatSession(session) || isAcpChatSeat(session, memberId);
 
   @override
-  AgentIdentityRef ptyCliFor(AppSession session, String memberId) =>
+  AgentId ptyCliFor(AppSession session, String memberId) =>
       _cliForPtySeat(session, memberId);
 
   @override
-  String? ptyNativeSessionId(
-    AppSession session,
-    String memberId,
-    AgentIdentityRef cli,
-  ) {
+  String? ptyNativeSessionId(AppSession session, String memberId, AgentId cli) {
     return session.isSimple
         ? session.nativeSessionIds[cli.value]
         : session.bindingFor(memberId)?.nativeSessionIds[cli.value];
@@ -2689,15 +2687,15 @@ class ChatCubit extends Cubit<ChatState>
     SessionRepository repo, {
     String sessionTeamId = '',
     List<TeamMemberConfig> rosterMembers = const [],
-    Map<String, AgentIdentityRef> memberClis = const {},
+    Map<String, AgentId> memberClis = const {},
     TeamProfile? team,
-    AgentIdentityRef? cli,
+    AgentId? cli,
     String? workingDirectory,
     String? fixedSessionId,
   }) async {
     final trimmedTeam = sessionTeamId.trim();
     final resolvedClis = trimmedTeam.isEmpty
-        ? const <String, AgentIdentityRef>{}
+        ? const <String, AgentId>{}
         : memberClis.isNotEmpty
         ? memberClis
         : team != null
@@ -2737,7 +2735,7 @@ class ChatCubit extends Cubit<ChatState>
     SessionRepository repo, {
     String sessionTeamId = '',
     List<TeamMemberConfig> rosterMembers = const [],
-    Map<String, AgentIdentityRef> memberClis = const {},
+    Map<String, AgentId> memberClis = const {},
     TeamProfile? team,
     String display = '',
     bool allowDuplicate = false,
@@ -3492,7 +3490,7 @@ class ChatCubit extends Cubit<ChatState>
     return _tabStore.getOpenTabBySessionId(sessionId)?.persistedSession;
   }
 
-  AgentIdentityRef _cliForRewindSeat(AppSession session, String memberId) {
+  AgentId _cliForRewindSeat(AppSession session, String memberId) {
     if (session.isSimple) {
       final pinned = session.cli;
       return pinned ?? _cliForPtySeat(session, memberId);
@@ -3510,7 +3508,7 @@ class ChatCubit extends Cubit<ChatState>
       _sessionForRewind(sessionId);
 
   @override
-  AgentIdentityRef rewindCliFor(AppSession session, String memberId) =>
+  AgentId rewindCliFor(AppSession session, String memberId) =>
       _cliForRewindSeat(session, memberId);
 
   @override
@@ -3601,7 +3599,7 @@ class ChatCubit extends Cubit<ChatState>
     required String sessionId,
     required CliPreset preset,
     String? memberId,
-    required AgentIdentityRef lockedCli,
+    required AgentId lockedCli,
   }) async {
     final repo = _sessionRepository;
     if (repo == null) return false;

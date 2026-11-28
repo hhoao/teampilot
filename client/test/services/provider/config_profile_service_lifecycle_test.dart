@@ -24,7 +24,7 @@ final class _RecordingLifecycle extends NoopCliSessionCapability {
 }
 
 AgentCapabilityCatalog _registryWithLifecycle(
-  AgentIdentityRef cli,
+  AgentId cli,
   CliSessionCapability lifecycle,
 ) {
   final registry = TestAgentCatalog();

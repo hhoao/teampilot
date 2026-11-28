@@ -54,7 +54,7 @@ class MemberPresenceService {
   final AgentCatalog _cliToolRegistry;
 
   Future<Map<String, MemberPresence>> compute({
-    required AgentIdentityRef teamCli,
+    required AgentId teamCli,
     required List<TeamMemberConfig> members,
     required String cliTeamName,
     required String? memberToolConfigDir,
@@ -97,7 +97,7 @@ class MemberPresenceService {
         MemberConnection.connected => MemberCoordination.resolve(
           shell: shell!,
           member: member,
-          team: team ?? TeamProfile(id: '', name: '', cli: teamCli.agentId),
+          team: team ?? TeamProfile(id: '', name: '', cli: teamCli),
           teamMode: teamMode,
           globalPresets: globalPresets,
           bus: bus,

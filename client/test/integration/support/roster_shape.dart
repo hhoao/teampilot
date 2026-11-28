@@ -25,7 +25,7 @@ enum RosterShape {
 
 /// Builds a homogeneous matrix team for [tool] and [mode] with roster [shape].
 TeamProfile buildMatrixTeam({
-  required AgentIdentityRef tool,
+  required AgentId tool,
   required TeamMode mode,
   required RosterShape shape,
 }) {
@@ -36,7 +36,7 @@ TeamProfile buildMatrixTeam({
   return TeamProfile(
     id: 'it-matrix-${tool.value}-${mode.value}',
     name: 'IT Matrix ${tool.value} ${mode.value}',
-    cli: tool.agentId,
+    cli: tool,
     teamMode: mode,
     forceWaitBeforeStop: mode == TeamMode.mixed,
     members: [
@@ -45,7 +45,7 @@ TeamProfile buildMatrixTeam({
         name: TeamMemberNaming.teamLeadName,
         provider: kMatrixLeaderProviderId,
         model: matrixMockModelIdFor(kMatrixLeaderProviderId),
-        cli: tool.agentId,
+        cli: tool,
         effort: 'low',
       ),
       TeamMemberConfig(
@@ -53,7 +53,7 @@ TeamProfile buildMatrixTeam({
         name: kMatrixWorkerTypeId,
         provider: kMatrixWorkerProviderId,
         model: matrixMockModelIdFor(kMatrixWorkerProviderId),
-        cli: tool.agentId,
+        cli: tool,
         effort: 'low',
         replicas: replicas,
       ),

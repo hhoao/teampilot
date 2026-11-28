@@ -50,7 +50,7 @@ class SessionPersistenceWriter {
     required AppSession session,
     required bool isPersonal,
     required String memberId,
-    AgentIdentityRef? lockedCli,
+    AgentId? lockedCli,
   }) async {
     final presets = _environment.lifecycle.globalPresets;
     final patched = isPersonal

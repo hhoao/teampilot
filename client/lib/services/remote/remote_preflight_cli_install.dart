@@ -11,7 +11,7 @@ import '../cli/registry/agent_ports/agent_catalog.dart';
 RemoteInstallAction buildRemotePreflightCliInstall({
   required AgentCapabilityCatalog registry,
   required SshProfile profile,
-  required AgentIdentityRef cli,
+  required AgentId cli,
   String? Function()? preferredNodePath,
 }) {
   return ({required run, required onProgress}) async {

@@ -45,9 +45,7 @@ final class TeamGenerationCompatibility {
 
   final AgentCapabilityCatalog registry;
 
-  TeamGenerationCompatibilityResult evaluateGenerator({
-    required AgentIdentityRef cli,
-  }) {
+  TeamGenerationCompatibilityResult evaluateGenerator({required AgentId cli}) {
     final issues = <TeamGenerationIssue>[];
     final definition = registry.tryGet(cli);
     if (definition == null || !definition.isLaunchSupported) {
@@ -74,7 +72,7 @@ final class TeamGenerationCompatibility {
 
   TeamGenerationCompatibilityResult evaluateTeamPool({
     required TeamMode mode,
-    required AgentIdentityRef nativeCli,
+    required AgentId nativeCli,
     required List<EffectiveGenerateModelPoolEntry> pool,
   }) {
     if (pool.isEmpty) {

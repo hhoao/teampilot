@@ -46,11 +46,12 @@ final class CursorPluginCapability implements PluginCapability {
     );
     await _materializeToLocal(ctx, localDir, paths);
     if (ctx.assembledMcpServers.isNotEmpty) {
-      await const CursorMcpCapability().write(
+      final plan = await const CursorMcpCapability().planConfig(
         fs: ctx.fs,
         configDir: ctx.configDir,
         servers: ctx.assembledMcpServers,
       );
+      await ctx.applyConfigPlan(plan);
     }
     await ClaudeFlavorRegistryWriter(
       fs: ctx.fs,

@@ -3,6 +3,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../cli/registry/agent_ports/agent_catalog.dart';
 import '../io/filesystem.dart';
 import '../storage/home_storage.dart';
+import 'config_plan_applier.dart';
 import 'resource_resolver.dart';
 
 class ResourceProvisionResult {
@@ -19,20 +20,17 @@ class ResourceProvisioningService {
     required Filesystem fs,
     required AgentCapabilityCatalog registry,
     ResourceResolver? resolver,
-    ResourceMaterializer? materializer,
   }) : _fs = fs,
        _registry = registry,
-       _resolver = resolver ?? ResourceResolver(storage: storage),
-       _materializer = materializer ?? ResourceMaterializer(fs: fs);
+       _resolver = resolver ?? ResourceResolver(storage: storage);
 
   final Filesystem _fs;
   final AgentCapabilityCatalog _registry;
   final ResourceResolver _resolver;
-  final ResourceMaterializer _materializer;
 
   Future<ResourceProvisionResult> provisionForLaunch({
     required ResourceScope scope,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required String configDir,
     required ResourceCatalog catalog,
   }) async {
@@ -64,13 +62,13 @@ class ResourceProvisioningService {
         ]);
       }
 
-      final result = await skill.materializeSkills(
+      final planned = await skill.planSkills(
         fs: _fs,
         configDir: configDir,
         contributions: assembled.skills,
-        materializer: _materializer,
       );
-      warnings.addAll(result.errors);
+      warnings.addAll(planned.errors);
+      await ConfigPlanApplier(_fs).apply(planned.plan);
     }
 
     final plugin = _registry.capability<PluginCapability>(cli);

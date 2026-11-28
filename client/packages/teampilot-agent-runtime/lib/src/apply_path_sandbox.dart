@@ -75,6 +75,9 @@ final class ApplyPathSandbox {
       if (operation is LinkDirectory) {
         _validateRelative(operation.target);
       }
+      if (operation is MaterializeDirectory) {
+        _validateExternalSource(operation.source);
+      }
       if (operation is RunArtifactStep &&
           (operation.stepId.trim().isEmpty ||
               operation.idempotencyKey.trim().isEmpty)) {
@@ -94,7 +97,16 @@ final class ApplyPathSandbox {
     for (final operation in plan.operations) {
       final path = operationPath(operation);
       if (path != null) {
-        await resolve(path);
+        // Destructive path ops may target a symlink whose final component
+        // points outside the workRoot (stale shared-resource links); only the
+        // parent has to stay inside.
+        if (operation is LinkDirectory ||
+            operation is MaterializeDirectory ||
+            operation is RemovePath) {
+          await parent(path);
+        } else {
+          await resolve(path);
+        }
       }
       if (operation is LinkDirectory) {
         await resolve(operation.target);
@@ -121,15 +133,31 @@ final class ApplyPathSandbox {
     return candidate;
   }
 
+  /// Resolves [relativePath] without following a symlink in its final
+  /// component. Destructive operations (remove/replace a link) must not be
+  /// rejected just because an existing link points outside the workRoot;
+  /// replacing it is safe.
+  Future<String> resolveNode(String relativePath) async {
+    await initialize();
+    _validateRelative(relativePath);
+    final normalized = _context.normalize(relativePath);
+    return _context.join(
+      await parent(relativePath),
+      _context.basename(normalized),
+    );
+  }
+
   Future<String> linkTarget(String linkPath, String targetPath) async {
     final resolvedTarget = await resolve(targetPath);
-    final parent = _context.dirname(await resolve(linkPath));
-    return _context.relative(resolvedTarget, from: parent);
+    final parentPath = await parent(linkPath);
+    return _context.relative(resolvedTarget, from: parentPath);
   }
 
   Future<String> parent(String relativePath) async {
-    final resolved = await resolve(relativePath);
-    final parent = _context.dirname(resolved);
+    await initialize();
+    _validateRelative(relativePath);
+    final normalized = _context.normalize(relativePath);
+    final parent = _context.dirname(_context.join(_root!, normalized));
     final canonical = _context.normalize(
       await fileSystem.canonicalPath(parent),
     );
@@ -139,7 +167,7 @@ final class ApplyPathSandbox {
         code: 'path_escape',
       );
     }
-    return parent;
+    return canonical;
   }
 
   void _validateRelative(String path) {
@@ -184,6 +212,38 @@ final class ApplyPathSandbox {
     }
   }
 
+  /// [MaterializeDirectory.source] lives outside the workRoot by design; it
+  /// only has to be a dot-free absolute path on the target plane.
+  void _validateExternalSource(String source) {
+    if (source.isEmpty ||
+        source.contains('\x00') ||
+        !_context.isAbsolute(source)) {
+      throw const PlanApplyException(
+        'Materialize source must be an absolute path',
+        code: 'invalid_path',
+      );
+    }
+    if (plan.pathStyle == PlanPathStyle.posix && source.contains(r'\')) {
+      throw const PlanApplyException(
+        'Materialize source mixes path separators',
+        code: 'invalid_path',
+      );
+    }
+    if (source.startsWith(r'\\')) {
+      throw const PlanApplyException(
+        'UNC paths are not allowed',
+        code: 'invalid_path',
+      );
+    }
+    final parts = _context.split(source);
+    if (parts.contains('..') || parts.contains('.')) {
+      throw const PlanApplyException(
+        'Materialize source contains dot segments',
+        code: 'invalid_path',
+      );
+    }
+  }
+
   bool _withinRoot(String path) {
     final root = _context.normalize(_root!);
     final normalized = _context.normalize(path);
@@ -202,6 +262,7 @@ String? operationPath(ConfigOperation operation) => switch (operation) {
   WriteText(:final path) ||
   WriteBytes(:final path) ||
   LinkDirectory(:final path) ||
+  MaterializeDirectory(:final path) ||
   RemovePath(:final path) ||
   WriteScript(:final path) => path,
   AddEnvironment() || RunArtifactStep() => null,
@@ -216,6 +277,7 @@ String? operationBlobDigest(ConfigOperation operation) => switch (operation) {
   WriteBytes(:final blobDigest) ||
   WriteScript(:final blobDigest) => blobDigest,
   LinkDirectory() ||
+  MaterializeDirectory() ||
   RemovePath() ||
   AddEnvironment() ||
   RunArtifactStep() => null,

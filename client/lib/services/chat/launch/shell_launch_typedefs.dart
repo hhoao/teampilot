@@ -22,4 +22,4 @@ TerminalSession defaultTerminalSessionFactory({
 typedef PostFrameScheduler = void Function(VoidCallback callback);
 typedef SshActiveProfileResolver = SshProfile? Function();
 typedef SshProfileByIdResolver = SshProfile? Function(String profileId);
-typedef CliExecutableResolver = String Function(AgentIdentityRef cli);
+typedef CliExecutableResolver = String Function(AgentId cli);

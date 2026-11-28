@@ -6,7 +6,7 @@ import 'package:teampilot_common/agent_id.dart';
 void main() {
   test('built-in tools expose only the approved native command matrix', () {
     final registry = AgentCatalog.instance;
-    List<String> names(AgentIdentityRef cli) => registry
+    List<String> names(AgentId cli) => registry
         .capability<NativeCommandCapability>(cli)!
         .commands
         .map((command) => command.name)

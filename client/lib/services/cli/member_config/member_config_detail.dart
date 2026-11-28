@@ -71,7 +71,7 @@ class MemberConfigDetail {
       plugins = const [],
       warnings = const [];
 
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final String resolvedDir;
   final MemberConfigSourceLayer sourceLayer;
   final String provider;

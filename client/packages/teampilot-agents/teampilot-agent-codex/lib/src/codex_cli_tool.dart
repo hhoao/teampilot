@@ -74,7 +74,7 @@ final class CodexCliTool implements CliToolDefinition {
   final HeadlessCapability? headless;
 
   @override
-  AgentIdentityRef get id => const AgentId('codex');
+  AgentId get id => const AgentId('codex');
 
   @override
   bool get isLaunchSupported => true;

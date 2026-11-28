@@ -142,9 +142,7 @@ final class QoderHeadlessCapability
   }
 
   @override
-  Future<HeadlessProvisionResult> provision(
-    HeadlessLaunchContext ctx,
-  ) async {
+  Future<HeadlessProvisionResult> provision(HeadlessLaunchContext ctx) async {
     final fs = this.fs;
     await fs.ensureDir(ctx.configDir);
 
@@ -192,24 +190,19 @@ final class QoderHeadlessCapability
     );
   }
 
-  Future<AppProviderConfig?> _resolveProvider(
-    HeadlessLaunchContext ctx,
-  ) async {
+  Future<AppProviderConfig?> _resolveProvider(HeadlessLaunchContext ctx) async {
     if (ctx.provider != null) return ctx.provider;
     if (storage == null) return null;
     final resolver = QoderProviderSettingsResolver(
       catalog: repository,
-      cli: flavor.cli.agentId,
+      cli: flavor.cli,
     );
     final byId = await resolver.findById(ctx.providerId);
     if (byId != null) return byId;
     return resolver.resolveSole();
   }
 
-  String _resolveModel(
-    HeadlessLaunchContext ctx,
-    AppProviderConfig? provider,
-  ) {
+  String _resolveModel(HeadlessLaunchContext ctx, AppProviderConfig? provider) {
     final fromCtx = ctx.model.trim();
     if (fromCtx.isNotEmpty) return fromCtx;
     // No model chosen anywhere → leave settings.model untouched so the CLI's

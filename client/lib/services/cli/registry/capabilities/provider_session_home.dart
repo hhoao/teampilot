@@ -7,7 +7,7 @@ import '../config_profile/config_profile_context.dart';
 /// Converts a launch context into session-home inputs for [materializeSessionHome].
 SessionHomeContext sessionHomeContextFromLaunch(
   ConfigProfileLaunchContext ctx,
-  AgentIdentityRef tool, {
+  AgentId tool, {
   String? resolvedProviderId,
   String? credentialBasePath,
 }) {

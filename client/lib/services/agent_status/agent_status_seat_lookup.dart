@@ -1,11 +1,10 @@
-
 import 'package:teampilot_common/teampilot_common.dart';
 import 'agent_status_seat_lookup_port.dart';
 
 class _SeatRecord {
   const _SeatRecord({required this.cli, required this.skipPermissions});
 
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final bool skipPermissions;
 }
 
@@ -19,7 +18,7 @@ class AgentStatusSeatLookup implements AgentStatusSeatLookupPort {
   void registerSeat({
     required String sessionId,
     required String memberId,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required bool skipPermissions,
   }) {
     final key = agentSeatKey(sessionId: sessionId, memberId: memberId);
@@ -36,9 +35,7 @@ class AgentStatusSeatLookup implements AgentStatusSeatLookupPort {
   }
 
   AgentId? resolveCli(String sessionId, String memberId) =>
-      _seats[agentSeatKey(sessionId: sessionId, memberId: memberId)]
-          ?.cli
-          .agentId;
+      _seats[agentSeatKey(sessionId: sessionId, memberId: memberId)]?.cli;
 
   bool resolveSkipPermissions(String sessionId, String memberId) =>
       _seats[agentSeatKey(sessionId: sessionId, memberId: memberId)]

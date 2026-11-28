@@ -12,8 +12,8 @@ void main() {
   });
 
   Future<SessionPreferencesCubit> makeCubit({
-    Map<AgentIdentityRef, String> locatedExecutables = const {},
-    Map<AgentIdentityRef, String> locatedAcpAdapters = const {},
+    Map<AgentId, String> locatedExecutables = const {},
+    Map<AgentId, String> locatedAcpAdapters = const {},
     Map<String, String> locatedToolchains = const {},
   }) async {
     final prefs = await SharedPreferences.getInstance();

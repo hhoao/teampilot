@@ -22,7 +22,7 @@ class WorkspaceProvisionKey {
 
   final String targetId;
   final String workspaceId;
-  final AgentIdentityRef cli;
+  final AgentId cli;
 
   String get cacheKey => '$targetId|$workspaceId|${cli.value}';
 

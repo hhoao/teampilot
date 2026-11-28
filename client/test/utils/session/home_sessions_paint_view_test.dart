@@ -9,7 +9,7 @@ AppSession _session({
   String display = 'title',
   int createdAt = 1,
   int updatedAt = 2,
-  AgentIdentityRef? cli,
+  AgentId? cli,
   String provider = '',
 }) => AppSession(
   sessionId: sessionId,
@@ -17,7 +17,7 @@ AppSession _session({
   display: display,
   createdAt: createdAt,
   updatedAt: updatedAt,
-  cli: cli?.agentId,
+  cli: cli,
   provider: provider,
 );
 

@@ -7,7 +7,6 @@ export 'package:teampilot_common/teampilot_common.dart'
         kDefaultAgentId,
         tryDecodeAgentId,
         decodeAgentId;
-export 'package:teampilot_common/agent_id.dart' show AgentIdentityRefAgentId;
 
 /// Whether [raw] names one of the bundled built-in agents.
 ///
@@ -17,7 +16,7 @@ export 'package:teampilot_common/agent_id.dart' show AgentIdentityRefAgentId;
 bool isBuiltInAgentId(Object? raw) {
   // Accept an identity value as well as a persisted string: `Object?.toString()`
   // on an [AgentId] yields `AgentId(opencode)`, which would silently never match.
-  final parsed = tryDecodeAgentId(raw is AgentIdentityRef ? raw.value : raw);
+  final parsed = tryDecodeAgentId(raw is AgentId ? raw.value : raw);
   if (parsed == null) return false;
   for (final id in builtInAgentIds) {
     if (id.value == parsed.value) return true;
@@ -45,14 +44,11 @@ AgentId decodeRegisteredAgentId(Object? raw) {
 
 /// Value-based lookup for identity-keyed maps.
 ///
-/// `Map` lookups use the key's `==`/`hashCode`, and two distinct
-/// [AgentIdentityRef] implementations with the same [AgentIdentityRef.value]
-/// are not equal. Discovery caches are built from registry ids while a caller
-/// may hold an equal-valued identity from elsewhere; resolve those by
-/// [AgentIdentityRef.value], which the `AgentId` contract documents as the
-/// canonical key.
-extension AgentIdentityMapLookup<V> on Map<AgentIdentityRef, V> {
-  V? lookupByValue(AgentIdentityRef cli) {
+/// Discovery caches are built from registry ids while a caller may hold an
+/// equal-valued id constructed elsewhere; resolve those by
+/// [AgentId.value], which is the canonical key.
+extension AgentIdentityMapLookup<V> on Map<AgentId, V> {
+  V? lookupByValue(AgentId cli) {
     for (final entry in entries) {
       if (entry.key.value == cli.value) return entry.value;
     }

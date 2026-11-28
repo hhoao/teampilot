@@ -17,7 +17,7 @@ AppSession buildProvisionalSession({
   required Workspace workspace,
   required bool isPersonal,
   required bool usesPosixPaths,
-  AgentIdentityRef? cli,
+  AgentId? cli,
   SimpleLaunchIdentity? simpleIdentity,
   String? workingDirectory,
   String sessionTeamId = '',
@@ -40,7 +40,7 @@ AppSession buildProvisionalSession({
   final identity = isPersonal
       ? (simpleIdentity ??
             SimpleLaunchIdentity.resolve(
-              cli: cli?.agentId,
+              cli: cli,
               expertKey: expertKey,
               officialProviderId:
                   AgentCatalog.instance.defaultOfficialProviderId,
@@ -71,7 +71,7 @@ AppSession buildProvisionalSession({
     sessionTeam: trimmedTeam,
     profileId: '',
     cliTeamName: '',
-    cli: isPersonal ? (identity?.cli ?? cli?.agentId) : null,
+    cli: isPersonal ? (identity?.cli ?? cli) : null,
     provider: identity?.provider ?? '',
     model: identity?.model ?? '',
     effort: identity?.effort ?? '',

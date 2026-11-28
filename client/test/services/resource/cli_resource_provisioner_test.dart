@@ -289,7 +289,7 @@ void main() {
         const AgentId('opencode'),
         const AgentId('cursor'),
       ];
-      final selected = <AgentIdentityRef>[];
+      final selected = <AgentId>[];
 
       for (final cli in launchable) {
         final fs = InMemoryFilesystem();
@@ -627,7 +627,7 @@ void main() {
 
 CliResourceProvisionContext _context({
   required InMemoryFilesystem fs,
-  AgentIdentityRef cli = const AgentId('claude'),
+  AgentId cli = const AgentId('claude'),
   String configDir = '/config',
   ResourceProviderSet injected = ResourceProviderSet.empty,
 }) => CliResourceProvisionContext(
@@ -643,7 +643,7 @@ CliResourceProvisionContext _context({
 
 AgentCapabilityCatalog _registry(
   List<AgentCapability> capabilities, {
-  AgentIdentityRef id = const AgentId('claude'),
+  AgentId id = const AgentId('claude'),
 }) => TestAgentCatalog()..register(_Tool(capabilities, id: id));
 
 final class _Tool implements TestCliTool {
@@ -651,7 +651,7 @@ final class _Tool implements TestCliTool {
   @override
   final List<AgentCapability> capabilities;
   @override
-  final AgentIdentityRef id;
+  final AgentId id;
   @override
   bool get isLaunchSupported => true;
 }
@@ -776,7 +776,7 @@ final class _CountingMcpProvider implements McpContributionProvider {
 
 final class _McpSelectionProvider implements McpContributionProvider {
   _McpSelectionProvider(this.onSelected);
-  final void Function(AgentIdentityRef cli) onSelected;
+  final void Function(AgentId cli) onSelected;
 
   @override
   String get providerId => 'actual-cli-mcp';
@@ -845,12 +845,19 @@ final class _RecordingPromptCapability implements PromptCapability {
   const _RecordingPromptCapability(this.events);
   final List<String> events;
   @override
-  Future<PromptMaterializeResult> materialize(
+  Future<ApplyPlan?> plan(
     PromptMaterializeContext ctx, {
     required PromptDocument document,
   }) async {
     events.add('materialize:prompt');
-    return const PromptMaterializeResult(written: true);
+    final fs = ctx.paths?.fs ?? ctx.planTarget;
+    if (fs == null) return null;
+    final plan = AgentConfigPlanBuilder(
+      fs: fs,
+      workRoot: '/config',
+      operationPrefix: 'recording-prompt',
+    )..writeText('/config/recording-prompt.md', document.content);
+    return plan.build();
   }
 }
 
@@ -870,18 +877,16 @@ final class _RecordingSkillCapability
   String skillInvocationText(String skillName, {String? namespace}) =>
       '/$skillName';
   @override
-  Future<MaterializeResult> materializeSkills({
+  Future<SkillMaterializePlan> planSkills({
     required AgentWritableFileSystem fs,
     required String configDir,
     required Iterable<SkillContribution> contributions,
-    ResourceMaterializer? materializer,
   }) {
     events.add('materialize:skill');
-    return super.materializeSkills(
+    return super.planSkills(
       fs: fs,
       configDir: configDir,
       contributions: contributions,
-      materializer: materializer,
     );
   }
 }
@@ -890,31 +895,41 @@ final class _RecordingMcpCapability implements McpCapability {
   const _RecordingMcpCapability(this.events);
   final List<String> events;
   @override
-  Future<void> write({
+  Future<ApplyPlan> planConfig({
     required AgentFileSystem fs,
     required String configDir,
     required List<McpServerSpec> servers,
   }) async {
     events.add('materialize:mcp');
+    return AgentConfigPlanBuilder(
+      fs: fs,
+      workRoot: configDir,
+      operationPrefix: 'recording-mcp',
+    ).build();
   }
 
   @override
-  Future<void> mergeAppCredentials({
+  Future<ApplyPlan?> planAppCredentials({
     required AgentFileSystem fs,
     required String appConfigDir,
     required String sessionConfigDir,
     String? fallbackAppConfigDir,
   }) async {
     events.add('materialize:mcp-credentials');
+    return AgentConfigPlanBuilder(
+      fs: fs,
+      workRoot: sessionConfigDir,
+      operationPrefix: 'recording-mcp-credentials',
+    ).build();
   }
 
   @override
-  Future<void> maybeRemoveStaleProjectTeammateBus({
+  Future<List<ApplyPlan>> planStaleProjectTeammateBusRemoval({
     required AgentFileSystem fs,
     Map<String, Map<String, Object?>>? extraServers,
     required String workingDirectory,
     Iterable<String> additionalDirectories = const [],
-  }) async {}
+  }) async => const [];
 }
 
 final class _RecordingHookCapability
@@ -948,26 +963,27 @@ final class _WritingPromptCapability implements PromptCapability {
   final void Function(PromptMaterializeContext context)? onContext;
 
   @override
-  Future<PromptMaterializeResult> materialize(
+  Future<ApplyPlan?> plan(
     PromptMaterializeContext ctx, {
     required PromptDocument document,
   }) async {
     onContext?.call(ctx);
     final paths = ctx.paths!;
-    final path = paths.pathContext.join(
-      paths.sessionToolDir(
-        ctx.scope!.workspaceId,
-        ctx.scope!.sessionId,
-        'claude',
-      ),
-      'prompts/role.md',
+    final workRoot = paths.sessionToolDir(
+      ctx.scope!.workspaceId,
+      ctx.scope!.sessionId,
+      'claude',
     );
-    await paths.fs.ensureDir(paths.pathContext.dirname(path));
-    await paths.fs.atomicWrite(path, document.content);
-    return PromptMaterializeResult(
-      written: true,
-      environment: {'TEAMPILOT_APPEND_SYSTEM_PROMPT_FILE': path},
-    );
+    final path = paths.pathContext.join(workRoot, 'prompts/role.md');
+    final plan =
+        AgentConfigPlanBuilder(
+            fs: paths.fs,
+            workRoot: workRoot,
+            operationPrefix: 'writing-prompt',
+          )
+          ..writeText(path, document.content)
+          ..addEnvironment('TEAMPILOT_APPEND_SYSTEM_PROMPT_FILE', path);
+    return plan.build();
   }
 }
 

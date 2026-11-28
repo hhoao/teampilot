@@ -56,7 +56,7 @@ final class SeatRewindPolicy {
   SeatRewindEligibility evaluate({
     required AppSession session,
     required String? memberId,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required bool acp,
     bool allowMixed = false,
   }) {
@@ -68,9 +68,7 @@ final class SeatRewindPolicy {
     final target = workTargetFor(session, memberId);
     final ctx = contextFor(target);
     if (ctx == null) {
-      return const SeatRewindEligibility.denied(
-        RewindDenial.workPlaneNotReady,
-      );
+      return const SeatRewindEligibility.denied(RewindDenial.workPlaneNotReady);
     }
     if (target.kind == RuntimeKind.ssh && target.remoteOs == RemoteOs.windows) {
       return const SeatRewindEligibility.denied(

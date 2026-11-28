@@ -440,7 +440,7 @@ final class _ComposerHarness {
   final TabMemberMaterializer materializer;
 
   static Future<_ComposerHarness> connect({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     MemberPtyInjectService? ptyInject,
     FullscreenPtyAutomation? automation,
   }) async {
@@ -456,7 +456,7 @@ final class _ComposerHarness {
             sessionId: _sessionId,
             workspaceId: 'ws-1',
             sessionTeam: '',
-            cli: cli.agentId,
+            cli: cli,
             createdAt: 0,
           );
     store.registerSession(tab);

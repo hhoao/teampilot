@@ -12,7 +12,7 @@ import '../../../../../support/posix_path.dart';
 const _root = '/tp/cli-defaults/qoder';
 
 UsageScanContext _ctx({
-  AgentIdentityRef cli = const AgentId('qoder'),
+  AgentId cli = const AgentId('qoder'),
   Map<String, String> env = const {'QODER_CONFIG_DIR': _root},
 }) => UsageScanContext(
   fs: InMemoryFilesystem(pathContext: p.Context(style: p.Style.posix)),

@@ -83,7 +83,7 @@ class AutomationEditorFormBody extends StatelessWidget {
   /// Current binding (launchPrompt + reuseSession only).
   final String? boundSessionId;
   final AppSession? boundSession;
-  final AgentIdentityRef? boundCli;
+  final AgentId? boundCli;
   final VoidCallback onSwitchSession;
   final VoidCallback onUnbindSession;
   final TextEditingController commandController;
@@ -350,7 +350,7 @@ class _AutomationBoundSessionRow extends StatelessWidget {
   final double labelWidth;
   final String? sessionId;
   final AppSession? session;
-  final AgentIdentityRef? cli;
+  final AgentId? cli;
   final VoidCallback onSwitch;
   final VoidCallback onUnbind;
 

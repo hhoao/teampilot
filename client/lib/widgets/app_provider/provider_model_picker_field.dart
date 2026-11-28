@@ -36,7 +36,7 @@ class ProviderModelPickerField extends StatefulWidget {
     super.key,
   });
 
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final String providerId;
   final AppProviderConfig? provider;
   final String value;

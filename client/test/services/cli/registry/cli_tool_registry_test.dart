@@ -25,24 +25,21 @@ void main() {
     },
   );
 
-  test(
-    'identity lookups accept AgentId and AgentIdentityRef interchangeably',
-    () {
-      final capability = MarkerCapability('shared');
-      final registry = TestAgentCatalog()..register(FakeCliTool([capability]));
+  test('identity lookups accept AgentId and AgentId interchangeably', () {
+    final capability = MarkerCapability('shared');
+    final registry = TestAgentCatalog()..register(FakeCliTool([capability]));
 
-      // Keyed by identity value, so both spellings resolve the same definition.
-      expect(
-        registry.tryGet(const AgentId('claude')),
-        same(registry.tryGet(const AgentId('claude'))),
-      );
-      expect(
-        registry.capability<MarkerCapability>(const AgentId('claude')),
-        same(capability),
-      );
-      expect(registry.tryGet(const AgentId('qoder-cn')), isNull);
-    },
-  );
+    // Keyed by identity value, so both spellings resolve the same definition.
+    expect(
+      registry.tryGet(const AgentId('claude')),
+      same(registry.tryGet(const AgentId('claude'))),
+    );
+    expect(
+      registry.capability<MarkerCapability>(const AgentId('claude')),
+      same(capability),
+    );
+    expect(registry.tryGet(const AgentId('qoder-cn')), isNull);
+  });
 
   test('capabilitiesOf returns an empty iterable for an unknown tool', () {
     final registry = TestAgentCatalog();
@@ -111,7 +108,7 @@ final class FakeCliTool implements TestCliTool {
   final List<AgentCapability> capabilities;
 
   @override
-  AgentIdentityRef get id => const AgentId('claude');
+  AgentId get id => const AgentId('claude');
 
   @override
   bool get isLaunchSupported => true;

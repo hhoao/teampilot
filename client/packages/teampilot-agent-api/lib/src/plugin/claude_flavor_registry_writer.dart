@@ -1,5 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot_common/teampilot_common.dart' show pathContextForDataRoot;
+import 'package:teampilot_common/teampilot_common.dart'
+    show pathContextForDataRoot;
 import 'dart:convert';
 
 import '../agent_ports.dart';
@@ -30,7 +31,7 @@ class ClaudeFlavorRegistryWriter {
   Future<void> write({
     required String configDir,
     required String memberPluginsDir,
-    required AgentIdentityRef tool,
+    required AgentId tool,
     required List<String> enabledIds,
     required PluginManifestPaths paths,
     required List<Plugin> catalog,
@@ -338,7 +339,9 @@ class ClaudeFlavorRegistryWriter {
     if (owner != null && owner.isNotEmpty) {
       candidates.add(
         fs.pathContext.join(
-          pathContextForDataRoot(teampilotRoot).join(teampilotRoot, 'plugins', 'marketplace-cache'),
+          pathContextForDataRoot(
+            teampilotRoot,
+          ).join(teampilotRoot, 'plugins', 'marketplace-cache'),
           owner,
           '$marketplaceKey@$branch',
           claudePluginManifestPaths.manifestDirName,
@@ -495,7 +498,9 @@ class ClaudeFlavorRegistryWriter {
           ? plugin.marketplaceBranch!.trim()
           : 'main';
       final cacheDir = fs.pathContext.join(
-        pathContextForDataRoot(teampilotRoot).join(teampilotRoot, 'plugins', 'marketplace-cache'),
+        pathContextForDataRoot(
+          teampilotRoot,
+        ).join(teampilotRoot, 'plugins', 'marketplace-cache'),
         owner,
         '$name@$branch',
       );
@@ -701,7 +706,9 @@ class _MarketplaceLaunchContext {
           ? plugin.marketplaceBranch!.trim()
           : 'main';
       final teampilotCache = fs.pathContext.join(
-        pathContextForDataRoot(teampilotRoot).join(teampilotRoot, 'plugins', 'marketplace-cache'),
+        pathContextForDataRoot(
+          teampilotRoot,
+        ).join(teampilotRoot, 'plugins', 'marketplace-cache'),
         owner,
         '$name@$branch',
       );

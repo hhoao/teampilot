@@ -9,6 +9,7 @@ import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:toml/toml.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import '../../../support/config_plan_test_support.dart';
 
 void main() {
   setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
@@ -21,7 +22,8 @@ void main() {
             '[mcp_servers.keep]\ncommand = "keep"\n',
       );
 
-      await const GrokMcpCapability().write(
+      await applyMcpConfig(
+        const GrokMcpCapability(),
         fs: fs,
         configDir: '/cfg',
         servers: const [

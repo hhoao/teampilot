@@ -127,26 +127,29 @@ void main() {
       },
     );
 
-    test('team create copies the CLI ACP preference and leaves request.acp false', () {
-      final request = buildWorkspaceConversationCreateRequest(
-        workspace: workspace,
-        isPersonal: false,
-        cli: null,
-        acp: true,
-        memberAcpSeed: (cli) => switch (cli.value) {
-          'claude' => true,
-          'codex' => true,
-          'cursor' => true,
-          'opencode' => true,
-          _ => true,
-        },
-      );
-      expect(request.acp, isFalse);
-      expect(request.memberAcpSeed(const AgentId('claude')), isTrue);
-      expect(request.memberAcpSeed(const AgentId('codex')), isTrue);
-      expect(request.memberAcpSeed(const AgentId('cursor')), isTrue);
-      expect(request.memberAcpSeed(const AgentId('opencode')), isTrue);
-    });
+    test(
+      'team create copies the CLI ACP preference and leaves request.acp false',
+      () {
+        final request = buildWorkspaceConversationCreateRequest(
+          workspace: workspace,
+          isPersonal: false,
+          cli: null,
+          acp: true,
+          memberAcpSeed: (cli) => switch (cli.value) {
+            'claude' => true,
+            'codex' => true,
+            'cursor' => true,
+            'opencode' => true,
+            _ => true,
+          },
+        );
+        expect(request.acp, isFalse);
+        expect(request.memberAcpSeed(const AgentId('claude')), isTrue);
+        expect(request.memberAcpSeed(const AgentId('codex')), isTrue);
+        expect(request.memberAcpSeed(const AgentId('cursor')), isTrue);
+        expect(request.memberAcpSeed(const AgentId('opencode')), isTrue);
+      },
+    );
 
     test('team create seed defaults match preference defaults', () {
       final request = buildWorkspaceConversationCreateRequest(
@@ -165,12 +168,12 @@ void main() {
   group('resolveMemberBindingAcp', () {
     test('follows requested on local / ssh / termux; Gemini always', () {
       bool resolve({
-        AgentIdentityRef? cli = const AgentId('claude'),
+        AgentId? cli = const AgentId('claude'),
         bool requested = true,
         String targetId = 'local',
       }) => resolveMemberBindingAcp(
         targetId: targetId,
-        cli: cli?.agentId,
+        cli: cli,
         requested: requested,
       );
 
@@ -210,12 +213,8 @@ void main() {
   });
 
   group('stampMemberAcp', () {
-    SessionMemberBinding member(AgentIdentityRef cli, String id) =>
-        SessionMemberBinding(
-          rosterMemberId: id,
-          taskId: 'task-$id',
-          cli: cli.agentId,
-        );
+    SessionMemberBinding member(AgentId cli, String id) =>
+        SessionMemberBinding(rosterMemberId: id, taskId: 'task-$id', cli: cli);
 
     List<SessionMemberBinding> stamp({
       required List<SessionMemberBinding> members,
@@ -230,12 +229,12 @@ void main() {
       memberTargets:
           targets ?? {for (final m in members) m.rosterMemberId: 'local'},
       acpSeed: (cli) => switch (cli.value) {
-          'claude' => seedClaude,
-          'codex' => seedCodex,
-          'cursor' => seedCursor,
-          'opencode' => seedOpencode,
-          _ => true,
-        },
+        'claude' => seedClaude,
+        'codex' => seedCodex,
+        'cursor' => seedCursor,
+        'opencode' => seedOpencode,
+        _ => true,
+      },
       acpPermission: acpPermission,
     );
 

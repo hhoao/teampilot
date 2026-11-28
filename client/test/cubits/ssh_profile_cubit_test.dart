@@ -155,7 +155,7 @@ void main() {
       ),
     );
 
-    AgentIdentityRef? appliedCli;
+    AgentId? appliedCli;
     String? appliedPath;
     final cubit = SshProfileCubit(
       profileRepository: repository,
@@ -185,8 +185,7 @@ void main() {
     final cubit = SshProfileCubit(
       profileRepository: repo,
       credentialStore: InMemorySshCredentialStore(),
-      locateRemoteCliPaths: (_) =>
-          Completer<Map<AgentIdentityRef, String>>().future,
+      locateRemoteCliPaths: (_) => Completer<Map<AgentId, String>>().future,
       onRemoteCliLocated: (_, _) async {},
       enableRemoteCliDiscovery: () => true,
     );
@@ -232,7 +231,7 @@ void main() {
     await cache.save('p1', {const AgentId('claude'): '/remote/bin/claude'});
 
     var locateCalls = 0;
-    final applied = <AgentIdentityRef, String>{};
+    final applied = <AgentId, String>{};
     final cubit = SshProfileCubit(
       profileRepository: repo,
       credentialStore: InMemorySshCredentialStore(),
@@ -263,7 +262,7 @@ void main() {
       filePath: '/app-data/remote-cli-paths.json',
     );
 
-    final applied = <AgentIdentityRef, String>{};
+    final applied = <AgentId, String>{};
     final cubit = SshProfileCubit(
       profileRepository: repo,
       credentialStore: InMemorySshCredentialStore(),
@@ -766,10 +765,10 @@ void main() {
 }
 
 class _ScriptedRemoteCliLocator {
-  final pending = <Completer<Map<AgentIdentityRef, String>>>[];
+  final pending = <Completer<Map<AgentId, String>>>[];
 
-  Future<Map<AgentIdentityRef, String>> call(SshProfile profile) {
-    final completer = Completer<Map<AgentIdentityRef, String>>();
+  Future<Map<AgentId, String>> call(SshProfile profile) {
+    final completer = Completer<Map<AgentId, String>>();
     pending.add(completer);
     return completer.future;
   }

@@ -1,4 +1,3 @@
-
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/workspace.dart';
 import 'package:teampilot_common/teampilot_common.dart';
@@ -202,7 +201,7 @@ final class TeamGenerationHandoffService {
               sessionId: destinationSessionId,
               memberId: TeamMemberNaming.teamLeadName,
             ),
-            cli: _leadCli(team).agentId,
+            cli: _leadCli(team),
             text: job.originalPrompt,
             deliveryId: effectiveDeliveryId,
           ),
@@ -260,7 +259,7 @@ final class TeamGenerationHandoffService {
     );
   }
 
-  AgentIdentityRef _leadCli(TeamProfile team) => team.cli;
+  AgentId _leadCli(TeamProfile team) => team.cli;
 
   String _deliveryIdFor(TeamGenerationJob job, String workflowId) {
     final receipt = job.receipts['promptDelivery'];

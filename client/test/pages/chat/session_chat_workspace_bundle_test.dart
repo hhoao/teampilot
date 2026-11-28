@@ -347,16 +347,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  AppSession session(
-    String id, {
-    AgentIdentityRef cli = const AgentId('claude'),
-  }) => AppSession(
-    sessionId: id,
-    workspaceId: 'ws-1',
-    folders: const [WorkspaceFolder(path: '/work')],
-    cli: cli.agentId,
-    createdAt: 1,
-  );
+  AppSession session(String id, {AgentId cli = const AgentId('claude')}) =>
+      AppSession(
+        sessionId: id,
+        workspaceId: 'ws-1',
+        folders: const [WorkspaceFolder(path: '/work')],
+        cli: cli,
+        createdAt: 1,
+      );
 
   WorkspaceProjectConfigRepository projectRepository(InMemoryFilesystem fs) {
     return WorkspaceProjectConfigRepository(

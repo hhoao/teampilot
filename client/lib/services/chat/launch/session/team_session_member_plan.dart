@@ -29,7 +29,7 @@ TeamSessionMemberPlan buildTeamSessionMemberPlan({
   required Workspace workspace,
   required String teamId,
   required List<TeamMemberConfig> rosterMembers,
-  required Map<String, AgentIdentityRef> memberClis,
+  required Map<String, AgentId> memberClis,
   String Function()? allocateTaskId,
 }) {
   final trimmedTeam = teamId.trim();
@@ -90,7 +90,7 @@ TeamSessionMemberPlan buildTeamSessionMemberPlan({
           rosterMemberId: inst.instanceId,
           typeId: inst.type.id,
           taskId: nextId(),
-          cli: memberClis[inst.type.id]!.agentId,
+          cli: memberClis[inst.type.id]!,
         ),
     ],
     memberTargets: {

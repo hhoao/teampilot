@@ -13,7 +13,7 @@ abstract interface class RemoteMemberBusSetupPort {
   Future<RemoteBusBinding> mountAndBindMixed({
     required ChatTab tab,
     required String memberId,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required SshMemberSession memberSession,
     required TeammateBusMcpGatewayPort gateway,
     required Filesystem storageFs,
@@ -42,7 +42,7 @@ class RemoteMemberBusSetup implements RemoteMemberBusSetupPort {
   Future<RemoteBusBinding> mountAndBindMixed({
     required ChatTab tab,
     required String memberId,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required SshMemberSession memberSession,
     required TeammateBusMcpGatewayPort gateway,
     required Filesystem storageFs,

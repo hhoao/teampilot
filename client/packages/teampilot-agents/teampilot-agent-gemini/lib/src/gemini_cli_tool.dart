@@ -64,7 +64,7 @@ final class GeminiCliTool implements CliToolDefinition {
   final AcpCapability acp;
 
   @override
-  AgentIdentityRef get id => const AgentId('gemini');
+  AgentId get id => const AgentId('gemini');
 
   @override
   bool get isLaunchSupported => true;

@@ -12,7 +12,7 @@ void main() {
     final registry = AgentCatalog.instance;
 
     test('long-blocking CLIs are true, cursor (doorbell) is false', () {
-      bool blocking(AgentIdentityRef cli) => registry
+      bool blocking(AgentId cli) => registry
           .capability<TeamBehaviorCapability>(cli)!
           .longBlockingWaitForMessage;
 

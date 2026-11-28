@@ -14,7 +14,7 @@ final class OpencodeMcpCapability implements McpCapability {
   static const configFileName = 'opencode.json';
 
   @override
-  Future<void> write({
+  Future<ApplyPlan> planConfig({
     required AgentFileSystem fs,
     required String configDir,
     required List<McpServerSpec> servers,
@@ -37,15 +37,20 @@ final class OpencodeMcpCapability implements McpCapability {
     };
     existing = withOpencodeMcpServers(existing, mergedServers);
 
-    await fs.ensureDir(fs.pathContext.dirname(configPath));
-    await fs.atomicWrite(
-      configPath,
-      const JsonEncoder.withIndent('  ').convert(existing),
-    );
+    final plan =
+        AgentConfigPlanBuilder(
+          fs: fs,
+          workRoot: configDir,
+          operationPrefix: 'opencode-mcp',
+        )..writeText(
+          configPath,
+          const JsonEncoder.withIndent('  ').convert(existing),
+        );
+    return plan.build();
   }
 
   @override
-  Future<void> mergeAppCredentials({
+  Future<ApplyPlan?> planAppCredentials({
     required AgentFileSystem fs,
     required String appConfigDir,
     required String sessionConfigDir,
@@ -57,14 +62,14 @@ final class OpencodeMcpCapability implements McpCapability {
       appConfigDir,
       fallbackAppConfigDir: fallbackAppConfigDir,
     );
-    if (oauthEntries.isEmpty) return;
+    if (oauthEntries.isEmpty) return null;
 
     final configPath = fs.pathContext.join(sessionConfigDir, configFileName);
     final stat = await fs.stat(configPath);
-    if (!stat.isFile) return;
+    if (!stat.isFile) return null;
 
     final text = await fs.readString(configPath);
-    if (text == null || text.trim().isEmpty) return;
+    if (text == null || text.trim().isEmpty) return null;
 
     final existing = (jsonDecode(text) as Map).cast<String, Object?>();
     final mcp = Map<String, Object?>.of(opencodeMcpServersOf(existing));
@@ -93,23 +98,29 @@ final class OpencodeMcpCapability implements McpCapability {
       changed = true;
     }
 
-    if (!changed) return;
+    if (!changed) return null;
 
-    await fs.atomicWrite(
-      configPath,
-      const JsonEncoder.withIndent(
-        '  ',
-      ).convert(withOpencodeMcpServers(existing, mcp)),
-    );
+    final plan =
+        AgentConfigPlanBuilder(
+          fs: fs,
+          workRoot: sessionConfigDir,
+          operationPrefix: 'opencode-mcp-credentials',
+        )..writeText(
+          configPath,
+          const JsonEncoder.withIndent(
+            '  ',
+          ).convert(withOpencodeMcpServers(existing, mcp)),
+        );
+    return plan.build();
   }
 
   @override
-  Future<void> maybeRemoveStaleProjectTeammateBus({
+  Future<List<ApplyPlan>> planStaleProjectTeammateBusRemoval({
     required AgentFileSystem fs,
     Map<String, Map<String, Object?>>? extraServers,
     required String workingDirectory,
     Iterable<String> additionalDirectories = const [],
-  }) async {}
+  }) async => const [];
 }
 
 Future<Map<String, Object?>> _readOAuthEntries(

@@ -49,7 +49,7 @@ final class CursorPromptCapability
   }
 
   @override
-  Future<PromptMaterializeResult> materialize(
+  Future<ApplyPlan?> plan(
     PromptMaterializeContext ctx, {
     required PromptDocument document,
   }) async {
@@ -71,19 +71,28 @@ final class CursorPromptCapability
           'constructor fs/layout) while member role is provisionable.',
         );
       }
-      return const PromptMaterializeResult();
+      return null;
     }
     if (memberHome == null ||
         memberHome.isEmpty ||
         member == null ||
         !member.isValid) {
-      return const PromptMaterializeResult();
+      return null;
     }
-    final rolePath = await CursorRoleRuleWriter(
+    final rolePath = layout.roleRule(memberHome);
+    final body = document.content.trim();
+    final builder = AgentConfigPlanBuilder(
       fs: fs,
-      layout: layout,
-    ).syncContent(memberHome: memberHome, body: document.content);
-    if (rolePath == null) return const PromptMaterializeResult();
-    return const PromptMaterializeResult(written: true);
+      workRoot: memberHome,
+      operationPrefix: 'cursor',
+    );
+    if (body.isEmpty) {
+      final stat = await fs.stat(rolePath);
+      if (!stat.exists) return null;
+      builder.removePath(rolePath);
+      return builder.build();
+    }
+    builder.writeText(rolePath, CursorRoleRuleWriter.format(body));
+    return builder.build();
   }
 }

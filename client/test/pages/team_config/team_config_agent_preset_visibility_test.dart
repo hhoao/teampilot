@@ -4,7 +4,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/team_config/team_config_helpers.dart';
 
 void main() {
-  bool supports(AgentIdentityRef cli) =>
+  bool supports(AgentId cli) =>
       cli.value == const AgentId('claude').value ||
       cli.value == const AgentId('flashskyai').value;
 

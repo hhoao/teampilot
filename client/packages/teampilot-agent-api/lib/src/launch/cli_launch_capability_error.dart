@@ -18,7 +18,7 @@ final class CliLaunchCapabilityException implements Exception {
     this.conflictingContributionKey,
   });
 
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final String contributionKey;
   final String reason;
   final String? exclusiveGroup;

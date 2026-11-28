@@ -17,7 +17,7 @@ final class TabSessionIdleWatch {
     required ChatTabStore tabStore,
     required TabMemberCoordinationFactory coordinationFactory,
     required bool Function() isClosed,
-    AgentIdentityRef? Function(ChatTab tab, String memberId)? memberCli,
+    AgentId? Function(ChatTab tab, String memberId)? memberCli,
     VoidCallback? onAfterTick,
     void Function(String sessionId, String memberId)? onAfterTurnStarted,
     Future<void> Function(String sessionId, String memberId)? onBeforeTurnEnded,
@@ -34,7 +34,7 @@ final class TabSessionIdleWatch {
   final ChatTabStore _tabStore;
   final TabMemberCoordinationFactory _coordinationFactory;
   final bool Function() _isClosed;
-  final AgentIdentityRef? Function(ChatTab tab, String memberId)? _memberCli;
+  final AgentId? Function(ChatTab tab, String memberId)? _memberCli;
   final VoidCallback? _onAfterTick;
   final void Function(String sessionId, String memberId)? _onAfterTurnStarted;
   final Future<void> Function(String sessionId, String memberId)?

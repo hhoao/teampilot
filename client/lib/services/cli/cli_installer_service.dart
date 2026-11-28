@@ -45,7 +45,7 @@ class CliInstallerService {
   void Function(Process process)? _onProcessStarted;
 
   Future<CliInstallResult> install({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required CliInstallMode mode,
     SshProfile? sshProfile,
     CliInstallProgressCallback? onProgress,

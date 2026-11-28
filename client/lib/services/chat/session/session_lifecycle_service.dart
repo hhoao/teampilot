@@ -70,7 +70,7 @@ class SessionLifecycleService {
     WorkspaceProjectConfigRepository? projectConfigRepository,
     SessionRuntimePlanBuilder? runtimePlanBuilder,
     RuntimeTarget Function()? homeTarget,
-    String Function(AgentIdentityRef cli)? cliExecutableResolver,
+    String Function(AgentId cli)? cliExecutableResolver,
     String Function()? toolchainNodeResolver,
     SessionResourceProviderResolver? resourceProviderResolver,
     this.sshProfileById,
@@ -119,7 +119,7 @@ class SessionLifecycleService {
   final List<CliPreset> Function()? _loadPresets;
   final WorkspaceProjectConfigRepository? _projectConfigRepository;
   final RuntimeTarget Function() _homeTarget;
-  final String Function(AgentIdentityRef cli)? _cliExecutableResolver;
+  final String Function(AgentId cli)? _cliExecutableResolver;
 
   /// Resolves the effective node executable (user-configured, then startup
   /// discovery). Used to prepend node's bin dir so `#!/usr/bin/env node`
@@ -607,11 +607,7 @@ class SessionLifecycleService {
               activePreset?.cli ??
               kDefaultAgentId)
         : (team != null
-              ? _memberLaunchCli(
-                  team,
-                  memberForLaunch,
-                  session: session,
-                ).agentId
+              ? _memberLaunchCli(team, memberForLaunch, session: session)
               : (memberForLaunch.cli ?? kDefaultAgentId));
     final tools = [cli.value];
     final teamId = (team?.id ?? plan.teamId ?? session.sessionTeam).trim();
@@ -779,11 +775,7 @@ class SessionLifecycleService {
               activePreset?.cli ??
               kDefaultAgentId)
         : (team != null
-              ? _memberLaunchCli(
-                  team,
-                  memberForLaunch,
-                  session: session,
-                ).agentId
+              ? _memberLaunchCli(team, memberForLaunch, session: session)
               : (memberForLaunch.cli ?? kDefaultAgentId));
     final tools = [cli.value];
     final teamId = (team?.id ?? plan.teamId ?? session.sessionTeam).trim();
@@ -1292,7 +1284,7 @@ class SessionLifecycleService {
   Future<bool> hasCliState(
     AppSession session, {
     String? teamId,
-    AgentIdentityRef? cli,
+    AgentId? cli,
     SessionMemberBinding? memberBinding,
     Workspace? workspace,
   }) async {
@@ -1308,7 +1300,7 @@ class SessionLifecycleService {
         : session.sessionId.trim();
     final cliSessionId =
         memberBinding?.taskId.trim() ?? session.sessionId.trim();
-    AgentIdentityRef? resolvedCli;
+    AgentId? resolvedCli;
     if (isPersonal) {
       resolvedCli = session.cli ?? kDefaultAgentId;
     } else {
@@ -1609,7 +1601,7 @@ class SessionLifecycleService {
   /// docs/session-resume-architecture.md.
   Future<_ResumeResolution> _resolveResume({
     required RuntimeContext roots,
-    required AgentIdentityRef? cli,
+    required AgentId? cli,
     required String taskId,
     required Map<String, String> env,
     required List<String> transcriptRoots,
@@ -1675,7 +1667,7 @@ class SessionLifecycleService {
     required String runtimeSessionId,
     required String cliSessionId,
     String? fallbackSessionId,
-    AgentIdentityRef? cli,
+    AgentId? cli,
     String? workspaceId,
   }) async {
     final id = cliSessionId.trim();
@@ -1748,7 +1740,7 @@ class SessionLifecycleService {
 
   List<CliPreset> get _globalPresets => _loadPresets?.call() ?? const [];
 
-  AgentIdentityRef _memberLaunchCli(
+  AgentId _memberLaunchCli(
     TeamProfile team,
     TeamMemberConfig member, {
     AppSession? session,

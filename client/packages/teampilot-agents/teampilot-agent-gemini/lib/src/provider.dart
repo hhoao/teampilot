@@ -48,7 +48,7 @@ final class GeminiProviderCapability extends CatalogModelCapability
 
   // ---- ProviderCatalogCapability ----
   @override
-  AgentIdentityRef get catalogCli => const AgentId('gemini');
+  AgentId get catalogCli => const AgentId('gemini');
 
   @override
   String? get defaultOfficialProviderId => 'google';

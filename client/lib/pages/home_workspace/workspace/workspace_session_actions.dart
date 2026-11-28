@@ -316,7 +316,7 @@ Future<void> createAndOpenWorkspaceConversation(
   Workspace workspace, {
   required bool isPersonal,
   String sessionTeamId = '',
-  AgentIdentityRef? cli,
+  AgentId? cli,
   String? workingDirectory,
 }) async {
   // Silent create always lands on Chat (preference ignored).
@@ -879,7 +879,7 @@ SessionCreateRequest buildWorkspaceConversationCreateRequest({
   TeamProfile? team,
   TeamMemberConfig? member,
   SessionRepository? repo,
-  AgentIdentityRef? cli,
+  AgentId? cli,
   SimpleLaunchIdentity? simpleIdentity,
   String? workingDirectory,
   String emptyDisplayTitleFallback = 'New Chat',
@@ -920,7 +920,7 @@ Future<SessionOpenStatus?> _requestCreateWorkspaceConversation(
   Workspace workspace, {
   required bool isPersonal,
   String sessionTeamId = '',
-  AgentIdentityRef? cli,
+  AgentId? cli,
   SimpleLaunchIdentity? simpleIdentity,
   String? workingDirectory,
   String? fixedSessionId,
@@ -934,7 +934,7 @@ Future<SessionOpenStatus?> _requestCreateWorkspaceConversation(
   final chatCubit = context.read<ChatCubit>();
   final repo = context.read<SessionRepository>();
   final l10n = context.l10n;
-  final memberAcpSeed = (AgentIdentityRef cli) =>
+  final memberAcpSeed = (AgentId cli) =>
       readAcpDefault(context, AgentId(cli.value));
   final acpPermission = readAcpPermissionDefault(context);
   final team = isPersonal ? null : _teamProfileById(context, sessionTeamId);
@@ -1001,7 +1001,7 @@ Future<void> createSessionInWorktree(
   required bool isPersonal,
   required String worktreePath,
   String sessionTeamId = '',
-  AgentIdentityRef? cli,
+  AgentId? cli,
 }) => createAndOpenWorkspaceConversation(
   context,
   workspace,
@@ -1014,7 +1014,7 @@ Future<void> createSessionInWorktree(
 SimpleLaunchIdentity _resolveSimpleLaunchIdentity(
   BuildContext context, {
   String? presetId,
-  AgentIdentityRef? cli,
+  AgentId? cli,
   String? provider,
   String? model,
   String? effort,
@@ -1034,7 +1034,7 @@ SimpleLaunchIdentity _resolveSimpleLaunchIdentity(
 Future<SimpleLaunchIdentity> _resolvePersonalLaunchIdentity(
   BuildContext context, {
   required Workspace workspace,
-  AgentIdentityRef? cli,
+  AgentId? cli,
   String? expertKey,
 }) async {
   final presets = context.read<CliPresetsCubit>().state.presets;

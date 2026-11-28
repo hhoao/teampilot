@@ -1042,19 +1042,14 @@ class _FakeAgentStatusGateway implements TeammateBusMcpGatewayPort {
 class _FakeSeatLookup implements AgentStatusSeatLookupPort {
   final registeredSeats =
       <
-        ({
-          String sessionId,
-          String memberId,
-          AgentIdentityRef cli,
-          bool skipPermissions,
-        })
+        ({String sessionId, String memberId, AgentId cli, bool skipPermissions})
       >[];
 
   @override
   void registerSeat({
     required String sessionId,
     required String memberId,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required bool skipPermissions,
   }) {
     registeredSeats.add((
@@ -1223,11 +1218,11 @@ AppSession _mixedSession({
 
 AppSession _personalSession({
   LaunchSecurityPolicy acpPermission = LaunchSecurityPolicy.fullAccess,
-  AgentIdentityRef cli = const AgentId('claude'),
+  AgentId cli = const AgentId('claude'),
 }) => AppSession(
   sessionId: 's1',
   workspaceId: 'w1',
-  cli: cli.agentId,
+  cli: cli,
   protocol: AgentProtocol.acp,
   acpPermission: acpPermission,
   createdAt: 1,
@@ -1414,7 +1409,7 @@ class _RecordingAcpRuntime implements AcpSessionRuntimeApi {
 
   @override
   Future<void> start({
-    required AgentIdentityRef tool,
+    required AgentId tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,
@@ -1580,7 +1575,7 @@ class _RecordingRemoteBusSetup implements RemoteMemberBusSetupPort {
   Future<RemoteBusBinding> mountAndBindMixed({
     required ChatTab tab,
     required String memberId,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required SshMemberSession memberSession,
     required TeammateBusMcpGatewayPort gateway,
     required Filesystem storageFs,

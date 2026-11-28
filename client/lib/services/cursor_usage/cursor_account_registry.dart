@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:collection/collection.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart' show LockPool;
 
 import '../../models/cursor_usage_account.dart';
-import '../../repositories/managed_provider_storage_lock.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../io/filesystem.dart';
 
@@ -35,17 +35,20 @@ final class CursorAccountRegistry implements CursorAccountDirectory {
     required Future<List<CursorUsageAuth>> Function() resolveAuths,
     Future<String?> Function(String providerId)? providerNameFor,
     DateTime Function()? now,
+    LockPool? locks,
   }) : _fs = fs,
        _path = accountsPath,
        _resolveAuths = resolveAuths,
        _providerNameFor = providerNameFor,
-       _now = now ?? DateTime.now;
+       _now = now ?? DateTime.now,
+       _locks = locks ?? LockPool();
 
   final Filesystem _fs;
   final String _path;
   final Future<List<CursorUsageAuth>> Function() _resolveAuths;
   final Future<String?> Function(String providerId)? _providerNameFor;
   final DateTime Function() _now;
+  final LockPool _locks;
 
   @override
   Future<List<CursorUsageAccount>> list() async {
@@ -179,7 +182,7 @@ final class CursorAccountRegistry implements CursorAccountDirectory {
   Future<void> _mutate(
     void Function(Map<String, CursorUsageAccount> accounts) change,
   ) async {
-    await ManagedProviderStorageLock.run(_path, () async {
+    await _locks.synchronized(_path, () async {
       final accounts = await _readAccounts();
       change(accounts);
       await _fs.ensureDir(_fs.pathContext.dirname(_path));

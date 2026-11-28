@@ -90,7 +90,7 @@ class _FakeHistoryCliTool implements TestCliTool {
   final AiHistoryCapability _history;
 
   @override
-  final AgentIdentityRef id;
+  final AgentId id;
 
   @override
   bool get isLaunchSupported => true;
@@ -101,7 +101,7 @@ class _FakeHistoryCliTool implements TestCliTool {
 
 /// Registers a single CLI with the given history capability.
 AgentCapabilityCatalog fakeAiHistoryRegistry({
-  required AgentIdentityRef cli,
+  required AgentId cli,
   required AiTranscriptAdapter adapter,
   Future<AiTranscriptBundle?> Function(SessionHistoryContext ctx)? locate,
   SubagentSideResolver subagentSideResolver = const NullSubagentSideResolver(),

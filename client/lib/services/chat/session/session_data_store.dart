@@ -300,8 +300,8 @@ class SessionDataStore {
     SessionRepository repo, {
     String sessionTeamId = '',
     List<TeamMemberConfig> rosterMembers = const [],
-    Map<String, AgentIdentityRef> memberClis = const {},
-    AgentIdentityRef? cli,
+    Map<String, AgentId> memberClis = const {},
+    AgentId? cli,
     String? workingDirectory,
     String? fixedSessionId,
     List<SessionMemberBinding>? members,
@@ -466,7 +466,7 @@ class SessionDataStore {
     SessionRepository repo, {
     String sessionTeamId = '',
     List<TeamMemberConfig> rosterMembers = const [],
-    Map<String, AgentIdentityRef> memberClis = const {},
+    Map<String, AgentId> memberClis = const {},
     TeamProfile? team,
     List<CliPreset> globalPresets = const [],
     String display = '',
@@ -476,7 +476,7 @@ class SessionDataStore {
     final workspace = await repo.createWorkspace(folders, display: display);
     final trimmedTeam = sessionTeamId.trim();
     final resolvedClis = trimmedTeam.isEmpty
-        ? const <String, AgentIdentityRef>{}
+        ? const <String, AgentId>{}
         : memberClis.isNotEmpty
         ? memberClis
         : team != null

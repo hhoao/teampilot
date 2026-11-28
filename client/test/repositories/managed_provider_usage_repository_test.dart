@@ -365,13 +365,14 @@ void main() {
     test(
       'concurrent saves from separate instances do not lose updates',
       () async {
+        final storage = fakeHomeStorage(filesystem: fs);
         final first = ManagedProviderUsageRepository(
-          storage: fakeHomeStorage(filesystem: fs),
+          storage: storage,
           fs: fs,
           cachePath: path,
         );
         final second = ManagedProviderUsageRepository(
-          storage: fakeHomeStorage(filesystem: fs),
+          storage: storage,
           fs: fs,
           cachePath: path,
         );

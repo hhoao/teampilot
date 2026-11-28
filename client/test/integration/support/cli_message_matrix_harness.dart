@@ -132,7 +132,7 @@ final class CliMessageMatrixHarness {
        cliPath = cliPath ?? profile.resolveBinary() ?? profile.binaryName;
 
   factory CliMessageMatrixHarness.forCli(
-    AgentIdentityRef tool, {
+    AgentId tool, {
     required CliMatrixMode mode,
     RosterShape shape = RosterShape.singleton,
     CliMatrixRecipe? recipe,
@@ -275,7 +275,7 @@ final class CliMessageMatrixHarness {
       providers.add(
         AppProviderConfig(
           id: kMatrixSimpleProviderId,
-          cli: profile.tool.agentId,
+          cli: profile.tool,
           name: 'Mock Simple (${profile.tool.value})',
           baseUrl: hints['baseUrl'] ?? leaderUrl,
           apiKey: simpleScriptApiKey,
@@ -287,7 +287,7 @@ final class CliMessageMatrixHarness {
       providers.addAll([
         AppProviderConfig(
           id: kMatrixLeaderProviderId,
-          cli: profile.tool.agentId,
+          cli: profile.tool,
           name: 'Mock Leader (${profile.tool.value})',
           baseUrl: hints['baseUrl'] ?? leaderUrl,
           apiKey: leadScriptApiKey,
@@ -296,7 +296,7 @@ final class CliMessageMatrixHarness {
         ),
         AppProviderConfig(
           id: kMatrixWorkerProviderId,
-          cli: profile.tool.agentId,
+          cli: profile.tool,
           name: 'Mock Worker (${profile.tool.value})',
           // Wire-aware base (openai needs …/v1) — do not use raw remoteWorkerUrl.
           baseUrl: workerHints['baseUrl'] ?? remoteWorkerUrl,
@@ -310,7 +310,7 @@ final class CliMessageMatrixHarness {
     await AppProviderRepository(
       basePath: testHomeStorage.paths.basePath,
       storage: testHomeStorage,
-    ).saveProviders(profile.tool.agentId, providers);
+    ).saveProviders(profile.tool, providers);
   }
 
   /// Builds ChatCubit (+ optional production-shaped AiHistoryCubit).
@@ -467,9 +467,9 @@ final class CliMessageMatrixHarness {
       final builtTeam = buildHomogeneousTeam();
       // Homogeneous: every member CLI matches the matrix row.
       assert(
-        builtTeam.cli == profile.tool.agentId &&
+        builtTeam.cli == profile.tool &&
             builtTeam.members.every(
-              (m) => (m.cli ?? builtTeam.cli) == profile.tool.agentId,
+              (m) => (m.cli ?? builtTeam.cli) == profile.tool,
             ),
       );
       team = builtTeam;

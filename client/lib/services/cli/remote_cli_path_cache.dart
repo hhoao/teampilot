@@ -21,7 +21,7 @@ class RemoteCliPathCache {
   final Filesystem _fs;
 
   /// Cached paths for [profileId]; empty when absent, empty-valued, or corrupt.
-  Future<Map<AgentIdentityRef, String>> load(String profileId) async {
+  Future<Map<AgentId, String>> load(String profileId) async {
     try {
       final raw = await _fs.readString(filePath);
       if (raw == null || raw.isEmpty) return const {};
@@ -45,10 +45,7 @@ class RemoteCliPathCache {
   }
 
   /// Persists [paths] for [profileId], preserving other profiles' entries.
-  Future<void> save(
-    String profileId,
-    Map<AgentIdentityRef, String> paths,
-  ) async {
+  Future<void> save(String profileId, Map<AgentId, String> paths) async {
     try {
       final json = await _readAll();
       json[profileId] = {for (final e in paths.entries) e.key.value: e.value};

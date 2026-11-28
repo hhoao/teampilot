@@ -69,7 +69,7 @@ final class CursorCliTool implements CliToolDefinition {
   final CursorAcpCapability acp;
 
   @override
-  AgentIdentityRef get id => const AgentId('cursor');
+  AgentId get id => const AgentId('cursor');
 
   @override
   bool get isLaunchSupported => true;

@@ -6,7 +6,7 @@ import 'package:teampilot_common/agent_id.dart';
 AppSession _session({
   String display = 'old',
   int updatedAt = 1,
-  AgentIdentityRef? cli,
+  AgentId? cli,
   String presetId = '',
 }) => AppSession(
   sessionId: 's1',
@@ -14,7 +14,7 @@ AppSession _session({
   display: display,
   createdAt: 1,
   updatedAt: updatedAt,
-  cli: cli?.agentId,
+  cli: cli,
   presetId: presetId,
 );
 

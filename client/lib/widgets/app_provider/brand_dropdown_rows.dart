@@ -45,7 +45,7 @@ class BrandDropdownRow extends StatelessWidget {
 
 Widget cliDropdownRow(
   BuildContext context, {
-  required AgentIdentityRef cli,
+  required AgentId cli,
   required String label,
   AgentCapabilityCatalog? registry,
   TextStyle? style,
@@ -88,8 +88,7 @@ Widget providerDropdownRow(
   return BrandDropdownRow(label: label, style: style, leading: leading);
 }
 
-Widget Function(BuildContext context, AgentIdentityRef cli)
-cliDropdownItemBuilder({
+Widget Function(BuildContext context, AgentId cli) cliDropdownItemBuilder({
   required AgentCapabilityCatalog? registry,
   required dynamic l10n,
 }) {

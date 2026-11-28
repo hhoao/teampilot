@@ -186,7 +186,9 @@ void main() {
         workingDirectory: '/w',
       );
       env.tab.acpRuntime = acp;
-      env.tab.persistedSession = env.tab.persistedSession!.copyWith(protocol: AgentProtocol.acp);
+      env.tab.persistedSession = env.tab.persistedSession!.copyWith(
+        protocol: AgentProtocol.acp,
+      );
 
       final rewind = env.cubit.switchSeatVersion(
         sessionId: env.session.sessionId,
@@ -470,7 +472,7 @@ Future<void> _expectForkCleansUp({required String throwOn}) async {
   expect(after, before);
 }
 
-Future<_Env> _openPersonal({AgentIdentityRef? cli, bool acp = false}) async {
+Future<_Env> _openPersonal({AgentId? cli, bool acp = false}) async {
   final repo = SessionRepository(storage: testHomeStorage);
   final postFrame = PostFrameTestHarness();
   final cubit = _HarnessCubit(repo: repo, postFrame: postFrame);
@@ -801,7 +803,7 @@ class _FakeAcpRuntime implements AcpSessionRuntimeApi {
 
   @override
   Future<void> start({
-    required AgentIdentityRef tool,
+    required AgentId tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,

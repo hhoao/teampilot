@@ -41,7 +41,7 @@ class TabInfo {
   final IconData icon;
 
   /// When set, renders [CliBrandIcon] instead of [icon].
-  final AgentIdentityRef? cli;
+  final AgentId? cli;
 
   /// Color of the 3px left accent bar. When null, falls back to
   /// [ColorScheme.primary].

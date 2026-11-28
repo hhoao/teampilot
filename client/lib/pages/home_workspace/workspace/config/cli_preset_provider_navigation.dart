@@ -12,14 +12,14 @@ import '../../../llm_config/llm_config_routes.dart';
 /// Closes preset dialogs and opens the provider configuration surface.
 void openCliPresetProviderConfig(
   BuildContext context, {
-  required AgentIdentityRef cli,
+  required AgentId cli,
   int dialogPops = 1,
 }) {
   final router = GoRouter.of(context);
   final navigator = Navigator.of(context);
   final usePush = useAndroidHubNavigation(context);
   final homeProviders = HomeGlobalView.providers.homeLocation;
-  final path = usePush ? llmCliRoute(cli.agentId) : homeProviders;
+  final path = usePush ? llmCliRoute(cli) : homeProviders;
 
   for (var i = 0; i < dialogPops; i++) {
     if (!navigator.canPop()) break;
@@ -54,13 +54,13 @@ void openCliPresetProviderConfig(
   finishNavigate(path);
 }
 
-void _selectProviderCli(GoRouter router, AgentIdentityRef cli) {
+void _selectProviderCli(GoRouter router, AgentId cli) {
   WidgetsBinding.instance.addPostFrameCallback((_) {
     final ctx = router.routerDelegate.navigatorKey.currentContext;
     if (ctx == null) return;
     final cubit = ctx.read<AppProviderCubit>();
-    if (cubit.state.selectedCli != cli.agentId) {
-      cubit.setSelectedCli(cli.agentId);
+    if (cubit.state.selectedCli != cli) {
+      cubit.setSelectedCli(cli);
     }
   });
 }

@@ -26,7 +26,7 @@ typedef ExpertSlotCloner =
 typedef ClonedTeamCreator =
     Future<String?> Function({
       required String name,
-      required AgentIdentityRef cli,
+      required AgentId cli,
       required TeamMode teamMode,
       required List<TeamRosterSlot> roster,
       required List<String> skillIds,
@@ -132,7 +132,7 @@ class TeamCloneService {
     DiscoverableTeam team, {
     void Function(CloneProgress)? onProgress,
     TeamMode? teamMode,
-    AgentIdentityRef? cli,
+    AgentId? cli,
   }) async {
     final failed = <DependencyFailure>[];
     final total =

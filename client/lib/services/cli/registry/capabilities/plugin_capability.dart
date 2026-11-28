@@ -18,7 +18,6 @@ export 'package:teampilot_agent_api/teampilot_agent_api.dart'
         neutralPluginManifestPaths;
 
 PluginCapability? pluginCapabilityForTool(
-  AgentIdentityRef tool, {
+  AgentId tool, {
   AgentCapabilityCatalog? registry,
-}) =>
-    (registry ?? AgentCatalog.instance).capability<PluginCapability>(tool);
+}) => (registry ?? AgentCatalog.instance).capability<PluginCapability>(tool);

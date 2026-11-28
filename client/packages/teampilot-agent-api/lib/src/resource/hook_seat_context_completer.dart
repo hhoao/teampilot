@@ -8,7 +8,7 @@ class HookSeatContextCompleter {
   const HookSeatContextCompleter();
 
   Future<HookAssemblyResult> assemble({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     HookSupportCapability? hookSupport,
     required Iterable<HookContributionProvider> providers,
     bool supportsHttp = true,

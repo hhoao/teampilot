@@ -59,7 +59,7 @@ final class CodebuddyCliTool implements CliToolDefinition {
   final AcpCapability acp;
 
   @override
-  AgentIdentityRef get id => const AgentId('codebuddy');
+  AgentId get id => const AgentId('codebuddy');
 
   @override
   bool get isLaunchSupported => true;

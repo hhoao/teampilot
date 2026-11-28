@@ -8,6 +8,7 @@ import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import '../../../support/config_plan_test_support.dart';
 
 void main() {
   test(
@@ -66,7 +67,8 @@ void main() {
       memberId: 'm1',
     );
 
-    final contribution = await const ClaudePromptCapability().materialize(
+    final contribution = await materializePrompt(
+      const ClaudePromptCapability(),
       PromptMaterializeContext(paths: service, scope: scope, member: member),
       document: await _document(member: member, cli: const AgentId('claude')),
     );
@@ -115,7 +117,8 @@ void main() {
         memberId: 'team-lead',
       );
 
-      final contribution = await const ClaudePromptCapability().materialize(
+      final contribution = await materializePrompt(
+        const ClaudePromptCapability(),
         PromptMaterializeContext(
           paths: service,
           scope: scope,
@@ -174,7 +177,8 @@ void main() {
       memberId: 'm1',
     );
 
-    final contribution = await const ClaudePromptCapability().materialize(
+    final contribution = await materializePrompt(
+      const ClaudePromptCapability(),
       PromptMaterializeContext(paths: service, scope: scope, member: member),
       document: await _document(member: member, cli: const AgentId('claude')),
     );
@@ -197,7 +201,8 @@ void main() {
       model: 'test',
       responsibilities: 'You are the reviewer.',
     );
-    final contribution = await const ClaudePromptCapability().materialize(
+    final contribution = await materializePrompt(
+      const ClaudePromptCapability(),
       const PromptMaterializeContext(member: member),
       document: PromptDocument.empty(),
     );
@@ -208,7 +213,7 @@ void main() {
 
 Future<PromptDocument> _document({
   required TeamMemberConfig member,
-  required AgentIdentityRef cli,
+  required AgentId cli,
   bool forceTeamLeadDelegateMode = false,
   bool mixed = false,
 }) async {

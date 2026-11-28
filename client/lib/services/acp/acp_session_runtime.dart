@@ -30,7 +30,7 @@ abstract interface class AcpSessionRuntimeApi {
   ///
   /// [mcpServers] is forwarded to `session/new`. Personal callers omit it.
   Future<void> start({
-    required AgentIdentityRef tool,
+    required AgentId tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,

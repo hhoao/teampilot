@@ -4,11 +4,10 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart' as kernel;
 import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
-Iterable<kernel.AgentDefinition> _launchable(
-  AgentCapabilityCatalog registry,
-) => registry.launchable;
+Iterable<kernel.AgentDefinition> _launchable(AgentCapabilityCatalog registry) =>
+    registry.launchable;
 
-Set<String> _expectedPromptProviderIds(AgentIdentityRef cli) {
+Set<String> _expectedPromptProviderIds(AgentId cli) {
   return {cli.value, workspaceBaseInfoProviderId};
 }
 

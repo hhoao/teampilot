@@ -74,7 +74,7 @@ class _FakeReadiness extends RemoteCliReadinessService {
   @override
   Future<RemoteCliReadiness> probe({
     required RuntimeTarget target,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     CliBinaryKind kind = CliBinaryKind.cli,
   }) async => RemoteCliMissing(targetId: target.id, cli: cli);
 }

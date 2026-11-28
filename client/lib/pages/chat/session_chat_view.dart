@@ -266,6 +266,7 @@ class _SessionChatViewState extends State<SessionChatView> {
         FailedMessageStore(
           fs: homeStorage.fs,
           rootPath: homeStorage.appDataRoot,
+          locks: homeStorage.locks.pool('failed-messages'),
         );
     _locator = ChatMessageLocator(
       loadedMessages: () => _seat?.loadedMessages ?? const [],
@@ -1232,7 +1233,7 @@ class _SessionChatViewState extends State<SessionChatView> {
     return team.members.where((m) => m.id == mid).firstOrNull;
   }
 
-  AgentIdentityRef _lockedCli({
+  AgentId _lockedCli({
     required AppSession session,
     required TeamProfile? team,
     required List<CliPreset> presets,

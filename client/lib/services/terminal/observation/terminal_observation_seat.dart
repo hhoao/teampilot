@@ -22,7 +22,7 @@ final class TerminalObservationSeat {
 
   final String sessionId;
   final String memberId;
-  final AgentIdentityRef? cli;
+  final AgentId? cli;
   TerminalLaunchPhase phase;
   final TerminalActivityTracker? activityTracker;
   final AgentAttentionPort? attention;

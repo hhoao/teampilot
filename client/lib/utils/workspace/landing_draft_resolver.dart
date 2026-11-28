@@ -16,7 +16,7 @@ bool landingDraftIsCustom(LandingLaunchContext draft) =>
 SimpleLaunchIdentity resolveLandingSimpleLaunchIdentity({
   required List<CliPreset> presets,
   String? presetId,
-  AgentIdentityRef? cli,
+  AgentId? cli,
   String? provider,
   String? model,
   String? effort,
@@ -35,7 +35,7 @@ SimpleLaunchIdentity resolveLandingSimpleLaunchIdentity({
     );
   }
   return SimpleLaunchIdentity.resolve(
-    cli: cli?.agentId,
+    cli: cli,
     provider: provider,
     model: model,
     effort: effort,
@@ -45,7 +45,7 @@ SimpleLaunchIdentity resolveLandingSimpleLaunchIdentity({
   );
 }
 
-String? _officialProviderId(AgentIdentityRef cli) =>
+String? _officialProviderId(AgentId cli) =>
     AgentCatalog.instance.defaultOfficialProviderId(cli);
 
 /// Expands [identity.presetId] into provider/model/effort when the session
@@ -90,14 +90,14 @@ LandingLaunchContext landingDraftSelectingPreset(
 /// Confirm custom launch and clear preset provenance.
 LandingLaunchContext landingDraftSelectingCustom(
   LandingLaunchContext draft, {
-  required AgentIdentityRef cli,
+  required AgentId cli,
   required String provider,
   required String model,
   required String effort,
 }) {
   return draft.copyWith(
     presetId: null,
-    cli: cli.agentId,
+    cli: cli,
     provider: provider,
     model: model,
     effort: effort,
@@ -139,7 +139,7 @@ Future<LandingLaunchContext> resolveLandingDraft({
     projectFolderPath: prefs.projectFolderPath,
     expertKey: prefs.expertKey,
     workingDirectoryPath: prefs.workingDirectoryPath,
-    cli: prefs.cli?.agentId,
+    cli: prefs.cli,
     provider: prefs.provider,
     model: prefs.model,
     effort: prefs.effort,

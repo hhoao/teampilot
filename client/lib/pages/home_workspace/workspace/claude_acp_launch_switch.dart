@@ -10,7 +10,7 @@ import '../../../services/cli/registry/agent_ports/agent_catalog.dart';
 export '../../../services/chat/launch/session/member_acp_stamp.dart'
     show resolveMemberBindingAcp, shouldAttachMemberAcp, stampMemberAcp;
 
-bool readAcpDefault(BuildContext context, AgentIdentityRef? cli) {
+bool readAcpDefault(BuildContext context, AgentId? cli) {
   if (cli == null) return false;
   try {
     return context
@@ -19,10 +19,7 @@ bool readAcpDefault(BuildContext context, AgentIdentityRef? cli) {
         .preferences
         .acpDefaultFor(cli);
   } on ProviderNotFoundException {
-    return AgentCatalog.instance.supportsProtocol(
-      cli,
-      AgentProtocol.acp,
-    );
+    return AgentCatalog.instance.supportsProtocol(cli, AgentProtocol.acp);
   }
 }
 

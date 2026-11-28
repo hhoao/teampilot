@@ -38,7 +38,7 @@ class _AiHistorySeat {
     required this.ctx,
   });
 
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final String effectiveMemberId;
   final SessionHistoryContext ctx;
 }
@@ -125,7 +125,7 @@ final class AiHistoryLoader {
     required SessionHistoryContext ctx,
     required AiHistoryCapability capability,
     required List<AiMessage> messages,
-    required AgentIdentityRef cli,
+    required AgentId cli,
   }) async {
     final id = toolCallId.trim();
     if (id.isEmpty) return null;
@@ -160,7 +160,7 @@ final class AiHistoryLoader {
     required SessionHistoryContext ctx,
     required AiHistoryCapability capability,
     required List<AiMessage> messages,
-    required AgentIdentityRef cli,
+    required AgentId cli,
   }) async {
     final seatGen = _subagentSeatGeneration(cacheKey);
     final idGen = _subagentIdGeneration(cacheKey, toolCallId);
@@ -284,7 +284,7 @@ final class AiHistoryLoader {
   final _cursors = <String, AiHistoryCursor?>{};
   final _complete = <String, bool>{};
   final _pageContexts = <String, SessionHistoryContext>{};
-  final _pageClis = <String, AgentIdentityRef>{};
+  final _pageClis = <String, AgentId>{};
 
   /// Background full-index futures and completed results (search / task board).
   final _fullIndexFutures = <String, Future<AiHistoryLoadResult>>{};
@@ -411,7 +411,7 @@ final class AiHistoryLoader {
     required String sessionId,
     required String memberId,
     required List<AiMessage> messages,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     String token = 'cached',
   }) {
     final key = _cacheKey(sessionId, memberId);
@@ -430,7 +430,7 @@ final class AiHistoryLoader {
   /// Per-CLI tail reader for JSONL-style transcripts. Returns null when the
   /// capability has no [AiTranscriptLineAppend] (e.g. opencode's multi-file DB)
   /// so the loader falls back to the full adapter parse.
-  AiTranscriptTailReader? _tailReaderFor(AgentIdentityRef cli) {
+  AiTranscriptTailReader? _tailReaderFor(AgentId cli) {
     final history = _registry.capability<AiHistoryCapability>(cli);
     final lineAppend = history?.lineAppend;
     if (lineAppend == null) return null;
@@ -449,7 +449,7 @@ final class AiHistoryLoader {
   /// lineAppend) so [load] falls back to the full adapter parse.
   Future<List<AiMessage>?> _tryIncrementalLoad({
     required String cacheKey,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required SessionHistoryContext ctx,
     required String? parentPath,
   }) async {
@@ -465,7 +465,7 @@ final class AiHistoryLoader {
   /// 列表。返回 null 时 [load] 回退全量 locate + parse。
   Future<AiTranscriptIncrementalResult?> _tryIncrementalRefresh({
     required String cacheKey,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required SessionHistoryContext ctx,
   }) async {
     final cap = _registry.capability<AiHistoryCapability>(cli);
@@ -483,7 +483,7 @@ final class AiHistoryLoader {
   /// 快速路径)。
   Future<AiHistoryLoadResult> _finishIncremental({
     required String cacheKey,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required SessionHistoryContext ctx,
     required List<AiMessage> messages,
     required String? parentPath,
@@ -565,7 +565,7 @@ final class AiHistoryLoader {
   /// 已 lazy-load 的条目在签名/side 未变时复用;变化时按 id 失效。
   Future<Map<String, AiSubagentAttachment>> _subagentAttachmentsFor({
     required String cacheKey,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required SessionHistoryContext ctx,
     required List<AiMessage> messages,
     required String? rootTranscriptPath,
@@ -621,15 +621,12 @@ final class AiHistoryLoader {
     }
   }
 
-  AiToolCallCategoryResolver _categoryResolverFor(AgentIdentityRef cli) =>
+  AiToolCallCategoryResolver _categoryResolverFor(AgentId cli) =>
       _registry.capability<AiHistoryCapability>(cli)?.categoryResolver ??
       defaultToolCallCategoryResolver;
 
   /// Defensive annotation for post-load merged lists (mailbox). Idempotent.
-  List<AiMessage> annotate(
-    List<AiMessage> messages, {
-    required AgentIdentityRef cli,
-  }) =>
+  List<AiMessage> annotate(List<AiMessage> messages, {required AgentId cli}) =>
       annotateToolCallCategories(messages, resolver: _categoryResolverFor(cli));
 
   /// Locate-only watch hints for live transcript refresh (no full parse).
@@ -695,7 +692,7 @@ final class AiHistoryLoader {
 
   Future<AiHistoryLoadResult> _loadOnce({
     required AppSession session,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required String effectiveMemberId,
     required SessionHistoryContext ctx,
     required String cacheKey,
@@ -1155,7 +1152,7 @@ final class AiHistoryLoader {
   AiHistoryLoadResult _result({
     required String cacheKey,
     required List<AiMessage> messages,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required Map<String, AiSubagentAttachment> subagentAttachments,
     bool subagentSideIndexDirty = false,
   }) {
@@ -1172,7 +1169,7 @@ final class AiHistoryLoader {
 
   Future<AiHistoryLoadResult> _scheduleFullIndex({
     required AppSession session,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required String effectiveMemberId,
     required SessionHistoryContext ctx,
     required String cacheKey,
@@ -1216,7 +1213,7 @@ final class AiHistoryLoader {
   Future<AiHistoryLoadResult?> _tryPageFirst({
     required AppSession session,
     required String cacheKey,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required AiHistoryCapability cap,
     required SessionHistoryContext ctx,
     required String? token,
@@ -1549,7 +1546,7 @@ final class AiHistoryLoader {
 
   AiHistoryLoadResult _incompleteResult({
     required String cacheKey,
-    required AgentIdentityRef cli,
+    required AgentId cli,
   }) => AiHistoryLoadResult(
     messages: _messages[cacheKey] ?? const [],
     cli: cli,

@@ -178,7 +178,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
   /// also refreshes it so a failed cold load (which never reaches the success
   /// path) or a seat switch is recovered by the next live refresh;
   /// [refreshMailboxTimeline] reuses this value without re-resolving.
-  AgentIdentityRef? _lastCli;
+  AgentId? _lastCli;
 
   /// Mailbox records of the last applied snapshot. The bus log is append-only
   /// per member, so a per-record `seq` + `read` scan is a cheap fingerprint —

@@ -35,7 +35,7 @@ class HookImportDialog extends StatefulWidget {
 
 class _HookImportDialogState extends State<HookImportDialog> {
   final _jsonController = TextEditingController();
-  AgentIdentityRef _cli = kDefaultAgentId;
+  AgentId _cli = kDefaultAgentId;
   HookImportResult? _result;
   final _selected = <String>{};
   final _existingIds = <String>{};
@@ -50,7 +50,7 @@ class _HookImportDialogState extends State<HookImportDialog> {
 
   Future<void> _parse() async {
     var result = await context.read<HookImportParser>().parseJson(
-      cli: _cli.agentId,
+      cli: _cli,
       jsonText: _jsonController.text,
     );
     if (result.drafts.isEmpty && result.warnings.isEmpty) {
@@ -145,10 +145,10 @@ class _HookImportDialogState extends State<HookImportDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TpFormField<AgentIdentityRef>(
+        TpFormField<AgentId>(
           initialValue: _cli,
           label: Text(l10n.hook.importCli),
-          builder: (state) => TpSelect<AgentIdentityRef>(
+          builder: (state) => TpSelect<AgentId>(
             key: const Key('hook-import-cli'),
             // Driven by the parser's supported identities, not a second
             // hard-coded list, so a new dialect always becomes selectable.
@@ -157,7 +157,7 @@ class _HookImportDialogState extends State<HookImportDialog> {
             searchable: false,
             // Product display name (e.g. "Qoder CN"), not the enum's internal
             // spelling (e.g. "qoderCn").
-            itemLabel: (cli) => l10n.appProviderToolLabel(cli.agentId),
+            itemLabel: (cli) => l10n.appProviderToolLabel(cli),
             onChanged: (value) {
               if (value == null) return;
               state.didChange(value);

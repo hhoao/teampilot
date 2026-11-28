@@ -43,7 +43,7 @@ final class QoderPromptCapability
   }
 
   @override
-  Future<PromptMaterializeResult> materialize(
+  Future<ApplyPlan?> plan(
     PromptMaterializeContext ctx, {
     required PromptDocument document,
   }) async {
@@ -51,21 +51,21 @@ final class QoderPromptCapability
     final scope = ctx.scope;
     final member = ctx.member;
     if (paths == null || scope == null || member == null || !member.isValid) {
-      return const PromptMaterializeResult();
+      return null;
     }
     final prompt = document.content;
-    if (prompt.isEmpty) return const PromptMaterializeResult();
+    if (prompt.isEmpty) return null;
     final configDir = paths.sessionToolDir(
       scope.workspaceId,
       scope.sessionId,
       toolId,
       memberId: scope.memberId,
     );
-    await paths.fs.ensureDir(configDir);
-    await paths.fs.atomicWrite(
-      paths.joinWork(configDir, contextFileName),
-      '$prompt\n',
-    );
-    return const PromptMaterializeResult(written: true);
+    final plan = AgentConfigPlanBuilder(
+      fs: paths.fs,
+      workRoot: configDir,
+      operationPrefix: toolId,
+    )..writeText(paths.joinWork(configDir, contextFileName), '$prompt\n');
+    return plan.build();
   }
 }

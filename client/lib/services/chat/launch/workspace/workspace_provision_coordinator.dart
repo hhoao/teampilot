@@ -41,7 +41,7 @@ class WorkspaceProvisionCoordinator {
   void schedule({
     required RuntimeTarget target,
     required String workspaceId,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     Iterable<String> trustedDirectories = const [],
   }) {
     final key = WorkspaceProvisionKey(
@@ -70,7 +70,7 @@ class WorkspaceProvisionCoordinator {
   Future<WorkspaceProvisionResult> ensureReady({
     required RuntimeTarget target,
     required String workspaceId,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     Iterable<String> trustedDirectories = const [],
     void Function(CliInstallProgress progress)? onProgress,
   }) async {
@@ -167,7 +167,7 @@ class WorkspaceProvisionCoordinator {
   void invalidate({
     required String targetId,
     required String workspaceId,
-    AgentIdentityRef? cli,
+    AgentId? cli,
   }) {
     final prefix = cli == null
         ? '$targetId|$workspaceId|'

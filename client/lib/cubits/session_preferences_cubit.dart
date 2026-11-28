@@ -47,8 +47,8 @@ class SessionPreferencesState extends Equatable {
 class SessionPreferencesCubit extends Cubit<SessionPreferencesState> {
   SessionPreferencesCubit({
     required SessionPreferencesRepository repository,
-    Map<AgentIdentityRef, String> locatedExecutables = const {},
-    Map<AgentIdentityRef, String> locatedAcpAdapters = const {},
+    Map<AgentId, String> locatedExecutables = const {},
+    Map<AgentId, String> locatedAcpAdapters = const {},
     Map<String, String> locatedToolchains = const {},
     AgentCapabilityCatalog? cliToolRegistry,
   }) : _repository = repository,
@@ -91,7 +91,7 @@ class SessionPreferencesCubit extends Cubit<SessionPreferencesState> {
   }
 
   /// Merges startup PATH discovery; user-configured paths always win.
-  void mergeLocatedExecutables(Map<AgentIdentityRef, String> discovered) {
+  void mergeLocatedExecutables(Map<AgentId, String> discovered) {
     var changed = false;
     for (final entry in discovered.entries) {
       final path = entry.value.trim();
@@ -110,11 +110,11 @@ class SessionPreferencesCubit extends Cubit<SessionPreferencesState> {
   }
 
   /// Absolute path found at startup for [cli], if any (ignores bare command names).
-  String discoveredExecutablePath(AgentIdentityRef cli) =>
+  String discoveredExecutablePath(AgentId cli) =>
       _locatedExecutables[cli.value]?.trim() ?? '';
 
   /// Merges startup ACP adapter discovery (absolute paths only).
-  void mergeLocatedAcpAdapters(Map<AgentIdentityRef, String> discovered) {
+  void mergeLocatedAcpAdapters(Map<AgentId, String> discovered) {
     var changed = false;
     for (final entry in discovered.entries) {
       final path = entry.value.trim();
@@ -134,14 +134,14 @@ class SessionPreferencesCubit extends Cubit<SessionPreferencesState> {
   }
 
   /// Absolute path found at startup for the ACP adapter of [cli], if any.
-  String discoveredAcpAdapterPath(AgentIdentityRef cli) =>
+  String discoveredAcpAdapterPath(AgentId cli) =>
       _locatedAcpAdapters[cli.value]?.trim() ?? '';
 
   /// User-stored ACP adapter path for [cli], or empty.
-  String configuredAcpAdapterPath(AgentIdentityRef cli) =>
+  String configuredAcpAdapterPath(AgentId cli) =>
       state.preferences.acpAdapterPathFor(cli.value);
 
-  Future<void> setAcpAdapterPathFor(AgentIdentityRef cli, String value) {
+  Future<void> setAcpAdapterPathFor(AgentId cli, String value) {
     final next = Map<String, String>.of(state.preferences.acpAdapterPaths);
     final trimmed = value.trim();
     if (trimmed.isEmpty) {
@@ -152,20 +152,20 @@ class SessionPreferencesCubit extends Cubit<SessionPreferencesState> {
     return _save(state.preferences.copyWith(acpAdapterPaths: next));
   }
 
-  String resolveAcpAdapterPath(AgentIdentityRef cli) {
+  String resolveAcpAdapterPath(AgentId cli) {
     final stored = configuredAcpAdapterPath(cli);
     if (stored.isNotEmpty) return stored;
     return discoveredAcpAdapterPath(cli);
   }
 
   /// True when [cli] has a stored or discovered absolute ACP adapter path.
-  bool hasKnownAcpAdapter(AgentIdentityRef cli) {
+  bool hasKnownAcpAdapter(AgentId cli) {
     if (_looksLikeAbsolutePath(configuredAcpAdapterPath(cli))) return true;
     return _looksLikeAbsolutePath(discoveredAcpAdapterPath(cli));
   }
 
   void mergeBinaryVersion({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required CliBinaryKind kind,
     String? installed,
     String? latest,
@@ -189,16 +189,15 @@ class SessionPreferencesCubit extends Cubit<SessionPreferencesState> {
     }
   }
 
-  String? installedVersion(AgentIdentityRef cli, CliBinaryKind kind) =>
+  String? installedVersion(AgentId cli, CliBinaryKind kind) =>
       _installedVersions[(cli.value, kind)];
 
-  String? latestVersion(AgentIdentityRef cli, CliBinaryKind kind) =>
+  String? latestVersion(AgentId cli, CliBinaryKind kind) =>
       _latestVersions[(cli.value, kind)];
 
-  bool acpDefaultFor(AgentIdentityRef cli) =>
-      state.preferences.acpDefaultFor(cli);
+  bool acpDefaultFor(AgentId cli) => state.preferences.acpDefaultFor(cli);
 
-  Future<void> setAcpDefaultFor(AgentIdentityRef cli, bool value) =>
+  Future<void> setAcpDefaultFor(AgentId cli, bool value) =>
       _save(state.preferences.withAcpDefault(cli, value));
 
   /// Merges startup PATH discovery for toolchain tools; user paths always win.
@@ -235,7 +234,7 @@ class SessionPreferencesCubit extends Cubit<SessionPreferencesState> {
     await _repository.save(preferences);
   }
 
-  Future<void> setCliExecutablePathFor(AgentIdentityRef cli, String value) {
+  Future<void> setCliExecutablePathFor(AgentId cli, String value) {
     final pathKey =
         _cliToolRegistry
             .capability<CliExecutableCapability>(cli)
@@ -254,7 +253,7 @@ class SessionPreferencesCubit extends Cubit<SessionPreferencesState> {
   /// Persists several CLI executable paths in a single preferences write.
   ///
   /// Empty values are skipped (existing entries are left unchanged).
-  Future<void> setCliExecutablePaths(Map<AgentIdentityRef, String> paths) {
+  Future<void> setCliExecutablePaths(Map<AgentId, String> paths) {
     if (paths.isEmpty) return Future.value();
     final next = Map<String, String>.of(state.preferences.cliExecutablePaths);
     var changed = false;
@@ -381,7 +380,7 @@ class SessionPreferencesCubit extends Cubit<SessionPreferencesState> {
   ///   1. user-configured path (if non-empty after trim)
   ///   2. path discovered at startup (if non-null and non-empty)
   ///   3. the CLI's command name (OS resolves via PATH)
-  String resolveExecutable([AgentIdentityRef cli = kDefaultAgentId]) {
+  String resolveExecutable([AgentId cli = kDefaultAgentId]) {
     final user = _userExecutableFor(cli);
     final located = _locatedExecutables[cli.value];
     final preferred = _cliToolRegistry
@@ -401,7 +400,7 @@ class SessionPreferencesCubit extends Cubit<SessionPreferencesState> {
     return resolver?.defaultExecutableName ?? cli.value;
   }
 
-  String _userExecutableFor(AgentIdentityRef cli) {
+  String _userExecutableFor(AgentId cli) {
     final pathKey =
         _cliToolRegistry
             .capability<CliExecutableCapability>(cli)
@@ -411,15 +410,14 @@ class SessionPreferencesCubit extends Cubit<SessionPreferencesState> {
   }
 
   /// User-configured absolute path for [cli], or empty.
-  String configuredExecutablePath(AgentIdentityRef cli) =>
-      _userExecutableFor(cli);
+  String configuredExecutablePath(AgentId cli) => _userExecutableFor(cli);
 
   /// True when [cli] has a configured or discovered absolute executable path.
   ///
   /// Launch-time well-known probes (e.g. OpenCode `~/.opencode/bin`) must
   /// not hide the install button: those paths are not configured or
   /// discovered, and `File.existsSync` on the host is not hermetic.
-  bool hasKnownCliExecutable(AgentIdentityRef cli) {
+  bool hasKnownCliExecutable(AgentId cli) {
     if (configuredExecutablePath(cli).trim().isNotEmpty) return true;
     return discoveredExecutablePath(cli).trim().isNotEmpty;
   }
@@ -436,7 +434,7 @@ class SessionPreferencesCubit extends Cubit<SessionPreferencesState> {
   }
 
   static Map<String, String> _normalizeLocatedExecutables(
-    Map<AgentIdentityRef, String> locatedExecutables,
+    Map<AgentId, String> locatedExecutables,
   ) {
     final normalized = <String, String>{};
     for (final entry in locatedExecutables.entries) {
@@ -447,7 +445,7 @@ class SessionPreferencesCubit extends Cubit<SessionPreferencesState> {
   }
 
   static Map<String, String> _normalizeLocatedAcpAdapters(
-    Map<AgentIdentityRef, String> locatedAcpAdapters,
+    Map<AgentId, String> locatedAcpAdapters,
   ) {
     final normalized = <String, String>{};
     for (final entry in locatedAcpAdapters.entries) {

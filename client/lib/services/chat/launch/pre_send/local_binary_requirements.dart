@@ -18,7 +18,7 @@ import '../session/launch_acp_policy.dart';
 class LocalBinaryRequirement {
   const LocalBinaryRequirement(this.cli, {this.kind = CliBinaryKind.cli});
 
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final CliBinaryKind kind;
 
   /// Stable identity for dedupe / banner keys.
@@ -81,7 +81,7 @@ List<LocalBinaryRequirement> localBinaryRequirementsForPlacement({
 List<LocalBinaryRequirement> localBinaryRequirementsForSimpleLaunch({
   required Workspace workspace,
   required String projectFolderPath,
-  required AgentIdentityRef cli,
+  required AgentId cli,
   required bool requestedAcp,
   required RuntimeTarget home,
   required bool usesPosixPaths,

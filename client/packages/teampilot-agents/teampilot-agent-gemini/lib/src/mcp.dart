@@ -7,29 +7,32 @@ final class GeminiMcpCapability implements McpCapability {
   const GeminiMcpCapability();
 
   @override
-  Future<void> write({
+  Future<ApplyPlan> planConfig({
     required AgentFileSystem fs,
     required String configDir,
     required List<McpServerSpec> servers,
-    String? outputBasename,
-  }) async {}
+  }) async => AgentConfigPlanBuilder(
+    fs: fs,
+    workRoot: configDir,
+    operationPrefix: 'gemini-mcp',
+  ).build();
 
   @override
-  Future<void> mergeAppCredentials({
+  Future<ApplyPlan?> planAppCredentials({
     required AgentFileSystem fs,
     required String appConfigDir,
     required String sessionConfigDir,
     String? fallbackAppConfigDir,
-  }) async {}
+  }) async => null;
 
   /// No-op for the same reason as [write]: gemini writes no MCP config in this
   /// phase, so there is never a stale project-scoped teammate-bus entry to
   /// remove.
   @override
-  Future<void> maybeRemoveStaleProjectTeammateBus({
+  Future<List<ApplyPlan>> planStaleProjectTeammateBusRemoval({
     required AgentFileSystem fs,
     Map<String, Map<String, Object?>>? extraServers,
     required String workingDirectory,
     Iterable<String> additionalDirectories = const [],
-  }) async {}
+  }) async => const [];
 }

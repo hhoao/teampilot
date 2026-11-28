@@ -12,7 +12,7 @@ final class CodexMcpCapability implements McpCapability {
   static const configFileName = CodexHomeProvisioner.configFileName;
 
   @override
-  Future<void> write({
+  Future<ApplyPlan> planConfig({
     required AgentFileSystem fs,
     required String configDir,
     required List<McpServerSpec> servers,
@@ -21,43 +21,52 @@ final class CodexMcpCapability implements McpCapability {
     final stat = await fs.stat(configPath);
     final existing = stat.isFile ? await fs.readString(configPath) ?? '' : '';
     final merged = CodexTomlMerge.mergeMcpServers(existing, servers);
-    if (merged.trim().isEmpty) return;
-    await fs.ensureDir(configDir);
-    await fs.atomicWrite(configPath, merged);
+    final plan = AgentConfigPlanBuilder(
+      fs: fs,
+      workRoot: configDir,
+      operationPrefix: 'codex-mcp',
+    );
+    if (merged.trim().isNotEmpty) plan.writeText(configPath, merged);
+    return plan.build();
   }
 
   @override
-  Future<void> mergeAppCredentials({
+  Future<ApplyPlan?> planAppCredentials({
     required AgentFileSystem fs,
     required String appConfigDir,
     required String sessionConfigDir,
     String? fallbackAppConfigDir,
   }) async {
     final store = McpCredentialsStore(fs: fs);
-    final serverEnvVars = await store.mergeOAuthEnvInto(
+    final merge = await store.mergedOAuthEnvContent(
       fromConfigDir: appConfigDir,
       toConfigDir: sessionConfigDir,
       fallbackFromConfigDir: fallbackAppConfigDir,
     );
-    if (serverEnvVars.isEmpty) return;
+    if (merge == null) return null;
 
     final configPath = fs.pathContext.join(sessionConfigDir, configFileName);
     final stat = await fs.stat(configPath);
     final existing = stat.isFile ? await fs.readString(configPath) ?? '' : '';
     final merged = CodexTomlMerge.applyBearerTokenEnvVars(
       existing,
-      serverEnvVars,
+      merge.serverEnvVars,
     );
-    if (merged.trim().isEmpty) return;
-    await fs.ensureDir(sessionConfigDir);
-    await fs.atomicWrite(configPath, merged);
+    final builder = AgentConfigPlanBuilder(
+      fs: fs,
+      workRoot: sessionConfigDir,
+      operationPrefix: 'codex-mcp-credentials',
+    );
+    builder.writeText(store.oauthEnvPath(sessionConfigDir), merge.content);
+    if (merged.trim().isNotEmpty) builder.writeText(configPath, merged);
+    return builder.build();
   }
 
   @override
-  Future<void> maybeRemoveStaleProjectTeammateBus({
+  Future<List<ApplyPlan>> planStaleProjectTeammateBusRemoval({
     required AgentFileSystem fs,
     Map<String, Map<String, Object?>>? extraServers,
     required String workingDirectory,
     Iterable<String> additionalDirectories = const [],
-  }) async {}
+  }) async => const [];
 }

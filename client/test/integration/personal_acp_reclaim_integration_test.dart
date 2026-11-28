@@ -214,7 +214,7 @@ class _ControllableAcpRuntime implements AcpSessionRuntimeApi {
 
   @override
   Future<void> start({
-    required AgentIdentityRef tool,
+    required AgentId tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,

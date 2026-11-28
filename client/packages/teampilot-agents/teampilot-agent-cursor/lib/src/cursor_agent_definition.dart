@@ -11,6 +11,19 @@ import 'ai_history_capability.dart';
 import 'acp.dart';
 import 'capabilities/session_lifecycle.dart';
 
+/// Shared-cache mirror layout owned by the cursor package.
+const cursorCacheBindings = <CliCacheBinding>[
+  CliCacheBinding(
+    cacheRel: 'plugins/cache',
+    toolRel: 'home/.cursor/plugins/cache',
+  ),
+  CliCacheBinding(
+    cacheRel: 'statsig-cache.json',
+    toolRel: 'home/.cursor/statsig-cache.json',
+    isFile: true,
+  ),
+];
+
 @TeampilotAgent(
   id: 'cursor',
   displayName: 'Cursor',
@@ -37,17 +50,7 @@ final class CursorAgentDefinition implements AgentDefinition {
     CursorMcpCapability(),
     CursorNativeCommands(),
     cursorHookSupport,
-    CacheLayoutCapability([
-      CliCacheBinding(
-        cacheRel: 'plugins/cache',
-        toolRel: 'home/.cursor/plugins/cache',
-      ),
-      CliCacheBinding(
-        cacheRel: 'statsig-cache.json',
-        toolRel: 'home/.cursor/statsig-cache.json',
-        isFile: true,
-      ),
-    ]),
+    CacheLayoutCapability(cursorCacheBindings),
   ];
 
   @override

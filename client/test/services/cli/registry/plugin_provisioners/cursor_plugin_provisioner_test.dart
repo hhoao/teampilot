@@ -6,6 +6,7 @@ import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/resource/config_plan_applier.dart';
 
 void main() {
   group('CursorPluginCapability', () {
@@ -47,6 +48,7 @@ void main() {
             assembledMcpServers: const [
               StdioMcpServer(name: 'assembled', command: 'assembled-command'),
             ],
+            configPlanExecutor: ConfigPlanApplier.execute,
           ),
         );
 

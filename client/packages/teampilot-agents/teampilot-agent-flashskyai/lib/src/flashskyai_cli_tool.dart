@@ -46,8 +46,7 @@ final class FlashskyaiCliTool implements CliToolDefinition {
     this.prompt = const FlashskyaiPromptCapability(),
   }) : plugin = plugin ?? FlashskyaiPluginCapability(environment: environment),
        aiHistory =
-           aiHistory ??
-           FlashskyaiAiHistoryCapability(environment: environment);
+           aiHistory ?? FlashskyaiAiHistoryCapability(environment: environment);
 
   final CliSessionCapability session;
   final CliExecutableCapability executable;
@@ -70,7 +69,7 @@ final class FlashskyaiCliTool implements CliToolDefinition {
   final NativeCommandCapability nativeCommands;
 
   @override
-  AgentIdentityRef get id => const AgentId('flashskyai');
+  AgentId get id => const AgentId('flashskyai');
 
   @override
   bool get isLaunchSupported => true;

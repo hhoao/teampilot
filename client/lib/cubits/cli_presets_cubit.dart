@@ -75,7 +75,7 @@ class CliPresetsCubit extends Cubit<CliPresetsState> {
 
   Future<void> addPreset({
     required String name,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required String provider,
     required String model,
     String effort = '',
@@ -87,7 +87,7 @@ class CliPresetsCubit extends Cubit<CliPresetsState> {
     final preset = CliPreset(
       id: _uuid.v4(),
       name: trimmedName,
-      cli: cli.agentId,
+      cli: cli,
       provider: provider.trim(),
       model: model.trim(),
       effort: effort.trim(),
@@ -102,7 +102,7 @@ class CliPresetsCubit extends Cubit<CliPresetsState> {
   Future<void> updatePreset({
     required String id,
     required String name,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required String provider,
     required String model,
     String effort = '',

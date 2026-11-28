@@ -65,12 +65,12 @@ AgentCapabilityCatalog _newBuiltInRegistry() {
   return registry;
 }
 
-CliLaunchContext _contextFor(AgentIdentityRef cli) {
+CliLaunchContext _contextFor(AgentId cli) {
   return CliLaunchContext(
     team: TeamProfile(
       id: 'launch-contract-team',
       name: 'launch-contract-team',
-      cli: cli.agentId,
+      cli: cli,
       teamMode: TeamMode.mixed,
       extraArgs: '--team-extra "team value"',
     ),

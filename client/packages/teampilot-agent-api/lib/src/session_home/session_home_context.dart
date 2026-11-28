@@ -50,7 +50,7 @@ class SessionHomeContext {
   final String teamId;
   final String sessionId;
   final LaunchProfileScope scope;
-  final AgentIdentityRef tool;
+  final AgentId tool;
   final TeamProfile? team;
   final TeamMemberConfig? member;
   final List<TeamMemberConfig> members;
@@ -115,4 +115,3 @@ class SessionHomeContribution {
   final Map<String, String> environment;
   final List<String> warnings;
 }
-

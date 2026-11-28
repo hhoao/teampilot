@@ -23,7 +23,7 @@ class ResourceResolver {
   /// Delegates one neutral skill assembly for a launch.
   Future<SkillAssemblyResult> assemble({
     required ResourceScope scope,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required ResourceCatalog catalog,
   }) {
     final providers = <SkillContributionProvider>[
@@ -42,7 +42,7 @@ class ResourceResolver {
   Future<EffectiveResourceSet> resolve({
     required ResourceScope scope,
     required ResourceCatalog catalog,
-    AgentIdentityRef cli = kDefaultAgentId,
+    AgentId cli = kDefaultAgentId,
   }) async {
     final assembled = await assemble(scope: scope, cli: cli, catalog: catalog);
     final refs = <ResourceRef>[];

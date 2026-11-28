@@ -165,7 +165,7 @@ void main() {
     await tester.tap(find.text('import'));
     await tester.pumpAndSettle();
 
-    final select = tester.widget<TpSelect<AgentIdentityRef>>(
+    final select = tester.widget<TpSelect<AgentId>>(
       find.byKey(const Key('hook-import-cli')),
     );
     final label = select.itemLabel;

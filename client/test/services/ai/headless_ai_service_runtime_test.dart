@@ -137,7 +137,7 @@ final class _Tool implements TestCliTool {
   final HeadlessCapability headless;
 
   @override
-  AgentIdentityRef get id => const AgentId('claude');
+  AgentId get id => const AgentId('claude');
 
   @override
   bool get isLaunchSupported => true;
@@ -205,7 +205,6 @@ final class _FakeHeadlessCapability implements HeadlessCapability {
   }
 
   @override
-  Future<HeadlessProvisionResult> provision(
-    HeadlessLaunchContext ctx,
-  ) async => const HeadlessProvisionResult();
+  Future<HeadlessProvisionResult> provision(HeadlessLaunchContext ctx) async =>
+      const HeadlessProvisionResult();
 }

@@ -371,7 +371,7 @@ class WorkspaceCatalog {
     List<WorkspaceFolder> folders, {
     String sessionTeamId = '',
     List<TeamMemberConfig> rosterMembers = const [],
-    Map<String, AgentIdentityRef> memberClis = const {},
+    Map<String, AgentId> memberClis = const {},
     TeamProfile? team,
     List<CliPreset> globalPresets = const [],
     String display = '',
@@ -446,7 +446,7 @@ class WorkspaceCatalog {
     _hydratedWorkspaceIds.add(workspace.workspaceId);
     final trimmedTeam = sessionTeamId.trim();
     final resolvedClis = trimmedTeam.isEmpty
-        ? const <String, AgentIdentityRef>{}
+        ? const <String, AgentId>{}
         : memberClis.isNotEmpty
         ? memberClis
         : team != null
@@ -484,8 +484,8 @@ class WorkspaceCatalog {
     String workspaceId, {
     String sessionTeamId = '',
     List<TeamMemberConfig> rosterMembers = const [],
-    Map<String, AgentIdentityRef> memberClis = const {},
-    AgentIdentityRef? cli,
+    Map<String, AgentId> memberClis = const {},
+    AgentId? cli,
     String? provider,
     String? model,
     String? effort,
@@ -697,7 +697,7 @@ class WorkspaceCatalog {
   ensureMemberBinding(
     String sessionId,
     String rosterMemberId, {
-    required AgentIdentityRef cli,
+    required AgentId cli,
     String? typeId,
   }) async {
     final binding = await _withSession(sessionId, (current) async {

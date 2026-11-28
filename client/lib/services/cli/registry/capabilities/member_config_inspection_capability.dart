@@ -24,7 +24,7 @@ class MemberConfigContext {
     required this.fs,
   });
 
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final String configDir;
   final MemberConfigSourceLayer sourceLayer;
 
@@ -75,9 +75,7 @@ class DefaultMemberConfigInspection
     MemberConfigContext ctx,
     List<SectionWarning> warnings,
   ) async {
-    final skill = AgentCatalog.instance.capability<SkillCapability>(
-      ctx.cli,
-    );
+    final skill = AgentCatalog.instance.capability<SkillCapability>(ctx.cli);
     final skillsSubdir = skill?.skillsSubdir ?? 'skills';
     final dir = _pc(ctx).join(ctx.configDir, skillsSubdir);
     if (!(await ctx.fs.stat(dir)).isDirectory) return const [];

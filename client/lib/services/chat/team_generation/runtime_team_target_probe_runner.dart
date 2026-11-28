@@ -47,7 +47,7 @@ final class RuntimeTeamTargetProbeRunner implements TeamTargetProbeRunner {
       return _unavailable(targetId, 'target_not_found');
     }
 
-    final cliTools = <AgentIdentityRef>{};
+    final cliTools = <AgentId>{};
     for (final value in cliValues) {
       final cli = builtInAgentIds.firstWhere(
         (candidate) => candidate.value == value,
@@ -81,7 +81,7 @@ final class RuntimeTeamTargetProbeRunner implements TeamTargetProbeRunner {
 
   Future<TeamTargetProbe> _probeLocal(
     RuntimeTarget target,
-    Set<AgentIdentityRef> cliTools,
+    Set<AgentId> cliTools,
   ) async {
     final probes = <TeamTargetCliProbe>[];
     for (final cli in cliTools) {
@@ -132,7 +132,7 @@ final class RuntimeTeamTargetProbeRunner implements TeamTargetProbeRunner {
 
   Future<TeamTargetProbe> _probeWsl(
     RuntimeTarget target,
-    Set<AgentIdentityRef> cliTools,
+    Set<AgentId> cliTools,
   ) async {
     final host = _wslRunnerFactory(target);
     final probes = <TeamTargetCliProbe>[];
@@ -166,7 +166,7 @@ final class RuntimeTeamTargetProbeRunner implements TeamTargetProbeRunner {
 
   Future<TeamTargetProbe> _probeRemote(
     RuntimeTarget target,
-    Set<AgentIdentityRef> cliTools,
+    Set<AgentId> cliTools,
   ) async {
     final readiness = _remoteReadiness;
     if (readiness == null) {

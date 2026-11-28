@@ -41,7 +41,7 @@ base class OpencodeProviderCapability extends CatalogModelCapability
 
   // ---- ProviderCatalogCapability ----
   @override
-  AgentIdentityRef get catalogCli => const AgentId('opencode');
+  AgentId get catalogCli => const AgentId('opencode');
 
   @override
   String? get defaultOfficialProviderId => 'opencode';

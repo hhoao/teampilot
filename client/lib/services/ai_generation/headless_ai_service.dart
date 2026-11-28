@@ -46,7 +46,7 @@ Future<({String text, String rawStdout, int exitCode})> _runHeadlessRuntime(
 }) => execution.run(onLine: onLine);
 
 typedef HeadlessCapabilityResolver =
-    Future<HeadlessCapability?> Function(AgentIdentityRef cli);
+    Future<HeadlessCapability?> Function(AgentId cli);
 
 /// Runs a single one-shot CLI call for AI features through the package runtime.
 /// Credential/config provisioning remains capability-owned; process execution
@@ -65,7 +65,7 @@ class HeadlessAiService {
     HeadlessExecutableResolver? resolveExecutable,
     HeadlessRuntimeRunner? runRuntime,
     HeadlessCapabilityResolver? resolveHeadlessCapability,
-    HeadlessCapability? Function(AgentIdentityRef)? resolveProvisionCapability,
+    HeadlessCapability? Function(AgentId)? resolveProvisionCapability,
     Future<Directory> Function()? tempDirFactory,
   }) : _storage = storage,
        _runtimeOwner = runtimeOwner,
@@ -81,7 +81,7 @@ class HeadlessAiService {
            ((cli) async {
              final owner = runtimeOwner;
              if (owner != null) {
-               return owner.packageCapability<HeadlessCapability>(cli.agentId);
+               return owner.packageCapability<HeadlessCapability>(cli);
              }
              return (registry ?? AgentCatalog.instance)
                  .capability<HeadlessCapability>(cli);
@@ -102,8 +102,7 @@ class HeadlessAiService {
 
   /// Test seam to override (or disable, by returning null) per-CLI provisioning.
   /// Defaults to the CLI's [HeadlessCapability].
-  final HeadlessCapability? Function(AgentIdentityRef)?
-  _resolveProvisionCapability;
+  final HeadlessCapability? Function(AgentId)? _resolveProvisionCapability;
   final Future<Directory> Function() _tempDirFactory;
 
   Future<HeadlessAiResult> run({
@@ -136,7 +135,7 @@ class HeadlessAiService {
       );
     }
 
-    final provider = await _resolveProvider(cli.agentId, setting.providerId);
+    final provider = await _resolveProvider(cli, setting.providerId);
     final model = setting.model.trim().isNotEmpty
         ? setting.model.trim()
         : (provider?.defaultModel.trim() ?? '');
@@ -257,7 +256,7 @@ class HeadlessAiService {
       );
     }
 
-    final provider = await _resolveProvider(cli.agentId, setting.providerId);
+    final provider = await _resolveProvider(cli, setting.providerId);
     final model = setting.model.trim().isNotEmpty
         ? setting.model.trim()
         : (provider?.defaultModel.trim() ?? '');
@@ -346,7 +345,7 @@ class HeadlessAiService {
     }
   }
 
-  String _credentialsMessage(AgentIdentityRef cli, List<String> warnings) {
+  String _credentialsMessage(AgentId cli, List<String> warnings) {
     if (warnings.contains('claude_credentials_missing') ||
         warnings.contains('codex_credentials_missing') ||
         warnings.contains('opencode_credentials_missing') ||
@@ -362,16 +361,14 @@ class HeadlessAiService {
     return 'Provider is not ready for headless ${cli.value}.';
   }
 
-  Future<T?> _runtimeCapability<T extends AgentCapability>(
-    AgentIdentityRef cli,
-  ) async {
+  Future<T?> _runtimeCapability<T extends AgentCapability>(AgentId cli) async {
     final owner = _runtimeOwner;
-    if (owner != null) return owner.packageCapability<T>(cli.agentId);
+    if (owner != null) return owner.packageCapability<T>(cli);
     return _registry.capability<T>(cli);
   }
 
   Future<String> _resolveEffort(
-    AgentIdentityRef cli,
+    AgentId cli,
     String model,
     AppProviderConfig? provider,
     String requested,

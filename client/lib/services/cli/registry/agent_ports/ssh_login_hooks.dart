@@ -15,7 +15,7 @@ import '../../../ssh/ssh_member_session.dart';
 /// the shared SSH member session. Returns null on a local work plane.
 AgentSshLoginContext? buildSshLoginContext(
   BuildContext context, {
-  required AgentIdentityRef tool,
+  required AgentId tool,
   required String executable,
 }) {
   final profile = remoteSshProfileFromContext(context);
@@ -23,9 +23,8 @@ AgentSshLoginContext? buildSshLoginContext(
   final factory = context.read<SshClientFactory>();
   return AgentSshLoginContext(
     profile: profile,
-    openSession: (SshProfile target) async => AgentSshSessionAdapter(
-      await SshMemberSession.open(factory, target),
-    ),
+    openSession: (SshProfile target) async =>
+        AgentSshSessionAdapter(await SshMemberSession.open(factory, target)),
     locateExecutable: (session) =>
         DefaultRemoteCliLocator(executable).locate((command) async {
           final result = await session.runWithResult(command);

@@ -347,7 +347,7 @@ class TeamDefaultPresetRow extends StatelessWidget {
     AppProviderConfig? selectedProvider;
     var hidesModelPicker = false;
     String configLine;
-    AgentIdentityRef displayCli = catalogCli;
+    AgentId displayCli = catalogCli;
     if (activePreset != null) {
       displayCli = activePreset.cli;
       final providers = context
@@ -384,9 +384,9 @@ class TeamDefaultPresetRow extends StatelessWidget {
       final providers = context
           .watch<AppProviderCubit>()
           .state
-          .providersFor(catalogCli.agentId)
+          .providersFor(catalogCli)
           .toList(growable: false);
-      final prov = currentTeam.providerForCli(catalogCli.agentId);
+      final prov = currentTeam.providerForCli(catalogCli);
       if (prov.isNotEmpty) {
         for (final p in providers) {
           if (p.id == prov) {

@@ -51,9 +51,8 @@ class SshProfileState extends Equatable {
 }
 
 typedef RemoteCliPathsLocator =
-    Future<Map<AgentIdentityRef, String>> Function(SshProfile profile);
-typedef RemoteCliPathHandler =
-    Future<void> Function(AgentIdentityRef cli, String path);
+    Future<Map<AgentId, String>> Function(SshProfile profile);
+typedef RemoteCliPathHandler = Future<void> Function(AgentId cli, String path);
 
 class SshProfileCubit extends Cubit<SshProfileState> {
   SshProfileCubit({

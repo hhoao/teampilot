@@ -9,9 +9,6 @@ import '../provider/codebuddy_auth_store.dart';
 import '../provider/codebuddy_models_service.dart';
 import '../provider_presets.dart';
 
-
-
-
 /// Built-in CodeBuddy model ids (the CLI's own account catalog snapshot,
 /// refreshed 2026-11-09; `codebuddy --acp` reports the live list per account,
 /// and the picker also accepts a custom entry, so this list is a cold-start
@@ -124,7 +121,7 @@ final class CodebuddyProviderCapability extends CatalogModelCapability
 
   // ---- ProviderCatalogCapability ----
   @override
-  AgentIdentityRef get catalogCli => const AgentId('codebuddy');
+  AgentId get catalogCli => const AgentId('codebuddy');
 
   @override
   String? get defaultOfficialProviderId => 'codebuddy';
@@ -287,7 +284,7 @@ final class CodebuddyProviderCapability extends CatalogModelCapability
     BuildContext context, {
     required AppProviderConfig provider,
     required String executable,
-  } ) => loginHost!.buildLoginDialog(
+  }) => loginHost!.buildLoginDialog(
     context,
     provider: provider,
     executable: executable,

@@ -20,7 +20,7 @@ final class SessionHistoryContextBuilder {
     required String appDataRoot,
     required AppSession session,
     required String memberId,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     String? workingDirectory,
     String? teamId,
     String? persistedNativeId,
@@ -129,7 +129,7 @@ final class SessionHistoryContextBuilder {
 
   Map<String, String> _envForCli({
     required RuntimeLayout layout,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required String workspaceId,
     required String sessionId,
     String? memberId,

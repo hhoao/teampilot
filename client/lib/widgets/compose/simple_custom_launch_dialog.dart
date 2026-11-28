@@ -20,7 +20,7 @@ class SimpleCustomLaunchResult {
     required this.effort,
   });
 
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final String provider;
   final String model;
   final String effort;
@@ -32,7 +32,7 @@ class SimpleCustomLaunchResult {
 /// Continue: [lockCli] true, CLI field hidden; seed [initialCli] from the session.
 Future<SimpleCustomLaunchResult?> showSimpleCustomLaunchDialog(
   BuildContext context, {
-  required AgentIdentityRef? initialCli,
+  required AgentId? initialCli,
   required String initialProvider,
   required String initialModel,
   required String initialEffort,
@@ -144,7 +144,7 @@ class _SimpleCustomLaunchDialog extends StatefulWidget {
     required this.lockCli,
   });
 
-  final AgentIdentityRef? initialCli;
+  final AgentId? initialCli;
   final String initialProvider;
   final String initialModel;
   final String initialEffort;
@@ -156,7 +156,7 @@ class _SimpleCustomLaunchDialog extends StatefulWidget {
 }
 
 class _SimpleCustomLaunchDialogState extends State<_SimpleCustomLaunchDialog> {
-  late AgentIdentityRef? _cli;
+  late AgentId? _cli;
   late String _providerId;
   late String _modelId;
   late String _effortId;
@@ -174,7 +174,7 @@ class _SimpleCustomLaunchDialogState extends State<_SimpleCustomLaunchDialog> {
 
   bool get _canConfirm => _cli != null;
 
-  AgentIdentityRef get _catalogCli => _cli ?? kDefaultAgentId;
+  AgentId get _catalogCli => _cli ?? kDefaultAgentId;
 
   AppProviderConfig? _selectedProvider(Iterable<AppProviderConfig> providers) {
     for (final provider in providers) {
@@ -205,7 +205,7 @@ class _SimpleCustomLaunchDialogState extends State<_SimpleCustomLaunchDialog> {
     final providers = context
         .watch<AppProviderCubit>()
         .state
-        .providersFor(catalogCli.agentId)
+        .providersFor(catalogCli)
         .toList(growable: false);
     final cliItems = registry.launchable
         .map((d) => d.id)

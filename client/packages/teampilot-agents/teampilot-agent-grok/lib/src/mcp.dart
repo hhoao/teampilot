@@ -13,15 +13,14 @@ final class GrokMcpCapability implements McpCapability {
   const GrokMcpCapability();
 
   @override
-  Future<void> write({
+  Future<ApplyPlan> planConfig({
     required AgentFileSystem fs,
     required String configDir,
     required List<McpServerSpec> servers,
-    String? outputBasename,
   }) async {
     final configPath = fs.pathContext.join(
       configDir,
-      outputBasename ?? GrokConstants.configFileName,
+      GrokConstants.configFileName,
     );
     final existing = await _readTomlMap(fs, configPath);
     final table = <String, Object?>{};
@@ -35,28 +34,31 @@ final class GrokMcpCapability implements McpCapability {
       table[server.name] = _serverToToml(server);
     }
     existing['mcp_servers'] = table;
-    await fs.ensureDir(fs.pathContext.dirname(configPath));
-    await fs.atomicWrite(configPath, _encodeToml(existing));
+    final plan = AgentConfigPlanBuilder(
+      fs: fs,
+      workRoot: configDir,
+      operationPrefix: 'grok-mcp',
+    )..writeText(configPath, _encodeToml(existing));
+    return plan.build();
   }
 
   @override
-  Future<void> mergeAppCredentials({
+  Future<ApplyPlan?> planAppCredentials({
     required AgentFileSystem fs,
     required String appConfigDir,
     required String sessionConfigDir,
     String? fallbackAppConfigDir,
-  }) async {}
+  }) async => null;
 
+  /// Grok session MCP is written to the isolated GROK_HOME config.toml, never
+  /// to a project-scoped file, so there is nothing stale to remove.
   @override
-  Future<void> maybeRemoveStaleProjectTeammateBus({
+  Future<List<ApplyPlan>> planStaleProjectTeammateBusRemoval({
     required AgentFileSystem fs,
     Map<String, Map<String, Object?>>? extraServers,
     required String workingDirectory,
     Iterable<String> additionalDirectories = const [],
-  }) async {
-    // Grok session MCP is written to the isolated GROK_HOME config.toml, never
-    // to a project-scoped file, so there is nothing stale to remove.
-  }
+  }) async => const [];
 
   Map<String, Object?> _serverToToml(McpServerSpec server) => switch (server) {
     StdioMcpServer s => {

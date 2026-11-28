@@ -5,7 +5,7 @@ abstract interface class AgentStatusSeatLookupPort {
   void registerSeat({
     required String sessionId,
     required String memberId,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required bool skipPermissions,
   });
 

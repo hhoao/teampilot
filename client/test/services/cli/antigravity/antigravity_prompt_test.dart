@@ -6,6 +6,7 @@ import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import '../../../support/config_plan_test_support.dart';
 
 void main() {
   test('rules path lives under the fake HOME', () {
@@ -77,7 +78,8 @@ void main() {
       memberId: scope.memberId,
     );
 
-    final result = await const AntigravityPromptCapability().materialize(
+    final result = await materializePrompt(
+      const AntigravityPromptCapability(),
       PromptMaterializeContext(paths: service, scope: scope),
       document: _document('Always reply in English.'),
     );
@@ -112,7 +114,8 @@ void main() {
     final path = AntigravityPromptPaths.rulesPath(toolDir);
     await fs.atomicWrite(path, 'stale instructions\n');
 
-    final result = await const AntigravityPromptCapability().materialize(
+    final result = await materializePrompt(
+      const AntigravityPromptCapability(),
       PromptMaterializeContext(paths: service, scope: scope),
       document: PromptDocument.empty(),
     );
@@ -130,7 +133,8 @@ void main() {
       storage: fakeHomeStorage(filesystem: fs),
     );
 
-    final result = await const AntigravityPromptCapability().materialize(
+    final result = await materializePrompt(
+      const AntigravityPromptCapability(),
       PromptMaterializeContext(paths: service),
       document: _document('Never written.'),
     );

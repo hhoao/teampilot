@@ -8,6 +8,7 @@ import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import '../../../support/config_plan_test_support.dart';
 
 void main() {
   test(
@@ -51,7 +52,8 @@ void main() {
       responsibilities: 'You are the reviewer.',
     );
 
-    final contribution = await const CursorPromptCapability().materialize(
+    final contribution = await materializePrompt(
+      const CursorPromptCapability(),
       PromptMaterializeContext(
         paths: service,
         member: member,
@@ -73,7 +75,8 @@ void main() {
 
   test('CursorPromptCapability skips without memberHome', () async {
     const member = TeamMemberConfig(id: 'm1', name: 'Member', model: 'test');
-    final contribution = await const CursorPromptCapability().materialize(
+    final contribution = await materializePrompt(
+      const CursorPromptCapability(),
       const PromptMaterializeContext(member: member),
       document: PromptDocument.empty(),
     );

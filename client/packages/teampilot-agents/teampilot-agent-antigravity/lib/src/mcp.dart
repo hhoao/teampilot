@@ -9,34 +9,40 @@ final class AntigravityMcpCapability implements McpCapability {
   static const metadataFileName = 'mcp_config.json';
 
   @override
-  Future<void> write({
+  Future<ApplyPlan> planConfig({
     required AgentFileSystem fs,
     required String configDir,
     required List<McpServerSpec> servers,
-  }) {
-    return mergeMetadataMcpServers(
+  }) async {
+    final content = await mergedMetadataMcpContent(
       fs: fs,
       configDir: configDir,
       metadataFileName: metadataFileName,
       servers: servers,
     );
+    final plan = AgentConfigPlanBuilder(
+      fs: fs,
+      workRoot: configDir,
+      operationPrefix: 'antigravity-mcp',
+    )..writeText(fs.pathContext.join(configDir, metadataFileName), content);
+    return plan.build();
   }
 
   @override
-  Future<void> mergeAppCredentials({
+  Future<ApplyPlan?> planAppCredentials({
     required AgentFileSystem fs,
     required String appConfigDir,
     required String sessionConfigDir,
     String? fallbackAppConfigDir,
-  }) async {}
+  }) async => null;
 
   /// Antigravity reads only the global `mcp_config.json`, so there is no
   /// project-scoped teammate-bus entry to remove.
   @override
-  Future<void> maybeRemoveStaleProjectTeammateBus({
+  Future<List<ApplyPlan>> planStaleProjectTeammateBusRemoval({
     required AgentFileSystem fs,
     Map<String, Map<String, Object?>>? extraServers,
     required String workingDirectory,
     Iterable<String> additionalDirectories = const [],
-  }) async {}
+  }) async => const [];
 }

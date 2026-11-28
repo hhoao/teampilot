@@ -8,6 +8,7 @@ import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import '../../../support/config_plan_test_support.dart';
 
 void main() {
   test(
@@ -57,7 +58,8 @@ void main() {
       memberId: 'm1',
     );
 
-    final contribution = await const FlashskyaiPromptCapability().materialize(
+    final contribution = await materializePrompt(
+      const FlashskyaiPromptCapability(),
       PromptMaterializeContext(paths: service, scope: scope, member: member),
       document: await _document(member),
     );
@@ -76,7 +78,8 @@ void main() {
       model: 'test',
       responsibilities: 'You are the reviewer.',
     );
-    final contribution = await const FlashskyaiPromptCapability().materialize(
+    final contribution = await materializePrompt(
+      const FlashskyaiPromptCapability(),
       const PromptMaterializeContext(member: member),
       document: PromptDocument.empty(),
     );

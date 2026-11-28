@@ -1,6 +1,7 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
+import '../codex_agent_definition.dart';
 import '../hook_support.dart';
 import '../hook_writer.dart';
 import 'codex_auth_artifacts.dart';
@@ -84,6 +85,7 @@ final class CodexSessionHomeMaterializer implements SessionHomeMaterializer {
       await paths.layout.ensureSessionOwnsCodexTmpPlugins(
         ctx.scope.workspaceId,
         ctx.scope.sessionId,
+        bindings: codexCacheBindings,
         memberId: ctx.scope.memberId,
       );
     } on Object catch (e) {
@@ -135,10 +137,7 @@ final class CodexSessionHomeMaterializer implements SessionHomeMaterializer {
           providers: [
             if (mixed) const CodexBusAwarenessHookProvider(),
             if (busIdle != null && member != null && member.isValid)
-              CodexBusIdleHookProvider(
-                endpoint: busIdle,
-                memberId: member.id,
-              ),
+              CodexBusIdleHookProvider(endpoint: busIdle, memberId: member.id),
             if (agentStatus != null && member != null && member.isValid)
               CodexRuntimeEventHookProvider(
                 endpoint: agentStatus,
@@ -151,20 +150,21 @@ final class CodexSessionHomeMaterializer implements SessionHomeMaterializer {
         if (allEntries.isNotEmpty) {
           const writer = CodexHookWriter();
           final hooksDir = paths.joinWork(codexHome, 'hooks');
-          final result = await ManagedHookProvisioner(
-            fs: paths.fs,
-            joinWork: paths.joinWork,
-            atomicWrite: true,
-            logPrefix: '[hook-writer] codex',
-          ).provision(
-            writer: writer,
-            entries: allEntries,
-            ctx: HookRenderContext(
-              hooksDir: hooksDir,
-              runner: host.scriptRunner,
-              glueBuilder: const GlueScriptBuilder(),
-            ),
-          );
+          final result =
+              await ManagedHookProvisioner(
+                fs: paths.fs,
+                joinWork: paths.joinWork,
+                atomicWrite: true,
+                logPrefix: '[hook-writer] codex',
+              ).provision(
+                writer: writer,
+                entries: allEntries,
+                ctx: HookRenderContext(
+                  hooksDir: hooksDir,
+                  runner: host.scriptRunner,
+                  glueBuilder: const GlueScriptBuilder(),
+                ),
+              );
           final fragment = result.configFragments['config.toml'] as String?;
           if (fragment != null && fragment.trim().isNotEmpty) {
             overlayParts.add(fragment);
@@ -228,8 +228,7 @@ final class CodexSessionHomeMaterializer implements SessionHomeMaterializer {
             paths: paths,
             scope: ctx.scope,
             member: member,
-            forceTeamLeadDelegateMode:
-                team?.forceTeamLeadDelegateMode ?? false,
+            forceTeamLeadDelegateMode: team?.forceTeamLeadDelegateMode ?? false,
             mixed: mixed,
           ),
         );

@@ -13,7 +13,7 @@ class TeamHubCloneOptions {
   const TeamHubCloneOptions({required this.teamMode, required this.cli});
 
   final TeamMode teamMode;
-  final AgentIdentityRef cli;
+  final AgentId cli;
 }
 
 /// Resolves the effective teamMode/cli for cloning [team].
@@ -47,7 +47,7 @@ class TeamHubCloneOptionsDialog extends StatefulWidget {
 
 class _TeamHubCloneOptionsDialogState extends State<TeamHubCloneOptionsDialog> {
   late TeamMode _mode;
-  late AgentIdentityRef _cli;
+  late AgentId _cli;
 
   @override
   void initState() {
@@ -106,7 +106,7 @@ class _TeamHubCloneOptionsDialogState extends State<TeamHubCloneOptionsDialog> {
           if (!team.cliDeclared) ...[
             _SectionLabel(title: l10n.team.cliLabel),
             const SizedBox(height: 8),
-            TpCompactSelect<AgentIdentityRef>(
+            TpCompactSelect<AgentId>(
               value: _cli,
               entries: [
                 for (final def in clis) (def.id, cliDisplayName(def.id, l10n)),

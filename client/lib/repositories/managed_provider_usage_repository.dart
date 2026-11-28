@@ -1,10 +1,11 @@
 import 'dart:convert';
 
+import 'package:teampilot_agent_api/teampilot_agent_api.dart' show LockPool;
+
 import '../models/provider_usage_snapshot.dart';
 import '../services/io/filesystem.dart';
 import '../services/storage/home_storage.dart';
 import 'managed_provider_id_deletion_barrier.dart';
-import 'managed_provider_storage_lock.dart';
 
 /// Persists normalized usage snapshots independently from provider config.
 class ManagedProviderUsageRepository {
@@ -25,6 +26,11 @@ class ManagedProviderUsageRepository {
   String get _cachePath =>
       _cachePathOverride ?? _storage.paths.managedProviderUsageCacheFile;
 
+  LockPool get _cacheLock => _storage.locks.pool('managed-provider-usage');
+
+  ManagedProviderIdDeletionBarrier get _deletionBarrier =>
+      _storage.locks.helper(ManagedProviderIdDeletionBarrier.new);
+
   Future<List<ProviderUsageSnapshot>> load() async {
     final store = await _readStore();
     return store.snapshots.values.toList(growable: false);
@@ -33,30 +39,27 @@ class ManagedProviderUsageRepository {
   Future<void> save(ProviderUsageSnapshot snapshot) async {
     final normalized = _normalizeSnapshot(snapshot);
     if (normalized == null) return;
-    await ManagedProviderIdDeletionBarrier.runUsageMutation(
-      normalized.providerId,
-      () async {
-        await ManagedProviderStorageLock.run(_cachePath, () async {
-          final current = await _readStore();
-          final previous = current.snapshots[normalized.providerId];
-          final snapshots = Map<String, ProviderUsageSnapshot>.from(
-            current.snapshots,
-          );
-          snapshots[normalized.providerId] = previous == null
-              ? normalized
-              : _mergeSnapshot(previous, normalized);
-          final rawSnapshotEntries = Map<String, Object?>.from(
-            current.rawSnapshotEntries,
-          )..remove(normalized.providerId);
-          await _writeStore(
-            current.copyWith(
-              snapshots: snapshots,
-              rawSnapshotEntries: rawSnapshotEntries,
-            ),
-          );
-        });
-      },
-    );
+    await _deletionBarrier.runUsageMutation(normalized.providerId, () async {
+      await _cacheLock.synchronized(_cachePath, () async {
+        final current = await _readStore();
+        final previous = current.snapshots[normalized.providerId];
+        final snapshots = Map<String, ProviderUsageSnapshot>.from(
+          current.snapshots,
+        );
+        snapshots[normalized.providerId] = previous == null
+            ? normalized
+            : _mergeSnapshot(previous, normalized);
+        final rawSnapshotEntries = Map<String, Object?>.from(
+          current.rawSnapshotEntries,
+        )..remove(normalized.providerId);
+        await _writeStore(
+          current.copyWith(
+            snapshots: snapshots,
+            rawSnapshotEntries: rawSnapshotEntries,
+          ),
+        );
+      });
+    });
   }
 
   /// Conditionally persists a snapshot while holding the same cache lock as
@@ -68,10 +71,10 @@ class ManagedProviderUsageRepository {
   }) async {
     final normalized = _normalizeSnapshot(snapshot);
     if (normalized == null) return false;
-    return ManagedProviderIdDeletionBarrier.runConditionalUsageMutation(
+    return _deletionBarrier.runConditionalUsageMutation(
       normalized.providerId,
       () async {
-        return ManagedProviderStorageLock.run(_cachePath, () async {
+        return _cacheLock.synchronized(_cachePath, () async {
           final current = await _readStore();
           final previous = current.snapshots[normalized.providerId];
           final snapshots = Map<String, ProviderUsageSnapshot>.from(
@@ -104,7 +107,7 @@ class ManagedProviderUsageRepository {
         .where((id) => id.isNotEmpty)
         .toSet();
     if (ids.isEmpty) return;
-    await ManagedProviderStorageLock.run(_cachePath, () async {
+    await _cacheLock.synchronized(_cachePath, () async {
       final current = await _readStore();
       final hasMatchingEntry = ids.any(
         (id) =>
@@ -128,7 +131,7 @@ class ManagedProviderUsageRepository {
   }
 
   Future<void> clear() async {
-    await ManagedProviderStorageLock.run(_cachePath, () async {
+    await _cacheLock.synchronized(_cachePath, () async {
       final current = await _readStore();
       await _writeStore(
         current.copyWith(snapshots: {}, rawSnapshotEntries: {}),

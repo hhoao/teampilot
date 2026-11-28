@@ -51,10 +51,12 @@ transport map、legacy launch 表示或 no-op required port。
 - [x] `runtimeLayoutDefaultTools` → `transcriptSearchRoots` 改为 required
       `tools` 参数；唯一缺省调用点使用 `builtInDescriptorAgentIds`；删除
       top-level 可变变量。
-- [ ] `WorkspaceCliCache.bindingLookup` → 删除静态挂载，缓存 binding 由调用方
-      传入 `CacheLayoutCapability` 解析结果。**阻塞原因：** descriptor 尚未携带
-      cache layout，`RuntimeLayout.ensureSessionInheritsCliCache` 仍需要 host
-      解析结果；随 Task 2 的 host capability source 一起处理。
+- [x] `WorkspaceCliCache.bindingLookup` → 删除静态挂载，缓存 binding 由调用方
+      传入 `CacheLayoutCapability` 解析结果。2026-11-28 完成：静态
+      `bindingLookup` / `bindingFor` 删除；`RuntimeLayout.ensureSessionInheritsCliCache`
+      与 codex/opencode 包装方法改收 required `bindings`；codex/cursor/opencode
+      包分别导出 `codexCacheBindings` / `cursorCacheBindings` /
+      `opencodeCacheBindings` 供定义与 materializer 共用。
 - [x] `agentLstatHook` → 删除全局 bridge；`FilesystemLstatFallback` mixin 让
       WSL/SFTP/manifest backend 直接提供 `lstat`，`agentLstat` 走 dynamic
       探测；移除 `filesystem.dart` 安装代码。
@@ -92,14 +94,16 @@ registry API；provider/session-history 等 host 能力仍可从 catalog 解析�
 
 ## Task 3: 全局 host hooks 归零
 
-- [ ] 在 `AgentPorts` / `AgentBuildContext.services` 增加 typed host
+> 2026-11-28 完成并提交（`3d0dc3c3f`）：以下四项均已落地。此前复选框未同步。
+
+- [x] 在 `AgentPorts` / `AgentBuildContext.services` 增加 typed host
       environment（transport failure、disk/local fs、session home、prompt hub、
       catalog allow entries、workspace trust、ssh login、private copy）。
-- [ ] 11 个 agent package 从注入端口读取，不再访问 `AgentHostHooks` /
+- [x] 11 个 agent package 从注入端口读取，不再访问 `AgentHostHooks` /
       `AgentLog.current` / `AgentProviderCatalogHost` /
       `AgentProfileInfrastructureHost`。
-- [ ] app composition 只构造一次并注入；tests 使用显式 fake。
-- [ ] 删除上述四个全局类/静态入口。
+- [x] app composition 只构造一次并注入；tests 使用显式 fake。
+- [x] 删除上述四个全局类/静态入口。
 
 **Acceptance:** 无可变 top-level host binding；两个 runtime/storage/catalog
 并存测试仍通过；agent 包纯度门禁通过。
@@ -125,24 +129,96 @@ golden path 与 cancel/permission/resume/history 测试通过。
 
 ## Task 5: 目标直写与收尾
 
-- [ ] `McpCapability.write` / `SkillCapability.materializeSkills` /
-      `PromptCapability.materialize` 改为产出 `ApplyPlan`，删除直接 target IO。
-- [ ] 删除 `apply_plan_ssh_compiler.dart` 及长期 bash/tar plan interpreter。
-- [ ] 删除 production required no-op ports、process-global worker/cache/lock。
-- [ ] 删除 app 对具体 agent package/symbol 的 import；只允许 bundle 生成物与
-      contracts/UI contribution。
-- [ ] `AgentIdentityRef` 收敛到 `AgentId`（含 `.agentId` 扩展的调用点）。
+### 5.1 资源 capability 产出计划
 
-**Acceptance:** Spec §19 全部符号在 lib/test/packages 归零；dependency closure
-与 import 门禁通过。
+- [x] MCP + Prompt 资源计划化（5.1a，2026-11-28 完成）：
+      `McpCapability.write` → `planConfig`，`PromptCapability.materialize` →
+      `plan`，capability 只读已有配置/目标状态并产出 `ApplyPlan`；app 新增
+      `ConfigPlanApplier`（`PlanInterpreter` + api fs→contracts fs 适配）执行。
+      生产调用点（`CliResourceProvisioner`、`McpRegistryService`、
+      `PromptHubService`、cursor/opencode 插件 capability）全部改为
+      plan + apply；staging 仍由同一 `ManifestFilesystem` 记录操作，因此
+      `LaunchManifest → ManifestExecutor` 链保持不变且无双轨。
+      cursor overlay-only 路径通过 `PromptMaterializeContext.planTarget`
+      携带目标 plane；插件 provisioning 通过
+      `PluginProvisionContext.configPlanExecutor` 注入执行器。
+- [x] MCP 凭据合并与 stale project bus 清理计划化（5.1b-MCP，2026-11-28
+      完成）：
+      - `McpCapability.mergeAppCredentials` → `planAppCredentials`；
+        `McpCredentialsStore.mergeInto` / `mergeOAuthEnvInto` 改为内容
+        helper `mergedCredentialsContent` / `mergedOAuthEnvContent`。
+      - `McpCapability.maybeRemoveStaleProjectTeammateBus` →
+        `planStaleProjectTeammateBusRemoval`；api 顶层
+        `planRemoveClaudeProjectMcpServers` 为每个 project root 产出独立
+        `ApplyPlan`（workRoot = project root），app 三处调用点与
+        `SessionConnectOrchestrator` 改为 plan + apply。
+- [x] 5.1b 剩余目标直写：`SkillCapability.materializeSkills`（2026-11-28
+      完成）：
+      - contracts 新增 `MaterializeDirectory` op：`path` 相对 workRoot，
+        `source` 为外部绝对目录；`AgentWritableFileSystem.createLink` 改为
+        返回 bool，并新增 `copyTree`；interpreter 优先建链、后端不支持时
+        递归复制，`MaterializeDirectory` 走非跟随末级链接的 `resolveNode`
+        校验；journal 校验 link 目标或复制目录存在。
+      - `SkillCapability.materializeSkills` → `planSkills`（返回
+        `SkillMaterializePlan{plan, linked, errors}`），共享 mixin 产出
+        stale 删除 + `MaterializeDirectory` 计划；删除
+        `ResourceMaterializer` / `LinkStrategy` 直写实现及测试。
+      - `ResourceProvisioningService` / `CliResourceProvisioner` 改为
+        plan + `ConfigPlanApplier`；缺失 source 仍作为启动 warning。
+      - staging 经 `ManifestFilesystem` 记录为 manifest symlink/copyTree，
+        远程 launch 编译链不变。
+
+### 5.2 删除 ssh plan compiler（未完成，依赖远程 helper）
+
+- [ ] 删除 `apply_plan_ssh_compiler.dart` 及长期 bash/tar plan interpreter。
+      **阻塞原因：** 远程 launch staging 目前只有这一条批量路径。Spec §10.4
+      要求的 “remote: blob 通过 SFTP/stdin 传输，plan 由 provisioned helper
+      用同一 interpreter 执行” 在 app 侧尚未实现：`RemotePlanEndpoint`
+      生产仍为 `OptionalPort.unsupported()`，`apply_plan_helper.dart` 未打包
+      上传，也没有 `SshRemotePlanEndpoint`。现在删除会让 SSH 会话退回逐 op
+      SFTP 写入（基线注释记录 350–490s/~380 ops）或直接失败。需先补齐
+      helper 打包/上传/版本协商，再删除 compiler。
+
+### 5.3 no-op port 与进程级 worker/cache/lock
+
+- [x] `AgentCatalog.lifecycleFor` 删除 `NoopCliSessionCapability` 兜底；
+      缺少 `CliSessionCapability` 时 fail fast（修复 secret materialization
+      的静默 no-op 路径）。
+- [x] `FileRuntimeEventJournal` 的 seat lock/cursor 从进程级 static 改为
+      实例持有；同一物理 journal 的多实例（独立 filesystem view）通过显式
+      `JournalSeatState` 共享，保留并发 append 串行化保证。
+- [x] `WorkspaceCliCache.bindingLookup` 静态挂载删除（见 1.2）。
+- [x] 其余进程级锁表：`ConfigProfileService._nativePluginLocks`、
+      `PluginBundlePoolService._reconcileLocks`、`MarketplaceSharedStore._locks`、
+      `FailedMessageStore` / `ComposeDraftStore` / `SessionTeamCounter` 的
+      `LockPool`、`ManagedProviderStorageLock` / `ManagedProviderIdDeletionBarrier`。
+      由 `HomeStorage` 拥有的 `RuntimeLocks` 注册表（按命名空间的 `LockPool`
+      + 按类型的 helper）承载：单次构造的服务在生产调用点注入
+      `storage.locks.pool(...)`，删除 `managed_provider_storage_lock.dart`；
+      删除屏障与 revision 计数器改为按 plane 共享的实例（`locks.helper`）；
+      依赖跨实例串行化的测试改为共享同一 `HomeStorage` / `LockPool`。
+
+### 5.4 import 与身份收敛
+
+- [x] app 对具体 agent package/symbol 的 import：`execution_capability_source_gate_test`
+      的 “app imports no concrete agent package” 门禁在 lib 内 0 offender。
+- [x] `AgentIdentityRef` 收敛到 `AgentId`（含 `.agentId` 扩展）：删除
+      `teampilot-common` 的 `AgentIdentityRef` 接口与 `AgentIdentityRefAgentId`
+      扩展；lib/test/packages 全库 0 引用。
+
+**Acceptance（剩余）：** 5.1b（skills 直写）与 5.2（ssh plan compiler）完成后，
+Spec §19 全部符号在 lib/test/packages 归零；dependency closure 与 import
+门禁通过。
 
 ## Task 6: 验证与文档
 
-- [ ] 所有包 `dart analyze`、app `flutter analyze` 0 error。
-- [ ] 受影响定向测试 `All tests passed!`。
-- [ ] app 全量测试一次通过；记录真实摘要与 run id。
-- [ ] 更新程序索引 Plan 10 状态、本计划 Execution Record 与已知限制。
-- [ ] `git diff --check`、工作树审查；未经用户明确授权不创建 commit。
+- [x] 所有包 `dart analyze`、app `flutter analyze` 0 error。
+      注：antigravity/opencode 单包 analyze 仍有既有的未声明依赖错误
+      （`teampilot_agents_bundle` / `http`），与基线相同。
+- [x] 受影响定向测试 `All tests passed!`。
+- [x] app 全量测试一次通过；记录真实摘要与 run id。
+- [x] 更新程序索引 Plan 10 状态、本计划 Execution Record 与已知限制。
+- [x] `git diff --check`、工作树审查；未经用户明确授权不创建 commit。
 
 ## Out of Scope
 
@@ -258,3 +334,147 @@ golden path 与 cancel/permission/resume/history 测试通过。
     `15:46 +12896 ~2: All tests passed!`。
   - 说明：无 package TUI capability 的内嵌 PTY 仍由 `TerminalSession` 直接
     spawn（transport 层），但只消费唯一 `TuiLaunchCommand`。
+- 2026-11-28：Task 3 复核确认完成（随 `3d0dc3c3f` 提交）。此前 2026-11-27
+  的记录标题误写为 Task 3、内容实为 Task 2；本次同步复选框。复核结果：
+  `AgentHostHooks` 仅剩注释、`AgentLog.current` /
+  `AgentProviderCatalogHost` / `AgentProfileInfrastructureHost` 在
+  lib/test/packages 均为 0 引用，host 能力经 `AgentHostEnvironment` 注入。
+- 2026-11-28：Task 5.4 完成（未提交）。
+  - `AgentIdentityRef` → `AgentId` 全库收敛：删除 `teampilot-common` 的
+    `AgentIdentityRef` 接口与 `AgentIdentityRefAgentId` 扩展，`AgentId`
+    成为唯一身份类型；迁移 361 个 Dart 文件（lib 190 / test 123 /
+    packages 48），删除 148 处 `.agentId` 扩展调用并修复 17 处
+    `x?.agentId` 机械替换残留；`lib/models/agent_identity.dart` 不再导出
+    扩展。
+  - 验证：`flutter analyze --no-fatal-infos --no-fatal-warnings` 0 error
+    （仅 4 个未改动文件的既有 warning）；common/kernel/api/contracts/
+    runtime/acp/tui/headless/ui/bundle analyze 无新增 error
+    （antigravity/opencode/builder 的既有缺依赖错误不变）。
+  - 定向测试：models/repositories/cli-registry/widgets-cli/identity +
+    storage/runtime_layout + agent_runtime journal + chat launch/session/
+    cubits/cli 共 2797 项 `All tests passed!`；codex/cursor 包测试通过。
+- 2026-11-28：Task 5.3 部分完成（未提交）。
+  - `AgentCatalog.lifecycleFor` 删除 `NoopCliSessionCapability` 兜底，
+    缺少 `CliSessionCapability` 时 fail fast。
+  - `FileRuntimeEventJournal` seat lock/cursor 改为实例状态；同一物理
+    journal 的多实例通过显式 `JournalSeatState` 共享，保留并发 append
+    串行化保证。
+  - `WorkspaceCliCache.bindingLookup` 静态挂载删除（原 Task 1.2 阻塞项）：
+    `RuntimeLayout.ensureSessionInheritsCliCache` 与 codex/opencode 包装
+    方法改收 required `bindings`；codex/cursor/opencode 包导出
+    `codexCacheBindings` / `cursorCacheBindings` / `opencodeCacheBindings`
+    供定义与 materializer 共用。
+  - 定向测试：storage（runtime_layout / workspace_cli_cache /
+    cache_layout equivalence）、agent_runtime、chat launch/connect、
+    lifecycle gate 全部通过。
+  - 未完成项与阻塞原因见 Task 5.1/5.2/5.3 列表。
+- 2026-11-28：Task 6 验证完成（配合 5.1a，未提交）。
+  - app `flutter analyze --no-fatal-infos --no-fatal-warnings`：0 error，
+    82 issues（4 个既有 warning 不变）。
+  - api 包 analyze 0 error；claude / codex / cursor / gemini / flashskyai
+    包 analyze 与包测试通过。
+  - app 全量测试 `20261128T103648607-2709293-2f70` →
+    `17:59 +12900 ~2: All tests passed!`（exit 0）。
+  - 定向：`test/services/cli` 1515、`test/services/chat` 1438、
+    `test/services/provider|resource|remote` 564（2 skipped）、
+    新增 `config_plan_applier_test` 4 项全部通过。
+  - `git diff --check` 通过；工作树 433 个变更（4 个新增文件），未创建 commit。
+  - 仍未完成：5.1b（skills、MCP credential merge、stale project bus）、
+    5.2（远程 helper 前置）、5.3 剩余进程级锁表（共享锁注册表前置）、
+    Task 2 的 21 条 `AgentCatalog.instance` 执行链 allowlist。
+- 2026-11-28：Task 5.1a 完成（未提交）。
+  - `teampilot-agent-api` 新增 `teampilot_agent_contracts` 依赖与
+    `AgentConfigPlanBuilder` / `AgentConfigPlanExecutor`：capability 以
+    `workRoot + 相对路径 + content-addressed blob` 产出 `ApplyPlan`；绝对
+    目标路径越界、workRoot 非绝对路径时 fail fast。
+  - `McpCapability.write` → `planConfig`（10 个实现）；`PromptCapability`
+    `materialize` → `plan`（10 个实现），claude/flashskyai 的
+    `TEAMPILOT_APPEND_SYSTEM_PROMPT_FILE` 改为 `AddEnvironment` op。
+  - app 新增 `services/resource/config_plan_applier.dart`：
+    `ConfigPlanApplier` 先在目标 fs `ensureDir(workRoot)`，再用
+    `PlanInterpreter` 执行；`atomicWriteBytes` 走宿主 `atomicWrite(String)`
+    以便 staging 清单保持单次写入记录；`planWritesContent` 保留旧
+    `written` 语义（仅内容写入为 true，纯删除为 false）。
+  - 生产调用点迁移：`CliResourceProvisioner`（prompt/MCP）、
+    `McpRegistryService._writeToTool`、`PromptHubService`、
+    cursor/opencode `PluginCapability.provision`（经
+    `PluginProvisionContext.configPlanExecutor`，4 个
+    `ConfigProfileService` 构造点注入 `ConfigPlanApplier.execute`）；
+    cursor `CursorHomeProvisioner` 通过
+    `PromptMaterializeContext.planTarget` 传入 overlay 目标 fs。
+  - 验证：app `flutter analyze` 0 error（4 个既有 warning 不变）；
+    api 包 analyze 0 error；`test/services/cli`（1515）、
+    `test/services/chat`（1438）、`test/services/provider|resource|remote`
+    （564，2 skipped）、launch staging 定向测试全部
+    `All tests passed!`；claude/codex/cursor/gemini/flashskyai 包测试通过
+    （grok/codebuddy/qoder/antigravity/opencode 单包测试因既有的独立
+    pub 解析/flutter_pty 依赖问题无法加载，与本次改动无关）。
+- 2026-11-28：Task 5 验证（未提交）。
+  - app 全量测试 `20261128T094143400-2028217-16a0` →
+    `17:09 +12896 ~2: All tests passed!`（exit 0）。
+  - codex / cursor 包测试 `All tests passed!`；opencode 包因既有
+    `teampilot_agents_bundle` / `http` 未声明依赖无法编译（与基线相同）。
+  - `git diff --check` 通过；工作树 380 个已修改文件，未创建提交。
+  - 说明：对改动文件执行了 `dart format`（本地 Dart 3.13）。仓库 baseline
+    在旧格式下并非全量对齐（全量 format check 会报告 128 个未改动文件），
+    因此部分已改文件包含格式 diff；不涉及语义变化。
+- 2026-11-28：Task 5.1b（MCP 部分）完成（未提交）。
+  - `McpCapability` 新增 `planAppCredentials` /
+    `planStaleProjectTeammateBusRemoval`，10 个实现迁移；claude/
+    flashskyai/cursor 走共享凭据内容 helper，codex 产出“oauth env 文件 +
+    config.toml”双写计划，opencode 产出 header 合并计划。
+  - `mcp_project_cleanup.dart` 的直写函数改为
+    `planRemoveClaudeProjectMcpServers` / `planStaleProjectTeammateBusRemoval`
+    计划产出；`McpRegistryService`（2 处写路径 + 2 处 cleanup）、
+    `ConfigProfileService`（2 处 cleanup）、`SessionConnectOrchestrator`
+    （capability）改为 plan + apply。
+  - 定向测试：`test/services/mcp`、`mcp_writers`（含 cleanup/credentials）、
+    `test/services/resource`、`test/services/cli`（1515）、
+    `test/services/chat`（1438）全部通过。
+  - app `flutter analyze` 0 error（82 issues，4 个既有 warning 不变）；
+    app 全量测试 `20261128T111147915-2999580-ff79` →
+    `16:36 +12900 ~2: All tests passed!`（exit 0）。
+  - 剩余 5.1b：`SkillCapability.materializeSkills`（需 contracts 外部
+    link target / symlink→copy 契约，且与 5.2 的远程 helper 一起设计）。
+- 2026-11-28：Task 5.3 剩余锁表完成（未提交）。
+  - 新增 `HomeStorage.locks`（`RuntimeLocks`）：按命名空间的 `LockPool` +
+    按类型的 helper；一个 `HomeStorage` 实例跨 home swap 存活，跨实例串行化
+    语义不变，测试按 storage 隔离。
+  - 迁移：`ManagedProviderRepository` / `ManagedProviderUsageRepository`
+    （catalog/usage 池 + 共享删除屏障与 revision 计数器）、
+    `CursorAccountRegistry`（`cursor-accounts` 池）、`FailedMessageStore` /
+    `ComposeDraftStore` / `SessionTeamCounter`（`chat_cubit` /
+    `session_chat_view` / `compose_draft_cache` / `session_repository` 注入池）、
+    `ConfigProfileService` 原生插件安装锁、`MarketplaceSharedStore` /
+    `PluginBundlePoolService`（`config_profile_service` / `shell_boot` 注入）。
+  - 删除 `managed_provider_storage_lock.dart`；`plane_cache_ownership_guard_test`
+    允许列表同步删除 3 条已实例化条目。
+  - 验证：app `flutter analyze --no-fatal-infos --no-fatal-warnings` 0 error
+    （82 issues，4 个既有 warning 不变）；定向 `test/repositories`（managed
+    provider 两仓库）、`plane_cache_ownership_guard`、compose/failed-message/
+    session-counter、cursor account registry、plugin marketplace/pool、
+    provider usage coordinator/auto-refresh、managed provider cubits、
+    config profile 12 个测试文件全部 `All tests passed!`；新增
+    `runtime_locks_test` 3 项通过；app 全量测试
+    `20261128T114925925-3385656-7b17` → `15:01 +12900 ~2: All tests passed!`
+    （exit 0）。
+- 2026-11-28：Task 5.1b skills 完成（未提交）。
+  - contracts：新增 `MaterializeDirectory`（相对 `path` + 外部绝对
+    `source`）；`AgentWritableFileSystem.createLink` 返回 bool 并新增
+    `copyTree`；interpreter 优先建链、否则递归复制；`resolveNode` 对
+    remove/link/materialize 的末级链接不做跟随，避免外部目标误判
+    `path_escape`；`LinkDirectory` 仍要求目标在 workRoot 内。
+  - api：`SkillCapability.materializeSkills` → `planSkills`（返回
+    `SkillMaterializePlan`）；mixin 产出 stale `RemovePath` +
+    `MaterializeDirectory`；删除 `ResourceMaterializer` / `LinkStrategy`
+    与对应测试；`AgentConfigPlanBuilder.materializeDirectory`。
+  - app：`ResourceProvisioningService` / `CliResourceProvisioner` 改为
+    plan + `ConfigPlanApplier`；staging 记录 manifest symlink/copyTree，
+    远程 launch 编译链保持不变。
+  - helper / Io FS / Memory FS / host adapter / contracts FS 适配新端口。
+  - 验证：app analyze 0 error（82 issues 不变）；contracts/runtime/api/
+    agents-bundle analyze 无 error；runtime 包全量 226 项、`test/services/
+    resource|cli` 1614 项、`test/services/chat/launch` 361 项、
+    skills/config-plan-applier 定向 12 项全部 `All tests passed!`；app 全量
+    测试 `20261128T122851277-3804166-0626` →
+    `17:05 +12903 ~2: All tests passed!`（exit 0）。

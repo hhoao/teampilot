@@ -7,17 +7,16 @@ import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
     show AgentProtocol;
 
 void main() {
-  AppSession session({AgentIdentityRef? cli, String team = '', bool? acp}) =>
-      AppSession(
-        sessionId: 's1',
-        workspaceId: 'w1',
-        createdAt: 1,
-        cli: cli?.agentId,
-        sessionTeam: team,
-        protocol: acp == null
-            ? null
-            : (acp ? AgentProtocol.acp : AgentProtocol.tui),
-      );
+  AppSession session({AgentId? cli, String team = '', bool? acp}) => AppSession(
+    sessionId: 's1',
+    workspaceId: 'w1',
+    createdAt: 1,
+    cli: cli,
+    sessionTeam: team,
+    protocol: acp == null
+        ? null
+        : (acp ? AgentProtocol.acp : AgentProtocol.tui),
+  );
 
   test('gemini simple is ACP', () {
     expect(isAcpChatSession(session(cli: const AgentId('gemini'))), isTrue);

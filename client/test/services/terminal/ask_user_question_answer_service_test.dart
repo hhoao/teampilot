@@ -40,7 +40,7 @@ class _StubTool implements TestCliTool {
   _StubTool({required this.id, required this.chatCap});
 
   @override
-  final AgentIdentityRef id;
+  final AgentId id;
 
   final ChatInteractionCapability chatCap;
 
@@ -53,7 +53,7 @@ class _StubTool implements TestCliTool {
 
 AgentCapabilityCatalog _registryWith(
   ChatInteractionCapability cap, {
-  AgentIdentityRef cli = const AgentId('claude'),
+  AgentId cli = const AgentId('claude'),
 }) {
   final registry = TestAgentCatalog();
   registry.register(_StubTool(id: cli, chatCap: cap));

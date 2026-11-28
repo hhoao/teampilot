@@ -5,6 +5,7 @@ import 'package:teampilot_common/teampilot_common.dart';
 
 import 'agent_ports.dart';
 import 'capabilities/cli_session_capability.dart';
+import 'resource/agent_config_plan.dart';
 import 'host/agent_ssh_session.dart';
 import 'models/ssh_profile.dart';
 import 'prompt/prompt_capability.dart';
@@ -27,6 +28,7 @@ final class AgentHostEnvironment {
     this.localFileSystem,
     this.sessionMemberHome,
     this.promptHub,
+    this.configPlanExecutor,
     this.catalogCursorEntries,
     this.catalogClaudeAllowEntries,
     this.cursorProviderId,
@@ -82,6 +84,9 @@ final class AgentHostEnvironment {
   })?
   promptHub;
 
+  /// Applies a capability-produced config plan through the host interpreter.
+  final AgentConfigPlanExecutor? configPlanExecutor;
+
   /// Cursor allow-list entries for the advertised TeamPilot catalog.
   final List<String> Function()? catalogCursorEntries;
 
@@ -105,7 +110,7 @@ final class AgentHostEnvironment {
   /// Host plumbing for CLIs whose login terminal must run over SSH.
   final AgentSshLoginContext? Function(
     BuildContext context, {
-    required AgentIdentityRef tool,
+    required AgentId tool,
     required String executable,
   })?
   sshLoginContext;
@@ -132,6 +137,17 @@ final class AgentHostEnvironment {
   /// Host profile metadata/settings infrastructure.
   final AgentProfileInfrastructure Function(AgentHomeStorage storage)?
   profileInfrastructure;
+
+  Future<ApplyResult> applyConfigPlan(
+    AgentWritableFileSystem fs,
+    ApplyPlan plan,
+  ) {
+    final executor = configPlanExecutor;
+    if (executor == null) {
+      throw StateError('The host did not install a config plan executor');
+    }
+    return executor(fs, plan);
+  }
 
   AgentWritableFileSystem requireLocalFileSystem() {
     final factory = localFileSystem;

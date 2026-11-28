@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:path/path.dart' as p;
@@ -15,6 +13,7 @@ import '../../../repositories/workspace_project_config_repository.dart';
 import '../../io/filesystem.dart';
 import '../../mcp/mcp_registry_service.dart';
 import '../../resource/cli_resource_provisioner.dart';
+import '../../resource/config_plan_applier.dart';
 import '../../catalog/providers/catalog_prompt_provider.dart';
 import '../../catalog/providers/managed_catalog_skill_provider.dart';
 import '../../resource/providers/catalog_skill_contribution_provider.dart';
@@ -60,7 +59,6 @@ class TeamLaunchOutcome {
 /// Orchestrates config-profile layout, MCP/plugin merge, and per-CLI capabilities.
 class ConfigProfileService implements ConfigProfileDelegate {
   static final _defaultCliRegistry = AgentCatalog.instance;
-  static final _nativePluginLocks = <String, Future<void>>{};
 
   ConfigProfileService({
     required String basePath,
@@ -229,7 +227,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
     required String teamId,
     required String cliTeamName,
     required TeamProfile? team,
-    required AgentIdentityRef defaultCli,
+    required AgentId defaultCli,
     required List<TeamMemberConfig> members,
     required String? materializedMemberId,
     required ConfigBundle runtimeBundle,
@@ -345,7 +343,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
 
   Future<ResourceProviderSet> _launchHookProviders({
     required ConfigProfileDelegate delegate,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required LaunchProfileScope scope,
     required TeamProfile? team,
     required TeamMemberConfig? member,
@@ -453,17 +451,13 @@ class ConfigProfileService implements ConfigProfileDelegate {
   }
 
   Future<
-    ({
-      TeamMemberConfig? member,
-      List<TeamMemberConfig> members,
-      AgentIdentityRef cli,
-    })
+    ({TeamMemberConfig? member, List<TeamMemberConfig> members, AgentId cli})
   >
   _resolveTeamLaunchRoster({
     required TeamProfile? team,
     required TeamMemberConfig? member,
     required List<TeamMemberConfig> members,
-    required AgentIdentityRef cli,
+    required AgentId cli,
   }) async {
     if (team == null) {
       return (member: member, members: members, cli: cli);
@@ -515,24 +509,10 @@ class ConfigProfileService implements ConfigProfileDelegate {
   /// Runs CLI-owned plugin installation serially for each target config dir.
   /// Native teams share one CODEX_HOME, so concurrent member connects must not
   /// replace the marketplace while another member is installing from it.
-  Future<T> _withNativePluginLock<T>(
-    String key,
-    Future<T> Function() action,
-  ) async {
-    final previous = _nativePluginLocks[key] ?? Future<void>.value();
-    final gate = Completer<void>();
-    final queued = previous.then((_) => gate.future);
-    _nativePluginLocks[key] = queued;
-    try {
-      await previous;
-      return await action();
-    } finally {
-      if (!gate.isCompleted) gate.complete();
-      if (identical(_nativePluginLocks[key], queued)) {
-        _nativePluginLocks.remove(key);
-      }
-    }
-  }
+  Future<T> _withNativePluginLock<T>(String key, Future<T> Function() action) =>
+      _infra.storage.locks
+          .pool('native-plugin-install')
+          .synchronized(key, action);
 
   /// Runs CLI-owned plugin installation after a launch manifest has been
   /// flushed to the target filesystem.
@@ -540,7 +520,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
     required String workspaceId,
     required String sessionId,
     required ConfigBundle runtimeBundle,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     String? memberId,
     TeamProfile? team,
     String? executable,
@@ -580,6 +560,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
           hostOneShotRunner: _hostOneShotRunner,
           executable: executable ?? _cliExecutable,
           pathPrepend: _nativeCliPathPrepend,
+          configPlanExecutor: ConfigPlanApplier.execute,
         ),
       );
       appLogger.d(
@@ -614,7 +595,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
   }) => _infra.sessionToolDir(workspaceId, sessionId, tool, memberId: memberId);
 
   String _launchResourceConfigDir({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required String workspaceId,
     required String sessionId,
     String? memberId,
@@ -633,7 +614,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
 
   Future<String?> _preparedSessionMemberHome({
     required Filesystem fs,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required String workspaceId,
     required String sessionId,
     String? memberId,
@@ -652,7 +633,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
   }
 
   SessionHookMaterializationPaths _hookMaterializationPaths({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required String memberToolDir,
     required TeamMemberConfig? member,
     required String? memberHome,
@@ -669,7 +650,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
 
   Future<void> ensureTeamProfile(
     String teamId, {
-    AgentIdentityRef cli = kDefaultAgentId,
+    AgentId cli = kDefaultAgentId,
   }) async {
     final trimmed = teamId.trim();
     if (trimmed.isEmpty) return;
@@ -680,7 +661,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
     String workspaceId,
     String sessionId,
     String teamId, {
-    AgentIdentityRef cli = kDefaultAgentId,
+    AgentId cli = kDefaultAgentId,
     TeamProfile? team,
     ConfigBundle? runtimeBundle,
     String? memberId,
@@ -726,6 +707,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
     await MarketplaceSharedStore(
       fs: fs,
       teampilotRoot: basePath,
+      locks: _infra.storage.locks.pool('marketplace-shared'),
     ).ensureSessionMarketplacesLinked(configDir: configDir, tool: cli);
     final pluginProvisioner = _cliRegistry.capability<PluginCapability>(cli);
     final mcpRegistry = McpRegistryService(
@@ -755,6 +737,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
           await PluginBundlePoolService(
             fs: fs,
             teampilotRoot: basePath,
+            locks: _infra.storage.locks.pool('plugin-bundle-pool'),
           ).reconcile(
             poolDir: pluginPoolDir,
             enabledPluginIds: enabledPlugins,
@@ -786,6 +769,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
             tool: cli,
             memberProvisionJson: poolResult.memberProvisionStampJson,
             assembledMcpServers: mcpAssembly.result.servers,
+            configPlanExecutor: ConfigPlanApplier.execute,
           ),
         );
       }
@@ -831,7 +815,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
 
   Future<void> ensureWorkspaceProfile(
     String workspaceId, {
-    AgentIdentityRef cli = kDefaultAgentId,
+    AgentId cli = kDefaultAgentId,
   }) async {
     final trimmed = workspaceId.trim();
     if (trimmed.isEmpty) return;
@@ -843,7 +827,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
   /// Simple mode skips `identities-runtime/` — only workspace inherit + trust.
   Future<void> provisionWorkspace({
     required String workspaceId,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     Iterable<String> trustedDirectories = const [],
   }) async {
     final trimmedWorkspaceId = workspaceId.trim();
@@ -875,7 +859,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
     required String workspaceId,
     required String sessionId,
     required ConfigBundle runtimeBundle,
-    AgentIdentityRef cli = kDefaultAgentId,
+    AgentId cli = kDefaultAgentId,
     Map<String, Map<String, Object?>>? extraMcpServers,
     Iterable<String> projectMcpRoots = const [],
     ConfigProfileDelegate? promptPaths,
@@ -931,6 +915,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
       () => MarketplaceSharedStore(
         fs: fs,
         teampilotRoot: basePath,
+        locks: _infra.storage.locks.pool('marketplace-shared'),
       ).ensureSessionMarketplacesLinked(configDir: configDir, tool: cli),
     );
 
@@ -964,6 +949,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
             await PluginBundlePoolService(
               fs: fs,
               teampilotRoot: basePath,
+              locks: _infra.storage.locks.pool('plugin-bundle-pool'),
             ).reconcile(
               poolDir: pluginPoolDir!,
               enabledPluginIds: runtimeBundle.pluginIds,
@@ -987,11 +973,13 @@ class ConfigProfileService implements ConfigProfileDelegate {
     );
     final resourceCatalog = await _skillCatalog();
     await step('resources', () async {
-      await maybeRemoveStaleProjectTeammateBus(
+      for (final plan in await planStaleProjectTeammateBusRemoval(
         fs: fs,
         extraServers: extraMcpServers,
         projectRoots: projectMcpRoots,
-      );
+      )) {
+        await ConfigPlanApplier(fs).apply(plan);
+      }
       final providers = _catalogResourceProviders(resourceCatalog);
       final hookProviders = await _launchHookProviders(
         delegate: this,
@@ -1085,6 +1073,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
             tool: cli,
             memberProvisionJson: poolResult!.memberProvisionStampJson,
             assembledMcpServers: const [],
+            configPlanExecutor: ConfigPlanApplier.execute,
           ),
         ),
       );
@@ -1348,7 +1337,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
     required String sessionId,
     required String teamId,
     String cliTeamName = '',
-    AgentIdentityRef cli = kDefaultAgentId,
+    AgentId cli = kDefaultAgentId,
     List<TeamMemberConfig> members = const [],
     TeamMemberConfig? member,
     String workingDirectory = '',
@@ -1455,14 +1444,16 @@ class ConfigProfileService implements ConfigProfileDelegate {
       extraServers: extraMcpServers,
       pluginIds: runtimeBundle.pluginIds,
     );
-    await maybeRemoveStaleProjectTeammateBus(
+    for (final plan in await planStaleProjectTeammateBusRemoval(
       fs: stagingFs,
       extraServers: extraMcpServers,
       projectRoots: projectMcpRootsFromLaunch(
         workingDirectory: workingDirectory,
         additionalDirectories: additionalDirectories,
       ),
-    );
+    )) {
+      await ConfigPlanApplier(stagingFs).apply(plan);
+    }
     final resourceConfigDir = staging._launchResourceConfigDir(
       cli: launchCli,
       workspaceId: trimmedWorkspaceId,
@@ -1572,6 +1563,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
           layout: staging.layout,
           tool: launchCli,
           assembledMcpServers: const [],
+          configPlanExecutor: ConfigPlanApplier.execute,
         ),
       );
     }
@@ -1672,7 +1664,7 @@ class ConfigProfileService implements ConfigProfileDelegate {
     required String sessionId,
     required String teamId,
     String cliTeamName = '',
-    AgentIdentityRef cli = kDefaultAgentId,
+    AgentId cli = kDefaultAgentId,
     List<TeamMemberConfig> members = const [],
     TeamMemberConfig? member,
     String workingDirectory = '',

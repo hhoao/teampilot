@@ -475,7 +475,7 @@ class WorkbenchStripTabChip extends StatefulWidget {
   /// Double-tap: promote when preview, toggle pin otherwise.
   final VoidCallback? onDoubleTap;
   final IconData icon;
-  final AgentIdentityRef? cli;
+  final AgentId? cli;
   final Color? accentColor;
 
   @override
@@ -613,7 +613,7 @@ class WorkbenchStripTabChipState extends State<WorkbenchStripTabChip> {
 class _WorkbenchStripLeading extends StatelessWidget {
   const _WorkbenchStripLeading({required this.cli, required this.icon});
 
-  final AgentIdentityRef? cli;
+  final AgentId? cli;
   final IconData icon;
 
   @override

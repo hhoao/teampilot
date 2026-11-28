@@ -11,35 +11,41 @@ final class QoderMcpCapability implements McpCapability {
   static const metadataFileName = 'mcp.json';
 
   @override
-  Future<void> write({
+  Future<ApplyPlan> planConfig({
     required AgentFileSystem fs,
     required String configDir,
     required List<McpServerSpec> servers,
-  }) {
-    return mergeMetadataMcpServers(
+  }) async {
+    final content = await mergedMetadataMcpContent(
       fs: fs,
       configDir: configDir,
       metadataFileName: metadataFileName,
       servers: servers,
     );
+    final plan = AgentConfigPlanBuilder(
+      fs: fs,
+      workRoot: configDir,
+      operationPrefix: 'qoder-mcp',
+    )..writeText(fs.pathContext.join(configDir, metadataFileName), content);
+    return plan.build();
   }
 
   @override
-  Future<void> mergeAppCredentials({
+  Future<ApplyPlan?> planAppCredentials({
     required AgentFileSystem fs,
     required String appConfigDir,
     required String sessionConfigDir,
     String? fallbackAppConfigDir,
-  }) async {}
+  }) async => null;
 
   @override
-  Future<void> maybeRemoveStaleProjectTeammateBus({
+  Future<List<ApplyPlan>> planStaleProjectTeammateBusRemoval({
     required AgentFileSystem fs,
     Map<String, Map<String, Object?>>? extraServers,
     required String workingDirectory,
     Iterable<String> additionalDirectories = const [],
   }) {
-    return mcp_api.maybeRemoveStaleProjectTeammateBus(
+    return mcp_api.planStaleProjectTeammateBusRemoval(
       fs: fs,
       extraServers: extraServers,
       projectRoots: mcp_api.projectMcpRootsFromLaunch(

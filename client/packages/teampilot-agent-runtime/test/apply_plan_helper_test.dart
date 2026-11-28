@@ -31,6 +31,10 @@ void main() {
           p.join(root.path, 'removed', 'file'),
         ).writeAsString('remove');
       }
+      final external = await Directory(
+        p.join(temporary.path, 'external'),
+      ).create();
+      await File(p.join(external.path, 'SKILL.md')).writeAsString('skill');
       final json = planBlob(utf8.encode('{"left":1}'));
       final patch = planBlob(utf8.encode('{"right":2}'));
       final text = planBlob(utf8.encode('hello'));
@@ -42,6 +46,11 @@ void main() {
         WriteText(id: 'text', path: 'text.txt', blobDigest: text.digest),
         WriteBytes(id: 'bytes', path: 'bytes.bin', blobDigest: bytes.digest),
         LinkDirectory(id: 'link', path: 'linked', target: 'shared'),
+        MaterializeDirectory(
+          id: 'materialize',
+          path: 'materialized',
+          source: external.path,
+        ),
         RemovePath(id: 'remove', path: 'removed'),
         WriteScript(id: 'script', path: 'script.sh', blobDigest: script.digest),
         AddEnvironment(id: 'env', name: 'MODE', value: 'test'),

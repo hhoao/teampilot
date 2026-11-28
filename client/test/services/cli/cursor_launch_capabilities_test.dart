@@ -285,7 +285,7 @@ AgentCapabilityCatalog _registryWithEmptyCursorTool() {
 
 final class _EmptyCursorTool implements TestCliTool {
   @override
-  AgentIdentityRef get id => const AgentId('cursor');
+  AgentId get id => const AgentId('cursor');
 
   @override
   bool get isLaunchSupported => true;

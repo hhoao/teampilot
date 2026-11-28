@@ -4,9 +4,9 @@ import 'package:teampilot_common/teampilot_common.dart';
 import 'agent_ports/agent_catalog.dart';
 
 /// UI display name via [CliExecutableCapability]; falls back to the raw
-/// [AgentIdentityRef.value].
+/// [AgentId.value].
 String cliDisplayName(
-  AgentIdentityRef id,
+  AgentId id,
   AppLocalizations l10n, {
   AgentCapabilityCatalog? registry,
 }) {

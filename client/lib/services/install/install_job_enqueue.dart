@@ -12,7 +12,7 @@ import 'install_job_registry.dart';
 
 extension InstallJobEnqueue on InstallJobRegistry {
   Future<CliInstallResult> installCli({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required InstallJobScope scope,
     required String title,
     String? subtitle,

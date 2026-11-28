@@ -36,7 +36,7 @@ base class CodexProviderCapability extends CatalogModelCapability
 
   // ---- ProviderCatalogCapability ----
   @override
-  AgentIdentityRef get catalogCli => const AgentId('codex');
+  AgentId get catalogCli => const AgentId('codex');
 
   @override
   String? get defaultOfficialProviderId => null;

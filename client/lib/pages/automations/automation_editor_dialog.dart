@@ -177,7 +177,7 @@ class _AutomationEditorDialogState extends State<AutomationEditorDialog> {
       ? null
       : findBoundSession(_boundSessionId, _workspaceSessions);
 
-  AgentIdentityRef? get _boundCli =>
+  AgentId? get _boundCli =>
       _isScheduledMessage ? null : bindingCliFilter(_boundSession);
 
   Automation? get _sessionMatchAutomation {

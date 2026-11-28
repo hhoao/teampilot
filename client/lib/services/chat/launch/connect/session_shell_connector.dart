@@ -520,10 +520,8 @@ class SessionShellConnector implements SessionShellConnectPort {
       }
 
       // After SSH constraints may transform the security policy for root.
-      final skipPermissions = launch
-          .launchContext
-          .launchSecurityPolicy
-          .requiresDangerousExecution;
+      final skipPermissions =
+          launch.launchContext.launchSecurityPolicy.requiresDangerousExecution;
       _registerAgentStatusSeat(
         sessionId: activeSession.sessionId,
         memberId: agentStatusSeatMemberId,
@@ -590,7 +588,7 @@ class SessionShellConnector implements SessionShellConnectPort {
           ? (ProductionTuiSessionRuntime(
               runtimeOwner: _packageRuntimeOwner,
               shell: shell,
-              agentId: launchCli.agentId,
+              agentId: launchCli,
               sessionId: activeSession.sessionId,
               memberId: tuiSeatKey,
               configDirectory: configDir,
@@ -770,7 +768,7 @@ class SessionShellConnector implements SessionShellConnectPort {
       rosterMemberId: member.id,
       typeId: type.id,
       taskId: _uuid.v4(),
-      cli: locked.agentId,
+      cli: locked,
     );
     tab.persistedSession = session.copyWith(
       members: [...session.members, binding],
@@ -813,14 +811,13 @@ class SessionShellConnector implements SessionShellConnectPort {
     return tab.persistedSession;
   }
 
-  Future<
-    PreparedSeatConnect
-  >
-  _prepareConnectWithProvisionUi({
+  Future<PreparedSeatConnect> _prepareConnectWithProvisionUi({
     required ChatTab tab,
     required String memberId,
     required RuntimeTarget launchTarget,
-    required Future<PreparedSeatConnect> Function(void Function(CliInstallProgress progress)? onProgress)
+    required Future<PreparedSeatConnect> Function(
+      void Function(CliInstallProgress progress)? onProgress,
+    )
     prepare,
   }) async {
     final hostLabel = _provisionHostLabel(launchTarget);
@@ -836,7 +833,9 @@ class SessionShellConnector implements SessionShellConnectPort {
       _host.setMemberRemoteProvisionProgress(tab.sessionId, memberId, latest);
     }
 
-    Future<PreparedSeatConnect> runPrepare(void Function(CliInstallProgress progress)? onProgress) async {
+    Future<PreparedSeatConnect> runPrepare(
+      void Function(CliInstallProgress progress)? onProgress,
+    ) async {
       try {
         final result = await prepare(onProgress);
         _host.setMemberRemoteProvisionProgress(tab.sessionId, memberId, null);
@@ -934,7 +933,7 @@ class SessionShellConnector implements SessionShellConnectPort {
   Future<RemoteBusBinding> _bindMixedRemoteBus({
     required ChatTab tab,
     required String memberId,
-    required AgentIdentityRef launchCli,
+    required AgentId launchCli,
     required RuntimeTarget launchTarget,
     required SshMemberSession memberSshSession,
     required RemoteMemberBusSetupPort setup,
@@ -989,7 +988,7 @@ class SessionShellConnector implements SessionShellConnectPort {
     required Map<String, Map<String, Object?>> extra,
     required AppSession session,
     required String memberId,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required RuntimeKind launchKind,
     required RemoteBusBinding? mixedRemoteBinding,
     required MemberAgentStatusEndpoint? agentStatus,
@@ -1018,7 +1017,7 @@ class SessionShellConnector implements SessionShellConnectPort {
     required String sessionId,
     required String memberId,
     required RuntimeTarget launchTarget,
-    required AgentIdentityRef launchCli,
+    required AgentId launchCli,
     required SshMemberSession? memberSshSession,
     required RemoteBusBinding? mixedRemoteBinding,
     required List<String> launchWarnings,
@@ -1084,7 +1083,7 @@ class SessionShellConnector implements SessionShellConnectPort {
   void _registerAgentStatusSeat({
     required String sessionId,
     required String memberId,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required bool skipPermissions,
     required MemberAgentStatusEndpoint? agentStatus,
   }) {

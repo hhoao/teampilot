@@ -66,7 +66,7 @@ class _DelayedCliInstallerService extends CliInstallerService {
 
   @override
   Future<CliInstallResult> install({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required CliInstallMode mode,
     sshProfile,
     onProgress,
@@ -97,8 +97,8 @@ CliVersionProbe _silentProbe() => CliVersionProbe(
 );
 
 Future<SessionPreferencesCubit> _makeCubit({
-  Map<AgentIdentityRef, String> locatedExecutables = const {},
-  Map<AgentIdentityRef, String> locatedAcpAdapters = const {},
+  Map<AgentId, String> locatedExecutables = const {},
+  Map<AgentId, String> locatedAcpAdapters = const {},
   Map<String, String> locatedToolchains = const {},
 }) async {
   final prefs = await SharedPreferences.getInstance();
@@ -155,7 +155,7 @@ Widget _wrap(SessionPreferencesCubit cubit, {List<String>? adapterInstalls}) {
 
 Widget _wrapCard(
   SessionPreferencesCubit cubit, {
-  AgentIdentityRef cli = const AgentId('claude'),
+  AgentId cli = const AgentId('claude'),
   Future<String?> Function()? locateOverride,
 }) {
   final progressCubit = ProgressActivityCubit(historyRecorder: _FakeRecorder());
@@ -841,7 +841,7 @@ class _FakeRemoteReadiness extends RemoteCliReadinessService {
   @override
   Future<RemoteCliReadiness> probe({
     required RuntimeTarget target,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     CliBinaryKind kind = CliBinaryKind.cli,
   }) async {
     probedKinds.add(kind);

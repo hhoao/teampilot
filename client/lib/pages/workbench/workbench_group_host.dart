@@ -146,7 +146,7 @@ class WorkbenchGroupHost extends StatelessWidget {
     ];
     // Simple-mode presets are session/landing-scoped, not identity-scoped, so
     // the personal fallback CLI is always null here (mirrors the old shell).
-    final sessionCli = <String, AgentIdentityRef?>{
+    final sessionCli = <String, AgentId?>{
       for (final id in sessionIds)
         id: () {
           final runtimeTab = tabById[id];

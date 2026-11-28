@@ -7,12 +7,12 @@ import '../app_provider/provider_brand_icon.dart';
 import '../app_provider/provider_icon_registry.dart';
 
 /// Bundled provider icon id for a CLI, when not using the TeamPilot mark.
-String? cliBrandIconKey(AgentIdentityRef cli) =>
+String? cliBrandIconKey(AgentId cli) =>
     AgentCatalog.instance.metadata(cli)?.iconKey;
 
 /// Fallback Material icon per agent identity (`AgentId.value`), used when no
 /// bundled provider icon exists. Keyed by identity string so a new agent only
-/// adds one entry here instead of editing a `switch (AgentIdentityRef)`.
+/// adds one entry here instead of editing a `switch (AgentId)`.
 const Map<String, IconData> _agentFallbackIcons = {
   'flashskyai': Icons.bolt_outlined,
   'claude': Icons.terminal_outlined,
@@ -32,7 +32,7 @@ const Map<String, IconData> _agentFallbackIcons = {
 /// identity must appear here.
 IconData? agentFallbackIcon(String agentId) => _agentFallbackIcons[agentId];
 
-IconData cliToolIconData(AgentIdentityRef cli) =>
+IconData cliToolIconData(AgentId cli) =>
     agentFallbackIcon(cli.value) ?? Icons.terminal_outlined;
 
 /// Renders a CLI brand mark (TeamPilot logo, bundled vendor icon, or fallback).
@@ -47,7 +47,7 @@ class CliBrandIcon extends StatelessWidget {
     super.key,
   });
 
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final kernel.AgentDefinition? definition;
   final String? label;
   final double size;

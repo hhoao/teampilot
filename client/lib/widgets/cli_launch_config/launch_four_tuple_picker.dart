@@ -50,7 +50,7 @@ class LaunchFourTuplePicker extends StatefulWidget {
   });
 
   final SimpleLaunchFourTuple? value;
-  final List<AgentIdentityRef> cliItems;
+  final List<AgentId> cliItems;
   final List<CliPreset> presets;
   final ValueChanged<SimpleLaunchFourTuple> onChanged;
   final bool showManagePresets;
@@ -144,7 +144,7 @@ class _LaunchFourTuplePickerState extends State<LaunchFourTuplePicker> {
           draft: CliPreset(
             id: '',
             name: '',
-            cli: current.cli.agentId,
+            cli: current.cli,
             provider: current.providerId,
             model: current.modelId,
             effort: current.effort,
@@ -180,7 +180,7 @@ class _LaunchFourTuplePickerState extends State<LaunchFourTuplePicker> {
       registry: registry,
       providersByCli: {
         for (final cli in widget.cliItems)
-          cli: providerState.providersFor(cli.agentId).toList(growable: false),
+          cli: providerState.providersFor(cli).toList(growable: false),
       },
       cliItems: widget.cliItems,
     );

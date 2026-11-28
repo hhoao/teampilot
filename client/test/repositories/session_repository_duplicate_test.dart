@@ -33,7 +33,7 @@ void main() {
     repo = SessionRepository(rootDir: tmp.path, storage: _repoStorage(tmp, fs));
   });
 
-  Future<AppSession> seedSimpleSession(AgentIdentityRef cli) async {
+  Future<AppSession> seedSimpleSession(AgentId cli) async {
     final workspace = await repo.createWorkspace([
       WorkspaceFolder(path: '/tmp/my-workspace'),
     ]);

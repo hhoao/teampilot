@@ -42,7 +42,7 @@ final class PackageAcpSessionRuntime
   final AcpFrameLogger logger;
   final String _sessionId;
   final String memberId;
-  final String? Function(AgentIdentityRef tool)? discoveredAdapterPath;
+  final String? Function(AgentId tool)? discoveredAdapterPath;
   final ExecutionTransport transport;
   final WorkTargetKind targetKind;
   final ByteTransport? transportOverride;
@@ -128,7 +128,7 @@ final class PackageAcpSessionRuntime
 
   @override
   Future<void> start({
-    required AgentIdentityRef tool,
+    required AgentId tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,

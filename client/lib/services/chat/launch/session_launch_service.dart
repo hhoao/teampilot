@@ -208,7 +208,7 @@ class SessionLaunchService
   /// ACP-only seats have no shell to fall back to; the executor settles the
   /// connect as failed instead of spawning a PTY for a CLI that never uses one.
   @override
-  bool supportsPtyTransport(AgentIdentityRef cli) {
+  bool supportsPtyTransport(AgentId cli) {
     // Antigravity/Grok have no useful PTY fallback; Gemini/CodeBuddy/Qoder
     // keep their existing attach-decline behavior.
     return _h.cliRegistry.supportsPtyFallback(cli);
@@ -279,7 +279,7 @@ class SessionLaunchService
     final sw = Stopwatch()..start();
     final teamId = params.sessionTeamId.trim();
     final memberClis = teamId.isEmpty
-        ? const <String, AgentIdentityRef>{}
+        ? const <String, AgentId>{}
         : resolveSessionMemberCliLocks(
             team: request.team!,
             rosterMembers: params.rosterMembers,
@@ -713,7 +713,7 @@ class SessionLaunchService
   TerminalSession _shellForLaunch({
     required ChatTab tab,
     required String shellKey,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required AppSession session,
     String? rosterMemberId,
   }) {
@@ -740,7 +740,7 @@ class SessionLaunchService
   void _discardIdleShellIfMismatched({
     required ChatTab tab,
     required String shellKey,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required bool needsRemoteLaunch,
     String? sessionId,
   }) {

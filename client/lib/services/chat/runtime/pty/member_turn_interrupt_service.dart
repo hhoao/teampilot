@@ -28,7 +28,7 @@ final class MemberTurnInterruptService {
     required String sessionId,
     required String memberId,
     required TerminalSession? shell,
-    required AgentIdentityRef cli,
+    required AgentId cli,
   }) async {
     // Always abort in-flight inject first — including Starting, when the shell
     // is not connected yet but a History continue may already be queued.

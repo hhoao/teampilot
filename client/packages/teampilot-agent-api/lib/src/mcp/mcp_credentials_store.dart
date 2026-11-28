@@ -148,7 +148,10 @@ class McpCredentialsStore {
   }
 
   /// Merges app-level OAuth entries into a member [CLAUDE_CONFIG_DIR].
-  Future<void> mergeInto({
+  /// Content for [toConfigDir]'s credentials file with app OAuth merged in.
+  ///
+  /// Null when the app dir (or its fallback) has no OAuth entries.
+  Future<String?> mergedCredentialsContent({
     required String fromConfigDir,
     required String toConfigDir,
     String? fallbackFromConfigDir,
@@ -157,7 +160,7 @@ class McpCredentialsStore {
       fromConfigDir,
       fallbackConfigDir: fallbackFromConfigDir,
     );
-    if (fromOAuth.isEmpty) return;
+    if (fromOAuth.isEmpty) return null;
 
     final to = await read(toConfigDir);
     final toOAuth =
@@ -165,13 +168,14 @@ class McpCredentialsStore {
         <String, Object?>{});
     toOAuth.addAll(fromOAuth);
     to['mcpOAuth'] = toOAuth;
-    await write(toConfigDir, to);
+    return const JsonEncoder.withIndent('  ').convert(to);
   }
 
-  /// Copies OAuth access tokens into [oauthEnvFileName] for env-var indirection.
+  /// Content for [oauthEnvFileName] plus server name → env var mapping.
   ///
-  /// Returns server name → env var name for callers that update native MCP config.
-  Future<Map<String, String>> mergeOAuthEnvInto({
+  /// Null when the app dir (or its fallback) has no usable access tokens.
+  Future<({String content, Map<String, String> serverEnvVars})?>
+  mergedOAuthEnvContent({
     required String fromConfigDir,
     required String toConfigDir,
     String? fallbackFromConfigDir,
@@ -180,7 +184,7 @@ class McpCredentialsStore {
       fromConfigDir,
       fallbackConfigDir: fallbackFromConfigDir,
     );
-    if (fromOAuth.isEmpty) return const {};
+    if (fromOAuth.isEmpty) return null;
 
     final existing = await readOAuthEnv(toConfigDir);
     final merged = <String, String>{...existing};
@@ -198,15 +202,12 @@ class McpCredentialsStore {
       serverEnvVars[serverName] = envVar;
     }
 
-    if (serverEnvVars.isEmpty) return const {};
+    if (serverEnvVars.isEmpty) return null;
 
-    final path = oauthEnvPath(toConfigDir);
-    await _fs.ensureDir(_fs.pathContext.dirname(path));
-    await _fs.atomicWrite(
-      path,
-      const JsonEncoder.withIndent('  ').convert(merged),
+    return (
+      content: const JsonEncoder.withIndent('  ').convert(merged),
+      serverEnvVars: serverEnvVars,
     );
-    return serverEnvVars;
   }
 
   Future<Map<String, String>> readOAuthEnv(String configDir) async {

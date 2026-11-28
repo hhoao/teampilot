@@ -6,7 +6,8 @@ import '../ssh/ssh_client_factory.dart';
 import '../ssh/ssh_storage_io.dart';
 import 'registry/agent_ports/agent_catalog.dart';
 
-export 'package:teampilot_agent_api/teampilot_agent_api.dart' show SshCommandResult, SshCommandRunner, CliExecutableCapability;
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show SshCommandResult, SshCommandRunner, CliExecutableCapability;
 export 'package:teampilot_agent_api/teampilot_agent_api.dart'
     show DefaultRemoteCliLocator;
 
@@ -21,7 +22,7 @@ class RemoteCliLocator {
   final AgentCapabilityCatalog _registry;
 
   Future<String?> resolve({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required SshCommandRunner run,
     String manualPathOverride = '',
   }) async {

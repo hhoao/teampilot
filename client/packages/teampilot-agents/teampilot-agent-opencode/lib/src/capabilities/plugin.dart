@@ -72,11 +72,12 @@ final class OpencodePluginCapability implements PluginCapability {
     }
 
     if (ctx.assembledMcpServers.isNotEmpty) {
-      await const OpencodeMcpCapability().write(
+      final plan = await const OpencodeMcpCapability().planConfig(
         fs: ctx.fs,
         configDir: ctx.configDir,
         servers: ctx.assembledMcpServers,
       );
+      await ctx.applyConfigPlan(plan);
     }
     if (pluginEntries.isNotEmpty) {
       await _mergePluginEntries(ctx.fs, ctx.configDir, pluginEntries);

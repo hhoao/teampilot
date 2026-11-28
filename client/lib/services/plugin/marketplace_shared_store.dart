@@ -12,17 +12,16 @@ import 'plugin_repo_service.dart';
 
 /// Tools whose plugin provisioning consumes marketplaces from the session
 /// CONFIG_DIR (`{config}/plugins/marketplaces`).
-Iterable<AgentIdentityRef> get marketplaceConsumerTools =>
-    AgentCatalog.instance
-        .withCapability<PluginCapability>()
-        .where(
-          (def) =>
-              AgentCatalog.instance
-                  .capability<PluginCapability>(def.id)
-                  ?.consumesMarketplaces ==
-              true,
-        )
-        .map((def) => def.id);
+Iterable<AgentId> get marketplaceConsumerTools => AgentCatalog.instance
+    .withCapability<PluginCapability>()
+    .where(
+      (def) =>
+          AgentCatalog.instance
+              .capability<PluginCapability>(def.id)
+              ?.consumesMarketplaces ==
+          true,
+    )
+    .map((def) => def.id);
 
 /// Single owner of **shared** marketplace materialization.
 ///
@@ -43,13 +42,16 @@ class MarketplaceSharedStore {
     required this.fs,
     required this.teampilotRoot,
     this.environment = const AgentHostEnvironment.standard(),
-  });
+    LockPool? locks,
+  }) : locks = locks ?? LockPool();
 
   final AgentWritableFileSystem fs;
   final String teampilotRoot;
   final AgentHostEnvironment environment;
 
-  static final LockPool _locks = LockPool();
+  /// Cross-instance serialization for shared flavor/link materialization.
+  /// Production passes the home plane's pool.
+  final LockPool locks;
 
   /// TeamPilot synthesizes a per-session `local` marketplace listing that
   /// session's own plugins, so it must never be shared across sessions.
@@ -76,7 +78,7 @@ class MarketplaceSharedStore {
     '${m.name.trim()}@${m.branch.trim()}',
   );
 
-  String flavorDirFor(AgentIdentityRef tool, PluginMarketplace m) => _ctx.join(
+  String flavorDirFor(AgentId tool, PluginMarketplace m) => _ctx.join(
     flavorRoot,
     tool.value,
     m.owner.trim(),
@@ -85,10 +87,10 @@ class MarketplaceSharedStore {
 
   /// Shared dir for a marketplace TeamPilot never registered (e.g. a CLI's
   /// built-in zip source). Seeded from the first session clone found.
-  String localFlavorDirFor(AgentIdentityRef tool, String name) =>
+  String localFlavorDirFor(AgentId tool, String name) =>
       _ctx.join(flavorRoot, tool.value, localFlavorOwner, name.trim());
 
-  static String _flavorLockKey(AgentIdentityRef tool, PluginMarketplace m) =>
+  static String _flavorLockKey(AgentId tool, PluginMarketplace m) =>
       '${tool.value}|${m.owner}/${m.name}@${m.branch}';
 
   static String _linkLockKey(String dest) => 'link|$dest';
@@ -129,7 +131,7 @@ class MarketplaceSharedStore {
   /// projection + stamp). Returns the flavor dir, or `null` when no cache is
   /// available.
   Future<String?> ensureShared({
-    required AgentIdentityRef tool,
+    required AgentId tool,
     required PluginMarketplace marketplace,
     required PluginManifestPaths paths,
   }) async {
@@ -137,7 +139,7 @@ class MarketplaceSharedStore {
     if (!(await fs.stat(cacheDir)).isDirectory) return null;
     final flavorDir = flavorDirFor(tool, marketplace);
 
-    return _locks.synchronized(
+    return locks.synchronized(
       _flavorLockKey(tool, marketplace),
       () => _ensureSharedUnlocked(
         flavorDir: flavorDir,
@@ -184,7 +186,7 @@ class MarketplaceSharedStore {
   /// CLI clone or a TeamPilot materialization) is left to the sweep.
   Future<String?> ensureSessionLinked({
     required String configDir,
-    required AgentIdentityRef tool,
+    required AgentId tool,
     required PluginMarketplace marketplace,
     required PluginManifestPaths paths,
   }) async {
@@ -200,7 +202,7 @@ class MarketplaceSharedStore {
       'marketplaces',
       marketplace.name.trim(),
     );
-    await _locks.synchronized(
+    await locks.synchronized(
       _linkLockKey(dest),
       () => _ensureSessionLinkedUnlocked(dest: dest, shared: shared),
     );
@@ -234,7 +236,7 @@ class MarketplaceSharedStore {
   /// Best-effort: a failing marketplace is logged and skipped.
   Future<void> ensureSessionMarketplacesLinked({
     required String configDir,
-    required AgentIdentityRef tool,
+    required AgentId tool,
   }) async {
     final paths = pluginCapabilityForTool(tool)?.manifestPaths;
     if (paths == null) return;
@@ -323,7 +325,7 @@ class MarketplaceSharedStore {
         paths: paths,
       );
       if (shared == null) continue;
-      await _locks.synchronized(
+      await locks.synchronized(
         _linkLockKey(candidate.dest),
         () => _sweepOne(dest: candidate.dest, shared: shared),
       );
@@ -345,7 +347,7 @@ class MarketplaceSharedStore {
   Future<void> _adoptLocalGroup(List<_MarketplaceCandidate> group) async {
     final first = group.first;
     final shared = localFlavorDirFor(first.tool, first.name);
-    await _locks.synchronized(_linkLockKey(shared), () async {
+    await locks.synchronized(_linkLockKey(shared), () async {
       if (!(await agentLstat(fs, shared)).exists) {
         await _seedLocalFlavor(shared: shared, source: first.dest);
       }
@@ -480,7 +482,7 @@ class _MarketplaceCandidate {
   });
 
   final String dest;
-  final AgentIdentityRef tool;
+  final AgentId tool;
   final String name;
   final PluginMarketplace? marketplace;
 }

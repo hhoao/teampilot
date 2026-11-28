@@ -101,13 +101,13 @@ ChatCubit _chatCubitWithSessions(List<AppSession> sessions) {
 
 AppSession _simpleSession(
   String id, {
-  required AgentIdentityRef cli,
+  required AgentId cli,
   String display = 'Session',
 }) => AppSession(
   sessionId: id,
   workspaceId: 'ws1',
   display: display,
-  cli: cli.agentId,
+  cli: cli,
   createdAt: 1,
 );
 
@@ -271,10 +271,7 @@ Widget _host({
     home: Scaffold(
       body: MultiBlocProvider(
         providers: providers,
-        child: AgentCatalogScope(
-          registry: AgentCatalog.instance,
-          child: child,
-        ),
+        child: AgentCatalogScope(registry: AgentCatalog.instance, child: child),
       ),
     ),
   );

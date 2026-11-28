@@ -242,7 +242,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     _ => null,
   };
   final String sessionId;
-  final AgentIdentityRef tool;
+  final AgentId tool;
   final String seatMemberId;
 
   /// Launch identity persisted on the session (provider row + model ref).
@@ -2489,9 +2489,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     if (recovery == null) return _AuthRecoveryOutcome.needsLogin;
     final bool ok;
     try {
-      ok = await recovery(
-        sessionId,
-      ).timeout(const Duration(seconds: 20));
+      ok = await recovery(sessionId).timeout(const Duration(seconds: 20));
     } on TimeoutException catch (error, stackTrace) {
       // A hung IdP / recovery must not leave the seat stuck in launching
       // forever; classify as a sign-in problem so the session ends cleanly.

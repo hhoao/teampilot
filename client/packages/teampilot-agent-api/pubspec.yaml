@@ -20,6 +20,8 @@ dependencies:
     path: ../teampilot-common
   teampilot_agent_kernel:
     path: ../teampilot-agent-kernel
+  teampilot_agent_contracts:
+    path: ../teampilot-agent-contracts
   ai_message_core:
     path: ../ai_message_core
   acpd:

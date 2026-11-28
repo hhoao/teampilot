@@ -297,7 +297,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
 
   Future<bool> addTeam(
     String name, {
-    AgentIdentityRef cli = kDefaultAgentId,
+    AgentId cli = kDefaultAgentId,
     TeamMode teamMode = TeamMode.native,
     Map<String, String> providerIdsByTool = const {},
     List<TeamRosterSlot>? roster,
@@ -332,7 +332,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
       id: teamId,
       name: trimmed,
       description: description.trim(),
-      cli: cli.agentId,
+      cli: cli,
       teamMode: teamMode,
       providerIdsByTool: providerIdsByTool,
       skillIds: skillIds,
@@ -364,7 +364,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
   /// clash) and skill/plugin/MCP ids are carried over.
   Future<String?> addClonedTeam({
     required String name,
-    required AgentIdentityRef cli,
+    required AgentId cli,
     TeamMode teamMode = TeamMode.native,
     required List<TeamRosterSlot> roster,
     List<String> skillIds = const [],
@@ -403,7 +403,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
         name: displayName,
         description: description,
         extraArgs: extraArgs,
-        cli: cli.agentId,
+        cli: cli,
         teamMode: teamMode,
         createdAt: now,
         roster: nextRoster,
@@ -636,7 +636,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
   /// Returns the persisted team, or `null` when no team is selected.
   Future<TeamProfile?> setTeamActivePreset(
     String? presetId, {
-    AgentIdentityRef? syncCli,
+    AgentId? syncCli,
   }) async {
     final team = state.selectedTeam;
     if (team == null) return null;
@@ -647,7 +647,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
     if (effectiveId == null) {
       next = team.copyWith(activePresetId: null, updateActivePresetId: true);
     } else {
-      next = team.asPresetLaunch(effectiveId, syncCli: syncCli?.agentId);
+      next = team.asPresetLaunch(effectiveId, syncCli: syncCli);
     }
     return _persistSelectedLaunchConfig(next);
   }
@@ -657,8 +657,8 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
   /// Completes after the selected profile is persisted (no hub rematerialize).
   /// Returns the persisted team, or `null` when no team is selected.
   Future<TeamProfile?> updateTeamCustomLaunch({
-    required AgentIdentityRef catalogCli,
-    AgentIdentityRef? defaultCli,
+    required AgentId catalogCli,
+    AgentId? defaultCli,
     required String providerId,
     required String model,
     required String effort,
@@ -666,13 +666,13 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
     final team = state.selectedTeam;
     if (team == null) return null;
     var next = team.asCustomLaunch(
-      cli: catalogCli.agentId,
+      cli: catalogCli,
       providerId: providerId,
       model: model,
       effort: effort,
     );
     if (defaultCli != null && team.teamMode == TeamMode.mixed) {
-      next = next.copyWith(cli: defaultCli.agentId);
+      next = next.copyWith(cli: defaultCli);
     }
     return _persistSelectedLaunchConfig(next);
   }
@@ -690,7 +690,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
   Future<TeamProfile?> setMemberActivePreset(
     String memberId,
     String? presetId, {
-    AgentIdentityRef? syncCli,
+    AgentId? syncCli,
   }) async {
     final team = state.selectedTeam;
     if (team == null) return null;
@@ -732,7 +732,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
         model: '',
         effort: '',
         extraArgs: overrides.extraArgs,
-        cli: syncCliFromPreset ? syncCli.agentId : overrides.cli,
+        cli: syncCliFromPreset ? syncCli : overrides.cli,
         replicas: overrides.replicas,
         capabilities: overrides.capabilities,
         activePresetId: effectiveId,
@@ -789,10 +789,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
     await saveTeamProfiles(teams);
   }
 
-  bool _teamCliAllowed({
-    required AgentIdentityRef cli,
-    required TeamMode teamMode,
-  }) {
+  bool _teamCliAllowed({required AgentId cli, required TeamMode teamMode}) {
     final registry = AgentCatalog.instance;
     final def = registry.tryGet(cli);
     if (def == null || !def.isLaunchSupported) return false;

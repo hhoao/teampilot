@@ -35,7 +35,7 @@ base class ClaudeProviderCapability extends CatalogModelCapability
 
   // ---- ProviderCatalogCapability ----
   @override
-  AgentIdentityRef get catalogCli => const AgentId('claude');
+  AgentId get catalogCli => const AgentId('claude');
 
   @override
   String? get defaultOfficialProviderId => null;

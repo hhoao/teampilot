@@ -252,7 +252,7 @@ class SessionChatComposeSection extends StatelessWidget {
         : sameCliPresets.where((p) => p.id == selectedPresetId).firstOrNull;
     final providerList = seatSelect<AppProviderCubit, List<AppProviderConfig>>(
       context,
-      (c) => c.state.providersFor(lockedCli.agentId),
+      (c) => c.state.providersFor(lockedCli),
     );
     final modelLabel = session.isSimple
         ? simpleLaunchChipLabel(
@@ -791,7 +791,7 @@ class SessionChatComposeSection extends StatelessWidget {
 
   // -- Locked CLI ----------------------------------------------------------
 
-  static AgentIdentityRef _lockedCli({
+  static AgentId _lockedCli({
     required AppSession session,
     required TeamProfile? team,
     required List<CliPreset> presets,
@@ -954,7 +954,7 @@ class SessionChatComposeSection extends StatelessWidget {
     required AppSession session,
     required TeamProfile? team,
     required List<CliPreset> sameCliPresets,
-    required AgentIdentityRef lockedCli,
+    required AgentId lockedCli,
     required String selectedMemberId,
     AcpChatRuntimeCubit? acpRuntime,
   }) async {
@@ -997,7 +997,7 @@ class SessionChatComposeSection extends StatelessWidget {
     required AppSession session,
     required TeamProfile? team,
     required List<CliPreset> sameCliPresets,
-    required AgentIdentityRef lockedCli,
+    required AgentId lockedCli,
     required String selectedMemberId,
     required AcpChatRuntimeCubit? acpRuntime,
     required Object? value,
@@ -1066,7 +1066,7 @@ class SessionChatComposeSection extends StatelessWidget {
           draft: CliPreset(
             id: '',
             name: '',
-            cli: cli.agentId,
+            cli: cli,
             provider: session.provider,
             model: session.model,
             effort: session.effort,
@@ -1405,7 +1405,7 @@ class _CascadeCatalogLive extends StatefulWidget {
   });
 
   final AgentCapabilityCatalog registry;
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final bool enabled;
   final WidgetBuilder builder;
 

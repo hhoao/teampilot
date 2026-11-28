@@ -1,7 +1,5 @@
 import 'package:path/path.dart' as p;
 
-import 'package:teampilot_common/teampilot_common.dart';
-
 import 'runtime_layout.dart';
 
 final class WorkspaceCliCache {
@@ -47,12 +45,4 @@ final class WorkspaceCliCache {
     required String tool,
     required String toolRel,
   }) => _ctx.join(layout.workspaceConfigToolDir(workspaceId, tool), toolRel);
-
-  /// Resolves the cache bindings an agent package declares.
-  ///
-  /// Installed by the host at startup (the registry lives in the app).
-  static List<CliCacheBinding> Function(AgentIdentityRef tool)? bindingLookup;
-
-  static List<CliCacheBinding> bindingFor(AgentIdentityRef tool) =>
-      bindingLookup?.call(tool) ?? const [];
 }

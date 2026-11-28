@@ -110,12 +110,12 @@ void _stubCubit<TState>(Cubit<TState> cubit, TState state) {
 
 AppSession _session(
   String sessionId, {
-  AgentIdentityRef cli = const AgentId('claude'),
+  AgentId cli = const AgentId('claude'),
 }) => AppSession(
   sessionId: sessionId,
   workspaceId: 'ws-1',
   folders: const [WorkspaceFolder(path: '/work')],
-  cli: cli.agentId,
+  cli: cli,
   createdAt: 1,
 );
 

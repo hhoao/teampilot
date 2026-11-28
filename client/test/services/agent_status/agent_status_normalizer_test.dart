@@ -4,7 +4,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 AgentStatusEvent? normalize({
-  required AgentIdentityRef cli,
+  required AgentId cli,
   required Map<String, Object?> body,
 }) => AgentCatalog.instance
     .capability<ChatInteractionCapability>(cli)

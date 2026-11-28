@@ -56,10 +56,7 @@ class TeamProfileProvisioner {
     );
   }
 
-  Future<void> ensureTeamProfile(
-    String teamId, {
-    required AgentIdentityRef cli,
-  }) async {
+  Future<void> ensureTeamProfile(String teamId, {required AgentId cli}) async {
     final profileService = await service();
     await profileService.ensureTeamProfile(teamId, cli: cli);
   }

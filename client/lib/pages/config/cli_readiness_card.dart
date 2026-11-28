@@ -68,7 +68,7 @@ class CliReadinessCard extends StatefulWidget {
     super.key,
   });
 
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final SessionPreferencesCubit cubit;
   final CliVersionProbe? versionProbe;
 

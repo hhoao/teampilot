@@ -37,7 +37,7 @@ class OnboardingDefaultPresetStepState
     extends State<OnboardingDefaultPresetStep> {
   final _formKey = GlobalKey<TpFormState>();
   String? _presetId;
-  late AgentIdentityRef _cli;
+  late AgentId _cli;
   late String _providerId;
   late String _modelId;
   late String _effortId;
@@ -70,8 +70,8 @@ class OnboardingDefaultPresetStepState
 
   List<CliPreset> get _presets => context.read<CliPresetsCubit>().state.presets;
 
-  List<AppProviderConfig> _providersForCli(AgentIdentityRef cli) =>
-      context.read<AppProviderCubit>().state.providersFor(cli.agentId);
+  List<AppProviderConfig> _providersForCli(AgentId cli) =>
+      context.read<AppProviderCubit>().state.providersFor(cli);
 
   AppProviderConfig? _selectedProvider() {
     final providers = _providersForCli(_cli);
@@ -84,7 +84,7 @@ class OnboardingDefaultPresetStepState
 
   /// Keeps [_providerId]/[_modelId] aligned with an available provider for [cli].
   void _selectProviderForCli(
-    AgentIdentityRef cli, {
+    AgentId cli, {
     String preferredProviderId = '',
     String preferredModelId = '',
   }) {

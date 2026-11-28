@@ -16,7 +16,7 @@ class AiHistoryLoadResult {
   });
 
   final List<AiMessage> messages;
-  final AgentIdentityRef cli;
+  final AgentId cli;
   final Map<String, AiSubagentAttachment> subagentAttachments;
 
   /// True when the parent CLI token is unchanged but a sub-agent side

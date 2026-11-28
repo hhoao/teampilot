@@ -16,7 +16,7 @@ import '../session/seat_launch_config.dart';
 typedef AcpRuntimeFactory =
     AcpSessionRuntimeApi Function({
       required AcpFrameLogger logger,
-      required AgentIdentityRef tool,
+      required AgentId tool,
     });
 
 /// Injected simple-connect contribution env for tests.
@@ -34,8 +34,7 @@ typedef AcpContributionEnvBuilder =
 /// CLIs (opencode/cursor) materialize them even though `session/new` MCP is
 /// not forwarded. [agentStatus] drives the question bridge.
 typedef AcpSimpleConnectPrepare =
-    Future<PreparedSeatConnect>
-    Function({
+    Future<PreparedSeatConnect> Function({
       required AppSession session,
       required Workspace workspace,
       required RuntimeTarget launchTarget,
@@ -48,8 +47,7 @@ typedef AcpSimpleConnectPrepare =
 /// ACP attach supplies the extra MCP map; bus-idle and agent-status stay on
 /// the production wrapper because mixed ACP seats are local.
 typedef AcpTeamConnectPrepare =
-    Future<PreparedSeatConnect>
-    Function({
+    Future<PreparedSeatConnect> Function({
       required AppSession session,
       required TeamProfile team,
       required TeamMemberConfig member,

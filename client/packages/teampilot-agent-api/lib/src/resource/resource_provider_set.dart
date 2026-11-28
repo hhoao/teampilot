@@ -44,7 +44,7 @@ class ResourceProviderSet {
 
   /// Composes CLI-definition providers followed by explicitly injected ones.
   static ResourceProviderSet fromRegistryAndInjected({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required ResourceProviderLookup registry,
     ResourceProviderSet injected = empty,
   }) {

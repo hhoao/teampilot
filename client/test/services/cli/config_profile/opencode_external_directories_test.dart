@@ -13,6 +13,7 @@ import 'package:teampilot/services/cli/registry/agent_ports/app_host_environment
 
 import '../../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/cli/registry/capabilities/provider_session_home.dart';
+import '../../../support/config_plan_test_support.dart';
 
 void main() {
   setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
@@ -202,7 +203,8 @@ void main() {
       memberId: 'm1',
     );
 
-    final contribution = await const OpencodePromptCapability().materialize(
+    final contribution = await materializePrompt(
+      const OpencodePromptCapability(),
       PromptMaterializeContext(
         paths: service,
         scope: scope,
@@ -233,7 +235,8 @@ void main() {
   });
 
   test('OpencodePromptCapability skips without scope', () async {
-    final contribution = await const OpencodePromptCapability().materialize(
+    final contribution = await materializePrompt(
+      const OpencodePromptCapability(),
       const PromptMaterializeContext(),
       document: PromptDocument.empty(),
     );
@@ -262,7 +265,8 @@ void main() {
       memberId: 'x',
     );
 
-    final contribution = await const OpencodePromptCapability().materialize(
+    final contribution = await materializePrompt(
+      const OpencodePromptCapability(),
       PromptMaterializeContext(
         paths: service,
         scope: scope,

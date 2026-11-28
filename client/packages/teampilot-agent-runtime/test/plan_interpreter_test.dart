@@ -9,10 +9,11 @@ import 'support/apply_test_support.dart';
 
 void main() {
   test(
-    'interprets all eleven operations in order with shared codecs',
+    'interprets all twelve operations in order with shared codecs',
     () async {
       final fileSystem = MemoryFileSystem();
       fileSystem.directories.add('/work/shared');
+      fileSystem.directories.add('/external/shared');
       fileSystem.files['/work/removed'] = Uint8List.fromList([1]);
       final runner = RecordingStepRunner();
       final json = planBlob(utf8.encode('{"nested":{"left":1}}'));
@@ -41,6 +42,11 @@ void main() {
           WriteText(id: 'text', path: 'text.txt', blobDigest: text.digest),
           WriteBytes(id: 'bytes', path: 'bytes.bin', blobDigest: bytes.digest),
           LinkDirectory(id: 'link', path: 'linked', target: 'shared'),
+          MaterializeDirectory(
+            id: 'materialize',
+            path: 'materialized',
+            source: '/external/shared',
+          ),
           RemovePath(id: 'remove', path: 'removed'),
           WriteScript(
             id: 'script',
@@ -72,6 +78,7 @@ void main() {
         'text',
         'bytes',
         'link',
+        'materialize',
         'remove',
         'script',
         'env',
@@ -94,6 +101,10 @@ void main() {
       expect(await fileSystem.readBytes('/work/text.txt'), text.bytes);
       expect(await fileSystem.readBytes('/work/bytes.bin'), bytes.bytes);
       expect(await fileSystem.readLink('/work/linked'), 'shared');
+      expect(
+        await fileSystem.readLink('/work/materialized'),
+        '/external/shared',
+      );
       expect(
         await fileSystem.stat('/work/removed'),
         isA<AgentFileStat>().having((s) => s.exists, 'exists', false),
@@ -197,5 +208,77 @@ void main() {
         ),
       ),
     );
+  });
+
+  test(
+    'materialize falls back to a recursive copy without link support',
+    () async {
+      final fileSystem = MemoryFileSystem()..linkSupported = false;
+      fileSystem.directories.add('/external/skill');
+      fileSystem.directories.add('/external/skill/nested');
+      fileSystem.files['/external/skill/SKILL.md'] = Uint8List.fromList([1, 2]);
+      fileSystem.files['/external/skill/nested/run.sh'] = Uint8List.fromList([
+        3,
+      ]);
+      final interpreter = PlanInterpreter(
+        fileSystem: fileSystem,
+        codec: const DartConfigFormatCodec(),
+        stepRunner: RecordingStepRunner(),
+      );
+
+      await interpreter.apply(
+        applyPlan(
+          root: '/work',
+          operations: const [
+            MaterializeDirectory(
+              id: 'materialize',
+              path: 'skills/copied',
+              source: '/external/skill',
+            ),
+          ],
+        ),
+      );
+
+      expect(await fileSystem.readLink('/work/skills/copied'), isNull);
+      expect(await fileSystem.readBytes('/work/skills/copied/SKILL.md'), [
+        1,
+        2,
+      ]);
+      expect(await fileSystem.readBytes('/work/skills/copied/nested/run.sh'), [
+        3,
+      ]);
+    },
+  );
+
+  test('materialize source must be absolute and dot-free', () async {
+    final fileSystem = MemoryFileSystem();
+    final interpreter = PlanInterpreter(
+      fileSystem: fileSystem,
+      codec: const DartConfigFormatCodec(),
+      stepRunner: RecordingStepRunner(),
+    );
+    for (final source in ['relative/dir', '/external/../etc']) {
+      await expectLater(
+        interpreter.apply(
+          applyPlan(
+            root: '/work',
+            operations: [
+              MaterializeDirectory(
+                id: 'materialize',
+                path: 'skills/bad',
+                source: source,
+              ),
+            ],
+          ),
+        ),
+        throwsA(
+          isA<PlanApplyException>().having(
+            (error) => error.code,
+            'code',
+            'invalid_path',
+          ),
+        ),
+      );
+    }
   });
 }

@@ -38,7 +38,7 @@ final class GrokPromptCapability
   }
 
   @override
-  Future<PromptMaterializeResult> materialize(
+  Future<ApplyPlan?> plan(
     PromptMaterializeContext ctx, {
     required PromptDocument document,
   }) async {
@@ -46,7 +46,7 @@ final class GrokPromptCapability
     final scope = ctx.scope;
     final member = ctx.member;
     if (paths == null || scope == null || member == null || !member.isValid) {
-      return const PromptMaterializeResult();
+      return null;
     }
     final toolDir = paths.sessionToolDir(
       scope.workspaceId,
@@ -56,13 +56,18 @@ final class GrokPromptCapability
     );
     final path = paths.joinWork(toolDir, 'rules', 'teampilot.md');
     final body = document.content;
+    final builder = AgentConfigPlanBuilder(
+      fs: paths.fs,
+      workRoot: toolDir,
+      operationPrefix: toolId,
+    );
     if (body.isEmpty) {
       final stat = await paths.fs.stat(path);
-      if (stat.exists) await paths.fs.removeRecursive(path);
-      return const PromptMaterializeResult();
+      if (!stat.exists) return null;
+      builder.removePath(path);
+      return builder.build();
     }
-    await paths.fs.ensureDir(paths.fs.pathContext.dirname(path));
-    await paths.fs.atomicWrite(path, '$body\n');
-    return const PromptMaterializeResult(written: true);
+    builder.writeText(path, '$body\n');
+    return builder.build();
   }
 }

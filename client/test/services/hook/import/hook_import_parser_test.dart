@@ -169,7 +169,7 @@ void main() {
     // The import dialog builds its CLI dropdown from supportedCliIds, while
     // parseJson dispatches through the private _dialects table. They must stay
     // in lockstep: an id listed here must have a dialect, and every id must
-    // map to an agent identity (the dropdown is TpSelect<AgentIdentityRef>).
+    // map to an agent identity (the dropdown is TpSelect<AgentId>).
     test('listed ids are distinct and each resolves a dialect', () async {
       final ids = HookImportParser.supportedCliIds;
       expect(ids.map((id) => id.value).toSet().length, ids.length);

@@ -54,7 +54,7 @@ void main() {
 
   test('resolve fills official provider defaults via injected resolver', () {
     // Identity-keyed, matching the production resolver.
-    String? resolveOfficial(AgentIdentityRef cli) => const {
+    String? resolveOfficial(AgentId cli) => const {
       'claude': 'claude-official',
       'cursor': 'cursor-account',
       'codex': 'openai-official',

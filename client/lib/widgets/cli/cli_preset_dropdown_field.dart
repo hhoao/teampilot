@@ -26,7 +26,7 @@ class CliPresetDropdownField extends StatelessWidget {
   final String? label;
 
   /// When set, only presets for this CLI are offered (bound-session scoping).
-  final AgentIdentityRef? cliFilter;
+  final AgentId? cliFilter;
 
   /// Shown instead of the generic empty hint when [cliFilter] matches nothing.
   final String? emptyHint;

@@ -86,7 +86,7 @@ class _FakeDefinition implements TestCliTool {
   final ProviderCapability capability;
 
   @override
-  AgentIdentityRef get id => const AgentId('claude');
+  AgentId get id => const AgentId('claude');
 
   @override
   bool get isLaunchSupported => true;

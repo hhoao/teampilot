@@ -65,7 +65,7 @@ final class GrokCliTool implements CliToolDefinition {
   final AcpCapability acp;
 
   @override
-  AgentIdentityRef get id => const AgentId('grok');
+  AgentId get id => const AgentId('grok');
 
   @override
   bool get isLaunchSupported => true;

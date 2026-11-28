@@ -125,7 +125,7 @@ class SessionDefaultMaterializer {
     Workspace workspace,
     SessionRepository repo, {
     required bool connectImmediately,
-    AgentIdentityRef? cliOverride,
+    AgentId? cliOverride,
   }) async {
     if (!_isTabsEmpty()) return;
 

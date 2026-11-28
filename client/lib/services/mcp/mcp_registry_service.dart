@@ -1,4 +1,3 @@
-
 import '../../models/mcp_registry_source.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
@@ -8,6 +7,7 @@ import '../io/filesystem.dart';
 import '../storage/app_paths.dart';
 import '../storage/home_storage.dart';
 import '../resource/assemblers/mcp_assembler.dart';
+import '../resource/config_plan_applier.dart';
 import '../resource/providers/catalog_mcp_contribution_provider.dart';
 import '../resource/providers/extra_mcp_contribution_provider.dart';
 import '../resource/providers/plugin_mcp_contribution_provider.dart';
@@ -42,7 +42,7 @@ class McpRegistryService {
     required String workspaceId,
     required String teamId,
     required String sessionId,
-    AgentIdentityRef cli = kDefaultAgentId,
+    AgentId cli = kDefaultAgentId,
     String? memberId,
     Map<String, Map<String, Object?>>? extraServers,
     Iterable<String> pluginIds = const [],
@@ -69,11 +69,13 @@ class McpRegistryService {
         );
     final specs = assembled.result.servers;
 
-    await maybeRemoveStaleProjectTeammateBus(
+    for (final plan in await planStaleProjectTeammateBusRemoval(
       fs: _fs,
       extraServers: extraServers,
       projectRoots: projectMcpRoots,
-    );
+    )) {
+      await ConfigPlanApplier(_fs).apply(plan);
+    }
     if (specs.isEmpty) return;
 
     if (!mcpAlreadyMaterialized) {
@@ -101,7 +103,7 @@ class McpRegistryService {
     required String workspaceId,
     required String sessionId,
     required List<String> mcpServerIds,
-    AgentIdentityRef cli = kDefaultAgentId,
+    AgentId cli = kDefaultAgentId,
     Map<String, Map<String, Object?>>? extraServers,
     Iterable<String> pluginIds = const [],
     Iterable<String> projectMcpRoots = const [],
@@ -124,11 +126,13 @@ class McpRegistryService {
         );
     final specs = assembled.result.servers;
 
-    await maybeRemoveStaleProjectTeammateBus(
+    for (final plan in await planStaleProjectTeammateBusRemoval(
       fs: _fs,
       extraServers: extraServers,
       projectRoots: projectMcpRoots,
-    );
+    )) {
+      await ConfigPlanApplier(_fs).apply(plan);
+    }
     if (specs.isEmpty) return;
 
     if (!mcpAlreadyMaterialized) {
@@ -150,7 +154,7 @@ class McpRegistryService {
   }
 
   Future<McpRegistryAssembly> assembleForTeam({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required String teamId,
     Map<String, Map<String, Object?>>? extraServers,
     Iterable<String> pluginIds = const [],
@@ -164,7 +168,7 @@ class McpRegistryService {
   );
 
   Future<McpResourceProviders> providersForTeam({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required String teamId,
     Map<String, Map<String, Object?>>? extraServers,
     Iterable<String> pluginIds = const [],
@@ -178,7 +182,7 @@ class McpRegistryService {
   );
 
   Future<McpRegistryAssembly> assembleForSimple({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required Iterable<String> mcpServerIds,
     Map<String, Map<String, Object?>>? extraServers,
     Iterable<String> pluginIds = const [],
@@ -192,7 +196,7 @@ class McpRegistryService {
   );
 
   Future<McpResourceProviders> providersForSimple({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     required Iterable<String> mcpServerIds,
     Map<String, Map<String, Object?>>? extraServers,
     Iterable<String> pluginIds = const [],
@@ -206,7 +210,7 @@ class McpRegistryService {
   );
 
   Future<McpRegistryAssembly> _assemble({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     String? snapshotPath,
     Iterable<String> mcpServerIds = const [],
     Map<String, Map<String, Object?>>? extraServers,
@@ -232,7 +236,7 @@ class McpRegistryService {
   }
 
   Future<McpResourceProviders> _prepareProviders({
-    required AgentIdentityRef cli,
+    required AgentId cli,
     String? snapshotPath,
     Iterable<String> mcpServerIds = const [],
     Map<String, Map<String, Object?>>? extraServers,
@@ -298,7 +302,7 @@ class McpRegistryService {
   }
 
   Future<void> _writeToTool({
-    required AgentIdentityRef tool,
+    required AgentId tool,
     required String workspaceId,
     required String sessionId,
     required List<McpServerSpec> specs,
@@ -314,11 +318,16 @@ class McpRegistryService {
       memberId: memberId,
       teamId: teamId,
     );
-    await writer.write(fs: _fs, configDir: configDir, servers: specs);
+    final plan = await writer.planConfig(
+      fs: _fs,
+      configDir: configDir,
+      servers: specs,
+    );
+    await ConfigPlanApplier(_fs).apply(plan);
   }
 
   Future<void> _mergeAppCredentials({
-    required AgentIdentityRef tool,
+    required AgentId tool,
     required String workspaceId,
     required String sessionId,
     String? memberId,
@@ -326,7 +335,7 @@ class McpRegistryService {
   }) async {
     final writer = _cliRegistry.capability<McpCapability>(tool);
     if (writer == null) return;
-    await writer.mergeAppCredentials(
+    final plan = await writer.planAppCredentials(
       fs: _fs,
       appConfigDir: layout.appToolRoot(tool.value),
       sessionConfigDir: _sessionConfigDir(
@@ -338,10 +347,11 @@ class McpRegistryService {
       ),
       fallbackAppConfigDir: layout.appToolRoot(const AgentId('claude').value),
     );
+    if (plan != null) await ConfigPlanApplier(_fs).apply(plan);
   }
 
   String _sessionConfigDir({
-    required AgentIdentityRef tool,
+    required AgentId tool,
     required String workspaceId,
     required String sessionId,
     String? memberId,

@@ -282,7 +282,7 @@ AgentCapabilityCatalog _registryWithEmptyOpencodeTool() {
 
 final class _EmptyOpencodeTool implements TestCliTool {
   @override
-  AgentIdentityRef get id => const AgentId('opencode');
+  AgentId get id => const AgentId('opencode');
 
   @override
   bool get isLaunchSupported => true;

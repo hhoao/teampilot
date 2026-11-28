@@ -5,7 +5,10 @@ import 'package:teampilot_agent_api/ports.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'mcp_shape_json.dart';
 
-Future<void> mergeMetadataMcpServers({
+/// Computes the metadata file content with `mcpServers` merged.
+///
+/// Reads the existing file only; writing is the host plan's job.
+Future<String> mergedMetadataMcpContent({
   required AgentFileSystem fs,
   required String configDir,
   required String metadataFileName,
@@ -30,9 +33,5 @@ Future<void> mergeMetadataMcpServers({
   };
   existing['mcpServers'] = mergedMcp;
 
-  await fs.ensureDir(fs.pathContext.dirname(metaPath));
-  await fs.atomicWrite(
-    metaPath,
-    const JsonEncoder.withIndent('  ').convert(existing),
-  );
+  return const JsonEncoder.withIndent('  ').convert(existing);
 }
