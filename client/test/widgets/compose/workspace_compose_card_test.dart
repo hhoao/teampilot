@@ -95,11 +95,8 @@ void main() {
   }
 
   const unboundChrome = UnboundComposeChrome(
-    conversationModeLabel: 'Simple',
     autoChipLabel: 'Preset',
-    conversationModeSpecs: [],
-    autoChipSpecs: [],
-    onConversationModeSelected: _noop,
+    autoChipSpecs: <Never>[],
     onAutoChipSelected: _noop,
   );
 
@@ -125,11 +122,8 @@ void main() {
           value: testHomeStorage,
           child: pumpCard(
             chrome: const UnboundComposeChrome(
-              conversationModeLabel: 'Simple',
               autoChipLabel: 'Preset',
-              conversationModeSpecs: [],
-              autoChipSpecs: [],
-              onConversationModeSelected: _noop,
+              autoChipSpecs: <Never>[],
               onAutoChipSelected: _noop,
             ),
           ),
@@ -138,8 +132,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(ComposePermissionChip), findsNothing);
-      expect(find.text('Simple'), findsOneWidget);
       expect(find.text('Preset'), findsOneWidget);
+      expect(find.text('Simple'), findsNothing);
       expect(find.byIcon(Icons.add), findsOneWidget);
     },
   );
@@ -248,11 +242,8 @@ void main() {
         value: testHomeStorage,
         child: pumpCard(
           chrome: UnboundComposeChrome(
-            conversationModeLabel: 'Simple',
             autoChipLabel: 'Preset',
-            conversationModeSpecs: const [],
             autoChipSpecs: const [],
-            onConversationModeSelected: _noop,
             onAutoChipSelected: _noop,
             permissionControl: ComposePermissionControl(
               supportedPolicies: Set.unmodifiable({
@@ -351,7 +342,7 @@ void main() {
     );
   });
 
-  testWidgets('unbound chrome shows conversation mode label and drop region', (
+  testWidgets('unbound chrome shows the auto chip and drop region', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -362,7 +353,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Simple'), findsOneWidget);
+    expect(find.text('Preset'), findsOneWidget);
+    expect(find.text('Simple'), findsNothing);
     expect(find.byType(ComposeFileDropRegion), findsOneWidget);
   });
 
@@ -621,7 +613,123 @@ void main() {
       expect(find.byType(ComposePasteClipBar), findsOneWidget);
     },
   );
+
+  testWidgets('team mode hides the auto chip when its label is null', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      RepositoryProvider<HomeStorage>.value(
+        value: testHomeStorage,
+        child: pumpCard(
+          chrome: const UnboundComposeChrome(
+            autoChipSpecs: <Never>[],
+            onAutoChipSelected: _noop,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Preset'), findsNothing);
+  });
+
+  testWidgets('selection tag renders in the toolbar and clears', (
+    tester,
+  ) async {
+    var cleared = 0;
+    await tester.pumpWidget(
+      RepositoryProvider<HomeStorage>.value(
+        value: testHomeStorage,
+        child: pumpCard(
+          chrome: UnboundComposeChrome(
+            autoChipSpecs: const <Never>[],
+            onAutoChipSelected: _noop,
+            selectionTag: ComposeSelectionTagSpec(
+              icon: Icons.psychology_outlined,
+              label: 'Reviewer',
+              clearTooltip: 'Cancel',
+              onClear: () => cleared++,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Reviewer'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    expect(cleared, 1);
+  });
+
+  testWidgets('more options chip exposes expert and team submenus', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      RepositoryProvider<HomeStorage>.value(
+        value: testHomeStorage,
+        child: pumpCard(
+          chrome: const UnboundComposeChrome(
+            autoChipSpecs: <Never>[],
+            onAutoChipSelected: _noop,
+            moreOptions: ComposeMoreOptions(
+              menus: [
+                TpActionMenuSpec.submenu(label: 'Expert', children: []),
+                TpActionMenuSpec.submenu(label: 'Team', children: []),
+              ],
+              onSelected: _noop,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final chip = _moreOptionsChip(tester);
+    expect(
+      chip.specs.map((spec) => spec.label),
+      containsAll(['Expert', 'Team']),
+    );
+  });
+
+  testWidgets('expert tag plus more options replaces the old mode chips', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      RepositoryProvider<HomeStorage>.value(
+        value: testHomeStorage,
+        child: pumpCard(
+          chrome: UnboundComposeChrome(
+            autoChipLabel: 'Preset',
+            autoChipSpecs: const <Never>[],
+            onAutoChipSelected: _noop,
+            moreOptions: const ComposeMoreOptions(
+              menus: [
+                TpActionMenuSpec.submenu(label: 'Expert', children: []),
+                TpActionMenuSpec.submenu(label: 'Team', children: []),
+              ],
+              onSelected: _noop,
+            ),
+            selectionTag: const ComposeSelectionTagSpec(
+              icon: Icons.psychology_outlined,
+              label: 'Reviewer',
+              clearTooltip: 'Cancel',
+              onClear: _noopVoid,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Simple'), findsNothing);
+    expect(find.text('Reviewer'), findsOneWidget);
+    expect(
+      _moreOptionsChip(tester).specs.map((s) => s.label),
+      contains('Expert'),
+    );
+  });
 }
 
 void _noop(Object? _) {}
 void _noopObject(Object? _) {}
+void _noopVoid() {}

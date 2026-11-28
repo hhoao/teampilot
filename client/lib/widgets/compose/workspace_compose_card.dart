@@ -26,6 +26,7 @@ import 'compose_menu_chip.dart';
 import 'compose_paste_clip_bar.dart';
 import 'compose_paste_editor_dialog.dart';
 import 'compose_permission_chip.dart';
+import 'compose_selection_tag.dart';
 import 'compose_trigger_field.dart';
 
 /// Frames to wait before mounting the [ComposeTriggerField].
@@ -371,23 +372,20 @@ class WorkspaceComposeCard extends StatelessWidget {
     WorkspaceChatLandingPalette palette,
     TpSpacing spacing,
   ) {
+    final autoLabel = chrome.autoChipLabel;
+    final tag = chrome.selectionTag;
     return [
-      ComposeMenuChip(
-        palette: palette,
-        icon: Icons.groups_outlined,
-        label: chrome.conversationModeLabel,
-        specs: chrome.conversationModeSpecs,
-        onSelected: chrome.onConversationModeSelected,
-      ),
-      SizedBox(width: spacing.sm),
-      ComposeMenuChip(
-        palette: palette,
-        icon: Icons.autorenew,
-        leading: chrome.autoChipLeading,
-        label: chrome.autoChipLabel,
-        specs: chrome.autoChipSpecs,
-        onSelected: chrome.onAutoChipSelected,
-      ),
+      if (autoLabel != null) ...[
+        ComposeMenuChip(
+          palette: palette,
+          icon: Icons.autorenew,
+          leading: chrome.autoChipLeading,
+          label: autoLabel,
+          specs: chrome.autoChipSpecs,
+          onSelected: chrome.onAutoChipSelected,
+        ),
+        SizedBox(width: spacing.sm),
+      ],
       if (_moreOptionsChip(
             chrome.moreOptions,
             chrome.permissionControl,
@@ -396,11 +394,10 @@ class WorkspaceComposeCard extends StatelessWidget {
             securityLabel: chrome.securityModeLabel,
           )
           case final more?) ...[
-        SizedBox(width: spacing.sm),
         more,
+        SizedBox(width: spacing.sm),
       ],
       if (chrome.onTeamSettings != null) ...[
-        SizedBox(width: spacing.xs),
         _TeamSettingsButton(
           palette: palette,
           tooltip: chrome.teamSettingsTooltip ?? '',
@@ -408,18 +405,16 @@ class WorkspaceComposeCard extends StatelessWidget {
           enabled: _composeActionsEnabled,
           onTap: chrome.onTeamSettings!,
         ),
-      ],
-      if (chrome.expertChipLabel != null &&
-          chrome.onExpertChipSelected != null) ...[
         SizedBox(width: spacing.sm),
-        ComposeMenuChip(
-          palette: palette,
-          icon: Icons.psychology_outlined,
-          label: chrome.expertChipLabel!,
-          specs: chrome.expertChipSpecs,
-          onSelected: chrome.onExpertChipSelected!,
-        ),
       ],
+      if (tag != null)
+        ComposeSelectionTag(
+          palette: palette,
+          icon: tag.icon,
+          label: tag.label,
+          clearTooltip: tag.clearTooltip,
+          onClear: tag.onClear,
+        ),
     ];
   }
 

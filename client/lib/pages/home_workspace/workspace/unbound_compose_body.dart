@@ -76,6 +76,7 @@ import 'acp_compose_permission.dart';
 import 'claude_acp_launch_switch.dart';
 import 'config/cli_preset_edit_dialog.dart';
 import 'config/cli_presets_manage_dialog.dart';
+import 'landing_selection_menu.dart';
 import 'workspace_landing_generate_settings_dialog.dart';
 import 'workspace_landing_launch_feedback.dart';
 import 'workspace_landing_selectors.dart';
@@ -1207,21 +1208,6 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     _clip.clear();
   }
 
-  void _setConversationMode(_LandingConversationMode mode) {
-    if (_conversationMode == mode && !_generateLaunch) return;
-    setState(() {
-      _conversationMode = mode;
-      // Selecting Simple or a concrete team clears generation mode without
-      // discarding the last concrete team id.
-      if (mode == _LandingConversationMode.simple) {
-        _generateLaunch = false;
-        _seedFirstPresetIfNeeded();
-      }
-    });
-    _persistDraft();
-    _scheduleTeamLaunchReadinessCheck();
-  }
-
   /// Mirrors automation editor: default Simple landing to the first global preset.
   bool _seedFirstPresetIfNeeded() {
     if (_selectedPresetId?.trim().isNotEmpty == true) return false;
@@ -1304,9 +1290,33 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
   }
 
   void _selectTeam(String teamId) {
-    setState(() => _selectedTeamId = teamId);
+    setState(
+      () => _applyDraft(landingDraftSelectingTeam(_currentDraft(), teamId)),
+    );
     _persistDraft();
     _scheduleTeamLaunchReadinessCheck();
+  }
+
+  void _clearTeamSelection() {
+    setState(() {
+      _applyDraft(landingDraftClearingTeam(_currentDraft()));
+      _seedFirstPresetIfNeeded();
+    });
+    _persistDraft();
+    _scheduleTeamLaunchReadinessCheck();
+  }
+
+  void _clearExpertSelection() {
+    setState(() => _applyDraft(landingDraftClearingExpert(_currentDraft())));
+    _persistDraft();
+  }
+
+  void _selectExpert(String? expertKey) {
+    setState(() {
+      _applyDraft(landingDraftSelectingExpert(_currentDraft(), expertKey));
+      _seedFirstPresetIfNeeded();
+    });
+    _persistDraft();
   }
 
   Future<void> _touchRecentTeam(String teamId) async {
@@ -1327,11 +1337,11 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
 
   void _onTeamChipSelected(Object? value) {
     if (value == TeamLandingChipAction.generateLaunch) {
-      setState(() {
-        _conversationMode = _LandingConversationMode.team;
-        _generateLaunch = true;
-      });
+      setState(
+        () => _applyDraft(landingDraftSelectingGenerate(_currentDraft())),
+      );
       _persistDraft();
+      _scheduleTeamLaunchReadinessCheck();
       return;
     }
     if (value == TeamLandingChipAction.browseAll) {
@@ -1339,7 +1349,6 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
       return;
     }
     if (value is String && value.isNotEmpty) {
-      setState(() => _generateLaunch = false);
       _selectTeam(value);
       unawaited(_touchRecentTeam(value));
     }
@@ -1349,6 +1358,66 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     final id = _selectedTeamId?.trim() ?? '';
     if (id.isEmpty) return null;
     return teams.where((team) => team.id == id).firstOrNull;
+  }
+
+  List<({String key, String name})> _recentExperts(ExpertHubState? hubState) {
+    final recent = <({String key, String name})>[];
+    for (final key in _recentExpertKeys) {
+      final member = ExpertMemberResolver.resolve(key: key, hubState: hubState);
+      final name = member?.name.trim() ?? '';
+      if (name.isEmpty) continue;
+      recent.add((key: key, name: name));
+      if (recent.length >= kExpertLandingChipRecentLimit) break;
+    }
+    return recent;
+  }
+
+  List<({String id, String name})> _recentTeams(List<TeamProfile> teams) {
+    final recent = <({String id, String name})>[];
+    for (final id in _recentTeamIds) {
+      final team = teams.where((t) => t.id == id).firstOrNull;
+      final name = team?.name.trim() ?? '';
+      if (name.isEmpty) continue;
+      recent.add((id: id, name: name));
+      if (recent.length >= kTeamLandingChipRecentLimit) break;
+    }
+    return recent;
+  }
+
+  ComposeSelectionTagSpec? _selectionTag(
+    AppLocalizations l10n,
+    ExpertHubState? hubState,
+    TeamProfile? selectedTeam,
+  ) {
+    if (_conversationMode == _LandingConversationMode.simple) {
+      final key = _selectedExpertKey?.trim() ?? '';
+      if (key.isEmpty) return null;
+      return ComposeSelectionTagSpec(
+        icon: Icons.psychology_outlined,
+        label: ExpertMemberResolver.labelForKey(
+          key: key,
+          fallbackLabel: l10n.expert.hubNoneSelected,
+          hubState: hubState,
+        ),
+        clearTooltip: l10n.cancel,
+        onClear: _clearExpertSelection,
+      );
+    }
+    if (_generateLaunch) {
+      return ComposeSelectionTagSpec(
+        icon: Icons.auto_awesome_outlined,
+        label: l10n.team.generateLaunch,
+        clearTooltip: l10n.cancel,
+        onClear: _clearTeamSelection,
+      );
+    }
+    final name = selectedTeam?.name.trim() ?? '';
+    return ComposeSelectionTagSpec(
+      icon: Icons.groups_outlined,
+      label: name.isEmpty ? l10n.selectTeam : name,
+      clearTooltip: l10n.cancel,
+      onClear: _clearTeamSelection,
+    );
   }
 
   Future<void> _openGenerateSettings() async {
@@ -1375,14 +1444,6 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     if (saved == true && mounted) {
       _scheduleTeamLaunchReadinessCheck();
     }
-  }
-
-  void _selectExpert(String? expertKey) {
-    final trimmed = expertKey?.trim();
-    setState(
-      () => _selectedExpertKey = trimmed?.isNotEmpty == true ? trimmed : null,
-    );
-    _persistDraft();
   }
 
   Future<void> _selectExpertWithPreflight(String expertKey) async {
@@ -1470,51 +1531,12 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     }
   }
 
-  String _expertChipLabel(AppLocalizations l10n, ExpertHubState? hubState) {
-    return ExpertMemberResolver.labelForKey(
-      key: _selectedExpertKey,
-      fallbackLabel: l10n.expert.hubNoneSelected,
-      hubState: hubState,
-    );
-  }
-
-  List<TpActionMenuSpec> _expertChipSpecs(
-    AppLocalizations l10n,
-    ExpertHubState? hubState,
-  ) {
-    final recent = <({String key, String name})>[];
-    for (final key in _recentExpertKeys) {
-      final member = ExpertMemberResolver.resolve(key: key, hubState: hubState);
-      final name = member?.name.trim() ?? '';
-      if (name.isEmpty) continue;
-      recent.add((key: key, name: name));
-      if (recent.length >= kExpertLandingChipRecentLimit) break;
-    }
-    return buildExpertLandingChipMenuSpecs(
-      noneSelectedLabel: l10n.expert.hubNoneSelected,
-      browseAllLabel: l10n.expert.hubBrowseAll,
-      selectedExpertKey: _selectedExpertKey,
-      recentExperts: recent,
-    );
-  }
-
-  String _conversationModeLabel(AppLocalizations l10n) {
-    return switch (_conversationMode) {
-      _LandingConversationMode.team => l10n.workspace.chatLandingModeTeam,
-      _LandingConversationMode.simple => l10n.workspace.chatLandingModeSimple,
-    };
-  }
-
   String _autoChipLabel(
     BuildContext context,
     AppLocalizations l10n, {
     required List<CliPreset> presets,
-    required List<TeamProfile> teams,
   }) {
-    if (_conversationMode == _LandingConversationMode.simple) {
-      final preset = presets
-          .where((p) => p.id == _selectedPresetId)
-          .firstOrNull;
+    final preset = presets.where((p) => p.id == _selectedPresetId).firstOrNull;
       final cli = _selectedCli;
       final registry = CliToolRegistryScope.of(context);
       return simpleLaunchChipLabel(
@@ -1529,16 +1551,6 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
         emptyLabel: l10n.workspace.chatLandingUsePreset,
       );
     }
-
-    if (_generateLaunch) {
-      return l10n.team.generateLaunch;
-    }
-
-    final team = teams.where((t) => t.id == _selectedTeamId).firstOrNull;
-    return team?.name.trim().isNotEmpty == true
-        ? team!.name.trim()
-        : l10n.selectTeam;
-  }
 
   Widget? _autoChipLeading(
     BuildContext context, {
@@ -1562,29 +1574,10 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     );
   }
 
-  List<TpActionMenuSpec> _conversationModeSpecs(AppLocalizations l10n) {
-    return [
-      TpActionMenuSpec.item(
-        value: _LandingConversationMode.team,
-        icon: Icons.groups_outlined,
-        label: l10n.workspace.chatLandingModeTeam,
-        selected: _conversationMode == _LandingConversationMode.team,
-      ),
-      TpActionMenuSpec.item(
-        value: _LandingConversationMode.simple,
-        icon: Icons.chat_bubble_outline,
-        label: l10n.workspace.chatLandingModeSimple,
-        selected: _conversationMode == _LandingConversationMode.simple,
-      ),
-    ];
-  }
-
   List<TpActionMenuSpec> _autoChipSpecs(
     AppLocalizations l10n, {
     required List<CliPreset> presets,
-    required List<TeamProfile> teams,
   }) {
-    if (_conversationMode == _LandingConversationMode.simple) {
       final registry = CliToolRegistryScope.of(context);
       final providerCubit = context.read<AppProviderCubit>();
       final cliItems = registry.launchable
@@ -1636,35 +1629,69 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
       );
     }
 
-    final recent = <({String id, String name})>[];
-    for (final id in _recentTeamIds) {
-      final team = teams.where((t) => t.id == id).firstOrNull;
-      final name = team?.name.trim() ?? '';
-      if (name.isEmpty) continue;
-      recent.add((id: id, name: name));
-      if (recent.length >= kTeamLandingChipRecentLimit) break;
-    }
-    return buildTeamLandingChipMenuSpecs(
+  /// Expert / team / model-tuning submenus folded into the toolbar's "more
+  /// options" chip.
+  ComposeMoreOptions _moreOptions(
+    AppLocalizations l10n,
+    List<CliPreset> presets, {
+    required ExpertHubState? hubState,
+    required List<TeamProfile> teams,
+  }) {
+    return ComposeMoreOptions(
+      menus: [
+        ...buildLandingExpertSubmenuSpecs(
+          label: l10n.hub.publishKindExpert,
+          noneSelectedLabel: l10n.expert.hubNoneSelected,
+          browseAllLabel: l10n.expert.hubBrowseAll,
+          selectedExpertKey: _selectedExpertKey,
+          recentExperts: _recentExperts(hubState),
+        ),
+        ...buildLandingTeamSubmenuSpecs(
+          label: l10n.workspace.chatLandingModeTeam,
       browseAllLabel: l10n.teamHub.browseAll,
       generateLaunchLabel: l10n.team.generateLaunch,
       selectedTeamId: _generateLaunch ? null : _selectedTeamId,
       generateLaunchSelected: _generateLaunch,
-      recentTeams: recent,
+          recentTeams: _recentTeams(teams),
+        ),
+        if (_conversationMode == _LandingConversationMode.simple)
+          ..._modelTuningMenus(l10n, presets),
+      ],
+      onSelected: _onMoreOptionsSelected,
     );
   }
 
-  /// Effort / context-window submenus folded into the toolbar's "more
-  /// options" chip for Simple mode.
-  ComposeMoreOptions? _moreOptions(
+  void _onMoreOptionsSelected(Object? value) {
+    if (value is LandingExpertPick) {
+      _onExpertChipSelected(value.value);
+      return;
+    }
+    if (value is LandingTeamPick) {
+      _onTeamChipSelected(value.value);
+      return;
+    }
+    if (value is CascadeContextWindowPick) {
+      unawaited(applyComposeContextWindowPick(context, request: value));
+      return;
+    }
+    if (value is CascadeContextWindowEditRequest) {
+      unawaited(showComposeContextWindowEditor(context, request: value));
+      return;
+    }
+    final tuple = decodeComposeCascadeValue(value);
+    if (tuple != null) unawaited(_applyCascadeLaunch(tuple));
+  }
+
+  /// Effort / context-window submenus for Simple mode.
+  List<TpActionMenuSpec> _modelTuningMenus(
     AppLocalizations l10n,
     List<CliPreset> presets,
   ) {
-    if (_conversationMode != _LandingConversationMode.simple) return null;
     final cli =
         _selectedCli ?? _cliForDraft(presets: presets, selectedTeam: null);
     final providerId = _selectedProvider?.trim() ?? '';
     final model = _selectedModel?.trim() ?? '';
-    if (cli == null || providerId.isEmpty || model.isEmpty) return null;
+    if (cli == null || providerId.isEmpty || model.isEmpty) return const [];
     final registry = CliToolRegistryScope.of(context);
     final capability = registry.capability<ProviderCapability>(cli);
     final provider = context
@@ -1673,7 +1700,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
         .providersFor(cli)
         .where((p) => p.id == providerId)
         .firstOrNull;
-    if (capability == null || provider == null) return null;
+    if (capability == null || provider == null) return const [];
     var configModelId = model;
     if (configModelId.contains('/') &&
         !capability.isApplicable(model: configModelId)) {
@@ -1687,22 +1714,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
       model: configModelId,
       entryId: configModelId,
     );
-
-    void handle(Object? value) {
-      if (value is CascadeContextWindowPick) {
-        unawaited(applyComposeContextWindowPick(context, request: value));
-        return;
-      }
-      if (value is CascadeContextWindowEditRequest) {
-        unawaited(showComposeContextWindowEditor(context, request: value));
-        return;
-      }
-      final tuple = decodeComposeCascadeValue(value);
-      if (tuple != null) unawaited(_applyCascadeLaunch(tuple));
-    }
-
-    return ComposeMoreOptions(
-      menus: [
+    return [
         if (efforts.isNotEmpty)
           TpActionMenuSpec.submenu(
             label: l10n.modelEffortLabel,
@@ -1727,9 +1739,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
             formatTokens: compactTokenCount,
           ),
         ),
-      ],
-      onSelected: handle,
-    );
+    ];
   }
 
   @override
@@ -1801,11 +1811,15 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     final remoteCliMissing = launchWarningBlock is RemoteCliMissingLaunchBlock
         ? launchWarningBlock.missing
         : null;
-    final moreOptions = _moreOptions(l10n, presets);
+    final moreOptions = _moreOptions(
+      l10n,
+      presets,
+      hubState: hubState,
+      teams: teams,
+    );
 
-    WorkspaceComposeCard buildCard(
-      BuildContext context,
-    ) => WorkspaceComposeCard(
+    WorkspaceComposeCard buildCard(BuildContext context) =>
+        WorkspaceComposeCard(
       controller: _controller,
       clip: _clip,
       focusNode: _focusNode,
@@ -1815,7 +1829,6 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
       onSubmit: _submit,
       onChanged: (_) {},
       chrome: UnboundComposeChrome(
-        conversationModeLabel: _conversationModeLabel(l10n),
         permissionControl: landingAcpPermissionControl(
           context: context,
           isPersonal: isSimple,
@@ -1826,23 +1839,19 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
           targetId: _homeTargetForLaunch().id,
           presets: presets,
         ),
-        autoChipLabel: _autoChipLabel(
-          context,
-          l10n,
-          presets: presets,
-          teams: teams,
-        ),
-        autoChipLeading: _autoChipLeading(context, presets: presets),
-        conversationModeSpecs: _conversationModeSpecs(l10n),
-        autoChipSpecs: _autoChipSpecs(l10n, presets: presets, teams: teams),
+            autoChipLabel: isSimple
+                ? _autoChipLabel(context, l10n, presets: presets)
+                : null,
+            autoChipLeading: isSimple
+                ? _autoChipLeading(context, presets: presets)
+                : null,
+            autoChipSpecs: isSimple
+                ? _autoChipSpecs(l10n, presets: presets)
+                : const [],
         moreOptions: moreOptions,
         moreOptionsLabel: l10n.moreOptions,
         securityModeLabel: l10n.securityMode,
-        onConversationModeSelected: (value) {
-          if (value is _LandingConversationMode) {
-            _setConversationMode(value);
-          }
-        },
+            selectionTag: _selectionTag(l10n, hubState, selectedTeam),
         onAutoChipSelected: (value) async {
           if (value == ComposeModelPresetChipAction.manage) {
             _openPresetsManageDialog();
@@ -1865,16 +1874,9 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
             _openSaveAsPresetDialog();
             return;
           }
-          if (_conversationMode == _LandingConversationMode.team) {
-            _onTeamChipSelected(value);
-            return;
-          }
           if (value is! String || value.isEmpty) return;
           _selectPreset(value);
         },
-        expertChipLabel: isSimple ? _expertChipLabel(l10n, hubState) : null,
-        expertChipSpecs: isSimple ? _expertChipSpecs(l10n, hubState) : const [],
-        onExpertChipSelected: isSimple ? _onExpertChipSelected : null,
         teamSettingsTooltip: _generateLaunch
             ? l10n.team.generateOpenSettings
             : (selectedTeam != null ? l10n.team.settings : null),
@@ -1925,7 +1927,8 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
       },
       deferFieldMount: widget.deferFieldMount,
       submitBlockedTooltip:
-          effectiveWarningBlock != null && _controller.text.trim().isNotEmpty
+              effectiveWarningBlock != null &&
+                  _controller.text.trim().isNotEmpty
           ? landingLaunchBlockMessage(
               l10n,
               effectiveWarningBlock,
