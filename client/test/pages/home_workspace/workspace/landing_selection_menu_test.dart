@@ -51,4 +51,72 @@ void main() {
       const LandingTeamPick(TeamLandingChipAction.browseAll),
     );
   });
+
+  group('resolveLandingSelectionTagKind', () {
+    test('simple with expert shows the expert tag', () {
+      expect(
+        resolveLandingSelectionTagKind(
+          isSimple: true,
+          generateLaunch: false,
+          expertKey: 'reviewer',
+        ),
+        LandingSelectionTagKind.expert,
+      );
+    });
+
+    test('simple without expert shows no tag', () {
+      expect(
+        resolveLandingSelectionTagKind(
+          isSimple: true,
+          generateLaunch: false,
+          expertKey: null,
+        ),
+        LandingSelectionTagKind.none,
+      );
+      expect(
+        resolveLandingSelectionTagKind(
+          isSimple: true,
+          generateLaunch: false,
+          expertKey: '   ',
+        ),
+        LandingSelectionTagKind.none,
+      );
+    });
+
+    test('generate wins over a concrete team', () {
+      expect(
+        resolveLandingSelectionTagKind(
+          isSimple: false,
+          generateLaunch: true,
+          expertKey: null,
+        ),
+        LandingSelectionTagKind.generate,
+      );
+    });
+
+    test('team mode without generate shows the team tag', () {
+      expect(
+        resolveLandingSelectionTagKind(
+          isSimple: false,
+          generateLaunch: false,
+          expertKey: null,
+        ),
+        LandingSelectionTagKind.team,
+      );
+    });
+
+    test(
+      'team mode with no team still shows the team tag (exit affordance)',
+      () {
+        expect(
+          resolveLandingSelectionTagKind(
+            isSimple: false,
+            generateLaunch: false,
+            expertKey: '',
+          ),
+          LandingSelectionTagKind.team,
+        );
+      },
+    );
+  });
 }

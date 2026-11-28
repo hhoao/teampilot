@@ -1389,35 +1389,41 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     ExpertHubState? hubState,
     TeamProfile? selectedTeam,
   ) {
-    if (_conversationMode == _LandingConversationMode.simple) {
-      final key = _selectedExpertKey?.trim() ?? '';
-      if (key.isEmpty) return null;
-      return ComposeSelectionTagSpec(
-        icon: Icons.psychology_outlined,
-        label: ExpertMemberResolver.labelForKey(
-          key: key,
-          fallbackLabel: l10n.expert.hubNoneSelected,
-          hubState: hubState,
-        ),
-        clearTooltip: l10n.cancel,
-        onClear: _clearExpertSelection,
-      );
-    }
-    if (_generateLaunch) {
-      return ComposeSelectionTagSpec(
-        icon: Icons.auto_awesome_outlined,
-        label: l10n.team.generateLaunch,
-        clearTooltip: l10n.cancel,
-        onClear: _clearTeamSelection,
-      );
-    }
-    final name = selectedTeam?.name.trim() ?? '';
-    return ComposeSelectionTagSpec(
-      icon: Icons.groups_outlined,
-      label: name.isEmpty ? l10n.selectTeam : name,
-      clearTooltip: l10n.cancel,
-      onClear: _clearTeamSelection,
+    final kind = resolveLandingSelectionTagKind(
+      isSimple: _conversationMode == _LandingConversationMode.simple,
+      generateLaunch: _generateLaunch,
+      expertKey: _selectedExpertKey,
     );
+    switch (kind) {
+      case LandingSelectionTagKind.none:
+        return null;
+      case LandingSelectionTagKind.expert:
+        return ComposeSelectionTagSpec(
+          icon: Icons.psychology_outlined,
+          label: ExpertMemberResolver.labelForKey(
+            key: _selectedExpertKey,
+            fallbackLabel: l10n.expert.hubNoneSelected,
+            hubState: hubState,
+          ),
+          clearTooltip: l10n.cancel,
+          onClear: _clearExpertSelection,
+        );
+      case LandingSelectionTagKind.generate:
+        return ComposeSelectionTagSpec(
+          icon: Icons.auto_awesome_outlined,
+          label: l10n.team.generateLaunch,
+          clearTooltip: l10n.cancel,
+          onClear: _clearTeamSelection,
+        );
+      case LandingSelectionTagKind.team:
+        final name = selectedTeam?.name.trim() ?? '';
+        return ComposeSelectionTagSpec(
+          icon: Icons.groups_outlined,
+          label: name.isEmpty ? l10n.selectTeam : name,
+          clearTooltip: l10n.cancel,
+          onClear: _clearTeamSelection,
+        );
+    }
   }
 
   Future<void> _openGenerateSettings() async {

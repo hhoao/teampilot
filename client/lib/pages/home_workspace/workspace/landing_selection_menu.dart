@@ -117,3 +117,26 @@ TpActionMenuSpec _wrapTeamSpec(TpActionMenuSpec spec) {
     tooltipPlacement: spec.tooltipPlacement,
   );
 }
+
+/// Which identity tag the landing toolbar should show.
+enum LandingSelectionTagKind { none, expert, team, generate }
+
+/// Resolves the landing toolbar tag from the current selection state.
+///
+/// Precedence: simple+expert → expert; team+generate → generate; team → team.
+/// Team-with-no-name still returns [team] so the tag remains the exit affordance.
+LandingSelectionTagKind resolveLandingSelectionTagKind({
+  required bool isSimple,
+  required bool generateLaunch,
+  required String? expertKey,
+}) {
+  if (isSimple) {
+    final key = expertKey?.trim() ?? '';
+    return key.isEmpty
+        ? LandingSelectionTagKind.none
+        : LandingSelectionTagKind.expert;
+  }
+  return generateLaunch
+      ? LandingSelectionTagKind.generate
+      : LandingSelectionTagKind.team;
+}
