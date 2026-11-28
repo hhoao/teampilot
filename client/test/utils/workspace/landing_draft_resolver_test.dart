@@ -492,6 +492,34 @@ void main() {
       expect(result.expertKey, isNull);
     });
 
+    test('clearing the expert in team mode keeps team mode and team id', () {
+      const draft = LandingLaunchContext(
+        isPersonal: false,
+        teamId: 'team-1',
+        expertKey: 'reviewer',
+      );
+
+      final result = landingDraftSelectingExpert(draft, null);
+
+      expect(result.isPersonal, isFalse);
+      expect(result.teamId, 'team-1');
+      expect(result.expertKey, isNull);
+    });
+
+    test('blank expert key in team mode keeps team mode and team id', () {
+      const draft = LandingLaunchContext(
+        isPersonal: false,
+        teamId: 'team-1',
+        expertKey: 'reviewer',
+      );
+
+      final result = landingDraftSelectingExpert(draft, '   ');
+
+      expect(result.isPersonal, isFalse);
+      expect(result.teamId, 'team-1');
+      expect(result.expertKey, isNull);
+    });
+
     test('selecting a team switches to team and clears the expert', () {
       const draft = LandingLaunchContext(
         isPersonal: true,

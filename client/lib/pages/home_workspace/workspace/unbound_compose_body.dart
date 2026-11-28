@@ -1395,21 +1395,25 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
       expertKey: _selectedExpertKey,
     );
     if (kind == LandingSelectionTagKind.none) return null;
+    final expertLabel = kind == LandingSelectionTagKind.expert
+        ? ExpertMemberResolver.labelForKey(
+            key: _selectedExpertKey,
+            fallbackLabel: l10n.expert.hubNoneSelected,
+            hubState: hubState,
+          )
+        : '';
     final label = resolveLandingSelectionTagLabel(
       kind: kind,
-      expertLabel: ExpertMemberResolver.labelForKey(
-        key: _selectedExpertKey,
-        fallbackLabel: l10n.expert.hubNoneSelected,
-        hubState: hubState,
-      ),
+      expertLabel: expertLabel,
       teamName: selectedTeam?.name,
       selectTeamLabel: l10n.selectTeam,
       generateLabel: l10n.team.generateLaunch,
     );
     final icon = switch (kind) {
+      LandingSelectionTagKind.none => Icons.psychology_outlined,
+      LandingSelectionTagKind.expert => Icons.psychology_outlined,
       LandingSelectionTagKind.generate => Icons.auto_awesome_outlined,
       LandingSelectionTagKind.team => Icons.groups_outlined,
-      _ => Icons.psychology_outlined,
     };
     return ComposeSelectionTagSpec(
       icon: icon,
@@ -1538,26 +1542,25 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     required List<CliPreset> presets,
   }) {
     final preset = presets.where((p) => p.id == _selectedPresetId).firstOrNull;
-      final cli = _selectedCli;
-      final registry = CliToolRegistryScope.of(context);
-      return simpleLaunchChipLabel(
-        presetName: preset?.name,
-        cli: cli,
-        provider: _selectedProvider,
-        model: providerModelLabel(
-          cli == null ? null : registry.capability<ProviderCapability>(cli),
-          providerId: _selectedProvider ?? '',
-          modelId: _selectedModel ?? '',
-        ),
-        emptyLabel: l10n.workspace.chatLandingUsePreset,
-      );
-    }
+    final cli = _selectedCli;
+    final registry = CliToolRegistryScope.of(context);
+    return simpleLaunchChipLabel(
+      presetName: preset?.name,
+      cli: cli,
+      provider: _selectedProvider,
+      model: providerModelLabel(
+        cli == null ? null : registry.capability<ProviderCapability>(cli),
+        providerId: _selectedProvider ?? '',
+        modelId: _selectedModel ?? '',
+      ),
+      emptyLabel: l10n.workspace.chatLandingUsePreset,
+    );
+  }
 
   Widget? _autoChipLeading(
     BuildContext context, {
     required List<CliPreset> presets,
   }) {
-    if (_conversationMode != _LandingConversationMode.simple) return null;
     final preset = presets.where((p) => p.id == _selectedPresetId).firstOrNull;
     final CliTool? cli =
         preset?.cli ??
@@ -1579,56 +1582,56 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     AppLocalizations l10n, {
     required List<CliPreset> presets,
   }) {
-      final registry = CliToolRegistryScope.of(context);
-      final providerCubit = context.read<AppProviderCubit>();
-      final cliItems = registry.launchable
-          .map((d) => d.id)
-          .toList(growable: false);
-      _cascadeCatalog?.attach(cliItems);
-      final groups = resolveComposeCascadeCliGroups(
-        registry: registry,
-        providersByCli: {
-          for (final cli in cliItems)
-            cli: providerCubit.state.providersFor(cli).toList(growable: false),
-        },
-        cliItems: cliItems,
-      );
-      return buildComposeModelCascadeMenuSpecs(
-        presets: presetsByRecentUse(presets),
-        selectedPresetId: _selectedPresetId,
-        emptyHintLabel: l10n.workspace.cliPresetsEmptyHint,
-        emptyProvidersLabel: l10n.compose.cascadeNoProviders,
-        presetsLabel: l10n.compose.cascadePresets,
-        defaultEffortLabel: l10n.compose.cascadeDefaultEffort,
-        customModelIdLabel: l10n.compose.cascadeCustomModelId,
-        noModelsLabel: l10n.compose.cascadeNoModels,
-        savePresetLabel: l10n.compose.cascadeSavePreset,
-        managePresetsLabel: l10n.workspace.cliAddPresetTitle,
-        cliGroups: groups,
-        groupByCli: true,
-        modelLabel: (cli, providerId, modelId) => providerModelLabel(
-          registry.capability<ProviderCapability>(cli),
+    final registry = CliToolRegistryScope.of(context);
+    final providerCubit = context.read<AppProviderCubit>();
+    final cliItems = registry.launchable
+        .map((d) => d.id)
+        .toList(growable: false);
+    _cascadeCatalog?.attach(cliItems);
+    final groups = resolveComposeCascadeCliGroups(
+      registry: registry,
+      providersByCli: {
+        for (final cli in cliItems)
+          cli: providerCubit.state.providersFor(cli).toList(growable: false),
+      },
+      cliItems: cliItems,
+    );
+    return buildComposeModelCascadeMenuSpecs(
+      presets: presetsByRecentUse(presets),
+      selectedPresetId: _selectedPresetId,
+      emptyHintLabel: l10n.workspace.cliPresetsEmptyHint,
+      emptyProvidersLabel: l10n.compose.cascadeNoProviders,
+      presetsLabel: l10n.compose.cascadePresets,
+      defaultEffortLabel: l10n.compose.cascadeDefaultEffort,
+      customModelIdLabel: l10n.compose.cascadeCustomModelId,
+      noModelsLabel: l10n.compose.cascadeNoModels,
+      savePresetLabel: l10n.compose.cascadeSavePreset,
+      managePresetsLabel: l10n.workspace.cliAddPresetTitle,
+      cliGroups: groups,
+      groupByCli: true,
+      modelLabel: (cli, providerId, modelId) => providerModelLabel(
+        registry.capability<ProviderCapability>(cli),
+        providerId: providerId,
+        modelId: modelId,
+      ),
+      modelTooltip: (cli, providerId, modelId) => providerModelDescription(
+        registry.capability<ProviderCapability>(cli),
+        providerId: providerId,
+        modelId: modelId,
+      ),
+      contextWindowLabel: (tokens) =>
+          l10n.modelContextWindowShort(tokens: compactTokenCount(tokens)),
+      showEffortLevels: false,
+      onModelsOpened: (cli, providerId, config) => unawaited(
+        refreshComposeCascadeCatalog(
+          context,
+          cli: cli,
           providerId: providerId,
-          modelId: modelId,
+          provider: config,
         ),
-        modelTooltip: (cli, providerId, modelId) => providerModelDescription(
-          registry.capability<ProviderCapability>(cli),
-          providerId: providerId,
-          modelId: modelId,
-        ),
-        contextWindowLabel: (tokens) =>
-            l10n.modelContextWindowShort(tokens: compactTokenCount(tokens)),
-        showEffortLevels: false,
-        onModelsOpened: (cli, providerId, config) => unawaited(
-          refreshComposeCascadeCatalog(
-            context,
-            cli: cli,
-            providerId: providerId,
-            provider: config,
-          ),
-        ),
-      );
-    }
+      ),
+    );
+  }
 
   /// Expert / team / model-tuning submenus folded into the toolbar's "more
   /// options" chip.
@@ -1649,10 +1652,10 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
         ),
         ...buildLandingTeamSubmenuSpecs(
           label: l10n.workspace.chatLandingModeTeam,
-      browseAllLabel: l10n.teamHub.browseAll,
-      generateLaunchLabel: l10n.team.generateLaunch,
-      selectedTeamId: _generateLaunch ? null : _selectedTeamId,
-      generateLaunchSelected: _generateLaunch,
+          browseAllLabel: l10n.teamHub.browseAll,
+          generateLaunchLabel: l10n.team.generateLaunch,
+          selectedTeamId: _generateLaunch ? null : _selectedTeamId,
+          generateLaunchSelected: _generateLaunch,
           recentTeams: _recentTeams(teams),
         ),
         if (_conversationMode == _LandingConversationMode.simple)

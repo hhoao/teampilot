@@ -169,16 +169,20 @@ Future<void> persistLandingDraft(
   );
 }
 
-/// Landing: selecting an expert switches to Simple and clears any team.
+/// Landing: selecting a concrete expert switches to Simple and clears any team.
+/// A blank key means "no expert" and must not change the current mode or team.
 LandingLaunchContext landingDraftSelectingExpert(
   LandingLaunchContext draft,
   String? expertKey,
 ) {
   final key = expertKey?.trim() ?? '';
+  if (key.isEmpty) {
+    return draft.copyWith(expertKey: null);
+  }
   return draft.copyWith(
     isPersonal: true,
     generateLaunch: false,
-    expertKey: key.isEmpty ? null : key,
+    expertKey: key,
     teamId: null,
   );
 }

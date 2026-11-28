@@ -37,8 +37,8 @@ class ComposeSelectionTag extends StatelessWidget {
         child: Padding(
           padding: EdgeInsets.only(
             left: spacing.md,
-            top: spacing.sm,
-            bottom: spacing.sm,
+            top: spacing.xs,
+            bottom: spacing.xs,
             right: spacing.xs,
           ),
           child: Row(
