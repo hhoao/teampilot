@@ -205,5 +205,54 @@ diff --git a/two.dart b/two.dart
       // Two separate modify regions separated by a context line.
       expect(file.blocks.length, 2);
     });
+
+    test('re-indented -/+ lines collapse into equal context rows', () {
+      // A pure re-indent: git classifies every line as -/+, but nothing but
+      // indentation changed. They must not become a 4-line change block.
+      const diff = '''
+--- a/f
++++ b/f
+@@ -1,5 +1,5 @@
+ def f():
+-    if x:
+-        return 1
+-    return 2
+-    # tail
++  if x:
++    return 1
++  return 2
++  # tail
+''';
+      final file = parseUnifiedDiff(diff).single;
+
+      expect(file.blocks, isEmpty);
+      expect(file.rows.map((r) => r.kind), everyElement(DiffRowKind.equal));
+      // The new side's indentation is preserved for rendering.
+      expect(file.rows[1].leftText, '    if x:');
+      expect(file.rows[1].rightText, '  if x:');
+    });
+
+    test('a real edit inside a re-indented block stays a change', () {
+      const diff = '''
+--- a/f
++++ b/f
+@@ -1,3 +1,3 @@
+ def f():
+-    if x:
+-        return 1
++  if y:
++    return 1
+''';
+      final file = parseUnifiedDiff(diff).single;
+
+      expect(file.blocks, hasLength(1));
+      final modify = file.rows.firstWhere(
+        (r) => r.kind == DiffRowKind.modify,
+      );
+      expect(modify.leftText, '    if x:');
+      expect(modify.rightText, '  if y:');
+      // The re-indented second line is context, not part of the change.
+      expect(file.rows.last.kind, DiffRowKind.equal);
+    });
   });
 }

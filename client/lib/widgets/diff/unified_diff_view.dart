@@ -4,7 +4,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:re_editor/re_editor.dart';
 
+import '../../l10n/l10n_extensions.dart';
 import '../../services/diff/diff_decoration_mapper.dart';
+import '../../services/diff/diff_folding.dart';
 import '../../services/diff/diff_model.dart';
 import '../../services/editor/file_editor_theme.dart';
 import '../../services/editor_platform/document_session.dart';
@@ -13,12 +15,13 @@ import '../../services/editor_platform/editor_platform.dart';
 import '../../services/editor_platform/editor_viewport_token_binder.dart';
 import '../../theme/workspace_surface_layers.dart';
 import 'diff_overview_ruler.dart';
+import 'diff_palette.dart';
 import 'diff_view_controller.dart';
-import 'side_by_side_diff_view.dart' show diffColorsFor;
+import 'unified_diff_gutter.dart';
 
-/// Single-column unified diff renderer: context lines plus removed/added lines
-/// (modify rows render as an old line then a new line), with the same line bands
-/// and inline char highlights as the side-by-side view.
+/// Single-column unified diff renderer: context lines plus, for each change
+/// run, every removed line followed by every added line (git-hunk order), with
+/// the same line bands and inline char highlights as the side-by-side view.
 ///
 /// Pure renderer — takes a pre-computed [DiffResult].
 class UnifiedDiffView extends StatefulWidget {
@@ -27,6 +30,7 @@ class UnifiedDiffView extends StatefulWidget {
     this.filePath,
     this.controller,
     this.chrome = WorkspacePageChrome.workspace,
+    this.foldUnchanged = false,
     super.key,
   });
 
@@ -34,6 +38,9 @@ class UnifiedDiffView extends StatefulWidget {
   final String? filePath;
   final DiffViewController? controller;
   final WorkspacePageChrome chrome;
+
+  /// Collapse long unchanged runs into one placeholder line. Off by default.
+  final bool foldUnchanged;
 
   @override
   State<UnifiedDiffView> createState() => _UnifiedDiffViewState();
@@ -46,6 +53,15 @@ class _UnifiedDiffViewState extends State<UnifiedDiffView> {
   late UnifiedPane _pane;
   double _lineHeightCache = 16;
 
+  /// Fold regions currently rendered as a placeholder, in pane-line order.
+  List<DiffFoldRegion> _visibleFolds = const [];
+
+  /// Row indices ([DiffFoldRegion.startRow]) the user expanded.
+  final Set<int> _expandedFolds = <int>{};
+
+  /// Localized placeholder text; null until [didChangeDependencies] runs.
+  String Function(int hiddenCount)? _foldLabel;
+
   DocumentSession? _session;
   DocumentSessionTokenProvider? _tokenProvider;
 
@@ -57,12 +73,23 @@ class _UnifiedDiffViewState extends State<UnifiedDiffView> {
   @override
   void initState() {
     super.initState();
-    _build();
+    _rows = widget.result.rows;
+    // Text/lines/block starts are color-independent; decorations are rebuilt
+    // with the real palette in build(). The localized fold label only arrives
+    // in didChangeDependencies.
+    _pane = buildUnifiedPane(_rows, _transparentColors);
     _controller = CodeLineEditingController.fromText(_pane.text);
     _scroll = CodeScrollController();
     widget.controller?.addListener(_onNavigate);
     _publishChangeCount();
     unawaited(_openSession());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _foldLabel = (count) => context.l10n.diff.foldedLines(count: count);
+    if (_rebuildPane()) _applyText();
   }
 
   @override
@@ -73,18 +100,55 @@ class _UnifiedDiffViewState extends State<UnifiedDiffView> {
       widget.controller?.addListener(_onNavigate);
     }
     if (!identical(oldWidget.result, widget.result)) {
-      _build();
-      _controller.text = _pane.text;
-      _publishChangeCount();
+      _rows = widget.result.rows;
+      _expandedFolds.clear();
+      _rebuildPane();
+      _applyText();
+      // The path may have changed while the text did not (two files with the
+      // same content), so the tokenizer needs a fresh session either way.
       unawaited(_openSession());
+    } else if (oldWidget.foldUnchanged != widget.foldUnchanged) {
+      _rebuildPane();
+      _applyText();
     }
   }
 
-  void _build() {
-    _rows = widget.result.rows;
-    // Text/numbers/block starts are color-independent; decorations are rebuilt
-    // with the real palette in build().
-    _pane = buildUnifiedPane(_rows, _transparentColors);
+  /// Recomputes the pane for the current rows, fold label and expansion state.
+  /// Returns true when the rendered text changed, i.e. the editor controller
+  /// has to be reloaded.
+  bool _rebuildPane() {
+    _visibleFolds = widget.foldUnchanged
+        ? [
+            for (final region in computeFoldRegions(_rows))
+              if (!_expandedFolds.contains(region.startRow)) region,
+          ]
+        : const [];
+    final previous = _pane.text;
+    _pane = buildUnifiedPane(
+      _rows,
+      _transparentColors,
+      folds: _visibleFolds,
+      foldLabel: _foldLabel,
+    );
+    return _pane.text != previous;
+  }
+
+  void _applyText() {
+    if (_controller.text != _pane.text) {
+      _controller.text = _pane.text;
+      unawaited(_openSession());
+    }
+    _publishChangeCount();
+  }
+
+  /// Expands the fold region at [regionIndex] (an index into [_visibleFolds]).
+  void _expandFold(int regionIndex) {
+    if (regionIndex < 0 || regionIndex >= _visibleFolds.length) return;
+    if (!_expandedFolds.add(_visibleFolds[regionIndex].startRow)) return;
+    setState(() {
+      _rebuildPane();
+      _applyText();
+    });
   }
 
   /// Opens a fresh read-only [DocumentSession] for the current unified pane
@@ -181,7 +245,20 @@ class _UnifiedDiffViewState extends State<UnifiedDiffView> {
     _lineHeightCache = _unifiedLineHeight(style);
 
     // Rebuild decorations with real theme colors against the cached structure.
-    final pane = buildUnifiedPane(_rows, diffColorsFor(cs));
+    final pane = buildUnifiedPane(
+      _rows,
+      diffColorsFor(cs),
+      folds: _visibleFolds,
+      foldLabel: _foldLabel,
+    );
+    final anchors = diffAnchorsFor(cs);
+    final gutterStyle = TextStyle(
+      fontSize: style.fontSize,
+      fontFamily: style.fontFamily,
+      fontFamilyFallback: style.fontFamilyFallback,
+      height: style.fontHeight,
+      color: (style.textColor ?? cs.onSurface).withValues(alpha: 0.55),
+    );
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -201,7 +278,14 @@ class _UnifiedDiffViewState extends State<UnifiedDiffView> {
                     controller: editingController,
                     notifier: notifier,
                     session: _session,
-                    numbers: pane.numbers,
+                    lines: pane.lines,
+                    textStyle: gutterStyle,
+                    focusedTextStyle: gutterStyle.copyWith(
+                      color: style.textColor ?? cs.onSurface,
+                    ),
+                    addColor: anchors.add,
+                    removeColor: anchors.remove,
+                    onExpandFold: _expandFold,
                   );
                 },
           ),
@@ -219,22 +303,31 @@ class _UnifiedDiffViewState extends State<UnifiedDiffView> {
   }
 }
 
-/// Gutter line numbers for the unified pane; keeps an
-/// [EditorViewportTokenBinder] bound to [session] so the visible line band
-/// stays colored as the user scrolls (same pattern as `FileEditorSurface`'s
-/// indicator wrapper).
+/// Gutter for the unified pane; keeps an [EditorViewportTokenBinder] bound to
+/// [session] so the visible line band stays colored as the user scrolls (same
+/// pattern as `FileEditorSurface`'s indicator wrapper).
 class _UnifiedLineNumbers extends StatefulWidget {
   const _UnifiedLineNumbers({
     required this.controller,
     required this.notifier,
     required this.session,
-    required this.numbers,
+    required this.lines,
+    required this.textStyle,
+    required this.focusedTextStyle,
+    required this.addColor,
+    required this.removeColor,
+    required this.onExpandFold,
   });
 
   final CodeLineEditingController controller;
   final CodeIndicatorValueNotifier notifier;
   final DocumentSession? session;
-  final List<int?> numbers;
+  final List<UnifiedLineMeta> lines;
+  final TextStyle textStyle;
+  final TextStyle focusedTextStyle;
+  final Color addColor;
+  final Color removeColor;
+  final ValueChanged<int> onExpandFold;
 
   @override
   State<_UnifiedLineNumbers> createState() => _UnifiedLineNumbersState();
@@ -277,14 +370,15 @@ class _UnifiedLineNumbersState extends State<_UnifiedLineNumbers> {
 
   @override
   Widget build(BuildContext context) {
-    return DefaultCodeLineNumber(
+    return UnifiedDiffGutter(
       controller: widget.controller,
       notifier: widget.notifier,
-      customLineIndex2Text: (lineIndex) {
-        if (lineIndex < 0 || lineIndex >= widget.numbers.length) return '';
-        final no = widget.numbers[lineIndex];
-        return no == null ? '' : '$no';
-      },
+      lines: widget.lines,
+      textStyle: widget.textStyle,
+      focusedTextStyle: widget.focusedTextStyle,
+      addColor: widget.addColor,
+      removeColor: widget.removeColor,
+      onExpandFold: widget.onExpandFold,
     );
   }
 }

@@ -279,7 +279,8 @@ class _Content extends StatelessWidget {
       left: spec.left,
       right: spec.right,
     );
-    final text = await cubit.diffFor(change.path, fullContext: true) ?? '';
+    // Limited context matches DiffViewer's default; "show all lines" refetches.
+    final text = await cubit.diffFor(change.path, fullContext: false) ?? '';
     if (!context.mounted) return;
     context.read<WorkbenchEditorOpener>().openDiff(
       workspaceId: workspaceId,

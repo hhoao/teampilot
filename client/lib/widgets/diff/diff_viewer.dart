@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:shared_ui/shared_ui.dart';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
@@ -21,8 +22,9 @@ import 'unified_diff_view.dart';
 /// Owns the diff source. Construct with [DiffViewer.fromTexts] to compare two
 /// strings (ignore-whitespace re-diffs locally), or [DiffViewer.fromUnifiedDiff]
 /// to render a git unified diff (ignore-whitespace / full-context re-fetch via
-/// `reloadDiff`, or toggles hidden when no reloader is given). Callers that
-/// keep [initialFullContext] true must pass already-expanded diff text.
+/// `reloadDiff`, or toggles hidden when no reloader is given). Pass
+/// [initialFullContext] true only together with already-expanded diff text;
+/// the default is a limited-context diff (git's `-U3`).
 class DiffViewer extends StatefulWidget {
   const DiffViewer._({
     required this.initialResult,
@@ -93,7 +95,7 @@ class DiffViewer extends StatefulWidget {
     Future<String?> Function(bool ignoreWhitespace, bool fullContext)?
     reloadDiff,
     DiffViewMode initialMode = DiffViewMode.unified,
-    bool initialFullContext = true,
+    bool initialFullContext = false,
     WorkspacePageChrome chrome = WorkspacePageChrome.workspace,
     VoidCallback? onOpenSource,
     VoidCallback? onSwitchToFile,
@@ -184,6 +186,10 @@ class _DiffViewerState extends State<DiffViewer> {
   bool _ignoreWhitespace = false;
   late bool _fullContext =
       widget.supportsFullContext && widget.initialFullContext;
+
+  /// Off by default: the diff opens showing every line, and long unchanged
+  /// runs only collapse when the user asks for it.
+  bool _foldUnchanged = false;
   var _bodyReady = false;
 
   @override
@@ -201,6 +207,20 @@ class _DiffViewerState extends State<DiffViewer> {
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(DiffViewer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Adopt externally supplied text (reload after a write, a refreshed git
+    // diff) without remounting, so the toolbar toggles keep their state.
+    // Compare rows, not identity: the factory re-parses on every build.
+    if (!listEquals(oldWidget.initialResult.rows, widget.initialResult.rows)) {
+      _result = widget.initialResult;
+    }
+    if (!widget.supportsFullContext && _fullContext) {
+      _fullContext = false;
+    }
   }
 
   Future<void> _reload() async {
@@ -248,6 +268,7 @@ class _DiffViewerState extends State<DiffViewer> {
         filePath: widget.filePath,
         controller: _controller,
         chrome: widget.chrome,
+        foldUnchanged: _foldUnchanged,
       ),
     };
   }
@@ -268,6 +289,10 @@ class _DiffViewerState extends State<DiffViewer> {
           fullContext: _fullContext,
           onFullContextChanged: _setFullContext,
           showFullContext: widget.supportsFullContext,
+          foldUnchanged: _foldUnchanged,
+          onFoldUnchangedChanged: (v) => setState(() => _foldUnchanged = v),
+          // Folding only exists in the single-column unified layout.
+          showFoldUnchanged: _mode == DiffViewMode.unified,
           onOpenSource: widget.onOpenSource,
           onSwitchToFile: widget.onSwitchToFile,
           title: widget.title,

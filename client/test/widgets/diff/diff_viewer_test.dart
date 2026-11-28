@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:re_editor/re_editor.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/widgets/diff/diff_toolbar.dart';
 import 'package:teampilot/widgets/diff/diff_viewer.dart';
@@ -62,6 +63,52 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('fold-unchanged is off by default and toggles from the toolbar', (
+    tester,
+  ) async {
+    final oldLines = [for (var i = 1; i <= 30; i++) 'line $i'];
+    final newLines = [...oldLines]..[15] = 'line 16 changed';
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appLocalizationsSupportedLocales,
+        home: Scaffold(
+          body: SizedBox(
+            width: 800,
+            height: 400,
+            child: DiffViewer.fromTexts(
+              oldText: oldLines.join('\n'),
+              newText: newLines.join('\n'),
+              filePath: 'sample.dart',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final l10n = await const AppLocalizationsCompatDelegate().load(
+      const Locale('en'),
+    );
+    CodeLineEditingController controller() =>
+        tester.widget<CodeEditor>(find.byType(CodeEditor)).controller!;
+
+    // Off by default: every line renders, no placeholder.
+    expect(controller().lineCount, 31);
+    expect(controller().text, isNot(contains('unchanged lines')));
+
+    await tester.tap(find.byTooltip(l10n.diff.foldUnchanged));
+    await tester.pumpAndSettle();
+    expect(controller().text, contains('unchanged lines'));
+    expect(controller().lineCount, lessThan(31));
+
+    // Toggling it back restores the full file.
+    await tester.tap(find.byTooltip(l10n.diff.foldUnchanged));
+    await tester.pumpAndSettle();
+    expect(controller().lineCount, 31);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('next-change navigation does not throw', (tester) async {
     await pump(tester);
     final l10n = await const AppLocalizationsCompatDelegate().load(
@@ -111,6 +158,84 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('show-all is off by default and expands on the first click', (
+    tester,
+  ) async {
+    const limited = '''
+--- a/f.dart
++++ b/f.dart
+@@ -2,2 +2,2 @@
+ line2
+-line3
++line3-changed
+''';
+    const expanded = '''
+--- a/f.dart
++++ b/f.dart
+@@ -1,4 +1,4 @@
+ line1
+ line2
+-line3
++line3-changed
+ line4
+''';
+    final calls = <bool>[];
+    Future<String?> reload(bool ignoreWhitespace, bool fullContext) async {
+      calls.add(fullContext);
+      return fullContext ? expanded : limited;
+    }
+
+    Future<void> pumpViewer(String diffText) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: appLocalizationsSupportedLocales,
+          home: Scaffold(
+            body: SizedBox(
+              width: 800,
+              height: 400,
+              child: DiffViewer.fromUnifiedDiff(
+                // Stable per tab, like the workbench surface.
+                key: const ValueKey('tab'),
+                diffText: diffText,
+                filePath: 'f.dart',
+                reloadDiff: reload,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await pumpViewer(limited);
+    final l10n = await const AppLocalizationsCompatDelegate().load(
+      const Locale('en'),
+    );
+    CodeLineEditingController controller() =>
+        tester.widget<CodeEditor>(find.byType(CodeEditor)).controller!;
+
+    // Off by default: no reload on mount, only the hunk is rendered.
+    expect(calls, isEmpty);
+    expect(controller().text, isNot(contains('line1')));
+
+    // One click is enough to expand.
+    await tester.tap(find.byTooltip(l10n.diff.showAllLines));
+    await tester.pumpAndSettle();
+    expect(calls, [true]);
+    expect(controller().text, contains('line1'));
+
+    // A parent rebuild with the reloaded text (same key) must not reset the
+    // toggle: the next click turns it off instead of expanding again.
+    await pumpViewer(expanded);
+    expect(controller().text, contains('line1'));
+    await tester.tap(find.byTooltip(l10n.diff.showAllLines));
+    await tester.pumpAndSettle();
+    expect(calls, [true, false]);
+    expect(controller().text, isNot(contains('line1')));
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'fromUnifiedDiff remounts when key changes for a different file',

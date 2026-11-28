@@ -1207,6 +1207,8 @@ class _AppLocalizations$diff$zh extends AppLocalizations$diff$en {
 	@override String get discardEditsApplyBody => '应用此更改将丢弃 diff 中未保存的编辑。';
 	@override String get discardEditsApplyTitle => '丢弃编辑？';
 	@override String get fileReloadedAfterDiffWrite => '已从磁盘重新加载文件页。';
+	@override String foldedLines({required int count}) => '⋯ ${count} 行未变更';
+	@override String get foldUnchanged => '折叠未变更区域';
 	@override String get ignoreWhitespace => '忽略空白';
 	@override String get nextChange => '下一处更改';
 	@override String get noChanges => '没有更改';
@@ -4888,6 +4890,8 @@ extension on AppLocalizationsZh {
 			'diff.discardEditsApplyBody' => '应用此更改将丢弃 diff 中未保存的编辑。',
 			'diff.discardEditsApplyTitle' => '丢弃编辑？',
 			'diff.fileReloadedAfterDiffWrite' => '已从磁盘重新加载文件页。',
+			'diff.foldedLines' => ({required int count}) => '⋯ ${count} 行未变更',
+			'diff.foldUnchanged' => '折叠未变更区域',
 			'diff.ignoreWhitespace' => '忽略空白',
 			'diff.nextChange' => '下一处更改',
 			'diff.noChanges' => '没有更改',
@@ -5042,10 +5046,10 @@ extension on AppLocalizationsZh {
 			'extension.statusDependencyMissingNamed' => ({required String deps}) => '缺少：${deps}',
 			'extension.statusNotInstalled' => '未安装',
 			'extension.statusReady' => '就绪',
-			'extension.statusReadyVersion' => ({required String version}) => '就绪（${version}）',
-			'extension.statusVersionTooOld' => '已安装版本过旧',
 			_ => null,
 		} ?? switch (path) {
+			'extension.statusReadyVersion' => ({required String version}) => '就绪（${version}）',
+			'extension.statusVersionTooOld' => '已安装版本过旧',
 			'extension.uninstall' => '卸载',
 			'file.codeBlockModeDescription' => 'markdown 文件预览中超大代码块的呈现方式。',
 			'file.codeBlockModeTitle' => '文件预览·代码块',
@@ -5556,10 +5560,10 @@ extension on AppLocalizationsZh {
 			'managedProviders.credentialPlacementHelper' => 'header 或 query。',
 			'managedProviders.credentialPlacementHint' => 'header 或 query',
 			'managedProviders.credentialRef' => '凭据引用',
-			'managedProviders.credentialRefHint' => '仅保存引用，不会显示密钥',
-			'managedProviders.credentialSaveFailed' => '无法安全保存 Provider 凭据。',
 			_ => null,
 		} ?? switch (path) {
+			'managedProviders.credentialRefHint' => '仅保存引用，不会显示密钥',
+			'managedProviders.credentialSaveFailed' => '无法安全保存 Provider 凭据。',
 			'managedProviders.credentialSecret' => 'API Key / Token',
 			'managedProviders.credentialSecretExistingHint' => '留空保留已保存密钥',
 			'managedProviders.credentialSecretHelper' => '留空保留已保存密钥。',
@@ -6070,10 +6074,10 @@ extension on AppLocalizationsZh {
 			'remote.cliMachineReadinessTitle' => '此机器上需要的 CLI',
 			'remote.connectionsSubtitle' => '管理本机保存的远程主机、连接与切换工作主目录；断线时同样可用。',
 			'remote.connectionsTitle' => '远程连接',
-			'remote.directoryBrowserEmpty' => '此处没有子目录',
-			'remote.directoryBrowserError' => '无法打开远程目录。你仍可在下方手动输入路径。',
 			_ => null,
 		} ?? switch (path) {
+			'remote.directoryBrowserEmpty' => '此处没有子目录',
+			'remote.directoryBrowserError' => '无法打开远程目录。你仍可在下方手动输入路径。',
 			'remote.directoryBrowserTitle' => '浏览远程目录',
 			'remote.directoryBrowserTypePathHint' => '~/work/workspace',
 			'remote.directoryBrowserTypePathLabel' => '或手动输入路径',
@@ -6584,10 +6588,10 @@ extension on AppLocalizationsZh {
 			'ssh.homeDisconnectedBannerMessage' => '远程 SSH 工作环境已断开。请重新连接后再使用 Shell、Git 和 Agent 会话。',
 			'ssh.homeDisconnectedReconnect' => '重新连接',
 			'ssh.hostKeyFingerprintLabel' => '指纹',
-			'ssh.hostKeyKeyTypeLabel' => ({required String keyType}) => '密钥类型：${keyType}',
-			'ssh.hostKeyMismatchBody' => ({required String host}) => '${host} 的主机密钥与 TeamPilot 先前保存的不一致。可能是系统重装，也可能是连接被劫持。',
 			_ => null,
 		} ?? switch (path) {
+			'ssh.hostKeyKeyTypeLabel' => ({required String keyType}) => '密钥类型：${keyType}',
+			'ssh.hostKeyMismatchBody' => ({required String host}) => '${host} 的主机密钥与 TeamPilot 先前保存的不一致。可能是系统重装，也可能是连接被劫持。',
 			'ssh.hostKeyMismatchTitle' => 'SSH 主机密钥已变更',
 			'ssh.hostKeyPreviousFingerprintLabel' => '先前信任的指纹',
 			'ssh.hostKeyReplaceTrust' => '替换并信任',
@@ -7098,10 +7102,10 @@ extension on AppLocalizationsZh {
 			'workspace.searchFilesEmptyHint' => '输入关键词搜索文件',
 			'workspace.searchFilesSection' => '文件',
 			'workspace.searchFilesToExclude' => '排除的文件：',
-			'workspace.searchFilesToInclude' => '包含的文件：',
-			'workspace.searchFilterAll' => '全部',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.searchFilesToInclude' => '包含的文件：',
+			'workspace.searchFilterAll' => '全部',
 			'workspace.searchFilterConversations' => '任务',
 			'workspace.searchFilterFiles' => '文件',
 			'workspace.searchGitignore' => '.gitignore',

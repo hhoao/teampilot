@@ -334,10 +334,10 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
   }
 
   Future<void> _openDiff(GitFileChange change) async {
-    // Match DiffViewer.initialFullContext so the first paint is full-file,
-    // without a second git diff + parse after mount. Show working tree vs HEAD
-    // (selection model has no index split anymore).
-    final diff = await _cubit.diffAgainstHead(change.path, fullContext: true);
+    // Match DiffViewer's default (limited context) so the first paint needs no
+    // reload after mount; "show all lines" fetches the full file on demand.
+    // Show working tree vs HEAD (selection model has no index split anymore).
+    final diff = await _cubit.diffAgainstHead(change.path);
     if (!mounted || diff == null) return;
     final absolutePath = _absoluteChangePath(change);
     context.read<WorkbenchEditorOpener>().openDiff(

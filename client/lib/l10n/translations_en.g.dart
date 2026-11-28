@@ -2945,6 +2945,12 @@ class AppLocalizations$diff$en {
 	/// en: 'File tab reloaded from disk.'
 	String get fileReloadedAfterDiffWrite => 'File tab reloaded from disk.';
 
+	/// en: '⋯ {count: int} unchanged lines'
+	String foldedLines({required int count}) => '⋯ ${count} unchanged lines';
+
+	/// en: 'Fold unchanged lines'
+	String get foldUnchanged => 'Fold unchanged lines';
+
 	/// en: 'Ignore whitespace'
 	String get ignoreWhitespace => 'Ignore whitespace';
 
@@ -11195,6 +11201,8 @@ extension on AppLocalizations {
 			'diff.discardEditsApplyBody' => 'Applying this change discards unsaved edits in the diff.',
 			'diff.discardEditsApplyTitle' => 'Discard edits?',
 			'diff.fileReloadedAfterDiffWrite' => 'File tab reloaded from disk.',
+			'diff.foldedLines' => ({required int count}) => '⋯ ${count} unchanged lines',
+			'diff.foldUnchanged' => 'Fold unchanged lines',
 			'diff.ignoreWhitespace' => 'Ignore whitespace',
 			'diff.nextChange' => 'Next change',
 			'diff.noChanges' => 'No changes',
@@ -11349,10 +11357,10 @@ extension on AppLocalizations {
 			'extension.statusDependencyMissingNamed' => ({required String deps}) => 'Missing: ${deps}',
 			'extension.statusNotInstalled' => 'Not installed',
 			'extension.statusReady' => 'Ready',
-			'extension.statusReadyVersion' => ({required String version}) => 'Ready (${version})',
-			'extension.statusVersionTooOld' => 'Installed version is too old',
 			_ => null,
 		} ?? switch (path) {
+			'extension.statusReadyVersion' => ({required String version}) => 'Ready (${version})',
+			'extension.statusVersionTooOld' => 'Installed version is too old',
 			'extension.uninstall' => 'Uninstall',
 			'file.codeBlockModeDescription' => 'How oversized code blocks render in the markdown file preview.',
 			'file.codeBlockModeTitle' => 'Code blocks in file preview',
@@ -11863,10 +11871,10 @@ extension on AppLocalizations {
 			'managedProviders.credentialPlacementHelper' => 'header or query.',
 			'managedProviders.credentialPlacementHint' => 'header or query',
 			'managedProviders.credentialRef' => 'Credential reference',
-			'managedProviders.credentialRefHint' => 'Reference only; secret values are never shown',
-			'managedProviders.credentialSaveFailed' => 'Unable to save provider credentials securely.',
 			_ => null,
 		} ?? switch (path) {
+			'managedProviders.credentialRefHint' => 'Reference only; secret values are never shown',
+			'managedProviders.credentialSaveFailed' => 'Unable to save provider credentials securely.',
 			'managedProviders.credentialSecret' => 'API key / token',
 			'managedProviders.credentialSecretExistingHint' => 'Leave blank to keep the stored secret',
 			'managedProviders.credentialSecretHelper' => 'Leave blank to keep the stored secret.',
@@ -12377,10 +12385,10 @@ extension on AppLocalizations {
 			'remote.cliMachineReadinessTitle' => 'Required CLIs on this machine',
 			'remote.connectionsSubtitle' => 'Manage the hosts saved on this device, connect, and switch your work home. Available even while offline.',
 			'remote.connectionsTitle' => 'Remote connections',
-			'remote.directoryBrowserEmpty' => 'No subdirectories here',
-			'remote.directoryBrowserError' => 'Couldn\'t open the remote directory. You can still type a path below.',
 			_ => null,
 		} ?? switch (path) {
+			'remote.directoryBrowserEmpty' => 'No subdirectories here',
+			'remote.directoryBrowserError' => 'Couldn\'t open the remote directory. You can still type a path below.',
 			'remote.directoryBrowserTitle' => 'Browse remote directory',
 			'remote.directoryBrowserTypePathHint' => '~/work/workspace',
 			'remote.directoryBrowserTypePathLabel' => 'Or type a path',
@@ -12891,10 +12899,10 @@ extension on AppLocalizations {
 			'ssh.homeDisconnectedBannerMessage' => 'Remote SSH work home is disconnected. Shell, Git, and agent sessions are paused until you reconnect.',
 			'ssh.homeDisconnectedReconnect' => 'Reconnect',
 			'ssh.hostKeyFingerprintLabel' => 'Fingerprint',
-			'ssh.hostKeyKeyTypeLabel' => ({required String keyType}) => 'Key type: ${keyType}',
-			'ssh.hostKeyMismatchBody' => ({required String host}) => 'The host key for ${host} does not match the one TeamPilot saved earlier. This can happen after a reinstall — or if someone is intercepting the connection.',
 			_ => null,
 		} ?? switch (path) {
+			'ssh.hostKeyKeyTypeLabel' => ({required String keyType}) => 'Key type: ${keyType}',
+			'ssh.hostKeyMismatchBody' => ({required String host}) => 'The host key for ${host} does not match the one TeamPilot saved earlier. This can happen after a reinstall — or if someone is intercepting the connection.',
 			'ssh.hostKeyMismatchTitle' => 'SSH host key changed',
 			'ssh.hostKeyPreviousFingerprintLabel' => 'Previously trusted',
 			'ssh.hostKeyReplaceTrust' => 'Replace and trust',
@@ -13405,10 +13413,10 @@ extension on AppLocalizations {
 			'workspace.searchFilesEmptyHint' => 'Type to search files',
 			'workspace.searchFilesSection' => 'Files',
 			'workspace.searchFilesToExclude' => 'Files to exclude:',
-			'workspace.searchFilesToInclude' => 'Files to include:',
-			'workspace.searchFilterAll' => 'All',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.searchFilesToInclude' => 'Files to include:',
+			'workspace.searchFilterAll' => 'All',
 			'workspace.searchFilterConversations' => 'Tasks',
 			'workspace.searchFilterFiles' => 'Files',
 			'workspace.searchGitignore' => '.gitignore',

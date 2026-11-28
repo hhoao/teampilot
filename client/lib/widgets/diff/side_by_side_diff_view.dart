@@ -15,6 +15,7 @@ import '../../services/editor_platform/editor_viewport_token_binder.dart';
 import '../../theme/workspace_surface_layers.dart';
 import 'diff_hunk_apply_gutter.dart';
 import 'diff_overview_ruler.dart';
+import 'diff_palette.dart';
 import 'diff_ribbon_painter.dart';
 import 'diff_view_controller.dart';
 
@@ -515,19 +516,3 @@ double _lineHeight(CodeEditorStyle style) {
   return painter.preferredLineHeight;
 }
 
-/// Builds the diff color palette from the active [ColorScheme]. Shared by the
-/// side-by-side and unified views.
-DiffColors diffColorsFor(ColorScheme cs) {
-  const green = Color(0xFF2EA043);
-  final red = cs.error;
-  return DiffColors(
-    addBand: green.withValues(alpha: 0.13),
-    addInline: green.withValues(alpha: 0.34),
-    removeBand: red.withValues(alpha: 0.12),
-    removeInline: red.withValues(alpha: 0.30),
-    fillerBand: cs.onSurface.withValues(alpha: 0.045),
-    ribbonAdd: green.withValues(alpha: 0.22),
-    ribbonRemove: red.withValues(alpha: 0.20),
-    ribbonModify: cs.primary.withValues(alpha: 0.20),
-  );
-}
