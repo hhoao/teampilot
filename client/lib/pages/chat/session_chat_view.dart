@@ -194,6 +194,12 @@ class _SessionChatViewState extends State<SessionChatView> {
   /// runtime (history-only open, reclaimed runtime).
   String? _acpSnapshotSeatKey;
   Timer? _acpSnapshotPoll;
+
+  /// At most one transcript read in flight. A burst of content invalidation /
+  /// poll ticks coalesces onto it instead of each re-reading the whole
+  /// transcript over SFTP (which hammered the storage plane into retiring).
+  Future<void>? _acpSnapshotReadInFlight;
+  bool _acpSnapshotRerunRequested = false;
   StreamSubscription<SessionContentInvalidation>? _contentInvalidationSub;
   StreamSubscription<SessionContentStreamChunk>? _contentStreamSub;
   DateTime? _lastContentStreamAt;
@@ -267,10 +273,7 @@ class _SessionChatViewState extends State<SessionChatView> {
     final homeStorage = homeStorageOf(context);
     _failedMessageStore =
         widget.failedMessageStore ??
-        FailedMessageStore(
-          fs: homeStorage.fs,
-          rootPath: homeStorage.appDataRoot,
-        );
+        FailedMessageStore(fs: homeStorage.fs, rootPath: homeStorage.appDataRoot);
     _locator = ChatMessageLocator(
       loadedMessages: () => _seat?.loadedMessages ?? const [],
       runtime: () => _seat?.runtime ?? _emptyRuntime,
@@ -290,26 +293,19 @@ class _SessionChatViewState extends State<SessionChatView> {
       },
     );
     _bindSeat();
-    _operatorMailboxSub = context
-        .read<ChatCubit>()
-        .operatorMailboxQueued
-        .listen((event) {
-          if (!mounted ||
-              event.sessionId != widget.session.sessionId ||
-              event.memberId != _shellMemberId) {
-            return;
-          }
-          _mailboxQueuedSeats[event.mailId] = _mailboxSeatKey();
-          _mailboxQueued.add(
-            PendingUserMessage(id: event.mailId, content: event.text),
-          );
-        });
+    _operatorMailboxSub = context.read<ChatCubit>().operatorMailboxQueued.listen((event) {
+      if (!mounted ||
+          event.sessionId != widget.session.sessionId ||
+          event.memberId != _shellMemberId) {
+        return;
+      }
+      _mailboxQueuedSeats[event.mailId] = _mailboxSeatKey();
+      _mailboxQueued.add(PendingUserMessage(id: event.mailId, content: event.text));
+    });
     unawaited(_loadHistoryThenHydratePersistedPendingUsers());
     _bindAcpRuntime();
     _syncAcpSnapshotPoll();
-    _contentInvalidationSub = SessionContentInvalidationBus.stream.listen((
-      event,
-    ) {
+    _contentInvalidationSub = SessionContentInvalidationBus.stream.listen((event) {
       if (!mounted || event.sessionId != widget.session.sessionId) return;
       if (!_usesAcpTranscript || widget.acpRuntime != null) return;
       unawaited(_loadAcpTranscriptSnapshot(force: true));
@@ -323,16 +319,10 @@ class _SessionChatViewState extends State<SessionChatView> {
       if (chunk.replace) {
         // Speculative snapshot: during lazy attach it can predate the just-sent
         // turn, so keep the optimistic bubble until the hydrated publish.
-        _seat?.adoptExternalMessages(
-          decodeAcpChatTranscript(chunk.payload),
-          dropPendings: false,
-        );
+        _seat?.adoptExternalMessages(decodeAcpChatTranscript(chunk.payload), dropPendings: false);
         return;
       }
-      _seat?.applyExternalTranscriptDelta(
-        chunk.payload,
-        dropPendings: false,
-      );
+      _seat?.applyExternalTranscriptDelta(chunk.payload, dropPendings: false);
     });
     unawaited(_loadWorkspaceProjectBundle());
   }
@@ -384,10 +374,32 @@ class _SessionChatViewState extends State<SessionChatView> {
   ///
   /// Opening a session to read its history must never spawn the agent — the
   /// runtime attaches lazily on the first send (see [_deliverComposeMessage]).
-  Future<void> _loadAcpTranscriptSnapshot({
-    AppSession? session,
-    bool force = false,
-  }) async {
+  ///
+  /// Coalesces concurrent requests (poll tick + content invalidation burst):
+  /// while one read is in flight, every further call joins it and asks for a
+  /// single trailing re-read, so a delta burst can no longer turn into one full
+  /// SFTP transcript read per invalidation.
+  Future<void> _loadAcpTranscriptSnapshot({AppSession? session, bool force = false}) {
+    final inFlight = _acpSnapshotReadInFlight;
+    if (inFlight != null) {
+      _acpSnapshotRerunRequested = true;
+      return inFlight;
+    }
+    final future = _runAcpSnapshotRead(session: session, force: force);
+    _acpSnapshotReadInFlight = future;
+    return future.whenComplete(() {
+      if (!identical(_acpSnapshotReadInFlight, future)) return;
+      _acpSnapshotReadInFlight = null;
+      if (_acpSnapshotRerunRequested) {
+        _acpSnapshotRerunRequested = false;
+        if (mounted) {
+          unawaited(_loadAcpTranscriptSnapshot(session: session, force: true));
+        }
+      }
+    });
+  }
+
+  Future<void> _runAcpSnapshotRead({AppSession? session, bool force = false}) async {
     final seat = _seat;
     if (seat == null || seat.isClosed) return;
     final source = session ?? widget.session;
@@ -404,12 +416,11 @@ class _SessionChatViewState extends State<SessionChatView> {
     if (!force) seat.markExternalLoading();
     List<AiMessage>? messages;
     try {
-      messages = await AcpSeatTranscriptReader(storage: homeStorageOf(context))
-          .load(
-            session: source,
-            memberId: widget.selectedMemberId,
-            personal: isAcpChatSession(source),
-          );
+      messages = await AcpSeatTranscriptReader(storage: homeStorageOf(context)).load(
+        session: source,
+        memberId: widget.selectedMemberId,
+        personal: isAcpChatSession(source),
+      );
     } on Object catch (error, stackTrace) {
       if (isSshProfileDown(error)) {
         // The poll will retry after the coordinator brings the gate up; the
@@ -442,10 +453,7 @@ class _SessionChatViewState extends State<SessionChatView> {
     // non-forced seat releases its loading state with an empty snapshot.
     if (messages == null || (messages.isEmpty && hasContent)) {
       if (!force && !hasContent) {
-        seat.adoptExternalMessages(
-          const <AiMessage>[],
-          dropPendings: false,
-        );
+        seat.adoptExternalMessages(const <AiMessage>[], dropPendings: false);
       }
       return;
     }
@@ -457,9 +465,7 @@ class _SessionChatViewState extends State<SessionChatView> {
   Future<void> _loadWorkspaceProjectBundle() async {
     final generation = ++_workspaceBundleGeneration;
     try {
-      final config = await _projectConfigRepository.load(
-        widget.session.workspaceId,
-      );
+      final config = await _projectConfigRepository.load(widget.session.workspaceId);
       if (!mounted || generation != _workspaceBundleGeneration) return;
       setState(() => _workspaceBundle = config.bundle);
     } on Object {
@@ -472,10 +478,7 @@ class _SessionChatViewState extends State<SessionChatView> {
     final chat = context.read<ChatCubit>();
     final store = chat.podRuntime(widget.session.sessionId)?.history;
     _seat = store != null
-        ? store.memberSeat(
-            sessionId: widget.session.sessionId,
-            memberId: widget.selectedMemberId,
-          )
+        ? store.memberSeat(sessionId: widget.session.sessionId, memberId: widget.selectedMemberId)
         // Fallback until pods own a HistoryStore (bootstrap wiring).
         : context.read<AiHistoryCubit>().ensureSeat(
             sessionId: widget.session.sessionId,
@@ -485,10 +488,7 @@ class _SessionChatViewState extends State<SessionChatView> {
     _taskBoardController?.dispose();
     _taskBoardController = seat == null
         ? null
-        : CliTaskBoardController(
-            runtime: seat.runtime,
-            loadedMessages: () => seat.loadedMessages,
-          );
+        : CliTaskBoardController(runtime: seat.runtime, loadedMessages: () => seat.loadedMessages);
   }
 
   @override
@@ -543,8 +543,7 @@ class _SessionChatViewState extends State<SessionChatView> {
   /// app-owned transcript file. Poll it while the route is visible so a remote
   /// desktop's ACP turn lands without a per-commit event hook.
   void _syncAcpSnapshotPoll() {
-    final shouldPoll =
-        _usesAcpTranscript && widget.acpRuntime == null && widget.routeActive;
+    final shouldPoll = _usesAcpTranscript && widget.acpRuntime == null && widget.routeActive;
     if (!shouldPoll) {
       _acpSnapshotPoll?.cancel();
       _acpSnapshotPoll = null;
@@ -682,10 +681,7 @@ class _SessionChatViewState extends State<SessionChatView> {
           .saveSession(
             widget.session.workspaceId,
             widget.session.sessionId,
-            ComposeDraft(
-              text: _controller.text,
-              tokens: _controller.document.tokens,
-            ),
+            ComposeDraft(text: _controller.text, tokens: _controller.document.tokens),
             storage: homeStorageOf(context),
           )
           .catchError((Object error, StackTrace stackTrace) {
@@ -708,9 +704,7 @@ class _SessionChatViewState extends State<SessionChatView> {
       widget.session.sessionId,
       storage: homeStorageOf(context),
       shouldSeed: () =>
-          mounted &&
-          generation == _composeDraftSeedGeneration &&
-          _controller.text.isEmpty,
+          mounted && generation == _composeDraftSeedGeneration && _controller.text.isEmpty,
     );
     if (!mounted ||
         generation != _composeDraftSeedGeneration ||
@@ -734,12 +728,16 @@ class _SessionChatViewState extends State<SessionChatView> {
   /// change listener stays muted until the caller clears
   /// [_suppressComposeDraftPersistence]. Follow-up enqueue passes false so the
   /// field is immediately editable again.
-  Future<void> _discardComposeDraftForSubmit({
-    bool holdListenerSuppress = true,
-  }) async {
+  Future<void> _discardComposeDraftForSubmit({bool holdListenerSuppress = true}) async {
     _composeDraftSeedGeneration++;
     _suppressComposeDraftPersistence = true;
     composeDraftCache.clearSessionDraft(widget.session.sessionId);
+    // Clear the visible field on the tap frame. The persistent clear below is
+    // disk I/O and must not keep already-sent text on screen while it runs.
+    if (mounted) {
+      _controller.clear();
+      _clip.clear();
+    }
     try {
       await composeDraftCache.clearSessionPersistent(
         widget.session.workspaceId,
@@ -756,25 +754,20 @@ class _SessionChatViewState extends State<SessionChatView> {
       );
     }
     if (!mounted) return;
-    _controller.clear();
-    _clip.clear();
     if (!holdListenerSuppress) {
       _suppressComposeDraftPersistence = false;
     }
   }
 
-  bool get _isSubmitting =>
-      _submitBusy.value || _submitLock.isBusy || widget.isSubmitting;
+  bool get _isSubmitting => _submitBusy.value || _submitLock.isBusy || widget.isSubmitting;
 
   String get _workspaceRoot => _workspaceRootFor(_locateSession);
 
-  WorkspaceLaunchContext get _launchContext =>
-      _launchContextFor(_locateSession);
+  WorkspaceLaunchContext get _launchContext => _launchContextFor(_locateSession);
 
   /// Transcript locate / work-root session: the cubit document once hydrated,
   /// otherwise the widget snapshot (list-row stub until [hydrateSessionDocument]).
-  AppSession get _locateSession =>
-      _sessionFromCubit(context.read<ChatCubit>()) ?? widget.session;
+  AppSession get _locateSession => _sessionFromCubit(context.read<ChatCubit>()) ?? widget.session;
 
   String _workspaceRootFor(AppSession session) {
     final work = session.workDirsForMember(
@@ -786,12 +779,11 @@ class _SessionChatViewState extends State<SessionChatView> {
     return session.firstFolderPath;
   }
 
-  WorkspaceLaunchContext _launchContextFor(AppSession session) =>
-      WorkspaceLaunchContext(
-        session: session,
-        workspace: widget.workspace,
-        usesPosixPaths: homeStorageOf(context).usesPosixPaths,
-      );
+  WorkspaceLaunchContext _launchContextFor(AppSession session) => WorkspaceLaunchContext(
+    session: session,
+    workspace: widget.workspace,
+    usesPosixPaths: homeStorageOf(context).usesPosixPaths,
+  );
 
   Future<_HistoryLoadOutcome> _loadHistory({bool force = false}) {
     if (force) return _loadHistoryImpl(force: true);
@@ -817,11 +809,7 @@ class _SessionChatViewState extends State<SessionChatView> {
     );
     // Cold seats only load when hot (visible or running). Check this BEFORE
     // hydrating: offstage restored tabs must not read session docs on boot.
-    if (!force &&
-        !isHistorySeatHot(
-          routeActive: widget.routeActive,
-          isMemberRunning: running,
-        )) {
+    if (!force && !isHistorySeatHot(routeActive: widget.routeActive, isMemberRunning: running)) {
       appLogger.d(
         '[history-defer] not-hot skip session=${widget.session.sessionId} '
         'member=$_shellMemberId routeActive=${widget.routeActive} '
@@ -841,10 +829,7 @@ class _SessionChatViewState extends State<SessionChatView> {
     // as a PTY seat, producing a false "no history" on app startup.
     var session = widget.session;
     if (!ready || force) {
-      final hydrated = await chat.hydrateSessionDocument(
-        session.workspaceId,
-        session.sessionId,
-      );
+      final hydrated = await chat.hydrateSessionDocument(session.workspaceId, session.sessionId);
       if (!mounted) return _HistoryLoadOutcome.deferred;
       if (hydrated != null) session = hydrated;
     }
@@ -907,10 +892,7 @@ class _SessionChatViewState extends State<SessionChatView> {
       sessionId: widget.session.sessionId,
       memberId: _shellMemberId,
     );
-    if (!isHistorySeatHot(
-      routeActive: widget.routeActive,
-      isMemberRunning: running,
-    )) {
+    if (!isHistorySeatHot(routeActive: widget.routeActive, isMemberRunning: running)) {
       await _liveRefresh?.stop();
       return;
     }
@@ -942,8 +924,7 @@ class _SessionChatViewState extends State<SessionChatView> {
     selectedMemberId: widget.selectedMemberId,
   );
 
-  String get _followUpSeatKey =>
-      followUpSeatKey(widget.session.sessionId, _shellMemberId);
+  String get _followUpSeatKey => followUpSeatKey(widget.session.sessionId, _shellMemberId);
 
   void _notifyFollowUpMemberWorking(ChatCubit chat) {
     chat.notifyFollowUpMemberWorking(
@@ -957,22 +938,15 @@ class _SessionChatViewState extends State<SessionChatView> {
     if (_userStoppedTurn.value) return;
     _userStoppedTurn.value = true;
     _seat?.flushHeldTip(endAwaiting: true);
-    context.read<ChatCubit>().endOperatorDeliveryInFlight(
-      widget.session.sessionId,
-    );
+    context.read<ChatCubit>().endOperatorDeliveryInFlight(widget.session.sessionId);
   }
 
   /// Starting tip without PTY working yet — still offer Stop to cancel wait.
   bool _composeTurnStarting(ChatCubit chat) {
     if (_userStoppedTurn.value) return false;
-    final rawWorking = chat.isMemberWorking(
-      widget.session.sessionId,
-      _shellMemberId,
-    );
+    final rawWorking = chat.isMemberWorking(widget.session.sessionId, _shellMemberId);
     if (rawWorking) return false;
-    return _isSubmitting ||
-        _historyContinueInFlight ||
-        (_seat?.state.awaitingAssistant ?? false);
+    return _isSubmitting || _historyContinueInFlight || (_seat?.state.awaitingAssistant ?? false);
   }
 
   void _clearStoppedTurnIfSeatIdle(ChatCubit chat) {
@@ -999,10 +973,7 @@ class _SessionChatViewState extends State<SessionChatView> {
       sessionId: widget.session.sessionId,
       memberId: _shellMemberId,
     );
-    final hot = isHistorySeatHot(
-      routeActive: widget.routeActive,
-      isMemberRunning: running,
-    );
+    final hot = isHistorySeatHot(routeActive: widget.routeActive, isMemberRunning: running);
     if (!hot) {
       appLogger.d(
         '[live-refresh-diag] not-hot stop '
@@ -1032,9 +1003,7 @@ class _SessionChatViewState extends State<SessionChatView> {
     // 各自通过复用检查后各建一个 controller。
     final inFlight = _liveRefreshStartInFlight;
     if (inFlight != null) return inFlight;
-    final future = _startLiveRefreshImpl(
-      skipInitialRefresh: skipInitialRefresh,
-    );
+    final future = _startLiveRefreshImpl(skipInitialRefresh: skipInitialRefresh);
     _liveRefreshStartInFlight = future;
     future.whenComplete(() {
       if (identical(_liveRefreshStartInFlight, future)) {
@@ -1056,10 +1025,7 @@ class _SessionChatViewState extends State<SessionChatView> {
       sessionId: widget.session.sessionId,
       memberId: _shellMemberId,
     );
-    final hot = isHistorySeatHot(
-      routeActive: widget.routeActive,
-      isMemberRunning: running,
-    );
+    final hot = isHistorySeatHot(routeActive: widget.routeActive, isMemberRunning: running);
     if (!hot) {
       appLogger.d(
         '[live-refresh-diag] impl not-hot '
@@ -1082,11 +1048,7 @@ class _SessionChatViewState extends State<SessionChatView> {
     try {
       final historyCubit = context.read<AiHistoryCubit>();
       final loader =
-          context
-              .read<ChatCubit>()
-              .podRuntime(widget.session.sessionId)
-              ?.history
-              ?.loader ??
+          context.read<ChatCubit>().podRuntime(widget.session.sessionId)?.history?.loader ??
           historyCubit.loader;
       appLogger.d(
         '[live-refresh-diag] impl resolve-roots '
@@ -1109,10 +1071,7 @@ class _SessionChatViewState extends State<SessionChatView> {
         sessionId: widget.session.sessionId,
         memberId: _shellMemberId,
       );
-      if (!isHistorySeatHot(
-        routeActive: widget.routeActive,
-        isMemberRunning: stillRunning,
-      )) {
+      if (!isHistorySeatHot(routeActive: widget.routeActive, isMemberRunning: stillRunning)) {
         appLogger.d(
           '[live-refresh-diag] impl not-hot-after-resolve '
           'session=${widget.session.sessionId} running=$stillRunning',
@@ -1178,10 +1137,7 @@ class _SessionChatViewState extends State<SessionChatView> {
   AppSession? _watchCubitSession(BuildContext context) {
     final identity = seatSelect<ChatCubit, SessionChatIdentity?>(
       context,
-      (c) => SessionChatIdentity.tryFromChatState(
-        c.state,
-        widget.session.sessionId,
-      ),
+      (c) => SessionChatIdentity.tryFromChatState(c.state, widget.session.sessionId),
     );
     if (identity == null) return _sessionFromCubit(context.read<ChatCubit>());
     return identity.applyTo(widget.session);
@@ -1224,10 +1180,8 @@ class _SessionChatViewState extends State<SessionChatView> {
   }
 
   /// Event-handler live team (`context.read`).
-  TeamProfile? _readLiveTeam(BuildContext context) => _liveTeamFor(
-    _readDisplaySession(context),
-    context.read<LaunchProfileCubit>(),
-  );
+  TeamProfile? _readLiveTeam(BuildContext context) =>
+      _liveTeamFor(_readDisplaySession(context), context.read<LaunchProfileCubit>());
 
   String _effectiveMemberId(TeamProfile? team) {
     if (widget.session.isSimple || team == null) return '';
@@ -1269,11 +1223,7 @@ class _SessionChatViewState extends State<SessionChatView> {
                 return null;
               }();
         if (m != null) {
-          return memberLaunchCli(
-            team: t,
-            member: m,
-            globalPresets: globalPresets,
-          );
+          return memberLaunchCli(team: t, member: m, globalPresets: globalPresets);
         }
         return t.cli;
       },
@@ -1317,27 +1267,21 @@ class _SessionChatViewState extends State<SessionChatView> {
     final trimmed = text.trim();
     final selectedMemberId = widget.selectedMemberId;
     final chat = context.read<ChatCubit>();
-    final permissionWaiting =
-        AgentPermissionAttentionBanner.isSelectedSeatWaiting(
-          attention: context.read<AgentAttentionCubit>(),
-          session: widget.session,
-          selectedMemberId: selectedMemberId,
-        );
+    final permissionWaiting = AgentPermissionAttentionBanner.isSelectedSeatWaiting(
+      attention: context.read<AgentAttentionCubit>(),
+      session: widget.session,
+      selectedMemberId: selectedMemberId,
+    );
     final memberWorking =
-        chat.isMemberWorking(widget.session.sessionId, _shellMemberId) &&
-        !_userStoppedTurn.value;
-    final registry =
-        CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
+        chat.isMemberWorking(widget.session.sessionId, _shellMemberId) && !_userStoppedTurn.value;
+    final registry = CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
     final lockedCli = _lockedCli(
       session: _readDisplaySession(context),
       team: _readLiveTeam(context),
       presets: context.read<CliPresetsCubit>().state.presets,
     );
     final supportsTurnInterrupt =
-        registry
-            .capability<TerminalBehaviorCapability>(lockedCli)
-            ?.supportsTurnInterrupt ??
-        false;
+        registry.capability<TerminalBehaviorCapability>(lockedCli)?.supportsTurnInterrupt ?? false;
     final action = resolveHistoryComposeSubmitAction(
       permissionWaiting: permissionWaiting,
       memberWorking: memberWorking,
@@ -1361,10 +1305,7 @@ class _SessionChatViewState extends State<SessionChatView> {
     );
     if (!delivered) return const HistoryContinueSubmitResult.failed();
 
-    return await _deliverComposeMessage(
-      trimmed,
-      retryRecord: _editingFailedMessage,
-    );
+    return await _deliverComposeMessage(trimmed, retryRecord: _editingFailedMessage);
   }
 
   Future<HistoryContinueSubmitResult> _deliverComposeMessage(
@@ -1417,20 +1358,11 @@ class _SessionChatViewState extends State<SessionChatView> {
           // turn before `sendPrompt` ran. Queue it instead of losing it.
           chat.followUpQueue.enqueue(_followUpSeatKey, text);
           _notifyFollowUpMemberWorking(chat);
-          return const HistoryContinueSubmitResult(
-            ok: true,
-            channel: HistoryContinueChannel.pty,
-          );
+          return const HistoryContinueSubmitResult(ok: true, channel: HistoryContinueChannel.pty);
         }
-        return const HistoryContinueSubmitResult(
-          ok: false,
-          channel: HistoryContinueChannel.pty,
-        );
+        return const HistoryContinueSubmitResult(ok: false, channel: HistoryContinueChannel.pty);
       }
-      return const HistoryContinueSubmitResult(
-        ok: true,
-        channel: HistoryContinueChannel.pty,
-      );
+      return const HistoryContinueSubmitResult(ok: true, channel: HistoryContinueChannel.pty);
     }
     final selectedMemberId = widget.selectedMemberId;
     if (AgentPermissionAttentionBanner.isSelectedSeatWaiting(
@@ -1445,29 +1377,32 @@ class _SessionChatViewState extends State<SessionChatView> {
     if (seat == null) return const HistoryContinueSubmitResult.failed();
     // Peek before connect so mailbox continues skip optimistic thread pending.
     // onSubmit re-resolves after connect; rollback if peek was wrong.
-    final peek =
-        widget.peekContinueChannel?.call() ?? HistoryContinueChannel.pty;
+    final peek = widget.peekContinueChannel?.call() ?? HistoryContinueChannel.pty;
     final optimisticPty = peek == HistoryContinueChannel.pty;
     final retryingRecord = retryRecord?.copyWith(text: text);
-    final pendingRecord = retryingRecord != null
-        ? await seat.retryPendingUser(
-            store: _failedMessageStore,
-            workspaceId: widget.session.workspaceId,
-            sessionId: widget.session.sessionId,
-            record: retryingRecord,
-          )
-        : optimisticPty
-        ? await seat.persistPendingUser(
-            store: _failedMessageStore,
-            workspaceId: widget.session.workspaceId,
-            sessionId: widget.session.sessionId,
-            text: text,
-          )
-        : null;
-    if (!mounted) return const HistoryContinueSubmitResult.failed();
+    // Flip the busy state before the pending-record write: the send button must
+    // react on the tap frame. That write is disk I/O and must not gate the
+    // first visible feedback (mobile storage / a contended store lock can take
+    // long enough to read as an ignored tap).
     _historyContinueInFlight = true;
     _submitBusy.value = true;
     try {
+      final pendingRecord = retryingRecord != null
+          ? await seat.retryPendingUser(
+              store: _failedMessageStore,
+              workspaceId: widget.session.workspaceId,
+              sessionId: widget.session.sessionId,
+              record: retryingRecord,
+            )
+          : optimisticPty
+          ? await seat.persistPendingUser(
+              store: _failedMessageStore,
+              workspaceId: widget.session.workspaceId,
+              sessionId: widget.session.sessionId,
+              text: text,
+            )
+          : null;
+      if (!mounted) return const HistoryContinueSubmitResult.failed();
       if (optimisticPty) {
         _syncAwaitingFromWorkingSessions(context.read<ChatCubit>().state);
       }
@@ -1491,9 +1426,7 @@ class _SessionChatViewState extends State<SessionChatView> {
           );
         }
         if (retryingRecord != null) {
-          _editingFailedMessage = retryingRecord.copyWith(
-            status: FailedMessageStatus.failed,
-          );
+          _editingFailedMessage = retryingRecord.copyWith(status: FailedMessageStatus.failed);
         }
         setState(() {});
         return result;
@@ -1564,8 +1497,7 @@ class _SessionChatViewState extends State<SessionChatView> {
       return null;
     }
     for (final record in records) {
-      if (record.id == messageId &&
-          record.status == FailedMessageStatus.failed) {
+      if (record.id == messageId && record.status == FailedMessageStatus.failed) {
         return record;
       }
     }
@@ -1577,11 +1509,7 @@ class _SessionChatViewState extends State<SessionChatView> {
     try {
       final record = await _loadFailedMessage(messageId);
       if (record == null || !mounted) return;
-      await _deliverComposeMessage(
-        record.text,
-        retryRecord: record,
-        clearCompose: false,
-      );
+      await _deliverComposeMessage(record.text, retryRecord: record, clearCompose: false);
     } finally {
       _retryingFailedMessageIds.remove(messageId);
     }
@@ -1589,29 +1517,22 @@ class _SessionChatViewState extends State<SessionChatView> {
 
   Future<void> _retryLaunchOrLatestFailed() async {
     await runLaunchErrorCardRetry(
-      loadRecords: () => _failedMessageStore.load(
-        widget.session.workspaceId,
-        widget.session.sessionId,
-      ),
+      loadRecords: () =>
+          _failedMessageStore.load(widget.session.workspaceId, widget.session.sessionId),
       retryFailed: (record) async {
         if (!mounted) return true;
-        final permissionWaiting =
-            AgentPermissionAttentionBanner.isSelectedSeatWaiting(
-              attention: context.read<AgentAttentionCubit>(),
-              session: widget.session,
-              selectedMemberId: widget.selectedMemberId,
-            );
+        final permissionWaiting = AgentPermissionAttentionBanner.isSelectedSeatWaiting(
+          attention: context.read<AgentAttentionCubit>(),
+          session: widget.session,
+          selectedMemberId: widget.selectedMemberId,
+        );
         if (_seat == null || permissionWaiting) return false;
         if (_isSubmitting || !_retryingFailedMessageIds.add(record.id)) {
           return true;
         }
         try {
           if (!mounted) return true;
-          await _deliverComposeMessage(
-            record.text,
-            retryRecord: record,
-            clearCompose: false,
-          );
+          await _deliverComposeMessage(record.text, retryRecord: record, clearCompose: false);
           return true;
         } finally {
           _retryingFailedMessageIds.remove(record.id);
@@ -1642,10 +1563,7 @@ class _SessionChatViewState extends State<SessionChatView> {
         seat.applyWorkingSessionSync(
           sessionWorking: true,
           sessionConnecting: _podConnecting(cubit, sid),
-          memberRunning: cubit.isMemberRunning(
-            sessionId: sid,
-            memberId: _shellMemberId,
-          ),
+          memberRunning: cubit.isMemberRunning(sessionId: sid, memberId: _shellMemberId),
           historyContinueInFlight: _historyContinueInFlight,
         );
         return;
@@ -1706,10 +1624,8 @@ class _SessionChatViewState extends State<SessionChatView> {
           ? AiTaskBoardPanel(items: const [], collapsedLeading: viewToggle)
           : ListenableBuilder(
               listenable: controller,
-              builder: (context, _) => AiTaskBoardPanel(
-                items: controller.board.aiItems,
-                collapsedLeading: viewToggle,
-              ),
+              builder: (context, _) =>
+                  AiTaskBoardPanel(items: controller.board.aiItems, collapsedLeading: viewToggle),
             ),
     );
     return Stack(
@@ -1740,19 +1656,11 @@ class _SessionChatViewState extends State<SessionChatView> {
     final team = _watchLiveTeam(context);
     final selectedMemberId = widget.selectedMemberId;
 
-    final registry =
-        CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
+    final registry = CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
 
     // lockedCli is still needed by the parent for historyCap (subagent tools).
-    final presets = seatSelect<CliPresetsCubit, List<CliPreset>>(
-      context,
-      (c) => c.state.presets,
-    );
-    final lockedCli = _lockedCli(
-      session: session,
-      team: team,
-      presets: presets,
-    );
+    final presets = seatSelect<CliPresetsCubit, List<CliPreset>>(context, (c) => c.state.presets);
+    final lockedCli = _lockedCli(session: session, team: team, presets: presets);
     final historyCap = registry.capability<AiHistoryCapability>(lockedCli);
     watchSessionSeatWorking(
       context,
@@ -1772,8 +1680,7 @@ class _SessionChatViewState extends State<SessionChatView> {
           // only the platform-matching activator fires for a given key press.
           const SingleActivator(LogicalKeyboardKey.keyF, control: true):
               const _ChatFindToggleIntent(),
-          const SingleActivator(LogicalKeyboardKey.keyF, meta: true):
-              const _ChatFindToggleIntent(),
+          const SingleActivator(LogicalKeyboardKey.keyF, meta: true): const _ChatFindToggleIntent(),
         },
         child: Actions(
           actions: <Type, Action<Intent>>{
@@ -1828,8 +1735,7 @@ class _SessionChatViewState extends State<SessionChatView> {
                       expandReasoning: s.preferences.cotExpandReasoningOnOpen,
                       expandTools: s.preferences.cotExpandToolsOnOpen,
                       expandLatest: s.preferences.cotExpandLatestOnOpen,
-                      autoOpenSubagentPreview:
-                          s.preferences.autoOpenSubagentPreview,
+                      autoOpenSubagentPreview: s.preferences.autoOpenSubagentPreview,
                       userMessageMode: s.preferences.chatUserMessageMode,
                       chatCodeBlockMode: s.preferences.chatCodeBlockMode,
                     ),
@@ -1854,20 +1760,14 @@ class _SessionChatViewState extends State<SessionChatView> {
                                 changed: {
                                   'status': p.status != c.status,
                                   'hasOlder': p.hasOlder != c.hasOlder,
-                                  'awaitingAssistant':
-                                      p.awaitingAssistant !=
-                                      c.awaitingAssistant,
-                                  'isLoadingOlder':
-                                      p.isLoadingOlder != c.isLoadingOlder,
-                                  'softReloadError':
-                                      p.softReloadError != c.softReloadError,
+                                  'awaitingAssistant': p.awaitingAssistant != c.awaitingAssistant,
+                                  'isLoadingOlder': p.isLoadingOlder != c.isLoadingOlder,
+                                  'softReloadError': p.softReloadError != c.softReloadError,
                                   'sessionId': p.sessionId != c.sessionId,
                                   'memberId': p.memberId != c.memberId,
                                   'subagentAttachmentEpoch':
-                                      p.subagentAttachmentEpoch !=
-                                      c.subagentAttachmentEpoch,
-                                  'errorMessage':
-                                      p.errorMessage != c.errorMessage,
+                                      p.subagentAttachmentEpoch != c.subagentAttachmentEpoch,
+                                  'errorMessage': p.errorMessage != c.errorMessage,
                                 },
                                 enable: false,
                               ),
@@ -1883,62 +1783,47 @@ class _SessionChatViewState extends State<SessionChatView> {
                                   ]),
                                   builder: (context, _) {
                                     _subagentPreview.pruneToAvailable(
-                                      historySeat.subagentAttachments.keys
-                                          .toSet(),
+                                      historySeat.subagentAttachments.keys.toSet(),
                                     );
-                                    final runningSubagentIds =
-                                        prefs.autoOpenSubagentPreview
-                                        ? _runningSubagentIds(
-                                            historySeat,
-                                            historyCap,
-                                          )
+                                    final runningSubagentIds = prefs.autoOpenSubagentPreview
+                                        ? _runningSubagentIds(historySeat, historyCap)
                                         : const <String>[];
-                                    final pendingAuto = _subagentPreview
-                                        .computeAutoFollow(
-                                          prefEnabled:
-                                              prefs.autoOpenSubagentPreview,
-                                          runningIds: runningSubagentIds,
-                                          availableIds: runningSubagentIds
-                                              .toSet(),
-                                        );
+                                    final pendingAuto = _subagentPreview.computeAutoFollow(
+                                      prefEnabled: prefs.autoOpenSubagentPreview,
+                                      runningIds: runningSubagentIds,
+                                      availableIds: runningSubagentIds.toSet(),
+                                    );
                                     if (pendingAuto != null) {
                                       final id = pendingAuto;
                                       // Deferred: never notify inside build.
-                                      WidgetsBinding.instance
-                                          .addPostFrameCallback((_) async {
-                                            if (!mounted) return;
-                                            final attachment = await historySeat
-                                                .loadSubagentAttachment(id);
-                                            if (!mounted) return;
-                                            if (attachment == null) return;
-                                            _subagentPreview.autoOpen(id);
-                                          });
+                                      WidgetsBinding.instance.addPostFrameCallback((_) async {
+                                        if (!mounted) return;
+                                        final attachment = await historySeat.loadSubagentAttachment(
+                                          id,
+                                        );
+                                        if (!mounted) return;
+                                        if (attachment == null) return;
+                                        _subagentPreview.autoOpen(id);
+                                      });
                                     }
                                     final stack = _subagentPreview.stack;
                                     final top = stack.isEmpty
                                         ? null
-                                        : historySeat.subagentAttachments[stack
-                                              .last];
+                                        : historySeat.subagentAttachments[stack.last];
                                     final topTitle = top?.title?.trim();
-                                    final previewTitle = l10n
-                                        .subagentPreviewTitleAgent(
-                                          title:
-                                              (topTitle != null &&
-                                                  topTitle.isNotEmpty)
-                                              ? topTitle
-                                              : 'Agent',
-                                        );
+                                    final previewTitle = l10n.subagentPreviewTitleAgent(
+                                      title: (topTitle != null && topTitle.isNotEmpty)
+                                          ? topTitle
+                                          : 'Agent',
+                                    );
 
                                     return Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
+                                      crossAxisAlignment: CrossAxisAlignment.stretch,
                                       children: [
                                         RemoteActivityBuilder(
                                           builder: (context, remote) {
                                             final remoteBusy =
-                                                remote.isBusy(
-                                                  widget.session.sessionId,
-                                                ) ||
+                                                remote.isBusy(widget.session.sessionId) ||
                                                 remote.isMemberBusy(
                                                   widget.session.sessionId,
                                                   _shellMemberId,
@@ -1946,22 +1831,18 @@ class _SessionChatViewState extends State<SessionChatView> {
                                             return SessionChatMessageArea(
                                               session: widget.session,
                                               workspace: widget.workspace,
-                                              selectedMemberId:
-                                                  selectedMemberId,
+                                              selectedMemberId: selectedMemberId,
                                               shellMemberId: _shellMemberId,
                                               isSubmitting: _isSubmitting,
-                                              userStoppedTurn:
-                                                  _userStoppedTurn.value,
+                                              userStoppedTurn: _userStoppedTurn.value,
                                               state: state,
                                               historySeat: historySeat,
                                               top: top,
                                               previewTitle: previewTitle,
                                               subagentPreview: _subagentPreview,
-                                              taskBoardController:
-                                                  _taskBoardController,
+                                              taskBoardController: _taskBoardController,
                                               findVisible: _findVisible,
-                                              highlightMessageId:
-                                                  _locateHighlightId,
+                                              highlightMessageId: _locateHighlightId,
                                               visibleOwnerId: _visibleOwnerId,
                                               remoteBusy: remoteBusy,
                                               onLocateOutline: (e) => unawaited(
@@ -1973,20 +1854,14 @@ class _SessionChatViewState extends State<SessionChatView> {
                                                 ),
                                               ),
                                               findController: _findController,
-                                              findQueryController:
-                                                  _findQueryController,
+                                              findQueryController: _findQueryController,
                                               findFocusNode: _findFocusNode,
-                                              revealController:
-                                                  _revealController,
+                                              revealController: _revealController,
                                               historyCap: historyCap,
-                                              onRetry: () =>
-                                                  _loadHistory(force: true),
+                                              onRetry: () => _loadHistory(force: true),
                                               onRetryFailedMessage: (id) =>
-                                                  unawaited(
-                                                    _retryFailedMessage(id),
-                                                  ),
-                                              onPickEditAttachments:
-                                                  _pickEditAttachments,
+                                                  unawaited(_retryFailedMessage(id)),
+                                              onPickEditAttachments: _pickEditAttachments,
                                               onCloseFind: _closeFind,
                                               onNavigateFind: _navigateFindTo,
                                             );
@@ -2001,11 +1876,9 @@ class _SessionChatViewState extends State<SessionChatView> {
                                               // edit transaction starts, moves
                                               // phase, or ends: Stop must stay
                                               // visible for the whole resend.
-                                              context
-                                                  .read<ChatCubit>()
-                                                  .seatEditFor(
-                                                    session.sessionId,
-                                                  ),
+                                              context.read<ChatCubit>().seatEditFor(
+                                                session.sessionId,
+                                              ),
                                             ]),
                                             builder: (context, _) {
                                               return RemoteActivityBuilder(
@@ -2013,85 +1886,49 @@ class _SessionChatViewState extends State<SessionChatView> {
                                                   return _provideAcpRuntime(
                                                     SessionChatComposeSection(
                                                       session: session,
-                                                      workspace:
-                                                          widget.workspace,
-                                                      selectedMemberId:
-                                                          selectedMemberId,
-                                                      shellMemberId:
-                                                          _shellMemberId,
-                                                      composeController:
-                                                          _controller,
+                                                      workspace: widget.workspace,
+                                                      selectedMemberId: selectedMemberId,
+                                                      shellMemberId: _shellMemberId,
+                                                      composeController: _controller,
                                                       composeClip: _clip,
-                                                      composeFocusNode:
-                                                          _focusNode,
+                                                      composeFocusNode: _focusNode,
                                                       voiceController: _voice,
-                                                      isSubmitting:
-                                                          _isSubmitting,
-                                                      workspaceRoot:
-                                                          _workspaceRoot,
-                                                      workspaceBundle:
-                                                          _workspaceBundle,
-                                                      launchError:
-                                                          widget.launchError,
-                                                      onRemapDeadTarget: widget
-                                                          .onRemapDeadTarget,
-                                                      onRetry: () => unawaited(
-                                                        _retryLaunchOrLatestFailed(),
-                                                      ),
+                                                      isSubmitting: _isSubmitting,
+                                                      workspaceRoot: _workspaceRoot,
+                                                      workspaceBundle: _workspaceBundle,
+                                                      launchError: widget.launchError,
+                                                      onRemapDeadTarget: widget.onRemapDeadTarget,
+                                                      onRetry: () =>
+                                                          unawaited(_retryLaunchOrLatestFailed()),
                                                       sessionConnectInProgress:
-                                                          widget
-                                                              .sessionConnectInProgress,
-                                                      isMailboxUnread: widget
-                                                          .isMailboxUnread,
-                                                      mailboxQueued:
-                                                          _mailboxQueued,
-                                                      mailboxQueuedSeats:
-                                                          _mailboxQueuedSeats,
+                                                          widget.sessionConnectInProgress,
+                                                      isMailboxUnread: widget.isMailboxUnread,
+                                                      mailboxQueued: _mailboxQueued,
+                                                      mailboxQueuedSeats: _mailboxQueuedSeats,
                                                       mailboxQueuedClearToken:
                                                           _mailboxQueuedClearToken,
                                                       onMailboxConsumed: (mailId) {
                                                         if (!mounted) return;
-                                                        unawaited(
-                                                          _seat
-                                                              ?.refreshMailboxTimeline(),
-                                                        );
+                                                        unawaited(_seat?.refreshMailboxTimeline());
                                                       },
-                                                      onAttach: () => unawaited(
-                                                        _attachFiles(),
+                                                      onAttach: () => unawaited(_attachFiles()),
+                                                      onPasteImage: _pasteComposeImage,
+                                                      routeActive: widget.routeActive,
+                                                      onSubmit: _handleComposeSubmit,
+                                                      userStoppedTurn: _userStoppedTurn.value,
+                                                      onUserStoppedTurn: _onUserStoppedTurn,
+                                                      turnStarting: _composeTurnStarting(
+                                                        context.read<ChatCubit>(),
                                                       ),
-                                                      onPasteImage:
-                                                          _pasteComposeImage,
-                                                      routeActive:
-                                                          widget.routeActive,
-                                                      onSubmit:
-                                                          _handleComposeSubmit,
-                                                      userStoppedTurn:
-                                                          _userStoppedTurn
-                                                              .value,
-                                                      onUserStoppedTurn:
-                                                          _onUserStoppedTurn,
-                                                      turnStarting:
-                                                          _composeTurnStarting(
-                                                            context
-                                                                .read<
-                                                                  ChatCubit
-                                                                >(),
-                                                          ),
-                                                      acpRuntime:
-                                                          widget.acpRuntime,
-                                                      remoteBusyMemberId:
-                                                          remoteBusyMemberId(
-                                                            remote,
-                                                            session.sessionId,
-                                                          ),
-                                                      editOperationInFlight:
-                                                          context
-                                                              .read<ChatCubit>()
-                                                              .seatEditFor(
-                                                                session
-                                                                    .sessionId,
-                                                              )
-                                                              .isCancellable,
+                                                      acpRuntime: widget.acpRuntime,
+                                                      remoteBusyMemberId: remoteBusyMemberId(
+                                                        remote,
+                                                        session.sessionId,
+                                                      ),
+                                                      editOperationInFlight: context
+                                                          .read<ChatCubit>()
+                                                          .seatEditFor(session.sessionId)
+                                                          .isCancellable,
                                                     ),
                                                   );
                                                 },
