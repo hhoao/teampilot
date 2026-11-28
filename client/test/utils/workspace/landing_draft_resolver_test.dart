@@ -460,4 +460,98 @@ void main() {
       expect(enriched.model, 'pinned-m');
     });
   });
+
+  group('landing selection invariants', () {
+    test('selecting an expert switches to simple and clears the team', () {
+      const draft = LandingLaunchContext(
+        isPersonal: false,
+        teamId: 'team-1',
+        presetId: 'preset-1',
+        projectFolderPath: '/repo',
+      );
+
+      final result = landingDraftSelectingExpert(draft, 'reviewer');
+
+      expect(result.isPersonal, isTrue);
+      expect(result.expertKey, 'reviewer');
+      expect(result.teamId, isNull);
+      expect(result.generateLaunch, isFalse);
+      expect(result.presetId, 'preset-1');
+      expect(result.projectFolderPath, '/repo');
+    });
+
+    test('selecting no expert keeps simple and clears the key', () {
+      const draft = LandingLaunchContext(
+        isPersonal: true,
+        expertKey: 'reviewer',
+      );
+
+      final result = landingDraftSelectingExpert(draft, null);
+
+      expect(result.isPersonal, isTrue);
+      expect(result.expertKey, isNull);
+    });
+
+    test('selecting a team switches to team and clears the expert', () {
+      const draft = LandingLaunchContext(
+        isPersonal: true,
+        expertKey: 'reviewer',
+      );
+
+      final result = landingDraftSelectingTeam(draft, 'team-1');
+
+      expect(result.isPersonal, isFalse);
+      expect(result.teamId, 'team-1');
+      expect(result.expertKey, isNull);
+      expect(result.generateLaunch, isFalse);
+    });
+
+    test('generate launch keeps team mode and clears the expert', () {
+      const draft = LandingLaunchContext(
+        isPersonal: false,
+        teamId: 'team-1',
+        expertKey: 'reviewer',
+      );
+
+      final result = landingDraftSelectingGenerate(draft);
+
+      expect(result.isPersonal, isFalse);
+      expect(result.generateLaunch, isTrue);
+      expect(result.expertKey, isNull);
+      expect(result.teamId, 'team-1');
+    });
+
+    test('clearing the expert keeps simple', () {
+      const draft = LandingLaunchContext(
+        isPersonal: true,
+        expertKey: 'reviewer',
+      );
+
+      final result = landingDraftClearingExpert(draft);
+
+      expect(result.isPersonal, isTrue);
+      expect(result.expertKey, isNull);
+    });
+
+    test('clearing the team returns to simple without expert', () {
+      const draft = LandingLaunchContext(
+        isPersonal: false,
+        teamId: 'team-1',
+        generateLaunch: true,
+      );
+
+      final result = landingDraftClearingTeam(draft);
+
+      expect(result.isPersonal, isTrue);
+      expect(result.teamId, isNull);
+      expect(result.generateLaunch, isFalse);
+      expect(result.expertKey, isNull);
+    });
+
+    test('copyWith can clear teamId explicitly', () {
+      const draft = LandingLaunchContext(isPersonal: true, teamId: 'team-1');
+
+      expect(draft.copyWith(teamId: null).teamId, isNull);
+    });
+  });
 }
