@@ -146,4 +146,46 @@ void main() {
 
     expect(find.text('No matching messages'), findsOneWidget);
   });
+
+  testWidgets('initial entry is scrolled near the top with two rows of context', (
+    tester,
+  ) async {
+    // 16 rows: with the default 800x600 test surface the list viewport is
+    // ~375px, so 10 rows would clamp the offset to maxScrollExtent and the
+    // two-rows-of-context target would be unreachable. Extra rows exercise the
+    // unclamped branch of _scrollToSelected.
+    final entries = [for (var i = 0; i < 16; i++) _entry(i)];
+    await tester.pumpWidget(
+      _host(entries: entries, initialId: 'm8', onResult: (_) {}),
+    );
+    await _open(tester);
+
+    final highlighted = find.byKey(const ValueKey('user-message-jump-item-m8'));
+    expect(highlighted, findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('user-message-jump-item-m0')),
+      findsNothing,
+    );
+
+    final listTop = tester.getTopLeft(find.byKey(kUserMessageJumpListKey)).dy;
+    final rowTop = tester.getTopLeft(highlighted).dy;
+    final gap = rowTop - listTop;
+    expect(gap, greaterThanOrEqualTo(2 * kUserMessageJumpItemExtent - 8));
+    expect(gap, lessThanOrEqualTo(2 * kUserMessageJumpItemExtent + 8));
+  });
+
+  testWidgets('absent initial id starts at the bottom', (tester) async {
+    final entries = [for (var i = 0; i < 10; i++) _entry(i)];
+    await tester.pumpWidget(_host(entries: entries, onResult: (_) {}));
+    await _open(tester);
+
+    expect(
+      find.byKey(const ValueKey('user-message-jump-item-m9')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('user-message-jump-item-m0')),
+      findsNothing,
+    );
+  });
 }
