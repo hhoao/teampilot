@@ -18,6 +18,21 @@ final class ComposeMoreOptions {
   final ValueChanged<Object?> onSelected;
 }
 
+/// Toolbar identity tag for the active landing expert / team selection.
+final class ComposeSelectionTagSpec {
+  const ComposeSelectionTagSpec({
+    required this.icon,
+    required this.label,
+    required this.clearTooltip,
+    required this.onClear,
+  });
+
+  final IconData icon;
+  final String label;
+  final String clearTooltip;
+  final VoidCallback onClear;
+}
+
 final class ComposePermissionControl {
   const ComposePermissionControl({
     required this.launchSecurityPolicy,
