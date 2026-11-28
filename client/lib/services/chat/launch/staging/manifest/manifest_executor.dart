@@ -3,23 +3,26 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 import '../../../../../utils/logging/logger.dart';
 import '../../../../io/filesystem.dart';
 import '../../../../ssh/ssh_client_factory.dart';
 import 'apply_plan.dart';
-import 'apply_plan_ssh_compiler.dart';
-import 'manifest_ssh_flush_plan.dart';
+import 'apply_plan_helper_locator.dart';
+import 'manifest_remote_plan.dart';
+import 'ssh_remote_plan_endpoint.dart';
 import 'work_path_projector.dart';
 import 'work_plane_applier.dart';
 import 'work_plane_script_runner.dart';
 
-/// Applies a staged [LaunchManifest] in one batch (local disk or SSH script).
+/// Applies a staged [LaunchManifest] in one batch (local disk or SSH helper).
 class ManifestExecutor {
   const ManifestExecutor({
     this.sshClientFactory,
     this.profileById,
     this.remoteBatchOverride,
     this.serverSideCopyOverride,
+    this.remotePlanEndpointFactory,
   });
 
   final SshClientFactory? sshClientFactory;
@@ -33,6 +36,9 @@ class ManifestExecutor {
   /// Test seam for [buildApplyPlan]'s same-host server-side copy detection.
   @visibleForTesting
   final bool? serverSideCopyOverride;
+
+  final RemotePlanEndpoint Function(SshProfile profile)?
+  remotePlanEndpointFactory;
 
   Future<void> flush({
     required LaunchManifest manifest,
@@ -52,8 +58,8 @@ class ManifestExecutor {
     final sameHost = identical(sourceFs, targetFs);
     // Source == target is usually cheap (local disk), but an SFTP plane still
     // pays one round-trip per write: the in-process applier took 350-490s for
-    // ~380 ops on Android. Flush through the single-script remote batch
-    // whenever the work plane is remote, regardless of sameHost.
+    // ~380 ops on Android. Flush through the remote helper whenever the work
+    // plane is remote, regardless of sameHost.
     final remoteWorkPlane = remoteBatchOverride ?? targetFs.isRemote;
     final useRemoteBatch = runner != null && (!sameHost || remoteWorkPlane);
     if (runner != null && !sameHost && workRoot.isEmpty) {
@@ -102,35 +108,23 @@ class ManifestExecutor {
     );
 
     if (useRemoteBatch) {
-      final payload = await compileApplyPlanForSsh(
+      final endpoint =
+          remotePlanEndpointFactory?.call(runner.profile) ??
+          await _defaultRemoteEndpoint(runner);
+      final remotePlan = await buildRemoteApplyPlan(
         plan: built.plan,
         blobs: built.blobs,
       );
-      appLogger.d(
-        '[session-launch] manifest flush via ssh '
-        'ops=${built.plan.ops.length}',
+      final result = await endpoint.execute(
+        payload: PlanCanonicalCodec.encode(remotePlan),
+        rootIdentity: effectiveWorkRoot,
       );
-      var scriptEpochs = 0;
-      var tarEpochs = 0;
-      var stdinBytes = 0;
-      if (payload.script case final script?) {
-        scriptEpochs = 1;
-        stdinBytes += utf8.encode(script).length;
-        await runner.runScript(script, operation: 'Launch manifest apply');
-      }
-      if (payload.gzipTar case final gzipTar?) {
-        tarEpochs = 1;
-        stdinBytes += gzipTar.length;
-        await runner.runStdinCommand(
-          command: payload.extractCommand!,
-          stdin: gzipTar,
-          operation: 'Launch overlay extract',
-        );
+      if (result.status != ApplyStatus.completed) {
+        throw StateError('Remote manifest apply requires recovery');
       }
       appLogger.d(
-        '[session-launch] manifest flush via ssh '
-        'ops=${built.plan.ops.length} epochs=${scriptEpochs + tarEpochs} '
-        'scriptEpochs=$scriptEpochs tarEpochs=$tarEpochs stdinBytes=$stdinBytes',
+        '[session-launch] manifest flush via remote helper '
+        'ops=${built.plan.ops.length} applied=${result.applied.length}',
       );
       return;
     }
@@ -142,7 +136,22 @@ class ManifestExecutor {
     ).apply(built.plan);
   }
 
-  @visibleForTesting
-  static String debugBuildApplyScript(LaunchManifest manifest) =>
-      buildMutationApplyScript(manifest);
+  Future<RemotePlanEndpoint> _defaultRemoteEndpoint(
+    SshWorkPlaneScriptRunner runner,
+  ) async {
+    final helper = await ApplyPlanHelperLocator.resolve();
+    if (helper == null) {
+      throw StateError(
+        'ApplyPlan helper is not bundled; set '
+        '${ApplyPlanHelperLocator.environmentDirectory}',
+      );
+    }
+    return SshRemotePlanEndpoint(
+      transport: SshClientRemotePlanTransport(
+        clientFactory: runner.sshClientFactory,
+        profile: runner.profile,
+      ),
+      helper: helper,
+    );
+  }
 }

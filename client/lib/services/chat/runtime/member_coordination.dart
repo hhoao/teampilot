@@ -45,8 +45,10 @@ sealed class MemberCoordination {
     bool claudeRosterWorking = false,
     bool usesClaudeRoster = false,
     bool usesShellActivity = false,
-    AgentCatalog? cliToolRegistry,
+    AgentExecutionCapabilities? executionCapabilities,
   }) {
+    final effectiveExecutionCapabilities =
+        executionCapabilities ?? defaultExecutionCapabilities;
     final personal =
         isPersonalSession ??
         (MemberCoordinationScope.inferPersonalFromLegacyFlags(
@@ -65,11 +67,10 @@ sealed class MemberCoordination {
       bus: bus,
       session: session,
       claudeRosterWorking: claudeRosterWorking,
+      executionCapabilities: effectiveExecutionCapabilities,
     );
-    final registry = cliToolRegistry ?? AgentCatalog.instance;
-    final presenceCap = registry.executionCapability<TeamBehaviorCapability>(
-      team.cli,
-    );
+    final presenceCap = effectiveExecutionCapabilities
+        .capability<TeamBehaviorCapability>(team.cli);
     final kind = _kindFor(
       isPersonalSession: personal,
       teamMode: teamMode,
@@ -234,8 +235,8 @@ final class MixedMemberCoordination extends MemberCoordination {
       member: member,
       globalPresets: scope.globalPresets,
     );
-    final canWait = AgentCatalog.instance
-        .executionCapability<TeamBehaviorCapability>(launchCli)
+    final canWait = scope.executionCapabilities
+        ?.capability<TeamBehaviorCapability>(launchCli)
         ?.longBlockingWaitForMessage;
     if (member.effectiveForceWaitBeforeStop(scope.team, cliDefault: canWait) &&
         !b.isWaitingForMessage(member.id)) {

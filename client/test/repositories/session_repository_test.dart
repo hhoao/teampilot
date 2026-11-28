@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/in_memory_filesystem.dart';
 import '../support/member_acp_seed.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 HomeStorage _repoStorage(Directory root) => HomeStorage.forTesting(
   filesystem: LocalFilesystem(),
@@ -31,6 +32,7 @@ class _AlwaysAliveLiveness implements TargetLiveness {
 class _RecordingLifecycleService extends SessionLifecycleService {
   _RecordingLifecycleService()
     : super(
+        cliToolRegistry: AgentCatalog.instance,
         storage: fakeHomeStorage(),
         appDataBasePath: Directory.systemTemp.path,
       );

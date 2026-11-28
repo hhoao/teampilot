@@ -10,6 +10,7 @@ import 'package:teampilot/services/storage/runtime_context.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import '../../../support/test_runtime_context.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 WorkspaceLaunchContext _ctx(
   AppSession session, {
@@ -31,6 +32,7 @@ void main() {
       final resolved = <String>[];
       final home = testRuntimeContext('/home-root');
       final lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         storage: fakeHomeStorage(),
         storageRootsResolver: () async => home,
         workContextResolver: (target) async {
@@ -84,6 +86,7 @@ void main() {
       final resolved = <String>[];
       final home = testRuntimeContext('/home-root');
       final lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         storage: fakeHomeStorage(),
         storageRootsResolver: () async => home,
         workContextResolver: (target) async {
@@ -109,6 +112,7 @@ void main() {
   SessionLifecycleService capturingLifecycle(List<String> resolved) {
     final home = testRuntimeContext('/home-root');
     return SessionLifecycleService(
+      cliToolRegistry: AgentCatalog.instance,
       storage: fakeHomeStorage(),
       storageRootsResolver: () async => home,
       workContextResolver: (target) async {
@@ -196,7 +200,10 @@ void main() {
   test(
     'member assigned to ssh target resolves ssh even when local is first',
     () async {
-      final lifecycle = SessionLifecycleService(storage: fakeHomeStorage());
+      final lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
+        storage: fakeHomeStorage(),
+      );
       final session = AppSession(
         sessionId: 's-mixed-order',
         workspaceId: 'w1',
@@ -216,7 +223,10 @@ void main() {
   );
 
   test('invalid target falls back to first folder target', () {
-    final lifecycle = SessionLifecycleService(storage: fakeHomeStorage());
+    final lifecycle = SessionLifecycleService(
+      cliToolRegistry: AgentCatalog.instance,
+      storage: fakeHomeStorage(),
+    );
     final session = AppSession(
       sessionId: 's-invalid',
       workspaceId: 'w1',
@@ -237,7 +247,10 @@ void main() {
   test(
     'prepareShellLaunch rejects invalid member target on mixed workspace',
     () async {
-      final lifecycle = SessionLifecycleService(storage: fakeHomeStorage());
+      final lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
+        storage: fakeHomeStorage(),
+      );
       final session = AppSession(
         sessionId: 's-invalid',
         workspaceId: 'w1',
@@ -283,7 +296,10 @@ void main() {
   );
 
   test('memberWorkDirs derives cwd from target', () {
-    final lifecycle = SessionLifecycleService(storage: fakeHomeStorage());
+    final lifecycle = SessionLifecycleService(
+      cliToolRegistry: AgentCatalog.instance,
+      storage: fakeHomeStorage(),
+    );
     const folders = [
       WorkspaceFolder(path: '/main'),
       WorkspaceFolder(path: '/x'),
@@ -306,7 +322,10 @@ void main() {
   });
 
   test('personal session launchWorkTarget uses workspace session target', () {
-    final lifecycle = SessionLifecycleService(storage: fakeHomeStorage());
+    final lifecycle = SessionLifecycleService(
+      cliToolRegistry: AgentCatalog.instance,
+      storage: fakeHomeStorage(),
+    );
     final session = AppSession(
       sessionId: 's-personal',
       workspaceId: 'w1',

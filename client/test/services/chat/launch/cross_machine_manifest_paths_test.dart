@@ -52,6 +52,7 @@ void main() {
         pathContext: p.Context(style: p.Style.windows),
       );
       final lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         appDataBasePath: testHomeStorage.paths.basePath,
         storage: testHomeStorage,
       );

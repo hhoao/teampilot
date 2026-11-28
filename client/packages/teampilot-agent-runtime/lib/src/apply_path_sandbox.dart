@@ -78,6 +78,18 @@ final class ApplyPathSandbox {
       if (operation is MaterializeDirectory) {
         _validateExternalSource(operation.source);
       }
+      if (operation is CopyFile) {
+        _validateExternalSource(operation.source);
+      }
+      if (operation is CopyDirectory) {
+        _validateExternalSource(operation.source);
+      }
+      if (operation is RenamePath) {
+        _validateRelative(operation.from);
+      }
+      if (operation is SymlinkPath) {
+        _validateSymlinkTarget(operation.target);
+      }
       if (operation is RunArtifactStep &&
           (operation.stepId.trim().isEmpty ||
               operation.idempotencyKey.trim().isEmpty)) {
@@ -102,6 +114,10 @@ final class ApplyPathSandbox {
         // parent has to stay inside.
         if (operation is LinkDirectory ||
             operation is MaterializeDirectory ||
+            operation is EnsureDirectory ||
+            operation is RenamePath ||
+            operation is SymlinkPath ||
+            operation is CopyDirectory ||
             operation is RemovePath) {
           await parent(path);
         } else {
@@ -110,6 +126,9 @@ final class ApplyPathSandbox {
       }
       if (operation is LinkDirectory) {
         await resolve(operation.target);
+      }
+      if (operation is RenamePath) {
+        await parent(operation.from);
       }
     }
     for (final precondition in plan.preconditions) {
@@ -244,6 +263,20 @@ final class ApplyPathSandbox {
     }
   }
 
+  void _validateSymlinkTarget(String target) {
+    if (target.isEmpty || target.contains('\x00')) {
+      throw const PlanApplyException(
+        'Symlink target must be non-empty',
+        code: 'invalid_path',
+      );
+    }
+    if (_context.isAbsolute(target)) {
+      _validateExternalSource(target);
+      return;
+    }
+    _validateRelative(target);
+  }
+
   bool _withinRoot(String path) {
     final root = _context.normalize(_root!);
     final normalized = _context.normalize(path);
@@ -255,6 +288,7 @@ final class ApplyPathSandbox {
 }
 
 String? operationPath(ConfigOperation operation) => switch (operation) {
+  RenamePath(:final to) => to,
   WriteJson(:final path) ||
   MergeJson(:final path) ||
   WriteToml(:final path) ||
@@ -263,10 +297,19 @@ String? operationPath(ConfigOperation operation) => switch (operation) {
   WriteBytes(:final path) ||
   LinkDirectory(:final path) ||
   MaterializeDirectory(:final path) ||
+  EnsureDirectory(:final path) ||
+  SymlinkPath(:final path) ||
+  CopyFile(:final path) ||
+  CopyDirectory(:final path) ||
   RemovePath(:final path) ||
   WriteScript(:final path) => path,
   AddEnvironment() || RunArtifactStep() => null,
 };
+
+Iterable<String> operationPaths(ConfigOperation operation) =>
+    operation is RenamePath
+    ? [operation.from, operation.to]
+    : [if (operationPath(operation) case final path?) path];
 
 String? operationBlobDigest(ConfigOperation operation) => switch (operation) {
   WriteJson(:final blobDigest) ||
@@ -278,6 +321,11 @@ String? operationBlobDigest(ConfigOperation operation) => switch (operation) {
   WriteScript(:final blobDigest) => blobDigest,
   LinkDirectory() ||
   MaterializeDirectory() ||
+  EnsureDirectory() ||
+  RenamePath() ||
+  SymlinkPath() ||
+  CopyFile() ||
+  CopyDirectory() ||
   RemovePath() ||
   AddEnvironment() ||
   RunArtifactStep() => null,

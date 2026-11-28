@@ -35,6 +35,7 @@ void main() {
         p.join(temporary.path, 'external'),
       ).create();
       await File(p.join(external.path, 'SKILL.md')).writeAsString('skill');
+      await File(p.join(external.path, 'copy.txt')).writeAsString('copy');
       final json = planBlob(utf8.encode('{"left":1}'));
       final patch = planBlob(utf8.encode('{"right":2}'));
       final text = planBlob(utf8.encode('hello'));
@@ -54,6 +55,19 @@ void main() {
         RemovePath(id: 'remove', path: 'removed'),
         WriteScript(id: 'script', path: 'script.sh', blobDigest: script.digest),
         AddEnvironment(id: 'env', name: 'MODE', value: 'test'),
+        EnsureDirectory(id: 'ensure', path: 'nested/dir'),
+        RenamePath(id: 'rename', from: 'text.txt', to: 'nested/renamed.txt'),
+        SymlinkPath(id: 'symlink', path: 'shared-link', target: 'shared'),
+        CopyFile(
+          id: 'copy-file',
+          source: p.join(external.path, 'copy.txt'),
+          path: 'copied.txt',
+        ),
+        CopyDirectory(
+          id: 'copy-directory',
+          source: external.path,
+          path: 'copied-dir',
+        ),
       ];
       final localPlan = applyPlan(
         root: localRoot.path,

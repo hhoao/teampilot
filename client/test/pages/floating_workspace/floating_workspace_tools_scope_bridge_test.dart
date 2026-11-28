@@ -11,6 +11,7 @@ import 'package:teampilot/services/workspace/workspace_tools_scope_registry.dart
 
 import '../../support/test_runtime_context.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 void main() {
   testWidgets('bridge republishes WorkspaceToolsScope into floating subtree', (
@@ -18,6 +19,7 @@ void main() {
   ) async {
     final home = testRuntimeContext('/home');
     final lifecycle = SessionLifecycleService(
+      cliToolRegistry: AgentCatalog.instance,
       storageRootsResolver: () async => home,
       workContextResolver: (_) async => home,
       storage: fakeHomeStorage(),

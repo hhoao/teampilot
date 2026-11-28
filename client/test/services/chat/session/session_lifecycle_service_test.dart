@@ -71,6 +71,7 @@ void main() {
   });
 
   SessionLifecycleService service() => SessionLifecycleService(
+    cliToolRegistry: AgentCatalog.instance,
     appDataBasePath: base.path,
     storageRootsResolver: () async => _roots(base.path),
     storage: testHomeStorage,
@@ -392,6 +393,7 @@ void main() {
     await expectLater(
       () =>
           SessionLifecycleService(
+            cliToolRegistry: AgentCatalog.instance,
             appDataBasePath: base.path,
             storageRootsResolver: () async => _roots(base.path),
             storage: testHomeStorage,

@@ -137,6 +137,17 @@ final class MemoryFileSystem implements AgentWritableFileSystem {
   }
 
   @override
+  Future<void> rename(String source, String destination) async {
+    final from = await canonicalPath(source);
+    final to = await canonicalPath(destination);
+    final bytes = files.remove(from);
+    if (bytes != null) files[to] = bytes;
+    if (directories.remove(from)) directories.add(to);
+    final link = links.remove(from);
+    if (link != null) links[to] = link;
+  }
+
+  @override
   Future<bool> createLink({
     required String target,
     required String linkPath,
@@ -150,12 +161,17 @@ final class MemoryFileSystem implements AgentWritableFileSystem {
   Future<void> copyTree({
     required String source,
     required String destination,
+    List<String> excludedSegments = const [],
   }) async {
     final from = await canonicalPath(source);
     final to = await canonicalPath(destination);
     final prefix = '$from/';
-    String? relative(String path) =>
-        path.startsWith(prefix) ? path.substring(prefix.length) : null;
+    String? relative(String path) {
+      if (!path.startsWith(prefix)) return null;
+      final value = path.substring(prefix.length);
+      return excludedSegments.any(context.split(value).contains) ? null : value;
+    }
+
     final copiedFiles = {
       for (final entry in files.entries)
         if (relative(entry.key) case final rel?) rel: entry.value,

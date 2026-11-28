@@ -27,6 +27,7 @@ import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/fake_terminal_session.dart';
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 void main() {
   test('personal SSH reconnect delegates one existing-tab intent', () async {
@@ -505,7 +506,8 @@ class _ReconnectHost implements SessionLaunchHost {
 }
 
 class _SshProfileLifecycle extends SessionLifecycleService {
-  _SshProfileLifecycle(this.target) : super(storage: fakeHomeStorage());
+  _SshProfileLifecycle(this.target)
+    : super(cliToolRegistry: AgentCatalog.instance, storage: fakeHomeStorage());
 
   final RuntimeTarget target;
 

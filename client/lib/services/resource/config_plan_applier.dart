@@ -122,6 +122,10 @@ final class _PlanFileSystem implements contracts.AgentWritableFileSystem {
   }
 
   @override
+  Future<void> rename(String source, String destination) =>
+      _fs.rename(source, destination);
+
+  @override
   Future<bool> createLink({required String target, required String linkPath}) =>
       _fs.createSymlink(target: target, linkPath: linkPath);
 
@@ -129,7 +133,19 @@ final class _PlanFileSystem implements contracts.AgentWritableFileSystem {
   Future<void> copyTree({
     required String source,
     required String destination,
-  }) => _fs.copyTree(source: source, destination: destination);
+    List<String> excludedSegments = const [],
+  }) async {
+    await _fs.copyTree(source: source, destination: destination);
+    if (excludedSegments.isEmpty) return;
+    final entries = await _fs.listDirRecursive(destination);
+    for (final entry in entries) {
+      if (excludedSegments.any(_fs.pathContext.split(entry.name).contains)) {
+        await _fs.removeRecursive(
+          _fs.pathContext.join(destination, entry.name),
+        );
+      }
+    }
+  }
 
   @override
   Future<String?> readLink(String path) => _fs.readSymlinkTarget(path);

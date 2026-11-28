@@ -116,27 +116,26 @@ final class LocalPlanApplier implements PlanApplier {
     ConfigOperation operation,
     Map<String, ApplyJournalEntry> latest,
   ) {
-    final path = operationPath(operation);
-    if (path == null) return false;
-    final normalizedPath = plan.pathStyle == PlanPathStyle.windows
-        ? path.toLowerCase()
-        : path;
+    final paths = operationPaths(operation)
+        .map(
+          (path) => plan.pathStyle == PlanPathStyle.windows
+              ? path.toLowerCase()
+              : path,
+        )
+        .toSet();
+    if (paths.isEmpty) return false;
     var seen = false;
     for (final candidate in plan.operations) {
       if (candidate.id == operation.id) {
         seen = true;
         continue;
       }
-      if (!seen) continue;
-      final candidatePath = operationPath(candidate);
-      if (candidatePath == null) continue;
-      final normalizedCandidate = plan.pathStyle == PlanPathStyle.windows
-          ? candidatePath.toLowerCase()
-          : candidatePath;
-      if (normalizedCandidate == normalizedPath &&
-          (latest[candidate.id]?.completed ?? false)) {
-        return true;
-      }
+      if (!seen || !(latest[candidate.id]?.completed ?? false)) continue;
+      final candidatePaths = operationPaths(candidate).map(
+        (path) =>
+            plan.pathStyle == PlanPathStyle.windows ? path.toLowerCase() : path,
+      );
+      if (candidatePaths.any(paths.contains)) return true;
     }
     return false;
   }

@@ -69,3 +69,11 @@ case "${NATIVE_ARCH}" in
 esac
 
 chmod +x "${OUT}"
+
+HELPER_SRC="${SRCROOT}/../../packages/teampilot-agent-runtime"
+HELPER_ENTRY="${HELPER_SRC}/bin/apply_plan_helper.dart"
+for arch in x64 arm64 arm; do
+  helper_out="${OUT_DIR}/apply_plan_helper_linux_${arch}"
+  "${DART}" compile exe "${HELPER_ENTRY}" --target-os=linux --target-arch="${arch}" -o "${helper_out}"
+  chmod +x "${helper_out}"
+done

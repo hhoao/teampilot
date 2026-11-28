@@ -20,7 +20,7 @@ void main() {
       final gateway = AgentEventGateway(
         journal: journal,
         stream: stream,
-        registry: AgentCatalog.instance,
+        registry: AgentCatalog.instance.executionCapabilities,
         resolveCli: (_, __) => AgentId('codex'),
         clock: () => DateTime.utc(2026, 8, 25),
       );
@@ -49,7 +49,7 @@ void main() {
       final first = AgentEventGateway(
         journal: journal,
         stream: SeatEventStream(),
-        registry: AgentCatalog.instance,
+        registry: AgentCatalog.instance.executionCapabilities,
         resolveCli: (_, __) => AgentId('codex'),
         clock: () => DateTime.utc(2026, 8, 25),
       );
@@ -62,7 +62,7 @@ void main() {
       final restarted = AgentEventGateway(
         journal: journal,
         stream: SeatEventStream(),
-        registry: AgentCatalog.instance,
+        registry: AgentCatalog.instance.executionCapabilities,
         resolveCli: (_, __) => AgentId('codex'),
         clock: () => DateTime.utc(2026, 8, 25),
       );

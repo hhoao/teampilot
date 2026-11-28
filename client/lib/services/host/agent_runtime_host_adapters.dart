@@ -105,6 +105,10 @@ final class AgentFilesystemAdapter implements AgentWritableFileSystem {
   }
 
   @override
+  Future<void> rename(String source, String destination) =>
+      filesystem.rename(source, destination);
+
+  @override
   Future<bool> createLink({required String target, required String linkPath}) =>
       filesystem.createSymlink(target: target, linkPath: linkPath);
 
@@ -112,7 +116,21 @@ final class AgentFilesystemAdapter implements AgentWritableFileSystem {
   Future<void> copyTree({
     required String source,
     required String destination,
-  }) => filesystem.copyTree(source: source, destination: destination);
+    List<String> excludedSegments = const [],
+  }) async {
+    await filesystem.copyTree(source: source, destination: destination);
+    if (excludedSegments.isEmpty) return;
+    final entries = await filesystem.listDirRecursive(destination);
+    final excluded = entries.where((entry) {
+      final parts = filesystem.pathContext.split(entry.name);
+      return excludedSegments.any(parts.contains);
+    }).toList();
+    for (final entry in excluded) {
+      await filesystem.removeRecursive(
+        filesystem.pathContext.join(destination, entry.name),
+      );
+    }
+  }
 
   @override
   Future<String?> readLink(String path) => filesystem.readSymlinkTarget(path);

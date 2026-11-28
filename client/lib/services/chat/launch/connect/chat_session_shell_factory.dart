@@ -28,6 +28,8 @@ class ChatSessionShellFactory {
     rt.RuntimeTarget Function()? defaultTargetResolver,
     int Function()? terminalScrollbackLinesResolver,
     HomeStorage? storage,
+    AgentExecutionCapabilities? executionCapabilities,
+    AgentCapabilityCatalog? cliRegistry,
   }) : _executableResolver = executableResolver,
        _cliExecutableResolver = cliExecutableResolver,
        _terminalSessionFactory = terminalSessionFactory,
@@ -38,7 +40,10 @@ class ChatSessionShellFactory {
        _sshUseLoginShellResolver = sshUseLoginShellResolver,
        _defaultTargetResolver = defaultTargetResolver,
        _terminalScrollbackLinesResolver = terminalScrollbackLinesResolver,
-       _storage = storage;
+       _storage = storage,
+       _executionCapabilities =
+           executionCapabilities ?? defaultExecutionCapabilities,
+       _cliRegistry = cliRegistry;
 
   final String Function() _executableResolver;
   final CliExecutableResolver? _cliExecutableResolver;
@@ -51,6 +56,11 @@ class ChatSessionShellFactory {
   final rt.RuntimeTarget Function()? _defaultTargetResolver;
   final int Function()? _terminalScrollbackLinesResolver;
   final HomeStorage? _storage;
+  final AgentExecutionCapabilities? _executionCapabilities;
+  final AgentCapabilityCatalog? _cliRegistry;
+
+  AgentExecutionCapabilities? get executionCapabilities =>
+      _executionCapabilities;
 
   SshProfile? profileFor(rt.RuntimeTarget target) => _profileFor(target);
 
@@ -125,6 +135,8 @@ class ChatSessionShellFactory {
         parseExecutable: false,
         startupDeadline: startupDeadline,
         runtimeTarget: TerminalSession.sshPathRuntimeTarget,
+        executionCapabilities: _executionCapabilities,
+        cliRegistry: _cliRegistry,
         transportStarter:
             (
               String executable, {
@@ -194,8 +206,8 @@ class ChatSessionShellFactory {
   }
 
   Duration _startupDeadlineFor(AgentId cli) {
-    return AgentCatalog.instance
-            .executionCapability<TerminalBehaviorCapability>(cli)
+    return _executionCapabilities
+            ?.capability<TerminalBehaviorCapability>(cli)
             ?.startupDeadline ??
         const Duration(seconds: 15);
   }
@@ -222,6 +234,8 @@ class ChatSessionShellFactory {
       validateLaunch: session.validateLaunch,
       usesRemoteTransport: session.usesRemoteTransport,
       parseExecutable: session.parseExecutable,
+      executionCapabilities: _executionCapabilities,
+      cliRegistry: _cliRegistry,
     );
   }
 }

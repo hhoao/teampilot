@@ -150,6 +150,8 @@ class ChatCubit extends Cubit<ChatState>
     bool Function()? reclaimIdleTerminalsEnabled,
     int Function()? reclaimIdleTerminalAfterSeconds,
     SessionLifecycleService? lifecycleService,
+    AgentCapabilityCatalog? cliToolRegistry,
+    AgentExecutionCapabilities? executionCapabilities,
     SessionRepository? sessionRepository,
     TerminalTransportFactory? transportFactory,
     SshActiveProfileResolver? sshProfileResolver,
@@ -206,6 +208,8 @@ class ChatCubit extends Cubit<ChatState>
          sshUseLoginShellResolver: sshUseLoginShellResolver,
          defaultTargetResolver: defaultTargetResolver,
          terminalScrollbackLinesResolver: terminalScrollbackLinesResolver,
+         executionCapabilities: executionCapabilities,
+         cliRegistry: cliToolRegistry,
        ),
        _postFrameScheduler = postFrameScheduler ?? _defaultPostFrameScheduler,
        _awaitPublicLaunchCompletion = postFrameScheduler == null,
@@ -215,7 +219,13 @@ class ChatCubit extends Cubit<ChatState>
        _reclaimIdleTerminalsEnabled = reclaimIdleTerminalsEnabled,
        _reclaimIdleTerminalAfterSeconds = reclaimIdleTerminalAfterSeconds,
        _lifecycle =
-           lifecycleService ?? SessionLifecycleService(storage: storage),
+           lifecycleService ??
+           SessionLifecycleService(
+             storage: storage,
+             cliToolRegistry: cliToolRegistry ?? AgentCatalog.instance,
+           ),
+       _executionCapabilities =
+           executionCapabilities ?? AgentCatalog.instance.executionCapabilities,
        _storage = storage,
        _packageRuntimeOwner = packageRuntimeOwner,
        _acpRuntimeFactory = acpRuntimeFactory,
@@ -788,6 +798,7 @@ class ChatCubit extends Cubit<ChatState>
   final bool Function()? _reclaimIdleTerminalsEnabled;
   final int Function()? _reclaimIdleTerminalAfterSeconds;
   final SessionLifecycleService _lifecycle;
+  final AgentExecutionCapabilities _executionCapabilities;
   final HomeStorage _storage;
   final ProductionAgentRuntimeOwner? _packageRuntimeOwner;
 
@@ -1171,6 +1182,10 @@ class ChatCubit extends Cubit<ChatState>
 
   @override
   AgentCapabilityCatalog get cliRegistry => _lifecycle.cliToolRegistry;
+
+  @override
+  AgentExecutionCapabilities get executionCapabilities =>
+      _executionCapabilities;
 
   @override
   Future<TeamProfile?> teamProfileById(String teamId) async {

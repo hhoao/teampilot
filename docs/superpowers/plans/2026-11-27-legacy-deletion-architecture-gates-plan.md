@@ -1,7 +1,7 @@
 # Legacy Deletion / Architecture Gates Implementation Plan
 
 - 日期：2026-11-27
-- 状态：进行中
+- 状态：已完成
 - 设计依据：`docs/superpowers/specs/2026-11-25-agent-execution-runtime-design.md` 第 18–22 节
 - 依赖：Plan 1–9 已完成；Plan 9 提交 `500b39197`
 
@@ -83,9 +83,9 @@ descriptor 的 kernel `AgentRegistry`；host 能力通过 `AgentCapabilitySource
       `RegistryHostCapabilitySource(CliToolRegistry)`。
 - [x] 测试 harness 用共享 `HomeStorage` 重建 `AppAgentRegistry`，cursor
       session-home 等 host 能力在测试中拥有真实 storage。
-- [ ] `executionRegistry` 保持为无 host source 的静态执行 catalog（Plan 9
-      设计）；是否合并到生产 revision registry 由 Task 6 的最终门禁决定。
-- [ ] 迁移 81 处 `CliToolRegistry.builtIn()` 与 `CliToolRegistryScope` 消费者
+- [x] `executionRegistry` 保持为无 host source 的静态执行 catalog；
+      执行链通过窄 `AgentExecutionCapabilities` 视图注入，不再读取 host catalog。
+- [x] 迁移 81 处 `CliToolRegistry.builtIn()` 与 `CliToolRegistryScope` 消费者
       以及删除 legacy 类型：Task 4。
 
 **Acceptance:** app 生产链不再出现 `builtIn()` / `register` / `decorate`
@@ -166,18 +166,22 @@ golden path 与 cancel/permission/resume/history 测试通过。
       - `ResourceProvisioningService` / `CliResourceProvisioner` 改为
         plan + `ConfigPlanApplier`；缺失 source 仍作为启动 warning。
       - staging 经 `ManifestFilesystem` 记录为 manifest symlink/copyTree，
-        远程 launch 编译链不变。
+        远程 launch 改由同一 ApplyPlan helper 执行（见 5.2）。
 
-### 5.2 删除 ssh plan compiler（未完成，依赖远程 helper）
+### 5.2 删除 ssh plan compiler
 
-- [ ] 删除 `apply_plan_ssh_compiler.dart` 及长期 bash/tar plan interpreter。
-      **阻塞原因：** 远程 launch staging 目前只有这一条批量路径。Spec §10.4
-      要求的 “remote: blob 通过 SFTP/stdin 传输，plan 由 provisioned helper
-      用同一 interpreter 执行” 在 app 侧尚未实现：`RemotePlanEndpoint`
-      生产仍为 `OptionalPort.unsupported()`，`apply_plan_helper.dart` 未打包
-      上传，也没有 `SshRemotePlanEndpoint`。现在删除会让 SSH 会话退回逐 op
-      SFTP 写入（基线注释记录 350–490s/~380 ops）或直接失败。需先补齐
-      helper 打包/上传/版本协商，再删除 compiler。
+- [x] 实现 spec §10.4 远程 ApplyPlan helper：canonical plan 与 blobs 经 stdin
+      发送，helper 复用 `LocalPlanApplier` / `PlanInterpreter`；SFTP 只上传
+      helper 二进制，不解释 plan。
+- [x] 新增 `SshRemotePlanEndpoint`：按远程架构选择 Linux x64/arm64/arm helper，
+      以版本 + sha256 缓存，上传后 `chmod/mv`，执行前校验 protocol version；
+      root identity、plan digest、blob digest 与 journal replay 均 fail closed。
+- [x] Linux/Windows CMake、macOS bundle script 与 Android res/raw 打包三种架构
+      helper；Android 通过 MethodChannel 读取随包二进制，避免 SSH Always-on
+      平台找不到 helper。开发可用 `TEAMPILOT_APPLY_PLAN_HELPER_DIR` 指向构建产物。
+- [x] 删除 `apply_plan_ssh_compiler.dart`、`manifest_ssh_flush_plan.dart`、
+      `manifest_ssh_overlay.dart` 及其专属测试；`ManifestExecutor` 远程分支
+      改走 `RemotePlanEndpoint`，本地分支保持 `WorkPlaneApplier`。
 
 ### 5.3 no-op port 与进程级 worker/cache/lock
 
@@ -206,7 +210,7 @@ golden path 与 cancel/permission/resume/history 测试通过。
       `teampilot-common` 的 `AgentIdentityRef` 接口与 `AgentIdentityRefAgentId`
       扩展；lib/test/packages 全库 0 引用。
 
-**Acceptance（剩余）：** 5.1b（skills 直写）与 5.2（ssh plan compiler）完成后，
+**Acceptance：** 5.1b（skills 直写）与 5.2（ssh plan compiler）均已完成，
 Spec §19 全部符号在 lib/test/packages 归零；dependency closure 与 import
 门禁通过。
 
@@ -216,6 +220,9 @@ Spec §19 全部符号在 lib/test/packages 归零；dependency closure 与 impo
       注：antigravity/opencode 单包 analyze 仍有既有的未声明依赖错误
       （`teampilot_agents_bundle` / `http`），与基线相同。
 - [x] 受影响定向测试 `All tests passed!`。
+      注：contracts 全量 purity 仍有 3 个既有基线失败（`event_codec.dart` /
+      `event_codec_test.dart` 超过 600 行、`agent_event.dart` 暴露 raw map），
+      与本次 ApplyPlan 改动无关；`apply_plan_test.dart` 7 项全部通过。
 - [x] app 全量测试一次通过；记录真实摘要与 run id。
 - [x] 更新程序索引 Plan 10 状态、本计划 Execution Record 与已知限制。
 - [x] `git diff --check`、工作树审查；未经用户明确授权不创建 commit。
@@ -225,6 +232,8 @@ Spec §19 全部符号在 lib/test/packages 归零；dependency closure 与 impo
 - 新 CLI、新用户可见功能、运行时插件平台、resident daemon、分布式 runtime。
 - 旧 session/provider 数据导入工具（独立显式工具，不进入 runtime fallback）。
 - WSL/container 目标实现（当前 fail closed，保持现状）。
+- 非 Linux/glibc 远程主机，以及 x64/arm64/arm 之外的远程架构：helper 当前
+  fail closed，不回退到 bash/tar 解释器。
 
 ## Execution Record
 
@@ -478,3 +487,32 @@ Spec §19 全部符号在 lib/test/packages 归零；dependency closure 与 impo
     skills/config-plan-applier 定向 12 项全部 `All tests passed!`；app 全量
     测试 `20261128T122851277-3804166-0626` →
     `17:05 +12903 ~2: All tests passed!`（exit 0）。
+- 2026-11-28：Plan 10 两个收尾项完成（未提交）。
+  - 5.2 远程 helper：contracts 新增 `EnsureDirectory`、`RenamePath`、
+    `SymlinkPath`、`CopyFile`、`CopyDirectory` 与 `rename` / `copyTree`
+    端口；`PlanInterpreter`、路径沙箱与 journal replay 支持新操作和 rename
+    supersession。helper 增加 `--version`、root canonical binding、IO rename
+    与 exclusion-aware copyTree。
+  - 新增 `manifest_remote_plan.dart`、`ssh_remote_plan_endpoint.dart` 与
+    `apply_plan_helper_locator.dart`：canonical plan + blobs 经 stdin 发送，
+    SFTP 只上传 helper；按版本 + sha256 缓存，root identity、plan/blob digest
+    与 journal replay 均 fail closed。删除 `apply_plan_ssh_compiler.dart`、
+    `manifest_ssh_flush_plan.dart`、`manifest_ssh_overlay.dart` 及专属测试。
+  - Linux/Windows CMake、macOS bundle script 与 Android res/raw 打包 Linux
+    x64/arm64/arm helper；Android 通过 MethodChannel 读取并缓存 bundle。
+  - Task 2 收尾：新增窄 `AgentExecutionCapabilities` 视图并迁移执行链；
+    `execution_capability_source_gate_test` 删除 21 条 allowlist，门禁对
+    直接 `AgentCatalog.instance` 访问零容忍；`RemoteBusBindingResolver`
+    未显式注入时恢复 `defaultExecutionCapabilities`，避免 cursor 误走 relay。
+  - 验证：app analyze 0 error（81 个既有 info/warning）；contracts/runtime
+    analyze 无 issue；`apply_plan_test.dart` 7 项、runtime 全量 226 项、
+    remote helper/gate 定向 12 项、执行链定向 2800 项、`test/services/chat`
+    1400 项全部通过；三种架构
+    helper 交叉编译成功；Linux CMake 三架构 target 构建与 helper `--version`
+    验证通过；Android debug APK 构建成功，APK 内确认包含三个
+    `res/raw/apply_plan_helper_linux_*` 文件；`git diff --check` 通过。
+  - app 全量测试 `20261128T145927726-1552477-d421` →
+    `16:21 +12865 ~2: All tests passed!`（exit 0）。
+  - 已知限制：contracts purity 的 3 个既有基线失败、antigravity/opencode
+    既有依赖问题不变；非 Linux/glibc 或 x64/arm64/arm 之外的远程主机
+    fail closed，不回退 bash/tar；未创建 commit。

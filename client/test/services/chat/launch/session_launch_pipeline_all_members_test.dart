@@ -29,6 +29,7 @@ import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 void main() {
   TeamProfile team(TeamMode mode) => TeamProfile(
@@ -275,6 +276,7 @@ class _CapturingHost implements SessionLaunchHost {
        lifecycle =
            lifecycle ??
            SessionLifecycleService(
+             cliToolRegistry: AgentCatalog.instance,
              storage: fakeHomeStorage(),
              loadPresets: () => const [],
            ),

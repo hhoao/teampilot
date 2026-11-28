@@ -4,6 +4,7 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../../cli/registry/agent_ports/agent_catalog.dart';
 import '../../../models/workspace.dart';
 import '../../../models/workspace_launch_context.dart';
 import '../../../models/workspace_folder.dart';
@@ -138,6 +139,8 @@ class SessionLaunchService
     touchUserActivity: touchOnUserActivity,
     rewindGate: rewindGate,
     rewindPolicy: rewindPolicy,
+    executionCapabilities:
+        _h.executionCapabilities ?? defaultExecutionCapabilities,
   );
 
   static const _uuid = Uuid();

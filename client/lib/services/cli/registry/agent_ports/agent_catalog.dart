@@ -12,6 +12,47 @@ import '../../../storage/home_storage.dart';
 import 'app_host_capabilities.dart';
 import 'app_host_environment.dart';
 
+/// Package-owned execution capabilities and manifest metadata.
+///
+/// Execution-chain services depend on this narrow view instead of the host
+/// capability catalog. Production supplies [AgentCatalog.executionCapabilities]
+/// from the composition root; tests can supply an isolated registry view.
+abstract interface class AgentExecutionCapabilities {
+  T? capability<T extends AgentCapability>(AgentId id);
+
+  Iterable<T> capabilitiesOf<T extends AgentCapability>(AgentId id);
+
+  kernel.AgentDefinition? definition(AgentId id);
+
+  kernel.AgentManifest? manifest(AgentId id);
+
+  Iterable<kernel.AgentDefinition> get all;
+}
+
+/// Manifest-backed protocol helpers for execution capability views.
+extension AgentExecutionCapabilitiesView on AgentExecutionCapabilities {
+  bool launchesAcpOnly(AgentId? id) {
+    if (id == null) return false;
+    final protocols = manifest(id)?.supportedProtocols;
+    return protocols != null &&
+        protocols.contains(kernel.AgentProtocol.acp) &&
+        !protocols.contains(kernel.AgentProtocol.tui);
+  }
+
+  bool supportsProtocol(AgentId id, kernel.AgentProtocol protocol) =>
+      manifest(id)?.supportedProtocols.contains(protocol) ?? false;
+
+  bool canChooseProtocol(AgentId id) =>
+      supportsProtocol(id, kernel.AgentProtocol.acp) &&
+      supportsProtocol(id, kernel.AgentProtocol.tui);
+
+  bool supportsPtyFallback(AgentId id) => manifest(id)?.ptyFallback ?? true;
+
+  Iterable<kernel.AgentDefinition> get launchable => all.where(
+    (definition) => definition.manifest.compatibleLaunches.isNotEmpty,
+  );
+}
+
 /// Narrow capability lookup used by services and widgets.
 ///
 /// Production resolves through [AgentCatalog]; tests can supply a mutable
@@ -22,6 +63,7 @@ abstract interface class AgentCapabilityCatalog
 
   Iterable<T> capabilitiesOf<T extends AgentCapability>(AgentId id);
 
+  @override
   Iterable<T> providersOf<T>(AgentId id);
 
   Iterable<kernel.AgentDefinition> withCapability<T extends AgentCapability>();
@@ -58,6 +100,17 @@ abstract interface class AgentCapabilityCatalog
 
   AgentHostEnvironment get hostEnvironment;
 }
+
+AgentCapabilityCatalog get defaultCapabilityCatalog => AgentCatalog.instance;
+
+AgentExecutionCapabilities get defaultExecutionCapabilities =>
+    AgentCatalog.instance.executionCapabilities;
+
+AgentExecutionCapabilities executionCapabilitiesOf(
+  AgentCapabilityCatalog catalog,
+) => catalog is AgentExecutionCapabilities
+    ? catalog as AgentExecutionCapabilities
+    : defaultExecutionCapabilities;
 
 /// Kernel-definition view helpers for code migrated off `CliToolDefinition`.
 extension AgentDefinitionCatalogView on kernel.AgentDefinition {
@@ -128,6 +181,7 @@ final class AgentCatalog implements AgentCapabilityCatalog {
   }
 
   kernel.AgentRegistry? _executionRegistry;
+  AgentExecutionCapabilities? _executionCapabilities;
   AgentHostEnvironment? _hostEnvironment;
 
   @override
@@ -148,12 +202,15 @@ final class AgentCatalog implements AgentCapabilityCatalog {
     );
   }();
 
+  /// Narrow execution-only view injected into execution-chain services.
+  AgentExecutionCapabilities get executionCapabilities =>
+      _executionCapabilities ??= _AgentExecutionRegistryView(executionRegistry);
+
   T? executionCapability<T extends AgentCapability>(AgentId id) =>
-      executionRegistry.capability<T>(id);
+      executionCapabilities.capability<T>(id);
 
   Iterable<AgentCapability> executionCapabilitiesOf(AgentId id) =>
-      executionRegistry.tryGet(id)?.capabilities.whereType<AgentCapability>() ??
-      const [];
+      executionCapabilities.capabilitiesOf<AgentCapability>(id);
 
   List<AgentId> get builtInIds => builtInAgentIds;
 
@@ -303,6 +360,8 @@ final class AgentCatalog implements AgentCapabilityCatalog {
     _configured = false;
     _configuredRegistry = null;
     _autoRegistry = null;
+    _executionRegistry = null;
+    _executionCapabilities = null;
     _hostEnvironment = null;
   }
 
@@ -329,6 +388,29 @@ final class AgentCatalogScope extends InheritedWidget {
   @override
   bool updateShouldNotify(AgentCatalogScope oldWidget) =>
       oldWidget.registry != registry;
+}
+
+final class _AgentExecutionRegistryView implements AgentExecutionCapabilities {
+  const _AgentExecutionRegistryView(this._registry);
+
+  final kernel.AgentRegistry _registry;
+
+  @override
+  T? capability<T extends AgentCapability>(AgentId id) =>
+      _registry.capability<T>(id);
+
+  @override
+  Iterable<T> capabilitiesOf<T extends AgentCapability>(AgentId id) =>
+      _registry.capabilitiesOf<T>(id);
+
+  @override
+  kernel.AgentDefinition? definition(AgentId id) => _registry.tryGet(id);
+
+  @override
+  kernel.AgentManifest? manifest(AgentId id) => _registry.tryGet(id)?.manifest;
+
+  @override
+  Iterable<kernel.AgentDefinition> get all => _registry.all;
 }
 
 final class _ExecutionCapabilitySource

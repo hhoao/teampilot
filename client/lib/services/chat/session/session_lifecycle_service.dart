@@ -48,11 +48,6 @@ typedef SessionResourceProviderResolver =
     );
 
 class SessionLifecycleService {
-  static final _defaultCliRegistry = () {
-    final registry = AgentCatalog.instance;
-    return registry;
-  }();
-
   SessionLifecycleService({
     required HomeStorage storage,
     String? appDataBasePath,
@@ -62,7 +57,7 @@ class SessionLifecycleService {
     Future<RuntimeContext> Function()? catalogContextResolver,
     Future<Set<String>> Function({String? teamId, String? workspaceId})?
     loadEnabledExtensionIds,
-    AgentCapabilityCatalog? cliToolRegistry,
+    required AgentCapabilityCatalog cliToolRegistry,
     LaunchProfileRepository? identityRepository,
     Future<List<Skill>> Function()? loadInstalledSkills,
     CliPresetsRepository? cliPresetsRepository,
@@ -81,7 +76,7 @@ class SessionLifecycleService {
        _workContextResolver = workContextResolver,
        _catalogContextResolver = catalogContextResolver,
        _loadEnabledExtensionIds = loadEnabledExtensionIds,
-       _cliToolRegistry = cliToolRegistry ?? _defaultCliRegistry,
+       _cliToolRegistry = cliToolRegistry,
        _identityRepository = identityRepository,
        _loadInstalledSkills = loadInstalledSkills,
        _cliPresetsRepository = cliPresetsRepository,

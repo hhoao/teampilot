@@ -1,6 +1,7 @@
 import 'package:teampilot/services/chat/launch/connect/launch_command_builder.dart';
 import 'package:teampilot/services/chat/launch/session/seat_launch_config.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 /// Builds a [PreparedSeatLaunch] for tests that only need a config plan plus
 /// launch context.
@@ -59,6 +60,7 @@ TuiLaunchCommand testTuiLaunchCommand({
   Map<String, String>? extraEnvironment,
   String executable = 'flashskyai',
 }) => LaunchCommandBuilder.prepareTuiLaunchCommand(
+  executionCapabilities: AgentCatalog.instance.executionCapabilities,
   executable: executable,
   launchContext: CliLaunchContext(
     team: team,

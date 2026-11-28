@@ -17,15 +17,15 @@ import 'runtime_event_projection.dart';
 /// clear on the paired notification, their TTL, or seat teardown.
 RuntimeEventProjection seatLeaseProjection({
   required SeatLeaseCubit leases,
-  AgentCatalog? registry,
+  AgentExecutionCapabilities? registry,
 }) {
-  final effectiveRegistry = registry ?? AgentCatalog.instance;
+  final effectiveRegistry = registry ?? defaultExecutionCapabilities;
   return RuntimeEventProjection(
     onEvent: (event) {
       final raw = event.raw;
       if (raw == null) return;
       final status = effectiveRegistry
-          .executionCapability<ChatInteractionCapability>(event.cli)
+          .capability<ChatInteractionCapability>(event.cli)
           ?.normalize(raw);
       if (status == null) return;
 

@@ -64,6 +64,7 @@ void main() {
       );
 
       final lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         resourceProviderResolver: _graphResourceProvidersForSession,
       );
@@ -109,6 +110,7 @@ void main() {
         createdAt: 1,
       );
       final lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         resourceProviderResolver: _graphResourceProvidersForSession,
       );
@@ -196,6 +198,7 @@ void main() {
         createdAt: 1,
       );
       final lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         appDataBasePath: testHomeStorage.paths.basePath,
         resourceProviderResolver: _graphResourceProvidersForSession,

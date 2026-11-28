@@ -22,6 +22,7 @@ import '../../../../models/install_job/install_job_key.dart';
 import '../../../../models/install_job/install_job_scope.dart';
 import '../../../../models/install_job/install_job_spec.dart';
 import '../../../cli/preset_resolver.dart';
+import '../../../cli/registry/agent_ports/agent_catalog.dart';
 import 'connect_shell_result.dart';
 import 'launch_command_builder.dart';
 import '../session/session_persistence_writer.dart';
@@ -642,6 +643,8 @@ class SessionShellConnector implements SessionShellConnectPort {
       }
 
       final launchCommand = LaunchCommandBuilder.prepareTuiLaunchCommand(
+        executionCapabilities:
+            _host.executionCapabilities ?? defaultExecutionCapabilities,
         executable: shell.executable,
         launchContext: launch.launchContext,
         workingDirectory: memberWork.workingDirectory,

@@ -22,6 +22,7 @@ void main() {
     'stageSimpleSessionLaunch records manifest entries on local target',
     () async {
       final lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         appDataBasePath: testHomeStorage.paths.basePath,
         storage: testHomeStorage,
       );
@@ -51,6 +52,7 @@ void main() {
     const presetId = 'preset-deepseek';
     const providerId = 'deepseek-provider';
     final lifecycle = SessionLifecycleService(
+      cliToolRegistry: AgentCatalog.instance,
       appDataBasePath: testHomeStorage.paths.basePath,
       loadPresets: () => [
         CliPreset(
@@ -136,6 +138,7 @@ void main() {
     'off-home stageTeamLaunch flushes mixed member settings onto the work plane',
     () async {
       final lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         appDataBasePath: testHomeStorage.paths.basePath,
         storage: testHomeStorage,
       );

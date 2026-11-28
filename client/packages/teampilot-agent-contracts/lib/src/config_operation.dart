@@ -136,6 +136,71 @@ final class MaterializeDirectory extends ConfigOperation {
   List<Object?> get props => [id, path, source];
 }
 
+final class EnsureDirectory extends ConfigOperation {
+  const EnsureDirectory({required super.id, required this.path});
+
+  final String path;
+
+  @override
+  List<Object?> get props => [id, path];
+}
+
+final class RenamePath extends ConfigOperation {
+  const RenamePath({required super.id, required this.from, required this.to});
+
+  final String from;
+  final String to;
+
+  @override
+  List<Object?> get props => [id, from, to];
+}
+
+final class SymlinkPath extends ConfigOperation {
+  const SymlinkPath({
+    required super.id,
+    required this.path,
+    required this.target,
+  });
+
+  final String path;
+  final String target;
+
+  @override
+  List<Object?> get props => [id, path, target];
+}
+
+final class CopyFile extends ConfigOperation {
+  const CopyFile({
+    required super.id,
+    required this.source,
+    required this.path,
+    this.mode,
+  });
+
+  final String source;
+  final String path;
+  final int? mode;
+
+  @override
+  List<Object?> get props => [id, source, path, mode];
+}
+
+final class CopyDirectory extends ConfigOperation {
+  CopyDirectory({
+    required super.id,
+    required this.source,
+    required this.path,
+    List<String> excludedSegments = const [],
+  }) : excludedSegments = List<String>.unmodifiable(excludedSegments);
+
+  final String source;
+  final String path;
+  final List<String> excludedSegments;
+
+  @override
+  List<Object?> get props => [id, source, path, excludedSegments];
+}
+
 final class RemovePath extends ConfigOperation {
   const RemovePath({
     required super.id,

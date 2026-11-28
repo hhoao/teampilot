@@ -2,6 +2,7 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/launch/connect/launch_command_builder.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 void main() {
   test('splits a wsl command into executable and prefix args', () {
@@ -113,6 +114,7 @@ void main() {
 
   test('assembled launch arguments convert workspace paths for WSL', () {
     final args = LaunchCommandBuilder.buildArgumentsFromContext(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       CliLaunchContext(
         team: const TeamProfile(
           id: 'team',

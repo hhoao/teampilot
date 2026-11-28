@@ -2,7 +2,6 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_assembler.dart';
 import 'package:teampilot/services/chat/launch/connect/launch_command_builder.dart';
 import '../../support/test_agent_catalog.dart';
@@ -238,7 +237,7 @@ void main() {
     expect(
       () => LaunchCommandBuilder.buildArgumentsFromContext(
         context,
-        cliRegistry: _registryWithEmptyCursorTool(),
+        executionCapabilities: _registryWithEmptyCursorTool(),
       ),
       throwsA(
         isA<CliLaunchCapabilityException>().having(
@@ -277,7 +276,7 @@ List<String> _assemble({
   );
 }
 
-AgentCapabilityCatalog _registryWithEmptyCursorTool() {
+TestAgentCatalog _registryWithEmptyCursorTool() {
   final registry = TestAgentCatalog();
   registry.register(_EmptyCursorTool());
   return registry;

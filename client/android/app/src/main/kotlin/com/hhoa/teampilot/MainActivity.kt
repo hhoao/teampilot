@@ -26,6 +26,33 @@ class MainActivity : FlutterActivity() {
         }
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
+            "com.hhoa.teampilot/apply_plan_helper",
+        ).setMethodCallHandler { call, result ->
+            if (call.method == "read") {
+                val name = call.argument<String>("name")
+                val resourceId =
+                    when (name) {
+                        "apply_plan_helper_linux_x64" -> R.raw.apply_plan_helper_linux_x64
+                        "apply_plan_helper_linux_arm64" -> R.raw.apply_plan_helper_linux_arm64
+                        "apply_plan_helper_linux_arm" -> R.raw.apply_plan_helper_linux_arm
+                        else -> 0
+                    }
+                if (resourceId == 0) {
+                    result.success(null)
+                } else {
+                    try {
+                        val bytes = resources.openRawResource(resourceId).use { it.readBytes() }
+                        result.success(bytes)
+                    } catch (error: Exception) {
+                        result.error("helper_read_failed", error.message, null)
+                    }
+                }
+            } else {
+                result.notImplemented()
+            }
+        }
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
             "com.hhoa.teampilot/background",
         ).setMethodCallHandler { call, result ->
             when (call.method) {

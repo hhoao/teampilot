@@ -12,7 +12,9 @@ import '../../../io/filesystem.dart';
 /// Resolves the same on-disk isolation dirs a launch would use, without
 /// calling `prepareLaunch` / `ConfigProfileService.prepare*` / PTY connect.
 final class SessionHistoryContextBuilder {
-  const SessionHistoryContextBuilder();
+  const SessionHistoryContextBuilder({this.registry});
+
+  final AgentCapabilityCatalog? registry;
 
   SessionHistoryContext build({
     required Filesystem fs,
@@ -135,8 +137,8 @@ final class SessionHistoryContextBuilder {
     String? memberId,
     String? teamId,
   }) {
-    final registry = AgentCatalog.instance;
-    final cap = registry.capability<AiHistoryCapability>(cli);
+    final effectiveRegistry = registry ?? AgentCatalog.instance;
+    final cap = effectiveRegistry.capability<AiHistoryCapability>(cli);
     if (cap == null) return const {};
     // The session CONFIG_DIR is resolved by the CLI's layout capability
     // (cursor isolates a fake $HOME; every other CLI uses the standard
@@ -148,7 +150,7 @@ final class SessionHistoryContextBuilder {
       sessionId: sessionId,
       memberId: memberId,
       teamId: teamId,
-      registry: registry,
+      registry: effectiveRegistry,
     );
     return cap.sessionEnv(toolRoot: toolRoot);
   }

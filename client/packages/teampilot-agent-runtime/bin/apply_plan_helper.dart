@@ -12,6 +12,10 @@ const helperProtocolVersion = 1;
 
 Future<void> main(List<String> arguments) async {
   try {
+    if (arguments.length == 1 && arguments.single == '--version') {
+      stdout.writeln('teampilot-apply-plan-helper $helperProtocolVersion');
+      return;
+    }
     final options = _parseArguments(arguments);
     final request = _decodeRequest(await utf8.decoder.bind(stdin).join());
     if (request.protocolVersion != helperProtocolVersion) {
@@ -28,7 +32,7 @@ Future<void> main(List<String> arguments) async {
     }
     final fileSystem = IoFileSystem();
     final root = await fileSystem.canonicalPath(options.root);
-    if (root != request.rootIdentity ||
+    if (p.normalize(p.absolute(options.root)) != request.rootIdentity ||
         await fileSystem.canonicalPath(request.plan.workRoot) != root) {
       throw const PlanApplyException(
         'ApplyPlan root identity mismatch',
@@ -175,7 +179,7 @@ final class IoFileSystem implements AgentWritableFileSystem {
         }
       }
       final canonical = await canonicalPath(path);
-      if (await FileSystemEntity.type(path, followLinks: true) ==
+      if (await FileSystemEntity.type(path, followLinks: false) ==
           FileSystemEntityType.link) {
         throw FileSystemException('Refusing to replace a symlink', path);
       }
@@ -211,6 +215,16 @@ final class IoFileSystem implements AgentWritableFileSystem {
   }
 
   @override
+  Future<void> rename(String source, String destination) async {
+    final type = await FileSystemEntity.type(source, followLinks: false);
+    if (type == FileSystemEntityType.directory) {
+      await Directory(source).rename(destination);
+    } else {
+      await File(source).rename(destination);
+    }
+  }
+
+  @override
   Future<bool> createLink({
     required String target,
     required String linkPath,
@@ -223,16 +237,22 @@ final class IoFileSystem implements AgentWritableFileSystem {
   Future<void> copyTree({
     required String source,
     required String destination,
+    List<String> excludedSegments = const [],
   }) async {
     await Directory(destination).create(recursive: true);
     await for (final entity in Directory(
       source,
     ).list(recursive: false, followLinks: false)) {
+      if (excludedSegments.contains(p.basename(entity.path))) continue;
       final target = p.join(destination, p.basename(entity.path));
       if (entity is Link) {
         await Link(target).create(await entity.target());
       } else if (entity is Directory) {
-        await copyTree(source: entity.path, destination: target);
+        await copyTree(
+          source: entity.path,
+          destination: target,
+          excludedSegments: excludedSegments,
+        );
       } else if (entity is File) {
         await entity.copy(target);
       }

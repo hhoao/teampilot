@@ -28,6 +28,7 @@ import '../../../support/in_memory_filesystem.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
     show AgentProtocol;
 import 'package:teampilot/services/chat/launch/session/launch_acp_policy.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 class _CreateSessionCall {
   const _CreateSessionCall({
@@ -111,6 +112,7 @@ class SessionGenerationHarness {
       ChatState(workspaces: [workspace]),
       tabStore: tabStore,
       lifecycle: SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         storage: fakeHomeStorage(),
         loadPresets: () => const [],
       ),
@@ -149,6 +151,7 @@ class CapturingHost implements SessionLaunchHost {
        lifecycle =
            lifecycle ??
            SessionLifecycleService(
+             cliToolRegistry: AgentCatalog.instance,
              storage: fakeHomeStorage(),
              loadPresets: () => const [],
            ),

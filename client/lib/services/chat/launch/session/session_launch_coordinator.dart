@@ -166,6 +166,7 @@ class SessionLaunchCoordinator
       purpose: request.purpose,
       workflowId: workflowId,
       acp: request.acp,
+      registry: _host.lifecycle.cliToolRegistry,
     );
     if (!request.isPersonal && request.team != null) {
       final title = request.emptyDisplayTitleFallback.trim();

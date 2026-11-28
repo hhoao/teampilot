@@ -27,6 +27,7 @@ import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 
 import '../../../support/fake_terminal_session.dart';
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 void main() {
   test(
@@ -452,6 +453,7 @@ class _RecordingExecutor implements SessionConnectExecutorPort {
 class _ImmediateFrameHost implements SessionLaunchHost {
   _ImmediateFrameHost(this.tabStore)
     : lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         storage: fakeHomeStorage(),
         loadPresets: () => const [],
       ),

@@ -5,10 +5,10 @@ import 'remote_bus_mount.dart';
 
 /// Binds remote (ssh) members to an existing tab-owned [RemoteBusMount].
 class RemoteBusBindingResolver {
-  RemoteBusBindingResolver({AgentCatalog? registry})
-    : _registry = registry ?? AgentCatalog.instance;
+  RemoteBusBindingResolver({AgentExecutionCapabilities? registry})
+    : _registry = registry ?? defaultExecutionCapabilities;
 
-  final AgentCatalog _registry;
+  final AgentExecutionCapabilities _registry;
 
   Future<RemoteBusBinding> bindMember({
     required RemoteBusMount mount,
@@ -17,7 +17,7 @@ class RemoteBusBindingResolver {
   }) async {
     final longBlocking =
         _registry
-            .executionCapability<TeamBehaviorCapability>(cli)
+            .capability<TeamBehaviorCapability>(cli)
             ?.longBlockingWaitForMessage ??
         true;
     return longBlocking

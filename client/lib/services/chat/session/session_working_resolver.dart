@@ -13,10 +13,11 @@ export '../runtime/member_coordination.dart'
 
 /// Session-level working indicator — same rules as the members panel.
 final class SessionWorkingResolver {
-  SessionWorkingResolver({AgentCatalog? cliToolRegistry})
-    : _cliToolRegistry = cliToolRegistry ?? AgentCatalog.instance;
+  SessionWorkingResolver({AgentExecutionCapabilities? executionCapabilities})
+    : _executionCapabilities =
+          executionCapabilities ?? defaultExecutionCapabilities;
 
-  final AgentCatalog _cliToolRegistry;
+  final AgentExecutionCapabilities? _executionCapabilities;
 
   bool isPersonalTab(ChatTab tab) =>
       MemberCoordinationScope.isPersonalSession(tab: tab);
@@ -109,7 +110,7 @@ final class SessionWorkingResolver {
       session: session,
       isPersonalSession: isPersonal,
       claudeRosterWorking: claudeWorkingByMemberId[memberId] ?? false,
-      cliToolRegistry: _cliToolRegistry,
+      executionCapabilities: _executionCapabilities,
     );
     if (coordination.availability() == MemberAvailability.working) {
       return true;

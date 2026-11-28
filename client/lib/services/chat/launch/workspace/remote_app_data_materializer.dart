@@ -53,12 +53,15 @@ class RemoteAppDataMaterializer {
     this.linkResources,
     this.provisionRelay,
     this.ensureOpencodeSharedPluginDeps,
-  });
+    AgentExecutionCapabilities? executionCapabilities,
+  }) : _executionCapabilities =
+           executionCapabilities ?? defaultExecutionCapabilities;
 
   final LocalCredentialsLoader loadLocalCredentials;
   final RemoteResourceLinker? linkResources;
   final RemoteRelayProvisioner? provisionRelay;
   final HomeOpencodeSharedPluginDepsSeeder? ensureOpencodeSharedPluginDeps;
+  final AgentExecutionCapabilities? _executionCapabilities;
 
   Future<void> materialize({
     required Filesystem homeFs,
@@ -85,8 +88,9 @@ class RemoteAppDataMaterializer {
 
     // Seed shared opencode plugin deps on home before reconcile copies
     // cli-defaults onto the work machine. Never npm-install on workFs/SFTP.
-    final remoteAppData = AgentCatalog.instance
-        .executionCapability<PluginCapability>(cli);
+    final remoteAppData = _executionCapabilities?.capability<PluginCapability>(
+      cli,
+    );
     if (remoteAppData?.needsSharedPluginDepsBeforeReconcile == true) {
       step('shared-plugin-deps begin');
       final seeder = ensureOpencodeSharedPluginDeps;

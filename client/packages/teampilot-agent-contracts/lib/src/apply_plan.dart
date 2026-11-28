@@ -7,7 +7,8 @@ import 'package:equatable/equatable.dart';
 import 'package:toml/toml.dart';
 
 import 'config_operation.dart';
-import 'resource_diagnostic.dart';
+
+export 'apply_result.dart';
 
 const applyPlanProtocolVersion = 1;
 
@@ -151,73 +152,6 @@ final class ApplyPlan extends Equatable implements ConfigPlan {
     protocolVersion,
     digest,
   ];
-}
-
-enum ApplyStatus { completed, needsRecovery }
-
-final class AppliedOperation extends Equatable {
-  const AppliedOperation({
-    required this.operationId,
-    this.path,
-    this.contentSha256,
-  });
-
-  final String operationId;
-  final String? path;
-  final String? contentSha256;
-
-  @override
-  List<Object?> get props => [operationId, path, contentSha256];
-}
-
-final class ApplyResult extends Equatable {
-  ApplyResult({
-    required this.status,
-    Iterable<AppliedOperation> applied = const [],
-    Iterable<String> skipped = const [],
-    Map<String, String> environment = const {},
-    Iterable<AgentDiagnostic> diagnostics = const [],
-  }) : applied = List.unmodifiable(applied),
-       skipped = List.unmodifiable(skipped),
-       environment = Map<String, String>.unmodifiable(environment),
-       diagnostics = List.unmodifiable(diagnostics);
-
-  final ApplyStatus status;
-  final List<AppliedOperation> applied;
-  final List<String> skipped;
-  final Map<String, String> environment;
-  final List<AgentDiagnostic> diagnostics;
-
-  @override
-  List<Object?> get props => [
-    status,
-    applied,
-    skipped,
-    environment,
-    diagnostics,
-  ];
-
-  Map<String, Object?> toJson() => {
-    'status': status.name,
-    'applied': [
-      for (final operation in applied)
-        {
-          'id': operation.operationId,
-          'path': operation.path,
-          'sha256': operation.contentSha256,
-        },
-    ],
-    'skipped': skipped,
-    'environment': environment,
-    'diagnostics': [
-      for (final diagnostic in diagnostics)
-        {
-          'code': diagnostic.code,
-          'message': diagnostic.message,
-          'severity': diagnostic.severity.name,
-        },
-    ],
-  };
 }
 
 final class ApplyJournalEntry extends Equatable {
@@ -474,6 +408,44 @@ abstract final class ConfigOperationCodec {
           'path': path,
           'source': source,
         },
+        EnsureDirectory(:final id, :final path) => {
+          'op': 'ensureDirectory',
+          'id': id,
+          'path': path,
+        },
+        RenamePath(:final id, :final from, :final to) => {
+          'op': 'renamePath',
+          'id': id,
+          'from': from,
+          'to': to,
+        },
+        SymlinkPath(:final id, :final path, :final target) => {
+          'op': 'symlinkPath',
+          'id': id,
+          'path': path,
+          'target': target,
+        },
+        CopyFile(:final id, :final source, :final path, :final mode) => {
+          'op': 'copyFile',
+          'id': id,
+          'source': source,
+          'path': path,
+          if (mode != null) 'mode': mode,
+        },
+        CopyDirectory(
+          :final id,
+          :final source,
+          :final path,
+          :final excludedSegments,
+        ) =>
+          {
+            'op': 'copyDirectory',
+            'id': id,
+            'source': source,
+            'path': path,
+            if (excludedSegments.isNotEmpty)
+              'excludedSegments': excludedSegments,
+          },
         RemovePath(:final id, :final path, :final recursive) => {
           'op': 'removePath',
           'id': id,
@@ -559,6 +531,34 @@ abstract final class ConfigOperationCodec {
         id: id,
         path: json['path']! as String,
         source: json['source']! as String,
+      ),
+      'ensureDirectory' => EnsureDirectory(
+        id: id,
+        path: json['path']! as String,
+      ),
+      'renamePath' => RenamePath(
+        id: id,
+        from: json['from']! as String,
+        to: json['to']! as String,
+      ),
+      'symlinkPath' => SymlinkPath(
+        id: id,
+        path: json['path']! as String,
+        target: json['target']! as String,
+      ),
+      'copyFile' => CopyFile(
+        id: id,
+        source: json['source']! as String,
+        path: json['path']! as String,
+        mode: mode,
+      ),
+      'copyDirectory' => CopyDirectory(
+        id: id,
+        source: json['source']! as String,
+        path: json['path']! as String,
+        excludedSegments: List<String>.from(
+          json['excludedSegments'] as List<Object?>? ?? const [],
+        ),
       ),
       'removePath' => RemovePath(
         id: id,

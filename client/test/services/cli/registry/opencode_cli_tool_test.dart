@@ -37,6 +37,7 @@ void main() {
     );
 
     final args = LaunchCommandBuilder.buildArgumentsFromContext(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       const CliLaunchContext(
         team: team,
         member: member,

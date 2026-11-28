@@ -9,6 +9,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../../support/fake_ai_history_registry.dart';
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 /// Bucket derived by [RuntimeLayout.workspaceBucketForPrimaryPath] for the
 /// fixture primary path `/ws/project`.
@@ -122,6 +123,7 @@ void main() {
     });
 
     WorkspaceSessionContentIndex buildIndex() => WorkspaceSessionContentIndex(
+      registry: AgentCatalog.instance,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: root, fs: fs),
       appDataRoot: root,

@@ -22,6 +22,7 @@ import 'package:teampilot/services/chat/launch/connect/session_connect_job.dart'
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import '../../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/chat/launch/session/launch_acp_policy.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 void main() {
   group('SessionDefaultMaterializer', () {
@@ -228,6 +229,7 @@ class _RecordingLaunchCoordinator implements SessionLaunchIntentPort {
 class _MaterializeHost implements SessionLaunchHost {
   _MaterializeHost(this.state)
     : lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         loadPresets: () => const [],
         storage: fakeHomeStorage(),
       );

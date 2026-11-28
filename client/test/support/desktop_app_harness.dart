@@ -376,7 +376,10 @@ Widget buildTestApp({
         create: (_) => WorkspaceContentSearchHost(),
       ),
       RepositoryProvider<WorkspaceSearchIndexes>(
-        create: (_) => WorkspaceSearchIndexes(storage: fakeHomeStorage()),
+        create: (_) => WorkspaceSearchIndexes(
+          registry: AgentCatalog.instance,
+          storage: fakeHomeStorage(),
+        ),
       ),
       RepositoryProvider<WorkbenchEditorOpener>.value(
         value: workbenchEditorOpener,

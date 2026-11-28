@@ -203,6 +203,44 @@ final class PlanInterpreter {
           await fileSystem.copyTree(source: source, destination: resolved);
         }
         return AppliedOperation(operationId: operation.id, path: path);
+      case EnsureDirectory(:final path):
+        await fileSystem.ensureDir(await sandbox.resolveNode(path));
+        return AppliedOperation(operationId: operation.id, path: path);
+      case RenamePath(:final from, :final to):
+        final source = await sandbox.resolveNode(from);
+        final destination = await sandbox.resolveNode(to);
+        await fileSystem.ensureDir(await sandbox.parent(to));
+        await fileSystem.rename(source, destination);
+        return AppliedOperation(operationId: operation.id, path: to);
+      case SymlinkPath(:final path, :final target):
+        final resolved = await sandbox.resolveNode(path);
+        await fileSystem.ensureDir(await sandbox.parent(path));
+        await fileSystem.remove(resolved, recursive: true);
+        if (!await fileSystem.createLink(target: target, linkPath: resolved)) {
+          throw PlanApplyException(
+            'Link creation is not supported: $path',
+            code: 'invalid_link_target',
+          );
+        }
+        return AppliedOperation(operationId: operation.id, path: path);
+      case CopyFile(:final source, :final path, :final mode):
+        return _write(
+          operation.id,
+          path,
+          await fileSystem.readBytes(source),
+          mode,
+          sandbox,
+        );
+      case CopyDirectory(:final source, :final path, :final excludedSegments):
+        final resolved = await sandbox.resolveNode(path);
+        await fileSystem.ensureDir(await sandbox.parent(path));
+        await fileSystem.remove(resolved, recursive: true);
+        await fileSystem.copyTree(
+          source: source,
+          destination: resolved,
+          excludedSegments: excludedSegments,
+        );
+        return AppliedOperation(operationId: operation.id, path: path);
       case RemovePath(:final path, :final recursive):
         final resolved = await sandbox.resolveNode(path);
         await fileSystem.remove(resolved, recursive: recursive);
@@ -290,10 +328,51 @@ final class PlanInterpreter {
     final resolved =
         operation is RemovePath ||
             operation is LinkDirectory ||
-            operation is MaterializeDirectory
+            operation is MaterializeDirectory ||
+            operation is EnsureDirectory ||
+            operation is RenamePath ||
+            operation is SymlinkPath ||
+            operation is CopyDirectory
         ? await sandbox.resolveNode(path)
         : await sandbox.resolve(path);
     switch (operation) {
+      case EnsureDirectory():
+        if (!(await fileSystem.stat(resolved)).isDirectory) {
+          throw const PlanApplyException(
+            'Directory is missing',
+            code: 'journal_drift',
+          );
+        }
+      case RenamePath():
+        if (!(await fileSystem.stat(resolved)).exists) {
+          throw const PlanApplyException(
+            'Renamed destination is missing',
+            code: 'journal_drift',
+          );
+        }
+      case SymlinkPath(:final target):
+        if (await fileSystem.readLink(resolved) != target) {
+          throw const PlanApplyException(
+            'Link target drifted',
+            code: 'journal_drift',
+          );
+        }
+      case CopyDirectory():
+        if (!(await fileSystem.stat(resolved)).isDirectory) {
+          throw const PlanApplyException(
+            'Copied directory is missing',
+            code: 'journal_drift',
+          );
+        }
+      case CopyFile():
+        if (entry.resultSha256 == null ||
+            contentSha256Hex(await fileSystem.readBytes(resolved)) !=
+                entry.resultSha256) {
+          throw const PlanApplyException(
+            'Copied file drifted',
+            code: 'journal_drift',
+          );
+        }
       case RemovePath():
         if ((await fileSystem.stat(resolved)).exists) {
           throw const PlanApplyException(
@@ -354,6 +433,11 @@ bool _isAtomicWrite(ConfigOperation operation) => switch (operation) {
   WriteScript() => true,
   LinkDirectory() ||
   MaterializeDirectory() ||
+  EnsureDirectory() ||
+  RenamePath() ||
+  SymlinkPath() ||
+  CopyFile() ||
+  CopyDirectory() ||
   RemovePath() ||
   AddEnvironment() ||
   RunArtifactStep() => false,

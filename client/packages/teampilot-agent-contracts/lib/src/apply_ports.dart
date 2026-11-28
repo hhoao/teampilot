@@ -22,6 +22,7 @@ abstract interface class AgentWritableFileSystem
   Future<void> atomicWriteBytes(String path, List<int> bytes, {int? mode});
   Future<void> ensureDir(String path);
   Future<void> remove(String path, {required bool recursive});
+  Future<void> rename(String source, String destination);
 
   /// Creates a symbolic link at [linkPath] pointing at [target].
   ///
@@ -30,7 +31,11 @@ abstract interface class AgentWritableFileSystem
   Future<bool> createLink({required String target, required String linkPath});
 
   /// Recursively copies the directory [source] to [destination].
-  Future<void> copyTree({required String source, required String destination});
+  Future<void> copyTree({
+    required String source,
+    required String destination,
+    List<String> excludedSegments = const [],
+  });
 
   Future<String?> readLink(String path);
 }

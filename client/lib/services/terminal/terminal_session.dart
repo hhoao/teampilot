@@ -66,8 +66,13 @@ class TerminalSession {
     TerminalInputController? inputController,
     TerminalScreenProbeController? probeController,
     TerminalSessionLinkProviders? linkProviders,
+    AgentExecutionCapabilities? executionCapabilities,
+    AgentCapabilityCatalog? cliRegistry,
     this.onPresenceInputsChanged,
   }) : _scrollbackLines = scrollbackLines,
+       _executionCapabilities =
+           executionCapabilities ?? defaultExecutionCapabilities,
+       _cliRegistry = cliRegistry,
        _runtimeTarget = runtimeTarget,
        _linkFilesystem = fs,
        _ownsActivityTracker = launchController?.activityTracker == null,
@@ -117,6 +122,8 @@ class TerminalSession {
   }
 
   final int _scrollbackLines;
+  final AgentExecutionCapabilities? _executionCapabilities;
+  final AgentCapabilityCatalog? _cliRegistry;
   TerminalTheme? _terminalTheme;
 
   final String executable;
@@ -351,6 +358,7 @@ class TerminalSession {
         );
     _extraEnvironment = LaunchCommandBuilder.launchEnvironmentForProcess(
       normalizedEnvironment,
+      cliRegistry: _cliRegistry,
     );
     final sshRemote = _runtimeTarget?.namespace.isSsh ?? false;
     _ptyEnvironment = PtyLaunchEnvironment.buildPtyEnvironment(
@@ -382,7 +390,7 @@ class TerminalSession {
     final launchCli = observation?.cli ?? command?.launchCli;
     final terminalBehavior = launchCli == null
         ? null
-        : AgentCatalog.instance.executionCapability<TerminalBehaviorCapability>(
+        : _executionCapabilities?.capability<TerminalBehaviorCapability>(
             launchCli,
           );
     if (terminalBehavior != null) {
@@ -611,7 +619,8 @@ class TerminalSession {
 
   Iterable<AgentCapability> _cliCapabilities(AgentId? cli) {
     if (cli == null) return const [];
-    return AgentCatalog.instance.executionCapabilitiesOf(cli);
+    return _executionCapabilities?.capabilitiesOf<AgentCapability>(cli) ??
+        const [];
   }
 
   void _unbindObservation() {

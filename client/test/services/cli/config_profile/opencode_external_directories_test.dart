@@ -73,6 +73,7 @@ void main() {
 
     expect(
       LaunchCommandBuilder.buildArgumentsFromContext(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         const CliLaunchContext(
           team: team,
           member: member,

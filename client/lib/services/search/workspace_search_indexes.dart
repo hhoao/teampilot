@@ -5,6 +5,7 @@ import '../file_tree/workspace_file_index.dart';
 import '../chat/session/workspace_session_content_index.dart';
 import '../storage/home_storage.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../cli/registry/agent_ports/agent_catalog.dart';
 
 /// App-wide holder for the workspace search indexes — file names
 /// ([WorkspaceFileIndexRegistry]) and session transcript content
@@ -18,9 +19,14 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 /// index also self-freshens via root mtime / transcript cache token + TTL, so
 /// no filesystem watch is kept here.
 class WorkspaceSearchIndexes {
-  WorkspaceSearchIndexes({required HomeStorage storage}) : _storage = storage;
+  WorkspaceSearchIndexes({
+    required HomeStorage storage,
+    required AgentCapabilityCatalog registry,
+  }) : _storage = storage,
+       _registry = registry;
 
   final HomeStorage _storage;
+  final AgentCapabilityCatalog _registry;
 
   final WorkspaceFileIndexRegistry _fileIndexes = WorkspaceFileIndexRegistry();
   final Map<String, WorkspaceSessionContentIndex> _contentByWorkspace = {};
@@ -47,6 +53,7 @@ class WorkspaceSearchIndexes {
         fs: fs,
         layout: RuntimeLayout(teampilotRoot: _storage.paths.basePath, fs: fs),
         appDataRoot: _storage.appDataRoot,
+        registry: _registry,
         cachedHistoryMessages:
             ({required sessionId, required memberId, required token}) =>
                 cachedHistoryMessages?.call(

@@ -10,12 +10,8 @@ import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart' as kernel;
 /// / terminal / event capabilities through [AgentCatalog.executionRegistry]
 /// (the generated descriptors) instead of the legacy `AgentCapabilityCatalog`.
 ///
-/// This gate pins that split: new execution-chain code may not reintroduce a
-/// `AgentCatalog.instance` lookup. The remaining files are Plan 10 deletion
-/// candidates whose lookups are host-owned (provider / session-home / history)
-/// or an unreferenced legacy implementation. The table cannot rot — a migrated
-/// file that reappears here fails, and a listed file that no longer calls the
-/// legacy factory also fails.
+/// Execution-chain code must resolve capabilities through the package
+/// execution catalog rather than the host catalog.
 void main() {
   setUpAll(() {
     AgentCatalog.instance.configureForTestWithNoopPorts();
@@ -34,90 +30,32 @@ void main() {
     'lib/services/chat/session/',
   ];
 
-  /// Legacy lookups that Plan 9 deliberately leaves for Plan 10.
-  const knownLegacy = <String, String>{
-    'lib/services/chat/launch/connect/launch_command_builder.dart':
-        'unreferenced legacy launch-arg assembler (Plan 10 deletion)',
-    'lib/services/chat/launch/session/session_provisional_builder.dart':
-        'official provider id is a host provider capability',
-    'lib/services/chat/session/session_lifecycle_service.dart':
-        'provider / session-home / plugin provisioning',
-    'lib/services/chat/session/workspace_session_content_index.dart':
-        'AI history locator',
-    'lib/services/chat/launch/staging/session_connect_orchestrator.dart':
-        'session lifecycle + official provider id (host capabilities)',
-    // Migrated from the legacy `CliToolRegistry.builtIn()` to the full revision
-    // catalog. These still resolve host capabilities (or pass the catalog as a
-    // dependency) and are Plan 10 executionCapability migration candidates.
-    'lib/services/agent_runtime/runtime_event_projection.dart':
-        'full catalog injected for runtime projections',
-    'lib/services/agent_runtime/agent_event_gateway.dart':
-        'full catalog injected for event dispatch',
-    'lib/services/agent_runtime/seat_lease_projection.dart':
-        'full catalog injected for lease projections',
-    'lib/services/chat/runtime/member_coordination.dart':
-        'team behavior via injected catalog',
-    'lib/services/chat/runtime/member_presence_service.dart':
-        'static default catalog for presence lookups',
-    'lib/services/chat/runtime/pty/pty_quiet_turn_end.dart':
-        'team behavior via injected catalog',
-    'lib/services/chat/launch/session/launch_acp_policy.dart':
-        'acp-only policy via catalog default',
-    'lib/services/chat/team_bus/remote/remote_bus_binding_resolver.dart':
-        'catalog injected for remote bus resolution',
-    'lib/services/chat/session/session_working_resolver.dart':
-        'catalog injected for working-directory resolution',
-    'lib/services/terminal/terminal_session.dart':
-        'terminal behavior via executionCapability',
-    'lib/services/chat/runtime/pty/tab_member_pty_delivery.dart':
-        'terminal behavior via executionCapability',
-    'lib/services/chat/launch/connect/chat_session_shell_factory.dart':
-        'launch args via catalog default',
-    'lib/services/chat/launch/connect/acp_runtime_attach.dart':
-        'acp runtime via catalog default',
-    'lib/services/chat/launch/pre_send/workspace_landing_launch_gate.dart':
-        'acp-only policy check',
-    'lib/services/chat/launch/workspace/remote_app_data_materializer.dart':
-        'plugin capability via executionCapability',
-    'lib/services/chat/team_bus/tab_team_bus_coordinator.dart':
-        'team behavior via executionCapability',
-  };
+  test(
+    'execution chain no longer reads capabilities from AgentCapabilityCatalog',
+    () {
+      final offenders = <String>[];
 
-  test('execution chain no longer reads capabilities from AgentCapabilityCatalog', () {
-    final offenders = <String>[];
-    final listedStillLegacy = <String>{};
-
-    for (final file
-        in Directory('lib')
-            .listSync(recursive: true)
-            .whereType<File>()
-            .where((file) => file.path.endsWith('.dart'))) {
-      final path = file.path.replaceAll(r'\', '/');
-      if (!executionRoots.any(path.startsWith)) continue;
-      final text = file.readAsStringSync();
-      if (!text.contains('AgentCatalog.instance')) continue;
-      if (knownLegacy.containsKey(path)) {
-        listedStillLegacy.add(path);
-        continue;
+      for (final file
+          in Directory('lib')
+              .listSync(recursive: true)
+              .whereType<File>()
+              .where((file) => file.path.endsWith('.dart'))) {
+        final path = file.path.replaceAll(r'\', '/');
+        if (!executionRoots.any(path.startsWith)) continue;
+        final text = file.readAsStringSync();
+        if (!text.contains('AgentCatalog.instance')) continue;
+        offenders.add(path);
       }
-      offenders.add(path);
-    }
 
-    expect(
-      offenders,
-      isEmpty,
-      reason:
-          'Use AgentCatalog.instance.executionCapability<T>(cli) in the '
-          'execution chain; the legacy registry is a Plan 10 deletion target.',
-    );
-    expect(
-      listedStillLegacy,
-      knownLegacy.keys.toSet(),
-      reason:
-          'A known-legacy file was migrated or removed. Delete its row from '
-          'knownLegacy so the allowlist cannot rot.',
-    );
-  });
+      expect(
+        offenders,
+        isEmpty,
+        reason:
+            'Inject AgentExecutionCapabilities from the composition root; '
+            'execution-chain code must not read the host catalog.',
+      );
+    },
+  );
 
   test('app imports no concrete agent package', () {
     final concrete = RegExp(
@@ -182,10 +120,7 @@ void main() {
     // capabilities that this catalog omits (transport routing derives from the
     // descriptor manifest instead).
     const intentionalAcpOnlyGaps = <String, Set<String>>{
-      'qoder-cn': {
-        'TerminalBehaviorCapability',
-        'ChatInteractionCapability',
-      },
+      'qoder-cn': {'TerminalBehaviorCapability', 'ChatInteractionCapability'},
     };
 
     for (final id in AgentCatalog.instance.builtInIds) {

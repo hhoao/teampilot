@@ -1,6 +1,7 @@
 import '../session/chat_tab.dart';
 import '../../../models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../../cli/registry/agent_ports/agent_catalog.dart';
 import '../team_bus/team_bus.dart';
 import '../../terminal/terminal_session.dart';
 
@@ -15,6 +16,7 @@ final class MemberCoordinationScope {
     this.bus,
     this.session,
     this.claudeRosterWorking = false,
+    this.executionCapabilities,
   });
 
   final TerminalSession shell;
@@ -25,6 +27,7 @@ final class MemberCoordinationScope {
   final TeamBus? bus;
   final AppSession? session;
   final bool claudeRosterWorking;
+  final AgentExecutionCapabilities? executionCapabilities;
 
   /// Personal sessions have no persisted team roster (`sessionTeam` empty) and
   /// no [TeamBus]. Tabs with a bus always use mixed coordination.

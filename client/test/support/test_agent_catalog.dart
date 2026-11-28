@@ -15,7 +15,8 @@ import 'package:teampilot_common/teampilot_common.dart';
 typedef TestCliTool = CliToolDefinition;
 
 /// Mutable catalog for tests that need to inject explicit capabilities.
-final class TestAgentCatalog implements AgentCapabilityCatalog {
+final class TestAgentCatalog
+    implements AgentCapabilityCatalog, AgentExecutionCapabilities {
   final Map<AgentId, TestCliTool> _tools = {};
 
   @override
@@ -83,6 +84,12 @@ final class TestAgentCatalog implements AgentCapabilityCatalog {
       ),
     );
   }
+
+  @override
+  kernel.AgentDefinition? definition(AgentId id) => _registry.tryGet(id);
+
+  @override
+  kernel.AgentManifest? manifest(AgentId id) => _registry.tryGet(id)?.manifest;
 
   @override
   T? capability<T extends AgentCapability>(AgentId id) =>

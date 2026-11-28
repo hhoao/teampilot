@@ -6,6 +6,7 @@ import 'package:teampilot/services/chat/launch/connect/launch_command_builder.da
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:flutter_test/flutter_test.dart';
 import '../../../support/test_agent_catalog.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 void main() {
   const member = TeamMemberConfig(
@@ -25,6 +26,7 @@ void main() {
 
     expect(
       LaunchCommandBuilder.buildArgumentsFromContext(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         CliLaunchContext(
           team: team,
           member: member,
@@ -70,7 +72,7 @@ void main() {
           nativeAgentTeam: false,
           isSimpleSynthetic: true,
         ),
-        cliRegistry: registry,
+        executionCapabilities: registry,
       ),
       ['--provider-only'],
     );
@@ -91,7 +93,7 @@ void main() {
           nativeAgentTeam: false,
           isSimpleSynthetic: true,
         ),
-        cliRegistry: registry,
+        executionCapabilities: registry,
       ),
       throwsA(
         isA<CliLaunchCapabilityException>()
@@ -134,7 +136,7 @@ void main() {
           ),
           member: member,
         ),
-        cliRegistry: registry,
+        executionCapabilities: registry,
       ),
       throwsA(
         isA<CliLaunchCapabilityException>()
@@ -173,7 +175,7 @@ void main() {
           nativeAgentTeam: false,
           isSimpleSynthetic: true,
         ),
-        cliRegistry: registry,
+        executionCapabilities: registry,
       ),
       throwsA(
         isA<CliLaunchCapabilityException>()
@@ -199,6 +201,7 @@ void main() {
   test('rejects native teams for CLIs without native team support', () {
     expect(
       () => LaunchCommandBuilder.buildArgumentsFromContext(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         const CliLaunchContext(
           team: TeamProfile(
             id: 'native-codex',
@@ -228,6 +231,7 @@ void main() {
   test('allows simple synthetic native team when nativeAgentTeam is false', () {
     expect(
       LaunchCommandBuilder.buildArgumentsFromContext(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         const CliLaunchContext(
           team: TeamProfile(
             id: 'simple-codex',
@@ -252,6 +256,7 @@ void main() {
   test('rejects a real native team even when nativeAgentTeam is false', () {
     expect(
       () => LaunchCommandBuilder.buildArgumentsFromContext(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         const CliLaunchContext(
           team: TeamProfile(
             id: 'native-codex-false-override',
@@ -287,8 +292,12 @@ void main() {
       fixedSessionId: 'fixed-id',
     );
 
-    final direct = LaunchCommandBuilder.buildArgumentsFromContext(context);
+    final direct = LaunchCommandBuilder.buildArgumentsFromContext(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
+      context,
+    );
     final command = LaunchCommandBuilder.prepareTuiLaunchCommand(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: 'flashskyai',
       launchContext: context,
       workingDirectory: '/work',
@@ -299,6 +308,7 @@ void main() {
     expect(command.arguments, direct);
     expect(
       LaunchCommandBuilder.preview(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         team,
         member,
         sessionTeam: 'runtime-team',
@@ -321,6 +331,7 @@ void main() {
 
     expect(
       LaunchCommandBuilder.buildArgumentsFromContext(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         CliLaunchContext(team: team, member: member),
       ),
       [
@@ -349,6 +360,7 @@ void main() {
 
     expect(
       LaunchCommandBuilder.buildArgumentsFromContext(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         CliLaunchContext(team: team, member: member),
       ),
       [
@@ -385,6 +397,7 @@ void main() {
 
     expect(
       LaunchCommandBuilder.buildArgumentsFromContext(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         CliLaunchContext(team: team, member: risky),
       ),
       [
@@ -418,6 +431,7 @@ void main() {
 
     expect(
       LaunchCommandBuilder.buildArgumentsFromContext(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         CliLaunchContext(
           team: team,
           member: reviewer,
@@ -450,7 +464,12 @@ void main() {
     const reviewer = TeamMemberConfig(id: 'member-2', name: 'code reviewer');
 
     expect(
-      LaunchCommandBuilder.preview(team, reviewer, executable: 'flashskyai'),
+      LaunchCommandBuilder.preview(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        team,
+        reviewer,
+        executable: 'flashskyai',
+      ),
       "flashskyai --team 'hello team' --member member-2 --dangerously-skip-permissions",
     );
   });
@@ -465,6 +484,7 @@ void main() {
 
     expect(
       LaunchCommandBuilder.preview(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         team,
         planner,
         executable: '/opt/custom/flashskyai',
@@ -496,11 +516,13 @@ void main() {
 
     expect(
       LaunchCommandBuilder.buildArgumentsFromContext(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         CliLaunchContext(team: nativeClaude, member: member),
       ),
       contains('--team-name'),
     );
     final mixedArgs = LaunchCommandBuilder.buildArgumentsFromContext(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       CliLaunchContext(team: mixedClaude, member: member),
     );
     expect(mixedArgs, isNot(contains('--team')));
@@ -522,7 +544,12 @@ void main() {
     );
 
     expect(
-      LaunchCommandBuilder.preview(team, planner, executable: 'claude'),
+      LaunchCommandBuilder.preview(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        team,
+        planner,
+        executable: 'claude',
+      ),
       'claude --team-name agent --agent-name m '
       '--agent-id m@agent --model sonnet --dangerously-skip-permissions',
     );
@@ -538,6 +565,7 @@ void main() {
       try {
         await LaunchCommandBuilder.launch(
           team,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           member: member,
           executable: 'claude',
           launchInExternalTerminal: false,
@@ -591,6 +619,7 @@ void main() {
       try {
         await LaunchCommandBuilder.launch(
           team,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           member: member,
           executable: 'claude',
           launchInExternalTerminal: false,
@@ -648,6 +677,7 @@ void main() {
       try {
         await LaunchCommandBuilder.launch(
           team,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           member: member,
           executable: 'flashskyai',
           workingDirectory: '/work/project',
@@ -676,6 +706,7 @@ void main() {
       expect(
         capturedArgs,
         LaunchCommandBuilder.buildArgumentsFromContext(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           const CliLaunchContext(
             team: team,
             member: member,

@@ -217,6 +217,7 @@ void main() {
             },
         postFrameScheduler: postFrame.scheduler,
         lifecycleService: SessionLifecycleService(
+          cliToolRegistry: AgentCatalog.instance,
           storage: testHomeStorage,
           storageRootsResolver: () async => testRuntimeContext(tmp.path),
         ),

@@ -63,6 +63,7 @@ void main() {
   SessionLifecycleService service({
     CliPresetsRepository? cliPresetsRepository,
   }) => SessionLifecycleService(
+    cliToolRegistry: AgentCatalog.instance,
     appDataBasePath: base.path,
     storageRootsResolver: () async => _roots(base.path),
     cliPresetsRepository: cliPresetsRepository,
@@ -361,6 +362,7 @@ void main() {
     );
 
     await SessionLifecycleService(
+      cliToolRegistry: AgentCatalog.instance,
       appDataBasePath: base.path,
       storageRootsResolver: () async => _roots(base.path),
       loadInstalledSkills: () async => [

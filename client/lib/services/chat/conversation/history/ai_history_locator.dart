@@ -6,10 +6,15 @@ import '../../../cli/registry/agent_ports/agent_catalog.dart';
 
 /// Resolves on-disk transcript bytes for a seat CLI into an [AiTranscriptBundle].
 class AiHistoryLocator {
-  AiHistoryLocator({AgentCapabilityCatalog? registry})
-    : _registry = registry ?? AgentCatalog.instance;
+  AiHistoryLocator({Object? registry})
+    : _registry = switch (registry) {
+        null => AgentCatalog.instance.executionCapabilities,
+        AgentExecutionCapabilities value => value,
+        AgentCapabilityCatalog value => executionCapabilitiesOf(value),
+        _ => throw ArgumentError.value(registry, 'registry'),
+      };
 
-  final AgentCapabilityCatalog _registry;
+  final AgentExecutionCapabilities _registry;
 
   Future<AiTranscriptBundle?> locate({
     required SessionHistoryContext ctx,

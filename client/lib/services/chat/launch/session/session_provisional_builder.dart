@@ -26,7 +26,9 @@ AppSession buildProvisionalSession({
   SessionPurpose purpose = SessionPurpose.normal,
   String workflowId = '',
   bool? acp,
+  AgentCapabilityCatalog? registry,
 }) {
+  final effectiveRegistry = registry ?? defaultCapabilityCatalog;
   final now = DateTime.now().millisecondsSinceEpoch;
   final trimmedTeam = sessionTeamId.trim();
   final folders = Workspace.foldersForPrimaryPath(
@@ -42,8 +44,7 @@ AppSession buildProvisionalSession({
             SimpleLaunchIdentity.resolve(
               cli: cli,
               expertKey: expertKey,
-              officialProviderId:
-                  AgentCatalog.instance.defaultOfficialProviderId,
+              officialProviderId: effectiveRegistry.defaultOfficialProviderId,
             ))
       : null;
 

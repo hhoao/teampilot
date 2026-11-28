@@ -46,7 +46,7 @@ class SessionConnectOrchestrator {
     required this.manifestExecutor,
     required this.runtimePlanBuilder,
     AgentCapabilityCatalog? registry,
-  }) : registry = registry ?? AgentCatalog.instance;
+  }) : registry = registry ?? lifecycle.cliToolRegistry;
 
   final SessionLifecycleService lifecycle;
   final WorkspaceProvisionCoordinator workspaceProvision;
@@ -117,7 +117,7 @@ class SessionConnectOrchestrator {
     // provider resolution existed.
     final identity = enrichSimpleLaunchIdentityFromPreset(
       identity: session.simpleIdentity.withOfficialDefaultProvider(
-        AgentCatalog.instance.defaultOfficialProviderId,
+        registry.defaultOfficialProviderId,
       ),
       presets: lifecycle.globalPresets,
     );

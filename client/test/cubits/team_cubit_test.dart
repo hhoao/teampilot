@@ -75,6 +75,7 @@ ExpertHubCatalog _builtinCatalog() =>
 class _RecordingLifecycleService extends SessionLifecycleService {
   _RecordingLifecycleService()
     : super(
+        cliToolRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         appDataBasePath: Directory.systemTemp.path,
       );

@@ -151,6 +151,7 @@ class MixedTeamIntegrationHarness {
       reclaimIdleTerminalAfterSeconds: reclaimIdleTerminalAfterSeconds,
       sessionRepository: SessionRepository(storage: testHomeStorage),
       lifecycleService: SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         storage: testHomeStorage,
         appDataBasePath: testHomeStorage.paths.basePath,
       ),
@@ -180,6 +181,7 @@ class MixedTeamIntegrationHarness {
     final registry = remote.contextRegistry;
     final profileById = remote.sshProfileById;
     final lifecycle = SessionLifecycleService(
+      cliToolRegistry: AgentCatalog.instance,
       storage: testHomeStorage,
       appDataBasePath: testHomeStorage.paths.basePath,
       workContextResolver: registry.forTarget,
@@ -202,7 +204,9 @@ class MixedTeamIntegrationHarness {
       sshProfileById: profileById,
       defaultTargetResolver: RuntimeTarget.local,
       remoteBusSetup: RemoteMemberBusSetup(
-        resolver: RemoteBusBindingResolver(registry: AgentCatalog.instance),
+        resolver: RemoteBusBindingResolver(
+          registry: AgentCatalog.instance.executionCapabilities,
+        ),
       ),
       sessionConnect: buildSessionConnectOrchestrator(
         lifecycle: lifecycle,

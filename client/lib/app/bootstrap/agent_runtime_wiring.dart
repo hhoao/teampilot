@@ -18,6 +18,7 @@ import '../../services/chat/runtime/pty/tab_member_pty_delivery.dart';
 import '../../services/chat/session/session_lifecycle_service.dart';
 import '../../services/chat/team_bus/mcp/teammate_bus_mcp_gateway.dart';
 import '../../services/storage/home_storage.dart';
+import '../../services/cli/registry/agent_ports/agent_catalog.dart';
 
 /// The app-lifetime agent event/status plane: the teammate-bus MCP gateway,
 /// the shared ask-user store and approval gates/services, the attention and
@@ -70,22 +71,30 @@ Future<AgentEventPlane> wireAgentEventPlane({
   final seatLeaseCubit = SeatLeaseCubit();
   final agentStatusSeatLookup = AgentStatusSeatLookup();
   final agentRuntimeStream = SeatEventStream();
+  final executionCapabilities = AgentCatalog.instance.executionCapabilities;
   final askUserQuestionProjection = AskUserQuestionRuntimeEventProjection(
     hookGate: askUserQuestionHookGate,
+    registry: executionCapabilities,
   );
   final exitPlanModeProjection = ExitPlanModeRuntimeEventProjection(
     hookGate: exitPlanModeHookGate,
     permissionGate: exitPlanPermissionRequestGate,
+    registry: executionCapabilities,
   );
   final generalPermissionProjection = GeneralPermissionRuntimeEventProjection(
     gate: generalPermissionRequestGate,
+    registry: executionCapabilities,
   );
   final runtimeProjections = [
     RuntimeEventProjection.attention(
       attention: agentAttentionCubit,
       resolveSkipPermissions: agentStatusSeatLookup.resolveSkipPermissions,
+      registry: executionCapabilities,
     ),
-    seatLeaseProjection(leases: seatLeaseCubit),
+    seatLeaseProjection(
+      leases: seatLeaseCubit,
+      registry: executionCapabilities,
+    ),
     askUserQuestionProjection,
     exitPlanModeProjection,
     generalPermissionProjection,
@@ -100,6 +109,7 @@ Future<AgentEventPlane> wireAgentEventPlane({
     ),
     stream: agentRuntimeStream,
     resolveCli: agentStatusSeatLookup.resolveCli,
+    registry: executionCapabilities,
     projections: runtimeProjections,
     responders: [
       askUserQuestionProjection,
@@ -154,7 +164,10 @@ AgentRuntimeWiring wireAgentRuntime({
   );
   final promptDeliveries = PromptDeliveryCoordinator(
     store: promptDeliveryStore,
-    commands: TabPromptDeliveryCommands(chat.tabStore),
+    commands: TabPromptDeliveryCommands(
+      chat.tabStore,
+      executionCapabilities: gateway.registry,
+    ),
   );
   // One app-scoped runtime join: journaled hooks drive delivery correlation
   // under per-seat serialization; restoreSession replays both durable stores

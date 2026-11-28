@@ -64,18 +64,12 @@ typedef ProcessStarter =
 class LaunchCommandBuilder {
   const LaunchCommandBuilder._();
 
-  static final _defaultCliRegistry = () {
-    final r = AgentCatalog.instance;
-    return r;
-  }();
-
   static List<String> buildArgumentsFromContext(
     launch_context.CliLaunchContext context, {
-    AgentCapabilityCatalog? cliRegistry,
+    required AgentExecutionCapabilities executionCapabilities,
   }) {
-    final registry = cliRegistry ?? _defaultCliRegistry;
     final cli = stagedMemberLaunchCli(context.team, context.member);
-    final tool = registry.tryGet(cli);
+    final tool = executionCapabilities.definition(cli);
     if (tool == null) {
       throw CliLaunchCapabilityException(
         cli: cli,
@@ -94,7 +88,9 @@ class LaunchCommandBuilder {
     }
     if (context.team.teamMode == TeamMode.native &&
         !context.isSimpleSynthetic &&
-        registry.capability<TeamBehaviorCapability>(cli)?.supportsNativeTeam !=
+        executionCapabilities
+                .capability<TeamBehaviorCapability>(cli)
+                ?.supportsNativeTeam !=
             true) {
       throw CliLaunchCapabilityException(
         cli: cli,
@@ -130,8 +126,10 @@ class LaunchCommandBuilder {
     String? resumeSessionId,
     Map<String, String>? extraEnvironment,
     bool parseExecutable = true,
+    required AgentExecutionCapabilities executionCapabilities,
     AgentCapabilityCatalog? cliRegistry,
   }) {
+    final effectiveCliRegistry = cliRegistry ?? defaultCapabilityCatalog;
     final override = executableOverride?.trim() ?? '';
     final effectiveExecutable = override.isNotEmpty ? override : executable;
     final invocation = parseExecutable
@@ -147,17 +145,23 @@ class LaunchCommandBuilder {
       launchContext.copyWith(
         fixedSessionId: fixedSessionId,
         resumeSessionId: resumeSessionId,
-        settingsPath: settingsPathFromEnvironment(normalizedEnvironment),
+        settingsPath: settingsPathFromEnvironment(
+          normalizedEnvironment,
+          cliRegistry: effectiveCliRegistry,
+        ),
         appendSystemPromptFile: appendSystemPromptFileFromEnvironment(
           normalizedEnvironment,
         ),
         useWslPaths: invocation.usesWsl,
       ),
-      cliRegistry: cliRegistry,
+      executionCapabilities: executionCapabilities,
     );
     var launchArgs = invocation.withArgs(
       args,
-      environment: launchEnvironmentForProcess(normalizedEnvironment),
+      environment: launchEnvironmentForProcess(
+        normalizedEnvironment,
+        cliRegistry: effectiveCliRegistry,
+      ),
     );
     if (invocation.usesWsl) {
       final linuxCwd = normalizePathForCli(
@@ -200,6 +204,7 @@ class LaunchCommandBuilder {
     List<String> additionalDirectories = const [],
     String? fixedSessionId,
     String? resumeSessionId,
+    required AgentExecutionCapabilities executionCapabilities,
   }) {
     final invocation = CliInvocation.fromExecutable(executable);
     return [
@@ -217,6 +222,7 @@ class LaunchCommandBuilder {
           resumeSessionId: resumeSessionId,
           useWslPaths: invocation.usesWsl,
         ),
+        executionCapabilities: executionCapabilities,
       ),
     ].map(_quoteForPreview).join(' ');
   }
@@ -235,7 +241,10 @@ class LaunchCommandBuilder {
     Map<String, String>? extraEnvironment,
     ProcessStarter starter = Process.start,
     bool launchInExternalTerminal = true,
+    required AgentExecutionCapabilities executionCapabilities,
+    AgentCapabilityCatalog? cliRegistry,
   }) async {
+    final effectiveCliRegistry = cliRegistry ?? defaultCapabilityCatalog;
     final wd = workingDirectory ?? '';
     final invocation = CliInvocation.fromExecutable(executable);
     final processWorkingDirectory = workingDirectoryForProcess(
@@ -245,11 +254,17 @@ class LaunchCommandBuilder {
     final normalizedEnvironment = invocation.usesWsl
         ? normalizeEnvironmentForCli(extraEnvironment, useWslPaths: true)
         : extraEnvironment;
-    final settingsPath = settingsPathFromEnvironment(normalizedEnvironment);
+    final settingsPath = settingsPathFromEnvironment(
+      normalizedEnvironment,
+      cliRegistry: effectiveCliRegistry,
+    );
     final appendSystemPromptFile = appendSystemPromptFileFromEnvironment(
       normalizedEnvironment,
     );
-    final env = launchEnvironmentForProcess(normalizedEnvironment);
+    final env = launchEnvironmentForProcess(
+      normalizedEnvironment,
+      cliRegistry: effectiveCliRegistry,
+    );
     final args = buildArgumentsFromContext(
       launch_context.CliLaunchContext(
         team: team,
@@ -264,6 +279,7 @@ class LaunchCommandBuilder {
         appendSystemPromptFile: appendSystemPromptFile,
         useWslPaths: invocation.usesWsl,
       ),
+      executionCapabilities: executionCapabilities,
     );
     final launchArgs = invocation.withArgs(args, environment: env);
 
@@ -450,7 +466,7 @@ class LaunchCommandBuilder {
   static Iterable<String> _launchSettingsFileEnvKeys([
     AgentCapabilityCatalog? cliRegistry,
   ]) {
-    final registry = cliRegistry ?? _defaultCliRegistry;
+    final registry = cliRegistry ?? defaultCapabilityCatalog;
     return registry.launchable
         .map(
           (def) => registry
@@ -460,9 +476,12 @@ class LaunchCommandBuilder {
         .whereType<String>();
   }
 
-  static String? settingsPathFromEnvironment(Map<String, String>? environment) {
+  static String? settingsPathFromEnvironment(
+    Map<String, String>? environment, {
+    AgentCapabilityCatalog? cliRegistry,
+  }) {
     if (environment == null) return null;
-    for (final key in _launchSettingsFileEnvKeys()) {
+    for (final key in _launchSettingsFileEnvKeys(cliRegistry)) {
       final value = environment[key]?.trim();
       if (value != null && value.isNotEmpty) return value;
     }
@@ -485,10 +504,11 @@ class LaunchCommandBuilder {
   };
 
   static Map<String, String>? launchEnvironmentForProcess(
-    Map<String, String>? environment,
-  ) {
+    Map<String, String>? environment, {
+    AgentCapabilityCatalog? cliRegistry,
+  }) {
     if (environment == null) return null;
-    final keys = _launchOnlyEnvKeys();
+    final keys = _launchOnlyEnvKeys(cliRegistry);
     if (!keys.any(environment.containsKey)) {
       return environment;
     }

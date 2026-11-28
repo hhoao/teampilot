@@ -12,6 +12,7 @@ import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 void main() {
   late Directory tmp;
@@ -102,6 +103,7 @@ void main() {
       );
 
       final service = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         appDataBasePath: tmp.path,
         storage: fakeHomeStorage(),
       );

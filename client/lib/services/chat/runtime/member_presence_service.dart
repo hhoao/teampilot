@@ -41,17 +41,16 @@ class MemberPresenceService {
     required HomeStorage storage,
     Filesystem? fs,
     ClaudeRosterActivitySource? claudeRoster,
-    AgentCatalog? cliToolRegistry,
+    AgentExecutionCapabilities? executionCapabilities,
   }) : fs = fs ?? storage.fs,
        _claudeRoster =
            claudeRoster ?? ClaudeRosterActivitySource(fs: fs ?? storage.fs),
-       _cliToolRegistry = cliToolRegistry ?? _defaultCliRegistry;
-
-  static final AgentCatalog _defaultCliRegistry = AgentCatalog.instance;
+       _executionCapabilities =
+           executionCapabilities ?? defaultExecutionCapabilities;
 
   final Filesystem fs;
   final ClaudeRosterActivitySource _claudeRoster;
-  final AgentCatalog _cliToolRegistry;
+  final AgentExecutionCapabilities? _executionCapabilities;
 
   Future<Map<String, MemberPresence>> compute({
     required AgentId teamCli,
@@ -61,8 +60,8 @@ class MemberPresenceService {
     required Map<String, TerminalSession> shells,
     PresenceSessionContext? session,
   }) async {
-    final presenceCap = _cliToolRegistry
-        .executionCapability<TeamBehaviorCapability>(teamCli);
+    final presenceCap = _executionCapabilities
+        ?.capability<TeamBehaviorCapability>(teamCli);
     final usesClaudeRoster = presenceCap?.usesClaudeRoster ?? false;
     final usesShellActivity = presenceCap?.usesShellActivity ?? false;
 
@@ -108,6 +107,7 @@ class MemberPresenceService {
           ),
           usesClaudeRoster: usesClaudeRoster,
           usesShellActivity: usesShellActivity,
+          executionCapabilities: _executionCapabilities,
         ).availability(),
         _ => null,
       };

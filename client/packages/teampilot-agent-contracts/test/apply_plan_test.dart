@@ -14,11 +14,22 @@ void main() {
       WriteText(id: '5', path: 'e', blobDigest: 'blob'),
       WriteBytes(id: '6', path: 'f', blobDigest: 'blob'),
       LinkDirectory(id: '7', path: 'g', target: 'shared'),
-      RemovePath(id: '8', path: 'h', recursive: false),
-      WriteScript(id: '9', path: 'i', blobDigest: 'blob'),
-      AddEnvironment(id: '10', name: 'MODE', value: 'test'),
+      MaterializeDirectory(id: '8', path: 'j', source: '/external/skills'),
+      EnsureDirectory(id: '9', path: 'k'),
+      RenamePath(id: '10', from: 'l', to: 'm'),
+      SymlinkPath(id: '12', path: 'n', target: '/external/target'),
+      CopyFile(id: '13', source: '/external/file', path: 'o', mode: 384),
+      CopyDirectory(
+        id: '14',
+        source: '/external/directory',
+        path: 'p',
+        excludedSegments: const ['.git'],
+      ),
+      RemovePath(id: '15', path: 'h', recursive: false),
+      WriteScript(id: '16', path: 'i', blobDigest: 'blob'),
+      AddEnvironment(id: '17', name: 'MODE', value: 'test'),
       RunArtifactStep(
-        id: '11',
+        id: '18',
         stepId: 'install',
         idempotencyKey: 'key',
         arguments: const {'input': 'value'},
@@ -139,6 +150,16 @@ void main() {
     expect(blob.contentAddressed, true);
     expect(plan.operations, isEmpty);
     expect(() => plan.blobs.add(blob), throwsUnsupportedError);
+    final excludedSegments = <String>['.git'];
+    final copy = CopyDirectory(
+      id: 'copy',
+      source: '/source',
+      path: 'destination',
+      excludedSegments: excludedSegments,
+    );
+    excludedSegments.add('.dart_tool');
+    expect(copy.excludedSegments, ['.git']);
+    expect(() => copy.excludedSegments.add('build'), throwsUnsupportedError);
     expect(
       PlanBlob.fromBytes(Uint8List.fromList([1, 2])),
       PlanBlob.fromBytes([1, 2]),

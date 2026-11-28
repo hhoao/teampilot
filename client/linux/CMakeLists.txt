@@ -122,6 +122,36 @@ else()
     "falls back to HTTP transport (~6-min single-request cap).")
 endif()
 
+# === apply_plan_helper (remote SSH ApplyPlan interpreter) ===
+find_program(DART_EXECUTABLE NAMES dart)
+if(DART_EXECUTABLE)
+  set(APPLY_HELPER_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../packages/teampilot-agent-runtime")
+  file(GLOB_RECURSE APPLY_HELPER_DEPS CONFIGURE_DEPENDS
+    "${APPLY_HELPER_SRC}/bin/*.dart"
+    "${APPLY_HELPER_SRC}/lib/*.dart"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../packages/teampilot-agent-contracts/lib/*.dart"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../packages/teampilot-agent-kernel/lib/*.dart"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../packages/teampilot-common/lib/*.dart"
+  )
+  foreach(ARCH x64 arm64 arm)
+    set(APPLY_HELPER_EXE "${CMAKE_BINARY_DIR}/apply_plan_helper_linux_${ARCH}")
+    add_custom_command(
+      OUTPUT "${APPLY_HELPER_EXE}"
+      COMMAND "${DART_EXECUTABLE}" compile exe bin/apply_plan_helper.dart
+              --target-os=linux --target-arch=${ARCH} -o "${APPLY_HELPER_EXE}"
+      WORKING_DIRECTORY "${APPLY_HELPER_SRC}"
+      DEPENDS ${APPLY_HELPER_DEPS}
+      COMMENT "Compiling apply_plan_helper for linux-${ARCH}"
+      VERBATIM
+    )
+    add_custom_target(build_apply_plan_helper_${ARCH} ALL DEPENDS "${APPLY_HELPER_EXE}")
+    install(PROGRAMS "${APPLY_HELPER_EXE}" DESTINATION "${CMAKE_INSTALL_PREFIX}"
+      COMPONENT Runtime)
+  endforeach()
+else()
+  message(WARNING "dart not found: remote SSH ApplyPlan helpers will NOT be bundled.")
+endif()
+
 install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   COMPONENT Runtime)
 

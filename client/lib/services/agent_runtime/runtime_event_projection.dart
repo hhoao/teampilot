@@ -20,9 +20,9 @@ class RuntimeEventProjection {
     required AgentAttentionCubit attention,
     required bool Function(String sessionId, String memberId)
     resolveSkipPermissions,
-    AgentCatalog? registry,
+    AgentExecutionCapabilities? registry,
   }) {
-    final effectiveRegistry = registry ?? AgentCatalog.instance;
+    final effectiveRegistry = registry ?? defaultExecutionCapabilities;
     return RuntimeEventProjection(
       onEvent: (event) {
         if (event.kind == RuntimeEventKind.seatIdle) {
@@ -41,7 +41,7 @@ class RuntimeEventProjection {
         final raw = event.raw;
         if (raw == null) return;
         final status = effectiveRegistry
-            .executionCapability<ChatInteractionCapability>(event.cli)
+            .capability<ChatInteractionCapability>(event.cli)
             ?.normalize(raw);
         if (status == null) return;
         // Lease-only signals (opencode background shell / subagent reports)
@@ -83,12 +83,12 @@ final class AskUserQuestionRuntimeEventProjection extends RuntimeEventProjection
     implements RuntimeEventHookResponderProjection {
   AskUserQuestionRuntimeEventProjection({
     required this.hookGate,
-    AgentCatalog? registry,
-  }) : _registry = registry ?? AgentCatalog.instance,
+    AgentExecutionCapabilities? registry,
+  }) : _registry = registry ?? defaultExecutionCapabilities,
        super(onEvent: (_) {});
 
   final AskUserQuestionHookGate hookGate;
-  final AgentCatalog _registry;
+  final AgentExecutionCapabilities? _registry;
   final _responses = <(RuntimeSeatKey, int), Future<Map<String, Object?>?>>{};
 
   @override
@@ -99,7 +99,7 @@ final class AskUserQuestionRuntimeEventProjection extends RuntimeEventProjection
     final raw = event.raw;
     if (raw == null) return;
     final status = _registry
-        .executionCapability<ChatInteractionCapability>(event.cli)
+        ?.capability<ChatInteractionCapability>(event.cli)
         ?.normalize(raw);
     final toolUseId = status?.toolUseId?.trim() ?? '';
     final questions = status?.askUserQuestions;
@@ -135,13 +135,13 @@ final class ExitPlanModeRuntimeEventProjection extends RuntimeEventProjection
   ExitPlanModeRuntimeEventProjection({
     required this.hookGate,
     required this.permissionGate,
-    AgentCatalog? registry,
-  }) : _registry = registry ?? AgentCatalog.instance,
+    AgentExecutionCapabilities? registry,
+  }) : _registry = registry ?? defaultExecutionCapabilities,
        super(onEvent: (_) {});
 
   final ExitPlanModeHookGate hookGate;
   final ExitPlanPermissionRequestGate permissionGate;
-  final AgentCatalog _registry;
+  final AgentExecutionCapabilities? _registry;
   final _responses = <(RuntimeSeatKey, int), Future<Map<String, Object?>?>>{};
 
   @override
@@ -151,7 +151,7 @@ final class ExitPlanModeRuntimeEventProjection extends RuntimeEventProjection
     if (event.sequence <= cursor) return;
     final raw = event.raw;
     if (raw == null) return;
-    final capability = _registry.executionCapability<ChatInteractionCapability>(
+    final capability = _registry?.capability<ChatInteractionCapability>(
       event.cli,
     );
     final status = capability?.normalize(raw);
@@ -220,12 +220,12 @@ final class GeneralPermissionRuntimeEventProjection
     implements RuntimeEventHookResponderProjection {
   GeneralPermissionRuntimeEventProjection({
     required this.gate,
-    AgentCatalog? registry,
-  }) : _registry = registry ?? AgentCatalog.instance,
+    AgentExecutionCapabilities? registry,
+  }) : _registry = registry ?? defaultExecutionCapabilities,
        super(onEvent: (_) {});
 
   final GeneralPermissionRequestGate gate;
-  final AgentCatalog _registry;
+  final AgentExecutionCapabilities? _registry;
   final _responses = <(RuntimeSeatKey, int), Future<Map<String, Object?>?>>{};
 
   @override
@@ -235,7 +235,7 @@ final class GeneralPermissionRuntimeEventProjection
     if (event.sequence <= cursor) return;
     final raw = event.raw;
     if (raw == null) return;
-    final capability = _registry.executionCapability<ChatInteractionCapability>(
+    final capability = _registry?.capability<ChatInteractionCapability>(
       event.cli,
     );
     if (capability?.supportsInChatPermissionReply != true) return;
@@ -268,7 +268,7 @@ final class AgentAttentionRuntimeEventProjection {
     required AgentAttentionCubit attention,
     required bool Function(String sessionId, String memberId)
     resolveSkipPermissions,
-    AgentCatalog? registry,
+    AgentExecutionCapabilities? registry,
   }) : _projection = RuntimeEventProjection(
          onEvent: RuntimeEventProjection.attention(
            attention: attention,

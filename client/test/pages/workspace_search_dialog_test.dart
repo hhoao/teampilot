@@ -20,6 +20,7 @@ import 'package:teampilot/services/search/workspace_search_indexes.dart';
 import 'package:teampilot/theme/app_typography_scale.dart';
 
 import '../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 AppSession _session(
   String id,
@@ -78,7 +79,10 @@ Widget _host({
             body: WorkspaceSearchDialog(
               workspace: workspace,
               sessions: sessions,
-              indexes: WorkspaceSearchIndexes(storage: buildTestHomeStorage()),
+              indexes: WorkspaceSearchIndexes(
+                registry: AgentCatalog.instance,
+                storage: buildTestHomeStorage(),
+              ),
               slices: [
                 ContentSearchSlice(
                   fs: LocalFilesystem(),

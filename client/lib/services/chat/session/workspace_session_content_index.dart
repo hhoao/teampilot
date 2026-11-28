@@ -89,19 +89,21 @@ class WorkspaceSessionContentIndex {
     required Filesystem fs,
     required RuntimeLayout layout,
     required String appDataRoot,
-    AgentCapabilityCatalog? registry,
+    required AgentCapabilityCatalog registry,
     this.cachedHistoryMessages,
   }) : _fs = fs,
        _layout = layout,
        _appDataRoot = appDataRoot,
-       _registry = registry ?? AgentCatalog.instance,
-       _locator = AiHistoryLocator(registry: registry ?? AgentCatalog.instance);
+       _registry = registry,
+       _locator = AiHistoryLocator(registry: executionCapabilitiesOf(registry)),
+       _contextBuilder = SessionHistoryContextBuilder(registry: registry);
 
   final Filesystem _fs;
   final RuntimeLayout _layout;
   final String _appDataRoot;
   final AgentCapabilityCatalog _registry;
   final AiHistoryLocator _locator;
+  final SessionHistoryContextBuilder _contextBuilder;
 
   /// Chat-history messages for a seat when the transcript [token] still
   /// matches. Warm reuses this instead of a second [AiTranscriptAdapter.parse].
@@ -112,8 +114,6 @@ class WorkspaceSessionContentIndex {
   })?
   cachedHistoryMessages;
   static final String _keySeparator = String.fromCharCode(0);
-
-  static const _contextBuilder = SessionHistoryContextBuilder();
 
   /// Re-locate a seat's transcript once it is older than this. Generous so a
   /// stable workspace stays cached across dialog opens; small enough that a

@@ -100,7 +100,7 @@ Future<SessionRuntimeWiring> wireSessionRuntime({
   );
 
   final aiHistoryLoader = AiHistoryLoader(
-    contextBuilder: const SessionHistoryContextBuilder(),
+    contextBuilder: SessionHistoryContextBuilder(registry: cliToolRegistry),
     resolveWorkContext: (launchCtx, {String? memberId}) =>
         sessionLifecycleService.launchWorkContext(
           launchCtx,

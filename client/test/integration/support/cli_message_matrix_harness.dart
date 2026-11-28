@@ -321,6 +321,7 @@ final class CliMessageMatrixHarness {
   }) {
     this.postFrame = postFrame;
     final life = SessionLifecycleService(
+      cliToolRegistry: AgentCatalog.instance,
       storage: testHomeStorage,
       appDataBasePath: testHomeStorage.paths.basePath,
     );

@@ -3,6 +3,7 @@ import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/chat/launch/session/session_provisional_builder.dart';
 import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 void main() {
   final workspace = Workspace(
@@ -13,6 +14,7 @@ void main() {
 
   test('personal Claude acp true persists true', () {
     final session = buildProvisionalSession(
+      registry: AgentCatalog.instance,
       sessionId: 's1',
       workspace: workspace,
       isPersonal: true,
@@ -25,6 +27,7 @@ void main() {
 
   test('personal Claude default is false', () {
     final session = buildProvisionalSession(
+      registry: AgentCatalog.instance,
       sessionId: 's1',
       workspace: workspace,
       isPersonal: true,
@@ -36,6 +39,7 @@ void main() {
 
   test('personal Gemini is always acp true', () {
     final session = buildProvisionalSession(
+      registry: AgentCatalog.instance,
       sessionId: 's1',
       workspace: workspace,
       isPersonal: true,
@@ -48,6 +52,7 @@ void main() {
 
   test('team session is always acp false, even when requested', () {
     final requested = buildProvisionalSession(
+      registry: AgentCatalog.instance,
       sessionId: 's1',
       workspace: workspace,
       isPersonal: false,
@@ -59,6 +64,7 @@ void main() {
     expect(requested.isAcp, isFalse);
 
     final defaulted = buildProvisionalSession(
+      registry: AgentCatalog.instance,
       sessionId: 's2',
       workspace: workspace,
       isPersonal: false,
@@ -71,6 +77,7 @@ void main() {
 
   test('team session stays acp false for an ACP-only CLI', () {
     final session = buildProvisionalSession(
+      registry: AgentCatalog.instance,
       sessionId: 's1',
       workspace: workspace,
       isPersonal: false,

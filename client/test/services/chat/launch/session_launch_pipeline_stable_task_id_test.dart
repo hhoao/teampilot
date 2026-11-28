@@ -34,6 +34,7 @@ import '../../../support/in_memory_filesystem.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
     show AgentProtocol;
 import 'package:teampilot/services/chat/launch/session/launch_acp_policy.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 void main() {
   group('stable member taskId staging', () {
@@ -130,6 +131,7 @@ void main() {
         ChatState(workspaces: [workspace]),
         tabStore: tabStore,
         lifecycle: SessionLifecycleService(
+          cliToolRegistry: AgentCatalog.instance,
           storage: fakeHomeStorage(),
           loadPresets: () => const [],
         ),
@@ -197,6 +199,7 @@ void main() {
           ChatState(workspaces: [workspace]),
           tabStore: tabStore,
           lifecycle: SessionLifecycleService(
+            cliToolRegistry: AgentCatalog.instance,
             storage: fakeHomeStorage(),
             loadPresets: () => const [],
           ),
@@ -265,6 +268,7 @@ void main() {
         ChatState(workspaces: [workspace]),
         tabStore: tabStore,
         lifecycle: SessionLifecycleService(
+          cliToolRegistry: AgentCatalog.instance,
           storage: fakeHomeStorage(),
           loadPresets: () => const [],
         ),
@@ -449,6 +453,7 @@ class _CapturingHost implements SessionLaunchHost {
        lifecycle =
            lifecycle ??
            SessionLifecycleService(
+             cliToolRegistry: AgentCatalog.instance,
              storage: fakeHomeStorage(),
              loadPresets: () => const [],
            ),

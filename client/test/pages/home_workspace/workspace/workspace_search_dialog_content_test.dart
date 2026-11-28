@@ -15,6 +15,7 @@ import 'package:teampilot/services/search/multi_root_content_search.dart';
 import 'package:teampilot/services/search/workspace_search_indexes.dart';
 
 import '../../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
 
 void main() {
   late Directory fixture;
@@ -295,7 +296,10 @@ void main() {
             body: WorkspaceSearchDialog(
               workspace: workspace,
               sessions: const [],
-              indexes: WorkspaceSearchIndexes(storage: testHomeStorage),
+              indexes: WorkspaceSearchIndexes(
+                registry: AgentCatalog.instance,
+                storage: testHomeStorage,
+              ),
               slices: [
                 ContentSearchSlice(
                   fs: LocalFilesystem(),

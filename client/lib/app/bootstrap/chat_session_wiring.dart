@@ -130,7 +130,9 @@ ChatCubit wireChatSession({
     // P3b (#1): connect remote (ssh) mixed-team members back to the in-process
     // bus over a reverse tunnel. Local members resolve to null (unchanged).
     remoteBusSetup: RemoteMemberBusSetup(
-      resolver: RemoteBusBindingResolver(registry: AgentCatalog.instance),
+      resolver: RemoteBusBindingResolver(
+        registry: AgentCatalog.instance.executionCapabilities,
+      ),
     ),
     sessionConnect: buildSessionConnectOrchestrator(
       lifecycle: sessionLifecycleService,

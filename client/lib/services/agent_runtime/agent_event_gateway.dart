@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-
 import '../../utils/logging/logger.dart';
 import '../../cubits/agent_attention_cubit.dart';
 import 'package:teampilot_common/teampilot_common.dart';
@@ -28,9 +27,9 @@ final class AgentEventGateway {
     required this.resolveCli,
     Iterable<RuntimeEventProjection> projections = const [],
     Iterable<RuntimeEventHookResponderProjection> responders = const [],
-    AgentCatalog? registry,
+    AgentExecutionCapabilities? registry,
     DateTime Function()? clock,
-  }) : registry = registry ?? AgentCatalog.instance,
+  }) : registry = registry ?? defaultExecutionCapabilities,
        _clock = clock ?? DateTime.now,
        _projections = List<RuntimeEventProjection>.unmodifiable(projections),
        _responders = List<RuntimeEventHookResponderProjection>.unmodifiable(
@@ -47,10 +46,10 @@ final class AgentEventGateway {
     ExitPlanModeHookGate? exitPlanModeHookGate,
     ExitPlanPermissionRequestGate? exitPlanPermissionRequestGate,
     GeneralPermissionRequestGate? generalPermissionGate,
-    AgentCatalog? registry,
+    AgentExecutionCapabilities? registry,
     DateTime Function()? clock,
   }) {
-    final effectiveRegistry = registry ?? AgentCatalog.instance;
+    final effectiveRegistry = registry ?? defaultExecutionCapabilities;
     final questionProjection = askUserHookGate == null
         ? null
         : AskUserQuestionRuntimeEventProjection(
@@ -99,7 +98,7 @@ final class AgentEventGateway {
   final RuntimeEventJournal journal;
   final SeatEventStream stream;
   final AgentId? Function(String sessionId, String memberId) resolveCli;
-  final AgentCatalog registry;
+  final AgentExecutionCapabilities? registry;
   final DateTime Function() _clock;
   final List<RuntimeEventProjection> _projections;
   final List<RuntimeEventHookResponderProjection> _responders;
@@ -134,12 +133,10 @@ final class AgentEventGateway {
     }
 
     final runtimeDraft = registry
-        .executionCapability<RuntimeEventCapability>(cli)
+        ?.capability<RuntimeEventCapability>(cli)
         ?.normalizeRuntimeEvent(body, seat, _clock());
     final hasStatus =
-        registry
-            .executionCapability<ChatInteractionCapability>(cli)
-            ?.normalize(body) !=
+        registry?.capability<ChatInteractionCapability>(cli)?.normalize(body) !=
         null;
     final draft = runtimeDraft == null
         ? (hasStatus

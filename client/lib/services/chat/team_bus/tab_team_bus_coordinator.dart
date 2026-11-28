@@ -40,6 +40,7 @@ class TabTeamBusCoordinator implements TeamBusUserInputPort {
     void Function(String sessionId, String memberId)? onMemberWaitEntered,
     ArtifactTransferService Function(AppSession session)?
     artifactServiceFactory,
+    AgentExecutionCapabilities? executionCapabilities,
   }) : _storage = storage,
        _gateway = gateway,
        _tabStore = tabStore,
@@ -50,7 +51,9 @@ class TabTeamBusCoordinator implements TeamBusUserInputPort {
        _sshProfileById = sshProfileById,
        _onAfterTurnLatched = onAfterTurnLatched,
        _onMemberWaitEntered = onMemberWaitEntered,
-       _artifactServiceFactory = artifactServiceFactory;
+       _artifactServiceFactory = artifactServiceFactory,
+       _executionCapabilities =
+           executionCapabilities ?? defaultExecutionCapabilities;
 
   final HomeStorage _storage;
   final TeammateBusMcpGateway _gateway;
@@ -74,6 +77,7 @@ class TabTeamBusCoordinator implements TeamBusUserInputPort {
   /// the three artifact MCP tools are not advertised (single-machine / tests).
   final ArtifactTransferService Function(AppSession session)?
   _artifactServiceFactory;
+  final AgentExecutionCapabilities? _executionCapabilities;
 
   @override
   Future<void> installBusForTab(
@@ -109,8 +113,8 @@ class TabTeamBusCoordinator implements TeamBusUserInputPort {
             member: m,
             globalPresets: presets,
           );
-          final canWait = AgentCatalog.instance
-              .executionCapability<TeamBehaviorCapability>(launchCli)
+          final canWait = _executionCapabilities
+              ?.capability<TeamBehaviorCapability>(launchCli)
               ?.longBlockingWaitForMessage;
           return m.effectiveForceWaitBeforeStop(team, cliDefault: canWait);
         })(),

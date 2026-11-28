@@ -84,11 +84,15 @@ class AcpRuntimeAttach {
     this.touchUserActivity,
     this.rewindGate,
     this.rewindPolicy,
+    AgentExecutionCapabilities? executionCapabilities,
   }) : _host = host,
-       _storage = storage;
+       _storage = storage,
+       _executionCapabilities =
+           executionCapabilities ?? defaultExecutionCapabilities;
 
   final SessionLaunchHost _host;
   final HomeStorage _storage;
+  final AgentExecutionCapabilities? _executionCapabilities;
   final Workspace? Function(String workspaceId) workspaceById;
   final RuntimeTarget Function(AppSession session, {String? memberId})
   launchWorkTarget;
@@ -679,7 +683,7 @@ class AcpRuntimeAttach {
           'ACP launch for ${cli.value} requires a package runtime owner',
         );
       }
-      if (_host.cliRegistry.capability<AcpCapability>(cli)
+      if (_executionCapabilities?.capability<AcpCapability>(cli)
           is! api.PackageAcpExecutionCapability) {
         throw StateError(
           'ACP launch for ${cli.value} requires a '
@@ -748,16 +752,16 @@ class AcpRuntimeAttach {
       // seat lease through it instead of dropping it on the first resumed
       // output.
       holdsLeaseForOutOfTurnRun:
-          _host.cliRegistry
-              .capability<AcpCapability>(cli)
+          _executionCapabilities
+              ?.capability<AcpCapability>(cli)
               ?.translator
               .reportsOutOfTurnRunEnd ??
           false,
       // `auth_required` from `session/new`: re-mint the launch lease through
       // the CLI's credential capability, then retry the launch once.
       authRecovery: (sessionId) async {
-        final capability = _host.cliRegistry
-            .capability<SessionCredentialCapability>(cli);
+        final capability = _executionCapabilities
+            ?.capability<SessionCredentialCapability>(cli);
         if (capability == null) return false;
         return capability.onAuthRequired(
           providerId: launchProvider.isNotEmpty ? launchProvider : 'xai',
@@ -817,8 +821,8 @@ class AcpRuntimeAttach {
     required bool remote,
   }) {
     if (remote) return null;
-    final capability = _host.cliRegistry
-        .capability<AcpBackgroundTranscriptCapability>(cli);
+    final capability = _executionCapabilities
+        ?.capability<AcpBackgroundTranscriptCapability>(cli);
     if (capability == null) return null;
     final fs = _storage.fs;
     return ({required String sessionToolDir, required String sessionId}) =>
@@ -836,8 +840,8 @@ class AcpRuntimeAttach {
     required bool remote,
   }) {
     if (remote) return null;
-    final capability = _host.cliRegistry
-        .capability<AcpBackgroundLivenessCapability>(cli);
+    final capability = _executionCapabilities
+        ?.capability<AcpBackgroundLivenessCapability>(cli);
     if (capability == null) return null;
     final fs = _storage.fs;
     return ({required String sessionToolDir, required String sessionId}) =>
@@ -971,8 +975,8 @@ class AcpRuntimeAttach {
   ) {
     if (!agentStatusStaged) return env;
     final extra =
-        AgentCatalog.instance
-            .executionCapability<AcpCapability>(cli)
+        _executionCapabilities
+            ?.capability<AcpCapability>(cli)
             ?.agentStatusEnvironment ??
         const <String, String>{};
     return extra.isEmpty ? env : {...env, ...extra};
@@ -1189,7 +1193,7 @@ class AcpRuntimeAttach {
       // Only CLIs with an ACP usage-log capability sink samples; leaving it
       // unwired elsewhere avoids dead I/O on every other ACP chat.
       usagePath:
-          _host.cliRegistry.capability<AcpUsageLogCapability>(cli) == null
+          _executionCapabilities?.capability<AcpUsageLogCapability>(cli) == null
           ? null
           : _storage.context.layout.pathContext.join(
               _storage.context.layout.sessionRuntimeToolDir(
