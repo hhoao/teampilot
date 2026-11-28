@@ -602,7 +602,15 @@ void main() {
 
       expect(find.text('User messages'), findsOneWidget);
       expect(find.text('Filter user messages'), findsOneWidget);
-      expect(find.text('jump 1'), findsWidgets);
+      // Scope to the dialog: the transcript behind it also renders 'jump 1',
+      // so a bare text finder would pass even if the list were empty.
+      expect(
+        find.descendant(
+          of: find.byType(TpDialog),
+          matching: find.text('jump 1'),
+        ),
+        findsOneWidget,
+      );
     });
   });
 }
