@@ -1,0 +1,149 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/l10n/app_localizations.dart';
+import 'package:teampilot/pages/chat/chat_outline.dart';
+import 'package:teampilot/pages/chat/chat_user_message_jump_dialog.dart';
+
+ChatOutlineEntry _entry(int i) => ChatOutlineEntry(
+  id: 'm$i',
+  messageIndex: i * 2,
+  preview: 'user message $i',
+);
+
+Widget _host({
+  required List<ChatOutlineEntry> entries,
+  String? initialId,
+  required void Function(ChatOutlineEntry?) onResult,
+}) {
+  return MaterialApp(
+    localizationsDelegates: appLocalizationsDelegates,
+    supportedLocales: appLocalizationsSupportedLocales,
+    locale: const Locale('en'),
+    home: Scaffold(
+      body: Builder(
+        builder: (context) => TextButton(
+          onPressed: () async {
+            onResult(
+              await showUserMessageJumpDialog(
+                context: context,
+                entries: entries,
+                initialId: initialId,
+              ),
+            );
+          },
+          child: const Text('open'),
+        ),
+      ),
+    ),
+  );
+}
+
+Future<void> _open(WidgetTester tester) async {
+  await tester.tap(find.text('open'));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('renders entries and highlights the initial entry', (
+    tester,
+  ) async {
+    final entries = [_entry(0), _entry(1), _entry(2)];
+    await tester.pumpWidget(
+      _host(entries: entries, initialId: 'm1', onResult: (_) {}),
+    );
+    await _open(tester);
+
+    expect(find.text('User messages'), findsOneWidget);
+    expect(find.text('user message 0'), findsOneWidget);
+    expect(find.text('user message 1'), findsOneWidget);
+    expect(find.text('user message 2'), findsOneWidget);
+
+    final selected = tester.widget<Container>(
+      find.byKey(const ValueKey('user-message-jump-item-m1')),
+    );
+    expect(selected.decoration, isNotNull);
+
+    final other = tester.widget<Container>(
+      find.byKey(const ValueKey('user-message-jump-item-m0')),
+    );
+    expect(other.decoration, isNull);
+  });
+
+  testWidgets('filter narrows the list and clearing restores it', (
+    tester,
+  ) async {
+    final entries = [_entry(0), _entry(1), _entry(2)];
+    await tester.pumpWidget(_host(entries: entries, onResult: (_) {}));
+    await _open(tester);
+
+    await tester.enterText(
+      find.byKey(const Key('user-message-jump-filter')),
+      'message 2',
+    );
+    await tester.pump();
+
+    expect(find.text('user message 2'), findsOneWidget);
+    expect(find.text('user message 0'), findsNothing);
+
+    await tester.enterText(
+      find.byKey(const Key('user-message-jump-filter')),
+      '',
+    );
+    await tester.pump();
+
+    expect(find.text('user message 0'), findsOneWidget);
+  });
+
+  testWidgets('Enter returns the first filtered entry', (tester) async {
+    ChatOutlineEntry? result;
+    final entries = [_entry(0), _entry(1), _entry(2)];
+    await tester.pumpWidget(
+      _host(entries: entries, onResult: (picked) => result = picked),
+    );
+    await _open(tester);
+
+    await tester.enterText(
+      find.byKey(const Key('user-message-jump-filter')),
+      'message 2',
+    );
+    await tester.pump();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(result?.id, 'm2');
+  });
+
+  testWidgets('tapping a row returns that entry', (tester) async {
+    ChatOutlineEntry? result;
+    final entries = [_entry(0), _entry(1)];
+    await tester.pumpWidget(
+      _host(entries: entries, onResult: (picked) => result = picked),
+    );
+    await _open(tester);
+
+    await tester.tap(find.text('user message 1'));
+    await tester.pumpAndSettle();
+
+    expect(result?.id, 'm1');
+  });
+
+  testWidgets('empty entries show the empty label', (tester) async {
+    await tester.pumpWidget(_host(entries: const [], onResult: (_) {}));
+    await _open(tester);
+
+    expect(find.text('No user messages yet'), findsOneWidget);
+  });
+
+  testWidgets('no filter match shows the no-match label', (tester) async {
+    await tester.pumpWidget(_host(entries: [_entry(0)], onResult: (_) {}));
+    await _open(tester);
+
+    await tester.enterText(
+      find.byKey(const Key('user-message-jump-filter')),
+      'zzz',
+    );
+    await tester.pump();
+
+    expect(find.text('No matching messages'), findsOneWidget);
+  });
+}

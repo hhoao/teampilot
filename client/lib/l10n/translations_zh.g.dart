@@ -878,6 +878,7 @@ class _AppLocalizations$chat$zh extends AppLocalizations$chat$en {
 	@override String get findUseRegex => '使用正则表达式';
 	@override String get findWholeWord => '全字匹配';
 	@override String get hintText => '为 team-lead 编写提示...';
+	@override String get jumpToUserMessage => '跳转到用户消息';
 	@override String get submitSwitchesToTerminalDescription => '关闭（默认）时，在聊天页发送（新建或继续）后仍留在聊天视图，终端在后台运行。开启后，发送后切换到终端。';
 	@override String get submitSwitchesToTerminalTitle => '发送后切换到终端';
 	@override String get to => '发送至：';
@@ -885,6 +886,10 @@ class _AppLocalizations$chat$zh extends AppLocalizations$chat$en {
 	@override String get userMessageModeTitle => '用户消息';
 	@override String get userMessageRailEmptyPreview => '空消息';
 	@override String userMessageRailSemanticLabel({required int index, required int total}) => '用户消息第 ${index} 条，共 ${total} 条';
+	@override String get userMessageJumpEmpty => '暂无用户消息';
+	@override String get userMessageJumpFilterHint => '过滤用户消息';
+	@override String get userMessageJumpNoMatch => '无匹配消息';
+	@override String get userMessageJumpTitle => '用户消息';
 }
 
 // Path: claude
@@ -4662,6 +4667,7 @@ extension on AppLocalizationsZh {
 			'chat.findUseRegex' => '使用正则表达式',
 			'chat.findWholeWord' => '全字匹配',
 			'chat.hintText' => '为 team-lead 编写提示...',
+			'chat.jumpToUserMessage' => '跳转到用户消息',
 			'chat.submitSwitchesToTerminalDescription' => '关闭（默认）时，在聊天页发送（新建或继续）后仍留在聊天视图，终端在后台运行。开启后，发送后切换到终端。',
 			'chat.submitSwitchesToTerminalTitle' => '发送后切换到终端',
 			'chat.to' => '发送至：',
@@ -4669,6 +4675,10 @@ extension on AppLocalizationsZh {
 			'chat.userMessageModeTitle' => '用户消息',
 			'chat.userMessageRailEmptyPreview' => '空消息',
 			'chat.userMessageRailSemanticLabel' => ({required int index, required int total}) => '用户消息第 ${index} 条，共 ${total} 条',
+			'chat.userMessageJumpEmpty' => '暂无用户消息',
+			'chat.userMessageJumpFilterHint' => '过滤用户消息',
+			'chat.userMessageJumpNoMatch' => '无匹配消息',
+			'chat.userMessageJumpTitle' => '用户消息',
 			'claude.cliExecutablePathDescription' => 'Claude Code 可执行文件的绝对路径。留空则使用 PATH 中查找到的版本。',
 			'claude.cliExecutablePathDescriptionSsh' => '远程 SSH 主机上 Claude Code 的绝对路径。留空则从远端 PATH 解析 claude。',
 			'claude.cliExecutablePathLabel' => 'Claude Code CLI 路径',
@@ -5041,13 +5051,13 @@ extension on AppLocalizationsZh {
 			'extension.installGuide' => '安装指引',
 			'extension.kindMcpServer' => '代码智能（MCP）',
 			'extension.kindSettingsHook' => 'Token 节省（hook）',
+			_ => null,
+		} ?? switch (path) {
 			'extension.recheck' => '重新检测',
 			'extension.statusDependencyMissing' => '缺少依赖',
 			'extension.statusDependencyMissingNamed' => ({required String deps}) => '缺少：${deps}',
 			'extension.statusNotInstalled' => '未安装',
 			'extension.statusReady' => '就绪',
-			_ => null,
-		} ?? switch (path) {
 			'extension.statusReadyVersion' => ({required String version}) => '就绪（${version}）',
 			'extension.statusVersionTooOld' => '已安装版本过旧',
 			'extension.uninstall' => '卸载',
@@ -5555,13 +5565,13 @@ extension on AppLocalizationsZh {
 			'managedProviders.credentialName' => '凭据参数名',
 			'managedProviders.credentialNameHelper' => '写入请求时的参数名。',
 			'managedProviders.credentialNameHint' => 'Authorization 或 Cookie',
+			_ => null,
+		} ?? switch (path) {
 			'managedProviders.credentialNone' => '未配置凭据',
 			'managedProviders.credentialPlacement' => '凭据位置',
 			'managedProviders.credentialPlacementHelper' => 'header 或 query。',
 			'managedProviders.credentialPlacementHint' => 'header 或 query',
 			'managedProviders.credentialRef' => '凭据引用',
-			_ => null,
-		} ?? switch (path) {
 			'managedProviders.credentialRefHint' => '仅保存引用，不会显示密钥',
 			'managedProviders.credentialSaveFailed' => '无法安全保存 Provider 凭据。',
 			'managedProviders.credentialSecret' => 'API Key / Token',
@@ -6069,13 +6079,13 @@ extension on AppLocalizationsZh {
 			'remote.cliMachineReadinessFailed' => ({required String cli, required String message}) => '${cli}：${message}',
 			'remote.cliMachineReadinessInstallHint' => '对每个缺失的 CLI 点击安装，或在目标设置中指定手动路径。',
 			'remote.cliMachineReadinessMissing' => ({required String cli}) => '未找到 ${cli} — 请安装或设置手动路径',
+			_ => null,
+		} ?? switch (path) {
 			'remote.cliMachineReadinessProbing' => '正在检测…',
 			'remote.cliMachineReadinessReady' => ({required String cli, required String path}) => '${cli} 已就绪：${path}',
 			'remote.cliMachineReadinessTitle' => '此机器上需要的 CLI',
 			'remote.connectionsSubtitle' => '管理本机保存的远程主机、连接与切换工作主目录；断线时同样可用。',
 			'remote.connectionsTitle' => '远程连接',
-			_ => null,
-		} ?? switch (path) {
 			'remote.directoryBrowserEmpty' => '此处没有子目录',
 			'remote.directoryBrowserError' => '无法打开远程目录。你仍可在下方手动输入路径。',
 			'remote.directoryBrowserTitle' => '浏览远程目录',
@@ -6583,13 +6593,13 @@ extension on AppLocalizationsZh {
 			'ssh.credentialSource' => '凭据来源',
 			'ssh.credentialSourceKeychain' => '本机钥匙串',
 			'ssh.credentialVaultDeleted' => '已删除的条目',
+			_ => null,
+		} ?? switch (path) {
 			'ssh.defaultWorkingDirectorySubtitle' => 'SSH 启动没有工作区路径时使用的远端工作目录；留空则不切换目录。',
 			'ssh.defaultWorkingDirectoryTitle' => 'SSH 默认工作目录',
 			'ssh.homeDisconnectedBannerMessage' => '远程 SSH 工作环境已断开。请重新连接后再使用 Shell、Git 和 Agent 会话。',
 			'ssh.homeDisconnectedReconnect' => '重新连接',
 			'ssh.hostKeyFingerprintLabel' => '指纹',
-			_ => null,
-		} ?? switch (path) {
 			'ssh.hostKeyKeyTypeLabel' => ({required String keyType}) => '密钥类型：${keyType}',
 			'ssh.hostKeyMismatchBody' => ({required String host}) => '${host} 的主机密钥与 TeamPilot 先前保存的不一致。可能是系统重装，也可能是连接被劫持。',
 			'ssh.hostKeyMismatchTitle' => 'SSH 主机密钥已变更',
@@ -7097,13 +7107,13 @@ extension on AppLocalizationsZh {
 			'workspace.searchCaseSensitive' => '大小写',
 			'workspace.searchContent' => '内容',
 			'workspace.searchEmptyHint' => '输入以搜索文件内容',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.searchError' => '搜索失败——请检查正则',
 			'workspace.searchExcludeHint' => '排除 (glob，逗号分隔)',
 			'workspace.searchFilesEmptyHint' => '输入关键词搜索文件',
 			'workspace.searchFilesSection' => '文件',
 			'workspace.searchFilesToExclude' => '排除的文件：',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.searchFilesToInclude' => '包含的文件：',
 			'workspace.searchFilterAll' => '全部',
 			'workspace.searchFilterConversations' => '任务',

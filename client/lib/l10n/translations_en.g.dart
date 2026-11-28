@@ -2163,6 +2163,9 @@ class AppLocalizations$chat$en {
 	/// en: 'Write a prompt for team-lead...'
 	String get hintText => 'Write a prompt for team-lead...';
 
+	/// en: 'Jump to user message'
+	String get jumpToUserMessage => 'Jump to user message';
+
 	/// en: 'When off (default), sending from Chat (new conversation or continue) stays on the Chat view while the terminal runs in the background. When on, switch to the Terminal after send.'
 	String get submitSwitchesToTerminalDescription => 'When off (default), sending from Chat (new conversation or continue) stays on the Chat view while the terminal runs in the background. When on, switch to the Terminal after send.';
 
@@ -2183,6 +2186,18 @@ class AppLocalizations$chat$en {
 
 	/// en: 'User message {index: int} of {total: int}'
 	String userMessageRailSemanticLabel({required int index, required int total}) => 'User message ${index} of ${total}';
+
+	/// en: 'No user messages yet'
+	String get userMessageJumpEmpty => 'No user messages yet';
+
+	/// en: 'Filter user messages'
+	String get userMessageJumpFilterHint => 'Filter user messages';
+
+	/// en: 'No matching messages'
+	String get userMessageJumpNoMatch => 'No matching messages';
+
+	/// en: 'User messages'
+	String get userMessageJumpTitle => 'User messages';
 }
 
 // Path: claude
@@ -10973,6 +10988,7 @@ extension on AppLocalizations {
 			'chat.findUseRegex' => 'Use regular expression',
 			'chat.findWholeWord' => 'Match whole word',
 			'chat.hintText' => 'Write a prompt for team-lead...',
+			'chat.jumpToUserMessage' => 'Jump to user message',
 			'chat.submitSwitchesToTerminalDescription' => 'When off (default), sending from Chat (new conversation or continue) stays on the Chat view while the terminal runs in the background. When on, switch to the Terminal after send.',
 			'chat.submitSwitchesToTerminalTitle' => 'Switch to Terminal after Chat send',
 			'chat.to' => 'To:',
@@ -10980,6 +10996,10 @@ extension on AppLocalizations {
 			'chat.userMessageModeTitle' => 'User messages',
 			'chat.userMessageRailEmptyPreview' => 'Empty message',
 			'chat.userMessageRailSemanticLabel' => ({required int index, required int total}) => 'User message ${index} of ${total}',
+			'chat.userMessageJumpEmpty' => 'No user messages yet',
+			'chat.userMessageJumpFilterHint' => 'Filter user messages',
+			'chat.userMessageJumpNoMatch' => 'No matching messages',
+			'chat.userMessageJumpTitle' => 'User messages',
 			'claude.cliExecutablePathDescription' => 'Absolute path to the Claude Code executable. Leave empty to use the one on PATH.',
 			'claude.cliExecutablePathDescriptionSsh' => 'Absolute path to Claude Code on the remote SSH host. Leave empty to resolve claude from the remote PATH.',
 			'claude.cliExecutablePathLabel' => 'Claude Code CLI path',
@@ -11352,13 +11372,13 @@ extension on AppLocalizations {
 			'extension.installGuide' => 'Install guide',
 			'extension.kindMcpServer' => 'Code intelligence (MCP)',
 			'extension.kindSettingsHook' => 'Token savings (hook)',
+			_ => null,
+		} ?? switch (path) {
 			'extension.recheck' => 'Re-check',
 			'extension.statusDependencyMissing' => 'Missing dependency',
 			'extension.statusDependencyMissingNamed' => ({required String deps}) => 'Missing: ${deps}',
 			'extension.statusNotInstalled' => 'Not installed',
 			'extension.statusReady' => 'Ready',
-			_ => null,
-		} ?? switch (path) {
 			'extension.statusReadyVersion' => ({required String version}) => 'Ready (${version})',
 			'extension.statusVersionTooOld' => 'Installed version is too old',
 			'extension.uninstall' => 'Uninstall',
@@ -11866,13 +11886,13 @@ extension on AppLocalizations {
 			'managedProviders.credentialName' => 'Credential parameter name',
 			'managedProviders.credentialNameHelper' => 'Parameter name on the request.',
 			'managedProviders.credentialNameHint' => 'Authorization or Cookie',
+			_ => null,
+		} ?? switch (path) {
 			'managedProviders.credentialNone' => 'No credential configured',
 			'managedProviders.credentialPlacement' => 'Credential placement',
 			'managedProviders.credentialPlacementHelper' => 'header or query.',
 			'managedProviders.credentialPlacementHint' => 'header or query',
 			'managedProviders.credentialRef' => 'Credential reference',
-			_ => null,
-		} ?? switch (path) {
 			'managedProviders.credentialRefHint' => 'Reference only; secret values are never shown',
 			'managedProviders.credentialSaveFailed' => 'Unable to save provider credentials securely.',
 			'managedProviders.credentialSecret' => 'API key / token',
@@ -12380,13 +12400,13 @@ extension on AppLocalizations {
 			'remote.cliMachineReadinessFailed' => ({required String cli, required String message}) => '${cli}: ${message}',
 			'remote.cliMachineReadinessInstallHint' => 'Use Install for each missing CLI, or set a manual path in target settings.',
 			'remote.cliMachineReadinessMissing' => ({required String cli}) => '${cli} not found — install or set a manual path',
+			_ => null,
+		} ?? switch (path) {
 			'remote.cliMachineReadinessProbing' => 'Checking…',
 			'remote.cliMachineReadinessReady' => ({required String cli, required String path}) => '${cli} ready at ${path}',
 			'remote.cliMachineReadinessTitle' => 'Required CLIs on this machine',
 			'remote.connectionsSubtitle' => 'Manage the hosts saved on this device, connect, and switch your work home. Available even while offline.',
 			'remote.connectionsTitle' => 'Remote connections',
-			_ => null,
-		} ?? switch (path) {
 			'remote.directoryBrowserEmpty' => 'No subdirectories here',
 			'remote.directoryBrowserError' => 'Couldn\'t open the remote directory. You can still type a path below.',
 			'remote.directoryBrowserTitle' => 'Browse remote directory',
@@ -12894,13 +12914,13 @@ extension on AppLocalizations {
 			'ssh.credentialSource' => 'Credentials',
 			'ssh.credentialSourceKeychain' => 'This device\'s keychain',
 			'ssh.credentialVaultDeleted' => 'Deleted vault entry',
+			_ => null,
+		} ?? switch (path) {
 			'ssh.defaultWorkingDirectorySubtitle' => 'Remote working directory used when the SSH launch has no workspace path; leave empty to skip changing directory.',
 			'ssh.defaultWorkingDirectoryTitle' => 'SSH default working directory',
 			'ssh.homeDisconnectedBannerMessage' => 'Remote SSH work home is disconnected. Shell, Git, and agent sessions are paused until you reconnect.',
 			'ssh.homeDisconnectedReconnect' => 'Reconnect',
 			'ssh.hostKeyFingerprintLabel' => 'Fingerprint',
-			_ => null,
-		} ?? switch (path) {
 			'ssh.hostKeyKeyTypeLabel' => ({required String keyType}) => 'Key type: ${keyType}',
 			'ssh.hostKeyMismatchBody' => ({required String host}) => 'The host key for ${host} does not match the one TeamPilot saved earlier. This can happen after a reinstall — or if someone is intercepting the connection.',
 			'ssh.hostKeyMismatchTitle' => 'SSH host key changed',
@@ -13408,13 +13428,13 @@ extension on AppLocalizations {
 			'workspace.searchCaseSensitive' => 'Aa',
 			'workspace.searchContent' => 'Content',
 			'workspace.searchEmptyHint' => 'Type to search file contents',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.searchError' => 'Search failed — check the pattern',
 			'workspace.searchExcludeHint' => 'Exclude (glob, comma-separated)',
 			'workspace.searchFilesEmptyHint' => 'Type to search files',
 			'workspace.searchFilesSection' => 'Files',
 			'workspace.searchFilesToExclude' => 'Files to exclude:',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.searchFilesToInclude' => 'Files to include:',
 			'workspace.searchFilterAll' => 'All',
 			'workspace.searchFilterConversations' => 'Tasks',
