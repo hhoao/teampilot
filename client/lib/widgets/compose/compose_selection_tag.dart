@@ -55,8 +55,8 @@ class ComposeSelectionTag extends StatelessWidget {
                 message: clearTooltip,
                 child: TpHover(
                   shape: TpPressableShape.circle,
-                  width: 22,
-                  height: 22,
+                  width: 28,
+                  height: 28,
                   backgroundColor: Colors.transparent,
                   onTap: onClear,
                   child: Icon(
