@@ -2,6 +2,7 @@ import 'package:ai_message_core/ai_message_core.dart';
 import 'package:ai_message_ui/ai_message_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_ui/shared_ui.dart';
 
 Future<void> pumpActivityUi(WidgetTester tester) async {
   await tester.pump();
@@ -991,8 +992,8 @@ void main() {
     );
     expect(
       tester
-          .widget<CircularProgressIndicator>(
-            find.byType(CircularProgressIndicator),
+          .widget<TpIndeterminateSpinner>(
+            find.byType(TpIndeterminateSpinner),
           )
           .color,
       scheme.primary,

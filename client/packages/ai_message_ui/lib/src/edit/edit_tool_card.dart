@@ -81,7 +81,7 @@ class EditToolCard extends StatelessWidget {
       part.category == AiToolCallCategory.write
           ? AiToolCallCategory.write
           : AiToolCallCategory.edit,
-      running: part.isRunning,
+      running: aiToolCallIsRunning(context, part),
     );
     final openTargetStyle = markdown.toolFileLink(triggerStyle, triggerColor);
     // On-demand: collapsed mounts preview only; expand mounts full hunk.

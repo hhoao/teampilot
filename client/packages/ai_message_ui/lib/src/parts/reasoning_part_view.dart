@@ -1,5 +1,6 @@
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_ui/shared_ui.dart';
 
 import '../markdown/compiled_markdown_chrome.dart';
 import '../strings.dart';
@@ -246,7 +247,15 @@ class _AiReasoningStatusIcon extends StatelessWidget {
       width: 16,
       height: 16,
       child: live
-          ? CircularProgressIndicator(strokeWidth: 2, color: statusColor)
+          // Thin, small ring with two symmetric gaps, rotating.
+          ? Center(
+              child: TpIndeterminateSpinner(
+                size: 14,
+                strokeWidth: 1.5,
+                symmetricGap: tpHollowLoaderGap,
+                color: statusColor,
+              ),
+            )
           : Icon(Icons.check_circle_outline, size: 16, color: statusColor),
     );
   }

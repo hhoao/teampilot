@@ -45,7 +45,10 @@ class ShellToolCard extends StatelessWidget {
     );
     final activityLabel = AiMessageStrings.of(
       context,
-    ).toolActivityLabel(AiToolCallCategory.command, running: part.isRunning);
+    ).toolActivityLabel(
+      AiToolCallCategory.command,
+      running: aiToolCallIsRunning(context, part),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

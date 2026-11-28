@@ -1192,7 +1192,8 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
             else
               TpIndeterminateSpinner(
                 size: 14,
-                strokeWidth: 2,
+                strokeWidth: 1.5,
+                symmetricGap: tpHollowLoaderGap,
                 color: scheme.onSurfaceVariant,
               ),
             const SizedBox(width: 10),
@@ -1440,6 +1441,12 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                               ai.id == realTipId &&
                               _liveTurnActive(widget.liveChrome) &&
                               _endsWithThinking(ai);
+                          // The live tip message: tool calls still marked
+                          // incomplete read as running (spinner + in-progress
+                          // label) until their result lands.
+                          final liveTurn =
+                              ai.id == realTipId &&
+                              _liveTurnActive(widget.liveChrome);
                           final version = ai.role == AiRole.user
                               ? widget.branches.turnOf(ai.id)
                               : null;
@@ -1498,6 +1505,7 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                             chainOfThoughtAutoExpand:
                                 liveThinkingTail &&
                                 aiTheme.cotExpandLatestOnOpen,
+                            liveTurn: liveTurn,
                             onFork: version == null || widget.onForkFrom == null
                                 ? null
                                 : () => widget.onForkFrom!(version.commit),

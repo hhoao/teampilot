@@ -28,6 +28,7 @@ class AiMessageView extends StatefulWidget {
     this.actionBarReveal = AiActionBarReveal.always,
     this.actionBarHoverEnabled,
     this.chainOfThoughtAutoExpand = false,
+    this.liveTurn = false,
     this.timestampText,
     this.onRetryDelivery,
     this.onEdit,
@@ -115,6 +116,12 @@ class AiMessageView extends StatefulWidget {
   /// thinking tail (see [AiMessageParts.chainOfThoughtAutoExpand]).
   final bool chainOfThoughtAutoExpand;
 
+  /// True when this message is the live turn's tip. Tool calls still marked
+  /// incomplete then read as running (spinner + in-progress label) instead of a
+  /// settled "used" row, since structured CLIs report an executing call as
+  /// pending until its result lands.
+  final bool liveTurn;
+
   @override
   State<AiMessageView> createState() => _AiMessageViewState();
 }
@@ -173,6 +180,7 @@ class _AiMessageViewState extends State<AiMessageView> {
       role: widget.message.role,
       child: AiMessageStreamingScope(
         streaming: widget.message.status == AiMessageStatus.incomplete,
+        liveTurn: widget.liveTurn,
         child: AiMessageParts(
           parts: messageParts,
           registry: widget.registry,

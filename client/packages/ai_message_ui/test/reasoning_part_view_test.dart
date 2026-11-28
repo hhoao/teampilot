@@ -2,6 +2,7 @@ import 'package:ai_message_core/ai_message_core.dart';
 import 'package:ai_message_ui/ai_message_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_ui/shared_ui.dart';
 
 /// The live thinking body keeps its own scroll position inside a max-height
 /// box: while the turn streams it follows the newest line, but the user must
@@ -202,11 +203,11 @@ void main() {
 
     expect(find.text('Thinking'), findsOneWidget);
     expect(
-      tester
-          .widget<CircularProgressIndicator>(
-            find.byType(CircularProgressIndicator),
-          )
-          .color,
+      tester.getSize(find.byType(TpIndeterminateSpinner)),
+      const Size(14, 14),
+    );
+    expect(
+      tester.widget<TpIndeterminateSpinner>(find.byType(TpIndeterminateSpinner)).color,
       scheme.primary,
     );
   });

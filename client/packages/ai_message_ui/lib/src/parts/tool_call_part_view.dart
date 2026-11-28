@@ -228,7 +228,7 @@ class _LegacyToolTrigger extends StatelessWidget {
   Widget build(BuildContext context) {
     final activityLabel = strings.toolActivityLabel(
       part.category,
-      running: part.isRunning,
+      running: aiToolCallIsRunning(context, part),
     );
     final showToolName =
         part.category == AiToolCallCategory.other ||
@@ -324,7 +324,10 @@ class _SubagentToolTrigger extends StatelessWidget {
     );
     final activityLabel = AiMessageStrings.of(
       context,
-    ).toolActivityLabel(AiToolCallCategory.subagent, running: part.isRunning);
+    ).toolActivityLabel(
+      AiToolCallCategory.subagent,
+      running: aiToolCallIsRunning(context, part),
+    );
     final title = subagentTitleFromPart(part);
     final strut = StrutStyle(
       fontSize: triggerStyle.fontSize,
@@ -440,7 +443,7 @@ class _SummaryToolTrigger extends StatelessWidget {
       part.category == AiToolCallCategory.write
           ? AiToolCallCategory.write
           : AiToolCallCategory.read,
-      running: part.isRunning,
+      running: aiToolCallIsRunning(context, part),
     );
     final triggerStyle = markdown.toolTrigger(
       triggerColor,
