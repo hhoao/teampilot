@@ -78,6 +78,7 @@ class SessionChatMessageArea extends StatelessWidget {
     this.onPickEditAttachments,
     required this.onCloseFind,
     required this.onNavigateFind,
+    required this.onFindRequested,
     super.key,
   });
 
@@ -108,6 +109,9 @@ class SessionChatMessageArea extends StatelessWidget {
   final Future<List<String>> Function()? onPickEditAttachments;
   final VoidCallback onCloseFind;
   final void Function(TranscriptHit) onNavigateFind;
+
+  /// Opens the chat find bar (transcript right-click menu).
+  final VoidCallback onFindRequested;
 
   @override
   Widget build(BuildContext context) {
@@ -458,6 +462,7 @@ class SessionChatMessageArea extends StatelessWidget {
                                               rewind: rewind,
                                               turnInFlight:
                                                   turnInFlight || rewind.busy,
+                                              onFindRequested: onFindRequested,
                                             );
                                           },
                                         ),

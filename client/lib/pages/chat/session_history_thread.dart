@@ -98,6 +98,7 @@ class SessionHistoryThread extends StatefulWidget {
     this.onOptimisticLanded,
     this.turnInFlight = false,
     this.pendingUserText = '',
+    this.onFindRequested,
     super.key,
   });
 
@@ -128,6 +129,10 @@ class SessionHistoryThread extends StatefulWidget {
   /// Memory-only: the bubble is synthesized per build and never written to the
   /// runtime, the history store, or disk. Empty for every non-landing path.
   final String pendingUserText;
+
+  /// Opens the chat find bar from the transcript right-click menu. Null hides
+  /// the "Find in chat" menu item.
+  final VoidCallback? onFindRequested;
 
   final Map<String, FailedMessageStatus> pendingDeliveryStatuses;
   final ValueChanged<String>? onRetryFailedMessage;
@@ -1349,7 +1354,20 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                   constraints: BoxConstraints(maxWidth: aiTheme.threadMaxWidth),
                   child: AiLineSpacedSelectionStyle(
                     child: SelectionArea(
-                      contextMenuBuilder: buildTpSelectionAreaContextMenu,
+                      contextMenuBuilder: widget.onFindRequested == null
+                          ? buildTpSelectionAreaContextMenu
+                          : (context, selectableRegionState) =>
+                                buildTpSelectionAreaContextMenu(
+                                  context,
+                                  selectableRegionState,
+                                  extraItems: [
+                                    TpActionMenuSpec.item(
+                                      icon: Icons.search,
+                                      label: context.l10n.chat.findInChat,
+                                      onAction: widget.onFindRequested,
+                                    ),
+                                  ],
+                                ),
                       child: VirtualThreadViewport(
                         messages: displayMessages,
                         scrollController: _scrollController,

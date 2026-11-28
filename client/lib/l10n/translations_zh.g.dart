@@ -869,6 +869,7 @@ class _AppLocalizations$chat$zh extends AppLocalizations$chat$en {
 	@override String get codeBlockModeTitle => '聊天·代码块';
 	@override String get findClose => '关闭查找';
 	@override String get findHint => '在对话中查找';
+	@override String get findInChat => '在聊天中查找';
 	@override String get findMatchCase => '区分大小写';
 	@override String get findNext => '下一个匹配';
 	@override String get findNoResults => '无匹配';
@@ -4650,6 +4651,7 @@ extension on AppLocalizationsZh {
 			'chat.codeBlockModeTitle' => '聊天·代码块',
 			'chat.findClose' => '关闭查找',
 			'chat.findHint' => '在对话中查找',
+			'chat.findInChat' => '在聊天中查找',
 			'chat.findMatchCase' => '区分大小写',
 			'chat.findNext' => '下一个匹配',
 			'chat.findNoResults' => '无匹配',
@@ -5042,9 +5044,9 @@ extension on AppLocalizationsZh {
 			'extension.statusReady' => '就绪',
 			'extension.statusReadyVersion' => ({required String version}) => '就绪（${version}）',
 			'extension.statusVersionTooOld' => '已安装版本过旧',
-			'extension.uninstall' => '卸载',
 			_ => null,
 		} ?? switch (path) {
+			'extension.uninstall' => '卸载',
 			'file.codeBlockModeDescription' => 'markdown 文件预览中超大代码块的呈现方式。',
 			'file.codeBlockModeTitle' => '文件预览·代码块',
 			'file.diffToggleDiff' => 'Diff',
@@ -5556,9 +5558,9 @@ extension on AppLocalizationsZh {
 			'managedProviders.credentialRef' => '凭据引用',
 			'managedProviders.credentialRefHint' => '仅保存引用，不会显示密钥',
 			'managedProviders.credentialSaveFailed' => '无法安全保存 Provider 凭据。',
-			'managedProviders.credentialSecret' => 'API Key / Token',
 			_ => null,
 		} ?? switch (path) {
+			'managedProviders.credentialSecret' => 'API Key / Token',
 			'managedProviders.credentialSecretExistingHint' => '留空保留已保存密钥',
 			'managedProviders.credentialSecretHelper' => '留空保留已保存密钥。',
 			'managedProviders.credentialSecretHint' => '填入 Provider 的 API Key 或 Token',
@@ -6070,9 +6072,9 @@ extension on AppLocalizationsZh {
 			'remote.connectionsTitle' => '远程连接',
 			'remote.directoryBrowserEmpty' => '此处没有子目录',
 			'remote.directoryBrowserError' => '无法打开远程目录。你仍可在下方手动输入路径。',
-			'remote.directoryBrowserTitle' => '浏览远程目录',
 			_ => null,
 		} ?? switch (path) {
+			'remote.directoryBrowserTitle' => '浏览远程目录',
 			'remote.directoryBrowserTypePathHint' => '~/work/workspace',
 			'remote.directoryBrowserTypePathLabel' => '或手动输入路径',
 			'remote.directoryBrowserUpOneLevel' => '上一级',
@@ -6584,9 +6586,9 @@ extension on AppLocalizationsZh {
 			'ssh.hostKeyFingerprintLabel' => '指纹',
 			'ssh.hostKeyKeyTypeLabel' => ({required String keyType}) => '密钥类型：${keyType}',
 			'ssh.hostKeyMismatchBody' => ({required String host}) => '${host} 的主机密钥与 TeamPilot 先前保存的不一致。可能是系统重装，也可能是连接被劫持。',
-			'ssh.hostKeyMismatchTitle' => 'SSH 主机密钥已变更',
 			_ => null,
 		} ?? switch (path) {
+			'ssh.hostKeyMismatchTitle' => 'SSH 主机密钥已变更',
 			'ssh.hostKeyPreviousFingerprintLabel' => '先前信任的指纹',
 			'ssh.hostKeyReplaceTrust' => '替换并信任',
 			'ssh.hostKeyTrust' => '信任并继续',
@@ -7098,9 +7100,9 @@ extension on AppLocalizationsZh {
 			'workspace.searchFilesToExclude' => '排除的文件：',
 			'workspace.searchFilesToInclude' => '包含的文件：',
 			'workspace.searchFilterAll' => '全部',
-			'workspace.searchFilterConversations' => '任务',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.searchFilterConversations' => '任务',
 			'workspace.searchFilterFiles' => '文件',
 			'workspace.searchGitignore' => '.gitignore',
 			'workspace.searchHint' => '搜索会话、文件和会话内容',

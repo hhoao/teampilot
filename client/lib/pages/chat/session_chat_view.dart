@@ -622,6 +622,15 @@ class _SessionChatViewState extends State<SessionChatView> {
     }
   }
 
+  /// Opens the find bar without toggling it closed (transcript right-click
+  /// menu). The bar's field autofocuses when newly mounted.
+  void _openFind() {
+    if (!_findVisible) {
+      setState(() => _findVisible = true);
+    }
+    _findFocusNode.requestFocus();
+  }
+
   void _closeFind() {
     _findController.clear();
     _findQueryController.clear();
@@ -1864,6 +1873,7 @@ class _SessionChatViewState extends State<SessionChatView> {
                                               onPickEditAttachments: _pickEditAttachments,
                                               onCloseFind: _closeFind,
                                               onNavigateFind: _navigateFindTo,
+                                              onFindRequested: _openFind,
                                             );
                                           },
                                         ),

@@ -2136,6 +2136,9 @@ class AppLocalizations$chat$en {
 	/// en: 'Find in conversation'
 	String get findHint => 'Find in conversation';
 
+	/// en: 'Find in chat'
+	String get findInChat => 'Find in chat';
+
 	/// en: 'Match case'
 	String get findMatchCase => 'Match case';
 
@@ -10955,6 +10958,7 @@ extension on AppLocalizations {
 			'chat.codeBlockModeTitle' => 'Code blocks in chat',
 			'chat.findClose' => 'Close find',
 			'chat.findHint' => 'Find in conversation',
+			'chat.findInChat' => 'Find in chat',
 			'chat.findMatchCase' => 'Match case',
 			'chat.findNext' => 'Next match',
 			'chat.findNoResults' => 'No matches',
@@ -11347,9 +11351,9 @@ extension on AppLocalizations {
 			'extension.statusReady' => 'Ready',
 			'extension.statusReadyVersion' => ({required String version}) => 'Ready (${version})',
 			'extension.statusVersionTooOld' => 'Installed version is too old',
-			'extension.uninstall' => 'Uninstall',
 			_ => null,
 		} ?? switch (path) {
+			'extension.uninstall' => 'Uninstall',
 			'file.codeBlockModeDescription' => 'How oversized code blocks render in the markdown file preview.',
 			'file.codeBlockModeTitle' => 'Code blocks in file preview',
 			'file.diffToggleDiff' => 'Diff',
@@ -11861,9 +11865,9 @@ extension on AppLocalizations {
 			'managedProviders.credentialRef' => 'Credential reference',
 			'managedProviders.credentialRefHint' => 'Reference only; secret values are never shown',
 			'managedProviders.credentialSaveFailed' => 'Unable to save provider credentials securely.',
-			'managedProviders.credentialSecret' => 'API key / token',
 			_ => null,
 		} ?? switch (path) {
+			'managedProviders.credentialSecret' => 'API key / token',
 			'managedProviders.credentialSecretExistingHint' => 'Leave blank to keep the stored secret',
 			'managedProviders.credentialSecretHelper' => 'Leave blank to keep the stored secret.',
 			'managedProviders.credentialSecretHint' => 'Paste the provider API key or token',
@@ -12375,9 +12379,9 @@ extension on AppLocalizations {
 			'remote.connectionsTitle' => 'Remote connections',
 			'remote.directoryBrowserEmpty' => 'No subdirectories here',
 			'remote.directoryBrowserError' => 'Couldn\'t open the remote directory. You can still type a path below.',
-			'remote.directoryBrowserTitle' => 'Browse remote directory',
 			_ => null,
 		} ?? switch (path) {
+			'remote.directoryBrowserTitle' => 'Browse remote directory',
 			'remote.directoryBrowserTypePathHint' => '~/work/workspace',
 			'remote.directoryBrowserTypePathLabel' => 'Or type a path',
 			'remote.directoryBrowserUpOneLevel' => 'Up one level',
@@ -12889,9 +12893,9 @@ extension on AppLocalizations {
 			'ssh.hostKeyFingerprintLabel' => 'Fingerprint',
 			'ssh.hostKeyKeyTypeLabel' => ({required String keyType}) => 'Key type: ${keyType}',
 			'ssh.hostKeyMismatchBody' => ({required String host}) => 'The host key for ${host} does not match the one TeamPilot saved earlier. This can happen after a reinstall — or if someone is intercepting the connection.',
-			'ssh.hostKeyMismatchTitle' => 'SSH host key changed',
 			_ => null,
 		} ?? switch (path) {
+			'ssh.hostKeyMismatchTitle' => 'SSH host key changed',
 			'ssh.hostKeyPreviousFingerprintLabel' => 'Previously trusted',
 			'ssh.hostKeyReplaceTrust' => 'Replace and trust',
 			'ssh.hostKeyTrust' => 'Trust and continue',
@@ -13403,9 +13407,9 @@ extension on AppLocalizations {
 			'workspace.searchFilesToExclude' => 'Files to exclude:',
 			'workspace.searchFilesToInclude' => 'Files to include:',
 			'workspace.searchFilterAll' => 'All',
-			'workspace.searchFilterConversations' => 'Tasks',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.searchFilterConversations' => 'Tasks',
 			'workspace.searchFilterFiles' => 'Files',
 			'workspace.searchGitignore' => '.gitignore',
 			'workspace.searchHint' => 'Search sessions, files and transcript content',

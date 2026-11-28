@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:ai_message_ui/ai_message_ui.dart';
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/gestures.dart'
+    show PointerDeviceKind, kSecondaryMouseButton;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -46,6 +47,7 @@ Widget _harness({
   double width = 600,
   double height = 400,
   SeatBranches? branches,
+  VoidCallback? onFindRequested,
   Future<bool> Function(
     String messageId,
     String text, {
@@ -76,6 +78,7 @@ Widget _harness({
           mobilePerformanceMode: mobilePerformanceMode,
           pendingDeliveryStatuses: pendingDeliveryStatuses,
           branches: branches ?? const SeatBranches.empty(),
+          onFindRequested: onFindRequested,
           onEditUserMessage: onEditUserMessage,
         ),
       ),
@@ -1359,6 +1362,60 @@ void main() {
 
     expect(find.byType(TpActionMenuItem), findsWidgets);
     expect(find.text('Select all'), findsNothing);
+  });
+
+  testWidgets('desktop right-click menu offers Find in chat', (tester) async {
+    final store = ExternalStoreAiThreadRuntime()
+      ..setMessages(_soloUserMessages(3));
+    var invoked = 0;
+
+    await tester.pumpWidget(
+      _harness(
+        runtime: store,
+        mobilePerformanceMode: false,
+        onFindRequested: () => invoked++,
+      ),
+    );
+    await pumpUntilSettled(tester);
+
+    final text = find.text('msg 0');
+    final gesture = await tester.startGesture(
+      tester.getCenter(text),
+      buttons: kSecondaryMouseButton,
+    );
+    await tester.pump();
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Find in chat'), findsOneWidget);
+    await tester.tap(find.text('Find in chat'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(invoked, 1);
+  });
+
+  testWidgets('desktop right-click menu omits Find in chat without callback', (
+    tester,
+  ) async {
+    final store = ExternalStoreAiThreadRuntime()
+      ..setMessages(_soloUserMessages(3));
+
+    await tester.pumpWidget(
+      _harness(runtime: store, mobilePerformanceMode: false),
+    );
+    await pumpUntilSettled(tester);
+
+    final text = find.text('msg 0');
+    final gesture = await tester.startGesture(
+      tester.getCenter(text),
+      buttons: kSecondaryMouseButton,
+    );
+    await tester.pump();
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Find in chat'), findsNothing);
+    dismissTpActionMenuIfOpen();
+    await tester.pump(const Duration(milliseconds: 300));
   });
 
   // The per-turn body cache must invalidate when a message flips to a failed

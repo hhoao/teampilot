@@ -44,6 +44,7 @@ class SessionHistoryReviewMessages extends StatelessWidget {
     this.turnInFlight = false,
     this.suppressEmptyPane = false,
     this.pendingUserText = '',
+    this.onFindRequested,
     super.key,
   });
 
@@ -99,6 +100,9 @@ class SessionHistoryReviewMessages extends StatelessWidget {
   /// Transient landing first prompt, painted as a user bubble plus the
   /// [SessionHistoryLiveChrome.starting] footer until the runtime owns it.
   final String pendingUserText;
+
+  /// Opens the chat find bar from the transcript right-click menu.
+  final VoidCallback? onFindRequested;
 
   AiHistoryViewStatus get _status =>
       state.status == AiHistoryViewStatus.empty && suppressEmptyPane
@@ -188,6 +192,7 @@ class SessionHistoryReviewMessages extends StatelessWidget {
               onOptimisticLanded: rewind?.onOptimisticLanded,
               turnInFlight: turnInFlight,
               pendingUserText: pendingUserText,
+              onFindRequested: onFindRequested,
             ),
           ),
         ],
