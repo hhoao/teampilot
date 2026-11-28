@@ -28,7 +28,7 @@ import '../services/chat/conversation/prompt_delivery/prompt_delivery_store.dart
 import '../models/app_session.dart';
 import 'package:uuid/uuid.dart';
 import '../cubits/workbench/workbench_cubit.dart';
-import '../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../services/storage/home_storage.dart';
 
 import '../services/chat/team_generation/team_generation_context_payload.dart';
@@ -257,7 +257,10 @@ TeamGenerationGraph buildTeamGenerationGraph({
   );
   final promptCoordinator = PromptDeliveryCoordinator(
     store: promptDeliveryStore,
-    commands: TabPromptDeliveryCommands(chatCubit.tabStore),
+    commands: TabPromptDeliveryCommands(
+      chatCubit.tabStore,
+      executionCapabilities: chatCubit.executionCapabilities,
+    ),
   );
   final handoffService = TeamGenerationHandoffService(
     jobStore: jobStore,

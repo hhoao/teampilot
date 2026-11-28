@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import '../../../cli/registry/capabilities/terminal_observation_contributor.dart';
+import '../terminal_observation_contributor.dart';
 import '../../../chat/runtime/pty/terminal_launch_phase.dart';
 import '../terminal_observation_bus.dart';
 import '../terminal_observation_events.dart';

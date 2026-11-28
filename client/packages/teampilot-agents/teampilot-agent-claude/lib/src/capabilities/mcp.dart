@@ -21,8 +21,12 @@ Future<List<ApplyPlan>> _planStaleProjectTeammateBus({
 }
 
 /// Merges MCP servers into `<configDir>/.claude.json` `mcpServers`.
-final class ClaudeMcpCapability implements McpCapability {
+final class ClaudeMcpCapability
+    implements McpCapability, McpCredentialFallbackCapability {
   const ClaudeMcpCapability();
+
+  @override
+  AgentId get agentId => const AgentId('claude');
 
   static const metadataFileName = ClaudeProviderCapability.metadataFileName;
 

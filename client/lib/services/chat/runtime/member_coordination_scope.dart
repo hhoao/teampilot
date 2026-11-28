@@ -1,7 +1,7 @@
 import '../session/chat_tab.dart';
 import '../../../models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../team_bus/team_bus.dart';
 import '../../terminal/terminal_session.dart';
 

@@ -1,3 +1,6 @@
+import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart'
+    show SeatEventStream;
+
 import '../agent_status/agent_status_seat_lookup.dart';
 import '../chat/conversation/prompt_delivery/prompt_delivery_coordinator.dart';
 import '../chat/conversation/prompt_delivery/prompt_delivery_store.dart';
@@ -10,7 +13,7 @@ import 'agent_runtime.dart';
 import 'package_tui_event_bridge.dart';
 import 'runtime_event_journal.dart';
 import 'runtime_event_projection.dart';
-import 'seat_event_stream.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 /// Default composition that joins journaled `/agent-status` hooks to the
 /// prompt-delivery coordinator.
@@ -28,6 +31,7 @@ final class ChatAgentRuntimeJoin {
     required AgentStatusSeatLookup seats,
     required SessionLifecycleService lifecycle,
     required ChatTabStore tabStore,
+    required AgentExecutionCapabilities executionCapabilities,
     PromptDeliveryCoordinator? promptDeliveries,
     AgentEventGateway? gateway,
     Iterable<RuntimeEventProjection> projections = const [],
@@ -41,7 +45,10 @@ final class ChatAgentRuntimeJoin {
         promptDeliveries ??
         PromptDeliveryCoordinator(
           store: MemoryPromptDeliveryStore(),
-          commands: TabPromptDeliveryCommands(tabStore),
+          commands: TabPromptDeliveryCommands(
+            tabStore,
+            executionCapabilities: executionCapabilities,
+          ),
         );
     final events =
         gateway ??
@@ -50,6 +57,7 @@ final class ChatAgentRuntimeJoin {
           journal: MemoryRuntimeEventJournal(),
           stream: SeatEventStream(),
           resolveCli: seats.resolveCli,
+          registry: executionCapabilities,
           projections: projections,
         );
     if (mcpGateway.agentEventGateway == null) {

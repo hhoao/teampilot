@@ -63,6 +63,7 @@ final _flashskyaiManifest = AgentManifest(
     icon: 'packages/teampilot_agent_flashskyai/assets/flashskyai.svg',
     usageCategory: 'cli',
     iconKey: 'claude',
+    fallbackIconKey: 'bolt',
     usageColor: 0xFFF59E0B,
   ),
 );
@@ -85,7 +86,7 @@ final class FlashskyaiAgentDescriptor implements AgentDescriptor {
   ExecutablePolicy createExecutablePolicy() => const ExecutablePolicy(
     defaultExecutableName: 'flashskyai',
     preferencesPathKey: 'flashskyai',
-    labelKey: 'toolFlashskyai',
+    labelKey: 'flashskyai.displayName',
   );
 
   @override

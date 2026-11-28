@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
-import '../../cli/registry/capabilities/terminal_observation_contributor.dart';
+import './terminal_observation_contributor.dart';
 import 'terminal_observation_bus.dart';
 import 'terminal_observation_events.dart';
 import 'terminal_observation_seat.dart';

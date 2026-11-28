@@ -19,6 +19,19 @@ abstract interface class AcpUsageLogCapability implements AgentCapability {}
 abstract interface class PackageAcpExecutionCapability
     implements AgentCapability {}
 
+enum AcpCopyStyle { standard, claudeAdapter, codexAdapter, antigravityAdapter }
+
+/// Optional ACP copy variant for agents with adapter-specific error text.
+abstract interface class AcpCopyStyleCapability implements AgentCapability {
+  AcpCopyStyle get copyStyle;
+
+  /// Full localization key for adapter startup failures.
+  String get launchFailedAdapterMessageKey;
+
+  /// Optional full localization key for authentication-required copy.
+  String? get notLoggedInMessageKey;
+}
+
 abstract interface class AcpCapability implements AgentCapability {
   /// Maximum time allowed for the ACP startup handshake.
   Duration get startupTimeout => const Duration(seconds: 30);

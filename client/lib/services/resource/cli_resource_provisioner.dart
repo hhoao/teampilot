@@ -1,9 +1,9 @@
-import '../cli/registry/capabilities/hook_event_capability.dart';
+import '../hook/hook_event_capability.dart';
 import 'dart:convert';
 
 import 'package:teampilot_common/teampilot_common.dart';
-import '../cli/registry/agent_ports/agent_catalog.dart';
-import '../cli/registry/config_profile/config_profile_context.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import '../chat/launch/config_profile_context.dart';
 import '../io/filesystem.dart';
 import 'assemblers/mcp_assembler.dart';
 import 'assemblers/prompt_assembler.dart';

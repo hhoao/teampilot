@@ -6,9 +6,10 @@ import '../../io/filesystem.dart';
 import '../../storage/home_storage.dart';
 import '../../storage/runtime_context.dart' show RuntimeContext;
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import '../registry/capabilities/cli_session_capability.dart';
-import '../registry/capabilities/member_config_inspection_capability.dart';
-import '../registry/agent_ports/agent_catalog.dart';
+import '../cli_session_capability.dart';
+import './member_config_inspection_capability.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'member_config_detail.dart';
 
 /// Resolves a team member's real CLI CONFIG_DIR (runtime dir, with team-layer

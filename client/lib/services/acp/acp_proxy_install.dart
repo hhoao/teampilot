@@ -1,5 +1,5 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'acp_proxy_route.dart';
 
 /// Must match `acpProxyVersion` in `client/packages/acp_proxy`.

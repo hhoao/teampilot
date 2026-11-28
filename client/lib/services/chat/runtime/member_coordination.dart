@@ -2,7 +2,7 @@ import '../../../models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/member_presence.dart';
 import '../../cli/preset_resolver.dart';
-import '../../cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../team_bus/team_bus.dart';
 import '../../terminal/terminal_session.dart';
 import 'member_coordination_scope.dart';
@@ -48,7 +48,7 @@ sealed class MemberCoordination {
     AgentExecutionCapabilities? executionCapabilities,
   }) {
     final effectiveExecutionCapabilities =
-        executionCapabilities ?? defaultExecutionCapabilities;
+        executionCapabilities ?? shell.executionCapabilities;
     final personal =
         isPersonalSession ??
         (MemberCoordinationScope.inferPersonalFromLegacyFlags(

@@ -92,15 +92,23 @@ base class GrokProviderCapability extends CatalogModelCapability
       // Kept visible when ready so the user can switch accounts.
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.login,
+        labelKey: 'grok.credentialsLogin',
         primary: true,
         showWhenReady: true,
       ),
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.importGlobal,
+        labelKey: 'grok.credentialsImportGlobal',
         showWhenReady: false,
       ),
     ];
   }
+
+  @override
+  String get credentialSuccessMessageKey => 'grok.credentialsSignedIn';
+
+  @override
+  String get credentialFailureMessageKey => 'grok.credentialsActionFailed';
 
   @override
   Future<CredentialProbe> probe(AppProviderConfig provider) async =>

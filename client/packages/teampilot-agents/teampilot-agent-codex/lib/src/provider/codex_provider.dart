@@ -31,7 +31,10 @@ final class _CodexStaticCatalogSource implements ModelCatalogSource {
 /// package.
 base class CodexProviderCapability extends CatalogModelCapability
     with PassthroughProviderFormDefaults
-    implements ProviderCapability, RefreshableProviderModelCapability {
+    implements
+        ProviderCapability,
+        RefreshableProviderModelCapability,
+        ManagedProviderCliBindingCapability {
   const CodexProviderCapability();
 
   // ---- ProviderCatalogCapability ----
@@ -40,6 +43,21 @@ base class CodexProviderCapability extends CatalogModelCapability
 
   @override
   String? get defaultOfficialProviderId => null;
+
+  @override
+  String? get sharedRowId => 'openai-official';
+
+  @override
+  AppProviderConfig rowTemplate({
+    required String managedProviderId,
+    required String managedProviderName,
+  }) {
+    final preset = CodexProviderPresets.byId('openai-official')!.template;
+    return preset.copyWith(
+      id: managedProviderId,
+      name: '${preset.name} ($managedProviderName)',
+    );
+  }
 
   @override
   Future<ProviderCatalogSnapshot> loadFromLiveSources(
@@ -134,21 +152,35 @@ base class CodexProviderCapability extends CatalogModelCapability
     return const [
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.login,
+        labelKey: 'codex.credentialsLogin',
         primary: true,
         showWhenReady: false,
       ),
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.importGlobal,
+        labelKey: 'codex.credentialsImportGlobal',
       ),
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.importFile,
+        labelKey: 'codex.credentialsImportFile',
       ),
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.revoke,
+        labelKey: 'codex.credentialsRevoke',
         showWhenReady: true,
       ),
     ];
   }
+
+  @override
+  String get credentialSuccessMessageKey => 'codex.credentialsActionSuccess';
+
+  @override
+  String get credentialFailureMessageKey => 'codex.credentialsActionFailed';
+
+  @override
+  String get credentialRevokeConfirmMessageKey =>
+      'codex.credentialsRevokeConfirm';
 
   @override
   Future<CredentialProbe> probe(AppProviderConfig provider) async =>

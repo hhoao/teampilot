@@ -4,10 +4,6 @@ import '../agent_host_environment.dart';
 import '../agent_ports.dart';
 
 /// Port-based headless provisioning helpers (Spec 11 §89.55).
-///
-/// New CLI moves use this mixin; the legacy `HeadlessProvisionSupport` in the
-/// app keeps the concrete `HomeStorage`/repository types until its last user
-/// migrates.
 mixin AgentHeadlessProvisionSupport {
   AgentHostEnvironment get environment;
 

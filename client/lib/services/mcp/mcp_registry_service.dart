@@ -1,8 +1,9 @@
 import '../../models/mcp_registry_source.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
-import '../cli/registry/agent_ports/agent_catalog.dart';
-import '../cli/registry/capabilities/cli_session_capability.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import '../cli/cli_session_capability.dart';
 import '../io/filesystem.dart';
 import '../storage/app_paths.dart';
 import '../storage/home_storage.dart';
@@ -335,6 +336,9 @@ class McpRegistryService {
   }) async {
     final writer = _cliRegistry.capability<McpCapability>(tool);
     if (writer == null) return;
+    final fallbackCli = writer is McpCredentialFallbackCapability
+        ? (writer as McpCredentialFallbackCapability).agentId
+        : null;
     final plan = await writer.planAppCredentials(
       fs: _fs,
       appConfigDir: layout.appToolRoot(tool.value),
@@ -345,7 +349,9 @@ class McpRegistryService {
         memberId: memberId,
         teamId: teamId,
       ),
-      fallbackAppConfigDir: layout.appToolRoot(const AgentId('claude').value),
+      fallbackAppConfigDir: fallbackCli == null
+          ? null
+          : layout.appToolRoot(fallbackCli.value),
     );
     if (plan != null) await ConfigPlanApplier(_fs).apply(plan);
   }

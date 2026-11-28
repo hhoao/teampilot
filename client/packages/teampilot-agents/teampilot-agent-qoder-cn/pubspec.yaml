@@ -26,3 +26,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
+
+dependency_overrides:
+  flutter_pty_new:
+    path: ../../flutter_pty_new

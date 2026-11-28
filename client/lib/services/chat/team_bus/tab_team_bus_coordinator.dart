@@ -1,7 +1,7 @@
 import '../../../models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../cli/preset_resolver.dart';
-import '../../cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'agent_node.dart';
 import 'artifacts/artifact_transfer_service.dart';
 import 'bus_user_line_capture.dart';
@@ -40,7 +40,7 @@ class TabTeamBusCoordinator implements TeamBusUserInputPort {
     void Function(String sessionId, String memberId)? onMemberWaitEntered,
     ArtifactTransferService Function(AppSession session)?
     artifactServiceFactory,
-    AgentExecutionCapabilities? executionCapabilities,
+    required AgentExecutionCapabilities executionCapabilities,
   }) : _storage = storage,
        _gateway = gateway,
        _tabStore = tabStore,
@@ -52,8 +52,7 @@ class TabTeamBusCoordinator implements TeamBusUserInputPort {
        _onAfterTurnLatched = onAfterTurnLatched,
        _onMemberWaitEntered = onMemberWaitEntered,
        _artifactServiceFactory = artifactServiceFactory,
-       _executionCapabilities =
-           executionCapabilities ?? defaultExecutionCapabilities;
+       _executionCapabilities = executionCapabilities;
 
   final HomeStorage _storage;
   final TeammateBusMcpGateway _gateway;
@@ -77,7 +76,7 @@ class TabTeamBusCoordinator implements TeamBusUserInputPort {
   /// the three artifact MCP tools are not advertised (single-machine / tests).
   final ArtifactTransferService Function(AppSession session)?
   _artifactServiceFactory;
-  final AgentExecutionCapabilities? _executionCapabilities;
+  final AgentExecutionCapabilities _executionCapabilities;
 
   @override
   Future<void> installBusForTab(
@@ -114,7 +113,7 @@ class TabTeamBusCoordinator implements TeamBusUserInputPort {
             globalPresets: presets,
           );
           final canWait = _executionCapabilities
-              ?.capability<TeamBehaviorCapability>(launchCli)
+              .capability<TeamBehaviorCapability>(launchCli)
               ?.longBlockingWaitForMessage;
           return m.effectiveForceWaitBeforeStop(team, cliDefault: canWait);
         })(),

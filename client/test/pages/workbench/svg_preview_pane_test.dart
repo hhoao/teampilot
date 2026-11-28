@@ -22,7 +22,7 @@ const svgV2 =
     '<rect width="50" height="50" fill="#007ec6"/></svg>';
 
 /// Delegating wrapper counting [Filesystem.readBytes] calls (delegation style:
-/// test/services/agent_runtime/runtime_event_journal_test.dart).
+/// test/app/agent_runtime/runtime_event_journal_test.dart).
 class _CountingFilesystem implements Filesystem {
   @override
   bool get isRemote => false;

@@ -7,7 +7,7 @@ import '../../repositories/app_settings_repository.dart';
 import '../../repositories/ssh_profile_repository.dart';
 import '../../services/app/app_update_service.dart';
 import '../../services/cli/cli_installer_service.dart';
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../services/file_tree_import/workspace_import_service.dart';
 import '../../services/host/process_run_handle.dart';
 import '../../services/install/install_job_registry.dart';

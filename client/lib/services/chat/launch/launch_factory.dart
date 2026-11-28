@@ -9,7 +9,8 @@ import '../../../repositories/ssh_known_host_repository.dart';
 import '../../../repositories/session_repository.dart';
 import '../../../repositories/workspace_project_config_repository.dart';
 import '../../agent_runtime/production_agent_runtime.dart';
-import '../../cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import '../../expert_hub/expert_capability_resolver.dart';
 import '../../expert_hub/local_expert_store.dart';
 import 'workspace/remote_app_data_materializer.dart';
@@ -45,6 +46,7 @@ import 'session/team_config_launch_validator.dart';
 SessionConnectOrchestrator buildSessionConnectOrchestrator({
   required SessionLifecycleService lifecycle,
   required AgentCapabilityCatalog registry,
+  required AgentExecutionCapabilities executionCapabilities,
   required SshClientFactory sshClientFactory,
   required SshProfile? Function(String profileId) profileById,
   required Future<RuntimeContext> Function(RuntimeTarget target)
@@ -64,6 +66,7 @@ SessionConnectOrchestrator buildSessionConnectOrchestrator({
 }) {
   final provisioner = WorkspaceProvisioner(
     registry: registry,
+    executionCapabilities: executionCapabilities,
     sshClientFactory: sshClientFactory,
     profileById: profileById,
     contextForTarget: contextForTarget,
@@ -142,6 +145,7 @@ SessionConnectOrchestrator buildDefaultSessionConnectOrchestrator({
   return buildSessionConnectOrchestrator(
     lifecycle: lifecycle,
     registry: AgentCatalog.instance,
+    executionCapabilities: AgentCatalog.instance.executionCapabilities,
     sshClientFactory:
         sshClientFactory ??
         SshClientFactory(

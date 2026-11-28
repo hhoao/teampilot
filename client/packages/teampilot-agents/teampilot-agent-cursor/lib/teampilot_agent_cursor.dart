@@ -5,6 +5,7 @@ export 'src/mcp.dart';
 export 'src/chat_interaction.dart';
 export 'src/hook_support.dart';
 export 'src/hook_writer.dart';
+export 'src/cursor_hooks_json_dialect.dart';
 export 'src/team_behavior.dart';
 export 'src/prompt.dart';
 export 'src/cursor_home_layout.dart';

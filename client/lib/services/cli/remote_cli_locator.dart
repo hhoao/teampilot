@@ -4,7 +4,8 @@ import 'dart:convert';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../ssh/ssh_client_factory.dart';
 import '../ssh/ssh_storage_io.dart';
-import 'registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 export 'package:teampilot_agent_api/teampilot_agent_api.dart'
     show SshCommandResult, SshCommandRunner, CliExecutableCapability;

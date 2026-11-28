@@ -11,20 +11,20 @@ const kManagedProviderQuickPresetCustomId = '__custom__';
 class ManagedProviderPreset extends Equatable {
   const ManagedProviderPreset({
     required this.id,
-    required this.labelId,
-    required this.hintId,
+    required this.labelKey,
+    required this.hintKey,
     required this.template,
     this.schema,
   });
 
   final String id;
-  final String labelId;
-  final String hintId;
+  final String labelKey;
+  final String hintKey;
   final ManagedProvider template;
   final ManagedProviderEditorSchema? schema;
 
   @override
-  List<Object?> get props => [id, labelId, hintId, template, schema];
+  List<Object?> get props => [id, labelKey, hintKey, template, schema];
 }
 
 const _deepSeekEditorSchema = ManagedProviderEditorSchema(
@@ -233,12 +233,14 @@ ManagedProviderEditorSchema _qoderEditorSchema({
 
 ManagedProviderPreset _qoderPreset({
   required String id,
+  required String labelKey,
+  required String hintKey,
   required String name,
   required String url,
 }) => ManagedProviderPreset(
   id: id,
-  labelId: id,
-  hintId: id,
+  labelKey: labelKey,
+  hintKey: hintKey,
   template: ManagedProvider(
     id: '',
     name: name,
@@ -261,8 +263,8 @@ final List<ManagedProviderPreset> builtInManagedProviderPresets =
     List.unmodifiable([
       ManagedProviderPreset(
         id: 'codex',
-        labelId: 'codex',
-        hintId: 'codex',
+        labelKey: 'quickPresetCodex',
+        hintKey: 'quickPresetCodexHint',
         template: ManagedProvider(
           id: '',
           name: 'Codex',
@@ -304,8 +306,8 @@ final List<ManagedProviderPreset> builtInManagedProviderPresets =
       ),
       ManagedProviderPreset(
         id: 'claude-code',
-        labelId: 'claude-code',
-        hintId: 'claude-code',
+        labelKey: 'quickPresetClaudeCode',
+        hintKey: 'quickPresetClaudeCodeHint',
         template: ManagedProvider(
           id: '',
           name: 'Claude Code',
@@ -353,8 +355,8 @@ final List<ManagedProviderPreset> builtInManagedProviderPresets =
       ),
       ManagedProviderPreset(
         id: 'cursor',
-        labelId: 'cursor',
-        hintId: 'cursor',
+        labelKey: 'quickPresetCursor',
+        hintKey: 'quickPresetCursorHint',
         template: ManagedProvider(
           id: '',
           name: 'Cursor',
@@ -405,8 +407,8 @@ final List<ManagedProviderPreset> builtInManagedProviderPresets =
       ),
       ManagedProviderPreset(
         id: 'grok-x',
-        labelId: 'grok-x',
-        hintId: 'grok-x',
+        labelKey: 'quickPresetGrokX',
+        hintKey: 'quickPresetGrokXHint',
         template: ManagedProvider(
           id: '',
           name: 'Grok / Cursor / X',
@@ -421,8 +423,8 @@ final List<ManagedProviderPreset> builtInManagedProviderPresets =
       ),
       ManagedProviderPreset(
         id: 'codebuddy',
-        labelId: 'codebuddy',
-        hintId: 'codebuddy',
+        labelKey: 'quickPresetCodebuddy',
+        hintKey: 'quickPresetCodebuddyHint',
         template: ManagedProvider(
           id: '',
           name: 'CodeBuddy',
@@ -446,8 +448,8 @@ final List<ManagedProviderPreset> builtInManagedProviderPresets =
       ),
       ManagedProviderPreset(
         id: 'deepseek',
-        labelId: 'deepseek',
-        hintId: 'deepseek',
+        labelKey: 'quickPresetDeepSeek',
+        hintKey: 'quickPresetDeepSeekHint',
         template: ManagedProvider(
           id: '',
           name: 'DeepSeek',
@@ -477,8 +479,8 @@ final List<ManagedProviderPreset> builtInManagedProviderPresets =
       ),
       ManagedProviderPreset(
         id: 'opencode-go',
-        labelId: 'opencode-go',
-        hintId: 'opencode-go',
+        labelKey: 'quickPresetOpencodeGo',
+        hintKey: 'quickPresetOpencodeGoHint',
         template: ManagedProvider(
           id: '',
           name: 'OpenCode Go',
@@ -516,11 +518,15 @@ final List<ManagedProviderPreset> builtInManagedProviderPresets =
       ),
       _qoderPreset(
         id: 'qoder',
+        labelKey: 'quickPresetQoder',
+        hintKey: 'quickPresetQoderHint',
         name: 'Qoder',
         url: 'https://openapi.qoder.sh/api/v2/quota/usage',
       ),
       _qoderPreset(
         id: 'qoder-cn',
+        labelKey: 'quickPresetQoderCn',
+        hintKey: 'quickPresetQoderCnHint',
         name: 'Qoder CN',
         url: 'https://openapi.qoder.com.cn/api/v2/quota/usage',
       ),

@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../../cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 import '../../../../models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
@@ -50,7 +50,7 @@ final class AiHistoryLoader {
     SessionHistoryContextBuilder contextBuilder =
         const SessionHistoryContextBuilder(),
     required AiHistoryWorkContextResolver resolveWorkContext,
-    AgentCapabilityCatalog? registry,
+    required AgentExecutionCapabilities registry,
     AiHistoryLocator? locator,
     SessionHistoryCacheTokenResolver? resolveCacheToken,
     List<CliPreset> Function()? globalPresets,
@@ -58,10 +58,8 @@ final class AiHistoryLoader {
     HistoryParseExecutor? parseExecutor,
   }) : _contextBuilder = contextBuilder,
        _resolveWorkContext = resolveWorkContext,
-       _registry = registry ?? AgentCatalog.instance,
-       _locator =
-           locator ??
-           AiHistoryLocator(registry: registry ?? AgentCatalog.instance),
+       _registry = registry,
+       _locator = locator ?? AiHistoryLocator(registry: registry),
        _resolveCacheToken = resolveCacheToken,
        _globalPresets = globalPresets,
        _timings = timings,
@@ -69,7 +67,7 @@ final class AiHistoryLoader {
 
   final SessionHistoryContextBuilder _contextBuilder;
   final AiHistoryWorkContextResolver _resolveWorkContext;
-  final AgentCapabilityCatalog _registry;
+  final AgentExecutionCapabilities _registry;
   final AiHistoryLocator _locator;
   final SessionHistoryCacheTokenResolver? _resolveCacheToken;
   final List<CliPreset> Function()? _globalPresets;
@@ -1513,7 +1511,8 @@ final class AiHistoryLoader {
       return;
     }
     _bumpToolResultIndexRevision();
-    for (final cli in AgentCatalog.instance.builtInIds) {
+    for (final definition in _registry.all) {
+      final cli = definition.id;
       final enricher = _registry
           .capability<AiHistoryCapability>(cli)
           ?.toolResultEnricher;

@@ -6,11 +6,10 @@ import 'package:teampilot_agent_headless/teampilot_agent_headless.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
 
-import '../cli/registry/agent_ports/agent_catalog.dart' as legacy;
+import 'package:teampilot/services/cli/agent_capability_catalog.dart' as legacy;
 import '../storage/home_storage.dart';
 import '../storage/runtime_context.dart';
 import 'headless_launch_plan.dart';
-import 'local_execution.dart';
 import 'production_agent_runtime.dart';
 import 'production_seat_connector.dart';
 

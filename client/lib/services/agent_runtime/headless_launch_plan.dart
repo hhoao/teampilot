@@ -5,9 +5,6 @@ import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
 
-import '../cli/registry/launch/cli_launch_arg_assembler.dart';
-import 'local_execution.dart';
-
 final class HeadlessLaunchPlanBuilder {
   HeadlessLaunchPlanBuilder({
     required this.registry,
@@ -34,7 +31,7 @@ final class HeadlessLaunchPlanBuilder {
     required LaunchSecurityPolicy securityPolicy,
   }) async {
     final definition = registry.require(agentId);
-    final arguments = const CliLaunchArgAssembler().assembleHeadless(
+    final arguments = const api.CliLaunchArgAssembler().assembleHeadless(
       definition,
       context,
     );

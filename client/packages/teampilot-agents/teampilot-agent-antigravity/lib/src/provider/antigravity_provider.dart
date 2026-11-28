@@ -135,6 +135,7 @@ final class AntigravityProviderCapability extends CatalogModelCapability
       // Kept visible when ready so the user can switch accounts.
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.login,
+        labelKey: 'antigravity.credentialsLogin',
         primary: true,
         showWhenReady: true,
       ),
@@ -144,6 +145,13 @@ final class AntigravityProviderCapability extends CatalogModelCapability
   /// The OAuth token lives in the OS keyring, which TeamPilot cannot read
   /// without running the CLI, so readiness is reported as missing and the
   /// login action stays available.
+  @override
+  String get credentialSuccessMessageKey => 'antigravity.credentialsSignedIn';
+
+  @override
+  String get credentialFailureMessageKey =>
+      'antigravity.credentialsActionFailed';
+
   @override
   Future<CredentialProbe> probe(AppProviderConfig provider) async =>
       CredentialProbe(

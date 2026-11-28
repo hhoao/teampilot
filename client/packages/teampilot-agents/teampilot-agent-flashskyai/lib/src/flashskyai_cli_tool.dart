@@ -12,6 +12,7 @@ import 'capabilities/session_selection_launch.dart';
 import 'capabilities/workspace_base_info.dart';
 import 'chat_interaction.dart';
 import 'hook_writer.dart';
+import 'hook_support.dart';
 import 'native_commands.dart';
 import 'prompt.dart';
 import 'team_behavior.dart';
@@ -94,6 +95,10 @@ final class FlashskyaiCliTool implements CliToolDefinition {
     skill,
     nativeCommands,
     hookWriter,
+    const StaticHookImportCapability(
+      dialect: ClaudeFamilyHooksJsonDialect(),
+      hookSupport: flashskyaiHookSupport,
+    ),
     prompt,
   ];
 }

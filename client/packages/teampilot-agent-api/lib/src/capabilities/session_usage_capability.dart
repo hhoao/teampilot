@@ -173,3 +173,80 @@ abstract interface class SessionUsageCapability implements AgentCapability {
     required UsageCursor? cursor,
   });
 }
+
+enum SessionUsageRangePreset {
+  today,
+  last24Hours,
+  sevenDays,
+  fourteenDays,
+  thirtyDays,
+  all,
+  custom,
+}
+
+@immutable
+class SessionUsageRangeWindow extends Equatable {
+  const SessionUsageRangeWindow({
+    required this.preset,
+    this.startMs,
+    this.endMs,
+  });
+
+  final SessionUsageRangePreset preset;
+  final int? startMs;
+  final int? endMs;
+
+  @override
+  List<Object?> get props => [preset, startMs, endMs];
+}
+
+@immutable
+class SessionUsageAccount extends Equatable {
+  const SessionUsageAccount({
+    required this.id,
+    required this.displayName,
+    this.enabled = true,
+  });
+
+  final String id;
+  final String displayName;
+  final bool enabled;
+
+  @override
+  List<Object?> get props => [id, displayName, enabled];
+}
+
+/// Optional account-level usage source for CLIs that expose account rows.
+abstract interface class SessionUsageAccountCapability
+    implements AgentCapability {
+  AgentId get agentId;
+
+  Future<List<SessionUsageAccount>> listAccounts();
+
+  Future<void> refresh(SessionUsageRangeWindow window, {required bool full});
+}
+
+final class CallbackSessionUsageAccountCapability
+    implements SessionUsageAccountCapability {
+  const CallbackSessionUsageAccountCapability({
+    required this.agentId,
+    required Future<List<SessionUsageAccount>> Function() listAccounts,
+    required Future<void> Function(SessionUsageRangeWindow window, bool full)
+    refreshAccounts,
+  }) : _listAccounts = listAccounts,
+       _refreshAccounts = refreshAccounts;
+
+  @override
+  final AgentId agentId;
+
+  final Future<List<SessionUsageAccount>> Function() _listAccounts;
+  final Future<void> Function(SessionUsageRangeWindow window, bool full)
+  _refreshAccounts;
+
+  @override
+  Future<List<SessionUsageAccount>> listAccounts() => _listAccounts();
+
+  @override
+  Future<void> refresh(SessionUsageRangeWindow window, {required bool full}) =>
+      _refreshAccounts(window, full);
+}

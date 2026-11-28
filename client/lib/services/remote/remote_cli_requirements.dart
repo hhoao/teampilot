@@ -9,7 +9,7 @@ import '../../models/workspace_topology.dart';
 import '../../utils/workspace/workspace_path_utils.dart';
 import '../cli/preset_resolver.dart';
 import '../chat/launch/session/launch_acp_policy.dart';
-import '../cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import '../storage/work_target_canonicalizer.dart';
 
 /// One required remote binary (a CLI, or a separate ACP adapter) for an SSH

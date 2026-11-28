@@ -543,6 +543,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  teampilot_agent_contracts:
+    dependency: transitive
+    description:
+      path: "../../teampilot-agent-contracts"
+      relative: true
+    source: path
+    version: "0.1.0"
   teampilot_agent_kernel:
     dependency: transitive
     description:

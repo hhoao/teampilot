@@ -18,7 +18,7 @@ final class QoderExecutableCapability extends NpmInstallerCapability
   String get displayName => 'Qoder CLI';
 
   @override
-  String get labelKey => 'toolQoder';
+  String get labelKey => 'qoder.displayName';
 
   @override
   String get defaultExecutableName => 'qodercli';

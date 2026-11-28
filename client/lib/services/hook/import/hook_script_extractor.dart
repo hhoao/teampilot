@@ -1,5 +1,6 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
 import '../../io/filesystem.dart';
-import 'hook_json_dialect.dart';
 
 sealed class ScriptExtraction {
   const ScriptExtraction();

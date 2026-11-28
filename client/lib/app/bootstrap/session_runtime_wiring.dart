@@ -21,7 +21,7 @@ import '../../services/attention/attention_log.dart';
 import '../../services/chat/conversation/history/ai_history_loader.dart';
 import '../../services/chat/conversation/history/session_history_context_builder.dart';
 import '../../services/chat/session/session_lifecycle_service.dart';
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../services/notification/session_idle_notification_service.dart';
 import '../../services/search/workspace_search_indexes.dart';
 import '../../services/session_protocol/session_authority.dart';
@@ -106,7 +106,7 @@ Future<SessionRuntimeWiring> wireSessionRuntime({
           launchCtx,
           memberId: memberId,
         ),
-    registry: cliToolRegistry,
+    registry: cliToolRegistry.executionCapabilities,
     globalPresets: () => cliPresetsCubit.state.presets,
   );
   onHistoryLoaderCreated(aiHistoryLoader);

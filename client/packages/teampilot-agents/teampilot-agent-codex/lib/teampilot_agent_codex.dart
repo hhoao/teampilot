@@ -9,6 +9,8 @@ export 'src/session_usage.dart';
 export 'src/acp.dart';
 export 'src/execution_host_services.dart';
 export 'src/hook_writer.dart';
+export 'src/codex_hooks_json_dialect.dart';
+export 'src/native_config_sidecar.dart';
 export 'src/hook_support.dart';
 export 'src/codex_http_hook_script.dart';
 export 'src/ai_history_capability.dart';

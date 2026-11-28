@@ -195,12 +195,11 @@ packages:
     source: hosted
     version: "5.0.0"
   flutter_pty_new:
-    dependency: transitive
+    dependency: "direct overridden"
     description:
-      name: flutter_pty_new
-      sha256: "8894d9e7b4e85af5d6c080bc18d14956a0023e8394f96e81e8ab5c3528e7a0c2"
-      url: "https://pub.dev"
-    source: hosted
+      path: "../../flutter_pty_new"
+      relative: true
+    source: path
     version: "1.0.0"
   flutter_rust_bridge:
     dependency: transitive
@@ -556,6 +555,13 @@ packages:
     dependency: "direct main"
     description:
       path: "../../teampilot-agent-api"
+      relative: true
+    source: path
+    version: "0.1.0"
+  teampilot_agent_contracts:
+    dependency: transitive
+    description:
+      path: "../../teampilot-agent-contracts"
       relative: true
     source: path
     version: "0.1.0"

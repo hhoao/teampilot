@@ -7,10 +7,11 @@ import '../../utils/logging/logger.dart';
 import '../../cubits/agent_attention_cubit.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart'
+    show SeatEventStream;
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'runtime_event_journal.dart';
 import 'runtime_event_projection.dart';
-import 'seat_event_stream.dart';
 
 /// Max POST body size for the runtime hook endpoint (~1 MiB).
 const int agentEventMaxBodyBytes = 1024 * 1024;
@@ -27,10 +28,9 @@ final class AgentEventGateway {
     required this.resolveCli,
     Iterable<RuntimeEventProjection> projections = const [],
     Iterable<RuntimeEventHookResponderProjection> responders = const [],
-    AgentExecutionCapabilities? registry,
+    required this.registry,
     DateTime Function()? clock,
-  }) : registry = registry ?? defaultExecutionCapabilities,
-       _clock = clock ?? DateTime.now,
+  }) : _clock = clock ?? DateTime.now,
        _projections = List<RuntimeEventProjection>.unmodifiable(projections),
        _responders = List<RuntimeEventHookResponderProjection>.unmodifiable(
          responders,
@@ -46,15 +46,14 @@ final class AgentEventGateway {
     ExitPlanModeHookGate? exitPlanModeHookGate,
     ExitPlanPermissionRequestGate? exitPlanPermissionRequestGate,
     GeneralPermissionRequestGate? generalPermissionGate,
-    AgentExecutionCapabilities? registry,
+    required AgentExecutionCapabilities registry,
     DateTime Function()? clock,
   }) {
-    final effectiveRegistry = registry ?? defaultExecutionCapabilities;
     final questionProjection = askUserHookGate == null
         ? null
         : AskUserQuestionRuntimeEventProjection(
             hookGate: askUserHookGate,
-            registry: effectiveRegistry,
+            registry: registry,
           );
     final planProjection = exitPlanModeHookGate == null
         ? null
@@ -63,25 +62,25 @@ final class AgentEventGateway {
             permissionGate:
                 exitPlanPermissionRequestGate ??
                 ExitPlanPermissionRequestGate(),
-            registry: effectiveRegistry,
+            registry: registry,
           );
     final generalPermissionProjection = generalPermissionGate == null
         ? null
         : GeneralPermissionRuntimeEventProjection(
             gate: generalPermissionGate,
-            registry: effectiveRegistry,
+            registry: registry,
           );
     return AgentEventGateway(
       journal: MemoryRuntimeEventJournal(),
       stream: SeatEventStream(),
       resolveCli: resolveCli,
-      registry: effectiveRegistry,
+      registry: registry,
       clock: clock,
       projections: [
         RuntimeEventProjection.attention(
           attention: attention,
           resolveSkipPermissions: resolveSkipPermissions,
-          registry: effectiveRegistry,
+          registry: registry,
         ),
         if (questionProjection != null) questionProjection,
         if (planProjection != null) planProjection,
@@ -98,7 +97,7 @@ final class AgentEventGateway {
   final RuntimeEventJournal journal;
   final SeatEventStream stream;
   final AgentId? Function(String sessionId, String memberId) resolveCli;
-  final AgentExecutionCapabilities? registry;
+  final AgentExecutionCapabilities registry;
   final DateTime Function() _clock;
   final List<RuntimeEventProjection> _projections;
   final List<RuntimeEventHookResponderProjection> _responders;
@@ -133,10 +132,10 @@ final class AgentEventGateway {
     }
 
     final runtimeDraft = registry
-        ?.capability<RuntimeEventCapability>(cli)
+        .capability<RuntimeEventCapability>(cli)
         ?.normalizeRuntimeEvent(body, seat, _clock());
     final hasStatus =
-        registry?.capability<ChatInteractionCapability>(cli)?.normalize(body) !=
+        registry.capability<ChatInteractionCapability>(cli)?.normalize(body) !=
         null;
     final draft = runtimeDraft == null
         ? (hasStatus

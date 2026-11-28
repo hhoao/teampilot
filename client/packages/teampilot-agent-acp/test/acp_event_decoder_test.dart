@@ -55,7 +55,7 @@ void main() {
     });
 
     test(
-      'embedded text resources decode but user and non-text content do not',
+      'embedded text decodes while user text stays typed and images are ignored',
       () {
         final embedded = decodeAcpSessionUpdate(
           _notification(
@@ -92,7 +92,7 @@ void main() {
         );
 
         expect(embedded.single.payload, const TextDelta('resource text'));
-        expect(user, isEmpty);
+        expect(user.single.payload, const UserTextDelta('echo'));
         expect(image, isEmpty);
       },
     );

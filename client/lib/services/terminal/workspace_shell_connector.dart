@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:tp_sshd/tp_sshd.dart' show SSHPtyDimensions;
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../models/workspace_shell_launch_plan.dart';
 import '../../models/workspace_folder.dart';
 import '../../models/workspace_terminal_session_spec.dart';
@@ -28,12 +29,14 @@ class WorkspaceShellConnector {
     RuntimeTarget Function()? homeTarget,
     SshProfile? Function(String profileId)? profileById,
     Filesystem? fs,
+    required AgentExecutionCapabilities executionCapabilities,
   }) : _transportFactory = transportFactory,
        _sshProfileRepository = sshProfileRepository,
        _sshUseLoginShell = sshUseLoginShell ?? (() => true),
        _homeTarget = homeTarget ?? RuntimeTarget.local,
        _profileById = profileById,
-       _fs = fs ?? LocalFilesystem();
+       _fs = fs ?? LocalFilesystem(),
+       _executionCapabilities = executionCapabilities;
 
   final TerminalTransportFactory _transportFactory;
   final SshProfileRepository _sshProfileRepository;
@@ -41,6 +44,7 @@ class WorkspaceShellConnector {
   final RuntimeTarget Function() _homeTarget;
   final SshProfile? Function(String profileId)? _profileById;
   final Filesystem _fs;
+  final AgentExecutionCapabilities _executionCapabilities;
 
   RuntimeTarget Function() get homeTarget => _homeTarget;
 
@@ -64,6 +68,7 @@ class WorkspaceShellConnector {
     }
     return TerminalSession(
       executable: _posixShellSpec(spec).executable,
+      executionCapabilities: _executionCapabilities,
       fs: _fs,
       validateLaunch: false,
       parseExecutable: false,
@@ -187,6 +192,7 @@ class WorkspaceShellConnector {
     late final TerminalSession shell;
     shell = TerminalSession(
       executable: _remoteShell,
+      executionCapabilities: _executionCapabilities,
       fs: _fs,
       validateLaunch: false,
       usesRemoteTransport: true,

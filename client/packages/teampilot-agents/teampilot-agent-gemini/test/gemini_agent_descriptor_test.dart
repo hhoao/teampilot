@@ -59,7 +59,7 @@ void main() {
       final policy = descriptor.createExecutablePolicy();
       expect(policy.defaultExecutableName, 'gemini');
       expect(policy.preferencesPathKey, 'gemini');
-      expect(policy.labelKey, 'toolGemini');
+      expect(policy.labelKey, 'gemini.displayName');
     },
   );
 

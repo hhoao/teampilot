@@ -78,6 +78,7 @@ final _cursorManifest = AgentManifest(
     icon: 'packages/teampilot_agent_cursor/assets/cursor.svg',
     usageCategory: 'cli',
     iconKey: 'cursor',
+    fallbackIconKey: 'pointer',
     usageColor: 0xFF2F80ED,
   ),
 );
@@ -100,7 +101,7 @@ final class CursorAgentDescriptor implements AgentDescriptor {
   ExecutablePolicy createExecutablePolicy() => const ExecutablePolicy(
     defaultExecutableName: 'cursor-agent',
     preferencesPathKey: 'cursor',
-    labelKey: 'toolCursor',
+    labelKey: 'cursor.displayName',
   );
 
   @override

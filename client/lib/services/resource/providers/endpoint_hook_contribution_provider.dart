@@ -1,5 +1,5 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
+import 'package:teampilot/services/hook/hook_event_capability.dart';
 
 /// Generic managed endpoint-backed hook provider for already-built entries.
 ///

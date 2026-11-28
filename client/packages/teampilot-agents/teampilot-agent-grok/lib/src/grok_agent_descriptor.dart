@@ -63,6 +63,7 @@ final _grokManifest = AgentManifest(
     icon: 'packages/teampilot_agent_grok/assets/grok.svg',
     usageCategory: 'cli',
     iconKey: 'grok',
+    fallbackIconKey: 'sparkleMotion',
     usageColor: 0xFF111111,
   ),
 );
@@ -85,7 +86,7 @@ final class GrokAgentDescriptor implements AgentDescriptor {
   ExecutablePolicy createExecutablePolicy() => const ExecutablePolicy(
     defaultExecutableName: 'grok',
     preferencesPathKey: 'grok',
-    labelKey: 'toolGrok',
+    labelKey: 'grok.displayName',
   );
 
   @override

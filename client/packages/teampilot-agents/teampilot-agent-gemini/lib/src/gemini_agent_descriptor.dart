@@ -55,6 +55,7 @@ final _geminiManifest = AgentManifest(
     icon: 'packages/teampilot_agent_gemini/assets/gemini.svg',
     usageCategory: 'cli',
     iconKey: 'gemini',
+    fallbackIconKey: 'sparkle',
     usageColor: 0xFF4285F4,
   ),
 );
@@ -77,7 +78,7 @@ final class GeminiAgentDescriptor implements AgentDescriptor {
   ExecutablePolicy createExecutablePolicy() => const ExecutablePolicy(
     defaultExecutableName: 'gemini',
     preferencesPathKey: 'gemini',
-    labelKey: 'toolGemini',
+    labelKey: 'gemini.displayName',
   );
 
   @override

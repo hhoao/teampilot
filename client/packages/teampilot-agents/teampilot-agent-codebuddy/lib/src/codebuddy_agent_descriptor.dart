@@ -63,6 +63,7 @@ final _codebuddyManifest = AgentManifest(
     icon: 'packages/teampilot_agent_codebuddy/assets/codebuddy.svg',
     usageCategory: 'cli',
     iconKey: 'codebuddy',
+    fallbackIconKey: 'workspace',
     usageColor: 0xFF1E6FFF,
   ),
 );
@@ -85,7 +86,7 @@ final class CodebuddyAgentDescriptor implements AgentDescriptor {
   ExecutablePolicy createExecutablePolicy() => const ExecutablePolicy(
     defaultExecutableName: 'codebuddy',
     preferencesPathKey: 'codebuddy',
-    labelKey: 'toolCodebuddy',
+    labelKey: 'codebuddy.displayName',
   );
 
   @override

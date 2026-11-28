@@ -4,7 +4,7 @@ import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
     as contracts;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../agent_runtime/production_tui_session_runtime.dart';
-import '../../../cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import '../../team_bus/mailbox_delivery.dart';
 import '../../team_bus/team_bus.dart';
@@ -44,12 +44,13 @@ final class TabMemberPtyDelivery {
        _onAfterTurnLatched = onAfterTurnLatched,
        _onUserActivity = onUserActivity,
        _executionCapabilities =
-           executionCapabilities ?? defaultExecutionCapabilities,
+           executionCapabilities ?? shellFactory.executionCapabilities,
        _promptDeliveries =
            promptDeliveries ??
            _tabPromptDeliveries(
              tabStore,
-             executionCapabilities: executionCapabilities,
+             executionCapabilities:
+                 executionCapabilities ?? shellFactory.executionCapabilities,
            ) {
     _ptyInject = ptyInject ?? MemberPtyInjectService();
   }
@@ -62,7 +63,7 @@ final class TabMemberPtyDelivery {
   final TabMemberCoordinationFactory _coordinationFactory;
   final void Function(String sessionId, String memberId)? _onAfterTurnLatched;
   final void Function(String sessionId)? _onUserActivity;
-  final AgentExecutionCapabilities? _executionCapabilities;
+  final AgentExecutionCapabilities _executionCapabilities;
   late final MemberPtyInjectService _ptyInject;
   final PromptDeliveryCoordinator _promptDeliveries;
   final Map<String, DateTime> _lastBootGateNudge = {};
@@ -78,7 +79,7 @@ final class TabMemberPtyDelivery {
   static const _bootGateNudgeGap = Duration(milliseconds: 600);
 
   TerminalBehaviorCapability? _behaviorFor(String sessionId, String memberId) {
-    return _executionCapabilities?.capability<TerminalBehaviorCapability>(
+    return _executionCapabilities.capability<TerminalBehaviorCapability>(
       _memberCli(sessionId, memberId),
     );
   }
@@ -612,14 +613,14 @@ final class TabMemberPtyDelivery {
   bool _memberUsesFullScreen(String sessionId, String memberId) {
     final cli = _memberCli(sessionId, memberId);
     final behavior = _executionCapabilities
-        ?.capability<TerminalBehaviorCapability>(cli);
+        .capability<TerminalBehaviorCapability>(cli);
     return behavior?.usesFullScreenInput ?? false;
   }
 
   bool _memberUsesGridPasteAck(String sessionId, String memberId) {
     final cli = _memberCli(sessionId, memberId);
     final behavior = _executionCapabilities
-        ?.capability<TerminalBehaviorCapability>(cli);
+        .capability<TerminalBehaviorCapability>(cli);
     return behavior?.usesGridPasteAck ?? true;
   }
 
@@ -630,7 +631,7 @@ final class TabMemberPtyDelivery {
   }) {
     final cli = _memberCli(sessionId, memberId);
     final behavior = _executionCapabilities
-        ?.capability<TerminalBehaviorCapability>(cli);
+        .capability<TerminalBehaviorCapability>(cli);
     final base =
         behavior?.fullScreenPasteSettleDelay ??
         TerminalInputController.fullScreenSubmitDelay;
@@ -643,7 +644,7 @@ final class TabMemberPtyDelivery {
   FullscreenCrAckConfig _crAckForMember(String sessionId, String memberId) {
     final cli = _memberCli(sessionId, memberId);
     final behavior = _executionCapabilities
-        ?.capability<TerminalBehaviorCapability>(cli);
+        .capability<TerminalBehaviorCapability>(cli);
     return FullscreenCrAckConfig(
       strategy:
           behavior?.fullscreenCrAckStrategy ??
@@ -724,7 +725,7 @@ final class TabMemberPtyDelivery {
 
 PromptDeliveryCoordinator _tabPromptDeliveries(
   ChatTabStore tabStore, {
-  AgentExecutionCapabilities? executionCapabilities,
+  required AgentExecutionCapabilities executionCapabilities,
 }) => PromptDeliveryCoordinator(
   store: MemoryPromptDeliveryStore(),
   commands: TabPromptDeliveryCommands(
@@ -740,14 +741,13 @@ final class TabPromptDeliveryCommands implements PromptDeliveryCommands {
   TabPromptDeliveryCommands(
     this._tabStore, {
     FullscreenPtyAutomation? automation,
-    AgentExecutionCapabilities? executionCapabilities,
+    required AgentExecutionCapabilities executionCapabilities,
   }) : _automation = automation ?? FullscreenPtyAutomation(),
-       _executionCapabilities =
-           executionCapabilities ?? defaultExecutionCapabilities;
+       _executionCapabilities = executionCapabilities;
 
   final ChatTabStore _tabStore;
   final FullscreenPtyAutomation _automation;
-  final AgentExecutionCapabilities? _executionCapabilities;
+  final AgentExecutionCapabilities _executionCapabilities;
 
   @override
   Future<void> stage(
@@ -766,7 +766,7 @@ final class TabPromptDeliveryCommands implements PromptDeliveryCommands {
         ?.shells[delivery.seat.memberId];
     if (shell == null) return PromptSubmissionResult.failed;
     final behavior = _executionCapabilities
-        ?.capability<TerminalBehaviorCapability>(delivery.cli);
+        .capability<TerminalBehaviorCapability>(delivery.cli);
     final outcome = await _automation.deliverPasteAndSubmit(
       port: TerminalFullscreenPtyPort(
         input: shell.input,

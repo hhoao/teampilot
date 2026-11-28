@@ -2,15 +2,14 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import '../models/app_session.dart';
-import '../models/cursor_usage_account.dart';
 import 'package:teampilot_common/teampilot_common.dart';
-import '../models/session_usage_dashboard.dart';
 import '../models/session_usage_pricing.dart';
 import '../models/session_usage_sync_state.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../repositories/launch_profile_repository.dart';
 import '../repositories/session_repository.dart';
-import '../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import '../services/storage/home_storage.dart';
 import '../services/usage/json_usage_cursor_store.dart';
 import '../services/usage/json_usage_pricing_store.dart';
@@ -41,8 +40,6 @@ final class SessionUsageServices {
     required this.compactUsage,
     required this.loadSessions,
     required this.loadTeams,
-    this.loadCursorAccounts,
-    this.syncCursorUsage,
   });
 
   final Future<UsageSyncResult> Function() syncAll;
@@ -56,31 +53,12 @@ final class SessionUsageServices {
   final Future<List<AppSession>> Function() loadSessions;
   final Future<List<TeamProfile>> Function() loadTeams;
 
-  /// Cursor accounts offered by the usage page filter; null when the
-  /// feature is not wired in a given plane.
-  final Future<List<CursorUsageAccount>> Function()? loadCursorAccounts;
-  final Future<void> Function(
-    UsageRange range,
-    int? startMs,
-    int? endMs,
-    bool full,
-  )?
-  syncCursorUsage;
-
   factory SessionUsageServices.forStorage({
     required HomeStorage storage,
     AgentCapabilityCatalog? registry,
     SessionRepository? sessions,
     LaunchProfileRepository? teams,
     Future<List<AppSession>> Function()? loadSessions,
-    Future<List<CursorUsageAccount>> Function()? loadCursorAccounts,
-    Future<void> Function(
-      UsageRange range,
-      int? startMs,
-      int? endMs,
-      bool full,
-    )?
-    syncCursorUsage,
     Future<List<TeamProfile>> Function()? loadTeams,
     Future<List<SessionUsageEvent>> Function()? loadCursorAccountUsage,
   }) {
@@ -226,8 +204,6 @@ final class SessionUsageServices {
           currentStores().store.compact(retainAfterMs: retainAfterMs),
       loadSessions: loadSessionsFn,
       loadTeams: loadTeamsFn,
-      loadCursorAccounts: loadCursorAccounts,
-      syncCursorUsage: syncCursorUsage,
     );
   }
 }

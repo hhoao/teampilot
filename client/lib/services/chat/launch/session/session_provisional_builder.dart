@@ -7,7 +7,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/simple_launch_identity.dart';
 import '../../../../models/workspace.dart';
 import '../../../../models/workspace_folder.dart';
-import '../../../cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../../storage/work_target_canonicalizer.dart';
 import 'launch_acp_policy.dart';
 
@@ -28,7 +28,7 @@ AppSession buildProvisionalSession({
   bool? acp,
   AgentCapabilityCatalog? registry,
 }) {
-  final effectiveRegistry = registry ?? defaultCapabilityCatalog;
+  final effectiveRegistry = registry;
   final now = DateTime.now().millisecondsSinceEpoch;
   final trimmedTeam = sessionTeamId.trim();
   final folders = Workspace.foldersForPrimaryPath(
@@ -44,7 +44,7 @@ AppSession buildProvisionalSession({
             SimpleLaunchIdentity.resolve(
               cli: cli,
               expertKey: expertKey,
-              officialProviderId: effectiveRegistry.defaultOfficialProviderId,
+              officialProviderId: effectiveRegistry?.defaultOfficialProviderId,
             ))
       : null;
 

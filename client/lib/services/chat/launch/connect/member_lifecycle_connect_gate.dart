@@ -1,7 +1,7 @@
 import '../../../../models/app_session.dart';
 import '../../../cli/preset_resolver.dart';
-import '../../../cli/registry/agent_ports/agent_catalog.dart';
-import '../../../cli/registry/config_profile/config_profile_context.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import '../config_profile_context.dart';
 
 /// Result of running the CLI session lifecycle machine before PTY attach.
 sealed class LifecycleConnectGateOutcome {

@@ -104,7 +104,10 @@ final class TabSessionIdleWatch {
               _onAfterTurnStarted?.call(tab.sessionId, memberId),
           endTurn: () {
             final cli = _memberCli?.call(tab, memberId);
-            if (cli == null || !ptyQuietEndsTurn(cli)) return;
+            if (cli == null ||
+                !ptyQuietEndsTurn(cli, registry: shell.executionCapabilities)) {
+              return;
+            }
             if (!_endingTurn.add(key)) return;
             appLogger.d(
               '[idle-watch] end-turn member=$memberId '

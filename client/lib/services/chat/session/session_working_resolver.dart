@@ -5,7 +5,7 @@ import '../../../models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/member_instance.dart';
 import '../../../models/member_presence.dart';
-import '../../cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../runtime/member_coordination.dart';
 
 export '../runtime/member_coordination.dart'
@@ -14,8 +14,7 @@ export '../runtime/member_coordination.dart'
 /// Session-level working indicator — same rules as the members panel.
 final class SessionWorkingResolver {
   SessionWorkingResolver({AgentExecutionCapabilities? executionCapabilities})
-    : _executionCapabilities =
-          executionCapabilities ?? defaultExecutionCapabilities;
+    : _executionCapabilities = executionCapabilities;
 
   final AgentExecutionCapabilities? _executionCapabilities;
 
@@ -110,7 +109,8 @@ final class SessionWorkingResolver {
       session: session,
       isPersonalSession: isPersonal,
       claudeRosterWorking: claudeWorkingByMemberId[memberId] ?? false,
-      executionCapabilities: _executionCapabilities,
+      executionCapabilities:
+          _executionCapabilities ?? shell.executionCapabilities,
     );
     if (coordination.availability() == MemberAvailability.working) {
       return true;

@@ -1,7 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 
-import '../../../cli/registry/capabilities/plugin_capability.dart';
-import '../../../cli/registry/agent_ports/agent_catalog.dart';
+import '../../../plugin/plugin_capability.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../../../utils/logging/logger.dart';
 import '../../../io/filesystem.dart';
 import '../../../remote/materialization_manifest.dart';
@@ -53,15 +53,14 @@ class RemoteAppDataMaterializer {
     this.linkResources,
     this.provisionRelay,
     this.ensureOpencodeSharedPluginDeps,
-    AgentExecutionCapabilities? executionCapabilities,
-  }) : _executionCapabilities =
-           executionCapabilities ?? defaultExecutionCapabilities;
+    required AgentExecutionCapabilities executionCapabilities,
+  }) : _executionCapabilities = executionCapabilities;
 
   final LocalCredentialsLoader loadLocalCredentials;
   final RemoteResourceLinker? linkResources;
   final RemoteRelayProvisioner? provisionRelay;
   final HomeOpencodeSharedPluginDepsSeeder? ensureOpencodeSharedPluginDeps;
-  final AgentExecutionCapabilities? _executionCapabilities;
+  final AgentExecutionCapabilities _executionCapabilities;
 
   Future<void> materialize({
     required Filesystem homeFs,
@@ -88,7 +87,7 @@ class RemoteAppDataMaterializer {
 
     // Seed shared opencode plugin deps on home before reconcile copies
     // cli-defaults onto the work machine. Never npm-install on workFs/SFTP.
-    final remoteAppData = _executionCapabilities?.capability<PluginCapability>(
+    final remoteAppData = _executionCapabilities.capability<PluginCapability>(
       cli,
     );
     if (remoteAppData?.needsSharedPluginDepsBeforeReconcile == true) {

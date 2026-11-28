@@ -5,7 +5,7 @@ import '../session_launch_host.dart';
 import '../../../../models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/workspace_launch_context.dart';
-import '../../../cli/registry/capabilities/workspace_base_info_capability.dart';
+import '../workspace/workspace_base_info_capability.dart';
 import 'connect_shell_result.dart';
 import 'member_connect_types.dart';
 import 'session_connect_job.dart';

@@ -4,7 +4,7 @@ import 'package:path/path.dart' as p;
 
 import '../../models/extension_manifest.dart';
 import '../../utils/workspace/trusted_project_paths.dart';
-import '../cli/registry/config_profile/config_profile_context.dart';
+import '../chat/launch/config_profile_context.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import '../extension/builtin_manifests.dart';
 import '../extension/extension_detector.dart';

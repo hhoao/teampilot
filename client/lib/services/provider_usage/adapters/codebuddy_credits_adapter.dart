@@ -16,6 +16,7 @@ class CodebuddyCreditsUsageAdapter implements ManagedProviderUsageAdapter {
   CodebuddyCreditsUsageAdapter({
     required Filesystem fs,
     required String basePath,
+    required this.cli,
   }) : _store = CodebuddyAuthStore(
          fs: fs,
          basePath: basePath,
@@ -24,6 +25,8 @@ class CodebuddyCreditsUsageAdapter implements ManagedProviderUsageAdapter {
 
   static const adapterId = 'codebuddy-credits';
   static const _summaryPath = '/billing/meter/get-user-resource-summary';
+
+  final AgentId cli;
 
   /// Realms shipped by the CodeBuddy CLI product config. Anything else in a
   /// tampered auth file is refused rather than sent to an arbitrary host.
@@ -49,10 +52,7 @@ class CodebuddyCreditsUsageAdapter implements ManagedProviderUsageAdapter {
     required ProviderUsageHttpClient http,
     required DateTime now,
   }) async {
-    final rowId = managedProviderCliRowId(
-      const AgentId('codebuddy'),
-      provider.id.trim(),
-    );
+    final rowId = managedProviderCliRowId(cli, provider.id.trim());
     final auth = await _store.readProviderAuth(rowId);
     final accessToken = _store.accessTokenFor(auth);
     if (accessToken == null) {

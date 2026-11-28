@@ -5,4 +5,5 @@
 library;
 
 export 'agent_descriptors.g.dart';
+export 'provider_persistence.dart';
 export 'register_all.g.dart';

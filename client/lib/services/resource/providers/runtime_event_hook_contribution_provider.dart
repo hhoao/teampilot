@@ -1,6 +1,7 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../cli/registry/agent_ports/agent_catalog.dart';
-import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/hook/hook_event_capability.dart';
 
 /// Contributes capability-owned runtime HookEntry values to the shared hook
 /// assembly. It never writes CLI config or scripts itself.

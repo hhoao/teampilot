@@ -17,7 +17,7 @@ final class GeminiExecutableCapability extends NpmInstallerCapability
   String get displayName => 'Gemini CLI';
 
   @override
-  String get labelKey => 'toolGemini';
+  String get labelKey => 'gemini.displayName';
 
   @override
   String get defaultExecutableName => 'gemini';

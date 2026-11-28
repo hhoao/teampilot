@@ -5,7 +5,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import '../host/macos_npm_path_candidates.dart';
 import '../ssh/ssh_client_factory.dart';
 

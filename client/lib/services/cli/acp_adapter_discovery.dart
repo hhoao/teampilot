@@ -1,9 +1,10 @@
 import 'package:teampilot/services/cli/remote_cli_locator.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show AcpSettingsCapability;
 import 'package:teampilot_common/agent_id.dart';
 import '../../utils/logging/logger.dart';
 import 'acp_adapter_locator.dart';
-import 'registry/capabilities/acp_settings_capability.dart';
-import 'registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 class AcpAdapterDiscovery {
   AcpAdapterDiscovery({required AgentCapabilityCatalog registry})

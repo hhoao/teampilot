@@ -24,4 +24,11 @@ void main() {
     expect(cap.pathDropBehavior.mode, TerminalPathDropMode.bracketedNoSubmit);
     expect(cap.pathDropBehavior.quoting, PathQuoting.posixQuoteIfNeeded);
   });
+
+  test('Claude does not wait for composer chrome beyond boot frame', () {
+    expect(
+      const ClaudeTerminalBehavior().inputReadiness.waitsForSurface,
+      isFalse,
+    );
+  });
 }

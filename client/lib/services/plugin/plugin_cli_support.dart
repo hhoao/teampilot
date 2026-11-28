@@ -1,7 +1,8 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../cli/registry/capabilities/plugin_capability.dart';
-import '../cli/registry/agent_ports/agent_catalog.dart';
+import './plugin_capability.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 enum PluginCliSupportLevel { fullySupported, partiallySupported, notApplicable }
 

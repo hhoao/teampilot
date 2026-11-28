@@ -5,8 +5,8 @@ import '../../cubits/app_provider_cubit.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/ai_feature_setting.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../cli/registry/cli_display_name.dart';
-import '../cli/registry/agent_ports/agent_catalog.dart';
+import '../cli/cli_display_name.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 /// Resolves the effective [AiFeatureSetting] for a feature, filling in CLI,
 /// provider, and model from stored prefs, active preset, and global defaults.

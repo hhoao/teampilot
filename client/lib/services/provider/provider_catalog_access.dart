@@ -1,5 +1,5 @@
 import '../../repositories/app_provider_repository.dart';
-import '../cli/registry/config_profile/config_profile_context.dart';
+import '../chat/launch/config_profile_context.dart';
 import '../storage/home_storage.dart';
 
 AppProviderRepository providerCatalogRepository(

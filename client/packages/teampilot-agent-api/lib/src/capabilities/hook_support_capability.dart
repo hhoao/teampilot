@@ -14,4 +14,13 @@ final class HookSupportCapability implements AgentCapability {
 
   HookCliSupport support(HookEvent event) =>
       supports[event] ?? const HookCliSupport(supported: false);
+
+  HookEvent? eventForNativeName(String nativeEvent) {
+    for (final entry in supports.entries) {
+      if (entry.value.supported && entry.value.nativeEvent == nativeEvent) {
+        return entry.key;
+      }
+    }
+    return null;
+  }
 }

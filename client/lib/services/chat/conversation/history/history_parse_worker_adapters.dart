@@ -2,7 +2,7 @@ import 'package:ai_message_core/ai_message_core.dart';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import '../../../cli/registry/agent_ports/app_agent_logger.dart';
+import '../../../../utils/logging/app_agent_logger.dart';
 import 'history_parse_worker.dart';
 
 /// Parses a transcript bundle with a built-in adapter safe to construct in a

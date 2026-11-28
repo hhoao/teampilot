@@ -76,6 +76,7 @@ final _codexManifest = AgentManifest(
     icon: 'packages/teampilot_agent_codex/assets/codex.svg',
     usageCategory: 'cli',
     iconKey: 'openai',
+    fallbackIconKey: 'integrationInstructions',
     usageColor: 0xFF10A37F,
   ),
 );
@@ -98,7 +99,7 @@ final class CodexAgentDescriptor implements AgentDescriptor {
   ExecutablePolicy createExecutablePolicy() => const ExecutablePolicy(
     defaultExecutableName: 'codex',
     preferencesPathKey: 'codex',
-    labelKey: 'toolCodex',
+    labelKey: 'codex.displayName',
   );
 
   @override

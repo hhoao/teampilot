@@ -30,7 +30,10 @@ final class _ClaudeStaticCatalogSource implements ModelCatalogSource {
 /// credential actions, form fields and session-home materialization; both live
 /// in this package.
 base class ClaudeProviderCapability extends CatalogModelCapability
-    implements ProviderCapability, RefreshableProviderModelCapability {
+    implements
+        ProviderCapability,
+        RefreshableProviderModelCapability,
+        ManagedProviderCliBindingCapability {
   const ClaudeProviderCapability();
 
   // ---- ProviderCatalogCapability ----
@@ -39,6 +42,19 @@ base class ClaudeProviderCapability extends CatalogModelCapability
 
   @override
   String? get defaultOfficialProviderId => null;
+
+  @override
+  String? get sharedRowId => 'claude-official';
+
+  @override
+  AppProviderConfig rowTemplate({
+    required String managedProviderId,
+    required String managedProviderName,
+  }) => ClaudeProviderPresets.byId('claude-official')!.template.copyWith(
+    id: managedProviderId,
+    name:
+        '${ClaudeProviderPresets.byId('claude-official')!.template.name} ($managedProviderName)',
+  );
 
   @override
   Future<ProviderCatalogSnapshot> loadFromLiveSources(
@@ -162,21 +178,40 @@ base class ClaudeProviderCapability extends CatalogModelCapability
     return const [
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.login,
+        labelKey: 'claude.officialCredentialsLogin',
         primary: true,
         showWhenReady: false,
       ),
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.importGlobal,
+        labelKey: 'claude.officialCredentialsImportGlobal',
       ),
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.importFile,
+        labelKey: 'claude.officialCredentialsImportFile',
       ),
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.revoke,
+        labelKey: 'claude.officialCredentialsRevoke',
         showWhenReady: true,
       ),
     ];
   }
+
+  @override
+  String get credentialSectionTitleKey => 'claude.officialCredentialsTitle';
+
+  @override
+  String get credentialSuccessMessageKey =>
+      'claude.officialCredentialsActionSuccess';
+
+  @override
+  String get credentialFailureMessageKey =>
+      'claude.officialCredentialsActionFailed';
+
+  @override
+  String get credentialRevokeConfirmMessageKey =>
+      'claude.officialCredentialsRevokeConfirm';
 
   @override
   Future<CredentialProbe> probe(AppProviderConfig provider) async =>

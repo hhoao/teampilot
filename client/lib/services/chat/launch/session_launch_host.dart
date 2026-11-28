@@ -15,7 +15,7 @@ import 'chat_state_port.dart';
 import 'launch_environment_port.dart';
 import '../session/session_repository_port.dart';
 import '../session/tab_port.dart';
-import '../../cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 /// Connect-state transitions owned by [ChatCubit] (via [ChatConnectStateMixin]).
 abstract interface class SessionConnectStatePort {
@@ -96,7 +96,7 @@ abstract interface class SessionLaunchHost
   SessionDataStore get dataStore;
 
   /// Package-owned execution capabilities for launch/runtime services.
-  AgentExecutionCapabilities? get executionCapabilities => null;
+  AgentExecutionCapabilities get executionCapabilities;
 
   /// P3b (#1): reverse-tunnel bus bind for remote members. Null when
   /// remote-member-over-tunnel is not wired (then all members use local

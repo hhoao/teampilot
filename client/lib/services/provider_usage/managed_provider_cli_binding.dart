@@ -1,6 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import '../cli/agent_capability_catalog.dart';
+import '../host/agent_catalog.dart';
 
 /// Per-entry CLI provider row binding for managed-provider `cli:` sources.
 ///
@@ -10,33 +11,19 @@ import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 /// recognized: preset templates carry an intent source (`cli:cursor`) that
 /// the editor / cubit expands to the per-entry source before persistence.
 class ManagedProviderCliBinding {
-  const ManagedProviderCliBinding();
+  const ManagedProviderCliBinding({this.catalog});
 
-  static final _officialClis = <AgentId>{
-    AgentId('cursor'),
-    AgentId('claude'),
-    AgentId('codex'),
-    AgentId('codebuddy'),
-  };
+  final AgentCapabilityCatalog? catalog;
 
-  static final _officialTemplates = <AgentId, AppProviderConfig Function()>{
-    AgentId('cursor'): _cursorTemplate,
-    AgentId('claude'): _claudeTemplate,
-    AgentId('codex'): _codexTemplate,
-    AgentId('codebuddy'): _codebuddyTemplate,
-  };
+  AgentCapabilityCatalog get _catalog => catalog ?? AgentCatalog.instance;
 
-  static AppProviderConfig _cursorTemplate() =>
-      CursorProviderPresets.byId('cursor-account')!.template;
+  Iterable<AgentId> get supportedClis => _catalog
+      .withCapability<ManagedProviderCliBindingCapability>()
+      .map((definition) => definition.id);
 
-  static AppProviderConfig _claudeTemplate() =>
-      ClaudeProviderPresets.byId('claude-official')!.template;
-
-  static AppProviderConfig _codexTemplate() =>
-      CodexProviderPresets.byId('openai-official')!.template;
-
-  static AppProviderConfig _codebuddyTemplate() =>
-      CodebuddyProviderPresets.byId('codebuddy')!.template;
+  String? sharedRowIdFor(AgentId cli) => _catalog
+      .capability<ManagedProviderCliBindingCapability>(cli)
+      ?.sharedRowId;
 
   /// CLI for a per-entry credential source (`cli:<cli>-mp-<entryId>`).
   ///
@@ -45,7 +32,7 @@ class ManagedProviderCliBinding {
   AgentId? cliForCredentialSource(String source) {
     final rowId = rowIdForCredentialSource(source);
     if (rowId == null) return null;
-    for (final cli in _officialClis) {
+    for (final cli in supportedClis) {
       // `<cli>-mp-` with an empty trailing provider id segment is malformed.
       if (rowId == '${cli.value}-mp-') return null;
       if (rowId.startsWith('${cli.value}-mp-')) return cli;
@@ -64,7 +51,7 @@ class ManagedProviderCliBinding {
   /// `cli:codex`). Row sources and unknown values return null.
   AgentId? intentCliForSource(String source) {
     final trimmed = source.trim();
-    for (final cli in _officialClis) {
+    for (final cli in supportedClis) {
       if (trimmed == 'cli:${cli.value}') return cli;
     }
     return null;
@@ -88,12 +75,13 @@ class ManagedProviderCliBinding {
     String managedProviderId,
     String managedProviderName,
   ) {
-    final templateFactory = _officialTemplates[cli];
-    if (templateFactory == null) return null;
-    final preset = templateFactory();
-    return preset.copyWith(
-      id: managedProviderCliRowId(cli, managedProviderId),
-      name: '${preset.name} ($managedProviderName)',
+    final capability = _catalog.capability<ManagedProviderCliBindingCapability>(
+      cli,
+    );
+    if (capability == null) return null;
+    return capability.rowTemplate(
+      managedProviderId: managedProviderCliRowId(cli, managedProviderId),
+      managedProviderName: managedProviderName,
     );
   }
 }

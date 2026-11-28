@@ -1,4 +1,4 @@
-import '../../cli/registry/capabilities/terminal_observation_contributor.dart';
+import './terminal_observation_contributor.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'agent_terminal_observation_adapter.dart';
 import 'terminal_observation_bus.dart';

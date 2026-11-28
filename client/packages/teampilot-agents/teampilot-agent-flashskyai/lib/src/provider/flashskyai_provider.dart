@@ -45,7 +45,7 @@ abstract final class FlashskyaiEffortCatalog {
 /// materialization; both live in this package.
 base class FlashskyaiProviderCapability extends CatalogModelCapability
     with PassthroughProviderFormDefaults
-    implements ProviderCapability {
+    implements ProviderCapability, ProviderLlmConfigCapability {
   const FlashskyaiProviderCapability();
 
   // ---- ProviderCatalogCapability ----
@@ -71,6 +71,21 @@ base class FlashskyaiProviderCapability extends CatalogModelCapability
   bool get supportsOAuthCredentials => false;
   @override
   bool get usesLlmConfigJsonPreview => true;
+
+  @override
+  LlmConfig buildLlmConfig(AppProviderConfig provider) =>
+      const ToolConfigGenerator().buildFlashskyaiLlmConfig(provider);
+
+  @override
+  Map<String, Object?> configWithModels(
+    AppProviderConfig provider,
+    Map<String, LlmModelConfig> models,
+  ) => {
+    ...provider.config,
+    'models': {
+      for (final entry in models.entries) entry.key: entry.value.toJson(),
+    },
+  };
 
   // ---- ProviderFormCapability ----
   @override

@@ -1,7 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 import '../cli/cli_installer_service.dart';
 import '../cli/remote_cli_installer.dart';
-import '../cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 /// Runs the full remote CLI install path (npm locate → Node bootstrap →
 /// `npm install -g`) over an existing [SshCommandRunner] during P3c preflight.

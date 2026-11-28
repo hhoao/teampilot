@@ -3,6 +3,7 @@ import '../../../io/filesystem.dart';
 import '../../../ssh/ssh_member_session.dart';
 import '../../session/chat_tab.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'remote_bus_binding_resolver.dart';
 import 'ssh_remote_bus_mount_factory.dart';
 
@@ -33,8 +34,12 @@ abstract interface class RemoteMemberBusSetupPort {
 
 /// Production [RemoteMemberBusSetupPort]: tab-owned [RemoteBusMount] + resolver.
 class RemoteMemberBusSetup implements RemoteMemberBusSetupPort {
-  RemoteMemberBusSetup({RemoteBusBindingResolver? resolver})
-    : _resolver = resolver ?? RemoteBusBindingResolver();
+  RemoteMemberBusSetup({
+    required AgentExecutionCapabilities executionCapabilities,
+    RemoteBusBindingResolver? resolver,
+  }) : _resolver =
+           resolver ??
+           RemoteBusBindingResolver(registry: executionCapabilities);
 
   final RemoteBusBindingResolver _resolver;
 

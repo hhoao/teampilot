@@ -6,7 +6,8 @@ export 'package:teampilot_agent_api/teampilot_agent_api.dart'
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
-import '../cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 /// Resolves the binding for [provider]: an explicit config key wins; otherwise
 /// the provider's CLI capability decides (Claude official → global link).

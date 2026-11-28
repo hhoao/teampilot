@@ -263,7 +263,7 @@ packages:
     source: hosted
     version: "1.1.1"
   flutter:
-    dependency: transitive
+    dependency: "direct main"
     description: flutter
     source: sdk
     version: "0.0.0"
@@ -275,12 +275,11 @@ packages:
     source: path
     version: "2.4.1"
   flutter_pty_new:
-    dependency: transitive
+    dependency: "direct overridden"
     description:
-      name: flutter_pty_new
-      sha256: "8894d9e7b4e85af5d6c080bc18d14956a0023e8394f96e81e8ab5c3528e7a0c2"
-      url: "https://pub.dev"
-    source: hosted
+      path: "../../flutter_pty_new"
+      relative: true
+    source: path
     version: "1.0.0"
   flutter_rust_bridge:
     dependency: transitive

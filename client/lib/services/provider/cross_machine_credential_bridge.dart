@@ -1,6 +1,6 @@
-import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
-import '../cli/registry/config_profile/config_profile_context.dart';
+import '../chat/launch/config_profile_context.dart';
 import '../chat/launch/staging/manifest/work_plane_paths.dart';
 import '../provider/credential_binding.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
@@ -50,6 +50,7 @@ abstract final class CrossMachineCredentialBridge {
     required ConfigProfilePaths catalog,
     required ConfigProfileDelegate work,
     required String providerId,
+    required AgentId cli,
   }) async {
     final catalogSvc = CodexProviderCredentialsService(
       storage: storage,
@@ -63,7 +64,7 @@ abstract final class CrossMachineCredentialBridge {
     final dest = work.joinWork(
       work.basePath,
       'providers',
-      const AgentId('codex').value,
+      cli.value,
       providerId,
       CodexAuthArtifacts.authFileName,
     );
@@ -160,7 +161,7 @@ abstract final class CrossMachineCredentialBridge {
     final providerDir = work.fs.pathContext.join(
       work.basePath,
       'providers',
-      const AgentId('opencode').value,
+      provider.cli.value,
       providerId,
     );
     final dest = layout.providerAuthJsonPath(providerDir);
@@ -180,7 +181,7 @@ abstract final class CrossMachineCredentialBridge {
     final providers = await providerCatalogRepository(
       catalog,
       storage: storage,
-    ).loadProviders(const AgentId('claude'));
+    ).loadProviders(kDefaultAgentId);
     final provider = providers.where((p) => p.id == providerId).firstOrNull;
     if (provider == null) return CredentialBindingKind.linked;
     return resolveCredentialBinding(provider);

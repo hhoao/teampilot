@@ -239,11 +239,18 @@ final class QoderProviderCapability extends CatalogModelCapability
     return const [
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.login,
+        labelKey: 'qoder.credentialsLogin',
         primary: true,
         showWhenReady: true,
       ),
     ];
   }
+
+  @override
+  String get credentialSuccessMessageKey => 'qoder.credentialsSignedIn';
+
+  @override
+  String get credentialFailureMessageKey => 'qoder.credentialsActionFailed';
 
   @override
   Future<CredentialProbe> probe(AppProviderConfig provider) async {

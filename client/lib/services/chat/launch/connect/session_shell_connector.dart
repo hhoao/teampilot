@@ -22,7 +22,6 @@ import '../../../../models/install_job/install_job_key.dart';
 import '../../../../models/install_job/install_job_scope.dart';
 import '../../../../models/install_job/install_job_spec.dart';
 import '../../../cli/preset_resolver.dart';
-import '../../../cli/registry/agent_ports/agent_catalog.dart';
 import 'connect_shell_result.dart';
 import 'launch_command_builder.dart';
 import '../session/session_persistence_writer.dart';
@@ -643,8 +642,8 @@ class SessionShellConnector implements SessionShellConnectPort {
       }
 
       final launchCommand = LaunchCommandBuilder.prepareTuiLaunchCommand(
-        executionCapabilities:
-            _host.executionCapabilities ?? defaultExecutionCapabilities,
+        executionCapabilities: _host.executionCapabilities,
+        cliRegistry: _host.cliRegistry,
         executable: shell.executable,
         launchContext: launch.launchContext,
         workingDirectory: memberWork.workingDirectory,
@@ -1055,7 +1054,11 @@ class SessionShellConnector implements SessionShellConnectPort {
         launchTarget.id,
       );
       final arch = archFromUname(await memberSshSession.run('uname -m'));
-      final setup = _host.remoteBusSetup ?? RemoteMemberBusSetup();
+      final setup =
+          _host.remoteBusSetup ??
+          RemoteMemberBusSetup(
+            executionCapabilities: _host.executionCapabilities,
+          );
       final binding = await setup.mountAndBindStatusOnly(
         tab: tab,
         memberId: memberId,

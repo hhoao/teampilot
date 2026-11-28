@@ -7,7 +7,8 @@ import 'package:teampilot_common/teampilot_common.dart';
 import '../../repositories/app_provider_repository.dart';
 import '../agent_runtime/headless_runtime_execution.dart';
 import '../agent_runtime/production_agent_runtime.dart';
-import '../cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import '../storage/home_storage.dart';
 
 /// Thrown when a headless AI call cannot run or fails.

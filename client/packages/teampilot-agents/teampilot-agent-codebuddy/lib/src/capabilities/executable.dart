@@ -19,7 +19,7 @@ final class CodebuddyExecutableCapability extends NpmInstallerCapability
   String get displayName => 'CodeBuddy Code';
 
   @override
-  String get labelKey => 'toolCodebuddy';
+  String get labelKey => 'codebuddy.displayName';
 
   @override
   String get defaultExecutableName => 'codebuddy';

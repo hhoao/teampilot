@@ -39,3 +39,8 @@ abstract interface class McpCapability implements AgentCapability {
     Iterable<String> additionalDirectories = const [],
   }) async => const [];
 }
+
+abstract interface class McpCredentialFallbackCapability
+    implements AgentCapability {
+  AgentId get agentId;
+}

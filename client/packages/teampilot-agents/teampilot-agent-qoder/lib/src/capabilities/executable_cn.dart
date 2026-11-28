@@ -16,7 +16,7 @@ final class QoderCnExecutableCapability implements CliExecutableCapability {
   static const installScript = 'curl -fsSL https://qoder.com.cn/install | bash';
 
   @override
-  String get labelKey => 'toolQoderCn';
+  String get labelKey => 'qoder.displayNameCn';
 
   @override
   String get defaultExecutableName => executableName;

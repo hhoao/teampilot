@@ -63,7 +63,7 @@ void main() {
       final policy = descriptor.createExecutablePolicy();
       expect(policy.defaultExecutableName, 'opencode');
       expect(policy.preferencesPathKey, 'opencode');
-      expect(policy.labelKey, 'toolOpencode');
+      expect(policy.labelKey, 'opencode.displayName');
     },
   );
 

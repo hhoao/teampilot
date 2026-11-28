@@ -8,6 +8,7 @@ import 'capabilities/executable.dart';
 import 'capabilities/plugin.dart';
 import 'capabilities/session.dart';
 import 'hook_writer.dart';
+import 'hook_support.dart';
 import 'mcp.dart';
 import 'prompt.dart';
 import 'session_usage.dart';
@@ -81,6 +82,10 @@ final class CodebuddyCliTool implements CliToolDefinition {
     prompt,
     mcp,
     hookWriter,
+    const StaticHookImportCapability(
+      dialect: ClaudeFamilyHooksJsonDialect(),
+      hookSupport: codebuddyHookSupport,
+    ),
     workspaceBaseInfo,
     launchSecurity,
     acp,

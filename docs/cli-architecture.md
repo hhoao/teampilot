@@ -4,129 +4,113 @@ TeamPilot 支持多个 CLI 工具（Claude Code、Cursor、Codex、OpenCode、Fl
 
 ACP 启动判定统一在
 `services/chat/launch/session/launch_acp_policy.dart`。新增 CLI 时只声明
-`AcpCapability` / `CliTransportCapability`，不要在 launch 代码里写
+`AcpCapability` 与 `AgentManifest` 的 protocol/transport 声明，不要在 launch 代码里写
 `Platform.isAndroid` 或 `cli == <value>` 分支。
 
 ## 目录结构
 
-每个 CLI 的所有代码集中在 `services/cli/{cli_name}/` 一个目录下：
+每个 CLI 的具体实现集中在对应 agent package 中：
 
 ```
-services/cli/{cli_name}/
-  {cli_name}_tool.dart              # CliToolDefinition 实现（必需）
-  {cli_name}_bootstrap_entry.dart   # 运行时服务注入（如需要）
-  capabilities/                     # CliCapability 实现（按功能域一个文件）
-    provider.dart                   # ProviderCapability（必需）
-    session.dart                    # CliSessionCapability（必需；cursor 拆为 session_lifecycle.dart + session_lifecycle_paths.dart）
-    team_behavior.dart              # TeamBehaviorCapability（必需）
-    chat_interaction.dart           # ChatInteractionCapability（必需）
-    terminal_behavior.dart          # TerminalBehaviorCapability（必需）
-    plugin.dart                     # PluginCapability（必需）
-    executable.dart                 # CliExecutableCapability（必需）
-    workspace_base_info.dart        # WorkspaceBaseInfoCapability（必需：argv + prompt）
-    skill.dart                      # SkillCapability（codex/opencode 覆盖；claude/flashskyai 用共享 DefaultSkillCapability）
-    mcp.dart                        # McpCapability（claude/flashskyai 共用 claude/capabilities/mcp.dart）
-    prompt.dart                     # PromptCapability
-    headless.dart                   # HeadlessCapability（如支持无头运行）
-    launch providers               # 启动参数能力（按语义拆分）
-    history/                        # AiHistoryCapability 相关
-      ai_history_capability.dart    # 该 CLI 的 AiHistoryCapability 实现（含 tool call resolvers）
-      ai_transcript.dart
-      side_resolver.dart
-      ...
-  provider/                         # Provider 层（凭证、模型、表单等）
-    {cli_name}_provider_credentials_service.dart
-    {cli_name}_provider_form_section.dart
-    {cli_name}_model_catalog.dart
-    {cli_name}_live_import.dart
-    codex_hook_writer.dart          # HookCapability 实现（codex/cursor 在此；opencode 在 capabilities/，claude/flashskyai 共享 registry/config_profile/claude_family_hook_writer.dart）
-    ...
-  provider_presets.dart             # 预设 provider 数据
-  provider_persistence.dart         # 凭证持久化策略
+client/packages/teampilot-agents/teampilot-agent-<cli>/
+  lib/src/
+    <cli>_agent_descriptor.dart       # kernel AgentDescriptor（生产注册入口）
+    <cli>_cli_tool.dart               # package-owned capabilities 组合
+    <cli>_bootstrap_entry.dart        # 运行时服务注入（如需要）
+    capabilities/                     # 启动、会话、终端、Hook、MCP 等能力
+    provider/                         # Provider、凭证、模型、表单、持久化
+    widgets/                          # CLI 专属 UI（如需要）
 ```
 
-每个 CLI 的**所有**具体能力实现都放在自己的目录下；`registry/capabilities/` 里不允许出现
-按 CLI 命名的具体类（`ClaudeXxx`/`CursorXxx`/…），只能有接口定义、共享数据类和被多个 CLI
-共用的共享实现（如 `ClaudeFamilyAgentStatusNormalizer`、`SharedToolCallResolvers`、
-`DefaultCliConfigLayout`、`NoopCliSessionCapability`、`ClaudeFamilyHookWriter`、
-`DefaultSkillCapability`）。
+跨 CLI 契约定义在 `teampilot-agent-api`，不可变 registry 与 descriptor 校验归
+`teampilot-agent-kernel`，内置 agent 的组合与公开出口归
+`teampilot-agents-bundle`。App 只保留宿主适配，不得在 `lib/services/cli/` 下重新
+引入按 CLI 命名的全局注册表或具体能力矩阵。
 
-CLI 专属 UI 组件（表单段、binding 字段）也放在 `services/cli/{cli_name}/provider/` 下，由对应
-ProviderForm / CredentialBinding 能力引用；不要在 `widgets/` 下散落 `claude_*` 组件。
+### 测试归属
+
+测试按“谁拥有行为”放置，不按历史目录镜像：
+
+| 位置 | 测试内容 |
+|------|----------|
+| `client/packages/teampilot-agent-*/test/` | 包内契约、纯 Dart 状态机、协议 driver；只依赖本包及下层包，不依赖 app 或 bundle |
+| `client/packages/teampilot-agents/teampilot-agent-<cli>/test/` | 具体 CLI 的 descriptor、launch、hook、provider、history、usage 等包级行为 |
+| `client/test/app/agent_catalog/` | bundle 全量 catalog、跨 agent 注册与能力契约测试 |
+| `client/test/app/agent_runtime/` | App 装配、HomeStorage、PTY/SSH/文件系统、真实进程、Cubit/UI 投影等宿主集成测试 |
+| `client/test/services/` | App 领域服务与 UI 集成测试；不得仅因为 import 了 agent 包就迁入包内 |
+
+新增包级测试必须放在拥有实现的包内。需要同时验证多个包或 app 装配时，才放在
+`client/test`。CI 会枚举所有内置 agent 包并分别运行其测试，避免测试迁移后漏跑。
+依赖 `flutter_alacritty` 的包必须声明本地 `flutter_pty_new` override，否则独立
+`pub get` 会解析到不兼容的 hosted 版本。
+
+CLI 专属 UI 组件也放在 agent package 内，由对应 ProviderForm / CredentialBinding
+能力引用；不要在 `widgets/` 下散落 `claude_*` 组件。
 
 ### 共享基础设施
 
-`services/cli/` 根下的共享辅助（如 `cli_executable_discovery.dart`）与
-`services/cli/registry/` 共同构成**跨 CLI 共享基础设施**；`registry/` 只保留能力接口定义、
-解析引擎和共享子目录，**不包含任何 CLI 特定实现**：
+`services/cli/` 根下只放跨 CLI 的 App 共享辅助（如 `cli_executable_discovery.dart`）。
+能力契约、launch assembler 和会话生命周期 manifest 归 `teampilot-agent-api`；不可变
+registry 与 descriptor 校验归 `teampilot-agent-kernel`。App 侧装配边界如下：
 
 ```
-services/cli/
-  cli_executable_discovery.dart     # 可执行文件发现（共享）
-  registry/
-    cli_capability.dart             # CliCapability marker 接口
-    cli_tool_definition.dart        # CliToolDefinition 抽象接口
-    cli_tool_registry.dart          # 能力解析引擎
-    built_in_cli_tools.dart         # 注册函数 + 必需能力 assert 校验
-    cli_bootstrap.dart              # 运行时服务注入（Map 驱动）
-    capabilities/                   # 14 个功能域能力接口 + 共享实现/辅助
-      provider_capability.dart      # ProviderCapability（6 个 Hub 契约之一）
-      skill_capability.dart         # SkillCapability
-      plugin_capability.dart        # PluginCapability
-      mcp_capability.dart           # McpCapability
-      hook_capability.dart          # HookCapability
-      prompt_capability.dart        # PromptCapability
-      cli_session_capability.dart   # CliSessionCapability（8 个基础设施之一）
-      team_behavior_capability.dart # TeamBehaviorCapability
-      chat_interaction_capability.dart
-      terminal_behavior_capability.dart
-      terminal_observation_contributor.dart  # 可选：PTY 观测绑定
-      cli_executable_capability.dart
-      headless_capability.dart
-      ai_history_capability.dart
-      member_config_inspection_capability.dart
-      cli_launch_security_capability.dart        # 启动安全能力（当前固定为 full access）
-      claude_family_agent_status_normalizer.dart   # 共享：claude 家族状态归一化
-      claude_family_hook_registry.dart             # 共享：claude 家族 hook 注册表
-      hook_registry.dart                           # 共享：hook 事件注册表
-      noop_cli_session_capability.dart             # 共享：无会话逻辑的 CliSessionCapability 默认
-      plugin_manifest_paths.dart                   # 共享：插件 manifest 路径
-      shared_tool_call_resolvers.dart              # 共享：工具调用解析器基线
-      history/                                     # 共享：subagent 侧解析器 / 结果回填
-      resume/                                      # 共享：pinned transcript 探测
-    config_profile/               # 共享：config profile 作用域 / agent 状态钩子 / claude 家族 hook writer
-    headless/                     # 共享：无头供给支撑
-    hook/                         # 共享：托管 hook 供给器（ManagedHookProvisioner）
-    installer/                    # 共享：npm / node / termux 安装策略
-    mcp_writers/                  # 共享：MCP 元数据合并
-    plugins/                      # 共享：claude-flavor 插件注册表写入器
-    prompt/                       # 共享兼容 facade：PromptHubService
-    resources/                    # 共享：默认 ResourceCapability
-    launch/                       # 共享：启动上下文、参数 provider、贡献与装配器
-      cli_launch_context.dart
-      cli_headless_launch_context.dart
-      cli_launch_arg_provider.dart
-      cli_headless_launch_arg_provider.dart
-      cli_launch_constraint.dart
-      cli_headless_launch_constraint.dart
-      cli_launch_arg_contribution.dart
-      cli_launch_arg_assembler.dart
-  resource/                         # 运行时资源来源、装配与按 CLI 物化协调
-    providers/                      # Prompt/Skill/MCP/HookContributionProvider
-    assemblers/                     # 四类 typed Assembler
-    contribution/                   # 中立 Contribution、结果与诊断
-    resource_provider_set.dart      # registry + launch-injected Provider 组合
-    cli_resource_provisioner.dart   # 每个实际 member + CLI 的统一 staging 边界
+services/
+  cli/
+    agent_capability_catalog.dart     # App 查询接口 + kernel definition extension
+    cli_display_name.dart             # l10n 展示名适配
+    cli_session_capability.dart       # session capability 查询 helper
+    binary_archive_installer.dart     # App 二进制安装实现
+    member_config/                    # 成员配置读取
+  host/
+    agent_catalog.dart                # 生产 AgentCatalog 与执行视图
+    app_host_capabilities.dart        # 宿主能力贡献装配
+    app_host_environment.dart         # 宿主端口装配
+    agent_execution_host_services.dart
+  resource/
+    prompt_hub_service.dart           # 非 staged prompt 兼容入口
+  terminal/observation/
+    terminal_observation_contributor.dart
+  chat/launch/
+    config_profile_context.dart
+    session/provider_session_home.dart
+    workspace/workspace_base_info_capability.dart
+  hook/hook_event_capability.dart
+  plugin/plugin_capability.dart
+widgets/cli/agent_catalog_scope.dart    # Widget tree catalog override
+packages/teampilot-agent-api/
+  src/launch/cli_launch_arg_assembler.dart
+  src/session_lifecycle/
 ```
 
-共享基础设施（如被 Claude/FlashskyAI/Cursor 共用的 `plugins/claude_flavor_registry_writer.dart`）
-放 registry 子目录；只有单一 CLI 使用的实现必须留在 `{cli_name}/` 下。
+执行链只依赖窄 `AgentExecutionCapabilities`，由 composition root 显式注入；不得通过
+`AgentCatalog.instance` 或默认 getter 隐藏全局依赖。`services/cli/session_lifecycle/`
+和 `services/cli/registry/` 已退役，不再保留兼容 export。
 
 ## 能力接口模式
+
+### 展示与可选行为
+
+- 本地化名称由 `CliExecutableCapability.labelKey` 声明完整 translation key，文案放在
+  对应 agent 的 `client/lib/i18n/<engine>_<locale>.i18n.json`；App 只通过
+  `l10n_extensions.dart#translationText` 解析。Usage 与普通 UI 共用 `cliDisplayName`。
+- fallback 图标由 `AgentMetadata.fallbackIconKey` 声明语义，App 只维护语义到
+  Material 图标的映射，不维护 AgentId 表。
+- Provider 凭证动作通过 `ProviderCredentialActionSpec.labelKey` 声明文案；
+  section 与结果消息 key 由 `ProviderCapability` 提供。
+- 可选功能使用独立能力，例如 `SessionUsageAccountCapability`（账户级 Usage）
+  与 `AcpCopyStyleCapability`（ACP 文案变体），不为单一 Agent 给基础接口增加
+  强制成员。
 
 ### 原则
 
 **外部代码不得通过 `if (cli == CliTool.X)` 判断 CLI 身份。** 所有 CLI 差异化行为通过能力接口暴露。
+
+App 通用层也不得内置 `AgentId('claude')` 这类身份表；内置身份只允许出现在
+agent package、bundle 组合层、宿主适配器和明确的产品默认值中。
+`client/test/agent_modularity_test.dart` 会扫描 `client/lib` 并阻止通用层重新引入
+内置身份字面量或直接依赖具体 agent package。Hook 导入方言与事件映射由
+`HookImportCapability` 贡献，事件名唯一事实源仍是该 agent 的
+`HookSupportCapability`。
 
 ```dart
 // ❌ 禁止
@@ -139,11 +123,11 @@ return cap?.defaultForceWaitBeforeStop ?? false;
 
 ### 模式定义
 
-1. **接口** — 在 `registry/capabilities/` 中定义，继承 `CliCapability`：
+1. **接口** — 在 `teampilot-agent-api/` 中定义，继承 `AgentCapability`：
 
 ```dart
-// registry/capabilities/team_behavior_capability.dart
-abstract interface class TeamBehaviorCapability implements CliCapability {
+// teampilot-agent-api/team_behavior_capability.dart
+abstract interface class TeamBehaviorCapability implements AgentCapability {
   bool get defaultForceWaitBeforeStop;
 }
 ```
@@ -159,10 +143,10 @@ final class CursorTeamBehavior implements TeamBehaviorCapability {
 }
 ```
 
-3. **注册** — 在 `{cli_name}_tool.dart` 中声明：
+3. **注册** — 在 `{cli_name}_agent_definition.dart` 中声明：
 
 ```dart
-final class CursorCliTool implements CliToolDefinition {
+final class CursorAgentDefinition implements AgentDefinition {
   // 字段
   final TeamBehaviorCapability teamBehavior;
 
@@ -175,7 +159,7 @@ final class CursorCliTool implements CliToolDefinition {
 
   // 注册到 capabilities 列表
   @override
-  Iterable<CliCapability> get capabilities => [
+  Iterable<AgentCapability> get capabilities => [
     ...
     teamBehavior,
     ...
@@ -186,7 +170,7 @@ final class CursorCliTool implements CliToolDefinition {
 4. **使用** — 通过 registry 解析：
 
 ```dart
-final cap = CliToolRegistry.builtIn()
+final cap = AgentCatalog.instance
     .capability<TeamBehaviorCapability>(cli);
 ```
 
@@ -195,7 +179,7 @@ final cap = CliToolRegistry.builtIn()
 | 类型 | 示例 | 特点 |
 |------|------|------|
 | **Hub 契约（目标侧）** | `ProviderCapability` / `SkillCapability` / `PluginCapability` / `McpCapability` / `HookCapability` / `PromptCapability` | `ProviderCapability` 负责模型、凭证与 session-home；Skill/MCP/Hook/Prompt Capability 只负责把已组装的中立结果物化为 CLI 原生配置 |
-| **资源来源契约** | `PromptContributionProvider` / `SkillContributionProvider` / `McpContributionProvider` / `HookContributionProvider` | 独立于 `CliCapability` 的来源接口；只读取或生成中立 Contribution，不写 CLI 配置、不生成脚本 |
+| **资源来源契约** | `PromptContributionProvider` / `SkillContributionProvider` / `McpContributionProvider` / `HookContributionProvider` | 独立于 `AgentCapability` 的来源接口；只读取或生成中立 Contribution，不写 CLI 配置、不生成脚本 |
 | **基础设施能力** | `CliSessionCapability`<br>`TerminalBehaviorCapability` | 会话/终端等行为差异；多为纯数据 + 少量方法，`const` 实例，可能经 BootstrapEntry 注入运行时服务 |
 
 ### 运行时资源供给管线
@@ -240,20 +224,20 @@ tool 列表。
 
 ## 必需能力 vs 可选能力
 
-每个 CLI **必须**实现以下能力（在 `built_in_cli_tools.dart` 中有 `_verifyRequired<T>` / assert 全量校验）：
+每个 CLI **必须**实现以下能力（由 package descriptor 声明，并在 kernel registry build 时校验）：
 
 | 能力 | 接口 | 说明 |
 |------|------|------|
-| `ProviderCapability` | `registry/capabilities/provider_capability.dart` | Provider 目录、凭证、模型、effort、`materializeSessionHome`（session home 材料化） |
-| `MemberConfigInspectionCapability` | `registry/capabilities/member_config_inspection_capability.dart` | 成员配置检查 |
-| `CliLaunchSecurityCapability` | `registry/capabilities/cli_launch_security_capability.dart` | 启动安全策略（当前固定 full access） |
-| `CliSessionCapability` | `registry/capabilities/cli_session_capability.dart` | 会话持久化/初始化/finalize、配置目录 |
-| `TeamBehaviorCapability` | `registry/capabilities/team_behavior_capability.dart` | 团队协作行为（native team、wait-before-stop、presence、agent 预设） |
-| `ChatInteractionCapability` | `registry/capabilities/chat_interaction_capability.dart` | Agent 状态归一化 + 结构化 ask / 审批 |
-| `TerminalBehaviorCapability` | `registry/capabilities/terminal_behavior_capability.dart` | turn interrupt、全屏输入与注入策略（观测走 TerminalObservationContributor） |
-| `CliExecutableCapability` | `registry/capabilities/cli_executable_capability.dart` | 可执行文件解析 / 安装 / UI |
-| `PluginCapability` | `registry/capabilities/plugin_capability.dart` | 插件物化 |
-| `WorkspaceBaseInfoCapability` | `registry/capabilities/workspace_base_info_capability.dart` | 工作区 extras argv + 条件 prompt；实现 `CliLaunchArgProvider` + `PromptContributionProvider`；OpenCode argv 为空 |
+| `ProviderCapability` | `teampilot-agent-api/provider_capability.dart` | Provider 目录、凭证、模型、effort、`materializeSessionHome`（session home 材料化） |
+| `MemberConfigInspectionCapability` | `teampilot-agent-api/member_config_inspection_capability.dart` | 成员配置检查 |
+| `CliLaunchSecurityCapability` | `teampilot-agent-api/cli_launch_security_capability.dart` | 启动安全策略（当前固定 full access） |
+| `CliSessionCapability` | `teampilot-agent-api/cli_session_capability.dart` | 会话持久化/初始化/finalize、配置目录 |
+| `TeamBehaviorCapability` | `teampilot-agent-api/team_behavior_capability.dart` | 团队协作行为（native team、wait-before-stop、presence、agent 预设） |
+| `ChatInteractionCapability` | `teampilot-agent-api/chat_interaction_capability.dart` | Agent 状态归一化 + 结构化 ask / 审批 |
+| `TerminalBehaviorCapability` | `teampilot-agent-api/terminal_behavior_capability.dart` | turn interrupt、全屏输入与注入策略（观测走 TerminalObservationContributor） |
+| `CliExecutableCapability` | `teampilot-agent-api/cli_executable_capability.dart` | 可执行文件解析 / 安装 / UI |
+| `PluginCapability` | `teampilot-agent-api/plugin_capability.dart` | 插件物化 |
+| `WorkspaceBaseInfoCapability` | `teampilot-agent-api/workspace_base_info_capability.dart` | 工作区 extras argv + 条件 prompt；实现 `CliLaunchArgProvider` + `PromptContributionProvider`；OpenCode argv 为空 |
 
 以下能力根据 CLI 是否支持决定：
 
@@ -265,11 +249,11 @@ tool 列表。
 | `PromptCapability` | Prompt 目标物化；`PromptContributionProvider → PromptAssembler → materialize(document)`，staged launch 经 `CliResourceProvisioner` 编排，`PromptHubService` 仅作兼容 facade |
 | `HeadlessCapability` | 无头运行（一次性调用 + 供给） |
 | `AiHistoryCapability` | transcript 定位/解析、会话恢复、tool call 解析器 |
-| `TerminalObservationContributor` | 可选；在 `CliToolDefinition.capabilities` 上用 `is` 扫描。PTY detect/scan/listen 注册到 `TerminalObservationBus`。`TerminalLaunchController` 中禁止 `if (cli == …)` |
+| `TerminalObservationContributor` | 可选；在 `AgentDefinition.capabilities` 上用 `is` 扫描。PTY detect/scan/listen 注册到 `TerminalObservationBus`。`TerminalLaunchController` 中禁止 `if (cli == …)` |
 | `AcpCapability` | ACP spawn argv / env / translator. Optional. Claude/Codex/Antigravity use a separate adapter binary (`AntigravityAcpCapability` → `agy_acp_server.par`); Cursor/OpenCode/Gemini/CodeBuddy/Qoder pass `cli acp` / `--acp`; Grok passes `agent stdio`. |
-| `CliTransportCapability` | `supported: Set<CliTransport>` (`pty` / `acp`) + derived `defaultTransport` / `acpOnly`. ACP membership must match `AcpCapability` (asserted at registry build). Gemini/CodeBuddy/Antigravity/Qoder/Grok declare `{acp}`（Antigravity、Qoder 与 Grok 是 ACP-only：`launchesAcpOnly` 为 true）；session create 与 compose 读 `CliToolRegistry.launchesAcpOnly`，不比较 `CliTool` 值。 |
+| `AgentManifest` | `supportedProtocols` / `supportedTransports` / `compatibleLaunches` 声明合法启动组合；kernel registry build 时校验。Gemini/CodeBuddy/Antigravity/Qoder/Grok 只声明 ACP（Antigravity、Qoder 与 Grok 是 ACP-only：`launchesAcpOnly` 为 true）；session create 与 compose 读 `AgentCatalog.launchesAcpOnly`，不比较 CLI 值。 |
 | `InteractiveCliLoginCapability` | Provider sign-in that only exists in the CLI's TUI (CodeBuddy `/login`): the credential bar opens the capability-built terminal dialog, then records completion. |
-| `AcpSettingsCapability` | Settings extras: `usesSeparateAdapter` / `adapterExecutableName` / `adapterInstaller`。个人 ACP 开关不在这里——由 `CliTransportCapability.canChooseTransport`（同时声明 pty+acp）派生；ACP-only CLI 没有可选项。Antigravity 声明 `usesSeparateAdapter: true` + 置顶 `agy_acp_server` 安装器。 |
+| `AcpSettingsCapability` | Settings extras: `usesSeparateAdapter` / `adapterExecutableName` / `adapterInstaller`。个人 ACP 开关不在这里——由 manifest 是否同时声明 ACP 与 TUI protocol 派生；ACP-only CLI 没有可选项。Antigravity 声明 `usesSeparateAdapter: true` + 置顶 `agy_acp_server` 安装器。 |
 | 团队能力细分 | `TeamBehaviorCapability.supportsNativeTeam`（仅 claude、flashskyai）、`agentPresetStyle`（agent 预设） |
 
 Boot discovery locates separate adapters via `AcpAdapterDiscovery`; Settings must not `if (cli == …)`.
@@ -291,30 +275,30 @@ final class ClaudeBootstrapEntry implements CliBootstrapEntry {
 }
 ```
 
-然后在 `built_in_cli_tools.dart` 中通过 `bootstrap.entry<T>(cli)` 获取：
+然后在 agent package 的 descriptor / host capability 装配中通过 `bootstrap.entry<T>(cli)` 获取：
 
 ```dart
-final claudeEntry = bootstrap.entry<ClaudeBootstrapEntry>(CliTool.claude);
-registry.register(ClaudeCliTool(
-  provider: ClaudeProviderCapability(
-    credentials: claudeEntry?.credentialsService,
-  ),
-));
+final claudeEntry = bootstrap.entry<ClaudeBootstrapEntry>(
+  const AgentId('claude'),
+);
 ```
 
 在 `app_shell.dart` 中构造 BootstrapEntry 并放入 Map：
 
 ```dart
-cliToolRegistry.configure(CliBootstrap({
-  CliTool.claude: ClaudeBootstrapEntry(
-    credentialsService: claudeCredentialsService,
-  ),
-  CliTool.cursor: CursorBootstrapEntry(
-    credentialsService: cursorCredentialsService,
-    agentModelsService: CursorAgentModelsService(),
-  ),
-  // ...
-}));
+AgentCatalog.instance.configure(
+  storage: homeStorage,
+  bootstrap: CliBootstrap({
+    'claude': ClaudeBootstrapEntry(
+      credentialsService: claudeCredentialsService,
+    ),
+    'cursor': CursorBootstrapEntry(
+      credentialsService: cursorCredentialsService,
+      agentModelsService: CursorAgentModelsService(),
+    ),
+    // ...
+  }, storage: homeStorage),
+);
 ```
 
 不需要注入服务的 CLI（如 flashskyai）不在 Map 中添加条目。
@@ -347,7 +331,7 @@ mkdir -p services/cli/newcli/{capabilities/history,provider}
 
 | 文件 | 内容 |
 |------|------|
-| `newcli_tool.dart` | `CliToolDefinition` 实现 |
+| `newcli_agent_definition.dart` | `AgentDefinition` 实现 |
 | `capabilities/provider.dart` | `ProviderCapability` 实现 |
 | `capabilities/session.dart` | `CliSessionCapability` 实现 |
 | `capabilities/team_behavior.dart` | `TeamBehaviorCapability` 实现 |
@@ -385,28 +369,25 @@ final class NewcliBootstrapEntry implements CliBootstrapEntry {
 
 ### 7. 注册
 
-在 `registry/built_in_cli_tools.dart` 中添加 import 和 `registry.register()`：
+在 agent package 的 generated descriptor 注册列表中加入新 definition：
 
 ```dart
-import '../newcli/newcli_tool.dart';
-
-void registerBuiltInCliTools(...) {
-  // ... existing registrations
-  registry.register(NewcliCliTool(
-    // ... capabilities
-  ));
-}
+// teampilot-agents-bundle/lib/register_all.g.dart（生成产物）
+a0.NewcliAgentDefinition(context),
 ```
 
 ### 8. 在 app_shell.dart 中注入服务（如需要）
 
 ```dart
-cliToolRegistry.configure(CliBootstrap({
-  // ... existing entries
-  CliTool.newcli: NewcliBootstrapEntry(
-    credentialsService: newcliCredentialsService,
-  ),
-}));
+AgentCatalog.instance.configure(
+  storage: homeStorage,
+  bootstrap: CliBootstrap({
+    // ... existing entries
+    'newcli': NewcliBootstrapEntry(
+      credentialsService: newcliCredentialsService,
+    ),
+  }, storage: homeStorage),
+);
 ```
 
 ### 验证
@@ -494,7 +475,7 @@ CliExecutablePathSettingsRow(cli: CliTool.cursor, title: ...)
 ...
 
 // ✅ 新模式 — 循环 registry.launchable
-for (final def in CliToolRegistry.builtIn().launchable)
+for (final def in AgentCatalog.instance.launchable)
   _buildCliRow(def.id, ...)
 ```
 
@@ -502,35 +483,40 @@ for (final def in CliToolRegistry.builtIn().launchable)
 
 | 能力接口 | 文件 | 类型 | 必需 |
 |---------|------|------|------|
-| `ProviderCapability` | `registry/capabilities/provider_capability.dart` | Hub 契约 | ✅ |
-| `SkillCapability` | `registry/capabilities/skill_capability.dart` | Hub 契约 | - |
-| `PluginCapability` | `registry/capabilities/plugin_capability.dart` | Hub 契约 | ✅ |
-| `WorkspaceBaseInfoCapability` | `registry/capabilities/workspace_base_info_capability.dart` | 启动 argv + Prompt 来源 | ✅ |
-| `McpCapability` | `registry/capabilities/mcp_capability.dart` | Hub 契约 | - |
-| `HookCapability` | `registry/capabilities/hook_capability.dart` | Hub 契约 | - |
-| `PromptCapability` | `registry/capabilities/prompt_capability.dart` | Hub 契约 | - |
-| `CliLaunchSecurityCapability` | `registry/capabilities/cli_launch_security_capability.dart` | 启动安全 | ✅ |
-| `CliSessionCapability` | `registry/capabilities/cli_session_capability.dart` | 基础设施 | ✅ |
-| `TeamBehaviorCapability` | `registry/capabilities/team_behavior_capability.dart` | 基础设施 | ✅ |
-| `ChatInteractionCapability` | `registry/capabilities/chat_interaction_capability.dart` | 基础设施 | ✅ |
-| `TerminalBehaviorCapability` | `registry/capabilities/terminal_behavior_capability.dart` | 基础设施 | ✅ |
-| `TerminalObservationContributor` | `registry/capabilities/terminal_observation_contributor.dart` | 基础设施 | - |
-| `CliExecutableCapability` | `registry/capabilities/cli_executable_capability.dart` | 基础设施 | ✅ |
-| `HeadlessCapability` | `registry/capabilities/headless_capability.dart` | 基础设施 | - |
-| `AiHistoryCapability` | `registry/capabilities/ai_history_capability.dart` | 基础设施 | - |
-| `MemberConfigInspectionCapability` | `registry/capabilities/member_config_inspection_capability.dart` | 基础设施 | ✅ |
-| `AcpCapability` | `registry/capabilities/acp_capability.dart` | 基础设施 | - |
-| `CliTransportCapability` | `registry/capabilities/cli_transport_capability.dart` | 基础设施 | ✅ |
-| `AcpSettingsCapability` | `registry/capabilities/acp_settings_capability.dart` | 基础设施 | - |
+| `ProviderCapability` | `teampilot-agent-api/provider_capability.dart` | Hub 契约 | ✅ |
+| `SkillCapability` | `teampilot-agent-api/skill_capability.dart` | Hub 契约 | - |
+| `PluginCapability` | `teampilot-agent-api/plugin_capability.dart` | Hub 契约 | ✅ |
+| `WorkspaceBaseInfoCapability` | `teampilot-agent-api/workspace_base_info_capability.dart` | 启动 argv + Prompt 来源 | ✅ |
+| `McpCapability` | `teampilot-agent-api/mcp_capability.dart` | Hub 契约 | - |
+| `HookImportCapability` | `teampilot-agent-api/hook_import_capability.dart` | Hook 导入方言 + 事件映射 | - |
+| `ManagedProviderCliBindingCapability` | `teampilot-agent-api/managed_provider_cli_binding_capability.dart` | managed provider 官方行模板 | - |
+| `ProviderLlmConfigCapability` | `teampilot-agent-api/provider_llm_config_capability.dart` | LLM 配置投影与模型更新 | - |
+| `McpCredentialFallbackCapability` | `teampilot-agent-api/mcp_capability.dart` | MCP OAuth 凭据回退目录 | - |
+| `NativeConfigSidecarCapability` | `teampilot-agent-api/native_config_sidecar_capability.dart` | 原生配置 sidecar 标记 | - |
+| `HookCapability` | `teampilot-agent-api/hook_capability.dart` | Hub 契约 | - |
+| `PromptCapability` | `teampilot-agent-api/prompt_capability.dart` | Hub 契约 | - |
+| `CliLaunchSecurityCapability` | `teampilot-agent-api/cli_launch_security_capability.dart` | 启动安全 | ✅ |
+| `CliSessionCapability` | `teampilot-agent-api/cli_session_capability.dart` | 基础设施 | ✅ |
+| `TeamBehaviorCapability` | `teampilot-agent-api/team_behavior_capability.dart` | 基础设施 | ✅ |
+| `ChatInteractionCapability` | `teampilot-agent-api/chat_interaction_capability.dart` | 基础设施 | ✅ |
+| `TerminalBehaviorCapability` | `teampilot-agent-api/terminal_behavior_capability.dart` | 基础设施 | ✅ |
+| `TerminalObservationContributor` | `teampilot-agent-api/terminal_observation_contributor.dart` | 基础设施 | - |
+| `CliExecutableCapability` | `teampilot-agent-api/cli_executable_capability.dart` | 基础设施 | ✅ |
+| `HeadlessCapability` | `teampilot-agent-api/headless_capability.dart` | 基础设施 | - |
+| `AiHistoryCapability` | `teampilot-agent-api/ai_history_capability.dart` | 基础设施 | - |
+| `MemberConfigInspectionCapability` | `teampilot-agent-api/member_config_inspection_capability.dart` | 基础设施 | ✅ |
+| `AcpCapability` | `teampilot-agent-api/acp_capability.dart` | 基础设施 | - |
+| `AgentManifest` | `teampilot-agent-kernel/agent_manifest.dart` | 协议/传输声明 | ✅ |
+| `AcpSettingsCapability` | `teampilot-agent-api/acp_settings_capability.dart` | 基础设施 | - |
 
 > 注：46 → 14 收敛（2026-08-14）。`ConfigProfileCapability` 已解散：其"provider 解析 +
 > home 材料化"编排归入 `ProviderCapability.materializeSessionHome`，managed hooks 归
-> `ManagedHookProvisioner`（`registry/hook/`），prompt 归 `PromptHubService`（`registry/prompt/`）。
+> `ManagedHookProvisioner`（`services/hook/`），prompt 归 `PromptHubService`（`services/resource/`）。
 
 ## 启动参数能力流
 
 启动参数不是由调用方拼接，也不是由某个会话能力兼任。启动边界先把语义输入收集成
-`CliLaunchContext`，再从已解析的 `CliToolDefinition` 的 `capabilities` 中发现所有
+`CliLaunchContext`，再从已解析的 `AgentDefinition` 的 `capabilities` 中发现所有
 `CliLaunchArgProvider`，最后由唯一的 `CliLaunchArgAssembler` 生成扁平的 `List<String>`：
 
 ```text
@@ -540,7 +526,7 @@ TeamProfile + TeamMemberConfig + session/runtime inputs
                  CliLaunchContext
                          │
                          ▼
-              CliToolDefinition.capabilities
+              AgentDefinition.capabilities
                          │
               CliLaunchArgProvider.buildLaunchArgs
                          │
@@ -559,7 +545,7 @@ fixed id）、主工作目录、`additionalDirectories`、模型/设置/提示�
 实现某个语义区域的能力可以同时实现 `CliLaunchArgProvider`：
 
 ```dart
-abstract interface class CliLaunchArgProvider implements CliCapability {
+abstract interface class CliLaunchArgProvider implements AgentCapability {
   Iterable<CliLaunchArgContribution> buildLaunchArgs(
     CliLaunchContext context,
   );
@@ -589,9 +575,9 @@ Provider 可以在语义未启用时返回空结果。是否存在某个 Provide
 | Grok（ACP-only） | ACP spawn（`grok agent stdio`）、会话/隔离 `GROK_HOME`、工作区、模型、权限、提示词（`rules/teampilot.md`）、用户额外参数；无 PTY / 原生团队 Provider |
 
 新增 CLI 时，先在该 CLI 的 `capabilities/` 中实现它实际支持的 Provider，再把实例按
-稳定语义顺序放入 `{cli_name}_tool.dart` 的 `capabilities` 列表。不要在测试或调用方为
+稳定语义顺序放入 `{cli_name}_agent_definition.dart` 的 `capabilities` 列表。不要在测试或调用方为
 了凑齐一组“通用 Provider”而注册该 CLI 不支持的能力。启动契约测试会遍历
-`CliToolRegistry` 中的全部可启动 definition，检查 Provider 已注册、注册顺序稳定，并
+`AgentCatalog` 中的全部可启动 definition，检查 Provider 已注册、注册顺序稳定，并
 在相同上下文下检查贡献 key 稳定且不重复。
 
 Assembler 的公共调用入口是：
@@ -600,7 +586,7 @@ Assembler 的公共调用入口是：
 final args = const CliLaunchArgAssembler().assemble(tool, context);
 ```
 
-其签名为 `List<String> assemble(CliToolDefinition tool, CliLaunchContext context)`；它接收
+其签名为 `List<String> assemble(AgentDefinition tool, CliLaunchContext context)`；它接收
 definition 而不是裸的 CLI 枚举，因而只会装配该 definition 实际注册的能力。
 
 ### 阶段、顺序与冲突校验
@@ -710,11 +696,11 @@ transcript 历史与工具气泡的解析链路按**三层职责**组织，详�
 |----|------|------|
 | **纯接口 + 数据** | `client/packages/ai_message_core` | `AiToolCallPart` / `AiEditHunk` / `AiEditHunkCodec` 等接口与数据类型，零实现、零 tool name 硬编码 |
 | **可配置泛型实现** | `client/lib/services/ai_history/` | `Configurable*` resolver / edit codec / 类别表，配置经构造函数注入 |
-| **每 CLI 具体配置** | `client/lib/services/cli/<cli>/capabilities/` | 各 CLI 的 resolver 配置与 history 实现（共享基线在 `registry/capabilities/`） |
+| **每 CLI 具体配置** | `client/lib/services/cli/<cli>/capabilities/` | 各 CLI 的 resolver 配置与 history 实现（共享基线在 `teampilot-agent-api/`） |
 
 解析行为经两个能力接口暴露（禁止外部 `if (cli == …)` 特判）：
 
-1. **`AiHistoryCapability`**（`registry/capabilities/ai_history_capability.dart:118-166`，服务能力）
+1. **`AiHistoryCapability`**（`teampilot-agent-api/ai_history_capability.dart:118-166`，服务能力）
    — transcript 定位与解析面：`locate`（:119）、`adapter`（:120）、`lineAppend`
    （:124，逐事件增量钩子，null = 只能全量）、`tailFallbackPrefix`（:129，必须与全量
    adapter 的 fallback id 前缀一致）、`subagentToolNames`（:132）、`subagentSideResolver`
@@ -727,14 +713,14 @@ transcript 历史与工具气泡的解析链路按**三层职责**组织，详�
    `fileResolver` / `shellResolver` / `categoryResolver`，分别对应 Edit/File/Shell/Category
    四类解析器）收编进 `AiHistoryCapability`（`ai_history_capability.dart:162-165`），
    不再单独成能力。共享基线 `SharedToolCallResolvers`
-   （`registry/capabilities/shared_tool_call_resolvers.dart`）覆盖绝大多数键，单 CLI 专属键
+   （`teampilot-agent-api/shared_tool_call_resolvers.dart`）覆盖绝大多数键，单 CLI 专属键
    在各 CLI 的 `<cli>/capabilities/tool_call_resolvers.dart` 以追加语义覆盖。
 
 ### 截断回填机制（ToolResultEnricher）
 
 工具结果解析以 adapter 的 parse 为**第一通道**，`ToolResultEnricher` 只补缺失结果：
 
-- 接口：`registry/capabilities/history/tool_result_enricher.dart:5-28` —
+- 接口：`teampilot-agent-api/history/tool_result_enricher.dart:5-28` —
   `matchesTruncationMarker(result)`（:10，命中截断占位符才值得回填，loader 据此跳过
   `enrich`）、`requiresFilesystem`（:18，是否必须留在主 isolate）、
   `enrich(...)`（:22-27）。
@@ -770,7 +756,7 @@ transcript 历史与工具气泡的解析链路按**三层职责**组织，详�
 - **AiHistory 增量前缀**：`AiHistoryCapability.tailFallbackPrefix` 由各 CLI 声明（必须与全量
   adapter 的 fallback id 前缀一致），loader 不再 `switch (cli)`。
 - **官方 catalog id**：`ProviderCapability.defaultOfficialProviderId` 由各 CLI 声明；
-  `CliToolRegistry.defaultOfficialProviderId(cli)` 供服务层取用。模型层不持有 cli 键控数据：
+  `AgentCatalog.defaultOfficialProviderId(cli)` 供服务层取用。模型层不持有 cli 键控数据：
   `SimpleLaunchIdentity.resolve(..., officialProviderId:)` 由服务注入解析函数，
   `AppSession.simpleIdentity` 对旧数据的兜底在连接接缝处通过
   `SimpleLaunchIdentity.withOfficialDefaultProvider` 注入完成。
@@ -781,6 +767,18 @@ transcript 历史与工具气泡的解析链路按**三层职责**组织，详�
 
 ## 能力清单中的 l10n 映射
 
-UI 层的 CLI 标签映射（如 provider 凭证操作条）使用**穷尽式 `switch (cli)`**（覆盖全部
-`CliTool.values`，无 `_` 默认分支）——新增 CLI 枚举值时编译强制补齐标签，杜绝静默落到
-错误文案。工具名映射集中在 `l10n/l10n_extensions.dart#appProviderToolLabel`。
+Agent 文案 key 由 package-owned capability 声明，App 不维护按 agent 名称的
+`switch`，也不直接访问 `l10n.claude` / `l10n.codex` 等 namespace：
+
+- `CliExecutableCapability.labelKey` 是完整 key（如 `claude.displayName`）。
+- `ProviderCredentialActionSpec.labelKey` 与 `ProviderCapability` 的 section/result
+  key 也是完整 key，由 `translationText` 统一解析；带参数文案使用 flat-map function。
+- 宿主组装的登录/表单文案通过 `agentText(AgentId, relativeKey)` 解析；namespace 来自
+  package manifest 的 `engineId`，因此 Qoder CN flavor 自动复用 `qoder` namespace。
+- `AcpCopyStyleCapability` 同时声明 adapter failure 与 not-logged-in 文案 key。
+- Managed provider preset 在模板数据上声明 `labelKey` / `hintKey`，App 不按 preset id
+  猜测翻译 key。
+- 通用权限与凭据缺失提示放在 `agent` / `provider` namespace，不归入某个 agent。
+
+`client/test/agent_modularity_test.dart` 会扫描 `client/lib`，阻止直接 agent namespace
+访问和 App 内硬编码完整 agent translation key。

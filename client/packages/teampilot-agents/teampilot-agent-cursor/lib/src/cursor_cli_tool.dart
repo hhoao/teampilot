@@ -11,7 +11,9 @@ import 'capabilities/session_selection_launch.dart';
 import 'capabilities/skill.dart';
 import 'capabilities/workspace_base_info.dart';
 import 'chat_interaction.dart';
+import 'cursor_hooks_json_dialect.dart';
 import 'hook_writer.dart';
+import 'hook_support.dart';
 import 'mcp.dart';
 import 'native_commands.dart';
 import 'prompt.dart';
@@ -90,6 +92,10 @@ final class CursorCliTool implements CliToolDefinition {
     skill,
     nativeCommands,
     hookWriter,
+    const StaticHookImportCapability(
+      dialect: CursorHooksJsonDialect(),
+      hookSupport: cursorHookSupport,
+    ),
     prompt,
     mcp,
     plugin,

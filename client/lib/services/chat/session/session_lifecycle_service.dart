@@ -20,10 +20,10 @@ import '../../../models/workspace_launch_context.dart';
 import '../../storage/app_paths.dart';
 import '../../storage/home_storage.dart';
 import '../../storage/work_target_canonicalizer.dart';
-import '../../cli/registry/capabilities/workspace_base_info_capability.dart';
+import '../launch/workspace/workspace_base_info_capability.dart';
 import '../../cli/preset_resolver.dart';
 import '../../agent_runtime/agent_runtime.dart';
-import '../../cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../provider/control_plane_profile_paths.dart';
 import '../launch/config_profile_service.dart';
 import '../../io/local_filesystem.dart';
@@ -1424,6 +1424,10 @@ class SessionLifecycleService {
     final catalog = catalogRoots.appDataRoot == roots.appDataRoot
         ? null
         : ControlPlaneProfilePaths(catalogRoots);
+    final sidecarCli = _cliToolRegistry
+        .withCapability<NativeConfigSidecarCapability>()
+        .firstOrNull
+        ?.id;
     return ConfigProfileService(
       basePath: roots.teampilotRoot,
       home: roots.home,
@@ -1443,7 +1447,9 @@ class SessionLifecycleService {
       loadInstalledSkills: _loadInstalledSkills,
       loadGlobalPresets: () async => _loadPresets?.call() ?? const [],
       hostOneShotRunner: hostOneShotRunnerForContext(roots),
-      cliExecutable: _cliExecutableResolver?.call(const AgentId('codex')),
+      cliExecutable: sidecarCli == null
+          ? null
+          : _cliExecutableResolver?.call(sidecarCli),
       preferredNodePath: _toolchainNodeResolver,
     );
   }

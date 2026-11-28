@@ -113,6 +113,10 @@ final class QoderCliTool implements CliToolDefinition {
     prompt,
     mcp,
     hookWriter,
+    StaticHookImportCapability(
+      dialect: const ClaudeFamilyHooksJsonDialect(),
+      hookSupport: qoderHookSupport,
+    ),
     workspaceBaseInfo,
     launchSecurity,
     acp,

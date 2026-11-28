@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_common/teampilot_common.dart';
@@ -11,7 +12,10 @@ import '../provider_presets.dart';
 /// and session-home materialization; both live in this package.
 base class CursorProviderCapability extends CatalogModelCapability
     with PassthroughProviderFormDefaults
-    implements ProviderCapability, RefreshableProviderModelCapability {
+    implements
+        ProviderCapability,
+        RefreshableProviderModelCapability,
+        ManagedProviderCliBindingCapability {
   const CursorProviderCapability();
 
   // ---- ProviderCatalogCapability ----
@@ -20,6 +24,21 @@ base class CursorProviderCapability extends CatalogModelCapability
 
   @override
   String? get defaultOfficialProviderId => null;
+
+  @override
+  String? get sharedRowId => 'cursor-account';
+
+  @override
+  AppProviderConfig rowTemplate({
+    required String managedProviderId,
+    required String managedProviderName,
+  }) {
+    final preset = CursorProviderPresets.byId('cursor-account')!.template;
+    return preset.copyWith(
+      id: managedProviderId,
+      name: '${preset.name} ($managedProviderName)',
+    );
+  }
 
   @override
   Future<ProviderCatalogSnapshot> loadFromLiveSources(
@@ -80,26 +99,65 @@ base class CursorProviderCapability extends CatalogModelCapability
   bool hidesApiKeyFields(AppProviderConfig provider) => appliesTo(provider);
 
   @override
+  String normalizeCredentialImportPath({
+    required ProviderCredentialActionKind kind,
+    required String path,
+  }) {
+    if (kind != ProviderCredentialActionKind.importDirectory) return path;
+    if (_isConfigCursorDir(path) || _isWindowsCursorAuthDir(path)) {
+      return p.join(path, 'auth.json');
+    }
+    if (p.basename(path) == 'auth.json') return path;
+    if (p.basename(path) == 'cli-config.json') return p.dirname(path);
+    if (p.basename(path) == '.cursor') return path;
+    return p.join(path, '.cursor');
+  }
+
+  bool _isConfigCursorDir(String path) {
+    if (p.basename(path) != 'cursor') return false;
+    return p.basename(p.dirname(path)) == '.config';
+  }
+
+  bool _isWindowsCursorAuthDir(String path) {
+    if (p.basename(path) != 'Cursor') return false;
+    return p.basename(p.dirname(path)) == 'Roaming';
+  }
+
+  @override
   List<ProviderCredentialActionSpec> actionsFor(AppProviderConfig provider) {
     if (!appliesTo(provider)) return const [];
     return const [
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.login,
+        labelKey: 'cursor.credentialsLogin',
         primary: true,
         showWhenReady: false,
       ),
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.importGlobal,
+        labelKey: 'cursor.credentialsImportGlobal',
       ),
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.importDirectory,
+        labelKey: 'cursor.credentialsImportFile',
       ),
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.revoke,
+        labelKey: 'cursor.credentialsRevoke',
         showWhenReady: true,
       ),
     ];
   }
+
+  @override
+  String get credentialSuccessMessageKey => 'cursor.credentialsActionSuccess';
+
+  @override
+  String get credentialFailureMessageKey => 'cursor.credentialsActionFailed';
+
+  @override
+  String get credentialRevokeConfirmMessageKey =>
+      'cursor.credentialsRevokeConfirm';
 
   @override
   Future<CredentialProbe> probe(AppProviderConfig provider) async =>

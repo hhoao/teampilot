@@ -6,7 +6,7 @@ import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/workspace.dart';
 import '../../cli/cli_executable_discovery.dart';
-import '../../cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../remote/remote_cli_readiness.dart';
 import 'models/team_target_probe.dart';
 

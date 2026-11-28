@@ -31,7 +31,7 @@ final class GrokExecutableCapability
   );
 
   @override
-  String get labelKey => 'toolGrok';
+  String get labelKey => 'grok.displayName';
 
   @override
   String get defaultExecutableName => GrokConstants.executableName;

@@ -61,7 +61,7 @@ void main() {
     final policy = descriptor.createExecutablePolicy();
     expect(policy.defaultExecutableName, 'grok');
     expect(policy.preferencesPathKey, 'grok');
-    expect(policy.labelKey, 'toolGrok');
+    expect(policy.labelKey, 'grok.displayName');
   });
 
   test('Grok descriptor builds the exact ordered launch catalog', () {

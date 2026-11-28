@@ -7,6 +7,8 @@ environment:
   sdk: ^3.8.1
 
 dependencies:
+  flutter:
+    sdk: flutter
   teampilot_agent_api:
     path: ../../teampilot-agent-api
   teampilot_agent_kernel:
@@ -47,3 +49,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   lints: ^5.0.0
+
+dependency_overrides:
+  flutter_pty_new:
+    path: ../../flutter_pty_new

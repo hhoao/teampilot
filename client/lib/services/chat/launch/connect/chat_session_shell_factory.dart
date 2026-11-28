@@ -3,7 +3,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart' as rt;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../cli/preset_resolver.dart';
 import '../../../host/remote_command_codec.dart';
-import '../../../cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../../ssh/ssh_client_factory.dart';
 import '../../runtime/pty/ssh_pty_transport.dart';
 import '../../../terminal/terminal_session.dart';
@@ -14,12 +14,22 @@ import '../shell_launch_typedefs.dart';
 
 /// Builds [TerminalSession]s with the right executable / transport for the
 /// active connection mode. Pure factory — owns no ChatState.
+TerminalSessionFactory _defaultTerminalSessionFactory(
+  AgentExecutionCapabilities executionCapabilities,
+) =>
+    ({required String executable, int scrollbackLines = 10000}) =>
+        TerminalSession(
+          executable: executable,
+          executionCapabilities: executionCapabilities,
+          fs: LocalFilesystem(),
+          scrollbackLines: scrollbackLines,
+        );
+
 class ChatSessionShellFactory {
   ChatSessionShellFactory({
     required String Function() executableResolver,
     CliExecutableResolver? cliExecutableResolver,
-    TerminalSessionFactory terminalSessionFactory =
-        defaultTerminalSessionFactory,
+    TerminalSessionFactory? terminalSessionFactory,
     TerminalTransportFactory? transportFactory,
     SshActiveProfileResolver? sshProfileResolver,
     SshProfileByIdResolver? sshProfileById,
@@ -28,11 +38,13 @@ class ChatSessionShellFactory {
     rt.RuntimeTarget Function()? defaultTargetResolver,
     int Function()? terminalScrollbackLinesResolver,
     HomeStorage? storage,
-    AgentExecutionCapabilities? executionCapabilities,
+    required AgentExecutionCapabilities executionCapabilities,
     AgentCapabilityCatalog? cliRegistry,
   }) : _executableResolver = executableResolver,
        _cliExecutableResolver = cliExecutableResolver,
-       _terminalSessionFactory = terminalSessionFactory,
+       _terminalSessionFactory =
+           terminalSessionFactory ??
+           _defaultTerminalSessionFactory(executionCapabilities),
        _transportFactory = transportFactory,
        _sshProfileResolver = sshProfileResolver,
        _sshProfileById = sshProfileById,
@@ -41,8 +53,7 @@ class ChatSessionShellFactory {
        _defaultTargetResolver = defaultTargetResolver,
        _terminalScrollbackLinesResolver = terminalScrollbackLinesResolver,
        _storage = storage,
-       _executionCapabilities =
-           executionCapabilities ?? defaultExecutionCapabilities,
+       _executionCapabilities = executionCapabilities,
        _cliRegistry = cliRegistry;
 
   final String Function() _executableResolver;
@@ -56,10 +67,10 @@ class ChatSessionShellFactory {
   final rt.RuntimeTarget Function()? _defaultTargetResolver;
   final int Function()? _terminalScrollbackLinesResolver;
   final HomeStorage? _storage;
-  final AgentExecutionCapabilities? _executionCapabilities;
+  final AgentExecutionCapabilities _executionCapabilities;
   final AgentCapabilityCatalog? _cliRegistry;
 
-  AgentExecutionCapabilities? get executionCapabilities =>
+  AgentExecutionCapabilities get executionCapabilities =>
       _executionCapabilities;
 
   SshProfile? profileFor(rt.RuntimeTarget target) => _profileFor(target);
@@ -207,7 +218,7 @@ class ChatSessionShellFactory {
 
   Duration _startupDeadlineFor(AgentId cli) {
     return _executionCapabilities
-            ?.capability<TerminalBehaviorCapability>(cli)
+            .capability<TerminalBehaviorCapability>(cli)
             ?.startupDeadline ??
         const Duration(seconds: 15);
   }
@@ -228,13 +239,13 @@ class ChatSessionShellFactory {
     if (session.runtimeType != TerminalSession) return session;
     return TerminalSession(
       executable: executable,
+      executionCapabilities: _executionCapabilities,
       fs: _storage?.fs ?? LocalFilesystem(),
       scrollbackLines: scrollback,
       startupDeadline: startupDeadline,
       validateLaunch: session.validateLaunch,
       usesRemoteTransport: session.usesRemoteTransport,
       parseExecutable: session.parseExecutable,
-      executionCapabilities: _executionCapabilities,
       cliRegistry: _cliRegistry,
     );
   }

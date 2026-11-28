@@ -1,6 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'bus_bridge_locator.dart';
 
 /// 选择 teammate-bus MCP 的传输方式（P3b：按成员 target + 能力位分流）。

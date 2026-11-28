@@ -2,7 +2,7 @@ import 'package:teampilot_common/agent_id.dart';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/team_generation_settings.dart';
-import '../../cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 /// One typed compatibility issue; [code] drives localized remediation.
 final class TeamGenerationIssue {

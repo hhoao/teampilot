@@ -4,7 +4,7 @@ import 'dart:async';
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../../../utils/logging/logger.dart';
-import '../../../cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../../cli/remote_cli_installer.dart';
 import '../config_profile_service.dart';
 import 'remote_app_data_materializer.dart';
@@ -26,6 +26,7 @@ typedef WorkspaceContextResolver =
 class WorkspaceProvisioner {
   WorkspaceProvisioner({
     required this.registry,
+    required this.executionCapabilities,
     required this.sshClientFactory,
     required this.profileById,
     required this.contextForTarget,
@@ -42,12 +43,14 @@ class WorkspaceProvisioner {
          locator: RemoteCliLocator(registry: registry),
        ),
        _appData = RemoteAppDataMaterializer(
+         executionCapabilities: executionCapabilities,
          loadLocalCredentials: loadLocalCredentials,
          linkResources: linkResources,
          provisionRelay: provisionRelay,
        );
 
   final AgentCapabilityCatalog registry;
+  final AgentExecutionCapabilities executionCapabilities;
   final SshClientFactory sshClientFactory;
   final SshProfile? Function(String profileId) profileById;
   final WorkspaceContextResolver contextForTarget;

@@ -6,8 +6,12 @@ import '../provider/codex_home_provisioner.dart';
 import 'toml_merge.dart';
 
 /// Merges MCP servers into `<configDir>/config.toml` `[mcp_servers.*]`.
-final class CodexMcpCapability implements McpCapability {
+final class CodexMcpCapability
+    implements McpCapability, McpCredentialFallbackCapability {
   const CodexMcpCapability();
+
+  @override
+  AgentId get agentId => const AgentId('claude');
 
   static const configFileName = CodexHomeProvisioner.configFileName;
 

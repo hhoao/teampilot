@@ -63,6 +63,7 @@ final _qoderManifest = AgentManifest(
     icon: 'packages/teampilot_agent_qoder/assets/qoder.svg',
     usageCategory: 'cli',
     iconKey: 'qoder',
+    fallbackIconKey: 'terminalFilled',
     usageColor: 0xFF6B4EFF,
   ),
 );
@@ -85,7 +86,7 @@ final class QoderAgentDescriptor implements AgentDescriptor {
   ExecutablePolicy createExecutablePolicy() => const ExecutablePolicy(
     defaultExecutableName: 'qodercli',
     preferencesPathKey: 'qoder',
-    labelKey: 'toolQoder',
+    labelKey: 'qoder.displayName',
   );
 
   @override

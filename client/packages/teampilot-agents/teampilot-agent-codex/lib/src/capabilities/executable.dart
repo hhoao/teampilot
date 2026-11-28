@@ -15,7 +15,7 @@ final class CodexExecutableCapability extends NpmInstallerCapability
   String get displayName => 'Codex';
 
   @override
-  String get labelKey => 'toolCodex';
+  String get labelKey => 'codex.displayName';
 
   @override
   String get defaultExecutableName => 'codex';

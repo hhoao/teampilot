@@ -3,6 +3,9 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart'
         AcpCapability,
         AgentExecutionEnvironmentServices,
         CacheLayoutCapability,
+        ClaudeFamilyHooksJsonDialect,
+        HookImportCapability,
+        StaticHookImportCapability,
         TeamBehaviorCapability;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart'
     show AgentHostEnvironment, AgentHostEnvironmentServices;
@@ -71,6 +74,7 @@ final _qoderCnManifest = AgentManifest(
     icon: 'packages/teampilot_agent_qoder_cn/assets/qoder_cn.svg',
     usageCategory: 'cli',
     iconKey: 'qoder',
+    fallbackIconKey: 'terminalFilled',
     usageColor: 0xFF6B4EFF,
   ),
 );
@@ -93,7 +97,7 @@ final class QoderCnAgentDescriptor implements AgentDescriptor {
   ExecutablePolicy createExecutablePolicy() => const ExecutablePolicy(
     defaultExecutableName: 'qoderclicn',
     preferencesPathKey: 'qoder-cn',
-    labelKey: 'toolQoderCn',
+    labelKey: 'qoder.displayNameCn',
   );
 
   @override
@@ -118,11 +122,16 @@ final class QoderCnAgentDescriptor implements AgentDescriptor {
     final packageCapabilities = <AgentCapability>[
       for (final capability in tool.capabilities)
         if (capability is! AcpCapability &&
-            capability is! TeamBehaviorCapability)
+            capability is! TeamBehaviorCapability &&
+            capability is! HookImportCapability)
           capability,
       const QoderCnAcpCapability(),
       const QoderCnTeamBehavior(),
       qoderCnHookSupport,
+      const StaticHookImportCapability(
+        dialect: ClaudeFamilyHooksJsonDialect(),
+        hookSupport: qoderCnHookSupport,
+      ),
       QoderCnHeadlessCapability(
         storage: host?.storage,
         providerCatalog: host?.providerCatalog,

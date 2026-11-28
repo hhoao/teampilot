@@ -19,9 +19,8 @@ import '../../services/chat/launch/launch_factory.dart';
 import '../../services/chat/launch/staging/session_runtime_plan_builder.dart';
 import '../../services/chat/session/session_lifecycle_service.dart';
 import '../../services/chat/team_bus/mcp/teammate_bus_mcp_gateway.dart';
-import '../../services/chat/team_bus/remote/remote_bus_binding_resolver.dart';
 import '../../services/chat/team_bus/remote/remote_member_bus_setup.dart';
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../services/install/install_job_registry.dart';
 import '../../services/remote/local_credential_exporter.dart';
 import '../../services/remote/remote_cli_readiness.dart';
@@ -46,6 +45,7 @@ ChatCubit wireChatSession({
   required SessionLifecycleService Function() lifecycle,
   required RuntimeContextRegistry runtimeContexts,
   required AgentCapabilityCatalog cliToolRegistry,
+  required AgentExecutionCapabilities executionCapabilities,
   ProductionAgentRuntimeOwner? packageRuntimeOwner,
   required SessionPreferencesCubit sessionPreferences,
   required LaunchProfileRepository Function() identities,
@@ -86,6 +86,8 @@ ChatCubit wireChatSession({
   final chatCubit = ChatCubit(
     storage: homeStorage,
     packageRuntimeOwner: packageRuntimeOwner,
+    cliToolRegistry: cliToolRegistry,
+    executionCapabilities: executionCapabilities,
     promptDeliveries: promptDeliveries,
     teammateBusMcpGateway: teammateBusMcpGateway,
     agentStatusSeatLookup: agentStatusSeatLookup,
@@ -130,13 +132,12 @@ ChatCubit wireChatSession({
     // P3b (#1): connect remote (ssh) mixed-team members back to the in-process
     // bus over a reverse tunnel. Local members resolve to null (unchanged).
     remoteBusSetup: RemoteMemberBusSetup(
-      resolver: RemoteBusBindingResolver(
-        registry: AgentCatalog.instance.executionCapabilities,
-      ),
+      executionCapabilities: executionCapabilities,
     ),
     sessionConnect: buildSessionConnectOrchestrator(
       lifecycle: sessionLifecycleService,
       registry: cliToolRegistry,
+      executionCapabilities: executionCapabilities,
       sshClientFactory: sshClientFactory,
       profileById: sshProfileById,
       contextForTarget: runtimeContextRegistry.forTarget,

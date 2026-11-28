@@ -76,6 +76,7 @@ final _claudeManifest = AgentManifest(
     icon: 'packages/teampilot_agent_claude/assets/claude.svg',
     usageCategory: 'cli',
     iconKey: 'claude',
+    fallbackIconKey: 'terminal',
     usageColor: 0xFFD97757,
   ),
 );
@@ -98,7 +99,7 @@ final class ClaudeAgentDescriptor implements AgentDescriptor {
   ExecutablePolicy createExecutablePolicy() => const ExecutablePolicy(
     defaultExecutableName: 'claude',
     preferencesPathKey: 'claude',
-    labelKey: 'claude',
+    labelKey: 'claude.displayName',
   );
 
   @override

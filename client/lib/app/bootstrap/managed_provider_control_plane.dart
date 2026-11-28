@@ -1,3 +1,5 @@
+import 'package:teampilot_common/teampilot_common.dart';
+
 import '../../cubits/managed_provider_cubit.dart';
 import '../../cubits/managed_provider_usage_cubit.dart';
 import '../../repositories/managed_provider_repository.dart';
@@ -112,7 +114,11 @@ ManagedProviderUsageRegistry buildDefaultManagedProviderUsageRegistry({
     HttpJsonMappingAdapter(cliCredentials: cliCredentials),
     GrokDashboardUsageAdapter(cliCredentials: cliCredentials),
     if (fs != null && basePath != null)
-      CodebuddyCreditsUsageAdapter(fs: fs, basePath: basePath),
+      CodebuddyCreditsUsageAdapter(
+        fs: fs,
+        basePath: basePath,
+        cli: const AgentId('codebuddy'),
+      ),
     QoderUsageAdapter(),
   ]);
 }

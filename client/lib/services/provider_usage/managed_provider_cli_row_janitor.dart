@@ -24,24 +24,11 @@ class ManagedProviderCliRowJanitor {
        _basePath = basePath.trim(),
        _appProviderCubit = appProviderCubit;
 
-  static final _sharedRowIds = <AgentId, String>{
-    AgentId('cursor'): 'cursor-account',
-    AgentId('claude'): 'claude-official',
-    AgentId('codex'): 'openai-official',
-  };
-
   /// One-shot marker for the legacy shared-row deletion. Provider add-forms
   /// derive row ids from preset names (slugify), so a user re-adding the
   /// official preset recreates exactly these ids — deleting them on every
   /// boot would wipe the re-added row and its OAuth credentials in a loop.
   static const _sweptMarkerFile = '.managed-provider-shared-rows-swept';
-
-  static final _clis = <AgentId>{
-    AgentId('cursor'),
-    AgentId('claude'),
-    AgentId('codex'),
-    AgentId('codebuddy'),
-  };
 
   final Filesystem _fs;
   final String _basePath;
@@ -83,7 +70,7 @@ class ManagedProviderCliRowJanitor {
     final sharedRowsSwept = await _hasSweptMarker();
     var allCatalogsLoaded = true;
     final cubit = _appProviderCubit;
-    for (final cli in _clis) {
+    for (final cli in binding.supportedClis) {
       final List<AppProviderConfig> rows;
       try {
         rows = cubit == null ? const [] : await cubit.loadProvidersFor(cli);
@@ -97,7 +84,8 @@ class ManagedProviderCliRowJanitor {
         continue;
       }
       for (final row in rows) {
-        final isShared = !sharedRowsSwept && row.id == _sharedRowIds[cli];
+        final isShared =
+            !sharedRowsSwept && row.id == binding.sharedRowIdFor(cli);
         final isOrphan =
             row.id.startsWith('${cli.value}-mp-') &&
             !liveRowIds.contains(row.id);

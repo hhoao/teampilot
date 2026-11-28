@@ -4,7 +4,7 @@ import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
 
 import '../../app/bootstrap/agent_runtime_composition.dart';
 import '../../utils/logging/logger.dart';
-import '../cli/registry/agent_ports/app_host_capabilities.dart';
+import '../host/app_host_capabilities.dart';
 import '../host/agent_execution_host_services.dart';
 import '../host/agent_runtime_host_adapters.dart';
 import '../storage/home_storage.dart';
@@ -32,7 +32,6 @@ final class ProductionAgentRuntimeOwner
             bootstrap: bootstrap,
           ).entries,
         );
-    final capabilitySource = AppHostCapabilitySource(capabilities);
     final executionServices = AppAgentExecutionHostServices(
       storage: storage,
       hostEnvironment: hostEnvironment,
@@ -42,7 +41,7 @@ final class ProductionAgentRuntimeOwner
     _controller = AgentRuntimeController(
       storage: storage,
       assembler: AgentRuntimeAssembler(
-        capabilities: capabilitySource,
+        capabilities: executionServices,
         connectorFactory:
             ({
               required registry,

@@ -14,7 +14,6 @@ import 'package:uuid/uuid.dart';
 import '../../app/bootstrap/agent_runtime_composition.dart';
 import '../../utils/logging/logger_utils.dart';
 import '../agent_runtime/acp_launch_plan.dart';
-import '../agent_runtime/local_execution.dart';
 import '../agent_runtime/production_seat_connector.dart';
 import 'acp_client_extensions.dart';
 import 'acp_frame_logger.dart';

@@ -57,7 +57,7 @@ void main() {
     final policy = descriptor.createExecutablePolicy();
     expect(policy.defaultExecutableName, 'codex');
     expect(policy.preferencesPathKey, 'codex');
-    expect(policy.labelKey, 'toolCodex');
+    expect(policy.labelKey, 'codex.displayName');
   });
 
   test('Codex ACP capability opts into package execution', () {

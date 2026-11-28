@@ -21,8 +21,12 @@ Future<List<ApplyPlan>> _planStaleProjectTeammateBus({
 }
 
 /// Merges MCP servers into `<configDir>/.flashskyai.json` `mcpServers`.
-final class FlashskyaiMcpCapability implements McpCapability {
+final class FlashskyaiMcpCapability
+    implements McpCapability, McpCredentialFallbackCapability {
   const FlashskyaiMcpCapability();
+
+  @override
+  AgentId get agentId => const AgentId('claude');
 
   static const metadataFileName = FlashskyaiProviderCapability.metadataFileName;
 

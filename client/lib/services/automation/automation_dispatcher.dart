@@ -23,7 +23,7 @@ import 'automation_dispatch_result.dart';
 import 'automation_launch_session_binding.dart';
 import 'automation_run_accounting.dart';
 import 'automation_schedule_calculator.dart';
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 typedef AutomationWorkspaceResolver = Workspace? Function(String workspaceId);
 typedef AutomationTeamResolver = TeamProfile? Function(String teamId);

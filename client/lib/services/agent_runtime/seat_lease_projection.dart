@@ -1,7 +1,7 @@
 import '../../cubits/seat_lease_cubit.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'runtime_event_projection.dart';
 
 /// Projects normalized hook status into [SeatLeaseCubit]:
@@ -17,14 +17,13 @@ import 'runtime_event_projection.dart';
 /// clear on the paired notification, their TTL, or seat teardown.
 RuntimeEventProjection seatLeaseProjection({
   required SeatLeaseCubit leases,
-  AgentExecutionCapabilities? registry,
+  required AgentExecutionCapabilities registry,
 }) {
-  final effectiveRegistry = registry ?? defaultExecutionCapabilities;
   return RuntimeEventProjection(
     onEvent: (event) {
       final raw = event.raw;
       if (raw == null) return;
-      final status = effectiveRegistry
+      final status = registry
           .capability<ChatInteractionCapability>(event.cli)
           ?.normalize(raw);
       if (status == null) return;

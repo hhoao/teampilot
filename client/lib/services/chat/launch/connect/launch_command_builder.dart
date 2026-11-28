@@ -5,11 +5,10 @@ import 'package:path/path.dart' as p;
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../../cli/preset_resolver.dart';
-import '../../../cli/registry/launch/cli_launch_arg_assembler.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart' as launch_context;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart' as launch_args;
-import '../../../cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Final transport input for one TUI seat.
@@ -127,9 +126,9 @@ class LaunchCommandBuilder {
     Map<String, String>? extraEnvironment,
     bool parseExecutable = true,
     required AgentExecutionCapabilities executionCapabilities,
-    AgentCapabilityCatalog? cliRegistry,
+    required AgentCapabilityCatalog cliRegistry,
   }) {
-    final effectiveCliRegistry = cliRegistry ?? defaultCapabilityCatalog;
+    final effectiveCliRegistry = cliRegistry;
     final override = executableOverride?.trim() ?? '';
     final effectiveExecutable = override.isNotEmpty ? override : executable;
     final invocation = parseExecutable
@@ -242,9 +241,9 @@ class LaunchCommandBuilder {
     ProcessStarter starter = Process.start,
     bool launchInExternalTerminal = true,
     required AgentExecutionCapabilities executionCapabilities,
-    AgentCapabilityCatalog? cliRegistry,
+    required AgentCapabilityCatalog cliRegistry,
   }) async {
-    final effectiveCliRegistry = cliRegistry ?? defaultCapabilityCatalog;
+    final effectiveCliRegistry = cliRegistry;
     final wd = workingDirectory ?? '';
     final invocation = CliInvocation.fromExecutable(executable);
     final processWorkingDirectory = workingDirectoryForProcess(
@@ -466,10 +465,10 @@ class LaunchCommandBuilder {
   static Iterable<String> _launchSettingsFileEnvKeys([
     AgentCapabilityCatalog? cliRegistry,
   ]) {
-    final registry = cliRegistry ?? defaultCapabilityCatalog;
-    return registry.launchable
+    if (cliRegistry == null) return const [];
+    return cliRegistry.launchable
         .map(
-          (def) => registry
+          (def) => cliRegistry
               .capability<ProviderCapability>(def.id)
               ?.launchSettingsFileEnvKey,
         )

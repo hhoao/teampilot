@@ -1,3 +1,5 @@
+import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart'
+    show SeatEventStream;
 import '../../cubits/agent_attention_cubit.dart';
 import '../../cubits/chat_cubit.dart';
 import '../../cubits/seat_lease_cubit.dart';
@@ -6,7 +8,6 @@ import '../../services/agent_runtime/agent_runtime.dart';
 import '../../services/agent_runtime/runtime_event_journal.dart';
 import '../../services/agent_runtime/package_tui_event_bridge.dart';
 import '../../services/agent_runtime/runtime_event_projection.dart';
-import '../../services/agent_runtime/seat_event_stream.dart';
 import '../../services/agent_runtime/seat_lease_projection.dart';
 import '../../services/agent_status/agent_status_seat_lookup.dart';
 import 'package:teampilot_common/teampilot_common.dart';
@@ -18,7 +19,7 @@ import '../../services/chat/runtime/pty/tab_member_pty_delivery.dart';
 import '../../services/chat/session/session_lifecycle_service.dart';
 import '../../services/chat/team_bus/mcp/teammate_bus_mcp_gateway.dart';
 import '../../services/storage/home_storage.dart';
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 /// The app-lifetime agent event/status plane: the teammate-bus MCP gateway,
 /// the shared ask-user store and approval gates/services, the attention and
@@ -47,6 +48,7 @@ Future<AgentEventPlane> wireAgentEventPlane({
 }) async {
   final teammateBusMcpGateway = TeammateBusMcpGateway();
   await teammateBusMcpGateway.ensureStarted();
+  final executionCapabilities = AgentCatalog.instance.executionCapabilities;
 
   // Shared AskUserAnswerPendingStore singleton (lives in buildAppShell):
   // gateway GET /ask-user-answer + ChatCubit answer facade must reuse
@@ -56,6 +58,7 @@ Future<AgentEventPlane> wireAgentEventPlane({
   final askUserQuestionHookGate = AskUserQuestionHookGate();
   final generalPermissionRequestGate = GeneralPermissionRequestGate();
   final askUserQuestionAnswerService = AskUserQuestionAnswerService(
+    registry: executionCapabilities,
     store: askUserAnswerPendingStore,
     hookGate: askUserQuestionHookGate,
     generalPermissionGate: generalPermissionRequestGate,
@@ -71,7 +74,6 @@ Future<AgentEventPlane> wireAgentEventPlane({
   final seatLeaseCubit = SeatLeaseCubit();
   final agentStatusSeatLookup = AgentStatusSeatLookup();
   final agentRuntimeStream = SeatEventStream();
-  final executionCapabilities = AgentCatalog.instance.executionCapabilities;
   final askUserQuestionProjection = AskUserQuestionRuntimeEventProjection(
     hookGate: askUserQuestionHookGate,
     registry: executionCapabilities,

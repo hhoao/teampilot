@@ -23,7 +23,7 @@ final class CursorExecutableCapability implements CliExecutableCapability {
       'then use Detect — or skip Cursor on this device.';
 
   @override
-  String get labelKey => 'toolCursor';
+  String get labelKey => 'cursor.displayName';
 
   @override
   String get defaultExecutableName => 'cursor-agent';

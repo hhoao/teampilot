@@ -21,6 +21,7 @@ export 'src/events/agent_event.dart';
 export 'src/events/event_codec.dart';
 export 'src/events/event_envelope.dart';
 export 'src/events/event_ports.dart';
+export 'src/events/hook_event_codec.dart';
 export 'src/events/seat_content_event.dart';
 export 'src/history/history_contracts.dart';
 export 'src/host_service_ports.dart';

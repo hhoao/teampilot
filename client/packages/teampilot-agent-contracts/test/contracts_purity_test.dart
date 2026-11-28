@@ -55,26 +55,38 @@ void main() {
     }
   });
 
-  test('typed event and history contracts confine raw maps to the codec', () {
-    final rawMap = RegExp(r'Map\s*<\s*String\s*,\s*Object\?\s*>');
-    for (final directory in [
-      Directory('lib/src/events'),
-      Directory('lib/src/history'),
-    ]) {
-      for (final file
-          in directory
-              .listSync(recursive: true, followLinks: false)
-              .whereType<File>()
-              .where((file) => file.path.endsWith('.dart'))
-              .where((file) => !file.path.endsWith('event_codec.dart'))) {
-        expect(
-          rawMap.hasMatch(file.readAsStringSync()),
-          isFalse,
-          reason: '${file.path} exposes a raw JSON map',
-        );
+  test(
+    'typed event and history contracts confine raw maps to declared boundaries',
+    () {
+      final rawMap = RegExp(r'Map\s*<\s*String\s*,\s*Object\?\s*>');
+      const rawMapBoundaries = {
+        'event_codec.dart',
+        'event_codec_payload.dart',
+        'hook_event_codec.dart',
+        'agent_event.dart',
+      };
+      for (final directory in [
+        Directory('lib/src/events'),
+        Directory('lib/src/history'),
+      ]) {
+        for (final file
+            in directory
+                .listSync(recursive: true, followLinks: false)
+                .whereType<File>()
+                .where((file) => file.path.endsWith('.dart'))
+                .where(
+                  (file) =>
+                      !rawMapBoundaries.contains(file.uri.pathSegments.last),
+                )) {
+          expect(
+            rawMap.hasMatch(file.readAsStringSync()),
+            isFalse,
+            reason: '${file.path} exposes a raw JSON map',
+          );
+        }
       }
-    }
-  });
+    },
+  );
 
   test('contracts source excludes app and legacy agent APIs', () {
     final legacyApi = RegExp(

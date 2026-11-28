@@ -105,6 +105,10 @@ final class ClaudeCliTool implements CliToolDefinition {
     nativeCommands,
     prompt,
     hookWriter,
+    const StaticHookImportCapability(
+      dialect: ClaudeFamilyHooksJsonDialect(),
+      hookSupport: claudeHookSupport,
+    ),
     acp,
     if (headless != null) headless!,
   ];

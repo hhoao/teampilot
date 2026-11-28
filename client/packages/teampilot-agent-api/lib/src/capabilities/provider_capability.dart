@@ -3,10 +3,7 @@ import 'package:teampilot_common/teampilot_common.dart';
 
 import '../agent_capability.dart';
 import '../agent_ports.dart';
-import '../hook/hook_entry.dart';
 import '../models/app_provider_config.dart';
-import '../models/cli_preset.dart';
-import '../models/team_config.dart';
 import '../provider/catalog_types.dart';
 import '../provider/credential_action_types.dart';
 import '../provider/credential_binding_kind.dart';
@@ -14,8 +11,6 @@ import '../provider/credential_file.dart';
 import '../provider/effort_types.dart';
 import '../provider/form_types.dart';
 import '../provider/model_helpers.dart';
-import '../resource/hook_contribution_provider.dart';
-import '../resource/resource_provider_set.dart';
 
 /// One bucket of [ProviderCapability.modelCandidates] for hierarchical pickers
 /// (e.g. OpenCode: `opencode-go` / `opencode`).
@@ -27,6 +22,24 @@ abstract base class CatalogModelCapability implements ProviderCapability {
 
   @override
   String? get launchSettingsFileEnvKey => null;
+
+  @override
+  String? get credentialSectionTitleKey => null;
+
+  @override
+  String? get credentialSuccessMessageKey => null;
+
+  @override
+  String? get credentialFailureMessageKey => null;
+
+  @override
+  String? get credentialRevokeConfirmMessageKey => null;
+
+  @override
+  String normalizeCredentialImportPath({
+    required ProviderCredentialActionKind kind,
+    required String path,
+  }) => path;
 
   /// No config fixups by default; a CLI with a bespoke schema overrides this.
   @override
@@ -234,6 +247,16 @@ abstract interface class ProviderCapability implements AgentCapability {
   /// link/isolated binding) for this CLI.
   bool appliesTo(AppProviderConfig provider);
   List<ProviderCredentialActionSpec> actionsFor(AppProviderConfig provider);
+
+  /// Optional localization key for the credential section title. When absent,
+  /// the host renders the CLI's normal localized display name.
+  String? get credentialSectionTitleKey;
+
+  /// Optional localization keys for credential result messages.
+  String? get credentialSuccessMessageKey;
+  String? get credentialFailureMessageKey;
+  String? get credentialRevokeConfirmMessageKey;
+
   Future<CredentialProbe> probe(AppProviderConfig provider);
   Future<CredentialActionResult> execute({
     required String providerId,
@@ -241,6 +264,12 @@ abstract interface class ProviderCapability implements AgentCapability {
     ProviderCredentialActionInput input = const ProviderCredentialActionInput(),
   });
   bool hidesApiKeyFields(AppProviderConfig provider);
+
+  /// Normalizes a picked credential path before executing an import action.
+  String normalizeCredentialImportPath({
+    required ProviderCredentialActionKind kind,
+    required String path,
+  });
 
   /// Whether this CLI supports the link-vs-isolated credential binding
   /// concept (only claude). Other CLIs return false so the binding UI and

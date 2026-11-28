@@ -39,7 +39,7 @@ final class OpencodeExecutableCapability
   );
 
   @override
-  String get labelKey => 'toolOpencode';
+  String get labelKey => 'opencode.displayName';
 
   @override
   String get defaultExecutableName => executableName;

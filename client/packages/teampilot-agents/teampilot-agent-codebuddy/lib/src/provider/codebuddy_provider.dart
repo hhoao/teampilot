@@ -99,7 +99,8 @@ final class CodebuddyProviderCapability extends CatalogModelCapability
         InteractiveCliLoginCapability,
         RefreshableProviderModelCapability,
         ModelDescriptionCapability,
-        SessionHomeMaterializer {
+        SessionHomeMaterializer,
+        ManagedProviderCliBindingCapability {
   const CodebuddyProviderCapability({
     this.sessionHomeHost,
     this.loginHost,
@@ -125,6 +126,21 @@ final class CodebuddyProviderCapability extends CatalogModelCapability
 
   @override
   String? get defaultOfficialProviderId => 'codebuddy';
+
+  @override
+  String? get sharedRowId => null;
+
+  @override
+  AppProviderConfig rowTemplate({
+    required String managedProviderId,
+    required String managedProviderName,
+  }) {
+    final preset = CodebuddyProviderPresets.byId('codebuddy')!.template;
+    return preset.copyWith(
+      id: managedProviderId,
+      name: '${preset.name} ($managedProviderName)',
+    );
+  }
 
   @override
   Future<ProviderCatalogSnapshot> loadFromLiveSources(
@@ -212,11 +228,18 @@ final class CodebuddyProviderCapability extends CatalogModelCapability
       // Kept visible when ready so the user can switch accounts.
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.login,
+        labelKey: 'codebuddy.credentialsLogin',
         primary: true,
         showWhenReady: true,
       ),
     ];
   }
+
+  @override
+  String get credentialSuccessMessageKey => 'codebuddy.credentialsSignedIn';
+
+  @override
+  String get credentialFailureMessageKey => 'codebuddy.credentialsActionFailed';
 
   @override
   Future<CredentialProbe> probe(AppProviderConfig provider) async {

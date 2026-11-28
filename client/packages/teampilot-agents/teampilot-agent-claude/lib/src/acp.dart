@@ -59,6 +59,7 @@ typedef ClaudeAcpAuthSource = ClaudeAcpAuth Function();
 final class ClaudeAcpCapability
     implements
         AcpCapability,
+        AcpCopyStyleCapability,
         PackageAcpExecutionCapability,
         AcpBackgroundTranscriptCapability {
   const ClaudeAcpCapability({
@@ -71,6 +72,15 @@ final class ClaudeAcpCapability
 
   final ClaudeAcpAuthSource? _authSource;
   final String Function(String cliExecutable)? _locateAdapter;
+
+  @override
+  AcpCopyStyle get copyStyle => AcpCopyStyle.claudeAdapter;
+
+  @override
+  String get launchFailedAdapterMessageKey => 'acp.launchFailedAdapter';
+
+  @override
+  String? get notLoggedInMessageKey => null;
 
   @override
   String agentExecutable(String cliExecutable) =>

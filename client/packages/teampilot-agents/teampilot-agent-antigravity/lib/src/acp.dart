@@ -36,12 +36,23 @@ final class AntigravityAcpTranslator extends AcpAgentTranslator {
 final class AntigravityAcpCapability
     implements
         AcpCapability,
+        AcpCopyStyleCapability,
         PackageAcpExecutionCapability,
         AcpUsageLogCapability {
   const AntigravityAcpCapability({this.model, this.adapterPath});
 
   final String? model;
   final String? adapterPath;
+
+  @override
+  AcpCopyStyle get copyStyle => AcpCopyStyle.antigravityAdapter;
+
+  @override
+  String get launchFailedAdapterMessageKey =>
+      'acp.launchFailedAntigravityAdapter';
+
+  @override
+  String? get notLoggedInMessageKey => null;
 
   @override
   String agentExecutable(String cliExecutable) =>

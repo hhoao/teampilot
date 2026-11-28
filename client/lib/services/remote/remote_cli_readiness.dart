@@ -5,7 +5,7 @@ import '../../models/cli_binary_kind.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../utils/logging/logger.dart';
 import '../cli/acp_adapter_discovery.dart';
-import '../cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../cli/remote_cli_installer.dart';
 import '../ssh/ssh_client_factory.dart';
 import '../ssh/ssh_connection_gate.dart';

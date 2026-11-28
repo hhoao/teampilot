@@ -55,7 +55,7 @@ void main() {
     final policy = descriptor.createExecutablePolicy();
     expect(policy.defaultExecutableName, 'qoderclicn');
     expect(policy.preferencesPathKey, 'qoder-cn');
-    expect(policy.labelKey, 'toolQoderCn');
+    expect(policy.labelKey, 'qoder.displayNameCn');
   });
 
   test('Qoder CN descriptor builds the exact ordered launch catalog', () {

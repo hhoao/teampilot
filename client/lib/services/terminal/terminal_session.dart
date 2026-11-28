@@ -9,8 +9,8 @@ import 'package:flutter_alacritty/flutter_alacritty.dart';
 import '../cli/cli_executable_validator.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart'
     hide RuntimeTarget;
-import '../cli/registry/capabilities/terminal_observation_contributor.dart';
-import '../cli/registry/agent_ports/agent_catalog.dart';
+import './observation/terminal_observation_contributor.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../io/filesystem.dart';
 import '../event/agent_presence_event.dart';
 import '../chat/launch/connect/launch_command_builder.dart';
@@ -66,12 +66,11 @@ class TerminalSession {
     TerminalInputController? inputController,
     TerminalScreenProbeController? probeController,
     TerminalSessionLinkProviders? linkProviders,
-    AgentExecutionCapabilities? executionCapabilities,
+    required AgentExecutionCapabilities executionCapabilities,
     AgentCapabilityCatalog? cliRegistry,
     this.onPresenceInputsChanged,
   }) : _scrollbackLines = scrollbackLines,
-       _executionCapabilities =
-           executionCapabilities ?? defaultExecutionCapabilities,
+       _executionCapabilities = executionCapabilities,
        _cliRegistry = cliRegistry,
        _runtimeTarget = runtimeTarget,
        _linkFilesystem = fs,
@@ -122,7 +121,10 @@ class TerminalSession {
   }
 
   final int _scrollbackLines;
-  final AgentExecutionCapabilities? _executionCapabilities;
+  final AgentExecutionCapabilities _executionCapabilities;
+
+  AgentExecutionCapabilities get executionCapabilities =>
+      _executionCapabilities;
   final AgentCapabilityCatalog? _cliRegistry;
   TerminalTheme? _terminalTheme;
 
@@ -390,7 +392,7 @@ class TerminalSession {
     final launchCli = observation?.cli ?? command?.launchCli;
     final terminalBehavior = launchCli == null
         ? null
-        : _executionCapabilities?.capability<TerminalBehaviorCapability>(
+        : _executionCapabilities.capability<TerminalBehaviorCapability>(
             launchCli,
           );
     if (terminalBehavior != null) {
@@ -619,8 +621,7 @@ class TerminalSession {
 
   Iterable<AgentCapability> _cliCapabilities(AgentId? cli) {
     if (cli == null) return const [];
-    return _executionCapabilities?.capabilitiesOf<AgentCapability>(cli) ??
-        const [];
+    return _executionCapabilities.capabilitiesOf<AgentCapability>(cli);
   }
 
   void _unbindObservation() {

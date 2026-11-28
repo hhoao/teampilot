@@ -63,7 +63,7 @@ void main() {
       final policy = descriptor.createExecutablePolicy();
       expect(policy.defaultExecutableName, 'codebuddy');
       expect(policy.preferencesPathKey, 'codebuddy');
-      expect(policy.labelKey, 'toolCodebuddy');
+      expect(policy.labelKey, 'codebuddy.displayName');
     },
   );
 

@@ -31,12 +31,10 @@ void main() {
     expectPureDartDependencyClosure(packageName: 'teampilot_agent_acp');
   });
 
-  test('ACP event decoding does not leak raw payload maps', () {
+  test('ACP event decoder keeps raw payloads at the seat-channel boundary', () {
     final rawMap = RegExp(r'Map\s*<\s*String\s*,\s*Object\?\s*>');
-    for (final name in ['acp_event_decoder.dart', 'acp_seat_channel.dart']) {
-      final source = File('lib/src/$name').readAsStringSync();
-      expect(rawMap.hasMatch(source), isFalse, reason: name);
-    }
+    final source = File('lib/src/acp_event_decoder.dart').readAsStringSync();
+    expect(rawMap.hasMatch(source), isFalse);
   });
 
   test('every ACP library file stays at or below 600 lines', () {

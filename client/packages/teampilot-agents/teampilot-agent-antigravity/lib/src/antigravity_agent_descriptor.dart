@@ -61,6 +61,7 @@ final _antigravityManifest = AgentManifest(
     icon: 'packages/teampilot_agent_antigravity/assets/antigravity.svg',
     usageCategory: 'cli',
     iconKey: 'gemini',
+    fallbackIconKey: 'rocket',
     usageColor: 0xFF34A853,
   ),
 );
@@ -83,7 +84,7 @@ final class AntigravityAgentDescriptor implements AgentDescriptor {
   ExecutablePolicy createExecutablePolicy() => const ExecutablePolicy(
     defaultExecutableName: 'agy',
     preferencesPathKey: 'cli.antigravity.path',
-    labelKey: 'toolAntigravity',
+    labelKey: 'antigravity.displayName',
   );
 
   @override

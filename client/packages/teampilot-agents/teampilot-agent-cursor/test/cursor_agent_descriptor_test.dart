@@ -63,7 +63,7 @@ void main() {
       final policy = descriptor.createExecutablePolicy();
       expect(policy.defaultExecutableName, 'cursor-agent');
       expect(policy.preferencesPathKey, 'cursor');
-      expect(policy.labelKey, 'toolCursor');
+      expect(policy.labelKey, 'cursor.displayName');
     },
   );
 

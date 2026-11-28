@@ -11,7 +11,7 @@ final class AntigravityExecutableCapability implements CliExecutableCapability {
   String get preferencesPathKey => 'cli.antigravity.path';
 
   @override
-  String get labelKey => 'toolAntigravity';
+  String get labelKey => 'antigravity.displayName';
 
   @override
   bool get supportsInstaller => true;

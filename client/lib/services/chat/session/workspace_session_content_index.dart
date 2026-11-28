@@ -5,7 +5,7 @@ import 'package:teampilot_agents_bundle/register_all.g.dart';
 
 import '../../../models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../io/filesystem.dart';
 import '../conversation/history/ai_history_locator.dart';
 import '../conversation/history/session_history_context_builder.dart';
@@ -90,12 +90,13 @@ class WorkspaceSessionContentIndex {
     required RuntimeLayout layout,
     required String appDataRoot,
     required AgentCapabilityCatalog registry,
+    required AgentExecutionCapabilities executionCapabilities,
     this.cachedHistoryMessages,
   }) : _fs = fs,
        _layout = layout,
        _appDataRoot = appDataRoot,
        _registry = registry,
-       _locator = AiHistoryLocator(registry: executionCapabilitiesOf(registry)),
+       _locator = AiHistoryLocator(registry: executionCapabilities),
        _contextBuilder = SessionHistoryContextBuilder(registry: registry);
 
   final Filesystem _fs;

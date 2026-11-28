@@ -34,7 +34,7 @@ final class ClaudeExecutableCapability extends NpmInstallerCapability
   String get displayName => 'Claude Code';
 
   @override
-  String get labelKey => 'toolClaude';
+  String get labelKey => 'claude.displayName';
 
   @override
   String get defaultExecutableName => 'claude';

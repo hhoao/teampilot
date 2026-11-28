@@ -188,7 +188,10 @@ jobs:
           dart run tool/run_tests.dart --package packages/teampilot-agent-tui
           dart run tool/run_tests.dart --package packages/teampilot-agent-headless
           dart run tool/run_tests.dart --package packages/teampilot-agent-api
-          dart run tool/run_tests.dart --package packages/teampilot-agents/teampilot-agent-claude
+          for package in packages/teampilot-agents/teampilot-agent-*; do
+            dart run tool/run_tests.dart --package "$package"
+          done
+          dart run tool/run_tests.dart --package packages/teampilot-agents/teampilot-agents-builder
           dart run tool/run_tests.dart --package packages/teampilot-agents/teampilot-agents-bundle
 
       # acp_proxy's process-upstream tests spawn a Unix `sleep` helper and its

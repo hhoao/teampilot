@@ -4,8 +4,8 @@ import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../utils/logging/logger.dart';
-import '../cli/registry/capabilities/plugin_capability.dart';
-import '../cli/registry/agent_ports/agent_catalog.dart';
+import './plugin_capability.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import '../storage/app_paths.dart';
 import 'plugin_repo_disk_cache_service.dart';
 import 'plugin_repo_service.dart';

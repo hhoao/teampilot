@@ -6,7 +6,7 @@ final class FlashskyaiExecutableCapability implements CliExecutableCapability {
   const FlashskyaiExecutableCapability();
 
   @override
-  String get labelKey => 'toolFlashskyai';
+  String get labelKey => 'flashskyai.displayName';
 
   @override
   String get defaultExecutableName => 'flashskyai';

@@ -33,7 +33,10 @@ class CodexAcpAuth {
 typedef CodexAcpAuthSource = CodexAcpAuth Function();
 
 final class CodexAcpCapability
-    implements AcpCapability, PackageAcpExecutionCapability {
+    implements
+        AcpCapability,
+        AcpCopyStyleCapability,
+        PackageAcpExecutionCapability {
   const CodexAcpCapability({
     CodexAcpAuthSource? authSource,
     String Function(String cliExecutable)? locateAdapter,
@@ -60,6 +63,15 @@ final class CodexAcpCapability
 
   @override
   AcpAgentTranslator get translator => const CodexAcpTranslator();
+
+  @override
+  AcpCopyStyle get copyStyle => AcpCopyStyle.codexAdapter;
+
+  @override
+  String get launchFailedAdapterMessageKey => 'codex.acpLaunchFailedAdapter';
+
+  @override
+  String get notLoggedInMessageKey => 'codex.acpChatNotLoggedIn';
 
   @override
   Duration get startupTimeout => const Duration(seconds: 30);

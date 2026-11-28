@@ -15,7 +15,7 @@ import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
     show AgentCapabilitySource, ProtocolCapability, TransportCapability;
 
 import '../../utils/logging/logger.dart';
-import '../cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../io/filesystem.dart';
 
 final class AgentFilesystemAdapter implements AgentWritableFileSystem {

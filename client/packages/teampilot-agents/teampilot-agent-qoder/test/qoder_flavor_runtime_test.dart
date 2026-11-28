@@ -1,0 +1,23 @@
+import 'package:teampilot_agent_qoder/teampilot_agent_qoder.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+
+void main() {
+  test('global flavor keeps the qoder runtime identity', () {
+    const prompt = QoderPromptCapability();
+    expect(prompt.toolId, 'qoder');
+    expect(prompt.providerId, 'qoder');
+
+    const history = QoderAiHistoryCapability();
+    expect(history.adapter.id, 'qoder');
+    expect(history.tailFallbackPrefix, 'qoder');
+
+    const writer = QoderHookWriter(hookSupport: qoderHookSupport);
+    expect(writer.nativeEvent(HookEvent.sessionStart), 'SessionStart');
+  });
+
+  test('headless executable is resolved from the flavor', () {
+    const cap = QoderHeadlessCapability(flavor: QoderFlavor.global);
+    expect(cap.executable, 'qodercli');
+  });
+}

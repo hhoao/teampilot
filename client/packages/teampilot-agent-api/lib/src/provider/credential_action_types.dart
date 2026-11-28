@@ -13,11 +13,15 @@ enum ProviderCredentialActionKind {
 class ProviderCredentialActionSpec {
   const ProviderCredentialActionSpec({
     required this.kind,
+    required this.labelKey,
     this.primary = false,
     this.showWhenReady = true,
   });
 
   final ProviderCredentialActionKind kind;
+
+  /// Localization key for the action label, resolved by the host.
+  final String labelKey;
 
   /// Renders as [FilledButton.tonal] when true.
   final bool primary;

@@ -77,6 +77,7 @@ final _opencodeManifest = AgentManifest(
     icon: 'packages/teampilot_agent_opencode/assets/opencode.svg',
     usageCategory: 'cli',
     iconKey: 'opencode',
+    fallbackIconKey: 'code',
     usageColor: 0xFF8B5CF6,
   ),
 );
@@ -99,7 +100,7 @@ final class OpencodeAgentDescriptor implements AgentDescriptor {
   ExecutablePolicy createExecutablePolicy() => const ExecutablePolicy(
     defaultExecutableName: 'opencode',
     preferencesPathKey: 'opencode',
-    labelKey: 'toolOpencode',
+    labelKey: 'opencode.displayName',
   );
 
   @override

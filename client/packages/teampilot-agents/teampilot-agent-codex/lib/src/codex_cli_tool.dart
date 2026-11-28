@@ -12,8 +12,11 @@ import 'capabilities/plugin.dart';
 import 'capabilities/session_selection_launch.dart';
 import 'capabilities/workspace_base_info.dart';
 import 'chat_interaction.dart';
+import 'codex_hooks_json_dialect.dart';
 import 'hook_writer.dart';
+import 'hook_support.dart';
 import 'native_commands.dart';
+import 'native_config_sidecar.dart';
 import 'prompt.dart';
 import 'session_usage.dart';
 import 'team_behavior.dart';
@@ -100,6 +103,11 @@ final class CodexCliTool implements CliToolDefinition {
     nativeCommands,
     prompt,
     hookWriter,
+    const CodexNativeConfigSidecar(),
+    const StaticHookImportCapability(
+      dialect: CodexHooksJsonDialect(),
+      hookSupport: codexHookSupport,
+    ),
     acp,
     if (headless != null) headless!,
   ];

@@ -57,7 +57,7 @@ void main() {
     final policy = descriptor.createExecutablePolicy();
     expect(policy.defaultExecutableName, 'agy');
     expect(policy.preferencesPathKey, 'cli.antigravity.path');
-    expect(policy.labelKey, 'toolAntigravity');
+    expect(policy.labelKey, 'antigravity.displayName');
   });
 
   test('Antigravity descriptor builds the exact ordered launch catalog', () {

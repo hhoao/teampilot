@@ -57,10 +57,34 @@ void main() {
     }
   });
 
+  test('agent package sources and tests do not import the app or bundle', () {
+    final forbidden = RegExp(
+      r"""(?:import|export)\s+['"]package:(?:teampilot/|teampilot_agents_bundle/)""",
+    );
+    for (final dir in agentDirs()) {
+      for (final root in ['lib', 'test']) {
+        final directory = Directory('${bundleDir.path}/../$dir/$root');
+        if (!directory.existsSync()) continue;
+        for (final file in dartFilesUnder(directory)) {
+          expect(
+            forbidden.hasMatch(file.readAsStringSync()),
+            isFalse,
+            reason:
+                '${file.path} imports app or bundle; agent packages must '
+                'depend only on lower-level packages',
+          );
+        }
+      }
+    }
+  });
+
   test('agent packages do not import other agent packages', () {
     final packageNames = agentDirs()
         .map((dir) => dir.replaceAll('-', '_'))
         .toSet();
+    const flavorReuse = {
+      'teampilot_agent_qoder_cn': {'teampilot_agent_qoder'},
+    };
     for (final dir in agentDirs()) {
       final lib = Directory('${bundleDir.path}/../$dir/lib');
       if (!lib.existsSync()) continue;
@@ -71,8 +95,11 @@ void main() {
           r"import\s+'package:(teampilot_agent_[a-z0-9_]+)/",
         ).allMatches(source)) {
           final imported = match.group(1)!;
+          final reusedFlavor = flavorReuse[self]?.contains(imported) ?? false;
           expect(
-            packageNames.contains(imported) && imported != self,
+            packageNames.contains(imported) &&
+                imported != self &&
+                !reusedFlavor,
             isFalse,
             reason: '${file.path} imports another agent package $imported',
           );
@@ -110,7 +137,7 @@ void main() {
         reason: '${file.path} imports package:teampilot/ (app)',
       );
     }
-    // api may depend on the kernel contracts, but never on a concrete agent
+    // api may depend on kernel contracts, but never on a concrete agent
     // package (the api package itself is not another agent package).
     final otherAgentImport = RegExp(
       r"""(?:import|export)\s+['"]package:(teampilot_agent_[^/'"]+)/""",
@@ -122,7 +149,8 @@ void main() {
           .where(
             (m) =>
                 m.group(1) != 'teampilot_agent_api' &&
-                m.group(1) != 'teampilot_agent_kernel',
+                m.group(1) != 'teampilot_agent_kernel' &&
+                m.group(1) != 'teampilot_agent_contracts',
           );
       expect(
         others,
@@ -131,6 +159,25 @@ void main() {
             '${file.path} imports a concrete teampilot_agent_* package '
             '(api may only depend on kernel contracts)',
       );
+    }
+  });
+
+  test('teampilot-agent-api sources and tests do not import app or bundle', () {
+    final forbidden = RegExp(
+      r"""(?:import|export)\s+['"]package:(?:teampilot/|teampilot_agents_bundle/)""",
+    );
+    for (final root in ['lib', 'test']) {
+      final directory = Directory(
+        '${bundleDir.path}/../../teampilot-agent-api/$root',
+      );
+      if (!directory.existsSync()) continue;
+      for (final file in dartFilesUnder(directory)) {
+        expect(
+          forbidden.hasMatch(file.readAsStringSync()),
+          isFalse,
+          reason: '${file.path} imports app or bundle',
+        );
+      }
     }
   });
 

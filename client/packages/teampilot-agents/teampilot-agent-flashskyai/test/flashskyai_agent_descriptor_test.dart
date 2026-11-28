@@ -62,7 +62,7 @@ void main() {
       final policy = descriptor.createExecutablePolicy();
       expect(policy.defaultExecutableName, 'flashskyai');
       expect(policy.preferencesPathKey, 'flashskyai');
-      expect(policy.labelKey, 'toolFlashskyai');
+      expect(policy.labelKey, 'flashskyai.displayName');
     },
   );
 

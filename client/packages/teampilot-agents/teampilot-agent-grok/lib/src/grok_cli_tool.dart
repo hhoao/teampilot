@@ -10,6 +10,7 @@ import 'capabilities/session.dart';
 import 'capabilities/workspace_base_info.dart';
 import 'capabilities/headless.dart';
 import 'hook_writer.dart';
+import 'hook_support.dart';
 import 'mcp.dart';
 import 'native_commands.dart';
 import 'prompt.dart';
@@ -87,6 +88,10 @@ final class GrokCliTool implements CliToolDefinition {
     prompt,
     mcp,
     hookWriter,
+    const StaticHookImportCapability(
+      dialect: ClaudeFamilyHooksJsonDialect(),
+      hookSupport: grokHookSupport,
+    ),
     workspaceBaseInfo,
     launchSecurity,
     headless,
