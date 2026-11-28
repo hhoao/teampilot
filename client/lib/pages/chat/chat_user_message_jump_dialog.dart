@@ -2,16 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../l10n/l10n_extensions.dart';
+import '../../theme/app_fonts.dart';
 import 'chat_outline.dart';
 
-const double kUserMessageJumpDialogMaxWidth = 520;
-const double kUserMessageJumpDialogMaxHeight = 620;
+const double kUserMessageJumpDialogMaxWidth = 720;
+const double kUserMessageJumpDialogMaxHeight = 560;
 
 const Key kUserMessageJumpFilterKey = Key('user-message-jump-filter');
 const Key kUserMessageJumpListKey = Key('user-message-jump-list');
 
-/// Shows the user-message picker. Returns the chosen entry, or null when the
-/// dialog is dismissed.
+const double _kRowFontSize = 13;
+const double _kRowVerticalPadding = 8;
+
+/// Shows the user-message picker as a top-anchored palette (VSCode quick-open
+/// style): a headerless filter row over full-width, single-line mono rows.
+/// Returns the chosen entry, or null when the dialog is dismissed.
 Future<ChatOutlineEntry?> showUserMessageJumpDialog({
   required BuildContext context,
   required List<ChatOutlineEntry> entries,
@@ -19,10 +24,8 @@ Future<ChatOutlineEntry?> showUserMessageJumpDialog({
 }) {
   return showTpDialog<ChatOutlineEntry>(
     context: context,
-    builder: (_) => _UserMessageJumpDialog(
-      entries: entries,
-      initialId: initialId,
-    ),
+    builder: (_) =>
+        _UserMessageJumpDialog(entries: entries, initialId: initialId),
   );
 }
 
@@ -41,7 +44,7 @@ class _UserMessageJumpDialogState extends State<_UserMessageJumpDialog> {
   final _scroll = ScrollController();
   late final String? _selectedId = widget.initialId;
 
-  /// Resolved row height (two preview lines + row padding + slack), so the
+  /// Resolved row height (one mono line + row padding + slack), so the
   /// ListView extent and the initial offset match whatever text scale the
   /// theme applies.
   late double _rowExtent;
@@ -55,10 +58,10 @@ class _UserMessageJumpDialogState extends State<_UserMessageJumpDialog> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final style = TpTextStyles.of(context).sm;
-    final lineHeight = (style.fontSize ?? 12) * (style.height ?? 1.35);
-    // Two preview lines + row padding (10 top / 10 bottom) + 4px slack.
-    _rowExtent = lineHeight * 2 + 24;
+    final style = appMonoTextStyle(context, fontSize: _kRowFontSize);
+    final lineHeight =
+        (style.fontSize ?? _kRowFontSize) * (style.height ?? 1.35);
+    _rowExtent = lineHeight + _kRowVerticalPadding * 2 + 2;
   }
 
   @override
@@ -104,88 +107,160 @@ class _UserMessageJumpDialogState extends State<_UserMessageJumpDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final cs = Theme.of(context).colorScheme;
     final results = _filtered;
+    final viewport = MediaQuery.sizeOf(context);
+    final topInset = viewport.height >= 720 ? 72.0 : 24.0;
     return TpDialog(
+      alignment: Alignment.topCenter,
+      insetPadding: EdgeInsets.only(
+        top: topInset,
+        left: 24,
+        right: 24,
+        bottom: 24,
+      ),
       maxWidth: kUserMessageJumpDialogMaxWidth,
-      maxHeight: kUserMessageJumpDialogMaxHeight,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TpDialogHeader(title: l10n.chat.userMessageJumpTitle),
-          const SizedBox(height: 12),
-          TextField(
-            key: kUserMessageJumpFilterKey,
-            controller: _filterController,
-            autofocus: true,
-            onChanged: (_) => setState(() {}),
-            onSubmitted: (_) => _submitFilter(),
-            decoration: InputDecoration(
-              hintText: l10n.chat.userMessageJumpFilterHint,
-              prefixIcon: const Icon(Icons.search),
-              isDense: true,
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (widget.entries.isEmpty)
-            _EmptyLabel(l10n.chat.userMessageJumpEmpty)
-          else if (results.isEmpty)
-            _EmptyLabel(l10n.chat.userMessageJumpNoMatch)
-          else
-            Flexible(
-              child: ListView.builder(
-                key: kUserMessageJumpListKey,
-                controller: _scroll,
-                itemExtent: _rowExtent,
-                itemCount: results.length,
-                itemBuilder: (context, i) => _row(context, results[i]),
+      maxHeight: (viewport.height * 0.62).clamp(
+        240.0,
+        kUserMessageJumpDialogMaxHeight,
+      ),
+      showBorder: true,
+      contentPadding: EdgeInsets.zero,
+      child: Semantics(
+        namesRoute: true,
+        label: l10n.chat.userMessageJumpTitle,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: kUserMessageJumpFilterKey,
+                      controller: _filterController,
+                      autofocus: true,
+                      onChanged: (_) => setState(() {}),
+                      onSubmitted: (_) => _submitFilter(),
+                      style: appMonoTextStyle(
+                        context,
+                        fontSize: 14,
+                        color: cs.onSurface,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: l10n.chat.userMessageJumpFilterHint,
+                        hintStyle: appMonoTextStyle(
+                          context,
+                          fontSize: 14,
+                          color: cs.onSurfaceVariant,
+                        ),
+                        border: InputBorder.none,
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 10,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    '${results.length}',
+                    style: appMonoTextStyle(
+                      context,
+                      fontSize: 12,
+                      color: cs.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  TpIconButton(
+                    icon: Icons.close,
+                    iconSize: 16,
+                    compact: true,
+                    size: TpIconButton.kCompactSize,
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).closeButtonTooltip,
+                    onTap: () => Navigator.of(context).pop(),
+                  ),
+                ],
               ),
             ),
-        ],
+            Divider(
+              height: 1,
+              thickness: 1,
+              color: cs.outlineVariant.withValues(alpha: 0.6),
+            ),
+            if (widget.entries.isEmpty)
+              _EmptyLabel(l10n.chat.userMessageJumpEmpty)
+            else if (results.isEmpty)
+              _EmptyLabel(l10n.chat.userMessageJumpNoMatch)
+            else
+              Flexible(
+                child: ListView.builder(
+                  key: kUserMessageJumpListKey,
+                  controller: _scroll,
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  itemExtent: _rowExtent,
+                  itemCount: results.length,
+                  itemBuilder: (context, i) => _row(context, results[i]),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _row(
-    BuildContext context,
-    ({int index, ChatOutlineEntry entry}) row,
-  ) {
+  Widget _row(BuildContext context, ({int index, ChatOutlineEntry entry}) row) {
     final cs = Theme.of(context).colorScheme;
-    final style = TpTextStyles.of(context).sm;
     final selected = row.entry.id == _selectedId;
-    return Container(
-      key: ValueKey('user-message-jump-item-${row.entry.id}'),
-      decoration: selected
-          ? BoxDecoration(
-              color: cs.primaryContainer.withValues(alpha: 0.35),
-              borderRadius: BorderRadius.circular(10),
-            )
-          : null,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: () => _pick(row.entry),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: 28,
-                child: Text(
-                  '${row.index + 1}',
-                  style: style.copyWith(color: cs.onSurfaceVariant),
+    return InkWell(
+      onTap: () => _pick(row.entry),
+      hoverColor: cs.onSurface.withValues(alpha: 0.05),
+      child: Container(
+        key: ValueKey('user-message-jump-item-${row.entry.id}'),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: _kRowVerticalPadding,
+        ),
+        decoration: selected
+            ? BoxDecoration(
+                color: cs.primary.withValues(alpha: 0.12),
+                border: Border(left: BorderSide(color: cs.primary, width: 2)),
+              )
+            : null,
+        child: Row(
+          children: [
+            Icon(
+              Icons.chat_bubble_outline,
+              size: 14,
+              color: cs.onSurfaceVariant,
+            ),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                row.entry.preview,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: appMonoTextStyle(
+                  context,
+                  fontSize: _kRowFontSize,
+                  color: cs.onSurface,
                 ),
               ),
-              Expanded(
-                child: Text(
-                  row.entry.preview,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: style,
-                ),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              '#${row.index + 1}',
+              style: appMonoTextStyle(
+                context,
+                fontSize: 12,
+                color: cs.onSurfaceVariant,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -201,11 +276,13 @@ class _EmptyLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 24),
+      padding: const EdgeInsets.symmetric(vertical: 32),
       child: Center(
         child: Text(
           label,
-          style: TpTextStyles.of(context).sm.copyWith(
+          style: appMonoTextStyle(
+            context,
+            fontSize: 13,
             color: cs.onSurfaceVariant,
           ),
         ),

@@ -600,7 +600,6 @@ void main() {
       await tester.tap(find.text('Jump to user message'));
       await tester.pumpAndSettle();
 
-      expect(find.text('User messages'), findsOneWidget);
       expect(find.text('Filter user messages'), findsOneWidget);
       // Scope to the dialog: the transcript behind it also renders 'jump 1',
       // so a bare text finder would pass even if the list were empty.

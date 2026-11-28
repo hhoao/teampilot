@@ -53,7 +53,7 @@ void main() {
     );
     await _open(tester);
 
-    expect(find.text('User messages'), findsOneWidget);
+    expect(find.text('Filter user messages'), findsOneWidget);
     expect(find.text('user message 0'), findsOneWidget);
     expect(find.text('user message 1'), findsOneWidget);
     expect(find.text('user message 2'), findsOneWidget);
@@ -147,39 +147,44 @@ void main() {
     expect(find.text('No matching messages'), findsOneWidget);
   });
 
-  testWidgets('initial entry is scrolled near the top with two rows of context', (
-    tester,
-  ) async {
-    // 16 rows: with the default 800x600 test surface the list viewport is
-    // ~375px, so 10 rows would clamp the offset to maxScrollExtent and the
-    // two-rows-of-context target would be unreachable. Extra rows exercise the
-    // unclamped branch of _scrollToSelected.
-    final entries = [for (var i = 0; i < 16; i++) _entry(i)];
-    await tester.pumpWidget(
-      _host(entries: entries, initialId: 'm8', onResult: (_) {}),
-    );
-    await _open(tester);
+  testWidgets(
+    'initial entry is scrolled near the top with two rows of context',
+    (tester) async {
+      // 30 rows keep the highlight's two-rows-of-context offset well inside the
+      // scroll range and far enough from row 0 that the first row is not built.
+      final entries = [for (var i = 0; i < 30; i++) _entry(i)];
+      await tester.pumpWidget(
+        _host(entries: entries, initialId: 'm20', onResult: (_) {}),
+      );
+      await _open(tester);
 
-    final highlighted = find.byKey(const ValueKey('user-message-jump-item-m8'));
-    expect(highlighted, findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('user-message-jump-item-m0')),
-      findsNothing,
-    );
+      final highlighted = find.byKey(
+        const ValueKey('user-message-jump-item-m20'),
+      );
+      expect(highlighted, findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('user-message-jump-item-m0')),
+        findsNothing,
+      );
 
-    final listTop = tester.getTopLeft(find.byKey(kUserMessageJumpListKey)).dy;
-    final rowTop = tester.getTopLeft(highlighted).dy;
-    final gap = rowTop - listTop;
-    final extent =
-        tester
-            .getTopLeft(find.byKey(const ValueKey('user-message-jump-item-m8')))
-            .dy -
-        tester
-            .getTopLeft(find.byKey(const ValueKey('user-message-jump-item-m7')))
-            .dy;
-    expect(gap, greaterThanOrEqualTo(2 * extent - 8));
-    expect(gap, lessThanOrEqualTo(2 * extent + 8));
-  });
+      final listTop = tester.getTopLeft(find.byKey(kUserMessageJumpListKey)).dy;
+      final rowTop = tester.getTopLeft(highlighted).dy;
+      final gap = rowTop - listTop;
+      final extent =
+          tester
+              .getTopLeft(
+                find.byKey(const ValueKey('user-message-jump-item-m20')),
+              )
+              .dy -
+          tester
+              .getTopLeft(
+                find.byKey(const ValueKey('user-message-jump-item-m19')),
+              )
+              .dy;
+      expect(gap, greaterThanOrEqualTo(2 * extent - 8));
+      expect(gap, lessThanOrEqualTo(2 * extent + 8));
+    },
+  );
 
   testWidgets('absent initial id starts at the bottom', (tester) async {
     final entries = [for (var i = 0; i < 10; i++) _entry(i)];
