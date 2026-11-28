@@ -138,10 +138,21 @@ void main() {
 
     expect(find.byKey(const Key('managed-provider-brand-p1')), findsOneWidget);
     expect(find.byIcon(Icons.account_balance_outlined), findsNothing);
+    expect(
+      find.byKey(const Key('managed-provider-usage-count-select')),
+      findsNothing,
+    );
     final icon = tester.getRect(
       find.byKey(const Key('managed-provider-brand-p1')),
     );
     final name = tester.getRect(find.text('Codex').first);
+    final nameStyle = tester.widget<Text>(find.text('Codex').first).style;
+    expect(
+      nameStyle?.fontSize,
+      Theme.of(
+        tester.element(find.text('Codex').first),
+      ).textTheme.bodySmall?.fontSize,
+    );
     expect((icon.center.dy - name.center.dy).abs(), lessThanOrEqualTo(1));
     expect(tester.takeException(), isNull);
   });
@@ -648,6 +659,95 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('status bar count selector persists the chosen count', (
+    tester,
+  ) async {
+    final fs = InMemoryFilesystem();
+    final usage = ManagedProviderUsageRepository(
+      storage: fakeHomeStorage(filesystem: fs),
+      fs: fs,
+      cachePath: '/tp/usage-cache.json',
+    );
+    final providersRepo = ManagedProviderRepository(
+      storage: fakeHomeStorage(filesystem: fs),
+      fs: fs,
+      configPath: '/tp/providers.json',
+      onProvidersDeleted: usage.deleteMany,
+    );
+    await providersRepo.upsert(_provider(id: 'p1', name: 'A'));
+    await providersRepo.upsert(_provider(id: 'p2', name: 'B'));
+    final coordinator = ManagedProviderUsageCoordinator(
+      providerRepository: providersRepo,
+      usageRepository: usage,
+      registry: ManagedProviderUsageRegistry([_Adapter()]),
+      credentials: _NoCredentials(),
+      http: _NoHttp(),
+    );
+    final providerCubit = ManagedProviderCubit(repository: providersRepo)
+      ..emit(
+        ManagedProviderState(
+          status: ManagedProviderLoadStatus.ready,
+          providers: [
+            _provider(id: 'p1', name: 'A'),
+            _provider(id: 'p2', name: 'B'),
+          ],
+        ),
+      );
+    final usageCubit = ManagedProviderUsageCubit(coordinator: coordinator);
+    addTearDown(providerCubit.close);
+    addTearDown(usageCubit.close);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appLocalizationsSupportedLocales,
+        home: MultiBlocProvider(
+          providers: [
+            BlocProvider.value(value: providerCubit),
+            BlocProvider.value(value: usageCubit),
+          ],
+          child: const Scaffold(body: ManagedProviderUsagePanel()),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final selector = find.byKey(
+      const Key('managed-provider-usage-count-select'),
+    );
+    expect(
+      tester
+          .getSize(find.byKey(const Key('managed-provider-usage-panel')))
+          .width,
+      360,
+    );
+    expect(selector, findsOneWidget);
+    final select = tester.widget<TpSelect<int>>(selector);
+    expect(select.initialItem, 1);
+    expect(
+      select.decoration?.headerStyle?.fontSize,
+      Theme.of(tester.element(selector)).textTheme.labelSmall?.fontSize,
+    );
+    expect(tester.getSize(selector).width, 72);
+    final arrow = find.descendant(
+      of: selector,
+      matching: find.byIcon(Icons.expand_more_rounded),
+    );
+    expect(
+      tester.getRect(arrow).right,
+      closeTo(tester.getRect(selector).right - 12, 1.5),
+    );
+
+    await tester.tap(selector);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2').last);
+    await tester.pumpAndSettle();
+
+    expect(usageCubit.state.statusBar.providerCount, 2);
+    expect(usageCubit.state.statusBar.providerIds, ['p1', 'p2']);
+    expect((await usage.loadData()).statusBar.providerCount, 2);
+  });
 
   testWidgets('tall error list stays under panel max height and scrolls', (
     tester,

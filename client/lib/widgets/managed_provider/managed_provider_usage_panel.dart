@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -14,8 +16,8 @@ import 'managed_provider_reset_countdown.dart';
 
 /// Cached Managed Provider usage popover content.
 ///
-/// This widget only reads Cubit state. Refresh and navigation are explicit
-/// callbacks, so opening the panel never starts a query or performs I/O.
+/// Refresh and navigation are explicit callbacks, so opening the panel never
+/// starts a query or performs I/O.
 class ManagedProviderUsagePanel extends StatelessWidget {
   const ManagedProviderUsagePanel({this.onManage, this.onRefresh, super.key});
 
@@ -38,7 +40,8 @@ class ManagedProviderUsagePanel extends StatelessWidget {
           buildWhen: (previous, next) =>
               previous.snapshots != next.snapshots ||
               previous.status != next.status ||
-              previous.isRefreshing != next.isRefreshing,
+              previous.isRefreshing != next.isRefreshing ||
+              previous.statusBar != next.statusBar,
           builder: (context, usageState) {
             final providers = providerState.enabledProviders;
             final l10n = context.l10n;
@@ -98,6 +101,11 @@ class ManagedProviderUsagePanel extends StatelessWidget {
                         onRefresh: refresh,
                         onManage: onManage,
                       ),
+                      if (providers.length > 1)
+                        _StatusBarCountSetting(
+                          value: usageState.statusBar.providerCount,
+                          providerCount: providers.length,
+                        ),
                       if (usageState.status ==
                               ManagedProviderUsageLoadStatus.loading &&
                           usageState.snapshots.isEmpty)
@@ -127,6 +135,58 @@ class ManagedProviderUsagePanel extends StatelessWidget {
           },
         );
       },
+    );
+  }
+}
+
+class _StatusBarCountSetting extends StatelessWidget {
+  const _StatusBarCountSetting({
+    required this.value,
+    required this.providerCount,
+  });
+
+  final int value;
+  final int providerCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final styles = TpTextStyles.of(context);
+    final selected = value.clamp(1, providerCount);
+    return Padding(
+      key: const Key('managed-provider-usage-count-setting'),
+      padding: const EdgeInsets.fromLTRB(4, 8, 4, 2),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(l10n.managedProviders.statusBarCount, style: styles.xs),
+          ),
+          SizedBox(
+            width: 72,
+            child: TpSelect<int>(
+              key: const Key('managed-provider-usage-count-select'),
+              items: [
+                for (var count = 1; count <= providerCount; count++) count,
+              ],
+              initialItem: selected,
+              itemLabel: (count) => '$count',
+              decoration: TpSelectDecorations.themed(
+                context,
+                headerStyle: styles.xs,
+                listItemStyle: styles.xs,
+              ),
+              onChanged: (count) {
+                if (count == null) return;
+                unawaited(
+                  context
+                      .read<ManagedProviderUsageCubit>()
+                      .setStatusBarProviderCount(count),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

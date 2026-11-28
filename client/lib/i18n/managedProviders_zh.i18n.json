@@ -152,6 +152,7 @@
   "sectionConfiguredBadge": "已配置",
   "showPercent": "显示百分比",
   "stale": "已过期",
+  "statusBarCount": "状态栏显示数量",
   "subtitle": "独立于 CLI Provider 配置查看余额和配额。",
   "templateVariablesSeeAlsoCredentials": "花括号用法详见「凭据来源与请求写入」ℹ️",
   "templateVariablesSeeAlsoQuery": "花括号用法详见「用量 API 与 JSON 解析」ℹ️",

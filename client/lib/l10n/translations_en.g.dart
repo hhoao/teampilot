@@ -5572,6 +5572,9 @@ class AppLocalizations$managedProviders$en {
 	/// en: 'Stale'
 	String get stale => 'Stale';
 
+	/// en: 'Status bar count'
+	String get statusBarCount => 'Status bar count';
+
 	/// en: 'Balances and quotas independent from CLI provider configuration.'
 	String get subtitle => 'Balances and quotas independent from CLI provider configuration.';
 
@@ -12017,6 +12020,7 @@ extension on AppLocalizations {
 			'managedProviders.sectionConfiguredBadge' => 'Configured',
 			'managedProviders.showPercent' => 'Show percentage',
 			'managedProviders.stale' => 'Stale',
+			'managedProviders.statusBarCount' => 'Status bar count',
 			'managedProviders.subtitle' => 'Balances and quotas independent from CLI provider configuration.',
 			'managedProviders.templateVariablesSeeAlsoCredentials' => 'See brace syntax in Credential source and delivery ℹ️',
 			'managedProviders.templateVariablesSeeAlsoQuery' => 'See brace syntax in Usage API and JSON parsing ℹ️',
@@ -12399,9 +12403,9 @@ extension on AppLocalizations {
 			'remote.cliMachineReadinessAdapterLabel' => ({required String cli}) => '${cli} ACP adapter',
 			'remote.cliMachineReadinessFailed' => ({required String cli, required String message}) => '${cli}: ${message}',
 			'remote.cliMachineReadinessInstallHint' => 'Use Install for each missing CLI, or set a manual path in target settings.',
-			'remote.cliMachineReadinessMissing' => ({required String cli}) => '${cli} not found — install or set a manual path',
 			_ => null,
 		} ?? switch (path) {
+			'remote.cliMachineReadinessMissing' => ({required String cli}) => '${cli} not found — install or set a manual path',
 			'remote.cliMachineReadinessProbing' => 'Checking…',
 			'remote.cliMachineReadinessReady' => ({required String cli, required String path}) => '${cli} ready at ${path}',
 			'remote.cliMachineReadinessTitle' => 'Required CLIs on this machine',
@@ -12913,9 +12917,9 @@ extension on AppLocalizations {
 			'skills.zipNoSkills' => 'No SKILL.md found in the archive.',
 			'ssh.credentialSource' => 'Credentials',
 			'ssh.credentialSourceKeychain' => 'This device\'s keychain',
-			'ssh.credentialVaultDeleted' => 'Deleted vault entry',
 			_ => null,
 		} ?? switch (path) {
+			'ssh.credentialVaultDeleted' => 'Deleted vault entry',
 			'ssh.defaultWorkingDirectorySubtitle' => 'Remote working directory used when the SSH launch has no workspace path; leave empty to skip changing directory.',
 			'ssh.defaultWorkingDirectoryTitle' => 'SSH default working directory',
 			'ssh.homeDisconnectedBannerMessage' => 'Remote SSH work home is disconnected. Shell, Git, and agent sessions are paused until you reconnect.',
@@ -13427,9 +13431,9 @@ extension on AppLocalizations {
 			'workspace.searchCancel' => 'Cancel',
 			'workspace.searchCaseSensitive' => 'Aa',
 			'workspace.searchContent' => 'Content',
-			'workspace.searchEmptyHint' => 'Type to search file contents',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.searchEmptyHint' => 'Type to search file contents',
 			'workspace.searchError' => 'Search failed — check the pattern',
 			'workspace.searchExcludeHint' => 'Exclude (glob, comma-separated)',
 			'workspace.searchFilesEmptyHint' => 'Type to search files',

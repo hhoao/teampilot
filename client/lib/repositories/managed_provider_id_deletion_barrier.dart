@@ -63,6 +63,20 @@ class ManagedProviderIdDeletionBarrier {
     }
   }
 
+  static Future<T> runStatusBarMutation<T>(
+    Future<T> Function() mutation,
+  ) async {
+    final previous = _deletionTail;
+    final gate = Completer<void>();
+    _deletionTail = gate.future;
+    try {
+      await previous;
+      return await mutation();
+    } finally {
+      if (!gate.isCompleted) gate.complete();
+    }
+  }
+
   static Future<void> runDeletion(
     Iterable<String> providerIds,
     Future<void> Function() deletion,

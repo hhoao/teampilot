@@ -2236,6 +2236,7 @@ class _AppLocalizations$managedProviders$zh extends AppLocalizations$managedProv
 	@override String get sectionConfiguredBadge => '已配置';
 	@override String get showPercent => '显示百分比';
 	@override String get stale => '已过期';
+	@override String get statusBarCount => '状态栏显示数量';
 	@override String get subtitle => '独立于 CLI Provider 配置查看余额和配额。';
 	@override String get templateVariablesSeeAlsoCredentials => '花括号用法详见「凭据来源与请求写入」ℹ️';
 	@override String get templateVariablesSeeAlsoQuery => '花括号用法详见「用量 API 与 JSON 解析」ℹ️';
@@ -5696,6 +5697,7 @@ extension on AppLocalizationsZh {
 			'managedProviders.sectionConfiguredBadge' => '已配置',
 			'managedProviders.showPercent' => '显示百分比',
 			'managedProviders.stale' => '已过期',
+			'managedProviders.statusBarCount' => '状态栏显示数量',
 			'managedProviders.subtitle' => '独立于 CLI Provider 配置查看余额和配额。',
 			'managedProviders.templateVariablesSeeAlsoCredentials' => '花括号用法详见「凭据来源与请求写入」ℹ️',
 			'managedProviders.templateVariablesSeeAlsoQuery' => '花括号用法详见「用量 API 与 JSON 解析」ℹ️',
@@ -6078,9 +6080,9 @@ extension on AppLocalizationsZh {
 			'remote.cliMachineReadinessAdapterLabel' => ({required String cli}) => '${cli} ACP 适配器',
 			'remote.cliMachineReadinessFailed' => ({required String cli, required String message}) => '${cli}：${message}',
 			'remote.cliMachineReadinessInstallHint' => '对每个缺失的 CLI 点击安装，或在目标设置中指定手动路径。',
-			'remote.cliMachineReadinessMissing' => ({required String cli}) => '未找到 ${cli} — 请安装或设置手动路径',
 			_ => null,
 		} ?? switch (path) {
+			'remote.cliMachineReadinessMissing' => ({required String cli}) => '未找到 ${cli} — 请安装或设置手动路径',
 			'remote.cliMachineReadinessProbing' => '正在检测…',
 			'remote.cliMachineReadinessReady' => ({required String cli, required String path}) => '${cli} 已就绪：${path}',
 			'remote.cliMachineReadinessTitle' => '此机器上需要的 CLI',
@@ -6592,9 +6594,9 @@ extension on AppLocalizationsZh {
 			'skills.zipNoSkills' => '压缩包中未发现 SKILL.md。',
 			'ssh.credentialSource' => '凭据来源',
 			'ssh.credentialSourceKeychain' => '本机钥匙串',
-			'ssh.credentialVaultDeleted' => '已删除的条目',
 			_ => null,
 		} ?? switch (path) {
+			'ssh.credentialVaultDeleted' => '已删除的条目',
 			'ssh.defaultWorkingDirectorySubtitle' => 'SSH 启动没有工作区路径时使用的远端工作目录；留空则不切换目录。',
 			'ssh.defaultWorkingDirectoryTitle' => 'SSH 默认工作目录',
 			'ssh.homeDisconnectedBannerMessage' => '远程 SSH 工作环境已断开。请重新连接后再使用 Shell、Git 和 Agent 会话。',
@@ -7106,9 +7108,9 @@ extension on AppLocalizationsZh {
 			'workspace.searchCancel' => '取消',
 			'workspace.searchCaseSensitive' => '大小写',
 			'workspace.searchContent' => '内容',
-			'workspace.searchEmptyHint' => '输入以搜索文件内容',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.searchEmptyHint' => '输入以搜索文件内容',
 			'workspace.searchError' => '搜索失败——请检查正则',
 			'workspace.searchExcludeHint' => '排除 (glob，逗号分隔)',
 			'workspace.searchFilesEmptyHint' => '输入关键词搜索文件',

@@ -152,6 +152,7 @@
   "sectionConfiguredBadge": "Configured",
   "showPercent": "Show percentage",
   "stale": "Stale",
+  "statusBarCount": "Status bar count",
   "subtitle": "Balances and quotas independent from CLI provider configuration.",
   "templateVariablesSeeAlsoCredentials": "See brace syntax in Credential source and delivery ℹ️",
   "templateVariablesSeeAlsoQuery": "See brace syntax in Usage API and JSON parsing ℹ️",
