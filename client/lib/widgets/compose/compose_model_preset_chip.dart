@@ -600,8 +600,6 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
             ),
             label: modelLabel?.call(group.cli, p.id, model) ?? model,
             subtitleSuffix: suffixFor(model),
-            tooltip: modelTooltip?.call(group.cli, p.id, model),
-            tooltipPlacement: TpTooltipPlacement.right,
           ),
     ];
   }

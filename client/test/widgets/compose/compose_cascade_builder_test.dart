@@ -404,6 +404,7 @@ void main() {
       final rows = providerSpec.children!;
       expect(rows[0].subtitleSuffix, '200K ctx · desc-m1');
       expect(rows[1].subtitleSuffix, 'desc-m2');
+      expect(rows.map((row) => row.tooltip), everyElement(isNull));
     });
 
     test('context window is absent when no formatter is supplied', () {
