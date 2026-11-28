@@ -1413,6 +1413,10 @@ void main() {
     await gesture.up();
     await tester.pump(const Duration(milliseconds: 300));
 
+    // Prove the menu actually opened; otherwise the absence check below could
+    // pass vacuously when a regression stops the context menu from opening.
+    expect(isTpActionMenuOpen, isTrue);
+    expect(find.byType(TpActionMenuItem), findsWidgets);
     expect(find.text('Find in chat'), findsNothing);
     dismissTpActionMenuIfOpen();
     await tester.pump(const Duration(milliseconds: 300));
