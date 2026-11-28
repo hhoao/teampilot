@@ -7,10 +7,6 @@ import 'chat_outline.dart';
 const double kUserMessageJumpDialogMaxWidth = 520;
 const double kUserMessageJumpDialogMaxHeight = 620;
 
-/// Fixed row height so the initial scroll offset can be derived from the
-/// highlighted entry's index.
-const double kUserMessageJumpItemExtent = 64;
-
 const Key kUserMessageJumpFilterKey = Key('user-message-jump-filter');
 const Key kUserMessageJumpListKey = Key('user-message-jump-list');
 
@@ -45,10 +41,24 @@ class _UserMessageJumpDialogState extends State<_UserMessageJumpDialog> {
   final _scroll = ScrollController();
   late final String? _selectedId = widget.initialId;
 
+  /// Resolved row height (two preview lines + row padding + slack), so the
+  /// ListView extent and the initial offset match whatever text scale the
+  /// theme applies.
+  late double _rowExtent;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToSelected());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final style = TpTextStyles.of(context).sm;
+    final lineHeight = (style.fontSize ?? 12) * (style.height ?? 1.35);
+    // Two preview lines + row padding (10 top / 10 bottom) + 4px slack.
+    _rowExtent = lineHeight * 2 + 24;
   }
 
   @override
@@ -74,9 +84,10 @@ class _UserMessageJumpDialogState extends State<_UserMessageJumpDialog> {
     final position = _scroll.position;
     final target = index < 0
         ? position.maxScrollExtent
-        : (index * kUserMessageJumpItemExtent -
-                  2 * kUserMessageJumpItemExtent)
-              .clamp(0.0, position.maxScrollExtent);
+        : (index * _rowExtent - 2 * _rowExtent).clamp(
+            0.0,
+            position.maxScrollExtent,
+          );
     _scroll.jumpTo(target);
   }
 
@@ -125,7 +136,7 @@ class _UserMessageJumpDialogState extends State<_UserMessageJumpDialog> {
               child: ListView.builder(
                 key: kUserMessageJumpListKey,
                 controller: _scroll,
-                itemExtent: kUserMessageJumpItemExtent,
+                itemExtent: _rowExtent,
                 itemCount: results.length,
                 itemBuilder: (context, i) => _row(context, results[i]),
               ),

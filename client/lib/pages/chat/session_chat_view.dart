@@ -648,13 +648,15 @@ class _SessionChatViewState extends State<SessionChatView> {
       initialId: _visibleOwnerId.value,
     );
     if (picked == null || !mounted) return;
-    await _locator.locate(
-      id: picked.id,
-      index: picked.messageIndex,
-      highlight: false,
-      animate: true,
-    );
+    await _locateOutlineEntry(picked);
   }
+
+  Future<void> _locateOutlineEntry(ChatOutlineEntry entry) => _locator.locate(
+    id: entry.id,
+    index: entry.messageIndex,
+    highlight: false,
+    animate: true,
+  );
 
   void _closeFind() {
     _findController.clear();
@@ -1879,14 +1881,10 @@ class _SessionChatViewState extends State<SessionChatView> {
                                               highlightMessageId: _locateHighlightId,
                                               visibleOwnerId: _visibleOwnerId,
                                               remoteBusy: remoteBusy,
-                                              onLocateOutline: (e) => unawaited(
-                                                _locator.locate(
-                                                  id: e.id,
-                                                  index: e.messageIndex,
-                                                  highlight: false,
-                                                  animate: true,
-                                                ),
-                                              ),
+                                              onLocateOutline: (e) =>
+                                                  unawaited(
+                                                    _locateOutlineEntry(e),
+                                                  ),
                                               findController: _findController,
                                               findQueryController: _findQueryController,
                                               findFocusNode: _findFocusNode,
@@ -1899,8 +1897,17 @@ class _SessionChatViewState extends State<SessionChatView> {
                                               onCloseFind: _closeFind,
                                               onNavigateFind: _navigateFindTo,
                                               onFindRequested: _openFind,
-                                              onJumpToUserRequested:
-                                                  _openUserMessageJump,
+                                              hasLoadedUserMessages:
+                                                  historySeat.loadedMessages
+                                                      .any(
+                                                        (m) =>
+                                                            m.role ==
+                                                            AiRole.user,
+                                                      ),
+                                              onJumpToUserRequested: () =>
+                                                  unawaited(
+                                                    _openUserMessageJump(),
+                                                  ),
                                             );
                                           },
                                         ),

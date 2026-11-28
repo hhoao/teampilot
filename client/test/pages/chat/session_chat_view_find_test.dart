@@ -612,6 +612,66 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets('pending-only runtime does not offer the jump item', (
+      tester,
+    ) async {
+      runtime.setMessages([
+        AiMessage(
+          id: 'p0',
+          role: AiRole.user,
+          parts: [AiTextPart(text: 'pending prompt')],
+        ),
+      ]);
+      when(() => seat.loadedMessages).thenReturn(const []);
+
+      await pumpSession(tester, session: _session('s-jump-pending'));
+
+      await _openTranscriptMenu(tester, 'pending prompt');
+      expect(isTpActionMenuOpen, isTrue);
+      expect(find.text('Jump to user message'), findsNothing);
+    });
+
+    testWidgets('assistant-only runtime window still offers loaded users', (
+      tester,
+    ) async {
+      runtime.setMessages([
+        AiMessage(
+          id: 'a1',
+          role: AiRole.assistant,
+          parts: [AiTextPart(text: 'reply only')],
+        ),
+      ]);
+      when(() => seat.loadedMessages).thenReturn([
+        AiMessage(
+          id: 'u0',
+          role: AiRole.user,
+          parts: [AiTextPart(text: 'old prompt')],
+        ),
+        AiMessage(
+          id: 'a1',
+          role: AiRole.assistant,
+          parts: [AiTextPart(text: 'reply only')],
+        ),
+      ]);
+
+      await pumpSession(tester, session: _session('s-jump-loaded'));
+
+      await _openTranscriptMenu(tester, 'reply only');
+      expect(isTpActionMenuOpen, isTrue);
+      expect(find.text('Jump to user message'), findsOneWidget);
+
+      await tester.tap(find.text('Jump to user message'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byType(TpDialog),
+          matching: find.text('old prompt'),
+        ),
+        findsOneWidget,
+      );
+    });
   });
 }
 

@@ -73,6 +73,7 @@ class SessionChatMessageArea extends StatelessWidget {
     required this.findFocusNode,
     required this.revealController,
     required this.historyCap,
+    required this.hasLoadedUserMessages,
     required this.onRetry,
     required this.onRetryFailedMessage,
     this.onPickEditAttachments,
@@ -105,6 +106,11 @@ class SessionChatMessageArea extends StatelessWidget {
   final FocusNode findFocusNode;
   final ChatRevealController revealController;
   final AiHistoryCapability? historyCap;
+
+  /// Whether the loaded transcript has any user message. Overrides the
+  /// thread's runtime-window gate so menu visibility matches the dialog.
+  final bool hasLoadedUserMessages;
+
   final VoidCallback onRetry;
   final ValueChanged<String> onRetryFailedMessage;
   final Future<List<String>> Function()? onPickEditAttachments;
@@ -467,6 +473,8 @@ class SessionChatMessageArea extends StatelessWidget {
                                               turnInFlight:
                                                   turnInFlight || rewind.busy,
                                               onFindRequested: onFindRequested,
+                                              hasLoadedUserMessages:
+                                                  hasLoadedUserMessages,
                                               onJumpToUserRequested:
                                                   onJumpToUserRequested,
                                             );

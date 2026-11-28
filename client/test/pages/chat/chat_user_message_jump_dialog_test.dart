@@ -170,8 +170,15 @@ void main() {
     final listTop = tester.getTopLeft(find.byKey(kUserMessageJumpListKey)).dy;
     final rowTop = tester.getTopLeft(highlighted).dy;
     final gap = rowTop - listTop;
-    expect(gap, greaterThanOrEqualTo(2 * kUserMessageJumpItemExtent - 8));
-    expect(gap, lessThanOrEqualTo(2 * kUserMessageJumpItemExtent + 8));
+    final extent =
+        tester
+            .getTopLeft(find.byKey(const ValueKey('user-message-jump-item-m8')))
+            .dy -
+        tester
+            .getTopLeft(find.byKey(const ValueKey('user-message-jump-item-m7')))
+            .dy;
+    expect(gap, greaterThanOrEqualTo(2 * extent - 8));
+    expect(gap, lessThanOrEqualTo(2 * extent + 8));
   });
 
   testWidgets('absent initial id starts at the bottom', (tester) async {
@@ -183,9 +190,28 @@ void main() {
       find.byKey(const ValueKey('user-message-jump-item-m9')),
       findsOneWidget,
     );
-    expect(
-      find.byKey(const ValueKey('user-message-jump-item-m0')),
-      findsNothing,
+    final listRect = tester.getRect(find.byKey(kUserMessageJumpListKey));
+    final lastRect = tester.getRect(
+      find.byKey(const ValueKey('user-message-jump-item-m9')),
     );
+    expect((listRect.bottom - lastRect.bottom).abs(), lessThanOrEqualTo(8));
+  });
+
+  testWidgets('filter is case-insensitive', (tester) async {
+    final entries = [
+      ChatOutlineEntry(id: 'm0', messageIndex: 0, preview: 'Fix The Alpha Bug'),
+      ChatOutlineEntry(id: 'm1', messageIndex: 2, preview: 'beta'),
+    ];
+    await tester.pumpWidget(_host(entries: entries, onResult: (_) {}));
+    await _open(tester);
+
+    await tester.enterText(
+      find.byKey(const Key('user-message-jump-filter')),
+      'ALPHA',
+    );
+    await tester.pump();
+
+    expect(find.text('Fix The Alpha Bug'), findsOneWidget);
+    expect(find.text('beta'), findsNothing);
   });
 }

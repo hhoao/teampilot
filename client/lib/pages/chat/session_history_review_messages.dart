@@ -46,6 +46,7 @@ class SessionHistoryReviewMessages extends StatelessWidget {
     this.pendingUserText = '',
     this.onFindRequested,
     this.onJumpToUserRequested,
+    this.hasLoadedUserMessages,
     super.key,
   });
 
@@ -107,6 +108,10 @@ class SessionHistoryReviewMessages extends StatelessWidget {
 
   /// Opens the user-message jump dialog from the transcript right-click menu.
   final VoidCallback? onJumpToUserRequested;
+
+  /// Whether the loaded transcript has any user message, forwarded to
+  /// [SessionHistoryThread.hasLoadedUserMessages].
+  final bool? hasLoadedUserMessages;
 
   AiHistoryViewStatus get _status =>
       state.status == AiHistoryViewStatus.empty && suppressEmptyPane
@@ -198,6 +203,7 @@ class SessionHistoryReviewMessages extends StatelessWidget {
               pendingUserText: pendingUserText,
               onFindRequested: onFindRequested,
               onJumpToUserRequested: onJumpToUserRequested,
+              hasLoadedUserMessages: hasLoadedUserMessages,
             ),
           ),
         ],

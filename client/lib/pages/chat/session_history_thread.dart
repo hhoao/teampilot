@@ -100,6 +100,7 @@ class SessionHistoryThread extends StatefulWidget {
     this.pendingUserText = '',
     this.onFindRequested,
     this.onJumpToUserRequested,
+    this.hasLoadedUserMessages,
     super.key,
   });
 
@@ -138,6 +139,12 @@ class SessionHistoryThread extends StatefulWidget {
   /// Opens the user-message jump dialog from the transcript right-click menu.
   /// Null hides the item.
   final VoidCallback? onJumpToUserRequested;
+
+  /// Whether the loaded transcript has any user message. Overrides the
+  /// runtime-window gate for the jump item so menu visibility matches the
+  /// dialog, which also reads the full loaded transcript. Null falls back to
+  /// [runtime].messages.
+  final bool? hasLoadedUserMessages;
 
   final Map<String, FailedMessageStatus> pendingDeliveryStatuses;
   final ValueChanged<String>? onRetryFailedMessage;
@@ -1299,7 +1306,8 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
           onAction: widget.onFindRequested,
         ),
       if (widget.onJumpToUserRequested != null &&
-          widget.runtime.messages.any((m) => m.role == AiRole.user))
+          (widget.hasLoadedUserMessages ??
+              widget.runtime.messages.any((m) => m.role == AiRole.user)))
         TpActionMenuSpec.item(
           icon: Icons.format_list_bulleted,
           label: context.l10n.chat.jumpToUserMessage,
