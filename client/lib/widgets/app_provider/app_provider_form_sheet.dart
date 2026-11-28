@@ -126,6 +126,14 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
           ? const JsonEncoder.withIndent('  ').convert(e.toJson())
           : '{}',
     );
+    if (e == null) {
+      // A new provider starts on the CLI's first preset (its official row)
+      // instead of a blank custom draft, so the form opens pre-filled.
+      final preset = formCap.presets
+          .where((p) => p.id == _presetId)
+          .firstOrNull;
+      if (preset != null) _applyPresetFields(formCap, preset);
+    }
   }
 
   @override
@@ -138,17 +146,20 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
 
   void _syncStateForCli() {
     final formCap = _formCap();
-    final presetIds = formCap.presets.map((p) => p.id);
-    if (_presetId != 'custom' && !presetIds.contains(_presetId)) {
-      _presetId = 'custom';
+    // Land on the new CLI's matching preset (or its first preset) so a CLI
+    // switch never leaves the form labelled Custom with stale field values.
+    final preset =
+        formCap.presets.where((p) => p.id == _presetId).firstOrNull ??
+        formCap.presets.firstOrNull;
+    if (preset != null) {
+      _presetId = preset.id;
+      _applyPresetFields(formCap, preset);
+    } else {
+      _resetToCustomDraft(formCap);
     }
-    _config = formCap.configForCliSwitch();
-    _apiKeyField = formCap.defaultApiKeyField();
-    _extra = const {};
     _prospectiveId = null;
     _prospectiveIdName = null;
     _prospectivePresetId = null;
-    _credentialLink = '';
   }
 
   @override
@@ -165,36 +176,74 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
 
   void _applyPreset(String presetId) {
     if (presetId == 'custom') {
-      setState(() => _presetId = presetId);
+      final formCap = _formCap();
+      setState(() => _resetToCustomDraft(formCap));
       return;
     }
     final formCap = _formCap();
     final preset = formCap.presets.where((p) => p.id == presetId).firstOrNull;
     if (preset == null) return;
-    final t = preset.template;
     setState(() {
       _presetId = presetId;
       _prospectiveId = null;
       _prospectivePresetId = null;
-      _category = t.category;
-      _apiKeyField = t.apiKeyField;
-      _apiKeyUrl = t.apiKeyUrl;
-      _icon = t.icon;
-      _iconColor = t.iconColor;
-      _isOfficial = t.isOfficial;
-      _isPartner = t.isPartner;
-      _partnerPromotionKey = t.partnerPromotionKey;
-      _endpointCandidates = t.endpointCandidates.toList();
-      _config = Map<String, Object?>.from(t.config);
-      _extra = formCap.extraFromPreset(preset);
-      _nameCtl.text = t.name;
-      _websiteCtl.text = t.websiteUrl;
-      _baseUrlCtl.text = t.baseUrl;
-      _defaultModelCtl.text = t.defaultModel;
+      _applyPresetFields(formCap, preset);
       _jsonCtl.text = const JsonEncoder.withIndent(
         '  ',
       ).convert(_buildNormalDraft().toJson());
     });
+  }
+
+  /// Copies [preset]'s template onto the form controllers. Callers own the
+  /// rebuild boundary.
+  void _applyPresetFields(
+    ProviderCapability formCap,
+    AppProviderPreset preset,
+  ) {
+    final t = preset.template;
+    _category = t.category;
+    _apiKeyField = t.apiKeyField;
+    _apiKeyUrl = t.apiKeyUrl;
+    _icon = t.icon;
+    _iconColor = t.iconColor;
+    _isOfficial = t.isOfficial;
+    _isPartner = t.isPartner;
+    _partnerPromotionKey = t.partnerPromotionKey;
+    _endpointCandidates = t.endpointCandidates.toList();
+    _config = Map<String, Object?>.from(t.config);
+    _extra = formCap.extraFromPreset(preset);
+    _nameCtl.text = t.name;
+    _websiteCtl.text = t.websiteUrl;
+    _baseUrlCtl.text = t.baseUrl;
+    _defaultModelCtl.text = t.defaultModel;
+  }
+
+  /// Resets the form to a blank custom draft. Used when the user picks Custom
+  /// and when a CLI switch lands on a CLI without presets. Callers own the
+  /// rebuild boundary.
+  void _resetToCustomDraft(ProviderCapability formCap) {
+    _presetId = 'custom';
+    _prospectiveId = null;
+    _prospectiveIdName = null;
+    _prospectivePresetId = null;
+    _category = AppProviderCategory.custom;
+    _credentialLink = '';
+    _apiKeyField = formCap.defaultApiKeyField();
+    _apiKeyUrl = '';
+    _icon = '';
+    _iconColor = '';
+    _isOfficial = false;
+    _isPartner = false;
+    _partnerPromotionKey = '';
+    _endpointCandidates = const [];
+    _config = Map<String, Object?>.from(formCap.defaultConfig());
+    _extra = const {};
+    _nameCtl.clear();
+    _websiteCtl.clear();
+    _baseUrlCtl.clear();
+    _defaultModelCtl.clear();
+    _apiKeyCtl.clear();
+    _jsonCtl.text = '{}';
   }
 
   ProviderFormInput _formInput() {
@@ -315,7 +364,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
     final l10n = context.l10n;
     final cs = Theme.of(context).colorScheme;
     final formCap = _formCap(context);
-    final presetItems = ['custom', ...formCap.presets.map((p) => p.id)];
+    final presetItems = [...formCap.presets.map((p) => p.id), 'custom'];
 
     return Material(
       color: cs.workspaceCard,
@@ -474,6 +523,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
                   )
                 else ...[
                   TpInput(
+                    key: const Key('app-provider-name'),
                     controller: _nameCtl,
                     onChanged: (_) => setState(() {
                       _prospectiveId = null;
@@ -898,7 +948,9 @@ String _initialPresetId(
   ProviderCapability formCap,
   AppProviderConfig? existing,
 ) {
-  if (existing == null) return 'custom';
+  if (existing == null) {
+    return formCap.presets.isNotEmpty ? formCap.presets.first.id : 'custom';
+  }
   for (final preset in formCap.presets) {
     if (preset.id == existing.id) return preset.id;
   }
