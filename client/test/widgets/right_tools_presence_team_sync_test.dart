@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,7 +11,11 @@ import '../support/in_memory_filesystem.dart';
 /// Records every [syncPresenceTeam] call so tests can assert that the panel
 /// re-syncs its team on workspace re-activation.
 class _RecordingPresenceCubit extends MemberPresenceCubit {
-  _RecordingPresenceCubit() : super(storage: fakeHomeStorage());
+  _RecordingPresenceCubit()
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        storage: fakeHomeStorage(),
+      );
 
   final List<TeamProfile?> syncedTeams = [];
 

@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -36,6 +37,7 @@ void main() {
     () async {
       final service = MemberPtyInjectService();
       final session = TerminalSession(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executable: 'unused',
         validateLaunch: false,
         parseExecutable: false,
@@ -65,6 +67,7 @@ void main() {
       final automation = _PausedAutomation();
       final service = MemberPtyInjectService(automation: automation);
       final session = TerminalSession(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executable: 'unused',
         validateLaunch: false,
         parseExecutable: false,

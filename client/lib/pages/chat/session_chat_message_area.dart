@@ -29,7 +29,7 @@ import '../../services/chat/session/chat_tab.dart';
 import '../../services/workbench/ai_tool_file_open_coordinator.dart';
 import '../../services/workbench/session_member_filesystem.dart';
 import '../../services/workbench/workbench_editor_opener.dart';
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../services/workspace/workspace_tools_scope.dart';
 import '../../widgets/app_toast/app_toast.dart';
 import 'ai_message_strings_from_l10n.dart';

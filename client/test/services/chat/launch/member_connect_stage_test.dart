@@ -27,7 +27,8 @@ import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 
 import '../../../support/fake_terminal_session.dart';
 import '../../../support/in_memory_filesystem.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 void main() {
   test(
@@ -490,4 +491,8 @@ class _ImmediateFrameHost implements SessionLaunchHost {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
+
+  @override
+  AgentExecutionCapabilities get executionCapabilities =>
+      AgentCatalog.instance.executionCapabilities;
 }

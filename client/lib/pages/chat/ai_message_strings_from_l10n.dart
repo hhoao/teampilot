@@ -1,7 +1,7 @@
 import 'package:ai_message_ui/ai_message_ui.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../l10n/app_localizations.dart';
+import '../../l10n/agent_localization.dart';
 
 /// Debug-only counters for the [aiMessageStringsFromL10n] memo.
 ///
@@ -183,11 +183,11 @@ AiMessageStrings _buildAiMessageStrings(
     permissionTitle: cliName.isEmpty
         ? l10n.agent.permissionTitleGeneric
         : l10n.agent.permissionTitle(cliName: cliName),
-    permissionAllowOnce: l10n.opencode.permissionAllowOnce,
-    permissionAllowAlways: l10n.opencode.permissionAllowAlways,
-    permissionReject: l10n.opencode.permissionReject,
-    permissionAnswerFailed: l10n.opencode.permissionAnswerFailed,
-    permissionAnswerInTerminal: l10n.opencode.permissionAnswerInTerminal,
+    permissionAllowOnce: l10n.agent.permissionAllowOnce,
+    permissionAllowAlways: l10n.agent.permissionAllowAlways,
+    permissionReject: l10n.agent.permissionReject,
+    permissionAnswerFailed: l10n.agent.permissionAnswerFailed,
+    permissionAnswerInTerminal: l10n.agent.permissionAnswerInTerminal,
     taskBoardTitle: l10n.cli.taskBoardTitle,
     formatTaskBoardCount: (completed, total) => l10n.cli.taskBoardCount(
       completed: completed as int,

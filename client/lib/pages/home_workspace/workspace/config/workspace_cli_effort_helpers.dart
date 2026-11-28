@@ -1,6 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 /// Show effort picker when the tool exposes any effort UI for [provider]/[model].
 bool workspaceCliShowsEffortPicker({

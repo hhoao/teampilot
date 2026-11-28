@@ -1,4 +1,4 @@
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';

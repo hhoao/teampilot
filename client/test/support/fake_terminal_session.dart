@@ -1,6 +1,7 @@
 import 'package:teampilot/services/chat/launch/connect/launch_command_builder.dart';
 import 'package:teampilot/services/chat/team_bus/bus_user_line_capture.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 /// Recording [TerminalSession] for cubit / smoke tests that assert connect args.
 class FakeTerminalSession extends TerminalSession {
@@ -8,7 +9,9 @@ class FakeTerminalSession extends TerminalSession {
     required super.fs,
     super.executable = 'flashskyai',
     super.scrollbackLines = 10000,
-  });
+  }) : super(
+         executionCapabilities: AgentCatalog.instance.executionCapabilities,
+       );
 
   var _running = false;
   final connectedMembers = <String>[];

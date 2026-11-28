@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 
 import 'package:teampilot_common/agent_id.dart';
@@ -119,7 +120,7 @@ void main() {
       registry: fakeAiHistoryRegistry(
         cli: const AgentId('claude'),
         adapter: _SessionMapAdapter(() => messagesBySession),
-      ),
+      ).executionCapabilities,
       resolveCacheToken: (_) async {
         final buf = StringBuffer();
         for (final e in messagesBySession.entries) {
@@ -666,6 +667,9 @@ class _SessionMapAdapter implements AiTranscriptAdapter {
 }
 
 class _ScriptedLocator extends AiHistoryLocator {
+  _ScriptedLocator()
+    : super(registry: AgentCatalog.instance.executionCapabilities);
+
   bool emitBundle = false;
   Object? error;
   final queue = <Future<AiTranscriptBundle?>>[];

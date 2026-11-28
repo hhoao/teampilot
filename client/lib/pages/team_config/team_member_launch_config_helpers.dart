@@ -3,8 +3,8 @@ import 'package:teampilot_common/agent_id.dart';
 import '../../l10n/app_localizations.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/cli/preset_resolver.dart';
-import '../../services/cli/registry/cli_display_name.dart';
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import '../../services/cli/cli_display_name.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../home_workspace/workspace/config/workspace_cli_config_helpers.dart';
 
 /// Catalog CLI for provider/model pickers when member uses **custom** config.

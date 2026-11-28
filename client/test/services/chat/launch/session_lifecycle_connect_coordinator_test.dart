@@ -6,8 +6,9 @@ import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_host_environment.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/host/app_host_environment.dart';
 import 'package:teampilot/services/chat/launch/connect/session_lifecycle_connect_coordinator.dart';
 import 'package:teampilot/services/chat/launch/connect/session_connect_job.dart';
 import 'package:teampilot/services/chat/launch/connect/session_shell_connector.dart';
@@ -233,4 +234,8 @@ class _Host implements SessionLaunchHost {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
+
+  @override
+  AgentExecutionCapabilities get executionCapabilities =>
+      AgentCatalog.instance.executionCapabilities;
 }

@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_gateway.dart';
@@ -37,7 +38,9 @@ void main() {
       remoteRun: (cmd) async => cmd.contains('socat') ? '/usr/bin/socat' : '',
       arch: 'linux-x64',
     );
-    return RemoteBusBindingResolver();
+    return RemoteBusBindingResolver(
+      registry: AgentCatalog.instance.executionCapabilities,
+    );
   }
 
   setUp(() async {

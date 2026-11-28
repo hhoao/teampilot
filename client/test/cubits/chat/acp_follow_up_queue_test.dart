@@ -17,6 +17,7 @@ import 'package:teampilot/services/chat/session/chat_tab.dart';
 import '../../support/post_frame_test_harness.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
     show AgentProtocol;
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 /// ACP follow-ups reuse [ChatCubit.followUpQueue]: a terminal-less seat has no
 /// PTY shell, so the queue gate + drainer must read the cubit's turn state and
@@ -170,6 +171,7 @@ Future<void> _settle() async {
 final class _RecordingChatCubit extends ChatCubit {
   _RecordingChatCubit({required AgentAttentionCubit attention})
     : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,

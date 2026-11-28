@@ -4,7 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/team_hub/team_hub_clone_options_dialog.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 
 DiscoverableTeam _undeclared() => const DiscoverableTeam(
   key: 'o/r/s',

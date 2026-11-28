@@ -22,7 +22,7 @@ import 'package:teampilot/services/chat/conversation/compose/compose_draft.dart'
 import 'package:teampilot/services/chat/conversation/compose/compose_draft_cache.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_draft_store.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 import '../support/post_frame_test_harness.dart';
 import '../support/in_memory_filesystem.dart';
@@ -55,6 +55,7 @@ void _registerTempCubitCleanup({
 class _FakeTerminalSession extends TerminalSession {
   _FakeTerminalSession({required super.executable})
     : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         validateLaunch: false,
         parseExecutable: false,
         launchController: TerminalLaunchController(
@@ -127,6 +128,7 @@ void main() {
 
     setUp(() {
       cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: _executable,
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -327,6 +329,7 @@ void main() {
       repo = SessionRepository(rootDir: tmp.path, storage: testHomeStorage);
       postFrame = PostFrameTestHarness();
       cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -390,6 +393,7 @@ void main() {
     test('uses team cli executable for member shell', () async {
       final executables = <String>[];
       final cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'flashskyai',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -433,6 +437,7 @@ void main() {
           workspace.workspaceId,
         )).session;
         final cubit = ChatCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -472,6 +477,7 @@ void main() {
         ]);
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -529,6 +535,7 @@ void main() {
         )).session;
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -589,6 +596,7 @@ void main() {
         )).session;
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -673,6 +681,7 @@ void main() {
         )).session;
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -745,6 +754,7 @@ void main() {
       )).session;
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -808,6 +818,7 @@ void main() {
       'setActiveWorkspace derives the active session from the bar',
       () async {
         final cubit = ChatCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -881,6 +892,7 @@ void main() {
         )).session;
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -951,6 +963,7 @@ void main() {
       )).session;
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -1002,6 +1015,7 @@ void main() {
       ]);
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -1032,6 +1046,7 @@ void main() {
         final scheduled = <void Function()>[];
         final fakeSessions = <_FakeTerminalSession>[];
         final cubit = ChatCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -1121,6 +1136,7 @@ void main() {
         )).session;
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'flashskyai',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -1189,6 +1205,7 @@ void main() {
       )).session;
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -1273,6 +1290,7 @@ void main() {
         )).session;
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -1361,6 +1379,7 @@ void main() {
           },
         )).session;
         final cubit = ChatCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -1441,6 +1460,7 @@ void main() {
 
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -1477,6 +1497,7 @@ void main() {
       );
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -1522,6 +1543,7 @@ void main() {
         );
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -1558,6 +1580,7 @@ void main() {
         );
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -1598,6 +1621,7 @@ void main() {
       );
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -1629,6 +1653,7 @@ void main() {
         );
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -1667,6 +1692,7 @@ void main() {
       );
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -1695,6 +1721,7 @@ void main() {
       );
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -1729,6 +1756,7 @@ void main() {
         );
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -1767,6 +1795,7 @@ void main() {
       );
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -1799,6 +1828,7 @@ void main() {
       );
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -1832,6 +1862,7 @@ void main() {
         );
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -1883,6 +1914,7 @@ void main() {
         );
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -1938,6 +1970,7 @@ void main() {
       );
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -1964,6 +1997,7 @@ void main() {
       );
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -1987,6 +2021,7 @@ void main() {
       );
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -2034,6 +2069,7 @@ void main() {
         );
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -2065,6 +2101,7 @@ void main() {
         );
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -2112,6 +2149,7 @@ void main() {
       );
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -2154,6 +2192,7 @@ void main() {
       );
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,

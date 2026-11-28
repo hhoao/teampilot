@@ -14,6 +14,7 @@ import '../support/post_frame_test_harness.dart';
 import 'support/integration_test_setup.dart';
 import 'support/session_idle_busy_harness.dart';
 import '../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 /// Integration coverage for lazy spawn + idle reclaim. The reclaim threshold
 /// is configured to 2 seconds so the tests run fast (see SessionPreferences
@@ -33,6 +34,7 @@ void main() {
       repo = SessionRepository(rootDir: tmp.path, storage: fakeHomeStorage());
       postFrame = PostFrameTestHarness();
       cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
@@ -153,6 +155,7 @@ void main() {
       repo = SessionRepository(rootDir: tmp.path, storage: fakeHomeStorage());
       postFrame = PostFrameTestHarness();
       cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,

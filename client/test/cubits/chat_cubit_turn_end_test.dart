@@ -11,6 +11,7 @@ import 'package:teampilot_common/teampilot_common.dart';
 import '../integration/support/session_idle_busy_harness.dart';
 import '../support/post_frame_test_harness.dart';
 import '../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   test('simple cursor: PTY quiet clears the attention working seat', () async {
@@ -22,6 +23,7 @@ void main() {
     final attention = AgentAttentionCubit(pruneInterval: null);
     final postFrame = PostFrameTestHarness();
     final cubit = ChatCubit(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'true',
       automationRepository: testAutomationRepository(),
       sessionRepository: repo,
@@ -104,6 +106,7 @@ void main() {
       final attention = AgentAttentionCubit(pruneInterval: null);
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,

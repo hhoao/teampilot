@@ -11,6 +11,8 @@ import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/chat/launch/connect/member_connect_stage.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 AppSession _session(String id) => AppSession(
   sessionId: id,
@@ -180,4 +182,8 @@ class _LaunchHost implements SessionLaunchHost {
     if (invocation.isGetter || invocation.isSetter) return null;
     return super.noSuchMethod(invocation);
   }
+
+  @override
+  AgentExecutionCapabilities get executionCapabilities =>
+      AgentCatalog.instance.executionCapabilities;
 }

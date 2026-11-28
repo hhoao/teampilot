@@ -9,7 +9,8 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/team_hub/team_landing_picker_sheet.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/team_config/team_clone_service.dart';
 import 'package:teampilot/services/team_hub/team_hub_source.dart';
 

@@ -10,9 +10,10 @@ import '../app_toast/app_toast.dart';
 import '../../cubits/app_provider_cubit.dart';
 import '../../cubits/session_preferences_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
+import '../../services/cli/cli_display_name.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../home_storage_scope.dart';
 import '../../utils/debounce/debounce.dart';
 import 'provider_credential_messages.dart';
@@ -49,7 +50,10 @@ class _ProviderCredentialActionBarState
 
   @override
   Widget build(BuildContext context) {
-    final capability = _capability(context);
+    final registry = AgentCatalogScope.of(context);
+    final capability = registry.capability<ProviderCapability>(
+      widget.provider.cli,
+    );
     if (capability == null || !capability.appliesTo(widget.provider)) {
       return const SizedBox.shrink();
     }
@@ -68,7 +72,11 @@ class _ProviderCredentialActionBarState
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(
-          providerCredentialSectionTitle(l10n, widget.provider.cli),
+          capability.credentialSectionTitleKey == null
+              ? cliDisplayName(widget.provider.cli, l10n, registry: registry)
+              : l10n.providerCredentialText(
+                  capability.credentialSectionTitleKey!,
+                ),
           style: TpTextStyles.of(context).mdSemiboldTightSnug,
         ),
         const SizedBox(width: 8),
@@ -125,11 +133,7 @@ class _ProviderCredentialActionBarState
     required ProviderCapability capability,
     required ProviderCredentialActionSpec spec,
   }) {
-    final label = providerCredentialActionLabel(
-      context.l10n,
-      widget.provider.cli,
-      spec.kind,
-    );
+    final label = context.l10n.providerCredentialText(spec.labelKey);
     final onPressed = _running
         ? null
         : throttledOnPressed(
@@ -165,6 +169,22 @@ class _ProviderCredentialActionBarState
             )
           : Text(label),
     );
+  }
+
+  String _actionLabel(
+    BuildContext context,
+    AppProviderConfig provider,
+    ProviderCredentialActionKind kind,
+  ) {
+    final capability = _capability(context);
+    if (capability != null) {
+      for (final spec in capability.actionsFor(provider)) {
+        if (spec.kind == kind) {
+          return context.l10n.providerCredentialText(spec.labelKey);
+        }
+      }
+    }
+    return kind.name;
   }
 
   Future<void> _runAction(
@@ -266,18 +286,23 @@ class _ProviderCredentialActionBarState
   }
 
   Future<void> _importFile(AppProviderConfig provider) async {
-    final l10n = context.l10n;
+    final capability = _capability(context);
+    if (capability == null) return;
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['json'],
-      dialogTitle: providerCredentialActionLabel(
-        l10n,
-        provider.cli,
+      dialogTitle: _actionLabel(
+        context,
+        provider,
         ProviderCredentialActionKind.importFile,
       ),
     );
-    final path = result?.files.single.path;
-    if (path == null || path.trim().isEmpty || !mounted) return;
+    final pickedPath = result?.files.single.path;
+    if (pickedPath == null || pickedPath.trim().isEmpty || !mounted) return;
+    final path = capability.normalizeCredentialImportPath(
+      kind: ProviderCredentialActionKind.importFile,
+      path: pickedPath,
+    );
     final cubit = context.read<AppProviderCubit>();
     final actionResult = await cubit.runProviderCredentialAction(
       provider: provider,
@@ -290,18 +315,22 @@ class _ProviderCredentialActionBarState
   }
 
   Future<void> _importDirectory(AppProviderConfig provider) async {
-    final l10n = context.l10n;
+    final capability = _capability(context);
+    if (capability == null) return;
+    final dialogTitle = _actionLabel(
+      context,
+      provider,
+      ProviderCredentialActionKind.importDirectory,
+    );
     final directory = await FilePicker.platform.getDirectoryPath(
-      dialogTitle: providerCredentialActionLabel(
-        l10n,
-        provider.cli,
-        ProviderCredentialActionKind.importDirectory,
-      ),
+      dialogTitle: dialogTitle,
     );
     if (directory != null && directory.trim().isNotEmpty) {
-      final normalized = p.normalize(directory.trim());
-      final path = _resolveCursorImportPath(normalized);
-      if (path == null || !mounted) return;
+      final path = capability.normalizeCredentialImportPath(
+        kind: ProviderCredentialActionKind.importDirectory,
+        path: p.normalize(directory.trim()),
+      );
+      if (!mounted) return;
       final cubit = context.read<AppProviderCubit>();
       final actionResult = await cubit.runProviderCredentialAction(
         provider: provider,
@@ -317,54 +346,29 @@ class _ProviderCredentialActionBarState
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['json'],
-      dialogTitle: providerCredentialActionLabel(
-        l10n,
-        provider.cli,
-        ProviderCredentialActionKind.importDirectory,
-      ),
+      dialogTitle: dialogTitle,
     );
-    final path = result?.files.single.path;
-    if (path == null || path.trim().isEmpty || !mounted) return;
-    final resolved = _resolveCursorImportPath(p.normalize(path.trim()));
-    if (resolved == null) return;
+    final pickedPath = result?.files.single.path;
+    if (pickedPath == null || pickedPath.trim().isEmpty || !mounted) return;
+    final path = capability.normalizeCredentialImportPath(
+      kind: ProviderCredentialActionKind.importDirectory,
+      path: p.normalize(pickedPath.trim()),
+    );
     final cubit = context.read<AppProviderCubit>();
     final actionResult = await cubit.runProviderCredentialAction(
       provider: provider,
       kind: ProviderCredentialActionKind.importDirectory,
-      pickedPath: resolved,
+      pickedPath: path,
       replace: true,
     );
     if (!mounted) return;
     _showResult(actionResult);
   }
 
-  String? _resolveCursorImportPath(String normalized) {
-    if (widget.provider.cli != AgentId('cursor')) return normalized;
-    if (_isConfigCursorDir(normalized) || _isWindowsCursorAuthDir(normalized)) {
-      return p.join(normalized, 'auth.json');
-    }
-    if (p.basename(normalized) == 'auth.json') return normalized;
-    if (p.basename(normalized) == 'cli-config.json') {
-      return p.dirname(normalized);
-    }
-    if (p.basename(normalized) == '.cursor') return normalized;
-    final nested = p.join(normalized, '.cursor');
-    if (p.basename(nested) == '.cursor') return nested;
-    return normalized;
-  }
-
-  bool _isConfigCursorDir(String normalized) {
-    if (p.basename(normalized) != 'cursor') return false;
-    return p.basename(p.dirname(normalized)) == '.config';
-  }
-
-  bool _isWindowsCursorAuthDir(String normalized) {
-    if (p.basename(normalized) != 'Cursor') return false;
-    return p.basename(p.dirname(normalized)) == 'Roaming';
-  }
-
   Future<void> _confirmRevoke(AppProviderConfig provider) async {
     final l10n = context.l10n;
+    final capability = _capability(context);
+    if (capability == null) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => TpDialog(
@@ -374,14 +378,20 @@ class _ProviderCredentialActionBarState
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TpDialogHeader(
-              title: providerCredentialActionLabel(
-                l10n,
-                provider.cli,
+              title: _actionLabel(
+                context,
+                provider,
                 ProviderCredentialActionKind.revoke,
               ),
             ),
             const SizedBox(height: 16),
-            Text(providerCredentialRevokeConfirmMessage(l10n, provider)),
+            Text(
+              providerCredentialRevokeConfirmMessage(
+                l10n,
+                provider,
+                messageKey: capability.credentialRevokeConfirmMessageKey,
+              ),
+            ),
             TpDialogActions(
               children: [
                 TextButton(
@@ -410,11 +420,21 @@ class _ProviderCredentialActionBarState
 
   void _showResult(CredentialActionResult result) {
     final l10n = context.l10n;
+    final capability = _capability(context);
     AppToast.show(
       context,
       message: result.ok
-          ? providerCredentialSuccessMessage(l10n, widget.provider.cli)
-          : providerCredentialFailureMessage(l10n, widget.provider.cli, result),
+          ? providerCredentialSuccessMessage(
+              l10n,
+              widget.provider.cli,
+              messageKey: capability?.credentialSuccessMessageKey,
+            )
+          : providerCredentialFailureMessage(
+              l10n,
+              widget.provider.cli,
+              result,
+              messageKey: capability?.credentialFailureMessageKey,
+            ),
       variant: result.ok ? TpToastVariant.success : TpToastVariant.error,
     );
   }
@@ -456,120 +476,12 @@ class ProviderCredentialStatusBadge extends StatelessWidget {
   }
 }
 
-String providerCredentialSectionTitle(AppLocalizations l10n, AgentId cli) {
-  return switch (cli.value) {
-    'claude' => l10n.claude.officialCredentialsTitle,
-    'cursor' => l10n.appProvider.toolCursor,
-    'codex' => l10n.appProvider.toolCodex,
-    'opencode' => l10n.appProvider.toolOpencode,
-    'flashskyai' => l10n.appProvider.toolFlashskyai,
-    'gemini' => l10n.appProvider.toolGemini,
-    'codebuddy' => l10n.appProvider.toolCodebuddy,
-    'antigravity' => l10n.appProvider.toolAntigravity,
-    'qoder' => l10n.appProvider.toolQoder,
-    'qoder-cn' => l10n.appProvider.toolQoderCn,
-    'grok' => l10n.appProvider.toolGrok,
-    _ => cli.value,
-  };
-}
-
-String providerCredentialActionLabel(
-  AppLocalizations l10n,
-  AgentId cli,
-  ProviderCredentialActionKind kind,
-) {
-  return switch (kind) {
-    ProviderCredentialActionKind.login => switch (cli.value) {
-      'claude' => l10n.claude.officialCredentialsLogin,
-      'cursor' => l10n.cursor.credentialsLogin,
-      'codex' => l10n.codex.credentialsLogin,
-      'opencode' => l10n.opencode.credentialsLogin,
-      'flashskyai' => l10n.appProvider.toolFlashskyai,
-      'gemini' => l10n.appProvider.toolGemini,
-      'codebuddy' => l10n.codebuddy.credentialsLogin,
-      'antigravity' => l10n.antigravity.credentialsLogin,
-      'qoder' => l10n.qoder.credentialsLogin,
-      'qoder-cn' => l10n.qoder.credentialsLogin,
-      'grok' => l10n.grok.credentialsLogin,
-      _ => cli.value,
-    },
-    ProviderCredentialActionKind.importGlobal => switch (cli.value) {
-      'claude' => l10n.claude.officialCredentialsImportGlobal,
-      'cursor' => l10n.cursor.credentialsImportGlobal,
-      'codex' => l10n.codex.credentialsImportGlobal,
-      'opencode' => l10n.opencode.credentialsImportGlobal,
-      'flashskyai' => l10n.appProvider.toolFlashskyai,
-      'gemini' => l10n.appProvider.toolGemini,
-      'codebuddy' => l10n.appProvider.toolCodebuddy,
-      'antigravity' => l10n.appProvider.toolAntigravity,
-      'qoder' => l10n.appProvider.toolQoder,
-      'qoder-cn' => l10n.appProvider.toolQoderCn,
-      'grok' => l10n.grok.credentialsImportGlobal,
-      _ => cli.value,
-    },
-    ProviderCredentialActionKind.importFile => switch (cli.value) {
-      'claude' => l10n.claude.officialCredentialsImportFile,
-      'cursor' => l10n.cursor.credentialsImportFile,
-      'codex' => l10n.codex.credentialsImportFile,
-      'opencode' => l10n.opencode.credentialsImportFile,
-      'flashskyai' => l10n.appProvider.toolFlashskyai,
-      'gemini' => l10n.appProvider.toolGemini,
-      'codebuddy' => l10n.appProvider.toolCodebuddy,
-      'antigravity' => l10n.appProvider.toolAntigravity,
-      'qoder' => l10n.appProvider.toolQoder,
-      'qoder-cn' => l10n.appProvider.toolQoderCn,
-      'grok' => l10n.grok.credentialsImportGlobal,
-      _ => cli.value,
-    },
-    ProviderCredentialActionKind.importDirectory =>
-      l10n.cursor.credentialsImportFile,
-    ProviderCredentialActionKind.revoke => switch (cli.value) {
-      'claude' => l10n.claude.officialCredentialsRevoke,
-      'cursor' => l10n.cursor.credentialsRevoke,
-      'codex' => l10n.codex.credentialsRevoke,
-      'opencode' => l10n.opencode.credentialsRevoke,
-      'flashskyai' => l10n.appProvider.toolFlashskyai,
-      'gemini' => l10n.appProvider.toolGemini,
-      'codebuddy' => l10n.appProvider.toolCodebuddy,
-      'antigravity' => l10n.appProvider.toolAntigravity,
-      'qoder' => l10n.appProvider.toolQoder,
-      'qoder-cn' => l10n.appProvider.toolQoderCn,
-      'grok' => l10n.appProvider.toolGrok,
-      _ => cli.value,
-    },
-  };
-}
-
 String _authenticatedLabel(AppLocalizations l10n) {
   return l10n.provider.credentialsAuthenticated;
 }
 
 String _unauthenticatedLabel(AppLocalizations l10n) {
   return l10n.provider.credentialsUnauthenticated;
-}
-
-String providerCredentialRevokeConfirmMessage(
-  AppLocalizations l10n,
-  AppProviderConfig provider,
-) {
-  return switch (provider.cli.value) {
-    'claude' => l10n.claude.officialCredentialsRevokeConfirm(
-      name: provider.name,
-    ),
-    'cursor' => l10n.cursor.credentialsRevokeConfirm(name: provider.name),
-    'codex' => l10n.codex.credentialsRevokeConfirm(name: provider.name),
-    'opencode' => l10n.opencode.credentialsRevokeConfirm(name: provider.name),
-    'flashskyai' => l10n.appProvider.toolFlashskyai,
-    'gemini' => l10n.appProvider.toolGemini,
-    'codebuddy' => l10n.appProvider.toolCodebuddy,
-    'antigravity' => l10n.appProvider.toolAntigravity,
-    'qoder' => l10n.appProvider.toolQoder,
-    'qoder-cn' => l10n.appProvider.toolQoderCn,
-    'grok' => l10n.appProvider.toolGrok,
-    // Unknown identity (cannot happen with the registered agents today):
-    // fall back to the generic confirmation instead of mislabelling the CLI.
-    _ => l10n.claude.officialCredentialsRevokeConfirm(name: provider.name),
-  };
 }
 
 bool _replaceExistingCredentials(ProviderCredentialActionKind kind) {

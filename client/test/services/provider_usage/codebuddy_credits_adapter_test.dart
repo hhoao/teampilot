@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/models/provider_usage_snapshot.dart';
 import 'package:teampilot/services/provider_usage/adapters/codebuddy_credits_adapter.dart';
@@ -81,6 +82,7 @@ void main() {
     final snapshot = await CodebuddyCreditsUsageAdapter(
       fs: fs,
       basePath: '/tp',
+      cli: const AgentId('codebuddy'),
     ).fetch(_provider(), credentials: _NoCredentials(), http: http, now: now);
 
     expect(snapshot.status, ProviderUsageStatus.ready);
@@ -109,6 +111,7 @@ void main() {
     await CodebuddyCreditsUsageAdapter(
       fs: fs,
       basePath: '/tp',
+      cli: const AgentId('codebuddy'),
     ).fetch(_provider(), credentials: _NoCredentials(), http: http, now: now);
 
     expect(
@@ -119,7 +122,11 @@ void main() {
 
   test('missing login fails with missingCredential', () async {
     await expectLater(
-      CodebuddyCreditsUsageAdapter(fs: fs, basePath: '/tp').fetch(
+      CodebuddyCreditsUsageAdapter(
+        fs: fs,
+        basePath: '/tp',
+        cli: const AgentId('codebuddy'),
+      ).fetch(
         _provider(),
         credentials: _NoCredentials(),
         http: _FakeHttp(),
@@ -141,7 +148,11 @@ void main() {
     );
 
     await expectLater(
-      CodebuddyCreditsUsageAdapter(fs: fs, basePath: '/tp').fetch(
+      CodebuddyCreditsUsageAdapter(
+        fs: fs,
+        basePath: '/tp',
+        cli: const AgentId('codebuddy'),
+      ).fetch(
         _provider(),
         credentials: _NoCredentials(),
         http: _FakeHttp(),
@@ -161,7 +172,11 @@ void main() {
     await writeAuth(domain: 'evil.example');
 
     await expectLater(
-      CodebuddyCreditsUsageAdapter(fs: fs, basePath: '/tp').fetch(
+      CodebuddyCreditsUsageAdapter(
+        fs: fs,
+        basePath: '/tp',
+        cli: const AgentId('codebuddy'),
+      ).fetch(
         _provider(),
         credentials: _NoCredentials(),
         http: _FakeHttp(),
@@ -181,7 +196,11 @@ void main() {
     await writeAuth();
 
     await expectLater(
-      CodebuddyCreditsUsageAdapter(fs: fs, basePath: '/tp').fetch(
+      CodebuddyCreditsUsageAdapter(
+        fs: fs,
+        basePath: '/tp',
+        cli: const AgentId('codebuddy'),
+      ).fetch(
         _provider(),
         credentials: _NoCredentials(),
         http: _FakeHttp(
@@ -206,7 +225,11 @@ void main() {
     await writeAuth();
 
     await expectLater(
-      CodebuddyCreditsUsageAdapter(fs: fs, basePath: '/tp').fetch(
+      CodebuddyCreditsUsageAdapter(
+        fs: fs,
+        basePath: '/tp',
+        cli: const AgentId('codebuddy'),
+      ).fetch(
         _provider(),
         credentials: _NoCredentials(),
         http: _FakeHttp(

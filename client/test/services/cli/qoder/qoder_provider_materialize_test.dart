@@ -12,7 +12,7 @@ import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 
 import '../../../support/in_memory_filesystem.dart';
-import 'package:teampilot/services/cli/registry/capabilities/provider_session_home.dart';
+import 'package:teampilot/services/chat/launch/session/provider_session_home.dart';
 
 void main() {
   test('seeds the session config dir from the provider auth store', () async {

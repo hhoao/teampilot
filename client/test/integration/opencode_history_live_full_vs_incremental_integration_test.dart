@@ -40,7 +40,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_locator.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_loader.dart';
@@ -114,7 +114,7 @@ void main() {
           appDataRoot: base.path,
           paths: AppPaths(base.path),
         ),
-        registry: AgentCatalog.instance,
+        registry: AgentCatalog.instance.executionCapabilities,
         locator: locator,
         // null → 真实 opencodeLiveCacheToken
         resolveCacheToken: null,
@@ -316,7 +316,7 @@ void main() {
             appDataRoot: base.path,
             paths: AppPaths(base.path),
           ),
-          registry: AgentCatalog.instance,
+          registry: AgentCatalog.instance.executionCapabilities,
           locator: locator,
           // null → 真实 opencodeLiveCacheToken;session 无 nativeSessionIds
           // → _resolveSessionId 走"最新会话"回退,复现无绑定场景。
@@ -478,7 +478,8 @@ class _Poll {
 }
 
 class _RecordingLocator extends AiHistoryLocator {
-  _RecordingLocator() : super();
+  _RecordingLocator()
+    : super(registry: AgentCatalog.instance.executionCapabilities);
 
   int calls = 0;
   AiTranscriptBundle? lastBundle;

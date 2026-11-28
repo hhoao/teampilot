@@ -1,6 +1,6 @@
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/chat/runtime/pty/terminal_activity_tracker.dart';
 import 'package:teampilot/services/chat/runtime/pty/member_turn_interrupt_service.dart';
 import 'package:teampilot/services/chat/runtime/pty/terminal_launch_controller.dart';
@@ -25,6 +25,7 @@ class _FakeShell extends TerminalSession {
           validateLaunch: false,
         ),
         fs: InMemoryFilesystem(),
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
       );
 
   final bool connected;
@@ -39,7 +40,7 @@ void main() {
     final aborted = <String>[];
     final writes = <String>[];
     final service = MemberTurnInterruptService(
-      cliToolRegistry: AgentCatalog.instance,
+      cliToolRegistry: AgentCatalog.instance.executionCapabilities,
       abortMemberInject: (s, m) => aborted.add('$s:$m'),
       writePty: (_, text) => writes.add(text),
     );
@@ -57,7 +58,7 @@ void main() {
     final aborted = <String>[];
     final writes = <String>[];
     final service = MemberTurnInterruptService(
-      cliToolRegistry: AgentCatalog.instance,
+      cliToolRegistry: AgentCatalog.instance.executionCapabilities,
       abortMemberInject: (s, m) => aborted.add('$s:$m'),
       writePty: (_, text) => writes.add(text),
     );
@@ -77,7 +78,7 @@ void main() {
       final aborted = <String>[];
       final writes = <String>[];
       final service = MemberTurnInterruptService(
-        cliToolRegistry: AgentCatalog.instance,
+        cliToolRegistry: AgentCatalog.instance.executionCapabilities,
         abortMemberInject: (s, m) => aborted.add('$s:$m'),
         writePty: (_, text) => writes.add(text),
       );

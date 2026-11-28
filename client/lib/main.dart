@@ -51,7 +51,7 @@ import 'repositories/ssh_credential_store.dart';
 import 'repositories/ssh_known_host_repository.dart';
 import 'repositories/ssh_profile_repository.dart';
 import 'router/app_router.dart';
-import 'services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'services/commands/command_bus.dart';
 import 'services/commands/key_chord.dart';
 import 'services/commands/run_command_registrar.dart';

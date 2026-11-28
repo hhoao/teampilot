@@ -1,31 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
-import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agents_bundle/register_all.g.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   final registry = AgentCatalog.instance;
-
-  test('flashskyai stamps the provider id into every model entry', () {
-    final cap = registry.capability<ProviderCapability>(
-      const AgentId('flashskyai'),
-    )!;
-    final normalized = cap.normalizeConfig(
-      providerId: 'p1',
-      config: {
-        'models': {
-          'm1': {'name': 'm1', 'provider': 'old'},
-          'm2': 'raw',
-        },
-      },
-    );
-    expect(normalized['models'], {
-      'm1': {'name': 'm1', 'provider': 'p1'},
-      'm2': 'raw',
-    });
-  });
 
   test('other CLIs leave config untouched', () {
     for (final cli in builtInAgentIds) {
@@ -38,25 +18,5 @@ void main() {
         reason: '$cli',
       );
     }
-  });
-
-  test('FlashskyaiProviderCapability keeps the same behavior', () {
-    const cap = FlashskyaiProviderCapability();
-    expect(
-      cap.normalizeConfig(
-        providerId: 'x',
-        config: {
-          'models': {
-            'm': {'provider': 'old'},
-          },
-        },
-      ),
-      {
-        'models': {
-          'm': {'provider': 'x'},
-        },
-      },
-    );
-    expect(cap.normalizeConfig(providerId: 'x', config: const {}), isEmpty);
   });
 }

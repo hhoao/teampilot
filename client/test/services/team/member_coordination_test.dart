@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/member_presence.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
@@ -123,7 +124,12 @@ void main() {
 }
 
 class _ConnectedShell extends TerminalSession {
-  _ConnectedShell() : super(executable: 'true', fs: InMemoryFilesystem());
+  _ConnectedShell()
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        executable: 'true',
+        fs: InMemoryFilesystem(),
+      );
 
   @override
   bool get isRunning => true;

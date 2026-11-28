@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mock_model_gateway/core/turns.dart';
 import 'package:teampilot/cubits/member_presence_cubit.dart';
@@ -506,7 +507,10 @@ abstract final class MixedTeamTaskScenario {
       );
       final repo = harness.sessionRepository;
       if (withPresence) {
-        presenceCubit = MemberPresenceCubit(storage: testHomeStorage);
+        presenceCubit = MemberPresenceCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
+          storage: testHomeStorage,
+        );
         bindMixedTeamPresence(chatCubit: cubit, presenceCubit: presenceCubit);
       }
 

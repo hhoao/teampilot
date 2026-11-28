@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agents_bundle/provider_persistence.dart';
 import 'package:meta/meta.dart';
 
 import '../utils/logging/logger.dart';
@@ -116,22 +117,13 @@ class AppProviderRepository implements AppProviderCatalog {
   String providersPath(AgentId cli) =>
       _fs.pathContext.join(_basePath, 'providers', cli.value, 'providers.json');
 
-  /// Per-CLI persistence strategies (credential probing + native config),
-  /// wired with this repository's collaborators. Replaces the former per-CLI
-  /// `switch` blocks; each CLI's logic lives in its own strategy file.
-  late final Map<AgentId, ProviderPersistenceStrategy> _strategies = {
-    const AgentId('claude'): ClaudeProviderPersistence(
-      credentials: _claudeCredentials,
-    ),
-    const AgentId('cursor'): CursorProviderPersistence(
-      credentials: _cursorCredentials,
-    ),
-    const AgentId('codex'): CodexProviderPersistence(
-      credentials: _codexCredentials,
-    ),
-    const AgentId('opencode'): const OpencodeProviderPersistence(),
-    const AgentId('flashskyai'): const FlashskyaiProviderPersistence(),
-  };
+  /// Per-CLI persistence strategies come from the bundle composition root.
+  late final Map<AgentId, ProviderPersistenceStrategy> _strategies =
+      createBuiltInProviderPersistenceStrategies(
+        claudeCredentials: _claudeCredentials,
+        cursorCredentials: _cursorCredentials,
+        codexCredentials: _codexCredentials,
+      );
 
   ProviderPersistenceContext get _persistenceContext =>
       ProviderPersistenceContext(

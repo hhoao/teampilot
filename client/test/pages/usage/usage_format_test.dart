@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/session_usage_dashboard.dart';
 import 'package:teampilot/pages/usage/usage_format.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   setUp(() {
@@ -29,8 +29,14 @@ void main() {
               usageRangeLabel(context, UsageRange.fourteenDays),
               'Last 14 days',
             );
-            expect(usageCliLabel(const AgentId('qoder-cn')), 'Qoder CN');
-            expect(usageCliLabel(const AgentId('grok')), 'Grok');
+            expect(
+              usageCliLabel(const AgentId('qoder-cn'), context.l10n),
+              'Qoder CN',
+            );
+            expect(
+              usageCliLabel(const AgentId('grok'), context.l10n),
+              'Grok CLI',
+            );
             return const SizedBox.shrink();
           },
         ),

@@ -16,7 +16,7 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/pages/home_workspace/workspace/workspace_chat_landing.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/commands/command_bus.dart';
 import 'package:teampilot/theme/app_theme.dart';
 import 'package:teampilot/widgets/compose/compose_model_preset_chip.dart';

@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/launch/connect/chat_session_shell_factory.dart';
 import 'package:teampilot/services/chat/session/chat_tab_store.dart';
@@ -471,7 +472,10 @@ final class _ComposerHarness {
     final inject = ptyInject ?? MemberPtyInjectService(automation: auto);
     final delivery = TabMemberPtyDelivery(
       tabStore: store,
-      shellFactory: ChatSessionShellFactory(executableResolver: () => 'true'),
+      shellFactory: ChatSessionShellFactory(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        executableResolver: () => 'true',
+      ),
       globalPresets: () => const [],
       activeTeam: () => null,
       isClosed: () => false,
@@ -483,12 +487,19 @@ final class _ComposerHarness {
       ptyInject: inject,
       promptDeliveries: PromptDeliveryCoordinator(
         store: MemoryPromptDeliveryStore(),
-        commands: TabPromptDeliveryCommands(store, automation: auto),
+        commands: TabPromptDeliveryCommands(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
+          store,
+          automation: auto,
+        ),
       ),
     );
     final runtime = TabSessionRuntimeCoordinator(
       tabStore: store,
-      shellFactory: ChatSessionShellFactory(executableResolver: () => 'true'),
+      shellFactory: ChatSessionShellFactory(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        executableResolver: () => 'true',
+      ),
       globalPresets: () => const [],
       activeTeam: () => null,
       isClosed: () => false,

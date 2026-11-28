@@ -11,6 +11,7 @@ import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 
 import '../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   setUp(setUpTestAppStorage);
@@ -25,6 +26,7 @@ void main() {
       tmp = await Directory.systemTemp.createTemp('chat_continue_overrides_');
       repo = SessionRepository(rootDir: tmp.path, storage: testHomeStorage);
       cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,

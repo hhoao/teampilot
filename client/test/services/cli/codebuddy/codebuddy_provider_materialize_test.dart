@@ -11,7 +11,7 @@ import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/in_memory_filesystem.dart';
-import 'package:teampilot/services/cli/registry/capabilities/provider_session_home.dart';
+import 'package:teampilot/services/chat/launch/session/provider_session_home.dart';
 
 void main() {
   Future<SessionHomeContribution> contribute(
@@ -83,7 +83,8 @@ void main() {
       'codebuddy',
     );
     expect(
-      contribution.environment[CodebuddySessionHomeMaterializer.configDirEnvKey],
+      contribution.environment[CodebuddySessionHomeMaterializer
+          .configDirEnvKey],
       expectedDir,
     );
   });
@@ -105,13 +106,13 @@ void main() {
         storage: storage,
       );
       final capability = CodebuddyProviderHost(
-      storage: storage,
-      catalog: AppProviderRepository(
-        basePath: base.path,
-        fs: fs,
         storage: storage,
-      ),
-    );
+        catalog: AppProviderRepository(
+          basePath: base.path,
+          fs: fs,
+          storage: storage,
+        ),
+      );
       const member = TeamMemberConfig(id: 'builder-0', name: 'Builder');
       const team = TeamProfile(
         id: 'team-a',
@@ -223,8 +224,8 @@ void main() {
       ),
     );
 
-    final configDir =
-        contribution.environment[CodebuddySessionHomeMaterializer.configDirEnvKey]!;
+    final configDir = contribution
+        .environment[CodebuddySessionHomeMaterializer.configDirEnvKey]!;
     final settings =
         jsonDecode((await fs.readString(p.join(configDir, 'settings.json')))!)
             as Map<String, Object?>;
@@ -385,8 +386,8 @@ void main() {
       ),
     );
 
-    final configDir =
-        contribution.environment[CodebuddySessionHomeMaterializer.configDirEnvKey]!;
+    final configDir = contribution
+        .environment[CodebuddySessionHomeMaterializer.configDirEnvKey]!;
     expect(contribution.environment['CODEBUDDY_API_KEY'], 'sk-secret');
     expect(
       contribution.environment['CODEBUDDY_BASE_URL'],

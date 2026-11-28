@@ -15,6 +15,7 @@ import 'package:teampilot/services/session_sync/chat_session_control_port.dart';
 import '../../integration/support/session_idle_busy_harness.dart';
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   test('publishes one idle attention when a turn completes', () async {
@@ -24,6 +25,7 @@ void main() {
     final attention = AgentAttentionCubit(pruneInterval: null);
     final postFrame = PostFrameTestHarness();
     final cubit = ChatCubit(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'true',
       automationRepository: testAutomationRepository(),
       sessionRepository: repo,

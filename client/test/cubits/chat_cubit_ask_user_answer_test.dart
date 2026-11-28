@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
@@ -6,7 +7,7 @@ import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/services/chat/runtime/pty/terminal_activity_tracker.dart';
 import 'package:teampilot/services/chat/conversation/approvals/ask_user_question_answer_service.dart';
@@ -21,6 +22,7 @@ import '../support/test_agent_catalog.dart';
 class _FakeShell extends TerminalSession {
   _FakeShell({required this.connected})
     : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executable: 'unused',
         validateLaunch: false,
         parseExecutable: false,
@@ -100,6 +102,7 @@ void main() {
       required AskUserQuestionAnswerService answerService,
     }) {
       return ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => '/bin/true',
         automationRepository: testAutomationRepository(),
         agentAttentionCubit: attention,
@@ -134,7 +137,7 @@ void main() {
       final answerService = AskUserQuestionAnswerService(
         writePty: (_, text) => writes.add(text),
         delay: (_) async {},
-        registry: _ptyRegistry(),
+        registry: _ptyRegistry().executionCapabilities,
         store: store,
       );
       final cubit = buildCubit(answerService: answerService);
@@ -167,7 +170,7 @@ void main() {
       final answerService = AskUserQuestionAnswerService(
         writePty: (_, text) => writes.add(text),
         delay: (_) async {},
-        registry: _ptyRegistry(),
+        registry: _ptyRegistry().executionCapabilities,
         store: store,
       );
       final cubit = buildCubit(answerService: answerService);
@@ -199,7 +202,7 @@ void main() {
       final answerService = AskUserQuestionAnswerService(
         writePty: (_, text) => writes.add(text),
         delay: (_) async {},
-        registry: _ptyRegistry(),
+        registry: _ptyRegistry().executionCapabilities,
         store: store,
       );
       final cubit = buildCubit(answerService: answerService);
@@ -244,6 +247,7 @@ void main() {
       required AskUserQuestionAnswerService answerService,
     }) {
       return ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => '/bin/true',
         automationRepository: testAutomationRepository(),
         agentAttentionCubit: attention,
@@ -292,7 +296,7 @@ void main() {
       'answerPermissionRequest ok stores reply and marks answered',
       () async {
         final answerService = AskUserQuestionAnswerService(
-          registry: _opencodeRegistry(),
+          registry: _opencodeRegistry().executionCapabilities,
           store: store,
         );
         final cubit = buildCubit(answerService: answerService);
@@ -327,7 +331,7 @@ void main() {
     test('answerPermissionRequest failed does not mark answered', () async {
       // Claude registry → pluginSdkReply capability absent → unsupported.
       final answerService = AskUserQuestionAnswerService(
-        registry: _ptyRegistry(),
+        registry: _ptyRegistry().executionCapabilities,
         store: store,
       );
       final cubit = buildCubit(answerService: answerService);

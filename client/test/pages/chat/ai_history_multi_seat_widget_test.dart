@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:ai_message_ui/ai_message_ui.dart';
@@ -75,7 +76,7 @@ void main() {
       registry: fakeAiHistoryRegistry(
         cli: const AgentId('claude'),
         adapter: _SessionMapAdapter(() => messagesBySession),
-      ),
+      ).executionCapabilities,
       resolveCacheToken: (_) async {
         // SoftReload reuses the loader token cache; fingerprint fixture
         // messages so in-memory transcript edits invalidate like mtime/size.
@@ -230,7 +231,7 @@ void main() {
           adapter: _SessionMapAdapter(() => messagesBySession),
           subagentSideResolver: resolver,
           subagentToolNames: const {'agent', 'task'},
-        ),
+        ).executionCapabilities,
         resolveCacheToken: (_) async => 'token-1',
       );
       final seat = AiHistorySeat(loader: loader);
@@ -272,6 +273,9 @@ class _SessionMapAdapter implements AiTranscriptAdapter {
 }
 
 class _ScriptedLocator extends AiHistoryLocator {
+  _ScriptedLocator()
+    : super(registry: AgentCatalog.instance.executionCapabilities);
+
   bool emitBundle = false;
 
   @override

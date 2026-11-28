@@ -7,7 +7,8 @@ import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/widgets/cli_launch_config/launch_four_tuple_picker.dart';
 import 'package:teampilot/widgets/compose/compose_model_preset_chip.dart';
 

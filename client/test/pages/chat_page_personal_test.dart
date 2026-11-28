@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -91,6 +92,7 @@ void main() {
       storage: testHomeStorage,
     );
     final chatCubit = ChatCubit(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       storage: testHomeStorage,
       executableResolver: _executable,
       automationRepository: testAutomationRepository(),
@@ -131,7 +133,10 @@ void main() {
     final worktreeCubit = WorktreeCubit(storage: testHomeStorage);
     addTearDown(() => worktreeCubit.close());
 
-    final presenceCubit = MemberPresenceCubit(storage: testHomeStorage);
+    final presenceCubit = MemberPresenceCubit(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
+      storage: testHomeStorage,
+    );
     chatCubit.bindPresenceCubit(presenceCubit);
     addTearDown(() => presenceCubit.close());
 

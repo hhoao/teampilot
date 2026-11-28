@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -27,6 +28,7 @@ void main() {
       final attention = AgentAttentionCubit(pruneInterval: null);
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
@@ -38,6 +40,7 @@ void main() {
         storage: storage,
       );
       final loader = AiHistoryLoader(
+        registry: AgentCatalog.instance.executionCapabilities,
         contextBuilder: const SessionHistoryContextBuilder(),
         resolveWorkContext: (_, {String? memberId}) async => storage.context,
       );
@@ -184,6 +187,7 @@ void main() {
       final attention = AgentAttentionCubit(pruneInterval: null);
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
@@ -195,6 +199,7 @@ void main() {
         storage: storage,
       );
       final loader = AiHistoryLoader(
+        registry: AgentCatalog.instance.executionCapabilities,
         contextBuilder: const SessionHistoryContextBuilder(),
         resolveWorkContext: (_, {String? memberId}) async => storage.context,
       );
@@ -319,6 +324,7 @@ void main() {
       final attention = AgentAttentionCubit(pruneInterval: null);
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
@@ -330,6 +336,7 @@ void main() {
         storage: storage,
       );
       final loader = AiHistoryLoader(
+        registry: AgentCatalog.instance.executionCapabilities,
         contextBuilder: const SessionHistoryContextBuilder(),
         resolveWorkContext: (_, {String? memberId}) async => storage.context,
       );
@@ -447,6 +454,7 @@ void main() {
       final attention = AgentAttentionCubit(pruneInterval: null);
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
@@ -458,6 +466,7 @@ void main() {
         storage: storage,
       );
       final loader = AiHistoryLoader(
+        registry: AgentCatalog.instance.executionCapabilities,
         contextBuilder: const SessionHistoryContextBuilder(),
         resolveWorkContext: (_, {String? memberId}) async => storage.context,
       );
@@ -579,6 +588,7 @@ void main() {
       final attention = AgentAttentionCubit(pruneInterval: null);
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,

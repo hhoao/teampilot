@@ -17,6 +17,7 @@ import '../support/fake_terminal_session.dart';
 import '../support/fixed_resume_lifecycle_service.dart';
 import '../support/in_memory_filesystem.dart';
 import '../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   setUp(setUpTestAppStorage);
@@ -309,6 +310,7 @@ final class _HarnessCubit extends ChatCubit {
     required SessionRepository repo,
     required PostFrameTestHarness postFrame,
   }) : super(
+         executionCapabilities: AgentCatalog.instance.executionCapabilities,
          executableResolver: () => 'flashskyai',
          automationRepository: testAutomationRepository(),
          sessionRepository: repo,

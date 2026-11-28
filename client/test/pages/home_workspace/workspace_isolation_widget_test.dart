@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
@@ -8,6 +9,7 @@ import '../../support/post_frame_test_harness.dart';
 import '../../support/in_memory_filesystem.dart';
 
 TerminalSession _testSession() => TerminalSession(
+  executionCapabilities: AgentCatalog.instance.executionCapabilities,
   executable: '/bin/bash',
   validateLaunch: false,
   parseExecutable: false,
@@ -24,6 +26,7 @@ void main() {
 
   test('chat tabs do not leak across workspaces', () {
     final cubit = ChatCubit(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => '/bin/true',
       automationRepository: testAutomationRepository(),
       storage: fakeHomeStorage(),

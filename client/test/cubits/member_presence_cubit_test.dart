@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -28,7 +29,10 @@ import 'package:teampilot/services/chat/launch/connect/launch_command_builder.da
 
 class _FakeTerminalSession extends TerminalSession {
   _FakeTerminalSession({required super.executable})
-    : super(fs: InMemoryFilesystem());
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        fs: InMemoryFilesystem(),
+      );
 
   var _running = false;
 
@@ -65,7 +69,11 @@ class _FakeTerminalSession extends TerminalSession {
 }
 
 class _DelayedPresenceService extends MemberPresenceService {
-  _DelayedPresenceService(this.result) : super(storage: fakeHomeStorage());
+  _DelayedPresenceService(this.result)
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        storage: fakeHomeStorage(),
+      );
 
   static const _delay = Duration(milliseconds: 80);
 
@@ -88,7 +96,11 @@ class _DelayedPresenceService extends MemberPresenceService {
 }
 
 class _TrackingPresenceService extends MemberPresenceService {
-  _TrackingPresenceService() : super(storage: fakeHomeStorage());
+  _TrackingPresenceService()
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        storage: fakeHomeStorage(),
+      );
 
   var computeCalls = 0;
   List<TeamMemberConfig>? lastMembers;
@@ -118,7 +130,11 @@ class _TrackingPresenceService extends MemberPresenceService {
 /// the target supplied a matching shell — so a stale target (another
 /// workspace's session) reads as offline instead of silently succeeding.
 class _ShellAwarePresenceService extends MemberPresenceService {
-  _ShellAwarePresenceService() : super(storage: fakeHomeStorage());
+  _ShellAwarePresenceService()
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        storage: fakeHomeStorage(),
+      );
 
   var computeCalls = 0;
   List<TeamMemberConfig>? lastMembers;
@@ -156,6 +172,7 @@ void main() {
       final service = _DelayedPresenceService(const {});
       final harness = PostFrameTestHarness();
       final cubit = MemberPresenceCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         storage: fakeHomeStorage(),
         memberPresenceService: service,
       );
@@ -181,10 +198,12 @@ void main() {
         });
         final harness = PostFrameTestHarness();
         final presenceCubit = MemberPresenceCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           storage: fakeHomeStorage(),
           memberPresenceService: service,
         );
         final chatCubit = ChatCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: fakeHomeStorage(),
@@ -238,6 +257,7 @@ void main() {
             ),
           });
           final cubit = MemberPresenceCubit(
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             storage: fakeHomeStorage(),
             memberPresenceService: service,
           );
@@ -325,10 +345,12 @@ void main() {
           final service = _ShellAwarePresenceService();
           final harness = PostFrameTestHarness();
           final presenceCubit = MemberPresenceCubit(
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             storage: fakeHomeStorage(),
             memberPresenceService: service,
           );
           final chatCubit = ChatCubit(
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             executableResolver: () => 'true',
             automationRepository: testAutomationRepository(),
             storage: fakeHomeStorage(),
@@ -449,10 +471,12 @@ void main() {
           final service = _ShellAwarePresenceService();
           final harness = PostFrameTestHarness();
           final presenceCubit = MemberPresenceCubit(
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             storage: fakeHomeStorage(),
             memberPresenceService: service,
           );
           final chatCubit = ChatCubit(
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             executableResolver: () => 'true',
             automationRepository: testAutomationRepository(),
             storage: fakeHomeStorage(),
@@ -603,6 +627,7 @@ void main() {
             ),
           });
           final cubit = MemberPresenceCubit(
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             storage: fakeHomeStorage(),
             memberPresenceService: service,
           );
@@ -691,6 +716,7 @@ void main() {
           ),
         });
         final cubit = MemberPresenceCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           storage: fakeHomeStorage(),
           memberPresenceService: service,
         );
@@ -731,6 +757,7 @@ void main() {
           ),
         });
         final cubit = MemberPresenceCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           storage: fakeHomeStorage(),
           memberPresenceService: service,
         );
@@ -778,10 +805,12 @@ void main() {
         final storage = fakeHomeStorage();
         final repo = SessionRepository(rootDir: tmp.path, storage: storage);
         final presenceCubit = MemberPresenceCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           storage: storage,
           memberPresenceService: service,
         );
         final chatCubit = ChatCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: storage,
@@ -883,6 +912,7 @@ void main() {
       fakeAsync((async) {
         final service = _TrackingPresenceService();
         final cubit = MemberPresenceCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           storage: fakeHomeStorage(),
           memberPresenceService: service,
         );

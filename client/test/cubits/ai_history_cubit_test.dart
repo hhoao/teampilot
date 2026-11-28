@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 
 import 'package:teampilot_common/agent_id.dart';
@@ -92,7 +93,7 @@ void main() {
       registry: fakeAiHistoryRegistry(
         cli: const AgentId('claude'),
         adapter: _HolderAdapter(() => holderMessages),
-      ),
+      ).executionCapabilities,
       // SoftReload reuses loader cache when the token is unchanged (mtime/size
       // in production). Tests bump [cacheToken] when simulating transcript edits.
       resolveCacheToken: (_) async => cacheToken,
@@ -227,7 +228,7 @@ void main() {
         adapter: adapter,
         pageReader: reader,
         locate: (_) async => _dummyBundle(),
-      ),
+      ).executionCapabilities,
       resolveCacheToken: (_) async => 'page-token-1',
     );
     final pagedCubit = AiHistoryCubit(loader: pagedLoader);
@@ -323,7 +324,7 @@ void main() {
           adapter: adapter,
           pageReader: reader,
           locate: (_) async => _dummyBundle(),
-        ),
+        ).executionCapabilities,
         resolveCacheToken: (_) async => 'page-token-full-index',
       );
       final pagedCubit = AiHistoryCubit(loader: pagedLoader);
@@ -396,7 +397,7 @@ void main() {
           adapter: adapter,
           pageReader: reader,
           locate: (_) async => _dummyBundle(),
-        ),
+        ).executionCapabilities,
         resolveCacheToken: (_) async => 'page-token-find',
       );
       final pagedCubit = AiHistoryCubit(loader: pagedLoader);
@@ -467,7 +468,7 @@ void main() {
           adapter: adapter,
           pageReader: reader,
           locate: (_) async => _dummyBundle(),
-        ),
+        ).executionCapabilities,
         resolveCacheToken: (_) async => 'page-token-soft-reload-index',
       );
       final pagedCubit = AiHistoryCubit(loader: pagedLoader);
@@ -558,7 +559,7 @@ void main() {
           adapter: adapter,
           pageReader: reader,
           locate: (_) async => _dummyBundle(),
-        ),
+        ).executionCapabilities,
         resolveCacheToken: (_) async => 'page-token-fail',
       );
       final pagedCubit = AiHistoryCubit(loader: pagedLoader);
@@ -1642,6 +1643,9 @@ class _HolderAdapter implements AiTranscriptAdapter {
 }
 
 class _ScriptedLocator extends AiHistoryLocator {
+  _ScriptedLocator()
+    : super(registry: AgentCatalog.instance.executionCapabilities);
+
   bool emitBundle = false;
   Object? error;
   void Function()? onLocate;

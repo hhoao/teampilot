@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/cubits/automation_cubit.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/cubits/skill_cubit.dart';
@@ -368,6 +368,7 @@ ChatCubit testChatCubit({
   return ChatCubit(
     storage: testHomeStorage,
     executableResolver: executableResolver,
+    executionCapabilities: AgentCatalog.instance.executionCapabilities,
     automationRepository: automationRepository ?? testAutomationRepository(),
     sessionRepository: sessionRepository,
   );

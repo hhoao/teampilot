@@ -10,13 +10,16 @@ import '../../cubits/agent_attention_cubit.dart';
 import '../../cubits/chat_cubit.dart';
 import '../../cubits/cli_presets_cubit.dart';
 import '../../cubits/launch_profile_cubit.dart';
-import '../../l10n/l10n_extensions.dart';
+import '../../l10n/agent_localization.dart';
+import '../../services/cli/cli_display_name.dart';
 import '../../models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import '../../services/agent_status/ask_user_question_policy.dart';
 import '../../services/cli/preset_resolver.dart';
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../services/chat/conversation/compose/compose_at_file_refs.dart';
 import '../../widgets/home_storage_scope.dart';
 import '../../services/chat/conversation/approvals/ask_user_question_answer_service.dart';
@@ -196,7 +199,7 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
       final alwaysOptions = [
         for (final option in permissionRequest.always)
           option.payload == null
-              ? context.l10n.opencode.permissionAllowAlways
+              ? context.l10n.agent.permissionAllowAlways
               : context.l10n.agent.permissionAlwaysAllowRule(
                   rule: option.label,
                 ),
@@ -447,7 +450,11 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
     return AiMessageStringsScope(
       strings: aiMessageStringsFromL10n(
         context.l10n,
-        permissionCliName: context.l10n.appProviderToolLabel(seatCli),
+        permissionCliName: cliDisplayName(
+          seatCli,
+          context.l10n,
+          registry: AgentCatalogScope.maybeOf(context),
+        ),
       ),
       child: child,
     );

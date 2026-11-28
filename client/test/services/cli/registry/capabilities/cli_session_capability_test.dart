@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_session_capability.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/cli_session_capability.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/work_plane_script_runner.dart';
 import 'package:teampilot_common/agent_id.dart';

@@ -6,7 +6,7 @@ import 'package:teampilot/services/chat/launch/connect/launch_command_builder.da
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:flutter_test/flutter_test.dart';
 import '../../../support/test_agent_catalog.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   const member = TeamMemberConfig(
@@ -298,6 +298,7 @@ void main() {
     );
     final command = LaunchCommandBuilder.prepareTuiLaunchCommand(
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
+      cliRegistry: AgentCatalog.instance,
       executable: 'flashskyai',
       launchContext: context,
       workingDirectory: '/work',
@@ -566,6 +567,7 @@ void main() {
         await LaunchCommandBuilder.launch(
           team,
           executionCapabilities: AgentCatalog.instance.executionCapabilities,
+          cliRegistry: AgentCatalog.instance,
           member: member,
           executable: 'claude',
           launchInExternalTerminal: false,
@@ -620,6 +622,7 @@ void main() {
         await LaunchCommandBuilder.launch(
           team,
           executionCapabilities: AgentCatalog.instance.executionCapabilities,
+          cliRegistry: AgentCatalog.instance,
           member: member,
           executable: 'claude',
           launchInExternalTerminal: false,
@@ -678,6 +681,7 @@ void main() {
         await LaunchCommandBuilder.launch(
           team,
           executionCapabilities: AgentCatalog.instance.executionCapabilities,
+          cliRegistry: AgentCatalog.instance,
           member: member,
           executable: 'flashskyai',
           workingDirectory: '/work/project',

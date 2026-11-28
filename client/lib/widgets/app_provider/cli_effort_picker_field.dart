@@ -2,7 +2,7 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 /// Registry-driven effort picker for team / member / provider forms.

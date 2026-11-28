@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +21,7 @@ void main() {
 
   setUp(() {
     connector = WorkspaceShellConnector(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       transportFactory: TerminalTransportFactory(
         sshProfileRepository: SshProfileRepository(storage: fakeHomeStorage()),
         sshCredentialStore: InMemorySshCredentialStore(),

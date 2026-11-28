@@ -1,5 +1,4 @@
 import 'package:teampilot/services/cli/remote_cli_locator.dart';
-import '../../services/cli/registry/cli_display_name.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
@@ -18,7 +17,8 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/app/connection_mode_service.dart';
 import '../../services/cli/acp_adapter_discovery.dart';
 import '../../services/cli/cli_executable_discovery.dart';
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import '../../services/install/install_job_enqueue.dart';
 import '../../services/install/install_job_keys.dart';
 import '../../services/install/install_job_registry.dart';
@@ -285,7 +285,7 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
     setState(() => _locatingCli = true);
     final title = _executable == null
         ? widget.cli.value
-        : cliDisplayLabel(_executable!.labelKey, context.l10n);
+        : context.l10n.appProviderToolLabel(_executable!.labelKey);
     try {
       final path = (await _resolveCliLocatePath())?.trim() ?? '';
       if (!mounted) return;
@@ -521,7 +521,7 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
       l10n.remote.cliMachineReadinessAdapterLabel(
         cli: _executable == null
             ? widget.cli.value
-            : cliDisplayLabel(_executable!.labelKey, l10n),
+            : l10n.appProviderToolLabel(_executable!.labelKey),
       );
 
   @override
@@ -592,14 +592,14 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
             children: [
               CliBrandIcon(
                 cli: widget.cli,
-                label: cliDisplayLabel(exec.labelKey, l10n),
+                label: l10n.appProviderToolLabel(exec.labelKey),
                 size: 28,
                 borderRadius: 7,
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  cliDisplayLabel(exec.labelKey, l10n),
+                  l10n.appProviderToolLabel(exec.labelKey),
                   style: styles.mdSemibold,
                 ),
               ),

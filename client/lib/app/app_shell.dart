@@ -132,6 +132,7 @@ import '../cubits/launch_profile_cubit.dart';
 import '../cubits/team_hub_cubit.dart';
 import '../cubits/expert_hub_cubit.dart';
 import '../l10n/l10n_extensions.dart';
+import '../services/cli/cli_display_name.dart';
 import '../services/acp/acp_chat_strings.dart';
 import '../repositories/app_settings_repository.dart';
 import '../repositories/session_repository.dart';
@@ -182,7 +183,7 @@ import '../services/floating_workspace/surfaces/html_preview_floating_surface.da
 import '../services/floating_workspace/surfaces/run_floating_surface.dart';
 import '../services/floating_workspace/surfaces/terminal_floating_surface.dart';
 import '../pages/home_workspace/workspace_chrome_commands.dart';
-import '../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../services/host/host_shell_path_resolver.dart';
 import '../services/provider_usage/managed_provider_secret_store.dart';
 import '../services/provider_usage/managed_provider_usage_adapter.dart';
@@ -1083,6 +1084,7 @@ Future<AppShell> buildAppShell({
       fs: homeStorage.fs,
       teampilotRoot: homeStorage.paths.basePath,
       homeDir: Platform.environment['HOME'],
+      catalog: cliToolRegistry,
     );
     hookImportService = HookImportService(repository: hookRepository);
     identityProvisioner = LaunchProfileProvisioner(
@@ -1240,6 +1242,7 @@ Future<AppShell> buildAppShell({
     PairedDeviceStore? connectDeviceStore = connect.connectDeviceStore;
     final commands = wireCommands(
       storage: homeStorage,
+      executionCapabilities: cliToolRegistry.executionCapabilities,
       sshProfileRepo: sshProfileRepo,
       sshCredentialStore: sshCredentialStore,
       sshKnownHostRepo: sshKnownHostRepo,
@@ -1381,6 +1384,7 @@ Future<AppShell> buildAppShell({
       lifecycle: () => sessionLifecycleService,
       runtimeContexts: runtimeContextRegistry,
       cliToolRegistry: cliToolRegistry,
+      executionCapabilities: cliToolRegistry.executionCapabilities,
       packageRuntimeOwner: runtimeOwner,
       sessionPreferences: sessionPreferencesCubit,
       identities: () => identityRepository,
@@ -1415,25 +1419,26 @@ Future<AppShell> buildAppShell({
       final l10n = lookupAppLocalizations(
         basicLocaleListResolution([locale], appLocalizationsSupportedLocales),
       );
-      final adapter = tool.value == const AgentId('codex').value
-          ? l10n.codex.acpLaunchFailedAdapter
-          : l10n.acp.launchFailedAdapter;
-      final notLoggedIn = tool.value == const AgentId('codex').value
-          ? l10n.codex.acpChatNotLoggedIn
-          : l10n.acp.chatNotLoggedIn;
+      final copy = cliToolRegistry.capability<AcpCopyStyleCapability>(tool);
+      final adapter = l10n.translationText(
+        copy?.launchFailedAdapterMessageKey ?? 'acp.launchFailedGenericAdapter',
+      );
+      final notLoggedIn = l10n.translationText(
+        copy?.notLoggedInMessageKey ?? 'acp.chatNotLoggedIn',
+      );
       return AcpChatStrings(
         launchFailedVersion: l10n.acp.launchFailedVersion,
         launchFailedAdapter: adapter,
         launchFailed: l10n.acp.chatLaunchFailed(
-          cliName: l10n.appProviderToolLabel(tool),
+          cliName: cliDisplayName(tool, l10n, registry: cliToolRegistry),
         ),
         turnFailed: l10n.acp.chatTurnFailed,
         processExited: l10n.acp.chatProcessExited(
-          cliName: l10n.appProviderToolLabel(tool),
+          cliName: cliDisplayName(tool, l10n, registry: cliToolRegistry),
         ),
         notLoggedIn: notLoggedIn,
         sessionOpenFailed: l10n.acp.chatSessionOpenFailed(
-          cliName: l10n.appProviderToolLabel(tool),
+          cliName: cliDisplayName(tool, l10n, registry: cliToolRegistry),
         ),
       );
     };
@@ -1560,6 +1565,7 @@ Future<AppShell> buildAppShell({
     // disposes it on close — so a discarded shell can never kill a shared edge.
     memberPresenceCubit = MemberPresenceCubit(
       storage: homeStorage,
+      executionCapabilities: cliToolRegistry.executionCapabilities,
       presenceProjection: presenceProjection,
       presenceBridge: presenceSink == null || connectionModeService.isSshMode
           ? null

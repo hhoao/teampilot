@@ -4,8 +4,10 @@ import '../../../widgets/app_toast/app_toast.dart';
 
 import '../../../l10n/l10n_extensions.dart';
 import '../../../models/cli_binary_kind.dart';
-import '../../../services/cli/registry/cli_display_name.dart';
-import '../../../services/cli/registry/agent_ports/agent_catalog.dart';
+import '../../../services/cli/cli_display_name.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../../services/chat/launch/pre_send/local_binary_requirements.dart';
 import '../../../services/remote/remote_cli_requirements.dart';
 import '../../../services/chat/launch/pre_send/workspace_landing_launch_gate.dart';

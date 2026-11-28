@@ -23,6 +23,7 @@ import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/services/workbench/workbench_chat_bridge.dart';
 
 import '../../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 /// Boots a tmp workspace with two persisted sessions, a ChatCubit wired to a
 /// real WorkbenchCubit through the bridge, and session A already open
@@ -53,6 +54,7 @@ setupWorkspace({bool aConnectImmediately = true}) async {
   final sessionA = (await repo.createSession(workspace.workspaceId)).session;
   final sessionB = (await repo.createSession(workspace.workspaceId)).session;
   final cubit = ChatCubit(
+    executionCapabilities: AgentCatalog.instance.executionCapabilities,
     executableResolver: () => 'true',
     automationRepository: testAutomationRepository(),
     sessionRepository: repo,

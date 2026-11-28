@@ -5,6 +5,8 @@
   "chatSessionOpenFailed": "无法打开 {cliName: String} 会话。",
   "chatTurnFailed": "本轮对话失败",
   "launchFailedAdapter": "无法启动 Claude ACP 适配器（claude-agent-acp）。请安装后重试。",
+  "launchFailedAntigravityAdapter": "无法启动 Antigravity ACP 适配器。请安装后重试。",
+  "launchFailedGenericAdapter": "无法启动 ACP 适配器。请安装后重试。",
   "launchFailedVersion": "当前 CLI 版本不支持 ACP 聊天模式，请更新后再试。",
   "modelSectionAgent": "Agent 模型",
   "modelSectionLaunch": "启动配置",

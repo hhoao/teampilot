@@ -131,6 +131,7 @@ void main() {
         catalog: catalog,
         work: work,
         providerId: 'openai',
+        cli: const AgentId('codex'),
       ),
       isTrue,
     );
@@ -299,6 +300,7 @@ void main() {
           catalog: catalog,
           work: work,
           providerId: 'openai',
+          cli: const AgentId('codex'),
         ),
         isTrue,
       );

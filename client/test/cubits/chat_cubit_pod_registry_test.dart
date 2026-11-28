@@ -37,7 +37,7 @@ AiHistoryLoader _stubLoader() => AiHistoryLoader(
   registry: fakeAiHistoryRegistry(
     cli: const AgentId('claude'),
     adapter: _FakeAdapter(),
-  ),
+  ).executionCapabilities,
 );
 
 void main() {

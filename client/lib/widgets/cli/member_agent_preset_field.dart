@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:shared_ui/shared_ui.dart';
 import '../../pages/team_config/team_config_helpers.dart';
 

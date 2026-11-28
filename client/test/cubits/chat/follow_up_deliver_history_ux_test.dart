@@ -8,6 +8,7 @@ import 'package:teampilot/pages/chat/history_continue_delivery.dart';
 import 'package:teampilot/services/chat/conversation/follow_up/follow_up_queue.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   late _RecordingChatCubit cubit;
@@ -89,6 +90,7 @@ void main() {
 final class _RecordingChatCubit extends ChatCubit {
   _RecordingChatCubit()
     : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,

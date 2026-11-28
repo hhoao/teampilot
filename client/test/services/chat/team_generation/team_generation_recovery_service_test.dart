@@ -4,7 +4,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/simple_launch_identity.dart';
 import 'package:teampilot/models/team_generation_settings.dart';
 import 'package:teampilot/models/workspace.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/chat/team_generation/models/team_generation_job.dart';
 import 'package:teampilot/services/chat/team_generation/models/team_generation_launch.dart';
 import 'package:teampilot/services/chat/team_generation/team_generation_job_store.dart';

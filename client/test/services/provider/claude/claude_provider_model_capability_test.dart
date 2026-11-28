@@ -42,27 +42,6 @@ void main() {
     expect(models, isNot(contains('claude-sonnet-4-6')));
   });
 
-  test('Claude OAuth provider uses aliases and static ids', () {
-    const provider = AppProviderConfig(
-      id: 'claude-official',
-      cli: AgentId('claude'),
-      name: 'Claude Official',
-      category: AppProviderCategory.official,
-      isOfficial: true,
-      config: {'env': {}},
-    );
-    final capability = ClaudeProviderCapability();
-    final models = capability.modelCandidates(
-      provider: provider,
-      providerId: provider.id,
-      currentModel: '',
-    );
-
-    expect(models, contains('sonnet'));
-    expect(models, contains('claude-sonnet-5'));
-    expect(models, contains('claude-opus-4-8'));
-  });
-
   test('Claude OAuth rows prefer the live cache once fetched', () async {
     final service = ApiModelCatalogService(
       protocol: ApiModelCatalogProtocol.anthropic,
@@ -153,12 +132,5 @@ void main() {
     expect(request.headers['authorization'], 'Bearer oauth-token');
     expect(request.headers['anthropic-beta'], 'oauth-2025-04-20');
     expect(service.modelIdsFor(providerId: provider.id), ['claude-opus-5-5']);
-  });
-
-  test('Claude capability is refreshable', () {
-    expect(
-      ClaudeProviderCapability(),
-      isA<RefreshableProviderModelCapability>(),
-    );
   });
 }

@@ -1,4 +1,5 @@
 {
+  "displayName": "Codex",
   "acpChatNotLoggedIn": "Codex isn't logged in. Sign in with ChatGPT under Settings → Providers, or switch to an API key.",
   "acpLaunchFailedAdapter": "Could not start the Codex ACP adapter (codex-acp). Install it and try again.",
   "credentialsActionFailed": "Could not update credentials",

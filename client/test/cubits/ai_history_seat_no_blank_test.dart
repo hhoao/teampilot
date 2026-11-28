@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 
 import 'package:teampilot_common/agent_id.dart';
@@ -51,6 +52,9 @@ class _GatedAdapter implements AiTranscriptAdapter {
 
 /// Locator that hands back a canned bundle when [emitBundle] is true.
 class _ScriptedLocator extends AiHistoryLocator {
+  _ScriptedLocator()
+    : super(registry: AgentCatalog.instance.executionCapabilities);
+
   bool emitBundle = false;
 
   @override
@@ -123,7 +127,7 @@ void main() {
       registry: fakeAiHistoryRegistry(
         cli: const AgentId('claude'),
         adapter: _HolderAdapter(() => holderMessages),
-      ),
+      ).executionCapabilities,
       resolveCacheToken: (_) async => cacheToken,
     );
     seat = AiHistorySeat(loader: loader);
@@ -322,7 +326,7 @@ void main() {
           cli: const AgentId('claude'),
           adapter: _GatedAdapter(parseGate.future),
           pageReader: _NullPageReader(),
-        ),
+        ).executionCapabilities,
         resolveCacheToken: (_) async => cacheToken,
       );
       seat = AiHistorySeat(loader: loader);

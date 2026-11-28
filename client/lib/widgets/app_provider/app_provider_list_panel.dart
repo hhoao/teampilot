@@ -3,13 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../cubits/app_provider_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../theme/workspace_surface_layers.dart';
 import '../../utils/ui/app_keys.dart';
-import '../../services/cli/registry/cli_display_name.dart';
+import '../../services/cli/cli_display_name.dart';
 import 'brand_dropdown_rows.dart';
 import 'provider_brand_icon.dart';
 
@@ -325,12 +326,22 @@ class _ProviderListControls extends StatelessWidget {
             initialItem: selectedCli,
             itemLabel: (cli) {
               final def = AgentCatalogScope.maybeOf(context)?.tryGet(cli);
-              return def == null ? cli.value : cliDisplayName(def.id, l10n);
+              return def == null
+                  ? cli.value
+                  : cliDisplayName(
+                      def.id,
+                      l10n,
+                      registry: AgentCatalogScope.maybeOf(context),
+                    );
             },
             itemBuilder: (context, cli) => cliDropdownRow(
               context,
               cli: cli,
-              label: l10n.appProviderToolLabel(cli),
+              label: cliDisplayName(
+                cli,
+                l10n,
+                registry: AgentCatalogScope.maybeOf(context),
+              ),
               registry: AgentCatalogScope.maybeOf(context),
             ),
             onChanged: (cli) {
@@ -376,14 +387,14 @@ class _ProviderListTile extends StatelessWidget {
     final l10n = context.l10n;
     final cs = Theme.of(context).colorScheme;
     final styles = TpTextStyles.of(context);
+    final registry =
+        AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
     final hasModelCount =
-        AgentCatalog.instance
-            .capability<ProviderCapability>(provider.cli)
-            ?.showModelCount ==
+        registry.capability<ProviderCapability>(provider.cli)?.showModelCount ==
         true;
     final subtitle = hasModelCount
         ? l10n.provider.listModelCount(count: providerModelCount(provider))
-        : l10n.appProviderToolLabel(provider.cli);
+        : cliDisplayName(provider.cli, l10n, registry: registry);
     final titleColor = selected ? cs.onPrimaryContainer : cs.onSurface;
     final subtitleColor = selected
         ? cs.onPrimaryContainer.withValues(alpha: 0.74)

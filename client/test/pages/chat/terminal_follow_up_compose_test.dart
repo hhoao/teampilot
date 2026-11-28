@@ -12,6 +12,7 @@ import 'package:teampilot/widgets/follow_up/terminal_follow_up_compose.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   setUpAll(setUpTestAppStorage);
@@ -33,6 +34,7 @@ void main() {
   ) async {
     final store = InMemoryFollowUpQueueStore();
     final chatCubit = ChatCubit(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'claude',
       automationRepository: testAutomationRepository(),
       followUpQueueStore: store,

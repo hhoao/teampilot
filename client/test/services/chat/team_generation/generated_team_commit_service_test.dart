@@ -8,7 +8,7 @@ import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/launch_profile_repository.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/cli/preset_resolver.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/expert_hub/local_expert_store.dart';
 import 'package:teampilot/services/chat/team_generation/generated_team_commit_service.dart';
 import 'package:teampilot/services/chat/team_generation/models/team_generation_job.dart';

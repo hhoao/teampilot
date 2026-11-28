@@ -1,7 +1,7 @@
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/hook/import/hook_import_parser.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 
@@ -14,8 +14,12 @@ void main() {
     fs = InMemoryFilesystem();
   });
 
-  HookImportParser parser({String? home}) =>
-      HookImportParser(fs: fs, teampilotRoot: '/root', homeDir: home);
+  HookImportParser parser({String? home}) => HookImportParser(
+    fs: fs,
+    teampilotRoot: '/root',
+    homeDir: home,
+    catalog: AgentCatalog.instance,
+  );
 
   test('claude json → drafts with mapped event and script copy', () async {
     await fs.writeString('/x/guard.sh', 'exit 2');
@@ -55,6 +59,7 @@ void main() {
           await HookImportParser(
             fs: fs,
             teampilotRoot: '/root/App Support/tp',
+            catalog: AgentCatalog.instance,
           ).parseJson(
             cli: AgentId('claude'),
             jsonText: '''
@@ -80,11 +85,16 @@ void main() {
 
   test('script copy escapes backslashes in rewritten path', () async {
     await fs.writeString('/x/a\\b.sh', 'exit 2');
-    final result = await HookImportParser(fs: fs, teampilotRoot: '/root').parseJson(
-      cli: AgentId('claude'),
-      jsonText:
-          '{"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "bash /x/a\\\\b.sh"}]}]}}',
-    );
+    final result =
+        await HookImportParser(
+          fs: fs,
+          teampilotRoot: '/root',
+          catalog: AgentCatalog.instance,
+        ).parseJson(
+          cli: AgentId('claude'),
+          jsonText:
+              '{"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "bash /x/a\\\\b.sh"}]}]}}',
+        );
     final draft = result.drafts.single;
     final command = (draft.definition.action as CommandHookAction).command;
     expect(command, 'bash "/root/hooks/${draft.definition.id}/a\\\\b.sh"');
@@ -171,7 +181,7 @@ void main() {
     // in lockstep: an id listed here must have a dialect, and every id must
     // map to an agent identity (the dropdown is TpSelect<AgentId>).
     test('listed ids are distinct and each resolves a dialect', () async {
-      final ids = HookImportParser.supportedCliIds;
+      final ids = parser().supportedCliIds;
       expect(ids.map((id) => id.value).toSet().length, ids.length);
       for (final id in ids) {
         final result = await parser().parseJson(cli: id, jsonText: '{}');
@@ -191,9 +201,7 @@ void main() {
     test('every dialect-backed identity is listed', () async {
       // Probe the built-in identities: an id with a dialect but missing from
       // the list would be unreachable from the dialog.
-      final listed = {
-        for (final id in HookImportParser.supportedCliIds) id.value,
-      };
+      final listed = {for (final id in parser().supportedCliIds) id.value};
       for (final id in AgentCatalog.instance.builtInIds) {
         final result = await parser().parseJson(cli: id, jsonText: '{}');
         final supported = !result.warnings.any(

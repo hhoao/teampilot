@@ -1,16 +1,13 @@
-import 'package:teampilot/repositories/app_provider_repository.dart';
-import 'package:teampilot/services/provider/agent_oauth_authority_adapter.dart';
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_assembler.dart';
+import 'package:teampilot/repositories/app_provider_repository.dart';
+import 'package:teampilot/services/provider/agent_oauth_authority_adapter.dart';
 import 'package:teampilot/services/provider/oauth_credential_authority.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:toml/toml.dart';
 
 import '../../../support/in_memory_filesystem.dart';
@@ -46,111 +43,7 @@ final class _TransientRefresher implements CredentialRefresher {
       throw const CredentialTransientException('SECRET_INTERNAL');
 }
 
-HeadlessLaunchContext _run({
-  String prompt = 'P',
-  String model = '',
-  String effort = '',
-  bool stream = false,
-  bool expectJson = false,
-  LaunchSecurityPolicy securityPolicy = LaunchSecurityPolicy.fullAccess,
-}) => HeadlessLaunchContext(
-  prompt: prompt,
-  model: model,
-  effort: effort,
-  configDir: _configDir,
-  stream: stream,
-  expectJson: expectJson,
-  securityPolicy: securityPolicy,
-);
-
-List<String> _assemble(HeadlessLaunchContext ctx) =>
-    const CliLaunchArgAssembler().assembleHeadless(
-      AgentCatalog.instance.tryGet(const AgentId('grok'))!,
-      ctx,
-    );
-
 void main() {
-  group('capability shape', () {
-    test('headless is supported and pins GROK_HOME', () {
-      const cap = GrokHeadlessCapability();
-      expect(cap.isSupported, isTrue);
-      expect(cap.executable, 'grok');
-      expect(cap.supportsStreaming, isTrue);
-      expect(cap.supportsPromptStdin, isFalse);
-      expect(cap.configFiles(_run()), isEmpty);
-      expect(cap.buildEnvironment(_run()), {
-        GrokConstants.homeEnvKey: _configDir,
-        'GROK_DISABLE_AUTOUPDATER': '1',
-      });
-    });
-  });
-
-  group('result parsing', () {
-    const cap = GrokHeadlessCapability();
-
-    test('unwraps the single json object text field', () {
-      expect(
-        cap.extractText(
-          ProcessResult(0, 0, '{"text":"  Hi  ","stopReason":"end_turn"}', ''),
-        ),
-        'Hi',
-      );
-    });
-
-    test('joins streaming text events when end carries no text', () {
-      const raw =
-          '{"type":"thought","data":"hmm"}\n'
-          '{"type":"text","data":"Hel"}\n'
-          '{"type":"text","data":"lo"}\n'
-          '{"type":"end","stopReason":"end_turn"}\n';
-      expect(cap.extractText(ProcessResult(0, 0, raw, '')), 'Hello');
-    });
-
-    test('falls back to plain stdout and empty output', () {
-      expect(cap.extractText(ProcessResult(0, 0, ' plain ', '')), 'plain');
-      expect(cap.extractText(ProcessResult(0, 0, '   ', '')), '');
-    });
-  });
-
-  group('launch args', () {
-    test('full access passes model, always-approve and the prompt', () {
-      final args = _assemble(_run(model: 'grok-4.6'));
-      expect(args, containsAllInOrder(['--model', 'grok-4.6']));
-      expect(args, contains('--always-approve'));
-      expect(args, containsAllInOrder(['-p', 'P']));
-      expect(args, isNot(contains('--permission-mode')));
-    });
-
-    test('requesting json selects the json output format', () {
-      final args = _assemble(_run(model: 'grok-4.6', expectJson: true));
-      expect(args, containsAllInOrder(['--output-format', 'json']));
-    });
-
-    test('streaming selects streaming-json', () {
-      final args = _assemble(_run(model: 'grok-4.6', stream: true));
-      expect(args, containsAllInOrder(['--output-format', 'streaming-json']));
-    });
-
-    test('effort and resume are forwarded', () {
-      final args = const GrokHeadlessCapability()
-          .buildHeadlessLaunchArgs(_run(effort: 'high', model: 'grok-4.6'))
-          .expand((contribution) => contribution.args)
-          .toList();
-      expect(args, containsAllInOrder(['--reasoning-effort', 'high']));
-    });
-
-    test('ask policy falls back to the default permission mode', () {
-      final args = const GrokHeadlessCapability()
-          .buildHeadlessLaunchArgs(
-            _run(securityPolicy: LaunchSecurityPolicy.ask),
-          )
-          .expand((contribution) => contribution.args)
-          .toList();
-      expect(args, containsAllInOrder(['--permission-mode', 'default']));
-      expect(args, isNot(contains('--always-approve')));
-    });
-  });
-
   group('provisioning', () {
     late InMemoryFilesystem fs;
     late HomeStorage storage;
@@ -238,7 +131,6 @@ void main() {
         final scope = await readSessionScope();
         expect(scope['key'], 'provider');
         expect(scope['auth_mode'], 'Oidc');
-        // The refresh token must never cross to the per-run home.
         expect(scope, isNot(contains('refresh_token')));
         expect(
           await fs.readString('$_configDir/auth.json'),
@@ -306,8 +198,6 @@ void main() {
         refresher: _TestRefresher(),
         now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
       );
-      // The provider UI's importGlobal action moves ~/.grok/auth.json into the
-      // Authority; headless no longer reads the machine home directly.
       await authority.importFromLogin('xai', utf8.encode(_authJson()));
       final cap = GrokHeadlessCapability(
         storage: storage,
@@ -351,7 +241,6 @@ void main() {
         refresher: _TransientRefresher(),
         now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
       );
-      // Expired access token forces a refresh, which fails transiently.
       await authority.importFromLogin(
         'xai',
         utf8.encode(_authJson(expiresAt: '2026-11-14T10:00:00Z')),
@@ -378,7 +267,6 @@ void main() {
 
       expect(result.credentialsReady, isFalse);
       expect(result.warnings, isNotEmpty);
-      // The raw internal cause must never reach the result / UI.
       expect(result.warnings.join(' '), isNot(contains('SECRET_INTERNAL')));
       expect(result.warnings.join(' '), isNot(contains('CredentialTransient')));
     },

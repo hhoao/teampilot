@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -80,6 +81,7 @@ void main() {
       Map<String, String>? capturedEnv;
       final handle = _FakeTransport();
       final session = TerminalSession(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executable: _ptyTestExecutable,
         validateLaunch: false,
         transportStarter:
@@ -148,6 +150,7 @@ void main() {
       Map<String, String>? capturedEnv;
       final handle = _FakeTransport();
       final session = TerminalSession(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executable: _ptyTestExecutable,
         validateLaunch: false,
         transportStarter:

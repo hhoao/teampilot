@@ -1,32 +1,37 @@
-
-import '../../l10n/app_localizations.dart';
+import '../../l10n/l10n_extensions.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
-String providerCredentialSuccessMessage(AppLocalizations l10n, AgentId cli) {
-  return switch (cli.value) {
-    'claude' => l10n.claude.officialCredentialsActionSuccess,
-    'cursor' => l10n.cursor.credentialsActionSuccess,
-    'codex' => l10n.codex.credentialsActionSuccess,
-    'opencode' => l10n.opencode.credentialsActionSuccess,
-    'flashskyai' => l10n.appProvider.toolFlashskyai,
-    'gemini' => l10n.appProvider.toolGemini,
-    'codebuddy' => l10n.codebuddy.credentialsSignedIn,
-    'antigravity' => l10n.antigravity.credentialsSignedIn,
-    'qoder' => l10n.qoder.credentialsSignedIn,
-    'qoder-cn' => l10n.qoder.credentialsSignedIn,
-    'grok' => l10n.grok.credentialsSignedIn,
-    _ => cli.value,
-  };
+String providerCredentialRevokeConfirmMessage(
+  AppLocalizations l10n,
+  AppProviderConfig provider, {
+  String? messageKey,
+}) {
+  return l10n.providerCredentialText(
+    messageKey ?? 'provider.credentialsRevokeConfirm',
+    providerName: provider.name,
+  );
+}
+
+String providerCredentialSuccessMessage(
+  AppLocalizations l10n,
+  AgentId cli, {
+  String? messageKey,
+}) {
+  return messageKey == null
+      ? cli.value
+      : l10n.providerCredentialText(messageKey);
 }
 
 String providerCredentialFailureMessage(
   AppLocalizations l10n,
   AgentId cli,
-  CredentialActionResult result,
-) {
+  CredentialActionResult result, {
+  String? messageKey,
+}) {
   final failure = result.failure;
   if (failure == null) {
-    return _genericFailureMessage(l10n, cli);
+    return _genericFailureMessage(l10n, cli, messageKey: messageKey);
   }
 
   return switch (failure.code) {
@@ -93,19 +98,12 @@ String _providerEntryMissingMessage(
   );
 }
 
-String _genericFailureMessage(AppLocalizations l10n, AgentId cli) {
-  return switch (cli.value) {
-    'claude' => l10n.claude.officialCredentialsActionFailed,
-    'cursor' => l10n.cursor.credentialsActionFailed,
-    'codex' => l10n.codex.credentialsActionFailed,
-    'opencode' => l10n.opencode.credentialsActionFailed,
-    'flashskyai' => l10n.appProvider.toolFlashskyai,
-    'gemini' => l10n.appProvider.toolGemini,
-    'codebuddy' => l10n.codebuddy.credentialsActionFailed,
-    'antigravity' => l10n.antigravity.credentialsActionFailed,
-    'qoder' => l10n.qoder.credentialsActionFailed,
-    'qoder-cn' => l10n.qoder.credentialsActionFailed,
-    'grok' => l10n.grok.credentialsActionFailed,
-    _ => cli.value,
-  };
+String _genericFailureMessage(
+  AppLocalizations l10n,
+  AgentId cli, {
+  String? messageKey,
+}) {
+  return messageKey == null
+      ? cli.value
+      : l10n.providerCredentialText(messageKey);
 }

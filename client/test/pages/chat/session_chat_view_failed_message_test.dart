@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/ai_history_seat.dart';
@@ -18,6 +19,7 @@ void main() {
 
   AiHistorySeat seat() => AiHistorySeat(
     loader: AiHistoryLoader(
+      registry: AgentCatalog.instance.executionCapabilities,
       resolveWorkContext: (_, {String? memberId}) async =>
           throw UnimplementedError(),
     ),

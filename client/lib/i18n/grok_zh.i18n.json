@@ -1,4 +1,5 @@
 {
+  "displayName": "Grok CLI",
   "credentialsActionFailed": "Grok 操作失败",
   "credentialsCancel": "取消",
   "credentialsDone": "完成",

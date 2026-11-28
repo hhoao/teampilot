@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 
 import 'package:acpd/acpd.dart' as acpd;
@@ -79,6 +80,7 @@ void main() {
         runtime: TabSessionRuntimeCoordinator(
           tabStore: store,
           shellFactory: ChatSessionShellFactory(
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             executableResolver: () => 'true',
           ),
           globalPresets: () => const [],
@@ -137,6 +139,7 @@ void main() {
         runtime: TabSessionRuntimeCoordinator(
           tabStore: store,
           shellFactory: ChatSessionShellFactory(
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             executableResolver: () => 'true',
           ),
           globalPresets: () => const [],
@@ -209,6 +212,7 @@ void main() {
         runtime: TabSessionRuntimeCoordinator(
           tabStore: store,
           shellFactory: ChatSessionShellFactory(
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             executableResolver: () => 'true',
           ),
           globalPresets: () => const [],
@@ -257,6 +261,7 @@ void main() {
         runtime: TabSessionRuntimeCoordinator(
           tabStore: store,
           shellFactory: ChatSessionShellFactory(
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             executableResolver: () => 'true',
           ),
           globalPresets: () => const [],
@@ -306,7 +311,10 @@ void main() {
     final materializer = TabMemberMaterializer(
       runtime: TabSessionRuntimeCoordinator(
         tabStore: store,
-        shellFactory: ChatSessionShellFactory(executableResolver: () => 'true'),
+        shellFactory: ChatSessionShellFactory(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
+          executableResolver: () => 'true',
+        ),
         globalPresets: () => const [],
         activeTeam: () => null,
         isClosed: () => false,
@@ -339,7 +347,10 @@ void main() {
     final materializer = TabMemberMaterializer(
       runtime: TabSessionRuntimeCoordinator(
         tabStore: store,
-        shellFactory: ChatSessionShellFactory(executableResolver: () => 'true'),
+        shellFactory: ChatSessionShellFactory(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
+          executableResolver: () => 'true',
+        ),
         globalPresets: () => const [],
         activeTeam: () => null,
         isClosed: () => false,
@@ -594,7 +605,10 @@ class _AcpSeatHarness {
     materializer = TabMemberMaterializer(
       runtime: TabSessionRuntimeCoordinator(
         tabStore: store,
-        shellFactory: ChatSessionShellFactory(executableResolver: () => 'true'),
+        shellFactory: ChatSessionShellFactory(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
+          executableResolver: () => 'true',
+        ),
         globalPresets: () => const [],
         activeTeam: () => null,
         isClosed: () => false,

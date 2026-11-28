@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
 import 'package:teampilot/services/chat/session/session_data_store.dart';
@@ -7,11 +8,13 @@ import 'package:teampilot/services/agent_runtime/agent_runtime.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event_journal.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event_projection.dart';
-import 'package:teampilot/services/agent_runtime/seat_event_stream.dart';
+import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart'
+    show SeatEventStream;
 import 'package:teampilot/services/agent_status/agent_status_seat_lookup.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery_coordinator.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery_store.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 void main() {
   // restart-session path needs a full host fake; the
@@ -212,10 +215,12 @@ class _RuntimeCompositionHarness {
   }) : journal = sharedJournal ?? MemoryRuntimeEventJournal(),
        store = sharedStore ?? MemoryPromptDeliveryStore() {
     final attentionProjection = RuntimeEventProjection.attention(
+      registry: AgentCatalog.instance.executionCapabilities,
       attention: attentionCubit,
       resolveSkipPermissions: (_, __) => false,
     );
     gateway = AgentEventGateway(
+      registry: AgentCatalog.instance.executionCapabilities,
       journal: journal,
       stream: stream,
       resolveCli: (_, __) => const AgentId('claude'),
@@ -345,4 +350,8 @@ class _HostWithAgentStatus implements SessionLaunchHost {
     if (invocation.isSetter) return null;
     return super.noSuchMethod(invocation);
   }
+
+  @override
+  AgentExecutionCapabilities get executionCapabilities =>
+      AgentCatalog.instance.executionCapabilities;
 }

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/member_config/member_config_detail.dart';
-import 'package:teampilot/services/cli/registry/capabilities/member_config_inspection_capability.dart';
+import 'package:teampilot/services/cli/member_config/member_config_inspection_capability.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../../../support/in_memory_filesystem.dart';

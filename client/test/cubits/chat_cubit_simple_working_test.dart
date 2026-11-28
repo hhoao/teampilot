@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -18,7 +19,10 @@ import '../support/in_memory_filesystem.dart';
 /// Running fake so the non-bus idle-watch branch does not skip it.
 class _RunningFakeSession extends TerminalSession {
   _RunningFakeSession({required super.executable})
-    : super(fs: InMemoryFilesystem());
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        fs: InMemoryFilesystem(),
+      );
 
   @override
   bool get isRunning => true;
@@ -49,6 +53,7 @@ void main() {
       created.clear();
       attention = AgentAttentionCubit(pruneInterval: null);
       cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
@@ -311,7 +316,10 @@ void main() {
         );
         await drainPendingAsyncWork();
 
-        final presenceCubit = MemberPresenceCubit(storage: testHomeStorage);
+        final presenceCubit = MemberPresenceCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
+          storage: testHomeStorage,
+        );
         cubit.bindPresenceCubit(presenceCubit);
         presenceCubit.emit(
           const MemberPresenceState(

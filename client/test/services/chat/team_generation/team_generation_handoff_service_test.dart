@@ -14,7 +14,7 @@ import 'package:teampilot/services/chat/team_generation/team_generation_handoff_
 import 'package:teampilot/services/chat/team_generation/team_generation_job_store.dart';
 import 'package:teampilot/services/chat/team_generation/team_generation_session_port.dart';
 import 'package:teampilot/models/team_generation_settings.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 

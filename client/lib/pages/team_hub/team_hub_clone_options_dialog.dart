@@ -4,8 +4,8 @@ import 'package:shared_ui/shared_ui.dart';
 
 import '../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../services/cli/registry/cli_display_name.dart';
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import '../../services/cli/cli_display_name.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../widgets/app_provider/brand_dropdown_rows.dart';
 
 /// Clone-time launch params resolved for a hub team whose manifest omitted them.

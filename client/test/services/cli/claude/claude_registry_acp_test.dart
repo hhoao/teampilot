@@ -18,6 +18,12 @@ void main() {
     expect(cap.launchArgCandidates(exe), [
       [exe],
     ]);
+    expect(
+      registry
+          .capability<AcpCopyStyleCapability>(const AgentId('claude'))
+          ?.copyStyle,
+      AcpCopyStyle.claudeAdapter,
+    );
   });
 
   group('bootstrap acpAuthSource', () {

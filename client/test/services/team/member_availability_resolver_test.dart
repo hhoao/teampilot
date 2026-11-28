@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/member_presence.dart';
@@ -402,6 +403,7 @@ MemberAvailability _resolvePushCli(
 class _ConnectedShell extends TerminalSession {
   _ConnectedShell()
     : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executable: 'claude',
         validateLaunch: false,
         fs: InMemoryFilesystem(),

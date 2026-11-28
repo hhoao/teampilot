@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,6 +27,7 @@ import '../../support/rust_lib_test_init.dart';
 import '../../support/in_memory_filesystem.dart';
 
 TerminalSession _testSession() => TerminalSession(
+  executionCapabilities: AgentCatalog.instance.executionCapabilities,
   executable: '/bin/bash',
   validateLaunch: false,
   parseExecutable: false,
@@ -116,6 +118,7 @@ class _CloseDuringCreateSessionOps extends _FakeSessionOps {
 class _StubConnector extends WorkspaceShellConnector {
   _StubConnector()
     : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         transportFactory: TerminalTransportFactory(
           sshProfileRepository: SshProfileRepository(storage: testHomeStorage),
           sshCredentialStore: InMemorySshCredentialStore(),
@@ -427,12 +430,14 @@ void main() {
         floating: floating,
         registry: registry,
       );
-      final entry = registry.groupFor('ws').addEntry(
-        cwd: '/tmp',
-        spec: const WorkspaceTerminalLocalSpec('/bin/bash'),
-        session: _testSession(),
-        select: false,
-      );
+      final entry = registry
+          .groupFor('ws')
+          .addEntry(
+            cwd: '/tmp',
+            spec: const WorkspaceTerminalLocalSpec('/bin/bash'),
+            session: _testSession(),
+            select: false,
+          );
       workbench.openFloating('ws', WorkbenchTabId.shell(entry.id));
 
       await launcher.restorePersistedShell(

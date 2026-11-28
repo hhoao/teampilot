@@ -5,8 +5,8 @@ import 'package:ai_message_core/ai_message_core.dart';
 ///
 /// Covers the cross-CLI tool-name union (read / write / create families) so
 /// file summary chrome renders out of the box; per-CLI arg-key deltas stay in
-/// the host's `ConfigurableAiToolFileTargetResolver` (client
-/// `services/cli/registry/capabilities/shared_tool_call_resolvers.dart`).
+/// the host's `ConfigurableAiToolFileTargetResolver`
+/// (`packages/teampilot-common/lib/src/ai_history/tool_call_resolvers.dart`).
 class DefaultAiToolFileTargetResolver implements AiToolFileTargetResolver {
   const DefaultAiToolFileTargetResolver({this.rules = defaultRules});
 
@@ -45,11 +45,7 @@ class DefaultAiToolFileTargetResolver implements AiToolFileTargetResolver {
     if (path == null) return null;
 
     final lines = _extractLines(part, rule);
-    return AiToolFileTarget(
-      path: path,
-      startLine: lines.$1,
-      endLine: lines.$2,
-    );
+    return AiToolFileTarget(path: path, startLine: lines.$1, endLine: lines.$2);
   }
 
   static (int?, int?) _extractLines(
@@ -119,9 +115,7 @@ class NoopEditToolTargetResolver implements AiEditToolTargetResolver {
 /// command for the cross-CLI bash/shell union. Per-CLI arg-key deltas stay
 /// host-owned (client `ConfigurableAiShellToolTargetResolver`).
 class DefaultAiShellToolTargetResolver implements AiShellToolTargetResolver {
-  const DefaultAiShellToolTargetResolver({
-    this.toolNames = defaultToolNames,
-  });
+  const DefaultAiShellToolTargetResolver({this.toolNames = defaultToolNames});
 
   final Set<String> toolNames;
 
@@ -138,15 +132,13 @@ class DefaultAiShellToolTargetResolver implements AiShellToolTargetResolver {
   @override
   AiShellToolTarget? resolve(AiToolCallPart part) {
     if (!toolNames.contains(part.toolName.toLowerCase())) return null;
-    final command = _firstNonEmptyString(
-      part.args,
-      const ['command', 'cmd', 'CommandLine'],
-    );
+    final command = _firstNonEmptyString(part.args, const [
+      'command',
+      'cmd',
+      'CommandLine',
+    ]);
     if (command == null) return null;
-    final description = _firstNonEmptyString(
-      part.args,
-      const ['description'],
-    );
+    final description = _firstNonEmptyString(part.args, const ['description']);
     return AiShellToolTarget(command: command, description: description);
   }
 }

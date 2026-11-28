@@ -13,7 +13,7 @@ import '../../models/install_job/install_job_scope.dart';
 import '../../models/install_job/install_job_spec.dart';
 import '../../services/acp/acp_proxy_install.dart';
 import '../../services/acp/acp_proxy_route.dart';
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import '../../services/install/install_job_registry.dart';
 import '../../services/remote/remote_profile_context.dart';
 import '../../services/ssh/ssh_client_factory.dart';

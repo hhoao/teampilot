@@ -2,9 +2,11 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
-import '../../l10n/l10n_extensions.dart';
+import '../../l10n/agent_localization.dart';
 import '../../models/session_usage_dashboard.dart';
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import '../../services/cli/agent_capability_catalog.dart';
+import '../../services/cli/cli_display_name.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import '../../services/cursor_usage/cursor_usage_event_source.dart';
 
 String formatUsageTokens(int value) {
@@ -51,11 +53,14 @@ String formatUsageLastSync(BuildContext context, int? timestampMs) {
   );
 }
 
-String usageCliLabel(AgentId cli) =>
-    AgentCatalog.instance.metadata(cli)?.displayName ?? cli.value;
+String usageCliLabel(
+  AgentId cli,
+  AppLocalizations l10n, {
+  AgentCapabilityCatalog? registry,
+}) => cliDisplayName(cli, l10n, registry: registry);
 
-Color usageCliColor(AgentId cli) {
-  final v = AgentCatalog.instance.metadata(cli)?.usageColor;
+Color usageCliColor(AgentId cli, {AgentCapabilityCatalog? registry}) {
+  final v = (registry ?? AgentCatalog.instance).metadata(cli)?.usageColor;
   return v != null ? Color(v) : Colors.grey;
 }
 
@@ -81,8 +86,8 @@ String usageGroupSubtitle(BuildContext context, String subtitle) {
 
 String usageGroupName(BuildContext context, UsageGroup group) {
   final l10n = context.l10n;
-  if (group.label == cursorAccountUsageSessionId) {
-    return l10n.cursor.accountUsageSession;
+  if (group.label == cursorAccountUsageSessionId && group.clis.length == 1) {
+    return l10n.agentText(group.clis.single, 'accountUsageSession');
   }
   return switch (group.label) {
     usageUnknownModel => l10n.sessionUsage.unknownModel,

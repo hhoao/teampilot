@@ -12,8 +12,8 @@ import '../../../cubits/launch_profile_cubit.dart';
 import '../../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../services/app/onboarding_service.dart';
-import '../../../services/cli/registry/cli_display_name.dart';
-import '../../../services/cli/registry/agent_ports/agent_catalog.dart';
+import '../../../services/cli/cli_display_name.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../../widgets/app_provider/brand_dropdown_rows.dart';
 import '../../../widgets/app_provider/cli_effort_picker_field.dart';
 import '../../../widgets/app_provider/provider_model_picker_field.dart';
@@ -128,13 +128,9 @@ class OnboardingDefaultPresetStepState
       _effortId = '';
       final appProvider = context.read<AppProviderCubit>();
       final preferred =
-          appProvider.state.selectedProviderIdByCli[const AgentId('claude')]
-              ?.trim() ??
+          appProvider.state.selectedProviderIdByCli[kDefaultAgentId]?.trim() ??
           '';
-      _selectProviderForCli(
-        const AgentId('claude'),
-        preferredProviderId: preferred,
-      );
+      _selectProviderForCli(kDefaultAgentId, preferredProviderId: preferred);
     }
     setState(() {});
   }

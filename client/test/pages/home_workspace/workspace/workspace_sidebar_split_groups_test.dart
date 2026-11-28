@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -104,7 +105,11 @@ void main() {
               providers: [
                 BlocProvider<ChatCubit>.value(value: chatCubit),
                 BlocProvider(
-                  create: (_) => MemberPresenceCubit(storage: testHomeStorage),
+                  create: (_) => MemberPresenceCubit(
+                    executionCapabilities:
+                        AgentCatalog.instance.executionCapabilities,
+                    storage: testHomeStorage,
+                  ),
                 ),
                 BlocProvider<WorkbenchCubit>.value(value: workbenchCubit),
                 BlocProvider<AutomationCubit>.value(value: automationCubit),
@@ -642,7 +647,9 @@ void main() {
     workbenchCubit.toggleGroupLock('ws-1', first);
     await pumpSidebar(tester);
 
-    final l10n = tester.element(find.byKey(const ValueKey('workspace-running-session-b'))).l10n;
+    final l10n = tester
+        .element(find.byKey(const ValueKey('workspace-running-session-b')))
+        .l10n;
     await tester.tap(
       find.byKey(const ValueKey('workspace-running-session-b')),
       buttons: kSecondaryMouseButton,

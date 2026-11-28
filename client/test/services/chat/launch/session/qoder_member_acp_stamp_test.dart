@@ -4,7 +4,7 @@ import 'package:teampilot/models/session_member_binding.dart';
 import 'package:teampilot/services/chat/launch/session/member_acp_stamp.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
     show AgentProtocol;
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import '../../../../support/member_acp_seed.dart';
 
 void main() {

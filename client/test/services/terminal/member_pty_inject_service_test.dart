@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/runtime/pty/fullscreen_pty_automation.dart';
@@ -29,6 +30,7 @@ void main() {
     final automation = _CrStuckAutomation();
     final service = MemberPtyInjectService(automation: automation);
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: 'unused',
       validateLaunch: false,
       parseExecutable: false,

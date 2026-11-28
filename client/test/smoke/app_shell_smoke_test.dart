@@ -23,7 +23,7 @@ import '../support/idle_acp_runtime.dart';
 import '../support/post_frame_test_harness.dart';
 import '../support/rust_lib_test_init.dart';
 import '../support/in_memory_filesystem.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
@@ -49,6 +49,7 @@ void main() {
     final teamCubit = await createTeamCubitInTest(tester);
     final postFrame = PostFrameTestHarness();
     final chatCubit = ChatCubit(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: desktopHarnessExecutable,
       automationRepository: testAutomationRepository(),
       terminalSessionFactory:

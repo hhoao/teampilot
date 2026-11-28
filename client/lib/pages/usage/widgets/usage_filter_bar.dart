@@ -1,10 +1,10 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_ui/shared_ui.dart';
 
-import '../../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import '../../../cubits/session_usage_cubit.dart';
 import '../../../l10n/l10n_extensions.dart';
+import '../../../widgets/cli/agent_catalog_scope.dart';
 import '../../../widgets/cli/cli_brand_icon.dart';
 import '../usage_format.dart';
 import 'usage_date_range_picker.dart';
@@ -34,9 +34,8 @@ class UsageFilterBar extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             _CliFilter(state: state, cubit: cubit),
-            if (state.cli == const AgentId('cursor') &&
-                state.cursorAccounts.isNotEmpty)
-              _CursorAccountFilter(state: state, cubit: cubit),
+            if (cubit.showsAccountFilter)
+              _AccountFilter(state: state, cubit: cubit),
           ],
         ),
       ],
@@ -44,19 +43,19 @@ class UsageFilterBar extends StatelessWidget {
   }
 }
 
-/// Account picker that appears next to the CLI filter when Cursor is selected.
+/// Account picker shown when the selected CLI exposes account-level usage.
 /// "All accounts" is the default and yields the combined numbers.
 const _allAccounts = '*';
 
-class _CursorAccountFilter extends StatelessWidget {
-  const _CursorAccountFilter({required this.state, required this.cubit});
+class _AccountFilter extends StatelessWidget {
+  const _AccountFilter({required this.state, required this.cubit});
 
   final SessionUsageState state;
   final SessionUsageCubit cubit;
 
   @override
   Widget build(BuildContext context) {
-    final selected = state.cursorAccountId ?? _allAccounts;
+    final selected = state.accountId ?? _allAccounts;
     // Centred inside the filter-bar height so the TP pill lines up with the
     // CLI buttons and the date picker beside it.
     return SizedBox(
@@ -67,11 +66,11 @@ class _CursorAccountFilter extends StatelessWidget {
           minWidth: 120,
           entries: [
             (_allAccounts, context.l10n.sessionUsage.accountAll),
-            for (final account in state.cursorAccounts)
-              (account.accountId, account.providerName ?? account.label),
+            for (final account in state.accounts)
+              (account.id, account.displayName),
           ],
           onChanged: (value) =>
-              cubit.setCursorAccount(value == _allAccounts ? null : value),
+              cubit.setAccount(value == _allAccounts ? null : value),
         ),
       ),
     );
@@ -109,7 +108,11 @@ class _CliFilter extends StatelessWidget {
                 ),
                 for (final cli in AgentCatalog.instance.builtInIds)
                   Tooltip(
-                    message: usageCliLabel(cli),
+                    message: usageCliLabel(
+                      cli,
+                      context.l10n,
+                      registry: AgentCatalogScope.of(context),
+                    ),
                     waitDuration: const Duration(milliseconds: 500),
                     child: _CliButton(
                       selected: state.cli == cli,

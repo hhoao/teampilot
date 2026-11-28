@@ -1,6 +1,7 @@
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_host_capabilities.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_host_environment.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/host/app_host_capabilities.dart';
+import 'package:teampilot/services/host/app_host_environment.dart';
 import 'package:teampilot/services/host/agent_execution_host_services.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
@@ -21,6 +22,9 @@ final class TestAgentCatalog
 
   @override
   AgentHostEnvironment hostEnvironment = const AgentHostEnvironment.standard();
+
+  @override
+  AgentExecutionCapabilities get executionCapabilities => this;
 
   void register(TestCliTool tool) {
     _tools[tool.id] = tool;

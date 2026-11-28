@@ -27,7 +27,8 @@ import 'package:teampilot/services/chat/launch/session/session_tab_surface_coord
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 
 import '../../../support/in_memory_filesystem.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 void main() {
   group('SessionLaunchCoordinator', () {
@@ -490,7 +491,10 @@ class _CoordinatorHost implements SessionLaunchHost {
       dataStore = SessionDataStore(storage: fakeHomeStorage()),
       sessionRuntime = TabSessionRuntimeCoordinator(
         tabStore: tabStore,
-        shellFactory: ChatSessionShellFactory(executableResolver: () => 'true'),
+        shellFactory: ChatSessionShellFactory(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
+          executableResolver: () => 'true',
+        ),
         globalPresets: () => const [],
         activeTeam: () => null,
         isClosed: () => false,
@@ -578,4 +582,8 @@ class _CoordinatorHost implements SessionLaunchHost {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
+
+  @override
+  AgentExecutionCapabilities get executionCapabilities =>
+      AgentCatalog.instance.executionCapabilities;
 }

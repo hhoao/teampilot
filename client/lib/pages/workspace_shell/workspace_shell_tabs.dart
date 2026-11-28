@@ -16,7 +16,7 @@ import '../../cubits/shortcut_cubit.dart';
 import '../../cubits/workbench/workbench_cubit.dart';
 import '../../cubits/workbench/workbench_tab.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../services/commands/command_ids.dart';
 import '../../services/commands/command_tooltip.dart';
 import '../../services/commands/key_chord.dart';

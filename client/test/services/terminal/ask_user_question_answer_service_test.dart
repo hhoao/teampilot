@@ -1,9 +1,10 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'package:teampilot/services/chat/runtime/pty/terminal_activity_tracker.dart';
 import 'package:teampilot/services/chat/conversation/approvals/ask_user_question_answer_service.dart';
 import 'package:teampilot/services/chat/runtime/pty/terminal_launch_controller.dart';
@@ -16,6 +17,7 @@ import '../../support/test_agent_catalog.dart';
 class _FakeShell extends TerminalSession {
   _FakeShell({required this.connected})
     : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executable: 'unused',
         validateLaunch: false,
         parseExecutable: false,
@@ -68,7 +70,9 @@ void main() {
     final service = AskUserQuestionAnswerService(
       writePty: (_, text) => writes.add(text),
       delay: (d) async => gaps.add(d),
-      registry: _registryWith(const ClaudeChatInteraction()),
+      registry: _registryWith(
+        const ClaudeChatInteraction(),
+      ).executionCapabilities,
       store: AskUserAnswerPendingStore(),
     );
     final result = await service.answer(
@@ -92,7 +96,9 @@ void main() {
     final service = AskUserQuestionAnswerService(
       writePty: (_, text) => writes.add(text),
       delay: (d) async => gaps.add(d),
-      registry: _registryWith(const ClaudeChatInteraction()),
+      registry: _registryWith(
+        const ClaudeChatInteraction(),
+      ).executionCapabilities,
       store: AskUserAnswerPendingStore(),
     );
     final result = await service.answer(
@@ -118,7 +124,9 @@ void main() {
     final service = AskUserQuestionAnswerService(
       writePty: (_, text) => writes.add(text),
       delay: (d) async {},
-      registry: _registryWith(const ClaudeChatInteraction()),
+      registry: _registryWith(
+        const ClaudeChatInteraction(),
+      ).executionCapabilities,
       store: AskUserAnswerPendingStore(),
     );
     final result = await service.answer(
@@ -146,7 +154,9 @@ void main() {
     final service = AskUserQuestionAnswerService(
       writePty: (_, text) => writes.add(text),
       delay: (d) async {},
-      registry: _registryWith(const ClaudeChatInteraction()),
+      registry: _registryWith(
+        const ClaudeChatInteraction(),
+      ).executionCapabilities,
       store: AskUserAnswerPendingStore(),
     );
     final disconnected = await service.answer(
@@ -180,7 +190,9 @@ void main() {
     final writes = <String>[];
     final service = AskUserQuestionAnswerService(
       writePty: (_, text) => writes.add(text),
-      registry: _registryWith(const ClaudeChatInteraction()),
+      registry: _registryWith(
+        const ClaudeChatInteraction(),
+      ).executionCapabilities,
       store: AskUserAnswerPendingStore(),
     );
     final result = await service.cancel(
@@ -200,7 +212,7 @@ void main() {
       registry: _registryWith(
         const OpencodeChatInteraction(),
         cli: const AgentId('opencode'),
-      ),
+      ).executionCapabilities,
       store: store,
     );
     final answers = [
@@ -234,7 +246,7 @@ void main() {
       registry: _registryWith(
         const OpencodeChatInteraction(),
         cli: const AgentId('opencode'),
-      ),
+      ).executionCapabilities,
       store: store,
     );
     final result = await service.cancel(
@@ -263,7 +275,7 @@ void main() {
       registry: _registryWith(
         const OpencodeChatInteraction(),
         cli: const AgentId('opencode'),
-      ),
+      ).executionCapabilities,
       store: store,
     );
     final result = await service.answer(
@@ -287,7 +299,7 @@ void main() {
       registry: _registryWith(
         const OpencodeChatInteraction(),
         cli: const AgentId('opencode'),
-      ),
+      ).executionCapabilities,
       store: store,
     );
     final result = await service.answerPermission(
@@ -317,7 +329,7 @@ void main() {
       registry: _registryWith(
         const OpencodeChatInteraction(),
         cli: const AgentId('opencode'),
-      ),
+      ).executionCapabilities,
       store: store,
     );
     final result = await service.answerPermission(
@@ -340,7 +352,7 @@ void main() {
         registry: _registryWith(
           const ClaudeChatInteraction(),
           cli: const AgentId('claude'),
-        ),
+        ).executionCapabilities,
         store: store,
       );
       final result = await service.answerPermission(
@@ -481,7 +493,7 @@ void main() {
       registry: _registryWith(
         const CursorChatInteraction(),
         cli: const AgentId('cursor'),
-      ),
+      ).executionCapabilities,
       store: AskUserAnswerPendingStore(),
     );
     final answer = await service.answer(

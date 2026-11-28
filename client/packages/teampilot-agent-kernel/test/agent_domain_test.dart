@@ -31,6 +31,7 @@ void main() {
       icon: 'fake.svg',
       usageCategory: 'cli',
       iconKey: 'fake',
+      fallbackIconKey: 'terminal',
       usageColor: 0xFF112233,
     );
 
@@ -38,6 +39,7 @@ void main() {
     expect(metadata.icon, 'fake.svg');
     expect(metadata.usageCategory, 'cli');
     expect(metadata.iconKey, 'fake');
+    expect(metadata.fallbackIconKey, 'terminal');
     expect(metadata.usageColor, 0xFF112233);
   });
 
@@ -47,6 +49,7 @@ void main() {
       icon: 'fake.svg',
       usageCategory: 'cli',
       iconKey: 'fake',
+      fallbackIconKey: 'terminal',
       usageColor: 0xFF112233,
     );
     final b = AgentMetadata(
@@ -54,6 +57,7 @@ void main() {
       icon: 'fake.svg',
       usageCategory: 'cli',
       iconKey: 'fake',
+      fallbackIconKey: 'terminal',
       usageColor: 0xFF112233,
     );
 
@@ -63,10 +67,11 @@ void main() {
       a,
       isNot(
         AgentMetadata(
-          displayName: 'Other',
+          displayName: 'Fake',
           icon: 'fake.svg',
           usageCategory: 'cli',
           iconKey: 'fake',
+          fallbackIconKey: 'sparkle',
           usageColor: 0xFF112233,
         ),
       ),

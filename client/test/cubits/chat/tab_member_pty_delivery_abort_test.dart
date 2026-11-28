@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/launch/connect/chat_session_shell_factory.dart';
 import 'package:teampilot/services/chat/session/chat_tab_store.dart';
@@ -15,7 +16,10 @@ import '../../support/in_memory_filesystem.dart';
   return (
     delivery: TabMemberPtyDelivery(
       tabStore: tabStore,
-      shellFactory: ChatSessionShellFactory(executableResolver: () => 'unused'),
+      shellFactory: ChatSessionShellFactory(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        executableResolver: () => 'unused',
+      ),
       globalPresets: () => const [],
       activeTeam: () => null,
       isClosed: () => false,

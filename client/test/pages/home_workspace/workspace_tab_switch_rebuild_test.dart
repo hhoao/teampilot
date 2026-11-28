@@ -20,6 +20,7 @@ import '../../support/fake_terminal_session.dart';
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
 import '../../support/rust_lib_test_init.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 /// Rebuild-isolation regression: a kept-alive workspace tab in the background
 /// must not rebuild its [WorkspacePage] when another tab becomes active.
@@ -48,6 +49,7 @@ void main() {
     final teamCubit = await createTeamCubitInTest(tester);
     final postFrame = PostFrameTestHarness();
     final chatCubit = ChatCubit(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: desktopHarnessExecutable,
       automationRepository: testAutomationRepository(),
       terminalSessionFactory:
@@ -72,10 +74,9 @@ void main() {
       } on Object catch (_) {}
     });
     await tester.runAsync(() async {
-      workspace = await desktopHarnessSessionRepo.createWorkspace(
-        [WorkspaceFolder(path: dir.path)],
-        display: 'manage',
-      );
+      workspace = await desktopHarnessSessionRepo.createWorkspace([
+        WorkspaceFolder(path: dir.path),
+      ], display: 'manage');
       chatCubit.ingestWorkspaceSessionSnapshot(
         workspaces: [workspace],
         sessions: const [],
@@ -112,9 +113,7 @@ void main() {
   ) async {
     final workspace = await pumpSingleWorkspace(tester);
 
-    appRouter.go(
-      '/home-v2/workspace/${workspace.workspaceId}?view=manage',
-    );
+    appRouter.go('/home-v2/workspace/${workspace.workspaceId}?view=manage');
     await tester.pump();
     await pumpPhaseTransitions(tester);
     expect(find.byType(WorkspaceInfoSection), findsWidgets);
@@ -128,7 +127,11 @@ void main() {
     await pumpPhaseTransitions(tester);
 
     expect(
-      appRouter.routerDelegate.currentConfiguration.uri.queryParameters['section'],
+      appRouter
+          .routerDelegate
+          .currentConfiguration
+          .uri
+          .queryParameters['section'],
       'skills',
     );
     expect(
@@ -180,6 +183,7 @@ void main() {
       final teamCubit = await createTeamCubitInTest(tester);
       final postFrame = PostFrameTestHarness();
       final chatCubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: desktopHarnessExecutable,
         automationRepository: testAutomationRepository(),
         terminalSessionFactory:
@@ -201,10 +205,9 @@ void main() {
         for (final name in ['alpha', 'beta']) {
           final dir = await Directory.systemTemp.createTemp('ws_$name');
           dirs.add(dir);
-          final workspace = await desktopHarnessSessionRepo.createWorkspace(
-            [WorkspaceFolder(path: dir.path)],
-            display: name,
-          );
+          final workspace = await desktopHarnessSessionRepo.createWorkspace([
+            WorkspaceFolder(path: dir.path),
+          ], display: name);
           if (name == 'alpha') {
             alpha = workspace;
           } else {
@@ -239,7 +242,8 @@ void main() {
       expect(
         alphaPaneBuilds,
         greaterThan(0),
-        reason: 'alpha split pane must mount, or the isolation check is vacuous',
+        reason:
+            'alpha split pane must mount, or the isolation check is vacuous',
       );
 
       // Activate Beta; Alpha becomes a background kept-alive tab.
@@ -261,8 +265,7 @@ void main() {
             'activates',
       );
 
-      final betaMounted =
-          WorkspacePage.debugBuildCounts[beta.workspaceId] ?? 0;
+      final betaMounted = WorkspacePage.debugBuildCounts[beta.workspaceId] ?? 0;
       final betaPaneBuilds =
           WorkspaceSplitPane.debugBuildCounts[beta.workspaceId] ?? 0;
       expect(betaMounted, greaterThan(0), reason: 'beta must mount');

@@ -1,10 +1,9 @@
-import 'package:teampilot/services/cli/registry/installer/agent_binary_installer_adapter.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/installer/binary_archive_installer.dart';
+import 'package:teampilot/services/cli/binary_archive_installer.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
@@ -175,24 +174,22 @@ void main() {
     final host = _FakeHost();
     final installer = AntigravityAcpAdapterInstaller(
       storage: storage,
-      binary: AgentBinaryArchiveInstallerAdapter(
-        BinaryArchiveInstaller(
-          fs: LocalFilesystem(),
-          fetch: (uri, {expectedSha256, onProgress, isCancelled}) async {
-            downloads.add(uri);
-            shas.add(expectedSha256);
-            final file = File('${root.path}/fake.zip');
-            await file.writeAsBytes(const [0]);
-            return file;
-          },
-          extract: ({required archive, required destDir}) async {
-            await Directory(destDir).create(recursive: true);
-            for (final name in _hostExecutables) {
-              await File('$destDir/$name').writeAsBytes(const [1]);
-            }
-          },
-          chmod: (_) async {},
-        ),
+      binary: BinaryArchiveInstaller(
+        fs: LocalFilesystem(),
+        fetch: (uri, {expectedSha256, onProgress, isCancelled}) async {
+          downloads.add(uri);
+          shas.add(expectedSha256);
+          final file = File('${root.path}/fake.zip');
+          await file.writeAsBytes(const [0]);
+          return file;
+        },
+        extract: ({required archive, required destDir}) async {
+          await Directory(destDir).create(recursive: true);
+          for (final name in _hostExecutables) {
+            await File('$destDir/$name').writeAsBytes(const [1]);
+          }
+        },
+        chmod: (_) async {},
       ),
     );
 

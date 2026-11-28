@@ -15,6 +15,7 @@ import '../../support/fake_terminal_session.dart';
 import '../../support/fixed_resume_lifecycle_service.dart';
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 /// Materializes a roster from the built-in expert catalog (test-local snapshot).
 TeamProfile _withBuiltinMembers(TeamProfile team) =>
@@ -57,6 +58,7 @@ void main() {
 
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'flashskyai',
         storage: buildTestHomeStorage(),
         automationRepository: testAutomationRepository(),
@@ -158,6 +160,7 @@ void main() {
 
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'flashskyai',
         storage: buildTestHomeStorage(),
         automationRepository: testAutomationRepository(),

@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:flutter_pty_new/flutter_pty_new.dart';
@@ -142,6 +143,7 @@ abstract final class LocalPtyProbeHarness {
     // plain shells / fixtures reject — the closure param would shadow these in.
     final callerArguments = arguments;
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: executable,
       validateLaunch: false,
       parseExecutable: false,

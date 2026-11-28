@@ -1,7 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart' as kernel;
 
@@ -43,7 +44,15 @@ void main() {
         final path = file.path.replaceAll(r'\', '/');
         if (!executionRoots.any(path.startsWith)) continue;
         final text = file.readAsStringSync();
-        if (!text.contains('AgentCatalog.instance')) continue;
+        final forbidden = RegExp(
+          r'\b(?:AgentCatalog\.instance|defaultExecutionCapabilities|defaultCapabilityCatalog)\b',
+        );
+        if (!forbidden.hasMatch(text) &&
+            !text.contains(
+              'package:teampilot/services/host/agent_catalog.dart',
+            )) {
+          continue;
+        }
         offenders.add(path);
       }
 
@@ -56,6 +65,13 @@ void main() {
       );
     },
   );
+
+  test('host catalog exposes a separate execution view', () {
+    final AgentCapabilityCatalog catalog = AgentCatalog.instance;
+
+    expect(catalog, isNot(isA<AgentExecutionCapabilities>()));
+    expect(catalog.executionCapabilities, isNot(same(catalog)));
+  });
 
   test('app imports no concrete agent package', () {
     final concrete = RegExp(

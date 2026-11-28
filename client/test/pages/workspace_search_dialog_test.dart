@@ -20,7 +20,7 @@ import 'package:teampilot/services/search/workspace_search_indexes.dart';
 import 'package:teampilot/theme/app_typography_scale.dart';
 
 import '../support/post_frame_test_harness.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 AppSession _session(
   String id,
@@ -131,6 +131,7 @@ void main() {
     final automation = testAutomationCubit(sessionRepository: sessionRepo);
     final workbench = WorkbenchCubit();
     final chatCubit = ChatCubit(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'claude',
       storage: buildTestHomeStorage(),
       automationRepository: testAutomationRepository(),
@@ -181,6 +182,7 @@ void main() {
       final automation = testAutomationCubit(sessionRepository: sessionRepo);
       final workbench = WorkbenchCubit();
       final chatCubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'claude',
         storage: buildTestHomeStorage(),
         automationRepository: testAutomationRepository(),
@@ -244,6 +246,7 @@ void main() {
     final automation = testAutomationCubit(sessionRepository: sessionRepo);
     final workbench = WorkbenchCubit();
     final chatCubit = ChatCubit(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'claude',
       storage: buildTestHomeStorage(),
       automationRepository: testAutomationRepository(),
@@ -309,6 +312,7 @@ void main() {
     final automation = testAutomationCubit(sessionRepository: sessionRepo);
     final workbench = WorkbenchCubit();
     final chatCubit = ChatCubit(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'claude',
       storage: buildTestHomeStorage(),
       automationRepository: testAutomationRepository(),

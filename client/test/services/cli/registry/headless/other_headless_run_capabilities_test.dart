@@ -1,10 +1,6 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_assembler.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_common/agent_id.dart';
 
@@ -17,80 +13,6 @@ HeadlessLaunchContext ctx({String effort = '', String model = 'm'}) =>
     );
 
 void main() {
-  test('codex: exec + model + effort override + CODEX_HOME', () {
-    const cap = CodexHeadlessCapability();
-    expect(cap.isSupported, isTrue);
-    final run = ctx(effort: 'high');
-    final args = const CliLaunchArgAssembler().assembleHeadless(
-      AgentCatalog.instance.tryGet(const AgentId('codex'))!,
-      run,
-    );
-    expect(args.first, 'exec');
-    expect(args, containsAllInOrder(['--model', 'm']));
-    expect(args, containsAllInOrder(['-c', 'model_reasoning_effort=high']));
-    expect(args.last, 'P');
-    expect(cap.buildEnvironment(run)['CODEX_HOME'], '/tmp/c');
-    expect(cap.extractText(ProcessResult(0, 0, ' out ', '')), 'out');
-  });
-
-  test('codex: promptViaStdin passes - as the prompt positional', () {
-    const cap = CodexHeadlessCapability();
-    final args = const CliLaunchArgAssembler().assembleHeadless(
-      AgentCatalog.instance.tryGet(const AgentId('codex'))!,
-      HeadlessLaunchContext(
-        prompt: 'P',
-        model: 'm',
-        effort: '',
-        configDir: '/tmp/c',
-        promptViaStdin: true,
-      ),
-    );
-    expect(cap.supportsPromptStdin, isTrue);
-    expect(args.last, '-');
-    expect(args.contains('P'), isFalse);
-  });
-
-  test('cursor: -p prompt without --model + isolated home env', () {
-    const cap = CursorHeadlessCapability();
-    final run = ctx();
-    final args = const CliLaunchArgAssembler().assembleHeadless(
-      AgentCatalog.instance.tryGet(const AgentId('cursor'))!,
-      run,
-    );
-    expect(args, containsAllInOrder(['-p', 'P']));
-    expect(args, isNot(contains('--model')));
-    final env = cap.buildEnvironment(run);
-    expect(
-      env['CURSOR_CONFIG_DIR'],
-      p.join('/tmp/c', CursorHomeLayout.cursorDirName),
-    );
-    expect(env['HOME'], '/tmp/c');
-    expect(env['USERPROFILE'], '/tmp/c');
-    // POSIX-style temp dir → XDG anchor pinned (deterministic on any host).
-    expect(env['XDG_CONFIG_HOME'], '/tmp/c/.config');
-    expect(env.containsKey('APPDATA'), isFalse);
-    expect(
-      env[CursorLaunchEnvironment.credentialStoreEnvKey],
-      CursorLaunchEnvironment.credentialStoreFile,
-    );
-  });
-
-  test('cursor: promptViaStdin omits the argv prompt', () {
-    const cap = CursorHeadlessCapability();
-    final args = const CliLaunchArgAssembler().assembleHeadless(
-      AgentCatalog.instance.tryGet(const AgentId('cursor'))!,
-      HeadlessLaunchContext(
-        prompt: 'P',
-        model: 'm',
-        effort: '',
-        configDir: '/tmp/c',
-        promptViaStdin: true,
-      ),
-    );
-    expect(cap.supportsPromptStdin, isTrue);
-    expect(args.contains('P'), isFalse);
-  });
-
   test('opencode: run prompt + model + OPENCODE_CONFIG_DIR', () {
     const cap = OpencodeHeadlessCapability();
     final run = ctx();

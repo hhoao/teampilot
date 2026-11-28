@@ -6,6 +6,7 @@ import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/chat/conversation/approvals/exit_plan_mode_approval_service.dart';
 
 import '../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   setUp(setUpTestAppStorage);
@@ -26,6 +27,7 @@ void main() {
 
     ChatCubit buildCubit() {
       return ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => '/bin/true',
         automationRepository: testAutomationRepository(),
         agentAttentionCubit: attention,

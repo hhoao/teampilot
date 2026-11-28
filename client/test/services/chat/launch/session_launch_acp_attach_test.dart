@@ -24,7 +24,8 @@ import 'package:teampilot/services/chat/session/chat_tab_store.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart'
     show SessionLifecycleService;
 import 'package:teampilot/services/chat/session/session_open_request.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import '../../../support/stub_tab_member_materializer.dart';
@@ -434,8 +435,10 @@ class _Host implements SessionLaunchHost {
   bool get isClosed => false;
 
   @override
-  ChatSessionShellFactory get shellFactory =>
-      ChatSessionShellFactory(executableResolver: () => '/usr/bin/claude');
+  ChatSessionShellFactory get shellFactory => ChatSessionShellFactory(
+    executionCapabilities: AgentCatalog.instance.executionCapabilities,
+    executableResolver: () => '/usr/bin/claude',
+  );
 
   @override
   AgentCapabilityCatalog get cliRegistry => AgentCatalog.instance;
@@ -459,6 +462,10 @@ class _Host implements SessionLaunchHost {
     if (invocation.isGetter || invocation.isSetter) return null;
     return super.noSuchMethod(invocation);
   }
+
+  @override
+  AgentExecutionCapabilities get executionCapabilities =>
+      AgentCatalog.instance.executionCapabilities;
 }
 
 class _RecordingAcpRuntime implements AcpSessionRuntimeApi, AcpHistorySyncApi {

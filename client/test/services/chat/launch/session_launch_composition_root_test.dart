@@ -8,6 +8,7 @@ import 'package:teampilot/repositories/session_repository.dart';
 import '../../../support/fake_terminal_session.dart';
 import '../../../support/in_memory_filesystem.dart';
 import '../../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   setUp(setUpTestAppStorage);
@@ -25,6 +26,7 @@ void main() {
       final postFrame = PostFrameTestHarness();
       final shells = <FakeTerminalSession>[];
       final cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         storage: testHomeStorage,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),

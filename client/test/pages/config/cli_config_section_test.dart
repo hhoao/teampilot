@@ -13,7 +13,7 @@ import 'package:teampilot/models/cli_binary_kind.dart';
 import 'package:teampilot/models/session_preferences.dart';
 import 'package:teampilot/pages/config/cli_config_section.dart';
 import 'package:teampilot/pages/config/cli_readiness_card.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/repositories/session_preferences_repository.dart';
 import 'package:teampilot/services/app/connection_mode_service.dart';
 import 'package:teampilot/services/cli/cli_installer_service.dart';

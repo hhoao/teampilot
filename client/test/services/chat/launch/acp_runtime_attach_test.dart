@@ -47,7 +47,8 @@ import 'package:teampilot/services/chat/team_bus/agent_node.dart';
 import 'package:teampilot/services/chat/team_bus/remote/remote_member_bus_setup.dart';
 import 'package:teampilot/services/chat/team_bus/team_bus.dart';
 import 'package:teampilot/services/io/filesystem.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/ssh/ssh_client_factory.dart';
 import 'package:teampilot/services/ssh/ssh_member_session.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
@@ -1332,7 +1333,10 @@ class _Host implements SessionLaunchHost {
   @override
   ChatSessionShellFactory get shellFactory =>
       _shellFactory ??
-      ChatSessionShellFactory(executableResolver: () => '/usr/bin/claude');
+      ChatSessionShellFactory(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        executableResolver: () => '/usr/bin/claude',
+      );
 
   @override
   AgentCapabilityCatalog get cliRegistry => AgentCatalog.instance;
@@ -1356,6 +1360,10 @@ class _Host implements SessionLaunchHost {
     if (invocation.isGetter || invocation.isSetter) return null;
     return super.noSuchMethod(invocation);
   }
+
+  @override
+  AgentExecutionCapabilities get executionCapabilities =>
+      AgentCatalog.instance.executionCapabilities;
 }
 
 class _NoopConnector implements MemberConnector {
@@ -1374,6 +1382,7 @@ class _RecordingMaterializer extends TabMemberMaterializer {
         runtime: TabSessionRuntimeCoordinator(
           tabStore: tabStore,
           shellFactory: ChatSessionShellFactory(
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             executableResolver: () => 'true',
           ),
           globalPresets: () => const [],
@@ -1482,7 +1491,10 @@ class _RecordingAcpRuntime implements AcpSessionRuntimeApi {
 class _SshShellFactory extends ChatSessionShellFactory {
   _SshShellFactory({required this.profile, SshClientFactory? clientFactory})
     : _clientFactory = clientFactory,
-      super(executableResolver: () => '/usr/bin/claude');
+      super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        executableResolver: () => '/usr/bin/claude',
+      );
 
   final SshProfile profile;
   final SshClientFactory? _clientFactory;

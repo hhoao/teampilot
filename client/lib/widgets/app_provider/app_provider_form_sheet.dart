@@ -5,12 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../app_toast/app_toast.dart';
 import '../tp_password_input.dart';
 import '../../cubits/app_provider_cubit.dart';
 import '../../cubits/managed_provider_cubit.dart';
-import '../../l10n/l10n_extensions.dart';
+import '../../l10n/agent_localization.dart';
+import '../../services/cli/cli_display_name.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/managed_provider.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
@@ -341,11 +344,19 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
                     child: TpSelect<AgentId>(
                       items: AgentCatalog.instance.builtInIds,
                       initialItem: widget.cli,
-                      itemLabel: (cli) => l10n.appProviderToolLabel(cli),
+                      itemLabel: (cli) => cliDisplayName(
+                        cli,
+                        l10n,
+                        registry: AgentCatalogScope.maybeOf(context),
+                      ),
                       itemBuilder: (context, cli) => cliDropdownRow(
                         context,
                         cli: cli,
-                        label: l10n.appProviderToolLabel(cli),
+                        label: cliDisplayName(
+                          cli,
+                          l10n,
+                          registry: AgentCatalogScope.maybeOf(context),
+                        ),
                       ),
                       onChanged: (cli) {
                         if (cli != null && cli != widget.cli) {
@@ -405,23 +416,26 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
                   if (_showsCredentialBinding(context)) ...[
                     ClaudeCredentialBindingField(
                       value: _credentialBinding,
-                      title: context.l10n.appProvider.claudeCredentialBinding,
-                      linkedLabel: context
-                          .l10n
-                          .appProvider
-                          .claudeCredentialBindingLinked,
-                      isolatedLabel: context
-                          .l10n
-                          .appProvider
-                          .claudeCredentialBindingIsolated,
-                      linkedHint: context
-                          .l10n
-                          .appProvider
-                          .claudeCredentialBindingLinkedHint,
-                      isolatedHint: context
-                          .l10n
-                          .appProvider
-                          .claudeCredentialBindingIsolatedHint,
+                      title: context.l10n.agentText(
+                        widget.cli,
+                        'credentialBinding',
+                      ),
+                      linkedLabel: context.l10n.agentText(
+                        widget.cli,
+                        'credentialBindingLinked',
+                      ),
+                      isolatedLabel: context.l10n.agentText(
+                        widget.cli,
+                        'credentialBindingIsolated',
+                      ),
+                      linkedHint: context.l10n.agentText(
+                        widget.cli,
+                        'credentialBindingLinkedHint',
+                      ),
+                      isolatedHint: context.l10n.agentText(
+                        widget.cli,
+                        'credentialBindingIsolatedHint',
+                      ),
                       onChanged: (binding) {
                         setState(() => _credentialBinding = binding);
                       },

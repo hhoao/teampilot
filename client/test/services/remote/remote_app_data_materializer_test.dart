@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/launch/workspace/remote_app_data_materializer.dart';
 import 'package:teampilot/services/remote/remote_credential_materializer.dart';
@@ -21,6 +22,7 @@ void main() {
     final fs = seeded();
     var credLoaded = false;
     final m = RemoteAppDataMaterializer(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       loadLocalCredentials: (_) async {
         credLoaded = true;
         return cred;
@@ -46,6 +48,7 @@ void main() {
     final fs = seeded();
     var credLoaded = false;
     final m = RemoteAppDataMaterializer(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       loadLocalCredentials: (_) async {
         credLoaded = true;
         return cred;
@@ -74,6 +77,7 @@ void main() {
       final linked = <String>[];
       final relayed = <String>[];
       final m = RemoteAppDataMaterializer(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         loadLocalCredentials: (_) async => const [],
         linkResources:
             ({
@@ -106,6 +110,7 @@ void main() {
     final workFs = InMemoryFilesystem();
     final order = <String>[];
     final m = RemoteAppDataMaterializer(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       loadLocalCredentials: (_) async => const [],
       ensureOpencodeSharedPluginDeps:
           ({required homeFs, required homeRoot}) async {
@@ -145,6 +150,7 @@ void main() {
     final fs = seeded();
     var seedCalls = 0;
     final m = RemoteAppDataMaterializer(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       loadLocalCredentials: (_) async => const [],
       ensureOpencodeSharedPluginDeps:
           ({required homeFs, required homeRoot}) async {

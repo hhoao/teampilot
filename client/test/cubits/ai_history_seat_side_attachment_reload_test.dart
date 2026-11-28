@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,6 +34,9 @@ class _HolderAdapter implements AiTranscriptAdapter {
 }
 
 class _ScriptedLocator extends AiHistoryLocator {
+  _ScriptedLocator()
+    : super(registry: AgentCatalog.instance.executionCapabilities);
+
   bool emitBundle = true;
 
   @override
@@ -158,7 +162,7 @@ void main() {
         adapter: _HolderAdapter(() => holderMessages),
         subagentSideResolver: sideResolver,
         subagentToolNames: const {'agent'},
-      ),
+      ).executionCapabilities,
       resolveCacheToken: (_) async => cacheToken,
     );
     seat = AiHistorySeat(loader: loader);

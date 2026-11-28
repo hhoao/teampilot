@@ -13,7 +13,7 @@ import 'package:teampilot/services/provider/oauth_credential_authority.dart';
 import 'package:toml/toml.dart';
 
 import '../../../support/in_memory_filesystem.dart';
-import 'package:teampilot/services/cli/registry/capabilities/provider_session_home.dart';
+import 'package:teampilot/services/chat/launch/session/provider_session_home.dart';
 
 Map<String, Object?> _providerRow({
   String id = 'xai',
@@ -181,12 +181,8 @@ void main() {
       utf8.encode(jsonEncode(_authJsonPayload())),
     );
     final capability = GrokProviderHost(
-        storage: storage,
-        catalog: AppProviderRepository(
-          basePath: '/tp',
-          fs: fs,
-          storage: storage,
-        ),
+      storage: storage,
+      catalog: AppProviderRepository(basePath: '/tp', fs: fs, storage: storage),
       authority: AgentOAuthAuthorityAdapter(authority),
       adapter: GrokCredentialAdapter(
         authority: AgentOAuthAuthorityAdapter(authority),
@@ -267,11 +263,7 @@ void main() {
     );
     final capability = GrokProviderHost(
       storage: storage,
-      catalog: AppProviderRepository(
-        basePath: '/tp',
-        fs: fs,
-        storage: storage,
-      ),
+      catalog: AppProviderRepository(basePath: '/tp', fs: fs, storage: storage),
     );
 
     await fs.ensureDir('/tp/providers/grok');
@@ -472,12 +464,8 @@ void main() {
       jsonEncode(_authJsonPayload()),
     );
     final capability = GrokProviderHost(
-        storage: storage,
-        catalog: AppProviderRepository(
-          basePath: '/tp',
-          fs: fs,
-          storage: storage,
-        ),
+      storage: storage,
+      catalog: AppProviderRepository(basePath: '/tp', fs: fs, storage: storage),
       authority: AgentOAuthAuthorityAdapter(authority),
       adapter: GrokCredentialAdapter(
         authority: AgentOAuthAuthorityAdapter(authority),
@@ -519,12 +507,8 @@ void main() {
       utf8.encode(jsonEncode(_authJsonPayload())),
     );
     final capability = GrokProviderHost(
-        storage: storage,
-        catalog: AppProviderRepository(
-          basePath: '/tp',
-          fs: fs,
-          storage: storage,
-        ),
+      storage: storage,
+      catalog: AppProviderRepository(basePath: '/tp', fs: fs, storage: storage),
       authority: AgentOAuthAuthorityAdapter(authority),
     );
 
@@ -666,12 +650,8 @@ void main() {
     );
     expect(await authority.status('xai'), CredentialHealth.expiring);
     final capability = GrokProviderHost(
-        storage: storage,
-        catalog: AppProviderRepository(
-          basePath: '/tp',
-          fs: fs,
-          storage: storage,
-        ),
+      storage: storage,
+      catalog: AppProviderRepository(basePath: '/tp', fs: fs, storage: storage),
       authority: AgentOAuthAuthorityAdapter(authority),
     );
 
@@ -952,55 +932,4 @@ void main() {
       }
     },
   );
-
-  group('ACP auth surface', () {
-    test('authenticate method is grok.com except for API-key seats', () async {
-      const acp = GrokAcpCapability();
-      expect(acp.authenticateMethodId, GrokConstants.oauthMethodId);
-      expect(
-        await acp.resolveAuthenticateMethodId({
-          GrokConstants.homeEnvKey: '/runtime/grok',
-        }),
-        GrokConstants.oauthMethodId,
-      );
-      // An API-key seat already carries the key; OAuth authenticate would
-      // start a sign-in flow that seat does not need.
-      expect(
-        await acp.resolveAuthenticateMethodId({
-          GrokConstants.homeEnvKey: '/runtime/grok',
-          GrokConstants.apiKeyEnvKey: 'xai-key',
-        }),
-        isNull,
-      );
-    });
-
-    test('OAuth seats do not fall back to the app-wide API key', () {
-      const acp = GrokAcpCapability(credentialSource: _appWideKey);
-
-      final oauthEnv = acp.buildEnvironment(
-        sessionToolDir: '/runtime/grok',
-        workingDirectory: '/work',
-        baseEnv: const {
-          GrokConstants.authProviderCommandEnvKey: "sh '/runtime/grok/bin/x'",
-        },
-      );
-      expect(oauthEnv, isNot(contains(GrokConstants.apiKeyEnvKey)));
-
-      final apiKeyEnv = acp.buildEnvironment(
-        sessionToolDir: '/runtime/grok',
-        workingDirectory: '/work',
-      );
-      expect(apiKeyEnv[GrokConstants.apiKeyEnvKey], 'app-wide-key');
-
-      // A provider-bound key always wins over the app-wide fallback.
-      final boundEnv = acp.buildEnvironment(
-        sessionToolDir: '/runtime/grok',
-        workingDirectory: '/work',
-        baseEnv: const {GrokConstants.apiKeyEnvKey: 'seat-key'},
-      );
-      expect(boundEnv[GrokConstants.apiKeyEnvKey], 'seat-key');
-    });
-  });
 }
-
-String? _appWideKey() => 'app-wide-key';

@@ -6,6 +6,7 @@ import 'package:teampilot_common/agent_id.dart';
 
 import '../../cubits/hook_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
+import '../../services/cli/cli_display_name.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/hook/hook_repository.dart';
 import '../../services/hook/import/hook_import_service.dart';
@@ -150,14 +151,15 @@ class _HookImportDialogState extends State<HookImportDialog> {
           label: Text(l10n.hook.importCli),
           builder: (state) => TpSelect<AgentId>(
             key: const Key('hook-import-cli'),
-            // Driven by the parser's supported identities, not a second
-            // hard-coded list, so a new dialect always becomes selectable.
-            items: [for (final id in HookImportParser.supportedCliIds) id],
+            items: [
+              for (final id in context.read<HookImportParser>().supportedCliIds)
+                id,
+            ],
             initialItem: _cli,
             searchable: false,
             // Product display name (e.g. "Qoder CN"), not the enum's internal
             // spelling (e.g. "qoderCn").
-            itemLabel: (cli) => l10n.appProviderToolLabel(cli),
+            itemLabel: (cli) => cliDisplayName(cli, l10n),
             onChanged: (value) {
               if (value == null) return;
               state.didChange(value);

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace_folder.dart';
-import 'package:teampilot/services/cli/registry/capabilities/workspace_base_info_capability.dart';
+import 'package:teampilot/services/chat/launch/workspace/workspace_base_info_capability.dart';
 import 'package:teampilot/services/ssh/mcp/session_ssh_mcp_constants.dart';
 
 SshProfile _profile(String id, {String name = ''}) => SshProfile(

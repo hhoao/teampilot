@@ -14,6 +14,7 @@ import 'package:teampilot/services/storage/home_target_controller.dart';
 import '../../../support/test_home_target_controller.dart';
 import '../../../support/post_frame_test_harness.dart';
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   testWidgets(
@@ -31,6 +32,7 @@ void main() {
           const WorkspaceFolder(path: '/proj'),
         ]);
         final chat = ChatCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'flashskyai',
           automationRepository: testAutomationRepository(),
           storage: fakeHomeStorage(),

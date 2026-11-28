@@ -59,8 +59,8 @@ void main() {
         appDataRoot: '/tmp/ai-history-seat-sync',
         paths: AppPaths('/tmp/ai-history-seat-sync'),
       ),
-      locator: _EmptyLocator(registry: registry),
-      registry: registry,
+      locator: _EmptyLocator(registry: registry.executionCapabilities),
+      registry: registry.executionCapabilities,
     );
     cubit = AiHistoryCubit(loader: loader);
   });

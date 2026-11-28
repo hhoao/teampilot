@@ -5,8 +5,8 @@ import '../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../pages/team_config/team_config_helpers.dart';
 import '../../services/cli/preset_resolver.dart';
-import '../../services/cli/registry/cli_display_name.dart';
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import '../../services/cli/cli_display_name.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'cli_launch_config_dropdown.dart';
 import 'member_launch_config_kind.dart';
@@ -130,7 +130,9 @@ class MemberLaunchInheritSummary extends StatelessWidget {
     }
 
     final def = registry.tryGet(bundle.cli);
-    final cliName = def != null ? cliDisplayName(def.id, l10n) : bundle.cli.value;
+    final cliName = def != null
+        ? cliDisplayName(def.id, l10n)
+        : bundle.cli.value;
     AppProviderConfig? provider;
     for (final p in providerState.providersFor(bundle.cli)) {
       if (p.id == bundle.provider.trim()) {

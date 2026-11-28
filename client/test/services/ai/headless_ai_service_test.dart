@@ -4,7 +4,6 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/ai_feature_setting.dart';
 import 'package:teampilot/services/ai_generation/headless_ai_service.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_assembler.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../support/in_memory_filesystem.dart';
 
@@ -34,12 +33,11 @@ class _NotReadyProvision implements HeadlessCapability {
   @override
   String? streamResultText(String line) => null;
   @override
-  Future<HeadlessProvisionResult> provision(
-    HeadlessLaunchContext ctx,
-  ) async => const HeadlessProvisionResult(
-    credentialsReady: false,
-    warnings: ['claude_credentials_missing'],
-  );
+  Future<HeadlessProvisionResult> provision(HeadlessLaunchContext ctx) async =>
+      const HeadlessProvisionResult(
+        credentialsReady: false,
+        warnings: ['claude_credentials_missing'],
+      );
 }
 
 void main() {

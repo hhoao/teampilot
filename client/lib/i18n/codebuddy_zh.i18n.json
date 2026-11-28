@@ -1,4 +1,5 @@
 {
+  "displayName": "CodeBuddy",
   "credentialsActionFailed": "CodeBuddy 登录失败。",
   "credentialsCancel": "取消",
   "credentialsDone": "完成",

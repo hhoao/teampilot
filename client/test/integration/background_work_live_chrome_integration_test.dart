@@ -1,6 +1,7 @@
 @Tags(['integration', 'cross-platform'])
 library;
 
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/seat_lease_cubit.dart';
 import 'package:teampilot/pages/chat/session_history_live_chrome.dart';
@@ -50,7 +51,10 @@ void main() {
 
   setUp(() {
     leases = SeatLeaseCubit(pruneInterval: null);
-    projection = seatLeaseProjection(leases: leases);
+    projection = seatLeaseProjection(
+      registry: AgentCatalog.instance.executionCapabilities,
+      leases: leases,
+    );
   });
 
   tearDown(() => leases.close());

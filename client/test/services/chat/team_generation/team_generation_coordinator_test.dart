@@ -10,7 +10,7 @@ import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_topology.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/expert_hub/local_expert_store.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery_coordinator.dart';
@@ -328,7 +328,9 @@ void main() {
         jobStore: jobStore,
         settingsStore: settingsStore,
         sessionPort: port,
-        compatibility: TeamGenerationCompatibility(registry: TestAgentCatalog()),
+        compatibility: TeamGenerationCompatibility(
+          registry: TestAgentCatalog(),
+        ),
         probeService: probeService,
         planValidator: GeneratedTeamPlanValidator(),
         handoffService: handoff,

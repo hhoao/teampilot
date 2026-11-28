@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/workspace_terminal_session_spec.dart';
@@ -18,6 +19,7 @@ const _theme = TerminalTheme.defaults;
 class _RecordingConnector extends WorkspaceShellConnector {
   _RecordingConnector()
     : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         transportFactory: TerminalTransportFactory(
           sshProfileRepository: SshProfileRepository(
             storage: fakeHomeStorage(),
@@ -35,6 +37,7 @@ class _RecordingConnector extends WorkspaceShellConnector {
   TerminalSession createSession(WorkspaceTerminalSessionSpec spec) {
     createdSpecs.add(spec);
     return TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: '/bin/bash',
       validateLaunch: false,
       parseExecutable: false,

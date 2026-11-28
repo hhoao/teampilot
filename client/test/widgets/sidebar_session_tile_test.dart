@@ -30,6 +30,7 @@ import 'package:teampilot/widgets/session_working_spinner.dart';
 import 'package:teampilot/widgets/sidebar_session_tile.dart';
 
 import '../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 final _session = AppSession(
   sessionId: 'sess-1',
@@ -59,6 +60,7 @@ Automation _sessionAutomation() {
 class _RecordingChatCubit extends ChatCubit {
   _RecordingChatCubit({super.seatLeaseCubit})
     : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,

@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -74,6 +75,7 @@ void main() {
     final handle = _FakeTransport();
     var started = false;
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       confirmFallback: const Duration(seconds: 5),
@@ -112,6 +114,7 @@ void main() {
 
   test('transportReadyForIo is false before connect', () {
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       validateLaunch: false,
@@ -125,6 +128,7 @@ void main() {
     final handle = _FakeTransport();
     var started = false;
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       confirmFallback: const Duration(milliseconds: 50),
@@ -161,6 +165,7 @@ void main() {
     final handle = _FakeTransport();
     var failed = false;
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       confirmFallback: const Duration(seconds: 5),
@@ -205,6 +210,7 @@ void main() {
     final starter = Completer<TerminalTransport>();
     var failed = false;
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       startupDeadline: const Duration(milliseconds: 80),
@@ -241,6 +247,7 @@ void main() {
   test('missing absolute executable fails fast without starting pty', () async {
     var started = false;
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: '/tmp/teampilot-missing-flashskyai-executable',
       fs: InMemoryFilesystem(),
       transportStarter:
@@ -277,6 +284,7 @@ void main() {
     handle.doneCompleter = exitNever;
 
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       transportStarter:
@@ -310,6 +318,7 @@ void main() {
     var exited = false;
 
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       validateLaunch: false,
@@ -357,6 +366,7 @@ void main() {
     String? failedMessage;
 
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       validateLaunch: false,
@@ -402,6 +412,7 @@ void main() {
     String? failedMessage;
 
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       validateLaunch: false,
@@ -450,6 +461,7 @@ void main() {
     var exited = false;
 
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       validateLaunch: false,
@@ -489,6 +501,7 @@ void main() {
     final handle = _FakeTransport();
     var failed = false;
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       confirmFallback: const Duration(seconds: 5),
@@ -530,6 +543,7 @@ void main() {
       final handle = _FakeTransport();
       var failed = false;
       final session = TerminalSession(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executable: _ptyTestExecutable,
         fs: InMemoryFilesystem(),
         confirmFallback: const Duration(seconds: 5),
@@ -587,6 +601,7 @@ void main() {
     final handle = _FakeTransport();
     String? failedMessage;
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: '/root/.local/bin/cursor-agent',
       fs: InMemoryFilesystem(),
       validateLaunch: false,
@@ -644,6 +659,7 @@ void main() {
 
       TerminalSession sessionFor(TeamMemberConfig member) {
         return TerminalSession(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executable: _ptyTestExecutable,
           fs: InMemoryFilesystem(),
           transportStarter:
@@ -719,6 +735,7 @@ void main() {
 
       TerminalSession sessionFor(TeamMemberConfig member) {
         return TerminalSession(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executable: _ptyTestExecutable,
           fs: InMemoryFilesystem(),
           transportStarter:
@@ -783,6 +800,7 @@ void main() {
       final starts = <({int columns, int rows})>[];
       final handle = _FakeTransport();
       final session = TerminalSession(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executable: _ptyTestExecutable,
         fs: InMemoryFilesystem(),
         transportStarter:
@@ -816,6 +834,7 @@ void main() {
     List<String>? startedArguments;
     final handle = _FakeTransport();
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       transportStarter:
@@ -851,6 +870,7 @@ void main() {
     String? startedWorkingDirectory;
     final handle = _FakeTransport();
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       transportStarter:
@@ -884,6 +904,7 @@ void main() {
     final starts = <({int columns, int rows})>[];
     final handle = _FakeTransport();
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       transportStarter:
@@ -918,6 +939,7 @@ void main() {
   test('terminal resize resizes an already-started pty', () async {
     final handle = _FakeTransport();
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       transportStarter:
@@ -953,6 +975,7 @@ void main() {
   test('pty output is written to the terminal buffer', () async {
     final handle = _FakeTransport();
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       transportStarter:
@@ -985,6 +1008,7 @@ void main() {
   test('decodes pty output across utf8 chunk boundaries', () async {
     final handle = _FakeTransport();
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       transportStarter:
@@ -1025,6 +1049,7 @@ void main() {
   test('pty output schedules viewport sync resize', () async {
     final handle = _FakeTransport();
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       transportStarter:
@@ -1070,6 +1095,7 @@ void main() {
       List<String>? capturedArguments;
       final handle = _FakeTransport();
       final session = TerminalSession(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executable:
             r'\\wsl.localhost\Ubuntu\home\hhoa\flashskyai\dist\flashskyai',
         fs: InMemoryFilesystem(),
@@ -1116,6 +1142,7 @@ void main() {
     List<String>? capturedArguments;
     final handle = _FakeTransport();
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable:
           r'\wsl.localhost\Ubuntu\home\hhoa\flashskai-ubuntu-wsl\dist\flashskyai',
       fs: InMemoryFilesystem(),
@@ -1160,6 +1187,7 @@ void main() {
     List<String>? capturedArguments;
     final handle = _FakeTransport();
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable:
           r'\wsl.localhost\Ubuntu\home\hhoa\flashskai-ubuntu-wsl\dist\flashskyai',
       fs: InMemoryFilesystem(),
@@ -1220,6 +1248,7 @@ void main() {
     Map<String, String>? capturedEnvironment;
     final handle = _FakeTransport();
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable:
           r'\wsl.localhost\Ubuntu\home\hhoa\flashskai-ubuntu-wsl\dist\flashskyai',
       fs: InMemoryFilesystem(),
@@ -1264,6 +1293,7 @@ void main() {
 
   group('linkProviders', () {
     TerminalSession makeSession() => TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       validateLaunch: false,

@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,7 +29,10 @@ const _seat = PresenceSeatKey(sessionId: 's-1', memberId: 'm-lead');
 /// event path (projection lookup / bridge report) has an identity to key on.
 class _FakePresenceSession extends TerminalSession {
   _FakePresenceSession({required super.executable, this.seat})
-    : super(fs: InMemoryFilesystem());
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        fs: InMemoryFilesystem(),
+      );
 
   final PresenceSeatKey? seat;
 
@@ -39,7 +43,11 @@ class _FakePresenceSession extends TerminalSession {
 /// Returns a scripted snapshot, so a test can flip connection/availability
 /// between ticks without touching PTY state.
 class _StubPresenceService extends MemberPresenceService {
-  _StubPresenceService(this.result) : super(storage: fakeHomeStorage());
+  _StubPresenceService(this.result)
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        storage: fakeHomeStorage(),
+      );
 
   Map<String, MemberPresence> result;
   var computeCalls = 0;
@@ -170,6 +178,7 @@ void main() {
       final projection = AgentPresenceProjection();
       var refreshes = 0;
       final cubit = MemberPresenceCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         storage: fakeHomeStorage(),
         presenceProjection: projection,
         onProjectionChanged: () => refreshes++,
@@ -196,6 +205,7 @@ void main() {
         // compute() still says idle — the projection value must win.
         final service = _StubPresenceService({'m-lead': _connectedIdle});
         final cubit = MemberPresenceCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           storage: fakeHomeStorage(),
           memberPresenceService: service,
           presenceProjection: projection,
@@ -240,6 +250,7 @@ void main() {
             ),
           });
           final cubit = MemberPresenceCubit(
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             storage: fakeHomeStorage(),
             memberPresenceService: service,
             presenceProjection: projection,
@@ -275,6 +286,7 @@ void main() {
       fakeAsync((async) {
         final service = _StubPresenceService({'m-lead': _connectedIdle});
         final cubit = MemberPresenceCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           storage: fakeHomeStorage(),
           memberPresenceService: service,
         );
@@ -304,6 +316,7 @@ void main() {
         final bridge = PresenceEventBridge(sink: sink);
         final service = _StubPresenceService({'m-lead': _connectedWorking});
         final cubit = MemberPresenceCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           storage: fakeHomeStorage(),
           memberPresenceService: service,
           presenceBridge: bridge,
@@ -345,6 +358,7 @@ void main() {
         final wired = _wiredEventsPath();
         final service = _StubPresenceService({'m-lead': _connectedWorking});
         final cubit = MemberPresenceCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           storage: fakeHomeStorage(),
           memberPresenceService: service,
           presenceProjection: wired.projection,
@@ -396,6 +410,7 @@ void main() {
           final wired = _wiredEventsPath();
           final service = _StubPresenceService({'m-lead': _connectedWorking});
           final cubit = MemberPresenceCubit(
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             storage: fakeHomeStorage(),
             memberPresenceService: service,
             presenceProjection: wired.projection,
@@ -464,6 +479,7 @@ void main() {
         final service = _StubPresenceService({'m-lead': _connectedWorking});
         var refreshes = 0;
         final cubit = MemberPresenceCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           storage: fakeHomeStorage(),
           memberPresenceService: service,
           presenceProjection: wired.projection,
@@ -544,6 +560,7 @@ void main() {
           final projection = AgentPresenceProjection();
           final service = _StubPresenceService({'m-lead': _connectedIdle});
           final cubit = MemberPresenceCubit(
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             storage: fakeHomeStorage(),
             memberPresenceService: service,
             presenceProjection: projection,
@@ -572,6 +589,7 @@ void main() {
       fakeAsync((async) {
         final projection = AgentPresenceProjection();
         final cubit = MemberPresenceCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           storage: fakeHomeStorage(),
           memberPresenceService: _StubPresenceService({
             'm-lead': _connectedIdle,
@@ -605,6 +623,7 @@ void main() {
           final service = _StubPresenceService({'m-lead': _connectedWorking});
           var projectionRefreshes = 0;
           final cubit = MemberPresenceCubit(
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             storage: fakeHomeStorage(),
             memberPresenceService: service,
             presenceProjection: projection,
@@ -659,6 +678,7 @@ void main() {
       () async {
         final projection = AgentPresenceProjection();
         final cubit = MemberPresenceCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           storage: fakeHomeStorage(),
           presenceProjection: projection,
         );
@@ -692,6 +712,7 @@ void main() {
         final bridge = PresenceEventBridge(sink: sink);
         final service = _StubPresenceService({'m-lead': _connectedWorking});
         final cubit = MemberPresenceCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           storage: fakeHomeStorage(),
           memberPresenceService: service,
           presenceProjection: projection,
@@ -726,6 +747,7 @@ void main() {
           final bridge = PresenceEventBridge(sink: sink);
           final service = _StubPresenceService({'m-lead': _connectedWorking});
           final cubit = MemberPresenceCubit(
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             storage: fakeHomeStorage(),
             memberPresenceService: service,
             presenceBridge: bridge,

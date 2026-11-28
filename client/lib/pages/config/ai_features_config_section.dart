@@ -11,7 +11,8 @@ import '../../l10n/l10n_extensions.dart';
 import '../../models/ai_feature_setting.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/ai_generation/ai_feature_setting_resolver.dart';
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../widgets/app_provider/provider_brand_icon.dart';
 import '../../widgets/cli/cli_brand_icon.dart';
 import '../../widgets/cli_launch_config/cli_launch_custom_fields.dart';
@@ -19,7 +20,7 @@ import '../../widgets/cli_launch_config/preset_launch_picker_field.dart';
 import '../home_workspace/workspace/config/cli_presets_manage_dialog.dart';
 import '../home_workspace/workspace/config/workspace_cli_config_helpers.dart';
 import '../home_workspace/workspace/config/workspace_cli_effort_helpers.dart';
-import '../../services/cli/registry/cli_display_name.dart';
+import '../../services/cli/cli_display_name.dart';
 
 /// Global "AI Features" settings: per-feature CLI/provider/model/effort.
 class AiFeaturesConfigWorkspace extends StatelessWidget {

@@ -5,8 +5,8 @@ import 'package:teampilot/models/agent_identity.dart';
 
 import '../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../services/cli/registry/cli_display_name.dart';
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import '../../services/cli/cli_display_name.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../pages/home_workspace/workspace/config/workspace_cli_config_helpers.dart';
 import '../../pages/home_workspace/workspace/config/workspace_cli_effort_helpers.dart';
 import '../../pages/team_config/team_config_helpers.dart';

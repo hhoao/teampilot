@@ -11,10 +11,12 @@ import 'package:teampilot/services/chat/launch/connect/session_connect_job.dart'
 import 'package:teampilot/services/chat/conversation/history/failed_message_store.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 class _RecordingChatCubit extends ChatCubit {
   _RecordingChatCubit()
     : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,

@@ -11,7 +11,7 @@ import '../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../widgets/home_storage_scope.dart';
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../services/expert_hub/expert_member_resolver.dart';
 import '../../utils/debounce/debounce.dart';
 import '../../widgets/cli/member_agent_preset_field.dart';
@@ -337,9 +337,7 @@ class TeamMemberConfigFormState extends State<TeamMemberConfigForm> {
     );
     final agentPresetCli = memberAgentPresetCli(team: team, member: member);
     final memberAgentStyle = showMemberAgentPreset && agentPresetCli != null
-        ? AgentCatalogScope.of(
-            context,
-          ).memberAgentPresetStyle(agentPresetCli)
+        ? AgentCatalogScope.of(context).memberAgentPresetStyle(agentPresetCli)
         : null;
 
     final canDelete = teamShell.memberCount > 1 && !discrete.isTeamLead;

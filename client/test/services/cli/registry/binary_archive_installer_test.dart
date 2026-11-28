@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/installer/binary_archive_installer.dart';
+import 'package:teampilot/services/cli/binary_archive_installer.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 
 void main() {

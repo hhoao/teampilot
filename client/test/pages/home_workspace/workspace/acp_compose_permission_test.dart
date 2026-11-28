@@ -12,7 +12,7 @@ import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/pages/home_workspace/workspace/acp_compose_permission.dart';
 import 'package:teampilot/repositories/session_preferences_repository.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/widgets/compose/compose_chrome.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
     show AgentProtocol;
@@ -245,7 +245,11 @@ void main() {
       final stamped = stampedLandingMembers(
         team: team,
         workspace: workspace,
-        acpSeed: memberAcpSeedOf({'claude': false, 'codex': false, 'cursor': false}),
+        acpSeed: memberAcpSeedOf({
+          'claude': false,
+          'codex': false,
+          'cursor': false,
+        }),
       );
       expect(stamped, isNotEmpty);
       expect(stamped.any((m) => m.isAcp), isTrue);
@@ -274,10 +278,7 @@ void main() {
         folders: const [WorkspaceFolder(path: '/repo')],
         createdAt: 1,
       );
-      final stamped = stampedLandingMembers(
-        team: team,
-        workspace: workspace,
-      );
+      final stamped = stampedLandingMembers(team: team, workspace: workspace);
       expect(stamped.single.isAcp, isTrue);
     });
   });

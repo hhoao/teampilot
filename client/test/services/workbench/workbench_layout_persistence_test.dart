@@ -4,6 +4,7 @@
 // WorkbenchCubit.stream subscription, the at-most-once restore, and the
 // session-id resolver. Time is driven with fakeAsync so the 500 ms debounce
 // is deterministic; all IO goes through the in-memory fake filesystem.
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -63,6 +64,7 @@ void main() {
       final home = fakeHomeStorage(filesystem: fs, appDataRoot: _root);
       final workbench = WorkbenchCubit();
       final chat = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         storage: home,
         automationRepository: AutomationRepository(fs: fs, layout: layout),
@@ -82,10 +84,7 @@ void main() {
 
   Map<String, WorkbenchShellDescriptor> descriptorsFor(WorkbenchCubit cubit) {
     final ids = <String>{};
-    for (final layout in [
-      cubit.centerLayout(_ws),
-      cubit.floatingLayout(_ws),
-    ]) {
+    for (final layout in [cubit.centerLayout(_ws), cubit.floatingLayout(_ws)]) {
       for (final strip in layout.groups.values) {
         for (final tab in strip.order) {
           if (tab.kind == WorkbenchTabKind.shell) ids.add(tab.id);
@@ -379,6 +378,7 @@ void main() {
       addTearDown(workbench.close);
       final repo = SessionRepository(rootDir: _root, storage: home);
       final chat = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         storage: home,
         automationRepository: AutomationRepository(fs: fs, layout: layout),
@@ -430,22 +430,19 @@ void main() {
   );
 
   test('shell tabs are pruned when terminal restore is off', () {
-    withPersistence(
-      (async, fs, workbench, _, persistence) {
-        final seeder = WorkbenchCubit()
-          ..openFile(_ws, '/one.dart')
-          ..openFloating(_ws, _sh1);
-        seedSnapshot(async, fs, seeder);
-        seeder.close();
+    withPersistence((async, fs, workbench, _, persistence) {
+      final seeder = WorkbenchCubit()
+        ..openFile(_ws, '/one.dart')
+        ..openFloating(_ws, _sh1);
+      seedSnapshot(async, fs, seeder);
+      seeder.close();
 
-        unawaited(persistence.restoreForWorkspace(_ws));
-        async.flushMicrotasks();
+      unawaited(persistence.restoreForWorkspace(_ws));
+      async.flushMicrotasks();
 
-        expect(workbench.centerOrder(_ws), [WorkbenchTabId.file('/one.dart')]);
-        expect(workbench.floatingOrder(_ws), isEmpty);
-      },
-      restoreTerminalSessions: false,
-    );
+      expect(workbench.centerOrder(_ws), [WorkbenchTabId.file('/one.dart')]);
+      expect(workbench.floatingOrder(_ws), isEmpty);
+    }, restoreTerminalSessions: false);
   });
 
   test('shell tabs without a descriptor are pruned even when enabled', () {
@@ -464,45 +461,44 @@ void main() {
   test('save derives live descriptors and preserves unactivated ones', () {
     final registry = WorkspaceTerminalRegistry();
     addTearDown(registry.disposeAll);
-    withPersistence(
-      (async, fs, workbench, _, persistence) {
-        final seeder = WorkbenchCubit()
-          ..openFloating(_ws, _sh1)
-          ..openFloating(_ws, _sh2);
-        seedSnapshot(async, fs, seeder);
-        seeder.close();
+    withPersistence((async, fs, workbench, _, persistence) {
+      final seeder = WorkbenchCubit()
+        ..openFloating(_ws, _sh1)
+        ..openFloating(_ws, _sh2);
+      seedSnapshot(async, fs, seeder);
+      seeder.close();
 
-        unawaited(persistence.restoreForWorkspace(_ws));
-        async.flushMicrotasks();
-        expect(workbench.floatingOrder(_ws), [_sh1, _sh2]);
+      unawaited(persistence.restoreForWorkspace(_ws));
+      async.flushMicrotasks();
+      expect(workbench.floatingOrder(_ws), [_sh1, _sh2]);
 
-        // The lazy rebuild turned sh1 into a live entry (new id).
-        final live = registry
-            .groupFor(_ws)
-            .addEntry(
-              cwd: '/live',
-              spec: const WorkspaceTerminalSshProfileSpec('p1'),
-              session: TerminalSession(
-                executable: '/bin/bash',
-                validateLaunch: false,
-                parseExecutable: false,
-                fs: InMemoryFilesystem(),
-              ),
-              select: true,
-            );
-        workbench.replaceFloatingTabId(_ws, _sh1.id, live.id);
-        expect(persistence.descriptorFor(_ws, _sh1.id), isNull);
-        expect(persistence.descriptorFor(_ws, _sh2.id), isNotNull);
+      // The lazy rebuild turned sh1 into a live entry (new id).
+      final live = registry
+          .groupFor(_ws)
+          .addEntry(
+            cwd: '/live',
+            spec: const WorkspaceTerminalSshProfileSpec('p1'),
+            session: TerminalSession(
+              executionCapabilities:
+                  AgentCatalog.instance.executionCapabilities,
+              executable: '/bin/bash',
+              validateLaunch: false,
+              parseExecutable: false,
+              fs: InMemoryFilesystem(),
+            ),
+            select: true,
+          );
+      workbench.replaceFloatingTabId(_ws, _sh1.id, live.id);
+      expect(persistence.descriptorFor(_ws, _sh1.id), isNull);
+      expect(persistence.descriptorFor(_ws, _sh2.id), isNotNull);
 
-        async.elapse(const Duration(milliseconds: 600));
-        final decoded = jsonDecode(fs.files[_file]!) as Map<String, Object?>;
-        final shells = decoded['shellSessions'] as Map<String, Object?>;
-        expect(shells.keys, {live.id, _sh2.id});
-        expect((shells[live.id] as Map)['cwd'], '/live');
-        expect(((shells[live.id] as Map)['spec'] as Map)['type'], 'sshProfile');
-      },
-      terminalRegistry: registry,
-    );
+      async.elapse(const Duration(milliseconds: 600));
+      final decoded = jsonDecode(fs.files[_file]!) as Map<String, Object?>;
+      final shells = decoded['shellSessions'] as Map<String, Object?>;
+      expect(shells.keys, {live.id, _sh2.id});
+      expect((shells[live.id] as Map)['cwd'], '/live');
+      expect(((shells[live.id] as Map)['spec'] as Map)['type'], 'sshProfile');
+    }, terminalRegistry: registry);
   });
 
   test('a live registry entry keeps its shell tab even with restore off', () {
@@ -518,6 +514,8 @@ void main() {
               cwd: '/tmp',
               spec: const WorkspaceTerminalLocalSpec('/bin/bash'),
               session: TerminalSession(
+                executionCapabilities:
+                    AgentCatalog.instance.executionCapabilities,
                 executable: '/bin/bash',
                 validateLaunch: false,
                 parseExecutable: false,

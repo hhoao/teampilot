@@ -1,5 +1,5 @@
 import 'package:path/path.dart' as p;
-import 'package:teampilot/services/cli/registry/config_profile/config_profile_context.dart';
+import 'package:teampilot/services/chat/launch/config_profile_context.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 
 /// Minimal [ConfigProfileDelegate] for cursor lifecycle unit tests.

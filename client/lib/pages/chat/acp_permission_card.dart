@@ -3,7 +3,8 @@ import 'package:ai_message_ui/ai_message_ui.dart';
 import 'package:flutter/material.dart';
 
 import '../../cubits/session/acp/acp_chat_runtime_cubit.dart';
-import '../../l10n/l10n_extensions.dart';
+import '../../l10n/agent_localization.dart';
+import '../../services/cli/cli_display_name.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'ai_message_strings_from_l10n.dart';
 
@@ -40,13 +41,13 @@ class AcpPermissionCard extends StatelessWidget {
     final alwaysOptions = [
       for (final option in pendingPermission.always)
         option.payload == null
-            ? l10n.opencode.permissionAllowAlways
+            ? l10n.agent.permissionAllowAlways
             : l10n.agent.permissionAlwaysAllowRule(rule: option.label),
     ];
     return AiMessageStringsScope(
       strings: aiMessageStringsFromL10n(
         l10n,
-        permissionCliName: l10n.appProviderToolLabel(runtime.tool),
+        permissionCliName: cliDisplayName(runtime.tool, l10n),
       ),
       child: AiPermissionCard(
         description: pendingPermission.description,
@@ -65,7 +66,7 @@ class AcpPermissionCard extends StatelessWidget {
           );
           return delivered
               ? const AiInteractiveOk()
-              : AiInteractiveFailed(l10n.opencode.permissionAnswerFailed);
+              : AiInteractiveFailed(l10n.agent.permissionAnswerFailed);
         },
         onAnswerInTerminal: runtime.cancelTurn,
       ),

@@ -8,7 +8,7 @@ import 'package:teampilot/pages/home_workspace/workspace/acp_compose_permission.
 import 'package:teampilot/services/chat/launch/session/member_acp_stamp.dart';
 import 'package:teampilot/services/chat/launch/session/session_provisional_builder.dart';
 import '../../../../support/member_acp_seed.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 /// Antigravity is ACP-only on personal desktop and forced to ACP for mixed-team
 /// local seats; Android never launches personal ACP.

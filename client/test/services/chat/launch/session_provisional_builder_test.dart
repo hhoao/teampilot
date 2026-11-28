@@ -3,7 +3,7 @@ import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/chat/launch/session/session_provisional_builder.dart';
 import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   final workspace = Workspace(

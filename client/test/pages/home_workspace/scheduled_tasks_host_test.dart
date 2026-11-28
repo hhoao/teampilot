@@ -20,6 +20,7 @@ import '../../support/fake_terminal_session.dart';
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
 import '../../support/rust_lib_test_init.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   setUpAll(initRustLibForTests);
@@ -44,6 +45,7 @@ void main() {
       final teamCubit = await createTeamCubitInTest(tester);
       final postFrame = PostFrameTestHarness();
       final chatCubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: desktopHarnessExecutable,
         automationRepository: testAutomationRepository(),
         terminalSessionFactory:

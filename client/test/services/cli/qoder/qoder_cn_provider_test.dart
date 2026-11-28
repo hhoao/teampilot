@@ -5,7 +5,7 @@ import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 import '../../../support/in_memory_filesystem.dart';
-import 'package:teampilot/services/cli/registry/capabilities/provider_session_home.dart';
+import 'package:teampilot/services/chat/launch/session/provider_session_home.dart';
 
 void main() {
   test('CN capability exposes only the qoder-cn preset', () {

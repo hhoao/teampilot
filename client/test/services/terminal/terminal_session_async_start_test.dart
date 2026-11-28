@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -45,6 +46,7 @@ void main() {
       final transport = _FakeTransport();
       var started = false;
       final session = TerminalSession(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executable: 'flashskyai',
         validateLaunch: false,
         transportStarter:
@@ -76,6 +78,7 @@ void main() {
     final transport = _FakeTransport();
     final starter = Completer<TerminalTransport>();
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: '/bin/echo',
       validateLaunch: false,
       transportStarter:
@@ -107,6 +110,7 @@ void main() {
 
   test('connect after dispose is a no-op', () async {
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: '/bin/echo',
       validateLaunch: false,
       fs: InMemoryFilesystem(),
@@ -125,6 +129,7 @@ void main() {
       final transport = _FakeTransport();
       final starter = Completer<TerminalTransport>();
       final session = TerminalSession(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executable: '/bin/echo',
         validateLaunch: false,
         transportStarter:

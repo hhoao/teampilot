@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -21,7 +22,10 @@ import 'package:teampilot/services/chat/team_bus/bus_user_line_capture.dart';
 
 class _SpyTerminalSession extends TerminalSession {
   _SpyTerminalSession({required super.executable})
-    : super(fs: InMemoryFilesystem());
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        fs: InMemoryFilesystem(),
+      );
 
   var connectCalls = 0;
   var _running = false;
@@ -60,6 +64,7 @@ class _SpyTerminalSession extends TerminalSession {
 class _RecordingChatCubit extends ChatCubit {
   _RecordingChatCubit({
     required super.executableResolver,
+    required super.executionCapabilities,
     required super.automationRepository,
     required super.sessionRepository,
     required super.postFrameScheduler,
@@ -139,6 +144,7 @@ void main() {
       shells.clear();
       chatCubit = _RecordingChatCubit(
         executableResolver: () => 'true',
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
         postFrameScheduler: postFrame.scheduler,

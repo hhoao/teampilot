@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/acp_adapter_discovery.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import '../../support/test_agent_catalog.dart';
 
 void main() {

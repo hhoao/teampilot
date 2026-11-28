@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 
 import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
@@ -224,6 +225,7 @@ void main() {
     addTearDown(shell.dispose);
     final tabStore = _DeliveryHarness._connectedTabStore(shell);
     final commands = TabPromptDeliveryCommands(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       tabStore,
       automation: FullscreenPtyAutomation(
         // Non-zero CR poll window: ConnectedRecordingShell paints the submit
@@ -314,6 +316,7 @@ void main() {
       addTearDown(shell.dispose);
       final tabStore = _DeliveryHarness._connectedTabStore(shell);
       final commands = TabPromptDeliveryCommands(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         tabStore,
         // Non-zero CR poll window so the hook confirmation can land while
         // the poll is still waiting on the (stale) grid.
@@ -544,7 +547,10 @@ final class _DeliveryHarness {
     final tabStore = ChatTabStore(storage: fakeHomeStorage());
     final delivery = TabMemberPtyDelivery(
       tabStore: tabStore,
-      shellFactory: ChatSessionShellFactory(executableResolver: () => 'unused'),
+      shellFactory: ChatSessionShellFactory(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        executableResolver: () => 'unused',
+      ),
       globalPresets: () => const [],
       activeTeam: () => null,
       isClosed: () => false,
@@ -584,7 +590,10 @@ final class _DeliveryHarness {
     tabStore.registerSession(tab);
     final delivery = TabMemberPtyDelivery(
       tabStore: tabStore,
-      shellFactory: ChatSessionShellFactory(executableResolver: () => 'unused'),
+      shellFactory: ChatSessionShellFactory(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        executableResolver: () => 'unused',
+      ),
       globalPresets: () => const [],
       activeTeam: () => null,
       isClosed: () => false,
@@ -613,7 +622,10 @@ final class _DeliveryHarness {
     );
     final delivery = TabMemberPtyDelivery(
       tabStore: tabStore,
-      shellFactory: ChatSessionShellFactory(executableResolver: () => 'unused'),
+      shellFactory: ChatSessionShellFactory(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        executableResolver: () => 'unused',
+      ),
       globalPresets: () => const [],
       activeTeam: () => null,
       isClosed: () => false,
@@ -636,11 +648,17 @@ final class _DeliveryHarness {
     final tabStore = _connectedTabStore(shell);
     final coordinator = PromptDeliveryCoordinator(
       store: MemoryPromptDeliveryStore(),
-      commands: TabPromptDeliveryCommands(tabStore),
+      commands: TabPromptDeliveryCommands(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        tabStore,
+      ),
     );
     final delivery = TabMemberPtyDelivery(
       tabStore: tabStore,
-      shellFactory: ChatSessionShellFactory(executableResolver: () => 'unused'),
+      shellFactory: ChatSessionShellFactory(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        executableResolver: () => 'unused',
+      ),
       globalPresets: () => const [],
       activeTeam: () => null,
       isClosed: () => false,
@@ -662,7 +680,10 @@ final class _DeliveryHarness {
     final tabStore = ChatTabStore(storage: fakeHomeStorage());
     final delivery = TabMemberPtyDelivery(
       tabStore: tabStore,
-      shellFactory: ChatSessionShellFactory(executableResolver: () => 'unused'),
+      shellFactory: ChatSessionShellFactory(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        executableResolver: () => 'unused',
+      ),
       globalPresets: () => const [],
       activeTeam: () => null,
       isClosed: () => false,

@@ -6,7 +6,7 @@ import 'package:teampilot_common/teampilot_common.dart';
 import '../repositories/app_provider_repository.dart';
 import '../services/storage/home_storage.dart';
 import '../repositories/managed_provider_repository.dart';
-import '../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import '../services/provider/credential_login_progress.dart';
 import '../services/provider/provider_import_service.dart';
 import '../services/provider_usage/managed_provider_link_binding.dart';
@@ -102,7 +102,6 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     AppProviderRepository? repository,
     ProviderImportService? importService,
     String? Function()? flashskyaiExecutablePath,
-    ToolConfigGenerator? generator,
     String? basePath,
     Future<void> Function(Uri uri)? openCredentialLoginUrl,
     ManagedProviderRepository? managedProviderRepository,
@@ -111,7 +110,6 @@ class AppProviderCubit extends Cubit<AppProviderState> {
   }) : _repository =
            repository ??
            AppProviderRepository(basePath: basePath, storage: storage),
-       _generator = generator ?? const ToolConfigGenerator(),
        _flashskyaiExecutablePath = flashskyaiExecutablePath,
        _importService = importService,
        _openCredentialLoginUrl = openCredentialLoginUrl,
@@ -122,7 +120,6 @@ class AppProviderCubit extends Cubit<AppProviderState> {
        super(const AppProviderState());
 
   final AppProviderRepository _repository;
-  final ToolConfigGenerator _generator;
   final ProviderImportService? _importService;
   final String? Function()? _flashskyaiExecutablePath;
   final Future<void> Function(Uri uri)? _openCredentialLoginUrl;
@@ -597,136 +594,6 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     return upsertProvider(updated);
   }
 
-  Future<bool> loginClaudeOfficialProvider(String providerId) async {
-    final provider = state.providers
-        .where((p) => p.id == providerId)
-        .firstOrNull;
-    if (provider == null) return false;
-    return runProviderCredentialAction(
-      provider: provider,
-      kind: ProviderCredentialActionKind.login,
-    ).then((result) => result.ok);
-  }
-
-  Future<bool> importClaudeCredentialsFromGlobal(
-    String providerId, {
-    bool replace = false,
-  }) async {
-    final provider = state.providers
-        .where((p) => p.id == providerId)
-        .firstOrNull;
-    if (provider == null) return false;
-    return runProviderCredentialAction(
-      provider: provider,
-      kind: ProviderCredentialActionKind.importGlobal,
-      replace: replace,
-    ).then((result) => result.ok);
-  }
-
-  Future<bool> importClaudeCredentialsFromFile(
-    String providerId,
-    String path, {
-    bool replace = false,
-  }) async {
-    final provider = state.providers
-        .where((p) => p.id == providerId)
-        .firstOrNull;
-    if (provider == null) return false;
-    return runProviderCredentialAction(
-      provider: provider,
-      kind: ProviderCredentialActionKind.importFile,
-      pickedPath: path,
-      replace: replace,
-    ).then((result) => result.ok);
-  }
-
-  Future<bool> revokeClaudeOfficialProvider(String providerId) async {
-    final provider = state.providers
-        .where((p) => p.id == providerId)
-        .firstOrNull;
-    if (provider == null) return false;
-    return runProviderCredentialAction(
-      provider: provider,
-      kind: ProviderCredentialActionKind.revoke,
-    ).then((result) => result.ok);
-  }
-
-  Future<bool> loginCursorProvider(String providerId) async {
-    final provider = state
-        .providersFor(const AgentId('cursor'))
-        .where((p) => p.id == providerId)
-        .firstOrNull;
-    if (provider == null) return false;
-    return runProviderCredentialAction(
-      provider: provider,
-      kind: ProviderCredentialActionKind.login,
-    ).then((result) => result.ok);
-  }
-
-  Future<bool> importCursorCredentialsFromGlobal(
-    String providerId, {
-    bool replace = false,
-  }) async {
-    final provider = state
-        .providersFor(const AgentId('cursor'))
-        .where((p) => p.id == providerId)
-        .firstOrNull;
-    if (provider == null) return false;
-    return runProviderCredentialAction(
-      provider: provider,
-      kind: ProviderCredentialActionKind.importGlobal,
-      replace: replace,
-    ).then((result) => result.ok);
-  }
-
-  Future<bool> importCursorCredentialsFromDirectory(
-    String providerId,
-    String sourceCursorDir, {
-    bool replace = false,
-  }) async {
-    final provider = state
-        .providersFor(const AgentId('cursor'))
-        .where((p) => p.id == providerId)
-        .firstOrNull;
-    if (provider == null) return false;
-    return runProviderCredentialAction(
-      provider: provider,
-      kind: ProviderCredentialActionKind.importDirectory,
-      pickedPath: sourceCursorDir,
-      replace: replace,
-    ).then((result) => result.ok);
-  }
-
-  Future<bool> importCursorAuthJsonFile(
-    String providerId,
-    String sourceAuthJsonPath, {
-    bool replace = false,
-  }) async {
-    final provider = state
-        .providersFor(const AgentId('cursor'))
-        .where((p) => p.id == providerId)
-        .firstOrNull;
-    if (provider == null) return false;
-    return runProviderCredentialAction(
-      provider: provider,
-      kind: ProviderCredentialActionKind.importDirectory,
-      pickedPath: sourceAuthJsonPath,
-      replace: replace,
-    ).then((result) => result.ok);
-  }
-
-  Future<bool> revokeCursorProvider(String providerId) async {
-    final provider = state
-        .providersFor(const AgentId('cursor'))
-        .where((p) => p.id == providerId)
-        .firstOrNull;
-    if (provider == null) return false;
-    return runProviderCredentialAction(
-      provider: provider,
-      kind: ProviderCredentialActionKind.revoke,
-    ).then((result) => result.ok);
-  }
-
   Future<bool> _refreshCredentialStatus(AgentId cli, String providerId) async {
     final capability = AgentCatalog.instance.capability<ProviderCapability>(
       cli,
@@ -796,24 +663,27 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     );
   }
 
-  LlmConfig flashskyaiLlmConfigFor(AppProviderConfig provider) {
-    return _generator.buildFlashskyaiLlmConfig(provider);
+  LlmConfig llmConfigFor(AppProviderConfig provider) {
+    final capability = AgentCatalog.instance
+        .capability<ProviderLlmConfigCapability>(provider.cli);
+    return capability!.buildLlmConfig(provider);
   }
 
-  Future<void> updateFlashskyaiModels(
+  Future<void> updateModels(
+    AgentId cli,
     String providerId,
     Map<String, LlmModelConfig> models,
   ) async {
     final provider = state
-        .providersFor(const AgentId('flashskyai'))
+        .providersFor(cli)
         .where((p) => p.id == providerId)
         .firstOrNull;
     if (provider == null) return;
-    final modelsJson = {
-      for (final entry in models.entries) entry.key: entry.value.toJson(),
-    };
+    final capability = AgentCatalog.instance
+        .capability<ProviderLlmConfigCapability>(provider.cli);
+    if (capability == null) return;
     final updated = provider.copyWith(
-      config: {...provider.config, 'models': modelsJson},
+      config: capability.configWithModels(provider, models),
     );
     await upsertProvider(updated);
   }

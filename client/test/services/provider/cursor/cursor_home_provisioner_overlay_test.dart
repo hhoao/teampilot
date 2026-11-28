@@ -6,8 +6,8 @@ import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 import '../../../support/in_memory_filesystem.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_host_environment.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/host/app_host_environment.dart';
 
 void main() {
   setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());

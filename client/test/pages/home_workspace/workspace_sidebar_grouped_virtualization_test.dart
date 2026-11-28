@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -106,7 +107,11 @@ void main() {
               providers: [
                 BlocProvider<ChatCubit>(lazy: false, create: (_) => chatCubit),
                 BlocProvider(
-                  create: (_) => MemberPresenceCubit(storage: testHomeStorage),
+                  create: (_) => MemberPresenceCubit(
+                    executionCapabilities:
+                        AgentCatalog.instance.executionCapabilities,
+                    storage: testHomeStorage,
+                  ),
                 ),
                 BlocProvider<WorkbenchCubit>(create: (_) => WorkbenchCubit()),
                 BlocProvider<AutomationCubit>.value(value: automationCubit),

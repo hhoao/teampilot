@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -19,7 +20,10 @@ import 'package:teampilot/services/chat/launch/connect/launch_command_builder.da
 
 class _FakeTerminalSession extends TerminalSession {
   _FakeTerminalSession({required super.executable})
-    : super(fs: InMemoryFilesystem());
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        fs: InMemoryFilesystem(),
+      );
 
   var _running = false;
 
@@ -103,6 +107,7 @@ void main() {
       postFrame = PostFrameTestHarness();
       sessionIds.clear();
       chat = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,

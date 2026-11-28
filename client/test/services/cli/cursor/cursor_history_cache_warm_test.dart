@@ -10,8 +10,8 @@ import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_session_capability.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/cli_session_capability.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_loader.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_locator.dart';
@@ -87,8 +87,8 @@ void main() {
         appDataRoot: base.path,
         paths: AppPaths(base.path),
       ),
-      registry: registry,
-      locator: AiHistoryLocator(registry: registry),
+      registry: registry.executionCapabilities,
+      locator: AiHistoryLocator(registry: registry.executionCapabilities),
       // Use capability / default path token — do not inject a frozen stub.
       resolveCacheToken: null,
     );

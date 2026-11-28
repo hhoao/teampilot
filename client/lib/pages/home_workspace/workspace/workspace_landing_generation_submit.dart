@@ -12,7 +12,7 @@ import '../../../models/ai_feature_setting.dart';
 import '../../../models/simple_launch_identity.dart';
 import '../../../models/workspace.dart';
 import '../../../services/ai_generation/ai_feature_setting_resolver.dart';
-import '../../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../../services/chat/team_generation/team_generation_coordinator.dart';
 import '../../../utils/logging/logger.dart';
 

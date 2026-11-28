@@ -1,11 +1,11 @@
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot/services/cli/registry/prompt/prompt_hub_service.dart';
+import 'package:teampilot/services/resource/prompt_hub_service.dart';
 import 'dart:convert';
 
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/services/cli/registry/config_profile/config_profile_context.dart';
+import 'package:teampilot/services/chat/launch/config_profile_context.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 
 import '../../../../support/in_memory_filesystem.dart';
@@ -96,13 +96,8 @@ void main() {
 
   setUp(() {
     hostEnvironment = AgentHostEnvironment(
-      promptHub:
-          ({
-            required cli,
-            required ctx,
-            capability,
-            providers,
-          }) => const PromptHubService().provisionForCli(
+      promptHub: ({required cli, required ctx, capability, providers}) =>
+          const PromptHubService().provisionForCli(
             cli: cli,
             ctx: ctx,
             capability: capability,

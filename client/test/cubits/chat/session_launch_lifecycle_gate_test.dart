@@ -6,7 +6,8 @@ import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
 
@@ -54,7 +55,10 @@ AgentCapabilityCatalog _registryWithLifecycle(
 
 class _SpyTerminalSession extends TerminalSession {
   _SpyTerminalSession({required super.executable})
-    : super(fs: InMemoryFilesystem());
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        fs: InMemoryFilesystem(),
+      );
 
   var connectCalls = 0;
 
@@ -107,17 +111,19 @@ void main() {
       tmp = await Directory.systemTemp.createTemp('launch_lifecycle_gate_');
       repo = SessionRepository(rootDir: tmp.path, storage: testHomeStorage);
       denyLifecycle = _DenyGateLifecycle();
+      final registry = _registryWithLifecycle(
+        const AgentId('claude'),
+        denyLifecycle,
+      );
       postFrame = PostFrameTestHarness();
       shells.clear();
       cubit = ChatCubit(
+        executionCapabilities: registry.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
         lifecycleService: SessionLifecycleService(
-          cliToolRegistry: _registryWithLifecycle(
-            const AgentId('claude'),
-            denyLifecycle,
-          ),
+          cliToolRegistry: registry,
           storage: testHomeStorage,
         ),
         postFrameScheduler: postFrame.scheduler,

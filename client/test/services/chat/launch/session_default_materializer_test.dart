@@ -22,7 +22,8 @@ import 'package:teampilot/services/chat/launch/connect/session_connect_job.dart'
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import '../../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/chat/launch/session/launch_acp_policy.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 void main() {
   group('SessionDefaultMaterializer', () {
@@ -286,6 +287,10 @@ class _MaterializeHost implements SessionLaunchHost {
     if (invocation.isSetter) return null;
     return super.noSuchMethod(invocation);
   }
+
+  @override
+  AgentExecutionCapabilities get executionCapabilities =>
+      AgentCatalog.instance.executionCapabilities;
 }
 
 class _MaterializeRepo extends Fake implements SessionRepository {

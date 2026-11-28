@@ -17,9 +17,11 @@ import '../../../services/chat/launch/session/launch_acp_policy.dart';
 import '../../../services/chat/launch/session/session_member_cli_locks.dart';
 import '../../../services/chat/launch/session/team_session_member_plan.dart';
 import '../../../services/chat/session/chat_tab.dart';
-import '../../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../../widgets/compose/compose_chrome.dart';
-import 'claude_acp_launch_switch.dart';
+import 'acp_launch_defaults.dart';
 
 /// Final ACP flag for the landing surface.
 bool willLaunchAcp({

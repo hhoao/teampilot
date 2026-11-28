@@ -206,7 +206,8 @@ class _SessionUsagePageState extends State<SessionUsagePage>
               Expanded(
                 child: BlocBuilder<SessionUsageCubit, SessionUsageState>(
                   buildWhen: _bodyChanged,
-                  builder: (context, state) => _buildBody(context, cubit, state),
+                  builder: (context, state) =>
+                      _buildBody(context, cubit, state),
                 ),
               ),
             ],
@@ -244,8 +245,8 @@ class _SessionUsagePageState extends State<SessionUsagePage>
       previous.customEndMs != current.customEndMs ||
       previous.liveEnd != current.liveEnd ||
       previous.cli != current.cli ||
-      previous.cursorAccountId != current.cursorAccountId ||
-      previous.cursorAccounts != current.cursorAccounts;
+      previous.accountId != current.accountId ||
+      previous.accounts != current.accounts;
 
   bool _summaryChanged(SessionUsageState previous, SessionUsageState current) =>
       previous.dashboard.summary != current.dashboard.summary ||

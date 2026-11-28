@@ -14,7 +14,7 @@ import '../../models/ai_feature_setting.dart';
 import '../../models/diff_identity.dart';
 import '../../pages/git_graph/open_git_graph.dart';
 import '../../services/ai_generation/ai_feature_setting_resolver.dart';
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/git_operation.dart';
 import '../../models/git_status.dart';

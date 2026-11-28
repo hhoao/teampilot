@@ -63,6 +63,42 @@ void main() {
     expect(cubit.state.dashboard.rows.single.label, 'Alpha');
   });
 
+  test('loads and refreshes account usage through its capability', () async {
+    final accountUsage = _FakeAccountUsage();
+    final cubit = SessionUsageCubit(
+      loadUsageSource: () async => UsageSource.fromEvents([_event()]),
+      accountUsage: accountUsage,
+      syncAll: () async => const UsageSyncResult(),
+      loadSessions: () async => const <AppSession>[],
+      loadTeams: () async => const <TeamProfile>[],
+      now: () => _now,
+    );
+    addTearDown(cubit.close);
+
+    await cubit.ensureLoaded();
+    await Future<void>.delayed(Duration.zero);
+
+    expect(cubit.state.accounts.single.id, 'account-1');
+    expect(cubit.showsAccountFilter, isTrue);
+    expect(accountUsage.refreshCount, 1);
+
+    cubit.setAccount('account-1');
+    expect(cubit.state.accountId, 'account-1');
+
+    cubit.setCli(const AgentId('claude'));
+    expect(cubit.showsAccountFilter, isFalse);
+    expect(cubit.state.accountId, isNull);
+
+    cubit.setCli(const AgentId('cursor'));
+    await Future<void>.delayed(Duration.zero);
+    expect(cubit.showsAccountFilter, isTrue);
+    expect(accountUsage.refreshCount, 2);
+
+    cubit.setAccount('account-1');
+    cubit.resetFilters();
+    expect(cubit.state.accountId, isNull);
+  });
+
   test('ensureLoaded and reload are single-flight', () async {
     final completer = Completer<UsageSource>();
     var loadCount = 0;
@@ -719,4 +755,24 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(cubit.state.dashboard.summary.requests, 1);
   });
+}
+
+final class _FakeAccountUsage implements SessionUsageAccountCapability {
+  int refreshCount = 0;
+
+  @override
+  AgentId get agentId => const AgentId('cursor');
+
+  @override
+  Future<List<SessionUsageAccount>> listAccounts() async => const [
+    SessionUsageAccount(id: 'account-1', displayName: 'Account One'),
+  ];
+
+  @override
+  Future<void> refresh(
+    SessionUsageRangeWindow window, {
+    required bool full,
+  }) async {
+    refreshCount++;
+  }
 }

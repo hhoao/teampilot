@@ -18,6 +18,7 @@ import 'package:teampilot/widgets/app_toast/app_toast.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 Widget _harness({GlobalKey<NavigatorState>? navigatorKey, Widget? home}) {
   final theme = ThemeData(useMaterial3: true);
@@ -271,6 +272,7 @@ class _RecordingRepoCloneCubit extends RepoCloneCubit {
 class _ThrowingChatCubit extends ChatCubit {
   _ThrowingChatCubit()
     : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: fakeHomeStorage(),

@@ -10,6 +10,7 @@ final class AgentMetadata extends Equatable {
     required this.icon,
     required this.usageCategory,
     this.iconKey,
+    this.fallbackIconKey,
     this.usageColor,
   });
 
@@ -17,6 +18,9 @@ final class AgentMetadata extends Equatable {
   final String icon;
   final String usageCategory;
   final String? iconKey;
+
+  /// Host-resolved fallback icon semantics used when no bundled icon exists.
+  final String? fallbackIconKey;
 
   /// ARGB color (`0xAARRGGBB`) as an int so the kernel stays free of Flutter.
   final int? usageColor;
@@ -27,6 +31,7 @@ final class AgentMetadata extends Equatable {
     icon,
     usageCategory,
     iconKey,
+    fallbackIconKey,
     usageColor,
   ];
 }

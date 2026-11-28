@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 
 import 'package:acpd/acpd.dart' as acpd;
@@ -315,7 +316,12 @@ class _StubAcpRuntime implements AcpSessionRuntimeApi {
 }
 
 class _ConnectedShell extends TerminalSession {
-  _ConnectedShell() : super(executable: 'true', fs: InMemoryFilesystem());
+  _ConnectedShell()
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        executable: 'true',
+        fs: InMemoryFilesystem(),
+      );
 
   @override
   bool get isRunning => true;

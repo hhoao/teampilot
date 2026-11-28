@@ -1,13 +1,14 @@
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../cubits/hook_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
+import '../../services/cli/cli_display_name.dart';
 import '../../models/hook_definition.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
-import 'package:teampilot/services/cli/registry/capabilities/hook_event_capability.dart';
+import 'package:teampilot/services/hook/hook_event_capability.dart';
 import '../../services/hook/hook_repository.dart';
 import '../../widgets/app_toast/app_toast.dart';
 
@@ -394,7 +395,7 @@ class HookSupportMatrixDialog extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
                     child: Text(
-                      l10n.appProviderToolLabel(cli),
+                      cliDisplayName(cli, l10n),
                       style: Theme.of(context).textTheme.labelMedium,
                     ),
                   ),

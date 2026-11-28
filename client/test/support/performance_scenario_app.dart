@@ -58,7 +58,8 @@ import 'package:teampilot/repositories/ssh_profile_repository.dart';
 import 'package:teampilot/repositories/workspace_project_config_repository.dart';
 import 'package:teampilot/router/app_router.dart';
 import 'package:teampilot/services/app/connection_mode_service.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/commands/command_bus.dart';
 import 'package:teampilot/services/commands/run_command_registrar.dart';
 import 'package:teampilot/services/commands/workspace_search_command_registrar.dart';
@@ -134,12 +135,16 @@ class PerformanceScenarioApp {
     final chat =
         chatCubit ??
         ChatCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => performanceTestExecutable,
           automationRepository: testAutomationRepository(),
           storage: fakeHomeStorage(),
         );
     final workbench = WorkbenchCubit();
-    final presence = MemberPresenceCubit(storage: fakeHomeStorage());
+    final presence = MemberPresenceCubit(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
+      storage: fakeHomeStorage(),
+    );
     chat.bindPresenceCubit(presence);
     final sshEvents = SshConnectionEvents();
     final sshCredentialStore = InMemorySshCredentialStore();
@@ -218,6 +223,8 @@ class PerformanceScenarioApp {
           ),
           RepositoryProvider<WorkspaceShellConnector>(
             create: (_) => WorkspaceShellConnector(
+              executionCapabilities:
+                  AgentCatalog.instance.executionCapabilities,
               transportFactory: TerminalTransportFactory(
                 sshProfileRepository: SshProfileRepository(
                   storage: fakeHomeStorage(),
@@ -428,7 +435,9 @@ class PerformanceFakeTerminalSession extends TerminalSession {
     required super.fs,
     super.executable = performanceTestExecutable,
     super.scrollbackLines = 10000,
-  });
+  }) : super(
+         executionCapabilities: AgentCatalog.instance.executionCapabilities,
+       );
 }
 
 /// No-op [RepoCloneGateway]: cancels immediately without spawning anything.

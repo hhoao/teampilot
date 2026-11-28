@@ -37,7 +37,8 @@ import 'package:teampilot/repositories/cli_presets_repository.dart';
 import 'package:teampilot/repositories/plugin_repository.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/repositories/launch_profile_repository.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/file_tree/workspace_file_tree_store.dart';
 import 'package:teampilot/services/git/git_repo_store.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
@@ -85,6 +86,7 @@ class _SeededAppProviderCubit extends AppProviderCubit {
 AiHistoryCubit _testAiHistoryCubit() {
   return AiHistoryCubit(
     loader: AiHistoryLoader(
+      registry: AgentCatalog.instance.executionCapabilities,
       resolveWorkContext: (launchCtx, {String? memberId}) async {
         final basePath = testHomeStorage.paths.basePath;
         return RuntimeContext(
@@ -305,6 +307,7 @@ Future<_NarrowHarness> _setUpHarness(WidgetTester tester) async {
   addTearDown(() => teamCubit.close());
 
   final chatCubit = ChatCubit(
+    executionCapabilities: AgentCatalog.instance.executionCapabilities,
     executableResolver: _executable,
     automationRepository: testAutomationRepository(),
     sessionRepository: SessionRepository(
@@ -337,7 +340,10 @@ Future<_NarrowHarness> _setUpHarness(WidgetTester tester) async {
   );
   addTearDown(() => editorCubit.close());
 
-  final presenceCubit = MemberPresenceCubit(storage: testHomeStorage);
+  final presenceCubit = MemberPresenceCubit(
+    executionCapabilities: AgentCatalog.instance.executionCapabilities,
+    storage: testHomeStorage,
+  );
   chatCubit.bindPresenceCubit(presenceCubit);
   addTearDown(() => presenceCubit.close());
 

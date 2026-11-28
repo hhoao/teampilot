@@ -7,6 +7,7 @@ import 'package:teampilot/services/chat/launch/session_launch_host.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 /// Records the bar calls the session domain makes.
 final class _RecordingWorkbenchPort implements ChatWorkbenchPort {
@@ -42,6 +43,7 @@ final class _RecordingWorkbenchPort implements ChatWorkbenchPort {
 final class _NoDeliveryChatCubit extends ChatCubit {
   _NoDeliveryChatCubit()
     : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,

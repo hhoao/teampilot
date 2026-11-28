@@ -7,7 +7,7 @@ import 'package:teampilot/models/team_generation_settings.dart';
 import 'package:teampilot/services/catalog/catalog_kind.dart';
 import 'package:teampilot/services/catalog/catalog_kind_registry.dart';
 import 'package:teampilot/services/catalog/catalog_mcp_handler.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/chat/team_generation/catalog/catalog_generation_stager.dart';
 import 'package:teampilot/services/chat/team_generation/models/team_generation_job.dart';
 import 'package:teampilot/services/chat/team_generation/models/team_generation_launch.dart';

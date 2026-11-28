@@ -1,6 +1,6 @@
 import 'package:teampilot_agent_api/ports.dart';
 
-import '../../../../utils/logging/logger.dart';
+import 'logger.dart';
 
 /// Adapts the app-wide [appLogger] to the [AgentLogger] port so agent-family
 /// engines moved into `teampilot-agent-api` keep logging through the host's

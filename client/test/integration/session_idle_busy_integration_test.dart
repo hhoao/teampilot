@@ -1,6 +1,7 @@
 @Tags(['integration', 'cross-platform'])
 library;
 
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -23,7 +24,10 @@ import '../support/in_memory_filesystem.dart';
 
 class _SimpleRunningShell extends TerminalSession {
   _SimpleRunningShell({required super.executable})
-    : super(fs: InMemoryFilesystem());
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        fs: InMemoryFilesystem(),
+      );
 
   @override
   bool get isRunning => true;
@@ -52,6 +56,7 @@ void main() {
       postFrame = PostFrameTestHarness();
       attention = AgentAttentionCubit(pruneInterval: null);
       cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
@@ -380,6 +385,7 @@ void main() {
         postFrame = PostFrameTestHarness();
         attention = AgentAttentionCubit(pruneInterval: null);
         cubit = ChatCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           sessionRepository: repo,
@@ -477,8 +483,12 @@ void main() {
       tmp = await Directory.systemTemp.createTemp('it_idle_busy_presence_');
       repo = SessionRepository(rootDir: tmp.path, storage: fakeHomeStorage());
       postFrame = PostFrameTestHarness();
-      presenceCubit = MemberPresenceCubit(storage: fakeHomeStorage());
+      presenceCubit = MemberPresenceCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        storage: fakeHomeStorage(),
+      );
       chatCubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
@@ -619,6 +629,7 @@ void main() {
       created.clear();
       attention = AgentAttentionCubit(pruneInterval: null);
       cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,

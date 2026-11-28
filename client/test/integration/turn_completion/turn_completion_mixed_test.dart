@@ -17,6 +17,7 @@ import '../support/connected_recording_shell.dart';
 import '../support/integration_test_setup.dart';
 import '../support/session_idle_busy_harness.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 const kCursorMixedTeam = TeamProfile(
   id: 'tc-cursor-mixed',
@@ -81,6 +82,7 @@ void main() {
     );
     final postFrame = PostFrameTestHarness();
     final cubit = ChatCubit(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'true',
       automationRepository: testAutomationRepository(),
       sessionRepository: repo,
@@ -131,6 +133,7 @@ void main() {
     );
     final postFrame = PostFrameTestHarness();
     final cubit = ChatCubit(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'true',
       automationRepository: testAutomationRepository(),
       sessionRepository: repo,
@@ -176,6 +179,7 @@ void main() {
       );
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,

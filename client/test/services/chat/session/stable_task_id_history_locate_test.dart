@@ -12,6 +12,7 @@ import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_loader.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_locator.dart';
 import 'package:teampilot/services/chat/conversation/history/session_history_context_builder.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
 
@@ -52,7 +53,10 @@ void main() {
   AiHistoryLoader buildLoader() => AiHistoryLoader(
     contextBuilder: const SessionHistoryContextBuilder(),
     resolveWorkContext: (_, {String? memberId}) async => fixedRoots(),
-    locator: AiHistoryLocator(),
+    registry: AgentCatalog.instance.executionCapabilities,
+    locator: AiHistoryLocator(
+      registry: AgentCatalog.instance.executionCapabilities,
+    ),
     resolveCacheToken: (_) async => 'mtime-stable',
   );
 

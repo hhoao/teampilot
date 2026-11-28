@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../cubits/app_provider_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../pages/team_config/team_config_helpers.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'cli_launch_config_dropdown.dart';

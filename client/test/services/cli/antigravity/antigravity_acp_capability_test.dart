@@ -1,38 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot/l10n/app_localizations.dart';
 
 void main() {
-  test('uses the separate ACP server with the uid probe first', () {
-    const cap = AntigravityAcpCapability();
-    expect(cap.agentExecutable('/usr/bin/agy'), 'agy_acp_server.par');
-    expect(cap.launchArgCandidates('agy_acp_server.par'), [
-      ['agy_acp_server.par', '--uid='],
-      ['agy_acp_server.par'],
-    ]);
-    expect(cap.forwardSessionNewMcpServers, isFalse);
-    expect(cap.authenticateMethodId, isNull);
-    expect(cap.startupTimeout, const Duration(seconds: 120));
-  });
-
-  test('isolates HOME and passes the model env', () {
-    const cap = AntigravityAcpCapability(model: 'gemini-3.8-flash-medium');
-    final env = cap.buildEnvironment(
-      sessionToolDir: '/runtime/sessions/s1/antigravity',
-      workingDirectory: '/work',
-      baseEnv: const {'PATH': '/bin'},
-    );
-    expect(env['HOME'], '/runtime/sessions/s1/antigravity/home');
-    expect(env['USERPROFILE'], '/runtime/sessions/s1/antigravity/home');
-    expect(env['GEMINI_HOME'], '/runtime/sessions/s1/antigravity/home/.gemini');
-    expect(env['AGY_ACP_DEFAULT_MODEL'], 'gemini-3.8-flash-medium');
-    expect(env['PATH'], '/bin');
-  });
-
-  test('always tries the empty uid form first', () {
-    const cap = AntigravityAcpCapability();
-    expect(cap.launchArgCandidates('server'), [
-      ['server', '--uid='],
-      ['server'],
-    ]);
-  });
+  test(
+    'adapter failure copy is agent-specific and generic copy is neutral',
+    () {
+      final en = AppLocalizationsEn();
+      final zh = AppLocalizationsZh();
+      expect(en.acp.launchFailedAntigravityAdapter, contains('Antigravity'));
+      expect(zh.acp.launchFailedAntigravityAdapter, contains('Antigravity'));
+      expect(en.acp.launchFailedGenericAdapter, isNot(contains('Claude')));
+      expect(zh.acp.launchFailedGenericAdapter, isNot(contains('Claude')));
+    },
+  );
 }

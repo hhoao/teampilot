@@ -7,7 +7,7 @@ import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/services/chat/launch/staging/session_runtime_plan.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'in_memory_filesystem.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 /// Forces [SeatLaunchConfig.resume] so open-session tests can assert
 /// session-id vs resume.

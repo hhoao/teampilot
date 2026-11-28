@@ -13,6 +13,7 @@ import '../services/team_config/runtime_roster_cache.dart';
 import '../models/app_session.dart';
 import '../models/member_presence.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../services/chat/runtime/member_presence_service.dart';
 import '../services/storage/home_storage.dart';
 import '../services/terminal/terminal_session.dart';
@@ -66,11 +67,16 @@ class MemberPresenceCubit extends Cubit<MemberPresenceState> {
   MemberPresenceCubit({
     required HomeStorage storage,
     MemberPresenceService? memberPresenceService,
+    required AgentExecutionCapabilities executionCapabilities,
     AgentPresenceProjection? presenceProjection,
     PresenceEventBridge? presenceBridge,
     void Function()? onProjectionChanged,
   }) : _memberPresenceService =
-           memberPresenceService ?? MemberPresenceService(storage: storage),
+           memberPresenceService ??
+           MemberPresenceService(
+             storage: storage,
+             executionCapabilities: executionCapabilities,
+           ),
        _presenceProjection = presenceProjection,
        _presenceBridge = presenceBridge,
        _onProjectionChanged = onProjectionChanged,

@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/launch/connect/chat_session_shell_factory.dart';
 import 'package:teampilot/services/ssh/combined_ssh_profile_resolver.dart';
@@ -16,11 +17,13 @@ void main() {
   test('newSession uses local factory when target is local', () {
     var seenExecutable = '';
     final factory = ChatSessionShellFactory(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'flashskyai',
       cliExecutableResolver: (cli) => 'exec-${cli.value}',
       terminalSessionFactory: ({required executable, scrollbackLines = 10000}) {
         seenExecutable = executable;
         return TerminalSession(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executable: executable,
           fs: InMemoryFilesystem(),
         );
@@ -37,11 +40,13 @@ void main() {
   test('newSession uses local factory when target is ssh but no profile', () {
     var seenExecutable = '';
     final factory = ChatSessionShellFactory(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'flashskyai',
       cliExecutableResolver: (cli) => 'exec-${cli.value}',
       terminalSessionFactory: ({required executable, scrollbackLines = 10000}) {
         seenExecutable = executable;
         return TerminalSession(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executable: executable,
           fs: InMemoryFilesystem(),
         );
@@ -66,6 +71,7 @@ void main() {
       username: 'u',
     );
     final factory = ChatSessionShellFactory(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'claude',
       transportFactory: TerminalTransportFactory(
         sshProfileRepository: SshProfileRepository(storage: fakeHomeStorage()),
@@ -103,6 +109,7 @@ void main() {
         homeById: (_) => null,
       );
       final factory = ChatSessionShellFactory(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'claude',
         sshProfileById: byId,
         sshProfileResolver: () => null,
@@ -131,6 +138,7 @@ void main() {
       homeById: (_) => null,
     );
     final factory = ChatSessionShellFactory(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'claude',
       sshProfileById: byId,
       sshProfileResolver: () => home,
@@ -144,10 +152,14 @@ void main() {
 
   test('cliForMember resolves member-specific cli', () {
     final factory = ChatSessionShellFactory(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'flashskyai',
       terminalSessionFactory:
-          ({required executable, scrollbackLines = 10000}) =>
-              TerminalSession(executable: executable, fs: InMemoryFilesystem()),
+          ({required executable, scrollbackLines = 10000}) => TerminalSession(
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
+            executable: executable,
+            fs: InMemoryFilesystem(),
+          ),
     );
     const team = TeamProfile(id: 't', name: 'T', members: []);
 
@@ -156,6 +168,7 @@ void main() {
 
   test('newSession uses Cursor 45s startup deadline', () {
     final factory = ChatSessionShellFactory(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'cursor-agent',
       cliExecutableResolver: (cli) => 'exec-${cli.value}',
       defaultTargetResolver: RuntimeTarget.local,
@@ -168,6 +181,7 @@ void main() {
 
   test('newSession keeps custom factory sessions for Cursor', () {
     final factory = ChatSessionShellFactory(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'cursor-agent',
       cliExecutableResolver: (cli) => 'exec-${cli.value}',
       terminalSessionFactory:
@@ -264,7 +278,10 @@ void main() {
 
 class _RunningFakeShell extends TerminalSession {
   _RunningFakeShell({required super.executable})
-    : super(fs: InMemoryFilesystem());
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        fs: InMemoryFilesystem(),
+      );
 
   @override
   bool get isRunning => true;

@@ -4,7 +4,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/landing_launch_context.dart';
 import '../../models/simple_launch_identity.dart';
 import '../../services/cli/preset_resolver.dart';
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import '../../services/home_workspace/landing_prefs_store.dart';
 import '../../services/storage/home_storage.dart';
 

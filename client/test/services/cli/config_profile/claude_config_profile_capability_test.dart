@@ -4,8 +4,8 @@ import 'dart:io';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/app_host_environment.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/host/app_host_environment.dart';
 import 'package:teampilot/models/member_instance.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/cli/preset_resolver.dart';
@@ -15,7 +15,7 @@ import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
-import 'package:teampilot/services/cli/registry/capabilities/provider_session_home.dart';
+import 'package:teampilot/services/chat/launch/session/provider_session_home.dart';
 
 HomeStorage _homeStorageFor(String basePath, Filesystem fs, {String? home}) =>
     HomeStorage.forTesting(

@@ -17,6 +17,7 @@ import 'package:teampilot/services/storage/home_target_controller.dart';
 import 'package:teampilot/services/storage/runtime_target_registry.dart';
 import 'package:teampilot/services/storage/targets_repository.dart';
 import '../../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 /// Reachability guard: the workspace folders editor is rendered by the *live*
 /// workspace-settings body (WorkspaceInfoSection) — not an orphan view.
@@ -172,6 +173,7 @@ Future<void> _pumpWorkspaceInfo(
     switchTo: (_) async {},
   );
   final chat = ChatCubit(
+    executionCapabilities: AgentCatalog.instance.executionCapabilities,
     executableResolver: () => 'flashskyai',
     automationRepository: testAutomationRepository(),
     storage: testHomeStorage,

@@ -9,6 +9,7 @@ import 'package:teampilot/services/terminal/terminal_session.dart';
 import '../../support/post_frame_test_harness.dart';
 import '../support/session_idle_busy_harness.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 typedef OpenSimpleTurnResult = ({
   String sessionId,
@@ -24,6 +25,7 @@ Future<OpenSimpleTurnResult> openSimpleTurnSession({
 }) async {
   final attention = AgentAttentionCubit(pruneInterval: null);
   final cubit = ChatCubit(
+    executionCapabilities: AgentCatalog.instance.executionCapabilities,
     executableResolver: () => 'true',
     automationRepository: testAutomationRepository(),
     sessionRepository: repo,

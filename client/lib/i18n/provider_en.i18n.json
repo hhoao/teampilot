@@ -14,6 +14,7 @@
   "credentialsFailureProviderNotFound": "Provider not found",
   "credentialsFailureRequiredFileMissing": "Required file missing: {path: String}",
   "credentialsFailureRevokeFailed": "Could not sign out or remove credentials",
+  "credentialsRevokeConfirm": "Sign out and remove saved credentials for {name: String}?",
   "credentialsFailureServiceUnavailable": "Credential service is not available",
   "credentialsFailureSourceMissing": "Credential file not found: {path: String}",
   "credentialsFailureSourceUnreadable": "Could not read credential file: {path: String}",

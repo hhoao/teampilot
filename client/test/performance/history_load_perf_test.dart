@@ -96,8 +96,8 @@ void main() {
           appDataRoot: base.path,
           paths: AppPaths(base.path),
         ),
-        registry: registry,
-        locator: AiHistoryLocator(registry: registry),
+        registry: registry.executionCapabilities,
+        locator: AiHistoryLocator(registry: registry.executionCapabilities),
         resolveCacheToken: (_) async => 'mtime-perf',
         timings: timings,
       );

@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -25,6 +26,7 @@ void main() {
     await gateway.ensureStarted();
     gateway.attachAgentEventGateway(
       AgentEventGateway.forAttention(
+        registry: AgentCatalog.instance.executionCapabilities,
         attention: cubit,
         resolveCli: (_, __) => AgentId('claude'),
         resolveSkipPermissions: (_, __) => false,
@@ -222,6 +224,7 @@ void main() {
     addTearDown(soloGateway.dispose);
     soloGateway.attachAgentEventGateway(
       AgentEventGateway.forAttention(
+        registry: AgentCatalog.instance.executionCapabilities,
         attention: soloCubit,
         resolveCli: (_, __) => AgentId('claude'),
         resolveSkipPermissions: (_, __) => false,

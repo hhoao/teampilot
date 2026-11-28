@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -77,6 +78,7 @@ void main() {
       await live.writeAsString('turn-two');
 
       final loader = AiHistoryLoader(
+        registry: AgentCatalog.instance.executionCapabilities,
         contextBuilder: const SessionHistoryContextBuilder(),
         resolveWorkContext: (_, {String? memberId}) async =>
             testHomeStorage.context,
@@ -675,6 +677,7 @@ final class _HarnessCubit extends ChatCubit {
     required SessionRepository repo,
     required PostFrameTestHarness postFrame,
   }) : super(
+         executionCapabilities: AgentCatalog.instance.executionCapabilities,
          executableResolver: () => 'flashskyai',
          automationRepository: testAutomationRepository(),
          sessionRepository: repo,

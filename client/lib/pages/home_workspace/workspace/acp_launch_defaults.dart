@@ -5,7 +5,7 @@ import '../../../cubits/session_preferences_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
     show AgentProtocol;
-import '../../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 export '../../../services/chat/launch/session/member_acp_stamp.dart'
     show resolveMemberBindingAcp, shouldAttachMemberAcp, stampMemberAcp;
@@ -22,16 +22,6 @@ bool readAcpDefault(BuildContext context, AgentId? cli) {
     return AgentCatalog.instance.supportsProtocol(cli, AgentProtocol.acp);
   }
 }
-
-/// Current settings default for "this CLI uses ACP"; true when the
-/// preferences cubit is not in scope (matches [SessionPreferences] default).
-bool readClaudeAcpDefault(BuildContext context) =>
-    readAcpDefault(context, const AgentId('claude'));
-
-/// Current settings default for "this CLI uses ACP"; true when the
-/// preferences cubit is not in scope (matches [SessionPreferences] default).
-bool readCodexAcpDefault(BuildContext context) =>
-    readAcpDefault(context, const AgentId('codex'));
 
 LaunchSecurityPolicy readAcpPermissionDefault(BuildContext context) {
   try {

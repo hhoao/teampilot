@@ -11,7 +11,7 @@ import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_usage_dashboard.dart';
 import 'package:teampilot/models/session_usage_pricing.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/pages/usage/session_usage_page.dart';
 import 'package:teampilot/repositories/app_settings_repository.dart';
 import 'package:teampilot/pages/usage/widgets/usage_detail_table.dart';

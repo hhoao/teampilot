@@ -19,7 +19,7 @@ class LlmAppProviderModelsPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appCubit = context.watch<AppProviderCubit>();
-    final config = appCubit.flashskyaiLlmConfigFor(provider);
+    final config = appCubit.llmConfigFor(provider);
     final llmProvider = config.providers[provider.id];
     if (llmProvider == null) {
       return Center(
@@ -28,7 +28,7 @@ class LlmAppProviderModelsPanel extends StatelessWidget {
     }
 
     Future<void> persist(Map<String, LlmModelConfig> models) {
-      return appCubit.updateFlashskyaiModels(provider.id, models);
+      return appCubit.updateModels(provider.cli, provider.id, models);
     }
 
     return LlmProviderModelsView(

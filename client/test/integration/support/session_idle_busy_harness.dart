@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -19,7 +20,10 @@ import '../../support/in_memory_filesystem.dart';
 /// Running + connected fake shell so idle-watch and presence treat it as live.
 class RunningConnectedFakeShell extends TerminalSession {
   RunningConnectedFakeShell({required super.executable})
-    : super(fs: InMemoryFilesystem());
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        fs: InMemoryFilesystem(),
+      );
 
   @override
   bool get isRunning => true;

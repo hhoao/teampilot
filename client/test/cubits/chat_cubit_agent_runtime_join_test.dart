@@ -3,6 +3,7 @@ import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 import '../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   setUp(setUpTestAppStorage);
@@ -10,6 +11,7 @@ void main() {
 
   test('ChatCubit journals UserPromptSubmit without AppShell wiring', () async {
     final cubit = ChatCubit(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'claude',
       storage: testHomeStorage,
       automationRepository: testAutomationRepository(),

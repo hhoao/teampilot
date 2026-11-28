@@ -13,7 +13,7 @@ import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/repositories/ssh_known_host_repository.dart';
 import 'package:teampilot/repositories/ssh_profile_repository.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/chat/launch/launch_factory.dart';
 import 'package:teampilot/services/chat/launch/staging/session_runtime_plan_builder.dart';
 import 'package:teampilot/services/expert_hub/expert_capability_resolver.dart';
@@ -141,6 +141,7 @@ class MixedTeamIntegrationHarness {
     bool autoLaunchAllMembersOnConnect = true,
   }) {
     final created = ChatCubit(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => claudePath,
       storage: testHomeStorage,
       automationRepository: testAutomationRepository(),
@@ -187,6 +188,7 @@ class MixedTeamIntegrationHarness {
       workContextResolver: registry.forTarget,
     );
     final created = ChatCubit(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => claudePath,
       storage: testHomeStorage,
       automationRepository: testAutomationRepository(),
@@ -204,6 +206,7 @@ class MixedTeamIntegrationHarness {
       sshProfileById: profileById,
       defaultTargetResolver: RuntimeTarget.local,
       remoteBusSetup: RemoteMemberBusSetup(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         resolver: RemoteBusBindingResolver(
           registry: AgentCatalog.instance.executionCapabilities,
         ),
@@ -211,6 +214,7 @@ class MixedTeamIntegrationHarness {
       sessionConnect: buildSessionConnectOrchestrator(
         lifecycle: lifecycle,
         registry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         sshClientFactory: remote.sshClientFactory,
         profileById: profileById,
         contextForTarget: registry.forTarget,

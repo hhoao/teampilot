@@ -29,7 +29,8 @@ import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
 
 import '../../../support/in_memory_filesystem.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 void main() {
   TeamProfile team(TeamMode mode) => TeamProfile(
@@ -283,10 +284,13 @@ class _CapturingHost implements SessionLaunchHost {
        // ignore: prefer_initializing_formals
        sessionRepository = sessionRepository,
        shellFactory = ChatSessionShellFactory(
+         executionCapabilities: AgentCatalog.instance.executionCapabilities,
          executableResolver: () => 'true',
          terminalSessionFactory:
              ({required executable, scrollbackLines = 10000}) =>
                  TerminalSession(
+                   executionCapabilities:
+                       AgentCatalog.instance.executionCapabilities,
                    executable: executable,
                    fs: InMemoryFilesystem(),
                  ),
@@ -295,6 +299,7 @@ class _CapturingHost implements SessionLaunchHost {
        sessionRuntime = TabSessionRuntimeCoordinator(
          tabStore: tabStore,
          shellFactory: ChatSessionShellFactory(
+           executionCapabilities: AgentCatalog.instance.executionCapabilities,
            executableResolver: () => 'true',
          ),
          globalPresets: () => const [],
@@ -432,4 +437,8 @@ class _CapturingHost implements SessionLaunchHost {
     if (invocation.isSetter) return null;
     return super.noSuchMethod(invocation);
   }
+
+  @override
+  AgentExecutionCapabilities get executionCapabilities =>
+      AgentCatalog.instance.executionCapabilities;
 }

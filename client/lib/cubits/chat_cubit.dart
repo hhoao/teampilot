@@ -70,7 +70,8 @@ import '../services/chat/launch/staging/session_connect_orchestrator.dart';
 import '../services/chat/launch/connect/session_connect_job.dart';
 import '../services/chat/launch/workspace/workspace_provision_coordinator.dart';
 import '../services/install/install_job_registry.dart';
-import '../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import '../services/cli/preset_resolver.dart';
 import '../services/terminal/terminal_session.dart';
 import '../services/chat/conversation/approvals/ask_user_question_answer_service.dart';
@@ -140,8 +141,7 @@ class ChatCubit extends Cubit<ChatState>
     ProductionAgentRuntimeOwner? packageRuntimeOwner,
     AcpRuntimeFactory? acpRuntimeFactory,
     CliExecutableResolver? cliExecutableResolver,
-    TerminalSessionFactory terminalSessionFactory =
-        defaultTerminalSessionFactory,
+    TerminalSessionFactory? terminalSessionFactory,
     PostFrameScheduler? postFrameScheduler,
     bool Function()? autoLaunchAllMembersOnConnect,
     String Function(AgentId tool)? discoveredAcpAdapterPath,
@@ -151,7 +151,7 @@ class ChatCubit extends Cubit<ChatState>
     int Function()? reclaimIdleTerminalAfterSeconds,
     SessionLifecycleService? lifecycleService,
     AgentCapabilityCatalog? cliToolRegistry,
-    AgentExecutionCapabilities? executionCapabilities,
+    required AgentExecutionCapabilities executionCapabilities,
     SessionRepository? sessionRepository,
     TerminalTransportFactory? transportFactory,
     SshActiveProfileResolver? sshProfileResolver,
@@ -224,8 +224,7 @@ class ChatCubit extends Cubit<ChatState>
              storage: storage,
              cliToolRegistry: cliToolRegistry ?? AgentCatalog.instance,
            ),
-       _executionCapabilities =
-           executionCapabilities ?? AgentCatalog.instance.executionCapabilities,
+       _executionCapabilities = executionCapabilities,
        _storage = storage,
        _packageRuntimeOwner = packageRuntimeOwner,
        _acpRuntimeFactory = acpRuntimeFactory,
@@ -694,12 +693,13 @@ class ChatCubit extends Cubit<ChatState>
           seats: _agentStatusSeatLookup,
           lifecycle: _lifecycle,
           tabStore: _tabStore,
+          executionCapabilities: _executionCapabilities,
           promptDeliveries: _promptDeliveries?.call(),
         ),
       );
   late final MemberTurnInterruptService _turnInterrupt =
       MemberTurnInterruptService(
-        cliToolRegistry: AgentCatalog.instance,
+        cliToolRegistry: _executionCapabilities,
         abortMemberInject: _sessionRuntime.abortMemberInject,
       );
   late final AskUserQuestionAnswerService _askUserAnswer;
@@ -723,6 +723,7 @@ class ChatCubit extends Cubit<ChatState>
     onAfterTurnLatched: _onOperatorTurnLatched,
     onMemberWaitEntered: _onMemberWaitEntered,
     artifactServiceFactory: _buildArtifactService,
+    executionCapabilities: _executionCapabilities,
     launchWorkTarget: (session, {String? memberId}) =>
         _lifecycle.launchWorkTarget(
           _launchService.launchContextFor(session),
@@ -1606,8 +1607,7 @@ class ChatCubit extends Cubit<ChatState>
     final attention = _agentAttentionCubit;
     if (attention == null) return;
     final cli = _cliForPtySeat(session, memberId);
-    final cap = AgentCatalog.instance
-        .executionCapability<TeamBehaviorCapability>(cli);
+    final cap = _executionCapabilities.capability<TeamBehaviorCapability>(cli);
     if (cap == null || !cap.requiresPtyFallback) return;
     final bus = tab.teamBus;
     if (bus != null && bus.hasPendingDoorbell(memberId)) return;

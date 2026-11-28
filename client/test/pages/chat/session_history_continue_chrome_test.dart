@@ -26,6 +26,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 /// Acceptance coverage for session history continue chrome (design §Acceptance).
 void main() {
@@ -328,6 +329,7 @@ void main() {
         storage: buildTestHomeStorage(),
       );
       final cubit = ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         storage: buildTestHomeStorage(),
         automationRepository: testAutomationRepository(),
@@ -384,6 +386,7 @@ void main() {
           storage: buildTestHomeStorage(),
         );
         final cubit = ChatCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           storage: buildTestHomeStorage(),
           automationRepository: testAutomationRepository(),

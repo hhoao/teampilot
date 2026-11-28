@@ -8,7 +8,7 @@ import '../../cubits/app_provider_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../pages/home_workspace/workspace/config/workspace_cli_effort_helpers.dart';
-import '../../services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../cli_launch_config/cli_launch_custom_fields.dart';
 
 /// Explicit Simple launch four-tuple chosen in [showSimpleCustomLaunchDialog].

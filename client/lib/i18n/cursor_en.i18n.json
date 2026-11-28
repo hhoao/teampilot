@@ -1,4 +1,5 @@
 {
+  "displayName": "Cursor",
   "accountUsageSession": "Cursor accounts",
   "credentialsActionFailed": "Could not update credentials",
   "credentialsActionSuccess": "Credentials updated",

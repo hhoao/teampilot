@@ -7,8 +7,8 @@ import 'package:teampilot/models/agent_identity.dart';
 import '../../../../cubits/cli_presets_cubit.dart';
 import '../../../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../../services/cli/registry/cli_display_name.dart';
-import '../../../../services/cli/registry/agent_ports/agent_catalog.dart';
+import '../../../../services/cli/cli_display_name.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'cli_preset_edit_dialog.dart';
 import 'cli_preset_provider_navigation.dart';
 

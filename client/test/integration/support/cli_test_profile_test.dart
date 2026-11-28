@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/catalog/catalog_mcp_constants.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agents_bundle/register_all.g.dart';
@@ -8,37 +8,40 @@ import 'package:teampilot_agents_bundle/register_all.g.dart';
 import 'cli_test_profile.dart';
 
 void main() {
-  test('supportsNativeTeam derives from AgentCapabilityCatalog for all five CLIs', () {
-    final registry = AgentCatalog.instance;
-    for (final tool in builtInAgentIds) {
-      final profile = CliTestProfiles.forTool(tool);
+  test(
+    'supportsNativeTeam derives from AgentCapabilityCatalog for all five CLIs',
+    () {
+      final registry = AgentCatalog.instance;
+      for (final tool in builtInAgentIds) {
+        final profile = CliTestProfiles.forTool(tool);
+        expect(
+          profile.supportsNativeTeam,
+          registry.supportsNativeTeam(tool),
+          reason: '${tool.value} native flag must match registry',
+        );
+      }
       expect(
-        profile.supportsNativeTeam,
-        registry.supportsNativeTeam(tool),
-        reason: '${tool.value} native flag must match registry',
+        CliTestProfiles.forTool(const AgentId('claude')).supportsNativeTeam,
+        isTrue,
       );
-    }
-    expect(
-      CliTestProfiles.forTool(const AgentId('claude')).supportsNativeTeam,
-      isTrue,
-    );
-    expect(
-      CliTestProfiles.forTool(const AgentId('flashskyai')).supportsNativeTeam,
-      isTrue,
-    );
-    expect(
-      CliTestProfiles.forTool(const AgentId('codex')).supportsNativeTeam,
-      isFalse,
-    );
-    expect(
-      CliTestProfiles.forTool(const AgentId('opencode')).supportsNativeTeam,
-      isFalse,
-    );
-    expect(
-      CliTestProfiles.forTool(const AgentId('cursor')).supportsNativeTeam,
-      isFalse,
-    );
-  });
+      expect(
+        CliTestProfiles.forTool(const AgentId('flashskyai')).supportsNativeTeam,
+        isTrue,
+      );
+      expect(
+        CliTestProfiles.forTool(const AgentId('codex')).supportsNativeTeam,
+        isFalse,
+      );
+      expect(
+        CliTestProfiles.forTool(const AgentId('opencode')).supportsNativeTeam,
+        isFalse,
+      );
+      expect(
+        CliTestProfiles.forTool(const AgentId('cursor')).supportsNativeTeam,
+        isFalse,
+      );
+    },
+  );
 
   test('wires match matrix plan for each CLI', () {
     expect(

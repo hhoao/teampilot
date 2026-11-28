@@ -51,7 +51,8 @@ import 'package:teampilot/repositories/ssh_profile_repository.dart';
 import 'package:teampilot/repositories/workspace_project_config_repository.dart';
 import 'package:teampilot/router/app_router.dart';
 import 'package:teampilot/services/app/connection_mode_service.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/commands/command_bus.dart';
 import 'package:teampilot/services/commands/run_command_registrar.dart';
 import 'package:teampilot/services/commands/workspace_search_command_registrar.dart';
@@ -185,6 +186,7 @@ Widget buildTestApp({
   final chat =
       chatCubit ??
       ChatCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: desktopHarnessExecutable,
         automationRepository: testAutomationRepository(),
         storage: fakeHomeStorage(),
@@ -210,7 +212,11 @@ Widget buildTestApp({
   chat.workbenchPort = chatBridge;
   chat.onSessionTabOpened = chatBridge.onSessionTabOpened;
   final presence =
-      memberPresenceCubit ?? MemberPresenceCubit(storage: fakeHomeStorage());
+      memberPresenceCubit ??
+      MemberPresenceCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        storage: fakeHomeStorage(),
+      );
   chat.bindPresenceCubit(presence);
   final managedProviderFs = InMemoryFilesystem();
   final managedUsageRepository = ManagedProviderUsageRepository(
@@ -243,6 +249,7 @@ Widget buildTestApp({
   // assertions that poison the whole suite.
   final aiHistoryCubit = AiHistoryCubit(
     loader: AiHistoryLoader(
+      registry: AgentCatalog.instance.executionCapabilities,
       resolveWorkContext: (launchCtx, {String? memberId}) async {
         final basePath = testHomeStorage.paths.basePath;
         return RuntimeContext(
@@ -328,6 +335,7 @@ Widget buildTestApp({
       ),
       RepositoryProvider<WorkspaceShellConnector>(
         create: (_) => WorkspaceShellConnector(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           transportFactory: TerminalTransportFactory(
             sshProfileRepository: SshProfileRepository(
               storage: fakeHomeStorage(),

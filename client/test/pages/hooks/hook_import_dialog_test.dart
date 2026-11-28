@@ -6,6 +6,7 @@ import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/cubits/hook_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/hook_definition.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/hooks/hook_import_dialog.dart';
 import 'package:teampilot/services/hook/hook_repository.dart';
@@ -25,7 +26,11 @@ void main() {
     fs = InMemoryFilesystem();
     repository = HookRepository(fs: fs, teampilotRoot: '/root');
     cubit = HookCubit(repository: repository);
-    parser = HookImportParser(fs: fs, teampilotRoot: '/root');
+    parser = HookImportParser(
+      fs: fs,
+      teampilotRoot: '/root',
+      catalog: AgentCatalog.instance,
+    );
     service = HookImportService(repository: repository);
   });
 
@@ -172,7 +177,7 @@ void main() {
     expect(label, isNotNull);
     final labels = [for (final cli in select.items) label!(cli)];
 
-    // Product display names, matching the rest of the app (appProviderToolLabel).
+    // Product display names, matching the rest of the app (cliDisplayName).
     expect(labels, contains('Qoder CN'));
     expect(labels, contains('Claude Code'));
     // Enum internal spellings must never leak into the UI.
@@ -182,7 +187,7 @@ void main() {
     }
     // The dropdown is driven by the parser's supported identities.
     expect(select.items.map((c) => c.value).toList(), [
-      for (final id in HookImportParser.supportedCliIds) id.value,
+      for (final id in parser.supportedCliIds) id.value,
     ]);
   });
 }

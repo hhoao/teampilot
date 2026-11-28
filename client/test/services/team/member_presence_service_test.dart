@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/member_presence.dart';
@@ -46,8 +47,12 @@ void main() {
   });
 
   test('compute maps connection and flashskyai availability', () async {
-    final service = MemberPresenceService(storage: fakeHomeStorage());
+    final service = MemberPresenceService(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
+      storage: fakeHomeStorage(),
+    );
     final shell = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: 'flashskyai',
       validateLaunch: false,
       fs: InMemoryFilesystem(),
@@ -69,7 +74,10 @@ void main() {
   test(
     'connected flashskyai shell uses activity tracker after boot frame',
     () async {
-      final service = MemberPresenceService(storage: fakeHomeStorage());
+      final service = MemberPresenceService(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        storage: fakeHomeStorage(),
+      );
       final shell = _ConnectedShell();
       shell.activityTracker.reset();
       expect(
@@ -105,7 +113,10 @@ void main() {
   );
 
   test('mixed session: booting only until PTY frame is stable', () async {
-    final service = MemberPresenceService(storage: fakeHomeStorage());
+    final service = MemberPresenceService(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
+      storage: fakeHomeStorage(),
+    );
     final shell = _ConnectedShell()
       ..activityTracker.latchBootFrameReadyForTest();
     final bus = TeamBus(launcher: FakeMemberLauncher());
@@ -177,7 +188,10 @@ void main() {
   });
 
   test('session context only consulted for connected members', () async {
-    final service = MemberPresenceService(storage: fakeHomeStorage());
+    final service = MemberPresenceService(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
+      storage: fakeHomeStorage(),
+    );
     final bus = TeamBus(launcher: FakeMemberLauncher());
 
     final presence = await service.compute(
@@ -199,7 +213,10 @@ void main() {
   test(
     'mixed ACP seat without a PTY is connected from the ACP lookup',
     () async {
-      final service = MemberPresenceService(storage: fakeHomeStorage());
+      final service = MemberPresenceService(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        storage: fakeHomeStorage(),
+      );
       final presence = await service.compute(
         teamCli: const AgentId('cursor'),
         members: const [TeamMemberConfig(id: 'team-lead', name: 'Lead')],
@@ -228,7 +245,10 @@ void main() {
   );
 
   test('mixed ACP launching seat is connecting, not offline', () async {
-    final service = MemberPresenceService(storage: fakeHomeStorage());
+    final service = MemberPresenceService(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
+      storage: fakeHomeStorage(),
+    );
     final presence = await service.compute(
       teamCli: const AgentId('cursor'),
       members: const [TeamMemberConfig(id: 'architect', name: 'Architect')],
@@ -247,7 +267,10 @@ void main() {
   });
 
   test('materializing bus member without a shell is connecting', () async {
-    final service = MemberPresenceService(storage: fakeHomeStorage());
+    final service = MemberPresenceService(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
+      storage: fakeHomeStorage(),
+    );
     final bus = TeamBus(launcher: FakeMemberLauncher());
     bus.declareMember(
       AgentNode.test(
@@ -280,6 +303,7 @@ PresenceSessionContext _session({AgentId cli = const AgentId('claude')}) =>
 class _ConnectedShell extends TerminalSession {
   _ConnectedShell()
     : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executable: 'flashskyai',
         validateLaunch: false,
         fs: InMemoryFilesystem(),

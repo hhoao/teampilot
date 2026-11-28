@@ -7,7 +7,8 @@ import 'package:teampilot/cubits/cli_presets_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/cli_presets_repository.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/widgets/cli/cli_preset_dropdown_field.dart';
 
 import '../../support/in_memory_filesystem.dart';
@@ -55,10 +56,7 @@ Widget _host(CliPresetsCubit cubit, Widget child) => MaterialApp(
   home: Scaffold(
     body: BlocProvider<CliPresetsCubit>.value(
       value: cubit,
-      child: AgentCatalogScope(
-        registry: AgentCatalog.instance,
-        child: child,
-      ),
+      child: AgentCatalogScope(registry: AgentCatalog.instance, child: child),
     ),
   ),
 );

@@ -14,7 +14,7 @@ import 'package:teampilot/services/chat/launch/staging/session_runtime_plan.dart
 import 'package:teampilot/services/chat/launch/staging/session_runtime_plan_builder.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/expert_hub/local_expert_store.dart';
 
 import '../../support/post_frame_test_harness.dart';

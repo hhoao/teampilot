@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -73,6 +74,7 @@ void main() {
   setUp(() {
     transport = _FakeTransport();
     session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       confirmFallback: const Duration(milliseconds: 50),
       transportStarter:

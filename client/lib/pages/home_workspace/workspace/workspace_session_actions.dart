@@ -42,7 +42,7 @@ import '../../../utils/workspace/workspace_path_utils.dart';
 import '../../../services/chat/session/chat_tab.dart';
 import '../../chat/session_history_review_submit.dart';
 import '../home_workspace_route.dart';
-import 'claude_acp_launch_switch.dart';
+import 'acp_launch_defaults.dart';
 import 'workspace_landing_prompt_delivery.dart';
 
 const _uuid = Uuid();

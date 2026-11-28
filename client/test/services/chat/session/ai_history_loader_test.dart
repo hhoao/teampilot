@@ -12,8 +12,9 @@ import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_session_capability.dart';
-import 'package:teampilot/services/cli/registry/agent_ports/agent_catalog.dart';
+import 'package:teampilot/services/cli/cli_session_capability.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/cli/tasks/cli_task_board.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_load_result.dart';
@@ -80,8 +81,10 @@ void main() {
       contextBuilder: const SessionHistoryContextBuilder(),
       resolveWorkContext:
           resolveWorkContext ?? ((_, {String? memberId}) async => fixedRoots()),
-      registry: resolvedRegistry,
-      locator: locator ?? AiHistoryLocator(registry: resolvedRegistry),
+      registry: resolvedRegistry.executionCapabilities,
+      locator:
+          locator ??
+          AiHistoryLocator(registry: resolvedRegistry.executionCapabilities),
       resolveCacheToken: useCapabilityToken ? null : (_) async => mtimeToken,
       timings: timings,
       parseExecutor: parseExecutor,
@@ -2889,7 +2892,8 @@ void main() {
 }
 
 class _CountingLocator extends AiHistoryLocator {
-  _CountingLocator(this._onLocate);
+  _CountingLocator(this._onLocate)
+    : super(registry: AgentCatalog.instance.executionCapabilities);
 
   final Future<AiTranscriptBundle?> Function() _onLocate;
 
@@ -2902,7 +2906,9 @@ class _CountingLocator extends AiHistoryLocator {
 
 class _CapturingLocator extends AiHistoryLocator {
   _CapturingLocator({required this.onLocate, AgentCapabilityCatalog? registry})
-    : super(registry: registry ?? AgentCatalog.instance);
+    : super(
+        registry: (registry ?? AgentCatalog.instance).executionCapabilities,
+      );
 
   final void Function(SessionHistoryContext ctx) onLocate;
 
