@@ -69,7 +69,7 @@
 | 动作 | 结果 |
 | --- | --- |
 | 选专家 `key` | `isPersonal=true, expertKey=key, teamId=null, generateLaunch=false` |
-| 选「未选择专家」 | `expertKey=null`（仍简单对话） |
+| 选「未选择专家」 | 只清除 `expertKey`，不改变当前模式（简单仍简单、团队仍团队） |
 | 选团队 `id` | `isPersonal=false, teamId=id, expertKey=null, generateLaunch=false` |
 | 选「生成并启动」 | `isPersonal=false, generateLaunch=true, expertKey=null` |
 | 专家 tag × | `expertKey=null` |
@@ -126,3 +126,4 @@
 - tag 显示在工具栏同一行、原专家 chip 位置（用户选择 C）。
 - 团队模式隐藏自动 chip（用户选择 A）。
 - 保留草稿恢复，不强制每次重置（用户选择 A）。
+- 「未选择专家」只清除 expertKey，不切换模式（最终审查修正：团队模式下点它不得丢掉团队）。
