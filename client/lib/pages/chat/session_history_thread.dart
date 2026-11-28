@@ -99,6 +99,7 @@ class SessionHistoryThread extends StatefulWidget {
     this.turnInFlight = false,
     this.pendingUserText = '',
     this.onFindRequested,
+    this.onJumpToUserRequested,
     super.key,
   });
 
@@ -133,6 +134,10 @@ class SessionHistoryThread extends StatefulWidget {
   /// Opens the chat find bar from the transcript right-click menu. Null hides
   /// the "Find in chat" menu item.
   final VoidCallback? onFindRequested;
+
+  /// Opens the user-message jump dialog from the transcript right-click menu.
+  /// Null hides the item.
+  final VoidCallback? onJumpToUserRequested;
 
   final Map<String, FailedMessageStatus> pendingDeliveryStatuses;
   final ValueChanged<String>? onRetryFailedMessage;
@@ -1286,6 +1291,21 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     final editCancelLabel = context.l10n.edit.cancel;
     final previousVersionLabel = context.l10n.branchPrevious;
     final nextVersionLabel = context.l10n.branchNext;
+    final menuExtras = <TpActionMenuSpec>[
+      if (widget.onFindRequested != null)
+        TpActionMenuSpec.item(
+          icon: Icons.search,
+          label: context.l10n.chat.findInChat,
+          onAction: widget.onFindRequested,
+        ),
+      if (widget.onJumpToUserRequested != null &&
+          widget.runtime.messages.any((m) => m.role == AiRole.user))
+        TpActionMenuSpec.item(
+          icon: Icons.format_list_bulleted,
+          label: context.l10n.chat.jumpToUserMessage,
+          onAction: widget.onJumpToUserRequested,
+        ),
+    ];
     // Last *real* message (excludes the running footer appended to the tip).
     final realTipId = _messages.isEmpty ? null : _messages.last.id;
     final aiTheme = AiMessageTheme.of(context);
@@ -1354,19 +1374,13 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                   constraints: BoxConstraints(maxWidth: aiTheme.threadMaxWidth),
                   child: AiLineSpacedSelectionStyle(
                     child: SelectionArea(
-                      contextMenuBuilder: widget.onFindRequested == null
+                      contextMenuBuilder: menuExtras.isEmpty
                           ? buildTpSelectionAreaContextMenu
                           : (context, selectableRegionState) =>
                                 buildTpSelectionAreaContextMenu(
                                   context,
                                   selectableRegionState,
-                                  extraItems: [
-                                    TpActionMenuSpec.item(
-                                      icon: Icons.search,
-                                      label: context.l10n.chat.findInChat,
-                                      onAction: widget.onFindRequested,
-                                    ),
-                                  ],
+                                  extraItems: menuExtras,
                                 ),
                       child: VirtualThreadViewport(
                         messages: displayMessages,

@@ -48,6 +48,7 @@ Widget _harness({
   double height = 400,
   SeatBranches? branches,
   VoidCallback? onFindRequested,
+  VoidCallback? onJumpToUserRequested,
   Future<bool> Function(
     String messageId,
     String text, {
@@ -79,6 +80,7 @@ Widget _harness({
           pendingDeliveryStatuses: pendingDeliveryStatuses,
           branches: branches ?? const SeatBranches.empty(),
           onFindRequested: onFindRequested,
+          onJumpToUserRequested: onJumpToUserRequested,
           onEditUserMessage: onEditUserMessage,
         ),
       ),
@@ -1418,6 +1420,102 @@ void main() {
     expect(isTpActionMenuOpen, isTrue);
     expect(find.byType(TpActionMenuItem), findsWidgets);
     expect(find.text('Find in chat'), findsNothing);
+    dismissTpActionMenuIfOpen();
+    await tester.pump(const Duration(milliseconds: 300));
+  });
+
+  testWidgets('desktop right-click menu offers Jump to user message', (
+    tester,
+  ) async {
+    final store = ExternalStoreAiThreadRuntime()
+      ..setMessages(_soloUserMessages(3));
+    var invoked = 0;
+
+    await tester.pumpWidget(
+      _harness(
+        runtime: store,
+        mobilePerformanceMode: false,
+        onJumpToUserRequested: () => invoked++,
+      ),
+    );
+    await pumpUntilSettled(tester);
+
+    final text = find.text('msg 0');
+    final gesture = await tester.startGesture(
+      tester.getCenter(text),
+      buttons: kSecondaryMouseButton,
+    );
+    await tester.pump();
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(isTpActionMenuOpen, isTrue);
+    expect(find.text('Jump to user message'), findsOneWidget);
+    await tester.tap(find.text('Jump to user message'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(invoked, 1);
+  });
+
+  testWidgets('desktop right-click menu omits Jump without callback', (
+    tester,
+  ) async {
+    final store = ExternalStoreAiThreadRuntime()
+      ..setMessages(_soloUserMessages(3));
+
+    await tester.pumpWidget(
+      _harness(runtime: store, mobilePerformanceMode: false),
+    );
+    await pumpUntilSettled(tester);
+
+    final text = find.text('msg 0');
+    final gesture = await tester.startGesture(
+      tester.getCenter(text),
+      buttons: kSecondaryMouseButton,
+    );
+    await tester.pump();
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(isTpActionMenuOpen, isTrue);
+    expect(find.byType(TpActionMenuItem), findsWidgets);
+    expect(find.text('Jump to user message'), findsNothing);
+    dismissTpActionMenuIfOpen();
+    await tester.pump(const Duration(milliseconds: 300));
+  });
+
+  testWidgets('desktop right-click menu omits Jump when no user messages', (
+    tester,
+  ) async {
+    final store = ExternalStoreAiThreadRuntime()
+      ..setMessages([
+        AiMessage(
+          id: 'a0',
+          role: AiRole.assistant,
+          parts: const [AiTextPart(text: 'assistant only')],
+        ),
+      ]);
+
+    await tester.pumpWidget(
+      _harness(
+        runtime: store,
+        mobilePerformanceMode: false,
+        onJumpToUserRequested: () {},
+      ),
+    );
+    await pumpUntilSettled(tester);
+
+    final text = find.text('assistant only');
+    final gesture = await tester.startGesture(
+      tester.getCenter(text),
+      buttons: kSecondaryMouseButton,
+    );
+    await tester.pump();
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(isTpActionMenuOpen, isTrue);
+    expect(find.byType(TpActionMenuItem), findsWidgets);
+    expect(find.text('Jump to user message'), findsNothing);
     dismissTpActionMenuIfOpen();
     await tester.pump(const Duration(milliseconds: 300));
   });

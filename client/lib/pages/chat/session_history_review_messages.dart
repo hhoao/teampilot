@@ -45,6 +45,7 @@ class SessionHistoryReviewMessages extends StatelessWidget {
     this.suppressEmptyPane = false,
     this.pendingUserText = '',
     this.onFindRequested,
+    this.onJumpToUserRequested,
     super.key,
   });
 
@@ -103,6 +104,9 @@ class SessionHistoryReviewMessages extends StatelessWidget {
 
   /// Opens the chat find bar from the transcript right-click menu.
   final VoidCallback? onFindRequested;
+
+  /// Opens the user-message jump dialog from the transcript right-click menu.
+  final VoidCallback? onJumpToUserRequested;
 
   AiHistoryViewStatus get _status =>
       state.status == AiHistoryViewStatus.empty && suppressEmptyPane
@@ -193,6 +197,7 @@ class SessionHistoryReviewMessages extends StatelessWidget {
               turnInFlight: turnInFlight,
               pendingUserText: pendingUserText,
               onFindRequested: onFindRequested,
+              onJumpToUserRequested: onJumpToUserRequested,
             ),
           ),
         ],

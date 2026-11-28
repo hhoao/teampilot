@@ -79,6 +79,7 @@ class SessionChatMessageArea extends StatelessWidget {
     required this.onCloseFind,
     required this.onNavigateFind,
     required this.onFindRequested,
+    required this.onJumpToUserRequested,
     super.key,
   });
 
@@ -112,6 +113,9 @@ class SessionChatMessageArea extends StatelessWidget {
 
   /// Opens the chat find bar (transcript right-click menu).
   final VoidCallback onFindRequested;
+
+  /// Opens the user-message jump dialog (transcript right-click menu).
+  final VoidCallback onJumpToUserRequested;
 
   @override
   Widget build(BuildContext context) {
@@ -463,6 +467,8 @@ class SessionChatMessageArea extends StatelessWidget {
                                               turnInFlight:
                                                   turnInFlight || rewind.busy,
                                               onFindRequested: onFindRequested,
+                                              onJumpToUserRequested:
+                                                  onJumpToUserRequested,
                                             );
                                           },
                                         ),

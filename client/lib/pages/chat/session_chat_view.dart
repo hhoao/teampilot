@@ -72,7 +72,9 @@ import 'session_chat_message_area.dart';
 import 'agent_permission_attention_banner.dart';
 import 'chat_find_bar.dart';
 import 'chat_message_locator.dart';
+import 'chat_outline.dart';
 import 'chat_reveal_controller.dart';
+import 'chat_user_message_jump_dialog.dart';
 import 'session_follow_up_compose_submit.dart';
 import 'history_continue_delivery.dart';
 import 'operator_history_send.dart';
@@ -629,6 +631,29 @@ class _SessionChatViewState extends State<SessionChatView> {
       setState(() => _findVisible = true);
     }
     _findFocusNode.requestFocus();
+  }
+
+  /// Opens the user-message jump dialog and locates the chosen bubble (the
+  /// transcript right-click menu). Uses the same outline data as the rail.
+  Future<void> _openUserMessageJump() async {
+    final seat = _seat;
+    if (seat == null) return;
+    final entries = buildChatOutline(
+      seat.loadedMessages,
+      emptyPreview: context.l10n.chat.userMessageRailEmptyPreview,
+    );
+    final picked = await showUserMessageJumpDialog(
+      context: context,
+      entries: entries,
+      initialId: _visibleOwnerId.value,
+    );
+    if (picked == null || !mounted) return;
+    await _locator.locate(
+      id: picked.id,
+      index: picked.messageIndex,
+      highlight: false,
+      animate: true,
+    );
   }
 
   void _closeFind() {
@@ -1874,6 +1899,8 @@ class _SessionChatViewState extends State<SessionChatView> {
                                               onCloseFind: _closeFind,
                                               onNavigateFind: _navigateFindTo,
                                               onFindRequested: _openFind,
+                                              onJumpToUserRequested:
+                                                  _openUserMessageJump,
                                             );
                                           },
                                         ),
