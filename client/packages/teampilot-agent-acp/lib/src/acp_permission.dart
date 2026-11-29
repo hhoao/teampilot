@@ -119,9 +119,19 @@ bool acpPermissionSessionMismatch(Object? params, String sessionId) {
 }
 
 /// Encodes a permission outcome for the raw client request handler.
+///
+/// ACP nests the outcome (`{outcome: {outcome, optionId}}`) and agents read
+/// the inner discriminator (`response.outcome.outcome`). `acpd`'s
+/// `toJson()` flattens it, which real agents decode as "not selected" and
+/// abort the tool call. Agents that read a different shape can override this
+/// through `AcpProtocolConfig.encodePermissionResponse`.
 Map<String, Object?> encodeAcpPermission(
   acpd.RequestPermissionOutcome outcome,
-) => outcome.toJson();
+) => {'outcome': acpd.RequestPermissionResponse(outcome: outcome).toJson()};
+
+/// Wire encoder for a `session/request_permission` reply.
+typedef AcpPermissionEncoder =
+    Map<String, Object?> Function(acpd.RequestPermissionOutcome outcome);
 
 final class _PendingInteraction {
   _PendingInteraction(this.completer, this.timer);
@@ -138,17 +148,20 @@ final class AcpPermissionManager {
     required String Function() sessionId,
     required bool Function() isClosed,
     required void Function(SeatSignal) emit,
+    AcpPermissionEncoder encodeResponse = encodeAcpPermission,
   }) : _securityPolicy = securityPolicy,
        _timeout = timeout,
        _sessionId = sessionId,
        _isClosed = isClosed,
-       _emit = emit;
+       _emit = emit,
+       _encodeResponse = encodeResponse;
 
   LaunchSecurityPolicy _securityPolicy;
   final Duration _timeout;
   final String Function() _sessionId;
   final bool Function() _isClosed;
   final void Function(SeatSignal) _emit;
+  final AcpPermissionEncoder _encodeResponse;
   final _pending = <String, _PendingInteraction>{};
 
   void setSecurityPolicy(LaunchSecurityPolicy policy) {
@@ -157,7 +170,7 @@ final class AcpPermissionManager {
 
   Future<Object?> handle(Object? params) async {
     final sessionId = _sessionId();
-    final cancelled = encodeAcpPermission(const acpd.PermissionCancelled());
+    final cancelled = _encodeResponse(const acpd.PermissionCancelled());
     if (_isClosed()) return cancelled;
     // session/new can ask for MCP permission before its id is known. Evaluate
     // the host-bus allowlist first, but never hold an unbound ask interaction.
@@ -166,9 +179,7 @@ final class AcpPermissionManager {
       allowNonHost: _securityPolicy != LaunchSecurityPolicy.ask,
     );
     if (autoOptionId != null) {
-      return encodeAcpPermission(
-        acpd.PermissionSelected(optionId: autoOptionId),
-      );
+      return _encodeResponse(acpd.PermissionSelected(optionId: autoOptionId));
     }
     if (params is! Map ||
         sessionId.isEmpty ||
@@ -223,7 +234,7 @@ final class AcpPermissionManager {
       final reply = await completer.future;
       final optionId = reply.payload['optionId'];
       return optionId is String && optionId.isNotEmpty
-          ? encodeAcpPermission(acpd.PermissionSelected(optionId: optionId))
+          ? _encodeResponse(acpd.PermissionSelected(optionId: optionId))
           : cancelled;
     } on Object {
       return cancelled;

@@ -239,6 +239,8 @@ final class PackageAcpSessionRuntime
             payload: ClientNotification(method: method, params: params),
           ),
         ],
+        encodePermissionResponse:
+            capability.translator.encodePermissionResponse,
       );
       if (generation != _startGeneration || _closing) return;
       runtimeOwner.registerAcpPlan(

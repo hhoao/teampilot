@@ -7,6 +7,7 @@ import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 import 'package:test/test.dart';
 
 import 'support/acp_seat_channel_events_support.dart';
+import 'support/permission_wire.dart';
 
 void main() {
   test(
@@ -548,7 +549,8 @@ void main() {
       final responseGate = Completer<acpd.PromptResponse>();
       registerHandshake(agent);
       agent.connection.onRequest('session/prompt', (params) async {
-        await acpd.AgentContext(agent.connection).requestPermission(
+        await requestPermissionOverWire(
+          agent.connection,
           acpd.RequestPermissionRequest(
             sessionId: 'acp-1',
             toolCall: const acpd.ToolCallUpdate(

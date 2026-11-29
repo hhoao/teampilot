@@ -35,6 +35,7 @@ final class AcpProtocolConfig extends Equatable {
     this.encodeClientRequestResponse,
     this.encodeClientNotificationAck,
     this.decodeClientNotification,
+    this.encodePermissionResponse,
   });
 
   final String clientName;
@@ -91,6 +92,13 @@ final class AcpProtocolConfig extends Equatable {
   )?
   decodeClientNotification;
 
+  /// Wire JSON for a `session/request_permission` reply.
+  ///
+  /// Defaults to the ACP-nested form; agents that read a different shape
+  /// override it through their capability translator.
+  final Map<String, Object?> Function(acpd.RequestPermissionOutcome outcome)?
+  encodePermissionResponse;
+
   @override
   List<Object?> get props => [
     clientName,
@@ -119,5 +127,6 @@ final class AcpProtocolConfig extends Equatable {
     encodeClientRequestResponse,
     encodeClientNotificationAck,
     decodeClientNotification,
+    encodePermissionResponse,
   ];
 }

@@ -85,7 +85,8 @@ void main() {
             ),
           ),
         );
-        final outcome = await context.requestPermission(
+        final outcome = await _requestPermissionOverWire(
+          agent.connection,
           acpd.RequestPermissionRequest(
             sessionId: 'native-1',
             toolCall: const acpd.ToolCallUpdate(
@@ -1026,3 +1027,31 @@ final class _Ids {
 
   String next() => 'id-${_value++}';
 }
+
+/// Sends a raw `session/request_permission` and decodes the ACP wire shape.
+///
+/// `acpd.AgentContext.requestPermission` accepts the flat
+/// `{outcome, optionId}` form; real agents read `response.outcome.outcome`, so
+/// a reply that is not nested reads as "not selected" and aborts the tool.
+Future<acpd.RequestPermissionOutcome> _requestPermissionOverWire(
+  acpd.Connection connection,
+  acpd.RequestPermissionRequest request,
+) => connection.sendRequest(
+  acpd.RequestPermissionRequest.methodName,
+  params: request.toJson(),
+  mapResult: (raw) {
+    final envelope = raw is Map
+        ? Map<String, Object?>.from(raw)
+        : const <String, Object?>{};
+    final inner = envelope['outcome'];
+    if (inner is! Map) {
+      throw FormatException(
+        'permission reply must nest the outcome: $envelope',
+      );
+    }
+    return acpd.RequestPermissionOutcome.fromJson(
+      Map<String, Object?>.from(inner),
+    );
+  },
+  timeout: const Duration(seconds: 2),
+);

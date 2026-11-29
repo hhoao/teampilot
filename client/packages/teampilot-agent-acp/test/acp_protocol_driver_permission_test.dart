@@ -7,6 +7,7 @@ import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 import 'package:test/test.dart';
 
 import 'support/pair_byte_channel.dart';
+import 'support/permission_wire.dart';
 
 void main() {
   test(
@@ -109,9 +110,10 @@ void main() {
     final cancels = <Object?>[];
     _registerHandshake(agent);
     agent.connection.onRequest('session/prompt', (params) async {
-      final outcome = await acpd.AgentContext(
+      final outcome = await requestPermissionOverWire(
         agent.connection,
-      ).requestPermission(_permissionRequest());
+        _permissionRequest(),
+      );
       if (!permissionOutcome.isCompleted) permissionOutcome.complete(outcome);
       return {'stopReason': 'cancelled'};
     });
@@ -177,20 +179,21 @@ void main() {
     _registerHandshake(agent);
     agent.connection.onRequest('session/prompt', (params) async {
       unawaited(
-        acpd.AgentContext(agent.connection)
-            .requestPermission(_permissionRequest())
-            .then<void>(
-              (outcome) {
-                if (!permissionOutcome.isCompleted) {
-                  permissionOutcome.complete(outcome);
-                }
-              },
-              onError: (Object error, StackTrace stackTrace) {
-                if (!permissionOutcome.isCompleted) {
-                  permissionOutcome.completeError(error, stackTrace);
-                }
-              },
-            ),
+        requestPermissionOverWire(
+          agent.connection,
+          _permissionRequest(),
+        ).then<void>(
+          (outcome) {
+            if (!permissionOutcome.isCompleted) {
+              permissionOutcome.complete(outcome);
+            }
+          },
+          onError: (Object error, StackTrace stackTrace) {
+            if (!permissionOutcome.isCompleted) {
+              permissionOutcome.completeError(error, stackTrace);
+            }
+          },
+        ),
       );
       throw acpd.RpcError.fromCode(acpd.ErrorCode.internalError);
     });
@@ -237,9 +240,10 @@ void main() {
       _registerHandshake(agent);
       agent.connection.onRequest('session/prompt', (params) {
         unawaited(
-          acpd.AgentContext(agent.connection)
-              .requestPermission(_permissionRequest())
-              .then<void>((_) {}, onError: (Object _, StackTrace __) {}),
+          requestPermissionOverWire(
+            agent.connection,
+            _permissionRequest(),
+          ).then<void>((_) {}, onError: (Object _, StackTrace __) {}),
         );
         return Completer<Object?>().future;
       });
@@ -319,7 +323,8 @@ void main() {
       _registerHandshake(agent);
       agent.connection.onRequest('session/new', (params) async {
         seen.add(
-          await acpd.AgentContext(agent.connection).requestPermission(
+          await requestPermissionOverWire(
+            agent.connection,
             acpd.RequestPermissionRequest(
               sessionId: 'acp-1',
               toolCall: const acpd.ToolCallUpdate(
@@ -367,7 +372,8 @@ void main() {
       _registerHandshake(agent);
       agent.connection.onRequest('session/prompt', (params) async {
         seen.add(
-          await acpd.AgentContext(agent.connection).requestPermission(
+          await requestPermissionOverWire(
+            agent.connection,
             acpd.RequestPermissionRequest(
               sessionId: 'acp-1',
               toolCall: acpd.ToolCallUpdate(
@@ -425,7 +431,8 @@ void main() {
       _registerHandshake(agent);
       agent.connection.onRequest('session/prompt', (params) async {
         seen.add(
-          await acpd.AgentContext(agent.connection).requestPermission(
+          await requestPermissionOverWire(
+            agent.connection,
             acpd.RequestPermissionRequest(
               sessionId: 'acp-1',
               toolCall: const acpd.ToolCallUpdate(
@@ -561,7 +568,186 @@ void main() {
       },
     });
   });
+
+  test('permission replies nest the ACP outcome on the wire', () async {
+    final agent = MockAgent();
+    final reply = Completer<Object?>();
+    _registerHandshake(agent);
+    agent.connection.onRequest('session/prompt', (params) async {
+      final raw = await agent.connection.sendRequest<Object?>(
+        acpd.RequestPermissionRequest.methodName,
+        params: _permissionRequest().toJson(),
+        mapResult: (result) => result,
+        timeout: _testTimeout,
+      );
+      if (!reply.isCompleted) reply.complete(raw);
+      return {'stopReason': 'end_turn'};
+    });
+
+    final seat = await _attach(
+      PairByteChannel(agent.clientTransport),
+      LaunchSecurityPolicy.ask,
+    );
+    final signals = <SeatSignal>[];
+    final sub = seat.signals.listen(signals.add);
+    addTearDown(() async {
+      await sub.cancel();
+      await seat.close();
+      await agent.close();
+    });
+    final requested = seat.signals.firstWhere(
+      (signal) => signal is InteractionRequestedSignal,
+    );
+
+    await seat.submit(const SeatSubmission(deliveryId: 'd1', text: 'go'));
+    await requested.timeout(_testTimeout);
+    await seat.respond(
+      const SeatInteractionResponse(
+        interactionId: 'call-1',
+        payload: {'optionId': 'allow-once'},
+      ),
+    );
+
+    // Real agents read `response.outcome.outcome`; a flat reply reads as
+    // "not selected" and aborts the tool call.
+    expect(await reply.future.timeout(_testTimeout), {
+      'outcome': {'outcome': 'selected', 'optionId': 'allow-once'},
+    });
+  });
+
+  test('a rejected permission also nests the cancelled outcome', () async {
+    final agent = MockAgent();
+    final reply = Completer<Object?>();
+    _registerHandshake(agent);
+    agent.connection.onRequest('session/prompt', (params) async {
+      final raw = await agent.connection.sendRequest<Object?>(
+        acpd.RequestPermissionRequest.methodName,
+        params: _permissionRequest().toJson(),
+        mapResult: (result) => result,
+        timeout: _testTimeout,
+      );
+      if (!reply.isCompleted) reply.complete(raw);
+      return {'stopReason': 'cancelled'};
+    });
+
+    final seat = await _attach(
+      PairByteChannel(agent.clientTransport),
+      LaunchSecurityPolicy.ask,
+    );
+    final signals = <SeatSignal>[];
+    final sub = seat.signals.listen(signals.add);
+    addTearDown(() async {
+      await sub.cancel();
+      await seat.close();
+      await agent.close();
+    });
+    final requested = seat.signals.firstWhere(
+      (signal) => signal is InteractionRequestedSignal,
+    );
+
+    await seat.submit(const SeatSubmission(deliveryId: 'd1', text: 'go'));
+    await requested.timeout(_testTimeout);
+    await seat.respond(
+      const SeatInteractionResponse(
+        interactionId: 'call-1',
+        payload: {'cancelled': true},
+      ),
+    );
+
+    expect(await reply.future.timeout(_testTimeout), {
+      'outcome': {'outcome': 'cancelled'},
+    });
+  });
+
+  test(
+    'full access auto-allows a CodeBuddy Bash request with a nested reply',
+    () async {
+      final agent = MockAgent();
+      final reply = Completer<Object?>();
+      _registerHandshake(agent);
+      agent.connection.onRequest('session/prompt', (params) async {
+        final raw = await agent.connection.sendRequest<Object?>(
+          acpd.RequestPermissionRequest.methodName,
+          params: _codeBuddyBashPermission().toJson(),
+          mapResult: (result) => result,
+          timeout: _testTimeout,
+        );
+        if (!reply.isCompleted) reply.complete(raw);
+        return {'stopReason': 'end_turn'};
+      });
+
+      final seat = await _attach(
+        PairByteChannel(agent.clientTransport),
+        LaunchSecurityPolicy.fullAccess,
+      );
+      final signals = <SeatSignal>[];
+      final sub = seat.signals.listen(signals.add);
+      addTearDown(() async {
+        await sub.cancel();
+        await seat.close();
+        await agent.close();
+      });
+
+      await seat.submit(const SeatSubmission(deliveryId: 'd1', text: 'go'));
+
+      expect(await reply.future.timeout(_testTimeout), {
+        'outcome': {'outcome': 'selected', 'optionId': 'allow_always'},
+      });
+      expect(signals.whereType<InteractionRequestedSignal>(), isEmpty);
+    },
+  );
+
+  test('config.encodePermissionResponse overrides the wire shape', () async {
+    final agent = MockAgent();
+    final reply = Completer<Object?>();
+    _registerHandshake(agent);
+    agent.connection.onRequest('session/prompt', (params) async {
+      final raw = await agent.connection.sendRequest<Object?>(
+        acpd.RequestPermissionRequest.methodName,
+        params: _permissionRequest().toJson(),
+        mapResult: (result) => result,
+        timeout: _testTimeout,
+      );
+      if (!reply.isCompleted) reply.complete(raw);
+      return {'stopReason': 'end_turn'};
+    });
+
+    final seat = await _attach(
+      PairByteChannel(agent.clientTransport),
+      LaunchSecurityPolicy.ask,
+      config: const AcpProtocolConfig(
+        sessionCwd: '/work',
+        encodePermissionResponse: _customPermissionEncoder,
+      ),
+    );
+    final sub = seat.signals.listen((_) {});
+    addTearDown(() async {
+      await sub.cancel();
+      await seat.close();
+      await agent.close();
+    });
+    final requested = seat.signals.firstWhere(
+      (signal) => signal is InteractionRequestedSignal,
+    );
+
+    await seat.submit(const SeatSubmission(deliveryId: 'd1', text: 'go'));
+    await requested.timeout(_testTimeout);
+    await seat.respond(
+      const SeatInteractionResponse(
+        interactionId: 'call-1',
+        payload: {'optionId': 'allow-once'},
+      ),
+    );
+
+    expect(await reply.future.timeout(_testTimeout), {
+      'custom': {'outcome': 'selected', 'optionId': 'allow-once'},
+    });
+  });
 }
+
+Map<String, Object?> _customPermissionEncoder(
+  acpd.RequestPermissionOutcome outcome,
+) => {'custom': outcome.toJson()};
 
 SeatInteraction? _decodeClientRequest(
   String method,
@@ -600,8 +786,10 @@ void _registerHandshake(MockAgent agent) {
 void _registerAgent(MockAgent agent, List<acpd.RequestPermissionOutcome> seen) {
   _registerHandshake(agent);
   agent.connection.onRequest('session/prompt', (params) async {
-    final context = acpd.AgentContext(agent.connection);
-    final outcome = await context.requestPermission(_permissionRequest());
+    final outcome = await requestPermissionOverWire(
+      agent.connection,
+      _permissionRequest(),
+    );
     seen.add(outcome);
     return {'stopReason': 'end_turn'};
   });
@@ -654,3 +842,30 @@ Future<acpd.RequestPermissionOutcome> _waitForOutcome(
   expect(seen, hasLength(1));
   return seen.single;
 }
+
+/// The option shape CodeBuddy puts on the wire for a Bash approval.
+acpd.RequestPermissionRequest _codeBuddyBashPermission() =>
+    acpd.RequestPermissionRequest(
+      sessionId: 'acp-1',
+      toolCall: const acpd.ToolCallUpdate(
+        toolCallId: 'call-bash',
+        rawInput: {'command': 'ls -la'},
+      ),
+      options: const [
+        acpd.PermissionOption(
+          optionId: 'allow_always',
+          name: 'Always Allow',
+          kind: acpd.PermissionOptionKind.allowAlways,
+        ),
+        acpd.PermissionOption(
+          optionId: 'allow',
+          name: 'Allow',
+          kind: acpd.PermissionOptionKind.allowOnce,
+        ),
+        acpd.PermissionOption(
+          optionId: 'reject',
+          name: 'Reject',
+          kind: acpd.PermissionOptionKind.rejectOnce,
+        ),
+      ],
+    );

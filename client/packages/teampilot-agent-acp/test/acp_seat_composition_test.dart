@@ -10,6 +10,7 @@ import 'package:test/test.dart';
 
 import '../../teampilot-agent-contracts/test/fixtures/canonical_agent_events.dart';
 import 'support/canonical_acp_updates.dart';
+import 'support/permission_wire.dart';
 import 'support/pair_byte_channel.dart';
 
 void main() {
@@ -34,7 +35,8 @@ void main() {
             update: canonicalAcpUpdate(record),
           );
         }
-        final outcome = await context.requestPermission(
+        final outcome = await requestPermissionOverWire(
+          agent.connection,
           acpd.RequestPermissionRequest(
             sessionId: 'acp-1',
             toolCall: const acpd.ToolCallUpdate(

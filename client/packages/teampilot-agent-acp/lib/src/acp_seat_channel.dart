@@ -31,6 +31,9 @@ final class AcpSeatChannel implements SeatChannel {
       sessionId: () => _sessionId,
       isClosed: () => _closed,
       emit: emit,
+      encodeResponse: (outcome) =>
+          _config.encodePermissionResponse?.call(outcome) ??
+          encodeAcpPermission(outcome),
     );
   }
 
