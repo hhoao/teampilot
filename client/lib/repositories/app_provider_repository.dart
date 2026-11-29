@@ -40,6 +40,10 @@ class AppProviderRepository implements AppProviderCatalog {
 
   static bool _warnedMissingResolver = false;
 
+  /// Atomic-write temp naming: `<catalog>.tmp.<micros>[.<counter>]`.
+  static const _tempInfix = '.tmp.';
+  static const _staleTempAge = Duration(seconds: 60);
+
   final Map<String, List<AppProviderConfig>> _diskCache = {};
 
   String _diskCacheKey(AgentId cli) => '$_basePath:${cli.value}';
@@ -122,30 +126,128 @@ class AppProviderRepository implements AppProviderCatalog {
     if (cached != null) return cached;
 
     final path = providersPath(cli);
-    if (!(await _fs.stat(path)).isFile) {
-      _diskCache[_diskCacheKey(cli)] = const [];
+    final snapshot = await _readCatalogSnapshot(cli, path);
+    if (snapshot != null) {
+      _diskCache[_diskCacheKey(cli)] = snapshot.providers;
+      return snapshot.providers;
+    }
+    final recovered = await _recoverInterruptedSave(cli, path);
+    _diskCache[_diskCacheKey(cli)] = recovered;
+    return recovered;
+  }
+
+  Future<({List<AppProviderConfig> providers, String raw})?>
+  _readCatalogSnapshot(AgentId cli, String path) async {
+    if (!(await _fs.stat(path)).isFile) return null;
+    final raw = await _fs.readString(path);
+    if (raw == null) return null;
+    return _decodeSnapshot(cli, raw);
+  }
+
+  ({List<AppProviderConfig> providers, String raw})? _decodeSnapshot(
+    AgentId cli,
+    String raw,
+  ) {
+    if (raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return null;
+      return (
+        providers: _decodeCatalog(cli, Map<String, Object?>.from(decoded)),
+        raw: raw,
+      );
+    } on FormatException {
+      return null;
+    } on TypeError {
+      return null;
+    }
+  }
+
+  /// Adopts the newest catalog left behind as `<catalog>.tmp.*` by an atomic
+  /// write whose rename never landed (process killed mid-save). Without this,
+  /// such a save reads as an empty catalog and the rows vanish from the UI.
+  Future<List<AppProviderConfig>> _recoverInterruptedSave(
+    AgentId cli,
+    String path,
+  ) async {
+    final List<({String path, int stamp})> candidates;
+    try {
+      candidates = await _tempSiblings(path);
+    } on Object {
       return const [];
     }
+    candidates.sort((a, b) => b.stamp.compareTo(a.stamp));
+    for (final candidate in candidates) {
+      final ({List<AppProviderConfig> providers, String raw})? snapshot;
+      try {
+        final raw = await _fs.readString(candidate.path);
+        snapshot = raw == null ? null : _decodeSnapshot(cli, raw);
+      } on Object {
+        continue;
+      }
+      // A partial temp (killed before flush) fails to decode: keep looking.
+      if (snapshot == null) continue;
+      try {
+        await _fs.atomicWrite(path, snapshot.raw);
+        await _deleteStaleTemps(path);
+      } on Object catch (error, stackTrace) {
+        // Still serve the recovered rows; the primary stays missing until a
+        // later save (or the next boot) can write it.
+        AppLogger.instance.w(
+          '[provider-catalog] recovered ${cli.value} catalog in memory '
+          'but could not write it back: $error',
+          error: error,
+          stackTrace: stackTrace,
+        );
+        return snapshot.providers;
+      }
+      AppLogger.instance.w(
+        '[provider-catalog] recovered ${cli.value} catalog from '
+        '${_fs.pathContext.basename(candidate.path)}',
+      );
+      return snapshot.providers;
+    }
+    return const [];
+  }
+
+  Future<List<({String path, int stamp})>> _tempSiblings(String path) async {
+    final ctx = _fs.pathContext;
+    final dir = ctx.dirname(path);
+    final prefix = '${ctx.basename(path)}$_tempInfix';
+    final siblings = <({String path, int stamp})>[];
+    for (final entry in await _fs.listDir(dir)) {
+      if (entry.isDirectory || !entry.name.startsWith(prefix)) continue;
+      final stamp = _tempStamp(entry.name);
+      if (stamp == null) continue;
+      siblings.add((path: ctx.join(dir, entry.name), stamp: stamp));
+    }
+    return siblings;
+  }
+
+  /// Microsecond stamp of a temp name (`<catalog>.tmp.<micros>[.<counter>]`).
+  static int? _tempStamp(String name) {
+    final marker = name.lastIndexOf(_tempInfix);
+    if (marker < 0) return null;
+    return int.tryParse(
+      name.substring(marker + _tempInfix.length).split('.').first,
+    );
+  }
+
+  /// Drops temp siblings old enough that no live writer can still own them.
+  Future<void> _deleteStaleTemps(String path) async {
+    final cutoff =
+        DateTime.now().microsecondsSinceEpoch - _staleTempAge.inMicroseconds;
     try {
-      final raw = await _fs.readString(path);
-      if (raw == null || raw.isEmpty) {
-        _diskCache[_diskCacheKey(cli)] = const [];
-        return const [];
+      for (final candidate in await _tempSiblings(path)) {
+        if (candidate.stamp >= cutoff) continue;
+        try {
+          await _fs.removeRecursive(candidate.path);
+        } on Object {
+          // Best-effort: a stray temp never blocks a completed save.
+        }
       }
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map) {
-        _diskCache[_diskCacheKey(cli)] = const [];
-        return const [];
-      }
-      final providers = _decodeCatalog(cli, Map<String, Object?>.from(decoded));
-      _diskCache[_diskCacheKey(cli)] = providers;
-      return providers;
-    } on FormatException {
-      _diskCache[_diskCacheKey(cli)] = const [];
-      return const [];
-    } on TypeError {
-      _diskCache[_diskCacheKey(cli)] = const [];
-      return const [];
+    } on Object {
+      // Best-effort cleanup only.
     }
   }
 
@@ -186,6 +288,7 @@ class AppProviderRepository implements AppProviderCatalog {
     );
 
     _invalidateDiskCache(cli);
+    await _deleteStaleTemps(path);
     final resolved = await _resolveLinkedCredentials(persisted);
     await _strategyFor(cli)?.reconcileSaved(_persistenceContext, resolved);
   }

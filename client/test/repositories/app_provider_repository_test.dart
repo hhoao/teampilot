@@ -39,6 +39,93 @@ void main() {
     expect(await repo.loadProviders(const AgentId('flashskyai')), isEmpty);
   });
 
+  test('recovers a catalog from an interrupted atomic write temp', () async {
+    final dir = Directory(p.join(root.path, 'providers', 'claude'));
+    await dir.create(recursive: true);
+    await File(p.join(dir.path, 'providers.json.tmp.1000')).writeAsString(
+      jsonEncode({
+        'providers': {
+          'older': {'id': 'older', 'cli': 'claude', 'name': 'Older'},
+        },
+      }),
+    );
+    await File(p.join(dir.path, 'providers.json.tmp.2000')).writeAsString(
+      jsonEncode({
+        'providers': {
+          'deepseek': {'id': 'deepseek', 'cli': 'claude', 'name': 'DeepSeek'},
+        },
+      }),
+    );
+
+    final loaded = await repo.loadProviders(
+      const AgentId('claude'),
+      reconcileCredentials: false,
+    );
+
+    expect(loaded.map((provider) => provider.id), ['deepseek']);
+    final primary = File(p.join(dir.path, 'providers.json'));
+    expect(await primary.readAsString(), contains('deepseek'));
+    final leftovers = await dir
+        .list()
+        .where((entity) => entity.path.contains('.tmp.'))
+        .toList();
+    expect(leftovers, isEmpty);
+  });
+
+  test('skips a corrupt temp and adopts the newest decodable one', () async {
+    final dir = Directory(p.join(root.path, 'providers', 'claude'));
+    await dir.create(recursive: true);
+    await File(p.join(dir.path, 'providers.json.tmp.1000')).writeAsString(
+      jsonEncode({
+        'providers': {
+          'deepseek': {'id': 'deepseek', 'cli': 'claude', 'name': 'DeepSeek'},
+        },
+      }),
+    );
+    // Killed before flush: a truncated document cannot be adopted.
+    await File(
+      p.join(dir.path, 'providers.json.tmp.2000'),
+    ).writeAsString('{"providers": {"half');
+
+    final loaded = await repo.loadProviders(
+      const AgentId('claude'),
+      reconcileCredentials: false,
+    );
+
+    expect(loaded.map((provider) => provider.id), ['deepseek']);
+  });
+
+  test('ignores orphaned temps while the primary catalog exists', () async {
+    const provider = AppProviderConfig(
+      id: 'deepseek',
+      cli: AgentId('claude'),
+      name: 'DeepSeek',
+    );
+    await repo.saveProviders(const AgentId('claude'), [provider]);
+
+    final dir = Directory(p.join(root.path, 'providers', 'claude'));
+    await File(
+      p.join(dir.path, 'providers.json.tmp.999999999999999'),
+    ).writeAsString(
+      jsonEncode({
+        'providers': {
+          'resurrected': {
+            'id': 'resurrected',
+            'cli': 'claude',
+            'name': 'Resurrected',
+          },
+        },
+      }),
+    );
+
+    final loaded = await repo.loadProviders(
+      const AgentId('claude'),
+      reconcileCredentials: false,
+    );
+
+    expect(loaded.map((provider) => provider.id), ['deepseek']);
+  });
+
   test('saves and reloads providers under cli-specific catalogs', () async {
     const claudeProvider = AppProviderConfig(
       id: 'deepseek',
