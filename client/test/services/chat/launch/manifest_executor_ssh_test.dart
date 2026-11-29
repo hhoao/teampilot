@@ -76,6 +76,36 @@ void main() {
     },
   );
 
+  test(
+    'off-home flush carries small inline writes as plan blobs',
+    () async {
+      // A short writeFile stays inline (< applyPlanInlineLimitBytes); the
+      // remote plan must still carry its bytes, not re-open them from the
+      // (empty) blob store.
+      final source = InMemoryFilesystem();
+      final target = InMemoryFilesystem();
+      late ApplyPlan plan;
+      await ManifestExecutor(
+        sshClientFactory: _factory(),
+        profileById: (_) => _profile,
+        remotePlanEndpointFactory: (_) =>
+            _RecordingEndpoint(() {}, onPlan: (value) => plan = value),
+      ).flush(
+        manifest: LaunchManifest()..writeFile('/work/small.txt', 'inline body'),
+        targetFs: target,
+        sourceFs: source,
+        sshProfileId: _profile.id,
+        symlinkProjectionRoot: '/work',
+        homeRoot: '/work',
+      );
+
+      final write = plan.operations.whereType<WriteBytes>().single;
+      expect(write.path, 'small.txt');
+      expect(utf8.decode(plan.blobs.single.bytes), 'inline body');
+      expect(plan.blobs.single.digest, write.blobDigest);
+    },
+  );
+
   test('same-host remote plane uses helper instead of bash or tar', () async {
     var calls = 0;
     final fs = InMemoryFilesystem();

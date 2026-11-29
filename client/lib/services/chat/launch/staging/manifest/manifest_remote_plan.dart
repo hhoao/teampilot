@@ -13,7 +13,19 @@ Future<contracts.ApplyPlan> buildRemoteApplyPlan({
   required BlobStore blobs,
 }) async {
   final operations = <contracts.ConfigOperation>[];
-  final digests = <String>{};
+  // Every WriteBytes operation references a blob, so the plan must carry the
+  // bytes. Inline writes have them in-hand; blob/tree writes are read from the
+  // store. Opening inline digests from the store (as a previous version did)
+  // fails because inline content is never stored.
+  final blobsByDigest = <String, contracts.PlanBlob>{};
+
+  Future<void> retain(String digest) async {
+    if (blobsByDigest.containsKey(digest)) return;
+    blobsByDigest[digest] = contracts.PlanBlob.fromBytes(
+      await blobs.open(digest),
+    );
+  }
+
   for (var index = 0; index < plan.ops.length; index++) {
     final op = plan.ops[index];
     final id = 'op-$index';
@@ -46,7 +58,7 @@ Future<contracts.ApplyPlan> buildRemoteApplyPlan({
         );
       case ApplyWriteInline(:final path, :final content):
         final blob = contracts.PlanBlob.fromBytes(utf8.encode(content));
-        digests.add(blob.digest);
+        blobsByDigest[blob.digest] = blob;
         operations.add(
           contracts.WriteBytes(
             id: id,
@@ -55,7 +67,7 @@ Future<contracts.ApplyPlan> buildRemoteApplyPlan({
           ),
         );
       case ApplyWriteBlob(:final path, :final sha256):
-        digests.add(sha256);
+        await retain(sha256);
         operations.add(
           contracts.WriteBytes(
             id: id,
@@ -85,7 +97,7 @@ Future<contracts.ApplyPlan> buildRemoteApplyPlan({
       case ApplyTree(:final dest, :final entries):
         for (var entryIndex = 0; entryIndex < entries.length; entryIndex++) {
           final entry = entries[entryIndex];
-          digests.add(entry.sha256);
+          await retain(entry.sha256);
           operations.add(
             contracts.WriteBytes(
               id: '$id-$entryIndex',
@@ -101,10 +113,7 @@ Future<contracts.ApplyPlan> buildRemoteApplyPlan({
     workRoot: plan.workRoot,
     pathStyle: contracts.PlanPathStyle.posix,
     operations: operations,
-    blobs: [
-      for (final digest in digests)
-        contracts.PlanBlob.fromBytes(await blobs.open(digest)),
-    ],
+    blobs: blobsByDigest.values.toList(growable: false),
   );
 }
 
