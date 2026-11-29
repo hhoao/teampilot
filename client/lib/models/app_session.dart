@@ -275,7 +275,9 @@ class AppSession {
       archived: json['archived'] as bool? ?? false,
       purpose: SessionPurpose.decode(json['purpose']),
       workflowId: json['workflowId'] as String? ?? '',
-      protocol: _protocolOrNull(json['protocol']),
+      protocol:
+          _protocolOrNull(json['protocol']) ??
+          _legacyAcpProtocol(json['acp']),
       acpPermission: acpPermissionFromJson(json['acpPermission']),
     );
   }
@@ -502,9 +504,9 @@ class AppSession {
       if (archived) 'archived': archived,
       if (purpose != SessionPurpose.normal) 'purpose': purpose.value,
       if (workflowId.isNotEmpty) 'workflowId': workflowId,
-      // Always persisted (true or false). An absent key is still read back as
-      // "infer from the CLI" for legacy files, so leaving false implicit would
-      // let a later default change flip a session that was created as PTY.
+      // Always persisted. Legacy files without this key fall back to the old
+      // boolean `acp` flag, then to capability inference at the repository
+      // load boundary.
       'protocol': protocol.name,
       if (isAcp)
         if (acpPermissionToJson(acpPermission) case final id?)
@@ -583,5 +585,12 @@ class AppSession {
 AgentProtocol? _protocolOrNull(Object? value) => switch (value) {
   'acp' => AgentProtocol.acp,
   'tui' => AgentProtocol.tui,
+  _ => null,
+};
+
+/// Legacy documents predating the `protocol` key stored a boolean `acp` flag.
+AgentProtocol? _legacyAcpProtocol(Object? value) => switch (value) {
+  true => AgentProtocol.acp,
+  false => AgentProtocol.tui,
   _ => null,
 };

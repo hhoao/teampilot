@@ -141,7 +141,7 @@ void main() {
     expect(session.isAcp, isTrue);
   });
 
-  test('ACP-only CLI stays false on WSL', () async {
+  test('ACP-only CLI stays false on WSL, including on reload', () async {
     final wsl = await repo.createWorkspace([
       const WorkspaceFolder(path: '/repo/main', targetId: 'wsl:Ubuntu'),
     ]);
@@ -151,6 +151,12 @@ void main() {
       acp: false,
     )).session;
     expect(session.isAcp, isFalse);
+
+    // Load-boundary inference must be target-aware: a WSL target lacks ACP, so
+    // this legitimately-PTY session must not be healed to ACP.
+    final reloaded = (await repo.loadSessionsForWorkspace(wsl.workspaceId))
+        .singleWhere((s) => s.sessionId == session.sessionId);
+    expect(reloaded.isAcp, isFalse);
   });
 
   test('Antigravity ACP persists true on SSH', () async {
@@ -322,4 +328,66 @@ void main() {
     expect(session.isAcp, isFalse);
     expect(session.members.single.isAcp, isTrue);
   });
+
+  test(
+    'legacy documents resolve ACP at load: acp flag, CLI inference, healed tui',
+    () async {
+      String docKey(String id) => fs.files.keys.singleWhere(
+        (k) => k.endsWith('/sessions/$id/session.json'),
+      );
+      void writeDoc(String id, Map<String, Object?> doc) {
+        fs.files[docKey(id)] = jsonEncode(doc);
+      }
+
+      Future<String> seed(AgentId cli) async =>
+          (await repo.createSession(workspaceId, cli: cli)).session.sessionId;
+
+      // Pre-`protocol` docs written with the old boolean flag.
+      final claudeAcp = await seed(const AgentId('claude'));
+      writeDoc(claudeAcp, {
+        'sessionId': claudeAcp,
+        'workspaceId': workspaceId,
+        'cli': 'claude',
+        'acp': true,
+        'createdAt': 1,
+      });
+
+      // Oldest docs (no acp/protocol) for an ACP-only CLI -> inferred at load.
+      final geminiNone = await seed(const AgentId('gemini'));
+      writeDoc(geminiNone, {
+        'sessionId': geminiNone,
+        'workspaceId': workspaceId,
+        'cli': 'gemini',
+        'createdAt': 2,
+      });
+
+      // A pre-fix build rewrote an ACP-only session as tui -> healed at load.
+      final codebuddyTui = await seed(const AgentId('codebuddy'));
+      writeDoc(codebuddyTui, {
+        'sessionId': codebuddyTui,
+        'workspaceId': workspaceId,
+        'cli': 'codebuddy',
+        'protocol': 'tui',
+        'createdAt': 3,
+      });
+
+      // Optional CLI with neither key stays PTY (no false positive).
+      final claudeNone = await seed(const AgentId('claude'));
+      writeDoc(claudeNone, {
+        'sessionId': claudeNone,
+        'workspaceId': workspaceId,
+        'cli': 'claude',
+        'createdAt': 4,
+      });
+
+      final loaded = {
+        for (final s in await repo.loadSessionsForWorkspace(workspaceId))
+          s.sessionId: s.isAcp,
+      };
+      expect(loaded[claudeAcp], isTrue, reason: 'legacy acp flag honored');
+      expect(loaded[geminiNone], isTrue, reason: 'ACP-only CLI inferred');
+      expect(loaded[codebuddyTui], isTrue, reason: 'corrupted tui healed');
+      expect(loaded[claudeNone], isFalse, reason: 'optional CLI stays PTY');
+    },
+  );
 }

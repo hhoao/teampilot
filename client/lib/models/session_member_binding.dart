@@ -36,7 +36,10 @@ class SessionMemberBinding {
       typeId: json['typeId'] as String? ?? instanceId,
       cli: tryDecodeAgentId(json['cli']),
       nativeSessionIds: native,
-      protocol: _protocolFromJson(json['protocol']),
+      protocol:
+          _protocolOrNull(json['protocol']) ??
+          _legacyAcpProtocol(json['acp']) ??
+          AgentProtocol.tui,
       acpPermission: acpPermissionFromJson(json['acpPermission']),
     );
   }
@@ -125,7 +128,15 @@ class SessionMemberBinding {
   );
 }
 
-AgentProtocol _protocolFromJson(Object? value) => switch (value) {
+AgentProtocol? _protocolOrNull(Object? value) => switch (value) {
   'acp' => AgentProtocol.acp,
-  _ => AgentProtocol.tui,
+  'tui' => AgentProtocol.tui,
+  _ => null,
+};
+
+/// Legacy bindings predating the `protocol` key stored a boolean `acp` flag.
+AgentProtocol? _legacyAcpProtocol(Object? value) => switch (value) {
+  true => AgentProtocol.acp,
+  false => AgentProtocol.tui,
+  _ => null,
 };

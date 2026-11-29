@@ -68,6 +68,28 @@ void main() {
     );
   });
 
+  test('legacy boolean acp key resolves; explicit protocol wins', () {
+    AppSession legacy(Map<String, Object?> extra) => AppSession.fromJson({
+      'sessionId': 's1',
+      'workspaceId': 'w1',
+      'createdAt': 1,
+      ...extra,
+    });
+    // Documents written before the `protocol` key stored `"acp": true`.
+    expect(legacy({'cli': 'gemini', 'acp': true}).isAcp, isTrue);
+    expect(legacy({'cli': 'claude', 'acp': true}).isAcp, isTrue);
+    expect(legacy({'cli': 'gemini', 'acp': false}).isAcp, isFalse);
+    // An explicit protocol key always wins over the legacy flag.
+    expect(
+      legacy({'cli': 'claude', 'protocol': 'tui', 'acp': true}).isAcp,
+      isFalse,
+    );
+    expect(
+      legacy({'cli': 'gemini', 'protocol': 'acp', 'acp': false}).isAcp,
+      isTrue,
+    );
+  });
+
   test('acp true round-trips; explicit false wins over gemini inference', () {
     final on = AppSession(
       sessionId: 's1',

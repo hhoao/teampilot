@@ -95,4 +95,23 @@ void main() {
       expect(legacy.cli, isNull);
     },
   );
+
+  test('legacy boolean acp key resolves for index rows', () {
+    final legacyAcp = SessionListEntry.fromJson({
+      'sessionId': 's1',
+      'cli': 'gemini',
+      'acp': true,
+      'createdAt': 1,
+    });
+    expect(legacyAcp.isAcp, isTrue);
+    expect(legacyAcp.toListSession('w1').isAcp, isTrue);
+
+    final legacyPty = SessionListEntry.fromJson({
+      'sessionId': 's2',
+      'cli': 'gemini',
+      'acp': false,
+      'createdAt': 1,
+    });
+    expect(legacyPty.isAcp, isFalse);
+  });
 }

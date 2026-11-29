@@ -373,7 +373,7 @@ class SessionRepository {
     for (final maps in mapsPerWorkspace) {
       for (final json in maps) {
         try {
-          sessions.add(AppSession.fromJson(json));
+          sessions.add(_parseSession(json));
         } on Object {
           continue;
         }
@@ -392,7 +392,7 @@ class SessionRepository {
     final sessions = <AppSession>[];
     for (final json in await fs.listSessionJsonMapsForWorkspace(workspaceId)) {
       try {
-        sessions.add(AppSession.fromJson(json));
+        sessions.add(_parseSession(json));
       } on Object {
         continue;
       }
@@ -422,7 +422,7 @@ class SessionRepository {
     final sessions = <AppSession>[];
     for (final json in maps) {
       try {
-        sessions.add(AppSession.fromJson(json));
+        sessions.add(_parseSession(json));
       } on Object {
         continue;
       }
@@ -1019,6 +1019,31 @@ class SessionRepository {
     return (session: session, workspace: workspace);
   }
 
+  /// Parses a session document at the load boundary, where the capability
+  /// registry is available. An ACP-only CLI forced onto ACP on this target
+  /// cannot legitimately be `tui`, so a legacy document (missing both
+  /// `protocol` and `acp`) or one a pre-fix build rewrote as `tui` is
+  /// re-resolved to ACP here. The check is target-aware, so an ACP-only CLI
+  /// on a target without ACP (e.g. WSL) correctly stays PTY. The pure
+  /// [AppSession] model stays capability-free.
+  AppSession _parseSession(Map<String, Object?> json) {
+    final session = AppSession.fromJson(json);
+    if (!session.isSimple || session.protocol != AgentProtocol.tui) {
+      return session;
+    }
+    final targetId = session.folders.isEmpty
+        ? WorkspaceFolder.localTargetId
+        : session.folders.first.targetId;
+    final availability = acpAvailabilityFor(
+      executionCapabilities: _registry.executionCapabilities,
+      cli: session.cli,
+      targetId: targetId,
+    );
+    return availability == AcpAvailability.forced
+        ? session.copyWith(protocol: AgentProtocol.acp)
+        : session;
+  }
+
   Future<AppSession?> _readSession(
     SessionRepositoryFs fs,
     String workspaceId,
@@ -1029,7 +1054,7 @@ class SessionRepository {
     try {
       final json = jsonDecode(raw);
       if (json is Map<String, Object?>) {
-        return AppSession.fromJson(json);
+        return _parseSession(json);
       }
     } on Object catch (error) {
       if (isStorageTransportFailure(error)) rethrow;
@@ -1397,7 +1422,7 @@ class SessionRepository {
     final fs = await _fs();
     for (final json in await fs.listAllSessionJsonMaps()) {
       try {
-        final session = AppSession.fromJson(json);
+        final session = _parseSession(json);
         await _withSessionFile(session.sessionId, () async {
           final innerFs = await _fs();
           final fresh = await _findSession(innerFs, session.sessionId);

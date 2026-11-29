@@ -74,6 +74,19 @@ void main() {
     expect(on.hashCode, isNot(off.hashCode));
   });
 
+  test('legacy boolean acp key resolves; explicit protocol wins', () {
+    SessionMemberBinding legacy(Map<String, Object?> extra) =>
+        SessionMemberBinding.fromJson({
+          'rosterMemberId': 'lead',
+          'taskId': 't1',
+          ...extra,
+        });
+    expect(legacy({'acp': true}).isAcp, isTrue);
+    expect(legacy({'acp': false}).isAcp, isFalse);
+    expect(legacy({'protocol': 'tui', 'acp': true}).isAcp, isFalse);
+    expect(legacy({'protocol': 'acp', 'acp': false}).isAcp, isTrue);
+  });
+
   test('acpPermission omits unless acp ask', () {
     const pty = SessionMemberBinding(rosterMemberId: 'lead', taskId: 't1');
     expect(pty.acpPermission, LaunchSecurityPolicy.fullAccess);

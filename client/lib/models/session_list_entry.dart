@@ -81,10 +81,10 @@ class SessionListEntry {
       sortOrder: json['sortOrder'] as int? ?? 0,
       folders: foldersFromJson(json['folders']),
       cli: tryDecodeAgentId(json['cli']),
-      protocol: switch (json['protocol']) {
-        'acp' => AgentProtocol.acp,
-        _ => AgentProtocol.tui,
-      },
+      protocol:
+          _protocolOrNull(json['protocol']) ??
+          _legacyAcpProtocol(json['acp']) ??
+          AgentProtocol.tui,
     );
   }
 
@@ -167,3 +167,16 @@ class SessionListEntry {
     };
   }
 }
+
+AgentProtocol? _protocolOrNull(Object? value) => switch (value) {
+  'acp' => AgentProtocol.acp,
+  'tui' => AgentProtocol.tui,
+  _ => null,
+};
+
+/// Legacy index rows predating the `protocol` key stored a boolean `acp` flag.
+AgentProtocol? _legacyAcpProtocol(Object? value) => switch (value) {
+  true => AgentProtocol.acp,
+  false => AgentProtocol.tui,
+  _ => null,
+};
