@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/pages/chat/chat_outline.dart';
 import 'package:teampilot/pages/chat/chat_user_message_jump_dialog.dart';
@@ -53,20 +54,20 @@ void main() {
     );
     await _open(tester);
 
-    expect(find.text('Filter user messages'), findsOneWidget);
+    expect(find.text('User messages'), findsOneWidget);
     expect(find.text('user message 0'), findsOneWidget);
     expect(find.text('user message 1'), findsOneWidget);
     expect(find.text('user message 2'), findsOneWidget);
 
-    final selected = tester.widget<Container>(
+    final selected = tester.widget<TpHover>(
       find.byKey(const ValueKey('user-message-jump-item-m1')),
     );
-    expect(selected.decoration, isNotNull);
+    expect(selected.backgroundColor, isNotNull);
 
-    final other = tester.widget<Container>(
+    final other = tester.widget<TpHover>(
       find.byKey(const ValueKey('user-message-jump-item-m0')),
     );
-    expect(other.decoration, isNull);
+    expect(other.backgroundColor, isNull);
   });
 
   testWidgets('filter narrows the list and clearing restores it', (
