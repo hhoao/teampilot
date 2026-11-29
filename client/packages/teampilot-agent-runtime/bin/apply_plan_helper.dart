@@ -204,8 +204,12 @@ final class IoFileSystem implements AgentWritableFileSystem {
     switch (type) {
       case FileSystemEntityType.directory:
         await Directory(path).delete(recursive: recursive);
-      case FileSystemEntityType.file:
       case FileSystemEntityType.link:
+        // Unlink the link itself. File.delete() follows the link: a symlink to
+        // a directory throws EISDIR, and a symlink to a file would remove the
+        // target file instead of the link.
+        await Link(path).delete();
+      case FileSystemEntityType.file:
         await File(path).delete();
       case FileSystemEntityType.notFound:
         return;

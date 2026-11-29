@@ -110,6 +110,33 @@ void main() {
     },
   );
 
+  test(
+    'helper remove unlinks a symlink to a directory without touching target',
+    () async {
+      final temporary = await Directory.systemTemp.createTemp(
+        'apply-plan-remove-link-',
+      );
+      addTearDown(() => temporary.delete(recursive: true));
+      final target = await Directory(
+        p.join(temporary.path, 'app-agents'),
+      ).create();
+      final keep = await File(
+        p.join(target.path, 'keep.txt'),
+      ).writeAsString('keep');
+      final link = Link(p.join(temporary.path, 'agents'))
+        ..createSync(target.path);
+
+      // Mirrors a per-workspace `config/<cli>/agents` inheritance link: a
+      // symlink whose target is a directory. Removing it must unlink the link
+      // (File.delete follows the link and fails with EISDIR on the target dir).
+      await IoFileSystem().remove(link.path, recursive: true);
+
+      expect(Link(link.path).existsSync(), isFalse);
+      expect(Directory(target.path).existsSync(), isTrue);
+      expect(File(keep.path).readAsStringSync(), 'keep');
+    },
+  );
+
   test('helper rejects a missing blob before writing', () async {
     final temporary = await Directory.systemTemp.createTemp(
       'apply-plan-missing-blob-',
