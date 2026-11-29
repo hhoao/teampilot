@@ -289,7 +289,7 @@ void main() {
 
     expect(
       find.textContaining(
-        'Thinking process > Edited 2 files, explored 1 file, 1 search, ran 1 command',
+        'Edited 2 files, explored 1 file, 1 search, ran 1 command',
       ),
       findsOneWidget,
     );
@@ -404,7 +404,7 @@ void main() {
       ),
     );
 
-    expect(find.textContaining('Thinking process > 2 steps'), findsOneWidget);
+    expect(find.textContaining('Thinking process · 2 steps'), findsOneWidget);
     expect(find.textContaining('tool calls'), findsNothing);
   });
 
@@ -430,7 +430,7 @@ void main() {
     );
 
     expect(
-      find.textContaining('Thinking process > 2 steps · 1 tool calls'),
+      find.textContaining('Thinking process · 2 steps · 1 tool calls'),
       findsOneWidget,
     );
   });
@@ -453,7 +453,7 @@ void main() {
       ),
     );
 
-    expect(find.textContaining('Thinking process > 1 steps'), findsOneWidget);
+    expect(find.textContaining('Thinking process · 1 steps'), findsOneWidget);
     expect(find.textContaining('tool calls'), findsNothing);
   });
 

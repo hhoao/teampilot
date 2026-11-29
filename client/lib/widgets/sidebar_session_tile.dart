@@ -1020,11 +1020,13 @@ class _SidebarSessionTileState extends State<SidebarSessionTile> {
     await chatCubit.renameSession(repo, session.sessionId, name.trim());
   }
 
-  /// Title text, wrapped in a tooltip outside reorderable lists.
+  /// Title text, wrapped in a hover tooltip.
   ///
-  /// Reorderable rows suppress every tooltip via [TooltipVisibility] (a live
-  /// tooltip's ticker breaks when the list reparents the row), so building
-  /// [TpTooltip] there only adds an invisible [OverlayPortal] per row.
+  /// [TpTooltip] is safe inside a [ReorderableListView]: it uses an
+  /// [OverlayPortal] instead of Material's global pointer route/ticker, so the
+  /// list's GlobalKey reparenting cannot trip a ticker assertion. The
+  /// [TooltipVisibility] that suppresses the Material action-button tooltips
+  /// on reorderable rows does not reach it, so keep the wrapper there too.
   Widget _titleWithTooltip(String title, ColorScheme cs) {
     final text = Text(
       title,
@@ -1032,7 +1034,6 @@ class _SidebarSessionTileState extends State<SidebarSessionTile> {
       overflow: TextOverflow.ellipsis,
       style: TpTextStyles.of(context).mdColored(cs.onSurface),
     );
-    if (widget.index >= 0) return text;
     return TpTooltip(message: title, child: text);
   }
 

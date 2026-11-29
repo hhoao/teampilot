@@ -161,6 +161,31 @@ void main() {
     );
   });
 
+  testWidgets('short reasoning lines stay left-aligned under the trigger', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(extensions: [AiMessageTheme.test()]),
+        home: const Scaffold(
+          body: AiReasoningPartView(
+            part: AiReasoningPart(text: 'short thought'),
+            initiallyExpanded: true,
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // A short line leaves the body narrower than the row; the fold must keep
+    // it flush under the trigger's left indent instead of centering it.
+    expect(
+      tester.getTopLeft(find.text('short thought')).dx -
+          tester.getTopLeft(find.byType(AiReasoningPartView)).dx,
+      closeTo(24, 0.5),
+    );
+  });
+
   testWidgets('finished reasoning uses the success status color', (
     tester,
   ) async {

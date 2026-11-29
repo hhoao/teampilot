@@ -194,6 +194,7 @@ class _AiReasoningPartViewState extends State<AiReasoningPartView> {
           ),
           AiCollapsibleBody(
             open: _open,
+            alignment: Alignment.topLeft,
             child: Padding(
               padding: const EdgeInsets.only(left: 24, top: 4, bottom: 8),
               child: ConstrainedBox(
