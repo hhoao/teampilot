@@ -170,11 +170,15 @@ class SessionLaunchCoordinator
       acp: request.acp,
       registry: _host.lifecycle.cliToolRegistry,
     );
+    // Only an app-owned title (a generated team's name) may seed the staged
+    // display. [SessionCreateRequest.emptyDisplayTitleFallback] is a UI
+    // placeholder: persisting it would make the session look titled and block
+    // first-prompt auto-naming.
+    final initialTitle = request.initialDisplayTitle.trim();
+    if (initialTitle.isNotEmpty) {
+      provisional = provisional.copyWith(display: initialTitle);
+    }
     if (!request.isPersonal && request.team != null) {
-      final title = request.emptyDisplayTitleFallback.trim();
-      if (title.isNotEmpty) {
-        provisional = provisional.copyWith(display: title);
-      }
       try {
         final memberClis = resolveSessionMemberCliLocks(
           team: request.team!,
