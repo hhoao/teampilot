@@ -33,6 +33,32 @@ void main() {
     if (await directory.exists()) await directory.delete(recursive: true);
   });
 
+  test('remote ACP seat plans and starts over SSH exec', () async {
+    final agent = MockAgent();
+    _initialize(agent);
+    agent.connection.onRequest(
+      'session/new',
+      (params) async => {'sessionId': 'native-remote'},
+    );
+    final harness = _Harness(
+      directory.path,
+      agent,
+      transportKind: ExecutionTransport.sshExec,
+      targetKind: WorkTargetKind.ssh,
+    );
+    // A non-empty base env stands in for the staged remote environment the
+    // planner requires for remote targets.
+    await harness.sessionRuntime.start(
+      tool: const AgentId('claude'),
+      executable: 'fake',
+      sessionToolDir: directory.path,
+      workingDirectory: directory.path,
+      baseEnv: const {'PATH': '/usr/bin'},
+    );
+    expect(harness.sessionRuntime.isStarted, isTrue);
+    expect(harness.sessionRuntime.sessionId, 'native-remote');
+  });
+
   test(
     'buffers handshake metadata and maps prompt updates and permission replies',
     () async {
@@ -623,6 +649,8 @@ final class _Harness {
     this.agentId = const AgentId('claude'),
     this.cursorNotifications = false,
     this.authFailureInMeta = false,
+    this.transportKind = ExecutionTransport.localPipe,
+    this.targetKind = WorkTargetKind.local,
   }) {
     capability = _AcpCapability(
       cursorNotifications: cursorNotifications,
@@ -676,6 +704,8 @@ final class _Harness {
       logger: AcpFrameLogger(mirrorToLog: false),
       sessionId: 'session-1',
       memberId: 'member-1',
+      transport: transportKind,
+      targetKind: targetKind,
     );
   }
 
@@ -683,6 +713,8 @@ final class _Harness {
   final AgentId agentId;
   final bool cursorNotifications;
   final bool authFailureInMeta;
+  final ExecutionTransport transportKind;
+  final WorkTargetKind targetKind;
   late final _AcpCapability capability;
   final environment = const EnvironmentRevision(
     planeId: 'home',

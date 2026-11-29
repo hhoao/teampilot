@@ -75,7 +75,7 @@ final class AcpLaunchPlanBuilder {
     );
     final planner = LaunchPlanner(
       manifest: definition.manifest,
-      preflight: const LocalLaunchPreflight(),
+      preflight: const _AcpLaunchPreflight(),
       resourceAssembler: NeutralResourceAssembler([provider]),
       configPlanBuilder: const ConfigPlanBuilder(),
       securityPlanBuilder: SecurityPlanBuilder(
@@ -96,6 +96,10 @@ final class AcpLaunchPlanBuilder {
       pathStyle: PlanPathStyle.posix,
       executable: agentExecutable,
       configDirectory: sessionToolDir,
+      // A remote target must declare the environment its process runs with; the
+      // caller already computed the remote-appropriate env, so surface it here
+      // so the planner's remote staging checks can pass.
+      environment: targetKind == WorkTargetKind.local ? null : spawnEnvironment,
     );
     return planner.build(
       LaunchIntent(
@@ -117,6 +121,46 @@ final class AcpLaunchPlanBuilder {
               ),
       ),
     );
+  }
+}
+
+/// ACP seats run over a local pipe or SSH exec only. Unlike
+/// [LocalLaunchPreflight], this accepts an SSH work target so remote ACP seats
+/// can plan their spawn; the planner's static checks still enforce the staged
+/// executable/config/environment for remote targets.
+final class _AcpLaunchPreflight implements LaunchPreflight {
+  const _AcpLaunchPreflight();
+
+  @override
+  Future<List<AgentDiagnostic>> check(
+    LaunchIntent intent,
+    AgentManifest manifest,
+  ) async {
+    final expectedKind = switch (intent.transport) {
+      ExecutionTransport.localPipe => WorkTargetKind.local,
+      ExecutionTransport.sshExec => WorkTargetKind.ssh,
+      _ => null,
+    };
+    if (expectedKind == null || intent.target.kind != expectedKind) {
+      return const [
+        AgentDiagnostic(
+          code: 'transport_not_configured',
+          message: 'ACP execution requires a local pipe or SSH exec transport',
+        ),
+      ];
+    }
+    if (intent.target.executable == null ||
+        intent.target.executable!.trim().isEmpty ||
+        intent.target.configDirectory == null ||
+        intent.target.configDirectory!.trim().isEmpty) {
+      return const [
+        AgentDiagnostic(
+          code: 'target_incomplete',
+          message: 'Executable and config directory are required',
+        ),
+      ];
+    }
+    return const [];
   }
 }
 
