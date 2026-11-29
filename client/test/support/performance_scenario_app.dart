@@ -243,6 +243,9 @@ class PerformanceScenarioApp {
           RepositoryProvider<SshProfileRepository>(
             create: (_) => SshProfileRepository(storage: fakeHomeStorage()),
           ),
+          RepositoryProvider<SshProfileRepository>(
+            create: (_) => testSshProfileRepository(),
+          ),
           RepositoryProvider<SshProfileConnectionCoordinator>.value(
             value: sshProfileConnectionCoordinator,
           ),

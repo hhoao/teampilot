@@ -92,8 +92,11 @@ final class OpencodeHeadlessCapability
     final fs = this.fs;
     await fs.ensureDir(ctx.configDir);
 
-    final resolver = OpencodeProviderSettingsResolver(catalog: repository);
-    final resolved = ctx.provider ?? await resolver.findById(ctx.providerId);
+    final resolved =
+        ctx.provider ??
+        await OpencodeProviderSettingsResolver(
+          catalog: repository,
+        ).findById(ctx.providerId);
     if (resolved == null) {
       return const HeadlessProvisionResult(
         status: HeadlessProvisionStatus.providerMissing,
@@ -115,6 +118,23 @@ final class OpencodeHeadlessCapability
       modelId: ctx.model,
     );
     config = mergeOpencodeSecurityPolicy(config, ctx.securityPolicy);
+    final contextWindow = resolveModelContextWindow(
+      resolved,
+      model: ctx.model,
+      entryId: ctx.model,
+    );
+    if (contextWindow != null) {
+      config = mergeOpencodeContextWindow(
+        config,
+        resolved,
+        contextWindow,
+        memberModel: ctx.model,
+        providerId: OpencodeModelNamespace.forModel(
+          provider: resolved,
+          modelId: ctx.model,
+        ),
+      );
+    }
     final externalDirectories = <String>[
       for (final directory in ctx.additionalDirectories)
         if (directory.trim().isNotEmpty)

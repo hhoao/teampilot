@@ -1,6 +1,6 @@
 import '../agent_capability.dart';
 import '../agent_ports.dart';
-import '../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 class ProviderImportMirrorResult {

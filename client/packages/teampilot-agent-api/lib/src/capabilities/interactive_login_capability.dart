@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../agent_capability.dart';
 
 /// Provider auth that has to run in an **embedded interactive terminal**.

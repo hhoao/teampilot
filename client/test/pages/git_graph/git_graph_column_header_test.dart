@@ -7,6 +7,7 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/layout_preferences.dart';
 import 'package:teampilot/pages/git_graph/git_graph_column_header.dart';
 import 'package:teampilot/pages/git_graph/git_graph_column_layout.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 typedef HostBundle = ({Widget host, LayoutCubit cubit});
 

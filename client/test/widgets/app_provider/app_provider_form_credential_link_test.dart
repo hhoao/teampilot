@@ -18,6 +18,7 @@ import 'package:teampilot/widgets/app_provider/app_provider_form_sheet.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   late InMemoryFilesystem fs;

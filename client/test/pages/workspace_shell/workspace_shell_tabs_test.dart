@@ -14,6 +14,7 @@ import 'package:teampilot/services/commands/key_chord_formatter.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   testWidgets(

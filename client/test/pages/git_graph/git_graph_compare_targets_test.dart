@@ -8,6 +8,7 @@ import 'package:teampilot/models/git_graph.dart';
 import 'package:teampilot/pages/git_graph/git_graph_compare_targets.dart';
 
 import '../../support/git_graph_test_fakes.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 List<TpActionMenuSpec> flattenItems(List<TpActionMenuSpec> specs) {
   final out = <TpActionMenuSpec>[];

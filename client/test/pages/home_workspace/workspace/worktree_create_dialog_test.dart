@@ -7,6 +7,7 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/pages/home_workspace/workspace/worktree_create_dialog.dart';
 import 'package:teampilot/services/git/worktree_branch_options.dart';
 import 'package:teampilot/services/git/worktree_create_result.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 const _localBranches = ['main', 'feat/x'];
 

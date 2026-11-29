@@ -11,6 +11,7 @@ import 'package:teampilot/pages/plugins/plugin_management_page.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import '../support/test_runtime_context.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   late Directory tmp;

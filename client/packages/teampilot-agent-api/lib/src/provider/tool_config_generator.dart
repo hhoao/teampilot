@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:toml/toml.dart';
-import '../models/app_provider_config.dart';
-import '../models/llm_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../capabilities/provider_capability.dart';
 import 'model_helpers.dart';
 import '../agent_ports.dart';

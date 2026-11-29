@@ -88,7 +88,9 @@ class _MixedWorkspaceMemberPlacementPanelState
   List<String>? _deadCheckKey;
 
   TargetLiveness _liveness(BuildContext context) =>
-      DefaultTargetLiveness(sshProfiles: context.read<SshProfileRepository>());
+      DefaultTargetLiveness(
+        sshProfiles: context.read<SshProfileRepository>(),
+      );
 
   void _ensureDeadTargetsChecked(List<String> targetIds) {
     if (_deadCheckKey != null && listEquals(_deadCheckKey, targetIds)) return;
@@ -137,7 +139,7 @@ class _MixedWorkspaceMemberPlacementPanelState
     try {
       final targets = await context
           .read<HomeTargetController>()
-          .listSelectable();
+          .listWorkspaceTargets();
       if (!mounted) return;
       setState(() => _selectableTargets = targets);
     } on Object {
@@ -189,7 +191,7 @@ class _MixedWorkspaceMemberPlacementPanelState
     final repo = context.read<SessionRepository>();
     final chat = context.read<ChatCubit>();
     try {
-      final selectable = await homeTarget.listSelectable();
+      final selectable = await homeTarget.listWorkspaceTargets();
       if (!mounted) return;
       final to = await showWorkspaceDeadTargetRemapDialog(
         context: context,
@@ -250,7 +252,7 @@ class _MixedWorkspaceMemberPlacementPanelState
               SizedBox(
                 width: 220,
                 child: FutureBuilder<List<RuntimeTarget>>(
-                  future: controller.listSelectable(),
+                  future: controller.listWorkspaceTargets(),
                   builder: (context, snapshot) {
                     final labels = {
                       for (final t in snapshot.data ?? const <RuntimeTarget>[])

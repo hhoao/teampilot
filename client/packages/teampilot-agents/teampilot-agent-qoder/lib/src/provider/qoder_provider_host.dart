@@ -22,14 +22,10 @@ final class QoderFormLabels {
   const QoderFormLabels({
     required this.advancedOptionsLabel,
     required this.effortLabel,
-    required this.contextWindowLabel,
-    required this.contextWindowHint,
   });
 
   final String advancedOptionsLabel;
   final String effortLabel;
-  final String contextWindowLabel;
-  final String contextWindowHint;
 }
 
 /// Builds the CLI reasoning-effort picker (app widget).
@@ -118,16 +114,10 @@ final class QoderProviderHost
     return QoderProviderFormSection(
       flavor: flavor,
       effort: effort,
-      contextWindow:
-          props.extra[QoderFormExtraKeys.contextWindow]?.toString() ?? '',
       defaultModel: props.defaultModel,
       onEffortChanged: (value) => props.onExtraChanged({
         ...props.extra,
         QoderFormExtraKeys.effort: value,
-      }),
-      onContextWindowChanged: (value) => props.onExtraChanged({
-        ...props.extra,
-        QoderFormExtraKeys.contextWindow: value,
       }),
       effortField: effortBuilder(
         context,
@@ -146,8 +136,6 @@ final class QoderProviderHost
       ),
       advancedOptionsLabel: copy.advancedOptionsLabel,
       effortLabel: copy.effortLabel,
-      contextWindowLabel: copy.contextWindowLabel,
-      contextWindowHint: copy.contextWindowHint,
     );
   }
 
@@ -238,7 +226,12 @@ final class QoderProviderHost
     if (model.isNotEmpty) settings['model'] = model;
     final effort = provider?.config['reasoningEffort']?.toString().trim() ?? '';
     if (effort.isNotEmpty) settings['reasoningEffort'] = effort;
-    final contextWindow = _positiveInt(provider?.config['contextWindow']);
+    final contextWindow = resolveModelContextWindow(
+      provider,
+      model: model,
+      entryId: model,
+      legacyProviderFallback: true,
+    );
     if (contextWindow != null) settings['contextWindow'] = contextWindow;
 
     await delegate.writeSettingsFile(

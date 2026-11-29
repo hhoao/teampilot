@@ -6,6 +6,7 @@ import 'package:teampilot/cubits/plugin_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/plugins/plugin_discovery_section.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   DiscoverablePlugin plugin() => const DiscoverablePlugin(

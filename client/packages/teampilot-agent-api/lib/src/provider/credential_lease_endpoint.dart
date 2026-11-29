@@ -1,5 +1,5 @@
 import '../agent_ports.dart';
-import '../models/credential_lease.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'agent_oauth_authority.dart';
 
 class LeaseHttpResponse {

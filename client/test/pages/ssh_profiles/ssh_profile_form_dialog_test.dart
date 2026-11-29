@@ -20,6 +20,7 @@ import 'package:teampilot/theme/app_outline_input_theme.dart';
 import 'package:teampilot/theme/app_typography_scale.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 const _target = SshProfile(
   id: 'p1',

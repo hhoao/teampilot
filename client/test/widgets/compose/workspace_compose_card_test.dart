@@ -13,12 +13,24 @@ import 'package:teampilot/widgets/compose/compose_at_file_chip_row.dart';
 import 'package:teampilot/widgets/compose/compose_paste_clip_bar.dart';
 import 'package:teampilot/widgets/compose/compose_chrome.dart';
 import 'package:teampilot/widgets/compose/compose_file_drop_region.dart';
+import 'package:teampilot/widgets/compose/compose_menu_chip.dart';
 import 'package:teampilot/widgets/compose/compose_permission_chip.dart';
 import 'package:teampilot/widgets/compose/compose_trigger_field.dart';
 import 'package:teampilot/widgets/compose/workspace_compose_card.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import '../../support/post_frame_test_harness.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
+
+/// The single "+" add menu; attach, effort, window and security live inside it.
+ComposeMenuIconChip _addMenuChip(WidgetTester tester) {
+  return tester.widget<ComposeMenuIconChip>(
+    find.ancestor(
+      of: find.byIcon(Icons.add),
+      matching: find.byType(ComposeMenuIconChip),
+    ),
+  );
+}
 
 void main() {
   setUp(setUpTestAppStorage);
@@ -32,7 +44,9 @@ void main() {
     ValueChanged<String>? onOpenAtFile,
     ComposeClip? clip,
     bool canSubmit = false,
+    bool isSubmitting = false,
     VoidCallback? onSubmit,
+    VoidCallback? onAttach,
   }) {
     final resolvedController = controller ?? ComposeTextController();
     if (controller == null) addTearDown(resolvedController.dispose);
@@ -64,7 +78,7 @@ void main() {
           isVoiceListening: false,
           voiceElapsed: Duration.zero,
           voiceSoundLevel: 0,
-          onAttach: () {},
+          onAttach: onAttach ?? () {},
           onVoice: () {},
           onVoiceCancel: () {},
           onVoiceStop: () {},
@@ -75,17 +89,15 @@ void main() {
           deferFieldMount: deferFieldMount,
           onOpenAtFile: onOpenAtFile,
           clip: clip,
+          isSubmitting: isSubmitting,
         ),
       ),
     );
   }
 
   const unboundChrome = UnboundComposeChrome(
-    conversationModeLabel: 'Simple',
     autoChipLabel: 'Preset',
-    conversationModeSpecs: [],
-    autoChipSpecs: [],
-    onConversationModeSelected: _noop,
+    autoChipSpecs: <Never>[],
     onAutoChipSelected: _noop,
   );
 
@@ -111,11 +123,8 @@ void main() {
           value: testHomeStorage,
           child: pumpCard(
             chrome: const UnboundComposeChrome(
-              conversationModeLabel: 'Simple',
               autoChipLabel: 'Preset',
-              conversationModeSpecs: [],
-              autoChipSpecs: [],
-              onConversationModeSelected: _noop,
+              autoChipSpecs: <Never>[],
               onAutoChipSelected: _noop,
             ),
           ),
@@ -124,8 +133,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(ComposePermissionChip), findsNothing);
-      expect(find.text('Simple'), findsOneWidget);
       expect(find.text('Preset'), findsOneWidget);
+      expect(find.text('Simple'), findsNothing);
       expect(find.byIcon(Icons.add), findsOneWidget);
     },
   );
@@ -214,11 +223,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(ComposePermissionChip), findsOneWidget);
-    await tester.tap(find.text('Default permissions'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Full access'));
-    await tester.pumpAndSettle();
+    final chip = _addMenuChip(tester);
+    final security = chip.specs
+        .where((spec) => spec.label == 'Security mode')
+        .single;
+    expect(
+      security.children!.map((spec) => spec.label),
+      containsAll(['Default permissions', 'Full access']),
+    );
+    chip.onSelected(LaunchSecurityPolicy.fullAccess);
     expect(selected, LaunchSecurityPolicy.fullAccess);
   });
 
@@ -230,11 +243,8 @@ void main() {
         value: testHomeStorage,
         child: pumpCard(
           chrome: UnboundComposeChrome(
-            conversationModeLabel: 'Simple',
             autoChipLabel: 'Preset',
-            conversationModeSpecs: const [],
             autoChipSpecs: const [],
-            onConversationModeSelected: _noop,
             onAutoChipSelected: _noop,
             permissionControl: ComposePermissionControl(
               supportedPolicies: Set.unmodifiable({
@@ -253,8 +263,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(ComposePermissionChip), findsOneWidget);
-    expect(find.text('Ask'), findsOneWidget);
+    final security = _addMenuChip(
+      tester,
+    ).specs.where((spec) => spec.label == 'Security mode').single;
+    expect(security.children!.map((spec) => spec.label), contains('Ask'));
   });
 
   testWidgets('ACP Ask permission control shows chip on bound compose', (
@@ -284,11 +296,100 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(ComposePermissionChip), findsOneWidget);
-    expect(find.text('Full access'), findsOneWidget);
+    final security = _addMenuChip(
+      tester,
+    ).specs.where((spec) => spec.label == 'Security mode').single;
+    expect(
+      security.children!.map((spec) => spec.label),
+      contains('Full access'),
+    );
   });
 
-  testWidgets('unbound chrome shows conversation mode label and drop region', (
+  testWidgets(
+    'add menu starts with attach and separates groups with dividers',
+    (tester) async {
+      var attached = 0;
+      await tester.pumpWidget(
+        RepositoryProvider<HomeStorage>.value(
+          value: testHomeStorage,
+          child: pumpCard(
+            onAttach: () => attached++,
+            chrome: BoundComposeChrome(
+              moreOptions: ComposeMoreOptions(
+                menus: [
+                  TpActionMenuSpec.submenu(label: 'Expert', children: []),
+                ],
+                onSelected: (_) {},
+              ),
+              permissionControl: ComposePermissionControl(
+                supportedPolicies: Set.unmodifiable({
+                  LaunchSecurityPolicy.cliDefault,
+                }),
+                launchSecurityPolicy: LaunchSecurityPolicy.cliDefault,
+                defaultLabel: 'Default permissions',
+                fullAccessLabel: 'Full access',
+                onSelected: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final specs = _addMenuChip(tester).specs;
+      expect(specs.first.label, 'Attach');
+      expect(specs.first.icon, Icons.attach_file_rounded);
+      expect(specs[1].isDivider, isTrue);
+      final security = specs
+          .where((spec) => spec.label == 'Security mode')
+          .single;
+      expect(security.icon, Icons.shield_outlined);
+      expect(specs[specs.indexOf(security) - 1].isDivider, isTrue);
+
+      _addMenuChip(tester).onSelected(specs.first.value);
+      expect(attached, 1);
+    },
+  );
+
+  testWidgets('add menu folds effort and context window submenus', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      RepositoryProvider<HomeStorage>.value(
+        value: testHomeStorage,
+        child: pumpCard(
+          chrome: BoundComposeChrome(
+            moreOptions: ComposeMoreOptions(
+              menus: [
+                TpActionMenuSpec.submenu(
+                  label: 'Thinking effort',
+                  children: [
+                    TpActionMenuSpec.item(value: 'high', label: 'high'),
+                  ],
+                ),
+                TpActionMenuSpec.submenu(
+                  label: 'Context window',
+                  children: [
+                    TpActionMenuSpec.item(value: '300K', label: '300K'),
+                  ],
+                ),
+              ],
+              onSelected: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final chip = _addMenuChip(tester);
+    expect(
+      chip.specs.map((spec) => spec.label),
+      containsAll(['Thinking effort', 'Context window']),
+    );
+  });
+
+  testWidgets('unbound chrome shows the auto chip and drop region', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -299,7 +400,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Simple'), findsOneWidget);
+    expect(find.text('Preset'), findsOneWidget);
+    expect(find.text('Simple'), findsNothing);
     expect(find.byType(ComposeFileDropRegion), findsOneWidget);
   });
 
@@ -431,6 +533,31 @@ void main() {
     expect(find.byIcon(Icons.mic_none_outlined), findsNothing);
   });
 
+  testWidgets('submitting with an empty field keeps the send spinner visible', (
+    tester,
+  ) async {
+    final controller = ComposeTextController();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      RepositoryProvider<HomeStorage>.value(
+        value: testHomeStorage,
+        child: pumpCard(
+          chrome: unboundChrome,
+          controller: controller,
+          isSubmitting: true,
+        ),
+      ),
+    );
+    // The progress indicator animates forever — never pumpAndSettle here.
+    await tester.pump();
+
+    // The compose field is cleared as soon as the send starts; the trailing
+    // slot must keep the send control (spinner), not the idle voice mic.
+    expect(find.byIcon(Icons.mic_none_outlined), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+  });
+
   testWidgets(
     'launch-ok canSubmit enables send from local text without parent rebuild',
     (tester) async {
@@ -533,7 +660,133 @@ void main() {
       expect(find.byType(ComposePasteClipBar), findsOneWidget);
     },
   );
+
+  testWidgets('team mode hides the auto chip when its label is null', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      RepositoryProvider<HomeStorage>.value(
+        value: testHomeStorage,
+        child: pumpCard(
+          chrome: const UnboundComposeChrome(
+            autoChipSpecs: <Never>[],
+            onAutoChipSelected: _noop,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Preset'), findsNothing);
+  });
+
+  testWidgets('selection tag renders in the toolbar and clears', (
+    tester,
+  ) async {
+    var cleared = 0;
+    await tester.pumpWidget(
+      RepositoryProvider<HomeStorage>.value(
+        value: testHomeStorage,
+        child: pumpCard(
+          chrome: UnboundComposeChrome(
+            autoChipSpecs: const <Never>[],
+            onAutoChipSelected: _noop,
+            selectionTag: ComposeSelectionTagSpec(
+              icon: Icons.psychology_outlined,
+              label: 'Reviewer',
+              clearTooltip: 'Cancel',
+              onClear: () => cleared++,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Reviewer'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    expect(cleared, 1);
+  });
+
+  testWidgets('add menu sits left of the toolbar chips', (tester) async {
+    await tester.pumpWidget(
+      RepositoryProvider<HomeStorage>.value(
+        value: testHomeStorage,
+        child: pumpCard(chrome: unboundChrome),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getCenter(find.byIcon(Icons.add)).dx,
+      lessThan(tester.getCenter(find.text('Preset')).dx),
+    );
+  });
+
+  testWidgets('add menu exposes expert and team submenus', (tester) async {
+    await tester.pumpWidget(
+      RepositoryProvider<HomeStorage>.value(
+        value: testHomeStorage,
+        child: pumpCard(
+          chrome: const UnboundComposeChrome(
+            autoChipSpecs: <Never>[],
+            onAutoChipSelected: _noop,
+            moreOptions: ComposeMoreOptions(
+              menus: [
+                TpActionMenuSpec.submenu(label: 'Expert', children: []),
+                TpActionMenuSpec.submenu(label: 'Team', children: []),
+              ],
+              onSelected: _noop,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final chip = _addMenuChip(tester);
+    expect(
+      chip.specs.map((spec) => spec.label),
+      containsAll(['Expert', 'Team']),
+    );
+  });
+
+  testWidgets('expert tag plus add menu replaces the old mode chips', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      RepositoryProvider<HomeStorage>.value(
+        value: testHomeStorage,
+        child: pumpCard(
+          chrome: UnboundComposeChrome(
+            autoChipLabel: 'Preset',
+            autoChipSpecs: const <Never>[],
+            onAutoChipSelected: _noop,
+            moreOptions: const ComposeMoreOptions(
+              menus: [
+                TpActionMenuSpec.submenu(label: 'Expert', children: []),
+                TpActionMenuSpec.submenu(label: 'Team', children: []),
+              ],
+              onSelected: _noop,
+            ),
+            selectionTag: const ComposeSelectionTagSpec(
+              icon: Icons.psychology_outlined,
+              label: 'Reviewer',
+              clearTooltip: 'Cancel',
+              onClear: _noopVoid,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Simple'), findsNothing);
+    expect(find.text('Reviewer'), findsOneWidget);
+    expect(_addMenuChip(tester).specs.map((s) => s.label), contains('Expert'));
+  });
 }
 
 void _noop(Object? _) {}
 void _noopObject(Object? _) {}
+void _noopVoid() {}

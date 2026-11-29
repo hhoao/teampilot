@@ -7,6 +7,7 @@ import 'package:teampilot/pages/automations/automation_schedule_picker.dart';
 import 'package:teampilot/services/automation/automation_schedule_defaults.dart';
 
 import '../../support/automation_test_fixtures.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 AppLocalizations get _l10n => lookupAppLocalizations(const Locale('en'));
 

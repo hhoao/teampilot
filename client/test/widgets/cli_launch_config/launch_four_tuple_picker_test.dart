@@ -11,6 +11,7 @@ import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/widgets/cli_launch_config/launch_four_tuple_picker.dart';
 import 'package:teampilot/widgets/compose/compose_model_preset_chip.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _MockAppProviderCubit extends Mock implements AppProviderCubit {}
 

@@ -7,6 +7,7 @@ import 'package:teampilot/widgets/diff/diff_viewer.dart';
 import 'package:teampilot/widgets/diff/side_by_side_diff_view.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   setUpAll(setUpTestAppStorage);

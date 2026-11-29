@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/floating_workspace_tab.dart';
 import 'package:teampilot/pages/floating_workspace/floating_workspace_tab_bar.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 Widget _host(Widget child) => MaterialApp(
   localizationsDelegates: appLocalizationsDelegates,

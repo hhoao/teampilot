@@ -18,6 +18,13 @@ abstract interface class CliInstallerHost {
     bool streamOutput = false,
   });
 
+  /// Resolves [script] against the user's default terminal and runs it.
+  Future<CliInstallerCommandResult> runLocalScript(
+    PlatformScript script, {
+    required CliInstallPhase phase,
+    bool streamOutput = false,
+  });
+
   Future<CliInstallerCommandResult> runSsh(
     SshProfile profile,
     CliInstallerCommand command,

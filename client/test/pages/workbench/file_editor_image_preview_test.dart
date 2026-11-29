@@ -11,6 +11,7 @@ import 'package:teampilot/pages/workbench/file_editor_image_preview.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 // 1x1 transparent PNG (same fixture as markdown_preview_svg_image_test.dart).
 final pngBytes = Uint8List.fromList([

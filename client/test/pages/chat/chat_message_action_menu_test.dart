@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/pages/chat/chat_message_action_menu.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 const _textMessage = AiMessage(
   id: 'm1',

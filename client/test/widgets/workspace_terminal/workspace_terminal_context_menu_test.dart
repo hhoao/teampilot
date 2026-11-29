@@ -7,6 +7,7 @@ import 'package:teampilot/theme/app_typography_scale.dart';
 import 'package:teampilot/widgets/workspace_terminal/workspace_terminal_context_menu.dart';
 
 import '../../support/rust_lib_test_init.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 Widget _harness({
   required TerminalController controller,

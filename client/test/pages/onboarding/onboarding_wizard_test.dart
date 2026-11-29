@@ -31,6 +31,7 @@ import 'package:teampilot/theme/app_typography_scale.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

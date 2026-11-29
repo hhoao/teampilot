@@ -6,6 +6,7 @@ import 'package:teampilot/services/editor/markdown_preview_find_controller.dart'
 import 'package:teampilot/widgets/find/find_bar_widgets.dart';
 import 'package:teampilot/widgets/workbench/markdown_preview_find_bar.dart';
 import 'package:tp_markdown/tp_markdown.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 Future<MarkdownPreviewFindController> pumpBar(WidgetTester tester) async {
   final controller = MarkdownPreviewFindController()

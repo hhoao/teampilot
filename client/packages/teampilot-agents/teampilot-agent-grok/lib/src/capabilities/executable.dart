@@ -24,6 +24,11 @@ final class GrokExecutableCapability
   static String get unixInstallScript =>
       'curl -fsSL ${GrokConstants.installUrl} | bash';
 
+  static const installPlatformScript = PlatformScript(
+    posix: 'curl -fsSL ${GrokConstants.installUrl} | bash',
+    powershell: "irm '${GrokConstants.powershellInstallUrl}' | iex",
+  );
+
   static String get _postInstallLocateScript => grokPostInstallLocateScript(
     fallbackScript: NpmInstallerCapability.remotePostInstallLocateScript(
       GrokConstants.executableName,
@@ -119,16 +124,8 @@ final class GrokExecutableCapability
 
   Future<CliInstallResult> _installLocal(CliInstallContext context) async {
     final host = context.host;
-    final installCommand = host.isWindows
-        ? CliInstallerCommand('powershell', [
-            '-NoProfile',
-            '-Command',
-            "irm '${GrokConstants.powershellInstallUrl}' | iex",
-          ])
-        : CliInstallerCommand.unixShellScript(unixInstallScript);
-
-    final install = await host.runLocal(
-      installCommand,
+    final install = await host.runLocalScript(
+      installPlatformScript,
       phase: CliInstallPhase.installingCli,
       streamOutput: true,
     );

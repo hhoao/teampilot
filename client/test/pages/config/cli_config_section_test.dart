@@ -28,6 +28,8 @@ import 'package:teampilot/widgets/app_toast/app_toast.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _FakeRecorder implements NotificationRecorder {
   @override
@@ -53,6 +55,7 @@ class _AdapterInstallerService extends CliInstallerService {
     onProgress,
     isCancelled,
     onProcessStarted,
+    onOutputLine,
   }) async {
     installs.add(installer.executableName);
     return const CliInstallResult(
@@ -75,6 +78,7 @@ class _DelayedCliInstallerService extends CliInstallerService {
     onProgress,
     isCancelled,
     onProcessStarted,
+    onOutputLine,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 80));
     return CliInstallResult(
@@ -233,12 +237,8 @@ Widget _wrapCardRemote(
     providers: [
       RepositoryProvider<ConnectionModeService>(
         create: (_) => ConnectionModeService(
-          defaultTargetResolver: () => const RuntimeTarget(
-            id: 'ssh:host-a',
-            label: 'host',
-            kind: RuntimeKind.ssh,
-            sshProfileId: 'host-a',
-          ),
+          defaultTargetResolver: () => const RuntimeTarget(id: 'ssh:host-a',
+            label: 'host'),
           hasSshProfiles: () => true,
         ),
       ),

@@ -21,6 +21,7 @@ import 'package:teampilot/services/floating_workspace/floating_surface_registry.
 import 'package:teampilot/widgets/workbench/workbench_split_layout_view.dart';
 import 'package:teampilot/widgets/workbench/workbench_group_lock_button.dart';
 import 'package:teampilot/pages/workspace_shell/workspace_shell_tabs.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   // 600x400 fits two 180-min groups plus the divider on both axes.

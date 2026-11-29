@@ -6,6 +6,7 @@ import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/pages/automations/automation_session_picker.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 AppSession _session(String id) => AppSession(
   sessionId: id,

@@ -11,6 +11,7 @@ import 'package:teampilot/widgets/settings/workspace_hub_shell.dart';
 import 'package:teampilot/widgets/settings/workspace_section_tab_bar.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   late SkillCubit cubit;

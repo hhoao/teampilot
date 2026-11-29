@@ -167,7 +167,9 @@ class _ChatWorkbenchState extends State<ChatWorkbench> {
   }
 
   TargetLiveness _targetLiveness(BuildContext context) =>
-      DefaultTargetLiveness(sshProfiles: context.read<SshProfileRepository>());
+      DefaultTargetLiveness(
+        sshProfiles: context.read<SshProfileRepository>(),
+      );
 
   Future<void> _remapDeadTargetFromLaunch({
     required String launchError,
@@ -187,7 +189,7 @@ class _ChatWorkbenchState extends State<ChatWorkbench> {
     final homeTarget = context.read<HomeTargetController>();
     final repo = context.read<SessionRepository>();
     try {
-      final selectable = await homeTarget.listSelectable();
+      final selectable = await homeTarget.listWorkspaceTargets();
       if (!mounted) return;
       final to = await showWorkspaceDeadTargetRemapDialog(
         context: context,

@@ -10,6 +10,7 @@ import 'package:teampilot/pages/chat/session_history_review_messages.dart';
 import 'package:teampilot/pages/chat/session_history_rewind_host.dart';
 import 'package:teampilot/services/chat/rewind/seat_branches.dart';
 import 'package:teampilot/pages/chat/session_history_thread.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   Widget wrap(Widget child) {

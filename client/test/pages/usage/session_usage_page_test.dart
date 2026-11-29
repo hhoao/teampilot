@@ -23,6 +23,7 @@ import 'package:teampilot/services/usage/usage_data_worker.dart';
 import 'package:teampilot/services/usage/usage_sync_control.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 final _nowMs = DateTime.now().millisecondsSinceEpoch;
 

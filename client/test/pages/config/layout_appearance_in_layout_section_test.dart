@@ -8,6 +8,7 @@ import 'package:tp_markdown/tp_markdown.dart' show ContentDisplayMode;
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/pages/config/layout_appearance_in_layout_section.dart';
 import 'package:teampilot/repositories/layout_repository.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   setUp(() {

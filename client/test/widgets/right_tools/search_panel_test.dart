@@ -14,6 +14,7 @@ import 'package:teampilot/services/search/multi_root_content_search.dart';
 import 'package:teampilot/widgets/find/find_bar_widgets.dart';
 import 'package:teampilot/widgets/right_tools/search_panel.dart';
 import 'package:teampilot_search/teampilot_search.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 /// Runner stub: streams either canned matches or a single error without
 /// touching the real search engines.

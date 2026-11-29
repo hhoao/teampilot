@@ -1,9 +1,9 @@
 import 'package:teampilot_common/teampilot_common.dart';
 
 import '../agent_capability.dart';
+import '../agent_status/member_agent_status_endpoint.dart';
 import '../capabilities/hook_support_capability.dart';
 import '../hook/hook_entry.dart';
-import '../agent_status/member_agent_status_endpoint.dart';
 
 /// Session-scoped context supplied while a CLI contributes its runtime hooks.
 ///

@@ -4,6 +4,7 @@ import 'package:shared_ui/shared_ui.dart';
 import '../../../l10n/l10n_extensions.dart';
 import '../../../services/chat/session/workspace_session_content_index.dart';
 import '../../../utils/ui/coarse_relative_time.dart';
+import '../../../widgets/file_icon_widget.dart';
 
 /// Route-scoped widgets for the workspace search dialog (`workspace_search_dialog.dart`),
 /// styled after the search-panel mockup (`test.html`): a rounded search field, filter
@@ -288,7 +289,7 @@ class WorkspaceSearchConversationRow extends StatelessWidget {
   }
 }
 
-/// A file result row: amber star icon, monospace file name (query marked), and a
+/// A file result row: file-type icon, monospace file name (query marked), and a
 /// right-aligned relative path. Tapping opens the file.
 class WorkspaceSearchFileRow extends StatelessWidget {
   const WorkspaceSearchFileRow({
@@ -303,9 +304,6 @@ class WorkspaceSearchFileRow extends StatelessWidget {
   final String query;
   final String relativePath;
   final VoidCallback onTap;
-
-  /// Matches the mockup's `#f5a623` star accent.
-  static const _starColor = Color(0xFFF5A623);
 
   @override
   Widget build(BuildContext context) {
@@ -322,7 +320,7 @@ class WorkspaceSearchFileRow extends StatelessWidget {
           SizedBox(
             width: 28,
             height: 28,
-            child: Icon(Icons.star_rounded, size: 16, color: _starColor),
+            child: Center(child: FileIconWidget(fileName: name, size: 16)),
           ),
           const SizedBox(width: 10),
           Expanded(

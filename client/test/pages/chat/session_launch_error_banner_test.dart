@@ -6,6 +6,7 @@ import 'package:teampilot/pages/chat/session_launch_error_banner.dart';
 import 'package:teampilot/pages/chat/session_launch_failure_presenter.dart';
 import 'package:teampilot/theme/app_typography_scale.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 Widget _wrap(Widget child) {
   final theme = ThemeData(useMaterial3: true);

@@ -1,5 +1,4 @@
-import '../models/app_provider_config.dart';
-import '../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Where effort is configured in TeamPilot UI.
 enum EffortPickerPlacement { hidden, team, member, provider }

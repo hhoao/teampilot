@@ -6,6 +6,7 @@ import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/widgets/cli/member_agent_preset_field.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   testWidgets('host field delegates to the selected package contributor', (

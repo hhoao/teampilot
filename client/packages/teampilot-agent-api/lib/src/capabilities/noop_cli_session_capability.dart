@@ -2,8 +2,7 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 
 import '../agent_ports.dart';
-import '../models/team_config.dart';
-import '../models/member_path_codec.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../storage/runtime_layout.dart';
 import 'cli_session_capability.dart';
 import 'session_config_locator_capability.dart';

@@ -13,6 +13,7 @@ import 'package:teampilot/widgets/workspace_status_bar/resource_manager_panel.da
 import 'package:teampilot/widgets/workspace_status_bar/resource_usage_status_item.dart';
 import 'package:teampilot/widgets/workspace_status_bar/workspace_status_bar.dart';
 import 'package:teampilot/pages/home_workspace/global_resource_manager_host.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _SeededResourceManagerCubit extends ResourceManagerCubit {
   _SeededResourceManagerCubit(ResourceManagerState initial)

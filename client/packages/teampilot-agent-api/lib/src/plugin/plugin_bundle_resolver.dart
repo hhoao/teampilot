@@ -1,4 +1,4 @@
-import '../models/plugin.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Result of resolving a merged plugin enable-list against the installed
 /// catalog. Pure in-memory — no filesystem access.

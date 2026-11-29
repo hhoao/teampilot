@@ -6,6 +6,7 @@ import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/widgets/settings/font_preference_setting.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 Widget _wrap(Widget child) {
   return MaterialApp(

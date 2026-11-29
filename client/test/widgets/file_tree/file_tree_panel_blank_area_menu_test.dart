@@ -19,6 +19,7 @@ import 'package:teampilot/widgets/right_tools/right_tools_lifecycle.dart';
 import '../../support/test_runtime_context.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 // Same enhanced fake as Task 1 (stat honors notFound; ensureDir/writeString
 // mutate state so create flows are observable).

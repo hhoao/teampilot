@@ -16,6 +16,7 @@ import 'package:teampilot/utils/ui/app_keys.dart';
 
 import '../../support/fake_embedded_server.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   testWidgets('shows the SSH backend selector when system sshd is selectable', (

@@ -1,7 +1,6 @@
 import 'dart:convert';
 
-import '../models/team_config.dart';
-import '../models/team_member_naming.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../claude_family/member_role_provision.dart';
 
 abstract final class BusAwarenessPrompt {

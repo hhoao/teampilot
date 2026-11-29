@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../capabilities/provider_capability.dart';
 import 'form_types.dart';
 

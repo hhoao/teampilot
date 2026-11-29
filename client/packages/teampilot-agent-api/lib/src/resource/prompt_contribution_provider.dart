@@ -1,7 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
-import '../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../prompt/workspace_base_info_inputs.dart';
 import '../launch/config_profile_scope.dart';
 import 'prompt_document.dart';

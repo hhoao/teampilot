@@ -15,6 +15,7 @@ import 'package:teampilot/services/usage/session_usage_sync_service.dart';
 import 'package:teampilot/services/usage/usage_sync_control.dart';
 import 'package:teampilot/widgets/workspace_status_bar/session_usage_progress_bridge.dart';
 import 'package:teampilot/services/usage/usage_data_worker.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _Recorder implements NotificationRecorder {
   @override

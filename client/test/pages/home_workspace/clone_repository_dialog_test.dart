@@ -8,6 +8,7 @@ import 'package:teampilot/services/storage/home_target_controller.dart';
 import 'package:teampilot/services/workspace/repo_clone_service.dart';
 
 import '../../support/test_home_target_controller.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 Widget _harness({GlobalKey<NavigatorState>? navigatorKey, Widget? home}) {
   final theme = ThemeData(useMaterial3: true);

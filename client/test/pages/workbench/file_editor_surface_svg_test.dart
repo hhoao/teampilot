@@ -15,6 +15,7 @@ import 'package:teampilot/services/editor/svg_view_mode_store.dart';
 import 'package:teampilot/services/workbench/workbench_editor_opener.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 const svgSource =
     '<svg xmlns="http://www.w3.org/2000/svg" width="108" height="20">'

@@ -12,8 +12,58 @@ import 'package:teampilot/widgets/app_provider/app_provider_form_sheet.dart';
 import 'package:shared_ui/shared_ui.dart';
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
+  testWidgets('new provider defaults to the first preset, custom last', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrapForm(
+        AppProviderFormPage(
+          registry: AgentCatalog.instance,
+          cli: const AgentId('codex'),
+          onCancel: () {},
+          onSaved: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    TpSelect<String> presetSelect() => tester.widget<TpSelect<String>>(
+      find.byKey(const ValueKey('app-provider-preset-codex')),
+    );
+
+    expect(presetSelect().items.first, 'openai-official');
+    expect(presetSelect().items.last, 'custom');
+    expect(presetSelect().initialItem, 'openai-official');
+
+    String nameText() => tester
+        .widget<TpInput>(find.byKey(const Key('app-provider-name')))
+        .controller!
+        .text;
+    // The first preset's template is applied to the form.
+    expect(nameText(), 'OpenAI Official');
+
+    // Switching to Custom clears the prefilled preset draft.
+    await tester.tap(find.byKey(const ValueKey('app-provider-preset-codex')));
+    await tester.pumpAndSettle();
+    // Custom is last; narrow the long overlay via its search field.
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(TpSelectSearchField),
+        matching: find.byType(TextField),
+      ),
+      'Custom',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Custom').last);
+    await tester.pumpAndSettle();
+
+    expect(presetSelect().initialItem, 'custom');
+    expect(nameText(), '');
+  });
+
   testWidgets('claude provider form shows advanced options', (tester) async {
     await tester.pumpWidget(
       _wrapForm(

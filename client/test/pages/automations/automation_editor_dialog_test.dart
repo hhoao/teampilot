@@ -37,6 +37,7 @@ import '../../support/desktop_app_harness.dart';
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
 import '../../support/stub_member_roster_service.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 const _testPresetId = 'preset-test';
 

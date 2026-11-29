@@ -21,6 +21,7 @@ import 'package:teampilot/theme/app_typography_scale.dart';
 
 import '../support/post_frame_test_harness.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 AppSession _session(
   String id,

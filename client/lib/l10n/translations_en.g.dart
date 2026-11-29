@@ -474,6 +474,39 @@ class AppLocalizations with BaseTranslations<AppLocale, AppLocalizations> {
 	/// en: 'Model alias/name'
 	String get modelName => 'Model alias/name';
 
+	/// en: 'Context window (tokens)'
+	String get modelContextWindow => 'Context window (tokens)';
+
+	/// en: 'Leave empty to use the model default.'
+	String get modelContextWindowHint => 'Leave empty to use the model default.';
+
+	/// en: '{tokens: String} ctx'
+	String modelContextWindowShort({required String tokens}) => '${tokens} ctx';
+
+	/// en: 'Context window'
+	String get modelContextWindowEdit => 'Context window';
+
+	/// en: '{model: String} · Context window'
+	String modelContextWindowEditTitle({required String model}) => '${model} · Context window';
+
+	/// en: 'Model default'
+	String get modelContextWindowDefault => 'Model default';
+
+	/// en: 'Use model default'
+	String get modelContextWindowUseDefault => 'Use model default';
+
+	/// en: 'Custom…'
+	String get modelContextWindowCustom => 'Custom…';
+
+	/// en: 'Thinking effort'
+	String get modelEffortLabel => 'Thinking effort';
+
+	/// en: 'More options'
+	String get moreOptions => 'More options';
+
+	/// en: 'Security mode'
+	String get securityMode => 'Security mode';
+
 	/// en: 'Models'
 	String get models => 'Models';
 
@@ -993,8 +1026,11 @@ class AppLocalizations$acp$en {
 
 	// Translations
 
-	/// en: 'Couldn't start {cliName: String}. Make sure the CLI is installed and try again.'
-	String chatLaunchFailed({required String cliName}) => 'Couldn\'t start ${cliName}. Make sure the CLI is installed and try again.';
+	/// en: 'Couldn't start {cliName: String} due to an unknown error. Check the logs for details.'
+	String chatLaunchFailed({required String cliName}) => 'Couldn\'t start ${cliName} due to an unknown error. Check the logs for details.';
+
+	/// en: 'The working directory does not exist: {path: String}. Check whether the project folder was moved or deleted, then try again.'
+	String chatWorkingDirectoryMissing({required String path}) => 'The working directory does not exist: ${path}. Check whether the project folder was moved or deleted, then try again.';
 
 	/// en: 'The agent isn't logged in. Sign in under Settings → Providers, then try again.'
 	String get chatNotLoggedIn => 'The agent isn\'t logged in. Sign in under Settings → Providers, then try again.';
@@ -1176,14 +1212,26 @@ class AppLocalizations$ai$en {
 	/// en: 'Copied'
 	String get messageCopied => 'Copied';
 
+	/// en: 'Editing file'
+	String get messageEditingFile => 'Editing file';
+
 	/// en: 'Export Markdown'
 	String get messageExportMarkdown => 'Export Markdown';
 
 	/// en: 'Message incomplete'
 	String get messageIncomplete => 'Message incomplete';
 
-	/// en: 'Reasoning'
-	String get messageReasoning => 'Reasoning';
+	/// en: 'Image attachment'
+	String get messageImageAttachment => 'Image attachment';
+
+	/// en: 'Reading file'
+	String get messageReadingFile => 'Reading file';
+
+	/// en: 'Thought'
+	String get messageReasoning => 'Thought';
+
+	/// en: 'Thinking'
+	String get messageReasoningInProgress => 'Thinking';
 
 	/// en: 'Scroll to bottom'
 	String get messageScrollToBottom => 'Scroll to bottom';
@@ -1230,14 +1278,26 @@ class AppLocalizations$ai$en {
 		other: '${count} searches',
 	);
 
+	/// en: 'Terminal command ran'
+	String get messageTerminalCommandRan => 'Terminal command ran';
+
+	/// en: 'Running terminal command'
+	String get messageTerminalCommandRunning => 'Running terminal command';
+
 	/// en: 'Result'
 	String get messageToolResult => 'Result';
+
+	/// en: 'Running tool'
+	String get messageToolRunning => 'Running tool';
 
 	/// en: 'Used {count} tools'
 	String messageToolsUsed({required Object count}) => 'Used ${count} tools';
 
 	/// en: 'Used tool'
 	String get messageUsedTool => 'Used tool';
+
+	/// en: 'Writing file'
+	String get messageWritingFile => 'Writing file';
 
 	/// en: 'Could not find file: {path: String}'
 	String toolFileNotFound({required String path}) => 'Could not find file: ${path}';
@@ -1992,6 +2052,9 @@ class AppLocalizations$chat$en {
 	/// en: 'Find in conversation'
 	String get findHint => 'Find in conversation';
 
+	/// en: 'Find in chat'
+	String get findInChat => 'Find in chat';
+
 	/// en: 'Match case'
 	String get findMatchCase => 'Match case';
 
@@ -2016,6 +2079,9 @@ class AppLocalizations$chat$en {
 	/// en: 'Write a prompt for team-lead...'
 	String get hintText => 'Write a prompt for team-lead...';
 
+	/// en: 'Jump to user message'
+	String get jumpToUserMessage => 'Jump to user message';
+
 	/// en: 'When off (default), sending from Chat (new conversation or continue) stays on the Chat view while the terminal runs in the background. When on, switch to the Terminal after send.'
 	String get submitSwitchesToTerminalDescription => 'When off (default), sending from Chat (new conversation or continue) stays on the Chat view while the terminal runs in the background. When on, switch to the Terminal after send.';
 
@@ -2036,6 +2102,18 @@ class AppLocalizations$chat$en {
 
 	/// en: 'User message {index: int} of {total: int}'
 	String userMessageRailSemanticLabel({required int index, required int total}) => 'User message ${index} of ${total}';
+
+	/// en: 'No user messages yet'
+	String get userMessageJumpEmpty => 'No user messages yet';
+
+	/// en: 'Filter user messages'
+	String get userMessageJumpFilterHint => 'Filter user messages';
+
+	/// en: 'No matching messages'
+	String get userMessageJumpNoMatch => 'No matching messages';
+
+	/// en: 'User messages'
+	String get userMessageJumpTitle => 'User messages';
 }
 
 // Path: claude
@@ -2737,6 +2815,12 @@ class AppLocalizations$diff$en {
 
 	/// en: 'File tab reloaded from disk.'
 	String get fileReloadedAfterDiffWrite => 'File tab reloaded from disk.';
+
+	/// en: '⋯ {count: int} unchanged lines'
+	String foldedLines({required int count}) => '⋯ ${count} unchanged lines';
+
+	/// en: 'Fold unchanged lines'
+	String get foldUnchanged => 'Fold unchanged lines';
 
 	/// en: 'Ignore whitespace'
 	String get ignoreWhitespace => 'Ignore whitespace';
@@ -4780,6 +4864,27 @@ class AppLocalizations$log$en {
 
 	// Translations
 
+	/// en: 'Copy'
+	String get installJobCopy => 'Copy';
+
+	/// en: 'No output yet.'
+	String get installJobEmpty => 'No output yet.';
+
+	/// en: 'Paused'
+	String get installJobPaused => 'Paused';
+
+	/// en: 'Follow'
+	String get installJobResume => 'Follow';
+
+	/// en: 'Install log'
+	String get installJobTitle => 'Install log';
+
+	/// en: 'Log unavailable — the file was cleaned up.'
+	String get installJobUnavailable => 'Log unavailable — the file was cleaned up.';
+
+	/// en: 'View log'
+	String get installJobViewLog => 'View log';
+
 	/// en: 'ACP protocol frames (off by default)'
 	String get viewerAcpFrames => 'ACP protocol frames (off by default)';
 
@@ -5274,6 +5379,9 @@ class AppLocalizations$managedProviders$en {
 
 	/// en: 'Stale'
 	String get stale => 'Stale';
+
+	/// en: 'Status bar count'
+	String get statusBarCount => 'Status bar count';
 
 	/// en: 'Balances and quotas independent from CLI provider configuration.'
 	String get subtitle => 'Balances and quotas independent from CLI provider configuration.';
@@ -8244,6 +8352,12 @@ class AppLocalizations$ssh$en {
 	/// en: 'No SSH servers saved on this host yet.'
 	String get serversEmpty => 'No SSH servers saved on this host yet.';
 
+	/// en: 'Listed on this host, not set up on this device'
+	String get serversNeedsConnectionHint => 'Listed on this host, not set up on this device';
+
+	/// en: 'No connection from this device yet'
+	String get serversNotConnectedOnDevice => 'No connection from this device yet';
+
 	/// en: 'Could not load the SSH servers. Check the connection and try again.'
 	String get serversLoadError => 'Could not load the SSH servers. Check the connection and try again.';
 
@@ -8984,6 +9098,15 @@ class AppLocalizations$terminal$en {
 
 	/// en: 'Shift+drag to copy'
 	String get copySelectHint => 'Shift+drag to copy';
+
+	/// en: 'Auto (system default)'
+	String get defaultShellAuto => 'Auto (system default)';
+
+	/// en: 'New terminals and local CLI installs use this shell. Auto follows the system default.'
+	String get defaultShellDescription => 'New terminals and local CLI installs use this shell. Auto follows the system default.';
+
+	/// en: 'Default terminal'
+	String get defaultShellTitle => 'Default terminal';
 
 	/// Shown when a dragged file lives on a different machine than the terminal it was dropped on.
 	///
@@ -10207,6 +10330,17 @@ extension on AppLocalizations {
 			'model' => 'Model',
 			'modelId' => 'Model ID',
 			'modelName' => 'Model alias/name',
+			'modelContextWindow' => 'Context window (tokens)',
+			'modelContextWindowHint' => 'Leave empty to use the model default.',
+			'modelContextWindowShort' => ({required String tokens}) => '${tokens} ctx',
+			'modelContextWindowEdit' => 'Context window',
+			'modelContextWindowEditTitle' => ({required String model}) => '${model} · Context window',
+			'modelContextWindowDefault' => 'Model default',
+			'modelContextWindowUseDefault' => 'Use model default',
+			'modelContextWindowCustom' => 'Custom…',
+			'modelEffortLabel' => 'Thinking effort',
+			'moreOptions' => 'More options',
+			'securityMode' => 'Security mode',
 			'models' => 'Models',
 			'modelsTab' => 'Models',
 			'modelsUsingProvider' => ({required int count}) => 'Models using this provider: ${count}',
@@ -10347,7 +10481,8 @@ extension on AppLocalizations {
 			'workflowCardAgents' => ({required int count}) => '${count} agents',
 			'workflowCardRunMissing' => 'Workflow run not found for this tool call.',
 			'workspaces' => 'Workspaces',
-			'acp.chatLaunchFailed' => ({required String cliName}) => 'Couldn\'t start ${cliName}. Make sure the CLI is installed and try again.',
+			'acp.chatLaunchFailed' => ({required String cliName}) => 'Couldn\'t start ${cliName} due to an unknown error. Check the logs for details.',
+			'acp.chatWorkingDirectoryMissing' => ({required String path}) => 'The working directory does not exist: ${path}. Check whether the project folder was moved or deleted, then try again.',
 			'acp.chatNotLoggedIn' => 'The agent isn\'t logged in. Sign in under Settings → Providers, then try again.',
 			'acp.chatNotLoggedInWithLogin' => ({required String cliName, required String loginName}) => '${cliName} isn\'t logged in. Sign in with ${loginName} under Settings → Providers, or switch to an API key.',
 			'acp.chatProcessExited' => ({required String cliName}) => '${cliName} exited unexpectedly',
@@ -10402,9 +10537,13 @@ extension on AppLocalizations {
 			'ai.messageCancelled' => 'Message cancelled',
 			'ai.messageCancelledTool' => 'Cancelled tool',
 			'ai.messageCopied' => 'Copied',
+			'ai.messageEditingFile' => 'Editing file',
 			'ai.messageExportMarkdown' => 'Export Markdown',
 			'ai.messageIncomplete' => 'Message incomplete',
-			'ai.messageReasoning' => 'Reasoning',
+			'ai.messageImageAttachment' => 'Image attachment',
+			'ai.messageReadingFile' => 'Reading file',
+			'ai.messageReasoning' => 'Thought',
+			'ai.messageReasoningInProgress' => 'Thinking',
 			'ai.messageScrollToBottom' => 'Scroll to bottom',
 			'ai.messageShowLess' => 'Show less',
 			'ai.messageShowMore' => 'Show more',
@@ -10416,9 +10555,13 @@ extension on AppLocalizations {
 			'ai.messageThinkingProcessSteps' => ({required int count}) => 'Thinking process · ${count} steps',
 			'ai.messageThinkingProcessSummarySeparator' => ', ',
 			'ai.messageThinkingSearches' => ({required int count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '1 search', other: '${count} searches', ), 
+			'ai.messageTerminalCommandRan' => 'Terminal command ran',
+			'ai.messageTerminalCommandRunning' => 'Running terminal command',
 			'ai.messageToolResult' => 'Result',
+			'ai.messageToolRunning' => 'Running tool',
 			'ai.messageToolsUsed' => ({required Object count}) => 'Used ${count} tools',
 			'ai.messageUsedTool' => 'Used tool',
+			'ai.messageWritingFile' => 'Writing file',
 			'ai.toolFileNotFound' => ({required String path}) => 'Could not find file: ${path}',
 			'antigravity.displayName' => 'Antigravity',
 			'antigravity.credentialsLoginIntro' => 'Complete the Google sign-in in the terminal below, then press Done. Antigravity keeps the account in the OS keyring, so the account is shared by all Antigravity sessions and every official Antigravity provider row.',
@@ -10556,6 +10699,8 @@ extension on AppLocalizations {
 			'automations.presetScopeHint' => 'Bound to a session — only presets for that session\'s CLI are shown.',
 			'automations.reuseSession' => 'Reuse session',
 			'automations.reuseSessionListHint' => ({required String sessionId}) => 'Reuses conversation ${sessionId}',
+			_ => null,
+		} ?? switch (path) {
 			'automations.reuseSessionSubtitleBound' => ({required String sessionId}) => 'Bound to session ${sessionId}',
 			'automations.reuseSessionSubtitleOff' => 'Each run opens a new conversation.',
 			'automations.reuseSessionSubtitlePending' => 'First run creates a conversation; later runs reuse it.',
@@ -10576,8 +10721,6 @@ extension on AppLocalizations {
 			'automations.runStatusSkippedMissed' => 'Skipped — missed window',
 			'automations.runStatusSkippedOverlap' => 'Skipped (still running)',
 			'automations.runStatusTimedOut' => 'Timed out',
-			_ => null,
-		} ?? switch (path) {
 			'automations.runStderr' => 'stderr',
 			'automations.runStdout' => 'stdout',
 			'automations.schedule' => 'Schedule',
@@ -10648,6 +10791,7 @@ extension on AppLocalizations {
 			'chat.codeBlockModeTitle' => 'Code blocks in chat',
 			'chat.findClose' => 'Close find',
 			'chat.findHint' => 'Find in conversation',
+			'chat.findInChat' => 'Find in chat',
 			'chat.findMatchCase' => 'Match case',
 			'chat.findNext' => 'Next match',
 			'chat.findNoResults' => 'No matches',
@@ -10656,6 +10800,7 @@ extension on AppLocalizations {
 			'chat.findUseRegex' => 'Use regular expression',
 			'chat.findWholeWord' => 'Match whole word',
 			'chat.hintText' => 'Write a prompt for team-lead...',
+			'chat.jumpToUserMessage' => 'Jump to user message',
 			'chat.submitSwitchesToTerminalDescription' => 'When off (default), sending from Chat (new conversation or continue) stays on the Chat view while the terminal runs in the background. When on, switch to the Terminal after send.',
 			'chat.submitSwitchesToTerminalTitle' => 'Switch to Terminal after Chat send',
 			'chat.to' => 'To:',
@@ -10663,6 +10808,10 @@ extension on AppLocalizations {
 			'chat.userMessageModeTitle' => 'User messages',
 			'chat.userMessageRailEmptyPreview' => 'Empty message',
 			'chat.userMessageRailSemanticLabel' => ({required int index, required int total}) => 'User message ${index} of ${total}',
+			'chat.userMessageJumpEmpty' => 'No user messages yet',
+			'chat.userMessageJumpFilterHint' => 'Filter user messages',
+			'chat.userMessageJumpNoMatch' => 'No matching messages',
+			'chat.userMessageJumpTitle' => 'User messages',
 			'claude.displayName' => 'Claude Code',
 			'claude.authField' => 'Authentication field',
 			'claude.authFieldHint' => 'Select the authentication environment variable written to settings.',
@@ -10863,6 +11012,8 @@ extension on AppLocalizations {
 			'diff.discardEditsApplyBody' => 'Applying this change discards unsaved edits in the diff.',
 			'diff.discardEditsApplyTitle' => 'Discard edits?',
 			'diff.fileReloadedAfterDiffWrite' => 'File tab reloaded from disk.',
+			'diff.foldedLines' => ({required int count}) => '⋯ ${count} unchanged lines',
+			'diff.foldUnchanged' => 'Fold unchanged lines',
 			'diff.ignoreWhitespace' => 'Ignore whitespace',
 			'diff.nextChange' => 'Next change',
 			'diff.noChanges' => 'No changes',
@@ -11062,6 +11213,8 @@ extension on AppLocalizations {
 			'fileTree.invalidPasteTarget' => 'Cannot paste here',
 			'fileTree.itemExists' => 'An item with that name already exists',
 			'fileTree.newFile' => 'New File',
+			_ => null,
+		} ?? switch (path) {
 			'fileTree.newFolder' => 'New Folder',
 			'fileTree.openInFileManager' => 'Reveal in File Manager',
 			'fileTree.openInTerminal' => 'Open in Terminal',
@@ -11090,8 +11243,6 @@ extension on AppLocalizations {
 			'floating.workspaceNewTerminal' => 'New Terminal',
 			'floating.workspaceOpenFile' => 'Open File',
 			'floating.workspaceToggleTooltip' => 'Floating workspace',
-			_ => null,
-		} ?? switch (path) {
 			'font.changeAppliesOnRestart' => 'Font saved. Restart TeamPilot to apply.',
 			'font.installedSection' => 'Installed',
 			'font.monoDescription' => 'Terminal, editor, and diffs. Takes effect after restart.',
@@ -11464,6 +11615,13 @@ extension on AppLocalizations {
 			'llm.configPathSessionCardDescription' => 'Absolute path to the LLM config file (llm_config.json). Leave empty to use the default path next to the CLI install.',
 			'llm.configPathSessionCardDescriptionSsh' => 'Absolute path to llm_config.json on the remote SSH host. Leave empty to use the default path next to the remote CLI install.',
 			'llm.configSubtitle' => 'providers and models',
+			'log.installJobCopy' => 'Copy',
+			'log.installJobEmpty' => 'No output yet.',
+			'log.installJobPaused' => 'Paused',
+			'log.installJobResume' => 'Follow',
+			'log.installJobTitle' => 'Install log',
+			'log.installJobUnavailable' => 'Log unavailable — the file was cleaned up.',
+			'log.installJobViewLog' => 'View log',
 			'log.viewerAcpFrames' => 'ACP protocol frames (off by default)',
 			'log.viewerActionsMenu' => 'More actions',
 			'log.viewerAllCopied' => 'All filtered logs copied',
@@ -11569,6 +11727,8 @@ extension on AppLocalizations {
 			'managedProviders.headersHint' => 'Accept: application/json',
 			'managedProviders.httpFailed' => 'Provider service returned an error.',
 			'managedProviders.identity' => 'Identity',
+			_ => null,
+		} ?? switch (path) {
 			'managedProviders.jsonPathSeeAlso' => 'See \$ syntax in Usage API and JSON parsing ℹ️',
 			'managedProviders.kind' => 'Kind',
 			'managedProviders.kindApiBalance' => 'API balance',
@@ -11604,8 +11764,6 @@ extension on AppLocalizations {
 			'managedProviders.quickPresetDeepSeekHint' => 'Balance API preset; add a secret.',
 			'managedProviders.quickPresetHint' => 'Starts with safe defaults; add your credential before querying.',
 			'managedProviders.quickPresetTitle' => 'Quick preset',
-			_ => null,
-		} ?? switch (path) {
 			'managedProviders.referenceSyntaxHelper' => '\$ — read from the HTTP response JSON\n\$ is the whole response; \$.field descends with dots.\nE.g. \$.data, \$.balance_infos[0].total_balance, \$.rate_limit.used_percent\n\nUse \$ in response root and quota windows (used / total / remaining / resetsAt).\n\nBraces — fill dynamic values into the request (not from the response)\nPut a variable name inside braces; it is replaced when the request is sent.\n• accessToken — access token\n• accountId — account id\n• jwt.sub — JWT sub\n\nUsed in headers, cookies, and credential templates. Values come from cli:… login.',
 			'managedProviders.refreshFailed' => 'Unable to refresh provider usage.',
 			'managedProviders.remainingPercent' => ({required String percent}) => '${percent}% remaining',
@@ -11628,6 +11786,7 @@ extension on AppLocalizations {
 			'managedProviders.sectionConfiguredBadge' => 'Configured',
 			'managedProviders.showPercent' => 'Show percentage',
 			'managedProviders.stale' => 'Stale',
+			'managedProviders.statusBarCount' => 'Status bar count',
 			'managedProviders.subtitle' => 'Balances and quotas independent from CLI provider configuration.',
 			'managedProviders.templateVariablesSeeAlsoCredentials' => 'See brace syntax in Credential source and delivery ℹ️',
 			'managedProviders.templateVariablesSeeAlsoQuery' => 'See brace syntax in Usage API and JSON parsing ℹ️',
@@ -12082,6 +12241,8 @@ extension on AppLocalizations {
 			'run.debugUnavailable' => 'Debug is not available yet',
 			'run.deleteConfiguration' => 'Delete',
 			'run.deleteConfigurationConfirm' => ({required String name}) => 'Delete configuration "${name}"?',
+			_ => null,
+		} ?? switch (path) {
 			'run.discard' => 'Discard',
 			'run.discardChangesMessage' => 'You have unsaved changes to this configuration. Apply them, discard them, or cancel?',
 			'run.discardChangesTitle' => 'Discard changes?',
@@ -12118,8 +12279,6 @@ extension on AppLocalizations {
 			'run.pickLaunchType' => 'Select launch type',
 			'run.refreshDiscover' => 'Refresh discover recommendations',
 			'run.restart' => 'Restart',
-			_ => null,
-		} ?? switch (path) {
 			'run.selectConfiguration' => 'Launch',
 			'run.selectFolder' => 'Select folder',
 			'run.stop' => 'Stop',
@@ -12557,6 +12716,8 @@ extension on AppLocalizations {
 			'ssh.penaltyRefused' => 'The server temporarily refused the connection (its anti-brute-force protection was triggered). Wait about a minute and try again.',
 			'ssh.saveToVault' => 'Save to vault',
 			'ssh.serversEmpty' => 'No SSH servers saved on this host yet.',
+			'ssh.serversNeedsConnectionHint' => 'Listed on this host, not set up on this device',
+			'ssh.serversNotConnectedOnDevice' => 'No connection from this device yet',
 			'ssh.serversLoadError' => 'Could not load the SSH servers. Check the connection and try again.',
 			'ssh.serversNotConnected' => 'Not connected to a remote host.',
 			'ssh.serversTitle' => 'SSH servers',
@@ -12594,6 +12755,8 @@ extension on AppLocalizations {
 			'sshProfile.formTitleNew' => 'New SSH target',
 			'sshProfile.formUsername' => 'Username',
 			'sshProfile.formUsernameHint' => 'deploy',
+			_ => null,
+		} ?? switch (path) {
 			'sshProfile.refresh' => 'Refresh',
 			'sshProfile.selectorManage' => 'Manage SSH servers…',
 			'sshProfile.selectorTooltip' => 'Switch SSH server',
@@ -12632,8 +12795,6 @@ extension on AppLocalizations {
 			'team.configGroupTeamDefault' => 'Team default',
 			'team.configIncompleteBody' => ({required String team}) => 'Team "${team}" is missing settings needed to launch. The session still starts, but agents may fail without them:',
 			'team.configIncompleteDismiss' => 'Later',
-			_ => null,
-		} ?? switch (path) {
 			'team.configIncompleteGoConfigure' => 'Configure team',
 			'team.configIncompleteTitle' => 'Team configuration incomplete',
 			'team.configIssueSemanticLabel' => ({required String subject, required String aspects}) => '${subject} is missing: ${aspects}',
@@ -12794,6 +12955,9 @@ extension on AppLocalizations {
 			'teamHub.title' => 'TeamHub',
 			'terminal.clear' => 'Clear terminal',
 			'terminal.copySelectHint' => 'Shift+drag to copy',
+			'terminal.defaultShellAuto' => 'Auto (system default)',
+			'terminal.defaultShellDescription' => 'New terminals and local CLI installs use this shell. Auto follows the system default.',
+			'terminal.defaultShellTitle' => 'Default terminal',
 			'terminal.dropCrossMachineRejected' => 'Can\'t drop a local file onto a remote terminal',
 			'terminal.exportScrollback' => 'Export scrollback…',
 			'terminal.find' => 'Find in terminal',
@@ -13105,6 +13269,8 @@ extension on AppLocalizations {
 			'worktree.createFailed' => ({required Object error}) => 'Failed to create worktree: ${error}',
 			'worktree.createTitle' => 'New worktree',
 			'worktree.creating' => 'Creating…',
+			_ => null,
+		} ?? switch (path) {
 			'worktree.deleteAction' => 'Remove',
 			'worktree.deleteBody' => ({required Object branch}) => 'Remove the worktree for ${branch}?',
 			'worktree.deleteBranchToo' => 'Also delete the branch',

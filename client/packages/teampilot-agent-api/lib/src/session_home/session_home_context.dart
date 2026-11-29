@@ -1,15 +1,11 @@
 import 'package:equatable/equatable.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
-import '../agent_status/member_agent_status_endpoint.dart';
 import '../hook/hook_entry.dart';
 import '../launch/config_profile_scope.dart';
 import '../launch/session_home_paths.dart';
 import '../mcp/member_bus_idle_endpoint.dart';
-import '../models/cli_preset.dart';
-import '../models/discoverable_member.dart';
-import '../models/runtime_target.dart';
-import '../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../resource/hook_contribution_provider.dart';
 import '../resource/resource_provider_set.dart';
 import 'session_home_delegate.dart';

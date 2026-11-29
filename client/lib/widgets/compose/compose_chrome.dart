@@ -7,6 +7,32 @@ sealed class ComposeChrome {
   const ComposeChrome();
 }
 
+/// Extra selectors folded into the compose toolbar's "more options" chip.
+///
+/// [menus] are submenu specs (label + children); the toolbar appends the
+/// security-mode submenu itself and dispatches policy values separately.
+final class ComposeMoreOptions {
+  const ComposeMoreOptions({required this.menus, required this.onSelected});
+
+  final List<TpActionMenuSpec> menus;
+  final ValueChanged<Object?> onSelected;
+}
+
+/// Toolbar identity tag for the active landing expert / team selection.
+final class ComposeSelectionTagSpec {
+  const ComposeSelectionTagSpec({
+    required this.icon,
+    required this.label,
+    required this.clearTooltip,
+    required this.onClear,
+  });
+
+  final IconData icon;
+  final String label;
+  final String clearTooltip;
+  final VoidCallback onClear;
+}
+
 final class ComposePermissionControl {
   const ComposePermissionControl({
     required this.launchSecurityPolicy,
@@ -33,36 +59,31 @@ final class ComposePermissionControl {
   final ValueChanged<LaunchSecurityPolicy> onSelected;
 }
 
-/// Toolbar chrome for landing / unbound compose (conversation mode, auto, expert chips).
+/// Toolbar chrome for landing / unbound compose.
 final class UnboundComposeChrome extends ComposeChrome {
   const UnboundComposeChrome({
-    required this.conversationModeLabel,
-    required this.autoChipLabel,
-    this.permissionControl,
-    required this.conversationModeSpecs,
-    required this.autoChipSpecs,
-    required this.onConversationModeSelected,
-    required this.onAutoChipSelected,
+    this.autoChipLabel,
     this.autoChipLeading,
-    this.expertChipLabel,
-    this.expertChipSpecs = const [],
-    this.onExpertChipSelected,
+    required this.autoChipSpecs,
+    required this.onAutoChipSelected,
+    this.permissionControl,
+    this.moreOptions,
+    this.securityModeLabel = 'Security mode',
+    this.selectionTag,
     this.teamSettingsTooltip,
     this.onTeamSettings,
     this.showTeamSettingsAttention = false,
   });
 
-  final String conversationModeLabel;
-  final String autoChipLabel;
-  final ComposePermissionControl? permissionControl;
-  final List<TpActionMenuSpec> conversationModeSpecs;
-  final List<TpActionMenuSpec> autoChipSpecs;
-  final ValueChanged<Object?> onConversationModeSelected;
-  final ValueChanged<Object?> onAutoChipSelected;
+  /// Null hides the auto chip (Team mode).
+  final String? autoChipLabel;
   final Widget? autoChipLeading;
-  final String? expertChipLabel;
-  final List<TpActionMenuSpec> expertChipSpecs;
-  final ValueChanged<Object?>? onExpertChipSelected;
+  final List<TpActionMenuSpec> autoChipSpecs;
+  final ValueChanged<Object?> onAutoChipSelected;
+  final ComposePermissionControl? permissionControl;
+  final ComposeMoreOptions? moreOptions;
+  final String securityModeLabel;
+  final ComposeSelectionTagSpec? selectionTag;
   final String? teamSettingsTooltip;
   final VoidCallback? onTeamSettings;
   final bool showTeamSettingsAttention;
@@ -82,6 +103,8 @@ final class BoundComposeChrome extends ComposeChrome {
     this.modelPresetLabel,
     this.modelChipLeading,
     this.modelCascadeSpecs,
+    this.moreOptions,
+    this.securityModeLabel = 'Security mode',
     this.onModelCascadeSelected,
     this.permissionControl,
     this.teamSettingsTooltip,
@@ -106,6 +129,8 @@ final class BoundComposeChrome extends ComposeChrome {
   final String? modelPresetLabel;
   final Widget? modelChipLeading;
   final List<TpActionMenuSpec>? modelCascadeSpecs;
+  final ComposeMoreOptions? moreOptions;
+  final String securityModeLabel;
   final ValueChanged<Object?>? onModelCascadeSelected;
 
   final ComposePermissionControl? permissionControl;

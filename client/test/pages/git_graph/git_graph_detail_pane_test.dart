@@ -8,6 +8,7 @@ import 'package:teampilot/pages/git_graph/git_graph_detail_pane.dart';
 import 'package:teampilot/widgets/diff/diff_viewer.dart';
 
 import '../../support/git_graph_test_fakes.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 GitCommitDetail detail() => GitCommitDetail(
   hash: 'c1',

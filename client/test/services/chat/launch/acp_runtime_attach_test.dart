@@ -52,6 +52,7 @@ import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/ssh/ssh_client_factory.dart';
 import 'package:teampilot/services/ssh/ssh_member_session.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
+import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart'
     show opencodeEnableQuestionToolEnvKey;
@@ -860,7 +861,13 @@ void main() {
   test('attachAcpRuntime stages app-owned MCP (catalog + session SSH) for a '
       'personal seat', () async {
     final gateway = _FakeAgentStatusGateway();
-    final harness = _Harness(gateway: gateway);
+    final harness = _Harness(
+      gateway: gateway,
+      // ACP preflights the local working directory before launching.
+      storage: fakeHomeStorage(
+        filesystem: InMemoryFilesystem()..directories.add('/local'),
+      ),
+    );
     final session = _personalSession(cli: const AgentId('opencode'));
     final workspace = Workspace(
       workspaceId: 'w1',
@@ -1103,9 +1110,11 @@ class _Harness {
     this.seatLookup,
     this.remoteBusSetup,
     this.onTeamAgentStatus,
+    HomeStorage? storage,
     this.packageRuntimeOwner,
     this.injectRuntime = true,
-  }) : launchTarget = launchTarget ?? RuntimeTarget.local() {
+  }) : launchTarget = launchTarget ?? RuntimeTarget.local(),
+       storage = storage ?? fakeHomeStorage() {
     tabStore.setActiveWorkspaceId('w1');
     tabStore.registerSession(tab);
     materializer = _RecordingMaterializer(tabStore: tabStore);
@@ -1118,7 +1127,7 @@ class _Harness {
         seatLookup: seatLookup,
         remoteBusSetup: remoteBusSetup,
       ),
-      storage: fakeHomeStorage(),
+      storage: this.storage,
       packageRuntimeOwner: packageRuntimeOwner,
       acpRuntimeFactory: injectRuntime
           ? ({required logger, required tool}) => runtime
@@ -1169,6 +1178,7 @@ class _Harness {
   final AcpMemberLifecycleGate? gate;
   final String prepareTeamRemoteCliPath;
   final RuntimeTarget launchTarget;
+  final HomeStorage storage;
   final AcpRemoteStagingBuilder? remoteStaging;
   final AcpSshLaunchFactory? sshLaunchFactory;
   final TeammateBusMcpGatewayPort? gateway;

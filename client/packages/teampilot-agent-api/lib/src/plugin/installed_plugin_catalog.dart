@@ -1,7 +1,7 @@
 import '../agent_ports.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
-import '../models/plugin.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 
 

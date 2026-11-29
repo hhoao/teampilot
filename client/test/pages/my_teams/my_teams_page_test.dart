@@ -17,6 +17,7 @@ import 'package:teampilot/services/hub_publish/hub_publish_record_store.dart';
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 const _roster = [
   TeamRosterSlot(id: 'lead', expertKey: 'teampilot/builtin/team-lead'),

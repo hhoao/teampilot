@@ -22,6 +22,7 @@ import 'package:teampilot/widgets/sidebar_session_tile.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 final _workspace = Workspace(
   workspaceId: 'ws-1',

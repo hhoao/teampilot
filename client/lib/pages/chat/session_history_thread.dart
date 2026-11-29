@@ -71,6 +71,9 @@ bool _endsWithThinking(AiMessage message) {
 class SessionHistoryThread extends StatefulWidget {
   const SessionHistoryThread({
     required this.runtime,
+    this.userAttachmentWorkspaceRoot = '',
+    this.userAttachmentUsesPosixPaths = true,
+    this.onOpenUserImage,
     required this.hasOlder,
     required this.isLoadingOlder,
     this.onLoadOlder,
@@ -95,10 +98,16 @@ class SessionHistoryThread extends StatefulWidget {
     this.onOptimisticLanded,
     this.turnInFlight = false,
     this.pendingUserText = '',
+    this.onFindRequested,
+    this.onJumpToUserRequested,
+    this.hasLoadedUserMessages,
     super.key,
   });
 
   final AiThreadRuntime runtime;
+  final String userAttachmentWorkspaceRoot;
+  final bool userAttachmentUsesPosixPaths;
+  final ValueChanged<AiUserMessageImage>? onOpenUserImage;
   final bool hasOlder;
   final bool isLoadingOlder;
   final Future<void> Function()? onLoadOlder;
@@ -122,6 +131,20 @@ class SessionHistoryThread extends StatefulWidget {
   /// Memory-only: the bubble is synthesized per build and never written to the
   /// runtime, the history store, or disk. Empty for every non-landing path.
   final String pendingUserText;
+
+  /// Opens the chat find bar from the transcript right-click menu. Null hides
+  /// the "Find in chat" menu item.
+  final VoidCallback? onFindRequested;
+
+  /// Opens the user-message jump dialog from the transcript right-click menu.
+  /// Null hides the item.
+  final VoidCallback? onJumpToUserRequested;
+
+  /// Whether the loaded transcript has any user message. Overrides the
+  /// runtime-window gate for the jump item so menu visibility matches the
+  /// dialog, which also reads the full loaded transcript. Null falls back to
+  /// [runtime].messages.
+  final bool? hasLoadedUserMessages;
 
   final Map<String, FailedMessageStatus> pendingDeliveryStatuses;
   final ValueChanged<String>? onRetryFailedMessage;
@@ -1186,7 +1209,8 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
             else
               TpIndeterminateSpinner(
                 size: 14,
-                strokeWidth: 2,
+                strokeWidth: 1.5,
+                symmetricGap: tpHollowLoaderGap,
                 color: scheme.onSurfaceVariant,
               ),
             const SizedBox(width: 10),
@@ -1274,6 +1298,22 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     final editCancelLabel = context.l10n.edit.cancel;
     final previousVersionLabel = context.l10n.branchPrevious;
     final nextVersionLabel = context.l10n.branchNext;
+    final menuExtras = <TpActionMenuSpec>[
+      if (widget.onFindRequested != null)
+        TpActionMenuSpec.item(
+          icon: Icons.search,
+          label: context.l10n.chat.findInChat,
+          onAction: widget.onFindRequested,
+        ),
+      if (widget.onJumpToUserRequested != null &&
+          (widget.hasLoadedUserMessages ??
+              widget.runtime.messages.any((m) => m.role == AiRole.user)))
+        TpActionMenuSpec.item(
+          icon: Icons.format_list_bulleted,
+          label: context.l10n.chat.jumpToUserMessage,
+          onAction: widget.onJumpToUserRequested,
+        ),
+    ];
     // Last *real* message (excludes the running footer appended to the tip).
     final realTipId = _messages.isEmpty ? null : _messages.last.id;
     final aiTheme = AiMessageTheme.of(context);
@@ -1342,7 +1382,14 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                   constraints: BoxConstraints(maxWidth: aiTheme.threadMaxWidth),
                   child: AiLineSpacedSelectionStyle(
                     child: SelectionArea(
-                      contextMenuBuilder: buildTpSelectionAreaContextMenu,
+                      contextMenuBuilder: menuExtras.isEmpty
+                          ? buildTpSelectionAreaContextMenu
+                          : (context, selectableRegionState) =>
+                                buildTpSelectionAreaContextMenu(
+                                  context,
+                                  selectableRegionState,
+                                  extraItems: menuExtras,
+                                ),
                       child: VirtualThreadViewport(
                         messages: displayMessages,
                         scrollController: _scrollController,
@@ -1353,6 +1400,9 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                         // scrolling; mobile stays bounded to visible/overscan turns.
                         retainMountedTurns: !mobile,
                         fillDataWindow: !mobile,
+                        // Offstage hosts never lay out or paint, so growing the
+                        // window there only makes the return frame bigger.
+                        allowFill: _foreground,
                         mountTurns: _mountTurns,
                         // Rebuild turn bodies when the highlight target changes
                         // so the ring moves even though the message list
@@ -1431,6 +1481,12 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                               ai.id == realTipId &&
                               _liveTurnActive(widget.liveChrome) &&
                               _endsWithThinking(ai);
+                          // The live tip message: tool calls still marked
+                          // incomplete read as running (spinner + in-progress
+                          // label) until their result lands.
+                          final liveTurn =
+                              ai.id == realTipId &&
+                              _liveTurnActive(widget.liveChrome);
                           final version = ai.role == AiRole.user
                               ? widget.branches.turnOf(ai.id)
                               : null;
@@ -1468,6 +1524,11 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                                   : ai.id,
                             ),
                             message: ai,
+                            userAttachmentWorkspaceRoot:
+                                widget.userAttachmentWorkspaceRoot,
+                            userAttachmentUsesPosixPaths:
+                                widget.userAttachmentUsesPosixPaths,
+                            onOpenUserImage: widget.onOpenUserImage,
                             timestampText: timestampText,
                             actionBarHoverEnabled: _hoverEffectsEnabled,
                             actionBarReveal:
@@ -1484,6 +1545,7 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                             chainOfThoughtAutoExpand:
                                 liveThinkingTail &&
                                 aiTheme.cotExpandLatestOnOpen,
+                            liveTurn: liveTurn,
                             onFork: version == null || widget.onForkFrom == null
                                 ? null
                                 : () => widget.onForkFrom!(version.commit),

@@ -6,6 +6,7 @@ import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/skills/skill_detail_view.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   const skill = Skill(

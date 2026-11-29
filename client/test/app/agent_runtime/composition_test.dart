@@ -10,6 +10,7 @@ import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   test('assembler builds every descriptor for one revision and root', () async {

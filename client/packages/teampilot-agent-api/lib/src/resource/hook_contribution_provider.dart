@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../capabilities/hook_support_capability.dart';
 import '../hook/hook_entry.dart';
-import '../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../launch/config_profile_scope.dart';
 import '../agent_ports.dart';
 import '../resource/resource_assembly_error.dart';

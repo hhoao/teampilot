@@ -8,6 +8,7 @@ import '../../models/session_preferences.dart';
 import '../../cubits/session_preferences_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../services/app/connection_mode_service.dart';
+import '../../services/host/host_interactive_shell.dart';
 import '../../utils/ui/app_keys.dart';
 import '../../utils/debounce/debounce.dart';
 import 'runtime_target_picker.dart';
@@ -161,6 +162,7 @@ class _SessionControlsState extends State<_SessionControls> {
       selector: (state) => _SessionControlsSnapshot.from(state.preferences),
       builder: (context, snapshot) {
         _syncFromState(snapshot.defaultSshWorkingDirectory);
+        final shells = HostInteractiveShell.discoverSpecs();
         return SingleChildScrollView(
           child: TpCard.outlined(
             child: Column(
@@ -212,6 +214,37 @@ class _SessionControlsState extends State<_SessionControls> {
                 ],
                 if (kShowLlmConfigPathSetting)
                   const SessionLlmConfigPathSettingsRow(),
+                TpPreferenceRow(
+                  title: l10n.terminal.defaultShellTitle,
+                  subtitle: l10n.terminal.defaultShellDescription,
+                  trailing: SizedBox(
+                    width: 220,
+                    child: TpCompactSelect<String>(
+                      value: snapshot.defaultTerminalShellPath,
+                      entries: [
+                        ('', l10n.terminal.defaultShellAuto),
+                        for (final shell in shells)
+                          (shell.executable, shell.menuLabel),
+                        if (snapshot.defaultTerminalShellPath.isNotEmpty &&
+                            !shells.any(
+                              (shell) =>
+                                  shell.executable ==
+                                  snapshot.defaultTerminalShellPath,
+                            ))
+                          (
+                            snapshot.defaultTerminalShellPath,
+                            HostInteractiveShell.menuLabelFor(
+                              snapshot.defaultTerminalShellPath,
+                            ),
+                          ),
+                      ],
+                      onChanged: (value) => unawaited(
+                        cubit.setDefaultTerminalShellPath(value ?? ''),
+                      ),
+                    ),
+                  ),
+                  showDividerBelow: true,
+                ),
                 TpPreferenceRow(
                   title: l10n.terminal.scrollbackLinesTitle,
                   subtitle: l10n.terminal.scrollbackLinesDescription,
@@ -373,6 +406,7 @@ class _SessionControlsSnapshot {
   const _SessionControlsSnapshot({
     required this.defaultSshWorkingDirectory,
     required this.sshUseLoginShell,
+    required this.defaultTerminalShellPath,
     required this.terminalScrollbackLines,
     required this.terminalLinkClickOpensInApp,
     required this.autoLaunchAllMembersOnConnect,
@@ -388,6 +422,7 @@ class _SessionControlsSnapshot {
 
   final String defaultSshWorkingDirectory;
   final bool sshUseLoginShell;
+  final String defaultTerminalShellPath;
   final int terminalScrollbackLines;
   final bool terminalLinkClickOpensInApp;
   final bool autoLaunchAllMembersOnConnect;
@@ -404,6 +439,7 @@ class _SessionControlsSnapshot {
     return _SessionControlsSnapshot(
       defaultSshWorkingDirectory: preferences.defaultSshWorkingDirectory,
       sshUseLoginShell: preferences.sshUseLoginShell,
+      defaultTerminalShellPath: preferences.defaultTerminalShellPath,
       terminalScrollbackLines: preferences.terminalScrollbackLines,
       terminalLinkClickOpensInApp: preferences.terminalLinkClickOpensInApp,
       autoLaunchAllMembersOnConnect: preferences.autoLaunchAllMembersOnConnect,
@@ -425,6 +461,7 @@ class _SessionControlsSnapshot {
     return other is _SessionControlsSnapshot &&
         other.defaultSshWorkingDirectory == defaultSshWorkingDirectory &&
         other.sshUseLoginShell == sshUseLoginShell &&
+        other.defaultTerminalShellPath == defaultTerminalShellPath &&
         other.terminalScrollbackLines == terminalScrollbackLines &&
         other.terminalLinkClickOpensInApp == terminalLinkClickOpensInApp &&
         other.autoLaunchAllMembersOnConnect == autoLaunchAllMembersOnConnect &&
@@ -444,6 +481,7 @@ class _SessionControlsSnapshot {
   int get hashCode => Object.hash(
     defaultSshWorkingDirectory,
     sshUseLoginShell,
+    defaultTerminalShellPath,
     terminalScrollbackLines,
     terminalLinkClickOpensInApp,
     autoLaunchAllMembersOnConnect,

@@ -6,6 +6,7 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/pages/chat/session_history_live_chrome.dart';
 import 'package:teampilot/pages/chat/session_history_thread.dart';
 import 'package:teampilot/services/chat/rewind/seat_branches.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 List<AiMessage> _users(int count) => List.generate(
   count,

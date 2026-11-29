@@ -7,6 +7,7 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/pages/config/layout_region_visibility_section.dart';
 import 'package:teampilot/repositories/layout_repository.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   setUp(() {

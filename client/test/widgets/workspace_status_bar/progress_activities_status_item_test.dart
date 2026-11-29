@@ -14,6 +14,7 @@ import 'package:teampilot/services/install/install_job_registry.dart';
 import 'package:teampilot/services/notification/notification_recorder.dart';
 import 'package:teampilot/widgets/workspace_status_bar/progress_activities_status_item.dart';
 import 'package:teampilot/widgets/workspace_status_bar/workspace_status_bar.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _FakeNotificationRecorder implements NotificationRecorder {
   @override

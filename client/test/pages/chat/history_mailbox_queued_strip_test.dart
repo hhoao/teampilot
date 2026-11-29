@@ -7,6 +7,7 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/pages/chat/history_mailbox_queued_strip.dart';
 import 'package:teampilot/services/chat/runtime/pty/pending_user_message.dart';
 import 'package:teampilot/theme/app_typography_scale.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 Widget _host(Widget child) {
   final theme = ThemeData(useMaterial3: true);

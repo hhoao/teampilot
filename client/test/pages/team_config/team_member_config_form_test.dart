@@ -25,6 +25,7 @@ import '../../support/post_frame_test_harness.dart';
 import 'package:teampilot/services/expert_hub/local_expert_store.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _EmptyRegistry implements ExpertHubSource {
   @override

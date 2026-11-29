@@ -1,6 +1,6 @@
 import 'package:teampilot_common/teampilot_common.dart';
 
-import '../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Semantic launch inputs shared by CLI argument capabilities and launch
 /// boundaries.

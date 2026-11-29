@@ -16,6 +16,7 @@ import 'package:teampilot/services/ssh/ssh_profile_connection_coordinator.dart';
 import 'package:teampilot/services/ssh/ssh_profile_reconnect_policy.dart';
 import 'package:teampilot/widgets/workspace_status_bar/ssh_hosts_status_item.dart';
 import 'package:teampilot/widgets/workspace_status_bar/workspace_status_bar.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _ControllableSshConnectionCubit extends SshConnectionCubit {
   _ControllableSshConnectionCubit({

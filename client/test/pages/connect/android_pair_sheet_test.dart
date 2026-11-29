@@ -31,6 +31,7 @@ import 'package:teampilot/theme/app_typography_scale.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 const _profile = SshProfile(
   id: 'paired-profile',
@@ -201,6 +202,12 @@ class _RecordingHomeTargetController implements HomeTargetController {
   @override
   Future<List<RuntimeTarget>> listSelectable({String wslDistro = ''}) async =>
       [current];
+
+  @override
+  Future<List<RuntimeTarget>> listWorkspaceTargets({
+    String wslDistro = '',
+  }) =>
+      listSelectable(wslDistro: wslDistro);
 
   @override
   Future<void> select(String id) async => selected.add(id);

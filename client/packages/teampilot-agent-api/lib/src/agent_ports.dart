@@ -1,7 +1,7 @@
 import 'package:path/path.dart' as p;
 import 'package:teampilot_common/teampilot_common.dart';
 
-import 'models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 abstract interface class AgentStorage {
   String homeDirectory();

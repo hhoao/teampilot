@@ -40,7 +40,8 @@ extension MarkdownTokensChrome on MarkdownTokens {
 
   TextStyle userBubble(Color foreground) => body.copyWith(
     color: foreground,
-    height: 1.5,
+    // Body height stays as-is: user lines wrap at the same rhythm as the
+    // assistant prose they sit next to.
     leadingDistribution: TextLeadingDistribution.even,
   );
 

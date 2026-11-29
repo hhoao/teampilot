@@ -6,6 +6,7 @@ import 'package:teampilot/cubits/workspace_tools_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/widgets/right_tools/tabbed_panel.dart';
 import 'package:teampilot/widgets/right_tools/tool_view.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 Widget _wrap(Widget child, {required WorkspaceToolsCubit toolsCubit}) {
   final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF2563EB));

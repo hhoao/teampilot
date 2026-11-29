@@ -28,6 +28,7 @@ import 'package:teampilot/widgets/compose/compose_permission_chip.dart';
 import '../../../support/post_frame_test_harness.dart';
 import '../../../support/compose_field_test_utils.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _MockChatCubit extends Mock implements ChatCubit {}
 

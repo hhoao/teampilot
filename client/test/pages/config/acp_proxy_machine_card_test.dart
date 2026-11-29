@@ -8,6 +8,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   const missing = AcpProxyProbeSnapshot(

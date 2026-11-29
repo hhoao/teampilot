@@ -1,8 +1,7 @@
 import 'package:teampilot_common/agent_id.dart';
 
 import '../agent_capability.dart';
-import '../models/member_path_codec.dart';
-import '../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../storage/runtime_layout.dart';
 
 /// Owns session CONFIG_DIR lookup and the environment keys that expose it.

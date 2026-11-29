@@ -13,6 +13,7 @@ import 'package:teampilot/services/workspace/workspace_pane_policy.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _NarrowHomeSlideBody extends StatelessWidget {
   const _NarrowHomeSlideBody();

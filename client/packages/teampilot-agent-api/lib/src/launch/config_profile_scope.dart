@@ -1,7 +1,6 @@
 import 'package:path/path.dart' as p;
 
-import '../models/team_config.dart';
-import '../models/team_member_naming.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Profile directory key when launching without a chat [AppSession].
 const configProfileAdhocSessionId = '_adhoc';

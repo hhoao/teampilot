@@ -1,4 +1,4 @@
-import '../models/credential_lease.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../agent_capability.dart';
 
 /// Credential boundary for a CLI whose account token can be refreshed.

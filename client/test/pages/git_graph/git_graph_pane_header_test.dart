@@ -13,6 +13,7 @@ import 'package:teampilot/pages/git_graph/git_graph_pane.dart';
 
 import '../../support/git_graph_test_fakes.dart';
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   setUp(setUpTestAppStorage);

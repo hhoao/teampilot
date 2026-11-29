@@ -7,6 +7,7 @@ import 'package:teampilot/services/agent_runtime/event_storage_adapter.dart';
 import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   test(

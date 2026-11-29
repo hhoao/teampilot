@@ -16,6 +16,7 @@ import 'package:teampilot/services/storage/targets_repository.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   setUp(() {
@@ -47,11 +48,8 @@ void main() {
         isWindows: false,
         isAndroid: false,
       ),
-      current: () => RuntimeTarget(
-        id: currentId,
-        label: currentId,
-        kind: runtimeKindOfId(currentId),
-      ),
+      current: () => RuntimeTarget(id: currentId,
+        label: currentId),
       switchTo: (id) async {
         currentId = id;
       },

@@ -8,6 +8,7 @@ import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/theme/app_typography_scale.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
 import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 Widget _wrap(Widget child) {
   final theme = ThemeData(useMaterial3: true);

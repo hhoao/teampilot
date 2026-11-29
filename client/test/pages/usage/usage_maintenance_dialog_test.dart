@@ -4,6 +4,7 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/pages/usage/usage_maintenance_dialog.dart';
 import 'package:teampilot/services/usage/usage_store.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 Widget _host({
   UsageStoreStats? stats,

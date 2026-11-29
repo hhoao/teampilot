@@ -11,6 +11,7 @@ import 'package:teampilot/services/team_config/team_clone_service.dart';
 import 'package:teampilot/services/team_hub/team_hub_source.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _MockLaunchProfileCubit extends Mock implements LaunchProfileCubit {}
 

@@ -13,6 +13,7 @@ import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/widgets/app_provider/app_provider_form_sheet.dart';
 import '../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/host/app_provider_repository_factory.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   testWidgets(
@@ -67,12 +68,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Pick the official preset so the credential action bar is shown.
-      await tester.tap(find.byKey(const ValueKey('app-provider-preset-codex')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('OpenAI Official').last);
-      await tester.pumpAndSettle();
-
+      // The add form opens on the CLI's first preset (OpenAI Official), which
+      // is the OAuth provider, so the credential action bar is shown already.
       // A credential action persists the draft row before credential IO.
       await tester.tap(find.text('Import from ~/.codex'));
       // The action also shows a toast; advance past its 5s auto-close timer

@@ -24,6 +24,7 @@ import 'package:teampilot/services/workbench/workbench_chat_bridge.dart';
 
 import '../../../support/post_frame_test_harness.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 /// Boots a tmp workspace with two persisted sessions, a ChatCubit wired to a
 /// real WorkbenchCubit through the bridge, and session A already open

@@ -12,6 +12,7 @@ import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/utils/logging/logger_utils.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 Widget _host(Widget child) {
   return MaterialApp(

@@ -25,6 +25,7 @@ import 'package:teampilot/services/termux/termux_config_store.dart';
 import 'package:teampilot/services/termux/termux_package_probe.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 const _termuxReleaseJson = {
   'tag_name': 'v0.118.1',

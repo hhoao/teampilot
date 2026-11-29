@@ -21,6 +21,7 @@ import 'package:teampilot/services/chat/team_generation/team_generation_settings
 
 import '../../../support/in_memory_filesystem.dart';
 import '../../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 const _providerId = 'test-provider';
 const _modelId = 'test-model';

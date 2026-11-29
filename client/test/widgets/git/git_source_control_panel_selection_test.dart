@@ -23,6 +23,7 @@ import 'package:teampilot/widgets/right_tools/right_tools_lifecycle.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import '../../support/test_runtime_context.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 /// 多项目工作区：面板把当前展示的 repo root 报给 lifecycle host，
 /// 磁盘事件驱动的刷新以它为全速 root（GitRepoStore.refreshAll）。

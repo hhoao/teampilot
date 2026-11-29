@@ -5,6 +5,7 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/mcp_catalog_listing.dart';
 import 'package:teampilot/pages/mcp/mcp_shared_widgets.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   testWidgets('MCP catalog listing uses fixed four-row layout', (tester) async {

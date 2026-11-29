@@ -14,6 +14,7 @@ import 'package:teampilot/theme/app_typography_scale.dart';
 
 import '../../support/fake_embedded_server.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   testWidgets('without an extra endpoint or relay the page says LAN only', (

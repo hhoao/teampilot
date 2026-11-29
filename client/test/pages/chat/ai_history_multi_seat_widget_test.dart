@@ -21,6 +21,7 @@ import 'package:teampilot/services/storage/runtime_context.dart';
 
 import '../../support/fake_ai_history_registry.dart';
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   late Map<String, List<AiMessage>> messagesBySession;

@@ -8,6 +8,7 @@ import 'package:teampilot/pages/preview/html_preview_pane.dart';
 import 'package:teampilot/services/preview/html_preview_server.dart';
 import 'package:teampilot/services/preview/html_preview_session.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _FailingSession extends HtmlPreviewSession {
   _FailingSession({required super.server})

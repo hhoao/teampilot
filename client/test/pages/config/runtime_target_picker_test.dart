@@ -11,6 +11,7 @@ import 'package:teampilot/services/storage/runtime_target_registry.dart';
 import 'package:teampilot/services/storage/targets_repository.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   late HomeTargetController controller;
@@ -43,11 +44,8 @@ void main() {
     selected.clear();
     controller = HomeTargetController(
       registry: registry,
-      current: () => RuntimeTarget(
-        id: currentId,
-        label: currentId,
-        kind: runtimeKindOfId(currentId),
-      ),
+      current: () => RuntimeTarget(id: currentId,
+        label: currentId),
       switchTo: (id) async {
         selected.add(id);
         currentId = id;

@@ -32,6 +32,37 @@ final class OpencodeExecutableCapability
 
   static String get unixInstallScript => 'curl -fsSL $installUrl | bash';
 
+  /// OpenCode v2 has no official PowerShell installer; the documented Windows
+  /// path is the standalone zip. This body downloads it, extracts to
+  /// `%USERPROFILE%\.opencode\bin`, and adds that directory to the user PATH.
+  static const _windowsInstallScript = r'''
+$ErrorActionPreference = 'Stop'
+$arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }
+$url = "https://opencode.ai/update/api/latest/cli/opencode/opencode-windows-$arch.zip"
+$dest = Join-Path $env:USERPROFILE '.opencode\bin'
+New-Item -ItemType Directory -Force -Path $dest | Out-Null
+$zip = Join-Path $env:TEMP "opencode-windows-$arch.zip"
+Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $zip
+Expand-Archive -Path $zip -DestinationPath $dest -Force
+Remove-Item $zip -Force
+$exe = Join-Path $dest 'opencode.exe'
+$userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+if (($userPath -split ';') -notcontains $dest) {
+  [Environment]::SetEnvironmentVariable('Path', "$dest;$userPath", 'User')
+}
+Write-Output $exe
+''';
+
+  static const _windowsLocateScript = r'''
+$exe = Join-Path $env:USERPROFILE '.opencode\bin\opencode.exe'
+if (Test-Path $exe) { Write-Output $exe }
+''';
+
+  static const installPlatformScript = PlatformScript(
+    posix: 'curl -fsSL $installUrl | bash',
+    powershell: _windowsInstallScript,
+  );
+
   static String get _postInstallLocateScript => opencodePostInstallLocateScript(
     fallbackScript: NpmInstallerCapability.remotePostInstallLocateScript(
       executableName,
@@ -156,16 +187,8 @@ final class OpencodeExecutableCapability
 
   Future<CliInstallResult> _installLocal(CliInstallContext context) async {
     final host = context.host;
-    final installCommand = host.isWindows
-        ? CliInstallerCommand('powershell', [
-            '-NoProfile',
-            '-Command',
-            "curl.exe -fsSL '$installUrl' | bash",
-          ])
-        : CliInstallerCommand.unixShellScript(unixInstallScript);
-
-    final install = await host.runLocal(
-      installCommand,
+    final install = await host.runLocalScript(
+      installPlatformScript,
       phase: CliInstallPhase.installingCli,
       streamOutput: true,
     );
@@ -180,8 +203,11 @@ final class OpencodeExecutableCapability
     }
 
     host.report(CliInstallPhase.locatingExecutable);
-    final located = await host.runLocal(
-      CliInstallerCommand.unixShellScript(_postInstallLocateScript),
+    final located = await host.runLocalScript(
+      PlatformScript(
+        posix: _postInstallLocateScript,
+        powershell: _windowsLocateScript,
+      ),
       phase: CliInstallPhase.locatingExecutable,
     );
     final path =

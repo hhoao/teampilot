@@ -158,7 +158,7 @@ void main() {
     expect(bubble.width, lessThan(1000 * 0.85));
   });
 
-  testWidgets('tool fallback shows Used tool label; tap expands args/result', (
+  testWidgets('read tool uses unified action label; tap expands result', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -184,7 +184,7 @@ void main() {
 
     expect(find.textContaining('Thinking process'), findsOneWidget);
     expect(find.textContaining('Used tool:'), findsNothing);
-    expect(find.textContaining('ReadFile'), findsNothing);
+    expect(find.textContaining('Read file'), findsNothing);
     expect(find.textContaining('/tmp/x'), findsNothing);
     expect(find.textContaining('file contents'), findsNothing);
 
@@ -192,12 +192,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Used tool:'), findsNothing);
-    expect(find.textContaining('ReadFile'), findsOneWidget);
+    expect(find.textContaining('Read file'), findsOneWidget);
     expect(find.textContaining('x'), findsOneWidget);
     expect(find.text('Result:'), findsNothing);
     expect(find.textContaining('file contents'), findsNothing);
 
-    await tester.tap(find.textContaining('ReadFile'));
+    await tester.tap(find.textContaining('Read file'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('/tmp/x'), findsOneWidget);
@@ -224,7 +224,7 @@ void main() {
       ),
     );
 
-    expect(find.textContaining('Thinking process · 3 steps'), findsOneWidget);
+    expect(find.textContaining('Thinking process > 3 steps'), findsOneWidget);
     expect(find.textContaining('Used 3 tools'), findsNothing);
     expect(find.textContaining('Used tool:'), findsNothing);
 
@@ -291,16 +291,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('调用工具:'), findsNothing);
-    // Header summary + mini panel both show the command when no description.
+    // Header summary shows the command when no description; the terminal panel
+    // (`$` + output) stays unmounted while the row is collapsed.
     expect(find.textContaining('ls'), findsWidgets);
     expect(find.text('输出:'), findsNothing);
-    // Collapsed shell mini panel already shows $ and result (no further tap needed).
-    expect(find.textContaining(r'$'), findsWidgets);
-    // Fade-expand keeps full output in tree for measurement.
-    expect(find.textContaining('ok'), findsAtLeastNWidgets(1));
+    expect(find.textContaining(r'$'), findsNothing);
+    expect(find.textContaining('ok'), findsNothing);
   });
 
-  testWidgets('tool expand uses AnimatedSize; long args soft-wrap', (
+  testWidgets('tool expand mounts args; long args soft-wrap', (
     tester,
   ) async {
     final long = 'x' * 400;
@@ -322,10 +321,9 @@ void main() {
       ),
     );
 
-    expect(find.byType(AnimatedSize), findsNothing);
+    expect(find.textContaining('xxx'), findsNothing);
     await tester.tap(find.textContaining('Used tool:'));
     await tester.pumpAndSettle();
-    expect(find.byType(AnimatedSize), findsOneWidget);
     expect(find.textContaining('xxx'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -430,12 +428,13 @@ void main() {
       ),
     );
 
-    expect(find.textContaining('Thinking process · 2 steps'), findsOneWidget);
+    expect(find.textContaining('Thinking process > 2 steps'), findsOneWidget);
     // Only the live (last) reasoning body opens; finished reasoning folds to
     // its trigger row.
     expect(find.textContaining('second step'), findsOneWidget);
     expect(find.textContaining('first step'), findsNothing);
-    expect(find.text('Reasoning'), findsNWidgets(2));
+    expect(find.text('Thought'), findsOneWidget);
+    expect(find.text('Thinking'), findsOneWidget);
   });
 
   testWidgets('tip message with a trailing tool call keeps the thinking process', (
@@ -516,7 +515,7 @@ void main() {
       ),
     );
 
-    expect(find.textContaining('Thinking process · 1 steps'), findsOneWidget);
+    expect(find.textContaining('Thinking process > 1 steps'), findsOneWidget);
     expect(find.textContaining('hidden thinking'), findsNothing);
   });
 

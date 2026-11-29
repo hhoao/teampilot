@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:teampilot/models/managed_provider.dart';
+import 'package:teampilot/models/managed_provider_usage_status_bar_preferences.dart';
 import 'package:teampilot/models/provider_usage_snapshot.dart';
 import 'package:teampilot/repositories/managed_provider_repository.dart';
 import 'package:teampilot/repositories/managed_provider_usage_repository.dart';
@@ -89,29 +90,54 @@ class _CredentialRecordingAdapter implements ManagedProviderUsageAdapter {
   }
 }
 
-ManagedProvider _provider({bool enabled = true}) => ManagedProvider(
-  id: 'p1',
-  name: 'P1',
-  kind: ManagedProviderKind.apiBalance,
-  adapterId: 'fake',
-  enabled: enabled,
-);
+class _PerProviderAdapter implements ManagedProviderUsageAdapter {
+  _PerProviderAdapter(this.results);
 
-ProviderUsageSnapshot _ready({String remaining = '12.50'}) =>
-    ProviderUsageSnapshot(
-      providerId: 'p1',
-      status: ProviderUsageStatus.ready,
-      measures: [
-        ProviderUsageMeasure(
-          label: 'Balance',
-          kind: ProviderUsageMeasureKind.balance,
-          remaining: remaining,
-          unit: 'USD',
-        ),
-      ],
-      fetchedAt: 1_700_000_000_000,
-      staleAt: 1_700_003_600_000,
+  final Map<String, ProviderUsageSnapshot> results;
+  int calls = 0;
+
+  @override
+  String get id => 'fake';
+
+  @override
+  Future<ProviderUsageSnapshot> fetch(
+    ManagedProvider provider, {
+    required ProviderCredentialResolver credentials,
+    required ProviderUsageHttpClient http,
+    required DateTime now,
+  }) async {
+    calls++;
+    return results[provider.id] ?? _ready(id: provider.id);
+  }
+}
+
+ManagedProvider _provider({String id = 'p1', bool enabled = true}) =>
+    ManagedProvider(
+      id: id,
+      name: id.toUpperCase(),
+      kind: ManagedProviderKind.apiBalance,
+      adapterId: 'fake',
+      enabled: enabled,
     );
+
+ProviderUsageSnapshot _ready({
+  String id = 'p1',
+  String remaining = '12.50',
+  int fetchedAt = 1_700_000_000_000,
+}) => ProviderUsageSnapshot(
+  providerId: id,
+  status: ProviderUsageStatus.ready,
+  measures: [
+    ProviderUsageMeasure(
+      label: 'Balance',
+      kind: ProviderUsageMeasureKind.balance,
+      remaining: remaining,
+      unit: 'USD',
+    ),
+  ],
+  fetchedAt: fetchedAt,
+  staleAt: 1_700_003_600_000,
+);
 
 void main() {
   late InMemoryFilesystem fs;
@@ -396,6 +422,193 @@ void main() {
     expect((await first).single.status, ProviderUsageStatus.ready);
     expect((await second).single.providerId, 'p1');
   });
+
+  test('load restores persisted status bar IDs without querying', () async {
+    await providers.upsert(_provider(id: 'a'));
+    await providers.upsert(_provider(id: 'b'));
+    await usage.save(_ready(id: 'a', fetchedAt: 100));
+    await usage.save(_ready(id: 'b', fetchedAt: 200));
+    await usage.saveStatusBarPreferences(
+      const ManagedProviderUsageStatusBarPreferences(providerIds: ['b']),
+    );
+    final adapter = _PerProviderAdapter({});
+    final coordinator = ManagedProviderUsageCoordinator(
+      providerRepository: providers,
+      usageRepository: usage,
+      registry: ManagedProviderUsageRegistry([adapter]),
+      credentials: _NoCredentials(),
+      http: _UnusedHttpClient(),
+    );
+
+    final loaded = await coordinator.load();
+
+    expect(loaded.statusBar.providerIds, ['b']);
+    expect(adapter.calls, 0);
+  });
+
+  test('refreshAll persists the largest percentage decrease', () async {
+    await providers.upsert(_provider(id: 'a'));
+    await providers.upsert(_provider(id: 'b'));
+    await providers.upsert(_provider(id: 'c'));
+    await usage.save(_ready(id: 'a', remaining: '100'));
+    await usage.save(_ready(id: 'b', remaining: '20'));
+    await usage.save(_ready(id: 'c', remaining: '1000'));
+    await usage.saveStatusBarPreferences(
+      const ManagedProviderUsageStatusBarPreferences(providerIds: ['c']),
+    );
+    final adapter = _PerProviderAdapter({
+      'a': _ready(id: 'a', remaining: '90'),
+      'b': _ready(id: 'b', remaining: '10'),
+      'c': _ready(id: 'c', remaining: '1000'),
+    });
+    final coordinator = ManagedProviderUsageCoordinator(
+      providerRepository: providers,
+      usageRepository: usage,
+      registry: ManagedProviderUsageRegistry([adapter]),
+      credentials: _NoCredentials(),
+      http: _UnusedHttpClient(),
+    );
+
+    await coordinator.refreshAll();
+
+    expect(coordinator.state.statusBar.providerIds, ['b']);
+    expect((await usage.loadData()).statusBar.providerIds, ['b']);
+  });
+
+  test('refreshAll keeps persisted IDs when no value decreases', () async {
+    await providers.upsert(_provider(id: 'a'));
+    await providers.upsert(_provider(id: 'b'));
+    await usage.save(_ready(id: 'a', remaining: '10'));
+    await usage.save(_ready(id: 'b', remaining: '20'));
+    await usage.saveStatusBarPreferences(
+      const ManagedProviderUsageStatusBarPreferences(providerIds: ['b']),
+    );
+    final adapter = _PerProviderAdapter({
+      'a': _ready(id: 'a', remaining: '10'),
+      'b': _ready(id: 'b', remaining: '20'),
+    });
+    final coordinator = ManagedProviderUsageCoordinator(
+      providerRepository: providers,
+      usageRepository: usage,
+      registry: ManagedProviderUsageRegistry([adapter]),
+      credentials: _NoCredentials(),
+      http: _UnusedHttpClient(),
+    );
+
+    await coordinator.refreshAll();
+
+    expect(coordinator.state.statusBar.providerIds, ['b']);
+    expect((await usage.loadData()).statusBar.providerIds, ['b']);
+  });
+
+  test('a slow reload cannot overwrite a newer refreshed selection', () async {
+    final blockingUsage = _BlockingLoadUsageRepository(fs: fs);
+    final localProviders = ManagedProviderRepository(
+      storage: fakeHomeStorage(filesystem: fs),
+      fs: fs,
+      configPath: '/tp/providers.json',
+      onProvidersDeleted: blockingUsage.deleteMany,
+    );
+    await localProviders.upsert(_provider(id: 'a'));
+    await localProviders.upsert(_provider(id: 'b'));
+    await blockingUsage.save(_ready(id: 'a', remaining: '10'));
+    await blockingUsage.save(_ready(id: 'b', remaining: '20'));
+    await blockingUsage.saveStatusBarPreferences(
+      const ManagedProviderUsageStatusBarPreferences(providerIds: ['b']),
+    );
+    final adapter = _PerProviderAdapter({
+      'a': _ready(id: 'a', remaining: '9'),
+      'b': _ready(id: 'b', remaining: '20'),
+    });
+    final coordinator = ManagedProviderUsageCoordinator(
+      providerRepository: localProviders,
+      usageRepository: blockingUsage,
+      registry: ManagedProviderUsageRegistry([adapter]),
+      credentials: _NoCredentials(),
+      http: _UnusedHttpClient(),
+    );
+    await coordinator.load();
+    blockingUsage.blockLoads = true;
+
+    final reload = coordinator.load();
+    await blockingUsage.loadStarted.future;
+    await coordinator.refreshAll();
+    expect(coordinator.state.statusBar.providerIds, ['a']);
+    blockingUsage.releaseLoad.complete();
+    final loaded = await reload;
+
+    expect(loaded.statusBar.providerIds, ['a']);
+  });
+
+  test('status bar count changes persist and fill selected IDs', () async {
+    await providers.upsert(_provider(id: 'a'));
+    await providers.upsert(_provider(id: 'b'));
+    await providers.upsert(_provider(id: 'c'));
+    final coordinator = ManagedProviderUsageCoordinator(
+      providerRepository: providers,
+      usageRepository: usage,
+      registry: ManagedProviderUsageRegistry(),
+      credentials: _NoCredentials(),
+      http: _UnusedHttpClient(),
+    );
+
+    await coordinator.setStatusBarProviderCount(2);
+
+    expect(coordinator.state.statusBar.providerCount, 2);
+    expect(coordinator.state.statusBar.providerIds, ['a', 'b']);
+    final persisted = (await usage.loadData()).statusBar;
+    expect(persisted.providerCount, 2);
+    expect(persisted.providerIds, ['a', 'b']);
+  });
+
+  test('refreshOne also applies the decrease ordering', () async {
+    await providers.upsert(_provider(id: 'a'));
+    await providers.upsert(_provider(id: 'b'));
+    await usage.save(_ready(id: 'a', remaining: '10'));
+    await usage.save(_ready(id: 'b', remaining: '20'));
+    await usage.saveStatusBarPreferences(
+      const ManagedProviderUsageStatusBarPreferences(providerIds: ['b']),
+    );
+    final adapter = _PerProviderAdapter({
+      'a': _ready(id: 'a', remaining: '9'),
+      'b': _ready(id: 'b', remaining: '20'),
+    });
+    final coordinator = ManagedProviderUsageCoordinator(
+      providerRepository: providers,
+      usageRepository: usage,
+      registry: ManagedProviderUsageRegistry([adapter]),
+      credentials: _NoCredentials(),
+      http: _UnusedHttpClient(),
+    );
+
+    await coordinator.refreshOne('a');
+
+    expect(coordinator.state.statusBar.providerIds, ['a']);
+    expect((await usage.loadData()).statusBar.providerIds, ['a']);
+  });
+
+  test(
+    'disabled selected provider falls back to an enabled provider',
+    () async {
+      await providers.upsert(_provider(id: 'a'));
+      await providers.upsert(_provider(id: 'b'));
+      await usage.saveStatusBarPreferences(
+        const ManagedProviderUsageStatusBarPreferences(providerIds: ['a']),
+      );
+      await providers.upsert(_provider(id: 'a', enabled: false));
+      final coordinator = ManagedProviderUsageCoordinator(
+        providerRepository: providers,
+        usageRepository: usage,
+        registry: ManagedProviderUsageRegistry(),
+        credentials: _NoCredentials(),
+        http: _UnusedHttpClient(),
+      );
+
+      final loaded = await coordinator.load();
+
+      expect(loaded.statusBar.providerIds, ['b']);
+    },
+  );
 
   test(
     'a disabled provider invalidates a blocked request before commit',
@@ -701,6 +914,36 @@ void main() {
       );
     },
   );
+}
+
+class _BlockingLoadUsageRepository extends ManagedProviderUsageRepository {
+  _BlockingLoadUsageRepository({required InMemoryFilesystem fs})
+    : super(
+        storage: fakeHomeStorage(filesystem: fs),
+        fs: fs,
+        cachePath: '/tp/usage-cache.json',
+      );
+
+  final loadStarted = Completer<void>();
+  final releaseLoad = Completer<void>();
+  bool blockLoads = false;
+
+  @override
+  Future<
+    ({
+      List<ProviderUsageSnapshot> snapshots,
+      ManagedProviderUsageStatusBarPreferences statusBar,
+    })
+  >
+  loadData() async {
+    final data = await super.loadData();
+    if (blockLoads) {
+      blockLoads = false;
+      loadStarted.complete();
+      await releaseLoad.future;
+    }
+    return data;
+  }
 }
 
 class _BlockingUsageRepository extends ManagedProviderUsageRepository {

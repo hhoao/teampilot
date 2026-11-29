@@ -11,6 +11,7 @@ import 'package:teampilot/pages/workspace_ide/workspace_ide_shell.dart';
 import 'package:teampilot/services/workspace/workspace_pane_policy.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   setUp(setUpTestAppStorage);

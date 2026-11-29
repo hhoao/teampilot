@@ -39,6 +39,7 @@ import '../support/desktop_app_harness.dart';
 import '../support/idle_run_platform.dart';
 import '../support/in_memory_filesystem.dart';
 import '../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 String _executable() => 'flashskyai';
 

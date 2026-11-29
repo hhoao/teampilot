@@ -121,8 +121,6 @@ Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
       return QoderFormLabels(
         advancedOptionsLabel: l10n.appProvider.advancedOptions,
         effortLabel: l10n.provider.effortLevel,
-        contextWindowLabel: l10n.provider.contextWindow,
-        contextWindowHint: l10n.provider.contextWindowHint,
       );
     },
     effortFieldBuilder:

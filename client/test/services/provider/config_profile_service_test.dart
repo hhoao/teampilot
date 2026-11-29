@@ -17,6 +17,7 @@ import 'package:teampilot/services/io/local_filesystem.dart';
 import '../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/chat/launch/session/provider_session_home.dart';
 import 'package:teampilot/services/host/app_provider_repository_factory.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 Future<void> _seedClaudeProvider(
   String basePath, {

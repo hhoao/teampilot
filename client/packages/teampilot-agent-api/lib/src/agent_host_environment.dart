@@ -7,7 +7,7 @@ import 'agent_ports.dart';
 import 'capabilities/cli_session_capability.dart';
 import 'resource/agent_config_plan.dart';
 import 'host/agent_ssh_session.dart';
-import 'models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'prompt/prompt_capability.dart';
 import 'provider/agent_profile_infrastructure.dart';
 import 'storage/runtime_layout.dart';

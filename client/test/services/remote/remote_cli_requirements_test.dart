@@ -9,12 +9,7 @@ import 'package:teampilot/services/remote/remote_cli_requirements.dart';
 
 void main() {
   final executionCapabilities = AgentCatalog.instance.executionCapabilities;
-  const sshTarget = RuntimeTarget(
-    id: 'ssh:host-a',
-    label: 'Build host',
-    kind: RuntimeKind.ssh,
-    sshProfileId: 'host-a',
-  );
+  const sshTarget = RuntimeTarget(id: 'ssh:host-a', label: 'Build host');
   final localTarget = RuntimeTarget.local();
 
   final workspace = Workspace(

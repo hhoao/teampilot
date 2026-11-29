@@ -16,6 +16,7 @@ import 'package:teampilot/services/run/run_platform.dart';
 import 'package:teampilot/services/run/run_session_manager.dart';
 import 'package:teampilot/services/run/shell_script_launch_schema.dart';
 import 'package:teampilot/widgets/run/run_config_editor_dialog.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 const _folder = WorkspaceFolder(path: '/proj');
 

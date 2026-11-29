@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:ai_message_ui/ai_message_ui.dart';
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/gestures.dart'
+    show PointerDeviceKind, kSecondaryMouseButton;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -19,6 +20,7 @@ import 'package:tp_markdown/tp_markdown.dart'
     show ContentDisplayMode, MarkdownDisplayModeScope;
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 List<AiMessage> _soloUserMessages(int count) {
   return List.generate(
@@ -46,6 +48,8 @@ Widget _harness({
   double width = 600,
   double height = 400,
   SeatBranches? branches,
+  VoidCallback? onFindRequested,
+  VoidCallback? onJumpToUserRequested,
   Future<bool> Function(
     String messageId,
     String text, {
@@ -76,6 +80,8 @@ Widget _harness({
           mobilePerformanceMode: mobilePerformanceMode,
           pendingDeliveryStatuses: pendingDeliveryStatuses,
           branches: branches ?? const SeatBranches.empty(),
+          onFindRequested: onFindRequested,
+          onJumpToUserRequested: onJumpToUserRequested,
           onEditUserMessage: onEditUserMessage,
         ),
       ),
@@ -173,10 +179,10 @@ void main() {
 
     // Live tip chain still auto-expands (it is mounted open even with a
     // tool-call tail), but the tool-call tail folds every reasoning body.
-    // A visible folded 'Reasoning' row proves the chain is open; exactly one
+    // A visible folded 'Thought' row proves the chain is open; exactly one
     // such row also proves the older message (a1) stays collapsed.
     expect(find.textContaining('tip thinking'), findsNothing);
-    expect(find.text('Reasoning'), findsOneWidget);
+    expect(find.text('Thought'), findsOneWidget);
     expect(find.textContaining('old thinking'), findsNothing);
   });
 
@@ -199,7 +205,7 @@ void main() {
     await _pumpLive(tester);
     // Live: chain open, reasoning body folded to its 'Reasoning' row.
     expect(find.textContaining('tip thinking'), findsNothing);
-    expect(find.text('Reasoning'), findsOneWidget);
+    expect(find.text('Thought'), findsOneWidget);
 
     await tester.pumpWidget(_harness(runtime: store));
     await pumpUntilSettled(tester);
@@ -207,7 +213,7 @@ void main() {
     // Turn end: whole chain collapses to the 'Thinking process' header.
     expect(find.textContaining('Thinking process'), findsOneWidget);
     expect(find.textContaining('tip thinking'), findsNothing);
-    expect(find.text('Reasoning'), findsNothing);
+    expect(find.text('Thought'), findsNothing);
   });
 
   testWidgets('tip thinking process folds when answer prose starts', (
@@ -232,7 +238,7 @@ void main() {
     await _pumpLive(tester);
     // Live: chain open, reasoning body folded to its 'Reasoning' row.
     expect(find.textContaining('tip thinking'), findsNothing);
-    expect(find.text('Reasoning'), findsOneWidget);
+    expect(find.text('Thought'), findsOneWidget);
 
     store.setMessages(messages('final answer'));
     await _pumpLive(tester);
@@ -240,7 +246,7 @@ void main() {
     // Prose start: chain collapses; prose rendered outside the chain.
     expect(find.text('final answer'), findsOneWidget);
     expect(find.textContaining('tip thinking'), findsNothing);
-    expect(find.text('Reasoning'), findsNothing);
+    expect(find.text('Thought'), findsNothing);
   });
 
   testWidgets('tip thinking process stays collapsed when the pref is off', (
@@ -1359,6 +1365,160 @@ void main() {
 
     expect(find.byType(TpActionMenuItem), findsWidgets);
     expect(find.text('Select all'), findsNothing);
+  });
+
+  testWidgets('desktop right-click menu offers Find in chat', (tester) async {
+    final store = ExternalStoreAiThreadRuntime()
+      ..setMessages(_soloUserMessages(3));
+    var invoked = 0;
+
+    await tester.pumpWidget(
+      _harness(
+        runtime: store,
+        mobilePerformanceMode: false,
+        onFindRequested: () => invoked++,
+      ),
+    );
+    await pumpUntilSettled(tester);
+
+    final text = find.text('msg 0');
+    final gesture = await tester.startGesture(
+      tester.getCenter(text),
+      buttons: kSecondaryMouseButton,
+    );
+    await tester.pump();
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Find in chat'), findsOneWidget);
+    await tester.tap(find.text('Find in chat'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(invoked, 1);
+  });
+
+  testWidgets('desktop right-click menu omits Find in chat without callback', (
+    tester,
+  ) async {
+    final store = ExternalStoreAiThreadRuntime()
+      ..setMessages(_soloUserMessages(3));
+
+    await tester.pumpWidget(
+      _harness(runtime: store, mobilePerformanceMode: false),
+    );
+    await pumpUntilSettled(tester);
+
+    final text = find.text('msg 0');
+    final gesture = await tester.startGesture(
+      tester.getCenter(text),
+      buttons: kSecondaryMouseButton,
+    );
+    await tester.pump();
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // Prove the menu actually opened; otherwise the absence check below could
+    // pass vacuously when a regression stops the context menu from opening.
+    expect(isTpActionMenuOpen, isTrue);
+    expect(find.byType(TpActionMenuItem), findsWidgets);
+    expect(find.text('Find in chat'), findsNothing);
+    dismissTpActionMenuIfOpen();
+    await tester.pump(const Duration(milliseconds: 300));
+  });
+
+  testWidgets('desktop right-click menu offers Jump to user message', (
+    tester,
+  ) async {
+    final store = ExternalStoreAiThreadRuntime()
+      ..setMessages(_soloUserMessages(3));
+    var invoked = 0;
+
+    await tester.pumpWidget(
+      _harness(
+        runtime: store,
+        mobilePerformanceMode: false,
+        onJumpToUserRequested: () => invoked++,
+      ),
+    );
+    await pumpUntilSettled(tester);
+
+    final text = find.text('msg 0');
+    final gesture = await tester.startGesture(
+      tester.getCenter(text),
+      buttons: kSecondaryMouseButton,
+    );
+    await tester.pump();
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(isTpActionMenuOpen, isTrue);
+    expect(find.text('Jump to user message'), findsOneWidget);
+    await tester.tap(find.text('Jump to user message'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(invoked, 1);
+  });
+
+  testWidgets('desktop right-click menu omits Jump without callback', (
+    tester,
+  ) async {
+    final store = ExternalStoreAiThreadRuntime()
+      ..setMessages(_soloUserMessages(3));
+
+    await tester.pumpWidget(
+      _harness(runtime: store, mobilePerformanceMode: false),
+    );
+    await pumpUntilSettled(tester);
+
+    final text = find.text('msg 0');
+    final gesture = await tester.startGesture(
+      tester.getCenter(text),
+      buttons: kSecondaryMouseButton,
+    );
+    await tester.pump();
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(isTpActionMenuOpen, isTrue);
+    expect(find.byType(TpActionMenuItem), findsWidgets);
+    expect(find.text('Jump to user message'), findsNothing);
+    dismissTpActionMenuIfOpen();
+    await tester.pump(const Duration(milliseconds: 300));
+  });
+
+  testWidgets('desktop right-click menu omits Jump when no user messages', (
+    tester,
+  ) async {
+    final store = ExternalStoreAiThreadRuntime()
+      ..setMessages([
+        AiMessage(
+          id: 'a0',
+          role: AiRole.assistant,
+          parts: const [AiTextPart(text: 'assistant only')],
+        ),
+      ]);
+
+    await tester.pumpWidget(
+      _harness(
+        runtime: store,
+        mobilePerformanceMode: false,
+        onJumpToUserRequested: () {},
+      ),
+    );
+    await pumpUntilSettled(tester);
+
+    final text = find.text('assistant only');
+    final gesture = await tester.startGesture(
+      tester.getCenter(text),
+      buttons: kSecondaryMouseButton,
+    );
+    await tester.pump();
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(isTpActionMenuOpen, isTrue);
+    expect(find.byType(TpActionMenuItem), findsWidgets);
+    expect(find.text('Jump to user message'), findsNothing);
+    dismissTpActionMenuIfOpen();
+    await tester.pump(const Duration(milliseconds: 300));
   });
 
   // The per-turn body cache must invalidate when a message flips to a failed

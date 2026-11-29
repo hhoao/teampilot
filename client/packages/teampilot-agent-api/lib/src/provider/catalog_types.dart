@@ -3,7 +3,7 @@ import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter/foundation.dart';
 
 import '../agent_ports.dart';
-import '../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Providers discovered from the user's global CLI install.
 class ProviderCatalogSnapshot {

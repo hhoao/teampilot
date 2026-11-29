@@ -6,6 +6,7 @@ import 'package:teampilot/cubits/floating_workspace/floating_workspace_cubit.dar
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/pages/floating_workspace/floating_workspace_toggle.dart';
 import 'package:teampilot/theme/workspace_surface_layers.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   Widget wrap(FloatingWorkspaceCubit cubit, {ThemeData? theme}) {

@@ -161,8 +161,9 @@ class WorkbenchEditorOpener {
   }) async {
     final path = absolutePath.trim();
     if (path.isEmpty) return;
+    // Limited context matches DiffViewer's default; "show all lines" refetches.
     final diffText =
-        await loadDiff(ignoreWhitespace: false, fullContext: true) ?? '';
+        await loadDiff(ignoreWhitespace: false, fullContext: false) ?? '';
     if (diffText.isEmpty && preview) {
       // Still open so the user can see the empty "no changes" state.
     }
@@ -190,8 +191,9 @@ class WorkbenchEditorOpener {
   }) async {
     final path = identity.absolutePath.trim();
     if (path.isEmpty) return;
+    // Limited context matches DiffViewer's default; "show all lines" refetches.
     final diffText =
-        await loadDiff(ignoreWhitespace: false, fullContext: true) ?? '';
+        await loadDiff(ignoreWhitespace: false, fullContext: false) ?? '';
     openDiff(
       workspaceId: workspaceId,
       identity: identity,

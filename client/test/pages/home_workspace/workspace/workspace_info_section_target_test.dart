@@ -10,14 +10,15 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/pages/home_workspace/workspace/workspace_info_section.dart';
-import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/repositories/ssh_profile_repository.dart';
+import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/storage/home_target_controller.dart';
 import 'package:teampilot/services/storage/runtime_target_registry.dart';
 import 'package:teampilot/services/storage/targets_repository.dart';
 import '../../../support/post_frame_test_harness.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 /// Reachability guard: the workspace folders editor is rendered by the *live*
 /// workspace-settings body (WorkspaceInfoSection) — not an orphan view.
@@ -215,6 +216,9 @@ Future<void> _pumpWorkspaceInfo(
         providers: [
           RepositoryProvider<HomeTargetController>.value(value: controller),
           RepositoryProvider<SshProfileRepository>.value(value: sshRepo),
+          RepositoryProvider<SshProfileRepository>.value(
+            value: sshRepo,
+          ),
           RepositoryProvider<SessionRepository>.value(
             value: SessionRepository(
               registry: AgentCatalog.instance,

@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import '../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'agent_terminal_transport.dart';
 
 final class AgentSshCommandResult {

@@ -16,6 +16,7 @@ import 'package:teampilot/theme/app_typography_scale.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import '../../support/post_frame_test_harness.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _MemoryKv implements SecureKeyValueStore {
   final map = <String, String>{};

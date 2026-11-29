@@ -4,6 +4,7 @@ import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/progress_activity.dart';
 import 'package:teampilot/widgets/notification/progress_activity_tile.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 ProgressActivity _activity({
   String title = 'Importing files',

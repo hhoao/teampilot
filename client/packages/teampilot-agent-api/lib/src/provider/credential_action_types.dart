@@ -1,4 +1,4 @@
-import '../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Credential actions exposed in provider add/edit/detail UI.
 enum ProviderCredentialActionKind {

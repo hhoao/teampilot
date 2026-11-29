@@ -8,6 +8,7 @@ import 'package:teampilot/pages/config/github_config_section.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/services/github/github_credentials_store.dart';
 import 'package:teampilot/theme/app_typography_scale.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class InMemorySecureKeyValueStore implements SecureKeyValueStore {
   final values = <String, String>{};

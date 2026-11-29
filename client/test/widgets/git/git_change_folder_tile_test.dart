@@ -10,6 +10,7 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/git_status.dart';
 import 'package:teampilot/services/git/git_service.dart';
 import 'package:teampilot/widgets/git/git_change_folder_tile.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _FolderGitStub extends GitService {
   @override

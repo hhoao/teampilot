@@ -7,6 +7,7 @@ import 'package:teampilot/pages/config/shortcuts_config_section.dart';
 import 'package:teampilot/repositories/keybinding_repository.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   setUp(setUpTestAppStorage);

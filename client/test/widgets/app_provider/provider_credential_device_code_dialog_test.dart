@@ -12,6 +12,7 @@ import 'package:teampilot/widgets/app_provider/provider_credential_device_code_d
 import '../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   late Directory temp;

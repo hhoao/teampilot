@@ -65,6 +65,27 @@ class _FakeDesktopPickerPort implements TpDesktopPickerPort {
   }
 }
 
+class _ThrowingDesktopPickerPort implements TpDesktopPickerPort {
+  @override
+  Future<List<TpPickedEntry>?> pickDirectory({
+    String? dialogTitle,
+    String? initialDirectory,
+  }) async {
+    throw StateError('no native dialog');
+  }
+
+  @override
+  Future<List<TpPickedEntry>?> pickFiles({
+    bool allowMultiple = false,
+    List<String>? allowedExtensions,
+    String? dialogTitle,
+    String? initialDirectory,
+    int? maxSelectionCount,
+  }) async {
+    throw StateError('no native dialog');
+  }
+}
+
 TpFileSelectionDeps _testDeps({
   required bool Function() isDesktop,
   TpDesktopPickerPort? desktop,
@@ -116,6 +137,41 @@ void main() {
 
     expect(desktop.pickDirectoryCallCount, 1);
     expect(result, ['/workspace']);
+  });
+
+  testWidgets('falls back to the in-app browser when the native dialog fails', (
+    tester,
+  ) async {
+    final deps = _testDeps(
+      isDesktop: () => true,
+      desktop: _ThrowingDesktopPickerPort(),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            return TextButton(
+              onPressed: () async {
+                await showLocalFileSelection(
+                  context,
+                  deps: deps,
+                  options: const TpFileSelectionOptions(
+                    selectionMode: TpSelectionMode.directories,
+                  ),
+                );
+              },
+              child: const Text('open'),
+            );
+          },
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TpFilesystemTab), findsOneWidget);
   });
 
   testWidgets('showLocalFileSelection returns null when picker cancelled', (

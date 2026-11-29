@@ -5,7 +5,7 @@ import 'dart:convert';
 
 import '../agent_ports.dart';
 import '../capabilities/plugin_manifest_paths.dart';
-import '../models/plugin.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'cli_plugin_layout.dart';
 import 'cli_plugin_provision_cache.dart';
 import 'installed_plugin_catalog.dart';

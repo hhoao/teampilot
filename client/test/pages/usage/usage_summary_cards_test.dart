@@ -5,6 +5,7 @@ import 'package:teampilot/models/session_usage_dashboard.dart';
 import 'package:teampilot/pages/usage/widgets/usage_summary_cards.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 final _dashboard = UsageDashboard(
   summary: const UsageSummary(

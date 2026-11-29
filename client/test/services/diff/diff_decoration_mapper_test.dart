@@ -3,6 +3,8 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/diff/diff_decoration_mapper.dart';
 import 'package:teampilot/services/diff/diff_engine.dart';
+import 'package:teampilot/services/diff/diff_folding.dart';
+import 'package:teampilot/services/diff/diff_model.dart';
 
 const _colors = DiffColors(
   addBand: Color(0x222EA043),
@@ -54,6 +56,84 @@ void main() {
       expect(pane.blocks.single.endRow, 2);
     });
 
+    test('a change run emits all old-side lines before any new-side line', () {
+      const rows = [
+        DiffRow(
+          kind: DiffRowKind.equal,
+          leftLineNo: 1,
+          rightLineNo: 1,
+          leftText: 'keep',
+          rightText: 'keep',
+        ),
+        DiffRow(kind: DiffRowKind.delete, leftLineNo: 2, leftText: 'old a'),
+        DiffRow(
+          kind: DiffRowKind.modify,
+          leftLineNo: 3,
+          rightLineNo: 2,
+          leftText: 'old b',
+          rightText: 'new b',
+        ),
+        DiffRow(kind: DiffRowKind.insert, rightLineNo: 3, rightText: 'new c'),
+      ];
+      final pane = buildUnifiedPane(rows, _colors);
+
+      expect(pane.text.split('\n'), [
+        'keep',
+        'old a',
+        'old b',
+        'new b',
+        'new c',
+      ]);
+      expect(pane.numbers, [1, 2, 3, 2, 3]);
+      expect(pane.blocks.single.startRow, 1);
+      expect(pane.blocks.single.endRow, 5);
+    });
+
+    test('a fold region collapses to one placeholder line', () {
+      final rows = [
+        const DiffRow(kind: DiffRowKind.insert, rightLineNo: 1, rightText: 'top'),
+        for (var i = 2; i <= 15; i++)
+          DiffRow(
+            kind: DiffRowKind.equal,
+            leftLineNo: i,
+            rightLineNo: i,
+            leftText: 'c$i',
+            rightText: 'c$i',
+          ),
+        const DiffRow(
+          kind: DiffRowKind.insert,
+          rightLineNo: 16,
+          rightText: 'bottom',
+        ),
+      ];
+      final folds = computeFoldRegions(rows, context: 2, minHidden: 3);
+      expect(folds, hasLength(1));
+
+      final pane = buildUnifiedPane(
+        rows,
+        _colors,
+        folds: folds,
+        foldLabel: (hidden) => '⋯ $hidden',
+      );
+
+      expect(pane.text.split('\n'), [
+        'top',
+        'c2',
+        'c3',
+        '⋯ 10',
+        'c14',
+        'c15',
+        'bottom',
+      ]);
+      expect(pane.lines[3].isFold, isTrue);
+      expect(pane.lines[3].foldRegion, 0);
+      expect(pane.numbers[3], isNull);
+      // Folded context does not swallow the real change blocks.
+      expect(pane.blocks, hasLength(2));
+      expect(pane.blocks.first.endRow, 1);
+      expect(pane.blocks.last.startRow, 6);
+    });
+
     test('context lines carry numbers and no decorations', () {
       final rows = computeLineDiff('a\nb', 'a\nB').rows;
       final pane = buildUnifiedPane(rows, _colors);
@@ -63,6 +143,23 @@ void main() {
         (d) => d.selection.baseIndex == 0,
       );
       expect(line0Decorations, isEmpty);
+    });
+
+    test('an equal row whose sides differ only in indent shows the new text', () {
+      const rows = [
+        DiffRow(
+          kind: DiffRowKind.equal,
+          leftLineNo: 1,
+          rightLineNo: 1,
+          leftText: '    if x:',
+          rightText: '  if x:',
+        ),
+      ];
+      final pane = buildUnifiedPane(rows, _colors);
+
+      expect(pane.text, '  if x:');
+      expect(pane.decorations, isEmpty);
+      expect(pane.blocks, isEmpty);
     });
 
     test('separate changes produce separate blocks', () {

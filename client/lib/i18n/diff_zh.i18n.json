@@ -8,6 +8,8 @@
   "discardEditsApplyBody": "应用此更改将丢弃 diff 中未保存的编辑。",
   "discardEditsApplyTitle": "丢弃编辑？",
   "fileReloadedAfterDiffWrite": "已从磁盘重新加载文件页。",
+  "foldedLines": "⋯ {count: int} 行未变更",
+  "foldUnchanged": "折叠未变更区域",
   "ignoreWhitespace": "忽略空白",
   "nextChange": "下一处更改",
   "noChanges": "没有更改",

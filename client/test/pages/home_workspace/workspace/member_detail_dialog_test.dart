@@ -4,6 +4,7 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/pages/home_workspace/workspace/member_detail_dialog.dart';
 import 'package:teampilot/services/cli/member_config/member_config_detail.dart';
 import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 Widget _host(Widget child) => MaterialApp(
   localizationsDelegates: appLocalizationsDelegates,

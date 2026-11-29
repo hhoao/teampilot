@@ -102,6 +102,7 @@ import 'test_git_command_runner.dart';
 import 'test_home_target_controller.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/services/host/app_provider_repository_factory.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 String desktopHarnessExecutable() => 'flashskyai';
 
@@ -354,6 +355,9 @@ Widget buildTestApp({
       ),
       RepositoryProvider<SshProfileRepository>(
         create: (_) => SshProfileRepository(storage: fakeHomeStorage()),
+      ),
+      RepositoryProvider<SshProfileRepository>(
+        create: (_) => testSshProfileRepository(),
       ),
       RepositoryProvider<SshProfileConnectionCoordinator>.value(
         value: sshCoordinator,

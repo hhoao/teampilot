@@ -13,6 +13,7 @@ import 'package:teampilot/pages/automations/automations_list_body.dart';
 import 'package:teampilot/services/workspace/workspace_pane_policy.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 Widget _wrap({
   required Widget child,

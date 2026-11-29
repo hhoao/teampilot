@@ -9,6 +9,7 @@ import 'package:teampilot/models/git_status.dart';
 import 'package:teampilot/services/git/git_service.dart';
 import 'package:teampilot/widgets/git/git_change_tile.dart';
 import 'package:teampilot/widgets/git/git_changes_tree_list.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _TreeStub extends GitService {
   @override

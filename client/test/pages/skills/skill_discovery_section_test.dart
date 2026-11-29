@@ -17,6 +17,7 @@ import 'package:teampilot/services/skill/registry/skill_registry_source.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import '../../support/test_runtime_context.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _FakeSource implements SkillRegistrySource {
   _FakeSource(this.id);

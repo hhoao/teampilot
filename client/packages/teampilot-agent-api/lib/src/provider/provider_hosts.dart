@@ -7,7 +7,7 @@ import '../capabilities/provider_capability.dart';
 import '../host/host_run_request.dart';
 import '../host/host_run_result.dart';
 import 'credential_action_types.dart';
-import '../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../session_home/session_home_context.dart';
 import 'form_types.dart';
 

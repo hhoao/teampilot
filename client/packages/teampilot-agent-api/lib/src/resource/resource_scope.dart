@@ -1,9 +1,6 @@
 import 'package:path/path.dart' as p;
 
-import '../models/config_bundle.dart';
-import '../models/plugin.dart';
-import '../models/skill.dart';
-import '../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Describes WHERE a launch is materializing resources to, and WHICH stored
 /// enable lists are authoritative for it. Mode lives here and nowhere else.

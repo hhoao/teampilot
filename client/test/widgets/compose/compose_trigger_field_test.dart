@@ -16,6 +16,7 @@ import 'package:teampilot/services/chat/conversation/compose/compose_token_docum
 import 'package:teampilot/services/chat/conversation/compose/compose_text_edit.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/widgets/compose/compose_trigger_field.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 /// End-to-end regression test for the Task 6 review finding: while the `/`
 /// suggestion overlay is open, Enter must pick the highlighted suggestion —

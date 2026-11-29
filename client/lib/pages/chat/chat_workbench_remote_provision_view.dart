@@ -84,7 +84,8 @@ class ChatWorkbenchRemoteProvisionView extends StatelessWidget {
   static String _friendlyHostLabel(String raw) {
     final host = raw.trim();
     if (host.isEmpty) return '';
-    if (host.startsWith('ssh:') || host.startsWith('termux:')) return '';
+    final id = RuntimeTargetId.decode(host);
+    if (id is SshTargetId || id is TermuxTargetId) return '';
     if (_looksLikeUuid(host)) return '';
     return host;
   }

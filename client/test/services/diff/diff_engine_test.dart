@@ -68,6 +68,48 @@ void main() {
       expect(row.rightText!.substring(edit.start, edit.end), ', LEVEL');
     });
 
+    test('inline highlight covers a whole token, not a single character', () {
+      // A char-level diff would highlight only the trailing "b"; a token-level
+      // diff marks the changed word on both sides.
+      final result = computeLineDiff('value = aaa', 'value = aaab');
+      final row = result.rows.single;
+
+      expect(
+        row.leftText!.substring(
+          row.leftInline.single.start,
+          row.leftInline.single.end,
+        ),
+        'aaa',
+      );
+      expect(
+        row.rightText!.substring(
+          row.rightInline.single.start,
+          row.rightInline.single.end,
+        ),
+        'aaab',
+      );
+    });
+
+    test('inline highlight keeps an operator together', () {
+      final result = computeLineDiff('if (a != b) {', 'if (a == b) {');
+      final row = result.rows.single;
+
+      expect(
+        row.leftText!.substring(
+          row.leftInline.single.start,
+          row.leftInline.single.end,
+        ),
+        '!=',
+      );
+      expect(
+        row.rightText!.substring(
+          row.rightInline.single.start,
+          row.rightInline.single.end,
+        ),
+        '==',
+      );
+    });
+
     test('empty inputs produce no rows and no changes', () {
       final result = computeLineDiff('', '');
       expect(result.rows, isEmpty);
@@ -86,16 +128,39 @@ void main() {
       expect(result.rows.length, 2);
     });
 
-    test('ignoreWhitespace treats reindented lines as equal', () {
-      final strict = computeLineDiff('  foo()', 'foo()');
-      expect(strict.hasChanges, isTrue);
+    test('re-indented lines are equal by default (trim whitespace)', () {
+      final result = computeLineDiff('  foo()', 'foo()');
+      expect(result.hasChanges, isFalse);
+    });
 
-      final lenient = computeLineDiff(
+    test('ignoreTrimWhitespace: false keeps re-indented lines as changes', () {
+      final strict = computeLineDiff(
         '  foo()',
         'foo()',
+        options: const DiffOptions(ignoreTrimWhitespace: false),
+      );
+      expect(strict.hasChanges, isTrue);
+    });
+
+    test('ignoreWhitespace also collapses internal whitespace runs', () {
+      final lenient = computeLineDiff(
+        'a  =  b',
+        'a = b',
         options: const DiffOptions(ignoreWhitespace: true),
       );
       expect(lenient.hasChanges, isFalse);
+    });
+
+    test('inline highlight ignores indentation changes', () {
+      final result = computeLineDiff('  value = aaa', '      value = aaab');
+      final row = result.rows.single;
+
+      expect(row.kind, DiffRowKind.modify);
+      // Only the changed word is highlighted; the leading indent is not.
+      final left = row.leftInline.single;
+      expect(row.leftText!.substring(left.start, left.end), 'aaa');
+      final right = row.rightInline.single;
+      expect(row.rightText!.substring(right.start, right.end), 'aaab');
     });
 
     test('ignoreCase treats case-only changes as equal', () {

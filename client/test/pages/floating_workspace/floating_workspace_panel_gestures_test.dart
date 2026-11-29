@@ -15,6 +15,7 @@ import 'package:teampilot/services/commands/command_bus.dart';
 import 'package:teampilot/services/floating_workspace/floating_maximize_insets.dart';
 import 'package:teampilot/services/floating_workspace/floating_surface.dart';
 import 'package:teampilot/services/floating_workspace/floating_surface_registry.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   const hostSize = Size(1400, 900);

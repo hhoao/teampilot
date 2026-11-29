@@ -1,4 +1,4 @@
-import '../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// How member / workspace UI should collect a model id for a provider.
 enum ProviderModelPickerMode {

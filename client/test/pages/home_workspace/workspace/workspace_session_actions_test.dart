@@ -25,6 +25,7 @@ import 'package:teampilot/services/notification/notification_recorder.dart';
 
 import '../../../support/post_frame_test_harness.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _RecordingChatCubit extends ChatCubit {
   _RecordingChatCubit({this.failRename = false})

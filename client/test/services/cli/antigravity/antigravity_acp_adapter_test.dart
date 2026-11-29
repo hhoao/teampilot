@@ -254,12 +254,12 @@ final class _FakeHost implements CliInstallerHost {
   @override
   HostExecutionEnvironment get hostEnvironment =>
       HostExecutionEnvironment.resolve(
-        isWindowsHost: false,
+        isWindowsHost: Platform.isWindows,
         storageMode: StorageBackendMode.native,
       );
 
   @override
-  bool get isWindows => false;
+  bool get isWindows => Platform.isWindows;
 
   @override
   HostScriptRunner get scriptRunner => hostEnvironment.scriptRunner;
@@ -270,6 +270,13 @@ final class _FakeHost implements CliInstallerHost {
   @override
   Future<CliInstallerCommandResult> runLocal(
     CliInstallerCommand command, {
+    required CliInstallPhase phase,
+    bool streamOutput = false,
+  }) async => const CliInstallerCommandResult(exitCode: 1);
+
+  @override
+  Future<CliInstallerCommandResult> runLocalScript(
+    PlatformScript script, {
     required CliInstallPhase phase,
     bool streamOutput = false,
   }) async => const CliInstallerCommandResult(exitCode: 1);

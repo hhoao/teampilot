@@ -94,6 +94,7 @@ void main() {
       final adapter = GrokCredentialAdapter(
         authority: AgentOAuthAuthorityAdapter(authority),
         sessionProviderId: (_) => 'xai',
+        isWindows: false,
         now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
       );
       final capability = GrokProviderHost(
@@ -196,6 +197,7 @@ void main() {
       adapter: GrokCredentialAdapter(
         authority: AgentOAuthAuthorityAdapter(authority),
         sessionProviderId: (_) => 'xai',
+        isWindows: false,
         now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
       ),
     );
@@ -388,6 +390,7 @@ void main() {
         adapter: GrokCredentialAdapter(
           authority: AgentOAuthAuthorityAdapter(authority),
           sessionProviderId: (_) => 'xai',
+          isWindows: false,
           now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
         ),
       );
@@ -493,6 +496,7 @@ void main() {
       adapter: GrokCredentialAdapter(
         authority: AgentOAuthAuthorityAdapter(authority),
         sessionProviderId: (_) => 'xai',
+        isWindows: false,
         now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
       ),
     );
@@ -775,6 +779,7 @@ void main() {
         adapter: GrokCredentialAdapter(
           authority: AgentOAuthAuthorityAdapter(authority),
           sessionProviderId: (_) => 'xai',
+          isWindows: false,
           now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
         ),
       );
@@ -928,6 +933,7 @@ void main() {
         adapter: GrokCredentialAdapter(
           authority: AgentOAuthAuthorityAdapter(authority),
           sessionProviderId: (_) => 'xai',
+          isWindows: false,
           now: () => now,
         ),
       );

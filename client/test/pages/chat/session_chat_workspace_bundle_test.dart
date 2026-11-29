@@ -52,6 +52,7 @@ import 'package:teampilot_common/agent_id.dart';
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
 import '../../support/compose_field_test_utils.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 /// `SessionChatMessageArea` reads the non-nullable `sessionScrollAnchors`
 /// field, so the mock must provide a real empty map instead of mocktail's

@@ -323,6 +323,12 @@ class ChatCubit extends Cubit<ChatState>
   })?
   debugDeliverEditedMessage;
 
+  /// Sessions whose rewind guard must see a latched turn even after the
+  /// activity projection recomputes from seat state. Tests that mark a turn
+  /// in flight synthetically use this; production leaves it empty.
+  @visibleForTesting
+  final Set<String> debugForcedTurnInFlight = <String>{};
+
   /// Optimistic edit transactions, one per session, owned by the cubit so the
   /// phase, pending bubble, and draft survive a chat-area rebuild caused by the
   /// restore's reconnect.

@@ -1,4 +1,4 @@
-import '../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 /// Normalized inputs for one headless (one-shot) CLI launch.
@@ -12,6 +12,7 @@ final class HeadlessLaunchContext {
     required this.effort,
     required this.configDir,
     this.provider,
+    this.contextWindow,
     this.providerId = '',
     this.prompt = '',
     this.agent = '',
@@ -33,6 +34,9 @@ final class HeadlessLaunchContext {
   final String prompt;
   final String model;
   final String effort;
+
+  /// Per-model context window in tokens; null keeps the CLI default.
+  final int? contextWindow;
   final String agent;
   final String configDir;
   final String? workingDirectory;

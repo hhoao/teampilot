@@ -7,6 +7,7 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/pages/chat/session_history_thread.dart';
 
 import '../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 List<AiMessage> _threadMessages(int count) {
   return List.generate(

@@ -24,6 +24,7 @@ import 'package:teampilot/services/storage/home_storage.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import '../../support/test_agent_catalog.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _FakeRefreshableCapability implements RefreshableProviderModelCapability {
   final ChangeNotifier updates = ChangeNotifier();

@@ -72,6 +72,13 @@ final class _ClaudeFakeHost implements CliInstallerHost {
   }) async => const CliInstallerCommandResult(exitCode: 1);
 
   @override
+  Future<CliInstallerCommandResult> runLocalScript(
+    PlatformScript script, {
+    required CliInstallPhase phase,
+    bool streamOutput = false,
+  }) async => const CliInstallerCommandResult(exitCode: 1);
+
+  @override
   Future<CliInstallerCommandResult> runSsh(
     SshProfile profile,
     CliInstallerCommand command,

@@ -2,7 +2,7 @@ import '../agent_host_environment.dart';
 import '../agent_ports.dart';
 import '../capabilities/plugin_capability.dart';
 import '../capabilities/plugin_manifest_paths.dart';
-import '../models/plugin.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;

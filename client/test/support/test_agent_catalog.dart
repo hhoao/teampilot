@@ -11,7 +11,7 @@ import 'package:teampilot_agents_bundle/teampilot_agents_bundle.dart'
 import 'package:teampilot_common/teampilot_common.dart';
 
 /// Legacy `TestCliTool` shape used only by test fakes. It is exactly the
-/// package-facing [CliToolDefinition] interface, so package `*CliTool` objects
+/// package-facing [CliToolDefinition] interface, so package `*AgentId` objects
 /// and hand-written fakes are interchangeable.
 typedef TestCliTool = CliToolDefinition;
 

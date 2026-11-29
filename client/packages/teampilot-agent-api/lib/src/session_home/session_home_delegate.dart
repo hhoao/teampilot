@@ -1,7 +1,7 @@
 import '../extension_settings_hook.dart';
 import '../host/host_execution_environment.dart';
 import '../launch/session_home_paths.dart';
-import '../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../prompt/prompt_path_delegate.dart';
 
 abstract interface class SessionHomeDelegate

@@ -15,6 +15,7 @@ import '../../../support/test_home_target_controller.dart';
 import '../../../support/post_frame_test_harness.dart';
 import '../../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   testWidgets(
@@ -53,6 +54,9 @@ void main() {
               providers: [
                 RepositoryProvider<HomeTargetController>.value(
                   value: testHomeTargetController(),
+                ),
+                RepositoryProvider<SshProfileRepository>.value(
+                  value: testSshProfileRepository(),
                 ),
                 RepositoryProvider<SshProfileRepository>.value(
                   value: testSshProfileRepository(),

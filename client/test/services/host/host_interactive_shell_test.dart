@@ -44,5 +44,37 @@ void main() {
     test('menuLabelFor uses friendly names', () {
       expect(HostInteractiveShell.menuLabelFor('/bin/zsh'), 'zsh (/bin/zsh)');
     });
+
+    test('configuredOrDefault returns the stored shell when it exists', () {
+      final shell = HostInteractiveShell.configuredOrDefault('/bin/bash');
+      expect(shell.kind, HostInteractiveShellKind.bash);
+    });
+
+    test('configuredOrDefault falls back for a missing shell', () {
+      final shell = HostInteractiveShell.configuredOrDefault('/no/such/shell');
+      expect(File(shell.executable).existsSync(), isTrue);
+    });
+
+    test('resolvePowerShell prefers the requested family', () {
+      const pwsh = (path: 'pwsh.exe', isPwsh: true);
+      const powershell = (path: 'powershell.exe', isPwsh: false);
+      final resolved = HostInteractiveShell.resolvePowerShell(
+        preferPwsh: true,
+        candidates: const [pwsh, powershell],
+        exists: (path) => path == 'powershell.exe',
+      );
+      expect(resolved, powershell);
+    });
+
+    test('resolvePowerShell returns null when nothing exists', () {
+      expect(
+        HostInteractiveShell.resolvePowerShell(
+          preferPwsh: false,
+          candidates: const [(path: 'powershell.exe', isPwsh: false)],
+          exists: (_) => false,
+        ),
+        isNull,
+      );
+    });
   });
 }

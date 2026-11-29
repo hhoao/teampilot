@@ -3,6 +3,7 @@
   "codeBlockModeTitle": "Code blocks in chat",
   "findClose": "Close find",
   "findHint": "Find in conversation",
+  "findInChat": "Find in chat",
   "findMatchCase": "Match case",
   "findNext": "Next match",
   "findNoResults": "No matches",
@@ -11,11 +12,16 @@
   "findUseRegex": "Use regular expression",
   "findWholeWord": "Match whole word",
   "hintText": "Write a prompt for team-lead...",
+  "jumpToUserMessage": "Jump to user message",
   "submitSwitchesToTerminalDescription": "When off (default), sending from Chat (new conversation or continue) stays on the Chat view while the terminal runs in the background. When on, switch to the Terminal after send.",
   "submitSwitchesToTerminalTitle": "Switch to Terminal after Chat send",
   "to": "To:",
   "userMessageModeDescription": "How oversized user messages render in chat.",
   "userMessageModeTitle": "User messages",
   "userMessageRailEmptyPreview": "Empty message",
-  "userMessageRailSemanticLabel": "User message {index: int} of {total: int}"
+  "userMessageRailSemanticLabel": "User message {index: int} of {total: int}",
+  "userMessageJumpEmpty": "No user messages yet",
+  "userMessageJumpFilterHint": "Filter user messages",
+  "userMessageJumpNoMatch": "No matching messages",
+  "userMessageJumpTitle": "User messages"
 }

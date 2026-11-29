@@ -20,6 +20,7 @@ import 'package:teampilot/repositories/keybinding_repository.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 /// The open-session strip is a rebuild-isolated surface (see
 /// `workspace_sidebar_working_rebuild_test.dart`): its host does not react to

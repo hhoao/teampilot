@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../../connect/profile_connection_mapping.dart';
 import '../ssh_storage_io.dart';
 import 'ssh_profile_worker_manager.dart';
 import 'ssh_worker_protocol.dart';
@@ -65,6 +66,11 @@ typedef SshWorkerRequestSender =
     Future<SshWorkerReply> Function(SshWorkerRequest request);
 
 const _sshWorkerStorageCleanupTimeout = Duration(seconds: 5);
+
+/// The worker runs its own budget (`timeoutMs`) and answers `command_timeout`
+/// or `transport_timeout`. The client must give that reply a round-trip window
+/// instead of racing it with an identical deadline.
+const _sshWorkerReplyGrace = Duration(seconds: 5);
 
 final class SshWorkerLeaseStorageTransport
     implements SshWorkerStorageTransport {
@@ -235,7 +241,12 @@ final class SshWorkerLeaseStorageTransport
     SshWorkerDialTarget target, {
     Duration? timeout,
   }) => _request(SshWorkerOperation.connectStorage, {
-    'profile': profile.toJson(),
+    ...SshWorkerConnectionRef(
+      machineId: profile.id,
+      generation: planGenerationOf(profile),
+      username: profile.username,
+      authType: profile.authType,
+    ).toArgs(),
     'target': target.toWire(),
   }, timeout: timeout).then((_) {});
 
@@ -370,7 +381,9 @@ final class SshWorkerLeaseStorageTransport
     );
     final SshWorkerReply reply;
     try {
-      reply = await _send(request).timeout(effectiveTimeout);
+      reply = await _send(
+        request,
+      ).timeout(effectiveTimeout + _sshWorkerReplyGrace);
     } on TimeoutException catch (_, stackTrace) {
       onTimeout?.call();
       if (streamIdForCancellation != null) {

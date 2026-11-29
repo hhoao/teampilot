@@ -1,7 +1,6 @@
 import 'package:path/path.dart' as p;
 
-import '../models/team_config.dart';
-import '../models/team_member_naming.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../agent_ports.dart';
 
 /// Provisions per-member role prompts and coordinator-style settings for Claude.

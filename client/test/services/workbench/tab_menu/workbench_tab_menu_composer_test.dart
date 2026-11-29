@@ -5,6 +5,7 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/services/workbench/tab_menu/workbench_tab_menu_composer.dart';
 import 'package:teampilot/services/workbench/tab_menu/workbench_tab_menu_context.dart';
 import 'package:teampilot/services/workbench/tab_menu/workbench_tab_menu_source.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   late AppLocalizations l10n;

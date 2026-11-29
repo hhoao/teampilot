@@ -14,6 +14,7 @@ import 'package:teampilot/pages/git_compare/git_compare_pane.dart';
 import 'package:teampilot/services/git/git_history_service.dart';
 import 'package:teampilot/services/git/git_service.dart' show GitException;
 import 'package:teampilot/services/workbench/workbench_editor_opener.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 const _spec = GitCompareSpec(
   repoRoot: '/repo',

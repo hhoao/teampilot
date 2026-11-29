@@ -7,7 +7,7 @@ import '../agent_capability.dart';
 import '../agent_ports.dart';
 import '../host/agent_one_shot_runner.dart';
 import '../resource/agent_config_plan.dart';
-import '../models/plugin.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../storage/runtime_layout.dart';
 import 'plugin_manifest_paths.dart';
 import 'resource_representation.dart';

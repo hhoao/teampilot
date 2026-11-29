@@ -5,6 +5,7 @@ import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/pages/home_workspace/workspace_card_session_bar.dart';
 import 'package:teampilot/widgets/workspace_topology_icon.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   Widget wrap(Widget child) {

@@ -142,6 +142,11 @@ class HeadlessAiService {
         ? setting.model.trim()
         : (provider?.defaultModel.trim() ?? '');
     final effort = await _resolveEffort(cli, model, provider, setting.effort);
+    final contextWindow = resolveModelContextWindow(
+      provider,
+      model: model,
+      entryId: model,
+    );
 
     // Long prompts go via stdin: as argv they can exceed the ~8k-char
     // cmd.exe command-line limit of npm `.cmd` shims on Windows.
@@ -155,6 +160,7 @@ class HeadlessAiService {
         prompt: prompt,
         model: model,
         effort: effort,
+        contextWindow: contextWindow,
         configDir: dir.path,
         providerId: setting.providerId,
         workingDirectory: workingDirectory,
@@ -263,6 +269,11 @@ class HeadlessAiService {
         ? setting.model.trim()
         : (provider?.defaultModel.trim() ?? '');
     final effort = await _resolveEffort(cli, model, provider, setting.effort);
+    final contextWindow = resolveModelContextWindow(
+      provider,
+      model: model,
+      entryId: model,
+    );
 
     // Long prompts go via stdin: as argv they can exceed the ~8k-char
     // cmd.exe command-line limit of npm `.cmd` shims on Windows.
@@ -276,6 +287,7 @@ class HeadlessAiService {
         prompt: prompt,
         model: model,
         effort: effort,
+        contextWindow: contextWindow,
         configDir: dir.path,
         providerId: setting.providerId,
         workingDirectory: workingDirectory,

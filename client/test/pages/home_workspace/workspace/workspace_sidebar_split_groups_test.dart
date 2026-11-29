@@ -29,6 +29,7 @@ import 'package:teampilot/widgets/sidebar_session_tile.dart';
 import '../../../support/post_frame_test_harness.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 final _workspace = Workspace(
   workspaceId: 'ws-1',
@@ -347,10 +348,7 @@ void main() {
       await pumpSidebar(tester, embedFooter: false);
 
       final viewport = tester.getRect(
-        find.ancestor(
-          of: find.byKey(const ValueKey('workspace-running-split-g0')),
-          matching: find.byType(ListView),
-        ),
+        find.byKey(const ValueKey('workspace-running-sessions-scroll')),
       );
       final lastTile = tester.getRect(
         find.byKey(const ValueKey('workspace-running-session-b')),
@@ -372,10 +370,7 @@ void main() {
     await pumpSidebar(tester);
 
     final viewport = tester.getRect(
-      find.ancestor(
-        of: find.byKey(const ValueKey('workspace-running-split-g0')),
-        matching: find.byType(ListView),
-      ),
+      find.byKey(const ValueKey('workspace-running-sessions-scroll')),
     );
     final lastTile = tester.getRect(
       find.byKey(const ValueKey('workspace-running-session-b')),

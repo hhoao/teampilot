@@ -306,6 +306,12 @@ class SessionPreferencesCubit extends Cubit<SessionPreferencesState> {
     return _save(state.preferences.copyWith(sshUseLoginShell: value));
   }
 
+  Future<void> setDefaultTerminalShellPath(String value) {
+    return _save(
+      state.preferences.copyWith(defaultTerminalShellPath: value.trim()),
+    );
+  }
+
   Future<void> setAutoLaunchAllMembersOnConnect(bool value) {
     return _save(
       state.preferences.copyWith(autoLaunchAllMembersOnConnect: value),

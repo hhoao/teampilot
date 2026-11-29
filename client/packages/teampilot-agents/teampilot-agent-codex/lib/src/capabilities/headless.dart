@@ -92,6 +92,14 @@ final class CodexHeadlessCapability
         args: ['-c', 'model_reasoning_effort=$effort'],
       );
     }
+    final contextWindow = ctx.contextWindow;
+    if (contextWindow != null) {
+      yield CliLaunchArgContribution(
+        key: 'codex-headless-context-window',
+        phase: LaunchArgPhase.model,
+        args: ['-c', 'model_context_window=$contextWindow'],
+      );
+    }
     yield* const CodexWorkspaceBaseInfo().buildLaunchArgs(interactive);
     yield* const CodexPermissionLaunch().buildLaunchArgs(interactive);
     // `-` makes `codex exec` read the instructions from stdin.
@@ -143,6 +151,7 @@ final class CodexHeadlessCapability
         reasoningEffortOverride: ctx.effort.trim().isNotEmpty
             ? ctx.effort.trim()
             : null,
+        contextWindowOverride: ctx.contextWindow,
         providerDir: p.join(basePath, 'providers', 'codex', resolved.id),
       );
     } on CodexHomeProvisionException {

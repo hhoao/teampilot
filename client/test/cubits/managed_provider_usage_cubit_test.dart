@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:teampilot/cubits/managed_provider_usage_cubit.dart';
 import 'package:teampilot/models/managed_provider.dart';
+import 'package:teampilot/models/managed_provider_usage_status_bar_preferences.dart';
 import 'package:teampilot/models/provider_usage_snapshot.dart';
 import 'package:teampilot/repositories/managed_provider_repository.dart';
 import 'package:teampilot/repositories/managed_provider_usage_repository.dart';
@@ -120,6 +121,37 @@ void main() {
     expect(cubit.state.status, ManagedProviderUsageLoadStatus.ready);
     expect(cubit.state.snapshotFor('p1')!.measures.single.remaining, '12.50');
     expect(adapter.calls, 0);
+  });
+
+  test('load exposes persisted status bar preferences', () async {
+    await providers.upsert(_provider(id: 'p1'));
+    await providers.upsert(_provider(id: 'p2'));
+    await usage.saveStatusBarPreferences(
+      const ManagedProviderUsageStatusBarPreferences(
+        providerCount: 2,
+        providerIds: ['p2', 'p1'],
+      ),
+    );
+    final cubit = ManagedProviderUsageCubit(coordinator: coordinator);
+    addTearDown(cubit.close);
+
+    await cubit.load();
+
+    expect(cubit.state.statusBar.providerCount, 2);
+    expect(cubit.state.statusBar.providerIds, ['p2', 'p1']);
+  });
+
+  test('setStatusBarProviderCount persists and emits the selection', () async {
+    await providers.upsert(_provider(id: 'p1'));
+    await providers.upsert(_provider(id: 'p2'));
+    final cubit = ManagedProviderUsageCubit(coordinator: coordinator);
+    addTearDown(cubit.close);
+
+    await cubit.setStatusBarProviderCount(2);
+
+    expect(cubit.state.statusBar.providerCount, 2);
+    expect(cubit.state.statusBar.providerIds, ['p1', 'p2']);
+    expect((await usage.loadData()).statusBar.providerIds, ['p1', 'p2']);
   });
 
   test(

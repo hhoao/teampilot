@@ -13,6 +13,7 @@ import 'package:teampilot/repositories/app_settings_repository.dart';
 import 'package:teampilot/services/usage/session_usage_sync_service.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
 import 'package:teampilot/services/usage/usage_data_worker.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 SessionUsageCubit _emptyCubit() => SessionUsageCubit(
   loadUsageSource: () async => UsageSource.fromEvents(const []),

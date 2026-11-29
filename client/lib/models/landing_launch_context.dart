@@ -62,7 +62,7 @@ class LandingLaunchContext {
     bool? isPersonal,
     bool? generateLaunch,
     Object? presetId = _unset,
-    String? teamId,
+    Object? teamId = _unset,
     Object? projectFolderPath = _unset,
     Object? expertKey = _unset,
     Object? workingDirectoryPath = _unset,
@@ -77,7 +77,7 @@ class LandingLaunchContext {
       isPersonal: nextPersonal,
       generateLaunch: !nextPersonal && (generateLaunch ?? this.generateLaunch),
       presetId: presetId == _unset ? this.presetId : presetId as String?,
-      teamId: teamId ?? this.teamId,
+      teamId: teamId == _unset ? this.teamId : teamId as String?,
       projectFolderPath: projectFolderPath == _unset
           ? this.projectFolderPath
           : projectFolderPath as String?,

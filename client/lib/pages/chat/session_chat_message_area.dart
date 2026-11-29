@@ -24,6 +24,7 @@ import '../../services/ai_history/special_tool_resolvers.dart';
 import '../../services/ai_history/workspace_edit_line_highlighter.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/cli/tasks/cli_task_board_controller.dart';
+import '../../services/chat/conversation/compose/compose_at_file_refs.dart';
 import '../../services/chat/conversation/history/chat_transcript_find_controller.dart';
 import '../../services/chat/session/chat_tab.dart';
 import '../../services/workbench/ai_tool_file_open_coordinator.dart';
@@ -72,11 +73,14 @@ class SessionChatMessageArea extends StatelessWidget {
     required this.findFocusNode,
     required this.revealController,
     required this.historyCap,
+    required this.hasLoadedUserMessages,
     required this.onRetry,
     required this.onRetryFailedMessage,
     this.onPickEditAttachments,
     required this.onCloseFind,
     required this.onNavigateFind,
+    required this.onFindRequested,
+    required this.onJumpToUserRequested,
     super.key,
   });
 
@@ -102,11 +106,22 @@ class SessionChatMessageArea extends StatelessWidget {
   final FocusNode findFocusNode;
   final ChatRevealController revealController;
   final AiHistoryCapability? historyCap;
+
+  /// Whether the loaded transcript has any user message. Overrides the
+  /// thread's runtime-window gate so menu visibility matches the dialog.
+  final bool hasLoadedUserMessages;
+
   final VoidCallback onRetry;
   final ValueChanged<String> onRetryFailedMessage;
   final Future<List<String>> Function()? onPickEditAttachments;
   final VoidCallback onCloseFind;
   final void Function(TranscriptHit) onNavigateFind;
+
+  /// Opens the chat find bar (transcript right-click menu).
+  final VoidCallback onFindRequested;
+
+  /// Opens the user-message jump dialog (transcript right-click menu).
+  final VoidCallback onJumpToUserRequested;
 
   @override
   Widget build(BuildContext context) {
@@ -397,6 +412,39 @@ class SessionChatMessageArea extends StatelessWidget {
                                             return SessionHistoryReviewMessages(
                                               state: state,
                                               runtime: historySeat.runtime,
+                                              userAttachmentWorkspaceRoot:
+                                                  workspaceRoot,
+                                              userAttachmentUsesPosixPaths:
+                                                  homeStorageOf(
+                                                    context,
+                                                  ).usesPosixPaths,
+                                              onOpenUserImage: (image) async {
+                                                final fs =
+                                                    await resolveSessionMemberFilesystem(
+                                                      lifecycle: lifecycle,
+                                                      launchContext:
+                                                          launchContext,
+                                                      memberId:
+                                                          selectedMemberId,
+                                                      toolsScope:
+                                                          WorkspaceToolsScope.maybeOf(
+                                                            context,
+                                                          ),
+                                                    );
+                                                if (!context.mounted) return;
+                                                await context
+                                                    .read<
+                                                      WorkbenchEditorOpener
+                                                    >()
+                                                    .openFile(
+                                                      session.workspaceId,
+                                                      image.path,
+                                                      fs: filesystemForComposeAtFileOpen(
+                                                        image.path,
+                                                        workspaceFilesystem: fs,
+                                                      ),
+                                                    );
+                                              },
                                               onRetry: onRetry,
                                               onLoadOlder:
                                                   historySeat.loadOlder,
@@ -424,6 +472,11 @@ class SessionChatMessageArea extends StatelessWidget {
                                               rewind: rewind,
                                               turnInFlight:
                                                   turnInFlight || rewind.busy,
+                                              onFindRequested: onFindRequested,
+                                              hasLoadedUserMessages:
+                                                  hasLoadedUserMessages,
+                                              onJumpToUserRequested:
+                                                  onJumpToUserRequested,
                                             );
                                           },
                                         ),

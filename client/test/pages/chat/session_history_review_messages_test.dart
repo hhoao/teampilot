@@ -12,6 +12,7 @@ import 'package:teampilot/pages/chat/session_history_review_messages.dart';
 import 'package:teampilot/pages/chat/session_history_live_chrome.dart';
 import 'package:teampilot/pages/chat/session_history_thread.dart';
 import 'package:teampilot/repositories/layout_repository.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 Widget _harness({
   required AiHistoryState state,
@@ -346,8 +347,8 @@ void main() {
 
     // Exactly one chain head (reasoning + Read folded in).
     expect(find.textContaining('Explored 1 file'), findsOneWidget);
-    // Task (subagent, not folded) stays standalone and visible.
-    expect(find.textContaining('Task'), findsWidgets);
+    // Subagent (not folded) stays standalone and visible.
+    expect(find.textContaining('Subagent'), findsWidgets);
 
     // History review opens with the tip chain folded; expanding it must show
     // the folded Read row *inside* the chain, while the unfolded Task stays
@@ -361,7 +362,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: chain, matching: find.textContaining('Task')),
+      find.descendant(of: chain, matching: find.textContaining('Subagent')),
       findsNothing,
     );
   });

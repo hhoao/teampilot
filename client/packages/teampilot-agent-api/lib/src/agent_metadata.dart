@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-/// Agent-owned metadata. Replaces the app-side `Map<CliTool, ...>` tables
+/// Agent-owned metadata. Replaces the app-side `Map<AgentId, ...>` tables
 /// and the exhaustive l10n switch in the final state.
 final class AgentMetadata extends Equatable {
   const AgentMetadata({

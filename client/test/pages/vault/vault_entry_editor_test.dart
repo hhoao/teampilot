@@ -16,6 +16,7 @@ import 'package:teampilot/services/vault/vault_service.dart';
 import '../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _FakeStore implements SecureKeyValueStore {
   final values = <String, String>{};

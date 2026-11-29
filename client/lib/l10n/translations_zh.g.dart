@@ -181,6 +181,17 @@ class AppLocalizationsZh extends AppLocalizations with BaseTranslations<AppLocal
 	@override String get model => '模型';
 	@override String get modelId => '模型 ID';
 	@override String get modelName => '模型别名/名称';
+	@override String get modelContextWindow => '上下文窗口（tokens）';
+	@override String get modelContextWindowHint => '留空则使用模型默认值。';
+	@override String modelContextWindowShort({required String tokens}) => '上下文 ${tokens}';
+	@override String get modelContextWindowEdit => '上下文窗口';
+	@override String modelContextWindowEditTitle({required String model}) => '${model} · 上下文窗口';
+	@override String get modelContextWindowDefault => '模型默认';
+	@override String get modelContextWindowUseDefault => '使用模型默认值';
+	@override String get modelContextWindowCustom => '自定义…';
+	@override String get modelEffortLabel => '思考强度';
+	@override String get moreOptions => '更多选项';
+	@override String get securityMode => '安全模式';
 	@override String get models => '模型';
 	@override String get modelsTab => '模型';
 	@override String modelsUsingProvider({required int count}) => '使用此提供商的模型： ${count}';
@@ -421,7 +432,8 @@ class _AppLocalizations$acp$zh extends AppLocalizations$acp$en {
 	final AppLocalizationsZh _root; // ignore: unused_field
 
 	// Translations
-	@override String chatLaunchFailed({required String cliName}) => '无法启动 ${cliName}，请确认已安装对应 CLI 后重试。';
+	@override String chatLaunchFailed({required String cliName}) => '无法启动 ${cliName}，发生未知错误，请查看日志了解详情。';
+	@override String chatWorkingDirectoryMissing({required String path}) => '工作目录不存在：${path}。请检查项目文件夹是否已被移动或删除，然后重试。';
 	@override String get chatNotLoggedIn => '代理尚未登录。请到设置 → 服务商完成登录后重试。';
 	@override String chatNotLoggedInWithLogin({required String cliName, required String loginName}) => '${cliName} 尚未登录。请到设置 → 服务商使用 ${loginName} 登录，或改用 API Key。';
 	@override String chatProcessExited({required String cliName}) => '${cliName} 意外退出';
@@ -494,9 +506,13 @@ class _AppLocalizations$ai$zh extends AppLocalizations$ai$en {
 	@override String get messageCancelled => '消息已取消';
 	@override String get messageCancelledTool => '已取消工具';
 	@override String get messageCopied => '已复制';
+	@override String get messageEditingFile => '正在编辑文件';
 	@override String get messageExportMarkdown => '导出 Markdown';
 	@override String get messageIncomplete => '消息未完成';
-	@override String get messageReasoning => '推理';
+	@override String get messageImageAttachment => '图片附件';
+	@override String get messageReadingFile => '正在读取文件';
+	@override String get messageReasoning => '已思考';
+	@override String get messageReasoningInProgress => '思考中';
 	@override String get messageScrollToBottom => '滚动到底部';
 	@override String get messageShowLess => '收起';
 	@override String get messageShowMore => '显示更多';
@@ -516,9 +532,13 @@ class _AppLocalizations$ai$zh extends AppLocalizations$ai$en {
 	@override String messageThinkingSearches({required int count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(count,
 		other: '${count} 次搜索',
 	);
+	@override String get messageTerminalCommandRan => '终端命令已运行';
+	@override String get messageTerminalCommandRunning => '正在运行终端命令';
 	@override String get messageToolResult => '结果';
+	@override String get messageToolRunning => '正在运行工具';
 	@override String messageToolsUsed({required Object count}) => '已使用 ${count} 个工具';
 	@override String get messageUsedTool => '已使用工具';
+	@override String get messageWritingFile => '正在写入文件';
 	@override String toolFileNotFound({required String path}) => '找不到文件：${path}';
 }
 
@@ -823,6 +843,7 @@ class _AppLocalizations$chat$zh extends AppLocalizations$chat$en {
 	@override String get codeBlockModeTitle => '聊天·代码块';
 	@override String get findClose => '关闭查找';
 	@override String get findHint => '在对话中查找';
+	@override String get findInChat => '在聊天中查找';
 	@override String get findMatchCase => '区分大小写';
 	@override String get findNext => '下一个匹配';
 	@override String get findNoResults => '无匹配';
@@ -831,6 +852,7 @@ class _AppLocalizations$chat$zh extends AppLocalizations$chat$en {
 	@override String get findUseRegex => '使用正则表达式';
 	@override String get findWholeWord => '全字匹配';
 	@override String get hintText => '为 team-lead 编写提示...';
+	@override String get jumpToUserMessage => '跳转到用户消息';
 	@override String get submitSwitchesToTerminalDescription => '关闭（默认）时，在聊天页发送（新建或继续）后仍留在聊天视图，终端在后台运行。开启后，发送后切换到终端。';
 	@override String get submitSwitchesToTerminalTitle => '发送后切换到终端';
 	@override String get to => '发送至：';
@@ -838,6 +860,10 @@ class _AppLocalizations$chat$zh extends AppLocalizations$chat$en {
 	@override String get userMessageModeTitle => '用户消息';
 	@override String get userMessageRailEmptyPreview => '空消息';
 	@override String userMessageRailSemanticLabel({required int index, required int total}) => '用户消息第 ${index} 条，共 ${total} 条';
+	@override String get userMessageJumpEmpty => '暂无用户消息';
+	@override String get userMessageJumpFilterHint => '过滤用户消息';
+	@override String get userMessageJumpNoMatch => '无匹配消息';
+	@override String get userMessageJumpTitle => '用户消息';
 }
 
 // Path: claude
@@ -1145,6 +1171,8 @@ class _AppLocalizations$diff$zh extends AppLocalizations$diff$en {
 	@override String get discardEditsApplyBody => '应用此更改将丢弃 diff 中未保存的编辑。';
 	@override String get discardEditsApplyTitle => '丢弃编辑？';
 	@override String get fileReloadedAfterDiffWrite => '已从磁盘重新加载文件页。';
+	@override String foldedLines({required int count}) => '⋯ ${count} 行未变更';
+	@override String get foldUnchanged => '折叠未变更区域';
 	@override String get ignoreWhitespace => '忽略空白';
 	@override String get nextChange => '下一处更改';
 	@override String get noChanges => '没有更改';
@@ -1985,6 +2013,13 @@ class _AppLocalizations$log$zh extends AppLocalizations$log$en {
 	final AppLocalizationsZh _root; // ignore: unused_field
 
 	// Translations
+	@override String get installJobCopy => '复制';
+	@override String get installJobEmpty => '暂无输出。';
+	@override String get installJobPaused => '已暂停';
+	@override String get installJobResume => '跟随';
+	@override String get installJobTitle => '安装日志';
+	@override String get installJobUnavailable => '日志不可用——文件已被清理。';
+	@override String get installJobViewLog => '查看日志';
 	@override String get viewerAcpFrames => 'ACP 协议帧日志（默认关闭）';
 	@override String get viewerActionsMenu => '更多操作';
 	@override String get viewerAllCopied => '已复制全部过滤后的日志';
@@ -2156,6 +2191,7 @@ class _AppLocalizations$managedProviders$zh extends AppLocalizations$managedProv
 	@override String get sectionConfiguredBadge => '已配置';
 	@override String get showPercent => '显示百分比';
 	@override String get stale => '已过期';
+	@override String get statusBarCount => '状态栏显示数量';
 	@override String get subtitle => '独立于 CLI Provider 配置查看余额和配额。';
 	@override String get templateVariablesSeeAlsoCredentials => '花括号用法详见「凭据来源与请求写入」ℹ️';
 	@override String get templateVariablesSeeAlsoQuery => '花括号用法详见「用量 API 与 JSON 解析」ℹ️';
@@ -3267,6 +3303,8 @@ class _AppLocalizations$ssh$zh extends AppLocalizations$ssh$en {
 	@override String get penaltyRefused => '服务器暂时拒绝了连接（触发了防暴力破解保护），请等待约一分钟后重试。';
 	@override String get saveToVault => '保存到保险库';
 	@override String get serversEmpty => '此主机上还没有保存的 SSH 服务器。';
+	@override String get serversNeedsConnectionHint => '本机清单中存在，但尚未在这台设备上建立连接';
+	@override String get serversNotConnectedOnDevice => '尚未在这台设备上建立连接';
 	@override String get serversLoadError => '无法加载 SSH 服务器，请检查连接后重试。';
 	@override String get serversNotConnected => '未连接远程主机。';
 	@override String get serversTitle => 'SSH 服务器';
@@ -3539,6 +3577,9 @@ class _AppLocalizations$terminal$zh extends AppLocalizations$terminal$en {
 	// Translations
 	@override String get clear => '清除终端';
 	@override String get copySelectHint => '按住 Shift 选择复制';
+	@override String get defaultShellAuto => '自动（系统默认）';
+	@override String get defaultShellDescription => '新建终端和本地 CLI 安装使用这个 shell；自动表示跟随系统默认。';
+	@override String get defaultShellTitle => '默认终端';
 
 	/// Shown when a dragged file lives on a different machine than the terminal it was dropped on.
 	@override String get dropCrossMachineRejected => '无法将本地文件拖入远程终端';
@@ -3736,7 +3777,7 @@ class _AppLocalizations$workspace$zh extends AppLocalizations$workspace$en {
 	@override String get agentPromptPresetReviewer => '审查';
 	@override String get agentPromptPresetReviewerText => '只做代码审查，除非被要求否则不要改文件。\n每条意见需包含：文件路径、行号、问题、建议改法。';
 	@override String get agentPromptSubtitle => '编写系统提示词，定义 Agent 在本工作区中的职责与行为边界。';
-	@override String get chatLandingAttach => '附加文件';
+	@override String get chatLandingAttach => '添加文件';
 	@override String get chatLandingBackToWorkbench => '返回工作台';
 	@override String get chatLandingConnectApps => '连应用';
 	@override String get chatLandingCustomLaunch => '自定义…';
@@ -4098,6 +4139,17 @@ extension on AppLocalizationsZh {
 			'model' => '模型',
 			'modelId' => '模型 ID',
 			'modelName' => '模型别名/名称',
+			'modelContextWindow' => '上下文窗口（tokens）',
+			'modelContextWindowHint' => '留空则使用模型默认值。',
+			'modelContextWindowShort' => ({required String tokens}) => '上下文 ${tokens}',
+			'modelContextWindowEdit' => '上下文窗口',
+			'modelContextWindowEditTitle' => ({required String model}) => '${model} · 上下文窗口',
+			'modelContextWindowDefault' => '模型默认',
+			'modelContextWindowUseDefault' => '使用模型默认值',
+			'modelContextWindowCustom' => '自定义…',
+			'modelEffortLabel' => '思考强度',
+			'moreOptions' => '更多选项',
+			'securityMode' => '安全模式',
 			'models' => '模型',
 			'modelsTab' => '模型',
 			'modelsUsingProvider' => ({required int count}) => '使用此提供商的模型： ${count}',
@@ -4239,7 +4291,8 @@ extension on AppLocalizationsZh {
 			'workflowCardRunMissing' => '未找到该调用的 Workflow 运行记录',
 			'workspaces' => '工作区',
 			'askUserQuestionBubbleAsked' => ({required int count}) => '已询问 ${count} 个问题',
-			'acp.chatLaunchFailed' => ({required String cliName}) => '无法启动 ${cliName}，请确认已安装对应 CLI 后重试。',
+			'acp.chatLaunchFailed' => ({required String cliName}) => '无法启动 ${cliName}，发生未知错误，请查看日志了解详情。',
+			'acp.chatWorkingDirectoryMissing' => ({required String path}) => '工作目录不存在：${path}。请检查项目文件夹是否已被移动或删除，然后重试。',
 			'acp.chatNotLoggedIn' => '代理尚未登录。请到设置 → 服务商完成登录后重试。',
 			'acp.chatNotLoggedInWithLogin' => ({required String cliName, required String loginName}) => '${cliName} 尚未登录。请到设置 → 服务商使用 ${loginName} 登录，或改用 API Key。',
 			'acp.chatProcessExited' => ({required String cliName}) => '${cliName} 意外退出',
@@ -4294,9 +4347,13 @@ extension on AppLocalizationsZh {
 			'ai.messageCancelled' => '消息已取消',
 			'ai.messageCancelledTool' => '已取消工具',
 			'ai.messageCopied' => '已复制',
+			'ai.messageEditingFile' => '正在编辑文件',
 			'ai.messageExportMarkdown' => '导出 Markdown',
 			'ai.messageIncomplete' => '消息未完成',
-			'ai.messageReasoning' => '推理',
+			'ai.messageImageAttachment' => '图片附件',
+			'ai.messageReadingFile' => '正在读取文件',
+			'ai.messageReasoning' => '已思考',
+			'ai.messageReasoningInProgress' => '思考中',
 			'ai.messageScrollToBottom' => '滚动到底部',
 			'ai.messageShowLess' => '收起',
 			'ai.messageShowMore' => '显示更多',
@@ -4308,9 +4365,13 @@ extension on AppLocalizationsZh {
 			'ai.messageThinkingProcessSteps' => ({required int count}) => '思考过程 · ${count} 步',
 			'ai.messageThinkingProcessSummarySeparator' => '，',
 			'ai.messageThinkingSearches' => ({required int count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(count, other: '${count} 次搜索', ), 
+			'ai.messageTerminalCommandRan' => '终端命令已运行',
+			'ai.messageTerminalCommandRunning' => '正在运行终端命令',
 			'ai.messageToolResult' => '结果',
+			'ai.messageToolRunning' => '正在运行工具',
 			'ai.messageToolsUsed' => ({required Object count}) => '已使用 ${count} 个工具',
 			'ai.messageUsedTool' => '已使用工具',
+			'ai.messageWritingFile' => '正在写入文件',
 			'ai.toolFileNotFound' => ({required String path}) => '找不到文件：${path}',
 			'antigravity.displayName' => 'Antigravity',
 			'antigravity.credentialsLoginIntro' => '在下方终端完成 Google 登录，然后点击“完成”。Antigravity 将账号保存在系统钥匙串中，所有 Antigravity 会话以及所有官方 Antigravity 供应商行都会共享该账号。',
@@ -4448,6 +4509,8 @@ extension on AppLocalizationsZh {
 			'automations.presetScopeHint' => '已绑定会话，仅显示该会话 CLI 的预设。',
 			'automations.reuseSession' => '复用会话',
 			'automations.reuseSessionListHint' => ({required String sessionId}) => '复用对话 ${sessionId}',
+			_ => null,
+		} ?? switch (path) {
 			'automations.reuseSessionSubtitleBound' => ({required String sessionId}) => '已绑定会话 ${sessionId}',
 			'automations.reuseSessionSubtitleOff' => '每次运行都会新建一个对话。',
 			'automations.reuseSessionSubtitlePending' => '首次运行会创建对话，之后在同一会话中继续。',
@@ -4468,8 +4531,6 @@ extension on AppLocalizationsZh {
 			'automations.runStatusSkippedMissed' => '已跳过 — 错过窗口',
 			'automations.runStatusSkippedOverlap' => '已跳过（上次仍在运行）',
 			'automations.runStatusTimedOut' => '超时',
-			_ => null,
-		} ?? switch (path) {
 			'automations.runStderr' => '标准错误',
 			'automations.runStdout' => '标准输出',
 			'automations.schedule' => '调度',
@@ -4540,6 +4601,7 @@ extension on AppLocalizationsZh {
 			'chat.codeBlockModeTitle' => '聊天·代码块',
 			'chat.findClose' => '关闭查找',
 			'chat.findHint' => '在对话中查找',
+			'chat.findInChat' => '在聊天中查找',
 			'chat.findMatchCase' => '区分大小写',
 			'chat.findNext' => '下一个匹配',
 			'chat.findNoResults' => '无匹配',
@@ -4548,6 +4610,7 @@ extension on AppLocalizationsZh {
 			'chat.findUseRegex' => '使用正则表达式',
 			'chat.findWholeWord' => '全字匹配',
 			'chat.hintText' => '为 team-lead 编写提示...',
+			'chat.jumpToUserMessage' => '跳转到用户消息',
 			'chat.submitSwitchesToTerminalDescription' => '关闭（默认）时，在聊天页发送（新建或继续）后仍留在聊天视图，终端在后台运行。开启后，发送后切换到终端。',
 			'chat.submitSwitchesToTerminalTitle' => '发送后切换到终端',
 			'chat.to' => '发送至：',
@@ -4555,6 +4618,10 @@ extension on AppLocalizationsZh {
 			'chat.userMessageModeTitle' => '用户消息',
 			'chat.userMessageRailEmptyPreview' => '空消息',
 			'chat.userMessageRailSemanticLabel' => ({required int index, required int total}) => '用户消息第 ${index} 条，共 ${total} 条',
+			'chat.userMessageJumpEmpty' => '暂无用户消息',
+			'chat.userMessageJumpFilterHint' => '过滤用户消息',
+			'chat.userMessageJumpNoMatch' => '无匹配消息',
+			'chat.userMessageJumpTitle' => '用户消息',
 			'claude.displayName' => 'Claude Code',
 			'claude.authField' => '认证字段',
 			'claude.authFieldHint' => '选择写入 settings 的认证环境变量。',
@@ -4755,6 +4822,8 @@ extension on AppLocalizationsZh {
 			'diff.discardEditsApplyBody' => '应用此更改将丢弃 diff 中未保存的编辑。',
 			'diff.discardEditsApplyTitle' => '丢弃编辑？',
 			'diff.fileReloadedAfterDiffWrite' => '已从磁盘重新加载文件页。',
+			'diff.foldedLines' => ({required int count}) => '⋯ ${count} 行未变更',
+			'diff.foldUnchanged' => '折叠未变更区域',
 			'diff.ignoreWhitespace' => '忽略空白',
 			'diff.nextChange' => '下一处更改',
 			'diff.noChanges' => '没有更改',
@@ -4954,6 +5023,8 @@ extension on AppLocalizationsZh {
 			'fileTree.invalidPasteTarget' => '无法粘贴到此处',
 			'fileTree.itemExists' => '同名项目已存在',
 			'fileTree.newFile' => '新建文件',
+			_ => null,
+		} ?? switch (path) {
 			'fileTree.newFolder' => '新建文件夹',
 			'fileTree.openInFileManager' => '在文件管理器中打开',
 			'fileTree.openInTerminal' => '在终端中打开',
@@ -4982,8 +5053,6 @@ extension on AppLocalizationsZh {
 			'floating.workspaceNewTerminal' => '新 Terminal',
 			'floating.workspaceOpenFile' => '打开文件',
 			'floating.workspaceToggleTooltip' => '浮动工作区',
-			_ => null,
-		} ?? switch (path) {
 			'font.changeAppliesOnRestart' => '字体已保存，重启 TeamPilot 后生效。',
 			'font.installedSection' => '已安装',
 			'font.monoDescription' => '终端、编辑器与 diff。重启后生效。',
@@ -5356,6 +5425,13 @@ extension on AppLocalizationsZh {
 			'llm.configPathSessionCardDescription' => 'LLM 配置文件（llm_config.json）的绝对路径。留空则使用 CLI 安装目录旁的默认路径。',
 			'llm.configPathSessionCardDescriptionSsh' => 'SSH 远端主机上 llm_config.json 的绝对路径。留空则使用远端 CLI 安装目录旁的默认路径。',
 			'llm.configSubtitle' => '提供商和模型',
+			'log.installJobCopy' => '复制',
+			'log.installJobEmpty' => '暂无输出。',
+			'log.installJobPaused' => '已暂停',
+			'log.installJobResume' => '跟随',
+			'log.installJobTitle' => '安装日志',
+			'log.installJobUnavailable' => '日志不可用——文件已被清理。',
+			'log.installJobViewLog' => '查看日志',
 			'log.viewerAcpFrames' => 'ACP 协议帧日志（默认关闭）',
 			'log.viewerActionsMenu' => '更多操作',
 			'log.viewerAllCopied' => '已复制全部过滤后的日志',
@@ -5461,6 +5537,8 @@ extension on AppLocalizationsZh {
 			'managedProviders.headersHint' => 'Accept: application/json',
 			'managedProviders.httpFailed' => 'Provider 服务返回错误。',
 			'managedProviders.identity' => '基本信息',
+			_ => null,
+		} ?? switch (path) {
 			'managedProviders.jsonPathSeeAlso' => '\$ 用法详见「用量 API 与 JSON 解析」ℹ️',
 			'managedProviders.kind' => '类型',
 			'managedProviders.kindApiBalance' => 'API 余额',
@@ -5496,8 +5574,6 @@ extension on AppLocalizationsZh {
 			'managedProviders.quickPresetDeepSeekHint' => '已配余额接口，需填密钥。',
 			'managedProviders.quickPresetHint' => '使用安全默认值开始；查询前请补充凭据。',
 			'managedProviders.quickPresetTitle' => '快速预设',
-			_ => null,
-		} ?? switch (path) {
 			'managedProviders.referenceSyntaxHelper' => '\$ — 从 HTTP 响应的 JSON 里读数\n\$ 表示整段响应，\$.字段名 用点号一层层往下取。\n例：\$.data、\$.balance_infos[0].total_balance、\$.rate_limit.used_percent\n\n用于「响应根路径」和额度窗口里的 used / total / remaining / resetsAt 等字段。\n\n花括号 — 往请求里填动态值（不是读响应）\n花括号内写变量名，发送时替换为凭据里的值。\n• accessToken — 访问令牌\n• accountId — 账号 ID\n• jwt.sub — JWT 的 sub\n\n用于请求头、Cookie、凭据模板。cli:… 登录后才有这些值。',
 			'managedProviders.refreshFailed' => '无法刷新 Provider 用量。',
 			'managedProviders.remainingPercent' => ({required String percent}) => '${percent}剩余 %',
@@ -5520,6 +5596,7 @@ extension on AppLocalizationsZh {
 			'managedProviders.sectionConfiguredBadge' => '已配置',
 			'managedProviders.showPercent' => '显示百分比',
 			'managedProviders.stale' => '已过期',
+			'managedProviders.statusBarCount' => '状态栏显示数量',
 			'managedProviders.subtitle' => '独立于 CLI Provider 配置查看余额和配额。',
 			'managedProviders.templateVariablesSeeAlsoCredentials' => '花括号用法详见「凭据来源与请求写入」ℹ️',
 			'managedProviders.templateVariablesSeeAlsoQuery' => '花括号用法详见「用量 API 与 JSON 解析」ℹ️',
@@ -5974,6 +6051,8 @@ extension on AppLocalizationsZh {
 			'run.debugUnavailable' => '调试功能尚未提供',
 			'run.deleteConfiguration' => '删除',
 			'run.deleteConfigurationConfirm' => ({required String name}) => '删除配置“${name}”？',
+			_ => null,
+		} ?? switch (path) {
 			'run.discard' => '放弃',
 			'run.discardChangesMessage' => '此配置有未保存的更改。应用、放弃，还是取消？',
 			'run.discardChangesTitle' => '放弃更改？',
@@ -6010,8 +6089,6 @@ extension on AppLocalizationsZh {
 			'run.pickLaunchType' => '选择启动类型',
 			'run.refreshDiscover' => '刷新发现建议',
 			'run.restart' => '重新运行',
-			_ => null,
-		} ?? switch (path) {
 			'run.selectConfiguration' => '启动',
 			'run.selectFolder' => '选择文件夹',
 			'run.stop' => '停止',
@@ -6448,6 +6525,8 @@ extension on AppLocalizationsZh {
 			'ssh.penaltyRefused' => '服务器暂时拒绝了连接（触发了防暴力破解保护），请等待约一分钟后重试。',
 			'ssh.saveToVault' => '保存到保险库',
 			'ssh.serversEmpty' => '此主机上还没有保存的 SSH 服务器。',
+			'ssh.serversNeedsConnectionHint' => '本机清单中存在，但尚未在这台设备上建立连接',
+			'ssh.serversNotConnectedOnDevice' => '尚未在这台设备上建立连接',
 			'ssh.serversLoadError' => '无法加载 SSH 服务器，请检查连接后重试。',
 			'ssh.serversNotConnected' => '未连接远程主机。',
 			'ssh.serversTitle' => 'SSH 服务器',
@@ -6486,6 +6565,8 @@ extension on AppLocalizationsZh {
 			'sshProfile.formTitleNew' => '新的 SSH 目标',
 			'sshProfile.formUsername' => '用户名',
 			'sshProfile.formUsernameHint' => 'deploy',
+			_ => null,
+		} ?? switch (path) {
 			'sshProfile.refresh' => '刷新',
 			'sshProfile.selectorManage' => '管理 SSH 服务器…',
 			'sshProfile.selectorTooltip' => '切换 SSH 服务器',
@@ -6524,8 +6605,6 @@ extension on AppLocalizationsZh {
 			'team.configGroupTeamDefault' => '团队默认',
 			'team.configIncompleteBody' => ({required String team}) => '团队“${team}”缺少启动所需的配置。会话仍会启动，但缺少这些配置时智能体可能无法正常工作：',
 			'team.configIncompleteDismiss' => '稍后',
-			_ => null,
-		} ?? switch (path) {
 			'team.configIncompleteGoConfigure' => '前往配置',
 			'team.configIncompleteTitle' => '团队配置不完整',
 			'team.configIssueSemanticLabel' => ({required String subject, required String aspects}) => '${subject}缺少：${aspects}',
@@ -6686,6 +6765,9 @@ extension on AppLocalizationsZh {
 			'teamHub.title' => '团队中心',
 			'terminal.clear' => '清除终端',
 			'terminal.copySelectHint' => '按住 Shift 选择复制',
+			'terminal.defaultShellAuto' => '自动（系统默认）',
+			'terminal.defaultShellDescription' => '新建终端和本地 CLI 安装使用这个 shell；自动表示跟随系统默认。',
+			'terminal.defaultShellTitle' => '默认终端',
 			'terminal.dropCrossMachineRejected' => '无法将本地文件拖入远程终端',
 			'terminal.exportScrollback' => '导出滚动缓冲…',
 			'terminal.find' => '在终端中查找',
@@ -6826,7 +6908,7 @@ extension on AppLocalizationsZh {
 			'workspace.agentPromptPresetReviewer' => '审查',
 			'workspace.agentPromptPresetReviewerText' => '只做代码审查，除非被要求否则不要改文件。\n每条意见需包含：文件路径、行号、问题、建议改法。',
 			'workspace.agentPromptSubtitle' => '编写系统提示词，定义 Agent 在本工作区中的职责与行为边界。',
-			'workspace.chatLandingAttach' => '附加文件',
+			'workspace.chatLandingAttach' => '添加文件',
 			'workspace.chatLandingBackToWorkbench' => '返回工作台',
 			'workspace.chatLandingConnectApps' => '连应用',
 			'workspace.chatLandingCustomLaunch' => '自定义…',
@@ -6997,6 +7079,8 @@ extension on AppLocalizationsZh {
 			'worktree.createFailed' => ({required Object error}) => '创建 worktree 失败：${error}',
 			'worktree.createTitle' => '新建 worktree',
 			'worktree.creating' => '正在创建…',
+			_ => null,
+		} ?? switch (path) {
 			'worktree.deleteAction' => '删除',
 			'worktree.deleteBody' => ({required Object branch}) => '删除 ${branch} 的 worktree？',
 			'worktree.deleteBranchToo' => '同时删除分支',

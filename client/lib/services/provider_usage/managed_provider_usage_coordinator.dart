@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import '../../models/managed_provider.dart';
+import '../../models/managed_provider_usage_status_bar_preferences.dart';
 import '../../models/provider_usage_snapshot.dart';
 import '../../repositories/managed_provider_repository.dart';
 import '../../repositories/managed_provider_usage_repository.dart';
 import 'managed_provider_usage_adapter.dart';
 import 'managed_provider_usage_registry.dart';
+import 'managed_provider_usage_status_bar.dart';
 
 enum ManagedProviderUsageInvalidationCode {
   providerDeleted,
@@ -33,7 +35,8 @@ class ManagedProviderUsageInvalidated implements Exception {
 
 enum ManagedProviderUsagePersistenceErrorCode { saveFailed }
 
-/// Secret-free, typed failures while persisting a usage snapshot.
+/// Secret-free, typed failures while persisting usage snapshots or status-bar
+/// preferences.
 class ManagedProviderUsagePersistenceError implements Exception {
   const ManagedProviderUsagePersistenceError({
     required this.providerId,
@@ -56,13 +59,18 @@ class ManagedProviderUsageState {
     required Map<String, ProviderUsageSnapshot> snapshots,
     required this.generation,
     required this.isRefreshing,
+    ManagedProviderUsageStatusBarPreferences? statusBar,
   }) : providers = List.unmodifiable(providers),
-       snapshots = Map.unmodifiable(snapshots);
+       snapshots = Map.unmodifiable(snapshots),
+       statusBar =
+           (statusBar ?? const ManagedProviderUsageStatusBarPreferences())
+               .normalized();
 
   final List<ManagedProvider> providers;
   final Map<String, ProviderUsageSnapshot> snapshots;
   final int generation;
   final bool isRefreshing;
+  final ManagedProviderUsageStatusBarPreferences statusBar;
 }
 
 /// Coordinates cached usage and network refreshes independently of any UI.
@@ -92,6 +100,10 @@ class ManagedProviderUsageCoordinator {
 
   final Map<String, ManagedProvider> _providers = {};
   final Map<String, ProviderUsageSnapshot> _snapshots = {};
+  ManagedProviderUsageStatusBarPreferences _statusBar =
+      const ManagedProviderUsageStatusBarPreferences();
+  int _statusBarRevision = 0;
+  final _ProviderCommitGate _statusBarGate = _ProviderCommitGate();
   final Map<String, _PendingRefresh> _pending = {};
   final Map<String, Future<ProviderUsageSnapshot>> _transientQueries = {};
   final Map<String, _ProviderCommitGate> _commitGates = {};
@@ -108,6 +120,7 @@ class ManagedProviderUsageCoordinator {
     snapshots: _snapshots,
     generation: _generation,
     isRefreshing: _pending.isNotEmpty || _refreshAllFlight != null,
+    statusBar: _statusBar,
   );
 
   List<ManagedProvider> get providers => List.unmodifiable(_providers.values);
@@ -124,7 +137,11 @@ class ManagedProviderUsageCoordinator {
     final existing = _loadFlight;
     if (existing != null) return existing;
     final contextGeneration = _storageContextGeneration;
-    final flight = _loadCacheAndProviders(contextGeneration);
+    final statusBarRevision = _statusBarRevision;
+    final flight = _loadCacheAndProviders(
+      contextGeneration,
+      statusBarRevision: statusBarRevision,
+    );
     _loadFlight = flight;
     return flight.whenComplete(() {
       if (identical(_loadFlight, flight)) _loadFlight = null;
@@ -132,9 +149,10 @@ class ManagedProviderUsageCoordinator {
   }
 
   Future<ManagedProviderUsageState> _loadCacheAndProviders(
-    int contextGeneration,
-  ) async {
-    final cached = await _usageRepository.load();
+    int contextGeneration, {
+    required int statusBarRevision,
+  }) async {
+    final cached = await _usageRepository.loadData();
     final configured = await _providerRepository.load();
     if (contextGeneration != _storageContextGeneration || _closed) {
       return state;
@@ -150,7 +168,7 @@ class ManagedProviderUsageCoordinator {
     _snapshots
       ..clear()
       ..addEntries(
-        cached
+        cached.snapshots
             .where((snapshot) => _providers.containsKey(snapshot.providerId))
             .map((snapshot) => MapEntry(snapshot.providerId, snapshot)),
       );
@@ -162,6 +180,16 @@ class ManagedProviderUsageCoordinator {
         );
       }
     }
+    await _statusBarGate.run<void>(() async {
+      final preferences = statusBarRevision == _statusBarRevision
+          ? cached.statusBar
+          : _statusBar;
+      _statusBar = _resolveStatusBar(
+        previousSnapshots: const {},
+        currentPreferences: preferences,
+      );
+    });
+    _ensureStorageContextCurrent(contextGeneration);
     _loaded = true;
     return state;
   }
@@ -181,11 +209,18 @@ class ManagedProviderUsageCoordinator {
     final id = providerId.trim();
     final provider = _providers[id];
     if (provider == null) return _unsupportedSnapshot(id, _snapshots[id]);
-    return _refreshLoadedProvider(
+    final previous = _snapshots[id];
+    final previousSnapshots = {if (previous != null) id: previous};
+    final result = await _refreshLoadedProvider(
       provider,
       _generation,
       storageContextGeneration: storageContextGeneration,
     );
+    await _updateStatusBar(
+      previousSnapshots: previousSnapshots,
+      storageContextGeneration: storageContextGeneration,
+    );
+    return result;
   }
 
   /// Queries a provider for an ephemeral validation result. Unlike
@@ -340,16 +375,113 @@ class ManagedProviderUsageCoordinator {
     // targeted refreshes, so this must not create a duplicate request.
     final generation = _generation;
     final current = _providers.values.toList(growable: false);
+    final previousSnapshots = Map<String, ProviderUsageSnapshot>.from(
+      _snapshots,
+    );
     final results = await Future.wait(
       current.map(
         (provider) =>
             _refreshForAll(provider, generation, storageContextGeneration),
       ),
     );
+    await _updateStatusBar(
+      previousSnapshots: previousSnapshots,
+      storageContextGeneration: storageContextGeneration,
+    );
     return [
       for (final result in results)
         if (result != null) result,
     ];
+  }
+
+  Future<void> setStatusBarProviderCount(int providerCount) async {
+    final storageContextGeneration = _storageContextGeneration;
+    await _ensureLoaded();
+    _ensureStorageContextCurrent(storageContextGeneration);
+    await _synchronizeProviders();
+    _ensureStorageContextCurrent(storageContextGeneration);
+    await _statusBarGate.run(() async {
+      _ensureStorageContextCurrent(storageContextGeneration);
+      final preferences = _resolveStatusBar(
+        previousSnapshots: _snapshots,
+        currentPreferences: _statusBar.copyWith(providerCount: providerCount),
+      );
+      await _persistStatusBar(
+        preferences,
+        storageContextGeneration: storageContextGeneration,
+      );
+    });
+  }
+
+  Future<void> _updateStatusBar({
+    required Map<String, ProviderUsageSnapshot> previousSnapshots,
+    required int storageContextGeneration,
+  }) async {
+    await _statusBarGate.run(() async {
+      _ensureStorageContextCurrent(storageContextGeneration);
+      final preferences = _resolveStatusBar(
+        previousSnapshots: previousSnapshots,
+        currentPreferences: _statusBar,
+      );
+      await _persistStatusBar(
+        preferences,
+        storageContextGeneration: storageContextGeneration,
+      );
+    });
+  }
+
+  ManagedProviderUsageStatusBarPreferences _resolveStatusBar({
+    required Map<String, ProviderUsageSnapshot> previousSnapshots,
+    required ManagedProviderUsageStatusBarPreferences currentPreferences,
+  }) => resolveManagedProviderUsageStatusBar(
+    enabledProviders: _providers.values
+        .where((provider) => provider.enabled)
+        .toList(growable: false),
+    currentSnapshots: _snapshots,
+    previousSnapshots: previousSnapshots,
+    currentPreferences: currentPreferences,
+  );
+
+  Future<void> _persistStatusBar(
+    ManagedProviderUsageStatusBarPreferences preferences, {
+    required int storageContextGeneration,
+  }) async {
+    final generation = _generation;
+    final mutationRevision = _providerRepository.mutationRevision;
+    try {
+      final saved = await _usageRepository.saveStatusBarPreferences(
+        preferences,
+        shouldCommit: () =>
+            !_closed &&
+            storageContextGeneration == _storageContextGeneration &&
+            generation == _generation &&
+            mutationRevision == _providerRepository.mutationRevision,
+      );
+      if (!saved) {
+        _ensureStorageContextCurrent(storageContextGeneration);
+        return;
+      }
+      if (!_closed &&
+          storageContextGeneration == _storageContextGeneration &&
+          generation == _generation &&
+          mutationRevision == _providerRepository.mutationRevision) {
+        _statusBar = preferences;
+        _statusBarRevision++;
+      }
+    } on ManagedProviderUsageInvalidated {
+      rethrow;
+    } on Object {
+      if (_closed || storageContextGeneration != _storageContextGeneration) {
+        _throwInvalidated(
+          '',
+          ManagedProviderUsageInvalidationCode.refreshCancelled,
+        );
+      }
+      throw ManagedProviderUsagePersistenceError(
+        providerId: 'status-bar',
+        code: ManagedProviderUsagePersistenceErrorCode.saveFailed,
+      );
+    }
   }
 
   Future<ProviderUsageSnapshot?> _refreshForAll(
@@ -415,6 +547,8 @@ class ManagedProviderUsageCoordinator {
     _generation++;
     _loaded = false;
     _refreshAllFlight = null;
+    _statusBar = const ManagedProviderUsageStatusBarPreferences();
+    _statusBarRevision++;
     _transientQueries.clear();
     for (final entry in _pending.entries) {
       entry.value.cancelled = true;
@@ -438,6 +572,8 @@ class ManagedProviderUsageCoordinator {
     _generation++;
     _loaded = false;
     _refreshAllFlight = null;
+    _statusBar = const ManagedProviderUsageStatusBarPreferences();
+    _statusBarRevision++;
     _transientQueries.clear();
     _loadFlight = null;
     for (final entry in _pending.entries) {
@@ -762,6 +898,11 @@ class ManagedProviderUsageCoordinator {
         );
       }
     }
+    _statusBar = _resolveStatusBar(
+      previousSnapshots: _snapshots,
+      currentPreferences: _statusBar,
+    );
+    _statusBarRevision++;
   }
 
   bool _isCurrent(ManagedProvider provider, int generation, int token) =>

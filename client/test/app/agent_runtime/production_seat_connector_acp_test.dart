@@ -12,6 +12,7 @@ import 'package:teampilot_agent_acp/teampilot_agent_acp.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart' as api;
 import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   test(

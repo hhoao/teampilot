@@ -30,6 +30,7 @@ class _FakeResolver extends RuntimeContextResolver {
 
   final resolveCount = <String, int>{};
   final offline = <String>{};
+  final resolvedProfiles = <String, SshProfile?>{};
 
   @override
   Future<RuntimeContext> resolve(
@@ -39,6 +40,7 @@ class _FakeResolver extends RuntimeContextResolver {
     String? cachedAppDataRoot,
   }) async {
     resolveCount[target.id] = (resolveCount[target.id] ?? 0) + 1;
+    resolvedProfiles[target.id] = sshProfile;
     if (offline.contains(target.id)) {
       throw StateError('offline: ${target.id}');
     }
@@ -297,5 +299,233 @@ void main() {
     expect(reg.home().appDataRoot, '/tp-local');
     await reg.rebindHome(RuntimeTarget.wsl('Ubuntu'));
     expect(reg.home().appDataRoot, '/tp-wsl:Ubuntu');
+  });
+
+  test('every work target resolves from the device catalog', () async {
+    const aHome = SshProfile(
+      id: 'home',
+      name: 'A home',
+      host: 'a.home',
+      username: 'u',
+    );
+    const aWork = SshProfile(
+      id: 'work',
+      name: 'A work',
+      host: 'a.work',
+      username: 'u',
+    );
+    final resolver = _FakeResolver();
+    final reg = RuntimeContextRegistry(
+      resolver: resolver,
+      homeTarget: RuntimeTarget.ssh('home', label: 'Home'),
+      sshProfileById: (id) => {'home': aHome, 'work': aWork}[id],
+    );
+
+    await reg.ensureHome();
+    await reg.forTarget(RuntimeTarget.ssh('work', label: 'Work'));
+
+    expect(resolver.resolvedProfiles['ssh:home']?.host, 'a.home');
+    expect(resolver.resolvedProfiles['ssh:work']?.host, 'a.work');
+  });
+
+  group('profile-source contract', () {
+    test('a local home never consults the SSH catalog', () async {
+      var calls = 0;
+      final resolver = _FakeResolver();
+      final reg = RuntimeContextRegistry(
+        resolver: resolver,
+        homeTarget: RuntimeTarget.local(),
+        sshProfileById: (id) {
+          calls++;
+          return null;
+        },
+      );
+
+      await reg.ensureHome();
+
+      expect(calls, 0);
+      expect(resolver.resolvedProfiles.containsKey('local'), isTrue);
+      expect(resolver.resolvedProfiles['local'], isNull);
+    });
+
+    test('the home id used as a work target reuses the home context', () async {
+      const aHome = SshProfile(
+        id: 'home',
+        name: 'A home',
+        host: 'a.home',
+        username: 'u',
+      );
+      final resolver = _FakeResolver();
+      final homeTarget = RuntimeTarget.ssh('home', label: 'Home');
+      final reg = RuntimeContextRegistry(
+        resolver: resolver,
+        homeTarget: homeTarget,
+        sshProfileById: (id) => id == 'home' ? aHome : null,
+      );
+
+      await reg.ensureHome();
+      final viaWork = await reg.forTarget(homeTarget);
+
+      expect(identical(viaWork, reg.home()), isTrue);
+      expect(resolver.resolveCount['ssh:home'], 1);
+    });
+
+    test('a plan change rebuilds the cached work context', () async {
+      const first = SshProfile(
+        id: 'work',
+        name: 'Work',
+        host: 'first.work',
+        username: 'u',
+      );
+      const rewritten = SshProfile(
+        id: 'work',
+        name: 'Work',
+        host: 'second.work',
+        username: 'u',
+      );
+      var current = first;
+      final resolver = _FakeResolver();
+      final reg = RuntimeContextRegistry(
+        resolver: resolver,
+        homeTarget: RuntimeTarget.local(),
+        sshProfileById: (id) => id == 'work' ? current : null,
+      );
+      final target = RuntimeTarget.ssh('work', label: 'Work');
+
+      final before = await reg.forTarget(target);
+      current = rewritten;
+      final after = await reg.forTarget(target);
+
+      expect(identical(before, after), isFalse);
+      expect(resolver.resolveCount['ssh:work'], 2);
+      expect(resolver.resolvedProfiles['ssh:work']?.host, 'second.work');
+    });
+
+    test('last-good preference changes keep the cached context', () async {
+      const lan = SshReachabilityEndpoint(
+        kind: SshEndpointKind.lan,
+        host: 'h',
+        port: 22,
+      );
+      const extra = SshReachabilityEndpoint(
+        kind: SshEndpointKind.extra,
+        host: '203.0.113.9',
+        port: 22,
+      );
+      const lanWin = SshProfile(
+        id: 'work',
+        name: 'Work',
+        host: 'h',
+        username: 'u',
+        endpoints: [lan, extra],
+        lastGoodKind: SshEndpointKind.lan,
+      );
+      const extraWin = SshProfile(
+        id: 'work',
+        name: 'Work',
+        host: '203.0.113.9',
+        username: 'u',
+        endpoints: [lan, extra],
+        lastGoodKind: SshEndpointKind.extra,
+      );
+      var current = lanWin;
+      final resolver = _FakeResolver();
+      final reg = RuntimeContextRegistry(
+        resolver: resolver,
+        homeTarget: RuntimeTarget.local(),
+        sshProfileById: (id) => id == 'work' ? current : null,
+      );
+      final target = RuntimeTarget.ssh('work', label: 'Work');
+
+      final before = await reg.forTarget(target);
+      current = extraWin;
+      final after = await reg.forTarget(target);
+
+      expect(identical(before, after), isTrue);
+      expect(resolver.resolveCount['ssh:work'], 1);
+    });
+
+    test('a name-only change keeps the cached context', () async {
+      const original = SshProfile(
+        id: 'work',
+        name: 'Work',
+        host: 'h',
+        username: 'u',
+      );
+      const renamed = SshProfile(
+        id: 'work',
+        name: 'Renamed',
+        host: 'h',
+        username: 'u',
+      );
+      var current = original;
+      final resolver = _FakeResolver();
+      final reg = RuntimeContextRegistry(
+        resolver: resolver,
+        homeTarget: RuntimeTarget.local(),
+        sshProfileById: (id) => id == 'work' ? current : null,
+      );
+
+      await reg.forTarget(RuntimeTarget.ssh('work', label: 'Work'));
+      current = renamed;
+      await reg.forTarget(RuntimeTarget.ssh('work', label: 'Work'));
+
+      expect(resolver.resolveCount['ssh:work'], 1);
+    });
+
+    test('an unknown id resolves with no profile (no guess)', () async {
+      final resolver = _FakeResolver();
+      final reg = RuntimeContextRegistry(
+        resolver: resolver,
+        homeTarget: RuntimeTarget.local(),
+        sshProfileById: (id) => null,
+      );
+
+      await reg.forTarget(RuntimeTarget.ssh('ghost', label: 'Ghost'));
+
+      expect(resolver.resolvedProfiles.containsKey('ssh:ghost'), isTrue);
+      expect(resolver.resolvedProfiles['ssh:ghost'], isNull);
+    });
+
+    test('work resolution does not depend on the home target kind', () async {
+      const workProfile = SshProfile(
+        id: 'work',
+        name: 'Work',
+        host: 'w',
+        username: 'u',
+      );
+
+      Future<String?> resolvedHost(RuntimeTarget homeTarget) async {
+        final resolver = _FakeResolver();
+        final reg = RuntimeContextRegistry(
+          resolver: resolver,
+          homeTarget: homeTarget,
+          sshProfileById: (id) => id == 'work' ? workProfile : null,
+        );
+        await reg.ensureHome();
+        await reg.forTarget(RuntimeTarget.ssh('work', label: 'Work'));
+        return resolver.resolvedProfiles['ssh:work']?.host;
+      }
+
+      // A desktop with a local home and an SSH workspace takes the same path
+      // as a device homed to SSH: home kind is a transport detail.
+      expect(await resolvedHost(RuntimeTarget.local()), 'w');
+      expect(
+        await resolvedHost(RuntimeTarget.ssh('home', label: 'Home')),
+        'w',
+      );
+    });
+
+    test(
+      'an ssh target without a connection is never degraded to the local FS',
+      () async {
+        await expectLater(
+          RuntimeContextResolver(
+            nativeAppDataPath: '/native',
+          ).resolve(RuntimeTarget.ssh('ghost', label: 'Ghost')),
+          throwsStateError,
+        );
+      },
+    );
   });
 }

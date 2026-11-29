@@ -35,6 +35,7 @@ import 'package:teampilot/widgets/tp_password_input.dart';
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
 import 'package:teampilot/services/host/app_provider_repository_factory.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 ManagedProvider _provider({String id = 'p1', String name = 'Example'}) =>
     ManagedProvider(

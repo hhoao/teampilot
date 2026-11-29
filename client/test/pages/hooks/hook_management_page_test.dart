@@ -14,6 +14,7 @@ import 'package:teampilot/services/hook/hook_repository.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   late Filesystem fs;

@@ -14,6 +14,10 @@ abstract interface class SshWorkerStorageBackend {
     required bool stderr,
     Uint8List? stdin,
   });
+
+  /// Closes in-flight exec sessions without touching the shared transport.
+  /// A stdin-backed run cannot be listed here (see `run`).
+  void cancelRun();
   Future<Map<String, Object?>> metadata(
     SshWorkerOperation operation,
     String path, {
@@ -45,6 +49,7 @@ final class SshWorkerDartStorageBackend implements SshWorkerStorageBackend {
   final void Function() onClosed;
   SSHClient? _client;
   SftpClient? _sftp;
+  final Set<SSHSession> _activeRuns = {};
   var _epoch = 0;
 
   @override
@@ -103,6 +108,7 @@ final class SshWorkerDartStorageBackend implements SshWorkerStorageBackend {
       );
     }
     final session = await _client!.execute(command);
+    _activeRuns.add(session);
     final stdoutBytes = BytesBuilder(copy: false);
     final stderrBytes = BytesBuilder(copy: false);
     var total = 0;
@@ -139,6 +145,7 @@ final class SshWorkerDartStorageBackend implements SshWorkerStorageBackend {
         maxOutputBytes: sshWorkerMaxStorageExecOutput,
       );
     } finally {
+      _activeRuns.remove(session);
       session.close();
     }
   }
@@ -196,7 +203,33 @@ final class SshWorkerDartStorageBackend implements SshWorkerStorageBackend {
   }
 
   @override
+  void cancelRun() {
+    for (final session in _activeRuns.toList(growable: false)) {
+      unawaited(_closeCancelledRun(session));
+    }
+  }
+
+  /// Closes one cancelled exec session and stops tracking it only once the
+  /// channel is confirmed closed.
+  ///
+  /// A failed close stays tracked on purpose: the remote channel may still be
+  /// alive, and dropping it here would leak it for the rest of this worker
+  /// generation. A later [cancelRun] or [close] retries the close instead.
+  Future<void> _closeCancelledRun(SSHSession session) async {
+    try {
+      // `SSHSession.close()` is synchronous and discards the channel's close
+      // future, so await the channel directly: a failure is observed here and
+      // swallowed rather than escaping as an unhandled zone error.
+      await session.channel.close();
+    } on Object {
+      return;
+    }
+    _activeRuns.remove(session);
+  }
+
+  @override
   void close() {
+    cancelRun();
     _epoch++;
     _client = null;
     final sftp = _sftp;

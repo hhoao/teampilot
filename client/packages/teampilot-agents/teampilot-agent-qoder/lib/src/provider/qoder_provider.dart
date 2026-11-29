@@ -14,14 +14,6 @@ abstract final class QoderFormExtraKeys {
   const QoderFormExtraKeys._();
 
   static const effort = 'reasoningEffort';
-  static const contextWindow = 'contextWindow';
-}
-
-int? _positiveInt(Object? raw) {
-  final value = raw is num
-      ? raw.toInt()
-      : int.tryParse(raw?.toString().trim() ?? '');
-  return value == null || value <= 0 ? null : value;
 }
 
 final class _QoderCatalogSource implements ModelCatalogSource {
@@ -129,8 +121,6 @@ final class QoderProviderCapability extends CatalogModelCapability
     return {
       QoderFormExtraKeys.effort:
           config['reasoningEffort']?.toString().trim() ?? '',
-      QoderFormExtraKeys.contextWindow:
-          _positiveInt(config['contextWindow'])?.toString() ?? '',
     };
   }
 
@@ -140,8 +130,6 @@ final class QoderProviderCapability extends CatalogModelCapability
     return {
       QoderFormExtraKeys.effort:
           config['reasoningEffort']?.toString().trim() ?? '',
-      QoderFormExtraKeys.contextWindow:
-          _positiveInt(config['contextWindow'])?.toString() ?? '',
     };
   }
 
@@ -155,12 +143,8 @@ final class QoderProviderCapability extends CatalogModelCapability
     } else {
       config['reasoningEffort'] = effort;
     }
-    final window = _positiveInt(input.extra[QoderFormExtraKeys.contextWindow]);
-    if (window == null) {
-      config.remove('contextWindow');
-    } else {
-      config['contextWindow'] = window;
-    }
+    // `contextWindow` stays untouched: it is a legacy provider-wide default
+    // read as a fallback by resolveModelContextWindow.
     return config;
   }
 

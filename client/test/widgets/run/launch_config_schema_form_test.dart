@@ -6,6 +6,7 @@ import 'package:teampilot/services/host/host_interactive_shell.dart';
 import 'package:teampilot/services/run/shell_script_launch_schema.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/widgets/run/launch_config_schema_form.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   LaunchConfiguration shellBase({

@@ -10,6 +10,7 @@ import 'package:teampilot/pages/home_workspace/workspace/mixed_workspace_member_
 import 'package:teampilot/services/storage/home_target_controller.dart';
 
 import '../../support/test_home_target_controller.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   const mixedFolders = [

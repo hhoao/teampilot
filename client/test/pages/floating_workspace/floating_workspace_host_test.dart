@@ -13,6 +13,7 @@ import 'package:teampilot/services/floating_workspace/floating_maximize_insets.d
 import 'package:teampilot/services/floating_workspace/floating_surface.dart';
 import 'package:teampilot/services/floating_workspace/floating_surface_registry.dart';
 import 'package:teampilot/services/terminal/workspace_terminal_registry.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   Widget wrap({

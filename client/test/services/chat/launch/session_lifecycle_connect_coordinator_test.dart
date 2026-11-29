@@ -20,6 +20,7 @@ import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_gateway.da
 
 import '../../../support/in_memory_filesystem.dart';
 import '../../../support/test_agent_catalog.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
   setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());

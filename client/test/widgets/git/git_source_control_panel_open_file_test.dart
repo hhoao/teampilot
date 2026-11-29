@@ -25,6 +25,7 @@ import 'package:teampilot/widgets/git/git_source_control_panel.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import '../../support/test_runtime_context.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _UnstagedGitStub extends GitService {
   /// Recorded discardAll command args, mirroring the real `git restore .`.

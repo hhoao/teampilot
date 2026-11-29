@@ -4,21 +4,23 @@ typedef FakeSshResponse =
     CliInstallerCommandResult Function(CliInstallerCommand command);
 
 final class FakeCliInstallerHost implements CliInstallerHost {
-  FakeCliInstallerHost({required this.sshResponses});
+  FakeCliInstallerHost({required this.sshResponses, this.windows = false});
 
   final FakeSshResponse sshResponses;
+  final bool windows;
   final sshCommands = <String>[];
   final reported = <CliInstallPhase>[];
+  final runLocalScripts = <PlatformScript>[];
 
   @override
   HostExecutionEnvironment get hostEnvironment =>
       HostExecutionEnvironment.resolve(
-        isWindowsHost: false,
+        isWindowsHost: windows,
         storageMode: StorageBackendMode.native,
       );
 
   @override
-  bool get isWindows => false;
+  bool get isWindows => windows;
 
   @override
   HostScriptRunner get scriptRunner => hostEnvironment.scriptRunner;
@@ -32,6 +34,16 @@ final class FakeCliInstallerHost implements CliInstallerHost {
     required CliInstallPhase phase,
     bool streamOutput = false,
   }) async => const CliInstallerCommandResult(exitCode: 1);
+
+  @override
+  Future<CliInstallerCommandResult> runLocalScript(
+    PlatformScript script, {
+    required CliInstallPhase phase,
+    bool streamOutput = false,
+  }) async {
+    runLocalScripts.add(script);
+    return const CliInstallerCommandResult(exitCode: 0);
+  }
 
   @override
   Future<CliInstallerCommandResult> runSsh(

@@ -2,7 +2,7 @@ name: teampilot
 description: "A team-oriented and easy-to-use desktop client packaged based on the terminal AI Agent"
 publish_to: 'none'
 
-version: 4.0.0-preview.8
+version: 4.0.0-preview.13
 
 environment:
   sdk: ^3.8.1
@@ -122,6 +122,17 @@ dependencies:
   slang: ^4.19.0
   slang_flutter: ^4.19.0
 dependency_overrides:
+  # shared_preferences_android 2.5.5 needs jni >= 1.1.0, and
+  # path_provider_android 2.3.1 ships JNI bindings that expose only the
+  # descriptor (`Landroid/content/Context;`) and rely on Jni.findClass
+  # unwrapping it. jni 1.2.0 removed that unwrap, so
+  # getApplicationSupportDirectory() throws ClassNotFoundException at startup on
+  # Android. jni 1.1.x satisfies both; keep it until path_provider_android
+  # regenerates its bindings against jni 1.2+.
+  jni: 1.1.2
+  # jni_flutter 1.1.0 requires jni ^1.2.0; 1.0.4+1 is the newest that accepts
+  # the pinned 1.1.x ABI.
+  jni_flutter: 1.0.4+1
   html: 0.15.6
   acpd:
     path: packages/acpd/packages/acpd
@@ -153,6 +164,12 @@ dev_dependencies:
   vm_service: ^15.2.0
 
 flutter:
+  # Keep macOS release/profile builds universal (x86_64 + arm64).
+  # Flutter is deprecating Intel Macs and plans to flip this flag to enabled
+  # by default; an arm64-only DMG cannot launch on Intel Macs. Project-level
+  # config takes precedence over CI global config and the FLUTTER_* env var.
+  config:
+    enable-macos-arm64-only: false
   uses-material-design: true
   assets:
     - google_fonts/

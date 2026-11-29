@@ -2,7 +2,7 @@ import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
     show ApplyPlan;
 
 import '../agent_ports.dart';
-import '../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../resource/resource_assembly_error.dart';
 import '../resource/resource_assembly_result.dart';
 import '../resource/prompt_document.dart';

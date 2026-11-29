@@ -1,4 +1,4 @@
-import '../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// How an official-account provider resolves OAuth / credential files.
 enum CredentialBindingKind {

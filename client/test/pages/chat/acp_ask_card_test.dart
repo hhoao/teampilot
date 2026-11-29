@@ -15,6 +15,7 @@ import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/theme/app_typography_scale.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 /// All-stub [AcpSessionRuntimeApi] (same shape as the cubit test fake).
 ///

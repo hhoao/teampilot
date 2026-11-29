@@ -172,3 +172,59 @@ Future<void> persistLandingDraft(
     ),
   );
 }
+
+/// Landing: selecting a concrete expert switches to Simple and clears any team.
+/// A blank key means "no expert" and must not change the current mode or team.
+LandingLaunchContext landingDraftSelectingExpert(
+  LandingLaunchContext draft,
+  String? expertKey,
+) {
+  final key = expertKey?.trim() ?? '';
+  if (key.isEmpty) {
+    return draft.copyWith(expertKey: null);
+  }
+  return draft.copyWith(
+    isPersonal: true,
+    generateLaunch: false,
+    expertKey: key,
+    teamId: null,
+  );
+}
+
+/// Landing: selecting a concrete team switches to Team and clears any expert.
+LandingLaunchContext landingDraftSelectingTeam(
+  LandingLaunchContext draft,
+  String teamId,
+) {
+  return draft.copyWith(
+    isPersonal: false,
+    generateLaunch: false,
+    expertKey: null,
+    teamId: teamId,
+  );
+}
+
+/// Landing: switching to AI team generation keeps the last team id but clears
+/// any expert so the expert/simple/team states stay mutually exclusive.
+LandingLaunchContext landingDraftSelectingGenerate(LandingLaunchContext draft) {
+  return draft.copyWith(
+    isPersonal: false,
+    generateLaunch: true,
+    expertKey: null,
+  );
+}
+
+/// Landing: clearing the expert keeps Simple with no expert.
+LandingLaunchContext landingDraftClearingExpert(LandingLaunchContext draft) {
+  return draft.copyWith(expertKey: null);
+}
+
+/// Landing: clearing the team returns to Simple with no expert.
+LandingLaunchContext landingDraftClearingTeam(LandingLaunchContext draft) {
+  return draft.copyWith(
+    isPersonal: true,
+    generateLaunch: false,
+    teamId: null,
+    expertKey: null,
+  );
+}

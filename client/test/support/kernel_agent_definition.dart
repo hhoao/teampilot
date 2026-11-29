@@ -1,4 +1,5 @@
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 /// Minimal kernel definition for `AgentCatalog` test seams.
 class TestKernelAgentDefinition implements AgentDefinition {

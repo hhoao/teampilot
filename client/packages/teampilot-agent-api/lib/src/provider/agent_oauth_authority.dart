@@ -1,4 +1,4 @@
-import '../models/credential_lease.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Control-plane owner of an OAuth refresh token, as seen by agent packages.
 abstract interface class AgentOAuthCredentialAuthority {

@@ -41,7 +41,9 @@ class _WorkspaceFoldersSectionState extends State<WorkspaceFoldersSection> {
   List<String>? _deadCheckKey;
 
   TargetLiveness _liveness(BuildContext context) =>
-      DefaultTargetLiveness(sshProfiles: context.read<SshProfileRepository>());
+      DefaultTargetLiveness(
+        sshProfiles: context.read<SshProfileRepository>(),
+      );
 
   void _ensureDeadTargetsChecked(List<WorkspaceFolder> folders) {
     final key = workspaceTargetIds(folders);
@@ -99,7 +101,7 @@ class _WorkspaceFoldersSectionState extends State<WorkspaceFoldersSection> {
     final repo = context.read<SessionRepository>();
     final chat = context.read<ChatCubit>();
     try {
-      final selectable = await homeTarget.listSelectable();
+      final selectable = await homeTarget.listWorkspaceTargets();
       if (!mounted) return;
       final to = await showWorkspaceDeadTargetRemapDialog(
         context: context,

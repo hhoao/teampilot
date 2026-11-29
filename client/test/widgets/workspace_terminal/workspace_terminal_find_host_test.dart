@@ -9,6 +9,7 @@ import 'package:teampilot/widgets/terminal_find_bar.dart';
 import 'package:teampilot/widgets/workspace_terminal/workspace_terminal_find_host.dart';
 
 import '../../support/rust_lib_test_init.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 Widget _harness({
   required GlobalKey<WorkspaceTerminalFindHostState> key,

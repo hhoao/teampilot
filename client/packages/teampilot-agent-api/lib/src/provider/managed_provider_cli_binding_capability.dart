@@ -1,5 +1,5 @@
 import '../agent_capability.dart';
-import '../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 abstract interface class ManagedProviderCliBindingCapability
     implements AgentCapability {

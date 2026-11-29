@@ -8,6 +8,7 @@ import 'package:teampilot/models/git_graph.dart';
 import 'package:teampilot/pages/git_graph/git_graph_toolbar.dart';
 
 import '../../support/git_graph_test_fakes.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 const _chipKey = ValueKey('git-graph-branch-filter-chip');
 

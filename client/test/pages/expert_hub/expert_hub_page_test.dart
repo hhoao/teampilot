@@ -13,6 +13,7 @@ import '../../support/stub_member_roster_service.dart';
 import '../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/expert_hub/local_expert_store.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _FakeSource extends CompositeExpertHubSource {
   _FakeSource(this.members)

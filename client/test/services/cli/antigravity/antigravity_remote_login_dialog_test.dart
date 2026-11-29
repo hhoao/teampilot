@@ -11,6 +11,7 @@ import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/ssh/agent_ssh_session_adapter.dart';
 import 'package:teampilot/services/ssh/ssh_member_session.dart';
 import 'package:teampilot/services/ssh/worker/ssh_worker_member_session.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   testWidgets(

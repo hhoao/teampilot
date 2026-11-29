@@ -7,6 +7,7 @@ import 'package:teampilot/cubits/managed_provider_cubit.dart';
 import 'package:teampilot/cubits/managed_provider_usage_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/managed_provider.dart';
+import 'package:teampilot/models/managed_provider_usage_status_bar_preferences.dart';
 import 'package:teampilot/models/provider_usage_snapshot.dart';
 import 'package:teampilot/repositories/managed_provider_repository.dart';
 import 'package:teampilot/repositories/managed_provider_usage_repository.dart';
@@ -15,10 +16,12 @@ import 'package:teampilot/services/provider_usage/managed_provider_usage_adapter
 import 'package:teampilot/services/provider_usage/managed_provider_usage_coordinator.dart'
     show ManagedProviderUsageCoordinator;
 import 'package:teampilot/services/provider_usage/managed_provider_usage_registry.dart';
+import 'package:teampilot/widgets/managed_provider/managed_provider_usage_panel.dart';
 import 'package:teampilot/widgets/managed_provider/managed_provider_usage_status_item.dart';
 import 'package:teampilot/widgets/workspace_status_bar/workspace_status_bar.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 ManagedProvider _provider({String id = 'p1', String name = 'Example'}) =>
     ManagedProvider(
@@ -34,6 +37,8 @@ ManagedProvider _provider({String id = 'p1', String name = 'Example'}) =>
 ProviderUsageSnapshot _snapshot({
   String id = 'p1',
   ProviderUsageStatus status = ProviderUsageStatus.ready,
+  String remaining = '12.50',
+  int fetchedAt = 100,
 }) => ProviderUsageSnapshot(
   providerId: id,
   status: status,
@@ -41,11 +46,11 @@ ProviderUsageSnapshot _snapshot({
     ProviderUsageMeasure(
       label: 'Balance',
       kind: ProviderUsageMeasureKind.balance,
-      remaining: '12.50',
+      remaining: remaining,
       unit: 'USD',
     ),
   ],
-  fetchedAt: 100,
+  fetchedAt: fetchedAt,
   staleAt: status == ProviderUsageStatus.stale ? 1 : 1_000,
   lastErrorMessage: status == ProviderUsageStatus.error
       ? 'Unable to query provider usage.'
@@ -135,6 +140,9 @@ void main() {
     ManagedProviderUsageLoadStatus usageStatus =
         ManagedProviderUsageLoadStatus.ready,
     bool isRefreshing = false,
+    int providerCount = 1,
+    List<String> providerIds = const [],
+    List<WorkspaceStatusBarItem> trailingItems = const [],
   }) async {
     providerCubit.emit(
       ManagedProviderState(
@@ -147,6 +155,10 @@ void main() {
         status: usageStatus,
         snapshots: snapshots,
         isRefreshing: isRefreshing,
+        statusBar: ManagedProviderUsageStatusBarPreferences(
+          providerCount: providerCount,
+          providerIds: providerIds,
+        ),
       ),
     );
     await tester.pumpWidget(
@@ -163,6 +175,7 @@ void main() {
               leadingItems: [
                 ManagedProviderUsageStatusItem(onManage: onManage),
               ],
+              trailingItems: trailingItems,
             ),
           ),
         ),
@@ -172,7 +185,7 @@ void main() {
   }
 
   testWidgets(
-    'two enabled providers show one focused brand and usage, not icon row',
+    'two enabled providers show only the initial provider by default',
     (tester) async {
       final codex = ManagedProvider(
         id: 'p1',
@@ -230,132 +243,83 @@ void main() {
         findsNothing,
       );
       expect(
-        find.byKey(const Key('managed-provider-brand-p2')),
+        find.byKey(const Key('managed-provider-brand-p1')),
         findsOneWidget,
       );
-      expect(find.byKey(const Key('managed-provider-brand-p1')), findsNothing);
-      expect(find.text('99.00 USD'), findsOneWidget);
+      expect(find.byKey(const Key('managed-provider-brand-p2')), findsNothing);
+      expect(find.text('12.50 USD'), findsOneWidget);
+      expect(find.text('99.00 USD'), findsNothing);
       expect(find.text('2'), findsNothing);
       expect(find.byIcon(Icons.account_balance_wallet_outlined), findsNothing);
     },
   );
 
-  testWidgets('focus follows last changed provider across refreshes', (
-    tester,
-  ) async {
+  testWidgets('stored selection drives the visible provider', (tester) async {
     final a = _provider(id: 'p1', name: 'A');
     final b = _provider(id: 'p2', name: 'B');
+    final snapshots = {
+      'p1': _snapshot(id: 'p1', remaining: '10'),
+      'p2': _snapshot(id: 'p2', remaining: '20'),
+    };
     await pumpItem(
       tester,
       providers: [a, b],
-      snapshots: {
-        'p1': ProviderUsageSnapshot(
-          providerId: 'p1',
-          status: ProviderUsageStatus.ready,
-          fetchedAt: 100,
-          measures: [
-            ProviderUsageMeasure(
-              label: 'Balance',
-              kind: ProviderUsageMeasureKind.balance,
-              remaining: '10',
-              unit: 'USD',
-            ),
-          ],
-        ),
-        'p2': ProviderUsageSnapshot(
-          providerId: 'p2',
-          status: ProviderUsageStatus.ready,
-          fetchedAt: 100,
-          measures: [
-            ProviderUsageMeasure(
-              label: 'Balance',
-              kind: ProviderUsageMeasureKind.balance,
-              remaining: '20',
-              unit: 'USD',
-            ),
-          ],
-        ),
-      },
+      snapshots: snapshots,
+      providerIds: const ['p2'],
     );
-    // Cold start: equal fetchedAt → later list order → p2
+
     expect(find.byKey(const Key('managed-provider-brand-p2')), findsOneWidget);
+    expect(find.byKey(const Key('managed-provider-brand-p1')), findsNothing);
     expect(find.text('20 USD'), findsOneWidget);
 
     usageCubit.emit(
       ManagedProviderUsageState(
         status: ManagedProviderUsageLoadStatus.ready,
         snapshots: {
-          'p1': ProviderUsageSnapshot(
-            providerId: 'p1',
-            status: ProviderUsageStatus.ready,
-            fetchedAt: 150,
-            measures: [
-              ProviderUsageMeasure(
-                label: 'Balance',
-                kind: ProviderUsageMeasureKind.balance,
-                remaining: '9',
-                unit: 'USD',
-              ),
-            ],
-          ),
-          'p2': ProviderUsageSnapshot(
-            providerId: 'p2',
-            status: ProviderUsageStatus.ready,
-            fetchedAt: 100,
-            measures: [
-              ProviderUsageMeasure(
-                label: 'Balance',
-                kind: ProviderUsageMeasureKind.balance,
-                remaining: '20',
-                unit: 'USD',
-              ),
-            ],
-          ),
+          ...snapshots,
+          'p1': _snapshot(id: 'p1', remaining: '9', fetchedAt: 150),
         },
+        statusBar: const ManagedProviderUsageStatusBarPreferences(
+          providerIds: ['p1'],
+        ),
       ),
     );
     await tester.pump();
     await tester.pump();
-    expect(find.byKey(const Key('managed-provider-brand-p1')), findsOneWidget);
-    expect(find.text('9 USD'), findsOneWidget);
 
-    usageCubit.emit(
-      ManagedProviderUsageState(
-        status: ManagedProviderUsageLoadStatus.ready,
-        snapshots: {
-          'p1': ProviderUsageSnapshot(
-            providerId: 'p1',
-            status: ProviderUsageStatus.ready,
-            fetchedAt: 150,
-            measures: [
-              ProviderUsageMeasure(
-                label: 'Balance',
-                kind: ProviderUsageMeasureKind.balance,
-                remaining: '9',
-                unit: 'USD',
-              ),
-            ],
-          ),
-          'p2': ProviderUsageSnapshot(
-            providerId: 'p2',
-            status: ProviderUsageStatus.ready,
-            fetchedAt: 160,
-            measures: [
-              ProviderUsageMeasure(
-                label: 'Balance',
-                kind: ProviderUsageMeasureKind.balance,
-                remaining: '19',
-                unit: 'USD',
-              ),
-            ],
-          ),
-        },
-      ),
+    expect(find.byKey(const Key('managed-provider-brand-p1')), findsOneWidget);
+    expect(find.byKey(const Key('managed-provider-brand-p2')), findsNothing);
+    expect(find.text('9 USD'), findsOneWidget);
+  });
+
+  testWidgets('configured count renders multiple provider summaries', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(500, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final a = _provider(id: 'p1', name: 'A');
+    final b = _provider(id: 'p2', name: 'B');
+    await pumpItem(
+      tester,
+      providers: [a, b],
+      snapshots: {
+        'p1': _snapshot(id: 'p1', remaining: '9'),
+        'p2': _snapshot(id: 'p2', remaining: '20'),
+      },
+      providerCount: 2,
+      providerIds: const ['p2', 'p1'],
+      trailingItems: [_ProbeItem('trailing')],
     );
-    await tester.pump();
-    await tester.pump();
+
+    expect(find.byKey(const Key('managed-provider-brand-p1')), findsOneWidget);
     expect(find.byKey(const Key('managed-provider-brand-p2')), findsOneWidget);
-    expect(find.text('19 USD'), findsOneWidget);
+    expect(find.text('9 USD'), findsOneWidget);
+    expect(find.text('20 USD'), findsOneWidget);
+    expect(
+      find.byKey(const Key('managed-provider-usage-status-scroll')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(
@@ -467,8 +431,7 @@ void main() {
         tester,
         providers: [a, b],
         snapshots: {
-          // p1 has the later fetchedAt, so cold start focuses it even
-          // though it is healthy; p2 (stale) stays off-screen.
+          // p1 is the initial selection; p2 (stale) stays off-screen.
           'p1': ProviderUsageSnapshot(
             providerId: 'p1',
             status: ProviderUsageStatus.ready,
@@ -559,9 +522,7 @@ void main() {
       },
     );
 
-    // Cold start: p1 has later fetchedAt (100 default) than p2 (50) → focus p1
-    // when both "change" from empty previous; equal absent→present uses list
-    // order / fetchedAt. _snapshot uses fetchedAt 100; p2 is 50 → p1 focused.
+    // p1 is the initial selection and owns the warning.
     expect(find.byKey(const Key('managed-provider-brand-p1')), findsOneWidget);
     expect(
       find.byKey(const Key('managed-provider-usage-warning')),
@@ -637,18 +598,29 @@ void main() {
       onManage: () => manageCalls++,
     );
 
-    await tester.tap(
-      find.byKey(const Key('managed-provider-usage-status-item')),
+    final statusItem = find.byKey(
+      const Key('managed-provider-usage-status-item'),
     );
-    await tester.pump();
-    expect(adapter.calls, 1);
-
+    expect(tester.getSize(statusItem).width, greaterThan(0));
+    await tester.tap(statusItem);
+    for (var i = 0; i < 50 && adapter.calls == 0; i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump();
+    }
     await tester.pumpAndSettle();
+    expect(adapter.calls, 1);
 
     final panel = tester.widget<SizedBox>(
       find.byKey(const Key('managed-provider-usage-panel')),
     );
-    expect(panel.width, 360);
+    expect(panel.width, ManagedProviderUsagePanel.panelWidth);
+    expect(
+      find.ancestor(
+        of: find.byKey(const Key('managed-provider-usage-panel')),
+        matching: find.byType(ScaleTransition),
+      ),
+      findsNothing,
+    );
     expect(find.text('12.50 USD'), findsWidgets);
 
     await tester.tap(find.byKey(const Key('managed-provider-usage-refresh')));
@@ -672,6 +644,21 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('trailing-only items stay right aligned', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: WorkspaceStatusBar(items: [_ProbeItem('trailing')]),
+        ),
+      ),
+    );
+
+    expect(
+      tester.getCenter(find.byKey(const Key('status-probe-trailing'))).dx,
+      greaterThan(400),
+    );
+  });
 
   testWidgets('keeps legacy items on the right of leading items', (
     tester,

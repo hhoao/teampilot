@@ -14,6 +14,7 @@ import 'package:teampilot/widgets/right_tools/members_panel.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 const _member = TeamMemberConfig(id: 'm1', name: 'Backend');
 const _team = TeamProfile(

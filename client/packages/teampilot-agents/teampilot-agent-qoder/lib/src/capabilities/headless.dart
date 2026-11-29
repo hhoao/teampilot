@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-
 import '../provider/qoder_auth_store.dart';
 import '../provider/qoder_provider_settings_resolver.dart';
 import '../qoder_flavor.dart';
@@ -155,7 +154,12 @@ final class QoderHeadlessCapability
         ? ctx.effort.trim()
         : configuredEffort;
     if (effort.isNotEmpty) settings['reasoningEffort'] = effort;
-    final contextWindow = _positiveTokens(provider?.config['contextWindow']);
+    final contextWindow = resolveModelContextWindow(
+      provider,
+      model: model,
+      entryId: model,
+      legacyProviderFallback: true,
+    );
     if (contextWindow != null) settings['contextWindow'] = contextWindow;
     await writeJson(settingsPath, settings);
 
@@ -205,11 +209,4 @@ final class QoderHeadlessCapability
     // own account default applies.
     return provider?.defaultModel.trim() ?? '';
   }
-}
-
-int? _positiveTokens(Object? raw) {
-  final value = raw is num
-      ? raw.toInt()
-      : int.tryParse(raw?.toString().trim() ?? '');
-  return value == null || value <= 0 ? null : value;
 }

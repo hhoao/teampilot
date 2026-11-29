@@ -26,6 +26,7 @@ import '../../../agent_runtime/acp_transport_byte_adapter.dart';
 import '../../../agent_runtime/production_seat_connector.dart';
 import '../../../acp/acp_ssh_transport.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import '../../../io/filesystem.dart';
 import '../../../ssh/ssh_client_factory.dart';
 import '../../../ssh/ssh_member_session.dart';
 import '../../../storage/home_storage.dart';
@@ -673,6 +674,7 @@ class AcpRuntimeAttach {
   }) {
     final remote = usesSshTransport(launchTarget.kind);
     final logger = AcpFrameLogger();
+    final localFs = remote ? null : filesystemDisk(_storage.fs);
     final AcpSessionRuntimeApi runtime;
     final injectedRuntime = runtimeFactory?.call(logger: logger, tool: cli);
     if (injectedRuntime != null) {
@@ -769,6 +771,12 @@ class AcpRuntimeAttach {
           sessionId: sessionId,
         );
       },
+      // ACP bypasses the PTY executable validator, so preflight the local cwd
+      // here: a deleted project folder would otherwise surface as the same
+      // ENOENT as a missing CLI.
+      localDirectoryExists: localFs == null
+          ? null
+          : (path) async => (await localFs.stat(path)).isDirectory,
     )..ensureStrings(_host.acpChatStrings?.call(cli) ?? defaultAcpChatStrings);
   }
 
@@ -1073,7 +1081,7 @@ class AcpRuntimeAttach {
     if (prepareTeamConnect != null) {
       final id = session.memberTargets[memberId]?.trim();
       if (id == null || id.isEmpty) return RuntimeTarget.local();
-      return RuntimeTarget(id: id, label: id, kind: runtimeKindOfId(id));
+      return RuntimeTarget(id: id, label: id);
     }
     if (workspace == null) return RuntimeTarget.local();
     return launchWorkTarget(session, memberId: memberId);

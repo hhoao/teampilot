@@ -2,7 +2,6 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import 'dart:io' show Platform;
 
-
 /// Qoder CLI CN (`qoderclicn`) identity and installer.
 ///
 /// The CN distribution uses the official `https://qoder.com.cn/install`
@@ -14,6 +13,13 @@ final class QoderCnExecutableCapability implements CliExecutableCapability {
   static const executableName = 'qoderclicn';
   static const displayName = 'Qoder CLI CN';
   static const installScript = 'curl -fsSL https://qoder.com.cn/install | bash';
+
+  static const installPlatformScript = PlatformScript(
+    posix: 'curl -fsSL https://qoder.com.cn/install | bash',
+    powershell: 'irm https://qoder.com.cn/install.ps1 | iex',
+    cmd:
+        r'curl.exe -fsSL https://qoder.com.cn/install.cmd -o %TEMP%\qoder-install.cmd && call %TEMP%\qoder-install.cmd',
+  );
 
   @override
   String get labelKey => 'qoder.displayNameCn';
@@ -42,20 +48,10 @@ final class QoderCnExecutableCapability implements CliExecutableCapability {
       );
 
   @override
-  bool get supportsInstaller => !Platform.isWindows;
+  bool get supportsInstaller => true;
 
   @override
   Future<CliInstallResult> install(CliInstallContext context) {
-    if (Platform.isWindows) {
-      return Future.value(
-        const CliInstallResult(
-          success: false,
-          message:
-              'Qoder CLI CN has no supported in-app installer on Windows. '
-              'Install qoderclicn manually, then set its path here.',
-        ),
-      );
-    }
     return switch (context.mode) {
       CliInstallMode.local => _installLocal(context),
       CliInstallMode.ssh => _installSsh(context),
@@ -64,9 +60,8 @@ final class QoderCnExecutableCapability implements CliExecutableCapability {
 
   Future<CliInstallResult> _installLocal(CliInstallContext context) async {
     final host = context.host;
-    host.report(CliInstallPhase.installingCli, detail: displayName);
-    final install = await host.runLocal(
-      CliInstallerCommand.unixShellScript(installScript),
+    final install = await host.runLocalScript(
+      installPlatformScript,
       phase: CliInstallPhase.installingCli,
       streamOutput: true,
     );

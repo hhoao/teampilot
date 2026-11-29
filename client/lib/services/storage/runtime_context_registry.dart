@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../connect/profile_connection_mapping.dart';
 import 'runtime_context.dart';
 import 'runtime_context_resolver.dart';
 
@@ -8,8 +9,13 @@ typedef TermuxPathCache = ({String? home, String? appDataRoot});
 
 /// Owns the live runtime contexts. The home context (control plane) is
 /// materialized once at bootstrap and cached; work-plane contexts are
-/// materialized lazily per target id and cached so multiple workspaces/sessions
-/// on the same machine reuse one context (and its SSHClient).
+/// materialized lazily per target id.
+///
+/// Resolution and cache validity are both keyed by the machine's **plan
+/// generation**: a context wraps a store bound to one dial plan, so when that
+/// plan changes (address, account or trust edit) the cached wrapper is stale
+/// and must be rebuilt. Display-name, path-cache and last-good writes leave the
+/// generation untouched, so they never churn contexts.
 class RuntimeContextRegistry {
   RuntimeContextRegistry({
     required RuntimeContextResolver resolver,
@@ -25,11 +31,16 @@ class RuntimeContextRegistry {
 
   final RuntimeContextResolver _resolver;
   RuntimeTarget _homeTarget;
+
+  /// This device's connections. The only source of a dial plan: a target with
+  /// no connection here is not reachable and never resolves.
   final SshProfile? Function(String id)? _sshProfileById;
+
   final TermuxPathCache Function()? _termuxPathCache;
   final Future<void> Function(String targetId)? _onEvict;
 
   final _cache = <String, RuntimeContext>{};
+  final _cacheGeneration = <String, int>{};
   final _retiredHomeContexts = <String, Set<RuntimeContext>>{};
   final _targetOperations = <String, Future<void>>{};
   RuntimeContext? _home;
@@ -38,9 +49,18 @@ class RuntimeContextRegistry {
   Future<void> ensureHome() async {
     final target = _homeTarget;
     await _withTargetOperation(target.id, () async {
-      _home = await _resolve(target, cache: true);
+      _home = await _resolve(target, profile: _profileFor(target), cache: true);
     });
   }
+
+  SshProfile? _profileFor(RuntimeTarget target) {
+    final profileId = target.sshProfileId;
+    if (profileId == null) return null;
+    return _sshProfileById?.call(profileId);
+  }
+
+  int _generationOf(SshProfile? profile) =>
+      profile == null ? 0 : planGenerationOf(profile);
 
   /// Materialize + publish a cached home context without any network I/O.
   ///
@@ -55,10 +75,9 @@ class RuntimeContextRegistry {
   /// avoid. A live resolve that finishes later overwrites this value.
   Future<RuntimeContext> ensureHomeCached() async {
     final target = _homeTarget;
-    final profileId = target.sshProfileId;
     final cached = await _resolver.resolveCached(
       target,
-      sshProfile: profileId == null ? null : _sshProfileById?.call(profileId),
+      sshProfile: _profileFor(target),
     );
     _home ??= cached;
     return _home!;
@@ -70,34 +89,41 @@ class RuntimeContextRegistry {
       (throw StateError('home context not initialised; call ensureHome()'));
 
   /// Work-plane context for [target], materialized lazily and cached by id.
+  ///
+  /// A cached wrapper is returned only while the target's plan generation is
+  /// unchanged; otherwise it is replaced (the old wrapper is retired through
+  /// [onEvict] by the caller of [disposeContext]).
   Future<RuntimeContext> forTarget(RuntimeTarget target) {
     return _withTargetOperation(target.id, () async {
+      final profile = _profileFor(target);
+      final generation = _generationOf(profile);
       final cached = _cache[target.id];
-      if (cached != null) return cached;
-      return _resolve(target, cache: true);
+      if (cached != null && _cacheGeneration[target.id] == generation) {
+        return cached;
+      }
+      return _resolve(target, profile: profile, cache: true);
     });
   }
 
   Future<RuntimeContext> _resolve(
     RuntimeTarget target, {
+    required SshProfile? profile,
     required bool cache,
   }) async {
-    final profileId = target.sshProfileId;
-    final sshProfile = profileId != null
-        ? _sshProfileById?.call(profileId)
-        : null;
     final termuxCache = target.kind == RuntimeKind.termux
         ? _termuxPathCache?.call()
         : null;
-    final ctx = await _resolver.resolve(
+    final context = await _resolver.resolve(
       target,
-      sshProfile: sshProfile,
-      cachedHome: termuxCache?.home ?? sshProfile?.lastHome,
-      cachedAppDataRoot:
-          termuxCache?.appDataRoot ?? sshProfile?.lastAppDataRoot,
+      sshProfile: profile,
+      cachedHome: termuxCache?.home ?? profile?.lastHome,
+      cachedAppDataRoot: termuxCache?.appDataRoot ?? profile?.lastAppDataRoot,
     );
-    if (cache) _cache[target.id] = ctx;
-    return ctx;
+    if (cache) {
+      _cache[target.id] = context;
+      _cacheGeneration[target.id] = _generationOf(profile);
+    }
+    return context;
   }
 
   /// Evict a cached context.
@@ -110,6 +136,7 @@ class RuntimeContextRegistry {
   Future<void> dispose(String targetId, {bool notifyEvict = true}) {
     return _withTargetOperation(targetId, () async {
       final ctx = _cache.remove(targetId);
+      _cacheGeneration.remove(targetId);
       final retired = _retiredHomeContexts.remove(targetId);
       if (ctx == null && (retired == null || retired.isEmpty)) return;
       if (identical(_home, ctx)) _home = null;
@@ -133,6 +160,7 @@ class RuntimeContextRegistry {
     return _withTargetOperation(context.target.id, () async {
       if (identical(_cache[context.target.id], context)) {
         _cache.remove(context.target.id);
+        _cacheGeneration.remove(context.target.id);
         if (identical(_home, context)) _home = null;
         if (notifyEvict) await _notifyEvicted(context);
         return;
@@ -154,12 +182,19 @@ class RuntimeContextRegistry {
     return _withTargetOperation(homeTarget.id, () async {
       final previousHome = _home;
       final previous = _cache[homeTarget.id];
-      final next = await _resolve(homeTarget, cache: false);
+      final next = await _resolve(
+        homeTarget,
+        profile: _profileFor(homeTarget),
+        cache: false,
+      );
 
       if (previous != null && !identical(previousHome, previous)) {
         await _notifyEvicted(previous);
       }
       _cache[homeTarget.id] = next;
+      _cacheGeneration[homeTarget.id] = _generationOf(
+        _profileFor(homeTarget),
+      );
       if (identical(previousHome, previous) && previous != null) {
         (_retiredHomeContexts[homeTarget.id] ??= <RuntimeContext>{}).add(
           previous,

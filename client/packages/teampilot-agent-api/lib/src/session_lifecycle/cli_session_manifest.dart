@@ -2,7 +2,7 @@ import 'package:path/path.dart' as p;
 
 import '../agent_ports.dart';
 import '../capabilities/cli_session_capability.dart';
-import '../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Workspace-level shared warm-tier paths (relative to workspace root).
 class CliSessionManifestShared {

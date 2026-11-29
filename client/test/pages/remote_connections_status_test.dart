@@ -22,6 +22,7 @@ import 'package:teampilot/services/storage/home_connect_attempt.dart';
 import 'package:teampilot/theme/app_typography_scale.dart';
 
 import '../support/in_memory_filesystem.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 /// Avoids real connection attempts; the status card only reads state.
 class _StubSshConnectionCubit extends SshConnectionCubit {

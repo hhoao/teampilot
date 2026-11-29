@@ -104,8 +104,7 @@ final class FileApplyJournalStore implements ApplyJournalStore {
     while (true) {
       try {
         await lock.create(exclusive: true);
-      } on FileSystemException {
-        if (!await lock.exists()) rethrow;
+      } on PathExistsException {
         await Future<void>.delayed(const Duration(milliseconds: 10));
         continue;
       }

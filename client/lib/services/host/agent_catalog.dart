@@ -32,7 +32,7 @@ final class AgentCatalog implements AgentCapabilityCatalog {
       kernel.AgentRegistry.fromDefinitions(const []);
   bool _configured = false;
 
-  /// The app singleton behaves like the legacy `CliToolRegistry.builtIn()`:
+  /// The app singleton behaves like the legacy `AgentCatalog.instance`:
   /// package definitions plus host contributions built with a null storage are
   /// available before `configure` runs. An explicit [configure] still overrides
   /// it. A fresh [AgentCatalog] stays empty until configured.

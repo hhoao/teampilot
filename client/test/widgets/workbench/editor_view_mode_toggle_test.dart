@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/widgets/workbench/editor_view_mode_toggle.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 Widget host({required bool editSelected}) => MaterialApp(
   localizationsDelegates: appLocalizationsDelegates,

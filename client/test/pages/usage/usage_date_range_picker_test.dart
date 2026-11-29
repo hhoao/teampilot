@@ -11,6 +11,7 @@ import 'package:teampilot/pages/usage/widgets/usage_date_range_picker.dart';
 import 'package:teampilot/services/usage/session_usage_sync_service.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
 import 'package:teampilot/services/usage/usage_data_worker.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 Widget _wrap(SessionUsageCubit cubit) {
   return MaterialApp(

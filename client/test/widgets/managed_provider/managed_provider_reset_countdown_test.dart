@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/widgets/managed_provider/managed_provider_reset_countdown.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   group('ManagedProviderResetCountdown', () {

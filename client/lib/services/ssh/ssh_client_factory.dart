@@ -9,6 +9,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../repositories/ssh_credential_store.dart';
 import '../../repositories/ssh_known_host_repository.dart';
 import '../../utils/logging/logger.dart';
+import '../connect/profile_connection_mapping.dart';
 import '../host/process_run_handle.dart';
 import '../chat/team_bus/remote/reverse_tunnel.dart';
 import 'ssh_connection_events.dart';
@@ -57,17 +58,22 @@ class _ClientLifecycle {
 class _PooledConnection {
   _PooledConnection({
     required this.client,
-    required this.hostIdentifier,
+    required this.generation,
     required this.ready,
   });
 
   final SSHClient client;
-  final String hostIdentifier;
+
+  /// Content generation of the dial plan that produced this client.
+  final int generation;
   final Future<void> ready;
   bool readyCompleted = false;
 }
 
 class SshClientFactory {
+  /// [connector] is a **test-only** seam: it hands the factory a raw
+  /// `SSHClient` instead of driving the profile worker. No production wiring
+  /// may pass it — the worker path is the only shipping transport.
   SshClientFactory({
     required SshCredentialStore credentialStore,
     required SshKnownHostRepository knownHostRepository,
@@ -320,10 +326,15 @@ class SshClientFactory {
       )).run(command, stderr: stderr, timeout: timeout);
       return _toSshRunResult(result);
     } on SshWorkerTransportException catch (error) {
+      if (error.code == 'command_timeout') {
+        throw TimeoutException('storage exec', timeout);
+      }
       if (error.code != 'transport_timeout') rethrow;
+      // The worker stopped answering: rebuild the lease, but as a command-scoped
+      // fault so home state, monitor and gate stay up.
       _workerStoragePool.disconnectStorage(
         profile.id,
-        reason: SshTransportCloseReason.transportError,
+        reason: SshTransportCloseReason.commandTimeout,
       );
       throw TimeoutException('storage exec', timeout);
     }
@@ -358,7 +369,7 @@ class SshClientFactory {
           _evictLegacyProfile(
             profile.id,
             closePooled: true,
-            reason: SshTransportCloseReason.transportError,
+            reason: SshTransportCloseReason.commandTimeout,
           );
           rethrow;
         }
@@ -372,10 +383,15 @@ class SshClientFactory {
         );
         return _toSshRunResult(result);
       } on SshWorkerTransportException catch (error) {
+        if (error.code == 'command_timeout') {
+          throw TimeoutException('storage exec stdin', timeout);
+        }
         if (error.code != 'transport_timeout') rethrow;
+        // Same command-scoped classification as the non-stdin path: the stdin
+        // exec may have retired the plane, but the fault stays retryable.
         _workerStoragePool.disconnectStorage(
           profile.id,
-          reason: SshTransportCloseReason.transportError,
+          reason: SshTransportCloseReason.commandTimeout,
         );
         throw TimeoutException('storage exec stdin', timeout);
       }
@@ -663,7 +679,7 @@ class SshClientFactory {
         'Raw SSH clients are test-only; inject a connector or use worker APIs',
       );
     }
-    final key = profile.hostIdentifier;
+    final key = profile.id;
     await _handshakeGate.acquire(key);
     try {
       final client = await connector(profile, timeout: timeout);
@@ -708,7 +724,7 @@ class SshClientFactory {
         'Raw SSH clients are test-only; inject a connector or use worker APIs',
       );
     }
-    final key = profile.hostIdentifier;
+    final key = profile.id;
     await _handshakeGate.acquire(key);
     final SSHClient client;
     try {

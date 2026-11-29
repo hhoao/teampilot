@@ -10,6 +10,7 @@ import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/pages/workspace_shell/workspace_shell_tabs.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   setUp(setUpTestAppStorage);

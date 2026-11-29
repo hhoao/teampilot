@@ -18,6 +18,7 @@ import 'package:teampilot/utils/ui/app_keys.dart';
 
 import '../../support/fake_embedded_server.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 SshdPresenceSnapshot _sshd({required bool listening}) => SshdPresenceSnapshot(
   listening: listening,
