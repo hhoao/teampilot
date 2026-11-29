@@ -19,6 +19,7 @@ class SessionCreateRequest {
     this.simpleIdentity,
     this.workingDirectory,
     this.emptyDisplayTitleFallback = 'New Chat',
+    this.initialDisplayTitle = '',
     this.fixedSessionId,
     this.expertKey,
     this.continueOverrides,
@@ -50,7 +51,15 @@ class SessionCreateRequest {
   /// Simple launch: resolved identity (cli/provider/model/effort/expert/preset).
   final SimpleLaunchIdentity? simpleIdentity;
   final String? workingDirectory;
+
+  /// UI placeholder shown while [initialDisplayTitle] and the stored display
+  /// are both empty. Never persisted: a staged display from this value would
+  /// block first-prompt auto-naming.
   final String emptyDisplayTitleFallback;
+
+  /// App-owned title to seed onto the staged session (e.g. a generated team's
+  /// name). Operator sessions leave this empty so the first prompt names them.
+  final String initialDisplayTitle;
 
   /// When set, the staged session uses this id instead of a fresh UUID.
   final String? fixedSessionId;

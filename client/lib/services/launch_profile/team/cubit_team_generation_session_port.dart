@@ -75,7 +75,7 @@ final class CubitTeamGenerationSessionPort
       workingDirectory: workingDirectoryPath,
       purpose: SessionPurpose.normal,
       fixedSessionId: fixedSessionId,
-      emptyDisplayTitleFallback: team.name,
+      initialDisplayTitle: team.name,
       preserveWorkbenchView: false,
     );
     return SessionPortOpenResult(
@@ -121,7 +121,8 @@ final class CubitTeamGenerationSessionPort
     String workflowId = '',
     String? fixedSessionId,
     String? expertKey,
-    required String emptyDisplayTitleFallback,
+    String emptyDisplayTitleFallback = '',
+    String initialDisplayTitle = '',
     required bool preserveWorkbenchView,
   }) {
     return _chatCubit.requestCreateAndOpenSession(
@@ -135,6 +136,7 @@ final class CubitTeamGenerationSessionPort
         simpleIdentity: identity,
         workingDirectory: workingDirectory,
         emptyDisplayTitleFallback: emptyDisplayTitleFallback,
+        initialDisplayTitle: initialDisplayTitle,
         fixedSessionId: fixedSessionId,
         expertKey: expertKey,
         purpose: purpose,

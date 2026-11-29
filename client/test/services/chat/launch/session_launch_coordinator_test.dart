@@ -124,6 +124,53 @@ void main() {
       );
     });
 
+    test('team create keeps the UI fallback off the staged display', () async {
+      const team = TeamProfile(
+        id: 'team-untitled',
+        name: 'Untitled',
+        members: [TeamMemberConfig(id: 'team-lead', name: 'Lead')],
+      );
+
+      final status = await coordinator.createAndOpen(
+        SessionCreateRequest(
+          workspace: workspace,
+          isPersonal: false,
+          team: team,
+          member: team.members.first,
+          emptyDisplayTitleFallback: 'New Chat',
+          fixedSessionId: 'session-team-untitled',
+        ),
+      );
+
+      expect(status, SessionOpenStatus.opened);
+      expect(
+        host.state.sessions.single.display,
+        isEmpty,
+        reason: 'a persisted "New Chat" placeholder blocks auto-naming',
+      );
+    });
+
+    test('an explicit initial title seeds the staged display', () async {
+      const team = TeamProfile(
+        id: 'team-destination',
+        name: 'Generated Team',
+        members: [TeamMemberConfig(id: 'team-lead', name: 'Lead')],
+      );
+
+      await coordinator.createAndOpen(
+        SessionCreateRequest(
+          workspace: workspace,
+          isPersonal: false,
+          team: team,
+          member: team.members.first,
+          initialDisplayTitle: team.name,
+          fixedSessionId: 'session-team-destination',
+        ),
+      );
+
+      expect(host.state.sessions.single.display, 'Generated Team');
+    });
+
     test('history-only open surfaces a tab without enqueueing a job', () async {
       final session = _session('session-history', workspace);
 
