@@ -22,12 +22,12 @@ import 'package:teampilot/services/storage/home_storage.dart';
 import '../../support/post_frame_test_harness.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// The single "more options" chip; effort, window and security live inside it.
-ComposeMenuChip _moreOptionsChip(WidgetTester tester) {
-  return tester.widget<ComposeMenuChip>(
+/// The single "+" add menu; attach, effort, window and security live inside it.
+ComposeMenuIconChip _addMenuChip(WidgetTester tester) {
+  return tester.widget<ComposeMenuIconChip>(
     find.ancestor(
-      of: find.text('More options'),
-      matching: find.byType(ComposeMenuChip),
+      of: find.byIcon(Icons.add),
+      matching: find.byType(ComposeMenuIconChip),
     ),
   );
 }
@@ -46,6 +46,7 @@ void main() {
     bool canSubmit = false,
     bool isSubmitting = false,
     VoidCallback? onSubmit,
+    VoidCallback? onAttach,
   }) {
     final resolvedController = controller ?? ComposeTextController();
     if (controller == null) addTearDown(resolvedController.dispose);
@@ -77,7 +78,7 @@ void main() {
           isVoiceListening: false,
           voiceElapsed: Duration.zero,
           voiceSoundLevel: 0,
-          onAttach: () {},
+          onAttach: onAttach ?? () {},
           onVoice: () {},
           onVoiceCancel: () {},
           onVoiceStop: () {},
@@ -222,7 +223,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final chip = _moreOptionsChip(tester);
+    final chip = _addMenuChip(tester);
     final security = chip.specs
         .where((spec) => spec.label == 'Security mode')
         .single;
@@ -262,7 +263,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final security = _moreOptionsChip(
+    final security = _addMenuChip(
       tester,
     ).specs.where((spec) => spec.label == 'Security mode').single;
     expect(security.children!.map((spec) => spec.label), contains('Ask'));
@@ -295,7 +296,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final security = _moreOptionsChip(
+    final security = _addMenuChip(
       tester,
     ).specs.where((spec) => spec.label == 'Security mode').single;
     expect(
@@ -304,7 +305,53 @@ void main() {
     );
   });
 
-  testWidgets('more options chip folds effort and context window submenus', (
+  testWidgets(
+    'add menu starts with attach and separates groups with dividers',
+    (tester) async {
+      var attached = 0;
+      await tester.pumpWidget(
+        RepositoryProvider<HomeStorage>.value(
+          value: testHomeStorage,
+          child: pumpCard(
+            onAttach: () => attached++,
+            chrome: BoundComposeChrome(
+              moreOptions: ComposeMoreOptions(
+                menus: [
+                  TpActionMenuSpec.submenu(label: 'Expert', children: []),
+                ],
+                onSelected: (_) {},
+              ),
+              permissionControl: ComposePermissionControl(
+                supportedPolicies: Set.unmodifiable({
+                  LaunchSecurityPolicy.cliDefault,
+                }),
+                launchSecurityPolicy: LaunchSecurityPolicy.cliDefault,
+                defaultLabel: 'Default permissions',
+                fullAccessLabel: 'Full access',
+                onSelected: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final specs = _addMenuChip(tester).specs;
+      expect(specs.first.label, 'Attach');
+      expect(specs.first.icon, Icons.attach_file_rounded);
+      expect(specs[1].isDivider, isTrue);
+      final security = specs
+          .where((spec) => spec.label == 'Security mode')
+          .single;
+      expect(security.icon, Icons.shield_outlined);
+      expect(specs[specs.indexOf(security) - 1].isDivider, isTrue);
+
+      _addMenuChip(tester).onSelected(specs.first.value);
+      expect(attached, 1);
+    },
+  );
+
+  testWidgets('add menu folds effort and context window submenus', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -335,7 +382,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final chip = _moreOptionsChip(tester);
+    final chip = _addMenuChip(tester);
     expect(
       chip.specs.map((spec) => spec.label),
       containsAll(['Thinking effort', 'Context window']),
@@ -661,9 +708,22 @@ void main() {
     expect(cleared, 1);
   });
 
-  testWidgets('more options chip exposes expert and team submenus', (
-    tester,
-  ) async {
+  testWidgets('add menu sits left of the toolbar chips', (tester) async {
+    await tester.pumpWidget(
+      RepositoryProvider<HomeStorage>.value(
+        value: testHomeStorage,
+        child: pumpCard(chrome: unboundChrome),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getCenter(find.byIcon(Icons.add)).dx,
+      lessThan(tester.getCenter(find.text('Preset')).dx),
+    );
+  });
+
+  testWidgets('add menu exposes expert and team submenus', (tester) async {
     await tester.pumpWidget(
       RepositoryProvider<HomeStorage>.value(
         value: testHomeStorage,
@@ -684,14 +744,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final chip = _moreOptionsChip(tester);
+    final chip = _addMenuChip(tester);
     expect(
       chip.specs.map((spec) => spec.label),
       containsAll(['Expert', 'Team']),
     );
   });
 
-  testWidgets('expert tag plus more options replaces the old mode chips', (
+  testWidgets('expert tag plus add menu replaces the old mode chips', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -723,10 +783,7 @@ void main() {
 
     expect(find.text('Simple'), findsNothing);
     expect(find.text('Reviewer'), findsOneWidget);
-    expect(
-      _moreOptionsChip(tester).specs.map((s) => s.label),
-      contains('Expert'),
-    );
+    expect(_addMenuChip(tester).specs.map((s) => s.label), contains('Expert'));
   });
 }
 

@@ -40,6 +40,7 @@ import '../../services/chat/conversation/compose/compose_draft.dart';
 import '../../services/chat/conversation/compose/compose_draft_cache.dart';
 import '../../services/chat/conversation/compose/compose_text_controller.dart';
 import '../../services/chat/conversation/compose/compose_file_attach.dart';
+import '../../services/file_selection/show_local_file_selection.dart';
 import 'acp_seat_message_sync.dart';
 import 'session_chat_voice_controller.dart';
 import '../../services/chat/conversation/follow_up/follow_up_queue.dart';
@@ -1273,6 +1274,10 @@ class _SessionChatViewState extends State<SessionChatView> {
       workspaceRoot: _workspaceRoot,
       usesPosixPaths: homeStorageOf(context).usesPosixPaths,
       filesystem: homeStorageOf(context).fs,
+      pickPaths: () => showLocalFileSelection(
+        context,
+        options: const TpFileSelectionOptions(allowMultiple: true),
+      ),
     );
     if (!mounted) return;
     _focusNode.requestFocus();
@@ -1280,11 +1285,18 @@ class _SessionChatViewState extends State<SessionChatView> {
 
   /// Attach picker for the inline user-message editor: same path rules as the
   /// composer, but the editor inserts the returned refs into its own field.
-  Future<List<String>> _pickEditAttachments() {
-    return pickComposeFileReferences(
+  Future<List<String>> _pickEditAttachments() async {
+    final storage = homeStorageOf(context);
+    final paths = await showLocalFileSelection(
+      context,
+      options: const TpFileSelectionOptions(allowMultiple: true),
+    );
+    if (paths == null || paths.isEmpty) return const [];
+    return composeFileReferencesFromPaths(
+      paths: paths,
       workspaceRoot: _workspaceRoot,
-      usesPosixPaths: homeStorageOf(context).usesPosixPaths,
-      filesystem: homeStorageOf(context).fs,
+      usesPosixPaths: storage.usesPosixPaths,
+      filesystem: storage.fs,
     );
   }
 

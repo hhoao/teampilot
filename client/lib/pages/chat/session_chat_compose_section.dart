@@ -370,6 +370,7 @@ class SessionChatComposeSection extends StatelessWidget {
               if (availableEfforts.isNotEmpty && activeProvider != null)
                 TpActionMenuSpec.submenu(
                   label: l10n.modelEffortLabel,
+                  icon: Icons.speed_rounded,
                   children: buildComposeEffortSpecs(
                     cli: lockedCli,
                     providerId: activeProvider.id,
@@ -382,6 +383,7 @@ class SessionChatComposeSection extends StatelessWidget {
               if (activeProvider != null && effortModelId.isNotEmpty)
                 TpActionMenuSpec.submenu(
                   label: l10n.modelContextWindowEdit,
+                  icon: Icons.data_usage_rounded,
                   children: buildComposeContextWindowSpecs(
                     cli: lockedCli,
                     providerId: activeProvider.id,
@@ -669,8 +671,7 @@ class SessionChatComposeSection extends StatelessWidget {
                               ),
                               modelCascadeSpecs: cascadeSpecs,
                               moreOptions: moreOptions,
-                              moreOptionsLabel: l10n.moreOptions,
-                              securityModeLabel: l10n.securityMode,
+                                                    securityModeLabel: l10n.securityMode,
                               onModelCascadeSelected: (v) => unawaited(
                                 _onCascadeSelected(
                                   context: context,

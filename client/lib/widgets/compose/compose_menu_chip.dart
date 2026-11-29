@@ -51,7 +51,70 @@ class ComposeMenuChip extends StatelessWidget {
   }
 }
 
+/// Square icon trigger (soft-rounded) that opens a [TpActionMenuSpec] popover.
+///
+/// Used for the compose "add" menu: attach files plus the folded selectors.
+class ComposeMenuIconChip extends StatelessWidget {
+  const ComposeMenuIconChip({
+    required this.palette,
+    required this.icon,
+    required this.specs,
+    required this.onSelected,
+    this.tooltip,
+    this.enabled = true,
+    this.minWidth = 220,
+    super.key,
+  });
+
+  final WorkspaceChatLandingPalette palette;
+  final IconData icon;
+  final List<TpActionMenuSpec> specs;
+  final ValueChanged<Object?> onSelected;
+  final String? tooltip;
+  final bool enabled;
+  final double minWidth;
+
+  static const double size = 36;
+
+  @override
+  Widget build(BuildContext context) {
+    final icons = context.tpIconSizes;
+    final color = enabled ? palette.muted : palette.disabled;
+
+    Widget trigger(TpActionMenuController controller) {
+      final button = TpHover(
+        shape: TpPressableShape.rounded,
+        width: size,
+        height: size,
+        backgroundColor: palette.chipFill,
+        border: Border.all(color: palette.border),
+        enabled: enabled,
+        onTap: () => controller.isOpen ? controller.close() : controller.open(),
+        child: Center(
+          child: Icon(icon, size: icons.md, color: color),
+        ),
+      );
+      final label = tooltip;
+      return label == null || label.isEmpty
+          ? button
+          : Tooltip(message: label, child: button);
+    }
+
+    return TpActionMenuIconAnchor(
+      minWidth: minWidth,
+      triggerBuilder: (context, controller) => trigger(controller),
+      buildMenuChildren: (context, controller) => buildTpActionMenuChildren(
+        context: context,
+        specs: specs,
+        menuController: controller,
+        onSelect: onSelected,
+      ),
+    );
+  }
+}
+
 /// Stadium chip trigger used by [ComposeMenuChip].
+
 class ComposeToolbarChip extends StatelessWidget {
   const ComposeToolbarChip({
     required this.palette,

@@ -3817,7 +3817,7 @@ class _AppLocalizations$workspace$zh extends AppLocalizations$workspace$en {
 	@override String get agentPromptPresetReviewer => '审查';
 	@override String get agentPromptPresetReviewerText => '只做代码审查，除非被要求否则不要改文件。\n每条意见需包含：文件路径、行号、问题、建议改法。';
 	@override String get agentPromptSubtitle => '编写系统提示词，定义 Agent 在本工作区中的职责与行为边界。';
-	@override String get chatLandingAttach => '附加文件';
+	@override String get chatLandingAttach => '添加文件';
 	@override String get chatLandingBackToWorkbench => '返回工作台';
 	@override String get chatLandingConnectApps => '连应用';
 	@override String get chatLandingCustomLaunch => '自定义…';
@@ -7004,7 +7004,7 @@ extension on AppLocalizationsZh {
 			'workspace.agentPromptPresetReviewer' => '审查',
 			'workspace.agentPromptPresetReviewerText' => '只做代码审查，除非被要求否则不要改文件。\n每条意见需包含：文件路径、行号、问题、建议改法。',
 			'workspace.agentPromptSubtitle' => '编写系统提示词，定义 Agent 在本工作区中的职责与行为边界。',
-			'workspace.chatLandingAttach' => '附加文件',
+			'workspace.chatLandingAttach' => '添加文件',
 			'workspace.chatLandingBackToWorkbench' => '返回工作台',
 			'workspace.chatLandingConnectApps' => '连应用',
 			'workspace.chatLandingCustomLaunch' => '自定义…',

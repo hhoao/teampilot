@@ -68,7 +68,6 @@ final class UnboundComposeChrome extends ComposeChrome {
     required this.onAutoChipSelected,
     this.permissionControl,
     this.moreOptions,
-    this.moreOptionsLabel = 'More options',
     this.securityModeLabel = 'Security mode',
     this.selectionTag,
     this.teamSettingsTooltip,
@@ -83,7 +82,6 @@ final class UnboundComposeChrome extends ComposeChrome {
   final ValueChanged<Object?> onAutoChipSelected;
   final ComposePermissionControl? permissionControl;
   final ComposeMoreOptions? moreOptions;
-  final String moreOptionsLabel;
   final String securityModeLabel;
   final ComposeSelectionTagSpec? selectionTag;
   final String? teamSettingsTooltip;
@@ -106,7 +104,6 @@ final class BoundComposeChrome extends ComposeChrome {
     this.modelChipLeading,
     this.modelCascadeSpecs,
     this.moreOptions,
-    this.moreOptionsLabel = 'More options',
     this.securityModeLabel = 'Security mode',
     this.onModelCascadeSelected,
     this.permissionControl,
@@ -133,7 +130,6 @@ final class BoundComposeChrome extends ComposeChrome {
   final Widget? modelChipLeading;
   final List<TpActionMenuSpec>? modelCascadeSpecs;
   final ComposeMoreOptions? moreOptions;
-  final String moreOptionsLabel;
   final String securityModeLabel;
   final ValueChanged<Object?>? onModelCascadeSelected;
 

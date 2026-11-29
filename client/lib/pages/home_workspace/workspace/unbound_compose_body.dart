@@ -33,6 +33,7 @@ import '../../../services/chat/conversation/compose/compose_clip.dart';
 import '../../../services/chat/conversation/compose/compose_draft.dart';
 import '../../../services/chat/conversation/compose/compose_draft_cache.dart';
 import '../../../services/chat/conversation/compose/compose_file_attach.dart';
+import '../../../services/file_selection/show_local_file_selection.dart';
 import '../../../services/chat/conversation/compose/compose_file_drop_ingestor.dart';
 import '../../../services/chat/conversation/compose/compose_landing_bundle.dart';
 import '../../../services/chat/conversation/compose/compose_text_controller.dart';
@@ -496,6 +497,10 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
       workspaceRoot: _activeLaunchDirectory(),
       usesPosixPaths: _homeStorage.usesPosixPaths,
       filesystem: _homeStorage.fs,
+      pickPaths: () => showLocalFileSelection(
+        context,
+        options: const TpFileSelectionOptions(allowMultiple: true),
+      ),
     );
     if (!mounted) return;
     setState(() {});
@@ -1633,14 +1638,16 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     );
   }
 
-  /// Expert / team / model-tuning submenus folded into the toolbar's "more
-  /// options" chip.
+  /// Expert / team / model-tuning submenus folded into the toolbar's add menu.
   ComposeMoreOptions _moreOptions(
     AppLocalizations l10n,
     List<CliPreset> presets, {
     required ExpertHubState? hubState,
     required List<TeamProfile> teams,
   }) {
+    final tuning = _conversationMode == _LandingConversationMode.simple
+        ? _modelTuningMenus(l10n, presets)
+        : const <TpActionMenuSpec>[];
     return ComposeMoreOptions(
       menus: [
         ...buildLandingExpertSubmenuSpecs(
@@ -1658,8 +1665,10 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
           generateLaunchSelected: _generateLaunch,
           recentTeams: _recentTeams(teams),
         ),
-        if (_conversationMode == _LandingConversationMode.simple)
-          ..._modelTuningMenus(l10n, presets),
+        if (tuning.isNotEmpty) ...[
+          const TpActionMenuSpec.divider(),
+          ...tuning,
+        ],
       ],
       onSelected: _onMoreOptionsSelected,
     );
@@ -1722,6 +1731,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
         if (efforts.isNotEmpty)
           TpActionMenuSpec.submenu(
             label: l10n.modelEffortLabel,
+            icon: Icons.speed_rounded,
             children: buildComposeEffortSpecs(
               cli: cli,
               providerId: providerId,
@@ -1733,6 +1743,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
           ),
         TpActionMenuSpec.submenu(
           label: l10n.modelContextWindowEdit,
+          icon: Icons.data_usage_rounded,
           children: buildComposeContextWindowSpecs(
             cli: cli,
             providerId: providerId,
@@ -1853,7 +1864,6 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
                 ? _autoChipSpecs(l10n, presets: presets)
                 : const [],
         moreOptions: moreOptions,
-        moreOptionsLabel: l10n.moreOptions,
         securityModeLabel: l10n.securityMode,
             selectionTag: _selectionTag(l10n, hubState, selectedTeam),
         onAutoChipSelected: (value) async {
