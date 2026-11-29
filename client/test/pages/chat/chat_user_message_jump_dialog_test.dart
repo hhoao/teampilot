@@ -187,17 +187,18 @@ void main() {
   );
 
   testWidgets('absent initial id starts at the bottom', (tester) async {
-    final entries = [for (var i = 0; i < 10; i++) _entry(i)];
+    // Enough rows to overflow the palette body so maxScrollExtent > 0.
+    final entries = [for (var i = 0; i < 20; i++) _entry(i)];
     await tester.pumpWidget(_host(entries: entries, onResult: (_) {}));
     await _open(tester);
 
     expect(
-      find.byKey(const ValueKey('user-message-jump-item-m9')),
+      find.byKey(const ValueKey('user-message-jump-item-m19')),
       findsOneWidget,
     );
     final listRect = tester.getRect(find.byKey(kUserMessageJumpListKey));
     final lastRect = tester.getRect(
-      find.byKey(const ValueKey('user-message-jump-item-m9')),
+      find.byKey(const ValueKey('user-message-jump-item-m19')),
     );
     expect((listRect.bottom - lastRect.bottom).abs(), lessThanOrEqualTo(8));
   });

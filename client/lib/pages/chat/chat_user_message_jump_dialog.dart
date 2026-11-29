@@ -12,7 +12,7 @@ const Key kUserMessageJumpFilterKey = Key('user-message-jump-filter');
 const Key kUserMessageJumpListKey = Key('user-message-jump-list');
 
 const double _kRowFontSize = 13;
-const double _kRowVerticalPadding = 8;
+const double _kRowVerticalPadding = 5;
 
 /// Shows the user-message picker as a top-anchored palette (VSCode quick-open
 /// style): a headerless filter row over full-width, single-line mono rows.
@@ -126,6 +126,7 @@ class _UserMessageJumpDialogState extends State<_UserMessageJumpDialog> {
       ),
       showBorder: true,
       contentPadding: EdgeInsets.zero,
+      backgroundColor: cs.surfaceContainerHigh,
       child: Semantics(
         namesRoute: true,
         label: l10n.chat.userMessageJumpTitle,
@@ -134,7 +135,7 @@ class _UserMessageJumpDialogState extends State<_UserMessageJumpDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+              padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
               child: Row(
                 children: [
                   Expanded(
@@ -146,21 +147,29 @@ class _UserMessageJumpDialogState extends State<_UserMessageJumpDialog> {
                       onSubmitted: (_) => _submitFilter(),
                       style: appMonoTextStyle(
                         context,
-                        fontSize: 14,
+                        fontSize: 13.5,
                         color: cs.onSurface,
                       ),
                       decoration: InputDecoration(
                         hintText: l10n.chat.userMessageJumpFilterHint,
                         hintStyle: appMonoTextStyle(
                           context,
-                          fontSize: 14,
+                          fontSize: 13.5,
                           color: cs.onSurfaceVariant,
                         ),
-                        border: InputBorder.none,
+                        filled: false,
                         isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          vertical: 10,
-                        ),
+                        // The global decoration theme paints a filled outline
+                        // pill (including a primary focused border); the
+                        // palette header is a flat, borderless line instead.
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        errorBorder: InputBorder.none,
+                        focusedErrorBorder: InputBorder.none,
+                        disabledBorder: InputBorder.none,
+                        constraints: const BoxConstraints(),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 7),
                       ),
                     ),
                   ),
@@ -190,7 +199,7 @@ class _UserMessageJumpDialogState extends State<_UserMessageJumpDialog> {
             Divider(
               height: 1,
               thickness: 1,
-              color: cs.outlineVariant.withValues(alpha: 0.6),
+              color: cs.outlineVariant.withValues(alpha: 0.5),
             ),
             if (widget.entries.isEmpty)
               _EmptyLabel(l10n.chat.userMessageJumpEmpty)
@@ -218,7 +227,7 @@ class _UserMessageJumpDialogState extends State<_UserMessageJumpDialog> {
     final selected = row.entry.id == _selectedId;
     return InkWell(
       onTap: () => _pick(row.entry),
-      hoverColor: cs.onSurface.withValues(alpha: 0.05),
+      hoverColor: cs.onSurface.withValues(alpha: 0.045),
       child: Container(
         key: ValueKey('user-message-jump-item-${row.entry.id}'),
         padding: const EdgeInsets.symmetric(
@@ -227,19 +236,13 @@ class _UserMessageJumpDialogState extends State<_UserMessageJumpDialog> {
         ),
         decoration: selected
             ? BoxDecoration(
-                color: cs.primary.withValues(alpha: 0.12),
+                color: cs.primary.withValues(alpha: 0.16),
                 border: Border(left: BorderSide(color: cs.primary, width: 2)),
               )
             : null,
         child: Row(
           children: [
-            Icon(
-              Icons.chat_bubble_outline,
-              size: 14,
-              color: cs.onSurfaceVariant,
-            ),
-            const SizedBox(width: 10),
-            Flexible(
+            Expanded(
               child: Text(
                 row.entry.preview,
                 maxLines: 1,
