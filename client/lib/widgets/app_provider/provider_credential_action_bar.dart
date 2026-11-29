@@ -133,7 +133,7 @@ class _ProviderCredentialActionBarState
     required ProviderCapability capability,
     required ProviderCredentialActionSpec spec,
   }) {
-    final label = context.l10n.providerCredentialText(spec.labelKey);
+    final label = providerCredentialActionLabel(context.l10n, spec);
     final onPressed = _running
         ? null
         : throttledOnPressed(
@@ -180,7 +180,7 @@ class _ProviderCredentialActionBarState
     if (capability != null) {
       for (final spec in capability.actionsFor(provider)) {
         if (spec.kind == kind) {
-          return context.l10n.providerCredentialText(spec.labelKey);
+          return providerCredentialActionLabel(context.l10n, spec);
         }
       }
     }
@@ -421,19 +421,26 @@ class _ProviderCredentialActionBarState
   void _showResult(CredentialActionResult result) {
     final l10n = context.l10n;
     final capability = _capability(context);
+    final registry = AgentCatalogScope.of(context);
     AppToast.show(
       context,
       message: result.ok
           ? providerCredentialSuccessMessage(
               l10n,
               widget.provider.cli,
-              messageKey: capability?.credentialSuccessMessageKey,
+              registry: registry,
+              style:
+                  capability?.credentialSuccessStyle ??
+                  ProviderCredentialSuccessStyle.updated,
             )
           : providerCredentialFailureMessage(
               l10n,
               widget.provider.cli,
               result,
-              messageKey: capability?.credentialFailureMessageKey,
+              registry: registry,
+              style:
+                  capability?.credentialFailureStyle ??
+                  ProviderCredentialFailureStyle.updateFailed,
             ),
       variant: result.ok ? TpToastVariant.success : TpToastVariant.error,
     );

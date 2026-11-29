@@ -1,7 +1,5 @@
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:ai_message_core/ai_message_core.dart';
-import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot_agents_bundle/register_all.g.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 import '../../../models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
@@ -90,13 +88,12 @@ class WorkspaceSessionContentIndex {
     required RuntimeLayout layout,
     required String appDataRoot,
     required AgentCapabilityCatalog registry,
-    required AgentExecutionCapabilities executionCapabilities,
     this.cachedHistoryMessages,
   }) : _fs = fs,
        _layout = layout,
        _appDataRoot = appDataRoot,
        _registry = registry,
-       _locator = AiHistoryLocator(registry: executionCapabilities),
+       _locator = AiHistoryLocator(registry: registry.executionCapabilities),
        _contextBuilder = SessionHistoryContextBuilder(registry: registry);
 
   final Filesystem _fs;
@@ -247,7 +244,9 @@ class WorkspaceSessionContentIndex {
   ) async {
     final tools = <AgentId>[
       seat.cli,
-      ...builtInAgentIds.where((t) => t != seat.cli),
+      ..._registry.all
+          .map((definition) => definition.id)
+          .where((tool) => tool != seat.cli),
     ];
     for (final tool in tools) {
       final ctx = _buildContext(session, seat.copyWith(cli: tool));

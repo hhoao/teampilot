@@ -158,7 +158,7 @@ class _Harness {
                   workingDirectory: workingDirectory,
                 ),
               ),
-              warnings: const <String>[],
+              warnings: const <SessionHomeWarning>[],
               remoteCliPath: '',
             );
           },

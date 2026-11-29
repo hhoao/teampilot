@@ -10,6 +10,7 @@ import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/repositories/ssh_profile_repository.dart';
 import 'package:teampilot/repositories/vault_repository.dart';
 import 'package:teampilot/services/cli/remote_cli_path_cache.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/vault/credential_capture.dart';
 import 'package:teampilot/services/vault/encrypted_vault_backend.dart';
@@ -225,6 +226,7 @@ void main() {
     final repo = _SlowFakeSshProfileRepository();
     final fs = InMemoryFilesystem();
     final cache = RemoteCliPathCache(
+      registry: AgentCatalog.instance,
       fs: fs,
       filePath: '/app-data/remote-cli-paths.json',
     );
@@ -258,6 +260,7 @@ void main() {
     final repo = _SlowFakeSshProfileRepository();
     final fs = InMemoryFilesystem();
     final cache = RemoteCliPathCache(
+      registry: AgentCatalog.instance,
       fs: fs,
       filePath: '/app-data/remote-cli-paths.json',
     );
@@ -307,6 +310,7 @@ void main() {
       await repository.save(profile);
 
       final cache = RemoteCliPathCache(
+        registry: AgentCatalog.instance,
         fs: InMemoryFilesystem(),
         filePath: '/app-data/remote-cli-paths.json',
       );
@@ -353,6 +357,7 @@ void main() {
     await repository.save(profile);
 
     final cache = RemoteCliPathCache(
+      registry: AgentCatalog.instance,
       fs: InMemoryFilesystem(),
       filePath: '/app-data/remote-cli-paths.json',
     );
@@ -403,6 +408,7 @@ void main() {
       );
 
       final cache = RemoteCliPathCache(
+        registry: AgentCatalog.instance,
         fs: InMemoryFilesystem(),
         filePath: '/app-data/remote-cli-paths.json',
       );

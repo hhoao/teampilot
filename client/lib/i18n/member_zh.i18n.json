@@ -33,7 +33,6 @@
   "launchOrder": "成员启动顺序",
   "name": "成员名称",
   "nameSubtitle": "仅作界面展示用。若要指明职责与边界，请编辑下方的职责。",
-  "officialClaudeModelHint": "使用 Claude 账号默认模型；请在 Providers 设置中管理 Official 登录。",
   "personaEmptyNoExpert": "选择专家后可查看人设内容。",
   "playbook": "工作手册",
   "playbookEmpty": "该专家未填写工作手册",

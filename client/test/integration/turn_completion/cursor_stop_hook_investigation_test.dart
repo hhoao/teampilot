@@ -46,6 +46,7 @@ void main() {
               memberId: member.id,
               hookSupport: HookEventCapability.supportFor(
                 const AgentId('cursor'),
+                registry: AgentCatalog.instance,
               ),
             ),
           ),

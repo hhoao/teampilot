@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:teampilot_common/agent_id.dart';
@@ -19,6 +20,7 @@ void main() {
     final temp = await Directory.systemTemp.createTemp('follow_sync_');
     addTearDown(() => temp.delete(recursive: true));
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: temp.path,
       storage: fakeHomeStorage(),
     );
@@ -63,6 +65,7 @@ void main() {
       createdAt: 1,
     );
     final patched = staleFollowingSimpleSession(
+      registry: AgentCatalog.instance,
       session: session,
       presets: const [cursorPreset],
     );
@@ -87,6 +90,7 @@ void main() {
     );
     expect(
       staleFollowingSimpleSession(
+        registry: AgentCatalog.instance,
         session: session,
         presets: const [cursorPreset],
       ),
@@ -105,6 +109,7 @@ void main() {
     );
     expect(
       staleFollowingSimpleSession(
+        registry: AgentCatalog.instance,
         session: session,
         presets: const [cursorPreset],
       ),

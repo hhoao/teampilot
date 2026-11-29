@@ -63,7 +63,9 @@ void main() {
     locator = _ScriptedLocator()..emitBundle = true;
     final fs = LocalFilesystem();
     final loader = AiHistoryLoader(
-      contextBuilder: const SessionHistoryContextBuilder(),
+      contextBuilder: SessionHistoryContextBuilder(
+        registry: AgentCatalog.instance,
+      ),
       resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
         target: RuntimeTarget.local(),
         filesystem: fs,
@@ -76,7 +78,7 @@ void main() {
       registry: fakeAiHistoryRegistry(
         cli: const AgentId('claude'),
         adapter: _SessionMapAdapter(() => messagesBySession),
-      ).executionCapabilities,
+      ),
       resolveCacheToken: (_) async {
         // SoftReload reuses the loader token cache; fingerprint fixture
         // messages so in-memory transcript edits invalidate like mtime/size.
@@ -216,7 +218,9 @@ void main() {
 
       final fs = LocalFilesystem();
       final loader = AiHistoryLoader(
-        contextBuilder: const SessionHistoryContextBuilder(),
+        contextBuilder: SessionHistoryContextBuilder(
+          registry: AgentCatalog.instance,
+        ),
         resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
           target: RuntimeTarget.local(),
           filesystem: fs,
@@ -231,7 +235,7 @@ void main() {
           adapter: _SessionMapAdapter(() => messagesBySession),
           subagentSideResolver: resolver,
           subagentToolNames: const {'agent', 'task'},
-        ).executionCapabilities,
+        ),
         resolveCacheToken: (_) async => 'token-1',
       );
       final seat = AiHistorySeat(loader: loader);

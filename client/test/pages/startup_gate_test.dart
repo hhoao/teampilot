@@ -46,6 +46,7 @@ import 'package:teampilot/services/vault/vault_unlock_gate.dart';
 import 'package:teampilot/theme/app_typography_scale.dart';
 
 import '../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 const _profile = SshProfile(
   id: 'p1',
@@ -59,10 +60,10 @@ class _ControllableSshConnectionCubit extends SshConnectionCubit {
     required SshClientFactory factory,
     required SshProfileConnectionCoordinator coordinator,
   }) : super(
-        factory: factory,
-        coordinator: coordinator,
-        connectivity: TestSshConnectivity(),
-      );
+         factory: factory,
+         coordinator: coordinator,
+         connectivity: TestSshConnectivity(),
+       );
 
   @override
   Future<void> connect(String profileId, {bool switchHome = true}) async {}
@@ -310,6 +311,7 @@ void main() {
     );
     final prefs = await SharedPreferences.getInstance();
     sessionPrefs = SessionPreferencesCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: SessionPreferencesRepository(prefs),
     );
     await sessionPrefs.load();

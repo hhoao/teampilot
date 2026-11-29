@@ -13,7 +13,6 @@ import '../repositories/plugin_repository.dart';
 import '../repositories/launch_profile_repository.dart';
 import '../repositories/session_repository.dart';
 import '../repositories/workspace_project_config_repository.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../services/chat/launch/config_profile_service.dart';
 import '../services/chat/session/session_lifecycle_service.dart';
@@ -43,6 +42,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
     required SessionRepository sessionRepository,
     required String Function() executableResolver,
     required HomeStorage storage,
+    required AgentCapabilityCatalog cliToolRegistry,
     String? Function()? llmConfigPathOverride,
     String appDataBasePath = '',
     ConfigProfileService? configProfileService,
@@ -66,6 +66,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
        _configProfileService = configProfileService,
        _storageRootsResolver = storageRootsResolver,
        _storage = storage,
+       _cliToolRegistry = cliToolRegistry,
        _pluginRepository =
            pluginRepository ?? PluginRepository(storage: storage),
        _installedPluginsLoader = installedPluginsLoader,
@@ -86,6 +87,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
   final ConfigProfileService? _configProfileService;
   final StorageRootsResolver? _storageRootsResolver;
   final HomeStorage _storage;
+  final AgentCapabilityCatalog _cliToolRegistry;
   final PluginRepository _pluginRepository;
   final InstalledPluginsLoader? _installedPluginsLoader;
   final ProfileMcpLinkerService _mcpLinker;
@@ -106,6 +108,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
 
   late final TeamProfileProvisioner _provisioner = TeamProfileProvisioner(
     storage: _storage,
+    registry: _cliToolRegistry,
     configProfileService: _configProfileService,
     storageRootsResolver: _storageRootsResolver,
     appDataBasePathOverride: _appDataBasePath,
@@ -791,10 +794,10 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
   }
 
   bool _teamCliAllowed({required AgentId cli, required TeamMode teamMode}) {
-    final registry = AgentCatalog.instance;
-    final def = registry.tryGet(cli);
+    final def = _cliToolRegistry.tryGet(cli);
     if (def == null || !def.isLaunchSupported) return false;
-    if (teamMode == TeamMode.native && !registry.supportsNativeTeam(cli)) {
+    if (teamMode == TeamMode.native &&
+        !_cliToolRegistry.supportsNativeTeam(cli)) {
       return false;
     }
     return true;

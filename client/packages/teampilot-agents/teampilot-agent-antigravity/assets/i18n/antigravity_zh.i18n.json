@@ -1,0 +1,5 @@
+{
+  "displayName": "Antigravity",
+  "credentialsLoginIntro": "在下方终端完成 Google 登录，然后点击“完成”。Antigravity 将账号保存在系统钥匙串中，所有 Antigravity 会话以及所有官方 Antigravity 供应商行都会共享该账号。",
+  "credentialsLoginVerifyFailed": "Antigravity 未确认登录成功（agy models 执行失败）。请完成登录后再次点击“完成”。"
+}

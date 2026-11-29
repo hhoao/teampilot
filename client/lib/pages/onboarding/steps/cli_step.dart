@@ -18,7 +18,6 @@ import '../../../services/app/connection_mode_service.dart';
 import '../../../services/cli/cli_executable_discovery.dart';
 import '../../../services/cli/cli_display_name.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../../services/install/install_job_enqueue.dart';
 import '../../../services/install/install_job_keys.dart';
@@ -85,8 +84,7 @@ class _OnboardingCliStepState extends State<OnboardingCliStep> {
     super.dispose();
   }
 
-  AgentCapabilityCatalog get _registry =>
-      AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
+  AgentCapabilityCatalog get _registry => AgentCatalogScope.of(context);
 
   List<kernel.AgentDefinition> get _launchable => _registry.launchable.toList();
 
@@ -329,7 +327,11 @@ class _OnboardingCliStepState extends State<OnboardingCliStep> {
                 for (var i = 0; i < launchable.length; i++) ...[
                   OnboardingCliRow(
                     definition: launchable[i],
-                    label: cliDisplayName(launchable[i].id, l10n),
+                    label: cliDisplayName(
+                      launchable[i].id,
+                      l10n,
+                      registry: AgentCatalogScope.of(context),
+                    ),
                     controller: _controllerFor(launchable[i].id),
                     detectedPath: _detectedPaths[launchable[i].id],
                     supportsInstall: _supportsInstall(launchable[i].id),

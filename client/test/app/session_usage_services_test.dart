@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -33,6 +34,7 @@ void main() {
       filesystem: _fs(),
     );
     final services = SessionUsageServices.forStorage(
+      registry: AgentCatalog.instance,
       storage: storage,
       loadSessions: () async => const [],
       loadTeams: () async => const [],
@@ -53,6 +55,7 @@ void main() {
       filesystem: _fs(),
     );
     final services = SessionUsageServices.forStorage(
+      registry: AgentCatalog.instance,
       storage: storage,
       loadSessions: () async => const [],
       loadTeams: () async => const [],
@@ -103,6 +106,7 @@ void main() {
     Future<List<TeamProfile>> teams() async => const [];
 
     final services = SessionUsageServices.forStorage(
+      registry: AgentCatalog.instance,
       storage: storage,
       loadSessions: sessions,
       loadTeams: teams,
@@ -115,6 +119,7 @@ void main() {
     expect(second.targetsScanned, 1);
 
     final restarted = SessionUsageServices.forStorage(
+      registry: AgentCatalog.instance,
       storage: storage,
       loadSessions: sessions,
       loadTeams: teams,

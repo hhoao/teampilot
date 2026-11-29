@@ -1,6 +1,5 @@
 import '../../models/install_job/install_job_key.dart';
 import '../../models/install_job/install_job_scope.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 abstract final class InstallJobKeys {
   static InstallJobKey cli(String cliValue, {required InstallJobScope scope}) =>
@@ -17,24 +16,6 @@ abstract final class InstallJobKeys {
   }) => InstallJobKey(
     kind: InstallJobKind.cliExecutable,
     target: target,
-    scope: scope,
-  );
-
-  /// Claude ACP adapter npm install (not a [AgentId]).
-  static InstallJobKey claudeAcpAdapter({
-    InstallJobScope scope = const InstallJobScopeLocal(),
-  }) => InstallJobKey(
-    kind: InstallJobKind.cliExecutable,
-    target: ClaudeAcpAdapterInstaller.jobTarget,
-    scope: scope,
-  );
-
-  /// Codex ACP adapter npm install (not a [AgentId]).
-  static InstallJobKey codexAcpAdapter({
-    InstallJobScope scope = const InstallJobScopeLocal(),
-  }) => InstallJobKey(
-    kind: InstallJobKind.cliExecutable,
-    target: CodexAcpAdapterInstaller.jobTarget,
     scope: scope,
   );
 

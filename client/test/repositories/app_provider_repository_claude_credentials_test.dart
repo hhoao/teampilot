@@ -6,10 +6,10 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import '../support/test_runtime_context.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 
 import '../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   late InMemoryFilesystem fs;
@@ -20,15 +20,10 @@ void main() {
   setUp(() {
     fs = InMemoryFilesystem();
     repoStorage = fakeHomeStorage(filesystem: fs, home: '/home/user');
-    repository = AppProviderRepository(
+    repository = createAppProviderRepository(
+      linkedCredentialLookup: null,
       basePath: base,
       fs: fs,
-      claudeCredentialsService: ClaudeProviderCredentialsService(
-        fs: fs,
-        basePath: base,
-        resolveHomeDirectory: () => '/home/user',
-        storage: repoStorage,
-      ),
       storage: repoStorage,
     );
   });

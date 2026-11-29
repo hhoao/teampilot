@@ -20,30 +20,34 @@ void main() {
     expect(AppSession.fromJson(s.toJson()).isAcp, isFalse);
   });
 
-  test('gemini simple infers acp true when omitted', () {
+  test('gemini simple defaults to tui without an explicit protocol', () {
     final s = AppSession(
       sessionId: 's1',
       workspaceId: 'w1',
       createdAt: 1,
       cli: AgentId('gemini'),
     );
-    expect(s.isAcp, isTrue);
-    expect(s.toJson()['protocol'], 'acp');
+    expect(s.isAcp, isFalse);
+    expect(s.toJson()['protocol'], 'tui');
   });
 
-  test('qoder simple infers acp true when omitted', () {
+  test('qoder simple defaults to tui without an explicit protocol', () {
     final s = AppSession(
       sessionId: 's1',
       workspaceId: 'w1',
       createdAt: 1,
       cli: AgentId('qoder'),
     );
-    expect(s.isAcp, isTrue, reason: 'Qoder is ACP-only');
-    expect(s.toJson()['protocol'], 'acp');
-    expect(AppSession.fromJson(s.toJson()).isAcp, isTrue);
+    expect(
+      s.isAcp,
+      isFalse,
+      reason: 'Protocol inference belongs to launch planning',
+    );
+    expect(s.toJson()['protocol'], 'tui');
+    expect(AppSession.fromJson(s.toJson()).isAcp, isFalse);
   });
 
-  test('JSON without protocol: gemini simple is true, claude is false', () {
+  test('JSON without protocol defaults to tui', () {
     expect(
       AppSession.fromJson({
         'sessionId': 's1',
@@ -51,7 +55,7 @@ void main() {
         'createdAt': 1,
         'cli': 'gemini',
       }).isAcp,
-      isTrue,
+      isFalse,
     );
     expect(
       AppSession.fromJson({

@@ -26,6 +26,7 @@ void main() {
 
   test('chat tabs do not leak across workspaces', () {
     final cubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => '/bin/true',
       automationRepository: testAutomationRepository(),

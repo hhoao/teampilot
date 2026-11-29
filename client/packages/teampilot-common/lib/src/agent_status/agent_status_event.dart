@@ -1,11 +1,13 @@
 import 'agent_attention_state.dart';
 import 'agent_permission_request.dart';
 import 'ask_user_question.dart';
+import '../agent_id.dart';
 
 /// Normalized agent-status signal from a CLI hook / plugin payload.
 class AgentStatusEvent {
   const AgentStatusEvent({
     required this.state,
+    this.cli,
     this.toolName,
     this.toolInput,
     this.hookEventName,
@@ -29,6 +31,7 @@ class AgentStatusEvent {
   });
 
   final AgentSeatAttention state;
+  final AgentId? cli;
   final String? toolName;
 
   /// Preview string for sticky permission matching (Orca `toolInput`).
@@ -106,6 +109,7 @@ class AgentStatusEvent {
 
   AgentStatusEvent copyWith({
     AgentSeatAttention? state,
+    AgentId? cli,
     String? toolName,
     String? toolInput,
     String? hookEventName,
@@ -128,6 +132,7 @@ class AgentStatusEvent {
     bool? attentionNeutral,
   }) => AgentStatusEvent(
     state: state ?? this.state,
+    cli: cli ?? this.cli,
     toolName: toolName ?? this.toolName,
     toolInput: toolInput ?? this.toolInput,
     hookEventName: hookEventName ?? this.hookEventName,
@@ -156,6 +161,7 @@ class AgentStatusEvent {
       identical(this, other) ||
       other is AgentStatusEvent &&
           state == other.state &&
+          cli == other.cli &&
           toolName == other.toolName &&
           toolInput == other.toolInput &&
           hookEventName == other.hookEventName &&
@@ -178,8 +184,9 @@ class AgentStatusEvent {
           attentionNeutral == other.attentionNeutral;
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     state,
+    cli,
     toolName,
     toolInput,
     hookEventName,
@@ -199,7 +206,7 @@ class AgentStatusEvent {
     backgroundTaskStarted,
     taskNotificationToolUseId,
     attentionNeutral,
-  );
+  ]);
 }
 
 bool _sameIds(List<String>? a, List<String>? b) {

@@ -63,6 +63,7 @@ class _SpyTerminalSession extends TerminalSession {
 
 class _RecordingChatCubit extends ChatCubit {
   _RecordingChatCubit({
+    required super.cliToolRegistry,
     required super.executableResolver,
     required super.executionCapabilities,
     required super.automationRepository,
@@ -139,10 +140,15 @@ void main() {
 
     Future<void> boot({required bool forwardOpen}) async {
       tmp = await Directory.systemTemp.createTemp('open_existing_gate_');
-      repo = SessionRepository(rootDir: tmp.path, storage: testHomeStorage);
+      repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: testHomeStorage,
+      );
       postFrame = PostFrameTestHarness();
       shells.clear();
       chatCubit = _RecordingChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executableResolver: () => 'true',
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         automationRepository: testAutomationRepository(),
@@ -158,6 +164,7 @@ void main() {
             },
       );
       launchProfiles = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         storage: testHomeStorage,
         repository: testLaunchProfileRepository(tmp),
         sessionRepository: repo,

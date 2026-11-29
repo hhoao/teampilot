@@ -48,11 +48,7 @@ final class AntigravityAcpCapability
   AcpCopyStyle get copyStyle => AcpCopyStyle.antigravityAdapter;
 
   @override
-  String get launchFailedAdapterMessageKey =>
-      'acp.launchFailedAntigravityAdapter';
-
-  @override
-  String? get notLoggedInMessageKey => null;
+  String? get loginMethodName => null;
 
   @override
   String agentExecutable(String cliExecutable) =>

@@ -39,6 +39,7 @@ void main() {
     cubit = McpCubit(
       repository,
       storage: testHomeStorage,
+      oauthService: testMcpOAuthService(),
       probeService: McpServerProbeService(
         handshake: FakeMcpProbeHandshake(),
         timeout: const Duration(seconds: 2),

@@ -54,6 +54,7 @@ Future<SessionPreferencesCubit> _prefsCubit({
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
   final cubit = SessionPreferencesCubit(
+    cliToolRegistry: AgentCatalog.instance,
     repository: SessionPreferencesRepository(prefs),
     locatedExecutables: locatedExecutables,
   );

@@ -28,7 +28,6 @@ final class QoderCnHeadlessCapability
 
   final QoderCnSeedSessionAuth? seedSessionAuth;
 
-  static const credentialsMissingWarning = 'qoder_cn_credentials_missing';
   static const configDirEnvKey = QoderCnAcpCapability.configDirEnvKey;
   static const tokenUsageEnvKey = QoderCnAcpCapability.tokenUsageEnvKey;
 
@@ -135,9 +134,7 @@ final class QoderCnHeadlessCapability
   }
 
   @override
-  Future<HeadlessProvisionResult> provision(
-    HeadlessLaunchContext ctx,
-  ) async {
+  Future<HeadlessProvisionResult> provision(HeadlessLaunchContext ctx) async {
     final fs = this.fs;
     await fs.ensureDir(ctx.configDir);
     final provider = ctx.provider;
@@ -154,12 +151,15 @@ final class QoderCnHeadlessCapability
     await writeJson(settingsPath, settings);
 
     final seed = seedSessionAuth;
-    final providerId = (provider?.id ?? ctx.providerId).trim();
-    if (seed == null ||
-        !await seed(providerId: providerId, sessionConfigDir: ctx.configDir)) {
+    if (seed == null) {
       return const HeadlessProvisionResult(
-        warnings: [credentialsMissingWarning],
-        credentialsReady: false,
+        status: HeadlessProvisionStatus.unavailable,
+      );
+    }
+    final providerId = (provider?.id ?? ctx.providerId).trim();
+    if (!await seed(providerId: providerId, sessionConfigDir: ctx.configDir)) {
+      return const HeadlessProvisionResult(
+        status: HeadlessProvisionStatus.credentialsMissing,
       );
     }
     return const HeadlessProvisionResult();

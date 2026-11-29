@@ -11,6 +11,9 @@ import 'ai_history_capability.dart';
 import 'acp.dart';
 import 'team_behavior.dart';
 import 'prompt.dart';
+import 'capabilities/workspace_trust.dart';
+import 'capabilities/permission_sticky.dart';
+import 'widgets/claude_member_agent_preset_field.dart';
 
 @TeampilotAgent(
   id: 'claude',
@@ -29,15 +32,18 @@ final class ClaudeAgentDefinition implements AgentDefinition {
   Iterable<AgentCapability> get capabilities => [
     ClaudePromptCapability(),
     ClaudeTeamBehavior(),
+    const ClaudeMemberAgentPresetCapability(),
     ClaudeAcpCapability(),
     ClaudeAiHistoryCapability(),
     ClaudeSessionUsageCapability(),
     ClaudeChatInteraction(),
+    const ClaudeAttentionPolicy(),
     const ClaudeNativeCommands(),
     ClaudeRosterActivityCapability(fs: context.ports.fileSystem!),
     const ClaudeTerminalBehavior(),
     claudeHookSupport,
     const CacheLayoutCapability([]),
+    const ClaudeWorkspaceTrustCapability(),
   ];
 
   @override

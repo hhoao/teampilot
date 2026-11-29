@@ -15,22 +15,19 @@ final class ClaudeRosterActivityCapability implements RosterActivityCapability {
 
   @override
   String rosterConfigPath({
-    required String claudeConfigDir,
-    required String cliTeamName,
+    required String configDir,
+    required String teamName,
   }) {
-    final safe = _safePathSegment(cliTeamName);
-    return fs.pathContext.join(claudeConfigDir, 'teams', safe, 'config.json');
+    final safe = MemberPathCodec.safeSegment(teamName);
+    return fs.pathContext.join(configDir, 'teams', safe, 'config.json');
   }
 
   @override
   Future<Map<String, bool>> readMemberWorking({
-    required String claudeConfigDir,
-    required String cliTeamName,
+    required String configDir,
+    required String teamName,
   }) async {
-    final path = rosterConfigPath(
-      claudeConfigDir: claudeConfigDir,
-      cliTeamName: cliTeamName,
-    );
+    final path = rosterConfigPath(configDir: configDir, teamName: teamName);
     final stat = await fs.stat(path);
     if (!stat.exists) {
       _clearCache();
@@ -94,10 +91,4 @@ final class ClaudeRosterActivityCapability implements RosterActivityCapability {
     _cacheMtime = null;
     _cacheWorking = null;
   }
-}
-
-/// Pure-Dart equivalent of `TeamMemberNaming.safePathSegment`.
-String _safePathSegment(String value) {
-  final safe = value.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '-').toLowerCase();
-  return safe.isEmpty ? 'default' : safe;
 }

@@ -11,12 +11,14 @@ import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/widgets/app_provider/app_provider_form_sheet.dart';
 import 'package:shared_ui/shared_ui.dart';
 import '../../support/in_memory_filesystem.dart';
+import '../../support/post_frame_test_harness.dart';
 
 void main() {
   testWidgets('claude provider form shows advanced options', (tester) async {
     await tester.pumpWidget(
       _wrapForm(
         AppProviderFormPage(
+          registry: AgentCatalog.instance,
           cli: const AgentId('claude'),
           onCancel: () {},
           onSaved: (_) {},
@@ -58,13 +60,18 @@ void main() {
         home: AgentCatalogScope(
           registry: AgentCatalog.instance,
           child: BlocProvider(
-            create: (_) => AppProviderCubit(storage: fakeHomeStorage()),
+            create: (_) => AppProviderCubit(
+              cliToolRegistry: AgentCatalog.instance,
+              storage: fakeHomeStorage(),
+              repository: testAppProviderRepository(storage: fakeHomeStorage()),
+            ),
             child: StatefulBuilder(
               builder: (context, setState) => Scaffold(
                 body: SizedBox(
                   width: 900,
                   height: 1000,
                   child: AppProviderFormPage(
+                    registry: AgentCatalog.instance,
                     key: ValueKey(cli),
                     cli: cli,
                     onCliChanged: (next) => setState(() => cli = next),
@@ -100,6 +107,7 @@ void main() {
     await tester.pumpWidget(
       _wrapForm(
         AppProviderFormPage(
+          registry: AgentCatalog.instance,
           cli: const AgentId('claude'),
           existing: const AppProviderConfig(
             id: 'test-provider',
@@ -155,7 +163,11 @@ Widget _wrapForm(Widget form) {
     home: AgentCatalogScope(
       registry: AgentCatalog.instance,
       child: BlocProvider(
-        create: (_) => AppProviderCubit(storage: fakeHomeStorage()),
+        create: (_) => AppProviderCubit(
+          cliToolRegistry: AgentCatalog.instance,
+          storage: fakeHomeStorage(),
+          repository: testAppProviderRepository(storage: fakeHomeStorage()),
+        ),
         child: Scaffold(body: SizedBox(width: 1000, height: 1400, child: form)),
       ),
     ),

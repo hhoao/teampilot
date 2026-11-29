@@ -52,6 +52,14 @@ void main() {
       hasLength(1),
     );
     expect(
+      definition.capabilities.whereType<MemberAgentPresetCapability>(),
+      hasLength(1),
+    );
+    expect(
+      definition.capabilities.whereType<AgentAttentionPolicy>().single.id,
+      const AgentId('claude'),
+    );
+    expect(
       definition.capabilities.whereType<TerminalBehaviorCapability>(),
       hasLength(1),
     );

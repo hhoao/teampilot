@@ -16,14 +16,26 @@ void main() {
     for (final cli in builtInAgentIds) {
       final m = AgentCatalog.instance.metadata(cli);
       expect(m, isNotNull, reason: '${cli.value} missing from registry');
-      expect(cliBrandIconKey(cli), m!.iconKey, reason: '${cli.value} iconKey');
       expect(
-        usageCliLabel(cli, AppLocalizationsEn()),
-        cliDisplayName(cli, AppLocalizationsEn()),
+        cliBrandIconKey(cli, registry: AgentCatalog.instance),
+        m!.iconKey,
+        reason: '${cli.value} iconKey',
+      );
+      expect(
+        usageCliLabel(
+          cli,
+          AppLocalizationsEn(),
+          registry: AgentCatalog.instance,
+        ),
+        cliDisplayName(
+          cli,
+          AppLocalizationsEn(),
+          registry: AgentCatalog.instance,
+        ),
         reason: '${cli.value} label',
       );
       expect(
-        usageCliColor(cli),
+        usageCliColor(cli, registry: AgentCatalog.instance),
         Color(m.usageColor!),
         reason: '${cli.value} color',
       );

@@ -13,6 +13,7 @@ import 'launch_acp_policy.dart';
 
 /// In-memory session used to stage the workbench before disk persistence.
 AppSession buildProvisionalSession({
+  required AgentExecutionCapabilities executionCapabilities,
   required String sessionId,
   required Workspace workspace,
   required bool isPersonal,
@@ -59,6 +60,7 @@ AppSession buildProvisionalSession({
       trimmedTeam.isEmpty &&
       isPersonal &&
       resolveAcpOnTarget(
+        executionCapabilities: executionCapabilities,
         cli: launchCli,
         targetId: targetId,
         requested: acp ?? false,

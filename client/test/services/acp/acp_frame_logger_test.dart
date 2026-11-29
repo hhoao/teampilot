@@ -17,6 +17,84 @@ void main() {
     expect(text, isNot(contains('super-secret')));
   });
 
+  test('redacts unknown future secret keys in nested JSON', () {
+    final secrets = {
+      'FUTURE_API_KEY': 'future-api-value',
+      'serviceAccessToken': 'future-access-value',
+      'ROTATING_REFRESH_TOKEN': 'future-refresh-value',
+      'clientSecret': 'future-client-value',
+      'DB_PASSWORD': 'future-password-value',
+      'authContent': {'nested': 'future-auth-content-value'},
+    };
+    final logger = AcpFrameLogger();
+    logger.logOutgoing(
+      jsonEncode({
+        'method': 'session/prompt',
+        'env': secrets,
+        'diagnostic': 'keep-this',
+      }),
+    );
+
+    final text = logger.snapshot().single;
+    expect(text, contains('keep-this'));
+    expect(text, contains('session/prompt'));
+    expect(text, isNot(contains('future-')));
+    expect(text, contains('[REDACTED]'));
+  });
+
+  test('redacts unknown future secret keys in ENV assignments', () {
+    const lines = [
+      'FUTURE_API_KEY=future-env-api-value',
+      'serviceAccessToken=future-env-access-value',
+      'ROTATING_REFRESH_TOKEN=future-env-refresh-value',
+      'CLIENT_SECRET=future-env-client-value',
+      "DB_PASSWORD='future env password value'",
+      'AUTH_CONTENT={"nested":"future-env-auth-value"}',
+      'Authorization=Bearer future-env-bearer-value',
+      'PATH=/usr/bin',
+    ];
+    final logger = AcpFrameLogger();
+    logger.logStderr(lines.join('\n'));
+
+    final text = logger.snapshot().single;
+    expect(text, contains('PATH=/usr/bin'));
+    expect(text, isNot(contains('future-env-')));
+    expect(text, isNot(contains('future env password value')));
+    expect(text, contains('[REDACTED]'));
+  });
+
+  test('redacts escaped JSON string values without losing frame structure', () {
+    const secret = 'quote" backslash\\ newline\n must-not-leak';
+    final logger = AcpFrameLogger();
+    logger.logOutgoing(
+      jsonEncode({
+        'method': 'session/prompt',
+        'env': {'API_KEY': secret},
+      }),
+    );
+
+    final text = logger.snapshot().single;
+    expect(text, contains('"method":"session/prompt"'));
+    expect(text, contains('"API_KEY":"[REDACTED]"'));
+    expect(text, isNot(contains('must-not-leak')));
+  });
+
+  test('preserves non-secret diagnostics and similarly named keys', () {
+    const frame =
+        '{"method":"session/prompt","sessionId":"safe-id",'
+        '"model":"safe-model","maxTokens":123,"tokenCount":7,'
+        '"authStatus":{"kind":"none"},"SSH_AUTH_SOCK":"/tmp/ssh.sock",'
+        '"keyboard":"safe-layout","monkey":"safe-animal"}';
+    final logger = AcpFrameLogger();
+    logger.logOutgoing(frame);
+    logger.logStderr('PATH=/usr/bin SSH_AUTH_SOCK=/tmp/ssh.sock');
+
+    expect(logger.snapshot(), [
+      frame,
+      'PATH=/usr/bin SSH_AUTH_SOCK=/tmp/ssh.sock',
+    ]);
+  });
+
   test('ring buffer caps at 200 entries, oldest dropped', () {
     final logger = AcpFrameLogger();
     for (var i = 0; i < 250; i++) {

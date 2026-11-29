@@ -4,7 +4,6 @@ import 'package:path/path.dart' as p;
 
 import '../io/filesystem.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
 
 export 'package:teampilot_agent_api/teampilot_agent_api.dart'
     show
@@ -18,22 +17,48 @@ export 'package:teampilot_agent_api/teampilot_agent_api.dart'
         CliSessionPersistResult,
         CliSessionPhase,
         DefaultCliConfigLayout,
+        SessionConfigLocatorCapability,
+        SessionConfigLocatorCapabilityX,
+        TeamMode,
         PostManifestFlushContext,
         SessionHookMaterializationPaths;
 
+SessionConfigLocatorCapability _sessionConfigLocatorFor(
+  AgentId tool, {
+  required AgentCapabilityCatalog registry,
+}) {
+  final locator = registry.capability<SessionConfigLocatorCapability>(tool);
+  if (locator != null) return locator;
+  return const DefaultCliConfigLayout();
+}
+
+/// Resolves the neutral session locator for [tool].
+SessionConfigLocatorCapability sessionConfigLocatorForTool(
+  AgentId tool, {
+  required AgentCapabilityCatalog registry,
+}) => _sessionConfigLocatorFor(tool, registry: registry);
+
+/// Resolves the member path segment using the selected CLI's layout policy.
+String? sessionMemberPathSegmentForTool(
+  AgentId tool, {
+  required TeamMode teamMode,
+  required String memberId,
+  required AgentCapabilityCatalog registry,
+}) => _sessionConfigLocatorFor(
+  tool,
+  registry: registry,
+).sessionMemberPathSegment(teamMode: teamMode, memberId: memberId);
+
 CliSessionCapability _sessionCapabilityFor(
   AgentId tool, {
-  AgentCapabilityCatalog? registry,
+  required AgentCapabilityCatalog registry,
 }) {
-  return (registry ?? AgentCatalog.instance).capability<CliSessionCapability>(
-        tool,
-      ) ??
+  return registry.capability<CliSessionCapability>(tool) ??
       const DefaultCliConfigLayout();
 }
 
-/// Resolves the CONFIG_DIR for [tool] via its [CliSessionCapability],
-/// falling back to [DefaultCliConfigLayout] when the CLI registers no session
-/// capability.
+/// Resolves the CONFIG_DIR for [tool] via its [SessionConfigLocatorCapability],
+/// falling back to [DefaultCliConfigLayout] for unregistered tools.
 String sessionConfigDirForTool(
   AgentId tool,
   RuntimeLayout layout, {
@@ -41,9 +66,9 @@ String sessionConfigDirForTool(
   required String sessionId,
   String? memberId,
   String? teamId,
-  AgentCapabilityCatalog? registry,
+  required AgentCapabilityCatalog registry,
 }) {
-  final cap = _sessionCapabilityFor(tool, registry: registry);
+  final cap = _sessionConfigLocatorFor(tool, registry: registry);
   return cap.sessionConfigDir(
     layout,
     tool,
@@ -63,7 +88,7 @@ Future<String?> sessionMemberHomePreparedForResourceWrites({
   required String sessionId,
   String? memberId,
   String? teamId,
-  AgentCapabilityCatalog? registry,
+  required AgentCapabilityCatalog registry,
 }) async {
   final cap = _sessionCapabilityFor(tool, registry: registry);
   final root = cap.sessionIsolatedHomeRoot(
@@ -85,7 +110,7 @@ SessionHookMaterializationPaths hookMaterializationPathsForTool(
   required String memberToolDir,
   String? memberHome,
   TeamMemberConfig? member,
-  AgentCapabilityCatalog? registry,
+  required AgentCapabilityCatalog registry,
 }) {
   final cap = _sessionCapabilityFor(tool, registry: registry);
   return cap.hookMaterializationPaths(

@@ -26,14 +26,10 @@ final class ClaudeTeamBehavior
   bool get defaultForceWaitBeforeStop => false;
 
   @override
-  bool get usesClaudeRoster => true;
+  bool get usesRosterActivity => true;
 
   @override
   bool get usesShellActivity => false;
-
-  @override
-  MemberAgentPresetStyle? get agentPresetStyle =>
-      MemberAgentPresetStyle.claudeAgentType;
 
   @override
   Iterable<CliLaunchArgContribution> buildLaunchArgs(

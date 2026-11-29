@@ -3,6 +3,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 import '../provider_presets.dart';
+import '../widgets/claude_credential_binding_field.dart';
 import 'claude_effort_catalog.dart';
 import 'claude_model_catalog.dart';
 import 'claude_official_provider.dart';
@@ -178,21 +179,19 @@ base class ClaudeProviderCapability extends CatalogModelCapability
     return const [
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.login,
-        labelKey: 'claude.officialCredentialsLogin',
+        labelArgs: {'loginName': 'Claude'},
         primary: true,
         showWhenReady: false,
       ),
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.importGlobal,
-        labelKey: 'claude.officialCredentialsImportGlobal',
+        labelArgs: {'path': '~/.claude'},
       ),
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.importFile,
-        labelKey: 'claude.officialCredentialsImportFile',
       ),
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.revoke,
-        labelKey: 'claude.officialCredentialsRevoke',
         showWhenReady: true,
       ),
     ];
@@ -202,16 +201,8 @@ base class ClaudeProviderCapability extends CatalogModelCapability
   String get credentialSectionTitleKey => 'claude.officialCredentialsTitle';
 
   @override
-  String get credentialSuccessMessageKey =>
-      'claude.officialCredentialsActionSuccess';
-
-  @override
-  String get credentialFailureMessageKey =>
-      'claude.officialCredentialsActionFailed';
-
-  @override
   String get credentialRevokeConfirmMessageKey =>
-      'claude.officialCredentialsRevokeConfirm';
+      'provider.credentialsRevokeConfirm';
 
   @override
   Future<CredentialProbe> probe(AppProviderConfig provider) async =>
@@ -232,6 +223,9 @@ base class ClaudeProviderCapability extends CatalogModelCapability
   bool get supportsCredentialBinding => true;
 
   @override
+  String get credentialBindingDirectory => '.claude';
+
+  @override
   CredentialBindingKind defaultBinding(AppProviderConfig provider) =>
       isOfficialClaudeProvider(provider)
       ? CredentialBindingKind.linked
@@ -242,6 +236,20 @@ base class ClaudeProviderCapability extends CatalogModelCapability
     Map<String, Object?> config,
     CredentialBindingKind binding,
   ) => withCredentialBinding(config, binding);
+
+  @override
+  Widget buildCredentialBindingSection(
+    BuildContext context,
+    ProviderCredentialBindingSectionProps props,
+  ) => ClaudeCredentialBindingField(
+    value: props.value,
+    title: props.title,
+    linkedLabel: props.linkedLabel,
+    isolatedLabel: props.isolatedLabel,
+    linkedHint: props.linkedHint,
+    isolatedHint: props.isolatedHint,
+    onChanged: props.onChanged,
+  );
 
   // ---- CredentialExportCapability ----
   @override

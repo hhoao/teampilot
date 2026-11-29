@@ -1,0 +1,8 @@
+{
+  "displayName": "OpenCode",
+  "subscription": "Subscription",
+  "subscriptionOff": "Free models only. Bind OpenCode Go to use subscription models.",
+  "subscriptionOn": "OpenCode Go bound — subscription and free models are both available.",
+  "managedProviderGoLabel": "OpenCode Go",
+  "managedProviderGoHint": "Zen Go subscription quota preset; add your API key."
+}

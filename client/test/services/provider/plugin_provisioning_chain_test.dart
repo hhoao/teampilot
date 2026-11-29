@@ -142,6 +142,7 @@ void main() {
       );
 
       await ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: root,
         fs: fs,
         layout: layout,
@@ -210,6 +211,7 @@ void main() {
       await _installPlugin(root, 'acme/demo', 'demo', 'demo-bundle');
 
       await ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: root,
         fs: fs,
         layout: layout,
@@ -266,6 +268,7 @@ void main() {
     await _installPlugin(root, 'acme/demo', 'demo', 'demo-bundle');
 
     await ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: root,
       fs: fs,
       layout: layout,
@@ -315,6 +318,7 @@ void main() {
       await _installPlugin(root, 'acme/demo', 'demo', 'demo-bundle');
 
       await ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: root,
         fs: fs,
         layout: layout,
@@ -364,6 +368,7 @@ void main() {
         sessionId: sessionId,
       );
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: root,
         fs: fs,
         layout: layout,

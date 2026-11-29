@@ -3,7 +3,8 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart'
     show
         AgentExecutionEnvironmentServices,
         AgentHomeStorage,
-        AppProviderCatalog;
+        AppProviderCatalog,
+        MemberAgentPresetCapability;
 import 'package:teampilot_agent_flashskyai/teampilot_agent_flashskyai.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 
@@ -108,6 +109,10 @@ void main() {
       hasLength(1),
     );
     expect(
+      definition.capabilities.whereType<MemberAgentPresetCapability>(),
+      hasLength(1),
+    );
+    expect(
       definition.capabilities.whereType<FlashskyaiHeadlessCapability>(),
       hasLength(1),
     );
@@ -140,6 +145,10 @@ void main() {
     final definition = registry.require(descriptor.id);
     expect(
       definition.capabilities.whereType<FlashskyaiTerminalBehavior>(),
+      hasLength(1),
+    );
+    expect(
+      definition.capabilities.whereType<MemberAgentPresetCapability>(),
       hasLength(1),
     );
     expect(

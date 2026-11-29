@@ -48,12 +48,14 @@ RemoteInstallAction buildRemotePreflightCliInstall({
 /// over an existing preflight [SshCommandRunner]. Twin of
 /// [buildRemotePreflightCliInstall] for `CliInstallerService.installAdapter`.
 RemoteInstallAction buildRemotePreflightAdapterInstall({
+  required AgentCapabilityCatalog registry,
   required AcpAdapterInstaller installer,
   required SshProfile profile,
   String? Function()? preferredNodePath,
 }) {
   return ({required run, required onProgress}) async {
     final service = CliInstallerService(
+      cliToolRegistry: registry,
       hostEnvironment: HostExecutionEnvironment.resolve(
         isWindowsHost: false,
         forceRemoteUnix: true,

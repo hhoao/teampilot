@@ -10,6 +10,7 @@ import 'package:teampilot/services/automation/automation_bus_gateway.dart';
 import 'package:teampilot/services/automation/automation_command_executor.dart';
 import 'package:teampilot/services/automation/automation_command_runner.dart';
 import 'package:teampilot/services/automation/automation_dispatcher.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/automation/automation_prompt_delivery.dart';
 import 'package:teampilot/services/automation/automation_run_accounting.dart';
 import 'package:teampilot/services/automation/automation_schedule_calculator.dart';
@@ -179,6 +180,7 @@ AutomationDispatcher _buildDispatcher({
     members: const [TeamMemberConfig(id: 'team-lead', name: 'Lead')],
   );
   return AutomationDispatcher(
+    registry: AgentCatalog.instance,
     repository: repo,
     scheduleCalculator: AutomationScheduleCalculator(),
     sessionRepository: _FakeSessionRepository(sessions),

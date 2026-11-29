@@ -81,7 +81,7 @@ class FixedResumeLifecycleService extends SessionLifecycleService {
     SessionMemberBinding? memberBinding,
     Workspace? workspace,
     required Map<String, String> environment,
-    List<String> launchWarnings = const [],
+    List<SessionHomeWarning> launchWarnings = const [],
   }) async {
     final spec = await super.prepareTeamShellLaunchFromEnvironment(
       session: session,

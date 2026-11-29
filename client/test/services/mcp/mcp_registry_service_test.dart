@@ -81,6 +81,7 @@ void main() {
       );
 
       await McpRegistryService(
+        cliRegistry: AgentCatalog.instance,
         layout: layout,
         storage: _storageFor(root),
       ).writeForSession(
@@ -131,6 +132,7 @@ void main() {
       );
 
       await McpRegistryService(
+        cliRegistry: AgentCatalog.instance,
         layout: layout,
         storage: _storageFor(root),
       ).writeForSession(
@@ -203,6 +205,7 @@ void main() {
     );
 
     await McpRegistryService(
+      cliRegistry: AgentCatalog.instance,
       layout: layout,
       storage: _storageFor(root),
     ).writeForSession(
@@ -244,6 +247,7 @@ void main() {
 
       const endpoint = 'http://127.0.0.1:4242/mcp';
       await McpRegistryService(
+        cliRegistry: AgentCatalog.instance,
         layout: layout,
         storage: _storageFor(root),
       ).writeForSession(
@@ -275,6 +279,7 @@ void main() {
     'empty simple MCP input is a no-op without loading catalog settings',
     () async {
       await McpRegistryService(
+        cliRegistry: AgentCatalog.instance,
         layout: layout,
         storage: _storageFor(root),
         registryConfigService: _FailingMcpRegistryConfigService(),
@@ -288,6 +293,7 @@ void main() {
 
   test('plugin-only MCP input skips catalog and Smithery providers', () async {
     await McpRegistryService(
+      cliRegistry: AgentCatalog.instance,
       layout: layout,
       storage: _storageFor(root),
       registryConfigService: _FailingMcpRegistryConfigService(),
@@ -350,6 +356,7 @@ void main() {
       );
 
       await McpRegistryService(
+        cliRegistry: AgentCatalog.instance,
         layout: layout,
         storage: _storageFor(root),
       ).writeForSimpleSession(

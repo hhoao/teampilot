@@ -4,6 +4,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 
 import '../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 AppProviderConfig _linkedRow() => const AppProviderConfig(
   id: 'deepseek',
@@ -22,7 +23,7 @@ void main() {
     linkedSecret = null;
   });
 
-  AppProviderRepository repo() => AppProviderRepository(
+  AppProviderRepository repo() => createAppProviderRepository(
     storage: fakeHomeStorage(filesystem: fs),
     fs: fs,
     basePath: '/tp',
@@ -41,25 +42,6 @@ void main() {
     expect(raw, isNotNull);
     expect(raw!.contains('sk-live'), isFalse);
     expect(raw.contains('"credentialLink": "m1"'), isTrue);
-  });
-
-  test('a repository built before the default lookup still resolves', () async {
-    // Reproduces the app-shell order: vault cubit / managed resolver build a
-    // repository before the composition root installs the vault resolver.
-    final r = AppProviderRepository(
-      storage: fakeHomeStorage(filesystem: fs),
-      fs: fs,
-      basePath: '/tp',
-    );
-    await r.saveProviders(const AgentId('claude'), [_linkedRow()]);
-    AppProviderRepository.installDefaultLinkedCredentialLookup(
-      (id) async => id == 'm1' ? 'sk-static' : null,
-    );
-    addTearDown(AppProviderRepository.resetDefaultLinkedCredentialLookup);
-
-    final loaded = await r.loadProviders(const AgentId('claude'));
-    expect(loaded.single.apiKey, 'sk-static');
-    expect(loaded.single.credentialStatus, 'ready');
   });
 
   test('missing managed secret yields empty key and missing status', () async {
@@ -104,7 +86,7 @@ void main() {
     // Flashskyai materializes cli-defaults/flashskyai/llm_config.json on save.
     // The path is derived exactly as the strategy does (RuntimeLayout without
     // an injected fs), so the assertion holds under any platform path style.
-    final r = AppProviderRepository(
+    final r = createAppProviderRepository(
       storage: fakeHomeStorage(filesystem: fs),
       fs: fs,
       basePath: '/tp',

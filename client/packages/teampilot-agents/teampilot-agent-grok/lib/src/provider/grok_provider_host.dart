@@ -217,7 +217,7 @@ final class GrokProviderHost extends GrokProviderCapability
             ? GrokProviderCapability.defaultProviderId
             : memberProvider);
     final apiKey = provider?.apiKey.trim() ?? '';
-    final warnings = <String>[];
+    final warnings = <SessionHomeWarning>[];
     final environment = <String, String>{
       GrokConstants.homeEnvKey: configDir,
       if (apiKey.isNotEmpty) GrokConstants.apiKeyEnvKey: apiKey,
@@ -229,7 +229,11 @@ final class GrokProviderHost extends GrokProviderCapability
     if (apiKey.isEmpty) {
       final grokAdapter = adapter;
       if (grokAdapter == null) {
-        warnings.add('grok_credentials_missing');
+        warnings.add(
+          const SessionHomeWarning.credentialsMissing(
+            diagnosticCode: 'grok_credentials_missing',
+          ),
+        );
       } else {
         try {
           final leaseContribution = await grokAdapter.materialize(

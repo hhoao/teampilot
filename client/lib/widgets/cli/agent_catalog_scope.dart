@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 
 import '../../services/cli/agent_capability_catalog.dart';
-import '../../services/host/agent_catalog.dart';
 
 /// Widget-tree override for the capability catalog.
 final class AgentCatalogScope extends InheritedWidget {
@@ -13,8 +12,13 @@ final class AgentCatalogScope extends InheritedWidget {
 
   final AgentCapabilityCatalog registry;
 
-  static AgentCapabilityCatalog of(BuildContext context) =>
-      maybeOf(context) ?? AgentCatalog.instance;
+  static AgentCapabilityCatalog of(BuildContext context) {
+    final registry = maybeOf(context);
+    if (registry == null) {
+      throw FlutterError('No AgentCatalogScope found above $context.');
+    }
+    return registry;
+  }
 
   static AgentCapabilityCatalog? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<AgentCatalogScope>()?.registry;

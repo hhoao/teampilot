@@ -52,7 +52,11 @@ void main() {
                   member: TeamMemberConfig(id: 's1', name: 's1'),
                 ),
               ),
-              warnings: const <String>['claude_credentials_missing'],
+              warnings: const [
+                SessionHomeWarning.credentialsMissing(
+                  diagnosticCode: 'claude_credentials_missing',
+                ),
+              ],
               remoteCliPath: '',
             );
           },
@@ -109,7 +113,7 @@ void main() {
                   member: TeamMemberConfig(id: 's1', name: 's1'),
                 ),
               ),
-              warnings: const <String>[],
+              warnings: const <SessionHomeWarning>[],
               remoteCliPath: '',
             );
           },
@@ -157,7 +161,7 @@ void main() {
                   member: TeamMemberConfig(id: 's1', name: 's1'),
                 ),
               ),
-              warnings: const <String>[],
+              warnings: const <SessionHomeWarning>[],
               remoteCliPath: '',
             );
           },
@@ -217,7 +221,7 @@ void main() {
                   workingDirectory: '/from-team-prepare',
                 ),
               ),
-              warnings: const <String>[],
+              warnings: const <SessionHomeWarning>[],
               remoteCliPath: '',
             );
           },
@@ -308,7 +312,7 @@ void main() {
           member: TeamMemberConfig(id: 's1', name: 's1'),
         ),
       ),
-      warnings: const <String>[],
+      warnings: const <SessionHomeWarning>[],
       remoteCliPath: '/remote/bin/opencode',
     );
 
@@ -342,7 +346,7 @@ void main() {
             member: TeamMemberConfig(id: 's1', name: 's1'),
           ),
         ),
-        warnings: const <String>[],
+        warnings: const <SessionHomeWarning>[],
         remoteCliPath: '',
       );
 

@@ -5,11 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/router/app_router.dart';
 
 import '../support/desktop_app_harness.dart';
 import '../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   setUpAll(setUpDesktopAppHarness);
@@ -43,7 +44,9 @@ void main() {
     final providerCubit = (await tester.runAsync(() async {
       final dir = await Directory.systemTemp.createTemp('providers_widget_');
       return AppProviderCubit(
-        repository: AppProviderRepository(
+        cliToolRegistry: AgentCatalog.instance,
+        repository: createAppProviderRepository(
+          linkedCredentialLookup: null,
           basePath: dir.path,
           storage: testHomeStorage,
         ),

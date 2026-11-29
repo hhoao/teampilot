@@ -53,7 +53,7 @@ void main() {
         registry: fakeAiHistoryRegistry(
           cli: const AgentId('claude'),
           adapter: const _EmptyAdapter(),
-        ).executionCapabilities,
+        ),
       ),
     );
   });

@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +19,7 @@ void main() {
       );
       addTearDown(() => tmp.deleteSync(recursive: true));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: fakeHomeStorage(),
       );

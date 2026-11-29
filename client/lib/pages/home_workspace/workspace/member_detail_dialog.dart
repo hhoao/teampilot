@@ -14,6 +14,7 @@ import '../../../models/workspace_launch_context.dart';
 import '../../../pages/home_workspace/workspace/member_config_directory_opener.dart';
 import '../../../services/cli/member_config/member_config_detail.dart';
 import '../../../services/chat/session/session_lifecycle_service.dart';
+import '../../../widgets/cli/agent_catalog_scope.dart';
 import '../../../services/storage/home_storage.dart';
 import '../../../services/storage/runtime_context.dart';
 import '../home_workspace_content_header.dart';
@@ -35,7 +36,10 @@ Future<void> showMemberDetailDialog(
       create: (_) {
         final storage = context.read<HomeStorage>();
         final globalPresets = context.read<CliPresetsCubit>().state.presets;
-        final cubit = MemberConfigCubit(storage: storage);
+        final cubit = MemberConfigCubit(
+          storage: storage,
+          registry: AgentCatalogScope.of(context),
+        );
         unawaited(() async {
           RuntimeContext? workContext;
           if (lifecycle != null && session != null) {

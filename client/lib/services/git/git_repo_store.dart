@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import '../../cubits/git_cubit.dart';
 import '../../cubits/git_graph_cubit.dart';
 import '../ai_generation/headless_ai_service.dart';
+import '../cli/agent_capability_catalog.dart';
 import '../storage/app_paths.dart';
 import '../storage/home_storage.dart';
 import '../storage/runtime_context.dart';
@@ -34,12 +35,14 @@ class GitRepoStore {
     int maxRetained = 8,
     HomeStorage? storage,
     HeadlessAiService? headlessAiService,
+    required AgentCapabilityCatalog registry,
   }) : _injectedCubitFactory = cubitFactory,
        _injectedGraphFactory = graphCubitFactory,
        _now = clock ?? DateTime.now,
        _maxRetained = maxRetained,
        _storage = storage,
-       _headlessAiService = headlessAiService;
+       _headlessAiService = headlessAiService,
+       _registry = registry;
 
   final GitCubit Function(String root, RuntimeContext workContext)?
   _injectedCubitFactory;
@@ -54,6 +57,7 @@ class GitRepoStore {
       service: service,
       storage: _storage ?? HomeStorage(workContext),
       headless: _headlessAiService,
+      registry: _registry,
       onHeadChanged: notifyHeadChanged,
     )..setRepoRoot(root);
   }
@@ -82,6 +86,7 @@ class GitRepoStore {
   final DateTime Function() _now;
   final HomeStorage? _storage;
   final HeadlessAiService? _headlessAiService;
+  final AgentCapabilityCatalog _registry;
 
   final _headChanged = StreamController<String>.broadcast(sync: true);
 

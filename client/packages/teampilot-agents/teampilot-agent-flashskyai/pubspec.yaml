@@ -17,6 +17,8 @@ dependencies:
     path: ../../teampilot-agent-kernel
   teampilot_common:
     path: ../../teampilot-common
+  shared_ui:
+    path: ../../shared_ui
 
 dev_dependencies:
   flutter_test:

@@ -61,6 +61,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -75,6 +76,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -112,6 +114,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -135,6 +138,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -160,6 +164,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -191,6 +196,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
       final lifecycle = _RecordingLifecycleService();
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         lifecycleService: lifecycle,
         storage: _repoStorage(tmp),
@@ -221,6 +227,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
     final lifecycle = _RecordingLifecycleService();
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       lifecycleService: lifecycle,
       storage: _repoStorage(tmp),
@@ -256,6 +263,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -270,6 +278,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -288,6 +297,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -307,6 +317,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -326,6 +337,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -351,6 +363,7 @@ void main() {
       await iconFile.writeAsBytes([0x89, 0x50, 0x4E, 0x47]);
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -374,6 +387,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -394,6 +408,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -422,6 +437,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -445,6 +461,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -466,6 +483,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -492,6 +510,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -517,6 +536,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -548,6 +568,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -582,6 +603,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -604,6 +626,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -620,6 +643,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -636,6 +660,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -658,6 +683,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -687,6 +713,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -711,6 +738,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -750,6 +778,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -785,6 +814,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -829,6 +859,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -850,6 +881,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -896,6 +928,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -958,6 +991,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -1007,6 +1041,7 @@ void main() {
     () async {
       final tmp = await Directory.systemTemp.createTemp('repo_index_test_');
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -1027,6 +1062,7 @@ void main() {
 
       // 全新实例走快路径也能读到(内存缓存属于实例,不从旧实例继承):
       final fresh = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -1044,6 +1080,7 @@ void main() {
 
       await repo.deleteWorkspace(ws.workspaceId);
       final fresh2 = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -1055,6 +1092,7 @@ void main() {
   test('createWorkspace appends to an already-populated index cache', () async {
     final tmp = await Directory.systemTemp.createTemp('repo_index_miss_');
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -1071,6 +1109,7 @@ void main() {
   test('remapWorkspaceTarget keeps index snapshot fresh', () async {
     final tmp = await Directory.systemTemp.createTemp('repo_remap_index_');
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -1096,6 +1135,7 @@ void main() {
   test('touchSession returns the touched session', () async {
     final tmp = await Directory.systemTemp.createTemp('repo_touch_test_');
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -1111,6 +1151,7 @@ void main() {
   test('toggleSessionPin flips pinned and returns the session', () async {
     final tmp = await Directory.systemTemp.createTemp('repo_pin_test_');
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -1126,6 +1167,7 @@ void main() {
   test('setSessionArchived persists archived flag', () async {
     final tmp = await Directory.systemTemp.createTemp('repo_archive_test_');
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -1161,6 +1203,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('repo_acp_perm_');
       addTearDown(() => tmp.deleteSync(recursive: true));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -1193,6 +1236,7 @@ void main() {
     final tmp = await Directory.systemTemp.createTemp('repo_acp_pty_');
     addTearDown(() => tmp.deleteSync(recursive: true));
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -1224,6 +1268,7 @@ void main() {
     final tmp = await Directory.systemTemp.createTemp('repo_acp_mixed_');
     addTearDown(() => tmp.deleteSync(recursive: true));
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -1277,6 +1322,7 @@ void main() {
     final tmp = await Directory.systemTemp.createTemp('repo_acp_missing_');
     addTearDown(() => tmp.deleteSync(recursive: true));
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );

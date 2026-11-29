@@ -1,4 +1,10 @@
+import 'package:equatable/equatable.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+
 import '../agent_status/member_agent_status_endpoint.dart';
+import '../hook/hook_entry.dart';
+import '../launch/config_profile_scope.dart';
+import '../launch/session_home_paths.dart';
 import '../mcp/member_bus_idle_endpoint.dart';
 import '../models/cli_preset.dart';
 import '../models/discoverable_member.dart';
@@ -6,10 +12,6 @@ import '../models/runtime_target.dart';
 import '../models/team_config.dart';
 import '../resource/hook_contribution_provider.dart';
 import '../resource/resource_provider_set.dart';
-import '../launch/config_profile_scope.dart';
-import '../launch/session_home_paths.dart';
-import '../hook/hook_entry.dart';
-import 'package:teampilot_common/teampilot_common.dart';
 import 'session_home_delegate.dart';
 
 /// Session-home materialization inputs, mirroring [ConfigProfileLaunchContext].
@@ -105,6 +107,39 @@ class SessionHomeContext {
   final RemoteOs? workPlaneOs;
 }
 
+/// Semantic outcome of a non-fatal session-home provisioning problem.
+enum SessionHomeWarningKind {
+  credentialsMissing,
+  providerMissing,
+  unavailable,
+  generic,
+}
+
+/// Stable session-home warning semantics plus an agent-owned diagnostic code.
+class SessionHomeWarning extends Equatable {
+  const SessionHomeWarning._(this.kind, this.diagnosticCode);
+
+  const SessionHomeWarning.credentialsMissing({
+    String diagnosticCode = 'credentials_missing',
+  }) : this._(SessionHomeWarningKind.credentialsMissing, diagnosticCode);
+
+  const SessionHomeWarning.providerMissing({
+    String diagnosticCode = 'provider_missing',
+  }) : this._(SessionHomeWarningKind.providerMissing, diagnosticCode);
+
+  const SessionHomeWarning.unavailable({String diagnosticCode = 'unavailable'})
+    : this._(SessionHomeWarningKind.unavailable, diagnosticCode);
+
+  const SessionHomeWarning.generic(this.diagnosticCode)
+    : kind = SessionHomeWarningKind.generic;
+
+  final SessionHomeWarningKind kind;
+  final String diagnosticCode;
+
+  @override
+  List<Object?> get props => [kind, diagnosticCode];
+}
+
 /// Environment + warnings produced by [ProviderCapability.materializeSessionHome].
 class SessionHomeContribution {
   const SessionHomeContribution({
@@ -113,5 +148,5 @@ class SessionHomeContribution {
   });
 
   final Map<String, String> environment;
-  final List<String> warnings;
+  final List<SessionHomeWarning> warnings;
 }

@@ -82,7 +82,10 @@ void main() {
         isJobValid: (_) => true,
         listener: const NoopLaunchFlowListener(),
       );
-      final repository = SessionRepository(storage: fakeHomeStorage());
+      final repository = SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: fakeHomeStorage(),
+      );
       final stage = MemberConnectStage(
         host: host,
         tabStore: tabStore,
@@ -392,7 +395,10 @@ void main() {
           workspace: workspace,
           preserveWorkbenchView: true,
         ),
-        repo: SessionRepository(storage: fakeHomeStorage()),
+        repo: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: fakeHomeStorage(),
+        ),
       );
 
       expect(

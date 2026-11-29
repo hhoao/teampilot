@@ -342,7 +342,7 @@ void main() {
                   workingDirectory: '/from-team-prepare',
                 ),
               ),
-              warnings: const <String>[],
+              warnings: const <SessionHomeWarning>[],
               remoteCliPath: '',
             );
           },

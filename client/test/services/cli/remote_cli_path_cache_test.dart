@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/remote_cli_path_cache.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/in_memory_filesystem.dart';
@@ -11,8 +12,11 @@ void main() {
 
   InMemoryFilesystem newFs() => InMemoryFilesystem();
 
-  RemoteCliPathCache newCache(InMemoryFilesystem fs) =>
-      RemoteCliPathCache(fs: fs, filePath: filePath);
+  RemoteCliPathCache newCache(InMemoryFilesystem fs) => RemoteCliPathCache(
+    fs: fs,
+    registry: AgentCatalog.instance,
+    filePath: filePath,
+  );
 
   test('save then load round-trips per profile', () async {
     final fs = newFs();

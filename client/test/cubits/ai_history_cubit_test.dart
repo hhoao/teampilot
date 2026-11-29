@@ -80,7 +80,9 @@ void main() {
     locator = _ScriptedLocator();
     final fs = LocalFilesystem();
     loader = AiHistoryLoader(
-      contextBuilder: const SessionHistoryContextBuilder(),
+      contextBuilder: SessionHistoryContextBuilder(
+        registry: AgentCatalog.instance,
+      ),
       resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
         target: RuntimeTarget.local(),
         filesystem: fs,
@@ -93,7 +95,7 @@ void main() {
       registry: fakeAiHistoryRegistry(
         cli: const AgentId('claude'),
         adapter: _HolderAdapter(() => holderMessages),
-      ).executionCapabilities,
+      ),
       // SoftReload reuses loader cache when the token is unchanged (mtime/size
       // in production). Tests bump [cacheToken] when simulating transcript edits.
       resolveCacheToken: (_) async => cacheToken,
@@ -213,7 +215,9 @@ void main() {
     final reader = _FakePageReader(latest: recent, older: older);
     final fs = LocalFilesystem();
     final pagedLoader = AiHistoryLoader(
-      contextBuilder: const SessionHistoryContextBuilder(),
+      contextBuilder: SessionHistoryContextBuilder(
+        registry: AgentCatalog.instance,
+      ),
       resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
         target: RuntimeTarget.local(),
         filesystem: fs,
@@ -228,7 +232,7 @@ void main() {
         adapter: adapter,
         pageReader: reader,
         locate: (_) async => _dummyBundle(),
-      ).executionCapabilities,
+      ),
       resolveCacheToken: (_) async => 'page-token-1',
     );
     final pagedCubit = AiHistoryCubit(loader: pagedLoader);
@@ -309,7 +313,9 @@ void main() {
       final reader = _FakePageReader(latest: recent, older: older);
       final fs = LocalFilesystem();
       final pagedLoader = AiHistoryLoader(
-        contextBuilder: const SessionHistoryContextBuilder(),
+        contextBuilder: SessionHistoryContextBuilder(
+          registry: AgentCatalog.instance,
+        ),
         resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
           target: RuntimeTarget.local(),
           filesystem: fs,
@@ -324,7 +330,7 @@ void main() {
           adapter: adapter,
           pageReader: reader,
           locate: (_) async => _dummyBundle(),
-        ).executionCapabilities,
+        ),
         resolveCacheToken: (_) async => 'page-token-full-index',
       );
       final pagedCubit = AiHistoryCubit(loader: pagedLoader);
@@ -382,7 +388,9 @@ void main() {
       final reader = _FakePageReader(latest: recent, older: older);
       final fs = LocalFilesystem();
       final pagedLoader = AiHistoryLoader(
-        contextBuilder: const SessionHistoryContextBuilder(),
+        contextBuilder: SessionHistoryContextBuilder(
+          registry: AgentCatalog.instance,
+        ),
         resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
           target: RuntimeTarget.local(),
           filesystem: fs,
@@ -397,7 +405,7 @@ void main() {
           adapter: adapter,
           pageReader: reader,
           locate: (_) async => _dummyBundle(),
-        ).executionCapabilities,
+        ),
         resolveCacheToken: (_) async => 'page-token-find',
       );
       final pagedCubit = AiHistoryCubit(loader: pagedLoader);
@@ -453,7 +461,9 @@ void main() {
       final reader = _FakePageReader(latest: recent, older: older);
       final fs = LocalFilesystem();
       final pagedLoader = AiHistoryLoader(
-        contextBuilder: const SessionHistoryContextBuilder(),
+        contextBuilder: SessionHistoryContextBuilder(
+          registry: AgentCatalog.instance,
+        ),
         resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
           target: RuntimeTarget.local(),
           filesystem: fs,
@@ -468,7 +478,7 @@ void main() {
           adapter: adapter,
           pageReader: reader,
           locate: (_) async => _dummyBundle(),
-        ).executionCapabilities,
+        ),
         resolveCacheToken: (_) async => 'page-token-soft-reload-index',
       );
       final pagedCubit = AiHistoryCubit(loader: pagedLoader);
@@ -544,7 +554,9 @@ void main() {
       );
       final fs = LocalFilesystem();
       final pagedLoader = AiHistoryLoader(
-        contextBuilder: const SessionHistoryContextBuilder(),
+        contextBuilder: SessionHistoryContextBuilder(
+          registry: AgentCatalog.instance,
+        ),
         resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
           target: RuntimeTarget.local(),
           filesystem: fs,
@@ -559,7 +571,7 @@ void main() {
           adapter: adapter,
           pageReader: reader,
           locate: (_) async => _dummyBundle(),
-        ).executionCapabilities,
+        ),
         resolveCacheToken: (_) async => 'page-token-fail',
       );
       final pagedCubit = AiHistoryCubit(loader: pagedLoader);

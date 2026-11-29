@@ -7,6 +7,13 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 final class AntigravityCliSessionCapability extends NoopCliSessionCapability {
   const AntigravityCliSessionCapability();
 
+  @override
+  List<String> get configDirEnvKeys => const [
+    'HOME',
+    'USERPROFILE',
+    'GEMINI_HOME',
+  ];
+
   String _home(
     RuntimeLayout layout,
     AgentId tool, {

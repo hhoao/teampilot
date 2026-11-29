@@ -8,6 +8,7 @@ import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/chat/conversation/history/session_history_context_builder.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 
@@ -26,7 +27,7 @@ void main() {
       pathContext: p.Context(style: p.Style.posix, current: base.path),
     );
     layout = RuntimeLayout(teampilotRoot: base.path, fs: fs);
-    builder = const SessionHistoryContextBuilder();
+    builder = SessionHistoryContextBuilder(registry: AgentCatalog.instance);
   });
 
   tearDown(() {

@@ -412,7 +412,7 @@ class ManagedProviderCredentialsSection extends StatelessWidget {
             tip: managedProviderFieldTip(
               l10n,
               explanation: l10n.managedProviders.credentialSourceHelper,
-              example: 'cli:cursor-mp-<entry>',
+              example: 'cli:<agent>-mp-<entry>',
               seeAlso:
                   l10n.managedProviders.templateVariablesSeeAlsoCredentials,
             ),

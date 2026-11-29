@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 void main() {
@@ -52,11 +52,11 @@ void main() {
       // The UI decoder insists the identity is a registered built-in: both an
       // unregistered and a malformed value trip the assert in debug builds.
       expect(
-        () => decodeRegisteredAgentId(unknown),
+        () => decodeRegisteredAgentId(AgentCatalog.instance, unknown),
         throwsA(isA<AssertionError>()),
       );
       expect(
-        () => decodeRegisteredAgentId('!!'),
+        () => decodeRegisteredAgentId(AgentCatalog.instance, '!!'),
         throwsA(isA<AssertionError>()),
       );
     });

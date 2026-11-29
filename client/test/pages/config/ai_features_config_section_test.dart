@@ -41,8 +41,12 @@ void main() {
         repository: InMemoryAppSettingsRepository(),
       );
       appProviderCubit = AppProviderCubit(
-        basePath: temp.path,
+        cliToolRegistry: AgentCatalog.instance,
         storage: testHomeStorage,
+        repository: testAppProviderRepository(
+          storage: testHomeStorage,
+          basePath: temp.path,
+        ),
       );
       cliPresetsCubit = CliPresetsCubit(
         repository: CliPresetsRepository(
@@ -51,6 +55,7 @@ void main() {
         ),
       );
       sessionPreferencesCubit = SessionPreferencesCubit(
+        cliToolRegistry: AgentCatalog.instance,
         repository: SessionPreferencesRepository(prefs),
       );
       await sessionPreferencesCubit.load();

@@ -19,7 +19,8 @@ import '../storage/home_storage.dart';
 const claudeProjectsMetadataKey = 'projects';
 
 /// Cross-CLI config profile file I/O, trusted-workspace metadata, extensions, hooks.
-final class ConfigProfileInfrastructure implements ConfigProfileDelegate {
+final class ConfigProfileInfrastructure
+    implements ConfigProfileDelegate, AgentProfileInfrastructure {
   ConfigProfileInfrastructure({
     required this.basePath,
     required this.layout,
@@ -111,6 +112,9 @@ final class ConfigProfileInfrastructure implements ConfigProfileDelegate {
       _writeJsonIfChanged(path, value);
 
   @override
+  String get flashskyaiLlmConfigFile => layout.appFlashskyaiLlmConfigFile;
+
+  @override
   Future<Map<String, Object?>> metadataWithTrustedProjects({
     required String metadataPath,
     required Map<String, Object?> defaultMetadata,
@@ -136,34 +140,6 @@ final class ConfigProfileInfrastructure implements ConfigProfileDelegate {
     }
     metadata[claudeProjectsMetadataKey] = projects;
     return metadata;
-  }
-
-  /// Persists trusted [directories] into workspace-level CLI metadata.
-  Future<void> writeWorkspaceTrustedProjectsMetadata({
-    required String workspaceId,
-    required String tool,
-    required String metadataFileName,
-    required Map<String, Object?> defaultMetadata,
-    required Map<String, Object?> defaultProjectConfig,
-    required Iterable<String> directories,
-  }) async {
-    final trimmedWorkspace = workspaceId.trim();
-    final trimmedTool = tool.trim();
-    if (trimmedWorkspace.isEmpty || trimmedTool.isEmpty) return;
-
-    final toolDir = layout.workspaceConfigToolDir(
-      trimmedWorkspace,
-      trimmedTool,
-    );
-    await _fs.ensureDir(toolDir);
-    final metadataPath = pathContext.join(toolDir, metadataFileName);
-    final metadata = await metadataWithTrustedProjects(
-      metadataPath: metadataPath,
-      defaultMetadata: defaultMetadata,
-      defaultProjectConfig: defaultProjectConfig,
-      directories: directories,
-    );
-    await _writeJsonIfChanged(metadataPath, metadata);
   }
 
   @override

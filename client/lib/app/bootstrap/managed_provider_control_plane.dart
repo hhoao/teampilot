@@ -5,7 +5,7 @@ import '../../cubits/managed_provider_usage_cubit.dart';
 import '../../repositories/managed_provider_repository.dart';
 import '../../repositories/managed_provider_usage_repository.dart';
 import '../../services/io/filesystem.dart';
-import '../../services/provider_usage/adapters/codebuddy_credits_adapter.dart';
+import '../../services/host/provider_usage/codebuddy_credits_adapter.dart';
 import '../../services/provider_usage/adapters/grok_dashboard_usage_adapter.dart';
 import '../../services/provider_usage/adapters/http_json_mapping_adapter.dart';
 import '../../services/provider_usage/adapters/qoder_usage_adapter.dart';

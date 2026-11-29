@@ -135,7 +135,6 @@ final class AntigravityProviderCapability extends CatalogModelCapability
       // Kept visible when ready so the user can switch accounts.
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.login,
-        labelKey: 'antigravity.credentialsLogin',
         primary: true,
         showWhenReady: true,
       ),
@@ -146,11 +145,12 @@ final class AntigravityProviderCapability extends CatalogModelCapability
   /// without running the CLI, so readiness is reported as missing and the
   /// login action stays available.
   @override
-  String get credentialSuccessMessageKey => 'antigravity.credentialsSignedIn';
+  ProviderCredentialSuccessStyle get credentialSuccessStyle =>
+      ProviderCredentialSuccessStyle.signedIn;
 
   @override
-  String get credentialFailureMessageKey =>
-      'antigravity.credentialsActionFailed';
+  ProviderCredentialFailureStyle get credentialFailureStyle =>
+      ProviderCredentialFailureStyle.signInFailed;
 
   @override
   Future<CredentialProbe> probe(AppProviderConfig provider) async =>

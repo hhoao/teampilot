@@ -2,9 +2,10 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_cli_binding.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
-  const binding = ManagedProviderCliBinding();
+  final binding = ManagedProviderCliBinding(registry: AgentCatalog.instance);
 
   test('row id is cli-mp-providerId', () {
     expect(

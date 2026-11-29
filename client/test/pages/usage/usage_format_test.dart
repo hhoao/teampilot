@@ -30,11 +30,19 @@ void main() {
               'Last 14 days',
             );
             expect(
-              usageCliLabel(const AgentId('qoder-cn'), context.l10n),
+              usageCliLabel(
+                const AgentId('qoder-cn'),
+                context.l10n,
+                registry: AgentCatalog.instance,
+              ),
               'Qoder CN',
             );
             expect(
-              usageCliLabel(const AgentId('grok'), context.l10n),
+              usageCliLabel(
+                const AgentId('grok'),
+                context.l10n,
+                registry: AgentCatalog.instance,
+              ),
               'Grok CLI',
             );
             return const SizedBox.shrink();

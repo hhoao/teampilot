@@ -1,7 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_ui/shared_ui.dart';
-import 'package:teampilot/models/agent_identity.dart';
 
 import '../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
@@ -211,7 +210,9 @@ class CliLaunchCustomFields extends StatelessWidget {
             decoration: dropdownDeco,
             itemLabel: (cli) {
               final def = registry.tryGet(cli);
-              return def == null ? cli.value : cliDisplayName(def.id, l10n);
+              return def == null
+                  ? cli.value
+                  : cliDisplayName(def.id, l10n, registry: registry);
             },
             onChanged: (cli) {
               if (cli == null || cli == catalogCli) return;
@@ -231,7 +232,9 @@ class CliLaunchCustomFields extends StatelessWidget {
             decoration: dropdownDeco,
             itemLabel: (cli) {
               final def = registry.tryGet(cli);
-              return def == null ? cli.value : cliDisplayName(def.id, l10n);
+              return def == null
+                  ? cli.value
+                  : cliDisplayName(def.id, l10n, registry: registry);
             },
             onChanged: (value) {
               if (value == null || value == catalogCli) return;
@@ -242,7 +245,9 @@ class CliLaunchCustomFields extends StatelessWidget {
               return cliDropdownRow(
                 ctx,
                 cli: cli,
-                label: def == null ? cli.value : cliDisplayName(def.id, l10n),
+                label: def == null
+                    ? cli.value
+                    : cliDisplayName(def.id, l10n, registry: registry),
                 registry: registry,
               );
             },
@@ -258,20 +263,26 @@ class CliLaunchCustomFields extends StatelessWidget {
             initialItem: cliToken,
             decoration: dropdownDeco,
             itemLabel: (value) {
-              final def = registry.tryGet(decodeRegisteredAgentId(value));
-              return def == null ? value : cliDisplayName(def.id, l10n);
+              final def = registry.tryGet(
+                decodeRegisteredAgentId(registry, value),
+              );
+              return def == null
+                  ? value
+                  : cliDisplayName(def.id, l10n, registry: registry);
             },
             onChanged: (value) {
               if (value == null || value == cliToken) return;
               onMixedCliTokenChanged?.call(value);
             },
             itemBuilder: (ctx, value) {
-              final cli = decodeRegisteredAgentId(value);
+              final cli = decodeRegisteredAgentId(registry, value);
               final def = registry.tryGet(cli);
               return cliDropdownRow(
                 ctx,
                 cli: cli,
-                label: def == null ? value : cliDisplayName(def.id, l10n),
+                label: def == null
+                    ? value
+                    : cliDisplayName(def.id, l10n, registry: registry),
                 registry: registry,
               );
             },

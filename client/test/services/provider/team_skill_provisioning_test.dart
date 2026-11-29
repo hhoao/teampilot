@@ -1,6 +1,8 @@
 @Tags(['integration'])
 library;
 
+import 'package:teampilot/services/host/agent_catalog.dart';
+
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
@@ -27,6 +29,7 @@ void main() {
       await fs.ensureDir(fs.pathContext.join(skillsRoot, 'demo-skill'));
 
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: root,
         fs: fs,
         layout: layout,

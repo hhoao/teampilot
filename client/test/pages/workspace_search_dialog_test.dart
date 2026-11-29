@@ -126,11 +126,15 @@ void main() {
       _session('s1', 'Flutter test runner', updatedAt: 2000),
       _session('s2', 'Codex review', updatedAt: 1000),
     ];
-    final sessionRepo = SessionRepository(storage: buildTestHomeStorage());
+    final sessionRepo = SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: buildTestHomeStorage(),
+    );
     final attention = AgentAttentionCubit(pruneInterval: null);
     final automation = testAutomationCubit(sessionRepository: sessionRepo);
     final workbench = WorkbenchCubit();
     final chatCubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'claude',
       storage: buildTestHomeStorage(),
@@ -177,11 +181,15 @@ void main() {
     (tester) async {
       final workspace = Workspace(workspaceId: 'ws-1', createdAt: 1);
       final sessions = [_session('s1', 'Flutter test runner', updatedAt: 2000)];
-      final sessionRepo = SessionRepository(storage: buildTestHomeStorage());
+      final sessionRepo = SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+      );
       final attention = AgentAttentionCubit(pruneInterval: null);
       final automation = testAutomationCubit(sessionRepository: sessionRepo);
       final workbench = WorkbenchCubit();
       final chatCubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'claude',
         storage: buildTestHomeStorage(),
@@ -241,11 +249,15 @@ void main() {
       for (var i = 0; i < 10; i++)
         _session('s$i', 'Session $i', createdAt: 1000 + i),
     ];
-    final sessionRepo = SessionRepository(storage: buildTestHomeStorage());
+    final sessionRepo = SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: buildTestHomeStorage(),
+    );
     final attention = AgentAttentionCubit(pruneInterval: null);
     final automation = testAutomationCubit(sessionRepository: sessionRepo);
     final workbench = WorkbenchCubit();
     final chatCubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'claude',
       storage: buildTestHomeStorage(),
@@ -307,11 +319,15 @@ void main() {
       ],
       createdAt: 1,
     );
-    final sessionRepo = SessionRepository(storage: buildTestHomeStorage());
+    final sessionRepo = SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: buildTestHomeStorage(),
+    );
     final attention = AgentAttentionCubit(pruneInterval: null);
     final automation = testAutomationCubit(sessionRepository: sessionRepo);
     final workbench = WorkbenchCubit();
     final chatCubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'claude',
       storage: buildTestHomeStorage(),

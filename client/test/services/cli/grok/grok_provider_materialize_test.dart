@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:convert';
 
 import 'package:teampilot_common/agent_id.dart';
@@ -7,13 +8,13 @@ import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/launch_manifest.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/manifest_filesystem.dart';
 import 'package:teampilot/services/provider/agent_oauth_authority_adapter.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/provider/oauth_credential_authority.dart';
 import 'package:toml/toml.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/chat/launch/session/provider_session_home.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 Map<String, Object?> _providerRow({
   String id = 'xai',
@@ -72,6 +73,7 @@ void main() {
       final fs = InMemoryFilesystem();
       final storage = fakeHomeStorage(filesystem: fs);
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: '/tp',
         fs: fs,
         layout: RuntimeLayout(teampilotRoot: '/tp', fs: fs),
@@ -96,7 +98,8 @@ void main() {
       );
       final capability = GrokProviderHost(
         storage: storage,
-        catalog: AppProviderRepository(
+        catalog: createAppProviderRepository(
+          linkedCredentialLookup: null,
           basePath: '/tp',
           fs: fs,
           storage: storage,
@@ -163,6 +166,7 @@ void main() {
     final fs = InMemoryFilesystem();
     final storage = fakeHomeStorage(filesystem: fs);
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: '/tp',
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: '/tp', fs: fs),
@@ -182,7 +186,12 @@ void main() {
     );
     final capability = GrokProviderHost(
       storage: storage,
-      catalog: AppProviderRepository(basePath: '/tp', fs: fs, storage: storage),
+      catalog: createAppProviderRepository(
+        linkedCredentialLookup: null,
+        basePath: '/tp',
+        fs: fs,
+        storage: storage,
+      ),
       authority: AgentOAuthAuthorityAdapter(authority),
       adapter: GrokCredentialAdapter(
         authority: AgentOAuthAuthorityAdapter(authority),
@@ -256,6 +265,7 @@ void main() {
     final fs = InMemoryFilesystem();
     final storage = fakeHomeStorage(filesystem: fs);
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: '/tp',
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: '/tp', fs: fs),
@@ -263,7 +273,12 @@ void main() {
     );
     final capability = GrokProviderHost(
       storage: storage,
-      catalog: AppProviderRepository(basePath: '/tp', fs: fs, storage: storage),
+      catalog: createAppProviderRepository(
+        linkedCredentialLookup: null,
+        basePath: '/tp',
+        fs: fs,
+        storage: storage,
+      ),
     );
 
     await fs.ensureDir('/tp/providers/grok');
@@ -331,6 +346,7 @@ void main() {
       final homeFs = InMemoryFilesystem();
       final storage = fakeHomeStorage(filesystem: homeFs, appDataRoot: '/tp');
       final catalogService = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: '/tp',
         fs: homeFs,
         layout: RuntimeLayout(teampilotRoot: '/tp', fs: homeFs),
@@ -342,6 +358,7 @@ void main() {
         readDelegate: homeFs,
       );
       final workService = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: '/remote/tp',
         fs: workFs,
         layout: RuntimeLayout(teampilotRoot: '/remote/tp', fs: workFs),
@@ -361,7 +378,8 @@ void main() {
       );
       final capability = GrokProviderHost(
         storage: storage,
-        catalog: AppProviderRepository(
+        catalog: createAppProviderRepository(
+          linkedCredentialLookup: null,
           basePath: '/tp',
           fs: homeFs,
           storage: storage,
@@ -465,7 +483,12 @@ void main() {
     );
     final capability = GrokProviderHost(
       storage: storage,
-      catalog: AppProviderRepository(basePath: '/tp', fs: fs, storage: storage),
+      catalog: createAppProviderRepository(
+        linkedCredentialLookup: null,
+        basePath: '/tp',
+        fs: fs,
+        storage: storage,
+      ),
       authority: AgentOAuthAuthorityAdapter(authority),
       adapter: GrokCredentialAdapter(
         authority: AgentOAuthAuthorityAdapter(authority),
@@ -508,7 +531,12 @@ void main() {
     );
     final capability = GrokProviderHost(
       storage: storage,
-      catalog: AppProviderRepository(basePath: '/tp', fs: fs, storage: storage),
+      catalog: createAppProviderRepository(
+        linkedCredentialLookup: null,
+        basePath: '/tp',
+        fs: fs,
+        storage: storage,
+      ),
       authority: AgentOAuthAuthorityAdapter(authority),
     );
 
@@ -536,6 +564,7 @@ void main() {
       final fs = InMemoryFilesystem();
       final storage = fakeHomeStorage(filesystem: fs);
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: '/tp',
         fs: fs,
         layout: RuntimeLayout(teampilotRoot: '/tp', fs: fs),
@@ -554,7 +583,8 @@ void main() {
       );
       final capability = GrokProviderHost(
         storage: storage,
-        catalog: AppProviderRepository(
+        catalog: createAppProviderRepository(
+          linkedCredentialLookup: null,
           basePath: '/tp',
           fs: fs,
           storage: storage,
@@ -651,7 +681,12 @@ void main() {
     expect(await authority.status('xai'), CredentialHealth.expiring);
     final capability = GrokProviderHost(
       storage: storage,
-      catalog: AppProviderRepository(basePath: '/tp', fs: fs, storage: storage),
+      catalog: createAppProviderRepository(
+        linkedCredentialLookup: null,
+        basePath: '/tp',
+        fs: fs,
+        storage: storage,
+      ),
       authority: AgentOAuthAuthorityAdapter(authority),
     );
 
@@ -694,7 +729,8 @@ void main() {
       );
       final capability = GrokProviderHost(
         storage: storage,
-        catalog: AppProviderRepository(
+        catalog: createAppProviderRepository(
+          linkedCredentialLookup: null,
           basePath: '/tp',
           fs: fs,
           storage: storage,
@@ -729,7 +765,8 @@ void main() {
       );
       capability = GrokProviderHost(
         storage: storage,
-        catalog: AppProviderRepository(
+        catalog: createAppProviderRepository(
+          linkedCredentialLookup: null,
           basePath: '/tp',
           fs: fs,
           storage: storage,
@@ -798,6 +835,7 @@ void main() {
       'materializeSessionHome fails before spawn without a credential',
       () async {
         final service = ConfigProfileService(
+          cliRegistry: AgentCatalog.instance,
           basePath: '/tp',
           fs: fs,
           layout: RuntimeLayout(teampilotRoot: '/tp', fs: fs),
@@ -851,6 +889,7 @@ void main() {
       final fs = InMemoryFilesystem();
       final storage = fakeHomeStorage(filesystem: fs);
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: '/tp',
         fs: fs,
         layout: RuntimeLayout(teampilotRoot: '/tp', fs: fs),
@@ -879,7 +918,8 @@ void main() {
       );
       final capability = GrokProviderHost(
         storage: storage,
-        catalog: AppProviderRepository(
+        catalog: createAppProviderRepository(
+          linkedCredentialLookup: null,
           basePath: '/tp',
           fs: fs,
           storage: storage,

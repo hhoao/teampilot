@@ -238,7 +238,10 @@ void main() {
 }
 
 Future<_Env> _openPersonal() async {
-  final repo = SessionRepository(storage: testHomeStorage);
+  final repo = SessionRepository(
+    registry: AgentCatalog.instance,
+    storage: testHomeStorage,
+  );
   final postFrame = PostFrameTestHarness();
   final cubit = _HarnessCubit(repo: repo, postFrame: postFrame);
   addTearDown(() => tearDownChatCubitWithSessionPersist(cubit, postFrame));
@@ -310,6 +313,7 @@ final class _HarnessCubit extends ChatCubit {
     required SessionRepository repo,
     required PostFrameTestHarness postFrame,
   }) : super(
+         cliToolRegistry: AgentCatalog.instance,
          executionCapabilities: AgentCatalog.instance.executionCapabilities,
          executableResolver: () => 'flashskyai',
          automationRepository: testAutomationRepository(),

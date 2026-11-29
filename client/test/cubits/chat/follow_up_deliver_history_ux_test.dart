@@ -90,6 +90,7 @@ void main() {
 final class _RecordingChatCubit extends ChatCubit {
   _RecordingChatCubit()
     : super(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),

@@ -259,278 +259,278 @@ ManagedProviderPreset _qoderPreset({
   schema: _qoderEditorSchema(name: name, url: url),
 );
 
-final List<ManagedProviderPreset> builtInManagedProviderPresets =
-    List.unmodifiable([
-      ManagedProviderPreset(
-        id: 'codex',
-        labelKey: 'quickPresetCodex',
-        hintKey: 'quickPresetCodexHint',
-        template: ManagedProvider(
-          id: '',
-          name: 'Codex',
-          kind: ManagedProviderKind.subscriptionQuota,
-          adapterId: 'http-json',
-          endpointConfig: ManagedProviderEndpointConfig(
-            url: 'https://chatgpt.com/backend-api/wham/usage',
-            credentialSource: 'cli:codex',
-            credentialField: 'accessToken',
-            credentialName: 'Authorization',
-            credentialPrefix: 'Bearer ',
-            headers: {
-              'User-Agent': 'codex-cli',
-              'Accept': 'application/json',
-              'ChatGPT-Account-Id': '{accountId}',
-            },
-            windows: const [
-              ManagedProviderUsageWindow(
-                label: '5h',
-                used: r'$.rate_limit.primary_window.used_percent',
-                resetsAt: r'$.rate_limit.primary_window.reset_at',
-                unit: '%',
-              ),
-              ManagedProviderUsageWindow(
-                label: 'Weekly',
-                used: r'$.rate_limit.secondary_window.used_percent',
-                resetsAt: r'$.rate_limit.secondary_window.reset_at',
-                unit: '%',
-              ),
-              ManagedProviderUsageWindow(
-                label: 'Monthly',
-                used: r'$.spend_control.individual_limit.used_percent',
-                resetsAt: r'$.spend_control.individual_limit.reset_at',
-                unit: '%',
-              ),
-            ],
+final List<ManagedProviderPreset>
+builtInManagedProviderPresets = List.unmodifiable([
+  ManagedProviderPreset(
+    id: 'codex',
+    labelKey: 'codex.displayName',
+    hintKey: 'codex.managedProviderCredentialsHint',
+    template: ManagedProvider(
+      id: '',
+      name: 'Codex',
+      kind: ManagedProviderKind.subscriptionQuota,
+      adapterId: 'http-json',
+      endpointConfig: ManagedProviderEndpointConfig(
+        url: 'https://chatgpt.com/backend-api/wham/usage',
+        credentialSource: 'cli:codex',
+        credentialField: 'accessToken',
+        credentialName: 'Authorization',
+        credentialPrefix: 'Bearer ',
+        headers: {
+          'User-Agent': 'codex-cli',
+          'Accept': 'application/json',
+          'ChatGPT-Account-Id': '{accountId}',
+        },
+        windows: const [
+          ManagedProviderUsageWindow(
+            label: '5h',
+            used: r'$.rate_limit.primary_window.used_percent',
+            resetsAt: r'$.rate_limit.primary_window.reset_at',
+            unit: '%',
           ),
-        ),
-      ),
-      ManagedProviderPreset(
-        id: 'claude-code',
-        labelKey: 'quickPresetClaudeCode',
-        hintKey: 'quickPresetClaudeCodeHint',
-        template: ManagedProvider(
-          id: '',
-          name: 'Claude Code',
-          kind: ManagedProviderKind.subscriptionQuota,
-          adapterId: 'http-json',
-          endpointConfig: ManagedProviderEndpointConfig(
-            url: 'https://api.anthropic.com/api/oauth/usage',
-            credentialSource: 'cli:claude',
-            credentialField: 'accessToken',
-            credentialName: 'Authorization',
-            credentialPrefix: 'Bearer ',
-            headers: {
-              'anthropic-beta': 'oauth-2025-04-20',
-              'Accept': 'application/json',
-              'User-Agent': 'claude-code/2.1.0',
-            },
-            windows: const [
-              ManagedProviderUsageWindow(
-                label: '5h',
-                used: r'$.five_hour.utilization',
-                resetsAt: r'$.five_hour.resets_at',
-                unit: '%',
-              ),
-              ManagedProviderUsageWindow(
-                label: 'Weekly',
-                used: r'$.seven_day.utilization',
-                resetsAt: r'$.seven_day.resets_at',
-                unit: '%',
-              ),
-              ManagedProviderUsageWindow(
-                label: 'Weekly Opus',
-                used: r'$.seven_day_opus.utilization',
-                resetsAt: r'$.seven_day_opus.resets_at',
-                unit: '%',
-              ),
-              ManagedProviderUsageWindow(
-                label: 'Weekly Sonnet',
-                used: r'$.seven_day_sonnet.utilization',
-                resetsAt: r'$.seven_day_sonnet.resets_at',
-                unit: '%',
-              ),
-            ],
+          ManagedProviderUsageWindow(
+            label: 'Weekly',
+            used: r'$.rate_limit.secondary_window.used_percent',
+            resetsAt: r'$.rate_limit.secondary_window.reset_at',
+            unit: '%',
           ),
-        ),
-      ),
-      ManagedProviderPreset(
-        id: 'cursor',
-        labelKey: 'quickPresetCursor',
-        hintKey: 'quickPresetCursorHint',
-        template: ManagedProvider(
-          id: '',
-          name: 'Cursor',
-          kind: ManagedProviderKind.subscriptionQuota,
-          adapterId: 'http-json',
-          endpointConfig: ManagedProviderEndpointConfig(
-            url: 'https://cursor.com/api/usage-summary',
-            credentialSource: 'cli:cursor',
-            credentialName: 'Cookie',
-            credentialTemplate:
-                'WorkosCursorSessionToken={accountId}::{accessToken}',
-            headers: {
-              'Accept': 'application/json',
-              'Origin': 'https://cursor.com',
-              'Referer': 'https://cursor.com/dashboard',
-            },
-            windows: const [
-              ManagedProviderUsageWindow(
-                label: 'Plan',
-                used: r'$.individualUsage.plan.totalPercentUsed',
-                unit: '%',
-                resetsAt: r'$.billingCycleEnd',
-              ),
-              ManagedProviderUsageWindow(
-                label: 'Auto',
-                used: r'$.individualUsage.plan.autoPercentUsed',
-                unit: '%',
-              ),
-              ManagedProviderUsageWindow(
-                label: 'API',
-                used: r'$.individualUsage.plan.apiPercentUsed',
-                unit: '%',
-              ),
-              ManagedProviderUsageWindow(
-                label: 'On-demand',
-                used: r'$.individualUsage.onDemand.used',
-                total: r'$.individualUsage.onDemand.limit',
-              ),
-              ManagedProviderUsageWindow(
-                label: 'Team',
-                used: r'$.teamUsage.pooled.used',
-                total: r'$.teamUsage.pooled.limit',
-                resetsAt: r'$.billingCycleEnd',
-              ),
-            ],
+          ManagedProviderUsageWindow(
+            label: 'Monthly',
+            used: r'$.spend_control.individual_limit.used_percent',
+            resetsAt: r'$.spend_control.individual_limit.reset_at',
+            unit: '%',
           ),
-        ),
+        ],
       ),
-      ManagedProviderPreset(
-        id: 'grok-x',
-        labelKey: 'quickPresetGrokX',
-        hintKey: 'quickPresetGrokXHint',
-        template: ManagedProvider(
-          id: '',
-          name: 'Grok / Cursor / X',
-          kind: ManagedProviderKind.subscriptionQuota,
-          adapterId: 'grok-dashboard-usage',
-          endpointConfig: ManagedProviderEndpointConfig(
-            url:
-                'https://grok.com/dashboard/api/dashboard/v2/usage-status?scope=user',
-            credentialSource: 'cli:cursor',
+    ),
+  ),
+  ManagedProviderPreset(
+    id: 'claude-code',
+    labelKey: 'claude.displayName',
+    hintKey: 'claude.managedProviderCredentialsHint',
+    template: ManagedProvider(
+      id: '',
+      name: 'Claude Code',
+      kind: ManagedProviderKind.subscriptionQuota,
+      adapterId: 'http-json',
+      endpointConfig: ManagedProviderEndpointConfig(
+        url: 'https://api.anthropic.com/api/oauth/usage',
+        credentialSource: 'cli:claude',
+        credentialField: 'accessToken',
+        credentialName: 'Authorization',
+        credentialPrefix: 'Bearer ',
+        headers: {
+          'anthropic-beta': 'oauth-2025-04-20',
+          'Accept': 'application/json',
+          'User-Agent': 'claude-code/2.1.0',
+        },
+        windows: const [
+          ManagedProviderUsageWindow(
+            label: '5h',
+            used: r'$.five_hour.utilization',
+            resetsAt: r'$.five_hour.resets_at',
+            unit: '%',
           ),
-        ),
-      ),
-      ManagedProviderPreset(
-        id: 'codebuddy',
-        labelKey: 'quickPresetCodebuddy',
-        hintKey: 'quickPresetCodebuddyHint',
-        template: ManagedProvider(
-          id: '',
-          name: 'CodeBuddy',
-          kind: ManagedProviderKind.apiBalance,
-          adapterId: 'codebuddy-credits',
-          endpointConfig: ManagedProviderEndpointConfig(
-            url:
-                'https://www.codebuddy.cn/billing/meter/'
-                'get-user-resource-summary',
-            method: 'POST',
-            credentialSource: 'cli:codebuddy',
-            credentialName: 'Authorization',
-            credentialField: 'accessToken',
-            credentialPrefix: 'Bearer ',
+          ManagedProviderUsageWindow(
+            label: 'Weekly',
+            used: r'$.seven_day.utilization',
+            resetsAt: r'$.seven_day.resets_at',
+            unit: '%',
           ),
-          displayConfig: ManagedProviderDisplayConfig(
-            unit: 'credits',
-            decimalPlaces: 2,
+          ManagedProviderUsageWindow(
+            label: 'Weekly Opus',
+            used: r'$.seven_day_opus.utilization',
+            resetsAt: r'$.seven_day_opus.resets_at',
+            unit: '%',
           ),
-        ),
-      ),
-      ManagedProviderPreset(
-        id: 'deepseek',
-        labelKey: 'quickPresetDeepSeek',
-        hintKey: 'quickPresetDeepSeekHint',
-        template: ManagedProvider(
-          id: '',
-          name: 'DeepSeek',
-          kind: ManagedProviderKind.apiBalance,
-          adapterId: 'http-json',
-          endpointConfig: ManagedProviderEndpointConfig(
-            url: 'https://api.deepseek.com/user/balance',
-            method: 'GET',
-            windows: const [
-              ManagedProviderUsageWindow(
-                label: 'USD',
-                remaining: r'$.balance_infos[0].total_balance',
-              ),
-              ManagedProviderUsageWindow(
-                label: 'CNY',
-                remaining: r'$.balance_infos[1].total_balance',
-              ),
-            ],
-            credentialName: 'Authorization',
-            credentialField: 'apiKey',
-            credentialPlacement: 'header',
-            credentialPrefix: 'Bearer ',
+          ManagedProviderUsageWindow(
+            label: 'Weekly Sonnet',
+            used: r'$.seven_day_sonnet.utilization',
+            resetsAt: r'$.seven_day_sonnet.resets_at',
+            unit: '%',
           ),
-          displayConfig: ManagedProviderDisplayConfig(decimalPlaces: 2),
-        ),
-        schema: _deepSeekEditorSchema,
+        ],
       ),
-      ManagedProviderPreset(
-        id: 'opencode-go',
-        labelKey: 'quickPresetOpencodeGo',
-        hintKey: 'quickPresetOpencodeGoHint',
-        template: ManagedProvider(
-          id: '',
-          name: 'OpenCode Go',
-          kind: ManagedProviderKind.subscriptionQuota,
-          adapterId: 'http-json',
-          endpointConfig: ManagedProviderEndpointConfig(
-            url: 'https://opencode.ai/zen/go/v1/usage',
-            method: 'GET',
-            credentialName: 'Authorization',
-            credentialField: 'apiKey',
-            credentialPlacement: 'header',
-            credentialPrefix: 'Bearer ',
-            windows: const [
-              ManagedProviderUsageWindow(
-                label: '5h',
-                used: r'$.usage.rolling.percent',
-                resetsAt: r'$.usage.rolling.resetsAt',
-                unit: '%',
-              ),
-              ManagedProviderUsageWindow(
-                label: 'Weekly',
-                used: r'$.usage.weekly.percent',
-                resetsAt: r'$.usage.weekly.resetsAt',
-                unit: '%',
-              ),
-              ManagedProviderUsageWindow(
-                label: 'Monthly',
-                used: r'$.usage.monthly.percent',
-                resetsAt: r'$.usage.monthly.resetsAt',
-                unit: '%',
-              ),
-            ],
+    ),
+  ),
+  ManagedProviderPreset(
+    id: 'cursor',
+    labelKey: 'cursor.displayName',
+    hintKey: 'cursor.managedProviderCredentialsHint',
+    template: ManagedProvider(
+      id: '',
+      name: 'Cursor',
+      kind: ManagedProviderKind.subscriptionQuota,
+      adapterId: 'http-json',
+      endpointConfig: ManagedProviderEndpointConfig(
+        url: 'https://cursor.com/api/usage-summary',
+        credentialSource: 'cli:cursor',
+        credentialName: 'Cookie',
+        credentialTemplate:
+            'WorkosCursorSessionToken={accountId}::{accessToken}',
+        headers: {
+          'Accept': 'application/json',
+          'Origin': 'https://cursor.com',
+          'Referer': 'https://cursor.com/dashboard',
+        },
+        windows: const [
+          ManagedProviderUsageWindow(
+            label: 'Plan',
+            used: r'$.individualUsage.plan.totalPercentUsed',
+            unit: '%',
+            resetsAt: r'$.billingCycleEnd',
           ),
-        ),
+          ManagedProviderUsageWindow(
+            label: 'Auto',
+            used: r'$.individualUsage.plan.autoPercentUsed',
+            unit: '%',
+          ),
+          ManagedProviderUsageWindow(
+            label: 'API',
+            used: r'$.individualUsage.plan.apiPercentUsed',
+            unit: '%',
+          ),
+          ManagedProviderUsageWindow(
+            label: 'On-demand',
+            used: r'$.individualUsage.onDemand.used',
+            total: r'$.individualUsage.onDemand.limit',
+          ),
+          ManagedProviderUsageWindow(
+            label: 'Team',
+            used: r'$.teamUsage.pooled.used',
+            total: r'$.teamUsage.pooled.limit',
+            resetsAt: r'$.billingCycleEnd',
+          ),
+        ],
       ),
-      _qoderPreset(
-        id: 'qoder',
-        labelKey: 'quickPresetQoder',
-        hintKey: 'quickPresetQoderHint',
-        name: 'Qoder',
-        url: 'https://openapi.qoder.sh/api/v2/quota/usage',
+    ),
+  ),
+  ManagedProviderPreset(
+    id: 'grok-x',
+    labelKey: 'grok.managedProviderGrokXLabel',
+    hintKey: 'grok.managedProviderGrokXHint',
+    template: ManagedProvider(
+      id: '',
+      name: 'Grok / Cursor / X',
+      kind: ManagedProviderKind.subscriptionQuota,
+      adapterId: 'grok-dashboard-usage',
+      endpointConfig: ManagedProviderEndpointConfig(
+        url:
+            'https://grok.com/dashboard/api/dashboard/v2/usage-status?scope=user',
+        credentialSource: 'cli:cursor',
       ),
-      _qoderPreset(
-        id: 'qoder-cn',
-        labelKey: 'quickPresetQoderCn',
-        hintKey: 'quickPresetQoderCnHint',
-        name: 'Qoder CN',
-        url: 'https://openapi.qoder.com.cn/api/v2/quota/usage',
+    ),
+  ),
+  ManagedProviderPreset(
+    id: 'codebuddy',
+    labelKey: 'codebuddy.displayName',
+    hintKey: 'codebuddy.managedProviderHint',
+    template: ManagedProvider(
+      id: '',
+      name: 'CodeBuddy',
+      kind: ManagedProviderKind.apiBalance,
+      adapterId: 'codebuddy-credits',
+      endpointConfig: ManagedProviderEndpointConfig(
+        url:
+            'https://www.codebuddy.cn/billing/meter/'
+            'get-user-resource-summary',
+        method: 'POST',
+        credentialSource: 'cli:codebuddy',
+        credentialName: 'Authorization',
+        credentialField: 'accessToken',
+        credentialPrefix: 'Bearer ',
       ),
-    ]);
+      displayConfig: ManagedProviderDisplayConfig(
+        unit: 'credits',
+        decimalPlaces: 2,
+      ),
+    ),
+  ),
+  ManagedProviderPreset(
+    id: 'deepseek',
+    labelKey: 'managedProviders.quickPresetDeepSeek',
+    hintKey: 'managedProviders.quickPresetDeepSeekHint',
+    template: ManagedProvider(
+      id: '',
+      name: 'DeepSeek',
+      kind: ManagedProviderKind.apiBalance,
+      adapterId: 'http-json',
+      endpointConfig: ManagedProviderEndpointConfig(
+        url: 'https://api.deepseek.com/user/balance',
+        method: 'GET',
+        windows: const [
+          ManagedProviderUsageWindow(
+            label: 'USD',
+            remaining: r'$.balance_infos[0].total_balance',
+          ),
+          ManagedProviderUsageWindow(
+            label: 'CNY',
+            remaining: r'$.balance_infos[1].total_balance',
+          ),
+        ],
+        credentialName: 'Authorization',
+        credentialField: 'apiKey',
+        credentialPlacement: 'header',
+        credentialPrefix: 'Bearer ',
+      ),
+      displayConfig: ManagedProviderDisplayConfig(decimalPlaces: 2),
+    ),
+    schema: _deepSeekEditorSchema,
+  ),
+  ManagedProviderPreset(
+    id: 'opencode-go',
+    labelKey: 'opencode.managedProviderGoLabel',
+    hintKey: 'opencode.managedProviderGoHint',
+    template: ManagedProvider(
+      id: '',
+      name: 'OpenCode Go',
+      kind: ManagedProviderKind.subscriptionQuota,
+      adapterId: 'http-json',
+      endpointConfig: ManagedProviderEndpointConfig(
+        url: 'https://opencode.ai/zen/go/v1/usage',
+        method: 'GET',
+        credentialName: 'Authorization',
+        credentialField: 'apiKey',
+        credentialPlacement: 'header',
+        credentialPrefix: 'Bearer ',
+        windows: const [
+          ManagedProviderUsageWindow(
+            label: '5h',
+            used: r'$.usage.rolling.percent',
+            resetsAt: r'$.usage.rolling.resetsAt',
+            unit: '%',
+          ),
+          ManagedProviderUsageWindow(
+            label: 'Weekly',
+            used: r'$.usage.weekly.percent',
+            resetsAt: r'$.usage.weekly.resetsAt',
+            unit: '%',
+          ),
+          ManagedProviderUsageWindow(
+            label: 'Monthly',
+            used: r'$.usage.monthly.percent',
+            resetsAt: r'$.usage.monthly.resetsAt',
+            unit: '%',
+          ),
+        ],
+      ),
+    ),
+  ),
+  _qoderPreset(
+    id: 'qoder',
+    labelKey: 'qoder.displayName',
+    hintKey: 'qoder.managedProviderHint',
+    name: 'Qoder',
+    url: 'https://openapi.qoder.sh/api/v2/quota/usage',
+  ),
+  _qoderPreset(
+    id: 'qoder-cn',
+    labelKey: 'qoder.displayNameCn',
+    hintKey: 'qoder.managedProviderCnHint',
+    name: 'Qoder CN',
+    url: 'https://openapi.qoder.com.cn/api/v2/quota/usage',
+  ),
+]);
 
 final List<String> managedProviderQuickPresetOptionIds = List.unmodifiable([
   ...builtInManagedProviderPresets.map((preset) => preset.id),

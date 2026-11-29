@@ -123,7 +123,7 @@ class _PresetRow extends StatelessWidget {
     final registry = AgentCatalogScope.of(context);
     final def = registry.tryGet(preset.cli);
     final cliName = def != null
-        ? cliDisplayName(def.id, l10n)
+        ? cliDisplayName(def.id, l10n, registry: registry)
         : preset.cli.value;
     final cs = Theme.of(context).colorScheme;
     final styles = TpTextStyles.of(context);

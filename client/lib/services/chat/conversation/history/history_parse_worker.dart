@@ -4,6 +4,8 @@ import 'dart:isolate';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:meta/meta.dart';
 
+import '../../../cli/agent_capability_catalog.dart';
+
 import 'history_isolate_transport.dart';
 import 'history_parse_worker_adapters.dart';
 
@@ -41,15 +43,16 @@ abstract interface class HistoryParseExecutor {
 /// caller isolate would reintroduce the UI stalls this worker prevents.
 final class HistoryParseWorker implements HistoryParseExecutor {
   HistoryParseWorker({
+    required AgentExecutionCapabilities registry,
     @visibleForTesting this.idleTimeout = const Duration(seconds: 30),
     @visibleForTesting this.readyTimeout = const Duration(seconds: 10),
     @visibleForTesting this.requestTimeout = const Duration(seconds: 30),
     @visibleForTesting this.queueTimeout = const Duration(minutes: 5),
     @visibleForTesting
     this.debugBehavior = HistoryParseWorkerDebugBehavior.normal,
-  });
+  }) : _capabilities = HistoryParseWorkerCapabilities.fromRegistry(registry);
 
-  static final HistoryParseWorker instance = HistoryParseWorker();
+  final HistoryParseWorkerCapabilities _capabilities;
 
   @visibleForTesting
   final Duration idleTimeout;
@@ -110,6 +113,7 @@ final class HistoryParseWorker implements HistoryParseExecutor {
     _spawnCount += 1;
     late final _HistoryParseResidentWorker worker;
     worker = _HistoryParseResidentWorker(
+      _capabilities,
       idleTimeout,
       debugBehavior: debugBehavior,
       onTerminal: () => _discardWorker(worker),
@@ -182,6 +186,7 @@ enum HistoryParseWorkerDebugBehavior {
 
 final class _HistoryParseResidentWorker {
   _HistoryParseResidentWorker(
+    this._capabilities,
     this.idleTimeout, {
     required this.debugBehavior,
     required this.onTerminal,
@@ -193,6 +198,7 @@ final class _HistoryParseResidentWorker {
     : idleTimeout = Duration.zero,
       debugBehavior = HistoryParseWorkerDebugBehavior.normal;
 
+  late final HistoryParseWorkerCapabilities _capabilities;
   final Duration idleTimeout;
   final HistoryParseWorkerDebugBehavior debugBehavior;
   final void Function() onTerminal;
@@ -218,6 +224,7 @@ final class _HistoryParseResidentWorker {
     Isolate.spawn(
       _historyParseWorkerEntry,
       _HistoryParseSpawnArgs(
+        capabilities: _capabilities,
         control: _control.sendPort,
         responses: _responses.sendPort,
         idleTimeoutMillis: idleTimeout.inMilliseconds,
@@ -445,12 +452,14 @@ final class _HistoryParseResidentWorker {
 
 final class _HistoryParseSpawnArgs {
   const _HistoryParseSpawnArgs({
+    required this.capabilities,
     required this.control,
     required this.responses,
     required this.idleTimeoutMillis,
     required this.debugBehavior,
   });
 
+  final HistoryParseWorkerCapabilities capabilities;
   final SendPort control;
   final SendPort responses;
   final int idleTimeoutMillis;
@@ -547,6 +556,7 @@ void _historyParseWorkerEntry(_HistoryParseSpawnArgs args) {
         await Future<void>.delayed(const Duration(milliseconds: 30));
       }
       final result = await parseHistoryBundleInWorker(
+        capabilities: args.capabilities,
         adapterId: message.adapterId,
         bundle: message.bundle.materialize(),
         workerEnricherId: message.workerEnricherId,

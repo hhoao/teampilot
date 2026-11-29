@@ -4,15 +4,14 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'assemblers/prompt_assembler.dart';
 import 'config_plan_applier.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
 
 class PromptHubService {
   const PromptHubService({
-    this.registry,
+    required this.registry,
     this.assembler = const PromptAssembler(),
   });
 
-  final AgentCapabilityCatalog? registry;
+  final AgentCapabilityCatalog registry;
   final PromptAssembler assembler;
 
   Future<PromptMaterializeResult> provisionForCli({
@@ -21,12 +20,9 @@ class PromptHubService {
     PromptCapability? capability,
     Iterable<PromptContributionProvider>? providers,
   }) async {
-    final activeRegistry = registry ?? AgentCatalog.instance;
-    final target =
-        capability ?? activeRegistry.capability<PromptCapability>(cli);
+    final target = capability ?? registry.capability<PromptCapability>(cli);
     final sourceProviders =
-        providers ??
-        activeRegistry.providersOf<PromptContributionProvider>(cli);
+        providers ?? registry.providersOf<PromptContributionProvider>(cli);
     final assembly = await assembler.assemble(
       context: PromptProviderContext(
         cli: cli,

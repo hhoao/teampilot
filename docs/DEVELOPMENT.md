@@ -149,7 +149,7 @@ exception:
 |--------|-------------|
 | Any change | `flutter analyze --no-fatal-infos --no-fatal-warnings` (seconds) |
 | Behavior inside one top-level directory / feature (`lib/services/<x>/`, `lib/pages/<x>/`, `lib/cubits/<x>/`, a single widget) | `dart run tool/run_tests.dart test/<mirrored dir>/` plus any test that directly imports the changed symbol |
-| Docs, comments, formatting; i18n JSON only | analyze (run `dart run slang` first for i18n, then the affected page tests) |
+| Docs, comments, formatting; i18n JSON only | analyze (run `dart run tool/generate_l10n.dart` first for i18n, then the affected page tests) |
 | Shared base used across modules (`lib/models/`, `lib/utils/`, `lib/repositories/`, `lib/app/`, `lib/router/`, `lib/theme/`, `lib/main.dart`, shared `lib/services/` base such as storage/runtime context/logging/CLI registry/member placement) | full suite |
 | Dependencies or build/generated inputs (`pubspec.yaml`/upgrade, `analysis_options.yaml`, `dart_test.yaml`, slang output, `*.g.dart`, build_runner) | full suite |
 | A change spanning ≥2 top-level directories, or after a merge/rebase that pulled in others' work | full suite |

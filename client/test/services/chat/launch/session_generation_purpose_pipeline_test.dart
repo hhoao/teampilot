@@ -330,7 +330,10 @@ class CapturingHost implements SessionLaunchHost {
   void setLaunchError(String sessionId, String rawMessage) {}
 
   @override
-  void emitLaunchWarnings(List<String> warnings) {}
+  void emitLaunchWarnings(
+    List<SessionHomeWarning> warnings, {
+    required AgentId agentId,
+  }) {}
 
   @override
   void setMemberRemoteProvisionProgress(

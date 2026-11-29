@@ -1,4 +1,5 @@
 import '../../models/managed_provider.dart';
+import '../cli/agent_capability_catalog.dart';
 import 'managed_provider_cli_binding.dart';
 import 'managed_provider_usage_adapter.dart';
 
@@ -11,9 +12,13 @@ abstract interface class OfficialSubscriptionAuthReader {
 }
 
 class CliCredentialSourceResolver {
-  const CliCredentialSourceResolver({required this.readers});
+  CliCredentialSourceResolver({
+    required this.readers,
+    required AgentCapabilityCatalog registry,
+  }) : _binding = ManagedProviderCliBinding(registry: registry);
 
   final Map<String, OfficialSubscriptionAuthReader> readers;
+  final ManagedProviderCliBinding _binding;
 
   Future<ProviderCredentialScope> read(String source) async {
     const prefix = 'cli:';
@@ -32,7 +37,7 @@ class CliCredentialSourceResolver {
     // (`<cli>-mp-<id>`) resolve through their CLI's reader, which reads the
     // isolated `providers/<cli>/<rowId>/` directory. Legacy ids resolve to
     // no reader (missingCredential).
-    final cli = ManagedProviderCliBinding().cliForCredentialSource(source);
+    final cli = _binding.cliForCredentialSource(source);
     final reader = cli == null ? null : readers[cli.value];
     if (reader == null) {
       throw const ManagedProviderUsageQueryError(

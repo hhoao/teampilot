@@ -8,13 +8,13 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/chat/runtime/pty/pending_user_message.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import 'chat_thread_assertions.dart';
 import 'cli_message_matrix_harness.dart';
 import 'cli_test_profile.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   setUp(setUpTestAppStorage);
@@ -31,7 +31,8 @@ void main() {
     await harness.startGateway();
     await harness.writeMockProviders();
 
-    final providers = await AppProviderRepository(
+    final providers = await createAppProviderRepository(
+      linkedCredentialLookup: null,
       basePath: testHomeStorage.paths.basePath,
       storage: testHomeStorage,
     ).loadProviders(const AgentId('claude'));

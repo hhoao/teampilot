@@ -4,6 +4,7 @@ import 'package:teampilot/models/provider_usage_snapshot.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_presets.dart';
 import 'package:teampilot/services/provider_usage/adapters/http_json_mapping_adapter.dart';
 import 'package:teampilot/services/provider_usage/cli_credential_source.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_usage_adapter.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_usage_registry.dart';
 
@@ -956,6 +957,7 @@ void main() {
     );
     await HttpJsonMappingAdapter(
       cliCredentials: CliCredentialSourceResolver(
+        registry: AgentCatalog.instance,
         readers: {
           'cursor': _CliReader(
             const _Credentials({
@@ -1005,6 +1007,7 @@ void main() {
     );
     await HttpJsonMappingAdapter(
       cliCredentials: CliCredentialSourceResolver(
+        registry: AgentCatalog.instance,
         readers: {
           'cursor': _CliReader(
             const _Credentials({
@@ -1050,6 +1053,7 @@ void main() {
     final snapshot =
         await HttpJsonMappingAdapter(
           cliCredentials: CliCredentialSourceResolver(
+            registry: AgentCatalog.instance,
             readers: {
               'cursor': _CliReader(
                 const _Credentials({
@@ -1091,6 +1095,7 @@ void main() {
     final snapshot =
         await HttpJsonMappingAdapter(
           cliCredentials: CliCredentialSourceResolver(
+            registry: AgentCatalog.instance,
             readers: {
               'claude': _CliReader(
                 const _Credentials({'accessToken': 'token'}),
@@ -1127,6 +1132,7 @@ void main() {
       final snapshot =
           await HttpJsonMappingAdapter(
             cliCredentials: CliCredentialSourceResolver(
+              registry: AgentCatalog.instance,
               readers: {
                 'codex': _CliReader(
                   const _Credentials({

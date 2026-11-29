@@ -22,11 +22,16 @@ void main() {
         HookEventCapability.nativeEvent(
           HookEvent.preToolUse,
           AgentId('claude'),
+          registry: AgentCatalog.instance,
         ),
         'PreToolUse',
       );
       expect(
-        HookEventCapability.nativeEvent(HookEvent.stop, AgentId('flashskyai')),
+        HookEventCapability.nativeEvent(
+          HookEvent.stop,
+          AgentId('flashskyai'),
+          registry: AgentCatalog.instance,
+        ),
         'Stop',
       );
     });
@@ -36,6 +41,7 @@ void main() {
         HookEventCapability.supports(
           HookEvent.shellCommandRequest,
           AgentId('codex'),
+          registry: AgentCatalog.instance,
         ),
         isTrue,
       );
@@ -43,6 +49,7 @@ void main() {
         HookEventCapability.supports(
           HookEvent.shellCommandRequest,
           AgentId('claude'),
+          registry: AgentCatalog.instance,
         ),
         isFalse,
       );
@@ -53,13 +60,18 @@ void main() {
       // snapshot, so registering it is the only way its background subagents
       // get counted (its `SubagentStop` is otherwise a no-op).
       expect(
-        HookEventCapability.supports(HookEvent.subagentStart, AgentId('codex')),
+        HookEventCapability.supports(
+          HookEvent.subagentStart,
+          AgentId('codex'),
+          registry: AgentCatalog.instance,
+        ),
         isTrue,
       );
       expect(
         HookEventCapability.supports(
           HookEvent.subagentStart,
           AgentId('flashskyai'),
+          registry: AgentCatalog.instance,
         ),
         isTrue,
       );
@@ -69,6 +81,7 @@ void main() {
         HookEventCapability.supports(
           HookEvent.subagentStart,
           AgentId('claude'),
+          registry: AgentCatalog.instance,
         ),
         isFalse,
       );
@@ -79,6 +92,7 @@ void main() {
         HookEventCapability.supports(
           HookEvent.subagentStart,
           AgentId('cursor'),
+          registry: AgentCatalog.instance,
         ),
         isTrue,
       );
@@ -86,6 +100,7 @@ void main() {
         HookEventCapability.nativeEvent(
           HookEvent.subagentStart,
           AgentId('cursor'),
+          registry: AgentCatalog.instance,
         ),
         'subagentStart',
       );
@@ -93,6 +108,7 @@ void main() {
         HookEventCapability.nativeEvent(
           HookEvent.subagentStop,
           AgentId('cursor'),
+          registry: AgentCatalog.instance,
         ),
         'subagentStop',
       );
@@ -103,17 +119,23 @@ void main() {
         HookEventCapability.nativeEvent(
           HookEvent.userPromptSubmit,
           AgentId('cursor'),
+          registry: AgentCatalog.instance,
         ),
         'beforeSubmitPrompt',
       );
       expect(
-        HookEventCapability.supports(HookEvent.sessionStart, AgentId('cursor')),
+        HookEventCapability.supports(
+          HookEvent.sessionStart,
+          AgentId('cursor'),
+          registry: AgentCatalog.instance,
+        ),
         isTrue,
       );
       expect(
         HookEventCapability.support(
           HookEvent.permissionRequest,
           AgentId('cursor'),
+          registry: AgentCatalog.instance,
         ).supported,
         isFalse,
       );
@@ -123,6 +145,7 @@ void main() {
       final support = HookEventCapability.support(
         HookEvent.preToolUse,
         AgentId('opencode'),
+        registry: AgentCatalog.instance,
       );
       expect(support.supported, isTrue);
       expect(support.approximate, isTrue);
@@ -134,6 +157,7 @@ void main() {
         HookEventCapability.support(
           HookEvent.notification,
           AgentId('opencode'),
+          registry: AgentCatalog.instance,
         ).supported,
         isFalse,
       );

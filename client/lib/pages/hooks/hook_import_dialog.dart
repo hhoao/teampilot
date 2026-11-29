@@ -7,6 +7,7 @@ import 'package:teampilot_common/agent_id.dart';
 import '../../cubits/hook_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../services/cli/cli_display_name.dart';
+import '../../widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/hook/hook_repository.dart';
 import '../../services/hook/import/hook_import_service.dart';
@@ -159,7 +160,11 @@ class _HookImportDialogState extends State<HookImportDialog> {
             searchable: false,
             // Product display name (e.g. "Qoder CN"), not the enum's internal
             // spelling (e.g. "qoderCn").
-            itemLabel: (cli) => cliDisplayName(cli, l10n),
+            itemLabel: (cli) => cliDisplayName(
+              cli,
+              l10n,
+              registry: AgentCatalogScope.of(context),
+            ),
             onChanged: (value) {
               if (value == null) return;
               state.didChange(value);

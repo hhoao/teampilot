@@ -16,10 +16,12 @@ import 'package:teampilot/utils/ui/app_keys.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 
 class _RecordingChatCubit extends ChatCubit {
   _RecordingChatCubit()
     : super(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
@@ -94,6 +96,8 @@ Widget _harness({
 }) {
   final theme = ThemeData(useMaterial3: true);
   return MaterialApp(
+    builder: (context, child) =>
+        AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
     localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: appLocalizationsSupportedLocales,
     locale: const Locale('en'),

@@ -21,15 +21,19 @@ abstract interface class PackageAcpExecutionCapability
 
 enum AcpCopyStyle { standard, claudeAdapter, codexAdapter, antigravityAdapter }
 
-/// Optional ACP copy variant for agents with adapter-specific error text.
+/// Optional ACP copy parameters for shared authentication guidance.
 abstract interface class AcpCopyStyleCapability implements AgentCapability {
   AcpCopyStyle get copyStyle;
 
-  /// Full localization key for adapter startup failures.
-  String get launchFailedAdapterMessageKey;
+  /// Product name used by the shared sign-in guidance, when more specific.
+  String? get loginMethodName;
+}
 
-  /// Optional full localization key for authentication-required copy.
-  String? get notLoggedInMessageKey;
+/// Package-owned copy for CLIs that support the root sandbox environment.
+abstract interface class RootSandboxEnvCopyCapability
+    implements AgentCapability {
+  String get rootSandboxEnvSubtitleKey;
+  String get rootSandboxEnvConfirmBodyKey;
 }
 
 abstract interface class AcpCapability implements AgentCapability {

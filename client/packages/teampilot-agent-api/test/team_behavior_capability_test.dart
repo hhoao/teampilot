@@ -2,13 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
-  test('MemberAgentPresetStyle enumerates both catalog styles', () {
-    expect(MemberAgentPresetStyle.values, [
-      MemberAgentPresetStyle.flashskyaiCatalog,
-      MemberAgentPresetStyle.claudeAgentType,
-    ]);
-  });
-
   test('TeamBehaviorCapability is an AgentCapability', () {
     expect(_Impl(), isA<AgentCapability>());
   });
@@ -17,7 +10,6 @@ void main() {
     final cap = _Impl();
     expect(cap.supportsNativeTeam, isTrue);
     expect(cap.doneEventNames, {'Stop'});
-    expect(cap.agentPresetStyle, MemberAgentPresetStyle.claudeAgentType);
   });
 }
 
@@ -37,10 +29,7 @@ final class _Impl implements TeamBehaviorCapability {
   @override
   bool get defaultForceWaitBeforeStop => false;
   @override
-  bool get usesClaudeRoster => true;
+  bool get usesRosterActivity => true;
   @override
   bool get usesShellActivity => false;
-  @override
-  MemberAgentPresetStyle? get agentPresetStyle =>
-      MemberAgentPresetStyle.claudeAgentType;
 }

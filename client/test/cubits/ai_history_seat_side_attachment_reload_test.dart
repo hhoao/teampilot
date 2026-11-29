@@ -147,7 +147,9 @@ void main() {
     );
     final fs = LocalFilesystem();
     loader = AiHistoryLoader(
-      contextBuilder: const SessionHistoryContextBuilder(),
+      contextBuilder: SessionHistoryContextBuilder(
+        registry: AgentCatalog.instance,
+      ),
       resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
         target: RuntimeTarget.local(),
         filesystem: fs,
@@ -162,7 +164,7 @@ void main() {
         adapter: _HolderAdapter(() => holderMessages),
         subagentSideResolver: sideResolver,
         subagentToolNames: const {'agent'},
-      ).executionCapabilities,
+      ),
       resolveCacheToken: (_) async => cacheToken,
     );
     seat = AiHistorySeat(loader: loader);

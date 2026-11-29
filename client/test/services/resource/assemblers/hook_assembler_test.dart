@@ -17,7 +17,9 @@ void main() {
         cli: const AgentId('claude'),
         member: member,
       ),
-      providers: [BusAwarenessHookContributionProvider()],
+      providers: [
+        BusAwarenessHookContributionProvider(registry: AgentCatalog.instance),
+      ],
     );
     expect(result.entries.map((entry) => entry.event), [
       HookEvent.sessionStart,
@@ -33,7 +35,9 @@ void main() {
         member: member,
         supportsHttp: false,
       ),
-      providers: [BusAwarenessHookContributionProvider()],
+      providers: [
+        BusAwarenessHookContributionProvider(registry: AgentCatalog.instance),
+      ],
     );
     expect(result.entries, isEmpty);
     expect(result.assembly.errors, isEmpty);
@@ -44,6 +48,7 @@ void main() {
       context: HookProviderContext(cli: const AgentId('cursor')),
       providers: [
         BusIdleHookContributionProvider(
+          registry: AgentCatalog.instance,
           endpoint: const MemberBusIdleEndpoint(url: 'http://127.0.0.1:1/idle'),
           memberId: 'm1',
         ),
@@ -63,12 +68,14 @@ void main() {
         ),
         providers: [
           RuntimeEventHookContributionProvider(
+            registry: AgentCatalog.instance,
             endpoint: const MemberAgentStatusEndpoint(
               url: 'http://127.0.0.1:1/agent-status',
             ),
             memberId: 'm1',
           ),
           BusIdleHookContributionProvider(
+            registry: AgentCatalog.instance,
             endpoint: const MemberBusIdleEndpoint(
               url: 'http://127.0.0.1:1/idle',
             ),

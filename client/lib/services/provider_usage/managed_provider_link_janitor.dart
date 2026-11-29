@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../cubits/app_provider_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../utils/logging/logger.dart';
@@ -10,15 +11,19 @@ import '../../utils/logging/logger.dart';
 /// Owned by the managed-provider delete hook. Best-effort: failures are
 /// logged and never propagate to the delete flow.
 class ManagedProviderLinkJanitor {
-  ManagedProviderLinkJanitor({required AppProviderCubit appProviderCubit})
-    : _appProviderCubit = appProviderCubit;
+  ManagedProviderLinkJanitor({
+    required AppProviderCubit appProviderCubit,
+    required Iterable<AgentId> cliIds,
+  }) : _appProviderCubit = appProviderCubit,
+       _cliIds = cliIds;
 
   final AppProviderCubit _appProviderCubit;
+  final Iterable<AgentId> _cliIds;
 
   Future<void> clearLinksFor(String managedProviderId) async {
     final id = managedProviderId.trim();
     if (id.isEmpty) return;
-    for (final cli in AgentCatalog.instance.builtInIds) {
+    for (final cli in _cliIds) {
       final List<AppProviderConfig> rows;
       try {
         rows = await _appProviderCubit.loadProvidersFor(cli);

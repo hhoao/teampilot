@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/ai_feature_setting.dart';
@@ -10,6 +11,7 @@ void main() {
     () async {
       final lines = <String>[];
       final svc = HeadlessAiService(
+        registry: AgentCatalog.instance,
         resolveProvider: (_, __) async => null,
         resolveExecutable: (name) async => '/usr/bin/$name',
         resolveProvisionCapability: (_) => null,
@@ -43,6 +45,7 @@ void main() {
 
   test('runStreaming throws on non-zero exit', () async {
     final svc = HeadlessAiService(
+      registry: AgentCatalog.instance,
       resolveProvider: (_, __) async => null,
       resolveExecutable: (name) async => '/usr/bin/$name',
       resolveProvisionCapability: (_) => null,
@@ -69,6 +72,7 @@ void main() {
     final longPrompt = 'x' * 2500;
     late bool promptViaStdin;
     final svc = HeadlessAiService(
+      registry: AgentCatalog.instance,
       resolveProvider: (_, __) async => null,
       resolveExecutable: (name) async => '/usr/bin/$name',
       resolveProvisionCapability: (_) => null,

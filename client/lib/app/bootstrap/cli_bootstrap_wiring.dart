@@ -6,6 +6,8 @@ import 'dart:io';
 import 'package:teampilot_common/agent_id.dart';
 import '../../cubits/app_provider_cubit.dart';
 import '../../cubits/session_preferences_cubit.dart';
+import '../../repositories/app_provider_repository.dart'
+    show LinkedCredentialLookup;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
@@ -32,6 +34,7 @@ wireCliBootstrap({
   required SessionPreferencesCubit sessionPreferencesCubit,
   required RemoteDownloader remoteDownloader,
   required Future<void> Function(Uri uri) openCredentialLoginUrl,
+  required LinkedCredentialLookup? linkedCredentialLookup,
 }) {
   void onCredentialLoginHint(CredentialLoginProgress progress) {
     appProviderCubit.reportCredentialLoginProgress(progress);
@@ -265,7 +268,9 @@ wireCliBootstrap({
   }, onDone: () {});
 
   final hostEnvironment = buildAppHostEnvironment(
+    registry: AgentCatalog.instance,
     storage: homeStorage,
+    linkedCredentialLookup: linkedCredentialLookup,
     sessionCapability: (id) =>
         AgentCatalog.instance.capability<CliSessionCapability>(id) ??
         const DefaultCliConfigLayout(),

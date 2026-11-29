@@ -55,6 +55,7 @@ void main() {
 
   test('managed runtime hooks are contributed as managed HookEntry values', () {
     final contributions = RuntimeEventHookContributionProvider(
+      registry: registry,
       endpoint: const MemberAgentStatusEndpoint(
         url: 'http://127.0.0.1:4321/agent-status',
         sessionId: 'session-1',
@@ -85,6 +86,7 @@ void main() {
       const AgentId('cursor'),
     ]) {
       final contributions = RuntimeEventHookContributionProvider(
+        registry: registry,
         endpoint: endpoint,
         memberId: 'member-1',
       ).provide(HookProviderContext(cli: cli)).toList();
@@ -96,6 +98,7 @@ void main() {
         final native = HookEventCapability.nativeEvent(
           contribution.entry.event,
           cli,
+          registry: registry,
         );
         expect((action as HttpHookAction).url, contains('event=$native'));
       }
@@ -106,6 +109,7 @@ void main() {
     'OpenCode runtime plugin flows through hook assembly and writer',
     () async {
       final provider = RuntimeEventHookContributionProvider(
+        registry: registry,
         endpoint: const MemberAgentStatusEndpoint(
           url: 'http://127.0.0.1:4321/agent-status',
           sessionId: 'session-1',

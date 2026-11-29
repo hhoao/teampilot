@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -27,6 +28,7 @@ void main() {
     final fs = InMemoryFilesystem();
     final storage = fakeHomeStorage(filesystem: fs);
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: '/tp',
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: '/tp', fs: fs),

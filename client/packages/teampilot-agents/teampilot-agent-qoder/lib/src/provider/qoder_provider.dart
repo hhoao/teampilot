@@ -2,7 +2,6 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/widgets.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 import '../provider_presets.dart';
@@ -239,7 +238,6 @@ final class QoderProviderCapability extends CatalogModelCapability
     return const [
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.login,
-        labelKey: 'qoder.credentialsLogin',
         primary: true,
         showWhenReady: true,
       ),
@@ -247,10 +245,12 @@ final class QoderProviderCapability extends CatalogModelCapability
   }
 
   @override
-  String get credentialSuccessMessageKey => 'qoder.credentialsSignedIn';
+  ProviderCredentialSuccessStyle get credentialSuccessStyle =>
+      ProviderCredentialSuccessStyle.signedInSimple;
 
   @override
-  String get credentialFailureMessageKey => 'qoder.credentialsActionFailed';
+  ProviderCredentialFailureStyle get credentialFailureStyle =>
+      ProviderCredentialFailureStyle.actionFailedWithName;
 
   @override
   Future<CredentialProbe> probe(AppProviderConfig provider) async {

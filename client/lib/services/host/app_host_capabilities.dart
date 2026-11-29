@@ -3,9 +3,9 @@ import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 import '../../l10n/agent_localization.dart';
-import '../../repositories/app_provider_repository.dart';
 import '../../widgets/app_provider/cli_effort_picker_field.dart';
 import '../storage/home_storage.dart';
+import '../cli/agent_capability_catalog.dart';
 import '../terminal/terminal_transport_starter.dart';
 import '../cli/member_config/member_config_inspection_capability.dart';
 
@@ -16,17 +16,14 @@ import '../cli/member_config/member_config_inspection_capability.dart';
 /// helpers, member-config inspection, ACP settings and the package-owned
 /// hook/prompt support that the registry catalog still exposes to the app.
 Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
+  required AgentCapabilityCatalog registry,
   required HomeStorage? storage,
   required AgentHostEnvironment environment,
   CliBootstrap? bootstrap,
 }) {
   final catalog = storage == null
       ? null
-      : AppProviderRepository(
-          basePath: storage.paths.basePath,
-          fs: storage.fs,
-          storage: storage,
-        );
+      : environment.providerCatalogOf(storage);
 
   final codebuddyModelsService = storage == null
       ? null
@@ -48,20 +45,29 @@ Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
     starter: defaultTransportStarter,
     labels: (context) {
       final l10n = context.l10n;
+      final cliName = l10n.agentText(
+        codebuddyId,
+        catalog: registry,
+        'displayName',
+      );
       return CodebuddyLoginLabels(
-        title: l10n.agentText(codebuddyId, 'credentialsLoginTitle'),
-        intro: l10n.agentText(codebuddyId, 'credentialsLoginIntro'),
-        starting: l10n.agentText(codebuddyId, 'credentialsLoginStarting'),
-        failed: (error) => l10n.agentText(
+        title: l10n.credentialLogin.title(cliName: cliName),
+        intro: l10n.agentText(
           codebuddyId,
-          'credentialsLoginFailed',
-          namedArgs: {#error: error},
+          catalog: registry,
+          'credentialsLoginIntro',
         ),
-        exited: l10n.agentText(codebuddyId, 'credentialsLoginExited'),
-        cancel: l10n.agentText(codebuddyId, 'credentialsCancel'),
-        sendLogin: l10n.agentText(codebuddyId, 'credentialsSendLogin'),
-        done: l10n.agentText(codebuddyId, 'credentialsDone'),
-        retry: l10n.agentText(codebuddyId, 'credentialsRetry'),
+        starting: l10n.credentialLogin.starting(cliName: cliName),
+        failed: (error) => l10n.credentialLogin.failed(error: error),
+        exited: l10n.credentialLogin.exited(cliName: cliName),
+        cancel: l10n.credentialLogin.cancel,
+        sendLogin: l10n.agentText(
+          codebuddyId,
+          catalog: registry,
+          'credentialsSendLogin',
+        ),
+        done: l10n.credentialLogin.done,
+        retry: l10n.credentialLogin.retry,
       );
     },
   );
@@ -70,23 +76,29 @@ Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
     environment: environment,
     labels: (context) {
       final l10n = context.l10n;
+      final cliName = l10n.agentText(
+        antigravityId,
+        catalog: registry,
+        'displayName',
+      );
       return AntigravityLoginLabels(
-        title: l10n.agentText(antigravityId, 'credentialsLoginTitle'),
-        intro: l10n.agentText(antigravityId, 'credentialsLoginIntro'),
-        starting: l10n.agentText(antigravityId, 'credentialsLoginStarting'),
-        failed: (error) => l10n.agentText(
+        title: l10n.credentialLogin.title(cliName: cliName),
+        intro: l10n.agentText(
           antigravityId,
-          'credentialsLoginFailed',
-          namedArgs: {#error: error},
+          catalog: registry,
+          'credentialsLoginIntro',
         ),
-        exited: l10n.agentText(antigravityId, 'credentialsLoginExited'),
+        starting: l10n.credentialLogin.starting(cliName: cliName),
+        failed: (error) => l10n.credentialLogin.failed(error: error),
+        exited: l10n.credentialLogin.exited(cliName: cliName),
         verifyFailed: l10n.agentText(
           antigravityId,
+          catalog: registry,
           'credentialsLoginVerifyFailed',
         ),
-        cancel: l10n.agentText(antigravityId, 'credentialsCancel'),
-        done: l10n.agentText(antigravityId, 'credentialsDone'),
-        retry: l10n.agentText(antigravityId, 'credentialsRetry'),
+        cancel: l10n.credentialLogin.cancel,
+        done: l10n.credentialLogin.done,
+        retry: l10n.credentialLogin.retry,
       );
     },
     starter: defaultTransportStarter,
@@ -109,8 +121,8 @@ Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
       return QoderFormLabels(
         advancedOptionsLabel: l10n.appProvider.advancedOptions,
         effortLabel: l10n.provider.effortLevel,
-        contextWindowLabel: l10n.agentText(flavor.cli, 'contextWindow'),
-        contextWindowHint: l10n.agentText(flavor.cli, 'contextWindowHint'),
+        contextWindowLabel: l10n.provider.contextWindow,
+        contextWindowHint: l10n.provider.contextWindowHint,
       );
     },
     effortFieldBuilder:
@@ -129,20 +141,26 @@ Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
         ),
     loginLabels: (context) {
       final l10n = context.l10n;
+      final cliName = l10n.agentText(
+        flavor.cli,
+        catalog: registry,
+        'displayName',
+      );
+      final cliExecutableName = '$cliName CLI';
       return QoderLoginLabels(
-        title: l10n.agentText(flavor.cli, 'credentialsLoginTitle'),
-        intro: l10n.agentText(flavor.cli, 'credentialsLoginIntro'),
-        starting: l10n.agentText(flavor.cli, 'credentialsLoginStarting'),
-        failed: (error) => l10n.agentText(
+        title: l10n.credentialLogin.title(cliName: cliName),
+        intro: l10n.agentText(
           flavor.cli,
-          'credentialsLoginFailed',
-          namedArgs: {#error: error},
+          catalog: registry,
+          'credentialsLoginIntro',
         ),
-        signedIn: l10n.agentText(flavor.cli, 'credentialsSignedIn'),
-        exited: l10n.agentText(flavor.cli, 'credentialsLoginExited'),
-        cancel: l10n.agentText(flavor.cli, 'credentialsCancel'),
-        relaunch: l10n.agentText(flavor.cli, 'credentialsRelaunch'),
-        done: l10n.agentText(flavor.cli, 'credentialsDone'),
+        starting: l10n.credentialLogin.starting(cliName: cliExecutableName),
+        failed: (error) => l10n.credentialLogin.failed(error: error),
+        signedIn: l10n.credentialLogin.signedInSimple,
+        exited: l10n.credentialLogin.exited(cliName: cliExecutableName),
+        cancel: l10n.credentialLogin.cancel,
+        relaunch: l10n.credentialLogin.relaunch,
+        done: l10n.credentialLogin.done,
       );
     },
     starter: defaultTransportStarter,
@@ -174,23 +192,23 @@ Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
           final l10n = context.l10n;
           return ClaudeFormLabels(
             advancedOptionsLabel: l10n.appProvider.advancedOptions,
-            authFieldLabel: l10n.agentText(claudeId, 'authField'),
+            authFieldLabel: l10n.agentText(
+              claudeId,
+              catalog: registry,
+              'authField',
+            ),
             optionLabel: (value) => l10n.agentText(
               claudeId,
+              catalog: registry,
               'authFieldOptions.$value',
               fallback: value,
             ),
-            hint: l10n.agentText(claudeId, 'authFieldHint'),
+            hint: l10n.agentText(claudeId, catalog: registry, 'authFieldHint'),
           );
         },
       ),
       const DefaultMemberConfigInspection(),
       const ClaudeMcpCapability(),
-      const DefaultAcpSettingsCapability(
-        usesSeparateAdapter: true,
-        adapterExecutableName: ClaudeAcpCapability.adapterName,
-        adapterInstaller: ClaudeAcpAdapterInstaller(),
-      ),
       claudeHookSupport,
       const CacheLayoutCapability([]),
     ],
@@ -210,20 +228,7 @@ Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
       ),
       const DefaultMemberConfigInspection(),
       const CodexMcpCapability(),
-      const DefaultAcpSettingsCapability(
-        usesSeparateAdapter: true,
-        adapterExecutableName: CodexAcpCapability.adapterName,
-        adapterInstaller: CodexAcpAdapterInstaller(),
-      ),
       codexHookSupport,
-      const CacheLayoutCapability([
-        CliCacheBinding(cacheRel: 'tmp-plugins', toolRel: '.tmp/plugins'),
-        CliCacheBinding(cacheRel: 'plugins-cache', toolRel: 'plugins/cache'),
-        CliCacheBinding(
-          cacheRel: 'remote-plugin-catalog',
-          toolRel: 'cache/remote_plugin_catalog',
-        ),
-      ]),
     ],
     const AgentId('opencode'): [
       OpencodeProviderHost(
@@ -235,9 +240,21 @@ Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
         formLabels: (context) {
           final l10n = context.l10n;
           return OpencodeFormLabels(
-            title: l10n.agentText(opencodeId, 'subscription'),
-            onLabel: l10n.agentText(opencodeId, 'subscriptionOn'),
-            offLabel: l10n.agentText(opencodeId, 'subscriptionOff'),
+            title: l10n.agentText(
+              opencodeId,
+              catalog: registry,
+              'subscription',
+            ),
+            onLabel: l10n.agentText(
+              opencodeId,
+              catalog: registry,
+              'subscriptionOn',
+            ),
+            offLabel: l10n.agentText(
+              opencodeId,
+              catalog: registry,
+              'subscriptionOff',
+            ),
           );
         },
       ),
@@ -317,6 +334,7 @@ Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
     ],
     const AgentId('flashskyai'): [
       FlashskyaiProviderHost(environment: environment),
+      FlashskyaiProviderImportMirrorCapability(environment: environment),
       const DefaultMemberConfigInspection(),
       const FlashskyaiMcpCapability(),
       flashskyaiHookSupport,
@@ -345,20 +363,25 @@ Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
         starter: defaultTransportStarter,
         labels: (context) {
           final l10n = context.l10n;
+          final cliName = l10n.agentText(
+            grokId,
+            catalog: registry,
+            'displayName',
+          );
           return GrokLoginLabels(
-            title: l10n.agentText(grokId, 'credentialsLoginTitle'),
-            intro: l10n.agentText(grokId, 'credentialsLoginIntro'),
-            starting: l10n.agentText(grokId, 'credentialsLoginStarting'),
-            failed: (error) => l10n.agentText(
+            title: l10n.credentialLogin.title(cliName: cliName),
+            intro: l10n.agentText(
               grokId,
-              'credentialsLoginFailed',
-              namedArgs: {#error: error},
+              catalog: registry,
+              'credentialsLoginIntro',
             ),
-            signedIn: l10n.agentText(grokId, 'credentialsSignedIn'),
-            exited: l10n.agentText(grokId, 'credentialsLoginExited'),
-            cancel: l10n.agentText(grokId, 'credentialsCancel'),
-            relaunch: l10n.agentText(grokId, 'credentialsRelaunch'),
-            done: l10n.agentText(grokId, 'credentialsDone'),
+            starting: l10n.credentialLogin.starting(cliName: cliName),
+            failed: (error) => l10n.credentialLogin.failed(error: error),
+            signedIn: l10n.credentialLogin.signedInSimple,
+            exited: l10n.credentialLogin.exited(cliName: cliName),
+            cancel: l10n.credentialLogin.cancel,
+            relaunch: l10n.credentialLogin.relaunch,
+            done: l10n.credentialLogin.done,
           );
         },
       ),

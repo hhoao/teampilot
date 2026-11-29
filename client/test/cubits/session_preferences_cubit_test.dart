@@ -5,6 +5,7 @@ import 'package:teampilot/models/session_preferences.dart';
 import 'package:teampilot/repositories/session_preferences_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   setUp(() {
@@ -18,6 +19,7 @@ void main() {
   }) async {
     final prefs = await SharedPreferences.getInstance();
     return SessionPreferencesCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: SessionPreferencesRepository(prefs),
       locatedExecutables: locatedExecutables,
       locatedAcpAdapters: locatedAcpAdapters,
@@ -516,6 +518,7 @@ void main() {
     'resolveAcpAdapterPath falls back to discovery when stored empty',
     () async {
       final cubit = SessionPreferencesCubit(
+        cliToolRegistry: AgentCatalog.instance,
         repository: SessionPreferencesRepository(
           await SharedPreferences.getInstance(),
         ),

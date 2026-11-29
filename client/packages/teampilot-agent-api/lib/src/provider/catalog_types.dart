@@ -1,3 +1,5 @@
+import 'package:teampilot_common/teampilot_common.dart';
+
 import 'package:flutter/foundation.dart';
 
 import '../agent_ports.dart';
@@ -8,14 +10,10 @@ class ProviderCatalogSnapshot {
   const ProviderCatalogSnapshot({
     this.providers = const [],
     this.sources = const [],
-    this.mirrorToFlashskyai = false,
   });
 
   final List<AppProviderConfig> providers;
   final List<String> sources;
-
-  /// When true, [ProviderImportService] mirrors new ids into the flashskyai catalog.
-  final bool mirrorToFlashskyai;
 }
 
 /// Inputs for scanning live CLI config on the user's machine.
@@ -25,7 +23,7 @@ class ProviderCatalogLoadContext {
     required this.homeDirectory,
     this.cwd = '',
     this.usePosixPaths = true,
-    this.flashskyaiExecutablePath,
+    this.executablePaths = const {},
     this.platformEnv = const {},
     this.now,
   });
@@ -34,7 +32,7 @@ class ProviderCatalogLoadContext {
   final String homeDirectory;
   final String cwd;
   final bool usePosixPaths;
-  final String? flashskyaiExecutablePath;
+  final Map<AgentId, String> executablePaths;
 
   /// Platform env overrides (e.g. `APPDATA` for Windows live-import tests).
   final Map<String, String> platformEnv;

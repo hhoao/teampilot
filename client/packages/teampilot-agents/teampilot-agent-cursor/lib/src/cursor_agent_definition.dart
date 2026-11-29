@@ -10,6 +10,8 @@ import 'prompt.dart';
 import 'ai_history_capability.dart';
 import 'acp.dart';
 import 'capabilities/session_lifecycle.dart';
+import 'capabilities/session_cleanup.dart';
+import 'capabilities/workspace_trust.dart';
 
 /// Shared-cache mirror layout owned by the cursor package.
 const cursorCacheBindings = <CliCacheBinding>[
@@ -51,6 +53,8 @@ final class CursorAgentDefinition implements AgentDefinition {
     CursorNativeCommands(),
     cursorHookSupport,
     CacheLayoutCapability(cursorCacheBindings),
+    const CursorWorkspaceTrustCapability(),
+    const CursorSessionCleanupCapability(),
   ];
 
   @override

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'generate_l10n.dart';
 import 'test_run_store.dart';
 
 const defaultTestConcurrency = 4;
@@ -287,6 +288,12 @@ Future<void> main(List<String> args) async {
     exitCode = await withTestSuiteLock(
       testSuiteLockPath,
       () async {
+        if (package == null) {
+          final generationCode = await generateLocalizations(
+            clientRoot: Directory.current,
+          );
+          if (generationCode != 0) return generationCode;
+        }
         final snapshot = scope == 'full'
             ? await describeWorkspace()
             : WorkspaceSnapshot.unknown;

@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -82,7 +83,7 @@ void main() {
     setUpTestAppStorage();
     workContext = testRuntimeContext('/home');
     GitService.debugResetExecutableCache();
-    store = GitRepoStore();
+    store = GitRepoStore(registry: AgentCatalog.instance);
   });
 
   tearDown(() {

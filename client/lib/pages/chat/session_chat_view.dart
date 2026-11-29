@@ -29,7 +29,6 @@ import '../../repositories/workspace_project_config_repository.dart';
 import '../../services/cli/preset_resolver.dart';
 import '../../services/commands/key_chord.dart';
 import '../../services/commands/shortcut_focus.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../services/chat/session/session_member_cli_resolver.dart';
 import '../../services/cli/tasks/cli_task_board_controller.dart';
@@ -1317,8 +1316,7 @@ class _SessionChatViewState extends State<SessionChatView> {
     final memberWorking =
         chat.isMemberWorking(widget.session.sessionId, _shellMemberId) &&
         !_userStoppedTurn.value;
-    final registry =
-        AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
+    final registry = AgentCatalogScope.of(context);
     final lockedCli = _lockedCli(
       session: _readDisplaySession(context),
       team: _readLiveTeam(context),
@@ -1731,8 +1729,7 @@ class _SessionChatViewState extends State<SessionChatView> {
     final team = _watchLiveTeam(context);
     final selectedMemberId = widget.selectedMemberId;
 
-    final registry =
-        AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
+    final registry = AgentCatalogScope.of(context);
 
     // lockedCli is still needed by the parent for historyCap (subagent tools).
     final presets = seatSelect<CliPresetsCubit, List<CliPreset>>(

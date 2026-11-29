@@ -47,13 +47,18 @@ setupWorkspace({bool aConnectImmediately = true}) async {
     home: tmp.path,
     cwd: tmp.path,
   );
-  final repo = SessionRepository(rootDir: tmp.path, storage: storage);
+  final repo = SessionRepository(
+    registry: AgentCatalog.instance,
+    rootDir: tmp.path,
+    storage: storage,
+  );
   final workspace = await repo.createWorkspace([
     WorkspaceFolder(path: tmp.path),
   ]);
   final sessionA = (await repo.createSession(workspace.workspaceId)).session;
   final sessionB = (await repo.createSession(workspace.workspaceId)).session;
   final cubit = ChatCubit(
+    cliToolRegistry: AgentCatalog.instance,
     executionCapabilities: AgentCatalog.instance.executionCapabilities,
     executableResolver: () => 'true',
     automationRepository: testAutomationRepository(),
@@ -85,6 +90,7 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final sessionPreferencesCubit = SessionPreferencesCubit(
+        cliToolRegistry: AgentCatalog.instance,
         repository: SessionPreferencesRepository(prefs),
       );
       addTearDown(sessionPreferencesCubit.close);
@@ -159,6 +165,7 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final sessionPreferencesCubit = SessionPreferencesCubit(
+        cliToolRegistry: AgentCatalog.instance,
         repository: SessionPreferencesRepository(prefs),
       );
       addTearDown(sessionPreferencesCubit.close);

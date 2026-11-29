@@ -186,9 +186,7 @@ final class GrokHeadlessCapability
   }
 
   @override
-  Future<HeadlessProvisionResult> provision(
-    HeadlessLaunchContext ctx,
-  ) async {
+  Future<HeadlessProvisionResult> provision(HeadlessLaunchContext ctx) async {
     final fs = this.fs;
     await fs.ensureDir(ctx.configDir);
 
@@ -214,56 +212,64 @@ final class GrokHeadlessCapability
     }
     await writeGrokIsolationDefaults(fs, configPath);
 
-    final warnings = <String>[];
     final extraEnvironment = <String, String>{};
     final apiKey = provider?.apiKey.trim() ?? '';
     if (apiKey.isNotEmpty) {
       extraEnvironment[GrokConstants.apiKeyEnvKey] = apiKey;
     } else {
       final providerId = provider?.id.trim() ?? ctx.providerId.trim();
-      final lease = await _leaseForHeadless(providerId);
+      final outcome = await _leaseForHeadless(providerId);
+      final lease = outcome.lease;
       if (lease == null) {
-        warnings.add('grok_credentials_missing');
         return HeadlessProvisionResult(
           extraEnvironment: extraEnvironment,
-          warnings: warnings,
-          credentialsReady: false,
+          status: outcome.status,
         );
       }
       await _writeAccessOnlyAuth(ctx.configDir, lease);
     }
 
-    return HeadlessProvisionResult(
-      extraEnvironment: extraEnvironment,
-      warnings: warnings,
-    );
+    return HeadlessProvisionResult(extraEnvironment: extraEnvironment);
   }
 
   /// Mints a lease for a one-shot run. On the first run after upgrading, the
   /// pre-Authority `providers/<ns>/<id>/auth.json` is migrated once so an
   /// already-signed-in install keeps working.
-  Future<CredentialLease?> _leaseForHeadless(String providerId) async {
+  Future<({CredentialLease? lease, HeadlessProvisionStatus status})>
+  _leaseForHeadless(String providerId) async {
     final target = authority;
-    if (target == null) return null;
+    if (target == null) {
+      return (lease: null, status: HeadlessProvisionStatus.unavailable);
+    }
     // A transient IdP outage / timeout keeps the refresh token on the control
-    // plane. Treat it as "not ready" (the caller returns credentialsReady:
-    // false + a warning) instead of letting the raw exception escape. Log only
-    // the failure class — never the cause, which may quote token material.
+    // plane. Return structured unavailability instead of letting the raw
+    // exception escape. Log only the failure class — never the cause, which may
+    // quote token material.
     try {
       try {
-        return await target.lease(
+        final lease = await target.lease(
           providerId: providerId,
           sessionId: 'headless',
         );
+        return (lease: lease, status: HeadlessProvisionStatus.ready);
       } on CredentialUnavailableException {
-        if (!await target.importLegacyAuthJson(providerId)) return null;
+        if (!await target.importLegacyAuthJson(providerId)) {
+          return (
+            lease: null,
+            status: HeadlessProvisionStatus.credentialsMissing,
+          );
+        }
         try {
-          return await target.lease(
+          final lease = await target.lease(
             providerId: providerId,
             sessionId: 'headless',
           );
+          return (lease: lease, status: HeadlessProvisionStatus.ready);
         } on CredentialUnavailableException {
-          return null;
+          return (
+            lease: null,
+            status: HeadlessProvisionStatus.credentialsMissing,
+          );
         }
       }
     } on CredentialTransientException catch (error) {
@@ -271,7 +277,7 @@ final class GrokHeadlessCapability
         'GrokHeadlessCapability: credential refresh temporarily unavailable '
         'for provider $providerId (${error.cause.runtimeType})',
       );
-      return null;
+      return (lease: null, status: HeadlessProvisionStatus.unavailable);
     }
   }
 

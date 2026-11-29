@@ -56,7 +56,10 @@ void main() {
 
   setUp(() {
     setUpTestAppStorage();
-    sessionRepository = SessionRepository(storage: testHomeStorage);
+    sessionRepository = SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: testHomeStorage,
+    );
     chatCubit = testChatCubit(
       executableResolver: () => 'claude',
       sessionRepository: sessionRepository,

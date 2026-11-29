@@ -12,6 +12,7 @@ import 'package:teampilot/services/chat/conversation/history/ai_history_loader.d
 import 'package:teampilot/services/chat/conversation/history/ai_history_locator.dart';
 import 'package:teampilot/services/chat/conversation/history/history_awaiting_working_sync.dart';
 import 'package:teampilot/services/chat/conversation/history/session_history_context_builder.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
 
@@ -50,7 +51,9 @@ void main() {
       adapter: adapter,
     );
     final loader = AiHistoryLoader(
-      contextBuilder: const SessionHistoryContextBuilder(),
+      contextBuilder: SessionHistoryContextBuilder(
+        registry: AgentCatalog.instance,
+      ),
       resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
         target: RuntimeTarget.local(),
         filesystem: fs,
@@ -60,7 +63,7 @@ void main() {
         paths: AppPaths('/tmp/ai-history-seat-sync'),
       ),
       locator: _EmptyLocator(registry: registry.executionCapabilities),
-      registry: registry.executionCapabilities,
+      registry: registry,
     );
     cubit = AiHistoryCubit(loader: loader);
   });

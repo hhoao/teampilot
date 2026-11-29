@@ -146,8 +146,11 @@ ChatCubit wireChatSession({
       isCredentialOptIn: targetsRepo.isCredentialOptIn,
       cliPathOverride: targetsRepo.cliPathOverride,
       setCliPathOverride: targetsRepo.setCliPathOverride,
-      loadLocalCredentials: (cli) =>
-          LocalCredentialExporter(storage: homeStorage).export(cli),
+      loadLocalCredentials: (cli) => LocalCredentialExporter(
+        storage: homeStorage,
+        registry: cliToolRegistry,
+        catalog: cliToolRegistry.hostEnvironment.providerCatalogOf(homeStorage),
+      ).export(cli),
       localCliPath: (cli) async =>
           sessionPreferencesCubit.resolveExecutable(cli),
       runtimePlanBuilder: sessionRuntimePlanBuilder,

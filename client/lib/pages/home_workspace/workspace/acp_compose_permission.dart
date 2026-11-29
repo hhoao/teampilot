@@ -18,20 +18,26 @@ import '../../../services/chat/launch/session/session_member_cli_locks.dart';
 import '../../../services/chat/launch/session/team_session_member_plan.dart';
 import '../../../services/chat/session/chat_tab.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../../widgets/compose/compose_chrome.dart';
 import 'acp_launch_defaults.dart';
 
 /// Final ACP flag for the landing surface.
 bool willLaunchAcp({
+  required AgentExecutionCapabilities executionCapabilities,
   required AgentId? cli,
   required bool requested,
   required String targetId,
-}) => resolveAcpOnTarget(cli: cli, targetId: targetId, requested: requested);
+}) => resolveAcpOnTarget(
+  executionCapabilities: executionCapabilities,
+  cli: cli,
+  targetId: targetId,
+  requested: requested,
+);
 
 /// Whether Landing should show the ACP Ask / Full access permission chip.
 bool showLandingAcpPermissionChip({
+  required AgentExecutionCapabilities executionCapabilities,
   required bool isPersonal,
   required AgentId? cli,
   required bool requested,
@@ -39,7 +45,12 @@ bool showLandingAcpPermissionChip({
   List<SessionMemberBinding> stampedMembers = const [],
 }) {
   if (isPersonal) {
-    return willLaunchAcp(cli: cli, requested: requested, targetId: targetId);
+    return willLaunchAcp(
+      executionCapabilities: executionCapabilities,
+      cli: cli,
+      requested: requested,
+      targetId: targetId,
+    );
   }
   return stampedMembers.any((member) => member.isAcp);
 }
@@ -68,6 +79,7 @@ ComposePermissionControl? acpComposePermissionControl({
 
 /// Landing mixed members stamped the same way session create stamps ACP.
 List<SessionMemberBinding> stampedLandingMembers({
+  required AgentExecutionCapabilities executionCapabilities,
   required TeamProfile team,
   required Workspace workspace,
   MemberAcpSeed acpSeed = alwaysAcpMemberSeed,
@@ -87,6 +99,7 @@ List<SessionMemberBinding> stampedLandingMembers({
       memberClis: memberClis,
     );
     return stampMemberAcp(
+      executionCapabilities: executionCapabilities,
       members: plan.members,
       memberTargets: plan.memberTargets,
       acpSeed: acpSeed,
@@ -131,6 +144,7 @@ ComposePermissionControl? buildLandingAcpComposePermissionControl({
   required String targetId,
 }) {
   if (!showLandingAcpPermissionChip(
+    executionCapabilities: registry.executionCapabilities,
     isPersonal: isPersonal,
     cli: launchCli,
     requested: requested,
@@ -166,8 +180,10 @@ ComposePermissionControl? landingAcpPermissionControl({
   List<CliPreset> presets = const [],
 }) {
   final current = watchAcpPermissionDefault(context);
+  final registry = AgentCatalogScope.of(context);
   final stamped = !isPersonal && selectedTeam != null && workspace != null
       ? stampedLandingMembers(
+          executionCapabilities: registry.executionCapabilities,
           team: selectedTeam,
           workspace: workspace,
           acpSeed: (cli) => readAcpDefault(context, AgentId(cli.value)),
@@ -175,7 +191,6 @@ ComposePermissionControl? landingAcpPermissionControl({
           acpPermission: current,
         )
       : const <SessionMemberBinding>[];
-  final registry = AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
   return buildLandingAcpComposePermissionControl(
     isPersonal: isPersonal,
     launchCli: launchCli,
@@ -227,7 +242,7 @@ ComposePermissionControl? sessionAcpPermissionControl({
   required AppLocalizations l10n,
   AcpChatRuntimeCubit? runtime,
 }) {
-  final registry = AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
+  final registry = AgentCatalogScope.of(context);
   return buildSessionAcpComposePermissionControl(
     session: session,
     selectedMemberId: selectedMemberId,

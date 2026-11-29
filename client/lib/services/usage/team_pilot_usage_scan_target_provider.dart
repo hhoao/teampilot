@@ -18,7 +18,7 @@ class TeamPilotUsageScanTargetProvider implements UsageScanTargetProvider {
     required HomeStorage storage,
     required Future<List<AppSession>> Function() loadSessions,
     required Future<List<TeamProfile>> Function() loadTeams,
-    SessionHistoryContextBuilder builder = const SessionHistoryContextBuilder(),
+    required SessionHistoryContextBuilder builder,
     this.scanAll = true,
     this.sinceMs,
   }) : _storage = storage,

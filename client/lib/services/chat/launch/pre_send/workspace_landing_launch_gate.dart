@@ -10,6 +10,7 @@ import '../../../cli/preset_resolver.dart';
 import '../../../remote/remote_cli_readiness.dart';
 import '../../../remote/remote_cli_requirements.dart';
 import '../../../storage/home_storage.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../session/launch_acp_policy.dart';
 import '../session/team_config_launch_validator.dart';
 import 'local_binary_requirements.dart';
@@ -98,18 +99,22 @@ MemberPlacementByTarget memberPlacementForLaunch({
 /// Pre-launch checks for compose landing (mirrors session create/open gates).
 class WorkspaceLandingLaunchGate {
   WorkspaceLandingLaunchGate({
-    TeamConfigLaunchValidator? teamConfigValidator,
+    required AgentCapabilityCatalog registry,
+    required TeamConfigLaunchValidator teamConfigValidator,
     required HomeStorage storage,
     LocalBinaryKnown? localBinaryKnown,
     MemberAcpSeed? memberAcpSeed,
     RuntimeTarget Function()? homeTargetResolver,
-  }) : _storage = storage,
+  }) : _registry = registry,
+       _storage = storage,
        _localBinaryKnown = localBinaryKnown,
        _memberAcpSeed = memberAcpSeed,
        _homeTargetResolver = homeTargetResolver,
-       _teamConfigValidator =
-           teamConfigValidator ?? TeamConfigLaunchValidator(storage: storage);
+       _teamConfigValidator = teamConfigValidator;
 
+  final AgentCapabilityCatalog _registry;
+  AgentExecutionCapabilities get _executionCapabilities =>
+      _registry.executionCapabilities;
   final HomeStorage _storage;
   final LocalBinaryKnown? _localBinaryKnown;
   final MemberAcpSeed? _memberAcpSeed;
@@ -169,9 +174,11 @@ class WorkspaceLandingLaunchGate {
 
     final requirements = draft.isPersonal
         ? localBinaryRequirementsForSimpleLaunch(
+            executionCapabilities: _executionCapabilities,
             workspace: workspace,
             projectFolderPath: draft.projectFolderPath ?? '',
             cli: resolveLandingSimpleLaunchIdentity(
+              registry: _registry,
               presets: globalPresets,
               presetId: draft.presetId,
               cli: draft.cli,
@@ -187,6 +194,7 @@ class WorkspaceLandingLaunchGate {
         : team == null
         ? const <LocalBinaryRequirement>[]
         : localBinaryRequirementsForPlacement(
+            executionCapabilities: _executionCapabilities,
             team: team,
             placement: memberPlacementForLaunch(
               workspace: workspace,
@@ -214,6 +222,7 @@ class WorkspaceLandingLaunchGate {
   }) {
     if (draft.isPersonal) {
       final cli = resolveLandingSimpleLaunchIdentity(
+        registry: _registry,
         presets: globalPresets,
         presetId: draft.presetId,
         cli: draft.cli,
@@ -263,8 +272,17 @@ class WorkspaceLandingLaunchGate {
     required String targetId,
   }) {
     if (cli == null) return null;
-    if (!acpForcedByCli(cli)) return null;
-    if (acpAvailabilityFor(cli: cli, targetId: targetId) !=
+    if (!acpForcedByCli(
+      executionCapabilities: _executionCapabilities,
+      cli: cli,
+    )) {
+      return null;
+    }
+    if (acpAvailabilityFor(
+          executionCapabilities: _executionCapabilities,
+          cli: cli,
+          targetId: targetId,
+        ) !=
         AcpAvailability.unsupported) {
       return null;
     }
@@ -336,6 +354,7 @@ class WorkspaceLandingLaunchGate {
       team: team,
     );
     final requirements = remoteCliRequirementsForPlacement(
+      executionCapabilities: _executionCapabilities,
       workspace: workspace,
       team: team,
       placement: placement,
@@ -358,6 +377,7 @@ class WorkspaceLandingLaunchGate {
   }) async {
     if (!draft.isPersonal) return null;
     final identity = resolveLandingSimpleLaunchIdentity(
+      registry: _registry,
       presets: globalPresets,
       presetId: draft.presetId,
       cli: draft.cli,
@@ -366,6 +386,7 @@ class WorkspaceLandingLaunchGate {
       effort: draft.effort,
     );
     final requirements = remoteCliRequirementsForSimpleLaunch(
+      executionCapabilities: _executionCapabilities,
       workspace: workspace,
       projectFolderPath: projectFolderPath,
       cli: identity.cli,

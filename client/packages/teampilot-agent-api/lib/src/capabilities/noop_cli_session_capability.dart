@@ -3,12 +3,25 @@ import 'package:path/path.dart' as p;
 
 import '../agent_ports.dart';
 import '../models/team_config.dart';
+import '../models/member_path_codec.dart';
 import '../storage/runtime_layout.dart';
 import 'cli_session_capability.dart';
+import 'session_config_locator_capability.dart';
 
 /// Default session capability for CLIs without a tool-specific implementation.
-base class NoopCliSessionCapability implements CliSessionCapability {
+base class NoopCliSessionCapability
+    implements CliSessionCapability, SessionConfigLocatorCapability {
   const NoopCliSessionCapability();
+
+  @override
+  List<String> get configDirEnvKeys => const ['HOME', 'USERPROFILE'];
+
+  @override
+  String? sessionMemberPathSegment({
+    required TeamMode teamMode,
+    required String memberId,
+  }) =>
+      teamMode == TeamMode.mixed ? MemberPathCodec.safeSegment(memberId) : null;
 
   static const _ready = CliSessionPersistResult();
   static const _initReady = CliSessionInitResult();

@@ -77,11 +77,13 @@ void main() {
   test('mixed cursor: /idle ends bus turn and clears working', () async {
     final tmp = await Directory.systemTemp.createTemp('tc_mixed_');
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: fakeHomeStorage(),
     );
     final postFrame = PostFrameTestHarness();
     final cubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'true',
       automationRepository: testAutomationRepository(),
@@ -128,11 +130,13 @@ void main() {
   test('mixed cursor: PTY quiet ends bus turn and clears busy', () async {
     final tmp = await Directory.systemTemp.createTemp('tc_mixed_');
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: fakeHomeStorage(),
     );
     final postFrame = PostFrameTestHarness();
     final cubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'true',
       automationRepository: testAutomationRepository(),
@@ -174,11 +178,13 @@ void main() {
     () async {
       final tmp = await Directory.systemTemp.createTemp('tc_mixed_');
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: fakeHomeStorage(),
       );
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),

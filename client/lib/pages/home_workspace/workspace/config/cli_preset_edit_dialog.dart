@@ -178,7 +178,9 @@ class _CliPresetEditDialogState extends State<CliPresetEditDialog> {
                   },
                   itemLabel: (value) {
                     final def = registry.tryGet(AgentId(value));
-                    return def == null ? value : cliDisplayName(def.id, l10n);
+                    return def == null
+                        ? value
+                        : cliDisplayName(def.id, l10n, registry: registry);
                   },
                   itemBuilder: (context, value) => cliDropdownRow(
                     context,
@@ -186,6 +188,7 @@ class _CliPresetEditDialogState extends State<CliPresetEditDialog> {
                     label: cliDisplayName(
                       registry.tryGet(AgentId(value))!.id,
                       l10n,
+                      registry: registry,
                     ),
                     registry: registry,
                   ),

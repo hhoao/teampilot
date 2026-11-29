@@ -8,6 +8,7 @@ import '../../../../models/workspace_topology.dart';
 import '../../../cli/preset_resolver.dart';
 import '../../../remote/remote_cli_requirements.dart';
 import '../../../storage/work_target_canonicalizer.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../session/launch_acp_policy.dart';
 
 /// One binary the current draft will spawn on a non-SSH (local) host.
@@ -31,6 +32,7 @@ class LocalBinaryRequirement {
 /// its CLI needs a separate adapter binary, an extra `kind: adapter`
 /// requirement is added.
 List<LocalBinaryRequirement> localBinaryRequirementsForPlacement({
+  required AgentExecutionCapabilities executionCapabilities,
   required TeamProfile team,
   required MemberPlacementByTarget placement,
   required List<CliPreset> globalPresets,
@@ -59,11 +61,14 @@ List<LocalBinaryRequirement> localBinaryRequirementsForPlacement({
       if (seen.add(cliRequirement.key)) out.add(cliRequirement);
 
       final memberAcp = resolveAcpOnTarget(
+        executionCapabilities: executionCapabilities,
         targetId: target.id,
         cli: cli,
         requested: acpSeed?.call(cli) ?? false,
       );
-      if (!memberAcp || !cliUsesSeparateAcpAdapter(cli)) continue;
+      if (!memberAcp || !executionCapabilities.usesSeparateAcpAdapter(cli)) {
+        continue;
+      }
       final adapterRequirement = LocalBinaryRequirement(
         cli,
         kind: CliBinaryKind.adapter,
@@ -79,6 +84,7 @@ List<LocalBinaryRequirement> localBinaryRequirementsForPlacement({
 /// When [requestedAcp] is true and the CLI needs a separate ACP adapter
 /// (Claude / Codex / OpenCode), a second `kind: adapter` requirement is added.
 List<LocalBinaryRequirement> localBinaryRequirementsForSimpleLaunch({
+  required AgentExecutionCapabilities executionCapabilities,
   required Workspace workspace,
   required String projectFolderPath,
   required AgentId cli,
@@ -96,7 +102,7 @@ List<LocalBinaryRequirement> localBinaryRequirementsForSimpleLaunch({
 
   return [
     LocalBinaryRequirement(cli),
-    if (requestedAcp && cliUsesSeparateAcpAdapter(cli))
+    if (requestedAcp && executionCapabilities.usesSeparateAcpAdapter(cli))
       LocalBinaryRequirement(cli, kind: CliBinaryKind.adapter),
   ];
 }

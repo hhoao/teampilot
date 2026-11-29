@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
@@ -12,6 +11,7 @@ import 'package:teampilot/services/host/app_host_environment.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/chat/launch/session/provider_session_home.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
@@ -29,12 +29,15 @@ void main() {
     return contribute(
       OpencodeProviderHost(
         storage: storage,
-        catalog: AppProviderRepository(
+        catalog: createAppProviderRepository(
+          linkedCredentialLookup: null,
           basePath: ctx.paths.basePath,
           fs: ctx.paths.fs,
           storage: storage,
         ),
         environment: buildAppHostEnvironment(
+          registry: AgentCatalog.instance,
+          linkedCredentialLookup: null,
           storage: storage,
           sessionCapability: (_) => const DefaultCliConfigLayout(),
         ),
@@ -65,6 +68,7 @@ void main() {
 
       final fs = LocalFilesystem();
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         fs: fs,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
@@ -313,13 +317,15 @@ void main() {
 
       final fs = LocalFilesystem();
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         fs: fs,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
         storage: fakeHomeStorage(),
       );
 
-      await AppProviderRepository(
+      await createAppProviderRepository(
+        linkedCredentialLookup: null,
         basePath: base.path,
         fs: fs,
         storage: fakeHomeStorage(),
@@ -385,7 +391,13 @@ void main() {
       expect(contribution.environment.containsKey('OPENCODE'), isFalse);
       expect(
         contribution.warnings,
-        isNot(contains('opencode_provider_missing')),
+        isNot(
+          contains(
+            const SessionHomeWarning.providerMissing(
+              diagnosticCode: 'opencode_provider_missing',
+            ),
+          ),
+        ),
       );
 
       final agents = await fs.readString(

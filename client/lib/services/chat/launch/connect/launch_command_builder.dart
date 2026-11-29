@@ -339,7 +339,7 @@ class LaunchCommandBuilder {
       }
     } else if (launchInExternalTerminal && Platform.isWindows) {
       // `cmd /c start ... cmd /k` doesn't reliably forward parent env. Prefix
-      // explicit `set` commands so flashskyai sees them in the new console.
+      // explicit `set` commands so the child process sees them in the new console.
       final sets = env == null || env.isEmpty
           ? ''
           : '${env.entries.map((e) => 'set ${e.key}=${e.value}').join(' && ')} && ';
@@ -348,7 +348,7 @@ class LaunchCommandBuilder {
       if (await _tryStartTerminal(
         starter,
         'cmd',
-        ['/c', 'start', 'FlashskyAI', 'cmd', '/k', command],
+        ['/c', 'start', 'TeamPilot', 'cmd', '/k', command],
         processWorkingDirectory,
         env,
       )) {

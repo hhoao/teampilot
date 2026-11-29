@@ -89,12 +89,14 @@ Widget providerDropdownRow(
 }
 
 Widget Function(BuildContext context, AgentId cli) cliDropdownItemBuilder({
-  required AgentCapabilityCatalog? registry,
+  required AgentCapabilityCatalog registry,
   required dynamic l10n,
 }) {
   return (context, cli) {
-    final def = registry?.tryGet(cli);
-    final label = def == null ? cli.value : cliDisplayName(def.id, l10n);
+    final def = registry.tryGet(cli);
+    final label = def == null
+        ? cli.value
+        : cliDisplayName(def.id, l10n, registry: registry);
     return cliDropdownRow(context, cli: cli, label: label, registry: registry);
   };
 }

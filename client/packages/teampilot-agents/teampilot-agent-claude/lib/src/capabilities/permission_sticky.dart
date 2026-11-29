@@ -1,4 +1,22 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
+
+final class ClaudeAttentionPolicy implements AgentAttentionPolicy {
+  const ClaudeAttentionPolicy();
+
+  @override
+  AgentId get id => const AgentId('claude');
+
+  @override
+  AgentStatusEvent transform(
+    AgentStatusEvent? previous,
+    AgentStatusEvent event,
+  ) => attachClaudePermissionToolUseId(previous, event);
+
+  @override
+  bool shouldKeepWaiting(AgentStatusEvent? previous, AgentStatusEvent event) =>
+      shouldKeepClaudePermissionVisible(previous, event);
+}
 
 /// Orca `shouldKeepClaudePermissionVisible`: keep sticky waiting unless the
 /// next hook resumes the approved tool or carries an explicit user prompt.

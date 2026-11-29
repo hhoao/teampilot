@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/models/provider_usage_snapshot.dart';
-import 'package:teampilot/services/provider_usage/adapters/codebuddy_credits_adapter.dart';
+import 'package:teampilot/services/host/provider_usage/codebuddy_credits_adapter.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_usage_adapter.dart';
 
 import '../../support/in_memory_filesystem.dart';

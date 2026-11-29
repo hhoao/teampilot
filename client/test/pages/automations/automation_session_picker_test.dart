@@ -16,11 +16,11 @@ AppSession _session(String id) => AppSession(
 );
 
 Widget _host(Widget child) => MaterialApp(
+  builder: (context, child) =>
+      AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
   localizationsDelegates: appLocalizationsDelegates,
   supportedLocales: appLocalizationsSupportedLocales,
-  home: Scaffold(
-    body: AgentCatalogScope(registry: AgentCatalog.instance, child: child),
-  ),
+  home: Scaffold(body: child),
 );
 
 void main() {

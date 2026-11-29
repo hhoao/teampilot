@@ -123,7 +123,6 @@ void main() {
     });
 
     WorkspaceSessionContentIndex buildIndex() => WorkspaceSessionContentIndex(
-      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       registry: AgentCatalog.instance,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: root, fs: fs),
@@ -268,7 +267,6 @@ void main() {
           ),
         );
         final index = WorkspaceSessionContentIndex(
-          executionCapabilities: registry.executionCapabilities,
           fs: fs,
           layout: RuntimeLayout(teampilotRoot: root, fs: fs),
           appDataRoot: root,

@@ -17,12 +17,14 @@ void main() {
   test('simple cursor: PTY quiet clears the attention working seat', () async {
     final tmp = await Directory.systemTemp.createTemp('cubit_turn_end_');
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: fakeHomeStorage(),
     );
     final attention = AgentAttentionCubit(pruneInterval: null);
     final postFrame = PostFrameTestHarness();
     final cubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'true',
       automationRepository: testAutomationRepository(),
@@ -100,12 +102,14 @@ void main() {
     () async {
       final tmp = await Directory.systemTemp.createTemp('cubit_turn_end_');
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: fakeHomeStorage(),
       );
       final attention = AgentAttentionCubit(pruneInterval: null);
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),

@@ -13,12 +13,58 @@ class FlashskyaiProviderMirrorResult {
 /// Lives in the flashskyai CLI directory: the mirror schema (`config['type']`,
 /// `provider_type`, `models` nesting) and the "skip flashskyai-origin rows"
 /// rule are flashskyai knowledge, not import-service knowledge.
+class FlashskyaiProviderImportMirrorCapability
+    implements ProviderImportMirrorCapability {
+  const FlashskyaiProviderImportMirrorCapability({
+    this.environment = const AgentHostEnvironment.standard(),
+  });
+
+  final AgentHostEnvironment environment;
+
+  @override
+  AgentId get targetCli => const AgentId('flashskyai');
+
+  @override
+  Future<ProviderImportMirrorResult> applyImportedRows(
+    AppProviderCatalog catalog,
+    AgentId sourceCli,
+    List<AppProviderConfig> providers,
+  ) async {
+    if (sourceCli != const AgentId('claude') &&
+        sourceCli != const AgentId('codex')) {
+      return const ProviderImportMirrorResult();
+    }
+    final result = await FlashskyaiProviderMirror(
+      repository: catalog,
+      environment: environment,
+    ).mirror(providers);
+    return ProviderImportMirrorResult(
+      added: result.added,
+      skipped: result.skipped,
+    );
+  }
+}
+
 class FlashskyaiProviderMirror {
-  FlashskyaiProviderMirror({
-    required AgentHomeStorage storage,
+  factory FlashskyaiProviderMirror({
+    AgentHomeStorage? storage,
     AppProviderCatalog? repository,
     AgentHostEnvironment environment = const AgentHostEnvironment.standard(),
-  }) : _repository = repository ?? environment.providerCatalogOf(storage);
+  }) {
+    final resolvedRepository = repository;
+    if (resolvedRepository != null) {
+      return FlashskyaiProviderMirror._(resolvedRepository);
+    }
+    final resolvedStorage = storage;
+    if (resolvedStorage == null) {
+      throw StateError('storage is required without a repository');
+    }
+    return FlashskyaiProviderMirror._(
+      environment.providerCatalogOf(resolvedStorage),
+    );
+  }
+
+  FlashskyaiProviderMirror._(this._repository);
 
   final AppProviderCatalog _repository;
 

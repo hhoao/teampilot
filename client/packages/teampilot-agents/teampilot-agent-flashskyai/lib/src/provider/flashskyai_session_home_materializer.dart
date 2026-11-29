@@ -27,7 +27,7 @@ final class FlashskyaiSessionHomeMaterializer
     final delegate = ctx.paths;
     final scope = ctx.scope;
     final workingDirectory = ctx.workingDirectory ?? '';
-    final warnings = <String>[];
+    final warnings = <SessionHomeWarning>[];
 
     await delegate.layout.ensureAppToolLayout(toolId);
     await _ensureSessionDefaults(
@@ -49,7 +49,11 @@ final class FlashskyaiSessionHomeMaterializer
         work: delegate,
       );
       if (!copied) {
-        warnings.add('flashskyai_llm_config_missing');
+        warnings.add(
+          const SessionHomeWarning.unavailable(
+            diagnosticCode: 'flashskyai_llm_config_missing',
+          ),
+        );
       }
     }
     await _writeMetadata(

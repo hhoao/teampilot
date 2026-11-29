@@ -21,7 +21,6 @@ import 'package:teampilot/models/workspace_launch_context.dart';
 import 'package:teampilot/pages/chat/history_continue_delivery.dart';
 import 'package:teampilot/pages/chat/session_chat_continue_seat.dart';
 import 'package:teampilot/pages/chat/session_history_review_submit.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/catalog/catalog_runtime.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
@@ -45,6 +44,7 @@ import 'cli_test_profile.dart';
 import 'integration_prerequisites.dart';
 import 'roster_shape.dart';
 import '../../support/member_acp_seed.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 export 'roster_shape.dart'
     show
@@ -307,13 +307,14 @@ final class CliMessageMatrixHarness {
       ]);
     }
 
-    await AppProviderRepository(
+    await createAppProviderRepository(
+      linkedCredentialLookup: null,
       basePath: testHomeStorage.paths.basePath,
       storage: testHomeStorage,
     ).saveProviders(profile.tool, providers);
   }
 
-  /// Builds ChatCubit (+ optional production-shaped AiHistoryCubit).
+  /// Builds ChatCubit (plus optional production-shaped AiHistoryCubit).
   ChatCubit createCubit({
     required PostFrameTestHarness postFrame,
     bool createHistory = true,
@@ -327,6 +328,7 @@ final class CliMessageMatrixHarness {
     );
     lifecycle = life;
     final created = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => cliPath,
       storage: testHomeStorage,
@@ -334,17 +336,22 @@ final class CliMessageMatrixHarness {
       cliExecutableResolver: (_) => cliPath,
       postFrameScheduler: postFrame.scheduler,
       autoLaunchAllMembersOnConnect: () => autoLaunchAllMembersOnConnect,
-      sessionRepository: SessionRepository(storage: testHomeStorage),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: testHomeStorage,
+      ),
       lifecycleService: life,
     );
     cubit = created;
     if (createHistory) {
       final hist = AiHistoryCubit(
         loader: AiHistoryLoader(
-          contextBuilder: const SessionHistoryContextBuilder(),
+          contextBuilder: SessionHistoryContextBuilder(
+            registry: AgentCatalog.instance,
+          ),
           resolveWorkContext: (launchCtx, {String? memberId}) =>
               life.launchWorkContext(launchCtx, memberId: memberId),
-          registry: AgentCatalog.instance.executionCapabilities,
+          registry: AgentCatalog.instance,
         ),
         loadMailboxRecords: (sessionId, memberId) async {
           final bus = created.sessionRuntime.busForSession(sessionId);
@@ -376,7 +383,11 @@ final class CliMessageMatrixHarness {
     final runtime = CatalogRuntime.assemble(
       storage: testHomeStorage,
       sessions:
-          chat.sessionRepository ?? SessionRepository(storage: testHomeStorage),
+          chat.sessionRepository ??
+          SessionRepository(
+            registry: AgentCatalog.instance,
+            storage: testHomeStorage,
+          ),
     );
     catalogRuntime = runtime;
     chat.teammateBusMcpGateway.attachCatalogHandler(
@@ -431,7 +442,10 @@ final class CliMessageMatrixHarness {
       );
     }
 
-    final repo = SessionRepository(storage: testHomeStorage);
+    final repo = SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: testHomeStorage,
+    );
     final ws = await repo.createWorkspace([
       WorkspaceFolder(path: workingDirectory ?? testHomeStorage.cwd),
     ]);

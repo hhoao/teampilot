@@ -61,7 +61,12 @@ const _workspaceId = 'ws-split';
 const _cwd = '/tmp/split-ws';
 
 class _SeededAppProviderCubit extends AppProviderCubit {
-  _SeededAppProviderCubit() : super(storage: testHomeStorage) {
+  _SeededAppProviderCubit()
+    : super(
+        cliToolRegistry: AgentCatalog.instance,
+        storage: testHomeStorage,
+        repository: testAppProviderRepository(storage: testHomeStorage),
+      ) {
     emit(const AppProviderState());
   }
 }
@@ -69,7 +74,7 @@ class _SeededAppProviderCubit extends AppProviderCubit {
 AiHistoryCubit _testAiHistoryCubit() {
   return AiHistoryCubit(
     loader: AiHistoryLoader(
-      registry: AgentCatalog.instance.executionCapabilities,
+      registry: AgentCatalog.instance,
       resolveWorkContext: (launchCtx, {String? memberId}) async {
         final basePath = testHomeStorage.paths.basePath;
         return RuntimeContext(
@@ -232,12 +237,15 @@ class GroupHostHarness {
           home: MultiRepositoryProvider(
             providers: [
               RepositoryProvider<HomeStorage>.value(value: testHomeStorage),
-              RepositoryProvider<GitRepoStore>(create: (_) => GitRepoStore()),
+              RepositoryProvider<GitRepoStore>(
+                create: (_) => GitRepoStore(registry: AgentCatalog.instance),
+              ),
               RepositoryProvider<WorkspaceFileTreeStore>(
                 create: (_) => WorkspaceFileTreeStore(),
               ),
               RepositoryProvider<SessionRepository>.value(
                 value: SessionRepository(
+                  registry: AgentCatalog.instance,
                   rootDir: appData.path,
                   storage: testHomeStorage,
                 ),
@@ -323,18 +331,21 @@ Future<GroupHostHarness> setUpHarness(WidgetTester tester) async {
   });
 
   final teamCubit = LaunchProfileCubit(
+    cliToolRegistry: AgentCatalog.instance,
     storage: testHomeStorage,
     repository: LaunchProfileRepository(
       rootDir: appData.path,
       storage: testHomeStorage,
     ),
     sessionRepository: SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: appData.path,
       storage: testHomeStorage,
     ),
     executableResolver: _executable,
     appDataBasePath: appData.path,
     configProfileService: ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: appData.path,
       storage: testHomeStorage,
     ),
@@ -342,10 +353,12 @@ Future<GroupHostHarness> setUpHarness(WidgetTester tester) async {
   addTearDown(() => teamCubit.close());
 
   final chatCubit = ChatCubit(
+    cliToolRegistry: AgentCatalog.instance,
     executionCapabilities: AgentCatalog.instance.executionCapabilities,
     executableResolver: _executable,
     automationRepository: testAutomationRepository(),
     sessionRepository: SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: appData.path,
       storage: testHomeStorage,
     ),

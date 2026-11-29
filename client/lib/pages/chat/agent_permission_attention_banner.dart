@@ -18,7 +18,6 @@ import 'package:teampilot_common/teampilot_common.dart';
 import '../../services/agent_status/ask_user_question_policy.dart';
 import '../../services/cli/preset_resolver.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../services/chat/conversation/compose/compose_at_file_refs.dart';
 import '../../widgets/home_storage_scope.dart';
@@ -78,7 +77,7 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
     required AppSession session,
     required String selectedMemberId,
     required AgentId seatCli,
-    AgentCapabilityCatalog? registry,
+    required AgentCapabilityCatalog registry,
   }) {
     final seatId = attentionMemberId(
       session: session,
@@ -91,10 +90,7 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
     if (entry == null || entry.attention != AgentSeatAttention.waiting) {
       return false;
     }
-    final toolRegistry = registry ?? AgentCatalog.instance;
-    final capability = toolRegistry.capability<ChatInteractionCapability>(
-      seatCli,
-    );
+    final capability = registry.capability<ChatInteractionCapability>(seatCli);
     if (shouldShowAskUserQuestionCard(
       capability: capability,
       questions: entry.lastEvent?.askUserQuestions,
@@ -137,8 +133,7 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
     final questions = entry.lastEvent?.askUserQuestions;
     final askRequestId = entry.lastEvent?.askRequestId;
     final lockedCli = _resolveSeatCli(context, seatId: seatId);
-    final registry =
-        AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
+    final registry = AgentCatalogScope.of(context);
     final capability = registry.capability<ChatInteractionCapability>(
       lockedCli,
     );
@@ -453,7 +448,7 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
         permissionCliName: cliDisplayName(
           seatCli,
           context.l10n,
-          registry: AgentCatalogScope.maybeOf(context),
+          registry: AgentCatalogScope.of(context),
         ),
       ),
       child: child,

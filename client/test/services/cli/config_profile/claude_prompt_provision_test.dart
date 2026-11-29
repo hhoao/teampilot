@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -48,6 +49,7 @@ void main() {
     });
     final fs = LocalFilesystem();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
@@ -98,6 +100,7 @@ void main() {
       });
       final fs = LocalFilesystem();
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         fs: fs,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
@@ -158,6 +161,7 @@ void main() {
     });
     final fs = LocalFilesystem();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),

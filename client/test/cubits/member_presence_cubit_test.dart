@@ -70,10 +70,7 @@ class _FakeTerminalSession extends TerminalSession {
 
 class _DelayedPresenceService extends MemberPresenceService {
   _DelayedPresenceService(this.result)
-    : super(
-        executionCapabilities: AgentCatalog.instance.executionCapabilities,
-        storage: fakeHomeStorage(),
-      );
+    : super(executionCapabilities: AgentCatalog.instance.executionCapabilities);
 
   static const _delay = Duration(milliseconds: 80);
 
@@ -97,10 +94,7 @@ class _DelayedPresenceService extends MemberPresenceService {
 
 class _TrackingPresenceService extends MemberPresenceService {
   _TrackingPresenceService()
-    : super(
-        executionCapabilities: AgentCatalog.instance.executionCapabilities,
-        storage: fakeHomeStorage(),
-      );
+    : super(executionCapabilities: AgentCatalog.instance.executionCapabilities);
 
   var computeCalls = 0;
   List<TeamMemberConfig>? lastMembers;
@@ -131,10 +125,7 @@ class _TrackingPresenceService extends MemberPresenceService {
 /// workspace's session) reads as offline instead of silently succeeding.
 class _ShellAwarePresenceService extends MemberPresenceService {
   _ShellAwarePresenceService()
-    : super(
-        executionCapabilities: AgentCatalog.instance.executionCapabilities,
-        storage: fakeHomeStorage(),
-      );
+    : super(executionCapabilities: AgentCatalog.instance.executionCapabilities);
 
   var computeCalls = 0;
   List<TeamMemberConfig>? lastMembers;
@@ -172,8 +163,8 @@ void main() {
       final service = _DelayedPresenceService(const {});
       final harness = PostFrameTestHarness();
       final cubit = MemberPresenceCubit(
-        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         storage: fakeHomeStorage(),
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         memberPresenceService: service,
       );
       addTearDown(cubit.close);
@@ -198,15 +189,16 @@ void main() {
         });
         final harness = PostFrameTestHarness();
         final presenceCubit = MemberPresenceCubit(
-          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           storage: fakeHomeStorage(),
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           memberPresenceService: service,
         );
         final chatCubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
+          storage: fakeHomeStorage(),
           executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
-          storage: fakeHomeStorage(),
           postFrameScheduler: harness.scheduler,
           terminalSessionFactory:
               ({required String executable, int scrollbackLines = 10000}) =>
@@ -257,8 +249,8 @@ void main() {
             ),
           });
           final cubit = MemberPresenceCubit(
-            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             storage: fakeHomeStorage(),
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             memberPresenceService: service,
           );
           addTearDown(() async {
@@ -345,15 +337,16 @@ void main() {
           final service = _ShellAwarePresenceService();
           final harness = PostFrameTestHarness();
           final presenceCubit = MemberPresenceCubit(
-            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             storage: fakeHomeStorage(),
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             memberPresenceService: service,
           );
           final chatCubit = ChatCubit(
+            cliToolRegistry: AgentCatalog.instance,
+            storage: fakeHomeStorage(),
             executionCapabilities: AgentCatalog.instance.executionCapabilities,
             executableResolver: () => 'true',
             automationRepository: testAutomationRepository(),
-            storage: fakeHomeStorage(),
             postFrameScheduler: harness.scheduler,
             terminalSessionFactory:
                 ({required String executable, int scrollbackLines = 10000}) =>
@@ -471,15 +464,16 @@ void main() {
           final service = _ShellAwarePresenceService();
           final harness = PostFrameTestHarness();
           final presenceCubit = MemberPresenceCubit(
-            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             storage: fakeHomeStorage(),
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             memberPresenceService: service,
           );
           final chatCubit = ChatCubit(
+            cliToolRegistry: AgentCatalog.instance,
+            storage: fakeHomeStorage(),
             executionCapabilities: AgentCatalog.instance.executionCapabilities,
             executableResolver: () => 'true',
             automationRepository: testAutomationRepository(),
-            storage: fakeHomeStorage(),
             postFrameScheduler: harness.scheduler,
             terminalSessionFactory:
                 ({required String executable, int scrollbackLines = 10000}) =>
@@ -627,8 +621,8 @@ void main() {
             ),
           });
           final cubit = MemberPresenceCubit(
-            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             storage: fakeHomeStorage(),
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             memberPresenceService: service,
           );
           addTearDown(() async {
@@ -716,8 +710,8 @@ void main() {
           ),
         });
         final cubit = MemberPresenceCubit(
-          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           storage: fakeHomeStorage(),
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           memberPresenceService: service,
         );
         addTearDown(() async {
@@ -757,8 +751,8 @@ void main() {
           ),
         });
         final cubit = MemberPresenceCubit(
-          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           storage: fakeHomeStorage(),
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           memberPresenceService: service,
         );
         addTearDown(() async {
@@ -803,13 +797,18 @@ void main() {
         // cubit's data store (separate fakeHomeStorage() calls would create
         // separate in-memory filesystems).
         final storage = fakeHomeStorage();
-        final repo = SessionRepository(rootDir: tmp.path, storage: storage);
+        final repo = SessionRepository(
+          registry: AgentCatalog.instance,
+          rootDir: tmp.path,
+          storage: storage,
+        );
         final presenceCubit = MemberPresenceCubit(
           executionCapabilities: AgentCatalog.instance.executionCapabilities,
           storage: storage,
           memberPresenceService: service,
         );
         final chatCubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
           executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
@@ -912,8 +911,8 @@ void main() {
       fakeAsync((async) {
         final service = _TrackingPresenceService();
         final cubit = MemberPresenceCubit(
-          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           storage: fakeHomeStorage(),
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           memberPresenceService: service,
         );
         addTearDown(() async {

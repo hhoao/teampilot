@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 
-import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../cubits/app_provider_cubit.dart';
@@ -259,6 +258,7 @@ class _ProviderListControls extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final styles = TpTextStyles.of(context);
+    final registry = AgentCatalogScope.of(context);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -322,27 +322,19 @@ class _ProviderListControls extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
           child: TpSelect<AgentId>(
-            items: AgentCatalog.instance.builtInIds,
+            items: registry.all.map((definition) => definition.id).toList(),
             initialItem: selectedCli,
             itemLabel: (cli) {
-              final def = AgentCatalogScope.maybeOf(context)?.tryGet(cli);
+              final def = registry.tryGet(cli);
               return def == null
                   ? cli.value
-                  : cliDisplayName(
-                      def.id,
-                      l10n,
-                      registry: AgentCatalogScope.maybeOf(context),
-                    );
+                  : cliDisplayName(def.id, l10n, registry: registry);
             },
             itemBuilder: (context, cli) => cliDropdownRow(
               context,
               cli: cli,
-              label: cliDisplayName(
-                cli,
-                l10n,
-                registry: AgentCatalogScope.maybeOf(context),
-              ),
-              registry: AgentCatalogScope.maybeOf(context),
+              label: cliDisplayName(cli, l10n, registry: registry),
+              registry: registry,
             ),
             onChanged: (cli) {
               if (cli != null) onCliChanged(cli);
@@ -387,8 +379,7 @@ class _ProviderListTile extends StatelessWidget {
     final l10n = context.l10n;
     final cs = Theme.of(context).colorScheme;
     final styles = TpTextStyles.of(context);
-    final registry =
-        AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
+    final registry = AgentCatalogScope.of(context);
     final hasModelCount =
         registry.capability<ProviderCapability>(provider.cli)?.showModelCount ==
         true;

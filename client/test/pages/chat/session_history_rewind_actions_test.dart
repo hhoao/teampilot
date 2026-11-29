@@ -778,6 +778,7 @@ Future<ExternalStoreAiThreadRuntime> _pumpThread(
 class _BranchCubit extends ChatCubit {
   _BranchCubit()
     : super(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),

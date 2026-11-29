@@ -14,7 +14,11 @@ import '../../support/post_frame_test_harness.dart';
 /// Test-only cubit that seeds provider state without disk I/O.
 class _SeededAppProviderCubit extends AppProviderCubit {
   _SeededAppProviderCubit(AppProviderState initial)
-    : super(storage: buildTestHomeStorage()) {
+    : super(
+        cliToolRegistry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+        repository: testAppProviderRepository(storage: buildTestHomeStorage()),
+      ) {
     emit(initial);
   }
 }

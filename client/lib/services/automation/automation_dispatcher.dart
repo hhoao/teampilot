@@ -23,7 +23,7 @@ import 'automation_dispatch_result.dart';
 import 'automation_launch_session_binding.dart';
 import 'automation_run_accounting.dart';
 import 'automation_schedule_calculator.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
+import '../cli/agent_capability_catalog.dart';
 
 typedef AutomationWorkspaceResolver = Workspace? Function(String workspaceId);
 typedef AutomationTeamResolver = TeamProfile? Function(String teamId);
@@ -46,6 +46,7 @@ class AutomationDispatcher {
     requestCreateAndOpenSession,
     required AutomationWorkspaceResolver workspaceById,
     required AutomationTeamResolver teamById,
+    required AgentCapabilityCatalog registry,
     CliPreset? Function(String id)? resolveCliPreset,
     AutomationSessionLookup? sessionById,
     Future<void> Function(String sessionId, String title)? applySessionTitle,
@@ -62,6 +63,7 @@ class AutomationDispatcher {
        _requestCreateAndOpenSession = requestCreateAndOpenSession,
        _workspaceById = workspaceById,
        _teamById = teamById,
+       _registry = registry,
        _resolveCliPreset = resolveCliPreset,
        _sessionById = sessionById,
        _applySessionTitle = applySessionTitle,
@@ -83,6 +85,7 @@ class AutomationDispatcher {
   _requestCreateAndOpenSession;
   final AutomationWorkspaceResolver _workspaceById;
   final AutomationTeamResolver _teamById;
+  final AgentCapabilityCatalog _registry;
   final CliPreset? Function(String id)? _resolveCliPreset;
   final AutomationSessionLookup? _sessionById;
   final Future<void> Function(String sessionId, String title)?
@@ -320,7 +323,9 @@ class AutomationDispatcher {
         preset: preset,
         presetId: presetId,
         expertKey: expertKey,
-        officialProviderId: AgentCatalog.instance.defaultOfficialProviderId,
+        officialProviderId: (cli) => _registry
+            .capability<ProviderCapability>(cli)
+            ?.defaultOfficialProviderId,
       );
       final acp = _acpDefaultFor(simpleIdentity.cli);
       status = await _requestCreateAndOpenSession(

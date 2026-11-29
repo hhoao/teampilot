@@ -14,7 +14,11 @@ void main() {
       isFile: true,
     ),
   ];
-  const cap = CacheLayoutCapability(bindings);
+  const remoteDiscardPaths = ['.tmp', 'scratch/cache'];
+  const cap = CacheLayoutCapability(
+    bindings,
+    remoteDiscardPaths: remoteDiscardPaths,
+  );
 
   test('the const binding list is preserved verbatim and in order', () {
     expect(cap.bindings, same(bindings));
@@ -25,10 +29,16 @@ void main() {
     expect(cap.bindings[1].isFile, isTrue);
   });
 
-  test('an empty table declares no shared-cache mirror', () {
+  test('remote discard paths are preserved verbatim and in order', () {
+    expect(cap.remoteDiscardPaths, same(remoteDiscardPaths));
+    expect(cap.remoteDiscardPaths, ['.tmp', 'scratch/cache']);
+  });
+
+  test('an empty table declares no shared-cache mirror or remote discard', () {
     const empty = CacheLayoutCapability([]);
 
     expect(empty.bindings, isEmpty);
+    expect(empty.remoteDiscardPaths, isEmpty);
   });
 
   test('CacheLayoutCapability is an AgentCapability', () {

@@ -1,4 +1,4 @@
-import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -54,7 +54,9 @@ class _OnboardingProviderImportStepState
 
   List<AppProviderConfig> _allProviders(AppProviderCubit cubit) {
     return [
-      for (final cli in AgentCatalog.instance.builtInIds)
+      for (final cli in AgentCatalogScope.of(
+        context,
+      ).all.map((definition) => definition.id))
         ...cubit.state.providersFor(cli),
     ];
   }

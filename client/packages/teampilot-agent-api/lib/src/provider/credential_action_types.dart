@@ -9,19 +9,31 @@ enum ProviderCredentialActionKind {
   revoke,
 }
 
+enum ProviderCredentialSuccessStyle { updated, signedIn, signedInSimple }
+
+enum ProviderCredentialFailureStyle {
+  updateFailed,
+  actionFailedWithName,
+  signInFailed,
+}
+
 /// Declares which actions a CLI supports for a given provider row.
 class ProviderCredentialActionSpec {
   const ProviderCredentialActionSpec({
     required this.kind,
-    required this.labelKey,
+    this.labelKeyOverride,
+    this.labelArgs = const {},
     this.primary = false,
     this.showWhenReady = true,
   });
 
   final ProviderCredentialActionKind kind;
 
-  /// Localization key for the action label, resolved by the host.
-  final String labelKey;
+  /// Optional full localization key for agent-specific action copy.
+  final String? labelKeyOverride;
+
+  /// Named placeholder values owned by the action declaration.
+  final Map<String, Object?> labelArgs;
 
   /// Renders as [FilledButton.tonal] when true.
   final bool primary;

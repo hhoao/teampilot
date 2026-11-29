@@ -1,7 +1,5 @@
-
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:collection/collection.dart';
-
 
 /// The sender of a streamed message chunk.
 enum AcpRole { assistant, user }
@@ -19,6 +17,9 @@ enum AcpStopKind {
 
   /// The user cancelled the turn.
   cancelled,
+
+  /// The turn failed because the agent requires authentication.
+  authRequired,
 
   /// The turn failed with a surfaced (translated) error.
   error,
@@ -209,7 +210,8 @@ final class AcpStop extends AcpSessionUpdate {
 
   final AcpStopKind kind;
 
-  /// Translated error text, set only for [AcpStopKind.error].
+  /// Error or auth-required display text. Consumers must use [kind], not this
+  /// text, to determine the failure semantics.
   final String? message;
 
   @override
@@ -441,7 +443,7 @@ String? _nonEmptyString(Object? value) {
   return trimmed.isEmpty ? null : trimmed;
 }
 
-/// Parses Claude-adapter auth notices from a JSON-RPC params map.
+/// Parses structured ACP auth notices from a JSON-RPC params map.
 ///
 /// Wire shapes observed:
 /// - method `_auth/status_update` with `{authStatus: {kind, label}}`
@@ -467,9 +469,8 @@ AcpAuthNotice? parseAcpAuthNotice(
           ?.trim();
   final looksAuth =
       method == '_auth/status_update' ||
-      sessionUpdate.contains('auth') ||
-      map.containsKey('authStatus') ||
-      (message != null && message.toLowerCase().contains('not logged in'));
+      sessionUpdate == '_auth/status_update' ||
+      map.containsKey('authStatus');
   if (!looksAuth) return null;
   const loggedInKinds = {
     'account',

@@ -13,11 +13,13 @@ const cursorAccountUsageSessionId = 'cursor-account-usage';
 /// never double count.
 final class CursorUsageEventSource {
   CursorUsageEventSource({
+    required this.cli,
     required Future<List<CursorUsageAccount>> Function() listAccounts,
     required Future<CursorUsageCache> Function(String accountId) loadCache,
   }) : _listAccounts = listAccounts,
        _loadCache = loadCache;
 
+  final AgentId cli;
   final Future<List<CursorUsageAccount>> Function() _listAccounts;
   final Future<CursorUsageCache> Function(String accountId) _loadCache;
 
@@ -35,7 +37,7 @@ final class CursorUsageEventSource {
             SessionUsageEvent(
               requestId:
                   'cursor-account:${account.accountId}:${day.dayMs}:${entry.key}',
-              cli: AgentId('cursor'),
+              cli: cli,
               model: entry.key.trim().isEmpty ? 'cursor-auto' : entry.key,
               inputTokens: totals.inputTokens,
               outputTokens: totals.outputTokens,

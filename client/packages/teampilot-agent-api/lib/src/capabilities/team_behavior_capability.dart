@@ -1,6 +1,6 @@
 import '../agent_capability.dart';
 
-/// 团队协作:原生团队、Bus 传输、turn 结束语义、wait-before-stop、presence、成员 agent 预设。
+/// 团队协作:原生团队、Bus 传输、turn 结束语义、wait-before-stop、presence。
 abstract interface class TeamBehaviorCapability implements AgentCapability {
   /// The CLI implements first-party multi-agent native teams (roster + team flags),
   /// not merely parallel single-agent terminals under `TeamMode.native`.
@@ -36,20 +36,7 @@ abstract interface class TeamBehaviorCapability implements AgentCapability {
   /// ~60s — see `longBlockingWaitForMessage`.
   bool get defaultForceWaitBeforeStop;
 
-  bool get usesClaudeRoster;
+  bool get usesRosterActivity;
 
   bool get usesShellActivity;
-
-  /// Member `TeamMemberConfig.agent` is wired into this CLI at launch (e.g.
-  /// flashskyai `--agent`, Claude roster `agentType`). Unsupported CLIs
-  /// return null.
-  MemberAgentPresetStyle? get agentPresetStyle;
-}
-
-enum MemberAgentPresetStyle {
-  /// Built-in + user `agents/*.md` catalog (`FlashskyaiAgentCatalog`).
-  flashskyaiCatalog,
-
-  /// Free-text roster `agentType` (falls back to member id when empty).
-  claudeAgentType,
 }

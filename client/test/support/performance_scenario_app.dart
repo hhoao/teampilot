@@ -1,3 +1,4 @@
+import 'package:teampilot/services/provider_usage/managed_provider_cli_binding.dart';
 import './ssh_connectivity_test_harness.dart';
 import 'dart:io';
 
@@ -46,7 +47,6 @@ import 'package:teampilot/main.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/pages/home_workspace/workspace_chrome_commands.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/repositories/extension_repository.dart';
 import 'package:teampilot/repositories/app_settings_repository.dart';
 import 'package:teampilot/repositories/plugin_repository.dart';
@@ -96,6 +96,7 @@ import '../support/in_memory_filesystem.dart';
 import '../support/post_frame_test_harness.dart';
 import '../support/test_git_command_runner.dart';
 import '../support/test_home_target_controller.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 const performanceTestExecutable = 'flashskyai';
 
@@ -114,6 +115,7 @@ class PerformanceScenarioApp {
     final cache = HomeWorkspaceUiCache(storage: fakeHomeStorage());
     return PerformanceScenarioApp(
       sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: repoDir.path,
         storage: fakeHomeStorage(),
       ),
@@ -135,6 +137,7 @@ class PerformanceScenarioApp {
     final chat =
         chatCubit ??
         ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
           executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => performanceTestExecutable,
           automationRepository: testAutomationRepository(),
@@ -254,7 +257,9 @@ class PerformanceScenarioApp {
               ),
             ),
           ),
-          RepositoryProvider<GitRepoStore>(create: (_) => GitRepoStore()),
+          RepositoryProvider<GitRepoStore>(
+            create: (_) => GitRepoStore(registry: AgentCatalog.instance),
+          ),
           RepositoryProvider<WorkspaceFileTreeStore>(
             create: (_) => WorkspaceFileTreeStore(),
           ),
@@ -295,8 +300,10 @@ class PerformanceScenarioApp {
             ),
             BlocProvider(
               create: (_) => AppProviderCubit(
+                cliToolRegistry: AgentCatalog.instance,
                 storage: fakeHomeStorage(),
-                repository: AppProviderRepository(
+                repository: createAppProviderRepository(
+                  linkedCredentialLookup: null,
                   basePath: Directory.systemTemp.path,
                   storage: fakeHomeStorage(),
                 ),
@@ -383,10 +390,14 @@ class PerformanceScenarioApp {
               ),
             ),
             BlocProvider(
-              create: (_) => McpCubit(
-                McpRepository(storage: fakeHomeStorage()),
-                storage: fakeHomeStorage(),
-              ),
+              create: (_) {
+                final storage = fakeHomeStorage();
+                return McpCubit(
+                  McpRepository(storage: storage),
+                  storage: storage,
+                  oauthService: testMcpOAuthService(storage: storage),
+                );
+              },
             ),
             BlocProvider(create: (_) => AppUpdateCubit(settings: settings)),
             BlocProvider(
@@ -405,8 +416,12 @@ class PerformanceScenarioApp {
               ),
             ),
             BlocProvider(
-              create: (_) =>
-                  ManagedProviderCubit(repository: managedProviderRepository),
+              create: (_) => ManagedProviderCubit(
+                binding: ManagedProviderCliBinding(
+                  registry: AgentCatalog.instance,
+                ),
+                repository: managedProviderRepository,
+              ),
             ),
             BlocProvider(
               create: (_) => ManagedProviderUsageCubit(
@@ -482,8 +497,12 @@ Future<LaunchProfileCubit> createPerformanceTeamCubit(
   expect(appData, isNotNull);
   final repository = testLaunchProfileRepository(tmp!);
   final cubit = LaunchProfileCubit(
+    cliToolRegistry: AgentCatalog.instance,
     repository: repository,
-    sessionRepository: SessionRepository(storage: fakeHomeStorage()),
+    sessionRepository: SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: fakeHomeStorage(),
+    ),
     storage: fakeHomeStorage(),
     executableResolver: () => performanceTestExecutable,
     appDataBasePath: appData!.path,
@@ -499,6 +518,7 @@ Future<SessionPreferencesCubit> createPerformanceSessionPreferences(
   final prefs = await tester.runAsync(SharedPreferences.getInstance);
   expect(prefs, isNotNull);
   return SessionPreferencesCubit(
+    cliToolRegistry: AgentCatalog.instance,
     repository: SessionPreferencesRepository(prefs!),
   );
 }

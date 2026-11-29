@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:teampilot_common/agent_id.dart';
@@ -25,6 +26,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -68,6 +70,7 @@ void main() {
       );
       addTearDown(() => tmp.deleteSync(recursive: true));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -122,6 +125,7 @@ void main() {
       );
       addTearDown(() => tmp.deleteSync(recursive: true));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -187,6 +191,7 @@ void main() {
       );
       addTearDown(() => tmp.deleteSync(recursive: true));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -226,6 +231,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('fs_session_repo_pin_');
       addTearDown(() => tmp.deleteSync(recursive: true));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -272,6 +278,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('fs_session_repo_def_');
       addTearDown(() => tmp.deleteSync(recursive: true));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -315,6 +322,7 @@ void main() {
     );
     addTearDown(() => tmp.deleteSync(recursive: true));
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -352,6 +360,7 @@ void main() {
       );
       addTearDown(() => tmp.deleteSync(recursive: true));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -376,6 +385,7 @@ void main() {
 
       // Infer is in-memory only — disk still lacks the flag until an explicit save.
       final reloaded = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -392,6 +402,7 @@ void main() {
       );
       addTearDown(() => tmp.deleteSync(recursive: true));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -415,6 +426,7 @@ void main() {
       );
       addTearDown(() => tmp.deleteSync(recursive: true));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );

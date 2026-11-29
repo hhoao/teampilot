@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart'
     show PointerDeviceKind, kSecondaryMouseButton;
@@ -44,7 +45,10 @@ void main() {
     VoidCallback? onDiscardFolder,
     ValueChanged<GitCubit>? onCubit,
   }) {
-    final cubit = GitCubit(service: _FolderGitStub())..setRepoRoot('/repo');
+    final cubit = GitCubit(
+      registry: AgentCatalog.instance,
+      service: _FolderGitStub(),
+    )..setRepoRoot('/repo');
     onCubit?.call(cubit);
     return MaterialApp(
       localizationsDelegates: appLocalizationsDelegates,

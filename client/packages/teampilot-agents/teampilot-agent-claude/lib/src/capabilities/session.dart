@@ -9,6 +9,13 @@ final class ClaudeCliSessionCapability extends NoopCliSessionCapability {
   const ClaudeCliSessionCapability();
 
   @override
+  List<String> get configDirEnvKeys => const [
+    'HOME',
+    'USERPROFILE',
+    'CLAUDE_CONFIG_DIR',
+  ];
+
+  @override
   SessionHookMaterializationPaths hookMaterializationPaths({
     required p.Context pathContext,
     required String memberToolDir,

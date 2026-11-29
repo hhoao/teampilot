@@ -1,47 +1,9 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
-import 'package:equatable/equatable.dart';
-import 'package:flutter/foundation.dart';
-
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../cursor_home_layout.dart';
-
-@immutable
-class CursorUsageAuth extends Equatable {
-  const CursorUsageAuth({
-    required this.token,
-    required this.account,
-    required this.userId,
-    required this.expiresAtMs,
-    required this.modifiedAtMs,
-    this.providerId,
-  });
-
-  final String token;
-  final String account;
-  final String userId;
-  final int expiresAtMs;
-  final int modifiedAtMs;
-
-  /// Provider-home directory name the token came from, or null for a global
-  /// auth file (`~/.cursor`). Display-only; used to tell multiple provider
-  /// homes for the same account apart on the usage page.
-  final String? providerId;
-
-  String get cookie => 'WorkosCursorSessionToken=$userId%3A%3A$token';
-
-  @override
-  List<Object?> get props => [
-    token,
-    account,
-    userId,
-    expiresAtMs,
-    modifiedAtMs,
-    providerId,
-  ];
-}
 
 /// Resolves a live Cursor OAuth token from the app's isolated provider homes,
 /// then from global Cursor auth files.
@@ -74,11 +36,11 @@ final class CursorUsageAuthResolver {
   /// returned too so the usage page can show "expired, sign in again" instead
   /// of silently dropping the account. The default keeps the old contract for
   /// the session usage page: only unexpired tokens.
-  Future<List<CursorUsageAuth>> resolveAll({
+  Future<List<UsageAccountAuth>> resolveAll({
     bool includeExpired = false,
   }) async {
     final candidates = await _candidatePaths();
-    final byAccount = <String, CursorUsageAuth>{};
+    final byAccount = <String, UsageAccountAuth>{};
     for (final path in candidates) {
       final auth = await _readAuth(
         path,
@@ -109,7 +71,7 @@ final class CursorUsageAuthResolver {
   }
 
   /// The newest unexpired token, kept for the session usage page.
-  Future<CursorUsageAuth?> resolve() async {
+  Future<UsageAccountAuth?> resolve() async {
     final all = await resolveAll();
     return all.isEmpty ? null : all.first;
   }
@@ -135,7 +97,7 @@ final class CursorUsageAuthResolver {
     return out;
   }
 
-  Future<CursorUsageAuth?> _readAuth(
+  Future<UsageAccountAuth?> _readAuth(
     String path, {
     required bool includeExpired,
     String? providerId,
@@ -163,7 +125,7 @@ final class CursorUsageAuthResolver {
     if (sub.isEmpty) return null;
     final userId = sub.split('|').where((part) => part.isNotEmpty).last;
     if (!RegExp(r'^[A-Za-z0-9._-]+$').hasMatch(userId)) return null;
-    return CursorUsageAuth(
+    return UsageAccountAuth(
       token: token,
       account: sha256.convert(utf8.encode(sub)).toString().substring(0, 16),
       userId: userId,

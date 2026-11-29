@@ -25,6 +25,7 @@ void main() {
         addTearDown(() => tmp.deleteSync(recursive: true));
 
         final repo = SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: tmp.path,
           storage: fakeHomeStorage(),
         );
@@ -32,6 +33,7 @@ void main() {
           const WorkspaceFolder(path: '/proj'),
         ]);
         final chat = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
           executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'flashskyai',
           automationRepository: testAutomationRepository(),

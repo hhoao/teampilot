@@ -11,6 +11,7 @@ void main() {
 
   test('ChatCubit journals UserPromptSubmit without AppShell wiring', () async {
     final cubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'claude',
       storage: testHomeStorage,

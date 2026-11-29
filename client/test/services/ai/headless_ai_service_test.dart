@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:teampilot_common/agent_id.dart';
@@ -7,10 +8,12 @@ import 'package:teampilot/services/ai_generation/headless_ai_service.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../support/in_memory_filesystem.dart';
 
-/// Provisioning that reports missing credentials, to exercise the service's
-/// not-ready branch without touching storage.
-class _NotReadyProvision implements HeadlessCapability {
-  const _NotReadyProvision();
+/// Provisioning with an injectable semantic result, without touching storage.
+class _ProvisioningCapability implements HeadlessCapability {
+  const _ProvisioningCapability(this.result);
+
+  final HeadlessProvisionResult result;
+
   @override
   bool get isSupported => true;
   @override
@@ -34,10 +37,7 @@ class _NotReadyProvision implements HeadlessCapability {
   String? streamResultText(String line) => null;
   @override
   Future<HeadlessProvisionResult> provision(HeadlessLaunchContext ctx) async =>
-      const HeadlessProvisionResult(
-        credentialsReady: false,
-        warnings: ['claude_credentials_missing'],
-      );
+      result;
 }
 
 void main() {
@@ -61,6 +61,7 @@ void main() {
     late String ranExecutable;
     late List<String> ranArgs;
     final service = HeadlessAiService(
+      registry: AgentCatalog.instance,
       resolveProvisionCapability: (_) => null,
       resolveProvider: (_, __) async => null,
       resolveExecutable: (name) async => '/usr/bin/$name',
@@ -95,29 +96,71 @@ void main() {
     expect(result.exitCode, 0);
   });
 
-  test('throws when credentials are not provisioned', () async {
-    final service = HeadlessAiService(
-      resolveProvisionCapability: (_) => const _NotReadyProvision(),
-      resolveProvider: (_, __) async => null,
-      resolveExecutable: (name) async => name,
-      tempDirFactory: () async => tempRoot.createTempSync('run_'),
-      storage: fakeHomeStorage(),
-    );
+  const provisionMessages = {
+    HeadlessProvisionStatus.providerMissing:
+        'Provider configuration is missing for claude.',
+    HeadlessProvisionStatus.credentialsMissing:
+        'Provider credentials are not linked for claude. '
+        'Open Providers and link or import credentials for this provider.',
+    HeadlessProvisionStatus.unavailable:
+        'Provider is not ready for headless claude.',
+  };
 
-    expect(
-      () => service.run(setting: setting(), prompt: 'p'),
-      throwsA(
-        isA<HeadlessAiException>().having(
-          (e) => e.message,
-          'message',
-          contains('Provider'),
-        ),
-      ),
-    );
-  });
+  for (final streaming in [false, true]) {
+    for (final status in HeadlessProvisionStatus.values) {
+      test('${streaming ? 'runStreaming' : 'run'} handles ${status.name} '
+          'from provisioning status, not warnings', () async {
+        var ran = false;
+        final service = HeadlessAiService(
+          registry: AgentCatalog.instance,
+          resolveProvisionCapability: (_) => _ProvisioningCapability(
+            HeadlessProvisionResult(
+              status: status,
+              warnings: const ['diagnostic-only'],
+            ),
+          ),
+          resolveProvider: (_, __) async => null,
+          resolveExecutable: (name) async => name,
+          tempDirFactory: () async => tempRoot.createTempSync('run_'),
+          runRuntime: (execution, {required onLine}) async {
+            ran = true;
+            return (text: status.name, rawStdout: '', exitCode: 0);
+          },
+          storage: fakeHomeStorage(),
+        );
+
+        final call = streaming
+            ? service.runStreaming(
+                setting: setting(),
+                prompt: 'p',
+                onEvent: (_) {},
+              )
+            : service.run(setting: setting(), prompt: 'p');
+
+        if (status == HeadlessProvisionStatus.ready) {
+          expect((await call).text, HeadlessProvisionStatus.ready.name);
+        } else {
+          await expectLater(
+            call,
+            throwsA(
+              isA<HeadlessAiException>()
+                  .having((e) => e.provisionStatus, 'provisionStatus', status)
+                  .having(
+                    (e) => e.message,
+                    'message',
+                    provisionMessages[status],
+                  ),
+            ),
+          );
+        }
+        expect(ran, status == HeadlessProvisionStatus.ready);
+      });
+    }
+  }
 
   test('throws when executable is not found', () async {
     final service = HeadlessAiService(
+      registry: AgentCatalog.instance,
       resolveProvisionCapability: (_) => null,
       resolveProvider: (_, __) async => null,
       resolveExecutable: (_) async => null,
@@ -133,6 +176,7 @@ void main() {
 
   test('throws on non-zero exit code', () async {
     final service = HeadlessAiService(
+      registry: AgentCatalog.instance,
       resolveProvisionCapability: (_) => null,
       resolveProvider: (_, __) async => null,
       resolveExecutable: (name) async => name,
@@ -158,6 +202,7 @@ void main() {
     final longPrompt = 'x' * 2500;
     late List<String> ranArgs;
     final service = HeadlessAiService(
+      registry: AgentCatalog.instance,
       resolveProvisionCapability: (_) => null,
       resolveProvider: (_, __) async => null,
       resolveExecutable: (name) async => name,
@@ -185,6 +230,7 @@ void main() {
     final longPrompt = 'x' * 2500;
     late List<String> ranArgs;
     final service = HeadlessAiService(
+      registry: AgentCatalog.instance,
       resolveProvisionCapability: (_) => null,
       resolveProvider: (_, __) async => null,
       resolveExecutable: (name) async => name,
@@ -218,6 +264,7 @@ void main() {
   test('short prompt stays on argv for a stdin-capable CLI', () async {
     late List<String> ranArgs;
     final service = HeadlessAiService(
+      registry: AgentCatalog.instance,
       resolveProvisionCapability: (_) => null,
       resolveProvider: (_, __) async => null,
       resolveExecutable: (name) async => name,

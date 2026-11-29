@@ -29,6 +29,7 @@ import 'package:teampilot/services/host/agent_catalog.dart';
 class _RecordingChatCubit extends ChatCubit {
   _RecordingChatCubit({this.failRename = false})
     : super(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
@@ -50,7 +51,8 @@ class _RecordingChatCubit extends ChatCubit {
 }
 
 class _FailingSessionRepository extends SessionRepository {
-  _FailingSessionRepository() : super(storage: buildTestHomeStorage());
+  _FailingSessionRepository()
+    : super(registry: AgentCatalog.instance, storage: buildTestHomeStorage());
 
   @override
   Future<SessionRepositoryFs> fs() async {
@@ -333,6 +335,7 @@ void main() {
     final workbench = WorkbenchCubit();
     final bridge = WorkbenchChatBridge(workbench: workbench, chat: chat);
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: '/teampilot',
       storage: testHomeStorage,
     );
@@ -461,7 +464,11 @@ void main() {
           'reference_session_delete_',
         );
         addTearDown(() => tmp.deleteSync(recursive: true));
-        repo = SessionRepository(rootDir: tmp.path, storage: testHomeStorage);
+        repo = SessionRepository(
+          registry: AgentCatalog.instance,
+          rootDir: tmp.path,
+          storage: testHomeStorage,
+        );
         workspace = await repo.createWorkspace([WorkspaceFolder(path: '/a')]);
         session = (await repo.createSession(
           workspace.workspaceId,

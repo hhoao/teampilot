@@ -6,6 +6,8 @@ import 'package:teampilot/services/acp/acp_proxy_install.dart';
 import 'package:teampilot/services/acp/acp_proxy_route.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 
 void main() {
   const missing = AcpProxyProbeSnapshot(
@@ -22,6 +24,8 @@ void main() {
     Future<CliInstallResult> Function(AcpProxyCardAction action)? runAction,
   }) {
     return MaterialApp(
+      builder: (context, child) =>
+          AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: appLocalizationsSupportedLocales,
       home: Scaffold(

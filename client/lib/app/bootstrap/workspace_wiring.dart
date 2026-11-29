@@ -80,6 +80,7 @@ WorkspaceWiring wireWorkspaces({
   final gitRepoStore = GitRepoStore(
     storage: storage,
     headlessAiService: headlessAiService,
+    registry: lifecycle.cliToolRegistry,
   );
   final workspaceFileTreeStore = WorkspaceFileTreeStore();
   final workspaceSearchIndexes = WorkspaceSearchIndexes(

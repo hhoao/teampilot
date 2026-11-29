@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 import '../provider_presets.dart';
@@ -129,35 +128,27 @@ base class CursorProviderCapability extends CatalogModelCapability
     return const [
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.login,
-        labelKey: 'cursor.credentialsLogin',
+        labelArgs: {'loginName': 'Cursor'},
         primary: true,
         showWhenReady: false,
       ),
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.importGlobal,
-        labelKey: 'cursor.credentialsImportGlobal',
+        labelArgs: {'path': '~/.cursor'},
       ),
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.importDirectory,
-        labelKey: 'cursor.credentialsImportFile',
       ),
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.revoke,
-        labelKey: 'cursor.credentialsRevoke',
         showWhenReady: true,
       ),
     ];
   }
 
   @override
-  String get credentialSuccessMessageKey => 'cursor.credentialsActionSuccess';
-
-  @override
-  String get credentialFailureMessageKey => 'cursor.credentialsActionFailed';
-
-  @override
   String get credentialRevokeConfirmMessageKey =>
-      'cursor.credentialsRevokeConfirm';
+      'provider.credentialsRevokeConfirm';
 
   @override
   Future<CredentialProbe> probe(AppProviderConfig provider) async =>

@@ -15,7 +15,7 @@ abstract final class ManagedProviderEditorFieldExamples {
 {
   "Accept": "application/json",
   "User-Agent": "my-cli",
-  "ChatGPT-Account-Id": "{accountId}"
+  "X-Account-Id": "{accountId}"
 }''';
 
   static const windows = r'''
@@ -46,8 +46,7 @@ abstract final class ManagedProviderEditorFieldExamples {
   }
 ]''';
 
-  static const credentialTemplate =
-      'WorkosCursorSessionToken={accountId}::{accessToken}';
+  static const credentialTemplate = 'session={accountId}::{accessToken}';
 }
 
 String managedProviderHttpJsonReferenceTip(AppLocalizations l10n) {

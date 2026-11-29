@@ -625,7 +625,11 @@ class _TeamDefaultPresetSummary extends StatelessWidget {
                   ? CliBrandIcon(
                       cli: displayCli,
                       definition: catalogDef,
-                      label: cliDisplayName(catalogDef.id, l10n),
+                      label: cliDisplayName(
+                        catalogDef.id,
+                        l10n,
+                        registry: registry,
+                      ),
                       size: 40,
                       borderRadius: 10,
                     )

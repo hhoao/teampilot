@@ -54,7 +54,12 @@ import 'package:teampilot/services/storage/home_storage.dart';
 String _executable() => 'flashskyai';
 
 class _SeededAppProviderCubit extends AppProviderCubit {
-  _SeededAppProviderCubit() : super(storage: buildTestHomeStorage()) {
+  _SeededAppProviderCubit()
+    : super(
+        cliToolRegistry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+        repository: testAppProviderRepository(storage: buildTestHomeStorage()),
+      ) {
     emit(const AppProviderState());
   }
 }
@@ -93,7 +98,7 @@ Widget _chatPageShell({bool wrapCliRegistry = false}) {
 AiHistoryCubit _testAiHistoryCubit() {
   return AiHistoryCubit(
     loader: AiHistoryLoader(
-      registry: AgentCatalog.instance.executionCapabilities,
+      registry: AgentCatalog.instance,
       resolveWorkContext: (launchCtx, {String? memberId}) async {
         final basePath = testHomeStorage.paths.basePath;
         return RuntimeContext(
@@ -161,11 +166,13 @@ void main() {
       });
 
       final teamCubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         repository: LaunchProfileRepository(
           rootDir: appData.path,
           storage: testHomeStorage,
         ),
         sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: appData.path,
           storage: testHomeStorage,
         ),
@@ -173,6 +180,7 @@ void main() {
         executableResolver: _executable,
         appDataBasePath: appData.path,
         configProfileService: ConfigProfileService(
+          cliRegistry: AgentCatalog.instance,
           basePath: appData.path,
           storage: testHomeStorage,
         ),
@@ -180,10 +188,12 @@ void main() {
       addTearDown(() => teamCubit.close());
 
       final sessionRepo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: appData.path,
         storage: testHomeStorage,
       );
       final chatCubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: _executable,
         automationRepository: testAutomationRepository(),
@@ -269,7 +279,9 @@ void main() {
           home: MultiRepositoryProvider(
             providers: [
               RepositoryProvider<HomeStorage>.value(value: testHomeStorage),
-              RepositoryProvider<GitRepoStore>(create: (_) => GitRepoStore()),
+              RepositoryProvider<GitRepoStore>(
+                create: (_) => GitRepoStore(registry: AgentCatalog.instance),
+              ),
               RepositoryProvider<WorkspaceFileTreeStore>(
                 create: (_) => WorkspaceFileTreeStore(),
               ),
@@ -347,11 +359,13 @@ void main() {
       });
 
       final teamCubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         repository: LaunchProfileRepository(
           rootDir: appData.path,
           storage: testHomeStorage,
         ),
         sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: appData.path,
           storage: testHomeStorage,
         ),
@@ -359,6 +373,7 @@ void main() {
         executableResolver: _executable,
         appDataBasePath: appData.path,
         configProfileService: ConfigProfileService(
+          cliRegistry: AgentCatalog.instance,
           basePath: appData.path,
           storage: testHomeStorage,
         ),
@@ -366,10 +381,12 @@ void main() {
       addTearDown(() => teamCubit.close());
 
       final sessionRepo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: appData.path,
         storage: testHomeStorage,
       );
       final chatCubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: _executable,
         automationRepository: testAutomationRepository(),
@@ -471,7 +488,9 @@ void main() {
           supportedLocales: appLocalizationsSupportedLocales,
           home: MultiRepositoryProvider(
             providers: [
-              RepositoryProvider<GitRepoStore>(create: (_) => GitRepoStore()),
+              RepositoryProvider<GitRepoStore>(
+                create: (_) => GitRepoStore(registry: AgentCatalog.instance),
+              ),
               RepositoryProvider<WorkspaceFileTreeStore>(
                 create: (_) => WorkspaceFileTreeStore(),
               ),
@@ -557,11 +576,13 @@ void main() {
     });
 
     final teamCubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: LaunchProfileRepository(
         rootDir: appData.path,
         storage: testHomeStorage,
       ),
       sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: appData.path,
         storage: testHomeStorage,
       ),
@@ -569,6 +590,7 @@ void main() {
       executableResolver: _executable,
       appDataBasePath: appData.path,
       configProfileService: ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: appData.path,
         storage: testHomeStorage,
       ),
@@ -576,10 +598,12 @@ void main() {
     addTearDown(() => teamCubit.close());
 
     final sessionRepo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: appData.path,
       storage: testHomeStorage,
     );
     final chatCubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: _executable,
       automationRepository: testAutomationRepository(),
@@ -677,7 +701,9 @@ void main() {
         supportedLocales: appLocalizationsSupportedLocales,
         home: MultiRepositoryProvider(
           providers: [
-            RepositoryProvider<GitRepoStore>(create: (_) => GitRepoStore()),
+            RepositoryProvider<GitRepoStore>(
+              create: (_) => GitRepoStore(registry: AgentCatalog.instance),
+            ),
             RepositoryProvider<WorkspaceFileTreeStore>(
               create: (_) => WorkspaceFileTreeStore(),
             ),
@@ -769,11 +795,13 @@ void main() {
       });
 
       final teamCubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         repository: LaunchProfileRepository(
           rootDir: appData.path,
           storage: testHomeStorage,
         ),
         sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: appData.path,
           storage: testHomeStorage,
         ),
@@ -781,6 +809,7 @@ void main() {
         executableResolver: _executable,
         appDataBasePath: appData.path,
         configProfileService: ConfigProfileService(
+          cliRegistry: AgentCatalog.instance,
           basePath: appData.path,
           storage: testHomeStorage,
         ),
@@ -788,10 +817,12 @@ void main() {
       addTearDown(() => teamCubit.close());
 
       final sessionRepo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: appData.path,
         storage: testHomeStorage,
       );
       final chatCubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: _executable,
         automationRepository: testAutomationRepository(),
@@ -876,7 +907,9 @@ void main() {
           supportedLocales: appLocalizationsSupportedLocales,
           home: MultiRepositoryProvider(
             providers: [
-              RepositoryProvider<GitRepoStore>(create: (_) => GitRepoStore()),
+              RepositoryProvider<GitRepoStore>(
+                create: (_) => GitRepoStore(registry: AgentCatalog.instance),
+              ),
               RepositoryProvider<WorkspaceFileTreeStore>(
                 create: (_) => WorkspaceFileTreeStore(),
               ),
@@ -954,11 +987,13 @@ void main() {
       });
 
       final teamCubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         repository: LaunchProfileRepository(
           rootDir: appData.path,
           storage: testHomeStorage,
         ),
         sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: appData.path,
           storage: testHomeStorage,
         ),
@@ -966,6 +1001,7 @@ void main() {
         executableResolver: _executable,
         appDataBasePath: appData.path,
         configProfileService: ConfigProfileService(
+          cliRegistry: AgentCatalog.instance,
           basePath: appData.path,
           storage: testHomeStorage,
         ),
@@ -973,10 +1009,12 @@ void main() {
       addTearDown(() => teamCubit.close());
 
       final sessionRepo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: appData.path,
         storage: testHomeStorage,
       );
       final chatCubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: _executable,
         automationRepository: testAutomationRepository(),
@@ -1093,7 +1131,9 @@ void main() {
           supportedLocales: appLocalizationsSupportedLocales,
           home: MultiRepositoryProvider(
             providers: [
-              RepositoryProvider<GitRepoStore>(create: (_) => GitRepoStore()),
+              RepositoryProvider<GitRepoStore>(
+                create: (_) => GitRepoStore(registry: AgentCatalog.instance),
+              ),
               RepositoryProvider<WorkspaceFileTreeStore>(
                 create: (_) => WorkspaceFileTreeStore(),
               ),

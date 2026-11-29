@@ -19,6 +19,7 @@ import 'package:teampilot/router/app_router.dart';
 import 'package:teampilot/services/app/connection_mode_service.dart';
 
 import '../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -55,6 +56,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final sessionPreferencesCubit = SessionPreferencesCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: SessionPreferencesRepository(prefs),
     );
     final bootstrapCubit = AppBootstrapCubit()

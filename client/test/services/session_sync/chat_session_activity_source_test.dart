@@ -21,10 +21,15 @@ void main() {
   test('publishes one idle attention when a turn completes', () async {
     final tmp = await Directory.systemTemp.createTemp('activity_source_');
     final storage = fakeHomeStorage();
-    final repo = SessionRepository(rootDir: tmp.path, storage: storage);
+    final repo = SessionRepository(
+      registry: AgentCatalog.instance,
+      rootDir: tmp.path,
+      storage: storage,
+    );
     final attention = AgentAttentionCubit(pruneInterval: null);
     final postFrame = PostFrameTestHarness();
     final cubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'true',
       automationRepository: testAutomationRepository(),

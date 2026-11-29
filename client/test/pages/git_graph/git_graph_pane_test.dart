@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -369,6 +370,7 @@ void main() {
     final workContext = testRuntimeContext('/home');
     var created = 0;
     final store = GitRepoStore(
+      registry: AgentCatalog.instance,
       graphCubitFactory: (root, ctx) {
         created++;
         return GitGraphCubit(

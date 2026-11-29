@@ -385,6 +385,7 @@ class RemoteCliReadinessService {
           existing ??
           await (_adapterInstallActionBuilder?.call(installer, profile, run) ??
               buildRemotePreflightAdapterInstall(
+                registry: registry,
                 installer: installer,
                 profile: profile,
               ))(run: run, onProgress: onProgress ?? (_) {});

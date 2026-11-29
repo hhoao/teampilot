@@ -7,13 +7,13 @@ import 'dart:io';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/acp/acp_process_transport.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
 
 import '../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 /// Official Claude ACP must launch like PTY: `contributeLaunch` / `ensureLinked`
 /// puts OAuth into `CLAUDE_CONFIG_DIR`, and the adapter process must not see
@@ -62,7 +62,8 @@ void main() {
         }, storage: testHomeStorage),
       );
 
-      await AppProviderRepository(
+      await createAppProviderRepository(
+        linkedCredentialLookup: null,
         basePath: root,
         fs: fs,
         storage: testHomeStorage,
@@ -96,6 +97,7 @@ void main() {
 
       final outcome =
           await ConfigProfileService(
+            cliRegistry: AgentCatalog.instance,
             basePath: root,
             fs: fs,
             layout: layout,
@@ -124,7 +126,16 @@ void main() {
         sessionToolDir,
         reason: 'PTY contributeLaunch isolates Official login here',
       );
-      expect(outcome.warnings, isNot(contains('claude_credentials_missing')));
+      expect(
+        outcome.warnings,
+        isNot(
+          contains(
+            const SessionHomeWarning.credentialsMissing(
+              diagnosticCode: 'claude_credentials_missing',
+            ),
+          ),
+        ),
+      );
 
       final sessionCred = File(p.join(sessionToolDir, '.credentials.json'));
       expect(

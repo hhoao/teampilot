@@ -1,3 +1,4 @@
+import 'package:teampilot/services/provider_usage/managed_provider_cli_binding.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -16,6 +17,7 @@ import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/widgets/app_provider/app_provider_form_sheet.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import '../../support/post_frame_test_harness.dart';
 
 void main() {
   late InMemoryFilesystem fs;
@@ -36,7 +38,10 @@ void main() {
       configPath: '/tp/managed-providers.json',
       onProvidersDeleted: usageRepository.deleteMany,
     );
-    managedCubit = ManagedProviderCubit(repository: managedRepository);
+    managedCubit = ManagedProviderCubit(
+      binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
+      repository: managedRepository,
+    );
   });
 
   tearDown(() async {
@@ -64,7 +69,13 @@ void main() {
         registry: AgentCatalog.instance,
         child: MultiBlocProvider(
           providers: [
-            BlocProvider(create: (_) => AppProviderCubit(storage: storage)),
+            BlocProvider(
+              create: (_) => AppProviderCubit(
+                cliToolRegistry: AgentCatalog.instance,
+                storage: storage,
+                repository: testAppProviderRepository(storage: storage),
+              ),
+            ),
             BlocProvider.value(value: managedCubit),
           ],
           child: Scaffold(
@@ -91,6 +102,7 @@ void main() {
       await tester.pumpWidget(
         wrapForm(
           AppProviderFormPage(
+            registry: AgentCatalog.instance,
             cli: const AgentId('claude'),
             onCancel: () {},
             onSaved: (provider) => saved = provider,

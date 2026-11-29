@@ -5,6 +5,7 @@ import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/models/provider_usage_snapshot.dart';
 import 'package:teampilot/services/provider_usage/adapters/grok_dashboard_usage_adapter.dart';
 import 'package:teampilot/services/provider_usage/cli_credential_source.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_usage_adapter.dart';
 
 void main() {
@@ -34,6 +35,7 @@ void main() {
   }) => GrokDashboardUsageAdapter(
     cliCredentials: withCliCredentials
         ? CliCredentialSourceResolver(
+            registry: AgentCatalog.instance,
             readers: {if (reader != null) 'cursor': reader},
           )
         : null,

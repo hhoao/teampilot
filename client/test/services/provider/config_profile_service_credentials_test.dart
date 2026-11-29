@@ -6,6 +6,7 @@ import 'package:teampilot/services/host/agent_catalog.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   late InMemoryFilesystem fs;
@@ -18,11 +19,13 @@ void main() {
     AgentCatalog.instance.configure(storage: testHomeStorage);
     fs = InMemoryFilesystem();
     service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base,
       fs: fs,
       storage: testHomeStorage,
     );
-    repository = AppProviderRepository(
+    repository = createAppProviderRepository(
+      linkedCredentialLookup: null,
       basePath: base,
       fs: fs,
       storage: testHomeStorage,
@@ -150,7 +153,14 @@ void main() {
       runtimeBundle: const ConfigBundle(),
     );
 
-    expect(outcome.warnings, contains('claude_credentials_missing'));
+    expect(
+      outcome.warnings,
+      contains(
+        const SessionHomeWarning.credentialsMissing(
+          diagnosticCode: 'claude_credentials_missing',
+        ),
+      ),
+    );
     expect(outcome.environment['CLAUDE_CONFIG_DIR'], isNotEmpty);
   });
 
@@ -159,6 +169,7 @@ void main() {
     () async {
       const home = '/home/user';
       service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base,
         fs: fs,
         home: home,
@@ -220,7 +231,16 @@ void main() {
         await fs.readString(sessionCred),
         contains('"accessToken":"global"'),
       );
-      expect(outcome.warnings, isNot(contains('claude_credentials_missing')));
+      expect(
+        outcome.warnings,
+        isNot(
+          contains(
+            const SessionHomeWarning.credentialsMissing(
+              diagnosticCode: 'claude_credentials_missing',
+            ),
+          ),
+        ),
+      );
     },
   );
 }

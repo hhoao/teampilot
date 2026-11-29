@@ -29,7 +29,7 @@ typedef ConfigProfileServiceFactory =
 class SessionBootstrapResult {
   const SessionBootstrapResult({this.warnings = const []});
 
-  final List<String> warnings;
+  final List<SessionHomeWarning> warnings;
 
   bool get hasWarnings => warnings.isNotEmpty;
 }
@@ -95,7 +95,9 @@ class SessionConnectOrchestrator {
         stackTrace: st,
       );
       // Cache failures too so concurrent waiters don't retry forever.
-      final failure = SessionBootstrapResult(warnings: ['$e']);
+      final failure = SessionBootstrapResult(
+        warnings: [SessionHomeWarning.generic('$e')],
+      );
       _done[sessionId] = failure;
       return failure;
     } finally {
@@ -116,6 +118,7 @@ class SessionConnectOrchestrator {
     // Back-fill the official default provider for legacy rows persisted before
     // provider resolution existed.
     final identity = enrichSimpleLaunchIdentityFromPreset(
+      registry: registry,
       identity: session.simpleIdentity.withOfficialDefaultProvider(
         registry.defaultOfficialProviderId,
       ),

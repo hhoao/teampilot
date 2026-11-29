@@ -65,7 +65,7 @@ class ManagedProviderCubit extends Cubit<ManagedProviderState> {
     Future<void> Function(ManagedProvider provider)?
     onProviderDeletedCredentialCleanup,
     AppProviderCubit? appProviderCubit,
-    ManagedProviderCliBinding binding = const ManagedProviderCliBinding(),
+    required ManagedProviderCliBinding binding,
     ManagedProviderCliRowJanitor? rowJanitor,
     Future<bool> Function()? ensureVaultUnlocked,
   }) : _repository = repository,

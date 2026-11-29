@@ -2,7 +2,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot_agents_bundle/register_all.g.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   test('AgentId has a gemini value that parses round-trip', () {
@@ -43,14 +44,20 @@ void main() {
   });
 
   test('builtInAgentIds length is 11 after adding grok', () {
-    expect(builtInAgentIds.length, 11);
+    expect(AgentCatalog.instance.builtInIds.length, 11);
   });
 
   test('decoding a non-empty undecodable UI value trips the debug assert', () {
-    expect(decodeRegisteredAgentId('opencode'), const AgentId('opencode'));
-    expect(() => decodeRegisteredAgentId('!!'), throwsA(isA<AssertionError>()));
     expect(
-      () => decodeRegisteredAgentId('future-agent'),
+      decodeRegisteredAgentId(AgentCatalog.instance, 'opencode'),
+      const AgentId('opencode'),
+    );
+    expect(
+      () => decodeRegisteredAgentId(AgentCatalog.instance, '!!'),
+      throwsA(isA<AssertionError>()),
+    );
+    expect(
+      () => decodeRegisteredAgentId(AgentCatalog.instance, 'future-agent'),
       throwsA(isA<AssertionError>()),
     );
     // Persisted data keeps its tolerant fallback for malformed values.

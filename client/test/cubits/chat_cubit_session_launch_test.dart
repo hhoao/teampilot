@@ -52,6 +52,25 @@ void main() {
     tearDownTestAppStorage();
   });
 
+  test('launch notification keeps first typed warning and explicit agent', () {
+    final cubit = testChatCubit(executableResolver: _testExecutable);
+    addTearDown(cubit.close);
+    const first = SessionHomeWarning.credentialsMissing(
+      diagnosticCode: 'opencode_credentials_missing',
+    );
+    const second = SessionHomeWarning.generic('later_diagnostic');
+
+    cubit.emitLaunchWarnings(const [
+      first,
+      second,
+    ], agentId: const AgentId('opencode'));
+
+    final notification = cubit.state.snackbarMessage;
+    expect(notification?.warning, same(first));
+    expect(notification?.agentId, const AgentId('opencode'));
+    expect(notification?.message, 'opencode_credentials_missing');
+  });
+
   test('opening a team session tab starts team-lead member shell', () async {
     final team = _withBuiltinMembers(
       TeamProfile(
@@ -62,6 +81,7 @@ void main() {
     );
     final postFrame = PostFrameTestHarness();
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: (await Directory.systemTemp.createTemp('sidebar_sess_')).path,
       storage: testHomeStorage,
     );
@@ -77,6 +97,7 @@ void main() {
       memberClis: {for (final m in team.members) m.id: const AgentId('claude')},
     )).session;
     final chatCubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: _testExecutable,
       automationRepository: testAutomationRepository(),
@@ -120,6 +141,7 @@ void main() {
   test('chat cubit manages tabs and selection', () async {
     final postFrame = PostFrameTestHarness();
     final cubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: _testExecutable,
       automationRepository: testAutomationRepository(),
@@ -158,6 +180,7 @@ void main() {
   test('chat cubit opens member shells inside one session tab', () async {
     final postFrame = PostFrameTestHarness();
     final cubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: _testExecutable,
       automationRepository: testAutomationRepository(),
@@ -206,6 +229,7 @@ void main() {
       final sessions = <FakeTerminalSession>[];
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'claude',
         automationRepository: testAutomationRepository(),
@@ -259,6 +283,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('connect_all_');
       addTearDown(() => _deleteTempDirBestEffort(tmp));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: testHomeStorage,
       );
@@ -285,6 +310,7 @@ void main() {
         },
       );
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: _testExecutable,
         automationRepository: testAutomationRepository(),
@@ -328,6 +354,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('connect_one_');
       addTearDown(() => _deleteTempDirBestEffort(tmp));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: testHomeStorage,
       );
@@ -354,6 +381,7 @@ void main() {
         },
       );
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: _testExecutable,
         automationRepository: testAutomationRepository(),
@@ -398,6 +426,7 @@ void main() {
     () async {
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: _testExecutable,
         automationRepository: testAutomationRepository(),
@@ -468,7 +497,11 @@ void main() {
   test('openSessionTab first launch uses session-id not resume', () async {
     final tmp = await Directory.systemTemp.createTemp('open_sess_');
     addTearDown(() => _deleteTempDirBestEffort(tmp));
-    final repo = SessionRepository(rootDir: tmp.path, storage: testHomeStorage);
+    final repo = SessionRepository(
+      registry: AgentCatalog.instance,
+      rootDir: tmp.path,
+      storage: testHomeStorage,
+    );
     final team = TeamProfile(
       id: 'tid',
       name: 'TName',
@@ -488,6 +521,7 @@ void main() {
     FakeTerminalSession? captured;
     final postFrame = PostFrameTestHarness();
     final cubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: _testExecutable,
       automationRepository: testAutomationRepository(),
@@ -524,7 +558,11 @@ void main() {
   test('openSessionTab started session uses resume not session-id', () async {
     final tmp = await Directory.systemTemp.createTemp('open_sess_');
     addTearDown(() => _deleteTempDirBestEffort(tmp));
-    final repo = SessionRepository(rootDir: tmp.path, storage: testHomeStorage);
+    final repo = SessionRepository(
+      registry: AgentCatalog.instance,
+      rootDir: tmp.path,
+      storage: testHomeStorage,
+    );
     final team = TeamProfile(
       id: 'tid',
       name: 'TName',
@@ -546,6 +584,7 @@ void main() {
     FakeTerminalSession? captured;
     final postFrame = PostFrameTestHarness();
     final cubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: _testExecutable,
       automationRepository: testAutomationRepository(),
@@ -584,6 +623,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('open_sess_');
       addTearDown(() => _deleteTempDirBestEffort(tmp));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: testHomeStorage,
       );
@@ -610,6 +650,7 @@ void main() {
       FakeTerminalSession? captured;
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: _testExecutable,
         automationRepository: testAutomationRepository(),
@@ -649,6 +690,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('open_sess_');
       addTearDown(() => _deleteTempDirBestEffort(tmp));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: testHomeStorage,
       );
@@ -674,6 +716,7 @@ void main() {
       FakeTerminalSession? captured;
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: _testExecutable,
         automationRepository: testAutomationRepository(),
@@ -711,6 +754,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('ensure_cli_lock_');
       addTearDown(() => _deleteTempDirBestEffort(tmp));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: testHomeStorage,
       );
@@ -740,6 +784,7 @@ void main() {
 
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'fallback',
         cliExecutableResolver: (cli) => 'bin-${cli.value}',

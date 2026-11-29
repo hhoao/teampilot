@@ -5,6 +5,54 @@ import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 void main() {
+  test('parses auth notices only from structured auth fields', () {
+    final notice = parseAcpAuthNotice(const {
+      'authStatus': {'kind': 'account', 'label': 'user@example.test'},
+    }, method: '_auth/status_update');
+    expect(
+      notice,
+      const AcpAuthNotice(loggedIn: true, message: 'user@example.test'),
+    );
+
+    final nested = parseAcpAuthNotice(const {
+      'update': {
+        'sessionUpdate': '_auth/status_update',
+        'authStatus': {'kind': 'none', 'message': 'Not logged in'},
+      },
+    }, method: 'session/update');
+    expect(
+      nested,
+      const AcpAuthNotice(loggedIn: false, message: 'Not logged in'),
+    );
+  });
+
+  test('auth-looking message text alone is not an auth notice', () {
+    expect(
+      parseAcpAuthNotice(const {
+        'sessionUpdate': 'agent_message_chunk',
+        'message': 'Not logged in',
+      }, method: 'session/update'),
+      isNull,
+    );
+    expect(
+      parseAcpAuthNotice(const {
+        'kind': 'account',
+        'message': 'Not logged in',
+      }, method: 'session/update'),
+      isNull,
+    );
+  });
+
+  test(
+    'unknown structured auth kinds remain reporting-only logged-out notices',
+    () {
+      final notice = parseAcpAuthNotice(const {
+        'authStatus': {'kind': 'future_provider', 'message': 'Ready'},
+      }, method: '_auth/status_update');
+      expect(notice, const AcpAuthNotice(loggedIn: false, message: 'Ready'));
+    },
+  );
+
   test('parses ask_question and encodes answered option ids', () {
     final pending = parseCursorBlockingRequest('cursor/ask_question', {
       'toolCallId': 'call_1',

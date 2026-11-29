@@ -1,3 +1,5 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/provider_usage/managed_provider_cli_binding.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -104,13 +106,16 @@ void main() {
       credentials: _NoCredentials(),
       http: _NoHttp(),
     );
-    final providerCubit = ManagedProviderCubit(repository: providers)
-      ..emit(
-        ManagedProviderState(
-          status: ManagedProviderLoadStatus.ready,
-          providers: [_codexProvider()],
-        ),
-      );
+    final providerCubit =
+        ManagedProviderCubit(
+          binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
+          repository: providers,
+        )..emit(
+          ManagedProviderState(
+            status: ManagedProviderLoadStatus.ready,
+            providers: [_codexProvider()],
+          ),
+        );
     final usageCubit = ManagedProviderUsageCubit(coordinator: coordinator)
       ..emit(
         ManagedProviderUsageState(
@@ -168,13 +173,16 @@ void main() {
       credentials: _NoCredentials(),
       http: _NoHttp(),
     );
-    final providerCubit = ManagedProviderCubit(repository: providers)
-      ..emit(
-        ManagedProviderState(
-          status: ManagedProviderLoadStatus.ready,
-          providers: [_codexProvider()],
-        ),
-      );
+    final providerCubit =
+        ManagedProviderCubit(
+          binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
+          repository: providers,
+        )..emit(
+          ManagedProviderState(
+            status: ManagedProviderLoadStatus.ready,
+            providers: [_codexProvider()],
+          ),
+        );
     final usageCubit = ManagedProviderUsageCubit(coordinator: coordinator)
       ..emit(
         ManagedProviderUsageState(
@@ -252,13 +260,16 @@ void main() {
       credentials: _NoCredentials(),
       http: _NoHttp(),
     );
-    final providerCubit = ManagedProviderCubit(repository: providers)
-      ..emit(
-        ManagedProviderState(
-          status: ManagedProviderLoadStatus.ready,
-          providers: [_codexProvider()],
-        ),
-      );
+    final providerCubit =
+        ManagedProviderCubit(
+          binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
+          repository: providers,
+        )..emit(
+          ManagedProviderState(
+            status: ManagedProviderLoadStatus.ready,
+            providers: [_codexProvider()],
+          ),
+        );
     final usageCubit = ManagedProviderUsageCubit(coordinator: coordinator)
       ..emit(
         ManagedProviderUsageState(
@@ -353,13 +364,16 @@ void main() {
       adapterId: 'fake',
       enabled: false,
     );
-    final providerCubit = ManagedProviderCubit(repository: providers)
-      ..emit(
-        ManagedProviderState(
-          status: ManagedProviderLoadStatus.ready,
-          providers: [_provider(), disabledProvider],
-        ),
-      );
+    final providerCubit =
+        ManagedProviderCubit(
+          binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
+          repository: providers,
+        )..emit(
+          ManagedProviderState(
+            status: ManagedProviderLoadStatus.ready,
+            providers: [_provider(), disabledProvider],
+          ),
+        );
     final usageCubit = ManagedProviderUsageCubit(coordinator: coordinator)
       ..emit(
         ManagedProviderUsageState(
@@ -418,13 +432,16 @@ void main() {
       credentials: _NoCredentials(),
       http: _NoHttp(),
     );
-    final providerCubit = ManagedProviderCubit(repository: providers)
-      ..emit(
-        ManagedProviderState(
-          status: ManagedProviderLoadStatus.ready,
-          providers: [_provider()],
-        ),
-      );
+    final providerCubit =
+        ManagedProviderCubit(
+          binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
+          repository: providers,
+        )..emit(
+          ManagedProviderState(
+            status: ManagedProviderLoadStatus.ready,
+            providers: [_provider()],
+          ),
+        );
     final usageCubit = ManagedProviderUsageCubit(coordinator: coordinator)
       ..emit(
         ManagedProviderUsageState(
@@ -484,13 +501,16 @@ void main() {
         credentials: _NoCredentials(),
         http: _NoHttp(),
       );
-      final providerCubit = ManagedProviderCubit(repository: providers)
-        ..emit(
-          ManagedProviderState(
-            status: ManagedProviderLoadStatus.ready,
-            providers: [_provider()],
-          ),
-        );
+      final providerCubit =
+          ManagedProviderCubit(
+            binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
+            repository: providers,
+          )..emit(
+            ManagedProviderState(
+              status: ManagedProviderLoadStatus.ready,
+              providers: [_provider()],
+            ),
+          );
       final usageCubit = ManagedProviderUsageCubit(coordinator: coordinator)
         ..emit(
           ManagedProviderUsageState(
@@ -571,13 +591,16 @@ void main() {
         credentials: _NoCredentials(),
         http: _NoHttp(),
       );
-      final providerCubit = ManagedProviderCubit(repository: providers)
-        ..emit(
-          ManagedProviderState(
-            status: ManagedProviderLoadStatus.ready,
-            providers: [_provider()],
-          ),
-        );
+      final providerCubit =
+          ManagedProviderCubit(
+            binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
+            repository: providers,
+          )..emit(
+            ManagedProviderState(
+              status: ManagedProviderLoadStatus.ready,
+              providers: [_provider()],
+            ),
+          );
       final usageCubit = ManagedProviderUsageCubit(coordinator: coordinator)
         ..emit(
           ManagedProviderUsageState(
@@ -681,13 +704,16 @@ void main() {
           status: ProviderUsageStatus.error,
         ),
     };
-    final providerCubit = ManagedProviderCubit(repository: providersRepo)
-      ..emit(
-        ManagedProviderState(
-          status: ManagedProviderLoadStatus.ready,
-          providers: providers,
-        ),
-      );
+    final providerCubit =
+        ManagedProviderCubit(
+          binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
+          repository: providersRepo,
+        )..emit(
+          ManagedProviderState(
+            status: ManagedProviderLoadStatus.ready,
+            providers: providers,
+          ),
+        );
     final usageCubit = ManagedProviderUsageCubit(coordinator: coordinator)
       ..emit(
         ManagedProviderUsageState(

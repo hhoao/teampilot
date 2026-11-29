@@ -5,6 +5,14 @@ import 'package:teampilot_common/teampilot_common.dart';
 import '../agent_capability.dart';
 import '../agent_ports.dart';
 
+/// Machine-level MCP config file imported by the host.
+class McpImportSource {
+  const McpImportSource({required this.fileName, required this.sourceId});
+
+  final String fileName;
+  final String sourceId;
+}
+
 /// Plans neutral [McpServerSpec] merges into a CLI's native MCP config files.
 ///
 /// The capability only reads the existing config to compute the merged
@@ -38,6 +46,11 @@ abstract interface class McpCapability implements AgentCapability {
     required String workingDirectory,
     Iterable<String> additionalDirectories = const [],
   }) async => const [];
+}
+
+/// Optional machine-level MCP import sources owned by an agent package.
+abstract interface class McpImportSourceCapability implements AgentCapability {
+  List<McpImportSource> get importSources;
 }
 
 abstract interface class McpCredentialFallbackCapability

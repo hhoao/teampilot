@@ -10,6 +10,7 @@ import 'hook_support.dart';
 import 'hook_writer.dart';
 import 'ai_history_capability.dart';
 import 'prompt.dart';
+import 'capabilities/workspace_trust.dart';
 
 /// Shared-cache mirror layout owned by the codex package.
 const codexCacheBindings = <CliCacheBinding>[
@@ -20,6 +21,12 @@ const codexCacheBindings = <CliCacheBinding>[
     toolRel: 'cache/remote_plugin_catalog',
   ),
 ];
+
+/// Codex caches are machine-local; remote sessions must start without `.tmp`.
+const codexCacheLayout = CacheLayoutCapability(
+  codexCacheBindings,
+  remoteDiscardPaths: ['.tmp'],
+);
 
 @TeampilotAgent(
   id: 'codex',
@@ -47,7 +54,8 @@ final class CodexAgentDefinition implements AgentDefinition {
     CodexNativeCommands(),
     CodexTerminalBehavior(),
     codexHookSupport,
-    CacheLayoutCapability(codexCacheBindings),
+    codexCacheLayout,
+    const CodexWorkspaceTrustCapability(),
   ];
 
   @override

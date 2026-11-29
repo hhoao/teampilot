@@ -1,6 +1,5 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
@@ -8,6 +7,7 @@ import 'package:teampilot/services/host/app_host_environment.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/chat/launch/session/provider_session_home.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   Future<SessionHomeContribution> contribute(
@@ -32,6 +32,8 @@ void main() {
   setUp(() {
     AgentCatalog.instance.configureForTestWithNoopPorts();
     final hostEnvironment = buildAppHostEnvironment(
+      registry: AgentCatalog.instance,
+      linkedCredentialLookup: null,
       storage: null,
       sessionCapability: (id) =>
           AgentCatalog.instance.capability<CliSessionCapability>(id) ??
@@ -39,7 +41,8 @@ void main() {
     );
     fs = InMemoryFilesystem();
     final storage = fakeHomeStorage(filesystem: fs);
-    final repository = AppProviderRepository(
+    final repository = createAppProviderRepository(
+      linkedCredentialLookup: null,
       basePath: base,
       fs: fs,
       storage: storage,
@@ -51,6 +54,7 @@ void main() {
     );
     layout = CursorHomeLayout(pathContext: fs.pathContext);
     paths = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base,
       home: '/fake/user/home',
       fs: fs,
@@ -214,15 +218,30 @@ void main() {
           ),
         );
 
-        expect(contribution.warnings, contains('cursor_provider_missing'));
-        expect(contribution.warnings, contains('cursor_bus_idle_missing'));
+        expect(
+          contribution.warnings,
+          contains(
+            const SessionHomeWarning.providerMissing(
+              diagnosticCode: 'cursor_provider_missing',
+            ),
+          ),
+        );
+        expect(
+          contribution.warnings,
+          contains(
+            const SessionHomeWarning.unavailable(
+              diagnosticCode: 'cursor_bus_idle_missing',
+            ),
+          ),
+        );
       },
     );
 
     test(
       'mixed warns cursor_credentials_missing when provider not ready',
       () async {
-        final repository = AppProviderRepository(
+        final repository = createAppProviderRepository(
+          linkedCredentialLookup: null,
           basePath: base,
           fs: fs,
           storage: fakeHomeStorage(filesystem: fs),
@@ -263,9 +282,22 @@ void main() {
 
         expect(
           contribution.warnings,
-          isNot(contains('cursor_provider_missing')),
+          isNot(
+            contains(
+              const SessionHomeWarning.providerMissing(
+                diagnosticCode: 'cursor_provider_missing',
+              ),
+            ),
+          ),
         );
-        expect(contribution.warnings, contains('cursor_credentials_missing'));
+        expect(
+          contribution.warnings,
+          contains(
+            const SessionHomeWarning.credentialsMissing(
+              diagnosticCode: 'cursor_credentials_missing',
+            ),
+          ),
+        );
       },
     );
 

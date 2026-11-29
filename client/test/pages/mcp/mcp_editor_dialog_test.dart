@@ -30,7 +30,11 @@ void main() {
       ),
       storage: testHomeStorage,
     );
-    cubit = McpCubit(repository, storage: testHomeStorage);
+    cubit = McpCubit(
+      repository,
+      storage: testHomeStorage,
+      oauthService: testMcpOAuthService(),
+    );
   });
 
   tearDown(() => cubit.close());

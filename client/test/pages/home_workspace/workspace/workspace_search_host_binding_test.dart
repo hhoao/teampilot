@@ -52,6 +52,7 @@ void main() {
     (tester) async {
       final teamCubit = await createTeamCubitInTest(tester);
       final chatCubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: desktopHarnessExecutable,
         storage: testHomeStorage,

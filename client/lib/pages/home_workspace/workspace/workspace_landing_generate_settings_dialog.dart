@@ -14,7 +14,6 @@ import '../../../models/team_generation_settings.dart';
 import '../../../services/ai_generation/ai_feature_setting_resolver.dart';
 import '../../../services/cli/cli_display_name.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../../services/storage/home_storage.dart';
 import '../../../services/chat/team_generation/team_generation_settings_store.dart';
@@ -139,8 +138,7 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
     });
   }
 
-  AgentCapabilityCatalog get _registry =>
-      AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
+  AgentCapabilityCatalog get _registry => AgentCatalogScope.of(context);
 
   List<AgentId> get _launchableCliItems => [
     for (final definition in _registry.launchable) definition.id,
@@ -336,7 +334,11 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
                         final definition = registry.tryGet(tool);
                         return definition == null
                             ? tool.value
-                            : cliDisplayName(definition.id, l10n);
+                            : cliDisplayName(
+                                definition.id,
+                                l10n,
+                                registry: registry,
+                              );
                       },
                       onChanged: (value) {
                         if (value == null) return;

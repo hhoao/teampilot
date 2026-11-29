@@ -23,6 +23,7 @@ void main() {
     final cubit = McpCubit(
       McpRepository(storage: testHomeStorage),
       storage: testHomeStorage,
+      oauthService: testMcpOAuthService(),
       onMcpUnbound: (id) async => unbound.add(id),
     );
     addTearDown(cubit.close);
@@ -39,6 +40,7 @@ void main() {
     final cubit = McpCubit(
       McpRepository(storage: testHomeStorage),
       storage: testHomeStorage,
+      oauthService: testMcpOAuthService(),
       onMcpUnbound: (id) async => unbound.add(id),
     );
     addTearDown(cubit.close);

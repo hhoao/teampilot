@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../../l10n/l10n_extensions.dart';
+import '../../../widgets/cli/agent_catalog_scope.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 /// Workspace-scoped opt-in to inject `IS_SANDBOX=1` when launching Claude as
@@ -27,9 +29,12 @@ class RootSandboxEnvOptInTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final copy = _rootSandboxCopy(context);
     return TpPreferenceRow(
       title: l10n.rootSandboxEnvOptInTitle,
-      subtitle: l10n.rootSandboxEnvOptInSubtitle,
+      subtitle: copy == null
+          ? ''
+          : l10n.translationText(copy.rootSandboxEnvSubtitleKey),
       trailing: Switch(
         value: optedIn,
         onChanged: (next) {
@@ -55,6 +60,7 @@ Future<bool> showRootSandboxEnvConfirm(
   String workspaceLabel,
 ) async {
   final l10n = context.l10n;
+  final copy = _rootSandboxCopy(context);
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (ctx) => TpDialog(
@@ -65,7 +71,14 @@ Future<bool> showRootSandboxEnvConfirm(
         children: [
           TpDialogHeader(title: l10n.rootSandboxEnvConfirmTitle),
           const SizedBox(height: 12),
-          Text(l10n.rootSandboxEnvConfirmBody(host: workspaceLabel)),
+          Text(
+            copy == null
+                ? ''
+                : l10n.translationText(
+                    copy.rootSandboxEnvConfirmBodyKey,
+                    namedArgs: {#host: workspaceLabel},
+                  ),
+          ),
           const SizedBox(height: 20),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
@@ -86,4 +99,17 @@ Future<bool> showRootSandboxEnvConfirm(
     ),
   );
   return confirmed ?? false;
+}
+
+RootSandboxEnvCopyCapability? _rootSandboxCopy(BuildContext context) {
+  final catalog = AgentCatalogScope.maybeOf(context);
+  if (catalog == null) return null;
+  for (final definition
+      in catalog.withCapability<RootSandboxEnvCopyCapability>()) {
+    for (final capability
+        in definition.capabilities.whereType<RootSandboxEnvCopyCapability>()) {
+      return capability;
+    }
+  }
+  return null;
 }

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart'
-    show PackageAcpExecutionCapability;
+    show CacheLayoutCapability, PackageAcpExecutionCapability;
 import 'package:teampilot_agent_codex/teampilot_agent_codex.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 
@@ -122,6 +122,11 @@ void main() {
       definition.capabilities.whereType<CodexHeadlessCapability>(),
       hasLength(1),
     );
+    final cacheLayout = definition.capabilities
+        .whereType<CacheLayoutCapability>()
+        .single;
+    expect(cacheLayout.bindings, same(codexCacheBindings));
+    expect(cacheLayout.remoteDiscardPaths, ['.tmp']);
     expect(
       definition.capabilities.whereType<PackageAcpExecutionCapability>(),
       hasLength(1),

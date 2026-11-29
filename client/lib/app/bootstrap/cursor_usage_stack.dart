@@ -1,4 +1,3 @@
-import '../../repositories/app_provider_repository.dart';
 import '../../models/cursor_usage_account.dart';
 import '../../models/cursor_usage_report.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
@@ -8,6 +7,7 @@ import '../../services/cursor_usage/cursor_usage_cache_store.dart';
 import '../../services/cursor_usage/cursor_usage_coordinator.dart';
 import '../../services/storage/home_storage.dart';
 import '../../utils/logging/logger.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 /// The Cursor usage objects bound to one home storage plane.
 ///
@@ -28,7 +28,8 @@ class CursorUsageStack {
            // as "expired, sign in again"; credentialFor filters them for sync.
          ).resolveAll(includeExpired: true),
          providerNameFor: (providerId) => CursorProviderSettingsResolver(
-           catalog: AppProviderRepository(
+           catalog: createAppProviderRepository(
+             linkedCredentialLookup: null,
              basePath: storage.paths.basePath,
              storage: storage,
            ),

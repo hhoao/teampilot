@@ -1,6 +1,3 @@
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/teampilot_agents_bundle.dart'
-    show builtInDescriptorAgentIds;
 import 'dart:io' show Platform;
 
 import 'package:teampilot_common/agent_id.dart';
@@ -22,6 +19,7 @@ import '../../storage/home_storage.dart';
 import '../../storage/work_target_canonicalizer.dart';
 import '../launch/workspace/workspace_base_info_capability.dart';
 import '../../cli/preset_resolver.dart';
+import '../../cli/cli_session_capability.dart';
 import '../../agent_runtime/agent_runtime.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../provider/control_plane_profile_paths.dart';
@@ -388,7 +386,7 @@ class SessionLifecycleService {
     SessionMemberBinding? memberBinding,
     Workspace? workspace,
     required Map<String, String> environment,
-    List<String> launchWarnings = const [],
+    List<SessionHomeWarning> launchWarnings = const [],
   }) async {
     final prepared = await _prepareTeamLaunchPlanFromEnvironment(
       session: session,
@@ -655,7 +653,7 @@ class SessionLifecycleService {
       packEnv,
     );
 
-    final memberConfigDir = _memberConfigDirFromEnv(launchEnv);
+    final memberConfigDir = _memberConfigDirFromEnv(launchEnv, cli);
     final rootsForResume = <String>{
       ...transcriptRoots,
       if (memberConfigDir.isNotEmpty) memberConfigDir,
@@ -803,7 +801,7 @@ class SessionLifecycleService {
       ),
       packEnv,
     );
-    final memberConfigDir = _memberConfigDirFromEnv(launchEnv);
+    final memberConfigDir = _memberConfigDirFromEnv(launchEnv, cli);
     final rootsForResume = <String>{
       ...transcriptRoots,
       if (memberConfigDir.isNotEmpty) memberConfigDir,
@@ -1059,7 +1057,7 @@ class SessionLifecycleService {
     SessionMemberBinding? memberBinding,
     Workspace? workspace,
     required Map<String, String> environment,
-    List<String> launchWarnings = const [],
+    List<SessionHomeWarning> launchWarnings = const [],
   }) async {
     final sessionId = session.sessionId.trim();
     final teamId = team.id.trim();
@@ -1099,7 +1097,7 @@ class SessionLifecycleService {
       profileId: teamId,
       tools: [cli.value],
     );
-    final memberConfigDir = _memberConfigDirFromEnv(environment);
+    final memberConfigDir = _memberConfigDirFromEnv(environment, cli);
     final rootsForResume = <String>{
       ...transcriptRoots,
       if (memberConfigDir.isNotEmpty) memberConfigDir,
@@ -1367,9 +1365,7 @@ class SessionLifecycleService {
     if (trimmedTeamId.isEmpty) return;
 
     final roots = await _resolveRoots();
-    final teamRoot = roots.fs.pathContext.dirname(
-      roots.layout.identityToolDir(trimmedTeamId, 'flashskyai'),
-    );
+    final teamRoot = roots.layout.identityRuntimeDir(trimmedTeamId);
     await _removeTree(roots, teamRoot);
   }
 
@@ -1678,7 +1674,9 @@ class SessionLifecycleService {
 
     final tools = cli != null
         ? [cli.value]
-        : builtInDescriptorAgentIds.map((id) => id.value).toList();
+        : _cliToolRegistry.all
+              .map((definition) => definition.id.value)
+              .toList();
     final trimmedWorkspaceId = workspaceId?.trim() ?? '';
     final toolRoots = trimmedWorkspaceId.isNotEmpty
         ? _standaloneTranscriptSearchRoots(
@@ -1760,15 +1758,12 @@ class SessionLifecycleService {
     }
   }
 
-  String _memberConfigDirFromEnv(Map<String, String> env) {
-    final home = env['HOME']?.trim() ?? '';
-    if (home.isNotEmpty) return home;
-    return env['CLAUDE_CONFIG_DIR'] ??
-        env[CodebuddyProviderCapability.configDirEnvKey] ??
-        env[FlashskyaiProviderCapability.configDirEnvKey] ??
-        env[FlashskyaiProviderCapability.sessionHomeDirEnvKey] ??
-        env['CODEX_HOME'] ??
-        '';
+  String _memberConfigDirFromEnv(Map<String, String> env, AgentId cli) {
+    final locator = sessionConfigLocatorForTool(
+      cli,
+      registry: _cliToolRegistry,
+    );
+    return locator.configDirFromEnvironment(env) ?? '';
   }
 }
 
@@ -1776,7 +1771,7 @@ class _PreparedLaunch {
   const _PreparedLaunch({required this.env, this.warnings = const []});
 
   final Map<String, String> env;
-  final List<String> warnings;
+  final List<SessionHomeWarning> warnings;
 }
 
 class _CliStateProbeResult {

@@ -281,9 +281,11 @@ void main() {
   AiHistoryLoader buildLoader() {
     locator = _RecordingLocator();
     return AiHistoryLoader(
-      contextBuilder: const SessionHistoryContextBuilder(),
+      contextBuilder: SessionHistoryContextBuilder(
+        registry: AgentCatalog.instance,
+      ),
       resolveWorkContext: (_, {String? memberId}) async => fixedRoots(),
-      registry: AgentCatalog.instance.executionCapabilities,
+      registry: AgentCatalog.instance,
       locator: locator,
       // null → 真实能力 token(opencodeLiveCacheToken)
       resolveCacheToken: null,
@@ -367,14 +369,15 @@ void main() {
         );
 
         // seat 级 _parentBundles memo:直接 locate 两次,指纹未变 → 同一实例。
-        final locateCtx = const SessionHistoryContextBuilder().build(
-          fs: fs,
-          layout: layout,
-          appDataRoot: base.path,
-          session: session,
-          memberId: '',
-          cli: const AgentId('opencode'),
-        );
+        final locateCtx =
+            SessionHistoryContextBuilder(registry: AgentCatalog.instance).build(
+              fs: fs,
+              layout: layout,
+              appDataRoot: base.path,
+              session: session,
+              memberId: '',
+              cli: const AgentId('opencode'),
+            );
         final b1 = await locator.locate(
           ctx: locateCtx,
           cli: const AgentId('opencode'),

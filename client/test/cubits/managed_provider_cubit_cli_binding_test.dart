@@ -1,14 +1,16 @@
+import 'package:teampilot/services/provider_usage/managed_provider_cli_binding.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/cubits/managed_provider_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/managed_provider.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/repositories/managed_provider_repository.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_cli_row_janitor.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 import '../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   late InMemoryFilesystem fs;
@@ -42,18 +44,20 @@ void main() {
       );
 
   AppProviderCubit appCubit0() => AppProviderCubit(
-    repository: AppProviderRepository(
+    cliToolRegistry: AgentCatalog.instance,
+    repository: createAppProviderRepository(
+      linkedCredentialLookup: null,
       fs: fs,
       basePath: '/tp',
       storage: fakeHomeStorage(filesystem: fs),
     ),
-    basePath: '/tp',
     storage: fakeHomeStorage(filesystem: fs),
   );
 
   test('upsert expands an intent source to the per-entry source', () async {
     final appCubit = appCubit0();
     final cubit = ManagedProviderCubit(
+      binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
       repository: repo,
       appProviderCubit: appCubit,
     );
@@ -78,6 +82,7 @@ void main() {
     ]);
     final appCubit = appCubit0();
     final cubit = ManagedProviderCubit(
+      binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
       repository: repo,
       appProviderCubit: appCubit,
     );
@@ -93,6 +98,7 @@ void main() {
     await repo.save([entry(id: 'managed-3', source: 'cli:cursor-account')]);
     final appCubit = appCubit0();
     final cubit = ManagedProviderCubit(
+      binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
       repository: repo,
       appProviderCubit: appCubit,
     );
@@ -120,11 +126,13 @@ void main() {
   test('delete removes the dedicated CLI row and its directory', () async {
     final appCubit = appCubit0();
     final janitor = ManagedProviderCliRowJanitor(
+      registry: AgentCatalog.instance,
       fs: fs,
       basePath: '/tp',
       appProviderCubit: appCubit,
     );
     final cubit = ManagedProviderCubit(
+      binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
       repository: repo,
       appProviderCubit: appCubit,
       rowJanitor: janitor,
@@ -159,11 +167,13 @@ void main() {
       ),
     );
     final janitor = ManagedProviderCliRowJanitor(
+      registry: AgentCatalog.instance,
       fs: fs,
       basePath: '/tp',
       appProviderCubit: appCubit,
     );
     final cubit = ManagedProviderCubit(
+      binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
       repository: repo,
       appProviderCubit: appCubit,
       rowJanitor: janitor,

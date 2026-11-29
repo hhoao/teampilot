@@ -36,7 +36,7 @@ void main() {
     expect(auth, isNotNull);
     expect(auth!.userId, 'provider-user');
     expect(
-      auth.cookie,
+      'WorkosCursorSessionToken=${auth.userId}%3A%3A${auth.token}',
       startsWith('WorkosCursorSessionToken=provider-user%3A%3A'),
     );
   });

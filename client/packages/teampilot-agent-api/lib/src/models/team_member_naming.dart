@@ -1,4 +1,5 @@
 import 'default_team_roster.dart';
+import 'member_path_codec.dart';
 import 'team_config.dart';
 import 'team_roster_slot.dart';
 
@@ -78,10 +79,8 @@ abstract final class TeamMemberNaming {
 
   /// Filesystem-safe member id (Claude Code `sanitizeName`). Used for mixed-mode
   /// config dirs and Claude roster filenames.
-  static String safePathSegment(String value) {
-    final safe = value.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '-').toLowerCase();
-    return safe.isEmpty ? 'default' : safe;
-  }
+  static String safePathSegment(String value) =>
+      MemberPathCodec.safeSegment(value);
 
   static String? validateMemberName(String raw) {
     final trimmed = raw.trim();

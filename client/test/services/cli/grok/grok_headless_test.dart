@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/provider/agent_oauth_authority_adapter.dart';
 import 'package:teampilot/services/provider/oauth_credential_authority.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
@@ -11,6 +10,7 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:toml/toml.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 const _configDir = '/runtime/grok';
 
@@ -62,7 +62,8 @@ void main() {
       );
       cap = GrokHeadlessCapability(
         storage: storage,
-        providerCatalog: AppProviderRepository(
+        providerCatalog: createAppProviderRepository(
+          linkedCredentialLookup: null,
           basePath: storage.paths.basePath,
           fs: storage.fs,
           storage: storage,
@@ -118,7 +119,7 @@ void main() {
           provisionCtx(provider: provider, model: 'grok-4.5'),
         );
 
-        expect(result.credentialsReady, isTrue);
+        expect(result.status, HeadlessProvisionStatus.ready);
         expect(result.warnings, isEmpty);
         expect(result.extraEnvironment, isEmpty);
         final config = await readConfig();
@@ -147,7 +148,7 @@ void main() {
 
         final result = await cap.provision(provisionCtx());
 
-        expect(result.credentialsReady, isTrue);
+        expect(result.status, HeadlessProvisionStatus.ready);
         expect(result.warnings, isEmpty);
         expect((await readSessionScope())['key'], 'provider');
         expect(
@@ -170,20 +171,23 @@ void main() {
 
       final result = await cap.provision(provisionCtx(provider: provider));
 
-      expect(result.credentialsReady, isTrue);
+      expect(result.status, HeadlessProvisionStatus.ready);
       expect(result.extraEnvironment, {'XAI_API_KEY': 'xai-key'});
       expect((await fs.stat('$_configDir/auth.json')).exists, isFalse);
       expect((await readConfig())['models'], {'default': 'grok-4.6'});
     });
 
-    test('missing auth without an API key is not ready', () async {
-      final result = await cap.provision(provisionCtx());
+    test(
+      'missing auth without an API key reports credentialsMissing',
+      () async {
+        final result = await cap.provision(provisionCtx());
 
-      expect(result.credentialsReady, isFalse);
-      expect(result.warnings, contains('grok_credentials_missing'));
-      expect(result.extraEnvironment, isEmpty);
-      expect((await fs.stat('$_configDir/auth.json')).exists, isFalse);
-    });
+        expect(result.status, HeadlessProvisionStatus.credentialsMissing);
+        expect(result.warnings, isEmpty);
+        expect(result.extraEnvironment, isEmpty);
+        expect((await fs.stat('$_configDir/auth.json')).exists, isFalse);
+      },
+    );
   });
 
   test(
@@ -201,7 +205,8 @@ void main() {
       await authority.importFromLogin('xai', utf8.encode(_authJson()));
       final cap = GrokHeadlessCapability(
         storage: storage,
-        providerCatalog: AppProviderRepository(
+        providerCatalog: createAppProviderRepository(
+          linkedCredentialLookup: null,
           basePath: storage.paths.basePath,
           fs: storage.fs,
           storage: storage,
@@ -219,7 +224,7 @@ void main() {
         ),
       );
 
-      expect(result.credentialsReady, isTrue);
+      expect(result.status, HeadlessProvisionStatus.ready);
       final auth =
           jsonDecode((await fs.readString('$_configDir/auth.json'))!)
               as Map<String, Object?>;
@@ -230,7 +235,7 @@ void main() {
   );
 
   test(
-    'a transient refresh failure is not ready and does not leak the cause',
+    'a transient refresh failure reports unavailable without leaking the cause',
     () async {
       final fs = InMemoryFilesystem();
       final storage = fakeHomeStorage(filesystem: fs);
@@ -247,7 +252,8 @@ void main() {
       );
       final cap = GrokHeadlessCapability(
         storage: storage,
-        providerCatalog: AppProviderRepository(
+        providerCatalog: createAppProviderRepository(
+          linkedCredentialLookup: null,
           basePath: storage.paths.basePath,
           fs: storage.fs,
           storage: storage,
@@ -265,10 +271,8 @@ void main() {
         ),
       );
 
-      expect(result.credentialsReady, isFalse);
-      expect(result.warnings, isNotEmpty);
-      expect(result.warnings.join(' '), isNot(contains('SECRET_INTERNAL')));
-      expect(result.warnings.join(' '), isNot(contains('CredentialTransient')));
+      expect(result.status, HeadlessProvisionStatus.unavailable);
+      expect(result.warnings, isEmpty);
     },
   );
 }

@@ -46,7 +46,7 @@ class TeamPluginsSection extends StatelessWidget {
     final assignedCount = installed
         .where((p) => team.pluginIds.contains(p.id))
         .length;
-    final teamToolDef = AgentCatalogScope.maybeOf(context)?.tryGet(team.cli);
+    final teamToolDef = AgentCatalogScope.of(context).tryGet(team.cli);
     final codexUnsupported = teamToolDef?.isLaunchSupported == false;
 
     return SingleChildScrollView(

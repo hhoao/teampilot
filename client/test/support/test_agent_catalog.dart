@@ -157,12 +157,11 @@ final class TestAgentCatalog
       capability<TeamBehaviorCapability>(id)?.supportsNativeTeam ?? false;
 
   @override
-  MemberAgentPresetStyle? memberAgentPresetStyle(AgentId id) =>
-      capability<TeamBehaviorCapability>(id)?.agentPresetStyle;
+  bool supportsMemberAgentPreset(AgentId id) => memberAgentPreset(id) != null;
 
   @override
-  bool supportsMemberAgentPreset(AgentId id) =>
-      memberAgentPresetStyle(id) != null;
+  MemberAgentPresetCapability? memberAgentPreset(AgentId id) =>
+      capability<MemberAgentPresetCapability>(id);
 
   @override
   String? defaultOfficialProviderId(AgentId id) =>
@@ -283,6 +282,8 @@ void registerBuiltInCliTools(
   final hostEnvironment = resolvedStorage == null
       ? const AgentHostEnvironment.standard()
       : buildAppHostEnvironment(
+          registry: registry,
+          linkedCredentialLookup: null,
           storage: resolvedStorage,
           sessionCapability: (id) =>
               registry.capability<CliSessionCapability>(id) ??
@@ -290,6 +291,7 @@ void registerBuiltInCliTools(
         );
   registry.hostEnvironment = hostEnvironment;
   final host = buildAppHostCapabilities(
+    registry: registry,
     storage: resolvedStorage,
     environment: hostEnvironment,
     bootstrap: bootstrap,

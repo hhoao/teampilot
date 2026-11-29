@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/repositories/ssh_known_host_repository.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
@@ -16,6 +17,7 @@ import 'package:teampilot/services/remote/work_machine_materializer.dart';
 import 'package:teampilot/services/ssh/ssh_client_factory.dart';
 import 'package:teampilot/services/storage/remote_file_store.dart';
 
+import '../support/test_agent_catalog.dart';
 import 'support/docker_ssh_server.dart';
 
 /// SftpFilesystem that counts file-content writes (ancestry copies), so the
@@ -186,6 +188,10 @@ _materialize({
 }) async {
   final store = RemoteFileStore(profile: profile, clientFactory: sshFactory);
   final workFs = _CountingSftpFs(store);
+  final executionCapabilities = TestAgentCatalog()
+    ..registerCapabilities(const AgentId('opencode'), const [
+      CacheLayoutCapability([]),
+    ]);
   final materializer = WorkMachineMaterializer(
     homeFs: homeFs,
     homeRoot: homeRoot,
@@ -195,6 +201,7 @@ _materialize({
       fs: workFs,
       machineRoot: '/home/testuser/.local/share/com.hhoa.teampilot',
     ),
+    executionCapabilities: executionCapabilities,
   );
   await materializer.reconcile(tools: {'opencode'}, workspaceId: 'w1');
   return (workFs: workFs, materializer: materializer);

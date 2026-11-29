@@ -120,6 +120,12 @@ jobs:
       - name: Resolve Flutter packages
         run: flutter pub get
 
+      - name: Generate localizations
+        run: dart run tool/generate_l10n.dart
+
+      - name: Check localizations are up to date
+        run: git diff --exit-code -- lib/l10n
+
       - name: Sync bundled Google Fonts (Noto Sans SC)
         run: dart run tool/sync_bundled_google_fonts.dart
 
@@ -260,6 +266,12 @@ jobs:
 
       - name: Resolve Flutter packages
         run: flutter pub get
+
+      - name: Generate localizations
+        run: dart run tool/generate_l10n.dart
+
+      - name: Check localizations are up to date
+        run: git diff --exit-code -- lib/l10n
 
       - name: Sync bundled Google Fonts (Noto Sans SC)
         run: dart run tool/sync_bundled_google_fonts.dart

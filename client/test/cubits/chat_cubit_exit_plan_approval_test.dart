@@ -27,6 +27,7 @@ void main() {
 
     ChatCubit buildCubit() {
       return ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => '/bin/true',
         automationRepository: testAutomationRepository(),

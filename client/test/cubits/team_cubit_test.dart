@@ -150,9 +150,13 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('team-cubit-');
     final repo = _repo(dir);
     final cubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: repo,
-      sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+      ),
       executableResolver: () => 'flashskyai',
     );
 
@@ -179,9 +183,13 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('team-cubit-');
     final repo = _repo(dir);
     final cubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: repo,
-      sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+      ),
       executableResolver: () => 'flashskyai',
       installedPluginsLoader: () async => [],
     );
@@ -218,9 +226,13 @@ void main() {
       final dir = await Directory.systemTemp.createTemp('team-cubit-');
       final repo = _repo(dir);
       final cubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         repository: repo,
-        sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: buildTestHomeStorage(),
+        ),
         executableResolver: () => 'flashskyai',
         installedPluginsLoader: () async => [],
       );
@@ -249,9 +261,13 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('team-cubit-');
     final repo = _repo(dir);
     final cubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: repo,
-      sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+      ),
       executableResolver: () => 'flashskyai',
       installedPluginsLoader: () async => [],
     );
@@ -283,9 +299,13 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('team-cubit-');
     final repo = _repo(dir);
     final cubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: repo,
-      sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+      ),
       executableResolver: () => 'flashskyai',
     );
     cubit.attachCatalog(_builtinCatalog());
@@ -315,9 +335,13 @@ void main() {
   test('deleteMember cannot remove team-lead', () async {
     final dir = await Directory.systemTemp.createTemp('team-cubit-');
     final cubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: _repo(dir),
-      sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+      ),
       executableResolver: () => 'flashskyai',
     );
     cubit.attachCatalog(_builtinCatalog());
@@ -346,9 +370,13 @@ void main() {
         lifecycleService: lifecycle,
       );
       final cubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         repository: repo,
-        sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: buildTestHomeStorage(),
+        ),
         executableResolver: () => 'flashskyai',
       );
       const team = TeamProfile(
@@ -386,12 +414,17 @@ void main() {
   test('addTeam creates team runtime profile directories', () async {
     final base = await Directory.systemTemp.createTemp('team_profile_');
     final cubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: _repo(base),
-      sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+      ),
       executableResolver: () => 'flashskyai',
       appDataBasePath: base.path,
       configProfileService: ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         storage: buildTestHomeStorage(),
       ),
@@ -411,12 +444,17 @@ void main() {
   test('addTeam rejects codex in native team mode', () async {
     final base = await Directory.systemTemp.createTemp('team_profile_cli_');
     final cubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: _repo(base),
-      sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+      ),
       executableResolver: () => 'flashskyai',
       appDataBasePath: base.path,
       configProfileService: ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         storage: buildTestHomeStorage(),
       ),
@@ -436,12 +474,17 @@ void main() {
   test('addTeam accepts codex in mixed team mode', () async {
     final base = await Directory.systemTemp.createTemp('team_profile_cli_');
     final cubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: _repo(base),
-      sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+      ),
       executableResolver: () => 'flashskyai',
       appDataBasePath: base.path,
       configProfileService: ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         storage: buildTestHomeStorage(),
       ),
@@ -467,12 +510,17 @@ void main() {
     () async {
       final base = await Directory.systemTemp.createTemp('team_member_preset_');
       final cubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         repository: _repo(base),
-        sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: buildTestHomeStorage(),
+        ),
         executableResolver: () => 'flashskyai',
         appDataBasePath: base.path,
         configProfileService: ConfigProfileService(
+          cliRegistry: AgentCatalog.instance,
           basePath: base.path,
           storage: buildTestHomeStorage(),
         ),
@@ -519,12 +567,17 @@ void main() {
     () async {
       final base = await Directory.systemTemp.createTemp('team_member_policy_');
       final cubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         repository: _repo(base),
-        sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: buildTestHomeStorage(),
+        ),
         executableResolver: () => 'flashskyai',
         appDataBasePath: base.path,
         configProfileService: ConfigProfileService(
+          cliRegistry: AgentCatalog.instance,
           basePath: base.path,
           storage: buildTestHomeStorage(),
         ),
@@ -572,12 +625,17 @@ void main() {
     );
     final repo = _repo(base);
     final cubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: repo,
-      sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+      ),
       executableResolver: () => 'claude',
       appDataBasePath: base.path,
       configProfileService: ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         storage: buildTestHomeStorage(),
       ),
@@ -636,12 +694,17 @@ void main() {
   test('load creates runtime profile directories for built-in teams', () async {
     final base = await Directory.systemTemp.createTemp('team_profile_load_');
     final cubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: _repo(base),
-      sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+      ),
       executableResolver: () => 'flashskyai',
       appDataBasePath: base.path,
       configProfileService: ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         storage: buildTestHomeStorage(),
       ),
@@ -663,9 +726,13 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('team-preset-clear-');
     final repo = _repo(dir);
     final cubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: repo,
-      sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+      ),
       executableResolver: () => 'claude',
     );
 
@@ -712,9 +779,13 @@ void main() {
       final dir = await Directory.systemTemp.createTemp('team-preset-await-');
       final repo = _repo(dir);
       final cubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         repository: repo,
-        sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: buildTestHomeStorage(),
+        ),
         executableResolver: () => 'claude',
       );
 
@@ -765,9 +836,13 @@ void main() {
         storage: fakeHomeStorage(),
       );
       final cubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         repository: repo,
-        sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: buildTestHomeStorage(),
+        ),
         executableResolver: () => 'claude',
       );
 

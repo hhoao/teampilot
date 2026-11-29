@@ -217,7 +217,7 @@ class OnboardingDefaultPresetStepState
         value: _cli.value,
         entries: [
           for (final def in registry.launchable)
-            (def.id.value, cliDisplayName(def.id, l10n)),
+            (def.id.value, cliDisplayName(def.id, l10n, registry: registry)),
         ],
         itemBuilder: (context, value) {
           final cli = AgentId(value);
@@ -226,14 +226,18 @@ class OnboardingDefaultPresetStepState
             children: [
               CliBrandIcon(
                 cli: cli,
-                label: def != null ? cliDisplayName(def.id, l10n) : cli.value,
+                label: def != null
+                    ? cliDisplayName(def.id, l10n, registry: registry)
+                    : cli.value,
                 size: 20,
                 borderRadius: 5,
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  def != null ? cliDisplayName(def.id, l10n) : cli.value,
+                  def != null
+                      ? cliDisplayName(def.id, l10n, registry: registry)
+                      : cli.value,
                 ),
               ),
             ],

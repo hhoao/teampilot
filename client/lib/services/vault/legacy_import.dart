@@ -1,5 +1,4 @@
 import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
 import '../../models/managed_provider.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../repositories/app_provider_repository.dart';
@@ -55,6 +54,7 @@ class VaultLegacyImportService {
     required ManagedProviderRepository managedProviders,
     required ManagedProviderSecretStore managedSecrets,
     required GithubCredentialsStore github,
+    required Iterable<AgentId> cliIds,
   }) : _vault = vault,
        _capture = capture,
        _importKey = importKey,
@@ -63,7 +63,8 @@ class VaultLegacyImportService {
        _appProviders = appProviders,
        _managedProviders = managedProviders,
        _managedSecrets = managedSecrets,
-       _github = github;
+       _github = github,
+       _cliIds = cliIds;
 
   static const _version = 1;
 
@@ -82,6 +83,7 @@ class VaultLegacyImportService {
   final ManagedProviderRepository _managedProviders;
   final ManagedProviderSecretStore _managedSecrets;
   final GithubCredentialsStore _github;
+  final Iterable<AgentId> _cliIds;
 
   /// In-flight pass per app-data root, shared by every importer instance so a
   /// retried `buildAppShell` cannot start a second concurrent migration.
@@ -143,7 +145,7 @@ class VaultLegacyImportService {
     var failed = false;
     failed = !await _guard('github', _importGithub) || failed;
     failed = !await _guard('ssh', _importSsh) || failed;
-    for (final cli in AgentCatalog.instance.builtInIds) {
+    for (final cli in _cliIds) {
       failed =
           !await _guard(
             'appProvider:${cli.value}',

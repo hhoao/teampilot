@@ -1,4 +1,3 @@
-import 'package:teampilot_agent_api/ports.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
@@ -22,13 +21,21 @@ Future<List<ApplyPlan>> _planStaleProjectTeammateBus({
 
 /// Merges MCP servers into `<configDir>/.claude.json` `mcpServers`.
 final class ClaudeMcpCapability
-    implements McpCapability, McpCredentialFallbackCapability {
+    implements
+        McpCapability,
+        McpImportSourceCapability,
+        McpCredentialFallbackCapability {
   const ClaudeMcpCapability();
 
   @override
   AgentId get agentId => const AgentId('claude');
 
   static const metadataFileName = ClaudeProviderCapability.metadataFileName;
+
+  @override
+  List<McpImportSource> get importSources => const [
+    McpImportSource(fileName: '.claude.json', sourceId: 'claude-user'),
+  ];
 
   @override
   Future<ApplyPlan> planConfig({

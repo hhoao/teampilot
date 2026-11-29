@@ -168,4 +168,44 @@ void main() {
     );
     expect(seedCalls, 0);
   });
+
+  test(
+    'codex discards package-declared remote caches during reconcile',
+    () async {
+      final homeFs = InMemoryFilesystem();
+      final workFs = InMemoryFilesystem();
+      await homeFs.writeString(
+        '/home/cli-defaults/codex/config.toml',
+        'model = "x"',
+      );
+      await workFs.writeString('/remote/cli-defaults/codex/config.toml', 'old');
+      await workFs.writeString(
+        '/remote/cli-defaults/codex/.tmp/stale',
+        'stale',
+      );
+      final m = RemoteAppDataMaterializer(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        loadLocalCredentials: (_) async => const [],
+      );
+
+      await m.materialize(
+        homeFs: homeFs,
+        homeRoot: '/home',
+        workFs: workFs,
+        machineRoot: '/remote',
+        cli: const AgentId('codex'),
+        workspaceId: 'w1',
+        optInCredentials: false,
+      );
+
+      expect(
+        await workFs.readString('/remote/cli-defaults/codex/.tmp/stale'),
+        isNull,
+      );
+      expect(
+        await workFs.readString('/remote/cli-defaults/codex/config.toml'),
+        'model = "x"',
+      );
+    },
+  );
 }

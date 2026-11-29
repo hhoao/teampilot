@@ -12,7 +12,7 @@
   "enabledTools": "Enabled tools",
   "import": "Import",
   "importNothing": "No providers found to import.",
-  "importSuccess": "Imported {count: int} providers. Mirrored {mirrored: int} to FlashskyAI, skipped {skipped: int} existing.",
+  "importSuccess": "Imported {count: int} providers. Mirrored {mirrored: int}, skipped {skipped: int} existing.",
   "internalIdPreview": "Internal id: {id: String}",
   "modelEnterCustom": "Enter custom model ID",
   "modelPickFromList": "Choose from list",

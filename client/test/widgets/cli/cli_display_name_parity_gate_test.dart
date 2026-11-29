@@ -17,8 +17,14 @@ void main() {
     final catalog = AgentCatalog.instance;
 
     for (final id in catalog.builtInIds) {
-      expect(usageCliLabel(id, en), cliDisplayName(id, en));
-      expect(usageCliLabel(id, zh), cliDisplayName(id, zh));
+      expect(
+        usageCliLabel(id, en, registry: AgentCatalog.instance),
+        cliDisplayName(id, en, registry: AgentCatalog.instance),
+      );
+      expect(
+        usageCliLabel(id, zh, registry: AgentCatalog.instance),
+        cliDisplayName(id, zh, registry: AgentCatalog.instance),
+      );
     }
   });
 
@@ -35,18 +41,46 @@ void main() {
       expect(zhLabel, isNot(executable.labelKey), reason: id.value);
       expect(enLabel, isNot(id.value), reason: id.value);
       expect(zhLabel, isNot(id.value), reason: id.value);
-      expect(enLabel, cliDisplayName(id, en));
-      expect(zhLabel, cliDisplayName(id, zh));
+      expect(enLabel, cliDisplayName(id, en, registry: AgentCatalog.instance));
+      expect(zhLabel, cliDisplayName(id, zh, registry: AgentCatalog.instance));
     }
   });
 
   test('localized names keep explicit English and Chinese values', () {
     const qoderCn = AgentId('qoder-cn');
     const grok = AgentId('grok');
-    expect(cliDisplayName(qoderCn, AppLocalizationsEn()), 'Qoder CN');
-    expect(cliDisplayName(qoderCn, AppLocalizationsZh()), 'Qoder 国内版');
-    expect(cliDisplayName(grok, AppLocalizationsEn()), 'Grok CLI');
-    expect(cliDisplayName(grok, AppLocalizationsZh()), 'Grok CLI');
+    expect(
+      cliDisplayName(
+        qoderCn,
+        AppLocalizationsEn(),
+        registry: AgentCatalog.instance,
+      ),
+      'Qoder CN',
+    );
+    expect(
+      cliDisplayName(
+        qoderCn,
+        AppLocalizationsZh(),
+        registry: AgentCatalog.instance,
+      ),
+      'Qoder 国内版',
+    );
+    expect(
+      cliDisplayName(
+        grok,
+        AppLocalizationsEn(),
+        registry: AgentCatalog.instance,
+      ),
+      'Grok CLI',
+    );
+    expect(
+      cliDisplayName(
+        grok,
+        AppLocalizationsZh(),
+        registry: AgentCatalog.instance,
+      ),
+      'Grok CLI',
+    );
   });
 
   test('unknown label keys are returned verbatim', () {

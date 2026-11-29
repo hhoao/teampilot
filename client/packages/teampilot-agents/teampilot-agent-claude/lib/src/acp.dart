@@ -60,6 +60,7 @@ final class ClaudeAcpCapability
     implements
         AcpCapability,
         AcpCopyStyleCapability,
+        RootSandboxEnvCopyCapability,
         PackageAcpExecutionCapability,
         AcpBackgroundTranscriptCapability {
   const ClaudeAcpCapability({
@@ -77,10 +78,13 @@ final class ClaudeAcpCapability
   AcpCopyStyle get copyStyle => AcpCopyStyle.claudeAdapter;
 
   @override
-  String get launchFailedAdapterMessageKey => 'acp.launchFailedAdapter';
+  String? get loginMethodName => null;
 
   @override
-  String? get notLoggedInMessageKey => null;
+  String get rootSandboxEnvSubtitleKey => 'claude.rootSandboxEnvSubtitle';
+
+  @override
+  String get rootSandboxEnvConfirmBodyKey => 'claude.rootSandboxEnvConfirmBody';
 
   @override
   String agentExecutable(String cliExecutable) =>

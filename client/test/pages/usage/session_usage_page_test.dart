@@ -22,6 +22,7 @@ import 'package:teampilot/services/usage/session_usage_sync_service.dart';
 import 'package:teampilot/services/usage/usage_data_worker.dart';
 import 'package:teampilot/services/usage/usage_sync_control.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 
 final _nowMs = DateTime.now().millisecondsSinceEpoch;
 
@@ -99,6 +100,8 @@ Widget _wrap(
   AppSettingsRepository? settings,
 }) {
   return MaterialApp(
+    builder: (context, child) =>
+        AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
     locale: const Locale('en'),
     localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: appLocalizationsSupportedLocales,

@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -157,6 +158,7 @@ void main() {
     final inner = LocalFilesystem();
     final counting = _CountingFs(inner);
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _storage(tmp, counting),
     );
@@ -167,6 +169,7 @@ void main() {
     ).deleteSync();
     counting.sessionJsonReads = 0;
     final fresh = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _storage(tmp, counting),
     );
@@ -183,6 +186,7 @@ void main() {
       final inner = LocalFilesystem();
       final counting = _CountingFs(inner);
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _storage(tmp, counting),
       );
@@ -211,6 +215,7 @@ void main() {
       final inner = LocalFilesystem();
       final counting = _CountingFs(inner);
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _storage(tmp, counting),
       );
@@ -236,6 +241,7 @@ void main() {
       final inner = LocalFilesystem();
       final counting = _CountingFs(inner);
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _storage(tmp, counting),
       );
@@ -260,6 +266,7 @@ void main() {
       final inner = LocalFilesystem();
       final counting = _CountingFs(inner);
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _storage(tmp, counting),
       );

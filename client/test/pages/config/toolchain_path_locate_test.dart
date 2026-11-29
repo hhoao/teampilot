@@ -17,6 +17,7 @@ import 'package:teampilot/utils/ui/app_keys.dart';
 import 'package:teampilot/widgets/app_toast/app_toast.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 class _FakeNotificationRecorder implements NotificationRecorder {
   @override
@@ -33,6 +34,7 @@ Future<SessionPreferencesCubit> _makeCubit({
 }) async {
   final prefs = await SharedPreferences.getInstance();
   final cubit = SessionPreferencesCubit(
+    cliToolRegistry: AgentCatalog.instance,
     repository: SessionPreferencesRepository(prefs),
     locatedToolchains: locatedToolchains,
   );

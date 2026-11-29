@@ -23,18 +23,27 @@ import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
 
 class _SeededAppProviderCubit extends AppProviderCubit {
-  _SeededAppProviderCubit() : super(storage: buildTestHomeStorage()) {
+  _SeededAppProviderCubit()
+    : super(
+        cliToolRegistry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+        repository: testAppProviderRepository(storage: buildTestHomeStorage()),
+      ) {
     emit(const AppProviderState());
   }
 }
 
 LaunchProfileCubit _launchCubit() {
   final cubit = LaunchProfileCubit(
+    cliToolRegistry: AgentCatalog.instance,
     storage: testHomeStorage,
     repository: testLaunchProfileRepository(
       Directory.systemTemp.createTempSync('new_team_dialog_'),
     ),
-    sessionRepository: SessionRepository(storage: testHomeStorage),
+    sessionRepository: SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: testHomeStorage,
+    ),
     executableResolver: () => 'claude',
   );
   cubit.applyState(const LaunchProfileState(isLoading: false));
@@ -79,6 +88,8 @@ void main() {
           BlocProvider<CliPresetsCubit>.value(value: presets),
         ],
         child: MaterialApp(
+          builder: (context, child) =>
+              AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: appLocalizationsSupportedLocales,
           theme: ThemeData(

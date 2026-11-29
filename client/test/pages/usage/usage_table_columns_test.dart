@@ -6,6 +6,7 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/session_usage_dashboard.dart';
 import 'package:teampilot/pages/usage/widgets/usage_table_columns.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 
 UsageGroup _row(
   String label, {
@@ -85,6 +86,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        builder: (context, child) =>
+            AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: appLocalizationsSupportedLocales,
         home: Builder(
@@ -155,6 +158,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        builder: (context, child) =>
+            AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: appLocalizationsSupportedLocales,
         home: Builder(
@@ -212,6 +217,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        builder: (context, child) =>
+            AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: appLocalizationsSupportedLocales,
         home: Builder(

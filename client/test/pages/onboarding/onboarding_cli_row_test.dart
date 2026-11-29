@@ -4,23 +4,27 @@ import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/pages/onboarding/steps/onboarding_cli_row.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/theme/app_typography_scale.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 Widget _wrap(Widget child) {
   final theme = ThemeData(useMaterial3: true);
-  return MaterialApp(
-    localizationsDelegates: appLocalizationsDelegates,
-    supportedLocales: appLocalizationsSupportedLocales,
-    theme: theme,
-    home: TpTheme(
-      data: TpThemeData.fromColorScheme(
-        theme.colorScheme,
-        scale: 1.0,
-        controlScale: AppTypographyScale.standard.multiplier,
+  return AgentCatalogScope(
+    registry: AgentCatalog.instance,
+    child: MaterialApp(
+      localizationsDelegates: appLocalizationsDelegates,
+      supportedLocales: appLocalizationsSupportedLocales,
+      theme: theme,
+      home: TpTheme(
+        data: TpThemeData.fromColorScheme(
+          theme.colorScheme,
+          scale: 1.0,
+          controlScale: AppTypographyScale.standard.multiplier,
+        ),
+        child: Scaffold(body: child),
       ),
-      child: Scaffold(body: child),
     ),
   );
 }

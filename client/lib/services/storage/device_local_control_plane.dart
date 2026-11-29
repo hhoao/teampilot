@@ -3,6 +3,7 @@ import '../../repositories/remote_target_repository.dart';
 import '../../repositories/ssh_profile_repository.dart';
 import '../../repositories/vault_repository.dart';
 import '../cli/remote_cli_path_cache.dart';
+import '../cli/agent_capability_catalog.dart';
 import '../io/local_filesystem.dart';
 import 'app_paths.dart';
 import 'home_storage.dart';
@@ -121,13 +122,16 @@ LocalFilesystem deviceLocalCatalogCacheFilesystem(String nativeAppDataPath) =>
 /// app data) — same control-plane pin as SSH profiles: discovery applies
 /// instantly on boot instead of blocking on SSH probe loops, and reads never
 /// hit the possibly-remote home filesystem.
-RemoteCliPathCache deviceLocalRemoteCliPathCache(String nativeAppDataPath) =>
-    RemoteCliPathCache(
-      fs: deviceLocalCatalogCacheFilesystem(nativeAppDataPath),
-      filePath: AppPaths.pathContextForDataRoot(
-        nativeAppDataPath,
-      ).join(nativeAppDataPath, 'remote-cli-paths.json'),
-    );
+RemoteCliPathCache deviceLocalRemoteCliPathCache(
+  String nativeAppDataPath,
+  AgentCapabilityCatalog registry,
+) => RemoteCliPathCache(
+  fs: deviceLocalCatalogCacheFilesystem(nativeAppDataPath),
+  registry: registry,
+  filePath: AppPaths.pathContextForDataRoot(
+    nativeAppDataPath,
+  ).join(nativeAppDataPath, 'remote-cli-paths.json'),
+);
 
 /// 设备本地保险库（`vault/vault.json` under native app data）。
 ///

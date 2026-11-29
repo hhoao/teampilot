@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../cubits/expert_hub_cubit.dart';
 import '../../cubits/launch_profile_cubit.dart';
 import '../../services/launch_profile/team/launch_profile_selectors.dart';
 import '../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../widgets/home_storage_scope.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../services/expert_hub/expert_member_resolver.dart';
@@ -96,7 +96,7 @@ class TeamMemberConfigFormState extends State<TeamMemberConfigForm> {
   List<String> _userAgentIds = const [];
   LaunchProfileCubit? _profileCubit;
   bool _controllersSynced = false;
-  bool _userAgentsRequested = false;
+  AgentId? _userAgentsCli;
 
   LaunchProfileCubit get _cubit {
     final cached = _profileCubit;
@@ -133,8 +133,13 @@ class TeamMemberConfigFormState extends State<TeamMemberConfigForm> {
         _memberSnapshot(_profileCubit!, widget.memberId),
       );
     }
-    if (!_userAgentsRequested) {
-      _userAgentsRequested = true;
+    final team = _team;
+    final member = _member;
+    final cli = team == null || member == null
+        ? null
+        : memberAgentPresetCli(team: team, member: member);
+    if (cli != _userAgentsCli) {
+      _userAgentsCli = cli;
       _loadUserAgents();
     }
   }
@@ -180,11 +185,24 @@ class TeamMemberConfigFormState extends State<TeamMemberConfigForm> {
   }
 
   Future<void> _loadUserAgents() async {
-    final ids = await FlashskyaiAgentCatalogService(
+    final team = _team;
+    final member = _member;
+    if (team == null || member == null) return;
+    final cli = memberAgentPresetCli(team: team, member: member);
+    if (cli == null) return;
+    final registry = AgentCatalogScope.of(context);
+    final capability = registry.memberAgentPreset(cli);
+    if (capability == null) {
+      if (mounted && _userAgentIds.isNotEmpty) {
+        setState(() => _userAgentIds = const []);
+      }
+      return;
+    }
+    final ids = await capability.loadUserAgentIds(
       storage: homeStorageOf(context),
-      environment: AgentCatalogScope.of(context).hostEnvironment,
-    ).listUserAgentIds();
-    if (!mounted) return;
+      environment: registry.hostEnvironment,
+    );
+    if (!mounted || _userAgentsCli != cli) return;
     setState(() => _userAgentIds = ids);
   }
 
@@ -336,8 +354,14 @@ class TeamMemberConfigFormState extends State<TeamMemberConfigForm> {
       member: member,
     );
     final agentPresetCli = memberAgentPresetCli(team: team, member: member);
-    final memberAgentStyle = showMemberAgentPreset && agentPresetCli != null
-        ? AgentCatalogScope.of(context).memberAgentPresetStyle(agentPresetCli)
+    if (agentPresetCli != _userAgentsCli) {
+      _userAgentsCli = agentPresetCli;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_loadUserAgents());
+      });
+    }
+    final memberAgentPreset = showMemberAgentPreset && agentPresetCli != null
+        ? AgentCatalogScope.of(context).memberAgentPreset(agentPresetCli)
         : null;
 
     final canDelete = teamShell.memberCount > 1 && !discrete.isTeamLead;
@@ -433,12 +457,10 @@ class TeamMemberConfigFormState extends State<TeamMemberConfigForm> {
             title: l10n.workspace.advancedSettings,
             subtitle: l10n.workspace.advancedSettingsSubtitle,
             children: [
-              if (showMemberAgentPreset &&
-                  memberAgentStyle != null &&
-                  agentPresetCli != null)
+              if (memberAgentPreset != null && agentPresetCli != null)
                 TpPreferenceStack(
                   title: l10n.agent.agent,
-                  subtitle: memberAgentPresetSubtitle(l10n, memberAgentStyle),
+                  subtitle: memberAgentPresetSubtitle(l10n, memberAgentPreset),
                   body: MemberAgentPresetField(
                     cli: agentPresetCli,
                     agent: member.agent,

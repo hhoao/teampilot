@@ -10,6 +10,7 @@ import 'capabilities/plugin.dart';
 import 'capabilities/session.dart';
 import 'capabilities/session_selection_launch.dart';
 import 'capabilities/workspace_base_info.dart';
+import 'capabilities/workspace_trust.dart';
 import 'chat_interaction.dart';
 import 'hook_writer.dart';
 import 'hook_support.dart';
@@ -17,6 +18,7 @@ import 'native_commands.dart';
 import 'prompt.dart';
 import 'team_behavior.dart';
 import 'terminal_behavior.dart';
+import 'widgets/flashskyai_member_agent_preset_field.dart';
 
 /// FlashskyAI registry-facing tool definition.
 ///
@@ -27,8 +29,10 @@ final class FlashskyaiCliTool implements CliToolDefinition {
   FlashskyaiCliTool({
     AgentHostEnvironment environment = const AgentHostEnvironment.standard(),
     this.teamBehavior = const FlashskyaiTeamBehavior(),
+    this.memberAgentPreset = const FlashskyaiMemberAgentPresetCapability(),
     this.sessionSelection = const FlashskyaiSessionSelectionLaunch(),
     this.workspaceBaseInfo = const FlashskyaiWorkspaceBaseInfo(),
+    this.workspaceTrust = const FlashskyaiWorkspaceTrustCapability(),
     this.modelLaunch = const FlashskyaiModelLaunch(),
     this.launchSecurity = const FullAccessOnlyCliLaunchSecurityCapability(),
     this.permissionLaunch = const FlashskyaiPermissionLaunch(),
@@ -54,8 +58,10 @@ final class FlashskyaiCliTool implements CliToolDefinition {
   final FlashskyaiTerminalBehavior terminalBehavior;
   final PluginCapability plugin;
   final TeamBehaviorCapability teamBehavior;
+  final MemberAgentPresetCapability memberAgentPreset;
   final FlashskyaiSessionSelectionLaunch sessionSelection;
   final FlashskyaiWorkspaceBaseInfo workspaceBaseInfo;
+  final WorkspaceTrustCapability workspaceTrust;
   final FlashskyaiModelLaunch modelLaunch;
   final CliLaunchSecurityCapability launchSecurity;
   final FlashskyaiPermissionLaunch permissionLaunch;
@@ -78,8 +84,10 @@ final class FlashskyaiCliTool implements CliToolDefinition {
   @override
   Iterable<CliCapability> get capabilities => [
     teamBehavior,
+    memberAgentPreset,
     sessionSelection,
     workspaceBaseInfo,
+    workspaceTrust,
     modelLaunch,
     launchSecurity,
     permissionLaunch,

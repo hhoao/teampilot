@@ -88,19 +88,15 @@ final class OpencodeHeadlessCapability
   String? streamResultText(String line) => null;
 
   @override
-  Future<HeadlessProvisionResult> provision(
-    HeadlessLaunchContext ctx,
-  ) async {
+  Future<HeadlessProvisionResult> provision(HeadlessLaunchContext ctx) async {
     final fs = this.fs;
     await fs.ensureDir(ctx.configDir);
 
-    final warnings = <String>[];
     final resolver = OpencodeProviderSettingsResolver(catalog: repository);
     final resolved = ctx.provider ?? await resolver.findById(ctx.providerId);
     if (resolved == null) {
       return const HeadlessProvisionResult(
-        warnings: ['opencode_provider_missing'],
-        credentialsReady: false,
+        status: HeadlessProvisionStatus.providerMissing,
       );
     }
 
@@ -136,16 +132,11 @@ final class OpencodeHeadlessCapability
     if (authContent != null) {
       extraEnvironment[OpencodeProviderCapability.authContentEnv] = authContent;
     } else if (OpencodeCredentialKindResolver.needsCredential(resolved)) {
-      warnings.add('opencode_credentials_missing');
-      return HeadlessProvisionResult(
-        warnings: warnings,
-        credentialsReady: false,
+      return const HeadlessProvisionResult(
+        status: HeadlessProvisionStatus.credentialsMissing,
       );
     }
 
-    return HeadlessProvisionResult(
-      extraEnvironment: extraEnvironment,
-      warnings: warnings,
-    );
+    return HeadlessProvisionResult(extraEnvironment: extraEnvironment);
   }
 }

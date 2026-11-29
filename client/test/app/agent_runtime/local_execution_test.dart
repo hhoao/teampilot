@@ -467,7 +467,7 @@ final class _HeadlessCapability implements api.HeadlessCapability {
   @override
   Future<api.HeadlessProvisionResult> provision(
     api.HeadlessLaunchContext context,
-  ) async => const api.HeadlessProvisionResult(credentialsReady: true);
+  ) async => const api.HeadlessProvisionResult();
 }
 
 LaunchPlan _launchPlan(String workRoot, String script) => LaunchPlan(

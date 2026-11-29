@@ -4,9 +4,11 @@ import 'package:teampilot/models/cli_binary_kind.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/remote/remote_cli_requirements.dart';
 
 void main() {
+  final executionCapabilities = AgentCatalog.instance.executionCapabilities;
   const sshTarget = RuntimeTarget(
     id: 'ssh:host-a',
     label: 'Build host',
@@ -37,6 +39,7 @@ void main() {
 
   test('collects distinct SSH target × CLI pairs from placement', () {
     final requirements = remoteCliRequirementsForPlacement(
+      executionCapabilities: executionCapabilities,
       workspace: workspace,
       team: team,
       placement: {
@@ -55,6 +58,7 @@ void main() {
 
   test('ignores SSH targets not in selectableTargets', () {
     final requirements = remoteCliRequirementsForPlacement(
+      executionCapabilities: executionCapabilities,
       workspace: workspace,
       team: team,
       placement: {
@@ -78,6 +82,7 @@ void main() {
       createdAt: 1,
     );
     final requirements = remoteCliRequirementsForPlacement(
+      executionCapabilities: executionCapabilities,
       workspace: workspace,
       team: acpTeam,
       placement: {
@@ -96,6 +101,7 @@ void main() {
 
   test('dedupes same target and CLI', () {
     final requirements = remoteCliRequirementsForPlacement(
+      executionCapabilities: executionCapabilities,
       workspace: workspace,
       team: team,
       placement: {
@@ -132,6 +138,7 @@ void main() {
 
     test('returns requirement for SSH project folder', () {
       final requirements = remoteCliRequirementsForSimpleLaunch(
+        executionCapabilities: executionCapabilities,
         workspace: workspace,
         projectFolderPath: '/remote',
         cli: const AgentId('codex'),
@@ -147,6 +154,7 @@ void main() {
 
     test('returns empty for local project folder', () {
       final requirements = remoteCliRequirementsForSimpleLaunch(
+        executionCapabilities: executionCapabilities,
         workspace: workspace,
         projectFolderPath: '/local',
         cli: const AgentId('codex'),
@@ -160,6 +168,7 @@ void main() {
 
     test('appends an adapter requirement when ACP is requested', () {
       final requirements = remoteCliRequirementsForSimpleLaunch(
+        executionCapabilities: executionCapabilities,
         workspace: workspace,
         projectFolderPath: '/remote',
         cli: const AgentId('claude'),
@@ -178,6 +187,7 @@ void main() {
 
     test('omits the adapter requirement for a CLI without one', () {
       final requirements = remoteCliRequirementsForSimpleLaunch(
+        executionCapabilities: executionCapabilities,
         workspace: workspace,
         projectFolderPath: '/remote',
         cli: const AgentId('cursor'),

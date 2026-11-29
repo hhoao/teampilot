@@ -1824,7 +1824,7 @@ void main() {
   });
 
   test(
-    'authRequired sentinel stop uses notLoggedIn copy, not Turn failed',
+    'auth-required stop kind uses notLoggedIn copy, not display text',
     () async {
       final cubit = bootCubit();
       await cubit.start(
@@ -1833,7 +1833,10 @@ void main() {
         workingDirectory: '/w',
       );
       runtime.emit(
-        const AcpStop(kind: AcpStopKind.error, message: acpStopAuthRequired),
+        const AcpStop(
+          kind: AcpStopKind.authRequired,
+          message: 'provider-specific authenticate failure',
+        ),
       );
       await pumpEventQueue();
 
@@ -1847,8 +1850,30 @@ void main() {
       );
       expect(
         (message.parts.single as AiTextPart).text,
-        isNot(contains(acpStopAuthRequired)),
+        isNot(contains('provider-specific')),
       );
+      await cubit.close();
+    },
+  );
+
+  test(
+    'auth-looking error display text does not change error semantics',
+    () async {
+      final cubit = bootCubit();
+      await cubit.start(
+        executable: 'opencode',
+        sessionToolDir: '/tmp/tool',
+        workingDirectory: '/w',
+      );
+      runtime.emit(
+        const AcpStop(kind: AcpStopKind.error, message: acpStopAuthRequired),
+      );
+      await pumpEventQueue();
+
+      final text =
+          (cubit.state.messages.single.parts.single as AiTextPart).text;
+      expect(text, startsWith('Turn failed: '));
+      expect(text, isNot('Not logged in'));
       await cubit.close();
     },
   );
@@ -2248,7 +2273,7 @@ void main() {
   );
 
   test(
-    'authenticate TimeoutException → launchFailed kind + notLoggedIn copy',
+    'authenticate TimeoutException uses generic launch-failed copy',
     () async {
       runtime.startError = TimeoutException(
         'Request "authenticate" timed out',
@@ -2265,7 +2290,7 @@ void main() {
       expect(cubit.state.error?.kind, AcpChatErrorKind.launchFailed);
       expect(
         (cubit.state.messages.single.parts.single as AiTextPart).text,
-        'Not logged in',
+        'Failed to start the agent',
       );
       await cubit.close();
     },

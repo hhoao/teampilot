@@ -111,6 +111,7 @@ class RemoteAppDataMaterializer {
       workFs: workFs,
       machineRoot: machineRoot,
       manifest: manifest,
+      executionCapabilities: _executionCapabilities,
     ).reconcile(tools: {cli.value}, workspaceId: workspaceId);
     step('reconcile done');
 

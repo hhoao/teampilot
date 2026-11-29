@@ -24,7 +24,11 @@ import '../../support/post_frame_test_harness.dart';
 /// Test-only cubit that seeds provider state without disk I/O.
 class _SeededAppProviderCubit extends AppProviderCubit {
   _SeededAppProviderCubit(AppProviderState initial)
-    : super(storage: buildTestHomeStorage()) {
+    : super(
+        cliToolRegistry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+        repository: testAppProviderRepository(storage: buildTestHomeStorage()),
+      ) {
     emit(initial);
   }
 }
@@ -40,9 +44,13 @@ Future<void> _pumpDefaultPresetStep(
   addTearDown(() => launchRoot.deleteSync(recursive: true));
 
   final launchCubit = LaunchProfileCubit(
+    cliToolRegistry: AgentCatalog.instance,
     storage: testHomeStorage,
     repository: testLaunchProfileRepository(launchRoot),
-    sessionRepository: SessionRepository(storage: testHomeStorage),
+    sessionRepository: SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: testHomeStorage,
+    ),
     executableResolver: () => 'claude',
   );
   addTearDown(launchCubit.close);
@@ -210,9 +218,13 @@ void main() {
       addTearDown(() => launchRoot.deleteSync(recursive: true));
 
       final launchCubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         storage: testHomeStorage,
         repository: testLaunchProfileRepository(launchRoot),
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         executableResolver: () => 'claude',
       );
       addTearDown(launchCubit.close);

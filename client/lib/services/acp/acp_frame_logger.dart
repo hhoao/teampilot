@@ -1,4 +1,5 @@
 import 'dart:collection';
+import 'dart:convert';
 
 import '../../utils/logging/logger_utils.dart';
 
@@ -38,32 +39,13 @@ class AcpFrameLogger {
 
   static const int _maxEntries = 200;
 
-  /// JSON-RPC frames carry the key quoted (`"GEMINI_API_KEY": "…"`); agent
-  /// stderr lines carry the env form (`GEMINI_API_KEY=…`). Both must be
-  /// redacted before anything is buffered or mirrored to disk.
-  static final RegExp _geminiApiKeyQuotedPattern = RegExp(
-    r'"GEMINI_API_KEY"\s*:\s*"[^"]*"',
-  );
-  static final RegExp _geminiApiKeyEnvPattern = RegExp(
-    r'GEMINI_API_KEY\s*=\s*\S+',
-  );
-  static final RegExp _cursorApiKeyQuotedPattern = RegExp(
-    r'"CURSOR_API_KEY"\s*:\s*"[^"]*"',
-  );
-  static final RegExp _cursorApiKeyEnvPattern = RegExp(
-    r'CURSOR_API_KEY\s*=\s*\S+',
-  );
-  static final RegExp _cursorAuthTokenQuotedPattern = RegExp(
-    r'"CURSOR_AUTH_TOKEN"\s*:\s*"[^"]*"',
-  );
-  static final RegExp _cursorAuthTokenEnvPattern = RegExp(
-    r'CURSOR_AUTH_TOKEN\s*=\s*\S+',
-  );
-  static final RegExp _opencodeAuthContentQuotedPattern = RegExp(
-    r'"OPENCODE_AUTH_CONTENT"\s*:\s*"(?:\\.|[^"\\])*"',
-  );
-  static final RegExp _opencodeAuthContentEnvPattern = RegExp(
-    r'OPENCODE_AUTH_CONTENT\s*=\s*(?:\{[\s\S]*|\S+)',
+  /// JSON-RPC frames carry quoted keys (`"API_KEY": "…"`); agent stderr
+  /// lines carry the env form (`API_KEY=…`). Both are redacted before anything
+  /// is buffered or mirrored to disk. Key matching is generic so new providers
+  /// do not need brand-specific exceptions.
+  static final _jsonKeyPattern = RegExp(r'"((?:\\.|[^"\\])*)"\s*:\s*');
+  static final _envAssignmentPattern = RegExp(
+    r'(?<![A-Za-z0-9_])((?:export\s+)?[A-Za-z_][A-Za-z0-9_]*)\s*=\s*',
   );
 
   final ListQueue<String> _outgoing = ListQueue<String>();
@@ -110,39 +92,183 @@ class AcpFrameLogger {
     }
   }
 
-  static String _redact(String text) {
-    var redacted = text.replaceAll(
-      _geminiApiKeyQuotedPattern,
-      '"GEMINI_API_KEY": "[REDACTED]"',
+  static String _redact(String text) =>
+      _redactEnvSecrets(_redactJsonSecrets(text));
+
+  static String _redactJsonSecrets(String text) {
+    final output = StringBuffer();
+    var cursor = 0;
+    for (final match in _jsonKeyPattern.allMatches(text)) {
+      if (match.start < cursor) continue;
+      final rawKey = match.group(1)!;
+      final key = _decodeJsonKey(rawKey);
+      if (!_isSecretKey(key)) continue;
+      final valueStart = match.end;
+      final valueEnd = _jsonValueEnd(text, valueStart);
+      output
+        ..write(text.substring(cursor, valueStart))
+        ..write('"[REDACTED]"');
+      cursor = valueEnd;
+    }
+    output.write(text.substring(cursor));
+    return output.toString();
+  }
+
+  static String _decodeJsonKey(String raw) {
+    try {
+      final decoded = jsonDecode('"$raw"');
+      return decoded is String ? decoded : raw;
+    } on FormatException {
+      return raw;
+    }
+  }
+
+  static int _jsonValueEnd(String text, int start) {
+    if (start >= text.length) return start;
+    final first = text[start];
+    if (first == '"') return _quotedValueEnd(text, start);
+    if (first == '{' || first == '[') return _balancedValueEnd(text, start);
+    var end = start;
+    while (end < text.length) {
+      final code = text.codeUnitAt(end);
+      if (code == 44 || code == 93 || code == 125 || _isWhitespace(code)) {
+        break;
+      }
+      end++;
+    }
+    return end;
+  }
+
+  static String _redactEnvSecrets(String text) {
+    final output = StringBuffer();
+    var cursor = 0;
+    for (final match in _envAssignmentPattern.allMatches(text)) {
+      if (match.start < cursor) continue;
+      final key = match.group(1)!;
+      if (!_isSecretKey(key)) continue;
+      final valueStart = match.end;
+      var valueEnd = valueStart;
+      if (valueStart < text.length) {
+        final first = text[valueStart];
+        if (first == '"' || first == "'") {
+          valueEnd = _quotedValueEnd(text, valueStart);
+        } else if (first == '{' || first == '[') {
+          valueEnd = _balancedValueEnd(text, valueStart);
+        } else {
+          while (valueEnd < text.length &&
+              !_isWhitespace(text.codeUnitAt(valueEnd))) {
+            valueEnd++;
+          }
+          // Authorization=Bearer <token> is a common logged header form.
+          if (key.toUpperCase().endsWith('AUTHORIZATION') &&
+              valueEnd < text.length) {
+            final bearer = RegExp(r'^Bearer\s+\S+', caseSensitive: false);
+            final match = bearer.firstMatch(text.substring(valueStart));
+            if (match != null) valueEnd = valueStart + match.end;
+          }
+        }
+      }
+      output
+        ..write(text.substring(cursor, valueStart))
+        ..write('[REDACTED]');
+      cursor = valueEnd;
+    }
+    output.write(text.substring(cursor));
+    return output.toString();
+  }
+
+  static int _quotedValueEnd(String text, int start) {
+    final quote = text.codeUnitAt(start);
+    var escaped = false;
+    for (var i = start + 1; i < text.length; i++) {
+      final code = text.codeUnitAt(i);
+      if (escaped) {
+        escaped = false;
+      } else if (code == 92) {
+        escaped = true;
+      } else if (code == quote) {
+        return i + 1;
+      }
+    }
+    return text.length;
+  }
+
+  static int _balancedValueEnd(String text, int start) {
+    var depth = 0;
+    var inString = false;
+    var escaped = false;
+    for (var i = start; i < text.length; i++) {
+      final code = text.codeUnitAt(i);
+      if (inString) {
+        if (escaped) {
+          escaped = false;
+        } else if (code == 92) {
+          escaped = true;
+        } else if (code == 34) {
+          inString = false;
+        }
+        continue;
+      }
+      if (code == 34) {
+        inString = true;
+      } else if (code == 123 || code == 91) {
+        depth++;
+      } else if (code == 125 || code == 93) {
+        depth--;
+        if (depth == 0) return i + 1;
+      }
+    }
+    return text.length;
+  }
+
+  static bool _isWhitespace(int code) =>
+      code == 9 ||
+      code == 10 ||
+      code == 11 ||
+      code == 12 ||
+      code == 13 ||
+      code == 32;
+
+  static bool _isSecretKey(String key) {
+    final separated = key.replaceAllMapped(
+      RegExp(r'([a-z0-9])([A-Z])'),
+      (match) => '${match.group(1)}_${match.group(2)}',
     );
-    redacted = redacted.replaceAll(
-      _geminiApiKeyEnvPattern,
-      'GEMINI_API_KEY=[REDACTED]',
-    );
-    redacted = redacted.replaceAll(
-      _cursorApiKeyQuotedPattern,
-      '"CURSOR_API_KEY": "[REDACTED]"',
-    );
-    redacted = redacted.replaceAll(
-      _cursorApiKeyEnvPattern,
-      'CURSOR_API_KEY=[REDACTED]',
-    );
-    redacted = redacted.replaceAll(
-      _cursorAuthTokenQuotedPattern,
-      '"CURSOR_AUTH_TOKEN": "[REDACTED]"',
-    );
-    redacted = redacted.replaceAll(
-      _cursorAuthTokenEnvPattern,
-      'CURSOR_AUTH_TOKEN=[REDACTED]',
-    );
-    redacted = redacted.replaceAll(
-      _opencodeAuthContentQuotedPattern,
-      '"OPENCODE_AUTH_CONTENT": "[REDACTED]"',
-    );
-    redacted = redacted.replaceAll(
-      _opencodeAuthContentEnvPattern,
-      'OPENCODE_AUTH_CONTENT=[REDACTED]',
-    );
-    return redacted;
+    final normalized = separated
+        .toUpperCase()
+        .replaceAll(RegExp(r'[^A-Z0-9]+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
+    if (normalized.isEmpty) return false;
+    final parts = normalized.split('_');
+
+    // Match semantic key segments rather than arbitrary substrings, keeping
+    // diagnostics such as maxTokens, tokenCount, authStatus and SSH_AUTH_SOCK.
+    if (parts.contains('KEY') ||
+        normalized.contains('APIKEY') ||
+        RegExp(
+          r'(?:API|ACCESS|PRIVATE|SIGNING|ENCRYPTION)KEY$',
+        ).hasMatch(normalized)) {
+      return true;
+    }
+    if (normalized.endsWith('TOKEN')) return true;
+    if (parts.contains('SECRET') || normalized.endsWith('SECRET')) return true;
+    if (parts.contains('PASSWORD') ||
+        normalized.endsWith('PASSWORD') ||
+        parts.contains('PASSWD')) {
+      return true;
+    }
+    if (parts.contains('CREDENTIAL') || parts.contains('CREDENTIALS')) {
+      return true;
+    }
+    if (parts.contains('AUTHORIZATION')) return true;
+    if (normalized == 'AUTH' ||
+        normalized == 'PASS' ||
+        normalized == 'PWD' ||
+        normalized.contains('AUTHCONTENT') ||
+        (parts.contains('AUTH') &&
+            (parts.contains('CONTENT') || parts.contains('DATA')))) {
+      return true;
+    }
+    return false;
   }
 }

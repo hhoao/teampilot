@@ -1,10 +1,10 @@
 /// Generated file. Do not edit.
 ///
-/// Source: lib/i18n
-/// To regenerate, run: `dart run slang`
+/// Source: .dart_tool/slang/input
+/// To regenerate, run: `dart run tool/generate_l10n.dart`
 ///
 /// Locales: 2
-/// Strings: 6257 (3128 per locale)
+/// Strings: 6115 (3057 per locale)
 
 // coverage:ignore-file
 // ignore_for_file: type=lint, unused_import

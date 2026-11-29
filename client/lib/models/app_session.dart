@@ -5,7 +5,6 @@ import 'package:teampilot/models/agent_identity.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
-import '../services/chat/launch/session/launch_acp_policy.dart';
 import 'member_instance.dart';
 import 'session_continue_overrides.dart';
 import 'session_member_binding.dart';
@@ -176,12 +175,7 @@ class AppSession {
     AgentProtocol? protocol,
     LaunchSecurityPolicy acpPermission = LaunchSecurityPolicy.fullAccess,
   }) {
-    final trimmedTeam = sessionTeam.trim();
-    final resolvedProtocol =
-        protocol ??
-        (trimmedTeam.isEmpty && acpForcedByCli(cli)
-            ? AgentProtocol.acp
-            : AgentProtocol.tui);
+    final resolvedProtocol = protocol ?? AgentProtocol.tui;
     return AppSession._(
       sessionId: sessionId,
       workspaceId: workspaceId,

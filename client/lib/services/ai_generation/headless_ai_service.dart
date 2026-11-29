@@ -4,17 +4,16 @@ import 'dart:io';
 import '../../models/ai_feature_setting.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
-import '../../repositories/app_provider_repository.dart';
 import '../agent_runtime/headless_runtime_execution.dart';
 import '../agent_runtime/production_agent_runtime.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
 import '../storage/home_storage.dart';
 
 /// Thrown when a headless AI call cannot run or fails.
 class HeadlessAiException implements Exception {
-  HeadlessAiException(this.message);
+  HeadlessAiException(this.message, {this.provisionStatus});
   final String message;
+  final HeadlessProvisionStatus? provisionStatus;
   @override
   String toString() => 'HeadlessAiException: $message';
 }
@@ -61,7 +60,7 @@ class HeadlessAiService {
   HeadlessAiService({
     required HomeStorage storage,
     ProductionAgentRuntimeOwner? runtimeOwner,
-    AgentCapabilityCatalog? registry,
+    required AgentCapabilityCatalog registry,
     HeadlessProviderResolver? resolveProvider,
     HeadlessExecutableResolver? resolveExecutable,
     HeadlessRuntimeRunner? runRuntime,
@@ -70,9 +69,10 @@ class HeadlessAiService {
     Future<Directory> Function()? tempDirFactory,
   }) : _storage = storage,
        _runtimeOwner = runtimeOwner,
-       _registry = registry ?? AgentCatalog.instance,
+       _registry = registry,
        _resolveProvider =
-           resolveProvider ?? AppProviderRepository(storage: storage).findById,
+           resolveProvider ??
+           registry.hostEnvironment.providerCatalogOf(storage).findById,
        _resolveExecutable =
            resolveExecutable ?? ((name) => CliToolLocator(name).locate()),
        _runRuntime = runRuntime ?? _runHeadlessRuntime,
@@ -84,8 +84,7 @@ class HeadlessAiService {
              if (owner != null) {
                return owner.packageCapability<HeadlessCapability>(cli);
              }
-             return (registry ?? AgentCatalog.instance)
-                 .capability<HeadlessCapability>(cli);
+             return registry.capability<HeadlessCapability>(cli);
            }),
        _resolveProvisionCapability = resolveProvisionCapability,
        _tempDirFactory =
@@ -125,6 +124,7 @@ class HeadlessAiService {
     if (cap == null || !cap.isSupported) {
       throw HeadlessAiException(
         'Headless mode is not supported for ${cli.value}.',
+        provisionStatus: HeadlessProvisionStatus.unavailable,
       );
     }
     if (await _runtimeCapability<
@@ -133,6 +133,7 @@ class HeadlessAiService {
         null) {
       throw HeadlessAiException(
         'Headless mode for ${cli.value} is not available yet.',
+        provisionStatus: HeadlessProvisionStatus.unavailable,
       );
     }
 
@@ -174,9 +175,7 @@ class HeadlessAiService {
       final provision = provisionCap == null
           ? const HeadlessProvisionResult()
           : await provisionCap.provision(ctx);
-      if (!provision.credentialsReady) {
-        throw HeadlessAiException(_credentialsMessage(cli, provision.warnings));
-      }
+      _ensureProvisionReady(cli, provision);
 
       final exe = await _resolveExecutable(cap.executable);
       if (exe == null) {
@@ -246,6 +245,7 @@ class HeadlessAiService {
     if (cap == null || !cap.isSupported) {
       throw HeadlessAiException(
         'Headless mode is not supported for ${cli.value}.',
+        provisionStatus: HeadlessProvisionStatus.unavailable,
       );
     }
     if (await _runtimeCapability<
@@ -254,6 +254,7 @@ class HeadlessAiService {
         null) {
       throw HeadlessAiException(
         'Headless mode for ${cli.value} is not available yet.',
+        provisionStatus: HeadlessProvisionStatus.unavailable,
       );
     }
 
@@ -296,9 +297,7 @@ class HeadlessAiService {
       final provision = provisionCap == null
           ? const HeadlessProvisionResult()
           : await provisionCap.provision(ctx);
-      if (!provision.credentialsReady) {
-        throw HeadlessAiException(_credentialsMessage(cli, provision.warnings));
-      }
+      _ensureProvisionReady(cli, provision);
 
       final exe = await _resolveExecutable(cap.executable);
       if (exe == null) {
@@ -346,20 +345,28 @@ class HeadlessAiService {
     }
   }
 
-  String _credentialsMessage(AgentId cli, List<String> warnings) {
-    if (warnings.contains('claude_credentials_missing') ||
-        warnings.contains('codex_credentials_missing') ||
-        warnings.contains('opencode_credentials_missing') ||
-        warnings.contains('qoder_credentials_missing')) {
-      return 'Provider credentials are not linked for ${cli.value}. '
-          'Open Providers and link or import credentials for this provider.';
+  void _ensureProvisionReady(AgentId cli, HeadlessProvisionResult provision) {
+    final status = provision.status;
+    switch (status) {
+      case HeadlessProvisionStatus.ready:
+        return;
+      case HeadlessProvisionStatus.providerMissing:
+        throw HeadlessAiException(
+          'Provider configuration is missing for ${cli.value}.',
+          provisionStatus: status,
+        );
+      case HeadlessProvisionStatus.credentialsMissing:
+        throw HeadlessAiException(
+          'Provider credentials are not linked for ${cli.value}. '
+          'Open Providers and link or import credentials for this provider.',
+          provisionStatus: status,
+        );
+      case HeadlessProvisionStatus.unavailable:
+        throw HeadlessAiException(
+          'Provider is not ready for headless ${cli.value}.',
+          provisionStatus: status,
+        );
     }
-    if (warnings.contains('claude_provider_missing') ||
-        warnings.contains('codex_provider_missing') ||
-        warnings.contains('opencode_provider_missing')) {
-      return 'Provider configuration is missing for ${cli.value}.';
-    }
-    return 'Provider is not ready for headless ${cli.value}.';
   }
 
   Future<T?> _runtimeCapability<T extends AgentCapability>(AgentId cli) async {

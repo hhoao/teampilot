@@ -5,6 +5,7 @@ import 'package:teampilot/models/cli_binary_kind.dart';
 import 'package:teampilot/repositories/session_preferences_repository.dart';
 import 'package:teampilot/services/cli/cli_local_discovery_bootstrap.dart';
 import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   setUp(() {
@@ -17,6 +18,7 @@ void main() {
   }) async {
     final prefs = await SharedPreferences.getInstance();
     return SessionPreferencesCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: SessionPreferencesRepository(prefs),
       locatedExecutables: locatedExecutables,
       locatedToolchains: locatedToolchains,

@@ -91,12 +91,13 @@ packages/teampilot-agent-api/
 ### 展示与可选行为
 
 - 本地化名称由 `CliExecutableCapability.labelKey` 声明完整 translation key，文案放在
-  对应 agent 的 `client/lib/i18n/<engine>_<locale>.i18n.json`；App 只通过
+  对应 agent package 的 `assets/i18n/<engine>_<locale>.i18n.json`；App 只通过
   `l10n_extensions.dart#translationText` 解析。Usage 与普通 UI 共用 `cliDisplayName`。
 - fallback 图标由 `AgentMetadata.fallbackIconKey` 声明语义，App 只维护语义到
   Material 图标的映射，不维护 AgentId 表。
-- Provider 凭证动作通过 `ProviderCredentialActionSpec.labelKey` 声明文案；
-  section 与结果消息 key 由 `ProviderCapability` 提供。
+- Provider 凭证动作由 `ProviderCredentialActionSpec.kind` 声明能力；feature 按 kind 选择
+  `provider` namespace 的通用标签，agent 只提供 `labelArgs`。只有实质不同的整句文案才使用
+  可选 `labelKeyOverride`，且仍是完整 key；section key 与结果样式由 `ProviderCapability` 提供。
 - 可选功能使用独立能力，例如 `SessionUsageAccountCapability`（账户级 Usage）
   与 `AcpCopyStyleCapability`（ACP 文案变体），不为单一 Agent 给基础接口增加
   强制成员。
@@ -108,7 +109,9 @@ packages/teampilot-agent-api/
 App 通用层也不得内置 `AgentId('claude')` 这类身份表；内置身份只允许出现在
 agent package、bundle 组合层、宿主适配器和明确的产品默认值中。
 `client/test/agent_modularity_test.dart` 会扫描 `client/lib` 并阻止通用层重新引入
-内置身份字面量或直接依赖具体 agent package。Hook 导入方言与事件映射由
+内置身份字面量、直接依赖具体 agent package，或从 bundle facade、生成注册表
+和组合入口读取内置能力/身份；通用层只通过注入的 `AgentCapabilityCatalog`
+解析注册身份与协议。Hook 导入方言与事件映射由
 `HookImportCapability` 贡献，事件名唯一事实源仍是该 agent 的
 `HookSupportCapability`。
 
@@ -771,14 +774,31 @@ Agent 文案 key 由 package-owned capability 声明，App 不维护按 agent �
 `switch`，也不直接访问 `l10n.claude` / `l10n.codex` 等 namespace：
 
 - `CliExecutableCapability.labelKey` 是完整 key（如 `claude.displayName`）。
-- `ProviderCredentialActionSpec.labelKey` 与 `ProviderCapability` 的 section/result
-  key 也是完整 key，由 `translationText` 统一解析；带参数文案使用 flat-map function。
-- 宿主组装的登录/表单文案通过 `agentText(AgentId, relativeKey)` 解析；namespace 来自
-  package manifest 的 `engineId`，因此 Qoder CN flavor 自动复用 `qoder` namespace。
-- `AcpCopyStyleCapability` 同时声明 adapter failure 与 not-logged-in 文案 key。
+- 通用凭据动作标签由 feature 按 `ProviderCredentialActionKind` 映射到 `provider` namespace；
+  `ProviderCredentialActionSpec.labelArgs` 只提供登录名、路径或文件名等参数。agent 不使用
+  `labelKey` 重复声明通用整句，只有专属文案才设置完整 key `labelKeyOverride`。
+- agent 自有文案通过 `agentText(AgentId, relativeKey)` 解析；namespace 来自 package manifest
+  的 `engineId`，因此 Qoder CN flavor 自动复用 `qoder` namespace。通用登录终端文案直接使用
+  `credentialLogin` namespace，不复制进 agent 文件。
+- ACP adapter 启动失败与登录引导使用 `acp` namespace 的参数化通用文案；agent 显示名、
+  `AcpSettingsCapability.adapterExecutableName` 与 `AcpCopyStyleCapability.loginMethodName`
+  提供参数，不在 agent 翻译文件中复制整句。
+- `MemberAgentPresetCopyCapability` 拥有成员预设 subtitle 与 agent type hint；
+  `McpImportSourceCapability` 拥有机器级 MCP 导入文件；`RootSandboxEnvCopyCapability`
+  拥有 Claude root sandbox 说明，App 不硬编码对应名称、路径或命令。
 - Managed provider preset 在模板数据上声明 `labelKey` / `hintKey`，App 不按 preset id
   猜测翻译 key。
+- 凭据结果文案由 `ProviderCredentialSuccessStyle` / `ProviderCredentialFailureStyle` 选择
+  `provider` namespace 的通用句式，feature 注入本地化 agent 名称；agent 不声明整句 key。
 - 通用权限与凭据缺失提示放在 `agent` / `provider` namespace，不归入某个 agent。
+- 通用 feature 文案必须保持 agent-neutral；agent 名称、路径、命令和行为说明应下沉到
+  对应 package，或由 capability 提供参数，不能留在 `client/lib/i18n/` 的通用 key 中。
+
+翻译源按归属拆分：通用 feature 文案保留在 `client/lib/i18n/`，agent 自有文案放在
+`client/packages/teampilot-agents/<agent>/assets/i18n/`。不存在 `templates.json` 或共享 agent
+模板合并机制。`tool/generate_l10n.dart` 将两类源确定性收集到 `.dart_tool/slang/input/`，校验
+每个 namespace 的 en/zh key 与占位符一致后调用 Slang 生成唯一的 `AppLocalizations`；测试入口
+与 CI 都会执行该脚本，避免生成物过期。
 
 `client/test/agent_modularity_test.dart` 会扫描 `client/lib`，阻止直接 agent namespace
 访问和 App 内硬编码完整 agent translation key。

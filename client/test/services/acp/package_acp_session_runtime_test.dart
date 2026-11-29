@@ -240,10 +240,9 @@ void main() {
       await _waitFor(() => updates.whereType<AcpStop>().isNotEmpty);
 
       expect(events.whereType<AuthRequired>(), hasLength(1));
-      expect(
-        updates.whereType<AcpStop>().single.message,
-        api.acpStopAuthRequired,
-      );
+      final stop = updates.whereType<AcpStop>().single;
+      expect(stop.kind, AcpStopKind.authRequired);
+      expect(stop.message, isNot(api.acpStopAuthRequired));
 
       await updateSub.cancel();
       await eventSub.cancel();
@@ -514,7 +513,13 @@ void main() {
           sessionToolDir: directory.path,
           workingDirectory: directory.path,
         ),
-        throwsA(isA<acpd.RpcError>()),
+        throwsA(
+          isA<acpd.RpcError>().having(
+            (error) => error.code,
+            'code',
+            acpd.ErrorCode.authRequired.code,
+          ),
+        ),
       );
       expect(runtime.isStarted, isFalse);
       expect(harness.options.digests, isEmpty);
@@ -528,6 +533,35 @@ void main() {
       await agent.close();
     },
   );
+
+  test('auth-looking launch error text is not a typed auth failure', () async {
+    final agent = MockAgent();
+    agent.connection.onRequest('initialize', (params) async {
+      throw StateError('authentication required auth_required');
+    });
+    final harness = _Harness(directory.path, agent);
+    final runtime = harness.sessionRuntime;
+
+    await expectLater(
+      runtime.start(
+        tool: const AgentId('claude'),
+        executable: 'fake',
+        sessionToolDir: directory.path,
+        workingDirectory: directory.path,
+      ),
+      throwsA(
+        isA<acpd.RpcError>().having(
+          (error) => error.code,
+          'code',
+          isNot(acpd.ErrorCode.authRequired.code),
+        ),
+      ),
+    );
+    expect(runtime.isStarted, isFalse);
+    expect(harness.options.digests, isEmpty);
+    await runtime.close();
+    await agent.close();
+  });
 }
 
 void _initialize(MockAgent agent, {bool loadSession = false}) {

@@ -103,7 +103,7 @@ final class OpencodeSessionHomeMaterializer implements SessionHomeMaterializer {
     final team = ctx.team;
     final member = ctx.member;
     final mixed = team?.teamMode == TeamMode.mixed;
-    final warnings = <String>[];
+    final warnings = <SessionHomeWarning>[];
 
     await paths.fs.ensureDir(opencodeDir);
 
@@ -132,7 +132,7 @@ final class OpencodeSessionHomeMaterializer implements SessionHomeMaterializer {
         'session=${ctx.scope.sessionId} ms=${inheritSw.elapsedMilliseconds}',
       );
     } on Object catch (e) {
-      warnings.add('opencode_plugin_deps: $e');
+      warnings.add(SessionHomeWarning.generic('opencode_plugin_deps: $e'));
     }
 
     final configPath = paths.joinWork(
@@ -148,7 +148,11 @@ final class OpencodeSessionHomeMaterializer implements SessionHomeMaterializer {
         catalog: providerCatalog,
       ).resolveForLaunch(team: team, member: member);
       if (launchProvider == null) {
-        warnings.add('opencode_provider_missing');
+        warnings.add(
+          const SessionHomeWarning.providerMissing(
+            diagnosticCode: 'opencode_provider_missing',
+          ),
+        );
       }
     } else if (ctx.isSimple) {
       final required =
@@ -282,7 +286,11 @@ final class OpencodeSessionHomeMaterializer implements SessionHomeMaterializer {
         }
         changed = true;
       } else {
-        warnings.add('opencode_bus_idle_port_missing');
+        warnings.add(
+          const SessionHomeWarning.unavailable(
+            diagnosticCode: 'opencode_bus_idle_port_missing',
+          ),
+        );
       }
     }
 
@@ -362,7 +370,11 @@ final class OpencodeSessionHomeMaterializer implements SessionHomeMaterializer {
         provider: launchProvider,
       );
       if (!copied) {
-        warnings.add('opencode_credentials_missing');
+        warnings.add(
+          const SessionHomeWarning.credentialsMissing(
+            diagnosticCode: 'opencode_credentials_missing',
+          ),
+        );
       }
     }
 
@@ -385,7 +397,11 @@ final class OpencodeSessionHomeMaterializer implements SessionHomeMaterializer {
       } else if (OpencodeCredentialKindResolver.needsCredential(
         launchProvider,
       )) {
-        warnings.add('opencode_credentials_missing');
+        warnings.add(
+          const SessionHomeWarning.credentialsMissing(
+            diagnosticCode: 'opencode_credentials_missing',
+          ),
+        );
       }
     }
 

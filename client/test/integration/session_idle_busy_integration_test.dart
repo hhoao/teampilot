@@ -52,10 +52,15 @@ void main() {
 
     setUp(() async {
       tmp = await Directory.systemTemp.createTemp('it_idle_busy_mixed_');
-      repo = SessionRepository(rootDir: tmp.path, storage: fakeHomeStorage());
+      repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: fakeHomeStorage(),
+      );
       postFrame = PostFrameTestHarness();
       attention = AgentAttentionCubit(pruneInterval: null);
       cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
@@ -381,10 +386,15 @@ void main() {
 
       setUp(() async {
         tmp = await Directory.systemTemp.createTemp('it_idle_busy_attn_');
-        repo = SessionRepository(rootDir: tmp.path, storage: fakeHomeStorage());
+        repo = SessionRepository(
+          registry: AgentCatalog.instance,
+          rootDir: tmp.path,
+          storage: fakeHomeStorage(),
+        );
         postFrame = PostFrameTestHarness();
         attention = AgentAttentionCubit(pruneInterval: null);
         cubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
           executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
@@ -481,13 +491,18 @@ void main() {
 
     setUp(() async {
       tmp = await Directory.systemTemp.createTemp('it_idle_busy_presence_');
-      repo = SessionRepository(rootDir: tmp.path, storage: fakeHomeStorage());
+      repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: fakeHomeStorage(),
+      );
       postFrame = PostFrameTestHarness();
       presenceCubit = MemberPresenceCubit(
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         storage: fakeHomeStorage(),
       );
       chatCubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
@@ -624,11 +639,16 @@ void main() {
 
     setUp(() async {
       tmp = await Directory.systemTemp.createTemp('it_idle_busy_simple_');
-      repo = SessionRepository(rootDir: tmp.path, storage: fakeHomeStorage());
+      repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: fakeHomeStorage(),
+      );
       postFrame = PostFrameTestHarness();
       created.clear();
       attention = AgentAttentionCubit(pruneInterval: null);
       cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),

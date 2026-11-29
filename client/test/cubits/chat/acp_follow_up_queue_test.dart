@@ -171,6 +171,7 @@ Future<void> _settle() async {
 final class _RecordingChatCubit extends ChatCubit {
   _RecordingChatCubit({required AgentAttentionCubit attention})
     : super(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),

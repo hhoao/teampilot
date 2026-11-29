@@ -1,6 +1,5 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/hook/hook_event_capability.dart';
 
 /// Contributes capability-owned runtime HookEntry values to the shared hook
@@ -10,8 +9,8 @@ final class RuntimeEventHookContributionProvider
   RuntimeEventHookContributionProvider({
     required this.endpoint,
     required this.memberId,
-    AgentCapabilityCatalog? registry,
-  }) : _registry = registry ?? AgentCatalog.instance;
+    required AgentCapabilityCatalog registry,
+  }) : _registry = registry;
 
   final MemberAgentStatusEndpoint endpoint;
   final String memberId;
@@ -30,7 +29,10 @@ final class RuntimeEventHookContributionProvider
       RuntimeEventHookContext(
         endpoint: endpoint,
         memberId: memberId,
-        hookSupport: HookEventCapability.supportFor(context.cli),
+        hookSupport: HookEventCapability.supportFor(
+          context.cli,
+          registry: _registry,
+        ),
       ),
     );
     return [
@@ -48,7 +50,13 @@ final class RuntimeEventHookContributionProvider
     ];
   }
 
-  bool _isSupported(HookEntry entry, HookProviderContext context) =>
-      HookEventCapability.supports(entry.event, context.cli) &&
-      (entry.action is! HttpHookAction || context.supportsHttp);
+  bool _isSupported(HookEntry entry, HookProviderContext context) {
+    if (entry.action is NativePluginHookAction) return true;
+    return HookEventCapability.supports(
+          entry.event,
+          context.cli,
+          registry: _registry,
+        ) &&
+        (entry.action is! HttpHookAction || context.supportsHttp);
+  }
 }

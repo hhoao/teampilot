@@ -2,7 +2,6 @@
   "additionalDirectories": "附加目录",
   "advancedSettings": "高级配置",
   "advancedSettingsSubtitle": "Agent 预设与本成员的额外 CLI 参数。",
-  "agentBuiltInSubtitle": "当前 CLI 为 flashskyai 时，对应其 --agent 参数。",
   "agentExtraArgs": "额外 CLI 参数",
   "agentExtraArgsSubtitle": "附加在本工作区 Agent 启动时的 CLI 参数。",
   "agentPromptPresetDeveloper": "开发",

@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
@@ -128,7 +129,7 @@ void main() {
     workContext = testRuntimeContext('/home');
     GitService.debugOverrideFactory = _UnstagedGitStub.new;
     GitService.debugResetExecutableCache();
-    store = GitRepoStore();
+    store = GitRepoStore(registry: AgentCatalog.instance);
   });
 
   tearDown(() {

@@ -8,10 +8,13 @@ import 'package:teampilot/services/host/agent_catalog.dart';
 import '../../../../support/member_acp_seed.dart';
 
 void main() {
+  final executionCapabilities = AgentCatalog.instance.executionCapabilities;
+
   List<SessionMemberBinding> stamp({
     required List<SessionMemberBinding> members,
     required Map<String, String> targets,
   }) => stampMemberAcp(
+    executionCapabilities: executionCapabilities,
     members: members,
     memberTargets: targets,
     acpSeed: memberAcpSeedOf({'claude': false, 'codex': false}),

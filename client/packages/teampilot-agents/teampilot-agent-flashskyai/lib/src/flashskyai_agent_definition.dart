@@ -8,6 +8,8 @@ import 'hook_writer.dart';
 import 'ai_history_capability.dart';
 import 'team_behavior.dart';
 import 'prompt.dart';
+import 'capabilities/workspace_trust.dart';
+import 'widgets/flashskyai_member_agent_preset_field.dart';
 
 @TeampilotAgent(
   id: 'flashskyai',
@@ -27,6 +29,7 @@ final class FlashskyaiAgentDefinition implements AgentDefinition {
   Iterable<AgentCapability> get capabilities => [
     const FlashskyaiPromptCapability(),
     const FlashskyaiTeamBehavior(),
+    const FlashskyaiMemberAgentPresetCapability(),
     FlashskyaiAiHistoryCapability(),
     FlashskyaiHookWriter(),
     FlashskyaiChatInteraction(),
@@ -34,6 +37,7 @@ final class FlashskyaiAgentDefinition implements AgentDefinition {
     FlashskyaiTerminalBehavior(),
     flashskyaiHookSupport,
     CacheLayoutCapability([]),
+    const FlashskyaiWorkspaceTrustCapability(),
   ];
 
   @override

@@ -28,6 +28,7 @@ import '../../services/expert_hub/local_expert_store.dart';
 import '../../services/home_workspace/home_workspace_ui_cache.dart';
 import '../../services/perf/live_perf_driver.dart';
 import '../../services/plugin/marketplace_shared_store.dart';
+import '../../services/cli/agent_capability_catalog.dart';
 import '../../services/ssh/ssh_host_profile_assembly.dart';
 import '../../services/storage/home_invalidation_service.dart';
 import '../../services/storage/home_storage.dart';
@@ -54,6 +55,7 @@ import 'home_plane_switch.dart';
 class ShellBootController {
   ShellBootController({
     required this.homeStorage,
+    required this.registry,
     required this.sshProfileCubit,
     required this.sshWorkloadProfileCubit,
     required this.chatCubit,
@@ -92,6 +94,7 @@ class ShellBootController {
   });
 
   final HomeStorage homeStorage;
+  final AgentCapabilityCatalog registry;
   final SshProfileCubit sshProfileCubit;
   final SshWorkloadProfileCubit sshWorkloadProfileCubit;
   final ChatCubit chatCubit;
@@ -161,6 +164,7 @@ class ShellBootController {
   Future<void> _sweepStaleMarketplaceClones() async {
     try {
       await MarketplaceSharedStore(
+        registry: registry,
         fs: homeStorage.fs,
         teampilotRoot: homeStorage.paths.basePath,
         locks: homeStorage.locks.pool('marketplace-shared'),

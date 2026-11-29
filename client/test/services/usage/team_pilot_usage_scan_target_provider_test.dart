@@ -1,3 +1,5 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/chat/conversation/history/session_history_context_builder.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -23,6 +25,7 @@ void main() {
       createdAt: 1,
     );
     final provider = TeamPilotUsageScanTargetProvider(
+      builder: SessionHistoryContextBuilder(registry: AgentCatalog.instance),
       storage: storage,
       loadSessions: () async => [session],
       loadTeams: () async => const [],
@@ -63,6 +66,7 @@ void main() {
       createdAt: 1,
     );
     final provider = TeamPilotUsageScanTargetProvider(
+      builder: SessionHistoryContextBuilder(registry: AgentCatalog.instance),
       storage: storage,
       loadSessions: () async => [session],
       loadTeams: () async => [team],
@@ -89,6 +93,7 @@ void main() {
       createdAt: 1,
     );
     final provider = TeamPilotUsageScanTargetProvider(
+      builder: SessionHistoryContextBuilder(registry: AgentCatalog.instance),
       storage: storage,
       loadSessions: () async => [session],
       loadTeams: () async => [team],
@@ -120,6 +125,7 @@ void main() {
       updatedAt: 900,
     );
     final provider = TeamPilotUsageScanTargetProvider(
+      builder: SessionHistoryContextBuilder(registry: AgentCatalog.instance),
       storage: storage,
       loadSessions: () async => [old, recent],
       loadTeams: () async => const [],

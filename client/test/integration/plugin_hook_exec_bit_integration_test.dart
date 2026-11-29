@@ -1,6 +1,8 @@
 @Tags(['integration'])
 library;
 
+import 'package:teampilot/services/host/agent_catalog.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -96,6 +98,7 @@ void main() {
       );
 
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: root,
         fs: fs,
         layout: layout,

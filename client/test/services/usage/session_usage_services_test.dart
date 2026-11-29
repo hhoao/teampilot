@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/app/session_usage_services.dart';
@@ -13,6 +14,7 @@ void main() {
 
   test('startSync returns a handle for the current home plane', () async {
     final services = SessionUsageServices.forStorage(
+      registry: AgentCatalog.instance,
       storage: testHomeStorage,
       loadSessions: () async => const <AppSession>[],
       loadTeams: () async => const <TeamProfile>[],
@@ -40,6 +42,7 @@ void main() {
       costMicroUsd: 35000,
     );
     final services = SessionUsageServices.forStorage(
+      registry: AgentCatalog.instance,
       storage: testHomeStorage,
       loadSessions: () async => const <AppSession>[],
       loadTeams: () async => const <TeamProfile>[],

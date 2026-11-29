@@ -18,8 +18,11 @@ void main() {
         : (acp ? AgentProtocol.acp : AgentProtocol.tui),
   );
 
-  test('gemini simple is ACP', () {
-    expect(isAcpChatSession(session(cli: const AgentId('gemini'))), isTrue);
+  test('gemini simple with an ACP protocol is ACP', () {
+    expect(
+      isAcpChatSession(session(cli: const AgentId('gemini'), acp: true)),
+      isTrue,
+    );
   });
 
   test('claude simple default is not ACP', () {

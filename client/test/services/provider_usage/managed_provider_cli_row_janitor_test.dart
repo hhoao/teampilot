@@ -3,10 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/managed_provider.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_cli_row_janitor.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   late InMemoryFilesystem fs;
@@ -15,12 +16,13 @@ void main() {
   setUp(() {
     fs = InMemoryFilesystem();
     appCubit = AppProviderCubit(
-      repository: AppProviderRepository(
+      cliToolRegistry: AgentCatalog.instance,
+      repository: createAppProviderRepository(
+        linkedCredentialLookup: null,
         fs: fs,
         basePath: '/tp',
         storage: fakeHomeStorage(filesystem: fs),
       ),
-      basePath: '/tp',
       storage: fakeHomeStorage(filesystem: fs),
     );
   });
@@ -56,6 +58,7 @@ void main() {
       );
 
       await ManagedProviderCliRowJanitor(
+        registry: AgentCatalog.instance,
         fs: fs,
         basePath: '/tp',
         appProviderCubit: appCubit,
@@ -79,6 +82,7 @@ void main() {
 
   test('removeDedicatedRow tolerates a missing row and directory', () async {
     await ManagedProviderCliRowJanitor(
+      registry: AgentCatalog.instance,
       fs: fs,
       basePath: '/tp',
       appProviderCubit: appCubit,
@@ -97,6 +101,7 @@ void main() {
       await fs.ensureDir('/tp/providers/cursor/cursor-account/home');
 
       await ManagedProviderCliRowJanitor(
+        registry: AgentCatalog.instance,
         fs: fs,
         basePath: '/tp',
         appProviderCubit: appCubit,
@@ -123,6 +128,7 @@ void main() {
     await fs.ensureDir('/tp/providers/cursor/cursor-account/home');
 
     await ManagedProviderCliRowJanitor(
+      registry: AgentCatalog.instance,
       fs: fs,
       basePath: '/tp',
       appProviderCubit: appCubit,
@@ -148,6 +154,7 @@ void main() {
       await appCubit.upsertProvider(row('cursor-account'));
 
       final janitor = ManagedProviderCliRowJanitor(
+        registry: AgentCatalog.instance,
         fs: fs,
         basePath: '/tp',
         appProviderCubit: appCubit,
@@ -181,6 +188,7 @@ void main() {
 
   test('second sweep still reclaims orphan -mp- rows', () async {
     final janitor = ManagedProviderCliRowJanitor(
+      registry: AgentCatalog.instance,
       fs: fs,
       basePath: '/tp',
       appProviderCubit: appCubit,
@@ -215,6 +223,7 @@ void main() {
     await fs.ensureDir('/tp/providers/codebuddy/codebuddy-mp-managed-1');
 
     await ManagedProviderCliRowJanitor(
+      registry: AgentCatalog.instance,
       fs: fs,
       basePath: '/tp',
       appProviderCubit: appCubit,
@@ -234,6 +243,7 @@ void main() {
 
   test('sweep is a no-op on empty catalogs', () async {
     await ManagedProviderCliRowJanitor(
+      registry: AgentCatalog.instance,
       fs: fs,
       basePath: '/tp',
       appProviderCubit: appCubit,

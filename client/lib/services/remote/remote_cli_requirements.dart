@@ -9,7 +9,7 @@ import '../../models/workspace_topology.dart';
 import '../../utils/workspace/workspace_path_utils.dart';
 import '../cli/preset_resolver.dart';
 import '../chat/launch/session/launch_acp_policy.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../storage/work_target_canonicalizer.dart';
 
 /// One required remote binary (a CLI, or a separate ACP adapter) for an SSH
@@ -30,14 +30,9 @@ class RemoteCliRequirement {
   String get cacheKey => '${target.id}|${kind.name}|${cli.value}';
 }
 
-/// True when [cli]'s ACP mode needs a separate adapter binary.
-bool cliUsesSeparateAcpAdapter(AgentId cli) {
-  final settings = AgentCatalog.instance.capability<AcpSettingsCapability>(cli);
-  return settings?.usesSeparateAdapter == true;
-}
-
 /// Collects distinct (SSH target × CLI) pairs required by [placement].
 List<RemoteCliRequirement> remoteCliRequirementsForPlacement({
+  required AgentExecutionCapabilities executionCapabilities,
   required Workspace workspace,
   required TeamProfile team,
   required MemberPlacementByTarget placement,
@@ -75,11 +70,14 @@ List<RemoteCliRequirement> remoteCliRequirementsForPlacement({
       out.putIfAbsent(requirement.cacheKey, () => requirement);
 
       final memberAcp = resolveAcpOnTarget(
+        executionCapabilities: executionCapabilities,
         cli: cli,
         targetId: target.id,
         requested: acpSeed?.call(cli) ?? false,
       );
-      if (!memberAcp || !cliUsesSeparateAcpAdapter(cli)) continue;
+      if (!memberAcp || !executionCapabilities.usesSeparateAcpAdapter(cli)) {
+        continue;
+      }
       final adapter = RemoteCliRequirement(
         target: target,
         cli: cli,
@@ -149,6 +147,7 @@ RuntimeTarget? sshTargetForProjectFolder({
 /// When [requestedAcp] is true and the CLI needs a separate ACP adapter
 /// (Claude / Codex), a second `kind: adapter` requirement is appended.
 List<RemoteCliRequirement> remoteCliRequirementsForSimpleLaunch({
+  required AgentExecutionCapabilities executionCapabilities,
   required Workspace workspace,
   required String projectFolderPath,
   required AgentId cli,
@@ -169,7 +168,7 @@ List<RemoteCliRequirement> remoteCliRequirementsForSimpleLaunch({
   final hostLabel = target.label.trim().isNotEmpty ? target.label : target.id;
   return [
     RemoteCliRequirement(target: target, cli: cli, hostLabel: hostLabel),
-    if (requestedAcp && cliUsesSeparateAcpAdapter(cli))
+    if (requestedAcp && executionCapabilities.usesSeparateAcpAdapter(cli))
       RemoteCliRequirement(
         target: target,
         cli: cli,

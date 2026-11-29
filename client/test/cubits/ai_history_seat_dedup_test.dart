@@ -100,7 +100,9 @@ void main() {
     locator = _ScriptedLocator()..emitBundle = true;
     final fs = LocalFilesystem();
     loader = AiHistoryLoader(
-      contextBuilder: const SessionHistoryContextBuilder(),
+      contextBuilder: SessionHistoryContextBuilder(
+        registry: AgentCatalog.instance,
+      ),
       resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
         target: RuntimeTarget.local(),
         filesystem: fs,
@@ -113,7 +115,7 @@ void main() {
       registry: fakeAiHistoryRegistry(
         cli: const AgentId('claude'),
         adapter: _HolderAdapter(() => holderMessages),
-      ).executionCapabilities,
+      ),
       resolveCacheToken: (_) async => cacheToken,
     );
     seat = AiHistorySeat(loader: loader);

@@ -7,6 +7,8 @@ import '../launch/session_home_paths.dart';
 import '../launch/work_plane_script_runner.dart';
 import '../mcp/member_bus_idle_endpoint.dart';
 import '../models/team_config.dart';
+import '../models/member_path_codec.dart';
+import 'session_config_locator_capability.dart';
 import '../prompt/workspace_base_info_inputs.dart';
 import '../storage/runtime_layout.dart';
 
@@ -259,8 +261,19 @@ abstract interface class CliSessionCapability implements AgentCapability {
 }
 
 /// Standard layout: the session tool dir *is* the CONFIG_DIR.
-final class DefaultCliConfigLayout implements CliSessionCapability {
+final class DefaultCliConfigLayout
+    implements CliSessionCapability, SessionConfigLocatorCapability {
   const DefaultCliConfigLayout();
+
+  @override
+  List<String> get configDirEnvKeys => const ['HOME', 'USERPROFILE'];
+
+  @override
+  String? sessionMemberPathSegment({
+    required TeamMode teamMode,
+    required String memberId,
+  }) =>
+      teamMode == TeamMode.mixed ? MemberPathCodec.safeSegment(memberId) : null;
 
   @override
   Future<CliSessionPersistResult> ensurePersisted(

@@ -1,5 +1,6 @@
 import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart'
     show SeatEventStream;
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../cubits/agent_attention_cubit.dart';
 import '../../cubits/chat_cubit.dart';
 import '../../cubits/seat_lease_cubit.dart';
@@ -70,7 +71,14 @@ Future<AgentEventPlane> wireAgentEventPlane({
     permissionGate: exitPlanPermissionRequestGate,
   );
 
-  final agentAttentionCubit = AgentAttentionCubit();
+  final agentAttentionCubit = AgentAttentionCubit(
+    policies: [
+      for (final definition in executionCapabilities.all)
+        ...executionCapabilities.capabilitiesOf<AgentAttentionPolicy>(
+          definition.id,
+        ),
+    ],
+  );
   final seatLeaseCubit = SeatLeaseCubit();
   final agentStatusSeatLookup = AgentStatusSeatLookup();
   final agentRuntimeStream = SeatEventStream();

@@ -10,6 +10,8 @@ import 'capabilities/plugin.dart';
 import 'capabilities/session_selection_launch.dart';
 import 'capabilities/skill.dart';
 import 'capabilities/workspace_base_info.dart';
+import 'capabilities/session_cleanup.dart';
+import 'capabilities/workspace_trust.dart';
 import 'chat_interaction.dart';
 import 'cursor_hooks_json_dialect.dart';
 import 'hook_writer.dart';
@@ -31,6 +33,8 @@ final class CursorCliTool implements CliToolDefinition {
     this.teamBehavior = const CursorTeamBehavior(),
     this.sessionSelection = const CursorSessionSelectionLaunch(),
     this.workspaceBaseInfo = const CursorWorkspaceBaseInfo(),
+    this.workspaceTrust = const CursorWorkspaceTrustCapability(),
+    this.sessionCleanup = const CursorSessionCleanupCapability(),
     this.modelLaunch = const CursorModelLaunch(),
     this.launchSecurity = const AcpAskFullAccessCliLaunchSecurityCapability(),
     this.permissionLaunch = const CursorPermissionLaunch(),
@@ -57,6 +61,8 @@ final class CursorCliTool implements CliToolDefinition {
   final TeamBehaviorCapability teamBehavior;
   final CursorSessionSelectionLaunch sessionSelection;
   final CursorWorkspaceBaseInfo workspaceBaseInfo;
+  final WorkspaceTrustCapability workspaceTrust;
+  final SessionCleanupCapability sessionCleanup;
   final CursorModelLaunch modelLaunch;
   final CliLaunchSecurityCapability launchSecurity;
   final CursorPermissionLaunch permissionLaunch;
@@ -81,6 +87,8 @@ final class CursorCliTool implements CliToolDefinition {
     teamBehavior,
     sessionSelection,
     workspaceBaseInfo,
+    workspaceTrust,
+    sessionCleanup,
     modelLaunch,
     launchSecurity,
     permissionLaunch,

@@ -4,12 +4,9 @@ import '../../../models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/member_presence.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
-import '../../io/filesystem.dart';
-import '../../storage/home_storage.dart';
 import '../team_bus/agent_node.dart';
 import '../team_bus/team_bus.dart';
 import '../../terminal/terminal_session.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'member_coordination.dart';
 
 /// Session-scoped inputs for [MemberPresenceService.compute].
@@ -38,17 +35,9 @@ class PresenceSessionContext {
 /// Aggregates terminal connection + agent availability into [MemberPresence].
 class MemberPresenceService {
   MemberPresenceService({
-    required HomeStorage storage,
-    Filesystem? fs,
-    ClaudeRosterActivitySource? claudeRoster,
     required AgentExecutionCapabilities executionCapabilities,
-  }) : fs = fs ?? storage.fs,
-       _claudeRoster =
-           claudeRoster ?? ClaudeRosterActivitySource(fs: fs ?? storage.fs),
-       _executionCapabilities = executionCapabilities;
+  }) : _executionCapabilities = executionCapabilities;
 
-  final Filesystem fs;
-  final ClaudeRosterActivitySource _claudeRoster;
   final AgentExecutionCapabilities _executionCapabilities;
 
   Future<Map<String, MemberPresence>> compute({
@@ -61,18 +50,21 @@ class MemberPresenceService {
   }) async {
     final presenceCap = _executionCapabilities
         .capability<TeamBehaviorCapability>(teamCli);
-    final usesClaudeRoster = presenceCap?.usesClaudeRoster ?? false;
+    final usesRosterActivity = presenceCap?.usesRosterActivity ?? false;
     final usesShellActivity = presenceCap?.usesShellActivity ?? false;
+    final rosterCapability = _executionCapabilities
+        .capability<RosterActivityCapability>(teamCli);
 
-    var claudeWorking = const <String, bool>{};
+    var rosterActivity = const <String, bool>{};
     if (session?.team.teamMode != TeamMode.mixed &&
-        usesClaudeRoster &&
+        usesRosterActivity &&
+        rosterCapability != null &&
         memberToolConfigDir != null &&
         memberToolConfigDir.trim().isNotEmpty &&
         cliTeamName.trim().isNotEmpty) {
-      claudeWorking = await _claudeRoster.readMemberWorking(
-        claudeConfigDir: memberToolConfigDir.trim(),
-        cliTeamName: cliTeamName.trim(),
+      rosterActivity = await rosterCapability.readMemberWorking(
+        configDir: memberToolConfigDir.trim(),
+        teamName: cliTeamName.trim(),
       );
     }
 
@@ -100,11 +92,13 @@ class MemberPresenceService {
           globalPresets: globalPresets,
           bus: bus,
           session: session?.appSession,
-          claudeRosterWorking: _claudeRoster.isMemberWorking(
-            memberId: member.id,
-            workingByName: claudeWorking,
-          ),
-          usesClaudeRoster: usesClaudeRoster,
+          rosterWorking:
+              rosterCapability?.isMemberWorking(
+                memberId: member.id,
+                workingByName: rosterActivity,
+              ) ??
+              false,
+          usesRosterActivity: usesRosterActivity,
           usesShellActivity: usesShellActivity,
           executionCapabilities: _executionCapabilities,
         ).availability(),

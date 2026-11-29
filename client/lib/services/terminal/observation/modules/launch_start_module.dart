@@ -16,6 +16,7 @@ final class LaunchStartModule implements TerminalObservationContributor {
     String? Function(
       String text, {
       required String executable,
+      required String cliName,
       required bool validateLaunch,
     })?
     classify,
@@ -25,6 +26,7 @@ final class LaunchStartModule implements TerminalObservationContributor {
   final String? Function(
     String text, {
     required String executable,
+    required String cliName,
     required bool validateLaunch,
   })
   _classify;
@@ -49,6 +51,7 @@ final class LaunchStartModule implements TerminalObservationContributor {
         classified = _classify(
           startupOutput.toString(),
           executable: seat.startupExecutable,
+          cliName: seat.cliName,
           validateLaunch: seat.validateLaunch,
         );
       } on Object catch (error, stackTrace) {
@@ -82,6 +85,7 @@ final class _LaunchStartOutputObserver implements TerminalOutputObserver {
   final String? Function(
     String text, {
     required String executable,
+    required String cliName,
     required bool validateLaunch,
   })
   _classify;
@@ -94,6 +98,7 @@ final class _LaunchStartOutputObserver implements TerminalOutputObserver {
       classified = _classify(
         _startupOutput.toString(),
         executable: seat.startupExecutable,
+        cliName: seat.cliName,
         validateLaunch: seat.validateLaunch,
       );
     } on Object catch (error, stackTrace) {

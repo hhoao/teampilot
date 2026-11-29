@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:teampilot_common/agent_id.dart';
@@ -42,9 +43,13 @@ void main() {
     LaunchProfileRepository repo, {
     ExpertHubCatalog? expertHubCatalog,
   }) => LaunchProfileCubit(
+    cliToolRegistry: AgentCatalog.instance,
     storage: testHomeStorage,
     repository: repo,
-    sessionRepository: SessionRepository(storage: testHomeStorage),
+    sessionRepository: SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: testHomeStorage,
+    ),
     executableResolver: () => 'flashskyai',
     expertHubCatalog: expertHubCatalog,
   );

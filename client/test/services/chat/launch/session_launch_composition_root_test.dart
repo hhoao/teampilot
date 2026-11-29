@@ -20,12 +20,14 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('launch_composition_');
       addTearDown(() => deleteTempDirBestEffort(tmp));
       final repository = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: testHomeStorage,
       );
       final postFrame = PostFrameTestHarness();
       final shells = <FakeTerminalSession>[];
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         storage: testHomeStorage,
         executableResolver: () => 'true',

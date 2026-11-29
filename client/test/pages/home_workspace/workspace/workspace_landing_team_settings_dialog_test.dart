@@ -24,7 +24,12 @@ import '../../../support/in_memory_filesystem.dart';
 import '../../../support/post_frame_test_harness.dart';
 
 class _SeededAppProviderCubit extends AppProviderCubit {
-  _SeededAppProviderCubit() : super(storage: buildTestHomeStorage()) {
+  _SeededAppProviderCubit()
+    : super(
+        cliToolRegistry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+        repository: testAppProviderRepository(storage: buildTestHomeStorage()),
+      ) {
     emit(const AppProviderState());
   }
 }
@@ -46,11 +51,15 @@ final _workspace = Workspace(
 
 LaunchProfileCubit _launchCubitFor(TeamProfile team) {
   final cubit = LaunchProfileCubit(
+    cliToolRegistry: AgentCatalog.instance,
     storage: testHomeStorage,
     repository: testLaunchProfileRepository(
       Directory.systemTemp.createTempSync('landing_team_settings_'),
     ),
-    sessionRepository: SessionRepository(storage: testHomeStorage),
+    sessionRepository: SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: testHomeStorage,
+    ),
     executableResolver: () => 'claude',
   );
   cubit.applyState(
@@ -96,7 +105,10 @@ Widget _wrap({
     child: AgentCatalogScope(
       registry: AgentCatalog.instance,
       child: RepositoryProvider<SessionRepository>.value(
-        value: SessionRepository(storage: testHomeStorage),
+        value: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         child: MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: appLocalizationsSupportedLocales,

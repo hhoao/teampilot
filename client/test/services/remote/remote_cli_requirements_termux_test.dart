@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/remote/remote_cli_requirements.dart';
 
 void main() {
@@ -28,6 +29,7 @@ void main() {
       createdAt: 1,
     );
     final requirements = remoteCliRequirementsForPlacement(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       workspace: workspace,
       team: team,
       placement: const {

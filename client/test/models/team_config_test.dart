@@ -225,7 +225,7 @@ void main() {
   });
 
   test('opencode round-trips through json', () {
-    expect(decodeRegisteredAgentId('opencode'), const AgentId('opencode'));
+    expect(tryDecodeAgentId('opencode'), const AgentId('opencode'));
 
     const team = TeamProfile(id: 't', name: 'T', cli: AgentId('opencode'));
     final decoded = TeamProfile.fromJson(team.toJson());

@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -55,7 +56,7 @@ void main() {
     workContext = testRuntimeContext('/home');
     GitService.debugOverrideFactory = _EmptyGitStub.new;
     GitService.debugResetExecutableCache();
-    store = GitRepoStore();
+    store = GitRepoStore(registry: AgentCatalog.instance);
     selectedRoot = ValueNotifier<String?>(null);
   });
 

@@ -544,13 +544,13 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   ///
   /// On success: subscribes to updates + permissions (before any prompt),
   /// stamps the attention seat idle, and moves to [AcpChatPhase.ready].
-  /// Authenticate [TimeoutException] uses not-logged-in copy. [acpd.RpcError] from `session/new` uses
-  /// session-open-failed copy plus the agent's nested reason when present,
-  /// except auth-required (`-32000`), which re-mints the launch credentials
-  /// via [authRecovery] and retries once. A successful retry continues through
-  /// the normal success wiring; otherwise the session ends with
-  /// [AcpChatErrorKind.authRequired] (sign in) or [AcpChatErrorKind.launchFailed]
-  /// (the retry itself failed to launch).
+  /// Any [TimeoutException] uses generic launch-failed copy. [acpd.RpcError]
+  /// from `session/new` uses session-open-failed copy plus the agent's nested
+  /// reason when present, except auth-required (`-32000`), which re-mints the
+  /// launch credentials via [authRecovery] and retries once. A successful retry
+  /// continues through the normal success wiring; otherwise the session ends
+  /// with [AcpChatErrorKind.authRequired] (sign in) or
+  /// [AcpChatErrorKind.launchFailed] (the retry itself failed to launch).
   /// Any other failure is logged and ends the session.
   Future<void> start({
     required String executable,
@@ -587,13 +587,6 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         resumeSessionId: resumeId,
       );
     } on TimeoutException catch (error, stackTrace) {
-      if ((error.message ?? error.toString()).contains('authenticate')) {
-        _endWith(
-          AcpChatErrorKind.launchFailed,
-          _strings?.notLoggedIn ?? defaultAcpChatStrings.notLoggedIn,
-        );
-        return;
-      }
       appLogger.e(
         '[acp-chat] session $sessionId launch failed: $error',
         error: error,
@@ -1350,7 +1343,8 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         await _persist();
         await _endTurn();
       case AcpStopKind.error:
-        final text = stop.message == acpStopAuthRequired
+      case AcpStopKind.authRequired:
+        final text = stop.kind == AcpStopKind.authRequired
             ? (_strings?.notLoggedIn ?? defaultAcpChatStrings.notLoggedIn)
             : (stop.message == null || stop.message!.isEmpty
                   ? (_strings?.turnFailed ?? 'Turn failed')
@@ -2312,7 +2306,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     _attention?.applyEvent(
       sessionId: sessionId,
       memberId: seatMemberId,
-      event: event,
+      event: event.copyWith(cli: tool),
       skipPermissions: false,
     );
   }

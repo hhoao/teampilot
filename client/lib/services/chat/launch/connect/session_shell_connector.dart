@@ -309,7 +309,7 @@ class SessionShellConnector implements SessionShellConnectPort {
       RemoteBusBinding? remoteBinding;
       String? remoteCliPath;
       PreparedSeatLaunch launch;
-      final launchWarnings = <String>[];
+      final launchWarnings = <SessionHomeWarning>[];
       MemberAgentStatusEndpoint? agentStatus;
       late final Map<String, Map<String, Object?>> extraMcpServers;
 
@@ -380,7 +380,11 @@ class SessionShellConnector implements SessionShellConnectPort {
               setup: setup,
             );
           } else {
-            launchWarnings.add('remote_bus_binding_unavailable');
+            launchWarnings.add(
+              const SessionHomeWarning.unavailable(
+                diagnosticCode: 'remote_bus_binding_unavailable',
+              ),
+            );
           }
         }
         agentStatus = await _resolveAgentStatusForSeat(
@@ -542,7 +546,10 @@ class SessionShellConnector implements SessionShellConnectPort {
         tab.memberConfigDirs[member.id] = configDir;
         tab.memberToolConfigDir = configDir;
       }
-      _host.emitLaunchWarnings([...launchWarnings, ...plan.warnings]);
+      _host.emitLaunchWarnings([
+        ...launchWarnings,
+        ...plan.warnings,
+      ], agentId: launchCli);
       await _persister.persistNativeSessionId(
         session: activeSession,
         binding: binding,
@@ -1022,7 +1029,7 @@ class SessionShellConnector implements SessionShellConnectPort {
     required AgentId launchCli,
     required SshMemberSession? memberSshSession,
     required RemoteBusBinding? mixedRemoteBinding,
-    required List<String> launchWarnings,
+    required List<SessionHomeWarning> launchWarnings,
   }) async {
     final gateway = _host.teammateBusMcpGateway;
     // Local seats stamp the gateway /agent-status URL; start listeners even
@@ -1044,7 +1051,11 @@ class SessionShellConnector implements SessionShellConnectPort {
         '[agent-status] status-only SSH tunnel skipped '
         'session=$sessionId member=$memberId reason=no_ssh_session',
       );
-      launchWarnings.add('agent_status_tunnel_unavailable');
+      launchWarnings.add(
+        const SessionHomeWarning.unavailable(
+          diagnosticCode: 'agent_status_tunnel_unavailable',
+        ),
+      );
       return null;
     }
 
@@ -1081,7 +1092,11 @@ class SessionShellConnector implements SessionShellConnectPort {
         error: e,
         stackTrace: st,
       );
-      launchWarnings.add('agent_status_tunnel_failed');
+      launchWarnings.add(
+        const SessionHomeWarning.unavailable(
+          diagnosticCode: 'agent_status_tunnel_failed',
+        ),
+      );
       return null;
     }
   }

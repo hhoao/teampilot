@@ -5,6 +5,7 @@ import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
 import '../../app/bootstrap/agent_runtime_composition.dart';
 import '../../utils/logging/logger.dart';
 import '../host/app_host_capabilities.dart';
+import '../cli/agent_capability_catalog.dart';
 import '../host/agent_execution_host_services.dart';
 import '../host/agent_runtime_host_adapters.dart';
 import '../storage/home_storage.dart';
@@ -16,6 +17,7 @@ final class ProductionAgentRuntimeOwner
   ProductionAgentRuntimeOwner({
     required HomeStorage storage,
     required api.AgentHostEnvironment hostEnvironment,
+    required AgentCapabilityCatalog registry,
     api.CliBootstrap? bootstrap,
     Map<AgentId, List<api.AgentCapability>>? hostCapabilities,
     void Function(Object error, StackTrace stackTrace)? onError,
@@ -27,6 +29,7 @@ final class ProductionAgentRuntimeOwner
         hostCapabilities ??
         Map<AgentId, List<api.AgentCapability>>.fromEntries(
           buildAppHostCapabilities(
+            registry: registry,
             storage: storage,
             environment: hostEnvironment,
             bootstrap: bootstrap,

@@ -1,12 +1,12 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/remote/local_credential_exporter.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   setUp(() {
@@ -21,7 +21,10 @@ void main() {
   test(
     'exports providers.json and linked credential files from home catalog',
     () async {
-      final repo = AppProviderRepository(storage: testHomeStorage);
+      final repo = createAppProviderRepository(
+        linkedCredentialLookup: null,
+        storage: testHomeStorage,
+      );
       await repo.saveProviders(const AgentId('claude'), [
         AppProviderConfig(
           id: 'deepseek',
@@ -47,6 +50,8 @@ void main() {
         basePath: testHomeStorage.appDataRoot,
         home: testHomeStorage.home,
         storage: testHomeStorage,
+        catalog: repo,
+        registry: AgentCatalog.instance,
       ).export(const AgentId('claude'));
 
       expect(files.any((f) => f.relativePath == 'providers.json'), isTrue);

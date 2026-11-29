@@ -60,14 +60,14 @@ void main() {
 final class _FakeRosterActivity implements RosterActivityCapability {
   @override
   String rosterConfigPath({
-    required String claudeConfigDir,
-    required String cliTeamName,
-  }) => '$claudeConfigDir/teams/$cliTeamName/config.json';
+    required String configDir,
+    required String teamName,
+  }) => '$configDir/teams/$teamName/config.json';
 
   @override
   Future<Map<String, bool>> readMemberWorking({
-    required String claudeConfigDir,
-    required String cliTeamName,
+    required String configDir,
+    required String teamName,
   }) async => const {};
 
   @override
@@ -112,8 +112,11 @@ final class _FakeFileSystem implements AgentFileSystem {
   @override
   Future<List<int>?> readBytes(String path) async => null;
   @override
-  Future<List<int>?> readBytesRange(String path, int offset, int length) async =>
-      const [1, 2, 3, 4];
+  Future<List<int>?> readBytesRange(
+    String path,
+    int offset,
+    int length,
+  ) async => const [1, 2, 3, 4];
   @override
   Future<List<AgentDirEntry>> listDir(String path) async => const [];
   @override

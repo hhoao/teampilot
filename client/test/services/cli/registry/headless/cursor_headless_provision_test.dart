@@ -24,6 +24,8 @@ void main() {
     cap = CursorHeadlessCapability(
       storage: testHomeStorage,
       environment: buildAppHostEnvironment(
+        registry: AgentCatalog.instance,
+        linkedCredentialLookup: null,
         storage: testHomeStorage,
         sessionCapability: (id) =>
             AgentCatalog.instance.capability<CliSessionCapability>(id) ??
@@ -76,7 +78,7 @@ void main() {
 
       final result = await cap.provision(ctx(provider: provider));
 
-      expect(result.credentialsReady, isTrue);
+      expect(result.status, HeadlessProvisionStatus.ready);
       expect(result.warnings, isEmpty);
       // Auth landed at the platform anchor inside the temp home, and the
       // cli-config came along for the ride (cursor-agent needs both).
@@ -92,7 +94,7 @@ void main() {
   );
 
   test(
-    'provision reports not-ready when official provider has no credentials',
+    'provision reports credentialsMissing when official provider has no login',
     () async {
       const provider = AppProviderConfig(
         id: 'work',
@@ -103,8 +105,8 @@ void main() {
 
       final result = await cap.provision(ctx(provider: provider));
 
-      expect(result.credentialsReady, isFalse);
-      expect(result.warnings, contains('cursor_credentials_missing'));
+      expect(result.status, HeadlessProvisionStatus.credentialsMissing);
+      expect(result.warnings, isEmpty);
     },
   );
 
@@ -121,7 +123,7 @@ void main() {
         ctx(provider: provider, providerId: 'custom'),
       );
 
-      expect(result.credentialsReady, isTrue);
+      expect(result.status, HeadlessProvisionStatus.ready);
     },
   );
 
@@ -137,17 +139,17 @@ void main() {
 
       final result = await cap.provision(ctx(providerId: ''));
 
-      expect(result.credentialsReady, isTrue);
+      expect(result.status, HeadlessProvisionStatus.ready);
       final auth = await fs.readString(layout.authJson(configDir));
       expect(jsonDecode(auth!)['accessToken'], 'at1');
     },
   );
 
-  test('provision is not ready without provider or global login', () async {
+  test('provision reports credentialsMissing without a login', () async {
     final result = await cap.provision(ctx(providerId: ''));
 
-    expect(result.credentialsReady, isFalse);
-    expect(result.warnings, contains('cursor_credentials_missing'));
+    expect(result.status, HeadlessProvisionStatus.credentialsMissing);
+    expect(result.warnings, isEmpty);
   });
 
   test('buildEnvironment pins every anchor inside the temp home', () {

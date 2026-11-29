@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -9,16 +10,17 @@ import 'package:teampilot/services/chat/launch/staging/manifest/launch_manifest.
 import 'package:teampilot/services/chat/launch/staging/manifest/manifest_filesystem.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/chat/launch/session/provider_session_home.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   test('seeds the session config dir from the provider auth store', () async {
     final fs = InMemoryFilesystem();
     final storage = fakeHomeStorage(filesystem: fs);
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: '/tp',
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: '/tp', fs: fs),
@@ -95,6 +97,7 @@ void main() {
     final homeFs = InMemoryFilesystem();
     final storage = fakeHomeStorage(filesystem: homeFs, appDataRoot: '/tp');
     final catalogService = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: '/tp',
       fs: homeFs,
       layout: RuntimeLayout(teampilotRoot: '/tp', fs: homeFs),
@@ -104,6 +107,7 @@ void main() {
     final manifest = LaunchManifest();
     final workFs = ManifestFilesystem(manifest: manifest, readDelegate: homeFs);
     final workService = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: '/remote/tp',
       fs: workFs,
       layout: RuntimeLayout(teampilotRoot: '/remote/tp', fs: workFs),
@@ -206,6 +210,7 @@ void main() {
     final fs = LocalFilesystem();
     final storage = fakeHomeStorage();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
@@ -272,6 +277,7 @@ void main() {
     final fs = LocalFilesystem();
     final storage = fakeHomeStorage();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
@@ -280,7 +286,8 @@ void main() {
     final capability = QoderProviderHost(
       storage: storage,
       flavor: QoderFlavor.global,
-      catalog: AppProviderRepository(
+      catalog: createAppProviderRepository(
+        linkedCredentialLookup: null,
         basePath: base.path,
         fs: fs,
         storage: storage,
@@ -374,6 +381,7 @@ void main() {
       final homeFs = InMemoryFilesystem();
       final storage = fakeHomeStorage(filesystem: homeFs, appDataRoot: '/tp');
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         fs: catalogFs,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: catalogFs),
@@ -382,7 +390,8 @@ void main() {
       final capability = QoderProviderHost(
         storage: storage,
         flavor: QoderFlavor.global,
-        catalog: AppProviderRepository(
+        catalog: createAppProviderRepository(
+          linkedCredentialLookup: null,
           basePath: base.path,
           fs: catalogFs,
           storage: storage,

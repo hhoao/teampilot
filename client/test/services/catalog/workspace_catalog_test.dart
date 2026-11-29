@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -39,7 +40,10 @@ void main() {
   WorkspaceCatalog buildCatalog() {
     final catalog = WorkspaceCatalog(
       // 本组测试不触 repo
-      SessionRepository(storage: HomeStorage(testHomeStorage.context)),
+      SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: HomeStorage(testHomeStorage.context),
+      ),
       usesPosixPaths: false,
     );
     catalog.ingest(
@@ -117,6 +121,7 @@ void main() {
     final tmp = await Directory.systemTemp.createTemp('catalog_create_');
     addTearDown(() => deleteTempDirBestEffort(tmp));
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: HomeStorage(testHomeStorage.context),
     );
@@ -142,6 +147,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('catalog_dedup_');
       addTearDown(() => deleteTempDirBestEffort(tmp));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: HomeStorage(testHomeStorage.context),
       );
@@ -163,6 +169,7 @@ void main() {
     final tmp = await Directory.systemTemp.createTemp('catalog_rename_');
     addTearDown(() => deleteTempDirBestEffort(tmp));
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: HomeStorage(testHomeStorage.context),
     );
@@ -200,6 +207,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('catalog_team_pins_');
       addTearDown(() => deleteTempDirBestEffort(tmp));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: HomeStorage(testHomeStorage.context),
       );
@@ -231,6 +239,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('catalog_mix_');
       addTearDown(() => deleteTempDirBestEffort(tmp));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: HomeStorage(testHomeStorage.context),
       );
@@ -274,6 +283,7 @@ void main() {
     final tmp = await Directory.systemTemp.createTemp('catalog_rename_ts_');
     addTearDown(() => deleteTempDirBestEffort(tmp));
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: HomeStorage(testHomeStorage.context),
     );

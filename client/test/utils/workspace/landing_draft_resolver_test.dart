@@ -11,6 +11,7 @@ import 'package:teampilot/services/home_workspace/landing_prefs_store.dart';
 import 'package:teampilot/utils/workspace/landing_draft_resolver.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   final workspace = Workspace(
@@ -229,6 +230,7 @@ void main() {
         model: 'opus',
         effort: 'low',
         expertKey: 'expert/a',
+        registry: AgentCatalog.instance,
       );
 
       expect(identity.cli, const AgentId('cursor'));
@@ -248,6 +250,7 @@ void main() {
         model: 'o3',
         effort: 'medium',
         expertKey: 'expert/b',
+        registry: AgentCatalog.instance,
       );
 
       expect(identity.cli, const AgentId('codex'));
@@ -262,6 +265,7 @@ void main() {
       final identity = resolveLandingSimpleLaunchIdentity(
         presets: const [],
         expertKey: 'expert/c',
+        registry: AgentCatalog.instance,
       );
 
       expect(identity.cli, const AgentId('claude'));
@@ -380,6 +384,7 @@ void main() {
       final enriched = enrichSimpleLaunchIdentityFromPreset(
         identity: identity,
         presets: presets,
+        registry: AgentCatalog.instance,
       );
 
       expect(enriched.model, 'composer-2.5');
@@ -399,6 +404,7 @@ void main() {
       final enriched = enrichSimpleLaunchIdentityFromPreset(
         identity: identity,
         presets: presets,
+        registry: AgentCatalog.instance,
       );
 
       expect(enriched.provider, 'cursor-account');
@@ -419,6 +425,7 @@ void main() {
       final enriched = enrichSimpleLaunchIdentityFromPreset(
         identity: identity,
         presets: presets,
+        registry: AgentCatalog.instance,
       );
 
       expect(enriched.provider, 'old-account');
@@ -437,6 +444,7 @@ void main() {
       final enriched = enrichSimpleLaunchIdentityFromPreset(
         identity: identity,
         presets: presets,
+        registry: AgentCatalog.instance,
       );
 
       expect(enriched.cli, const AgentId('codex'));
@@ -454,6 +462,7 @@ void main() {
       final enriched = enrichSimpleLaunchIdentityFromPreset(
         identity: identity,
         presets: presets,
+        registry: AgentCatalog.instance,
       );
 
       expect(enriched.provider, 'pinned');

@@ -86,6 +86,7 @@ Future<InstallWiring> wireInstallJobs({
   final installJobRunnerRegistry = InstallJobRunnerRegistry(
     runners: [
       CliInstallJobRunner(
+        registry: cliToolRegistry,
         installerFactory: () => CliInstallerService(
           sshClientFactory: sshClientFactory,
           cliToolRegistry: cliToolRegistry,

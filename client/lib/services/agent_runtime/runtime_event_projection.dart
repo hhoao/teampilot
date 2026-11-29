@@ -33,7 +33,10 @@ class RuntimeEventProjection {
           attention.applyEvent(
             sessionId: event.seat.sessionId,
             memberId: event.seat.memberId,
-            event: const AgentStatusEvent(state: AgentSeatAttention.done),
+            event: AgentStatusEvent(
+              state: AgentSeatAttention.done,
+              cli: event.cli,
+            ),
             skipPermissions: false,
           );
           return;
@@ -50,7 +53,7 @@ class RuntimeEventProjection {
         attention.applyEvent(
           sessionId: event.seat.sessionId,
           memberId: event.seat.memberId,
-          event: status,
+          event: status.copyWith(cli: event.cli),
           skipPermissions: resolveSkipPermissions(
             event.seat.sessionId,
             event.seat.memberId,

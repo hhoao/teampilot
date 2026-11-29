@@ -1,3 +1,5 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'dart:io';
 
 import 'package:teampilot_common/agent_id.dart';
@@ -23,6 +25,7 @@ const _roster = [
 
 class _SpyLaunchProfileCubit extends LaunchProfileCubit {
   _SpyLaunchProfileCubit({
+    required super.cliToolRegistry,
     required super.storage,
     required super.repository,
     required super.sessionRepository,
@@ -59,11 +62,15 @@ TeamProfile _teamBeta() => TeamProfile(
 
 _SpyLaunchProfileCubit _loadedCubit() {
   final cubit = _SpyLaunchProfileCubit(
+    cliToolRegistry: AgentCatalog.instance,
     storage: testHomeStorage,
     repository: testLaunchProfileRepository(
       Directory.systemTemp.createTempSync('my_teams_page_'),
     ),
-    sessionRepository: SessionRepository(storage: testHomeStorage),
+    sessionRepository: SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: testHomeStorage,
+    ),
     executableResolver: () => 'flashskyai',
   );
   cubit.emit(
@@ -103,6 +110,8 @@ void main() {
       RepositoryProvider<HomeStorage>.value(
         value: testHomeStorage,
         child: MaterialApp(
+          builder: (context, child) =>
+              AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: appLocalizationsSupportedLocales,
           home: BlocProvider<LaunchProfileCubit>.value(
@@ -140,6 +149,8 @@ void main() {
       RepositoryProvider<HomeStorage>.value(
         value: testHomeStorage,
         child: MaterialApp(
+          builder: (context, child) =>
+              AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: appLocalizationsSupportedLocales,
           home: BlocProvider<LaunchProfileCubit>.value(
@@ -172,6 +183,8 @@ void main() {
       RepositoryProvider<HomeStorage>.value(
         value: testHomeStorage,
         child: MaterialApp(
+          builder: (context, child) =>
+              AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: appLocalizationsSupportedLocales,
           home: BlocProvider<LaunchProfileCubit>.value(
@@ -204,6 +217,8 @@ void main() {
       RepositoryProvider<HomeStorage>.value(
         value: testHomeStorage,
         child: MaterialApp.router(
+          builder: (context, child) =>
+              AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: appLocalizationsSupportedLocales,
           routerConfig: GoRouter(
@@ -260,6 +275,8 @@ void main() {
       RepositoryProvider<HomeStorage>.value(
         value: testHomeStorage,
         child: MaterialApp(
+          builder: (context, child) =>
+              AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: appLocalizationsSupportedLocales,
           home: BlocProvider<LaunchProfileCubit>.value(

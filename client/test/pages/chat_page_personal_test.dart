@@ -67,11 +67,13 @@ void main() {
     });
 
     final teamCubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: LaunchProfileRepository(
         rootDir: appData.path,
         storage: testHomeStorage,
       ),
       sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: appData.path,
         storage: testHomeStorage,
       ),
@@ -79,6 +81,7 @@ void main() {
       executableResolver: _executable,
       appDataBasePath: appData.path,
       configProfileService: ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: appData.path,
         storage: testHomeStorage,
       ),
@@ -88,10 +91,12 @@ void main() {
     await tester.runAsync(() => teamCubit.load());
 
     final sessionRepo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: appData.path,
       storage: testHomeStorage,
     );
     final chatCubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
       storage: testHomeStorage,
       executableResolver: _executable,
@@ -173,7 +178,9 @@ void main() {
         supportedLocales: appLocalizationsSupportedLocales,
         home: MultiRepositoryProvider(
           providers: [
-            RepositoryProvider<GitRepoStore>(create: (_) => GitRepoStore()),
+            RepositoryProvider<GitRepoStore>(
+              create: (_) => GitRepoStore(registry: AgentCatalog.instance),
+            ),
             RepositoryProvider<WorkspaceFileTreeStore>(
               create: (_) => WorkspaceFileTreeStore(),
             ),

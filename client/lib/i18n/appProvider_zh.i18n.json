@@ -12,7 +12,7 @@
   "enabledTools": "启用的工具",
   "import": "导入",
   "importNothing": "未发现可导入的提供商。",
-  "importSuccess": "已导入 {count: int} 个提供商，同步到 FlashskyAI {mirrored: int} 个，跳过已存在 {skipped: int} 个。",
+  "importSuccess": "已导入 {count: int} 个提供商，镜像 {mirrored: int} 个，跳过已存在 {skipped: int} 个。",
   "internalIdPreview": "内部 id：{id: String}",
   "modelEnterCustom": "输入自定义模型 ID",
   "modelPickFromList": "从列表选择",

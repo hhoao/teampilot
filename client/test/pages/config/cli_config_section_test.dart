@@ -27,6 +27,7 @@ import 'package:teampilot/utils/ui/app_keys.dart';
 import 'package:teampilot/widgets/app_toast/app_toast.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 
 class _FakeRecorder implements NotificationRecorder {
   @override
@@ -39,7 +40,8 @@ class _FakeRecorder implements NotificationRecorder {
 }
 
 class _AdapterInstallerService extends CliInstallerService {
-  _AdapterInstallerService(this.installs) : super(isWindowsOverride: false);
+  _AdapterInstallerService(this.installs)
+    : super(cliToolRegistry: AgentCatalog.instance, isWindowsOverride: false);
 
   final List<String> installs;
 
@@ -62,7 +64,8 @@ class _AdapterInstallerService extends CliInstallerService {
 }
 
 class _DelayedCliInstallerService extends CliInstallerService {
-  _DelayedCliInstallerService() : super(isWindowsOverride: false);
+  _DelayedCliInstallerService()
+    : super(cliToolRegistry: AgentCatalog.instance, isWindowsOverride: false);
 
   @override
   Future<CliInstallResult> install({
@@ -103,6 +106,7 @@ Future<SessionPreferencesCubit> _makeCubit({
 }) async {
   final prefs = await SharedPreferences.getInstance();
   final cubit = SessionPreferencesCubit(
+    cliToolRegistry: AgentCatalog.instance,
     repository: SessionPreferencesRepository(prefs),
     locatedExecutables: locatedExecutables,
     locatedAcpAdapters: locatedAcpAdapters,
@@ -119,6 +123,8 @@ Widget _wrap(SessionPreferencesCubit cubit, {List<String>? adapterInstalls}) {
     runnerRegistry: InstallJobRunnerRegistry(
       runners: [
         CliInstallJobRunner(
+          registry: AgentCatalog.instance,
+          adapterResolver: (_) => null,
           installerFactory: () => adapterInstalls != null
               ? _AdapterInstallerService(adapterInstalls)
               : _DelayedCliInstallerService(),
@@ -140,6 +146,8 @@ Widget _wrap(SessionPreferencesCubit cubit, {List<String>? adapterInstalls}) {
     child: BlocProvider.value(
       value: cubit,
       child: MaterialApp(
+        builder: (context, child) =>
+            AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: appLocalizationsSupportedLocales,
         home: Scaffold(
@@ -164,6 +172,8 @@ Widget _wrapCard(
     runnerRegistry: InstallJobRunnerRegistry(
       runners: [
         CliInstallJobRunner(
+          registry: AgentCatalog.instance,
+          adapterResolver: (_) => null,
           installerFactory: () => _DelayedCliInstallerService(),
         ),
       ],
@@ -183,6 +193,8 @@ Widget _wrapCard(
     child: BlocProvider.value(
       value: cubit,
       child: MaterialApp(
+        builder: (context, child) =>
+            AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: appLocalizationsSupportedLocales,
         home: Scaffold(
@@ -209,6 +221,8 @@ Widget _wrapCardRemote(
     runnerRegistry: InstallJobRunnerRegistry(
       runners: [
         CliInstallJobRunner(
+          registry: AgentCatalog.instance,
+          adapterResolver: (_) => null,
           installerFactory: () => _DelayedCliInstallerService(),
         ),
       ],
@@ -239,6 +253,8 @@ Widget _wrapCardRemote(
       child: BlocProvider.value(
         value: cubit,
         child: MaterialApp(
+          builder: (context, child) =>
+              AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: appLocalizationsSupportedLocales,
           home: Scaffold(

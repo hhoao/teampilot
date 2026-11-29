@@ -428,6 +428,7 @@ class AcpRuntimeAttach {
     final launchTarget = _memberLaunchTarget(session, workspace, member.id);
     if (team == null ||
         !shouldAttachMemberAcp(
+          executionCapabilities: _executionCapabilities,
           session: session,
           memberId: member.id,
           targetId: launchTarget.id,

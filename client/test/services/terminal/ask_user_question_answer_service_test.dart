@@ -24,10 +24,10 @@ class _FakeShell extends TerminalSession {
         launchController: TerminalLaunchController(
           engine: TerminalEngine(config: TerminalConfig.defaults()),
           activityTracker: TerminalActivityTracker(),
-          defaultExecutable: 'unused',
           startupDeadline: const Duration(seconds: 5),
           confirmFallback: const Duration(milliseconds: 50),
           validateLaunch: false,
+          cliName: () => 'CLI',
         ),
         fs: InMemoryFilesystem(),
       );
@@ -378,7 +378,10 @@ void main() {
 
   test('hook-hold channel completes the gate with an allow reply', () async {
     final gate = GeneralPermissionRequestGate();
-    final service = AskUserQuestionAnswerService(generalPermissionGate: gate);
+    final service = AskUserQuestionAnswerService(
+      registry: AgentCatalog.instance.executionCapabilities,
+      generalPermissionGate: gate,
+    );
     final held = gate.wait(sessionId: 's', memberId: 'm');
     final result = await service.answerPermission(
       cli: const AgentId('claude'),
@@ -394,7 +397,10 @@ void main() {
 
   test('hook-hold always echoes the suggestion payload', () async {
     final gate = GeneralPermissionRequestGate();
-    final service = AskUserQuestionAnswerService(generalPermissionGate: gate);
+    final service = AskUserQuestionAnswerService(
+      registry: AgentCatalog.instance.executionCapabilities,
+      generalPermissionGate: gate,
+    );
     final held = gate.wait(sessionId: 's', memberId: 'm');
     await service.answerPermission(
       cli: const AgentId('claude'),
@@ -416,7 +422,10 @@ void main() {
 
   test('hook-hold deny completes the gate with a deny reply', () async {
     final gate = GeneralPermissionRequestGate();
-    final service = AskUserQuestionAnswerService(generalPermissionGate: gate);
+    final service = AskUserQuestionAnswerService(
+      registry: AgentCatalog.instance.executionCapabilities,
+      generalPermissionGate: gate,
+    );
     final held = gate.wait(sessionId: 's', memberId: 'm');
     final result = await service.answerPermission(
       cli: const AgentId('claude'),
@@ -433,7 +442,10 @@ void main() {
 
   test('hook-hold without a held waiter returns failed', () async {
     final gate = GeneralPermissionRequestGate();
-    final service = AskUserQuestionAnswerService(generalPermissionGate: gate);
+    final service = AskUserQuestionAnswerService(
+      registry: AgentCatalog.instance.executionCapabilities,
+      generalPermissionGate: gate,
+    );
     final result = await service.answerPermission(
       cli: const AgentId('claude'),
       sessionId: 's',
@@ -446,7 +458,10 @@ void main() {
 
   test('releasePermission falls through to the native TUI', () async {
     final gate = GeneralPermissionRequestGate();
-    final service = AskUserQuestionAnswerService(generalPermissionGate: gate);
+    final service = AskUserQuestionAnswerService(
+      registry: AgentCatalog.instance.executionCapabilities,
+      generalPermissionGate: gate,
+    );
     final held = gate.wait(sessionId: 's', memberId: 'm');
     final result = await service.releasePermission(
       cli: const AgentId('claude'),
@@ -459,7 +474,10 @@ void main() {
 
   test('releasePermission without a hold returns failed', () async {
     final gate = GeneralPermissionRequestGate();
-    final service = AskUserQuestionAnswerService(generalPermissionGate: gate);
+    final service = AskUserQuestionAnswerService(
+      registry: AgentCatalog.instance.executionCapabilities,
+      generalPermissionGate: gate,
+    );
     final result = await service.releasePermission(
       cli: const AgentId('claude'),
       sessionId: 's',
@@ -471,7 +489,13 @@ void main() {
 
   test('plugin-SDK channel keeps the string reply path', () async {
     final store = AskUserAnswerPendingStore();
-    final service = AskUserQuestionAnswerService(store: store);
+    final service = AskUserQuestionAnswerService(
+      registry: _registryWith(
+        const OpencodeChatInteraction(),
+        cli: const AgentId('opencode'),
+      ).executionCapabilities,
+      store: store,
+    );
     final result = await service.answerPermission(
       cli: const AgentId('opencode'),
       sessionId: 's',

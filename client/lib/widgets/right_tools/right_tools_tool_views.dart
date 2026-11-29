@@ -25,6 +25,7 @@ import '../../models/workspace_topology.dart';
 import '../../pages/home_workspace/workspace/member_detail_dialog.dart';
 import '../../pages/home_workspace/workspace/member_config_directory_opener.dart';
 import '../../services/cli/member_config/member_config_inspector.dart';
+import '../../widgets/cli/agent_catalog_scope.dart';
 import '../../services/search/content_replacer.dart';
 import '../../services/search/content_search_runner.dart';
 import '../../services/search/content_search_slices.dart';
@@ -817,6 +818,7 @@ class _ScopedMembersPanelState extends State<_ScopedMembersPanel> {
       usesPosixPaths: chatCubit.lifecycle.storage.usesPosixPaths,
     );
     final globalPresets = context.read<CliPresetsCubit>().state.presets;
+    final registry = AgentCatalogScope.of(context);
     final workContext = await chatCubit.lifecycle.launchWorkContext(
       launchCtx,
       memberId: member.id,
@@ -825,6 +827,7 @@ class _ScopedMembersPanelState extends State<_ScopedMembersPanel> {
         ? cached!
         : (await MemberConfigInspector(
                 storage: chatCubit.lifecycle.storage,
+                registry: registry,
               ).inspect(
                 workspaceId: widget.workspaceId,
                 sessionId: activeTab?.sessionId ?? '',

@@ -26,10 +26,10 @@ final class TerminalLaunchController {
   TerminalLaunchController({
     required this.engine,
     required this.activityTracker,
-    required this.defaultExecutable,
     required this.startupDeadline,
     required this.confirmFallback,
     required this.validateLaunch,
+    required this.cliName,
     TransportStarter? transportStarter,
     int scrollbackLines = 10000,
     TerminalTheme? Function()? terminalTheme,
@@ -39,10 +39,10 @@ final class TerminalLaunchController {
 
   final TerminalEngine engine;
   final TerminalActivityTracker activityTracker;
-  final String defaultExecutable;
   final Duration startupDeadline;
   final Duration confirmFallback;
   final bool validateLaunch;
+  final String Function() cliName;
   final TransportStarter _transportStarter;
   final int _scrollbackLines;
   final TerminalTheme? Function()? _terminalTheme;
@@ -59,7 +59,6 @@ final class TerminalLaunchController {
   var _spawnRequested = false;
   var _transportStartGeneration = 0;
   var _disposed = false;
-  String? _startupExecutable;
   Timer? _confirmFallbackTimer;
   Timer? _startupDeadlineTimer;
   StreamSubscription<Uint8List>? _outputSubscription;
@@ -126,8 +125,7 @@ final class TerminalLaunchController {
   /// Synchronous pre-spawn validation failure (executable/cwd checks).
   void failLaunch(String message) => _handleStartFailure(message);
 
-  void beginStartup(String executable) {
-    _startupExecutable = executable;
+  void beginStartup() {
     _phase = TerminalLaunchPhase.spawning;
     _startFailed = false;
     _recentOutput.clear();
@@ -255,13 +253,12 @@ final class TerminalLaunchController {
 
   void _onStartupDeadline() {
     if (!_starting || _startFailed) return;
-    final cliExecutable = _startupExecutable ?? defaultExecutable;
-    final cliName = CliExecutableValidator.cliDisplayName(cliExecutable);
+    final startupCliName = cliName();
     if (_transport == null) {
-      _handleStartFailure('[Failed to start $cliName: spawn timed out]');
+      _handleStartFailure('[Failed to start $startupCliName: spawn timed out]');
       return;
     }
-    _handleStartFailure('[Failed to start $cliName: startup timed out]');
+    _handleStartFailure('[Failed to start $startupCliName: startup timed out]');
   }
 
   void _cancelStartupTimers() {
@@ -299,6 +296,7 @@ final class TerminalLaunchController {
         final validationError =
             await CliExecutableValidator.validateLaunchPathLookupAsync(
               executable,
+              cliName: cliName(),
             );
         if (validationError != null) {
           if (!_startTransportAborted(startGeneration)) {
@@ -380,7 +378,7 @@ final class TerminalLaunchController {
           );
           appLogger.w(
             '[terminal] $message '
-            '(executable: ${CliExecutableValidator.cliDisplayName(executable)})',
+            '(executable: ${cliName()})',
           );
           writeToDisplay?.call('\r\n$message\r\n');
           failRunning(message);
@@ -407,7 +405,7 @@ final class TerminalLaunchController {
         if (_phase != TerminalLaunchPhase.running) return;
         appLogger.w(
           '[terminal] $message '
-          '(executable: ${CliExecutableValidator.cliDisplayName(executable)})',
+          '(executable: ${cliName()})',
           error: error,
           stackTrace: stackTrace,
         );
@@ -420,9 +418,9 @@ final class TerminalLaunchController {
       if (_startTransportAborted(startGeneration)) {
         return;
       }
-      final cliName = CliExecutableValidator.cliDisplayName(executable);
+      final startupCliName = cliName();
       _handleStartFailure(
-        '[Failed to start $cliName: $error]',
+        '[Failed to start $startupCliName: $error]',
         error: error,
         stackTrace: stackTrace,
       );
@@ -439,10 +437,7 @@ final class TerminalLaunchController {
     _observation?.setPhase(TerminalLaunchPhase.running);
     activityTracker.reset();
     _cancelStartupTimers();
-    final cliExecutable = _startupExecutable ?? defaultExecutable;
-    appLogger.d(
-      '[terminal] started ${CliExecutableValidator.cliDisplayName(cliExecutable)}',
-    );
+    appLogger.d('[terminal] started ${cliName()}');
     onConfirmedRunning?.call();
     final callback = onProcessStarted;
     onProcessStarted = null;
@@ -467,7 +462,6 @@ final class TerminalLaunchController {
     onProcessExited = null;
     _transport?.close();
     _transport = null;
-    _startupExecutable = null;
     appLogger.e('[terminal] $message', error: error, stackTrace: stackTrace);
     writeToDisplay?.call('\r\n$message\r\n');
     onProcessFailed?.call(message);
@@ -482,7 +476,6 @@ final class TerminalLaunchController {
     _outputSubscription?.cancel();
     _outputSubscription = null;
     _phase = TerminalLaunchPhase.idle;
-    _startupExecutable = null;
     onProcessStarted = null;
     activityTracker.reset();
   }

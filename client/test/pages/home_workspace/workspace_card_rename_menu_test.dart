@@ -24,6 +24,7 @@ final _workspace = Workspace(
 class _RenameRecordingCubit extends ChatCubit {
   _RenameRecordingCubit()
     : super(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
@@ -63,7 +64,10 @@ void main() {
         home: MultiRepositoryProvider(
           providers: [
             RepositoryProvider<SessionRepository>.value(
-              value: SessionRepository(storage: testHomeStorage),
+              value: SessionRepository(
+                registry: AgentCatalog.instance,
+                storage: testHomeStorage,
+              ),
             ),
           ],
           child: BlocProvider<ChatCubit>.value(

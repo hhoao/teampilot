@@ -185,6 +185,7 @@ void main() {
     });
     final fs = LocalFilesystem();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
@@ -252,6 +253,7 @@ void main() {
     });
     final fs = LocalFilesystem();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
@@ -305,6 +307,7 @@ void main() {
 
     final fs = LocalFilesystem();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
@@ -332,6 +335,8 @@ void main() {
       OpencodeProviderHost(
         storage: storage,
         environment: buildAppHostEnvironment(
+          registry: AgentCatalog.instance,
+          linkedCredentialLookup: null,
           storage: storage,
           sessionCapability: (_) => const DefaultCliConfigLayout(),
         ),

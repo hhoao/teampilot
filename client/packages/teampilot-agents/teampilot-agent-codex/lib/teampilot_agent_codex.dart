@@ -27,6 +27,7 @@ export 'src/provider/codex_effort_catalog.dart';
 export 'src/provider/codex_auth_artifacts.dart';
 export 'src/capabilities/history/ai_transcript.dart';
 export 'src/capabilities/workspace_base_info.dart';
+export 'src/capabilities/workspace_trust.dart';
 export 'src/capabilities/session.dart';
 export 'src/capabilities/toml_merge.dart';
 export 'src/provider/codex_provider.dart';

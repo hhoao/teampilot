@@ -8,7 +8,6 @@ import 'package:mock_model_gateway/server.dart';
 import 'package:mock_model_gateway/wire/anthropic_messages_adapter.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/repositories/ssh_known_host_repository.dart';
@@ -39,6 +38,7 @@ import 'bus_task_assertions.dart';
 import 'cli_test_profile.dart';
 import 'docker_ssh_server.dart';
 import 'integration_prerequisites.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 const kItMixedClaudeTeamId = 'it-mixed-claude';
 const kMockLeaderProviderId = 'mock-leader';
@@ -111,7 +111,8 @@ class MixedTeamIntegrationHarness {
         ? 'http://127.0.0.1:$port'
         : mockBaseUrl;
     final remoteWorkerUrl = workerBaseUrl ?? leaderUrl;
-    await AppProviderRepository(
+    await createAppProviderRepository(
+      linkedCredentialLookup: null,
       basePath: testHomeStorage.paths.basePath,
       storage: testHomeStorage,
     ).saveProviders(const AgentId('claude'), [
@@ -141,6 +142,7 @@ class MixedTeamIntegrationHarness {
     bool autoLaunchAllMembersOnConnect = true,
   }) {
     final created = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => claudePath,
       storage: testHomeStorage,
@@ -150,7 +152,10 @@ class MixedTeamIntegrationHarness {
       autoLaunchAllMembersOnConnect: () => autoLaunchAllMembersOnConnect,
       reclaimIdleTerminalsEnabled: reclaimIdleTerminalsEnabled,
       reclaimIdleTerminalAfterSeconds: reclaimIdleTerminalAfterSeconds,
-      sessionRepository: SessionRepository(storage: testHomeStorage),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: testHomeStorage,
+      ),
       lifecycleService: SessionLifecycleService(
         cliToolRegistry: AgentCatalog.instance,
         storage: testHomeStorage,
@@ -188,6 +193,7 @@ class MixedTeamIntegrationHarness {
       workContextResolver: registry.forTarget,
     );
     final created = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => claudePath,
       storage: testHomeStorage,
@@ -195,7 +201,10 @@ class MixedTeamIntegrationHarness {
       cliExecutableResolver: (_) => claudePath,
       postFrameScheduler: postFrame.scheduler,
       autoLaunchAllMembersOnConnect: () => true,
-      sessionRepository: SessionRepository(storage: testHomeStorage),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: testHomeStorage,
+      ),
       lifecycleService: lifecycle,
       transportFactory: TerminalTransportFactory(
         sshProfileRepository: remote.sshProfileRepository,

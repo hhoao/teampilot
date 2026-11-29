@@ -6,7 +6,7 @@ import 'package:teampilot_common/teampilot_common.dart';
 import '../repositories/app_provider_repository.dart';
 import '../services/storage/home_storage.dart';
 import '../repositories/managed_provider_repository.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../services/provider/credential_login_progress.dart';
 import '../services/provider/provider_import_service.dart';
 import '../services/provider_usage/managed_provider_link_binding.dart';
@@ -99,21 +99,18 @@ class AppProviderState extends Equatable {
 class AppProviderCubit extends Cubit<AppProviderState> {
   AppProviderCubit({
     required HomeStorage storage,
-    AppProviderRepository? repository,
+    required AgentCapabilityCatalog cliToolRegistry,
+    required AppProviderRepository repository,
     ProviderImportService? importService,
-    String? Function()? flashskyaiExecutablePath,
-    String? basePath,
     Future<void> Function(Uri uri)? openCredentialLoginUrl,
     ManagedProviderRepository? managedProviderRepository,
     VaultCredentialCapture? vaultCapture,
     Future<bool> Function()? ensureVaultUnlocked,
-  }) : _repository =
-           repository ??
-           AppProviderRepository(basePath: basePath, storage: storage),
-       _flashskyaiExecutablePath = flashskyaiExecutablePath,
+  }) : _repository = repository,
        _importService = importService,
        _openCredentialLoginUrl = openCredentialLoginUrl,
        _storage = storage,
+       _cliToolRegistry = cliToolRegistry,
        _managedProviderRepository = managedProviderRepository,
        _vaultCapture = vaultCapture,
        _ensureVaultUnlocked = ensureVaultUnlocked,
@@ -121,20 +118,21 @@ class AppProviderCubit extends Cubit<AppProviderState> {
 
   final AppProviderRepository _repository;
   final ProviderImportService? _importService;
-  final String? Function()? _flashskyaiExecutablePath;
   final Future<void> Function(Uri uri)? _openCredentialLoginUrl;
   final HomeStorage _storage;
+  final AgentCapabilityCatalog _cliToolRegistry;
   final ManagedProviderRepository? _managedProviderRepository;
   final VaultCredentialCapture? _vaultCapture;
   final Future<bool> Function()? _ensureVaultUnlocked;
 
   ProviderImportService _importServiceForRequest() {
-    return _importService ??
-        ProviderImportService(
-          storage: _storage,
-          repository: _repository,
-          flashskyaiExecutablePath: _flashskyaiExecutablePath?.call(),
-        );
+    final service = _importService;
+    if (service == null) {
+      throw StateError(
+        'ProviderImportService must be injected by the composition root.',
+      );
+    }
+    return service;
   }
 
   String get catalogPath => _storage.paths.providerConfigDir;
@@ -176,7 +174,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
       state.selectedProviderIdByCli,
     );
     final loaded = await Future.wait(
-      AgentCatalog.instance.builtInIds.map((cli) async {
+      _cliToolRegistry.all.map((definition) => definition.id).map((cli) async {
         final providers = await _repository.loadProviders(
           cli,
           reconcileCredentials: reconcileCredentials,
@@ -216,7 +214,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
       state.providersByCli,
     );
     final reconciled = await Future.wait(
-      AgentCatalog.instance.builtInIds.map((cli) async {
+      _cliToolRegistry.all.map((definition) => definition.id).map((cli) async {
         final current = byCli[cli];
         if (current == null) return (cli, current);
         final providers = await _repository.reconcileProviders(cli, current);
@@ -370,7 +368,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
       effectiveApiKey = '';
     }
     final normalizedConfig =
-        AgentCatalog.instance
+        _cliToolRegistry
             .capability<ProviderCapability>(legacyCli)
             ?.normalizeConfig(providerId: trimmedId, config: provider.config) ??
         provider.config;
@@ -534,7 +532,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     String? homeDirectory,
   }) async {
     final legacyCli = provider.cli;
-    final capability = AgentCatalog.instance.capability<ProviderCapability>(
+    final capability = _cliToolRegistry.capability<ProviderCapability>(
       legacyCli,
     );
     if (capability == null || !capability.appliesTo(provider)) {
@@ -582,7 +580,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     AppProviderConfig provider,
     CredentialBindingKind binding,
   ) async {
-    final capability = AgentCatalog.instance.capability<ProviderCapability>(
+    final capability = _cliToolRegistry.capability<ProviderCapability>(
       provider.cli,
     );
     if (capability == null || !capability.supportsCredentialBinding) {
@@ -595,9 +593,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
   }
 
   Future<bool> _refreshCredentialStatus(AgentId cli, String providerId) async {
-    final capability = AgentCatalog.instance.capability<ProviderCapability>(
-      cli,
-    );
+    final capability = _cliToolRegistry.capability<ProviderCapability>(cli);
     if (capability == null) return false;
     final provider = state
         .providersFor(cli)
@@ -640,7 +636,9 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     final selectedByCli = Map<AgentId, String?>.from(
       state.selectedProviderIdByCli,
     );
-    for (final item in AgentCatalog.instance.builtInIds) {
+    for (final item in _cliToolRegistry.all.map(
+      (definition) => definition.id,
+    )) {
       final providers = await _repository.loadProviders(
         item,
         importCredentialsFromGlobal: true,
@@ -664,8 +662,9 @@ class AppProviderCubit extends Cubit<AppProviderState> {
   }
 
   LlmConfig llmConfigFor(AppProviderConfig provider) {
-    final capability = AgentCatalog.instance
-        .capability<ProviderLlmConfigCapability>(provider.cli);
+    final capability = _cliToolRegistry.capability<ProviderLlmConfigCapability>(
+      provider.cli,
+    );
     return capability!.buildLlmConfig(provider);
   }
 
@@ -679,8 +678,9 @@ class AppProviderCubit extends Cubit<AppProviderState> {
         .where((p) => p.id == providerId)
         .firstOrNull;
     if (provider == null) return;
-    final capability = AgentCatalog.instance
-        .capability<ProviderLlmConfigCapability>(provider.cli);
+    final capability = _cliToolRegistry.capability<ProviderLlmConfigCapability>(
+      provider.cli,
+    );
     if (capability == null) return;
     final updated = provider.copyWith(
       config: capability.configWithModels(provider, models),
@@ -733,23 +733,20 @@ class AppProviderCubit extends Cubit<AppProviderState> {
 
   static String _importStatusMessage(ProviderImportResult result) {
     final changed = result.added + result.updated;
-    if (changed == 0 && result.mirroredToFlashskyai == 0) {
+    if (changed == 0 && result.mirrored == 0) {
       return 'No providers imported.';
     }
     return 'Imported $changed providers'
-        '${result.mirroredToFlashskyai > 0 ? ', mirrored ${result.mirroredToFlashskyai} to FlashskyAI' : ''}.';
+        '${result.mirrored > 0 ? ', mirrored ${result.mirrored}' : ''}.';
   }
 
   static String _importAllStatusMessage(List<ProviderImportResult> results) {
     final changed = results.fold<int>(0, (sum, r) => sum + r.added + r.updated);
-    final mirrored = results.fold<int>(
-      0,
-      (sum, r) => sum + r.mirroredToFlashskyai,
-    );
+    final mirrored = results.fold<int>(0, (sum, r) => sum + r.mirrored);
     if (changed == 0 && mirrored == 0) {
       return 'No providers imported.';
     }
     return 'Imported $changed providers'
-        '${mirrored > 0 ? ', mirrored $mirrored to FlashskyAI' : ''}.';
+        '${mirrored > 0 ? ', mirrored $mirrored' : ''}.';
   }
 }

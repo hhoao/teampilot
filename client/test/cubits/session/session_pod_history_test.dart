@@ -6,6 +6,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_loader.dart';
 import 'package:teampilot/services/chat/conversation/history/session_history_context_builder.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
 import 'package:teampilot_common/agent_id.dart';
@@ -22,7 +23,7 @@ class _FakeAdapter implements AiTranscriptAdapter {
 }
 
 AiHistoryLoader _stubLoader() => AiHistoryLoader(
-  contextBuilder: const SessionHistoryContextBuilder(),
+  contextBuilder: SessionHistoryContextBuilder(registry: AgentCatalog.instance),
   resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
     target: RuntimeTarget.local(),
     filesystem: LocalFilesystem(),
@@ -34,7 +35,7 @@ AiHistoryLoader _stubLoader() => AiHistoryLoader(
   registry: fakeAiHistoryRegistry(
     cli: const AgentId('claude'),
     adapter: _FakeAdapter(),
-  ).executionCapabilities,
+  ),
 );
 
 void main() {

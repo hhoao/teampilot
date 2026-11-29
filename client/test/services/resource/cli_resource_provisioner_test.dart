@@ -328,6 +328,7 @@ void main() {
       final fs = InMemoryFilesystem();
       final registry = _registry([
         const OpencodeHookWriter(),
+        const OpencodeChatInteraction(),
       ], id: const AgentId('opencode'));
       final report = await CliResourceProvisioner(fs: fs, registry: registry)
           .provision(
@@ -337,6 +338,7 @@ void main() {
               injected: ResourceProviderSet(
                 hooks: [
                   RuntimeEventHookContributionProvider(
+                    registry: registry,
                     endpoint: const MemberAgentStatusEndpoint(
                       url: 'http://127.0.0.1:9/agent-status',
                     ),
@@ -362,6 +364,7 @@ void main() {
       final fs = InMemoryFilesystem();
       final registry = _registry([
         const CodexHookWriter(),
+        const CodexChatInteraction(),
       ], id: const AgentId('codex'));
       final report = await CliResourceProvisioner(fs: fs, registry: registry)
           .provision(
@@ -371,6 +374,7 @@ void main() {
               injected: ResourceProviderSet(
                 hooks: [
                   RuntimeEventHookContributionProvider(
+                    registry: registry,
                     endpoint: const MemberAgentStatusEndpoint(
                       url: 'http://127.0.0.1:9/agent-status',
                     ),

@@ -59,6 +59,7 @@ void main() {
   test('materializes the prompt document into the rules file', () async {
     final fs = InMemoryFilesystem();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: '/tp',
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: '/tp', fs: fs),
@@ -93,6 +94,7 @@ void main() {
   test('removes a stale rules file when the document is empty', () async {
     final fs = InMemoryFilesystem();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: '/tp',
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: '/tp', fs: fs),
@@ -127,6 +129,7 @@ void main() {
   test('skips materialization without a scope', () async {
     final fs = InMemoryFilesystem();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: '/tp',
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: '/tp', fs: fs),

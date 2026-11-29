@@ -64,6 +64,7 @@ void main() {
       final home = fakeHomeStorage(filesystem: fs, appDataRoot: _root);
       final workbench = WorkbenchCubit();
       final chat = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         storage: home,
@@ -376,8 +377,13 @@ void main() {
       final home = fakeHomeStorage(filesystem: fs, appDataRoot: _root);
       final workbench = WorkbenchCubit();
       addTearDown(workbench.close);
-      final repo = SessionRepository(rootDir: _root, storage: home);
+      final repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: _root,
+        storage: home,
+      );
       final chat = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         storage: home,

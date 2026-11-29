@@ -1,7 +1,5 @@
 import 'dart:io';
 
-import '../models/app_provider_config.dart';
-import 'package:teampilot_common/teampilot_common.dart';
 import '../agent_capability.dart';
 import '../launch/cli_headless_launch_arg_provider.dart';
 import '../launch/headless_launch_context.dart';
@@ -19,22 +17,38 @@ class HeadlessConfigFile {
   final String contents;
 }
 
+/// Stable readiness semantics for an isolated headless config directory.
+enum HeadlessProvisionStatus {
+  /// Provider settings and any required credentials were materialized.
+  ready,
+
+  /// The selected provider configuration could not be resolved.
+  providerMissing,
+
+  /// The provider is configured, but its required credentials are not linked.
+  credentialsMissing,
+
+  /// Provisioning cannot complete in the current environment.
+  unavailable,
+}
+
 /// Result of materializing an isolated CLI config dir for a headless run.
 class HeadlessProvisionResult {
   const HeadlessProvisionResult({
     this.extraEnvironment = const {},
     this.warnings = const [],
-    this.credentialsReady = true,
+    this.status = HeadlessProvisionStatus.ready,
   });
 
   /// Extra process env entries (e.g. `OPENCODE_AUTH_CONTENT`).
   final Map<String, String> extraEnvironment;
 
-  /// Machine-readable provisioning warnings (e.g. `claude_credentials_missing`).
+  /// Additional machine-readable diagnostics. Readiness is represented by
+  /// [status]; callers must not infer it from warning strings.
   final List<String> warnings;
 
-  /// False when OAuth credentials are required but missing for the provider.
-  final bool credentialsReady;
+  /// Whether the isolated config dir is ready for a headless run.
+  final HeadlessProvisionStatus status;
 }
 
 /// Per-CLI one-shot (non-interactive) invocation support, plus credential /
@@ -43,8 +57,8 @@ class HeadlessProvisionResult {
 /// One implementation per CLI tool, registered alongside [CliSessionCapability]
 /// on the tool definition. Pure: it returns data (files, invocation, provision
 /// result) and parses stdout; the service owns the filesystem and process
-/// execution. A CLI with no provisioning needs (e.g. cursor) returns the
-/// default [HeadlessProvisionResult] from [provision].
+/// execution. A CLI with no provider or credential provisioning needs returns
+/// the default [HeadlessProvisionResult] from [provision].
 abstract interface class HeadlessCapability
     implements AgentCapability, CliHeadlessLaunchArgProvider {
   /// Executable name resolved to a path by [HeadlessAiService].
@@ -75,6 +89,8 @@ abstract interface class HeadlessCapability
   /// [supportsStreaming] and the context requested [HeadlessLaunchContext.stream].
   String? streamResultText(String line);
 
+  /// Materializes provider settings and credentials, returning a stable
+  /// [HeadlessProvisionStatus] alongside any diagnostic warnings.
   Future<HeadlessProvisionResult> provision(HeadlessLaunchContext ctx);
 }
 

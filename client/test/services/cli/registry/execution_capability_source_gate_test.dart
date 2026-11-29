@@ -48,9 +48,7 @@ void main() {
           r'\b(?:AgentCatalog\.instance|defaultExecutionCapabilities|defaultCapabilityCatalog)\b',
         );
         if (!forbidden.hasMatch(text) &&
-            !text.contains(
-              'package:teampilot/services/host/agent_catalog.dart',
-            )) {
+            !text.contains('package:teampilot/services/host/')) {
           continue;
         }
         offenders.add(path);

@@ -13,15 +13,19 @@ import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/pages/home_workspace/workspace/acp_compose_permission.dart';
 import 'package:teampilot/repositories/session_preferences_repository.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/widgets/compose/compose_chrome.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
     show AgentProtocol;
 import '../../../support/member_acp_seed.dart';
 
 void main() {
+  final executionCapabilities = AgentCatalog.instance.executionCapabilities;
+
   test('willLaunchAcp is true for Gemini and for requested Claude desktop', () {
     expect(
       willLaunchAcp(
+        executionCapabilities: executionCapabilities,
         cli: const AgentId('gemini'),
         requested: false,
         targetId: 'local',
@@ -30,6 +34,7 @@ void main() {
     );
     expect(
       willLaunchAcp(
+        executionCapabilities: executionCapabilities,
         cli: const AgentId('codebuddy'),
         requested: false,
         targetId: 'ssh:box',
@@ -39,6 +44,7 @@ void main() {
     );
     expect(
       willLaunchAcp(
+        executionCapabilities: executionCapabilities,
         cli: const AgentId('codebuddy'),
         requested: true,
         targetId: 'wsl:Ubuntu',
@@ -47,6 +53,7 @@ void main() {
     );
     expect(
       willLaunchAcp(
+        executionCapabilities: executionCapabilities,
         cli: const AgentId('qoder'),
         requested: false,
         targetId: 'ssh:box',
@@ -56,6 +63,7 @@ void main() {
     );
     expect(
       willLaunchAcp(
+        executionCapabilities: executionCapabilities,
         cli: const AgentId('qoder'),
         requested: true,
         targetId: 'wsl:Ubuntu',
@@ -64,6 +72,7 @@ void main() {
     );
     expect(
       willLaunchAcp(
+        executionCapabilities: executionCapabilities,
         cli: const AgentId('claude'),
         requested: true,
         targetId: 'ssh:box',
@@ -72,6 +81,7 @@ void main() {
     );
     expect(
       willLaunchAcp(
+        executionCapabilities: executionCapabilities,
         cli: const AgentId('claude'),
         requested: false,
         targetId: 'local',
@@ -80,6 +90,7 @@ void main() {
     );
     expect(
       willLaunchAcp(
+        executionCapabilities: executionCapabilities,
         cli: const AgentId('claude'),
         requested: true,
         targetId: 'wsl:Ubuntu',
@@ -92,6 +103,7 @@ void main() {
     test('true for Gemini personal desktop', () {
       expect(
         showLandingAcpPermissionChip(
+          executionCapabilities: executionCapabilities,
           isPersonal: true,
           cli: const AgentId('gemini'),
           requested: false,
@@ -104,6 +116,7 @@ void main() {
     test('false for PTY Claude personal when not requested', () {
       expect(
         showLandingAcpPermissionChip(
+          executionCapabilities: executionCapabilities,
           isPersonal: true,
           cli: const AgentId('claude'),
           requested: false,
@@ -116,6 +129,7 @@ void main() {
     test('true for personal Claude when requested', () {
       expect(
         showLandingAcpPermissionChip(
+          executionCapabilities: executionCapabilities,
           isPersonal: true,
           cli: const AgentId('claude'),
           requested: true,
@@ -128,6 +142,7 @@ void main() {
     test('false on Android', () {
       expect(
         showLandingAcpPermissionChip(
+          executionCapabilities: executionCapabilities,
           isPersonal: true,
           cli: const AgentId('gemini'),
           requested: false,
@@ -137,6 +152,7 @@ void main() {
       );
       expect(
         showLandingAcpPermissionChip(
+          executionCapabilities: executionCapabilities,
           isPersonal: true,
           cli: const AgentId('claude'),
           requested: true,
@@ -149,6 +165,7 @@ void main() {
     test('true when stamped mixed members have any acp', () {
       expect(
         showLandingAcpPermissionChip(
+          executionCapabilities: executionCapabilities,
           isPersonal: false,
           cli: null,
           requested: false,
@@ -174,6 +191,7 @@ void main() {
     test('false when all stamped members are PTY', () {
       expect(
         showLandingAcpPermissionChip(
+          executionCapabilities: executionCapabilities,
           isPersonal: false,
           cli: null,
           requested: false,
@@ -243,6 +261,7 @@ void main() {
         createdAt: 1,
       );
       final stamped = stampedLandingMembers(
+        executionCapabilities: executionCapabilities,
         team: team,
         workspace: workspace,
         acpSeed: memberAcpSeedOf({
@@ -255,6 +274,7 @@ void main() {
       expect(stamped.any((m) => m.isAcp), isTrue);
       expect(
         showLandingAcpPermissionChip(
+          executionCapabilities: executionCapabilities,
           isPersonal: false,
           cli: null,
           requested: false,
@@ -278,7 +298,11 @@ void main() {
         folders: const [WorkspaceFolder(path: '/repo')],
         createdAt: 1,
       );
-      final stamped = stampedLandingMembers(team: team, workspace: workspace);
+      final stamped = stampedLandingMembers(
+        executionCapabilities: executionCapabilities,
+        team: team,
+        workspace: workspace,
+      );
       expect(stamped.single.isAcp, isTrue);
     });
   });
@@ -290,6 +314,7 @@ void main() {
     test('non-null for Gemini personal desktop', () {
       expect(
         showLandingAcpPermissionChip(
+          executionCapabilities: executionCapabilities,
           isPersonal: true,
           cli: const AgentId('gemini'),
           requested: false,
@@ -381,6 +406,7 @@ void main() {
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       final cubit = SessionPreferencesCubit(
+        cliToolRegistry: AgentCatalog.instance,
         repository: SessionPreferencesRepository(
           await SharedPreferences.getInstance(),
         ),
@@ -391,19 +417,22 @@ void main() {
       final l10n = AppLocalizationsEn();
       ComposePermissionControl? latest;
       await tester.pumpWidget(
-        BlocProvider<SessionPreferencesCubit>.value(
-          value: cubit,
-          child: Builder(
-            builder: (context) {
-              latest = landingAcpPermissionControl(
-                context: context,
-                isPersonal: true,
-                launchCli: const AgentId('gemini'),
-                l10n: l10n,
-                targetId: 'local',
-              );
-              return const SizedBox.shrink();
-            },
+        AgentCatalogScope(
+          registry: AgentCatalog.instance,
+          child: BlocProvider<SessionPreferencesCubit>.value(
+            value: cubit,
+            child: Builder(
+              builder: (context) {
+                latest = landingAcpPermissionControl(
+                  context: context,
+                  isPersonal: true,
+                  launchCli: const AgentId('gemini'),
+                  l10n: l10n,
+                  targetId: 'local',
+                );
+                return const SizedBox.shrink();
+              },
+            ),
           ),
         ),
       );

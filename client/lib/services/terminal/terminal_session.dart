@@ -11,6 +11,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart'
     hide RuntimeTarget;
 import './observation/terminal_observation_contributor.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/cli/cli_display_name.dart';
 import '../io/filesystem.dart';
 import '../event/agent_presence_event.dart';
 import '../chat/launch/connect/launch_command_builder.dart';
@@ -96,10 +97,10 @@ class TerminalSession {
         TerminalLaunchController(
           engine: engine,
           activityTracker: activityTracker,
-          defaultExecutable: executable,
           startupDeadline: startupDeadline,
           confirmFallback: confirmFallback,
           validateLaunch: validateLaunch,
+          cliName: () => _launchCliName,
           transportStarter: transportStarter,
           scrollbackLines: scrollbackLines,
           terminalTheme: () => _terminalTheme,
@@ -197,6 +198,7 @@ class TerminalSession {
   StreamSubscription<Uint8List>? _engineOutputSubscription;
 
   String _launchCwd = '';
+  String _launchCliName = 'CLI';
   RuntimeTarget? _runtimeTarget;
 
   RuntimeTarget get runtimeTarget => _runtimeTarget ?? _localRuntimeTarget('');
@@ -329,6 +331,8 @@ class TerminalSession {
     );
 
     final command = launchCommand;
+    final launchCli = observation?.cli ?? command?.launchCli;
+    _launchCliName = cliDisplayNameForLaunch(launchCli, _executionCapabilities);
     final effectiveExecutable =
         command?.executable ??
         ((executableOverride != null && executableOverride.trim().isNotEmpty)
@@ -389,7 +393,6 @@ class TerminalSession {
       '--------------------------------\n',
     );
 
-    final launchCli = observation?.cli ?? command?.launchCli;
     final terminalBehavior = launchCli == null
         ? null
         : _executionCapabilities.capability<TerminalBehaviorCapability>(
@@ -413,7 +416,7 @@ class TerminalSession {
     _launch.onProcessStarted = onProcessStarted;
     _launch.onProcessFailed = onProcessFailed;
     _launch.onProcessExited = onProcessExited;
-    _launch.beginStartup(spawnExecutable);
+    _launch.beginStartup();
     _preparedSpawn = PreparedTerminalSpawn(
       executable: spawnExecutable,
       arguments: List<String>.unmodifiable(launchArgs),
@@ -456,6 +459,7 @@ class TerminalSession {
     final validationError = CliExecutableValidator.validateLaunchSyncFast(
       executable: executable,
       workingDirectory: workingDirectory,
+      cliName: _launchCliName,
     );
     if (validationError != null) {
       _launch.failLaunch(validationError);
@@ -471,6 +475,7 @@ class TerminalSession {
     VoidCallback? onProcessExited,
   }) {
     if (isDisposed) return;
+    _launchCliName = 'CLI';
     _prepareConnect(
       workingDirectory: plan.workingDirectory,
       onProcessStarted: onProcessStarted,
@@ -496,6 +501,7 @@ class TerminalSession {
       final validationError = CliExecutableValidator.validateLaunch(
         executable: plan.executable,
         workingDirectory: plan.workingDirectory,
+        cliName: 'CLI',
       );
       if (validationError != null) {
         _launch.failLaunch(validationError);
@@ -507,7 +513,7 @@ class TerminalSession {
       isWorkspaceShell: true,
       startupExecutable: plan.executable,
     );
-    _launch.beginStartup(plan.executable);
+    _launch.beginStartup();
     _launch.spawnTransport(
       executable: plan.executable,
       args: plan.arguments,
@@ -573,6 +579,7 @@ class TerminalSession {
       failLaunch: _launch.failLaunch,
       confirmStarted: _launch.confirmProcessStartedForObservation,
       startupExecutable: startupExecutable,
+      cliName: _launchCliName,
       validateLaunch: validateLaunch,
     );
     final bus = TerminalObservationBus(seat: seat);

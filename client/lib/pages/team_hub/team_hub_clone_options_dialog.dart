@@ -109,7 +109,8 @@ class _TeamHubCloneOptionsDialogState extends State<TeamHubCloneOptionsDialog> {
             TpCompactSelect<AgentId>(
               value: _cli,
               entries: [
-                for (final def in clis) (def.id, cliDisplayName(def.id, l10n)),
+                for (final def in clis)
+                  (def.id, cliDisplayName(def.id, l10n, registry: registry)),
               ],
               itemBuilder: cliDropdownItemBuilder(
                 registry: registry,

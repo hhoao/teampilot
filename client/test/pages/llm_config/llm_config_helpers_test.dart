@@ -9,6 +9,8 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/llm_config/llm_config_helpers.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   late Directory temp;
@@ -17,13 +19,14 @@ void main() {
 
   setUp(() async {
     temp = await Directory.systemTemp.createTemp('llm_config_helpers_');
-    repository = AppProviderRepository(
+    repository = createAppProviderRepository(
+      linkedCredentialLookup: null,
       basePath: temp.path,
       storage: fakeHomeStorage(),
     );
     cubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: repository,
-      basePath: temp.path,
       storage: fakeHomeStorage(),
     );
   });

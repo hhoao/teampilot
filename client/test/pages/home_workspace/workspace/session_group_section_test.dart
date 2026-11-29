@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -83,7 +84,10 @@ void main() {
           body: MultiRepositoryProvider(
             providers: [
               RepositoryProvider<SessionRepository>.value(
-                value: SessionRepository(storage: testHomeStorage),
+                value: SessionRepository(
+                  registry: AgentCatalog.instance,
+                  storage: testHomeStorage,
+                ),
               ),
             ],
             child: MultiBlocProvider(

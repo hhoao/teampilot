@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/git_cubit.dart';
 import 'package:teampilot/models/git_status.dart';
@@ -147,7 +148,7 @@ void main() {
           hasCommits: false,
         ),
       )..statusAfterInit = _repoWith();
-      final cubit = GitCubit(service: service);
+      final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
 
       await cubit.setRepoRoot('/repo');
       final initialized = await cubit.initializeRepository();
@@ -170,7 +171,7 @@ void main() {
           hasCommits: false,
         ),
       )..throwOnNext = GitException('permission denied');
-      final cubit = GitCubit(service: service);
+      final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
 
       await cubit.setRepoRoot('/repo');
       final initialized = await cubit.initializeRepository();
@@ -185,7 +186,7 @@ void main() {
 
   test('setRepoRoot refreshes status only; branches load lazily', () async {
     final service = _FakeGitService(statusToReturn: _repoWith());
-    final cubit = GitCubit(service: service);
+    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
 
     await cubit.setRepoRoot('/repo');
 
@@ -217,7 +218,7 @@ void main() {
         ],
       ),
     );
-    final cubit = GitCubit(service: service);
+    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
     await cubit.setRepoRoot('/repo');
 
     expect(
@@ -248,7 +249,7 @@ void main() {
         ],
       ),
     );
-    final cubit = GitCubit(service: service);
+    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
     await cubit.setRepoRoot('/repo');
     await cubit.selectNone(
       GitChangesSection.changes,
@@ -277,7 +278,7 @@ void main() {
         ],
       ),
     );
-    final cubit = GitCubit(service: service);
+    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
     await cubit.setRepoRoot('/repo'); // all auto-selected
 
     await cubit.deselectFolder('docs', GitChangesSection.changes);
@@ -288,7 +289,7 @@ void main() {
 
   test('discardAll runs git restore . and refreshes', () async {
     final service = _FakeGitService(statusToReturn: _repoWith());
-    final cubit = GitCubit(service: service);
+    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
     await cubit.setRepoRoot('/repo');
     service.calls.clear();
 
@@ -318,7 +319,7 @@ void main() {
     final service = _FakeGitService(
       statusToReturn: _repoWith(unstaged: const [tracked, untracked, other]),
     );
-    final cubit = GitCubit(service: service);
+    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
     await cubit.setRepoRoot('/repo');
     service.calls.clear();
 
@@ -336,7 +337,7 @@ void main() {
     final service = _FakeGitService(
       statusToReturn: _repoWith(staged: const [_staged]),
     );
-    final cubit = GitCubit(service: service);
+    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
     await cubit.setRepoRoot('/repo');
     service.calls.clear();
 
@@ -349,7 +350,7 @@ void main() {
 
   test('commit is a no-op when nothing is selected', () async {
     final service = _FakeGitService(statusToReturn: _repoWith());
-    final cubit = GitCubit(service: service);
+    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
     await cubit.setRepoRoot('/repo');
     cubit.setCommitMessage('hello');
     service.calls.clear();
@@ -367,7 +368,7 @@ void main() {
       final service = _FakeGitService(
         statusToReturn: _repoWith(staged: const [_staged]),
       );
-      final cubit = GitCubit(service: service);
+      final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
       await cubit.setRepoRoot('/repo'); // a.txt auto-selected
       cubit.setCommitMessage('hello');
       service.calls.clear();
@@ -396,7 +397,7 @@ void main() {
       final service = _FakeGitService(
         statusToReturn: _repoWith(unstaged: const [_unstaged]),
       );
-      final cubit = GitCubit(service: service);
+      final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
       await cubit.setRepoRoot('/repo');
       service.calls.clear();
 
@@ -418,7 +419,7 @@ void main() {
       final service = _FakeGitService(
         statusToReturn: _repoWith(unstaged: const [_unstaged]),
       );
-      final cubit = GitCubit(service: service);
+      final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
       await cubit.setRepoRoot('/repo'); // first load: b.txt selected by default
       expect(cubit.state.selectedPaths, {'b.txt'});
 
@@ -470,7 +471,7 @@ void main() {
         ],
       ),
     );
-    final cubit = GitCubit(service: service);
+    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
     await cubit.setRepoRoot('/repo');
 
     expect(cubit.state.selectedPaths, {'b.txt'}); // new.ts NOT selected
@@ -492,7 +493,7 @@ void main() {
         ],
       ),
     );
-    final cubit = GitCubit(service: service);
+    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
     await cubit.setRepoRoot('/repo'); // b.txt auto-selected, new.ts not
 
     await cubit.selectNone(GitChangesSection.changes);
@@ -523,7 +524,7 @@ void main() {
         ],
       ),
     );
-    final cubit = GitCubit(service: service);
+    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
     await cubit.setRepoRoot('/repo');
     await cubit.selectNone(GitChangesSection.changes);
     await cubit.selectNone(GitChangesSection.unversioned);
@@ -543,7 +544,7 @@ void main() {
         unstaged: const [_unstaged],
       ),
     );
-    final cubit = GitCubit(service: service);
+    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
     await cubit.setRepoRoot('/repo');
     cubit.setCommitMessage('msg'); // setCommitMessage 已存在（面板在用）
     await cubit.selectAll(GitChangesSection.changes);
@@ -561,7 +562,7 @@ void main() {
   test('mutation failure surfaces an error message', () async {
     final service = _FakeGitService(statusToReturn: _repoWith())
       ..throwOnNext = GitException('boom');
-    final cubit = GitCubit(service: service);
+    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
     await cubit.setRepoRoot('/repo');
 
     await cubit.discardAll();
@@ -573,7 +574,7 @@ void main() {
 
   test('fetchAll runs fetch and refreshes status', () async {
     final service = _FakeGitService(statusToReturn: _repoWith());
-    final cubit = GitCubit(service: service);
+    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
     await cubit.setRepoRoot('/repo');
     service.calls.clear();
 
@@ -589,7 +590,7 @@ void main() {
   test('fetchAll failure surfaces an error message', () async {
     final service = _FakeGitService(statusToReturn: _repoWith())
       ..throwOnNext = GitException('network down');
-    final cubit = GitCubit(service: service);
+    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
     await cubit.setRepoRoot('/repo');
 
     await cubit.fetchAll();
@@ -613,7 +614,7 @@ void main() {
           ],
         ),
       );
-      final cubit = GitCubit(service: service);
+      final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
       await cubit.setRepoRoot('/repo');
 
       cubit.collapseAllFolders();
@@ -635,7 +636,7 @@ void main() {
 
   test('refresh after close does not throw', () async {
     final service = _SlowGitService(statusToReturn: _repoWith());
-    final cubit = GitCubit(service: service);
+    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
     final refreshFuture = cubit.setRepoRoot('/repo');
     await cubit.close();
     await refreshFuture;
@@ -643,7 +644,7 @@ void main() {
 
   test('concurrent ensureBranches share a single git branch call', () async {
     final service = _SlowBranchesGitService(statusToReturn: _repoWith());
-    final cubit = GitCubit(service: service);
+    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
     await cubit.setRepoRoot('/repo');
 
     // Rapid picker opens while the first load is in flight.
@@ -661,7 +662,7 @@ void main() {
 
   test('concurrent refreshes coalesce into at most one trailing run', () async {
     final service = _SlowGitService(statusToReturn: _repoWith());
-    final cubit = GitCubit(service: service);
+    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
     // First refresh (via setRepoRoot) is in flight; pile on more calls.
     final first = cubit.setRepoRoot('/repo');
     final second = cubit.refresh();
@@ -681,7 +682,7 @@ void main() {
     () async {
       final service = _FakeGitService(statusToReturn: _repoWith());
       service.headCommitMessageToReturn = 'feat: last\n\nbody';
-      final cubit = GitCubit(service: service);
+      final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
       await cubit.setRepoRoot('/repo');
       cubit.setCommitMessage('wip');
 
@@ -702,7 +703,7 @@ void main() {
   test('setAmend keeps the draft when HEAD message cannot be read', () async {
     final service = _FakeGitService(statusToReturn: _repoWith());
     service.throwOnHeadCommitMessage = GitException('no HEAD');
-    final cubit = GitCubit(service: service);
+    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
     await cubit.setRepoRoot('/repo');
     cubit.setCommitMessage('wip');
 
@@ -722,7 +723,7 @@ void main() {
         unstaged: const [_unstaged],
       ),
     );
-    final cubit = GitCubit(service: service);
+    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
     await cubit.setRepoRoot('/repo');
     cubit.setCommitMessage('wip');
 
@@ -738,7 +739,7 @@ void main() {
     final service = _FakeGitService(
       statusToReturn: _repoWith(staged: const [_staged]),
     );
-    final cubit = GitCubit(service: service);
+    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
     await cubit.setRepoRoot('/repo'); // a.txt auto-selected
     await cubit.setAmend(true);
     cubit.setCommitMessage('fix: amend');
@@ -758,7 +759,7 @@ void main() {
 
   test('amend without selection rewrites the message only', () async {
     final service = _FakeGitService(statusToReturn: _repoWith());
-    final cubit = GitCubit(service: service);
+    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
     await cubit.setRepoRoot('/repo');
     await cubit.setAmend(true);
     cubit.setCommitMessage('fix typo');
@@ -782,7 +783,7 @@ void main() {
         unstaged: const [_unstaged],
       ),
     );
-    final cubit = GitCubit(service: service);
+    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
     await cubit.setRepoRoot('/repo');
     cubit.debugSetState(cubit.state.copyWith(amend: true));
     cubit.setCommitMessage('msg');
@@ -799,7 +800,7 @@ void main() {
     final service = _FakeGitService(
       statusToReturn: _repoWith(staged: const [_staged]),
     );
-    final cubit = GitCubit(service: service);
+    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
     await cubit.setRepoRoot('/repo');
     await cubit.setAmend(true);
     cubit.setCommitMessage('');
@@ -816,7 +817,11 @@ void main() {
     test('fires with repoRoot after a successful checkout', () async {
       final service = _FakeGitService(statusToReturn: _repoWith());
       final roots = <String>[];
-      final cubit = GitCubit(service: service, onHeadChanged: roots.add);
+      final cubit = GitCubit(
+        registry: AgentCatalog.instance,
+        service: service,
+        onHeadChanged: roots.add,
+      );
       await cubit.setRepoRoot('/repo');
       await cubit.checkoutBranch('dev');
       expect(roots, ['/repo']);
@@ -826,7 +831,11 @@ void main() {
     test('fires after a successful createBranch', () async {
       final service = _FakeGitService(statusToReturn: _repoWith());
       final roots = <String>[];
-      final cubit = GitCubit(service: service, onHeadChanged: roots.add);
+      final cubit = GitCubit(
+        registry: AgentCatalog.instance,
+        service: service,
+        onHeadChanged: roots.add,
+      );
       await cubit.setRepoRoot('/repo');
       await cubit.createBranch('dev');
       expect(roots, ['/repo']);
@@ -837,7 +846,11 @@ void main() {
       final service = _FakeGitService(statusToReturn: _repoWith())
         ..throwOnNext = GitException('boom');
       final roots = <String>[];
-      final cubit = GitCubit(service: service, onHeadChanged: roots.add);
+      final cubit = GitCubit(
+        registry: AgentCatalog.instance,
+        service: service,
+        onHeadChanged: roots.add,
+      );
       await cubit.setRepoRoot('/repo');
       await cubit.checkoutBranch('dev');
       expect(roots, isEmpty);

@@ -33,6 +33,7 @@ void main() {
       HookEventCapability.nativeEvent(
         HookEvent.preToolUse,
         AgentId('codebuddy'),
+        registry: AgentCatalog.instance,
       ),
       'PreToolUse',
     );
@@ -40,6 +41,7 @@ void main() {
       HookEventCapability.nativeEvent(
         HookEvent.sessionStart,
         AgentId('codebuddy'),
+        registry: AgentCatalog.instance,
       ),
       'SessionStart',
     );

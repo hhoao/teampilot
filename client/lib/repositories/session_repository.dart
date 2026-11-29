@@ -24,7 +24,6 @@ import '../services/chat/session/session_team_counter.dart';
 import '../services/chat/launch/session/launch_acp_policy.dart';
 import '../services/chat/launch/session/member_acp_stamp.dart';
 import '../services/chat/launch/session/team_session_member_plan.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
 import '../services/storage/home_runtime_identity.dart';
 import '../services/storage/home_storage.dart';
 import '../services/storage/plane_snapshot_cache.dart';
@@ -34,6 +33,7 @@ import '../services/workspace/workspace_icon_service.dart';
 import '../services/workspace/workspace_icon_storage.dart';
 import '../services/workspace/workspace_target_remap.dart';
 import '../services/chat/session/session_lifecycle_service.dart';
+import '../services/cli/agent_capability_catalog.dart';
 import '../services/provider/workspace_trust_provisioner.dart';
 import '../utils/logging/logger.dart';
 import '../utils/workspace/workspace_path_utils.dart';
@@ -48,13 +48,19 @@ class SessionRepository {
     String? rootDir,
     required HomeStorage storage,
     SessionLifecycleService? lifecycleService,
+    required AgentCapabilityCatalog registry,
+    Iterable<SessionCleanupCapability> cleanupCapabilities = const [],
   }) : _rootOverride = rootDir,
        _storage = storage,
-       _lifecycleService = lifecycleService;
+       _lifecycleService = lifecycleService,
+       _registry = registry,
+       _cleanupCapabilities = List.unmodifiable(cleanupCapabilities);
 
   final String? _rootOverride;
   final HomeStorage _storage;
   final SessionLifecycleService? _lifecycleService;
+  final AgentCapabilityCatalog _registry;
+  final List<SessionCleanupCapability> _cleanupCapabilities;
 
   /// Home storage plane this repository reads and writes through.
   HomeStorage get storage => _storage;
@@ -137,13 +143,18 @@ class SessionRepository {
   Future<SessionRepositoryFs> _fs() async {
     // Explicit rootDir override (tests) wins; otherwise the home control plane.
     if (_rootOverride != null) {
-      return SessionRepositoryFs(teampilotRoot: _rootOverride, fs: _storage.fs);
+      return SessionRepositoryFs(
+        teampilotRoot: _rootOverride,
+        fs: _storage.fs,
+        cleanupCapabilities: _cleanupCapabilities,
+      );
     }
     final snap = _storage.context;
     return SessionRepositoryFs(
       teampilotRoot: snap.teampilotRoot,
       fs: snap.fs,
       layout: snap.workspace,
+      cleanupCapabilities: _cleanupCapabilities,
     );
   }
 
@@ -770,6 +781,7 @@ class SessionRepository {
       layout: layout,
       fs: fs.fs,
       storage: _storage,
+      registry: _registry,
     ).provisionWorkspace(
       workspaceId: workspace.workspaceId,
       directories: workspace.folderPaths,
@@ -877,6 +889,7 @@ class SessionRepository {
         }
       } else {
         resolvedMembers = stampMemberAcp(
+          executionCapabilities: _registry.executionCapabilities,
           members: plan.members,
           memberTargets: plan.memberTargets,
           acpSeed: memberAcpSeed,
@@ -943,7 +956,12 @@ class SessionRepository {
         : sessionFolders.first.targetId;
     final resolvedAcp =
         trimmedTeam.isEmpty &&
-        resolveAcpOnTarget(cli: cli, targetId: primaryTargetId, requested: acp);
+        resolveAcpOnTarget(
+          executionCapabilities: _registry.executionCapabilities,
+          cli: cli,
+          targetId: primaryTargetId,
+          requested: acp,
+        );
     final session = AppSession(
       sessionId: sessionId,
       workspaceId: workspaceId,
@@ -1489,7 +1507,7 @@ class SessionRepository {
 
       final persisted = source.nativeSessionIds[tool]?.trim() ?? '';
       final pinsOwnTranscript =
-          AgentCatalog.instance.capability<AiHistoryCapability>(cli)?.binding ==
+          _registry.capability<AiHistoryCapability>(cli)?.binding ==
           ResumeBinding.clientPinned;
       final seededNativeId = persisted.isNotEmpty
           ? persisted
@@ -1516,6 +1534,8 @@ class SessionRepository {
         updatedAt: now,
         expertKey: source.expertKey,
         continueOverrides: source.continueOverrides,
+        protocol: source.protocol,
+        acpPermission: source.acpPermission,
       );
       try {
         await fs.ensureSessionDir(source.workspaceId, newSessionId);

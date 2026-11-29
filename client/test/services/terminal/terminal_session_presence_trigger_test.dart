@@ -144,10 +144,10 @@ void main() {
       launchController: TerminalLaunchController(
         engine: TerminalEngine(config: TerminalConfig.defaults()),
         activityTracker: injected,
-        defaultExecutable: 'unused',
         startupDeadline: const Duration(seconds: 5),
         confirmFallback: const Duration(milliseconds: 50),
         validateLaunch: false,
+        cliName: () => 'CLI',
       ),
       fs: InMemoryFilesystem(),
       onPresenceInputsChanged: () => sessionCalls++,

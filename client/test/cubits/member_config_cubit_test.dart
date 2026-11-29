@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/member_config_cubit.dart';
@@ -54,6 +55,7 @@ const _team = TeamProfile(
 void main() {
   test('emits loading then loaded', () async {
     final cubit = MemberConfigCubit(
+      registry: AgentCatalog.instance,
       inspector: _FakeInspector(
         const MemberConfigDetail(
           cli: AgentId('claude'),
@@ -80,6 +82,7 @@ void main() {
 
   test('emits error when inspector throws', () async {
     final cubit = MemberConfigCubit(
+      registry: AgentCatalog.instance,
       inspector: _FakeInspector(
         const MemberConfigDetail(cli: AgentId('claude')),
         throwIt: true,

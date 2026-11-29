@@ -5,6 +5,7 @@ import '../../cubits/app_provider_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/provider_usage/managed_provider_cli_binding.dart';
 import '../../widgets/app_provider/provider_credential_action_bar.dart';
+import '../../widgets/cli/agent_catalog_scope.dart';
 
 /// Login / import / revoke for `cli:` Managed Provider credential sources.
 ///
@@ -29,7 +30,9 @@ class ManagedProviderOfficialCredentials extends StatefulWidget {
 
 class _ManagedProviderOfficialCredentialsState
     extends State<ManagedProviderOfficialCredentials> {
-  static const _binding = ManagedProviderCliBinding();
+  late final _binding = ManagedProviderCliBinding(
+    registry: AgentCatalogScope.of(context),
+  );
 
   AppProviderConfig? _dedicatedRow() {
     final cli = _binding.cliForCredentialSource(widget.credentialSource);

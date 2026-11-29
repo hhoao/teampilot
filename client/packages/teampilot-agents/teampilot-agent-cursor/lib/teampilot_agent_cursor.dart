@@ -29,6 +29,8 @@ export 'src/provider/cursor_launch_model.dart';
 export 'src/provider/cursor_home_agent_status_overlay.dart';
 export 'src/provider/cursor_workspace_trust.dart';
 export 'src/capabilities/workspace_base_info.dart';
+export 'src/capabilities/workspace_trust.dart';
+export 'src/capabilities/session_cleanup.dart';
 export 'src/provider/cursor_provider.dart';
 export 'src/provider/cursor_provider_host.dart';
 export 'src/provider/cursor_session_home_materializer.dart';

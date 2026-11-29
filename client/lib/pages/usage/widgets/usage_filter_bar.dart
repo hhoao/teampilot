@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_ui/shared_ui.dart';
 
-import 'package:teampilot/services/host/agent_catalog.dart';
 import '../../../cubits/session_usage_cubit.dart';
 import '../../../l10n/l10n_extensions.dart';
 import '../../../widgets/cli/agent_catalog_scope.dart';
@@ -86,6 +85,7 @@ class _CliFilter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final registry = AgentCatalogScope.of(context);
     return LayoutBuilder(
       builder: (context, constraints) => ConstrainedBox(
         constraints: BoxConstraints(maxWidth: constraints.maxWidth),
@@ -106,12 +106,14 @@ class _CliFilter extends StatelessWidget {
                   selected: state.cli == null,
                   onTap: () => cubit.setCli(null),
                 ),
-                for (final cli in AgentCatalog.instance.builtInIds)
+                for (final cli in registry.all.map(
+                  (definition) => definition.id,
+                ))
                   Tooltip(
                     message: usageCliLabel(
                       cli,
                       context.l10n,
-                      registry: AgentCatalogScope.of(context),
+                      registry: registry,
                     ),
                     waitDuration: const Duration(milliseconds: 500),
                     child: _CliButton(

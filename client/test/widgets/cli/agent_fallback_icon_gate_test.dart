@@ -16,7 +16,7 @@ void main() {
       final key = definition.manifest.metadata.fallbackIconKey;
       expect(key, isNotNull, reason: '${definition.id.value} has no fallback');
       expect(
-        agentFallbackIcon(definition.id),
+        agentFallbackIcon(definition.id, registry: AgentCatalog.instance),
         isNotNull,
         reason: '${definition.id.value} has an unknown fallback key "$key"',
       );
@@ -25,14 +25,20 @@ void main() {
 
   test('cliToolIconData resolves metadata fallback semantics', () {
     for (final id in AgentCatalog.instance.builtInIds) {
-      expect(cliToolIconData(id), agentFallbackIcon(id));
+      expect(
+        cliToolIconData(id, registry: AgentCatalog.instance),
+        agentFallbackIcon(id, registry: AgentCatalog.instance),
+      );
     }
   });
 
   test('unknown identities and keys fall back to the terminal icon', () {
     const unknown = AgentId('no-such-agent');
-    expect(agentFallbackIcon(unknown), isNull);
-    expect(cliToolIconData(unknown), Icons.terminal_outlined);
+    expect(agentFallbackIcon(unknown, registry: AgentCatalog.instance), isNull);
+    expect(
+      cliToolIconData(unknown, registry: AgentCatalog.instance),
+      Icons.terminal_outlined,
+    );
 
     const unknownIcon = AgentId('unknown-icon');
     final catalog = AgentCatalog()

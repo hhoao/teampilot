@@ -1,6 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -121,7 +121,7 @@ class LlmProviderConfigPage extends StatelessWidget {
                 }
               },
               onShowModels: () {
-                if (AgentCatalog.instance
+                if (AgentCatalogScope.of(context)
                         .capability<ProviderCapability>(provider.cli)
                         ?.hasModelPanel ==
                     true) {
@@ -155,6 +155,7 @@ class LlmProviderAddPage extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         child: AppProviderFormPage(
           cli: cli,
+          registry: AgentCatalogScope.of(context),
           onCliChanged: (nextCli) => context.go(llmProviderAddRoute(nextCli)),
           onCancel: () => context.go(llmCliRoute(cli)),
           onSaved: (draft) async {
@@ -197,6 +198,7 @@ class LlmProviderEditPage extends StatelessWidget {
               )
             : AppProviderFormPage(
                 cli: cli,
+                registry: AgentCatalogScope.of(context),
                 existing: provider,
                 onCancel: () =>
                     context.go(llmProviderConfigRoute(cli, provider.id)),

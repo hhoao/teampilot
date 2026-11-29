@@ -51,17 +51,17 @@ class LlmProvidersListContent extends StatelessWidget {
         if (!context.mounted) return;
         final l10n = context.l10n;
         final changed = result.added + result.updated;
-        final message = changed == 0 && result.mirroredToFlashskyai == 0
+        final message = changed == 0 && result.mirrored == 0
             ? l10n.appProvider.importNothing
             : l10n.appProvider.importSuccess(
                 count: changed,
-                mirrored: result.mirroredToFlashskyai,
+                mirrored: result.mirrored,
                 skipped: result.mirrorSkipped,
               );
         AppToast.show(
           context,
           message: message,
-          variant: changed == 0 && result.mirroredToFlashskyai == 0
+          variant: changed == 0 && result.mirrored == 0
               ? TpToastVariant.warning
               : TpToastVariant.success,
         );

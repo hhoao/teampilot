@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../services/cli/agent_capability_catalog.dart';
 import '../services/cli/member_config/member_config_detail.dart';
 import '../services/cli/member_config/member_config_inspector.dart';
 import '../services/storage/home_storage.dart';
@@ -34,8 +35,11 @@ class MemberConfigState {
 class MemberConfigCubit extends Cubit<MemberConfigState> {
   MemberConfigCubit({
     required HomeStorage storage,
+    required AgentCapabilityCatalog registry,
     MemberConfigInspector? inspector,
-  }) : _inspector = inspector ?? MemberConfigInspector(storage: storage),
+  }) : _inspector =
+           inspector ??
+           MemberConfigInspector(storage: storage, registry: registry),
        super(const MemberConfigState());
 
   final MemberConfigInspector _inspector;

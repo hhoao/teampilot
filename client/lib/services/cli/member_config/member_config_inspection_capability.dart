@@ -8,7 +8,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../io/filesystem.dart';
 import 'member_config_detail.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../plugin/plugin_capability.dart';
 
 /// Inputs for [MemberConfigInspectionCapability.inspect], resolved by
@@ -16,6 +16,7 @@ import '../../plugin/plugin_capability.dart';
 @immutable
 class MemberConfigContext {
   const MemberConfigContext({
+    required this.registry,
     required this.cli,
     required this.configDir,
     required this.sourceLayer,
@@ -25,6 +26,7 @@ class MemberConfigContext {
     required this.fs,
   });
 
+  final AgentCapabilityCatalog registry;
   final AgentId cli;
   final String configDir;
   final MemberConfigSourceLayer sourceLayer;
@@ -76,7 +78,7 @@ class DefaultMemberConfigInspection
     MemberConfigContext ctx,
     List<SectionWarning> warnings,
   ) async {
-    final skill = AgentCatalog.instance.capability<SkillCapability>(ctx.cli);
+    final skill = ctx.registry.capability<SkillCapability>(ctx.cli);
     final skillsSubdir = skill?.skillsSubdir ?? 'skills';
     final dir = _pc(ctx).join(ctx.configDir, skillsSubdir);
     if (!(await ctx.fs.stat(dir)).isDirectory) return const [];
@@ -114,12 +116,18 @@ class DefaultMemberConfigInspection
     List<SectionWarning> warnings,
   ) async {
     final segments =
-        pluginCapabilityForTool(ctx.cli)?.memberPluginsSubpath ??
+        pluginCapabilityForTool(
+          ctx.cli,
+          registry: ctx.registry,
+        )?.memberPluginsSubpath ??
         const ['plugins'];
     final dir = _pc(ctx).joinAll([ctx.configDir, ...segments]);
     if (!(await ctx.fs.stat(dir)).isDirectory) return const [];
     final candidates =
-        (pluginCapabilityForTool(ctx.cli)?.manifestPaths ??
+        (pluginCapabilityForTool(
+                  ctx.cli,
+                  registry: ctx.registry,
+                )?.manifestPaths ??
                 neutralPluginManifestPaths)
             .manifestCandidates()
             .toList();

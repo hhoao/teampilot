@@ -36,6 +36,7 @@ void main() {
     base = Directory(testHomeStorage.paths.basePath);
     fs = LocalFilesystem();
     service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       home: p.join(base.path, 'user-home'),
       fs: fs,

@@ -99,6 +99,9 @@ class _RemoteCliMachineReadinessPanelState
     final target = _selectedTarget;
     if (target == null || !usesSshTransport(target.kind)) return const [];
     final all = remoteCliRequirementsForPlacement(
+      executionCapabilities: AgentCatalogScope.of(
+        context,
+      ).executionCapabilities,
       workspace: workspace,
       team: team,
       placement: placement,

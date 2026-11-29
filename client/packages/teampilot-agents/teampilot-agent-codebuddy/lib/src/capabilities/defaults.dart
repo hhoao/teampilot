@@ -66,13 +66,10 @@ final class CodebuddyTeamBehavior implements TeamBehaviorCapability {
   bool get defaultForceWaitBeforeStop => false;
 
   @override
-  bool get usesClaudeRoster => false;
+  bool get usesRosterActivity => false;
 
   @override
   bool get usesShellActivity => false;
-
-  @override
-  MemberAgentPresetStyle? get agentPresetStyle => null;
 }
 
 /// ACP owns structured permissions; no PTY picker / hook-reply machinery is

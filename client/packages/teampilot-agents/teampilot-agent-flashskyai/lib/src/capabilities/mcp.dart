@@ -1,4 +1,3 @@
-import 'package:teampilot_agent_api/ports.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
@@ -22,13 +21,21 @@ Future<List<ApplyPlan>> _planStaleProjectTeammateBus({
 
 /// Merges MCP servers into `<configDir>/.flashskyai.json` `mcpServers`.
 final class FlashskyaiMcpCapability
-    implements McpCapability, McpCredentialFallbackCapability {
+    implements
+        McpCapability,
+        McpImportSourceCapability,
+        McpCredentialFallbackCapability {
   const FlashskyaiMcpCapability();
 
   @override
   AgentId get agentId => const AgentId('claude');
 
   static const metadataFileName = FlashskyaiProviderCapability.metadataFileName;
+
+  @override
+  List<McpImportSource> get importSources => const [
+    McpImportSource(fileName: '.flashskyai.json', sourceId: 'flashskyai-user'),
+  ];
 
   @override
   Future<ApplyPlan> planConfig({

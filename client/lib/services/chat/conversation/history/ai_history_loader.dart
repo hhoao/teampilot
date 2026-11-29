@@ -47,23 +47,27 @@ class _AiHistorySeat {
 /// with sessionId+memberId(+mtime) caching.
 final class AiHistoryLoader {
   AiHistoryLoader({
-    SessionHistoryContextBuilder contextBuilder =
-        const SessionHistoryContextBuilder(),
+    SessionHistoryContextBuilder? contextBuilder,
     required AiHistoryWorkContextResolver resolveWorkContext,
-    required AgentExecutionCapabilities registry,
+    required AgentCapabilityCatalog registry,
     AiHistoryLocator? locator,
     SessionHistoryCacheTokenResolver? resolveCacheToken,
     List<CliPreset> Function()? globalPresets,
     AiHistoryLoadTimings? timings,
     HistoryParseExecutor? parseExecutor,
-  }) : _contextBuilder = contextBuilder,
+  }) : _contextBuilder =
+           contextBuilder ?? SessionHistoryContextBuilder(registry: registry),
        _resolveWorkContext = resolveWorkContext,
-       _registry = registry,
-       _locator = locator ?? AiHistoryLocator(registry: registry),
+       _registry = registry.executionCapabilities,
+       _locator =
+           locator ??
+           AiHistoryLocator(registry: registry.executionCapabilities),
        _resolveCacheToken = resolveCacheToken,
        _globalPresets = globalPresets,
        _timings = timings,
-       _parseExecutor = parseExecutor ?? HistoryParseWorker.instance;
+       _parseExecutor =
+           parseExecutor ??
+           HistoryParseWorker(registry: registry.executionCapabilities);
 
   final SessionHistoryContextBuilder _contextBuilder;
   final AiHistoryWorkContextResolver _resolveWorkContext;

@@ -1,5 +1,7 @@
+import '../cli/agent_capability_catalog.dart';
 import '../io/filesystem.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'materialization_manifest.dart';
 import 'runtime_materialization_policy.dart';
 
@@ -22,9 +24,11 @@ class WorkMachineMaterializer {
     required this.workFs,
     required this.machineRoot,
     required this.manifest,
+    required AgentExecutionCapabilities executionCapabilities,
     this.maxConcurrentWrites = copyWriteConcurrency,
     this.policy = const RuntimeMaterializationPolicy(),
   }) : assert(maxConcurrentWrites > 0),
+       _executionCapabilities = executionCapabilities,
        _homeLayout = RuntimeLayout(teampilotRoot: homeRoot, fs: homeFs),
        _workLayout = RuntimeLayout(teampilotRoot: machineRoot, fs: workFs);
 
@@ -39,6 +43,7 @@ class WorkMachineMaterializer {
   final MaterializationManifest manifest;
   final int maxConcurrentWrites;
   final RuntimeMaterializationPolicy policy;
+  final AgentExecutionCapabilities _executionCapabilities;
 
   final RuntimeLayout _homeLayout;
   final RuntimeLayout _workLayout;
@@ -52,14 +57,7 @@ class WorkMachineMaterializer {
   }) async {
     final hashes = await manifest.load();
     for (final tool in tools) {
-      if (tool == 'codex') {
-        // The old layout linked sessions to this shared cache. Remove it at
-        // the new ownership boundary so no newly launched session can reuse
-        // stale control-plane state on the remote machine.
-        await workFs.removeRecursive(
-          workFs.pathContext.join(_workLayout.appToolRoot(tool), '.tmp'),
-        );
-      }
+      await _discardRemoteCachePaths(tool);
       await _copySubtree(
         homeFs.pathContext.relative(
           _homeLayout.appToolRoot(tool),
@@ -99,6 +97,21 @@ class WorkMachineMaterializer {
     tool,
     memberId: memberId,
   );
+
+  /// Removes machine-local caches at the new ownership boundary so newly
+  /// launched sessions cannot reuse stale control-plane state from an older
+  /// shared-cache layout.
+  Future<void> _discardRemoteCachePaths(String tool) async {
+    final layout = _executionCapabilities.capability<CacheLayoutCapability>(
+      AgentId(tool),
+    );
+    final appToolRoot = _workLayout.appToolRoot(tool);
+    for (final relativePath in layout?.remoteDiscardPaths ?? const <String>[]) {
+      await workFs.removeRecursive(
+        workFs.pathContext.join(appToolRoot, relativePath),
+      );
+    }
+  }
 
   /// Copies every file under home `<homeRoot>/<relDir>` to the work machine
   /// `<machineRoot>/<relDir>`, skipping files whose content hash matches the

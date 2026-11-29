@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -108,6 +109,7 @@ void main() {
     InMemoryFilesystem fs, {
     String basePath = '/tp',
   }) => ConfigProfileService(
+    cliRegistry: AgentCatalog.instance,
     basePath: basePath,
     fs: fs,
     layout: RuntimeLayout(teampilotRoot: basePath, fs: fs),

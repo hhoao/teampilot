@@ -135,6 +135,7 @@ void main() {
     () async {
       final calls = <String>[];
       final install = buildRemotePreflightAdapterInstall(
+        registry: AgentCatalog.instance,
         installer: const ClaudeAcpAdapterInstaller(),
         profile: profile,
       );
@@ -181,6 +182,7 @@ void main() {
 
   test('adapter preflight reports a missing executable path', () async {
     final install = buildRemotePreflightAdapterInstall(
+      registry: AgentCatalog.instance,
       installer: const ClaudeAcpAdapterInstaller(),
       profile: profile,
     );

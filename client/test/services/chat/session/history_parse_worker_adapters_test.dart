@@ -5,9 +5,14 @@ import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/chat/conversation/history/history_parse_worker_adapters.dart';
 
 void main() {
+  final capabilities = HistoryParseWorkerCapabilities.fromRegistry(
+    AgentCatalog.instance.executionCapabilities,
+  );
+
   test('dispatches Claude bundle through the canonical adapter', () async {
     final bundle = AiTranscriptBundle(
       adapterId: 'claude',
@@ -22,6 +27,7 @@ void main() {
     );
 
     final result = await parseHistoryBundleInWorker(
+      capabilities: capabilities,
       adapterId: 'claude',
       bundle: bundle,
     );
@@ -49,6 +55,7 @@ void main() {
     );
 
     final result = await parseHistoryBundleInWorker(
+      capabilities: capabilities,
       adapterId: 'codex',
       bundle: bundle,
     );
@@ -64,6 +71,7 @@ void main() {
   test('unknown adapter IDs fail without a UI fallback', () async {
     await expectLater(
       () => parseHistoryBundleInWorker(
+        capabilities: capabilities,
         adapterId: 'unknown-cli',
         bundle: const AiTranscriptBundle(
           adapterId: 'unknown-cli',
@@ -94,6 +102,7 @@ void main() {
       );
 
       final result = await parseHistoryBundleInWorker(
+        capabilities: capabilities,
         adapterId: 'claude',
         bundle: bundle,
         workerEnricherId: 'claude-compatible',

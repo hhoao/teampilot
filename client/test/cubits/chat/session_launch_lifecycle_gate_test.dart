@@ -109,7 +109,11 @@ void main() {
 
     setUp(() async {
       tmp = await Directory.systemTemp.createTemp('launch_lifecycle_gate_');
-      repo = SessionRepository(rootDir: tmp.path, storage: testHomeStorage);
+      repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: testHomeStorage,
+      );
       denyLifecycle = _DenyGateLifecycle();
       final registry = _registryWithLifecycle(
         const AgentId('claude'),
@@ -118,6 +122,7 @@ void main() {
       postFrame = PostFrameTestHarness();
       shells.clear();
       cubit = ChatCubit(
+        cliToolRegistry: registry,
         executionCapabilities: registry.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),

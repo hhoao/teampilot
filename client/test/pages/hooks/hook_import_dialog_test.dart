@@ -12,6 +12,7 @@ import 'package:teampilot/pages/hooks/hook_import_dialog.dart';
 import 'package:teampilot/services/hook/hook_repository.dart';
 import 'package:teampilot/services/hook/import/hook_import_service.dart';
 import 'package:teampilot/services/io/filesystem.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 
 import '../../support/in_memory_filesystem.dart';
 
@@ -48,6 +49,10 @@ void main() {
             child: BlocProvider<HookCubit>.value(
               value: cubit,
               child: MaterialApp(
+                builder: (context, child) => AgentCatalogScope(
+                  registry: AgentCatalog.instance,
+                  child: child!,
+                ),
                 localizationsDelegates: appLocalizationsDelegates,
                 supportedLocales: appLocalizationsSupportedLocales,
                 home: TpTheme(

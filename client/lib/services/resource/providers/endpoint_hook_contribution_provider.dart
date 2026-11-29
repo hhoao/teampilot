@@ -1,5 +1,6 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/hook/hook_event_capability.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 /// Generic managed endpoint-backed hook provider for already-built entries.
 ///
@@ -9,9 +10,11 @@ import 'package:teampilot/services/hook/hook_event_capability.dart';
 class EndpointHookContributionProvider implements HookContributionProvider {
   EndpointHookContributionProvider({
     required Iterable<HookEntry> entries,
+    required this.registry,
     this.providerId = 'endpoint',
   }) : entries = List.unmodifiable(entries);
 
+  final AgentCapabilityCatalog registry;
   final List<HookEntry> entries;
 
   @override
@@ -33,7 +36,11 @@ class EndpointHookContributionProvider implements HookContributionProvider {
   ];
 
   bool _isSupported(HookEntry entry, HookProviderContext context) {
-    if (!HookEventCapability.supports(entry.event, context.cli)) {
+    if (!HookEventCapability.supports(
+      entry.event,
+      context.cli,
+      registry: registry,
+    )) {
       return false;
     }
     return entry.action is! HttpHookAction || context.supportsHttp;
@@ -46,6 +53,7 @@ final class BusIdleHookContributionProvider
   BusIdleHookContributionProvider({
     required MemberBusIdleEndpoint endpoint,
     required String memberId,
+    required super.registry,
   }) : super(
          providerId: 'bus-idle',
          entries: const HookSeatContextCompleter().busIdleHooks(

@@ -87,7 +87,11 @@ void main() {
   late CliPresetsCubit cliPresetsCubit;
 
   setUp(() {
-    providerCubit = AppProviderCubit(storage: testHomeStorage);
+    providerCubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      storage: testHomeStorage,
+      repository: testAppProviderRepository(storage: testHomeStorage),
+    );
     presenceCubit = _PresenceCubit();
     cliPresetsCubit = CliPresetsCubit(
       repository: CliPresetsRepository(

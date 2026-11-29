@@ -20,8 +20,8 @@ void main() {
       final cap = ClaudeRosterActivityCapability(fs: fs);
 
       final working = await cap.readMemberWorking(
-        claudeConfigDir: '/cfg',
-        cliTeamName: 'my-team',
+        configDir: '/cfg',
+        teamName: 'my-team',
       );
       expect(working, {'alice': true, 'bob': false, 'carol': false});
       expect(
@@ -44,10 +44,7 @@ void main() {
     () async {
       final cap = ClaudeRosterActivityCapability(fs: _FakeAgentFileSystem());
       expect(
-        await cap.readMemberWorking(
-          claudeConfigDir: '/cfg',
-          cliTeamName: 'none',
-        ),
+        await cap.readMemberWorking(configDir: '/cfg', teamName: 'none'),
         isEmpty,
       );
     },
@@ -56,7 +53,7 @@ void main() {
   test('rosterConfigPath joins via pathContext and a safe team segment', () {
     final cap = ClaudeRosterActivityCapability(fs: _FakeAgentFileSystem());
     expect(
-      cap.rosterConfigPath(claudeConfigDir: '/cfg', cliTeamName: 'My Team!'),
+      cap.rosterConfigPath(configDir: '/cfg', teamName: 'My Team!'),
       '/cfg/teams/my-team-/config.json',
     );
   });

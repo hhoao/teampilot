@@ -23,8 +23,38 @@ void main() {
     }
   });
 
+  test('missing provider settings report providerMissing', () async {
+    setUpTestAppStorage();
+    addTearDown(tearDownTestAppStorage);
+
+    for (final cli in [
+      const AgentId('claude'),
+      const AgentId('codex'),
+      const AgentId('opencode'),
+    ]) {
+      final cap = registry.capability<HeadlessCapability>(cli);
+      expect(cap, isNotNull, reason: '${cli.value} should provision headless');
+      final result = await cap!.provision(
+        HeadlessLaunchContext(
+          provider: null,
+          providerId: 'missing-provider',
+          model: '',
+          effort: '',
+          configDir: '${testHomeStorage.home}/headless-${cli.value}',
+        ),
+      );
+
+      expect(
+        result.status,
+        HeadlessProvisionStatus.providerMissing,
+        reason: '${cli.value} should report missing provider semantics',
+      );
+      expect(result.warnings, isEmpty);
+    }
+  });
+
   test(
-    'cursor provisioning is not ready without provider or global login',
+    'cursor provisioning reports credentialsMissing without a login',
     () async {
       setUpTestAppStorage();
       addTearDown(tearDownTestAppStorage);
@@ -41,8 +71,8 @@ void main() {
           configDir: '/tmp/cfg',
         ),
       );
-      expect(result.credentialsReady, isFalse);
-      expect(result.warnings, ['cursor_credentials_missing']);
+      expect(result.status, HeadlessProvisionStatus.credentialsMissing);
+      expect(result.warnings, isEmpty);
       expect(result.extraEnvironment, isEmpty);
     },
   );

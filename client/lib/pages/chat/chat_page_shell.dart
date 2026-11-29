@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
-import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../widgets/app_toast/app_toast.dart';
 
 import '../../services/chat/session/chat_tab.dart';
@@ -14,6 +14,7 @@ import '../../cubits/workbench/workbench_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../services/terminal/workspace_terminal_registry.dart';
 import '../../services/cli/cli_display_name.dart';
+import '../../widgets/cli/agent_catalog_scope.dart';
 import '../../services/terminal/workspace_terminal_title_resolver.dart';
 import '../../services/workspace/workspace_pane_policy.dart';
 import '../../widgets/workspace_terminal_panel.dart';
@@ -227,23 +228,24 @@ Widget _chatLaunchListener(BuildContext context, Widget child) {
         next.snackbarMessage != null,
     listener: (listenerContext, state) {
       if (!listenerContext.mounted) return;
-      final code = state.snackbarMessage;
-      if (code == null) return;
-      const missingCredentialsSuffix = '_credentials_missing';
-      final missingCredentials = code.endsWith(missingCredentialsSuffix);
-      final message = missingCredentials
-          ? listenerContext.l10n.agent.credentialsMissingWarning(
-              cliName: cliDisplayName(
-                AgentId(
-                  code.substring(
-                    0,
-                    code.length - missingCredentialsSuffix.length,
-                  ),
-                ),
-                listenerContext.l10n,
-              ),
-            )
-          : code;
+      final notification = state.snackbarMessage;
+      if (notification == null) return;
+      final warning = notification.warning;
+      final missingCredentials =
+          warning.kind == SessionHomeWarningKind.credentialsMissing;
+      final message = switch (warning.kind) {
+        SessionHomeWarningKind.credentialsMissing =>
+          listenerContext.l10n.agent.credentialsMissingWarning(
+            cliName: cliDisplayName(
+              notification.agentId,
+              listenerContext.l10n,
+              registry: AgentCatalogScope.of(listenerContext),
+            ),
+          ),
+        SessionHomeWarningKind.providerMissing ||
+        SessionHomeWarningKind.unavailable ||
+        SessionHomeWarningKind.generic => notification.message,
+      };
       AppToast.show(
         listenerContext,
         message: message,

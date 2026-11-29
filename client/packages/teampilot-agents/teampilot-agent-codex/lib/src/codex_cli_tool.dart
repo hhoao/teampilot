@@ -3,6 +3,7 @@ import 'package:teampilot_common/agent_id.dart';
 
 import 'acp.dart';
 import 'ai_history_capability.dart';
+import 'capabilities/acp_adapter_installer.dart';
 import 'capabilities/executable.dart';
 import 'capabilities/model_launch.dart';
 import 'capabilities/permission_launch.dart';
@@ -11,7 +12,9 @@ import 'capabilities/skill.dart';
 import 'capabilities/plugin.dart';
 import 'capabilities/session_selection_launch.dart';
 import 'capabilities/workspace_base_info.dart';
+import 'capabilities/workspace_trust.dart';
 import 'chat_interaction.dart';
+import 'codex_agent_definition.dart';
 import 'codex_hooks_json_dialect.dart';
 import 'hook_writer.dart';
 import 'hook_support.dart';
@@ -24,14 +27,15 @@ import 'terminal_behavior.dart';
 
 /// Codex CLI registry-facing tool definition.
 ///
-/// Package-owned since Spec 11 §89.80; provider/headless/MCP/skill/plugin/ACP
-/// settings/member-config inspection stay host-side and are decorated by the app.
+/// Package-owned since Spec 11 §89.80; provider/headless/MCP/skill/plugin and
+/// member-config inspection stay host-side and are decorated by the app.
 final class CodexCliTool implements CliToolDefinition {
   CodexCliTool({
     AgentHostEnvironment environment = const AgentHostEnvironment.standard(),
     this.teamBehavior = const CodexTeamBehavior(),
     this.sessionSelection = const CodexSessionSelectionLaunch(),
     this.workspaceBaseInfo = const CodexWorkspaceBaseInfo(),
+    this.workspaceTrust = const CodexWorkspaceTrustCapability(),
     this.modelLaunch = const CodexModelLaunch(),
     this.launchSecurity = const AcpAskFullAccessCliLaunchSecurityCapability(),
     this.permissionLaunch = const CodexPermissionLaunch(),
@@ -49,6 +53,11 @@ final class CodexCliTool implements CliToolDefinition {
     this.prompt = const CodexPromptCapability(),
     this.hookWriter = const CodexHookWriter(),
     this.acp = const CodexAcpCapability(),
+    this.acpSettings = const DefaultAcpSettingsCapability(
+      usesSeparateAdapter: true,
+      adapterExecutableName: CodexAcpCapability.adapterName,
+      adapterInstaller: CodexAcpAdapterInstaller(),
+    ),
     this.headless,
   }) : plugin = plugin ?? CodexPluginCapability(environment: environment),
        aiHistory =
@@ -61,6 +70,7 @@ final class CodexCliTool implements CliToolDefinition {
   final PluginCapability plugin;
   final CodexSessionSelectionLaunch sessionSelection;
   final CodexWorkspaceBaseInfo workspaceBaseInfo;
+  final WorkspaceTrustCapability workspaceTrust;
   final CodexModelLaunch modelLaunch;
   final CliLaunchSecurityCapability launchSecurity;
   final CodexPermissionLaunch permissionLaunch;
@@ -74,6 +84,7 @@ final class CodexCliTool implements CliToolDefinition {
   final PromptCapability prompt;
   final HookCapability hookWriter;
   final CodexAcpCapability acp;
+  final AcpSettingsCapability acpSettings;
   final HeadlessCapability? headless;
 
   @override
@@ -87,6 +98,7 @@ final class CodexCliTool implements CliToolDefinition {
     teamBehavior,
     sessionSelection,
     workspaceBaseInfo,
+    workspaceTrust,
     modelLaunch,
     launchSecurity,
     permissionLaunch,
@@ -109,6 +121,8 @@ final class CodexCliTool implements CliToolDefinition {
       hookSupport: codexHookSupport,
     ),
     acp,
+    acpSettings,
+    codexCacheLayout,
     if (headless != null) headless!,
   ];
 }

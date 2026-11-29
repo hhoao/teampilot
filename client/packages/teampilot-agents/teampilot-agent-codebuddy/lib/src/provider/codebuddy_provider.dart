@@ -2,7 +2,6 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/widgets.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 import '../provider/codebuddy_auth_store.dart';
@@ -228,7 +227,6 @@ final class CodebuddyProviderCapability extends CatalogModelCapability
       // Kept visible when ready so the user can switch accounts.
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.login,
-        labelKey: 'codebuddy.credentialsLogin',
         primary: true,
         showWhenReady: true,
       ),
@@ -236,10 +234,12 @@ final class CodebuddyProviderCapability extends CatalogModelCapability
   }
 
   @override
-  String get credentialSuccessMessageKey => 'codebuddy.credentialsSignedIn';
+  ProviderCredentialSuccessStyle get credentialSuccessStyle =>
+      ProviderCredentialSuccessStyle.signedIn;
 
   @override
-  String get credentialFailureMessageKey => 'codebuddy.credentialsActionFailed';
+  ProviderCredentialFailureStyle get credentialFailureStyle =>
+      ProviderCredentialFailureStyle.signInFailed;
 
   @override
   Future<CredentialProbe> probe(AppProviderConfig provider) async {

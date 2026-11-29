@@ -50,7 +50,7 @@ class SeatLaunchConfig {
   final String cliTeamName;
   final String memberConfigDir;
   final List<String> resolvedRoots;
-  final List<String> warnings;
+  final List<SessionHomeWarning> warnings;
 }
 
 /// Config result plus the semantic argv context for one seat launch.
@@ -67,6 +67,6 @@ typedef PreparedSeatLaunch = ({
 /// and the CLI path resolved on the remote work plane (empty when local).
 typedef PreparedSeatConnect = ({
   PreparedSeatLaunch launch,
-  List<String> warnings,
+  List<SessionHomeWarning> warnings,
   String remoteCliPath,
 });

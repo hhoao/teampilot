@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -8,6 +9,8 @@ import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 
@@ -30,16 +33,26 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
     fs = LocalFilesystem();
     layout = RuntimeLayout(teampilotRoot: tmp.path, fs: fs);
-    repo = SessionRepository(rootDir: tmp.path, storage: _repoStorage(tmp, fs));
+    repo = SessionRepository(
+      registry: AgentCatalog.instance,
+      rootDir: tmp.path,
+      storage: _repoStorage(tmp, fs),
+    );
   });
 
-  Future<AppSession> seedSimpleSession(AgentId cli) async {
+  Future<AppSession> seedSimpleSession(
+    AgentId cli, {
+    bool acp = false,
+    LaunchSecurityPolicy acpPermission = LaunchSecurityPolicy.fullAccess,
+  }) async {
     final workspace = await repo.createWorkspace([
       WorkspaceFolder(path: '/tmp/my-workspace'),
     ]);
     final created = (await repo.createSession(
       workspace.workspaceId,
       cli: cli,
+      acp: acp,
+      acpPermission: acpPermission,
     )).session;
     await repo.renameSession(created.sessionId, 'My chat');
     return created;
@@ -107,6 +120,22 @@ void main() {
       sessions.map((s) => s.sessionId),
       containsAll([source.sessionId, fork.sessionId]),
     );
+  });
+
+  test('preserves ACP protocol and permission on a fork', () async {
+    final source = await seedSimpleSession(
+      const AgentId('claude'),
+      acp: true,
+      acpPermission: LaunchSecurityPolicy.ask,
+    );
+
+    final fork = await repo.duplicateSession(
+      source.sessionId,
+      display: 'ACP copy',
+    );
+
+    expect(fork.protocol, AgentProtocol.acp);
+    expect(fork.acpPermission, LaunchSecurityPolicy.ask);
   });
 
   test('carries persisted postCaptured native ids across the fork', () async {

@@ -8,6 +8,7 @@ import '../../support/post_frame_test_harness.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
 
 ChatCubit _cubit() => ChatCubit(
+  cliToolRegistry: AgentCatalog.instance,
   executionCapabilities: AgentCatalog.instance.executionCapabilities,
   executableResolver: () => '/bin/true',
   automationRepository: testAutomationRepository(),
@@ -131,6 +132,7 @@ void main() {
     setUp(() {
       setUpTestAppStorage();
       chat = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),

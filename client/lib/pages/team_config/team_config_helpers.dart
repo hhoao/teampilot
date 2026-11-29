@@ -1,24 +1,20 @@
 import 'package:teampilot_common/agent_id.dart';
-import 'package:flutter/material.dart';
 
 import '../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/cli/preset_resolver.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../services/cli/cli_display_name.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../widgets/cli_launch_config/team_launch_config_kind.dart';
 
 AgentId? catalogCliForTeam(BuildContext context, AgentId cli) {
-  final registry = AgentCatalogScope.maybeOf(context);
-  if (registry == null) return null;
+  final registry = AgentCatalogScope.of(context);
   return registry.capability<ProviderCapability>(cli) != null ? cli : null;
 }
 
 bool memberSupportsAgentPreset(BuildContext context, AgentId cli) {
-  final registry = AgentCatalogScope.maybeOf(context);
-  if (registry == null) return false;
+  final registry = AgentCatalogScope.of(context);
   return registry.supportsMemberAgentPreset(cli);
 }
 
@@ -53,8 +49,7 @@ bool memberShowsAgentPresetUi(
   required TeamProfile team,
   required TeamMemberConfig member,
 }) {
-  final registry = AgentCatalogScope.maybeOf(context);
-  if (registry == null) return false;
+  final registry = AgentCatalogScope.of(context);
   return computeMemberShowsAgentPreset(
     team: team,
     member: member,
@@ -83,13 +78,10 @@ String teamCliDisplayLabel(
   AppLocalizations l10n,
   AgentId cli,
 ) {
-  final def = AgentCatalogScope.maybeOf(context)?.tryGet(cli);
+  final registry = AgentCatalogScope.of(context);
+  final def = registry.tryGet(cli);
   if (def != null) {
-    return cliDisplayName(
-      def.id,
-      l10n,
-      registry: AgentCatalogScope.maybeOf(context),
-    );
+    return cliDisplayName(def.id, l10n, registry: registry);
   }
   return cli.value;
 }
@@ -100,8 +92,7 @@ bool teamShowsEffortPicker(
   required EffortPickerPlacement placement,
   String model = '',
 }) {
-  final registry = AgentCatalogScope.maybeOf(context);
-  if (registry == null) return false;
+  final registry = AgentCatalogScope.of(context);
   final capability = registry.capability<ProviderCapability>(cli);
   if (capability == null) return false;
   final target = switch (placement) {
@@ -135,7 +126,9 @@ String presetPickerSubtitle({
   AppProviderConfig? provider,
 }) {
   final def = registry.tryGet(preset.cli);
-  final cliName = def != null ? cliDisplayName(def.id, l10n) : preset.cli.value;
+  final cliName = def != null
+      ? cliDisplayName(def.id, l10n, registry: registry)
+      : preset.cli.value;
   final providerName = provider?.name.trim().isNotEmpty == true
       ? provider!.name.trim()
       : preset.provider.trim();
@@ -191,7 +184,7 @@ String teamCustomLaunchConfigLine({
   final def = registry.tryGet(catalogCli);
   final cliLabel = def == null
       ? catalogCli.value
-      : cliDisplayName(def.id, l10n);
+      : cliDisplayName(def.id, l10n, registry: registry);
   final providerName = provider?.name.trim() ?? team.providerForCli(catalogCli);
   final modelLabel = team.modelForCli(catalogCli);
   final effortLabel = team.effortForCli(catalogCli);
@@ -226,7 +219,7 @@ String teamPresetConfigLine({
   final def = registry.tryGet(preset.cli);
   final cliLabel = def == null
       ? preset.cli.value
-      : cliDisplayName(def.id, l10n);
+      : cliDisplayName(def.id, l10n, registry: registry);
   final providerName = provider?.name.trim() ?? preset.provider.trim();
   final modelLabel = preset.model.trim();
   final effortLabel = preset.effort.trim();
@@ -250,26 +243,7 @@ String teamPresetConfigLine({
   return '${l10n.ai.featureConfigSummary(cli: cliLabel, provider: providerName, model: modelLabel)} · $effortLabel';
 }
 
-String memberAgentDropdownItemLabel(
-  BuildContext context,
+String memberAgentPresetSubtitle(
   AppLocalizations l10n,
-  String value, {
-  List<String> userAgentIds = const [],
-}) {
-  if (value == FlashskyaiAgentCatalog.noneDropdownValue) {
-    return l10n.agent.builtInNone;
-  }
-  if (value == FlashskyaiAgentCatalog.customDropdownValue) {
-    return l10n.agent.builtInCustom;
-  }
-  final ent = FlashskyaiAgentCatalog.tryParseBuiltinId(value);
-  if (ent != null) {
-    final zh = Localizations.localeOf(context).languageCode == 'zh';
-    final hint = zh ? ent.modelHintZh : ent.modelHintEn;
-    return '${ent.id} · $hint';
-  }
-  if (userAgentIds.contains(value)) {
-    return value;
-  }
-  return value;
-}
+  MemberAgentPresetCapability capability,
+) => l10n.translationText(capability.subtitleKey);

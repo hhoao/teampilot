@@ -154,7 +154,11 @@ class AiFeatureConfigRow extends StatelessWidget {
                   ? CliBrandIcon(
                       cli: cli,
                       definition: cliDef,
-                      label: cliDisplayName(cliDef.id, l10n),
+                      label: cliDisplayName(
+                        cliDef.id,
+                        l10n,
+                        registry: registry,
+                      ),
                       size: 40,
                       borderRadius: 10,
                     )

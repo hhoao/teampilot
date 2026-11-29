@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -54,11 +55,15 @@ class _EmptyRegistry implements ExpertHubSource {
 
 LaunchProfileCubit _launchCubit({List<TeamProfile> teams = const []}) {
   final cubit = LaunchProfileCubit(
+    cliToolRegistry: AgentCatalog.instance,
     storage: testHomeStorage,
     repository: testLaunchProfileRepository(
       Directory.systemTemp.createTempSync('my_experts_page_'),
     ),
-    sessionRepository: SessionRepository(storage: testHomeStorage),
+    sessionRepository: SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: testHomeStorage,
+    ),
     executableResolver: () => 'flashskyai',
   );
   cubit.emit(cubit.state.copyWith(identities: teams, isLoading: false));

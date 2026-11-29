@@ -4,7 +4,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/landing_launch_context.dart';
 import '../../models/simple_launch_identity.dart';
 import '../../services/cli/preset_resolver.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../services/home_workspace/landing_prefs_store.dart';
 import '../../services/storage/home_storage.dart';
 
@@ -15,6 +15,7 @@ bool landingDraftIsCustom(LandingLaunchContext draft) =>
 /// Landing Simple submit: preset wins; otherwise explicit four-tuple / defaults.
 SimpleLaunchIdentity resolveLandingSimpleLaunchIdentity({
   required List<CliPreset> presets,
+  required AgentCapabilityCatalog registry,
   String? presetId,
   AgentId? cli,
   String? provider,
@@ -31,7 +32,9 @@ SimpleLaunchIdentity resolveLandingSimpleLaunchIdentity({
       preset: preset,
       presetId: presetId,
       expertKey: expertKey,
-      officialProviderId: _officialProviderId,
+      officialProviderId: (cli) => registry
+          .capability<ProviderCapability>(cli)
+          ?.defaultOfficialProviderId,
     );
   }
   return SimpleLaunchIdentity.resolve(
@@ -41,12 +44,10 @@ SimpleLaunchIdentity resolveLandingSimpleLaunchIdentity({
     effort: effort,
     presetId: '',
     expertKey: expertKey,
-    officialProviderId: _officialProviderId,
+    officialProviderId: (cli) =>
+        registry.capability<ProviderCapability>(cli)?.defaultOfficialProviderId,
   );
 }
-
-String? _officialProviderId(AgentId cli) =>
-    AgentCatalog.instance.defaultOfficialProviderId(cli);
 
 /// Expands [identity.presetId] into provider/model/effort when the session
 /// still follows that preset.
@@ -57,6 +58,7 @@ String? _officialProviderId(AgentId cli) =>
 SimpleLaunchIdentity enrichSimpleLaunchIdentityFromPreset({
   required SimpleLaunchIdentity identity,
   required List<CliPreset> presets,
+  required AgentCapabilityCatalog registry,
 }) {
   final presetId = identity.presetId.trim();
   if (presetId.isEmpty) return identity;
@@ -68,7 +70,8 @@ SimpleLaunchIdentity enrichSimpleLaunchIdentityFromPreset({
     presetId: presetId,
     cli: identity.cli,
     expertKey: identity.expertKey,
-    officialProviderId: _officialProviderId,
+    officialProviderId: (cli) =>
+        registry.capability<ProviderCapability>(cli)?.defaultOfficialProviderId,
   );
   return resolved.copyWith(cli: identity.cli);
 }

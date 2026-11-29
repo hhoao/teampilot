@@ -74,7 +74,9 @@ void main() {
       );
 
       final progress = <CliInstallProgress>[];
-      final installer = RemoteCliInstaller();
+      final installer = RemoteCliInstaller(
+        locator: RemoteCliLocator(registry: AgentCatalog.instance),
+      );
       final path = await installer.ensure(
         cli: const AgentId('claude'),
         run: run,

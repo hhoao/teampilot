@@ -20,11 +20,18 @@ import 'package:teampilot/services/vault/vault_crypto.dart';
 import 'package:teampilot/services/vault/vault_service.dart';
 
 import '../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 class _SpyProviderImportService extends ProviderImportService {
   _SpyProviderImportService()
     : super(
-        repository: AppProviderRepository(storage: fakeHomeStorage()),
+        resolveExecutable: (_) => null,
+        cliRegistry: AgentCatalog.instance,
+        repository: createAppProviderRepository(
+          linkedCredentialLookup: null,
+          storage: fakeHomeStorage(),
+        ),
         storage: fakeHomeStorage(),
       );
 
@@ -59,13 +66,14 @@ void main() {
 
   setUp(() async {
     temp = await Directory.systemTemp.createTemp('app_provider_cubit_');
-    repository = AppProviderRepository(
+    repository = createAppProviderRepository(
+      linkedCredentialLookup: null,
       basePath: temp.path,
       storage: fakeHomeStorage(),
     );
     cubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: repository,
-      basePath: temp.path,
       storage: fakeHomeStorage(),
     );
   });
@@ -98,9 +106,9 @@ void main() {
       ),
     );
     final guardedCubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: fakeHomeStorage(),
       repository: repository,
-      basePath: temp.path,
       managedProviderRepository: managedRepo,
     );
     addTearDown(guardedCubit.close);
@@ -137,9 +145,9 @@ void main() {
   test('importAllFromExternal imports every catalog CLI', () async {
     final spy = _SpyProviderImportService();
     final allCliCubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: repository,
       importService: spy,
-      basePath: temp.path,
       storage: fakeHomeStorage(),
     );
     addTearDown(allCliCubit.close);
@@ -358,8 +366,8 @@ void main() {
       final vault = await _vaultService();
       final capture = VaultCredentialCapture(vault: vault);
       final autoCubit = AppProviderCubit(
+        cliToolRegistry: AgentCatalog.instance,
         repository: repository,
-        basePath: temp.path,
         storage: fakeHomeStorage(),
         vaultCapture: capture,
         ensureVaultUnlocked: () async => true,
@@ -395,8 +403,8 @@ void main() {
     final vault = await _vaultService();
     var prompts = 0;
     final autoCubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: repository,
-      basePath: temp.path,
       storage: fakeHomeStorage(),
       vaultCapture: VaultCredentialCapture(vault: vault),
       ensureVaultUnlocked: () async {
@@ -441,8 +449,8 @@ void main() {
   test('dropping a managed link never persists the resolved key', () async {
     final vault = await _vaultService();
     final autoCubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: repository,
-      basePath: temp.path,
       storage: fakeHomeStorage(),
       vaultCapture: VaultCredentialCapture(vault: vault),
       ensureVaultUnlocked: () async => true,
@@ -468,8 +476,8 @@ void main() {
   test('same provider id in two CLIs keeps separate vault entries', () async {
     final vault = await _vaultService();
     final autoCubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: repository,
-      basePath: temp.path,
       storage: fakeHomeStorage(),
       vaultCapture: VaultCredentialCapture(vault: vault),
       ensureVaultUnlocked: () async => true,
@@ -510,8 +518,8 @@ void main() {
       storage: fakeHomeStorage(),
     );
     final autoCubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: throwing,
-      basePath: temp.path,
       storage: fakeHomeStorage(),
       vaultCapture: VaultCredentialCapture(vault: vault),
       ensureVaultUnlocked: () async => true,
@@ -540,8 +548,8 @@ void main() {
       storage: fakeHomeStorage(),
     );
     final autoCubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: throwing,
-      basePath: temp.path,
       storage: fakeHomeStorage(),
       vaultCapture: VaultCredentialCapture(vault: vault),
       ensureVaultUnlocked: () async => true,
@@ -572,8 +580,8 @@ void main() {
   test('removeProviderRow deletes the vault entry best-effort', () async {
     final vault = await _vaultService();
     final autoCubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: repository,
-      basePath: temp.path,
       storage: fakeHomeStorage(),
       vaultCapture: VaultCredentialCapture(vault: vault),
       ensureVaultUnlocked: () async => true,
@@ -604,8 +612,8 @@ void main() {
   test('a refused unlock aborts the save', () async {
     final vault = await _vaultService();
     final autoCubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: repository,
-      basePath: temp.path,
       storage: fakeHomeStorage(),
       vaultCapture: VaultCredentialCapture(vault: _LockedVaultService(vault)),
       ensureVaultUnlocked: () async => false,
@@ -643,7 +651,11 @@ Future<VaultService> _vaultService() async {
 }
 
 class _ThrowingSaveRepository extends AppProviderRepository {
-  _ThrowingSaveRepository({required super.basePath, required super.storage});
+  _ThrowingSaveRepository({required super.basePath, required super.storage})
+    : super(
+        persistenceResolver: const NoopProviderPersistenceStrategyResolver(),
+        linkedCredentialLookup: null,
+      );
 
   bool failSaves = false;
 

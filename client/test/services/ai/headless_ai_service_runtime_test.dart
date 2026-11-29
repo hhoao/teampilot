@@ -8,6 +8,7 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/ai_feature_setting.dart';
 import 'package:teampilot/services/ai_generation/headless_ai_service.dart';
 import 'package:teampilot/services/agent_runtime/production_agent_runtime.dart';
+import 'package:teampilot/services/host/app_host_environment.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
@@ -60,7 +61,13 @@ Future<void> main() async {
       ..register(_Tool(_FakeHeadlessCapability(script.path)));
     final owner = ProductionAgentRuntimeOwner(
       storage: storage,
-      hostEnvironment: const AgentHostEnvironment.standard(),
+      registry: registry,
+      hostEnvironment: buildAppHostEnvironment(
+        storage: storage,
+        registry: registry,
+        sessionCapability: registry.lifecycleFor,
+        linkedCredentialLookup: null,
+      ),
       hostCapabilities: {
         const AgentId('claude'): [_FakeHeadlessCapability(script.path)],
       },

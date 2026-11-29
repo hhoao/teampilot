@@ -38,4 +38,30 @@ void main() {
     expect(f.relativePath, 'settings.json');
     expect(f.contents, '{}');
   });
+
+  test('headless provisioning defaults to ready', () {
+    const result = HeadlessProvisionResult();
+
+    expect(result.status, HeadlessProvisionStatus.ready);
+    expect(result.warnings, isEmpty);
+  });
+
+  test('headless provisioning exposes every readiness semantic', () {
+    for (final status in HeadlessProvisionStatus.values) {
+      final result = HeadlessProvisionResult(status: status);
+
+      expect(result.status, status);
+    }
+  });
+
+  test('headless warnings do not determine readiness', () {
+    const ready = HeadlessProvisionResult(warnings: ['diagnostic-only']);
+    const missing = HeadlessProvisionResult(
+      status: HeadlessProvisionStatus.credentialsMissing,
+    );
+
+    expect(ready.status, HeadlessProvisionStatus.ready);
+    expect(missing.status, HeadlessProvisionStatus.credentialsMissing);
+    expect(missing.warnings, isEmpty);
+  });
 }

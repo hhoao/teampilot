@@ -18,6 +18,7 @@ import '../../services/automation/automation_scheduler.dart';
 import '../../services/catalog/catalog_mutation_bus.dart';
 import '../../services/catalog/catalog_runtime.dart';
 import '../../services/catalog/modules/automation_catalog_module.dart';
+import '../../services/cli/agent_capability_catalog.dart';
 import '../../services/run/process_run_executor.dart';
 import '../../services/run/run_target_resolver.dart';
 import '../../services/storage/home_storage.dart';
@@ -60,6 +61,7 @@ AutomationWiring wireAutomationRuntime({
   required ChatCubit Function() chatCubit,
   required SessionRepository Function() sessionRepository,
   required SessionPreferencesCubit sessionPreferences,
+  required AgentCapabilityCatalog registry,
   required TeamProfile? Function(String teamId) teamById,
   required CliPreset? Function(String presetId) resolveCliPreset,
   required RuntimeTarget Function() homeTarget,
@@ -92,6 +94,7 @@ AutomationWiring wireAutomationRuntime({
     repository: repository,
     scheduleCalculator: scheduleCalculator,
     sessionRepository: sessions,
+    registry: registry,
     busGateway: TabTeamBusGateway(
       memberMaterializer: chat.memberMaterializer,
       sessionRuntime: chat.sessionRuntime,

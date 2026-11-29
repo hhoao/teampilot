@@ -28,7 +28,8 @@ typedef CursorSessionProviderResolver =
 
 /// Cursor mixed-session lifecycle: warm tier, manifest phases, connect gate,
 /// fake-HOME passthrough after manifest flush and CONFIG_DIR layout.
-final class CursorSessionLifecycleCapability implements CliSessionCapability {
+final class CursorSessionLifecycleCapability
+    implements CliSessionCapability, SessionConfigLocatorCapability {
   const CursorSessionLifecycleCapability({
     this.storage,
     this.environment = const AgentHostEnvironment.standard(),
@@ -55,6 +56,20 @@ final class CursorSessionLifecycleCapability implements CliSessionCapability {
   final int Function()? _clock;
 
   static const progressDetail = 'cursor-home-passthrough';
+
+  @override
+  List<String> get configDirEnvKeys => const [
+    'HOME',
+    'USERPROFILE',
+    'CURSOR_CONFIG_DIR',
+  ];
+
+  @override
+  String? sessionMemberPathSegment({
+    required TeamMode teamMode,
+    required String memberId,
+  }) =>
+      teamMode == TeamMode.mixed ? MemberPathCodec.safeSegment(memberId) : null;
 
   @override
   String sessionConfigDir(

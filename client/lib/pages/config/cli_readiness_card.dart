@@ -18,7 +18,7 @@ import '../../services/app/connection_mode_service.dart';
 import '../../services/cli/acp_adapter_discovery.dart';
 import '../../services/cli/cli_executable_discovery.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../services/install/install_job_enqueue.dart';
 import '../../services/install/install_job_keys.dart';
 import '../../services/install/install_job_registry.dart';
@@ -87,7 +87,7 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
   String _remoteAdapterPath = '';
   bool _installingRemoteAdapter = false;
 
-  AgentCapabilityCatalog get _registry => AgentCatalog.instance;
+  AgentCapabilityCatalog get _registry => AgentCatalogScope.of(context);
 
   CliExecutableCapability? get _executable =>
       _registry.capability<CliExecutableCapability>(widget.cli);
@@ -331,12 +331,14 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
       if (profile == null) return null;
       final factory = context.read<SshClientFactory>();
       await factory.ensureStorageConnected(profile);
-      return CliExecutableDiscovery().locateRemoteCli(
+      return CliExecutableDiscovery(registry: _registry).locateRemoteCli(
         cli: widget.cli,
         run: RemoteCliLocator.runnerForStorage(factory, profile),
       );
     }
-    return CliExecutableDiscovery().locateLocalCli(widget.cli);
+    return CliExecutableDiscovery(
+      registry: _registry,
+    ).locateLocalCli(widget.cli);
   }
 
   Future<void> _installOrUpgradeCli({required bool upgrading}) async {

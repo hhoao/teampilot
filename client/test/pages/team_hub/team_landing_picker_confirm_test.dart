@@ -67,9 +67,13 @@ void main() {
       } on FileSystemException catch (_) {}
     });
     return LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: testHomeStorage,
       repository: testLaunchProfileRepository(dir),
-      sessionRepository: SessionRepository(storage: testHomeStorage),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: testHomeStorage,
+      ),
       executableResolver: () => 'claude',
     );
   }

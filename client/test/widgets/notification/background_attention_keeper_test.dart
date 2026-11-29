@@ -6,6 +6,7 @@ import 'package:teampilot/cubits/session_preferences_cubit.dart';
 import 'package:teampilot/repositories/session_preferences_repository.dart';
 import 'package:teampilot/services/notification/background_attention_service.dart';
 import 'package:teampilot/widgets/notification/background_attention_keeper.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 class _RecordingService extends BackgroundAttentionService {
   _RecordingService() : super(isAndroid: false);
@@ -25,6 +26,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final cubit = SessionPreferencesCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: SessionPreferencesRepository(prefs),
     );
     final service = _RecordingService();

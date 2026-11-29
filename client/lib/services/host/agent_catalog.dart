@@ -48,7 +48,11 @@ final class AgentCatalog implements AgentCapabilityCatalog {
     return createAgentRegistry(
       kernel.AgentBuildContext(
         services: _TestHostServices(
-          buildAppHostCapabilities(storage: null, environment: environment),
+          buildAppHostCapabilities(
+            registry: this,
+            storage: null,
+            environment: environment,
+          ),
           environment,
         ),
         environment: const kernel.EnvironmentRevision(
@@ -62,6 +66,8 @@ final class AgentCatalog implements AgentCapabilityCatalog {
 
   AgentHostEnvironment _buildEnvironment({required HomeStorage? storage}) {
     return buildAppHostEnvironment(
+      registry: this,
+      linkedCredentialLookup: null,
       storage: storage,
       sessionCapability: (id) =>
           capability<CliSessionCapability>(id) ??
@@ -160,12 +166,11 @@ final class AgentCatalog implements AgentCapabilityCatalog {
       false;
 
   @override
-  MemberAgentPresetStyle? memberAgentPresetStyle(AgentId id) =>
-      capability<TeamBehaviorCapability>(id)?.agentPresetStyle;
+  bool supportsMemberAgentPreset(AgentId id) => memberAgentPreset(id) != null;
 
   @override
-  bool supportsMemberAgentPreset(AgentId id) =>
-      memberAgentPresetStyle(id) != null;
+  MemberAgentPresetCapability? memberAgentPreset(AgentId id) =>
+      capability<MemberAgentPresetCapability>(id);
 
   @override
   String? defaultOfficialProviderId(AgentId id) =>
@@ -214,6 +219,7 @@ final class AgentCatalog implements AgentCapabilityCatalog {
       hostEnvironment: environment,
       bootstrap: bootstrap,
       hostCapabilities: buildAppHostCapabilities(
+        registry: this,
         storage: storage,
         environment: environment,
         bootstrap: bootstrap,

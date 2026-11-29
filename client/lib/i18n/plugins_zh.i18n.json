@@ -38,7 +38,7 @@
   "noInstalledHint": "在 Marketplaces 选项卡添加 marketplace，然后在 Discovery 中安装。",
   "searchPlaceholder": "搜索插件",
   "sidebarLabel": "插件",
-  "subtitle": "管理 Claude Code 风格插件包",
+  "subtitle": "管理插件包",
   "title": "插件",
   "uninstallConfirm": "确认卸载 {name: String}？将影响 {n: int} 个团队。",
   "uninstallImpactList": "受影响的团队：",

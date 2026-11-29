@@ -31,7 +31,10 @@ abstract interface class SessionConnectStatePort {
   void finishSessionConnect(String sessionId);
   void clearLaunchError(String sessionId);
   void setLaunchError(String sessionId, String rawMessage);
-  void emitLaunchWarnings(List<String> warnings);
+  void emitLaunchWarnings(
+    List<SessionHomeWarning> warnings, {
+    required AgentId agentId,
+  });
   void updateTabRunning(String tabId);
 
   /// Sets the pod's chat-vs-terminal view for [sessionId] (thin-ChatCubit: the

@@ -54,7 +54,6 @@ abstract final class CodexLiveImport {
     return ProviderCatalogSnapshot(
       providers: byId.values.toList(),
       sources: sources.toList(),
-      mirrorToFlashskyai: true,
     );
   }
 

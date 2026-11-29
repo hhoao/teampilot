@@ -1,4 +1,4 @@
-import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -47,6 +47,9 @@ class ManagedProviderEditorPage extends StatefulWidget {
 }
 
 class _ManagedProviderEditorPageState extends State<ManagedProviderEditorPage> {
+  late final _binding = ManagedProviderCliBinding(
+    registry: AgentCatalogScope.of(context),
+  );
   late final TextEditingController _name;
   late final TextEditingController _adapter;
   late final TextEditingController _endpoint;
@@ -438,9 +441,7 @@ class _ManagedProviderEditorPageState extends State<ManagedProviderEditorPage> {
     final schema =
         preset.schema ?? ManagedProviderEditorSchema.fromProvider(template);
     final presetSource = endpoint.credentialSource;
-    final intentCli = ManagedProviderCliBinding().intentCliForSource(
-      presetSource,
-    );
+    final intentCli = _binding.intentCliForSource(presetSource);
     setState(() {
       _selectedPreset = preset;
       _name.text = template.name;
@@ -560,10 +561,7 @@ class _ManagedProviderEditorPageState extends State<ManagedProviderEditorPage> {
       (_schema.firstQuery && _selectedPreset == null);
 
   bool get _isCliCredentialSource =>
-      ManagedProviderCliBinding().cliForCredentialSource(
-        _credentialSource.text.trim(),
-      ) !=
-      null;
+      _binding.cliForCredentialSource(_credentialSource.text.trim()) != null;
 
   bool get _isLinkedProviderSource =>
       managedProviderLinkSourceOf(_credentialSource.text.trim()) != null;
@@ -590,7 +588,9 @@ class _ManagedProviderEditorPageState extends State<ManagedProviderEditorPage> {
     final options = <(String, String)>[
       ('', l10n.managedProviders.credentialLinkManual),
     ];
-    for (final cli in AgentCatalog.instance.builtInIds) {
+    for (final cli in AgentCatalogScope.of(
+      context,
+    ).all.map((definition) => definition.id)) {
       for (final row in appCubit.state.providersFor(cli)) {
         if (!row.requiresApiKey) continue;
         if (row.credentialLink.trim() == _entryId) continue;

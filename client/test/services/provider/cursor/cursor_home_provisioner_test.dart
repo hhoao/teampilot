@@ -54,6 +54,8 @@ void main() {
       storage: fakeHomeStorage(filesystem: fs),
     );
     hostEnvironment = buildAppHostEnvironment(
+      registry: AgentCatalog.instance,
+      linkedCredentialLookup: null,
       storage: null,
       sessionCapability: (_) => const DefaultCliConfigLayout(),
     );

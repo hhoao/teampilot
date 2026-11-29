@@ -1,11 +1,9 @@
-import 'package:teampilot/models/agent_identity.dart';
-
 import '../../../models/install_job/install_job_context.dart';
 import '../../../models/install_job/install_job_key.dart';
 import '../../../models/install_job/install_job_scope.dart';
 import '../../../models/install_job/install_job_spec.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../cli/cli_installer_service.dart';
+import '../../cli/agent_capability_catalog.dart';
 
 import '../install_job_runner.dart';
 
@@ -13,16 +11,19 @@ typedef SshProfileById = SshProfile? Function(String profileId);
 
 final class CliInstallJobRunner implements InstallJobRunner {
   CliInstallJobRunner({
+    required AgentCapabilityCatalog registry,
     required CliInstallerService Function() installerFactory,
     SshProfileById? sshProfileById,
-    AcpAdapterInstaller? Function(String target)? adapterResolver,
-  }) : _installerFactory = installerFactory,
+    required AcpAdapterInstaller? Function(String target) adapterResolver,
+  }) : _registry = registry,
+       _installerFactory = installerFactory,
        _sshProfileById = sshProfileById,
        _adapterResolver = adapterResolver;
 
+  final AgentCapabilityCatalog _registry;
   final CliInstallerService Function() _installerFactory;
   final SshProfileById? _sshProfileById;
-  final AcpAdapterInstaller? Function(String target)? _adapterResolver;
+  final AcpAdapterInstaller? Function(String target) _adapterResolver;
 
   @override
   InstallJobKind get kind => InstallJobKind.cliExecutable;
@@ -30,15 +31,14 @@ final class CliInstallJobRunner implements InstallJobRunner {
   @override
   bool supports(InstallJobKey key) {
     if (key.kind != kind) return false;
-    return _adapterFor(key.target) != null || isBuiltInAgentId(key.target);
+    return _adapterFor(key.target) != null ||
+        isRegisteredAgentId(_registry, key.target);
   }
 
   @override
   Future<T> run<T>(InstallJobSpec<T> spec, InstallJobContext ctx) async {
     final adapter = _adapterFor(spec.key.target);
-    final cli = isBuiltInAgentId(spec.key.target)
-        ? tryDecodeAgentId(spec.key.target)
-        : null;
+    final cli = tryDecodeRegisteredAgentId(_registry, spec.key.target);
     if (adapter == null && cli == null) {
       throw StateError('Unknown CLI target: ${spec.key.target}');
     }
@@ -71,12 +71,7 @@ final class CliInstallJobRunner implements InstallJobRunner {
   }
 
   AcpAdapterInstaller? _adapterFor(String target) =>
-      _adapterResolver?.call(target) ??
-      (target == ClaudeAcpAdapterInstaller.jobTarget
-          ? const ClaudeAcpAdapterInstaller()
-          : target == CodexAcpAdapterInstaller.jobTarget
-          ? const CodexAcpAdapterInstaller()
-          : null);
+      _adapterResolver.call(target);
 
   (CliInstallMode, SshProfile?) _resolveInstallTarget(InstallJobScope scope) {
     return switch (scope) {

@@ -51,6 +51,7 @@ void main() {
       layout,
       workspaceId: 'ws-1',
       sessionId: sessionId,
+      registry: AgentCatalog.instance,
     );
     await _copyTree('test/fixtures/session_history/cursor', toolRoot);
     return AppSession(
@@ -78,7 +79,9 @@ void main() {
   AiHistoryLoader buildLoader() {
     final registry = AgentCatalog.instance;
     return AiHistoryLoader(
-      contextBuilder: const SessionHistoryContextBuilder(),
+      contextBuilder: SessionHistoryContextBuilder(
+        registry: AgentCatalog.instance,
+      ),
       resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
         target: RuntimeTarget.local(),
         filesystem: fs,
@@ -87,7 +90,7 @@ void main() {
         appDataRoot: base.path,
         paths: AppPaths(base.path),
       ),
-      registry: registry.executionCapabilities,
+      registry: registry,
       locator: AiHistoryLocator(registry: registry.executionCapabilities),
       // Use capability / default path token — do not inject a frozen stub.
       resolveCacheToken: null,
@@ -103,6 +106,7 @@ void main() {
         layout,
         workspaceId: 'ws-1',
         sessionId: session.sessionId,
+        registry: AgentCatalog.instance,
       );
       final ctx = SessionHistoryContext(
         fs: fs,
@@ -170,6 +174,7 @@ void main() {
       layout,
       workspaceId: 'ws-1',
       sessionId: session.sessionId,
+      registry: AgentCatalog.instance,
     );
     final transcript = File(
       p.join(

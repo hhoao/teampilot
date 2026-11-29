@@ -3,8 +3,9 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/provider_usage/adapters/claude_official_subscription_auth.dart';
-import 'package:teampilot/services/provider_usage/adapters/cursor_official_subscription_auth.dart';
+import 'package:teampilot/services/host/provider_usage/cursor_official_subscription_auth.dart';
 import 'package:teampilot/services/provider_usage/cli_credential_source.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_usage_adapter.dart';
 
 import '../../support/in_memory_filesystem.dart';
@@ -24,6 +25,7 @@ void main() {
       }),
     );
     final scope = await CliCredentialSourceResolver(
+      registry: AgentCatalog.instance,
       readers: {
         'cursor': CursorOfficialSubscriptionAuthReader(fs: fs, basePath: '/tp'),
       },
@@ -34,7 +36,10 @@ void main() {
 
   test('unknown cli source is missingCredential', () async {
     await expectLater(
-      CliCredentialSourceResolver(readers: {}).read('cli:nope'),
+      CliCredentialSourceResolver(
+        registry: AgentCatalog.instance,
+        readers: {},
+      ).read('cli:nope'),
       throwsA(
         isA<ManagedProviderUsageQueryError>().having(
           (e) => e.code,
@@ -53,6 +58,7 @@ void main() {
       jsonEncode({'accessToken': 'entry-token'}),
     );
     final scope = await CliCredentialSourceResolver(
+      registry: AgentCatalog.instance,
       readers: {
         'cursor': CursorOfficialSubscriptionAuthReader(fs: fs, basePath: '/tp'),
       },
@@ -69,6 +75,7 @@ void main() {
       }),
     );
     final scope = await CliCredentialSourceResolver(
+      registry: AgentCatalog.instance,
       readers: {
         'claude': ClaudeOfficialSubscriptionAuthReader(fs: fs, basePath: '/tp'),
       },
@@ -85,6 +92,7 @@ void main() {
     );
     await expectLater(
       CliCredentialSourceResolver(
+        registry: AgentCatalog.instance,
         readers: {
           'cursor': CursorOfficialSubscriptionAuthReader(
             fs: fs,
@@ -112,6 +120,7 @@ void main() {
     );
     await expectLater(
       CliCredentialSourceResolver(
+        registry: AgentCatalog.instance,
         readers: {
           'cursor': CursorOfficialSubscriptionAuthReader(
             fs: fs,

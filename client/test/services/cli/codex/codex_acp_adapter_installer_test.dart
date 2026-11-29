@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/cli/cli_installer_service.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   test(
@@ -9,6 +10,7 @@ void main() {
       final commands = <String>[];
       var installed = false;
       final installer = CliInstallerService(
+        cliToolRegistry: AgentCatalog.instance,
         isWindowsOverride: false,
         localRunner: (command) async {
           final line = command.commandLine;

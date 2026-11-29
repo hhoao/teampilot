@@ -37,6 +37,7 @@ void main() {
       );
       AgentCatalog.instance.configure(storage: homeStorage);
       service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         fs: fs,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
@@ -155,6 +156,7 @@ void main() {
 
     test('emits warning when extension enabled but binary missing', () async {
       service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         fs: LocalFilesystem(),
         layout: RuntimeLayout(teampilotRoot: base.path, fs: LocalFilesystem()),
@@ -172,7 +174,10 @@ void main() {
         runtimeBundle: const ConfigBundle(),
       );
 
-      expect(outcome.warnings, contains('rtk_enabled_not_found'));
+      expect(
+        outcome.warnings.map((warning) => warning.diagnosticCode),
+        contains('rtk_enabled_not_found'),
+      );
     });
   });
 }

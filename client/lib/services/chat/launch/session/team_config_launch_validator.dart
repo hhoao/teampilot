@@ -2,9 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../../../repositories/app_provider_repository.dart';
 import '../../../cli/preset_resolver.dart';
-import '../../../storage/home_storage.dart';
 
 /// What aspect of team config is missing for launch.
 enum TeamConfigIssueKind {
@@ -73,29 +71,10 @@ typedef OfficialProviderResolver =
 /// start a session. Uses [resolveMemberLaunch] per member launch mode.
 class TeamConfigLaunchValidator {
   TeamConfigLaunchValidator({
-    required HomeStorage storage,
-    OfficialProviderResolver? isOfficialProvider,
-  }) : _isOfficialProvider =
-           isOfficialProvider ??
-           ((cli, providerId) =>
-               _defaultIsOfficialProvider(cli, providerId, storage));
+    required OfficialProviderResolver isOfficialProvider,
+  }) : _isOfficialProvider = isOfficialProvider;
 
   final OfficialProviderResolver _isOfficialProvider;
-
-  static Future<bool> _defaultIsOfficialProvider(
-    AgentId cli,
-    String providerId,
-    HomeStorage storage,
-  ) async {
-    final id = providerId.trim();
-    if (id.isEmpty) return false;
-    final provider = await AppProviderRepository(
-      storage: storage,
-    ).findById(cli, id);
-    if (provider == null) return false;
-    return provider.isOfficial ||
-        provider.category == AppProviderCategory.official;
-  }
 
   Future<TeamConfigValidation> validate(
     TeamProfile team, {

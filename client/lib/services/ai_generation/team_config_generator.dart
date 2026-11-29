@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../../models/ai_feature_setting.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../cli/agent_capability_catalog.dart';
 import '../storage/home_storage.dart';
 import 'headless_ai_service.dart' show HeadlessAiService;
 import 'team_config_draft.dart';
@@ -31,10 +32,13 @@ class TeamConfigGenerator {
     TeamHeadlessStreamRunner? runHeadlessStream,
     HeadlessAiService? service,
     required HomeStorage storage,
+    required AgentCapabilityCatalog registry,
   }) : _run =
            runHeadless ??
            (({required setting, required prompt, required expectJson}) async {
-             final svc = service ?? HeadlessAiService(storage: storage);
+             final svc =
+                 service ??
+                 HeadlessAiService(storage: storage, registry: registry);
              final r = await svc.run(
                setting: setting,
                prompt: prompt,
@@ -45,7 +49,9 @@ class TeamConfigGenerator {
        _runStreaming =
            runHeadlessStream ??
            (({required setting, required prompt, required onEvent}) async {
-             final svc = service ?? HeadlessAiService(storage: storage);
+             final svc =
+                 service ??
+                 HeadlessAiService(storage: storage, registry: registry);
              final r = await svc.runStreaming(
                setting: setting,
                prompt: prompt,

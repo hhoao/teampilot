@@ -28,6 +28,7 @@ Future<List<AppProviderConfig>> _reconcile(
 ) {
   return const OpencodeProviderPersistence().reconcileLoaded(
     ProviderPersistenceContext(
+      storage: fakeHomeStorage(filesystem: InMemoryFilesystem()),
       fs: InMemoryFilesystem(),
       basePath: '/tmp/base',
       generator: const ToolConfigGenerator(),

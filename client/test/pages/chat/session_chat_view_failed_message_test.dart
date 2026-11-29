@@ -19,7 +19,7 @@ void main() {
 
   AiHistorySeat seat() => AiHistorySeat(
     loader: AiHistoryLoader(
-      registry: AgentCatalog.instance.executionCapabilities,
+      registry: AgentCatalog.instance,
       resolveWorkContext: (_, {String? memberId}) async =>
           throw UnimplementedError(),
     ),

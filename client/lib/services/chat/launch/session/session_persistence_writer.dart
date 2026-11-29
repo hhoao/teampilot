@@ -54,7 +54,11 @@ class SessionPersistenceWriter {
   }) async {
     final presets = _environment.lifecycle.globalPresets;
     final patched = isPersonal
-        ? staleFollowingSimpleSession(session: session, presets: presets)
+        ? staleFollowingSimpleSession(
+            session: session,
+            presets: presets,
+            registry: _environment.lifecycle.cliToolRegistry,
+          )
         : staleFollowingTeamSession(
             session: session,
             memberId: memberId,

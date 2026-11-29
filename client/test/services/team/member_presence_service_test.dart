@@ -1,4 +1,5 @@
 import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/member_presence.dart';
@@ -9,6 +10,8 @@ import 'package:teampilot/services/chat/team_bus/team_bus.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
 
 import '../chat/team_bus/support/fake_member_launcher.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart' as kernel;
+
 import '../../support/in_memory_filesystem.dart';
 
 void main() {
@@ -46,10 +49,36 @@ void main() {
     );
   });
 
+  test(
+    'native roster activity is read through the registered capability',
+    () async {
+      const cli = AgentId('claude');
+      final roster = _FakeRosterActivity();
+      final capabilities = _RosterExecutionCapabilities(roster);
+      final service = MemberPresenceService(
+        executionCapabilities: capabilities,
+      );
+      final shell = _ConnectedShell(capabilities: capabilities)
+        ..activityTracker.latchBootFrameReadyForTest();
+
+      final presence = await service.compute(
+        teamCli: cli,
+        members: const [TeamMemberConfig(id: 'dev', name: 'Developer')],
+        cliTeamName: 'team-a',
+        memberToolConfigDir: '/cfg',
+        shells: {'dev': shell},
+        session: _session(cli: cli),
+      );
+
+      expect(roster.configDir, '/cfg');
+      expect(roster.teamName, 'team-a');
+      expect(presence['dev']!.availability, MemberAvailability.working);
+    },
+  );
+
   test('compute maps connection and flashskyai availability', () async {
     final service = MemberPresenceService(
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
-      storage: fakeHomeStorage(),
     );
     final shell = TerminalSession(
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
@@ -76,7 +105,6 @@ void main() {
     () async {
       final service = MemberPresenceService(
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
-        storage: fakeHomeStorage(),
       );
       final shell = _ConnectedShell();
       shell.activityTracker.reset();
@@ -115,7 +143,6 @@ void main() {
   test('mixed session: booting only until PTY frame is stable', () async {
     final service = MemberPresenceService(
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
-      storage: fakeHomeStorage(),
     );
     final shell = _ConnectedShell()
       ..activityTracker.latchBootFrameReadyForTest();
@@ -190,7 +217,6 @@ void main() {
   test('session context only consulted for connected members', () async {
     final service = MemberPresenceService(
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
-      storage: fakeHomeStorage(),
     );
     final bus = TeamBus(launcher: FakeMemberLauncher());
 
@@ -215,7 +241,6 @@ void main() {
     () async {
       final service = MemberPresenceService(
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
-        storage: fakeHomeStorage(),
       );
       final presence = await service.compute(
         teamCli: const AgentId('cursor'),
@@ -247,7 +272,6 @@ void main() {
   test('mixed ACP launching seat is connecting, not offline', () async {
     final service = MemberPresenceService(
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
-      storage: fakeHomeStorage(),
     );
     final presence = await service.compute(
       teamCli: const AgentId('cursor'),
@@ -269,7 +293,6 @@ void main() {
   test('materializing bus member without a shell is connecting', () async {
     final service = MemberPresenceService(
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
-      storage: fakeHomeStorage(),
     );
     final bus = TeamBus(launcher: FakeMemberLauncher());
     bus.declareMember(
@@ -301,9 +324,10 @@ PresenceSessionContext _session({AgentId cli = const AgentId('claude')}) =>
     );
 
 class _ConnectedShell extends TerminalSession {
-  _ConnectedShell()
+  _ConnectedShell({AgentExecutionCapabilities? capabilities})
     : super(
-        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        executionCapabilities:
+            capabilities ?? AgentCatalog.instance.executionCapabilities,
         executable: 'flashskyai',
         validateLaunch: false,
         fs: InMemoryFilesystem(),
@@ -317,4 +341,58 @@ class _ConnectedShell extends TerminalSession {
 
   @override
   bool get isRunning => true;
+}
+
+class _FakeRosterActivity implements RosterActivityCapability {
+  String? configDir;
+  String? teamName;
+
+  @override
+  String rosterConfigPath({
+    required String configDir,
+    required String teamName,
+  }) => '$configDir/teams/$teamName/config.json';
+
+  @override
+  Future<Map<String, bool>> readMemberWorking({
+    required String configDir,
+    required String teamName,
+  }) async {
+    this.configDir = configDir;
+    this.teamName = teamName;
+    return const {'dev': true};
+  }
+
+  @override
+  bool isMemberWorking({
+    required String memberId,
+    required Map<String, bool> workingByName,
+  }) => workingByName[memberId] ?? false;
+}
+
+class _RosterExecutionCapabilities implements AgentExecutionCapabilities {
+  _RosterExecutionCapabilities(this.roster);
+
+  final RosterActivityCapability roster;
+  final AgentExecutionCapabilities _delegate =
+      AgentCatalog.instance.executionCapabilities;
+
+  @override
+  T? capability<T extends AgentCapability>(AgentId id) {
+    if (T == RosterActivityCapability) return roster as T;
+    return _delegate.capability<T>(id);
+  }
+
+  @override
+  Iterable<T> capabilitiesOf<T extends AgentCapability>(AgentId id) =>
+      _delegate.capabilitiesOf<T>(id);
+
+  @override
+  kernel.AgentDefinition? definition(AgentId id) => _delegate.definition(id);
+
+  @override
+  kernel.AgentManifest? manifest(AgentId id) => _delegate.manifest(id);
+
+  @override
+  Iterable<kernel.AgentDefinition> get all => _delegate.all;
 }

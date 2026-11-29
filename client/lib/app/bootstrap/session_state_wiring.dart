@@ -141,6 +141,11 @@ SessionStateWiring wireSessionState({
   final sessionRepo = SessionRepository(
     storage: storage,
     lifecycleService: sessionLifecycleService,
+    registry: cliToolRegistry,
+    cleanupCapabilities: cliToolRegistry
+        .withCapability<SessionCleanupCapability>()
+        .expand((definition) => definition.capabilities)
+        .whereType<SessionCleanupCapability>(),
   );
   return (
     sessionLifecycleService: sessionLifecycleService,

@@ -22,6 +22,7 @@ String formatSessionLaunchError(String raw) {
     return TerminalStartupFailureDetector.classifyStartupFailure(
           text,
           executable: '',
+          cliName: 'CLI',
           validateLaunch: false,
         ) ??
         text;

@@ -81,6 +81,9 @@ base class CodexProviderCapability extends CatalogModelCapability
   List<AppProviderPreset> get presets => CodexProviderPresets.all;
 
   @override
+  String get effortConfigKey => CodexFormExtraKeys.effort;
+
+  @override
   Map<String, Object?> defaultConfig() => {'auth': <String, Object?>{}};
 
   @override
@@ -152,35 +155,28 @@ base class CodexProviderCapability extends CatalogModelCapability
     return const [
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.login,
-        labelKey: 'codex.credentialsLogin',
+        labelArgs: {'loginName': 'OpenAI'},
         primary: true,
         showWhenReady: false,
       ),
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.importGlobal,
-        labelKey: 'codex.credentialsImportGlobal',
+        labelArgs: {'path': '~/.codex'},
       ),
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.importFile,
-        labelKey: 'codex.credentialsImportFile',
+        labelArgs: {'fileName': 'auth.json'},
       ),
       ProviderCredentialActionSpec(
         kind: ProviderCredentialActionKind.revoke,
-        labelKey: 'codex.credentialsRevoke',
         showWhenReady: true,
       ),
     ];
   }
 
   @override
-  String get credentialSuccessMessageKey => 'codex.credentialsActionSuccess';
-
-  @override
-  String get credentialFailureMessageKey => 'codex.credentialsActionFailed';
-
-  @override
   String get credentialRevokeConfirmMessageKey =>
-      'codex.credentialsRevokeConfirm';
+      'provider.credentialsRevokeConfirm';
 
   @override
   Future<CredentialProbe> probe(AppProviderConfig provider) async =>

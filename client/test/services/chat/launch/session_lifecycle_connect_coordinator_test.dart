@@ -94,6 +94,7 @@ void main() {
           cliToolRegistry: registry,
           sshProfileById: (id) => id == profile.id ? profile : null,
           configProfileService: ConfigProfileService(
+            cliRegistry: AgentCatalog.instance,
             basePath: '/tp',
             home: '/home/test',
             storage: storage,
@@ -122,6 +123,8 @@ void main() {
       final provisioner = CursorHomeProvisioner(
         fs: fs,
         environment: buildAppHostEnvironment(
+          registry: AgentCatalog.instance,
+          linkedCredentialLookup: null,
           storage: storage,
           sessionCapability: (_) => const DefaultCliConfigLayout(),
         ),

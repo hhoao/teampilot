@@ -65,7 +65,9 @@ void main() {
   AiHistoryLoader makeLoader({HistoryParseExecutor? parseExecutor}) {
     final fs = LocalFilesystem();
     return AiHistoryLoader(
-      contextBuilder: const SessionHistoryContextBuilder(),
+      contextBuilder: SessionHistoryContextBuilder(
+        registry: AgentCatalog.instance,
+      ),
       resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
         target: RuntimeTarget.local(),
         filesystem: fs,
@@ -78,7 +80,7 @@ void main() {
       registry: fakeAiHistoryRegistry(
         cli: const AgentId('claude'),
         adapter: _SessionMapAdapter(() => messagesBySession),
-      ).executionCapabilities,
+      ),
       resolveCacheToken: (_) async {
         // SoftReload reuses the loader token cache; fingerprint fixture
         // messages so in-memory transcript edits invalidate like mtime/size.

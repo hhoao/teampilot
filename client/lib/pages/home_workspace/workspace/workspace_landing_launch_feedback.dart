@@ -6,7 +6,6 @@ import '../../../l10n/l10n_extensions.dart';
 import '../../../models/cli_binary_kind.dart';
 import '../../../services/cli/cli_display_name.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../../services/chat/launch/pre_send/local_binary_requirements.dart';
 import '../../../services/remote/remote_cli_requirements.dart';
@@ -16,7 +15,7 @@ import '../../config/config_workspace.dart';
 String landingLaunchBlockMessage(
   AppLocalizations l10n,
   WorkspaceLandingLaunchBlock block, {
-  AgentCapabilityCatalog? registry,
+  required AgentCapabilityCatalog registry,
 }) {
   return switch (block) {
     TeamNotSelectedLaunchBlock() => l10n.selectTeam,
@@ -33,15 +32,16 @@ String landingLaunchBlockMessage(
     AcpUnsupportedTargetLaunchBlock() => landingLaunchAcpUnsupportedMessage(
       l10n,
       block,
+      registry: registry,
     ),
   };
 }
 
 String landingLaunchAcpUnsupportedMessage(
   AppLocalizations l10n,
-  AcpUnsupportedTargetLaunchBlock block,
-) {
-  final registry = AgentCatalog.instance;
+  AcpUnsupportedTargetLaunchBlock block, {
+  required AgentCapabilityCatalog registry,
+}) {
   final def = registry.tryGet(block.cli);
   final label = def != null
       ? cliDisplayName(def.id, l10n, registry: registry)
@@ -52,10 +52,10 @@ String landingLaunchAcpUnsupportedMessage(
 String landingLaunchLocalCliMissingMessage(
   AppLocalizations l10n,
   List<LocalBinaryRequirement> missing, {
-  AgentCapabilityCatalog? registry,
+  required AgentCapabilityCatalog registry,
 }) {
   if (missing.isEmpty) return l10n.landing.launchLocalCliMissing;
-  final reg = registry ?? AgentCatalog.instance;
+  final reg = registry;
   final details = missing
       .map((req) {
         final def = reg.tryGet(req.cli);
@@ -73,10 +73,10 @@ String landingLaunchLocalCliMissingMessage(
 String landingLaunchRemoteCliMissingMessage(
   AppLocalizations l10n,
   List<RemoteCliRequirement> missing, {
-  AgentCapabilityCatalog? registry,
+  required AgentCapabilityCatalog registry,
 }) {
   if (missing.isEmpty) return l10n.landing.launchRemoteCliMissing;
-  final reg = registry ?? AgentCatalog.instance;
+  final reg = registry;
   final details = missing
       .map((req) {
         final def = reg.tryGet(req.cli);
@@ -102,7 +102,7 @@ void showWorkspaceLandingLaunchBlock(
     message: landingLaunchBlockMessage(
       context.l10n,
       block,
-      registry: AgentCatalogScope.maybeOf(context),
+      registry: AgentCatalogScope.of(context),
     ),
     variant: TpToastVariant.warning,
     action: block is LocalCliMissingLaunchBlock

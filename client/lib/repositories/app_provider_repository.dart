@@ -2,9 +2,6 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 
 import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot_agents_bundle/provider_persistence.dart';
-import 'package:meta/meta.dart';
 
 import '../utils/logging/logger.dart';
 
@@ -20,56 +17,25 @@ typedef LinkedCredentialLookup =
     Future<String?> Function(String managedProviderId);
 
 class AppProviderRepository implements AppProviderCatalog {
-  /// Process-wide lookup used by repositories created outside the app shell
-  /// (CLI launch resolvers, cross-machine bridges).
-  ///
-  /// Installed once by the composition root (`AppShell`) before any launch
-  /// path can read providers. Prefer the explicit constructor argument when a
-  /// caller has the lookup in hand; this default exists because several
-  /// launch-time helpers construct repositories deep in CLI capability code.
-  static LinkedCredentialLookup? get defaultLinkedCredentialLookup =>
-      _defaultLinkedCredentialLookup;
-  static LinkedCredentialLookup? _defaultLinkedCredentialLookup;
-
-  static bool get hasDefaultLinkedCredentialLookup =>
-      _defaultLinkedCredentialLookup != null;
-
-  static void installDefaultLinkedCredentialLookup(
-    LinkedCredentialLookup lookup,
-  ) {
-    _defaultLinkedCredentialLookup = lookup;
-  }
-
-  @visibleForTesting
-  static void resetDefaultLinkedCredentialLookup() {
-    _defaultLinkedCredentialLookup = null;
-  }
-
   AppProviderRepository({
     String? basePath,
     ToolConfigGenerator? generator,
     Filesystem? fs,
     required HomeStorage storage,
-    ClaudeProviderCredentialsService? claudeCredentialsService,
-    CursorProviderCredentialsService? cursorCredentialsService,
-    CodexProviderCredentialsService? codexCredentialsService,
-    LinkedCredentialLookup? linkedCredentialLookup,
+    required ProviderPersistenceStrategyResolver persistenceResolver,
+    required LinkedCredentialLookup? linkedCredentialLookup,
   }) : _basePathOverride = basePath,
        _generator = generator ?? const ToolConfigGenerator(),
        _fsOverride = fs,
        _storage = storage,
-       _claudeCredentialsServiceOverride = claudeCredentialsService,
-       _cursorCredentialsServiceOverride = cursorCredentialsService,
-       _codexCredentialsServiceOverride = codexCredentialsService,
+       _persistenceResolver = persistenceResolver,
        _linkedCredentialLookup = linkedCredentialLookup;
 
   final String? _basePathOverride;
   final Filesystem? _fsOverride;
   final HomeStorage _storage;
   final ToolConfigGenerator _generator;
-  final ClaudeProviderCredentialsService? _claudeCredentialsServiceOverride;
-  final CursorProviderCredentialsService? _cursorCredentialsServiceOverride;
-  final CodexProviderCredentialsService? _codexCredentialsServiceOverride;
+  final ProviderPersistenceStrategyResolver _persistenceResolver;
   final LinkedCredentialLookup? _linkedCredentialLookup;
 
   static bool _warnedMissingResolver = false;
@@ -90,49 +56,21 @@ class AppProviderRepository implements AppProviderCatalog {
 
   Filesystem get _fs => _fsOverride ?? _storage.fs;
 
-  ClaudeProviderCredentialsService get _claudeCredentials =>
-      _claudeCredentialsServiceOverride ??
-      ClaudeProviderCredentialsService(
-        storage: _storage,
-        fs: _fs,
-        basePath: _basePath,
-      );
-
-  CursorProviderCredentialsService get _cursorCredentials =>
-      _cursorCredentialsServiceOverride ??
-      CursorProviderCredentialsService(
-        storage: _storage,
-        fs: _fs,
-        basePath: _basePath,
-      );
-
-  CodexProviderCredentialsService get _codexCredentials =>
-      _codexCredentialsServiceOverride ??
-      CodexProviderCredentialsService(
-        storage: _storage,
-        fs: _fs,
-        basePath: _basePath,
-      );
-
   String providersPath(AgentId cli) =>
       _fs.pathContext.join(_basePath, 'providers', cli.value, 'providers.json');
 
-  /// Per-CLI persistence strategies come from the bundle composition root.
-  late final Map<AgentId, ProviderPersistenceStrategy> _strategies =
-      createBuiltInProviderPersistenceStrategies(
-        claudeCredentials: _claudeCredentials,
-        cursorCredentials: _cursorCredentials,
-        codexCredentials: _codexCredentials,
-      );
-
   ProviderPersistenceContext get _persistenceContext =>
       ProviderPersistenceContext(
+        storage: _storage,
         fs: _fs,
         basePath: _basePath,
         generator: _generator,
         resolveHome: _resolveHomeForPersistence,
         save: saveProviders,
       );
+
+  ProviderPersistenceStrategy? _strategyFor(AgentId cli) =>
+      _persistenceResolver.resolve(cli, _persistenceContext);
 
   String _resolveHomeForPersistence() {
     try {
@@ -166,7 +104,7 @@ class AppProviderRepository implements AppProviderCatalog {
     List<AppProviderConfig> providers, {
     bool importCredentialsFromGlobal = false,
   }) async {
-    final strategy = _strategies[cli];
+    final strategy = _strategyFor(cli);
     if (strategy == null) return _resolveLinkedCredentials(providers);
     if (importCredentialsFromGlobal && strategy is CredentialProbeSupport) {
       providers = await strategy.importOfficialCredentialsFromGlobal(
@@ -249,7 +187,7 @@ class AppProviderRepository implements AppProviderCatalog {
 
     _invalidateDiskCache(cli);
     final resolved = await _resolveLinkedCredentials(persisted);
-    await _strategies[cli]?.reconcileSaved(_persistenceContext, resolved);
+    await _strategyFor(cli)?.reconcileSaved(_persistenceContext, resolved);
   }
 
   Future<AppProviderConfig?> findById(AgentId cli, String id) async {
@@ -282,9 +220,7 @@ class AppProviderRepository implements AppProviderCatalog {
   Future<List<AppProviderConfig>> _resolveLinkedCredentials(
     List<AppProviderConfig> providers,
   ) async {
-    // Resolve the default at read time: the app installs it after some
-    // repositories (vault cubit, managed resolver) have already been built.
-    final lookup = _linkedCredentialLookup ?? defaultLinkedCredentialLookup;
+    final lookup = _linkedCredentialLookup;
     if (lookup == null) {
       if (!_warnedMissingResolver &&
           providers.any((p) => p.credentialLink.trim().isNotEmpty)) {

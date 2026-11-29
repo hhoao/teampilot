@@ -71,15 +71,11 @@ final class CursorSessionHomeMaterializer implements SessionHomeMaterializer {
     SessionHomeContext ctx,
   ) async {
     final paths = ctx.paths;
-    final warnings = <String>[];
+    final warnings = <SessionHomeWarning>[];
     // Isolate under a fake `$HOME` (like mixed mode) so cursor reads the
     // session's `~/.cursor` — plugins/MCP/skills are materialized there.
     // CURSOR_CONFIG_DIR alone does NOT relocate the `.cursor` data dir.
-    final home = await _memberHome(
-      paths,
-      ctx,
-      memberId: ctx.scope.memberId,
-    );
+    final home = await _memberHome(paths, ctx, memberId: ctx.scope.memberId);
     if (home == null) {
       throw StateError('cursor simple launch requires isolated member home');
     }
@@ -112,10 +108,18 @@ final class CursorSessionHomeMaterializer implements SessionHomeMaterializer {
           providerId: providerId,
         );
         if (!copied) {
-          warnings.add('cursor_credentials_missing');
+          warnings.add(
+            const SessionHomeWarning.credentialsMissing(
+              diagnosticCode: 'cursor_credentials_missing',
+            ),
+          );
         }
       } else if (!(await credentials.probe(providerId)).isReady) {
-        warnings.add('cursor_credentials_missing');
+        warnings.add(
+          const SessionHomeWarning.credentialsMissing(
+            diagnosticCode: 'cursor_credentials_missing',
+          ),
+        );
       }
     }
 
@@ -219,7 +223,7 @@ final class CursorSessionHomeMaterializer implements SessionHomeMaterializer {
     final team = ctx.team;
     final member = ctx.member;
     final mixed = team?.teamMode == TeamMode.mixed;
-    final warnings = <String>[];
+    final warnings = <SessionHomeWarning>[];
 
     if (mixed) {
       final memberId = ctx.scope.memberId?.trim() ?? '';
@@ -229,7 +233,11 @@ final class CursorSessionHomeMaterializer implements SessionHomeMaterializer {
         memberId: memberId.isEmpty ? null : memberId,
       );
       if (agentHome == null) {
-        warnings.add('cursor_home_missing');
+        warnings.add(
+          const SessionHomeWarning.unavailable(
+            diagnosticCode: 'cursor_home_missing',
+          ),
+        );
         return SessionHomeContribution(
           environment: const {},
           warnings: warnings,
@@ -251,7 +259,11 @@ final class CursorSessionHomeMaterializer implements SessionHomeMaterializer {
           member: member,
         );
         if (provider == null) {
-          warnings.add('cursor_provider_missing');
+          warnings.add(
+            const SessionHomeWarning.providerMissing(
+              diagnosticCode: 'cursor_provider_missing',
+            ),
+          );
         } else {
           final providerId = provider.id;
           if (ctx.crossMachine) {
@@ -261,19 +273,35 @@ final class CursorSessionHomeMaterializer implements SessionHomeMaterializer {
               providerId: providerId,
             );
             if (!copied) {
-              warnings.add('cursor_credentials_missing');
+              warnings.add(
+                const SessionHomeWarning.credentialsMissing(
+                  diagnosticCode: 'cursor_credentials_missing',
+                ),
+              );
             }
           } else if (!(await credentials.probe(providerId)).isReady) {
-            warnings.add('cursor_credentials_missing');
+            warnings.add(
+              const SessionHomeWarning.credentialsMissing(
+                diagnosticCode: 'cursor_credentials_missing',
+              ),
+            );
           }
         }
       } else {
-        warnings.add('cursor_provider_missing');
+        warnings.add(
+          const SessionHomeWarning.providerMissing(
+            diagnosticCode: 'cursor_provider_missing',
+          ),
+        );
       }
 
       final busIdle = ctx.busIdle;
       if (member != null && member.isValid && busIdle == null) {
-        warnings.add('cursor_bus_idle_missing');
+        warnings.add(
+          const SessionHomeWarning.unavailable(
+            diagnosticCode: 'cursor_bus_idle_missing',
+          ),
+        );
       }
 
       final agentStatus = ctx.agentStatus;
@@ -290,10 +318,7 @@ final class CursorSessionHomeMaterializer implements SessionHomeMaterializer {
           providers: [
             if (mixed) const CursorBusAwarenessHookProvider(),
             if (busIdle != null && member != null && member.isValid)
-              CursorBusIdleHookProvider(
-                endpoint: busIdle,
-                memberId: member.id,
-              ),
+              CursorBusIdleHookProvider(endpoint: busIdle, memberId: member.id),
             if (agentStatus != null && member != null && member.isValid)
               CursorRuntimeEventHookProvider(
                 endpoint: agentStatus,
@@ -328,11 +353,7 @@ final class CursorSessionHomeMaterializer implements SessionHomeMaterializer {
 
     // Non-mixed team fallback (cursor is not native-team-launchable, so this is
     // effectively unreachable) — still HOME-isolate for consistency.
-    final home = await _memberHome(
-      paths,
-      ctx,
-      memberId: ctx.scope.memberId,
-    );
+    final home = await _memberHome(paths, ctx, memberId: ctx.scope.memberId);
     if (home == null) {
       throw StateError('cursor team launch requires isolated member home');
     }
@@ -453,9 +474,7 @@ final class CursorSessionHomeMaterializer implements SessionHomeMaterializer {
       final artifactBytes = await catalog.fs.readBytes(src);
       if (artifactBytes == null || artifactBytes.isEmpty) continue;
       final artifactDest = work.joinWork(destCursorDir, relativePath);
-      await work.fs.ensureDir(
-        work.workPathContext.dirname(artifactDest),
-      );
+      await work.fs.ensureDir(work.workPathContext.dirname(artifactDest));
       await work.fs.writeBytes(artifactDest, artifactBytes);
     }
     return true;

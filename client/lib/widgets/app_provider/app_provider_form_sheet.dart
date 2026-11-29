@@ -6,8 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
-import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
+import '../cli/agent_catalog_scope.dart';
 import '../app_toast/app_toast.dart';
 import '../tp_password_input.dart';
 import '../../cubits/app_provider_cubit.dart';
@@ -16,7 +15,6 @@ import '../../l10n/agent_localization.dart';
 import '../../services/cli/cli_display_name.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/managed_provider.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../../services/provider/credential_binding.dart';
 import '../../services/provider_usage/managed_provider_link_binding.dart';
 import '../../services/vault/vault_ref.dart';
@@ -27,12 +25,14 @@ import '../../pages/vault/vault_secret_reveal.dart';
 import 'cli_effort_picker_field.dart';
 
 import 'provider_credential_action_bar.dart';
+import 'provider_credential_messages.dart';
 import 'provider_model_picker_field.dart';
 import 'provider_models_editor.dart';
 
 class AppProviderFormPage extends StatefulWidget {
   const AppProviderFormPage({
     required this.cli,
+    required this.registry,
     required this.onCancel,
     required this.onSaved,
     this.existing,
@@ -41,6 +41,7 @@ class AppProviderFormPage extends StatefulWidget {
   });
 
   final AgentId cli;
+  final AgentCapabilityCatalog registry;
   final AppProviderConfig? existing;
   final ValueChanged<AgentId>? onCliChanged;
   final VoidCallback onCancel;
@@ -85,12 +86,8 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
 
   bool get _isEditing => widget.existing != null;
 
-  AgentCapabilityCatalog _registry([BuildContext? context]) =>
-      (context != null ? AgentCatalogScope.maybeOf(context) : null) ??
-      AgentCatalog.instance;
-
   ProviderCapability _formCap([BuildContext? context]) {
-    final cap = _registry(context).capability<ProviderCapability>(widget.cli);
+    final cap = widget.registry.capability<ProviderCapability>(widget.cli);
     assert(cap != null, '${widget.cli.value} missing ProviderCapability');
     return cap!;
   }
@@ -119,7 +116,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
     _endpointCandidates = e?.endpointCandidates.toList() ?? const [];
     _config = Map<String, Object?>.from(e?.config ?? formCap.defaultConfig());
     _credentialBinding = e != null
-        ? resolveCredentialBinding(e)
+        ? resolveCredentialBinding(e, registry: widget.registry)
         : CredentialBindingKind.linked;
     _extra = formCap.extraFromExisting(e);
     _showAdvancedJson = false;
@@ -271,7 +268,9 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
       credentialUpdatedAt: widget.existing?.credentialUpdatedAt ?? 0,
       unknownFields: widget.existing?.unknownFields ?? const {},
     );
-    final bindingCap = _registry().capability<ProviderCapability>(widget.cli);
+    final bindingCap = widget.registry.capability<ProviderCapability>(
+      widget.cli,
+    );
     if (bindingCap != null &&
         bindingCap.supportsCredentialBinding &&
         bindingCap.appliesTo(draft)) {
@@ -309,8 +308,8 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
     return _buildNormalDraft();
   }
 
-  String get _codexEffort =>
-      _extra[CodexFormExtraKeys.effort]?.toString() ?? '';
+  String get _effort =>
+      _extra[_formCap(context).effortConfigKey]?.toString() ?? '';
 
   @override
   Widget build(BuildContext context) {
@@ -342,20 +341,19 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
                   SizedBox(
                     width: 180,
                     child: TpSelect<AgentId>(
-                      items: AgentCatalog.instance.builtInIds,
+                      items: widget.registry.all
+                          .map((definition) => definition.id)
+                          .toList(),
                       initialItem: widget.cli,
-                      itemLabel: (cli) => cliDisplayName(
-                        cli,
-                        l10n,
-                        registry: AgentCatalogScope.maybeOf(context),
-                      ),
+                      itemLabel: (cli) =>
+                          cliDisplayName(cli, l10n, registry: widget.registry),
                       itemBuilder: (context, cli) => cliDropdownRow(
                         context,
                         cli: cli,
                         label: cliDisplayName(
                           cli,
                           l10n,
-                          registry: AgentCatalogScope.maybeOf(context),
+                          registry: widget.registry,
                         ),
                       ),
                       onChanged: (cli) {
@@ -414,31 +412,47 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
                 const SizedBox(height: 14),
                 if (!_showAdvancedJson && _usesCredentialSetup(context)) ...[
                   if (_showsCredentialBinding(context)) ...[
-                    ClaudeCredentialBindingField(
-                      value: _credentialBinding,
-                      title: context.l10n.agentText(
-                        widget.cli,
-                        'credentialBinding',
+                    formCap.buildCredentialBindingSection(
+                      context,
+                      ProviderCredentialBindingSectionProps(
+                        value: _credentialBinding,
+                        title: providerCredentialBindingText(
+                          context.l10n,
+                          widget.cli,
+                          formCap,
+                          'credentialBinding',
+                          registry: widget.registry,
+                        ),
+                        linkedLabel: providerCredentialBindingText(
+                          context.l10n,
+                          widget.cli,
+                          formCap,
+                          'credentialBindingLinked',
+                          registry: widget.registry,
+                        ),
+                        isolatedLabel: providerCredentialBindingText(
+                          context.l10n,
+                          widget.cli,
+                          formCap,
+                          'credentialBindingIsolated',
+                          registry: widget.registry,
+                        ),
+                        linkedHint: providerCredentialBindingHintText(
+                          context.l10n,
+                          widget.cli,
+                          'credentialBindingLinkedHint',
+                          registry: widget.registry,
+                        ),
+                        isolatedHint: providerCredentialBindingHintText(
+                          context.l10n,
+                          widget.cli,
+                          'credentialBindingIsolatedHint',
+                          registry: widget.registry,
+                        ),
+                        onChanged: (binding) {
+                          setState(() => _credentialBinding = binding);
+                        },
                       ),
-                      linkedLabel: context.l10n.agentText(
-                        widget.cli,
-                        'credentialBindingLinked',
-                      ),
-                      isolatedLabel: context.l10n.agentText(
-                        widget.cli,
-                        'credentialBindingIsolated',
-                      ),
-                      linkedHint: context.l10n.agentText(
-                        widget.cli,
-                        'credentialBindingLinkedHint',
-                      ),
-                      isolatedHint: context.l10n.agentText(
-                        widget.cli,
-                        'credentialBindingIsolatedHint',
-                      ),
-                      onChanged: (binding) {
-                        setState(() => _credentialBinding = binding);
-                      },
                     ),
                     const SizedBox(height: 14),
                   ],
@@ -624,11 +638,14 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
                     const SizedBox(height: 6),
                     CliEffortPickerField(
                       cli: widget.cli,
-                      value: _codexEffort,
+                      value: _effort,
                       provider: _buildNormalDraft(),
                       model: _defaultModelCtl.text,
                       onChanged: (value) => setState(() {
-                        _extra = {..._extra, CodexFormExtraKeys.effort: value};
+                        final key = formCap.effortConfigKey;
+                        if (key != null) {
+                          _extra = {..._extra, key: value};
+                        }
                       }),
                     ),
                   ],
@@ -680,9 +697,9 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
   }
 
   bool _usesCredentialSetup(BuildContext context) {
-    final capability = _registry(
-      context,
-    ).capability<ProviderCapability>(widget.cli);
+    final capability = widget.registry.capability<ProviderCapability>(
+      widget.cli,
+    );
     if (capability == null) return false;
     final draft = _buildNormalDraft();
     if (capability.appliesTo(draft)) return true;
@@ -691,18 +708,18 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
   }
 
   bool _showsCredentialBinding(BuildContext context) {
-    final capability = _registry(
-      context,
-    ).capability<ProviderCapability>(widget.cli);
+    final capability = widget.registry.capability<ProviderCapability>(
+      widget.cli,
+    );
     if (capability == null) return false;
     return capability.supportsCredentialBinding &&
         capability.appliesTo(_buildNormalDraft());
   }
 
   bool _showsProviderEffortPicker(BuildContext context) {
-    final capability = _registry(
-      context,
-    ).capability<ProviderCapability>(widget.cli);
+    final capability = widget.registry.capability<ProviderCapability>(
+      widget.cli,
+    );
     if (capability == null) return false;
     final draft = _buildNormalDraft();
     if (capability.providerPickerPlacement(draft) !=
@@ -713,9 +730,9 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
   }
 
   bool _hidesApiKeyFields(BuildContext context) {
-    final capability = _registry(
-      context,
-    ).capability<ProviderCapability>(widget.cli);
+    final capability = widget.registry.capability<ProviderCapability>(
+      widget.cli,
+    );
     if (capability == null) return false;
     final draft = _buildNormalDraft();
     if (capability.hidesApiKeyFields(draft)) return true;
@@ -894,8 +911,7 @@ class _DefaultModelField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final draft = draftProvider();
-    final registry =
-        AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
+    final registry = AgentCatalogScope.of(context);
     final capability = registry.capability<ProviderCapability>(cli);
     if (capability != null &&
         capability.pickerMode(draft) != ProviderModelPickerMode.hidden) {

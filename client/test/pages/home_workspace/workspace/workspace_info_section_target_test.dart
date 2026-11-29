@@ -173,6 +173,7 @@ Future<void> _pumpWorkspaceInfo(
     switchTo: (_) async {},
   );
   final chat = ChatCubit(
+    cliToolRegistry: AgentCatalog.instance,
     executionCapabilities: AgentCatalog.instance.executionCapabilities,
     executableResolver: () => 'flashskyai',
     automationRepository: testAutomationRepository(),
@@ -180,9 +181,11 @@ Future<void> _pumpWorkspaceInfo(
   );
   addTearDown(chat.close);
   final launchProfiles = LaunchProfileCubit(
+    cliToolRegistry: AgentCatalog.instance,
     storage: testHomeStorage,
     repository: testLaunchProfileRepository(tmp),
     sessionRepository: SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: testHomeStorage,
     ),
@@ -214,6 +217,7 @@ Future<void> _pumpWorkspaceInfo(
           RepositoryProvider<SshProfileRepository>.value(value: sshRepo),
           RepositoryProvider<SessionRepository>.value(
             value: SessionRepository(
+              registry: AgentCatalog.instance,
               rootDir: tmp.path,
               storage: testHomeStorage,
             ),

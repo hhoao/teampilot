@@ -35,6 +35,7 @@ void main() {
   }) {
     final entries =
         RuntimeEventHookContributionProvider(
+              registry: AgentCatalog.instance,
               endpoint: MemberAgentStatusEndpoint(
                 url: url,
                 token: token,
@@ -265,6 +266,7 @@ void main() {
 
       final fs = LocalFilesystem();
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         fs: fs,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
@@ -369,6 +371,7 @@ void main() {
 
     final fs = LocalFilesystem();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),

@@ -73,10 +73,7 @@ class MemberPresenceCubit extends Cubit<MemberPresenceState> {
     void Function()? onProjectionChanged,
   }) : _memberPresenceService =
            memberPresenceService ??
-           MemberPresenceService(
-             storage: storage,
-             executionCapabilities: executionCapabilities,
-           ),
+           MemberPresenceService(executionCapabilities: executionCapabilities),
        _presenceProjection = presenceProjection,
        _presenceBridge = presenceBridge,
        _onProjectionChanged = onProjectionChanged,

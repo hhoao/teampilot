@@ -104,11 +104,15 @@ void main() {
       );
 
       final launchCubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         storage: testHomeStorage,
         repository: testLaunchProfileRepository(
           Directory.systemTemp.createTempSync('home_team_add_member_'),
         ),
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         executableResolver: () => 'claude',
       )..attachCatalog(ExpertHubCatalog(source: _BuiltinExpertSource()));
       addTearDown(launchCubit.close);
@@ -138,7 +142,11 @@ void main() {
       );
       addTearDown(cliPresetsCubit.close);
 
-      final providerCubit = AppProviderCubit(storage: testHomeStorage);
+      final providerCubit = AppProviderCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        storage: testHomeStorage,
+        repository: testAppProviderRepository(storage: testHomeStorage),
+      );
       addTearDown(providerCubit.close);
 
       await tester.pumpWidget(

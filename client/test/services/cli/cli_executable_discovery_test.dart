@@ -3,11 +3,12 @@ import 'dart:io';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cli/cli_executable_discovery.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
   test('locateLocal discovers each launchable CLI independently', () async {
-    final discovery = CliExecutableDiscovery();
+    final discovery = CliExecutableDiscovery(registry: AgentCatalog.instance);
     final located = await discovery.locateLocal(
       runner:
           (
@@ -37,7 +38,7 @@ void main() {
   });
 
   test('locateLocal can skip login-shell fallback', () async {
-    final discovery = CliExecutableDiscovery();
+    final discovery = CliExecutableDiscovery(registry: AgentCatalog.instance);
     final commands = <(String, List<String>)>[];
     final located = await discovery.locateLocal(
       includeShellFallback: false,
@@ -59,7 +60,7 @@ void main() {
   });
 
   test('locateRemote probes each CLI over the injected runner', () async {
-    final discovery = CliExecutableDiscovery();
+    final discovery = CliExecutableDiscovery(registry: AgentCatalog.instance);
     final commands = <String>[];
     final located = await discovery.locateRemote(
       run: (command) async {
@@ -79,7 +80,7 @@ void main() {
   });
 
   test('locateRemoteCli resolves a single CLI', () async {
-    final discovery = CliExecutableDiscovery();
+    final discovery = CliExecutableDiscovery(registry: AgentCatalog.instance);
     final located = await discovery.locateRemoteCli(
       cli: const AgentId('claude'),
       run: (_) async =>
@@ -90,7 +91,7 @@ void main() {
   });
 
   test('locateLocalCli returns path for one CLI', () async {
-    final discovery = CliExecutableDiscovery();
+    final discovery = CliExecutableDiscovery(registry: AgentCatalog.instance);
     final path = await discovery.locateLocalCli(
       const AgentId('claude'),
       runner:
@@ -111,7 +112,7 @@ void main() {
   });
 
   test('locateLocalCli prefers OpenCode official ~/.opencode/bin', () async {
-    final discovery = CliExecutableDiscovery();
+    final discovery = CliExecutableDiscovery(registry: AgentCatalog.instance);
     final path = await discovery.locateLocalCli(
       const AgentId('opencode'),
       includeShellFallback: false,
@@ -147,7 +148,7 @@ void main() {
   });
 
   test('locateLocalCli returns null when missing', () async {
-    final discovery = CliExecutableDiscovery();
+    final discovery = CliExecutableDiscovery(registry: AgentCatalog.instance);
     final path = await discovery.locateLocalCli(
       const AgentId('codex'),
       includeShellFallback: false,

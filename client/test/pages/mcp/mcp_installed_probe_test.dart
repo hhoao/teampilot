@@ -44,6 +44,7 @@ void main() {
     cubit = McpCubit(
       repository,
       storage: testHomeStorage,
+      oauthService: testMcpOAuthService(),
       probeService: McpServerProbeService(
         handshake: FakeMcpProbeHandshake(
           resultBuilder: (server) {
@@ -176,6 +177,7 @@ void main() {
     cubit = McpCubit(
       repository,
       storage: testHomeStorage,
+      oauthService: testMcpOAuthService(),
       probeService: McpServerProbeService(
         handshake: handshake,
         timeout: const Duration(seconds: 2),
@@ -190,7 +192,7 @@ void main() {
     await cubit.upsert(oauthServer);
     var oauthDialogShown = false;
     debugShowMcpOAuthConnectDialog =
-        ({required context, required server, required configDir}) {
+        ({required context, required server, required oauthService}) {
           oauthDialogShown = true;
           return Future<bool>.value(true);
         };
@@ -251,6 +253,7 @@ void main() {
     cubit = McpCubit(
       repository,
       storage: testHomeStorage,
+      oauthService: testMcpOAuthService(),
       probeService: McpServerProbeService(
         handshake: FakeMcpProbeHandshake(),
         timeout: const Duration(seconds: 2),

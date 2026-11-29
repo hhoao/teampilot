@@ -34,6 +34,9 @@ extension AgentExecutionCapabilitiesView on AgentExecutionCapabilities {
 
   bool supportsPtyFallback(AgentId id) => manifest(id)?.ptyFallback ?? true;
 
+  bool usesSeparateAcpAdapter(AgentId id) =>
+      capability<AcpSettingsCapability>(id)?.usesSeparateAdapter ?? false;
+
   Iterable<kernel.AgentDefinition> get launchable => all.where(
     (definition) => definition.manifest.compatibleLaunches.isNotEmpty,
   );
@@ -73,9 +76,9 @@ abstract interface class AgentCapabilityCatalog
 
   bool supportsNativeTeam(AgentId id);
 
-  MemberAgentPresetStyle? memberAgentPresetStyle(AgentId id);
-
   bool supportsMemberAgentPreset(AgentId id);
+
+  MemberAgentPresetCapability? memberAgentPreset(AgentId id);
 
   String? defaultOfficialProviderId(AgentId id);
 
@@ -84,6 +87,29 @@ abstract interface class AgentCapabilityCatalog
   CliLaunchSecurityCapability launchSecurityFor(AgentId id);
 
   AgentHostEnvironment get hostEnvironment;
+}
+
+AgentId? tryDecodeRegisteredAgentId(
+  AgentCapabilityCatalog registry,
+  Object? raw,
+) {
+  final parsed = tryDecodeAgentId(raw is AgentId ? raw.value : raw);
+  if (parsed == null || registry.tryGet(parsed) == null) return null;
+  return parsed;
+}
+
+bool isRegisteredAgentId(AgentCapabilityCatalog registry, Object? raw) =>
+    tryDecodeRegisteredAgentId(registry, raw) != null;
+
+AgentId decodeRegisteredAgentId(AgentCapabilityCatalog registry, Object? raw) {
+  final parsed = tryDecodeRegisteredAgentId(registry, raw);
+  if (parsed != null) return parsed;
+  assert(
+    raw == null || raw.toString().trim().isEmpty,
+    'decodeRegisteredAgentId("$raw") matched no registered agent; falling '
+    'back to ${kDefaultAgentId.value}.',
+  );
+  return kDefaultAgentId;
 }
 
 /// Kernel-definition view helpers for code migrated off `CliToolDefinition`.

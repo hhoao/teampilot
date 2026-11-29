@@ -45,6 +45,7 @@ void main() {
       final teamCubit = await createTeamCubitInTest(tester);
       final postFrame = PostFrameTestHarness();
       final chatCubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: desktopHarnessExecutable,
         automationRepository: testAutomationRepository(),

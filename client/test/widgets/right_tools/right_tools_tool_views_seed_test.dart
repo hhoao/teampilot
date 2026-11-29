@@ -12,12 +12,14 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/cli_presets_repository.dart';
 import 'package:teampilot/services/workspace/workspace_tools_scope.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/widgets/right_tools/right_tool_ids.dart';
 import 'package:teampilot/widgets/right_tools/right_tools_tool_preferences.dart';
 import 'package:teampilot/widgets/right_tools/right_tools_tool_views.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 const _team = TeamProfile(
   id: 'team-1',
@@ -69,7 +71,11 @@ Future<WorkspaceToolsCubit> _pumpToolViews(
   final workbench = WorkbenchCubit();
   final chat = testChatCubit(executableResolver: () => '/bin/true');
   final fileTree = FileTreeCubit(fs: InMemoryFilesystem());
-  final providers = AppProviderCubit(storage: testHomeStorage);
+  final providers = AppProviderCubit(
+    cliToolRegistry: AgentCatalog.instance,
+    storage: testHomeStorage,
+    repository: testAppProviderRepository(storage: testHomeStorage),
+  );
   final presets = CliPresetsCubit(
     repository: CliPresetsRepository(
       fs: InMemoryFilesystem(),
@@ -91,32 +97,35 @@ Future<WorkspaceToolsCubit> _pumpToolViews(
   await tester.pumpWidget(
     TpTheme(
       data: TpThemeData.fromColorScheme(scheme, scale: 1.0),
-      child: MaterialApp(
-        theme: ThemeData(colorScheme: scheme, useMaterial3: true),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: appLocalizationsSupportedLocales,
-        locale: const Locale('en'),
-        home: Scaffold(
-          body: MultiBlocProvider(
-            providers: [
-              BlocProvider.value(value: toolsCubit),
-              BlocProvider.value(value: workbench),
-              BlocProvider<ChatCubit>.value(value: chat),
-              BlocProvider.value(value: providers),
-              BlocProvider.value(value: presets),
-            ],
-            child: RightToolsToolViews(
-              preferences: _prefs,
-              cwd: '/ws',
-              workspaceId: 'ws-1',
-              toolsScopeId: 'ws-1',
-              isPersonalContext: isPersonalContext,
-              team: team,
-              dismissDrawerOnAction: false,
-              fileTreeCubit: fileTree,
-              workContext: testHomeStorage.context,
-              scope: const WorkspaceToolsScopeState(resolving: false),
-              searchFocusRequest: searchFocus,
+      child: AgentCatalogScope(
+        registry: AgentCatalog.instance,
+        child: MaterialApp(
+          theme: ThemeData(colorScheme: scheme, useMaterial3: true),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: appLocalizationsSupportedLocales,
+          locale: const Locale('en'),
+          home: Scaffold(
+            body: MultiBlocProvider(
+              providers: [
+                BlocProvider.value(value: toolsCubit),
+                BlocProvider.value(value: workbench),
+                BlocProvider<ChatCubit>.value(value: chat),
+                BlocProvider.value(value: providers),
+                BlocProvider.value(value: presets),
+              ],
+              child: RightToolsToolViews(
+                preferences: _prefs,
+                cwd: '/ws',
+                workspaceId: 'ws-1',
+                toolsScopeId: 'ws-1',
+                isPersonalContext: isPersonalContext,
+                team: team,
+                dismissDrawerOnAction: false,
+                fileTreeCubit: fileTree,
+                workContext: testHomeStorage.context,
+                scope: const WorkspaceToolsScopeState(resolving: false),
+                searchFocusRequest: searchFocus,
+              ),
             ),
           ),
         ),

@@ -1,15 +1,12 @@
-import 'package:teampilot/models/agent_identity.dart';
-
 import '../preset_resolver.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/agent_id.dart';
 import '../../io/filesystem.dart';
 import '../../storage/home_storage.dart';
 import '../../storage/runtime_context.dart' show RuntimeContext;
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import '../cli_session_capability.dart';
 import './member_config_inspection_capability.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
 import 'member_config_detail.dart';
 
 /// Resolves a team member's real CLI CONFIG_DIR (runtime dir, with team-layer
@@ -19,7 +16,7 @@ class MemberConfigInspector {
     required HomeStorage storage,
     RuntimeLayout? layout,
     Filesystem? fs,
-    AgentCapabilityCatalog? registry,
+    required AgentCapabilityCatalog registry,
   }) : _fs = fs ?? storage.fs,
        _layout =
            layout ??
@@ -27,7 +24,7 @@ class MemberConfigInspector {
              teampilotRoot: storage.appDataRoot,
              fs: fs ?? storage.fs,
            ),
-       _registry = registry ?? AgentCatalog.instance;
+       _registry = registry;
 
   final Filesystem _fs;
   final RuntimeLayout _layout;
@@ -47,7 +44,6 @@ class MemberConfigInspector {
       member: member,
       globalPresets: globalPresets,
     );
-    final tool = cli.value;
     final fs = workContext?.filesystem ?? _fs;
     final layout = workContext?.layout ?? _layout;
 
@@ -56,7 +52,7 @@ class MemberConfigInspector {
       sessionId: sessionId,
       team: team,
       member: member,
-      tool: tool,
+      cli: cli,
       layout: layout,
       fs: fs,
       preferExpectedRuntimeDir: preferExpectedRuntimeDir,
@@ -71,6 +67,7 @@ class MemberConfigInspector {
 
     return capability.inspect(
       MemberConfigContext(
+        registry: _registry,
         cli: cli,
         configDir: resolved.dir,
         sourceLayer: resolved.layer,
@@ -87,7 +84,7 @@ class MemberConfigInspector {
     required String sessionId,
     required TeamProfile team,
     required TeamMemberConfig member,
-    required String tool,
+    required AgentId cli,
     required RuntimeLayout layout,
     required Filesystem fs,
     bool preferExpectedRuntimeDir = false,
@@ -95,30 +92,26 @@ class MemberConfigInspector {
     final trimmedWorkspaceId = workspaceId.trim();
     final trimmedSessionId = sessionId.trim();
     if (trimmedWorkspaceId.isNotEmpty && trimmedSessionId.isNotEmpty) {
-      final memberId = team.teamMode == TeamMode.mixed
-          ? ClaudeTeamRosterService.safeClaudePathSegment(member.id)
-          : null;
-      final cli = isBuiltInAgentId(tool) ? tryDecodeAgentId(tool) : null;
-      final runtimeDir = cli != null
-          ? sessionConfigDirForTool(
-              cli,
-              layout,
-              workspaceId: trimmedWorkspaceId,
-              sessionId: trimmedSessionId,
-              memberId: memberId,
-              teamId: team.teamMode == TeamMode.mixed ? team.id : null,
-            )
-          : layout.sessionRuntimeToolDir(
-              trimmedWorkspaceId,
-              trimmedSessionId,
-              tool,
-              memberId: memberId,
-            );
+      final memberId = sessionMemberPathSegmentForTool(
+        cli,
+        teamMode: team.teamMode,
+        memberId: member.id,
+        registry: _registry,
+      );
+      final runtimeDir = sessionConfigDirForTool(
+        cli,
+        layout,
+        workspaceId: trimmedWorkspaceId,
+        sessionId: trimmedSessionId,
+        memberId: memberId,
+        teamId: team.id,
+        registry: _registry,
+      );
       if (preferExpectedRuntimeDir || (await fs.stat(runtimeDir)).isDirectory) {
         return _ResolvedDir(runtimeDir, MemberConfigSourceLayer.runtime);
       }
     }
-    final teamDir = layout.identityToolDir(team.id, tool);
+    final teamDir = layout.identityToolDir(team.id, cli.value);
     if ((await fs.stat(teamDir)).isDirectory) {
       return _ResolvedDir(teamDir, MemberConfigSourceLayer.team);
     }

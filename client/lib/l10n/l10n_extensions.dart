@@ -1,5 +1,6 @@
 // Hand-maintained extensions for slang-generated [AppLocalizations].
-// Edit lib/i18n/*.i18n.json, then run `dart run slang` (see slang.yaml).
+// Edit shared lib/i18n/*.i18n.json or agent-package i18n JSON,
+// then run `dart run tool/generate_l10n.dart` (see slang.yaml).
 
 import '../models/managed_provider.dart';
 import '../services/provider_usage/managed_provider_presets.dart';
@@ -51,14 +52,26 @@ extension AppLocalizationsX on AppLocalizations {
   /// Unknown keys are returned verbatim.
   String appProviderToolLabel(String labelKey) => translationText(labelKey);
 
-  String providerCredentialText(String key, {String? providerName}) {
-    return translationText(key, namedArgs: {#name: providerName ?? ''});
+  String providerCredentialText(
+    String key, {
+    String? providerName,
+    String? cliName,
+    Map<Symbol, Object?> namedArgs = const {},
+  }) {
+    return translationText(
+      key,
+      namedArgs: {
+        if (providerName != null) #name: providerName,
+        if (cliName != null) #cliName: cliName,
+        ...namedArgs,
+      },
+    );
   }
 
   String managedProviderPresetLabel(String id) {
     final preset = managedProviderPresetById(id);
     if (preset != null) {
-      return translationText('managedProviders.${preset.labelKey}');
+      return translationText(preset.labelKey);
     }
     if (id == kManagedProviderQuickPresetCustomId) {
       return translationText('managedProviders.quickPresetCustom');
@@ -69,7 +82,7 @@ extension AppLocalizationsX on AppLocalizations {
   String managedProviderPresetHint(String id) {
     final preset = managedProviderPresetById(id);
     if (preset != null) {
-      return translationText('managedProviders.${preset.hintKey}');
+      return translationText(preset.hintKey);
     }
     if (id == kManagedProviderQuickPresetCustomId) {
       return translationText('managedProviders.quickPresetCustomHint');

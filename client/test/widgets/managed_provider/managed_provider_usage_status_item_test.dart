@@ -1,3 +1,5 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/provider_usage/managed_provider_cli_binding.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -113,7 +115,10 @@ void main() {
       http: _NoHttp(),
     );
     await providers.upsert(_provider());
-    providerCubit = ManagedProviderCubit(repository: providers);
+    providerCubit = ManagedProviderCubit(
+      binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
+      repository: providers,
+    );
     usageCubit = ManagedProviderUsageCubit(coordinator: coordinator);
   });
 

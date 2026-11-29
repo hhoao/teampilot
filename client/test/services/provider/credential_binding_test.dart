@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/provider/credential_binding.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   test('official claude defaults to linked binding', () {
@@ -13,7 +14,10 @@ void main() {
       category: AppProviderCategory.official,
       config: {'env': {}},
     );
-    expect(resolveCredentialBinding(provider), CredentialBindingKind.linked);
+    expect(
+      resolveCredentialBinding(provider, registry: AgentCatalog.instance),
+      CredentialBindingKind.linked,
+    );
   });
 
   test('explicit isolated binding is preserved', () {
@@ -24,7 +28,10 @@ void main() {
       category: AppProviderCategory.official,
       config: {'env': {}, credentialBindingConfigKey: 'isolated'},
     );
-    expect(resolveCredentialBinding(provider), CredentialBindingKind.isolated);
+    expect(
+      resolveCredentialBinding(provider, registry: AgentCatalog.instance),
+      CredentialBindingKind.isolated,
+    );
   });
 
   test('custom third-party providers default to isolated', () {
@@ -38,6 +45,9 @@ void main() {
       },
     );
     expect(isOfficialClaudeProvider(provider), isFalse);
-    expect(resolveCredentialBinding(provider), CredentialBindingKind.isolated);
+    expect(
+      resolveCredentialBinding(provider, registry: AgentCatalog.instance),
+      CredentialBindingKind.isolated,
+    );
   });
 }

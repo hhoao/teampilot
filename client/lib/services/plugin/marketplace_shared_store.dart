@@ -1,27 +1,27 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/agent_identity.dart';
-import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 import '../../utils/logging/logger.dart';
 import './plugin_capability.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../storage/app_paths.dart';
 import 'plugin_repo_disk_cache_service.dart';
 import 'plugin_repo_service.dart';
 
 /// Tools whose plugin provisioning consumes marketplaces from the session
 /// CONFIG_DIR (`{config}/plugins/marketplaces`).
-Iterable<AgentId> get marketplaceConsumerTools => AgentCatalog.instance
-    .withCapability<PluginCapability>()
-    .where(
-      (def) =>
-          AgentCatalog.instance
-              .capability<PluginCapability>(def.id)
-              ?.consumesMarketplaces ==
-          true,
-    )
-    .map((def) => def.id);
+Iterable<AgentId> marketplaceConsumerTools(AgentCapabilityCatalog registry) =>
+    registry
+        .withCapability<PluginCapability>()
+        .where(
+          (def) =>
+              registry
+                  .capability<PluginCapability>(def.id)
+                  ?.consumesMarketplaces ==
+              true,
+        )
+        .map((def) => def.id);
 
 /// Single owner of **shared** marketplace materialization.
 ///
@@ -41,12 +41,14 @@ class MarketplaceSharedStore {
   MarketplaceSharedStore({
     required this.fs,
     required this.teampilotRoot,
+    required this.registry,
     this.environment = const AgentHostEnvironment.standard(),
     LockPool? locks,
   }) : locks = locks ?? LockPool();
 
   final AgentWritableFileSystem fs;
   final String teampilotRoot;
+  final AgentCapabilityCatalog registry;
   final AgentHostEnvironment environment;
 
   /// Cross-instance serialization for shared flavor/link materialization.
@@ -238,7 +240,10 @@ class MarketplaceSharedStore {
     required String configDir,
     required AgentId tool,
   }) async {
-    final paths = pluginCapabilityForTool(tool)?.manifestPaths;
+    final paths = pluginCapabilityForTool(
+      tool,
+      registry: registry,
+    )?.manifestPaths;
     if (paths == null) return;
     final markets = await PluginRepoService.loadMarketplacesFor(
       fs,
@@ -317,7 +322,10 @@ class MarketplaceSharedStore {
         }
         continue;
       }
-      final paths = pluginCapabilityForTool(candidate.tool)?.manifestPaths;
+      final paths = pluginCapabilityForTool(
+        candidate.tool,
+        registry: registry,
+      )?.manifestPaths;
       if (paths == null) continue;
       final shared = await ensureShared(
         tool: candidate.tool,
@@ -390,10 +398,11 @@ class MarketplaceSharedStore {
     // `runtime/<member>/<tool>`.
     for (final entry in await fs.listDir(runtimeRoot)) {
       if (!entry.isDirectory) continue;
-      if (marketplaceConsumerTools.any((t) => t.value == entry.name)) {
+      final consumerTools = marketplaceConsumerTools(registry).toList();
+      if (consumerTools.any((t) => t.value == entry.name)) {
         configRoots.add(_ctx.join(runtimeRoot, entry.name));
       } else {
-        for (final tool in marketplaceConsumerTools) {
+        for (final tool in consumerTools) {
           final nested = _ctx.join(runtimeRoot, entry.name, tool.value);
           if ((await agentLstat(fs, nested)).isDirectory) {
             configRoots.add(nested);
@@ -403,7 +412,6 @@ class MarketplaceSharedStore {
     }
     for (final configRoot in configRoots) {
       final toolName = _ctx.basename(configRoot);
-      if (!isBuiltInAgentId(toolName)) continue;
       final tool = tryDecodeAgentId(toolName)!;
       final marketsDir = _ctx.join(configRoot, 'plugins', 'marketplaces');
       if (!(await fs.stat(marketsDir)).isDirectory) continue;

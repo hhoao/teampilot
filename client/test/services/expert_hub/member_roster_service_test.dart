@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -72,9 +73,13 @@ MemberRosterService buildService({
 
 LaunchProfileCubit buildCubit(LaunchProfileRepository repo) =>
     LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: testHomeStorage,
       repository: repo,
-      sessionRepository: SessionRepository(storage: testHomeStorage),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: testHomeStorage,
+      ),
       executableResolver: () => 'flashskyai',
     )..attachCatalog(ExpertHubCatalog(source: _BuiltinExpertSource()));
 

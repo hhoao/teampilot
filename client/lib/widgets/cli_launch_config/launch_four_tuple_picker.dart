@@ -14,7 +14,6 @@ import '../../pages/home_workspace/workspace/config/cli_preset_edit_dialog.dart'
 import '../../pages/home_workspace/workspace/config/cli_presets_manage_dialog.dart';
 import '../../services/cli/preset_resolver.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../cli/cli_brand_icon.dart';
 import '../compose/compose_model_preset_chip.dart';
@@ -70,8 +69,7 @@ class _LaunchFourTuplePickerState extends State<LaunchFourTuplePicker> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final registry =
-        AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
+    final registry = AgentCatalogScope.of(context);
     if (!identical(registry, _registry)) {
       _catalog?.dispose();
       _registry = registry;

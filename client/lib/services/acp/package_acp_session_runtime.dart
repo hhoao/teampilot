@@ -62,7 +62,8 @@ final class PackageAcpSessionRuntime
   String? _pendingClientInteractionId;
   LaunchSecurityPolicy _permissionPolicy = LaunchSecurityPolicy.fullAccess;
   AcpAuthNotice? _lastAuthNotice;
-  bool _authRequired = false;
+  String? _authFailureMessage;
+  Completer<void>? _terminalEvent;
   bool _cancelRequested = false;
   bool _promptInFlight = false;
   bool _stopSent = false;
@@ -141,7 +142,8 @@ final class PackageAcpSessionRuntime
     }
     final generation = ++_startGeneration;
     _permissionPolicy = permissionPolicy;
-    _authRequired = false;
+    _authFailureMessage = null;
+    _terminalEvent = Completer<void>();
     _cancelRequested = false;
     _promptInFlight = false;
     _stopSent = false;
@@ -328,7 +330,7 @@ final class PackageAcpSessionRuntime
     while (DateTime.now().isBefore(deadline)) {
       final snapshot = seat.snapshot;
       if (snapshot.lifecycle == SeatLifecycleState.ready) return;
-      if (_authRequired || _isAuthFailure(snapshot.error)) {
+      if (_authFailureMessage != null) {
         throw acpd.RpcError(
           code: acpd.ErrorCode.authRequired.code,
           message: 'ACP authentication required',
@@ -336,8 +338,21 @@ final class PackageAcpSessionRuntime
       }
       if (snapshot.lifecycle == SeatLifecycleState.failed ||
           snapshot.lifecycle == SeatLifecycleState.ended) {
-        await Future<void>.delayed(Duration.zero);
-        if (_authRequired || _isAuthFailure(seat.snapshot.error)) continue;
+        // AuthRequired is journaled before SessionEnded. Wait for that typed
+        // terminal event so a slow journal cannot race the lifecycle snapshot
+        // and turn an auth failure into an unrelated StateError.
+        final terminal = _terminalEvent;
+        if (terminal != null && !terminal.isCompleted) {
+          final remaining = deadline.difference(DateTime.now());
+          if (remaining <= Duration.zero) break;
+          await terminal.future.timeout(remaining);
+        }
+        if (_authFailureMessage != null) {
+          throw acpd.RpcError(
+            code: acpd.ErrorCode.authRequired.code,
+            message: 'ACP authentication required',
+          );
+        }
         throw StateError(
           snapshot.error ?? 'ACP seat ended before it was ready',
         );
@@ -345,12 +360,6 @@ final class PackageAcpSessionRuntime
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
     throw TimeoutException('ACP session did not become ready', timeout);
-  }
-
-  static bool _isAuthFailure(String? message) {
-    final value = message?.toLowerCase() ?? '';
-    return value.contains('authentication required') ||
-        value.contains('auth_required');
   }
 
   void _onAuthStatus(AcpAuthStatus? auth) {
@@ -407,8 +416,8 @@ final class PackageAcpSessionRuntime
           _pendingClientRequest = null;
           _pendingClientInteractionId = null;
         }
-      case AuthRequired():
-        _authRequired = true;
+      case AuthRequired(:final message):
+        _authFailureMessage = message;
       case TurnCompleted():
         _cancelRequested = false;
       case TurnCancelled():
@@ -417,12 +426,16 @@ final class PackageAcpSessionRuntime
         _cancelRequested = false;
       case SessionEnded(:final reason):
         _pendingPermission = null;
+        final terminal = _terminalEvent;
+        if (terminal != null && !terminal.isCompleted) terminal.complete();
         if (_promptInFlight && !_stopSent) {
           _stopSent = true;
           _updates.add(
             AcpStop(
-              kind: AcpStopKind.error,
-              message: _authRequired ? api.acpStopAuthRequired : reason,
+              kind: _authFailureMessage == null
+                  ? AcpStopKind.error
+                  : AcpStopKind.authRequired,
+              message: _authFailureMessage ?? reason,
             ),
           );
         }
@@ -573,10 +586,9 @@ final class PackageAcpSessionRuntime
   };
 
   List<AcpSessionUpdate> _failedStop(String message) {
-    if (_authRequired) {
-      return const [
-        AcpStop(kind: AcpStopKind.error, message: api.acpStopAuthRequired),
-      ];
+    final authFailure = _authFailureMessage;
+    if (authFailure != null) {
+      return [AcpStop(kind: AcpStopKind.authRequired, message: authFailure)];
     }
     final translated = _capability?.translator.translateStopError(
       message,
@@ -800,6 +812,8 @@ final class PackageAcpSessionRuntime
     if (_closing) return;
     _closing = true;
     _startGeneration++;
+    final terminal = _terminalEvent;
+    if (terminal != null && !terminal.isCompleted) terminal.complete();
     try {
       await _releaseSeat();
     } finally {
@@ -811,6 +825,7 @@ final class PackageAcpSessionRuntime
       _capability = null;
       _plan = null;
       _pendingPermission = null;
+      _terminalEvent = null;
       await _updates.close();
       await _permissionRequests.close();
       await _clientRequests.close();

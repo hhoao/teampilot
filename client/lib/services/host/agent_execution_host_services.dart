@@ -3,7 +3,6 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart'
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
-import '../../repositories/app_provider_repository.dart';
 import '../storage/home_storage.dart';
 
 final class AppAgentExecutionHostServices
@@ -24,18 +23,14 @@ final class AppAgentExecutionHostServices
   }) : _storage = storage,
        _hostEnvironment = hostEnvironment,
        _bootstrap = bootstrap,
-       _hostCapabilities = hostCapabilities,
-       _providerCatalog = AppProviderRepository(
-         basePath: storage.paths.basePath,
-         fs: storage.fs,
-         storage: storage,
-       );
+       _hostCapabilities = hostCapabilities;
 
   final HomeStorage _storage;
   final AgentHostEnvironment _hostEnvironment;
   final CliBootstrap? _bootstrap;
   final Map<AgentId, List<AgentCapability>> _hostCapabilities;
-  final AppProviderCatalog _providerCatalog;
+  late final AppProviderCatalog _providerCatalog = _hostEnvironment
+      .providerCatalogOf(_storage);
 
   @override
   AgentHostEnvironment get hostEnvironment => _hostEnvironment;

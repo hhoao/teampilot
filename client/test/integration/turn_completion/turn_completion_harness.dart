@@ -25,6 +25,7 @@ Future<OpenSimpleTurnResult> openSimpleTurnSession({
 }) async {
   final attention = AgentAttentionCubit(pruneInterval: null);
   final cubit = ChatCubit(
+    cliToolRegistry: AgentCatalog.instance,
     executionCapabilities: AgentCatalog.instance.executionCapabilities,
     executableResolver: () => 'true',
     automationRepository: testAutomationRepository(),

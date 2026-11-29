@@ -12,6 +12,7 @@ import 'package:teampilot/services/automation/automation_dispatcher.dart';
 import 'package:teampilot/services/automation/automation_prompt_delivery.dart';
 import 'package:teampilot/services/automation/automation_schedule_calculator.dart';
 import 'package:teampilot/services/automation/automation_scheduler.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../support/post_frame_test_harness.dart';
@@ -95,6 +96,7 @@ void main() {
     final repo = AutomationRepository(fs: testHomeStorage.fs, layout: layout);
     final calculator = AutomationScheduleCalculator();
     final dispatcher = AutomationDispatcher(
+      registry: AgentCatalog.instance,
       repository: repo,
       scheduleCalculator: calculator,
       sessionRepository: _FakeSessionRepository(),
@@ -135,6 +137,7 @@ void main() {
     final repo = AutomationRepository(fs: testHomeStorage.fs, layout: layout);
     final calculator = AutomationScheduleCalculator();
     final dispatcher = AutomationDispatcher(
+      registry: AgentCatalog.instance,
       repository: repo,
       scheduleCalculator: calculator,
       sessionRepository: _FakeSessionRepository(),
@@ -185,6 +188,7 @@ void main() {
       final repo = AutomationRepository(fs: testHomeStorage.fs, layout: layout);
       final calculator = AutomationScheduleCalculator();
       final dispatcher = AutomationDispatcher(
+        registry: AgentCatalog.instance,
         repository: repo,
         scheduleCalculator: calculator,
         sessionRepository: _FakeSessionRepository(),
@@ -237,6 +241,7 @@ void main() {
     final repo = AutomationRepository(fs: testHomeStorage.fs, layout: layout);
     final calculator = AutomationScheduleCalculator();
     final dispatcher = AutomationDispatcher(
+      registry: AgentCatalog.instance,
       repository: repo,
       scheduleCalculator: calculator,
       sessionRepository: _FakeSessionRepository(),
@@ -279,6 +284,7 @@ void main() {
     final repo = AutomationRepository(fs: testHomeStorage.fs, layout: layout);
     final calculator = AutomationScheduleCalculator();
     final dispatcher = AutomationDispatcher(
+      registry: AgentCatalog.instance,
       repository: repo,
       scheduleCalculator: calculator,
       sessionRepository: _FakeSessionRepository(),

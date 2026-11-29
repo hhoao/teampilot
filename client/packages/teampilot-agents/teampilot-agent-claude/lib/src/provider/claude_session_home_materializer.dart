@@ -64,7 +64,7 @@ final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
     final workingDirectory = ctx.workingDirectory ?? '';
     final team = ctx.team;
     final simple = ctx.isSimple;
-    final warnings = <String>[];
+    final warnings = <SessionHomeWarning>[];
     final mixed = team?.teamMode == TeamMode.mixed;
     final sessionId = scope.sessionId;
     final stepSw = simple ? (Stopwatch()..start()) : null;
@@ -109,7 +109,11 @@ final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
             env is Map &&
             env.keys.any((key) => key.toString().startsWith('ANTHROPIC_'));
         if (!hasProviderEnv) {
-          warnings.add('claude_provider_missing:${launched.id}');
+          warnings.add(
+            SessionHomeWarning.providerMissing(
+              diagnosticCode: 'claude_provider_missing:${launched.id}',
+            ),
+          );
         }
       }
     } else if (simple) {
@@ -154,7 +158,12 @@ final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
       additionalDirectories: ctx.additionalDirectories,
     );
     if (stepSw != null) {
-      _logContributeLaunchStep(hostEnvironment.logger, stepSw, 'writeMetadata', sessionId);
+      _logContributeLaunchStep(
+        hostEnvironment.logger,
+        stepSw,
+        'writeMetadata',
+        sessionId,
+      );
     }
     final effortLevel = _resolveClaudeEffort(
       team: team,
@@ -177,7 +186,12 @@ final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
       simple: simple,
     );
     if (stepSw != null) {
-      _logContributeLaunchStep(hostEnvironment.logger, stepSw, 'writeSettings', sessionId);
+      _logContributeLaunchStep(
+        hostEnvironment.logger,
+        stepSw,
+        'writeSettings',
+        sessionId,
+      );
     }
     final appendPromptEnv = await _writeMemberProfiles(
       delegate: delegate,
@@ -199,7 +213,12 @@ final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
       hooksAlreadyMaterialized: ctx.hooksAlreadyMaterialized,
     );
     if (stepSw != null) {
-      _logContributeLaunchStep(hostEnvironment.logger, stepSw, 'writeMemberProfiles', sessionId);
+      _logContributeLaunchStep(
+        hostEnvironment.logger,
+        stepSw,
+        'writeMemberProfiles',
+        sessionId,
+      );
     }
 
     // Credential linking is best-effort — failures must not prevent the
@@ -218,7 +237,11 @@ final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
         warnings: warnings,
       );
     } on Object catch (e) {
-      warnings.add('claude_credentials_link_error: $e');
+      warnings.add(
+        SessionHomeWarning.unavailable(
+          diagnosticCode: 'claude_credentials_link_error: $e',
+        ),
+      );
     }
     if (stepSw != null) {
       _logContributeLaunchStep(
@@ -484,12 +507,12 @@ final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
     required LaunchProfileScope scope,
     required ClaudeLaunchExtras? claude,
     required TeamMemberConfig? launchedMember,
-    required List<String> warnings,
+    required List<SessionHomeWarning> warnings,
   }) async {
     var providerId = _credentialProviderId(claude, launchedMember);
     if (providerId.isEmpty) {
       providerId =
-            (await _resolveDefaultClaudeProviderId(providerCatalog)) ?? '';
+          (await _resolveDefaultClaudeProviderId(providerCatalog)) ?? '';
     }
     if (providerId.isEmpty) return;
 
@@ -521,7 +544,7 @@ final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
     required bool crossMachine,
     required String sessionClaudeDir,
     required String providerId,
-    required List<String> warnings,
+    required List<SessionHomeWarning> warnings,
   }) async {
     final binding = await _resolveClaudeCredentialBinding(
       providerId,
@@ -535,7 +558,11 @@ final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
         binding: binding,
       );
       if (!copied) {
-        warnings.add('claude_credentials_missing');
+        warnings.add(
+          const SessionHomeWarning.credentialsMissing(
+            diagnosticCode: 'claude_credentials_missing',
+          ),
+        );
         return;
       }
     }
@@ -553,7 +580,11 @@ final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
       homeDirectory: delegate.home,
     );
     if (link == CredentialLinkResult.missing) {
-      warnings.add('claude_credentials_missing');
+      warnings.add(
+        const SessionHomeWarning.credentialsMissing(
+          diagnosticCode: 'claude_credentials_missing',
+        ),
+      );
     }
   }
 
@@ -832,7 +863,8 @@ final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
     );
     settings = MemberRoleProvision.applyCatalogReadAllows(
       settings,
-      claudeEntries: hostEnvironment.catalogClaudeAllowEntries?.call() ?? const [],
+      claudeEntries:
+          hostEnvironment.catalogClaudeAllowEntries?.call() ?? const [],
     );
     settings = MemberRoleProvision.applySessionSshMcpAllows(
       settings,
@@ -889,20 +921,23 @@ final class ClaudeSessionHomeMaterializer implements SessionHomeMaterializer {
       final entries = assembledHooks.entries;
       if (entries.isNotEmpty) {
         final hooksDir = delegate.joinWork(memberToolDir, 'hooks');
-        final result = await ManagedHookProvisioner(
-          fs: delegate.fs,
-          joinWork: delegate.joinWork,
-          logPrefix: '[hook-writer] claude',
-          logger: hostEnvironment.logger,
-        ).provision(
-          writer: const ClaudeFamilyHookWriter(hookSupport: claudeHookSupport),
-          entries: entries,
-          ctx: HookRenderContext(
-            hooksDir: hooksDir,
-            runner: delegate.hostEnvironmentForProvision().scriptRunner,
-            glueBuilder: const GlueScriptBuilder(),
-          ),
-        );
+        final result =
+            await ManagedHookProvisioner(
+              fs: delegate.fs,
+              joinWork: delegate.joinWork,
+              logPrefix: '[hook-writer] claude',
+              logger: hostEnvironment.logger,
+            ).provision(
+              writer: const ClaudeFamilyHookWriter(
+                hookSupport: claudeHookSupport,
+              ),
+              entries: entries,
+              ctx: HookRenderContext(
+                hooksDir: hooksDir,
+                runner: delegate.hostEnvironmentForProvision().scriptRunner,
+                glueBuilder: const GlueScriptBuilder(),
+              ),
+            );
         settings = mergeHooksInto(
           settings,
           (result.configFragments['settings.json'] as Map<String, Object?>?) ??

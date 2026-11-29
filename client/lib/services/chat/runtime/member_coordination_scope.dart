@@ -15,7 +15,7 @@ final class MemberCoordinationScope {
     required this.globalPresets,
     this.bus,
     this.session,
-    this.claudeRosterWorking = false,
+    this.rosterWorking = false,
     this.executionCapabilities,
   });
 
@@ -26,7 +26,7 @@ final class MemberCoordinationScope {
   final List<CliPreset> globalPresets;
   final TeamBus? bus;
   final AppSession? session;
-  final bool claudeRosterWorking;
+  final bool rosterWorking;
   final AgentExecutionCapabilities? executionCapabilities;
 
   /// Personal sessions have no persisted team roster (`sessionTeam` empty) and
@@ -42,11 +42,11 @@ final class MemberCoordinationScope {
   static bool inferPersonalFromLegacyFlags({
     required TeamMode teamMode,
     required TeamBus? bus,
-    required bool usesClaudeRoster,
+    required bool usesRosterActivity,
     required bool usesShellActivity,
   }) {
     if (teamMode == TeamMode.mixed && bus != null) return false;
-    if (usesClaudeRoster) return false;
+    if (usesRosterActivity) return false;
     return usesShellActivity && bus == null;
   }
 }

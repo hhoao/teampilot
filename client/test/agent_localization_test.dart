@@ -34,48 +34,144 @@ void main() {
     final zh = AppLocalizationsZh();
     const qoderCn = AgentId('qoder-cn');
     const codebuddy = AgentId('codebuddy');
+    const grok = AgentId('grok');
 
-    expect(en.agentText(qoderCn, 'credentialsLoginTitle'), 'Sign in to Qoder');
-    expect(zh.agentText(qoderCn, 'credentialsLoginTitle'), '登录 Qoder');
     expect(
       en.agentText(
         codebuddy,
-        'credentialsLoginFailed',
-        namedArgs: {#error: 'spawn failed'},
+        'credentialsSendLogin',
+        catalog: AgentCatalog.instance,
       ),
-      contains('spawn failed'),
+      'Send /login',
     );
     expect(
-      en.agentText(const AgentId('unknown-agent'), 'message', fallback: 'none'),
+      zh.agentText(
+        codebuddy,
+        'credentialsSendLogin',
+        catalog: AgentCatalog.instance,
+      ),
+      '发送 /login',
+    );
+    expect(
+      en.agentText(
+        qoderCn,
+        'credentialsLoginIntro',
+        catalog: AgentCatalog.instance,
+      ),
+      isNot('credentialsLoginIntro'),
+    );
+    expect(
+      en.agentText(
+        grok,
+        'credentialsLoginIntro',
+        catalog: AgentCatalog.instance,
+      ),
+      contains('terminal'),
+    );
+    expect(
+      en.agentText(
+        const AgentId('unknown-agent'),
+        'message',
+        fallback: 'none',
+        catalog: AgentCatalog.instance,
+      ),
       'none',
     );
   });
 
-  test(
-    'ACP copy keys are owned by capabilities and resolve in both locales',
-    () {
-      final catalog = AgentCatalog.instance;
-      for (final locale in [AppLocalizationsEn(), AppLocalizationsZh()]) {
-        for (final definition in catalog.all) {
-          final copy = catalog.capability<AcpCopyStyleCapability>(
-            definition.id,
+  test('shared feature copy resolves without agent namespaces', () {
+    final en = AppLocalizationsEn();
+    final zh = AppLocalizationsZh();
+
+    expect(en.credentialLogin.title(cliName: 'Qoder'), 'Sign in to Qoder');
+    expect(zh.credentialLogin.title(cliName: 'Qoder'), '登录 Qoder');
+    expect(
+      en.credentialLogin.starting(cliName: 'Qoder CLI'),
+      'Starting Qoder CLI…',
+    );
+    expect(
+      zh.credentialLogin.exited(cliName: 'Qoder CLI'),
+      'Qoder CLI 已退出。请关闭此对话框后重新登录。',
+    );
+    expect(
+      en.credentialLogin.failed(error: 'spawn failed'),
+      contains('spawn failed'),
+    );
+    expect(en.provider.contextWindow, 'Context window (tokens)');
+    expect(
+      en.sessionUsage.accountUsageSession(cliName: 'Cursor'),
+      'Cursor accounts',
+    );
+    expect(zh.sessionUsage.accountUsageSession(cliName: 'Cursor'), 'Cursor 账号');
+    expect(
+      en.provider.credentialBindingLinked(credentialDirectory: '.claude'),
+      'Follow global (~/.claude)',
+    );
+    expect(
+      en.provider.credentialBindingIsolatedHint(cliName: 'Claude Code'),
+      contains('global Claude Code'),
+    );
+    expect(
+      en.provider.credentialsSignInFailed(agentName: 'CodeBuddy'),
+      'CodeBuddy sign-in failed.',
+    );
+  });
+
+  test('feature copy resolves from package-owned keys', () {
+    final en = AppLocalizationsEn();
+    final zh = AppLocalizationsZh();
+
+    expect(
+      en.translationText('claude.memberPresetAgentTypeHint'),
+      'e.g. Explore, Plan, or a custom type',
+    );
+    expect(
+      zh.translationText('flashskyai.memberPresetSubtitle'),
+      contains('--agent'),
+    );
+    expect(
+      en.translationText(
+        'claude.rootSandboxEnvConfirmBody',
+        namedArgs: {#host: 'devbox'},
+      ),
+      contains('Claude as root on devbox'),
+    );
+    expect(en.managedProviderPresetLabel('claude-code'), 'Claude Code');
+    expect(en.managedProviderPresetLabel('qoder-cn'), 'Qoder CN');
+    expect(en.managedProviderPresetHint('grok-x'), contains('Cursor sign-in'));
+  });
+
+  test('ACP copy parameters resolve shared messages in both locales', () {
+    final catalog = AgentCatalog.instance;
+    for (final locale in [AppLocalizationsEn(), AppLocalizationsZh()]) {
+      for (final definition in catalog.all) {
+        final copy = catalog.capability<AcpCopyStyleCapability>(definition.id);
+        if (copy == null) continue;
+        final cliName = locale.agentText(
+          definition.id,
+          'displayName',
+          catalog: catalog,
+        );
+        final adapterName = catalog
+            .capability<AcpSettingsCapability>(definition.id)
+            ?.adapterExecutableName;
+        expect(adapterName, isNotNull, reason: definition.id.value);
+        final adapterMessage = locale.translationText(
+          'acp.launchFailedAdapter',
+          namedArgs: {#cliName: cliName, #adapterName: adapterName},
+        );
+        expect(adapterMessage, contains(cliName));
+        expect(adapterMessage, contains(adapterName!));
+        final loginMethodName = copy.loginMethodName;
+        if (loginMethodName != null) {
+          final loginMessage = locale.translationText(
+            'acp.chatNotLoggedInWithLogin',
+            namedArgs: {#cliName: cliName, #loginName: loginMethodName},
           );
-          if (copy == null) continue;
-          expect(
-            locale.translationText(copy.launchFailedAdapterMessageKey),
-            isNot(copy.launchFailedAdapterMessageKey),
-            reason: definition.id.value,
-          );
-          final notLoggedIn = copy.notLoggedInMessageKey;
-          if (notLoggedIn != null) {
-            expect(
-              locale.translationText(notLoggedIn),
-              isNot(notLoggedIn),
-              reason: definition.id.value,
-            );
-          }
+          expect(loginMessage, contains(cliName));
+          expect(loginMessage, contains(loginMethodName));
         }
       }
-    },
-  );
+    }
+  });
 }

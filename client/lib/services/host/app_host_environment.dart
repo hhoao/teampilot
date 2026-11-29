@@ -2,19 +2,22 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
-import '../../repositories/app_provider_repository.dart';
 import '../catalog/catalog_mcp_policy.dart';
 import '../chat/team_bus/mcp/bus_bridge_locator.dart';
 import '../io/filesystem.dart';
 import '../io/local_filesystem.dart';
 import '../provider/config_profile_infrastructure.dart';
 import '../provider/workspace_trust_provisioner.dart';
+import '../cli/agent_capability_catalog.dart';
 import '../storage/home_storage.dart';
 import '../storage/storage_failure.dart';
 import '../resource/config_plan_applier.dart';
 import '../resource/prompt_hub_service.dart';
 import '../../utils/logging/app_agent_logger.dart';
 import '../ssh/ssh_login_hooks.dart';
+import '../../repositories/app_provider_repository.dart'
+    show LinkedCredentialLookup;
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 /// Builds the immutable host environment for one home plane.
 ///
@@ -23,7 +26,9 @@ import '../ssh/ssh_login_hooks.dart';
 /// different storage never observes this plane's hooks.
 AgentHostEnvironment buildAppHostEnvironment({
   required HomeStorage? storage,
+  required AgentCapabilityCatalog registry,
   required CliSessionCapability Function(AgentId id) sessionCapability,
+  required LinkedCredentialLookup? linkedCredentialLookup,
   AgentLogger logger = const AppAgentLogger(),
 }) {
   return AgentHostEnvironment(
@@ -61,7 +66,7 @@ AgentHostEnvironment buildAppHostEnvironment({
           required PromptMaterializeContext ctx,
           PromptCapability? capability,
           Iterable<PromptContributionProvider>? providers,
-        }) => const PromptHubService().provisionForCli(
+        }) => PromptHubService(registry: registry).provisionForCli(
           cli: cli,
           ctx: ctx,
           capability: capability,
@@ -78,7 +83,8 @@ AgentHostEnvironment buildAppHostEnvironment({
         ? null
         : (ctx) => resolveCursorProviderId(
             ctx,
-            AppProviderRepository(
+            createAppProviderRepository(
+              linkedCredentialLookup: linkedCredentialLookup,
               basePath: ctx.credentialBasePath ?? ctx.paths.basePath,
               storage: storage,
             ),
@@ -93,6 +99,7 @@ AgentHostEnvironment buildAppHostEnvironment({
                 ),
                 fs: storage.fs,
                 storage: storage,
+                registry: registry,
               ).provisionWorkspace(
                 workspaceId: workspaceId,
                 directories: directories,
@@ -103,14 +110,16 @@ AgentHostEnvironment buildAppHostEnvironment({
         ? null
         : BusBridgeLocator.resolve(),
     sshLoginContext: buildSshLoginContext,
-    providerCatalog: (home) => AppProviderRepository(
+    providerCatalog: (home) => createAppProviderRepository(
+      linkedCredentialLookup: linkedCredentialLookup,
       basePath: home.rootPath,
       fs: home.fs as Filesystem,
       storage: home as HomeStorage,
     ),
     launchProviderCatalog:
         ({required storage, required basePath, required fs}) =>
-            AppProviderRepository(
+            createAppProviderRepository(
+              linkedCredentialLookup: linkedCredentialLookup,
               basePath: basePath,
               fs: fs as Filesystem,
               storage: storage as HomeStorage,

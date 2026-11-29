@@ -34,6 +34,9 @@ class _FakeRefreshableCapability implements RefreshableProviderModelCapability {
   var refreshCalls = 0;
 
   @override
+  String? get defaultOfficialProviderId => null;
+
+  @override
   ProviderModelPickerMode pickerMode(AppProviderConfig provider) =>
       ProviderModelPickerMode.catalogWithCustomEntry;
 

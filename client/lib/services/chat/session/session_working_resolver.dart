@@ -29,7 +29,7 @@ final class SessionWorkingResolver {
     if (!presenceNonEmpty || activeSessionId == null) return false;
     if (tab.sessionId != activeSessionId) return false;
     if (isPersonalTab(tab)) return false;
-    // Native Claude roster + mixed bus both publish via [MemberPresenceCubit].
+    // Native roster activity + mixed bus both publish via [MemberPresenceCubit].
     return true;
   }
 
@@ -37,7 +37,7 @@ final class SessionWorkingResolver {
     required ChatTab tab,
     required TeamProfile? team,
     required List<CliPreset> globalPresets,
-    Map<String, bool> claudeWorkingByMemberId = const {},
+    Map<String, bool> rosterWorkingByMemberId = const {},
   }) {
     if (tab.shells.isEmpty) return false;
 
@@ -55,7 +55,7 @@ final class SessionWorkingResolver {
         memberId: member.id,
         team: team,
         globalPresets: globalPresets,
-        claudeWorkingByMemberId: claudeWorkingByMemberId,
+        rosterWorkingByMemberId: rosterWorkingByMemberId,
       )) {
         return true;
       }
@@ -70,7 +70,7 @@ final class SessionWorkingResolver {
     required List<CliPreset> globalPresets,
     Map<String, MemberPresence> presence = const {},
     bool usePresenceSnapshot = false,
-    Map<String, bool> claudeWorkingByMemberId = const {},
+    Map<String, bool> rosterWorkingByMemberId = const {},
   }) {
     if (usePresenceSnapshot) {
       return presence[memberId]?.isWorking ?? false;
@@ -108,7 +108,7 @@ final class SessionWorkingResolver {
       bus: bus,
       session: session,
       isPersonalSession: isPersonal,
-      claudeRosterWorking: claudeWorkingByMemberId[memberId] ?? false,
+      rosterWorking: rosterWorkingByMemberId[memberId] ?? false,
       executionCapabilities:
           _executionCapabilities ?? shell.executionCapabilities,
     );

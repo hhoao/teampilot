@@ -5,14 +5,14 @@ import '../agent_capability.dart';
 /// app through the AgentRegistry — the app never imports the impl.
 abstract interface class RosterActivityCapability implements AgentCapability {
   String rosterConfigPath({
-    required String claudeConfigDir,
-    required String cliTeamName,
+    required String configDir,
+    required String teamName,
   });
 
   /// `true` = working, `false` = idle. Missing member omitted (treat as idle).
   Future<Map<String, bool>> readMemberWorking({
-    required String claudeConfigDir,
-    required String cliTeamName,
+    required String configDir,
+    required String teamName,
   });
 
   bool isMemberWorking({

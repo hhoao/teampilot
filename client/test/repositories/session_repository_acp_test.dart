@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -23,6 +24,7 @@ void main() {
     tmp = await Directory.systemTemp.createTemp('fs_session_repo_acp_');
     fs = InMemoryFilesystem();
     repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: fakeHomeStorage(filesystem: fs),
     );
@@ -236,45 +238,51 @@ void main() {
     },
   );
 
-  test('mixed local Claude plan path follows the Claude ACP preference', () async {
-    final on = (await repo.createSession(
-      workspaceId,
-      sessionTeam: 'team-claude-on',
-      rosterMembers: const [TeamMemberConfig(id: 'lead', name: 'Lead')],
-      memberClis: {'lead': const AgentId('claude')},
-    )).session;
-    expect(on.isAcp, isFalse);
-    expect(on.members.single.isAcp, isTrue);
+  test(
+    'mixed local Claude plan path follows the Claude ACP preference',
+    () async {
+      final on = (await repo.createSession(
+        workspaceId,
+        sessionTeam: 'team-claude-on',
+        rosterMembers: const [TeamMemberConfig(id: 'lead', name: 'Lead')],
+        memberClis: {'lead': const AgentId('claude')},
+      )).session;
+      expect(on.isAcp, isFalse);
+      expect(on.members.single.isAcp, isTrue);
 
-    final off = (await repo.createSession(
-      workspaceId,
-      sessionTeam: 'team-claude-off',
-      rosterMembers: const [TeamMemberConfig(id: 'lead', name: 'Lead')],
-      memberClis: {'lead': const AgentId('claude')},
-      memberAcpSeed: memberAcpSeedOf({'claude': false}),
-    )).session;
-    expect(off.members.single.isAcp, isFalse);
-  });
+      final off = (await repo.createSession(
+        workspaceId,
+        sessionTeam: 'team-claude-off',
+        rosterMembers: const [TeamMemberConfig(id: 'lead', name: 'Lead')],
+        memberClis: {'lead': const AgentId('claude')},
+        memberAcpSeed: memberAcpSeedOf({'claude': false}),
+      )).session;
+      expect(off.members.single.isAcp, isFalse);
+    },
+  );
 
-  test('mixed local Codex plan path follows the Codex ACP preference', () async {
-    final on = (await repo.createSession(
-      workspaceId,
-      sessionTeam: 'team-codex-on',
-      rosterMembers: const [TeamMemberConfig(id: 'lead', name: 'Lead')],
-      memberClis: {'lead': const AgentId('codex')},
-    )).session;
-    expect(on.isAcp, isFalse);
-    expect(on.members.single.isAcp, isTrue);
+  test(
+    'mixed local Codex plan path follows the Codex ACP preference',
+    () async {
+      final on = (await repo.createSession(
+        workspaceId,
+        sessionTeam: 'team-codex-on',
+        rosterMembers: const [TeamMemberConfig(id: 'lead', name: 'Lead')],
+        memberClis: {'lead': const AgentId('codex')},
+      )).session;
+      expect(on.isAcp, isFalse);
+      expect(on.members.single.isAcp, isTrue);
 
-    final off = (await repo.createSession(
-      workspaceId,
-      sessionTeam: 'team-codex-off',
-      rosterMembers: const [TeamMemberConfig(id: 'lead', name: 'Lead')],
-      memberClis: {'lead': const AgentId('codex')},
-      memberAcpSeed: memberAcpSeedOf({'codex': false}),
-    )).session;
-    expect(off.members.single.isAcp, isFalse);
-  });
+      final off = (await repo.createSession(
+        workspaceId,
+        sessionTeam: 'team-codex-off',
+        rosterMembers: const [TeamMemberConfig(id: 'lead', name: 'Lead')],
+        memberClis: {'lead': const AgentId('codex')},
+        memberAcpSeed: memberAcpSeedOf({'codex': false}),
+      )).session;
+      expect(off.members.single.isAcp, isFalse);
+    },
+  );
 
   test(
     'mixed local Claude plan path stamps binding ask and keeps session fullAccess',

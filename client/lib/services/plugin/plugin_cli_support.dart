@@ -2,7 +2,6 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import './plugin_capability.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
 
 enum PluginCliSupportLevel { fullySupported, partiallySupported, notApplicable }
 
@@ -31,7 +30,7 @@ Set<PluginComponentKind> presentPluginComponentKinds(PluginCapabilities caps) {
 PluginCliSupportStatus analyzePluginCliSupport({
   required PluginCapabilities capabilities,
   required AgentId tool,
-  AgentCapabilityCatalog? registry,
+  required AgentCapabilityCatalog registry,
 }) {
   final present = presentPluginComponentKinds(capabilities);
   if (present.isEmpty) {
@@ -75,15 +74,14 @@ PluginCliSupportStatus analyzePluginCliSupport({
 
 List<PluginCliSupportStatus> analyzePluginCliSupportForLaunchClis(
   PluginCapabilities capabilities, {
-  AgentCapabilityCatalog? registry,
+  required AgentCapabilityCatalog registry,
 }) {
-  final reg = registry ?? AgentCatalog.instance;
   return [
-    for (final def in reg.launchable)
+    for (final def in registry.launchable)
       analyzePluginCliSupport(
         capabilities: capabilities,
         tool: def.id,
-        registry: reg,
+        registry: registry,
       ),
   ];
 }

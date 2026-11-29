@@ -72,7 +72,7 @@ final class CodexSessionHomeMaterializer implements SessionHomeMaterializer {
     final member = ctx.member;
     final team = ctx.team;
     final mixed = team?.teamMode == TeamMode.mixed;
-    final warnings = <String>[];
+    final warnings = <SessionHomeWarning>[];
 
     await _provisionWorkspaceTrust(
       workspaceId: ctx.scope.workspaceId,
@@ -89,7 +89,7 @@ final class CodexSessionHomeMaterializer implements SessionHomeMaterializer {
         memberId: ctx.scope.memberId,
       );
     } on Object catch (e) {
-      warnings.add('codex_tmp_plugins: $e');
+      warnings.add(SessionHomeWarning.generic('codex_tmp_plugins: $e'));
     }
 
     final resolver = CodexProviderSettingsResolver(catalog: providerCatalog);
@@ -109,7 +109,11 @@ final class CodexSessionHomeMaterializer implements SessionHomeMaterializer {
     }
 
     if (provider == null) {
-      warnings.add('codex_provider_missing');
+      warnings.add(
+        const SessionHomeWarning.providerMissing(
+          diagnosticCode: 'codex_provider_missing',
+        ),
+      );
     } else {
       final host = paths.hostEnvironmentForProvision();
       final overlayParts = <String>[];
@@ -210,7 +214,11 @@ final class CodexSessionHomeMaterializer implements SessionHomeMaterializer {
           ),
         );
       } on CodexHomeProvisionException catch (e) {
-        warnings.add('codex_config_invalid: $e');
+        warnings.add(
+          SessionHomeWarning.unavailable(
+            diagnosticCode: 'codex_config_invalid: $e',
+          ),
+        );
       }
     }
 

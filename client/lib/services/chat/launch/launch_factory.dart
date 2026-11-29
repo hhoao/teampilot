@@ -10,7 +10,6 @@ import '../../../repositories/session_repository.dart';
 import '../../../repositories/workspace_project_config_repository.dart';
 import '../../agent_runtime/production_agent_runtime.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
 import '../../expert_hub/expert_capability_resolver.dart';
 import '../../expert_hub/local_expert_store.dart';
 import 'workspace/remote_app_data_materializer.dart';
@@ -107,6 +106,7 @@ SessionConnectOrchestrator buildSessionConnectOrchestrator({
 SessionConnectOrchestrator buildDefaultSessionConnectOrchestrator({
   required SessionLifecycleService lifecycle,
   required HomeStorage storage,
+  required AgentCapabilityCatalog registry,
   required Future<String> Function(AgentId cli) localCliPath,
   SessionRuntimePlanBuilder? runtimePlanBuilder,
   SshClientFactory? sshClientFactory,
@@ -144,8 +144,8 @@ SessionConnectOrchestrator buildDefaultSessionConnectOrchestrator({
 
   return buildSessionConnectOrchestrator(
     lifecycle: lifecycle,
-    registry: AgentCatalog.instance,
-    executionCapabilities: AgentCatalog.instance.executionCapabilities,
+    registry: registry,
+    executionCapabilities: registry.executionCapabilities,
     sshClientFactory:
         sshClientFactory ??
         SshClientFactory(
@@ -318,7 +318,18 @@ SessionLaunchService buildSessionLaunchService({
       host: host,
       state: () => host.stateSnapshot(),
     ),
-    teamConfigValidator: TeamConfigLaunchValidator(storage: storage),
+    teamConfigValidator: TeamConfigLaunchValidator(
+      isOfficialProvider: (cli, providerId) async {
+        final id = providerId.trim();
+        if (id.isEmpty) return false;
+        final provider = await host.cliRegistry.hostEnvironment
+            .providerCatalogOf(storage)
+            .findById(cli, id);
+        return provider != null &&
+            (provider.isOfficial ||
+                provider.category == AppProviderCategory.official);
+      },
+    ),
   );
   return service;
 }

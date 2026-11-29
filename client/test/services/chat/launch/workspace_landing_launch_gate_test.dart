@@ -18,6 +18,7 @@ import '../../../support/in_memory_filesystem.dart';
 
 void main() {
   final gate = WorkspaceLandingLaunchGate(
+    registry: AgentCatalog.instance,
     storage: HomeStorage.forTesting(
       filesystem: InMemoryFilesystem(),
       paths: AppPaths('/test-home'),
@@ -303,6 +304,7 @@ void main() {
       MemberAcpSeed? acpSeed,
     }) {
       return WorkspaceLandingLaunchGate(
+        registry: AgentCatalog.instance,
         storage: HomeStorage.forTesting(
           filesystem: InMemoryFilesystem(),
           paths: AppPaths('/test-home'),
@@ -564,7 +566,8 @@ TeamProfile _singleMemberTeam() {
 }
 
 class _AlwaysValidTeamConfigValidator extends TeamConfigLaunchValidator {
-  _AlwaysValidTeamConfigValidator() : super(storage: fakeHomeStorage());
+  _AlwaysValidTeamConfigValidator()
+    : super(isOfficialProvider: (cli, providerId) async => false);
 
   @override
   Future<TeamConfigValidation> validate(

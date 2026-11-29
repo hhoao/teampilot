@@ -35,9 +35,18 @@ void main() {
 
   test('icon and color metadata prove the registry is the source', () {
     const id = AgentId('qoder-cn');
-    expect(cliBrandIconKey(id), 'sentinel');
-    expect(agentFallbackIcon(id), Icons.auto_awesome_outlined);
-    expect(usageCliLabel(id, AppLocalizationsEn()), id.value);
-    expect(usageCliColor(id), const Color(0xFF000001));
+    expect(cliBrandIconKey(id, registry: AgentCatalog.instance), 'sentinel');
+    expect(
+      agentFallbackIcon(id, registry: AgentCatalog.instance),
+      Icons.auto_awesome_outlined,
+    );
+    expect(
+      usageCliLabel(id, AppLocalizationsEn(), registry: AgentCatalog.instance),
+      id.value,
+    );
+    expect(
+      usageCliColor(id, registry: AgentCatalog.instance),
+      const Color(0xFF000001),
+    );
   });
 }

@@ -1,4 +1,5 @@
 import 'package:teampilot/services/cli/remote_cli_locator.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_common/agent_id.dart';
@@ -52,7 +53,7 @@ final _bins = {
 };
 
 void main() {
-  final locator = RemoteCliLocator();
+  final locator = RemoteCliLocator(registry: AgentCatalog.instance);
 
   test('locates each of the 5 CLIs via its `command -v <bin>` probe', () async {
     for (final entry in _bins.entries) {

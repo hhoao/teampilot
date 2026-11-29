@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:ai_message_ui/ai_message_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/cubits/session/acp/acp_chat_runtime_cubit.dart';
@@ -100,6 +102,8 @@ const _request = AgentPermissionRequest(
 Widget _harness(AcpChatRuntimeCubit cubit) {
   final theme = ThemeData(useMaterial3: true);
   return MaterialApp(
+    builder: (context, child) =>
+        AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
     localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: appLocalizationsSupportedLocales,
     locale: const Locale('en'),

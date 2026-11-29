@@ -10,6 +10,11 @@ void main() {
       scope: scope,
     );
     expect(key.target, 'adapter:antigravity-acp');
-    expect(key, isNot(InstallJobKeys.claudeAcpAdapter(scope: scope)));
+    expect(
+      key,
+      isNot(
+        InstallJobKeys.acpAdapter('adapter:claude-agent-acp', scope: scope),
+      ),
+    );
   });
 }

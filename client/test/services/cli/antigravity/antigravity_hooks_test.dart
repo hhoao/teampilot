@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/hook/hook_event_capability.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 import '../../../support/test_agent_catalog.dart';
@@ -12,6 +13,7 @@ void main() {
       HookEventCapability.support(
         HookEvent.userPromptSubmit,
         AgentId('antigravity'),
+        registry: AgentCatalog.instance,
       ).approximate,
       isTrue,
     );
@@ -19,6 +21,7 @@ void main() {
       HookEventCapability.support(
         HookEvent.preToolUse,
         AgentId('antigravity'),
+        registry: AgentCatalog.instance,
       ).approximate,
       isFalse,
     );

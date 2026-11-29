@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -114,6 +115,7 @@ void main() {
     'resolveSession uses findById and session folder paths as allowedRoots',
     () async {
       final sessions = SessionRepository(
+        registry: AgentCatalog.instance,
         storage: HomeStorage(testHomeStorage.context),
       );
       final workspace = await sessions.createWorkspace([
@@ -253,6 +255,7 @@ void main() {
     final sync = TeamResourceSyncService(
       host: host,
       provisioner: TeamProfileProvisioner(
+        registry: AgentCatalog.instance,
         storage: HomeStorage(testHomeStorage.context),
       ),
       mcpLinker: ProfileMcpLinkerService(
@@ -305,6 +308,7 @@ void main() {
     final sync = TeamResourceSyncService(
       host: host,
       provisioner: TeamProfileProvisioner(
+        registry: AgentCatalog.instance,
         storage: HomeStorage(testHomeStorage.context),
       ),
       mcpLinker: ProfileMcpLinkerService(
@@ -355,6 +359,7 @@ void main() {
     final sync = TeamResourceSyncService(
       host: host,
       provisioner: TeamProfileProvisioner(
+        registry: AgentCatalog.instance,
         storage: HomeStorage(testHomeStorage.context),
       ),
       mcpLinker: ProfileMcpLinkerService(

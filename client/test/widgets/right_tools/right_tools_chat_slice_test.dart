@@ -67,6 +67,7 @@ void main() {
     setUp(() {
       setUpTestAppStorage();
       chat = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => '/bin/true',
         automationRepository: testAutomationRepository(),

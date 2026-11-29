@@ -13,7 +13,7 @@ PreparedSeatLaunch testSeatLaunch({
 /// Staging result fixture for ACP/simple/team prepare closures.
 PreparedSeatConnect testSeatConnect({
   required PreparedSeatLaunch launch,
-  List<String> warnings = const [],
+  List<SessionHomeWarning> warnings = const [],
   String remoteCliPath = '',
 }) => (launch: launch, warnings: warnings, remoteCliPath: remoteCliPath);
 

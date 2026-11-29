@@ -257,7 +257,7 @@ class _MembersPanelTile extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final styles = TpTextStyles.of(context);
     final l10n = context.l10n;
-    final registry = AgentCatalogScope.maybeOf(context);
+    final registry = AgentCatalogScope.of(context);
     final selected = member.id == selectedMemberId;
     final presence = watchMemberPresence(
       context,
@@ -394,11 +394,11 @@ AppProviderConfig? _memberProvider(
 }
 
 String _cliDisplayLabel(
-  AgentCapabilityCatalog? registry,
+  AgentCapabilityCatalog registry,
   AgentId cli,
   AppLocalizations l10n,
 ) {
-  final def = registry?.tryGet(cli);
+  final def = registry.tryGet(cli);
   if (def != null) {
     return cliDisplayName(def.id, l10n, registry: registry);
   }

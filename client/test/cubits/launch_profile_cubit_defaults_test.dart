@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -40,12 +41,17 @@ void main() {
     addTearDown(() => deleteTempDirBestEffort(appData));
     final repository = testLaunchProfileRepository(tmp);
     final cubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: repository,
-      sessionRepository: SessionRepository(storage: testHomeStorage),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: testHomeStorage,
+      ),
       storage: testHomeStorage,
       executableResolver: _testExecutable,
       appDataBasePath: appData.path,
       configProfileService: ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: appData.path,
         storage: testHomeStorage,
       ),

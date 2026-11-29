@@ -29,13 +29,10 @@ final class GeminiTeamBehavior implements TeamBehaviorCapability {
   bool get defaultForceWaitBeforeStop => false;
 
   @override
-  bool get usesClaudeRoster => false;
+  bool get usesRosterActivity => false;
 
   @override
   bool get usesShellActivity => false;
-
-  @override
-  MemberAgentPresetStyle? get agentPresetStyle => null;
 }
 
 /// Gemini has no structured ask / in-chat reply in this phase; runtime-event

@@ -6,21 +6,39 @@ import 'package:teampilot_agent_flashskyai/teampilot_agent_flashskyai.dart';
 import 'package:teampilot_agent_opencode/teampilot_agent_opencode.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
-Map<AgentId, ProviderPersistenceStrategy>
-createBuiltInProviderPersistenceStrategies({
-  required ClaudeProviderCredentialsService claudeCredentials,
-  required CursorProviderCredentialsService cursorCredentials,
-  required CodexProviderCredentialsService codexCredentials,
-}) => {
-  const AgentId('claude'): ClaudeProviderPersistence(
-    credentials: claudeCredentials,
-  ),
-  const AgentId('cursor'): CursorProviderPersistence(
-    credentials: cursorCredentials,
-  ),
-  const AgentId('codex'): CodexProviderPersistence(
-    credentials: codexCredentials,
-  ),
-  const AgentId('opencode'): const OpencodeProviderPersistence(),
-  const AgentId('flashskyai'): const FlashskyaiProviderPersistence(),
-};
+final class BuiltInProviderPersistenceStrategyResolver
+    implements ProviderPersistenceStrategyResolver {
+  const BuiltInProviderPersistenceStrategyResolver();
+
+  @override
+  ProviderPersistenceStrategy? resolve(
+    AgentId cli,
+    ProviderPersistenceContext context,
+  ) => switch (cli) {
+    const AgentId('claude') => ClaudeProviderPersistence(
+      credentials: ClaudeProviderCredentialsService(
+        storage: context.storage,
+        fs: context.fs,
+        basePath: context.basePath,
+        resolveHomeDirectory: context.resolveHome,
+      ),
+    ),
+    const AgentId('cursor') => CursorProviderPersistence(
+      credentials: CursorProviderCredentialsService(
+        storage: context.storage,
+        fs: context.fs,
+        basePath: context.basePath,
+      ),
+    ),
+    const AgentId('codex') => CodexProviderPersistence(
+      credentials: CodexProviderCredentialsService(
+        storage: context.storage,
+        fs: context.fs,
+        basePath: context.basePath,
+      ),
+    ),
+    const AgentId('opencode') => const OpencodeProviderPersistence(),
+    const AgentId('flashskyai') => const FlashskyaiProviderPersistence(),
+    _ => null,
+  };
+}

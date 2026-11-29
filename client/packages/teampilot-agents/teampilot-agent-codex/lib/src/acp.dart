@@ -68,10 +68,7 @@ final class CodexAcpCapability
   AcpCopyStyle get copyStyle => AcpCopyStyle.codexAdapter;
 
   @override
-  String get launchFailedAdapterMessageKey => 'codex.acpLaunchFailedAdapter';
-
-  @override
-  String get notLoggedInMessageKey => 'codex.acpChatNotLoggedIn';
+  String? get loginMethodName => 'ChatGPT';
 
   @override
   Duration get startupTimeout => const Duration(seconds: 30);

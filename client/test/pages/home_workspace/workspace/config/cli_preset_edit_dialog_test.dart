@@ -10,12 +10,12 @@ import 'package:teampilot/cubits/cli_presets_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/home_workspace/workspace/config/cli_presets_manage_dialog.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/repositories/cli_presets_repository.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 
 import '../../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   late InMemoryFilesystem fs;
@@ -64,7 +64,9 @@ void main() {
     repo = CliPresetsRepository(fs: fs, presetsPath: '/cli-presets.json');
     cubit = CliPresetsCubit(repository: repo);
     appProviderCubit = AppProviderCubit(
-      repository: AppProviderRepository(
+      cliToolRegistry: AgentCatalog.instance,
+      repository: createAppProviderRepository(
+        linkedCredentialLookup: null,
         basePath: '/tmp',
         fs: fs,
         storage: fakeHomeStorage(filesystem: fs),

@@ -9,7 +9,7 @@ import '../../services/app/connection_mode_service.dart';
 import '../../services/acp/acp_proxy_install.dart';
 import '../../services/acp/acp_proxy_route.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../utils/ui/app_keys.dart';
 import 'acp_proxy_machine_card.dart';
 import 'cli_readiness_card.dart';
@@ -100,7 +100,7 @@ class _CliControls extends StatelessWidget {
     final isSshMode = context.select<ConnectionModeService, bool>(
       (service) => service.isSshMode,
     );
-    final registry = AgentCatalog.instance;
+    final registry = AgentCatalogScope.of(context);
 
     return SingleChildScrollView(
       child: Column(

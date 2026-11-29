@@ -1,10 +1,7 @@
 import 'dart:convert';
 
-import 'dart:io';
-
 import '../services/io/filesystem.dart';
 import '../services/io/local_filesystem.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'session_snapshot_reader.dart';
 
@@ -17,13 +14,16 @@ class SessionRepositoryFs {
     required this.teampilotRoot,
     required Filesystem fs,
     WorkspaceLayout? layout,
+    Iterable<SessionCleanupCapability> cleanupCapabilities = const [],
   }) : fs = fs,
+       _cleanupCapabilities = List.unmodifiable(cleanupCapabilities),
        _layout =
            layout ?? WorkspaceLayout(teampilotRoot: teampilotRoot, fs: fs);
 
   final String teampilotRoot;
   final Filesystem fs;
   final WorkspaceLayout _layout;
+  final List<SessionCleanupCapability> _cleanupCapabilities;
 
   WorkspaceLayout get layout => _layout;
 
@@ -54,14 +54,30 @@ class SessionRepositoryFs {
   Future<void> ensureSessionDir(String workspaceId, String sessionId) =>
       fs.ensureDir(sessionDir(workspaceId, sessionId));
 
+  Future<bool> _cleanup(SessionCleanupContext context) async {
+    var safeToDelete = true;
+    for (final capability in _cleanupCapabilities) {
+      try {
+        await capability.cleanup(context);
+      } on Object {
+        if (capability.preventsTreeDeletionOnFailure) safeToDelete = false;
+      }
+    }
+    return safeToDelete;
+  }
+
   /// Recursively removes one workspace's entire directory.
   Future<void> deleteWorkspaceDir(String workspaceId) async {
     try {
-      if (Platform.isWindows) {
-        await CursorWindowsHomeJunction.removeLinkedPhysicalHomesUnder(
+      if (!await _cleanup(
+        SessionCleanupContext(
+          kind: SessionCleanupKind.workspace,
           fs: fs,
-          scanRoot: workspaceDir(workspaceId),
-        );
+          layout: _layout,
+          workspaceId: workspaceId,
+        ),
+      )) {
+        return;
       }
       await fs.removeRecursive(workspaceDir(workspaceId));
     } on Object {
@@ -72,20 +88,16 @@ class SessionRepositoryFs {
   /// Recursively removes one session's entire directory (metadata + bus + runtime).
   Future<void> deleteSessionDir(String workspaceId, String sessionId) async {
     try {
-      if (Platform.isWindows) {
-        final toolDir = _layout.sessionRuntimeToolDir(
-          workspaceId,
-          sessionId,
-          'cursor',
-        );
-        final canonicalHome = fs.pathContext.join(
-          toolDir,
-          CursorSessionConfigDir.homeSegment,
-        );
-        await CursorWindowsHomeJunction.removeLinkedPhysicalHome(
+      if (!await _cleanup(
+        SessionCleanupContext(
+          kind: SessionCleanupKind.session,
           fs: fs,
-          canonicalHome: canonicalHome,
-        );
+          layout: _layout,
+          workspaceId: workspaceId,
+          sessionId: sessionId,
+        ),
+      )) {
+        return;
       }
       await fs.removeRecursive(sessionDir(workspaceId, sessionId));
     } on Object {

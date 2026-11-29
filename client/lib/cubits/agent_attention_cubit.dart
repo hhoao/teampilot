@@ -4,7 +4,8 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:teampilot_common/teampilot_common.dart';
-import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show AgentAttentionPolicy;
 
 /// Orca-aligned TTL: drop seat attention with no refresh after this duration.
 const Duration agentAttentionStaleAfter = Duration(minutes: 30);
@@ -180,7 +181,9 @@ class AgentAttentionCubit extends Cubit<AgentAttentionState>
   AgentAttentionCubit({
     DateTime Function()? clock,
     Duration? pruneInterval = agentAttentionPruneInterval,
+    List<AgentAttentionPolicy> policies = const [],
   }) : _clock = clock ?? DateTime.now,
+       _policies = policies,
        super(AgentAttentionState(clock: clock ?? DateTime.now)) {
     if (pruneInterval != null) {
       _pruneTimer = Timer.periodic(pruneInterval, (_) => pruneStale());
@@ -188,6 +191,7 @@ class AgentAttentionCubit extends Cubit<AgentAttentionState>
   }
 
   final DateTime Function() _clock;
+  final List<AgentAttentionPolicy> _policies;
   Timer? _pruneTimer;
 
   /// Physically drop stale seats and emit when the map changes so BlocBuilder
@@ -451,18 +455,24 @@ class AgentAttentionCubit extends Cubit<AgentAttentionState>
       return;
     }
 
-    final effective = preserveExitPlanModePayload(
+    final policies = _policies
+        .where((policy) => policy.id == event.cli)
+        .toList(growable: false);
+    var effective = event;
+    for (final policy in policies) {
+      effective = policy.transform(previous, effective);
+    }
+    effective = preserveExitPlanModePayload(
       previous,
       preservePermissionRequestPayload(
         previous,
-        preserveAskUserQuestionPayload(
-          previous,
-          attachClaudePermissionToolUseId(previous, event),
-        ),
+        preserveAskUserQuestionPayload(previous, effective),
       ),
     );
 
-    if (shouldKeepClaudePermissionVisible(previous, effective)) {
+    if (policies.any(
+      (policy) => policy.shouldKeepWaiting(previous, effective),
+    )) {
       // Keep the waiting row; do not let other-subagent activity overwrite it.
       if (pruned != state) emit(pruned);
       return;

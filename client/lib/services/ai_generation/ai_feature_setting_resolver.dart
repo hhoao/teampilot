@@ -152,7 +152,7 @@ String aiFeatureConfigLine({
         final def = registry.tryGet(preset.cli);
         final cliLabel = def == null
             ? preset.cli.value
-            : cliDisplayName(def.id, l10n);
+            : cliDisplayName(def.id, l10n, registry: registry);
         final providerName = provider?.name.trim() ?? preset.provider.trim();
         final modelLabel = preset.model.trim();
         final effortLabel = preset.effort.trim();
@@ -177,7 +177,7 @@ String aiFeatureConfigLine({
   final def = registry.tryGet(resolved.cli);
   final cliLabel = def == null
       ? resolved.cli.value
-      : cliDisplayName(def.id, l10n);
+      : cliDisplayName(def.id, l10n, registry: registry);
   final providerName = provider?.name.trim() ?? '';
   final modelLabel = resolved.model.trim();
   final effortLabel = resolved.effort.trim();

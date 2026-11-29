@@ -153,6 +153,8 @@ class SessionLaunchCoordinator
     }
 
     var provisional = buildProvisionalSession(
+      executionCapabilities:
+          _host.lifecycle.cliToolRegistry.executionCapabilities,
       sessionId: sessionId,
       workspace: request.workspace,
       isPersonal: request.isPersonal,
@@ -187,6 +189,8 @@ class SessionLaunchCoordinator
         );
         provisional = provisional.copyWith(
           members: stampMemberAcp(
+            executionCapabilities:
+                _host.lifecycle.cliToolRegistry.executionCapabilities,
             members: plan.members,
             memberTargets: plan.memberTargets,
             acpSeed: request.memberAcpSeed,

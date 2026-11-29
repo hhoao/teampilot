@@ -16,6 +16,7 @@ import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/services/chat/launch/session/provider_session_home.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 HomeStorage _homeStorageFor(String basePath, Filesystem fs, {String? home}) =>
     HomeStorage.forTesting(
@@ -53,6 +54,7 @@ void main() {
 
     final fs = LocalFilesystem();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       storage: _homeStorageFor(base.path, fs),
       fs: fs,
@@ -109,6 +111,7 @@ void main() {
 
       final fs = LocalFilesystem();
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         storage: _homeStorageFor(base.path, fs),
         fs: fs,
@@ -118,6 +121,8 @@ void main() {
       final capability = ClaudeProviderHost(
         storage: storage,
         environment: buildAppHostEnvironment(
+          registry: AgentCatalog.instance,
+          linkedCredentialLookup: null,
           storage: storage,
           sessionCapability: (_) => const DefaultCliConfigLayout(),
         ),
@@ -197,12 +202,14 @@ void main() {
 
     final fs = LocalFilesystem();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       storage: _homeStorageFor(base.path, fs),
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
     );
-    final repository = AppProviderRepository(
+    final repository = createAppProviderRepository(
+      linkedCredentialLookup: null,
       basePath: base.path,
       storage: _homeStorageFor(base.path, fs),
     );
@@ -325,12 +332,14 @@ void main() {
 
     final fs = LocalFilesystem();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       storage: _homeStorageFor(base.path, fs),
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
     );
-    final repository = AppProviderRepository(
+    final repository = createAppProviderRepository(
+      linkedCredentialLookup: null,
       basePath: base.path,
       storage: _homeStorageFor(base.path, fs),
     );
@@ -430,13 +439,15 @@ void main() {
       final fs = LocalFilesystem();
       final home = p.join(base.path, 'home');
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         storage: _homeStorageFor(base.path, fs, home: home),
         fs: fs,
         home: home,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       );
-      final repository = AppProviderRepository(
+      final repository = createAppProviderRepository(
+        linkedCredentialLookup: null,
         basePath: base.path,
         storage: _homeStorageFor(base.path, fs, home: home),
         fs: fs,
@@ -510,7 +521,13 @@ void main() {
 
       expect(
         contribution.warnings,
-        isNot(contains('claude_credentials_missing')),
+        isNot(
+          contains(
+            const SessionHomeWarning.credentialsMissing(
+              diagnosticCode: 'claude_credentials_missing',
+            ),
+          ),
+        ),
       );
       final claudeDir = contribution.environment['CLAUDE_CONFIG_DIR']!;
       final credPath = p.join(claudeDir, '.credentials.json');
@@ -534,13 +551,15 @@ void main() {
       final fs = LocalFilesystem();
       final home = p.join(base.path, 'home');
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         storage: _homeStorageFor(base.path, fs, home: home),
         fs: fs,
         home: home,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       );
-      final repository = AppProviderRepository(
+      final repository = createAppProviderRepository(
+        linkedCredentialLookup: null,
         basePath: base.path,
         storage: _homeStorageFor(base.path, fs, home: home),
         fs: fs,
@@ -612,7 +631,13 @@ void main() {
 
       expect(
         contribution.warnings,
-        isNot(contains('claude_credentials_missing')),
+        isNot(
+          contains(
+            const SessionHomeWarning.credentialsMissing(
+              diagnosticCode: 'claude_credentials_missing',
+            ),
+          ),
+        ),
       );
       final claudeDir = contribution.environment['CLAUDE_CONFIG_DIR']!;
       final credPath = p.join(claudeDir, '.credentials.json');
@@ -651,13 +676,15 @@ void main() {
       final fs = LocalFilesystem();
       final storage = _homeStorageFor(base.path, fs);
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         storage: _homeStorageFor(base.path, fs),
         fs: fs,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
         loadGlobalPresets: () async => [thirdPartyPreset],
       );
-      final repository = AppProviderRepository(
+      final repository = createAppProviderRepository(
+        linkedCredentialLookup: null,
         basePath: base.path,
         storage: _homeStorageFor(base.path, fs),
         fs: fs,
@@ -766,13 +793,15 @@ void main() {
 
         final fs = LocalFilesystem();
         final service = ConfigProfileService(
+          cliRegistry: AgentCatalog.instance,
           basePath: base.path,
           storage: _homeStorageFor(base.path, fs),
           fs: fs,
           layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
           loadGlobalPresets: () async => [teamPreset, memberPreset],
         );
-        final repository = AppProviderRepository(
+        final repository = createAppProviderRepository(
+          linkedCredentialLookup: null,
           basePath: base.path,
           storage: _homeStorageFor(base.path, fs),
           fs: fs,

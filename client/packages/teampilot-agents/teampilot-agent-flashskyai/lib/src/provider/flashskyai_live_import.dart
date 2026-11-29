@@ -14,7 +14,7 @@ abstract final class FlashskyaiLiveImport {
       userOverride: null,
       currentDirectory: context.cwd,
       homeDirectory: context.homeDirectory,
-      cliExecutablePath: context.flashskyaiExecutablePath,
+      cliExecutablePath: context.executablePaths[const AgentId('flashskyai')],
       usePosixPaths: context.usePosixPaths,
     );
     if (resolved.path.isEmpty) return const ProviderCatalogSnapshot();

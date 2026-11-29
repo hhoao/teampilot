@@ -30,6 +30,8 @@ void main() {
     fs = InMemoryFilesystem();
     layout = CursorHomeLayout(pathContext: fs.pathContext);
     hostEnvironment = buildAppHostEnvironment(
+      registry: AgentCatalog.instance,
+      linkedCredentialLookup: null,
       storage: null,
       sessionCapability: (_) => const DefaultCliConfigLayout(),
     );

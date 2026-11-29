@@ -12,11 +12,11 @@ import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/chat/launch/session/provider_session_home.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 Future<void> _seedClaudeProvider(
   String basePath, {
@@ -24,7 +24,8 @@ Future<void> _seedClaudeProvider(
   required Map<String, Object?> env,
 }) async {
   final fs = LocalFilesystem();
-  final repository = AppProviderRepository(
+  final repository = createAppProviderRepository(
+    linkedCredentialLookup: null,
     basePath: basePath,
     fs: fs,
     storage: HomeStorage.forTesting(
@@ -53,7 +54,8 @@ Future<void> _seedCodexProvider(
   Map<String, Object?> meta = const {},
 }) async {
   final fs = LocalFilesystem();
-  final repository = AppProviderRepository(
+  final repository = createAppProviderRepository(
+    linkedCredentialLookup: null,
     basePath: basePath,
     fs: fs,
     storage: HomeStorage.forTesting(
@@ -135,6 +137,7 @@ void main() {
     );
     AgentCatalog.instance.configure(storage: homeStorage);
     service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
@@ -965,6 +968,7 @@ base_url = "https://api.example.com/v1"
         },
       );
       final presetService = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         fs: LocalFilesystem(),
         layout: RuntimeLayout(teampilotRoot: base.path, fs: LocalFilesystem()),
@@ -1037,7 +1041,8 @@ base_url = "https://api.example.com/v1"
 
       final homeFs = LocalFilesystem();
       final workFs = LocalFilesystem();
-      await AppProviderRepository(
+      await createAppProviderRepository(
+        linkedCredentialLookup: null,
         basePath: homeBase.path,
         fs: homeFs,
         storage: fakeHomeStorage(),
@@ -1066,6 +1071,7 @@ base_url = "https://api.example.com/v1"
         paths: AppPaths(homeBase.path),
       );
       final workService = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: workBase.path,
         home: '/root',
         fs: workFs,

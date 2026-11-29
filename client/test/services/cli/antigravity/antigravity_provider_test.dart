@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -7,11 +8,11 @@ import 'package:path/path.dart' as p;
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/chat/launch/session/provider_session_home.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   group('model catalog', () {
@@ -259,6 +260,7 @@ gemini-3.8-flash-medium  Gemini 3.8 Flash (Medium)
       homeFs = InMemoryFilesystem();
       storage = fakeHomeStorage(filesystem: homeFs, appDataRoot: base.path);
       service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         fs: catalogFs,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: catalogFs),
@@ -324,7 +326,8 @@ gemini-3.8-flash-medium  Gemini 3.8 Flash (Medium)
       );
       return AntigravityProviderHost(
         storage: storage,
-        catalog: AppProviderRepository(
+        catalog: createAppProviderRepository(
+          linkedCredentialLookup: null,
           basePath: base.path,
           fs: catalogFs,
           storage: storage,

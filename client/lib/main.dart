@@ -52,6 +52,7 @@ import 'repositories/ssh_known_host_repository.dart';
 import 'repositories/ssh_profile_repository.dart';
 import 'router/app_router.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'services/commands/command_bus.dart';
 import 'services/commands/key_chord.dart';
 import 'services/commands/run_command_registrar.dart';
@@ -503,6 +504,7 @@ void main() async {
   final homeIndexPrefetchFuture = prefetchHomeIndexSnapshots(
     nativeAppDataPath,
     deviceLocalHomeStorage(nativeAppDataPath),
+    AgentCatalog.instance,
   );
   final bootstrapCubit = AppBootstrapCubit();
 

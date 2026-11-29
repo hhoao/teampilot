@@ -810,7 +810,10 @@ final class CliResourceProvisioner {
           filesystem: _fs,
           hooksDirectory: context.hooksDir,
           scope: context.launchScope,
-          hookSupport: HookEventCapability.supportFor(context.cli),
+          hookSupport: HookEventCapability.supportFor(
+            context.cli,
+            registry: _registry,
+          ),
         ),
         providers: providers.hooks,
       );

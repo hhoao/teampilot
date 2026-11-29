@@ -2,7 +2,6 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart' as kernel;
 import 'agent_catalog_scope.dart';
 import '../app_provider/provider_brand_icon.dart';
@@ -11,12 +10,9 @@ import '../app_provider/provider_icon_registry.dart';
 /// Bundled provider icon id for a CLI, when not using the TeamPilot mark.
 String? cliBrandIconKey(
   AgentId cli, {
-  AgentCapabilityCatalog? registry,
+  required AgentCapabilityCatalog registry,
   kernel.AgentDefinition? definition,
-}) =>
-    (definition?.manifest.metadata ??
-            (registry ?? AgentCatalog.instance).metadata(cli))
-        ?.iconKey;
+}) => (definition?.manifest.metadata ?? registry.metadata(cli))?.iconKey;
 
 /// Host icons for the fallback semantics declared by agent metadata.
 const Map<String, IconData> _fallbackIcons = {
@@ -34,19 +30,17 @@ const Map<String, IconData> _fallbackIcons = {
 
 IconData? agentFallbackIcon(
   AgentId cli, {
-  AgentCapabilityCatalog? registry,
+  required AgentCapabilityCatalog registry,
   kernel.AgentDefinition? definition,
 }) {
-  final key =
-      (definition?.manifest.metadata ??
-              (registry ?? AgentCatalog.instance).metadata(cli))
-          ?.fallbackIconKey;
+  final key = (definition?.manifest.metadata ?? registry.metadata(cli))
+      ?.fallbackIconKey;
   return key == null ? null : _fallbackIcons[key];
 }
 
 IconData cliToolIconData(
   AgentId cli, {
-  AgentCapabilityCatalog? registry,
+  required AgentCapabilityCatalog registry,
   kernel.AgentDefinition? definition,
 }) =>
     agentFallbackIcon(cli, registry: registry, definition: definition) ??

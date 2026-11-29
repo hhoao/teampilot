@@ -2,7 +2,6 @@ import '../../models/mcp_registry_source.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
 import '../cli/cli_session_capability.dart';
 import '../io/filesystem.dart';
 import '../storage/app_paths.dart';
@@ -21,7 +20,7 @@ class McpRegistryService {
     required this.layout,
     required HomeStorage storage,
     McpRegistryConfigService? registryConfigService,
-    AgentCapabilityCatalog? cliRegistry,
+    required AgentCapabilityCatalog cliRegistry,
   }) : _storage = storage,
        _fs = storage.fs,
        _registryConfigService =
@@ -30,7 +29,7 @@ class McpRegistryService {
              fs: storage.fs,
              teampilotRoot: layout.teampilotRoot,
            ),
-       _cliRegistry = cliRegistry ?? AgentCatalog.instance;
+       _cliRegistry = cliRegistry;
 
   final RuntimeLayout layout;
   final Filesystem _fs;
@@ -370,6 +369,7 @@ class McpRegistryService {
       sessionId: sessionId,
       memberId: memberId,
       teamId: teamId,
+      registry: _cliRegistry,
     );
   }
 }

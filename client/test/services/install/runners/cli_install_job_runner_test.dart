@@ -11,9 +11,11 @@ import 'package:teampilot/models/install_job/install_job_spec.dart';
 import 'package:teampilot/services/cli/cli_installer_service.dart';
 import 'package:teampilot/services/install/install_job_keys.dart';
 import 'package:teampilot/services/install/runners/cli_install_job_runner.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 class _FakeCliInstallerService extends CliInstallerService {
-  _FakeCliInstallerService(this._handler) : super(isWindowsOverride: false);
+  _FakeCliInstallerService(this._handler)
+    : super(cliToolRegistry: AgentCatalog.instance, isWindowsOverride: false);
 
   final Future<CliInstallResult> Function({
     required AgentId cli,
@@ -53,7 +55,8 @@ InstallJobSpec<CliInstallResult> _spec(InstallJobKey key) => InstallJobSpec(
 );
 
 class _AdapterRecordingService extends CliInstallerService {
-  _AdapterRecordingService() : super(isWindowsOverride: false);
+  _AdapterRecordingService()
+    : super(cliToolRegistry: AgentCatalog.instance, isWindowsOverride: false);
 
   AcpAdapterInstaller? installer;
   CliInstallMode? mode;
@@ -95,8 +98,14 @@ void main() {
   group('CliInstallJobRunner adapter', () {
     test('supports and runs the Claude ACP adapter key locally', () async {
       final service = _AdapterRecordingService();
-      final runner = CliInstallJobRunner(installerFactory: () => service);
-      final key = InstallJobKeys.claudeAcpAdapter();
+      final runner = CliInstallJobRunner(
+        registry: AgentCatalog.instance,
+        installerFactory: () => service,
+        adapterResolver: (target) => target == 'adapter:claude-agent-acp'
+            ? const ClaudeAcpAdapterInstaller()
+            : null,
+      );
+      final key = InstallJobKeys.acpAdapter('adapter:claude-agent-acp');
 
       expect(runner.supports(key), isTrue);
       final result = await runner.run(_spec(key), InstallJobContext());
@@ -109,8 +118,14 @@ void main() {
 
     test('supports and runs the Codex ACP adapter key locally', () async {
       final service = _AdapterRecordingService();
-      final runner = CliInstallJobRunner(installerFactory: () => service);
-      final key = InstallJobKeys.codexAcpAdapter();
+      final runner = CliInstallJobRunner(
+        registry: AgentCatalog.instance,
+        installerFactory: () => service,
+        adapterResolver: (target) => target == 'adapter:codex-acp'
+            ? const CodexAcpAdapterInstaller()
+            : null,
+      );
+      final key = InstallJobKeys.acpAdapter('adapter:codex-acp');
 
       expect(runner.supports(key), isTrue);
       final result = await runner.run(_spec(key), InstallJobContext());
@@ -124,6 +139,8 @@ void main() {
   group('CliInstallJobRunner', () {
     test('supports cliExecutable keys with known AgentId targets', () {
       final runner = CliInstallJobRunner(
+        registry: AgentCatalog.instance,
+        adapterResolver: (_) => null,
         installerFactory: () => _FakeCliInstallerService(({
           required cli,
           required mode,
@@ -163,6 +180,8 @@ void main() {
       AgentId? capturedCli;
       CliInstallMode? capturedMode;
       final runner = CliInstallJobRunner(
+        registry: AgentCatalog.instance,
+        adapterResolver: (_) => null,
         installerFactory: () => _FakeCliInstallerService(({
           required cli,
           required mode,
@@ -204,6 +223,8 @@ void main() {
       SshProfile? capturedProfile;
 
       final runner = CliInstallJobRunner(
+        registry: AgentCatalog.instance,
+        adapterResolver: (_) => null,
         installerFactory: () => _FakeCliInstallerService(({
           required cli,
           required mode,
@@ -234,6 +255,8 @@ void main() {
       void Function(Process process)? capturedOnProcessStarted;
 
       final runner = CliInstallJobRunner(
+        registry: AgentCatalog.instance,
+        adapterResolver: (_) => null,
         installerFactory: () => _FakeCliInstallerService(({
           required cli,
           required mode,
@@ -268,6 +291,8 @@ void main() {
     test('run maps CliInstallProgress to reportPhase labels', () async {
       final reported = <String>[];
       final runner = CliInstallJobRunner(
+        registry: AgentCatalog.instance,
+        adapterResolver: (_) => null,
         installerFactory: () => _FakeCliInstallerService(({
           required cli,
           required mode,
@@ -317,6 +342,8 @@ void main() {
 
     test('run throws StateError when install fails', () async {
       final runner = CliInstallJobRunner(
+        registry: AgentCatalog.instance,
+        adapterResolver: (_) => null,
         installerFactory: () => _FakeCliInstallerService(({
           required cli,
           required mode,

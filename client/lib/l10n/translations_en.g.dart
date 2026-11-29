@@ -669,14 +669,8 @@ class AppLocalizations with BaseTranslations<AppLocale, AppLocalizations> {
 	/// en: 'Enable'
 	String get rootSandboxEnvConfirmAction => 'Enable';
 
-	/// en: 'TeamPilot will set IS_SANDBOX=1 when launching Claude as root on {host}, keeping --dangerously-skip-permissions. Only enable on machines you trust.'
-	String rootSandboxEnvConfirmBody({required Object host}) => 'TeamPilot will set IS_SANDBOX=1 when launching Claude as root on ${host}, keeping --dangerously-skip-permissions. Only enable on machines you trust.';
-
 	/// en: 'Enable root sandbox env?'
 	String get rootSandboxEnvConfirmTitle => 'Enable root sandbox env?';
-
-	/// en: 'Keep skip-permissions when Claude runs as root.'
-	String get rootSandboxEnvOptInSubtitle => 'Keep skip-permissions when Claude runs as root.';
 
 	/// en: 'Inject IS_SANDBOX for root'
 	String get rootSandboxEnvOptInTitle => 'Inject IS_SANDBOX for root';
@@ -717,8 +711,8 @@ class AppLocalizations with BaseTranslations<AppLocale, AppLocalizations> {
 	/// en: 'Settings'
 	String get settings => 'Settings';
 
-	/// en: 'Manage FlashskyAI team and model settings.'
-	String get settingsPageSubtitle => 'Manage FlashskyAI team and model settings.';
+	/// en: 'Manage agents, teams, models, and workspace settings.'
+	String get settingsPageSubtitle => 'Manage agents, teams, models, and workspace settings.';
 
 	/// en: 'Shell chat workbench'
 	String get shellChatWorkbench => 'Shell chat workbench';
@@ -929,6 +923,7 @@ class AppLocalizations with BaseTranslations<AppLocale, AppLocalizations> {
 	late final AppLocalizations$codex$en codex = AppLocalizations$codex$en.internal(_root);
 	late final AppLocalizations$compose$en compose = AppLocalizations$compose$en.internal(_root);
 	late final AppLocalizations$connect$en connect = AppLocalizations$connect$en.internal(_root);
+	late final AppLocalizations$credentialLogin$en credentialLogin = AppLocalizations$credentialLogin$en.internal(_root);
 	late final AppLocalizations$cursor$en cursor = AppLocalizations$cursor$en.internal(_root);
 	late final AppLocalizations$delete$en delete = AppLocalizations$delete$en.internal(_root);
 	late final AppLocalizations$diff$en diff = AppLocalizations$diff$en.internal(_root);
@@ -1004,6 +999,9 @@ class AppLocalizations$acp$en {
 	/// en: 'The agent isn't logged in. Sign in under Settings → Providers, then try again.'
 	String get chatNotLoggedIn => 'The agent isn\'t logged in. Sign in under Settings → Providers, then try again.';
 
+	/// en: '{cliName: String} isn't logged in. Sign in with {loginName: String} under Settings → Providers, or switch to an API key.'
+	String chatNotLoggedInWithLogin({required String cliName, required String loginName}) => '${cliName} isn\'t logged in. Sign in with ${loginName} under Settings → Providers, or switch to an API key.';
+
 	/// en: '{cliName: String} exited unexpectedly'
 	String chatProcessExited({required String cliName}) => '${cliName} exited unexpectedly';
 
@@ -1013,11 +1011,8 @@ class AppLocalizations$acp$en {
 	/// en: 'This turn failed'
 	String get chatTurnFailed => 'This turn failed';
 
-	/// en: 'Could not start the Claude ACP adapter (claude-agent-acp). Install it and try again.'
-	String get launchFailedAdapter => 'Could not start the Claude ACP adapter (claude-agent-acp). Install it and try again.';
-
-	/// en: 'Could not start the Antigravity ACP adapter. Install it and try again.'
-	String get launchFailedAntigravityAdapter => 'Could not start the Antigravity ACP adapter. Install it and try again.';
+	/// en: 'Could not start the {cliName: String} ACP adapter ({adapterName: String}). Install it and try again.'
+	String launchFailedAdapter({required String cliName, required String adapterName}) => 'Could not start the ${cliName} ACP adapter (${adapterName}). Install it and try again.';
 
 	/// en: 'Could not start the ACP adapter. Install it and try again.'
 	String get launchFailedGenericAdapter => 'Could not start the ACP adapter. Install it and try again.';
@@ -1100,17 +1095,8 @@ class AppLocalizations$agent$en {
 	/// en: 'Provider credentials are missing for {cliName: String}. Sign in from Providers settings.'
 	String credentialsMissingWarning({required String cliName}) => 'Provider credentials are missing for ${cliName}. Sign in from Providers settings.';
 
-	/// en: 'e.g. Explore, Plan, or a custom type'
-	String get claudeTypeHint => 'e.g. Explore, Plan, or a custom type';
-
-	/// en: 'Written to the Claude team roster as agentType; leave empty to use the member id.'
-	String get claudeTypeSubtitle => 'Written to the Claude team roster as agentType; leave empty to use the member id.';
-
 	/// en: 'Custom agent id'
 	String get customIdHint => 'Custom agent id';
-
-	/// en: 'Passed as flashskyai --agent; pick a built-in or custom sub-agent.'
-	String get flashskyaiPresetSubtitle => 'Passed as flashskyai --agent; pick a built-in or custom sub-agent.';
 
 	/// en: 'Always allow {rule}'
 	String permissionAlwaysAllowRule({required Object rule}) => 'Always allow ${rule}';
@@ -1268,41 +1254,11 @@ class AppLocalizations$antigravity$en {
 	/// en: 'Antigravity'
 	String get displayName => 'Antigravity';
 
-	/// en: 'Antigravity sign-in failed.'
-	String get credentialsActionFailed => 'Antigravity sign-in failed.';
-
-	/// en: 'Cancel'
-	String get credentialsCancel => 'Cancel';
-
-	/// en: 'Done'
-	String get credentialsDone => 'Done';
-
-	/// en: 'Sign in'
-	String get credentialsLogin => 'Sign in';
-
-	/// en: 'Antigravity exited. Close this dialog and start the sign-in again.'
-	String get credentialsLoginExited => 'Antigravity exited. Close this dialog and start the sign-in again.';
-
-	/// en: 'Could not start the login terminal: {error: String}'
-	String credentialsLoginFailed({required String error}) => 'Could not start the login terminal: ${error}';
-
 	/// en: 'Complete the Google sign-in in the terminal below, then press Done. Antigravity keeps the account in the OS keyring, so the account is shared by all Antigravity sessions and every official Antigravity provider row.'
 	String get credentialsLoginIntro => 'Complete the Google sign-in in the terminal below, then press Done. Antigravity keeps the account in the OS keyring, so the account is shared by all Antigravity sessions and every official Antigravity provider row.';
 
-	/// en: 'Starting Antigravity…'
-	String get credentialsLoginStarting => 'Starting Antigravity…';
-
-	/// en: 'Sign in to Antigravity'
-	String get credentialsLoginTitle => 'Sign in to Antigravity';
-
 	/// en: 'Antigravity did not confirm the sign-in (agy models failed). Finish the sign-in, then press Done again.'
 	String get credentialsLoginVerifyFailed => 'Antigravity did not confirm the sign-in (agy models failed). Finish the sign-in, then press Done again.';
-
-	/// en: 'Retry'
-	String get credentialsRetry => 'Retry';
-
-	/// en: 'Signed in to Antigravity.'
-	String get credentialsSignedIn => 'Signed in to Antigravity.';
 }
 
 // Path: app
@@ -1493,8 +1449,8 @@ class AppLocalizations$appProvider$en {
 	/// en: 'No providers found to import.'
 	String get importNothing => 'No providers found to import.';
 
-	/// en: 'Imported {count: int} providers. Mirrored {mirrored: int} to FlashskyAI, skipped {skipped: int} existing.'
-	String importSuccess({required int count, required int mirrored, required int skipped}) => 'Imported ${count} providers. Mirrored ${mirrored} to FlashskyAI, skipped ${skipped} existing.';
+	/// en: 'Imported {count: int} providers. Mirrored {mirrored: int}, skipped {skipped: int} existing.'
+	String importSuccess({required int count, required int mirrored, required int skipped}) => 'Imported ${count} providers. Mirrored ${mirrored}, skipped ${skipped} existing.';
 
 	/// en: 'Internal id: {id: String}'
 	String internalIdPreview({required String id}) => 'Internal id: ${id}';
@@ -2101,59 +2057,20 @@ class AppLocalizations$claude$en {
 
 	late final AppLocalizations$claude$authFieldOptions$en authFieldOptions = AppLocalizations$claude$authFieldOptions$en.internal(_root);
 
-	/// en: 'OAuth credential source'
-	String get credentialBinding => 'OAuth credential source';
-
-	/// en: 'Isolated copy (TeamPilot only)'
-	String get credentialBindingIsolated => 'Isolated copy (TeamPilot only)';
-
-	/// en: 'Keeps a separate credential copy under TeamPilot. Use when this provider must not share login with global Claude Code.'
-	String get credentialBindingIsolatedHint => 'Keeps a separate credential copy under TeamPilot. Use when this provider must not share login with global Claude Code.';
-
-	/// en: 'Follow global (~/.claude)'
-	String get credentialBindingLinked => 'Follow global (~/.claude)';
-
-	/// en: 'Shares the same OAuth session as Claude Code in your terminal. Refreshes stay in sync.'
-	String get credentialBindingLinkedHint => 'Shares the same OAuth session as Claude Code in your terminal. Refreshes stay in sync.';
-
-	/// en: 'Absolute path to the Claude Code executable. Leave empty to use the one on PATH.'
-	String get cliExecutablePathDescription => 'Absolute path to the Claude Code executable. Leave empty to use the one on PATH.';
-
-	/// en: 'Absolute path to Claude Code on the remote SSH host. Leave empty to resolve claude from the remote PATH.'
-	String get cliExecutablePathDescriptionSsh => 'Absolute path to Claude Code on the remote SSH host. Leave empty to resolve claude from the remote PATH.';
-
-	/// en: 'Claude Code CLI path'
-	String get cliExecutablePathLabel => 'Claude Code CLI path';
-
-	/// en: 'Could not update credentials'
-	String get officialCredentialsActionFailed => 'Could not update credentials';
-
-	/// en: 'Credentials updated'
-	String get officialCredentialsActionSuccess => 'Credentials updated';
-
-	/// en: 'Import file…'
-	String get officialCredentialsImportFile => 'Import file…';
-
-	/// en: 'Import from ~/.claude'
-	String get officialCredentialsImportGlobal => 'Import from ~/.claude';
-
-	/// en: 'Sign in with Claude'
-	String get officialCredentialsLogin => 'Sign in with Claude';
-
-	/// en: 'No credentials saved for this provider'
-	String get officialCredentialsMissing => 'No credentials saved for this provider';
-
-	/// en: 'Credentials ready'
-	String get officialCredentialsReady => 'Credentials ready';
-
-	/// en: 'Sign out'
-	String get officialCredentialsRevoke => 'Sign out';
-
-	/// en: 'Sign out and remove saved credentials for {name: String}?'
-	String officialCredentialsRevokeConfirm({required String name}) => 'Sign out and remove saved credentials for ${name}?';
-
 	/// en: 'Claude Official login'
 	String get officialCredentialsTitle => 'Claude Official login';
+
+	/// en: 'Written to the Claude team roster as agentType; leave empty to use the member id.'
+	String get memberPresetSubtitle => 'Written to the Claude team roster as agentType; leave empty to use the member id.';
+
+	/// en: 'e.g. Explore, Plan, or a custom type'
+	String get memberPresetAgentTypeHint => 'e.g. Explore, Plan, or a custom type';
+
+	/// en: 'Keep skip-permissions when Claude runs as root.'
+	String get rootSandboxEnvSubtitle => 'Keep skip-permissions when Claude runs as root.';
+
+	/// en: 'TeamPilot will set IS_SANDBOX=1 when launching Claude as root on {host: String}, keeping --dangerously-skip-permissions. Only enable on machines you trust.'
+	String rootSandboxEnvConfirmBody({required String host}) => 'TeamPilot will set IS_SANDBOX=1 when launching Claude as root on ${host}, keeping --dangerously-skip-permissions. Only enable on machines you trust.';
 }
 
 // Path: cli
@@ -2180,31 +2097,17 @@ class AppLocalizations$cli$en {
 	/// en: 'Toolchain'
 	String get configToolchainGroup => 'Toolchain';
 
-	/// Label for Cursor CLI executable path setting
-	///
-	/// en: 'Cursor CLI path'
-	String get cursorExecutablePathLabel => 'Cursor CLI path';
-
 	/// en: 'Apply'
 	String get executablePathApply => 'Apply';
 
 	/// en: 'Browse…'
 	String get executablePathBrowse => 'Browse…';
 
-	/// en: 'Absolute path to the flashskyai executable. Leave empty to use the one on PATH.'
-	String get executablePathDescription => 'Absolute path to the flashskyai executable. Leave empty to use the one on PATH.';
-
 	/// en: 'Absolute path to the {cli: String} executable. Leave empty to use the one on PATH.'
 	String executablePathDescriptionFor({required String cli}) => 'Absolute path to the ${cli} executable. Leave empty to use the one on PATH.';
 
-	/// en: 'Absolute path to flashskyai on the remote SSH host. Leave empty to auto-discover over SSH.'
-	String get executablePathDescriptionSsh => 'Absolute path to flashskyai on the remote SSH host. Leave empty to auto-discover over SSH.';
-
 	/// en: 'Absolute path to {cli: String} on the remote SSH host. Leave empty to auto-discover over SSH.'
 	String executablePathDescriptionSshFor({required String cli}) => 'Absolute path to ${cli} on the remote SSH host. Leave empty to auto-discover over SSH.';
-
-	/// en: 'flashskyai CLI path'
-	String get executablePathLabel => 'flashskyai CLI path';
 
 	/// en: '{cli: String} CLI path'
 	String executablePathLabelFor({required String cli}) => '${cli} CLI path';
@@ -2442,41 +2345,14 @@ class AppLocalizations$codebuddy$en {
 	/// en: 'CodeBuddy'
 	String get displayName => 'CodeBuddy';
 
-	/// en: 'CodeBuddy sign-in failed.'
-	String get credentialsActionFailed => 'CodeBuddy sign-in failed.';
-
-	/// en: 'Cancel'
-	String get credentialsCancel => 'Cancel';
-
-	/// en: 'Done'
-	String get credentialsDone => 'Done';
-
-	/// en: 'Sign in'
-	String get credentialsLogin => 'Sign in';
-
-	/// en: 'CodeBuddy exited. Close this dialog and start the sign-in again.'
-	String get credentialsLoginExited => 'CodeBuddy exited. Close this dialog and start the sign-in again.';
-
-	/// en: 'Could not start the login terminal: {error: String}'
-	String credentialsLoginFailed({required String error}) => 'Could not start the login terminal: ${error}';
-
 	/// en: 'Complete the sign-in in the terminal below. If a login-method list appears, choose one first (e.g. WeChat / enterprise domain). The CLI may open a browser tab; if it does not, open the URL it prints. This is also where you switch accounts.'
 	String get credentialsLoginIntro => 'Complete the sign-in in the terminal below. If a login-method list appears, choose one first (e.g. WeChat / enterprise domain). The CLI may open a browser tab; if it does not, open the URL it prints. This is also where you switch accounts.';
-
-	/// en: 'Starting CodeBuddy…'
-	String get credentialsLoginStarting => 'Starting CodeBuddy…';
-
-	/// en: 'Sign in to CodeBuddy'
-	String get credentialsLoginTitle => 'Sign in to CodeBuddy';
-
-	/// en: 'Retry'
-	String get credentialsRetry => 'Retry';
 
 	/// en: 'Send /login'
 	String get credentialsSendLogin => 'Send /login';
 
-	/// en: 'Signed in to CodeBuddy.'
-	String get credentialsSignedIn => 'Signed in to CodeBuddy.';
+	/// en: 'Query credit balance with your CodeBuddy sign-in.'
+	String get managedProviderHint => 'Query credit balance with your CodeBuddy sign-in.';
 }
 
 // Path: codex
@@ -2489,33 +2365,6 @@ class AppLocalizations$codex$en {
 
 	/// en: 'Codex'
 	String get displayName => 'Codex';
-
-	/// en: 'Codex isn't logged in. Sign in with ChatGPT under Settings → Providers, or switch to an API key.'
-	String get acpChatNotLoggedIn => 'Codex isn\'t logged in. Sign in with ChatGPT under Settings → Providers, or switch to an API key.';
-
-	/// en: 'Could not start the Codex ACP adapter (codex-acp). Install it and try again.'
-	String get acpLaunchFailedAdapter => 'Could not start the Codex ACP adapter (codex-acp). Install it and try again.';
-
-	/// en: 'Could not update credentials'
-	String get credentialsActionFailed => 'Could not update credentials';
-
-	/// en: 'Credentials updated'
-	String get credentialsActionSuccess => 'Credentials updated';
-
-	/// en: 'Import auth.json…'
-	String get credentialsImportFile => 'Import auth.json…';
-
-	/// en: 'Import from ~/.codex'
-	String get credentialsImportGlobal => 'Import from ~/.codex';
-
-	/// en: 'Sign in with OpenAI'
-	String get credentialsLogin => 'Sign in with OpenAI';
-
-	/// en: 'Sign out'
-	String get credentialsRevoke => 'Sign out';
-
-	/// en: 'Sign out and remove saved credentials for {name: String}?'
-	String credentialsRevokeConfirm({required String name}) => 'Sign out and remove saved credentials for ${name}?';
 }
 
 // Path: compose
@@ -2755,6 +2604,45 @@ class AppLocalizations$connect$en {
 	String get systemSshdDownMacos => 'No SSH server is listening on port 22. Enable Remote Login in Sharing settings, then retry.';
 }
 
+// Path: credentialLogin
+class AppLocalizations$credentialLogin$en {
+	AppLocalizations$credentialLogin$en.internal(this._root);
+
+	final AppLocalizations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Cancel'
+	String get cancel => 'Cancel';
+
+	/// en: 'Done'
+	String get done => 'Done';
+
+	/// en: '{cliName: String} exited. Close this dialog and start the sign-in again.'
+	String exited({required String cliName}) => '${cliName} exited. Close this dialog and start the sign-in again.';
+
+	/// en: 'Could not start the login terminal: {error: String}'
+	String failed({required String error}) => 'Could not start the login terminal: ${error}';
+
+	/// en: 'Relaunch'
+	String get relaunch => 'Relaunch';
+
+	/// en: 'Retry'
+	String get retry => 'Retry';
+
+	/// en: 'Signed in to {cliName: String}.'
+	String signedIn({required String cliName}) => 'Signed in to ${cliName}.';
+
+	/// en: 'Signed in'
+	String get signedInSimple => 'Signed in';
+
+	/// en: 'Starting {cliName: String}…'
+	String starting({required String cliName}) => 'Starting ${cliName}…';
+
+	/// en: 'Sign in to {cliName: String}'
+	String title({required String cliName}) => 'Sign in to ${cliName}';
+}
+
 // Path: cursor
 class AppLocalizations$cursor$en {
 	AppLocalizations$cursor$en.internal(this._root);
@@ -2765,30 +2653,6 @@ class AppLocalizations$cursor$en {
 
 	/// en: 'Cursor'
 	String get displayName => 'Cursor';
-
-	/// en: 'Cursor accounts'
-	String get accountUsageSession => 'Cursor accounts';
-
-	/// en: 'Could not update credentials'
-	String get credentialsActionFailed => 'Could not update credentials';
-
-	/// en: 'Credentials updated'
-	String get credentialsActionSuccess => 'Credentials updated';
-
-	/// en: 'Import directory…'
-	String get credentialsImportFile => 'Import directory…';
-
-	/// en: 'Import from ~/.cursor'
-	String get credentialsImportGlobal => 'Import from ~/.cursor';
-
-	/// en: 'Sign in with Cursor'
-	String get credentialsLogin => 'Sign in with Cursor';
-
-	/// en: 'Sign out'
-	String get credentialsRevoke => 'Sign out';
-
-	/// en: 'Sign out and remove saved credentials for {name: String}?'
-	String credentialsRevokeConfirm({required String name}) => 'Sign out and remove saved credentials for ${name}?';
 }
 
 // Path: delete
@@ -2817,8 +2681,8 @@ class AppLocalizations$delete$en {
 	/// en: 'Delete provider'
 	String get providerTooltip => 'Delete provider';
 
-	/// en: 'Delete provider {name: String}? Saved Claude login credentials for this provider will also be removed.'
-	String providerWithCredentialsConfirm({required String name}) => 'Delete provider ${name}? Saved Claude login credentials for this provider will also be removed.';
+	/// en: 'Delete provider {name: String}? Saved login credentials for this provider will also be removed.'
+	String providerWithCredentialsConfirm({required String name}) => 'Delete provider ${name}? Saved login credentials for this provider will also be removed.';
 
 	/// en: 'Delete team'
 	String get team => 'Delete team';
@@ -2826,8 +2690,8 @@ class AppLocalizations$delete$en {
 	/// en: 'Delete team "{name: String}"? This cannot be undone.'
 	String teamConfirm({required String name}) => 'Delete team "${name}"? This cannot be undone.';
 
-	/// en: 'Removes this team from the UI and the shared flashskyai data directory. This cannot be undone.'
-	String get teamSubtitle => 'Removes this team from the UI and the shared flashskyai data directory. This cannot be undone.';
+	/// en: 'Removes this team and its sessions from TeamPilot. This cannot be undone.'
+	String get teamSubtitle => 'Removes this team and its sessions from TeamPilot. This cannot be undone.';
 
 	/// en: 'Delete Workspace'
 	String get workspace => 'Delete Workspace';
@@ -3602,6 +3466,9 @@ class AppLocalizations$flashskyai$en {
 
 	/// en: 'FlashskyAI'
 	String get displayName => 'FlashskyAI';
+
+	/// en: 'Passed as flashskyai --agent; pick a built-in or custom sub-agent.'
+	String get memberPresetSubtitle => 'Passed as flashskyai --agent; pick a built-in or custom sub-agent.';
 }
 
 // Path: floating
@@ -4223,41 +4090,14 @@ class AppLocalizations$grok$en {
 	/// en: 'Grok CLI'
 	String get displayName => 'Grok CLI';
 
-	/// en: 'The Grok action failed'
-	String get credentialsActionFailed => 'The Grok action failed';
-
-	/// en: 'Cancel'
-	String get credentialsCancel => 'Cancel';
-
-	/// en: 'Done'
-	String get credentialsDone => 'Done';
-
-	/// en: 'Sign in'
-	String get credentialsLogin => 'Sign in';
-
-	/// en: 'Grok CLI exited. Close this dialog and start the sign-in again.'
-	String get credentialsLoginExited => 'Grok CLI exited. Close this dialog and start the sign-in again.';
-
-	/// en: 'Could not start the login terminal: {error: String}'
-	String credentialsLoginFailed({required String error}) => 'Could not start the login terminal: ${error}';
-
 	/// en: 'Complete the device sign-in in the terminal below. Grok prints a code and opens a browser tab; if it does not, open the URL it prints. This is also where you switch accounts.'
 	String get credentialsLoginIntro => 'Complete the device sign-in in the terminal below. Grok prints a code and opens a browser tab; if it does not, open the URL it prints. This is also where you switch accounts.';
 
-	/// en: 'Starting Grok CLI…'
-	String get credentialsLoginStarting => 'Starting Grok CLI…';
+	/// en: 'Grok / Cursor / X'
+	String get managedProviderGrokXLabel => 'Grok / Cursor / X';
 
-	/// en: 'Sign in to Grok'
-	String get credentialsLoginTitle => 'Sign in to Grok';
-
-	/// en: 'Relaunch'
-	String get credentialsRelaunch => 'Relaunch';
-
-	/// en: 'Signed in'
-	String get credentialsSignedIn => 'Signed in';
-
-	/// en: 'Import existing login'
-	String get credentialsImportGlobal => 'Import existing login';
+	/// en: 'Query the unified weekly pool and prepaid balance with your Cursor sign-in.'
+	String get managedProviderGrokXHint => 'Query the unified weekly pool and prepaid balance with your Cursor sign-in.';
 }
 
 // Path: home
@@ -5138,17 +4978,14 @@ class AppLocalizations$managedProviders$en {
 	/// en: 'secret reads the form; cli:… reads CLI login.'
 	String get credentialSourceHelper => 'secret reads the form; cli:… reads CLI login.';
 
-	/// en: 'secret or cli:cursor-mp-<entry>'
-	String get credentialSourceHint => 'secret or cli:cursor-mp-<entry>';
+	/// en: 'secret or cli:<agent>-mp-<entry>'
+	String get credentialSourceHint => 'secret or cli:<agent>-mp-<entry>';
 
 	/// en: 'Credential template'
 	String get credentialTemplate => 'Credential template';
 
 	/// en: 'Builds the final credential; often a Cookie with brace variables.'
 	String get credentialTemplateHelper => 'Builds the final credential; often a Cookie with brace variables.';
-
-	/// en: 'e.g. WorkosCursorSessionToken=user::token'
-	String get credentialTemplateHint => 'e.g. WorkosCursorSessionToken=user::token';
 
 	/// en: 'Credentials'
 	String get credentials => 'Credentials';
@@ -5354,36 +5191,6 @@ class AppLocalizations$managedProviders$en {
 	/// en: 'Query unsupported'
 	String get queryUnsupported => 'Query unsupported';
 
-	/// en: 'Claude Code'
-	String get quickPresetClaudeCode => 'Claude Code';
-
-	/// en: 'Sign in or import credentials below, or fill the same fields manually.'
-	String get quickPresetClaudeCodeHint => 'Sign in or import credentials below, or fill the same fields manually.';
-
-	/// en: 'CodeBuddy'
-	String get quickPresetCodebuddy => 'CodeBuddy';
-
-	/// en: 'Query credit balance with your CodeBuddy sign-in.'
-	String get quickPresetCodebuddyHint => 'Query credit balance with your CodeBuddy sign-in.';
-
-	/// en: 'Codex'
-	String get quickPresetCodex => 'Codex';
-
-	/// en: 'Sign in or import credentials below, or fill the same fields manually.'
-	String get quickPresetCodexHint => 'Sign in or import credentials below, or fill the same fields manually.';
-
-	/// en: 'Cursor'
-	String get quickPresetCursor => 'Cursor';
-
-	/// en: 'Sign in or import credentials below, or fill the same fields manually.'
-	String get quickPresetCursorHint => 'Sign in or import credentials below, or fill the same fields manually.';
-
-	/// en: 'Grok / Cursor / X'
-	String get quickPresetGrokX => 'Grok / Cursor / X';
-
-	/// en: 'Query the unified weekly pool and prepaid balance with your Cursor sign-in.'
-	String get quickPresetGrokXHint => 'Query the unified weekly pool and prepaid balance with your Cursor sign-in.';
-
 	/// en: 'Custom'
 	String get quickPresetCustom => 'Custom';
 
@@ -5398,24 +5205,6 @@ class AppLocalizations$managedProviders$en {
 
 	/// en: 'Starts with safe defaults; add your credential before querying.'
 	String get quickPresetHint => 'Starts with safe defaults; add your credential before querying.';
-
-	/// en: 'OpenCode Go'
-	String get quickPresetOpencodeGo => 'OpenCode Go';
-
-	/// en: 'Zen Go subscription quota preset; add your API key.'
-	String get quickPresetOpencodeGoHint => 'Zen Go subscription quota preset; add your API key.';
-
-	/// en: 'Qoder'
-	String get quickPresetQoder => 'Qoder';
-
-	/// en: 'Qoder CN'
-	String get quickPresetQoderCn => 'Qoder CN';
-
-	/// en: 'Query plan credits with a PAT from qoder.com.cn/account/integrations.'
-	String get quickPresetQoderCnHint => 'Query plan credits with a PAT from qoder.com.cn/account/integrations.';
-
-	/// en: 'Query plan credits with a PAT from qoder.com/account/integrations.'
-	String get quickPresetQoderHint => 'Query plan credits with a PAT from qoder.com/account/integrations.';
 
 	/// en: 'Quick preset'
 	String get quickPresetTitle => 'Quick preset';
@@ -5660,8 +5449,8 @@ class AppLocalizations$mcp$en {
 	/// en: 'MCP catalog updated'
 	String get importDone => 'MCP catalog updated';
 
-	/// en: 'No MCP servers found in ~/.claude.json or ~/.flashskyai.json'
-	String get importEmpty => 'No MCP servers found in ~/.claude.json or ~/.flashskyai.json';
+	/// en: 'No MCP servers found in supported CLI configuration files.'
+	String get importEmpty => 'No MCP servers found in supported CLI configuration files.';
 
 	/// en: 'Import existing'
 	String get importExisting => 'Import existing';
@@ -5705,8 +5494,8 @@ class AppLocalizations$mcp$en {
 	/// en: 'Connect'
 	String get oAuthConnectAction => 'Connect';
 
-	/// en: 'Sign in with the MCP provider in your browser. Tokens are stored in Claude Code format under app config (same as /mcp → Authenticate).'
-	String get oAuthConnectHint => 'Sign in with the MCP provider in your browser. Tokens are stored in Claude Code format under app config (same as /mcp → Authenticate).';
+	/// en: 'Sign in with the MCP provider in your browser. Tokens are stored in TeamPilot's app config.'
+	String get oAuthConnectHint => 'Sign in with the MCP provider in your browser. Tokens are stored in TeamPilot\'s app config.';
 
 	/// en: 'MCP OAuth connected'
 	String get oAuthConnectSuccess => 'MCP OAuth connected';
@@ -5956,9 +5745,6 @@ class AppLocalizations$member$en {
 
 	/// en: 'Display only in TeamPilot (sidebar, member list). To define responsibilities and boundaries, edit Responsibilities below.'
 	String get nameSubtitle => 'Display only in TeamPilot (sidebar, member list). To define responsibilities and boundaries, edit Responsibilities below.';
-
-	/// en: 'Uses your Claude account default model. Manage Official login in Providers settings.'
-	String get officialClaudeModelHint => 'Uses your Claude account default model. Manage Official login in Providers settings.';
 
 	/// en: 'Select an expert to see persona text.'
 	String get personaEmptyNoExpert => 'Select an expert to see persona text.';
@@ -6368,26 +6154,11 @@ class AppLocalizations$opencode$en {
 	/// en: 'OpenCode Go bound — subscription and free models are both available.'
 	String get subscriptionOn => 'OpenCode Go bound — subscription and free models are both available.';
 
-	/// en: 'Could not update credentials'
-	String get credentialsActionFailed => 'Could not update credentials';
+	/// en: 'OpenCode Go'
+	String get managedProviderGoLabel => 'OpenCode Go';
 
-	/// en: 'Credentials updated'
-	String get credentialsActionSuccess => 'Credentials updated';
-
-	/// en: 'Import auth.json…'
-	String get credentialsImportFile => 'Import auth.json…';
-
-	/// en: 'Import from opencode auth'
-	String get credentialsImportGlobal => 'Import from opencode auth';
-
-	/// en: 'Sign in with provider'
-	String get credentialsLogin => 'Sign in with provider';
-
-	/// en: 'Sign out'
-	String get credentialsRevoke => 'Sign out';
-
-	/// en: 'Sign out and remove saved credentials for {name: String}?'
-	String credentialsRevokeConfirm({required String name}) => 'Sign out and remove saved credentials for ${name}?';
+	/// en: 'Zen Go subscription quota preset; add your API key.'
+	String get managedProviderGoHint => 'Zen Go subscription quota preset; add your API key.';
 }
 
 // Path: plugin
@@ -6554,8 +6325,8 @@ class AppLocalizations$plugins$en {
 	/// en: 'Plugins'
 	String get sidebarLabel => 'Plugins';
 
-	/// en: 'Manage Claude Code-style plugin bundles'
-	String get subtitle => 'Manage Claude Code-style plugin bundles';
+	/// en: 'Manage plugin bundles'
+	String get subtitle => 'Manage plugin bundles';
 
 	/// en: 'Plugins'
 	String get title => 'Plugins';
@@ -6586,6 +6357,30 @@ class AppLocalizations$provider$en {
 
 	/// en: 'Provider'
 	String get provider => 'Provider';
+
+	/// en: 'OAuth credential source'
+	String get credentialBinding => 'OAuth credential source';
+
+	/// en: 'Isolated copy (TeamPilot only)'
+	String get credentialBindingIsolated => 'Isolated copy (TeamPilot only)';
+
+	/// en: 'Keeps a separate credential copy under TeamPilot. Use when this provider must not share login with global {cliName: String}.'
+	String credentialBindingIsolatedHint({required String cliName}) => 'Keeps a separate credential copy under TeamPilot. Use when this provider must not share login with global ${cliName}.';
+
+	/// en: 'Follow global (~/{credentialDirectory: String})'
+	String credentialBindingLinked({required String credentialDirectory}) => 'Follow global (~/${credentialDirectory})';
+
+	/// en: 'Shares the same OAuth session as {cliName: String} in your terminal. Refreshes stay in sync.'
+	String credentialBindingLinkedHint({required String cliName}) => 'Shares the same OAuth session as ${cliName} in your terminal. Refreshes stay in sync.';
+
+	/// en: 'Could not update credentials'
+	String get credentialsActionFailed => 'Could not update credentials';
+
+	/// en: 'The {agentName: String} action failed'
+	String credentialsActionFailedWithName({required String agentName}) => 'The ${agentName} action failed';
+
+	/// en: 'Credentials updated'
+	String get credentialsActionSuccess => 'Credentials updated';
 
 	/// en: 'Authenticated'
 	String get credentialsAuthenticated => 'Authenticated';
@@ -6650,11 +6445,50 @@ class AppLocalizations$provider$en {
 	/// en: 'Credentials were saved but verification failed'
 	String get credentialsFailureVerifyFailed => 'Credentials were saved but verification failed';
 
+	/// en: 'Import directory…'
+	String get credentialsImportDirectory => 'Import directory…';
+
+	/// en: 'Import existing login'
+	String get credentialsImportExisting => 'Import existing login';
+
+	/// en: 'Import file…'
+	String get credentialsImportFile => 'Import file…';
+
+	/// en: 'Import {fileName: String}…'
+	String credentialsImportNamedFile({required String fileName}) => 'Import ${fileName}…';
+
+	/// en: 'Import from {path: String}'
+	String credentialsImportFrom({required String path}) => 'Import from ${path}';
+
+	/// en: 'Sign in'
+	String get credentialsLogin => 'Sign in';
+
+	/// en: 'Sign in with {loginName: String}'
+	String credentialsLoginWith({required String loginName}) => 'Sign in with ${loginName}';
+
+	/// en: '{agentName: String} sign-in failed.'
+	String credentialsSignInFailed({required String agentName}) => '${agentName} sign-in failed.';
+
+	/// en: 'Signed in to {cliName: String}.'
+	String credentialsSignedIn({required String cliName}) => 'Signed in to ${cliName}.';
+
+	/// en: 'Signed in'
+	String get credentialsSignedInSimple => 'Signed in';
+
+	/// en: 'Sign out'
+	String get credentialsRevoke => 'Sign out';
+
 	/// en: 'Reopen browser'
 	String get credentialsReopenBrowser => 'Reopen browser';
 
 	/// en: 'Unauthenticated'
 	String get credentialsUnauthenticated => 'Unauthenticated';
+
+	/// en: 'Context window (tokens)'
+	String get contextWindow => 'Context window (tokens)';
+
+	/// en: 'Leave empty to use the model default.'
+	String get contextWindowHint => 'Leave empty to use the model default.';
 
 	/// en: '{type: String} provider · {count: int} models'
 	String detailSubtitle({required String type, required int count}) => '${type} provider · ${count} models';
@@ -6668,17 +6502,14 @@ class AppLocalizations$provider$en {
 	/// en: '{count: int} models'
 	String listModelCount({required int count}) => '${count} models';
 
-	/// en: 'Use for background/fast tasks (Claude haiku tier)'
-	String get modelBackgroundTier => 'Use for background/fast tasks (Claude haiku tier)';
+	/// en: 'Use for background/fast tasks'
+	String get modelBackgroundTier => 'Use for background/fast tasks';
 
 	/// en: 'Provider name'
 	String get name => 'Provider name';
 
 	/// en: 'Provider type'
 	String get type => 'Provider type';
-
-	/// en: 'openai, claude, or custom'
-	String get typeHint => 'openai, claude, or custom';
 }
 
 // Path: qoder
@@ -6695,44 +6526,14 @@ class AppLocalizations$qoder$en {
 	/// en: 'Qoder CN'
 	String get displayNameCn => 'Qoder CN';
 
-	/// en: 'Context window (tokens)'
-	String get contextWindow => 'Context window (tokens)';
-
-	/// en: 'Leave empty to use the model default.'
-	String get contextWindowHint => 'Leave empty to use the model default.';
-
-	/// en: 'The Qoder action failed'
-	String get credentialsActionFailed => 'The Qoder action failed';
-
-	/// en: 'Cancel'
-	String get credentialsCancel => 'Cancel';
-
-	/// en: 'Done'
-	String get credentialsDone => 'Done';
-
-	/// en: 'Sign in'
-	String get credentialsLogin => 'Sign in';
-
-	/// en: 'Qoder CLI exited. Close this dialog and start the sign-in again.'
-	String get credentialsLoginExited => 'Qoder CLI exited. Close this dialog and start the sign-in again.';
-
-	/// en: 'Could not start the login terminal: {error: String}'
-	String credentialsLoginFailed({required String error}) => 'Could not start the login terminal: ${error}';
-
 	/// en: 'Complete the sign-in in the terminal below. The CLI opens a browser tab; if it does not, open the URL it prints. This is also where you switch accounts.'
 	String get credentialsLoginIntro => 'Complete the sign-in in the terminal below. The CLI opens a browser tab; if it does not, open the URL it prints. This is also where you switch accounts.';
 
-	/// en: 'Starting Qoder CLI…'
-	String get credentialsLoginStarting => 'Starting Qoder CLI…';
+	/// en: 'Query plan credits with a PAT from qoder.com/account/integrations.'
+	String get managedProviderHint => 'Query plan credits with a PAT from qoder.com/account/integrations.';
 
-	/// en: 'Sign in to Qoder'
-	String get credentialsLoginTitle => 'Sign in to Qoder';
-
-	/// en: 'Relaunch'
-	String get credentialsRelaunch => 'Relaunch';
-
-	/// en: 'Signed in'
-	String get credentialsSignedIn => 'Signed in';
+	/// en: 'Query plan credits with a PAT from qoder.com.cn/account/integrations.'
+	String get managedProviderCnHint => 'Query plan credits with a PAT from qoder.com.cn/account/integrations.';
 }
 
 // Path: remote
@@ -7393,6 +7194,9 @@ class AppLocalizations$sessionUsage$en {
 	/// en: 'All accounts'
 	String get accountAll => 'All accounts';
 
+	/// en: '{cliName: String} accounts'
+	String accountUsageSession({required String cliName}) => '${cliName} accounts';
+
 	/// en: 'Auto-scan session logs'
 	String get autoScan => 'Auto-scan session logs';
 
@@ -7468,8 +7272,8 @@ class AppLocalizations$sessionUsage$en {
 	/// en: 'Dismiss'
 	String get dismiss => 'Dismiss';
 
-	/// en: 'Run a Claude, Codex, or OpenCode session, then sync. You can also reset filters.'
-	String get emptyBody => 'Run a Claude, Codex, or OpenCode session, then sync. You can also reset filters.';
+	/// en: 'Run an agent session, then sync. You can also reset filters.'
+	String get emptyBody => 'Run an agent session, then sync. You can also reset filters.';
 
 	/// en: 'No token usage yet'
 	String get emptyTitle => 'No token usage yet';
@@ -7555,8 +7359,8 @@ class AppLocalizations$sessionUsage$en {
 	/// en: 'Usage storage compacted.'
 	String get maintenanceCompacted => 'Usage storage compacted.';
 
-	/// en: 'Storage and Cursor maintenance'
-	String get maintenanceEntry => 'Storage and Cursor maintenance';
+	/// en: 'Usage storage maintenance'
+	String get maintenanceEntry => 'Usage storage maintenance';
 
 	/// en: 'Couldn't compact usage storage.'
 	String get maintenanceFailed => 'Couldn\'t compact usage storage.';
@@ -8716,14 +8520,14 @@ class AppLocalizations$team$en {
 	/// en: 'Team description'
 	String get description => 'Team description';
 
-	/// en: 'Optional note for Claude roster and team context'
-	String get descriptionHint => 'Optional note for Claude roster and team context';
+	/// en: 'Optional note for team context and supported CLI rosters'
+	String get descriptionHint => 'Optional note for team context and supported CLI rosters';
 
 	/// en: 'Reasoning effort'
 	String get effortLevel => 'Reasoning effort';
 
-	/// en: 'Default effort for this team (Claude effortLevel / Codex model_reasoning_effort).'
-	String get effortLevelSubtitle => 'Default effort for this team (Claude effortLevel / Codex model_reasoning_effort).';
+	/// en: 'Default reasoning effort for this team.'
+	String get effortLevelSubtitle => 'Default reasoning effort for this team.';
 
 	/// en: 'Inactive for this team'
 	String get extensionEffectiveOff => 'Inactive for this team';
@@ -8949,12 +8753,6 @@ class AppLocalizations$team$en {
 
 	/// en: 'Team lead: plan and delegate only'
 	String get leadDelegateOnlyTitle => 'Team lead: plan and delegate only';
-
-	/// en: 'FlashskyAI team delegation expects this member to be named exactly team-lead.'
-	String get leadNameRequired => 'FlashskyAI team delegation expects this member to be named exactly team-lead.';
-
-	/// en: 'FlashskyAI team delegation expects this member to be named exactly team-lead.'
-	String get leadNotice => 'FlashskyAI team delegation expects this member to be named exactly team-lead.';
 
 	/// en: 'Phase loop'
 	String get loop => 'Phase loop';
@@ -9629,9 +9427,6 @@ class AppLocalizations$workspace$en {
 
 	/// en: 'Agent preset and extra CLI flags for this member.'
 	String get advancedSettingsSubtitle => 'Agent preset and extra CLI flags for this member.';
-
-	/// en: 'Maps to flashskyai --agent when that CLI is active.'
-	String get agentBuiltInSubtitle => 'Maps to flashskyai --agent when that CLI is active.';
 
 	/// en: 'Extra CLI arguments'
 	String get agentExtraArgs => 'Extra CLI arguments';
@@ -10476,9 +10271,7 @@ extension on AppLocalizations {
 			'rightToolsPanelHidden' => 'Hide tools panel',
 			'rightToolsPanelVisible' => 'Show tools panel',
 			'rootSandboxEnvConfirmAction' => 'Enable',
-			'rootSandboxEnvConfirmBody' => ({required Object host}) => 'TeamPilot will set IS_SANDBOX=1 when launching Claude as root on ${host}, keeping --dangerously-skip-permissions. Only enable on machines you trust.',
 			'rootSandboxEnvConfirmTitle' => 'Enable root sandbox env?',
-			'rootSandboxEnvOptInSubtitle' => 'Keep skip-permissions when Claude runs as root.',
 			'rootSandboxEnvOptInTitle' => 'Inject IS_SANDBOX for root',
 			'runsPlaceholder' => 'Run history will appear here.',
 			'save' => 'Save',
@@ -10492,7 +10285,7 @@ extension on AppLocalizations {
 			'selectionAskAi' => 'Ask AI…',
 			'sendPrompt' => 'Send prompt',
 			'settings' => 'Settings',
-			'settingsPageSubtitle' => 'Manage FlashskyAI team and model settings.',
+			'settingsPageSubtitle' => 'Manage agents, teams, models, and workspace settings.',
 			'shellChatWorkbench' => 'Shell chat workbench',
 			'shellSession' => 'Shell session',
 			'sidebarPanelHidden' => 'Hide sidebar',
@@ -10556,11 +10349,11 @@ extension on AppLocalizations {
 			'workspaces' => 'Workspaces',
 			'acp.chatLaunchFailed' => ({required String cliName}) => 'Couldn\'t start ${cliName}. Make sure the CLI is installed and try again.',
 			'acp.chatNotLoggedIn' => 'The agent isn\'t logged in. Sign in under Settings → Providers, then try again.',
+			'acp.chatNotLoggedInWithLogin' => ({required String cliName, required String loginName}) => '${cliName} isn\'t logged in. Sign in with ${loginName} under Settings → Providers, or switch to an API key.',
 			'acp.chatProcessExited' => ({required String cliName}) => '${cliName} exited unexpectedly',
 			'acp.chatSessionOpenFailed' => ({required String cliName}) => 'Couldn\'t open the ${cliName} session.',
 			'acp.chatTurnFailed' => 'This turn failed',
-			'acp.launchFailedAdapter' => 'Could not start the Claude ACP adapter (claude-agent-acp). Install it and try again.',
-			'acp.launchFailedAntigravityAdapter' => 'Could not start the Antigravity ACP adapter. Install it and try again.',
+			'acp.launchFailedAdapter' => ({required String cliName, required String adapterName}) => 'Could not start the ${cliName} ACP adapter (${adapterName}). Install it and try again.',
 			'acp.launchFailedGenericAdapter' => 'Could not start the ACP adapter. Install it and try again.',
 			'acp.launchFailedVersion' => 'This CLI version does not support ACP chat mode. Update the CLI and try again.',
 			'acp.modelSectionAgent' => 'Agent model',
@@ -10585,10 +10378,7 @@ extension on AppLocalizations {
 			'agent.builtInNone' => 'Default',
 			'agent.builtInSubtitle' => 'Which agent role this member uses; shapes behavior and capabilities.',
 			'agent.credentialsMissingWarning' => ({required String cliName}) => 'Provider credentials are missing for ${cliName}. Sign in from Providers settings.',
-			'agent.claudeTypeHint' => 'e.g. Explore, Plan, or a custom type',
-			'agent.claudeTypeSubtitle' => 'Written to the Claude team roster as agentType; leave empty to use the member id.',
 			'agent.customIdHint' => 'Custom agent id',
-			'agent.flashskyaiPresetSubtitle' => 'Passed as flashskyai --agent; pick a built-in or custom sub-agent.',
 			'agent.permissionAlwaysAllowRule' => ({required Object rule}) => 'Always allow ${rule}',
 			'agent.permissionAttentionBanner' => 'This agent needs confirmation in the Terminal.',
 			'agent.permissionAllowAlways' => 'Always allow',
@@ -10631,18 +10421,8 @@ extension on AppLocalizations {
 			'ai.messageUsedTool' => 'Used tool',
 			'ai.toolFileNotFound' => ({required String path}) => 'Could not find file: ${path}',
 			'antigravity.displayName' => 'Antigravity',
-			'antigravity.credentialsActionFailed' => 'Antigravity sign-in failed.',
-			'antigravity.credentialsCancel' => 'Cancel',
-			'antigravity.credentialsDone' => 'Done',
-			'antigravity.credentialsLogin' => 'Sign in',
-			'antigravity.credentialsLoginExited' => 'Antigravity exited. Close this dialog and start the sign-in again.',
-			'antigravity.credentialsLoginFailed' => ({required String error}) => 'Could not start the login terminal: ${error}',
 			'antigravity.credentialsLoginIntro' => 'Complete the Google sign-in in the terminal below, then press Done. Antigravity keeps the account in the OS keyring, so the account is shared by all Antigravity sessions and every official Antigravity provider row.',
-			'antigravity.credentialsLoginStarting' => 'Starting Antigravity…',
-			'antigravity.credentialsLoginTitle' => 'Sign in to Antigravity',
 			'antigravity.credentialsLoginVerifyFailed' => 'Antigravity did not confirm the sign-in (agy models failed). Finish the sign-in, then press Done again.',
-			'antigravity.credentialsRetry' => 'Retry',
-			'antigravity.credentialsSignedIn' => 'Signed in to Antigravity.',
 			'app.dropdownSearchHint' => 'Search…',
 			'app.dropdownSearchNoResults' => 'No results found.',
 			'app.rail' => 'App rail',
@@ -10700,7 +10480,7 @@ extension on AppLocalizations {
 			'appProvider.enabledTools' => 'Enabled tools',
 			'appProvider.import' => 'Import',
 			'appProvider.importNothing' => 'No providers found to import.',
-			'appProvider.importSuccess' => ({required int count, required int mirrored, required int skipped}) => 'Imported ${count} providers. Mirrored ${mirrored} to FlashskyAI, skipped ${skipped} existing.',
+			'appProvider.importSuccess' => ({required int count, required int mirrored, required int skipped}) => 'Imported ${count} providers. Mirrored ${mirrored}, skipped ${skipped} existing.',
 			'appProvider.internalIdPreview' => ({required String id}) => 'Internal id: ${id}',
 			'appProvider.modelEnterCustom' => 'Enter custom model ID',
 			'appProvider.modelPickFromList' => 'Choose from list',
@@ -10781,8 +10561,6 @@ extension on AppLocalizations {
 			'automations.reuseSessionSubtitlePending' => 'First run creates a conversation; later runs reuse it.',
 			'automations.runCountLimited' => ({required int count, required int max}) => 'Ran ${count} / ${max}',
 			'automations.runCountUnlimited' => ({required int count}) => 'Ran ${count} times',
-			_ => null,
-		} ?? switch (path) {
 			'automations.runDurationMilliseconds' => ({required int milliseconds}) => 'Took ${milliseconds} ms',
 			'automations.runDurationSeconds' => ({required int seconds}) => 'Took ${seconds}s',
 			'automations.runError' => ({required String error}) => 'Error: ${error}',
@@ -10798,6 +10576,8 @@ extension on AppLocalizations {
 			'automations.runStatusSkippedMissed' => 'Skipped — missed window',
 			'automations.runStatusSkippedOverlap' => 'Skipped (still running)',
 			'automations.runStatusTimedOut' => 'Timed out',
+			_ => null,
+		} ?? switch (path) {
 			'automations.runStderr' => 'stderr',
 			'automations.runStdout' => 'stdout',
 			'automations.schedule' => 'Schedule',
@@ -10888,36 +10668,19 @@ extension on AppLocalizations {
 			'claude.authFieldHint' => 'Select the authentication environment variable written to settings.',
 			'claude.authFieldOptions.ANTHROPIC_API_KEY' => 'ANTHROPIC_API_KEY',
 			'claude.authFieldOptions.ANTHROPIC_AUTH_TOKEN' => 'ANTHROPIC_AUTH_TOKEN (default)',
-			'claude.credentialBinding' => 'OAuth credential source',
-			'claude.credentialBindingIsolated' => 'Isolated copy (TeamPilot only)',
-			'claude.credentialBindingIsolatedHint' => 'Keeps a separate credential copy under TeamPilot. Use when this provider must not share login with global Claude Code.',
-			'claude.credentialBindingLinked' => 'Follow global (~/.claude)',
-			'claude.credentialBindingLinkedHint' => 'Shares the same OAuth session as Claude Code in your terminal. Refreshes stay in sync.',
-			'claude.cliExecutablePathDescription' => 'Absolute path to the Claude Code executable. Leave empty to use the one on PATH.',
-			'claude.cliExecutablePathDescriptionSsh' => 'Absolute path to Claude Code on the remote SSH host. Leave empty to resolve claude from the remote PATH.',
-			'claude.cliExecutablePathLabel' => 'Claude Code CLI path',
-			'claude.officialCredentialsActionFailed' => 'Could not update credentials',
-			'claude.officialCredentialsActionSuccess' => 'Credentials updated',
-			'claude.officialCredentialsImportFile' => 'Import file…',
-			'claude.officialCredentialsImportGlobal' => 'Import from ~/.claude',
-			'claude.officialCredentialsLogin' => 'Sign in with Claude',
-			'claude.officialCredentialsMissing' => 'No credentials saved for this provider',
-			'claude.officialCredentialsReady' => 'Credentials ready',
-			'claude.officialCredentialsRevoke' => 'Sign out',
-			'claude.officialCredentialsRevokeConfirm' => ({required String name}) => 'Sign out and remove saved credentials for ${name}?',
 			'claude.officialCredentialsTitle' => 'Claude Official login',
+			'claude.memberPresetSubtitle' => 'Written to the Claude team roster as agentType; leave empty to use the member id.',
+			'claude.memberPresetAgentTypeHint' => 'e.g. Explore, Plan, or a custom type',
+			'claude.rootSandboxEnvSubtitle' => 'Keep skip-permissions when Claude runs as root.',
+			'claude.rootSandboxEnvConfirmBody' => ({required String host}) => 'TeamPilot will set IS_SANDBOX=1 when launching Claude as root on ${host}, keeping --dangerously-skip-permissions. Only enable on machines you trust.',
 			'cli.config' => 'CLI',
 			'cli.configAiCliGroup' => 'AI CLI',
 			'cli.configPageSubtitle' => 'Configure AI agent CLI executable paths and install missing tools.',
 			'cli.configToolchainGroup' => 'Toolchain',
-			'cli.cursorExecutablePathLabel' => 'Cursor CLI path',
 			'cli.executablePathApply' => 'Apply',
 			'cli.executablePathBrowse' => 'Browse…',
-			'cli.executablePathDescription' => 'Absolute path to the flashskyai executable. Leave empty to use the one on PATH.',
 			'cli.executablePathDescriptionFor' => ({required String cli}) => 'Absolute path to the ${cli} executable. Leave empty to use the one on PATH.',
-			'cli.executablePathDescriptionSsh' => 'Absolute path to flashskyai on the remote SSH host. Leave empty to auto-discover over SSH.',
 			'cli.executablePathDescriptionSshFor' => ({required String cli}) => 'Absolute path to ${cli} on the remote SSH host. Leave empty to auto-discover over SSH.',
-			'cli.executablePathLabel' => 'flashskyai CLI path',
 			'cli.executablePathLabelFor' => ({required String cli}) => '${cli} CLI path',
 			'cli.executablePathLocate' => 'Locate',
 			'cli.executablePathLocateFailed' => ({required String name}) => 'Could not find ${name} on PATH.',
@@ -10990,28 +10753,10 @@ extension on AppLocalizations {
 			'clone.repositoryUrlInvalid' => 'Enter a valid git URL (https://, git@, git://, ssh://)',
 			'clone.repositoryUrlLabel' => 'Repository URL',
 			'codebuddy.displayName' => 'CodeBuddy',
-			'codebuddy.credentialsActionFailed' => 'CodeBuddy sign-in failed.',
-			'codebuddy.credentialsCancel' => 'Cancel',
-			'codebuddy.credentialsDone' => 'Done',
-			'codebuddy.credentialsLogin' => 'Sign in',
-			'codebuddy.credentialsLoginExited' => 'CodeBuddy exited. Close this dialog and start the sign-in again.',
-			'codebuddy.credentialsLoginFailed' => ({required String error}) => 'Could not start the login terminal: ${error}',
 			'codebuddy.credentialsLoginIntro' => 'Complete the sign-in in the terminal below. If a login-method list appears, choose one first (e.g. WeChat / enterprise domain). The CLI may open a browser tab; if it does not, open the URL it prints. This is also where you switch accounts.',
-			'codebuddy.credentialsLoginStarting' => 'Starting CodeBuddy…',
-			'codebuddy.credentialsLoginTitle' => 'Sign in to CodeBuddy',
-			'codebuddy.credentialsRetry' => 'Retry',
 			'codebuddy.credentialsSendLogin' => 'Send /login',
-			'codebuddy.credentialsSignedIn' => 'Signed in to CodeBuddy.',
+			'codebuddy.managedProviderHint' => 'Query credit balance with your CodeBuddy sign-in.',
 			'codex.displayName' => 'Codex',
-			'codex.acpChatNotLoggedIn' => 'Codex isn\'t logged in. Sign in with ChatGPT under Settings → Providers, or switch to an API key.',
-			'codex.acpLaunchFailedAdapter' => 'Could not start the Codex ACP adapter (codex-acp). Install it and try again.',
-			'codex.credentialsActionFailed' => 'Could not update credentials',
-			'codex.credentialsActionSuccess' => 'Credentials updated',
-			'codex.credentialsImportFile' => 'Import auth.json…',
-			'codex.credentialsImportGlobal' => 'Import from ~/.codex',
-			'codex.credentialsLogin' => 'Sign in with OpenAI',
-			'codex.credentialsRevoke' => 'Sign out',
-			'codex.credentialsRevokeConfirm' => ({required String name}) => 'Sign out and remove saved credentials for ${name}?',
 			'compose.cascadeCustomModelId' => 'Custom model ID…',
 			'compose.cascadeCustomModelIdTitle' => 'Custom model ID',
 			'compose.cascadeDefaultEffort' => 'Default',
@@ -11085,25 +10830,27 @@ extension on AppLocalizations {
 			'connect.sshdRetry' => 'Retry',
 			'connect.systemSshdDownLinux' => 'No SSH server is listening on port 22. Start the OpenSSH sshd service, then retry.',
 			'connect.systemSshdDownMacos' => 'No SSH server is listening on port 22. Enable Remote Login in Sharing settings, then retry.',
+			'credentialLogin.cancel' => 'Cancel',
+			'credentialLogin.done' => 'Done',
+			'credentialLogin.exited' => ({required String cliName}) => '${cliName} exited. Close this dialog and start the sign-in again.',
+			'credentialLogin.failed' => ({required String error}) => 'Could not start the login terminal: ${error}',
+			'credentialLogin.relaunch' => 'Relaunch',
+			'credentialLogin.retry' => 'Retry',
+			'credentialLogin.signedIn' => ({required String cliName}) => 'Signed in to ${cliName}.',
+			'credentialLogin.signedInSimple' => 'Signed in',
+			'credentialLogin.starting' => ({required String cliName}) => 'Starting ${cliName}…',
+			'credentialLogin.title' => ({required String cliName}) => 'Sign in to ${cliName}',
 			'cursor.displayName' => 'Cursor',
-			'cursor.accountUsageSession' => 'Cursor accounts',
-			'cursor.credentialsActionFailed' => 'Could not update credentials',
-			'cursor.credentialsActionSuccess' => 'Credentials updated',
-			'cursor.credentialsImportFile' => 'Import directory…',
-			'cursor.credentialsImportGlobal' => 'Import from ~/.cursor',
-			'cursor.credentialsLogin' => 'Sign in with Cursor',
-			'cursor.credentialsRevoke' => 'Sign out',
-			'cursor.credentialsRevokeConfirm' => ({required String name}) => 'Sign out and remove saved credentials for ${name}?',
 			'delete.delete' => 'Delete',
 			'delete.conversation' => 'Delete conversation',
 			'delete.conversationConfirm' => ({required String name}) => 'Delete conversation "${name}"? This cannot be undone.',
 			'delete.provider' => 'Delete Provider',
 			'delete.providerConfirm' => ({required String name}) => 'Delete provider ${name}?',
 			'delete.providerTooltip' => 'Delete provider',
-			'delete.providerWithCredentialsConfirm' => ({required String name}) => 'Delete provider ${name}? Saved Claude login credentials for this provider will also be removed.',
+			'delete.providerWithCredentialsConfirm' => ({required String name}) => 'Delete provider ${name}? Saved login credentials for this provider will also be removed.',
 			'delete.team' => 'Delete team',
 			'delete.teamConfirm' => ({required String name}) => 'Delete team "${name}"? This cannot be undone.',
-			'delete.teamSubtitle' => 'Removes this team from the UI and the shared flashskyai data directory. This cannot be undone.',
+			'delete.teamSubtitle' => 'Removes this team and its sessions from TeamPilot. This cannot be undone.',
 			'delete.workspace' => 'Delete Workspace',
 			'delete.workspaceConfirm' => ({required String name}) => 'Delete workspace "${name}" and all its sessions? This cannot be undone.',
 			'delete.workspaceSubtitle' => 'Deletes this workspace and all conversations in it. This cannot be undone.',
@@ -11295,8 +11042,6 @@ extension on AppLocalizations {
 			'fileTree.hideFilter' => 'Hide file filter',
 			'fileTree.importApplyRemaining' => 'Apply to remaining conflicts',
 			'fileTree.importCancelAll' => 'Cancel all',
-			_ => null,
-		} ?? switch (path) {
 			'fileTree.importConflictBody' => ({required String name}) => '"${name}" already exists at the destination.',
 			'fileTree.importConflictRemaining' => ({required int count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '1 more conflict after this.', other: '${count} more conflicts after this.', ), 
 			'fileTree.importConflictRemainingZero' => 'No further conflicts.',
@@ -11333,6 +11078,7 @@ extension on AppLocalizations {
 			'fileTree.showFilter' => 'Show file filter',
 			'fileTree.sourceMissing' => 'The copied item no longer exists',
 			'flashskyai.displayName' => 'FlashskyAI',
+			'flashskyai.memberPresetSubtitle' => 'Passed as flashskyai --agent; pick a built-in or custom sub-agent.',
 			'floating.previewTabsDescription' => 'File and diff previews share one replaceable tab in the floating panel until pinned.',
 			'floating.previewTabsTitle' => 'Single preview tab',
 			'floating.restoreTerminalSessionsDescription' => 'Keep floating terminal tabs across restarts; a tab reconnects only when you first open it.',
@@ -11344,6 +11090,8 @@ extension on AppLocalizations {
 			'floating.workspaceNewTerminal' => 'New Terminal',
 			'floating.workspaceOpenFile' => 'Open File',
 			'floating.workspaceToggleTooltip' => 'Floating workspace',
+			_ => null,
+		} ?? switch (path) {
 			'font.changeAppliesOnRestart' => 'Font saved. Restart TeamPilot to apply.',
 			'font.installedSection' => 'Installed',
 			'font.monoDescription' => 'Terminal, editor, and diffs. Takes effect after restart.',
@@ -11516,18 +11264,9 @@ extension on AppLocalizations {
 			'github.switchAccount' => 'Switch account',
 			'github.waitingCodeHint' => 'Enter this code on GitHub if prompted',
 			'grok.displayName' => 'Grok CLI',
-			'grok.credentialsActionFailed' => 'The Grok action failed',
-			'grok.credentialsCancel' => 'Cancel',
-			'grok.credentialsDone' => 'Done',
-			'grok.credentialsLogin' => 'Sign in',
-			'grok.credentialsLoginExited' => 'Grok CLI exited. Close this dialog and start the sign-in again.',
-			'grok.credentialsLoginFailed' => ({required String error}) => 'Could not start the login terminal: ${error}',
 			'grok.credentialsLoginIntro' => 'Complete the device sign-in in the terminal below. Grok prints a code and opens a browser tab; if it does not, open the URL it prints. This is also where you switch accounts.',
-			'grok.credentialsLoginStarting' => 'Starting Grok CLI…',
-			'grok.credentialsLoginTitle' => 'Sign in to Grok',
-			'grok.credentialsRelaunch' => 'Relaunch',
-			'grok.credentialsSignedIn' => 'Signed in',
-			'grok.credentialsImportGlobal' => 'Import existing login',
+			'grok.managedProviderGrokXLabel' => 'Grok / Cursor / X',
+			'grok.managedProviderGrokXHint' => 'Query the unified weekly pool and prepaid balance with your Cursor sign-in.',
 			'home.connectionCancelRetry' => 'Stop retrying',
 			'home.connectionErrorAuth' => 'Authentication failed',
 			'home.connectionErrorHostKey' => 'Host identity changed — re-pair or confirm the new key',
@@ -11788,10 +11527,9 @@ extension on AppLocalizations {
 			'managedProviders.credentialSecretHint' => 'Paste the provider API key or token',
 			'managedProviders.credentialSource' => 'Credential source',
 			'managedProviders.credentialSourceHelper' => 'secret reads the form; cli:… reads CLI login.',
-			'managedProviders.credentialSourceHint' => 'secret or cli:cursor-mp-<entry>',
+			'managedProviders.credentialSourceHint' => 'secret or cli:<agent>-mp-<entry>',
 			'managedProviders.credentialTemplate' => 'Credential template',
 			'managedProviders.credentialTemplateHelper' => 'Builds the final credential; often a Cookie with brace variables.',
-			'managedProviders.credentialTemplateHint' => 'e.g. WorkosCursorSessionToken=user::token',
 			'managedProviders.credentials' => 'Credentials',
 			'managedProviders.credentialsSectionSubtitle' => 'Credential source and how it is sent.',
 			'managedProviders.credentialsSectionTitle' => 'Credential source and delivery',
@@ -11809,8 +11547,6 @@ extension on AppLocalizations {
 			'managedProviders.displaySectionSubtitle' => 'How balances and quotas are shown.',
 			'managedProviders.displaySectionTitle' => 'Balance and quota display',
 			'managedProviders.dynamicCurrencyHelper' => 'Currency comes from the response mapping.',
-			_ => null,
-		} ?? switch (path) {
 			'managedProviders.edit' => 'Edit',
 			'managedProviders.editTitle' => 'Edit Managed Provider',
 			'managedProviders.emptyHint' => 'Add a provider to track balances and quotas independently from CLI providers.',
@@ -11862,28 +11598,14 @@ extension on AppLocalizations {
 			'managedProviders.querySectionSubtitle' => 'Usage API and JSON parsing.',
 			'managedProviders.querySectionTitle' => 'Usage API and JSON parsing',
 			'managedProviders.queryUnsupported' => 'Query unsupported',
-			'managedProviders.quickPresetClaudeCode' => 'Claude Code',
-			'managedProviders.quickPresetClaudeCodeHint' => 'Sign in or import credentials below, or fill the same fields manually.',
-			'managedProviders.quickPresetCodebuddy' => 'CodeBuddy',
-			'managedProviders.quickPresetCodebuddyHint' => 'Query credit balance with your CodeBuddy sign-in.',
-			'managedProviders.quickPresetCodex' => 'Codex',
-			'managedProviders.quickPresetCodexHint' => 'Sign in or import credentials below, or fill the same fields manually.',
-			'managedProviders.quickPresetCursor' => 'Cursor',
-			'managedProviders.quickPresetCursorHint' => 'Sign in or import credentials below, or fill the same fields manually.',
-			'managedProviders.quickPresetGrokX' => 'Grok / Cursor / X',
-			'managedProviders.quickPresetGrokXHint' => 'Query the unified weekly pool and prepaid balance with your Cursor sign-in.',
 			'managedProviders.quickPresetCustom' => 'Custom',
 			'managedProviders.quickPresetCustomHint' => 'Configure endpoint, credentials, and display from scratch.',
 			'managedProviders.quickPresetDeepSeek' => 'DeepSeek',
 			'managedProviders.quickPresetDeepSeekHint' => 'Balance API preset; add a secret.',
 			'managedProviders.quickPresetHint' => 'Starts with safe defaults; add your credential before querying.',
-			'managedProviders.quickPresetOpencodeGo' => 'OpenCode Go',
-			'managedProviders.quickPresetOpencodeGoHint' => 'Zen Go subscription quota preset; add your API key.',
-			'managedProviders.quickPresetQoder' => 'Qoder',
-			'managedProviders.quickPresetQoderCn' => 'Qoder CN',
-			'managedProviders.quickPresetQoderCnHint' => 'Query plan credits with a PAT from qoder.com.cn/account/integrations.',
-			'managedProviders.quickPresetQoderHint' => 'Query plan credits with a PAT from qoder.com/account/integrations.',
 			'managedProviders.quickPresetTitle' => 'Quick preset',
+			_ => null,
+		} ?? switch (path) {
 			'managedProviders.referenceSyntaxHelper' => '\$ — read from the HTTP response JSON\n\$ is the whole response; \$.field descends with dots.\nE.g. \$.data, \$.balance_infos[0].total_balance, \$.rate_limit.used_percent\n\nUse \$ in response root and quota windows (used / total / remaining / resetsAt).\n\nBraces — fill dynamic values into the request (not from the response)\nPut a variable name inside braces; it is replaced when the request is sent.\n• accessToken — access token\n• accountId — account id\n• jwt.sub — JWT sub\n\nUsed in headers, cookies, and credential templates. Values come from cli:… login.',
 			'managedProviders.refreshFailed' => 'Unable to refresh provider usage.',
 			'managedProviders.remainingPercent' => ({required String percent}) => '${percent}% remaining',
@@ -11961,7 +11683,7 @@ extension on AppLocalizations {
 			'mcp.formTagsLabel' => 'Tags (comma-separated)',
 			'mcp.import' => 'Import from machine',
 			'mcp.importDone' => 'MCP catalog updated',
-			'mcp.importEmpty' => 'No MCP servers found in ~/.claude.json or ~/.flashskyai.json',
+			'mcp.importEmpty' => 'No MCP servers found in supported CLI configuration files.',
 			'mcp.importExisting' => 'Import existing',
 			'mcp.importOverwrite' => 'Overwrite conflicts',
 			'mcp.importSummary' => ({required int added, required int conflicts}) => '${added} new, ${conflicts} conflicts',
@@ -11976,7 +11698,7 @@ extension on AppLocalizations {
 			'mcp.oAuthCallbackUrlHint' => 'Paste the full URL after sign-in (contains ?code=)',
 			'mcp.oAuthCallbackUrlLabel' => 'Redirect URL',
 			'mcp.oAuthConnectAction' => 'Connect',
-			'mcp.oAuthConnectHint' => 'Sign in with the MCP provider in your browser. Tokens are stored in Claude Code format under app config (same as /mcp → Authenticate).',
+			'mcp.oAuthConnectHint' => 'Sign in with the MCP provider in your browser. Tokens are stored in TeamPilot\'s app config.',
 			'mcp.oAuthConnectSuccess' => 'MCP OAuth connected',
 			'mcp.oAuthConnectTitle' => ({required String name}) => 'Connect ${name}',
 			'mcp.oAuthDiscovering' => 'Discovering authorization server…',
@@ -12057,7 +11779,6 @@ extension on AppLocalizations {
 			'member.launchOrder' => 'Member launch order',
 			'member.name' => 'Member name',
 			'member.nameSubtitle' => 'Display only in TeamPilot (sidebar, member list). To define responsibilities and boundaries, edit Responsibilities below.',
-			'member.officialClaudeModelHint' => 'Uses your Claude account default model. Manage Official login in Providers settings.',
 			'member.personaEmptyNoExpert' => 'Select an expert to see persona text.',
 			'member.playbook' => 'Playbook',
 			'member.playbookEmpty' => 'No playbook on this expert',
@@ -12178,13 +11899,8 @@ extension on AppLocalizations {
 			'opencode.subscription' => 'Subscription',
 			'opencode.subscriptionOff' => 'Free models only. Bind OpenCode Go to use subscription models.',
 			'opencode.subscriptionOn' => 'OpenCode Go bound — subscription and free models are both available.',
-			'opencode.credentialsActionFailed' => 'Could not update credentials',
-			'opencode.credentialsActionSuccess' => 'Credentials updated',
-			'opencode.credentialsImportFile' => 'Import auth.json…',
-			'opencode.credentialsImportGlobal' => 'Import from opencode auth',
-			'opencode.credentialsLogin' => 'Sign in with provider',
-			'opencode.credentialsRevoke' => 'Sign out',
-			'opencode.credentialsRevokeConfirm' => ({required String name}) => 'Sign out and remove saved credentials for ${name}?',
+			'opencode.managedProviderGoLabel' => 'OpenCode Go',
+			'opencode.managedProviderGoHint' => 'Zen Go subscription quota preset; add your API key.',
 			'plugin.cliSupportFully' => ({required String cli}) => '${cli}: Fully supported',
 			'plugin.cliSupportNotApplicable' => ({required String cli}) => '${cli}: Not applicable',
 			'plugin.cliSupportPartial' => ({required String cli, required String dropped}) => '${cli}: Partially supported (${dropped} dropped)',
@@ -12234,7 +11950,7 @@ extension on AppLocalizations {
 			'plugins.noInstalledHint' => 'Add a marketplace and install plugins from the Discovery tab.',
 			'plugins.searchPlaceholder' => 'Search plugins',
 			'plugins.sidebarLabel' => 'Plugins',
-			'plugins.subtitle' => 'Manage Claude Code-style plugin bundles',
+			'plugins.subtitle' => 'Manage plugin bundles',
 			'plugins.title' => 'Plugins',
 			'plugins.uninstallConfirm' => ({required String name, required int n}) => 'Uninstall ${name}? This may affect ${n} team(s).',
 			'plugins.uninstallImpactList' => 'Affected teams:',
@@ -12242,6 +11958,14 @@ extension on AppLocalizations {
 			'plugins.updateAll' => ({required int count}) => 'Update all (${count})',
 			'plugins.updateAvailable' => 'Update available',
 			'provider.provider' => 'Provider',
+			'provider.credentialBinding' => 'OAuth credential source',
+			'provider.credentialBindingIsolated' => 'Isolated copy (TeamPilot only)',
+			'provider.credentialBindingIsolatedHint' => ({required String cliName}) => 'Keeps a separate credential copy under TeamPilot. Use when this provider must not share login with global ${cliName}.',
+			'provider.credentialBindingLinked' => ({required String credentialDirectory}) => 'Follow global (~/${credentialDirectory})',
+			'provider.credentialBindingLinkedHint' => ({required String cliName}) => 'Shares the same OAuth session as ${cliName} in your terminal. Refreshes stay in sync.',
+			'provider.credentialsActionFailed' => 'Could not update credentials',
+			'provider.credentialsActionFailedWithName' => ({required String agentName}) => 'The ${agentName} action failed',
+			'provider.credentialsActionSuccess' => 'Credentials updated',
 			'provider.credentialsAuthenticated' => 'Authenticated',
 			'provider.credentialsBrowserOpened' => 'Browser opened for authorization',
 			'provider.credentialsDeviceCodeHint' => 'Enter this one-time code in the browser (expires in 15 minutes)',
@@ -12263,31 +11987,33 @@ extension on AppLocalizations {
 			'provider.credentialsFailureStatusRefreshFailed' => 'Credentials updated but status could not be refreshed',
 			'provider.credentialsFailureUnsupported' => 'This credential action is not supported',
 			'provider.credentialsFailureVerifyFailed' => 'Credentials were saved but verification failed',
+			'provider.credentialsImportDirectory' => 'Import directory…',
+			'provider.credentialsImportExisting' => 'Import existing login',
+			'provider.credentialsImportFile' => 'Import file…',
+			'provider.credentialsImportNamedFile' => ({required String fileName}) => 'Import ${fileName}…',
+			'provider.credentialsImportFrom' => ({required String path}) => 'Import from ${path}',
+			'provider.credentialsLogin' => 'Sign in',
+			'provider.credentialsLoginWith' => ({required String loginName}) => 'Sign in with ${loginName}',
+			'provider.credentialsSignInFailed' => ({required String agentName}) => '${agentName} sign-in failed.',
+			'provider.credentialsSignedIn' => ({required String cliName}) => 'Signed in to ${cliName}.',
+			'provider.credentialsSignedInSimple' => 'Signed in',
+			'provider.credentialsRevoke' => 'Sign out',
 			'provider.credentialsReopenBrowser' => 'Reopen browser',
 			'provider.credentialsUnauthenticated' => 'Unauthenticated',
+			'provider.contextWindow' => 'Context window (tokens)',
+			'provider.contextWindowHint' => 'Leave empty to use the model default.',
 			'provider.detailSubtitle' => ({required String type, required int count}) => '${type} provider · ${count} models',
 			'provider.effortLevel' => 'Reasoning effort',
 			'provider.list' => 'Provider List',
 			'provider.listModelCount' => ({required int count}) => '${count} models',
-			'provider.modelBackgroundTier' => 'Use for background/fast tasks (Claude haiku tier)',
+			'provider.modelBackgroundTier' => 'Use for background/fast tasks',
 			'provider.name' => 'Provider name',
 			'provider.type' => 'Provider type',
-			'provider.typeHint' => 'openai, claude, or custom',
 			'qoder.displayName' => 'Qoder',
 			'qoder.displayNameCn' => 'Qoder CN',
-			'qoder.contextWindow' => 'Context window (tokens)',
-			'qoder.contextWindowHint' => 'Leave empty to use the model default.',
-			'qoder.credentialsActionFailed' => 'The Qoder action failed',
-			'qoder.credentialsCancel' => 'Cancel',
-			'qoder.credentialsDone' => 'Done',
-			'qoder.credentialsLogin' => 'Sign in',
-			'qoder.credentialsLoginExited' => 'Qoder CLI exited. Close this dialog and start the sign-in again.',
-			'qoder.credentialsLoginFailed' => ({required String error}) => 'Could not start the login terminal: ${error}',
 			'qoder.credentialsLoginIntro' => 'Complete the sign-in in the terminal below. The CLI opens a browser tab; if it does not, open the URL it prints. This is also where you switch accounts.',
-			'qoder.credentialsLoginStarting' => 'Starting Qoder CLI…',
-			'qoder.credentialsLoginTitle' => 'Sign in to Qoder',
-			'qoder.credentialsRelaunch' => 'Relaunch',
-			'qoder.credentialsSignedIn' => 'Signed in',
+			'qoder.managedProviderHint' => 'Query plan credits with a PAT from qoder.com/account/integrations.',
+			'qoder.managedProviderCnHint' => 'Query plan credits with a PAT from qoder.com.cn/account/integrations.',
 			'remote.cliMachineReadinessAdapterLabel' => ({required String cli}) => '${cli} ACP adapter',
 			'remote.cliMachineReadinessFailed' => ({required String cli, required String message}) => '${cli}: ${message}',
 			'remote.cliMachineReadinessInstallHint' => 'Use Install for each missing CLI, or set a manual path in target settings.',
@@ -12323,8 +12049,6 @@ extension on AppLocalizations {
 			'resource.managerSpaceNotScanned' => 'Does not scan workspace disk usage.',
 			'resource.managerSystemMemoryPercent' => ({required String percent}) => '${percent}% system memory',
 			'resource.managerTerminalsCount' => ({required int count}) => '${count} running sessions',
-			_ => null,
-		} ?? switch (path) {
 			'resource.managerTitle' => 'Resource Manager',
 			'resource.managerTooltip' => ({required int count}) => 'Resource Manager - ${count} running sessions',
 			'resource.managerTooltipHint' => 'Running sessions across all workspaces.',
@@ -12394,6 +12118,8 @@ extension on AppLocalizations {
 			'run.pickLaunchType' => 'Select launch type',
 			'run.refreshDiscover' => 'Refresh discover recommendations',
 			'run.restart' => 'Restart',
+			_ => null,
+		} ?? switch (path) {
 			'run.selectConfiguration' => 'Launch',
 			'run.selectFolder' => 'Select folder',
 			'run.stop' => 'Stop',
@@ -12491,6 +12217,7 @@ extension on AppLocalizations {
 			'session.workbenchViewChat' => 'Chat',
 			'session.workbenchViewTerminal' => 'Terminal',
 			'sessionUsage.accountAll' => 'All accounts',
+			'sessionUsage.accountUsageSession' => ({required String cliName}) => '${cliName} accounts',
 			'sessionUsage.autoScan' => 'Auto-scan session logs',
 			'sessionUsage.autoScanHint' => ({required int minutes}) => 'Scans when this page opens, then every ${minutes} minutes in the background.',
 			'sessionUsage.cacheHit' => ({required String percent}) => 'Hit ${percent}',
@@ -12516,7 +12243,7 @@ extension on AppLocalizations {
 			'sessionUsage.costUnpriced' => 'Unpriced',
 			'sessionUsage.dataSource' => 'Data source',
 			'sessionUsage.dismiss' => 'Dismiss',
-			'sessionUsage.emptyBody' => 'Run a Claude, Codex, or OpenCode session, then sync. You can also reset filters.',
+			'sessionUsage.emptyBody' => 'Run an agent session, then sync. You can also reset filters.',
 			'sessionUsage.emptyTitle' => 'No token usage yet',
 			'sessionUsage.endTime' => 'End time',
 			'sessionUsage.groupBy' => 'Group by',
@@ -12545,7 +12272,7 @@ extension on AppLocalizations {
 			'sessionUsage.maintenanceCompact' => 'Compact events',
 			'sessionUsage.maintenanceCompactHint' => 'Merge superseded revisions. Current events are kept.',
 			'sessionUsage.maintenanceCompacted' => 'Usage storage compacted.',
-			'sessionUsage.maintenanceEntry' => 'Storage and Cursor maintenance',
+			'sessionUsage.maintenanceEntry' => 'Usage storage maintenance',
 			'sessionUsage.maintenanceFailed' => 'Couldn\'t compact usage storage.',
 			'sessionUsage.maintenanceFull' => 'Full rescan',
 			'sessionUsage.maintenanceFullDone' => 'Full usage rescan complete.',
@@ -12837,8 +12564,6 @@ extension on AppLocalizations {
 			'sshProfile.connect' => 'Connect',
 			'sshProfile.connectSuccess' => ({required String host}) => 'Connected to ${host}',
 			'sshProfile.delete' => 'Delete',
-			_ => null,
-		} ?? switch (path) {
 			'sshProfile.disconnect' => 'Disconnect',
 			'sshProfile.edit' => 'Edit',
 			'sshProfile.formAuthChangeBody' => 'Saving will remove the credential stored for the other authentication method.',
@@ -12907,6 +12632,8 @@ extension on AppLocalizations {
 			'team.configGroupTeamDefault' => 'Team default',
 			'team.configIncompleteBody' => ({required String team}) => 'Team "${team}" is missing settings needed to launch. The session still starts, but agents may fail without them:',
 			'team.configIncompleteDismiss' => 'Later',
+			_ => null,
+		} ?? switch (path) {
 			'team.configIncompleteGoConfigure' => 'Configure team',
 			'team.configIncompleteTitle' => 'Team configuration incomplete',
 			'team.configIssueSemanticLabel' => ({required String subject, required String aspects}) => '${subject} is missing: ${aspects}',
@@ -12918,9 +12645,9 @@ extension on AppLocalizations {
 			'team.defaultPresetNone' => 'None',
 			'team.defaultPresetSubtitle' => 'Optional default preset applied to members that don\'t override it.',
 			'team.description' => 'Team description',
-			'team.descriptionHint' => 'Optional note for Claude roster and team context',
+			'team.descriptionHint' => 'Optional note for team context and supported CLI rosters',
 			'team.effortLevel' => 'Reasoning effort',
-			'team.effortLevelSubtitle' => 'Default effort for this team (Claude effortLevel / Codex model_reasoning_effort).',
+			'team.effortLevelSubtitle' => 'Default reasoning effort for this team.',
 			'team.extensionEffectiveOff' => 'Inactive for this team',
 			'team.extensionEffectiveOn' => 'Active for this team',
 			'team.extensionFollowGlobal' => 'Follow global',
@@ -12996,8 +12723,6 @@ extension on AppLocalizations {
 			'team.leadBadge' => 'Leader',
 			'team.leadDelegateOnlySubtitle' => 'When enabled, the team lead is blocked from using some tools.',
 			'team.leadDelegateOnlyTitle' => 'Team lead: plan and delegate only',
-			'team.leadNameRequired' => 'FlashskyAI team delegation expects this member to be named exactly team-lead.',
-			'team.leadNotice' => 'FlashskyAI team delegation expects this member to be named exactly team-lead.',
 			'team.loop' => 'Phase loop',
 			'team.loopDefault' => 'Default',
 			'team.loopFalse' => 'false — confirm each phase',
@@ -13198,7 +12923,6 @@ extension on AppLocalizations {
 			'workspace.additionalDirectories' => 'Additional directories',
 			'workspace.advancedSettings' => 'Advanced',
 			'workspace.advancedSettingsSubtitle' => 'Agent preset and extra CLI flags for this member.',
-			'workspace.agentBuiltInSubtitle' => 'Maps to flashskyai --agent when that CLI is active.',
 			'workspace.agentExtraArgs' => 'Extra CLI arguments',
 			'workspace.agentExtraArgsSubtitle' => 'Extra flags appended when starting the agent in this workspace.',
 			'workspace.agentPromptPresetDeveloper' => 'Developer',
@@ -13351,8 +13075,6 @@ extension on AppLocalizations {
 			'workspace.sidebarGroupsView' => 'Groups',
 			'workspace.sidebarProjectTreeView' => 'Project tree',
 			'workspace.skillsAssignedCount' => ({required int assigned, required int total}) => '${assigned} of ${total} enabled for this workspace',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.skillsManage' => 'Manage skills',
 			'workspace.targetSubtitle' => 'The machine this workspace\'s folders live and run on. Sessions launch on this target; switching does not move files.',
 			'workspace.targetTitle' => 'Workspace machine',

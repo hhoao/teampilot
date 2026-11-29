@@ -78,10 +78,12 @@ void main() {
   }) {
     final resolvedRegistry = registry ?? AgentCatalog.instance;
     return AiHistoryLoader(
-      contextBuilder: const SessionHistoryContextBuilder(),
+      contextBuilder: SessionHistoryContextBuilder(
+        registry: AgentCatalog.instance,
+      ),
       resolveWorkContext:
           resolveWorkContext ?? ((_, {String? memberId}) async => fixedRoots()),
-      registry: resolvedRegistry.executionCapabilities,
+      registry: resolvedRegistry,
       locator:
           locator ??
           AiHistoryLocator(registry: resolvedRegistry.executionCapabilities),
@@ -3059,7 +3061,7 @@ Future<_SeatResolve> _resolveSeatForLoader(
   AgentCapabilityCatalog? registry,
 }) async {
   final reg = registry ?? AgentCatalog.instance;
-  final builder = const SessionHistoryContextBuilder();
+  final builder = SessionHistoryContextBuilder(registry: AgentCatalog.instance);
   final cli = session.cli == null ? const AgentId('claude') : session.cli!;
   final cap = reg.capability<AiHistoryCapability>(cli);
   if (cap == null) {
@@ -3874,6 +3876,7 @@ String _sessionConfigDir(RuntimeLayout layout, AgentId cli, String sessionId) =>
       layout,
       workspaceId: 'ws-1',
       sessionId: sessionId,
+      registry: AgentCatalog.instance,
     );
 
 Future<_LoaderFamily> _installPinnedJsonlFamily({

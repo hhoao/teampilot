@@ -26,14 +26,10 @@ final class FlashskyaiTeamBehavior
   bool get defaultForceWaitBeforeStop => false;
 
   @override
-  bool get usesClaudeRoster => false;
+  bool get usesRosterActivity => false;
 
   @override
   bool get usesShellActivity => true;
-
-  @override
-  MemberAgentPresetStyle? get agentPresetStyle =>
-      MemberAgentPresetStyle.flashskyaiCatalog;
 
   @override
   Iterable<CliLaunchArgContribution> buildLaunchArgs(

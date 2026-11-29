@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -13,6 +14,7 @@ import 'package:teampilot/services/provider/provider_import_service.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 
 import '../../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   group('ClaudeSettingsParser', () {
@@ -53,7 +55,8 @@ void main() {
         home: home,
         cwd: root.path,
       );
-      repository = AppProviderRepository(
+      repository = createAppProviderRepository(
+        linkedCredentialLookup: null,
         basePath: appData,
         storage: buildTestHomeStorage(),
       );
@@ -104,6 +107,8 @@ void main() {
         });
 
         final service = ProviderImportService(
+          resolveExecutable: (_) => null,
+          cliRegistry: AgentCatalog.instance,
           repository: repository,
           storage: buildTestHomeStorage(),
         );
@@ -172,6 +177,8 @@ void main() {
         });
 
         final service = ProviderImportService(
+          resolveExecutable: (_) => null,
+          cliRegistry: AgentCatalog.instance,
           repository: repository,
           storage: buildTestHomeStorage(),
         );

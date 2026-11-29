@@ -7,7 +7,6 @@ import '../models/cli_binary_kind.dart';
 import '../models/session_preferences.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
 import '../repositories/session_preferences_repository.dart';
 
 class SessionPreferencesState extends Equatable {
@@ -51,18 +50,13 @@ class SessionPreferencesCubit extends Cubit<SessionPreferencesState> {
     Map<AgentId, String> locatedExecutables = const {},
     Map<AgentId, String> locatedAcpAdapters = const {},
     Map<String, String> locatedToolchains = const {},
-    AgentCapabilityCatalog? cliToolRegistry,
+    required AgentCapabilityCatalog cliToolRegistry,
   }) : _repository = repository,
        _locatedExecutables = _normalizeLocatedExecutables(locatedExecutables),
        _locatedAcpAdapters = _normalizeLocatedAcpAdapters(locatedAcpAdapters),
        _locatedToolchains = _normalizeLocatedToolchains(locatedToolchains),
-       _cliToolRegistry = cliToolRegistry ?? _defaultCliRegistry,
+       _cliToolRegistry = cliToolRegistry,
        super(SessionPreferencesState());
-
-  static final _defaultCliRegistry = () {
-    final r = AgentCatalog.instance;
-    return r;
-  }();
 
   final SessionPreferencesRepository _repository;
   final Map<String, String> _locatedExecutables;

@@ -78,8 +78,10 @@ void main() {
       await live.writeAsString('turn-two');
 
       final loader = AiHistoryLoader(
-        registry: AgentCatalog.instance.executionCapabilities,
-        contextBuilder: const SessionHistoryContextBuilder(),
+        registry: AgentCatalog.instance,
+        contextBuilder: SessionHistoryContextBuilder(
+          registry: AgentCatalog.instance,
+        ),
         resolveWorkContext: (_, {String? memberId}) async =>
             testHomeStorage.context,
       );
@@ -475,7 +477,10 @@ Future<void> _expectForkCleansUp({required String throwOn}) async {
 }
 
 Future<_Env> _openPersonal({AgentId? cli, bool acp = false}) async {
-  final repo = SessionRepository(storage: testHomeStorage);
+  final repo = SessionRepository(
+    registry: AgentCatalog.instance,
+    storage: testHomeStorage,
+  );
   final postFrame = PostFrameTestHarness();
   final cubit = _HarnessCubit(repo: repo, postFrame: postFrame);
   addTearDown(() => tearDownChatCubitWithSessionPersist(cubit, postFrame));
@@ -520,7 +525,10 @@ Future<_Env> _openMixed() async {
       roster: TeamMemberNaming.defaultRoster(),
     ),
   );
-  final repo = SessionRepository(storage: testHomeStorage);
+  final repo = SessionRepository(
+    registry: AgentCatalog.instance,
+    storage: testHomeStorage,
+  );
   final postFrame = PostFrameTestHarness();
   final cubit = _HarnessCubit(repo: repo, postFrame: postFrame);
   addTearDown(() => tearDownChatCubitWithSessionPersist(cubit, postFrame));
@@ -677,6 +685,7 @@ final class _HarnessCubit extends ChatCubit {
     required SessionRepository repo,
     required PostFrameTestHarness postFrame,
   }) : super(
+         cliToolRegistry: AgentCatalog.instance,
          executionCapabilities: AgentCatalog.instance.executionCapabilities,
          executableResolver: () => 'flashskyai',
          automationRepository: testAutomationRepository(),
@@ -724,7 +733,8 @@ final class _HarnessCubit extends ChatCubit {
 }
 
 final class _ThrowingForkRepo extends SessionRepository {
-  _ThrowingForkRepo({required this.throwOn}) : super(storage: testHomeStorage);
+  _ThrowingForkRepo({required this.throwOn})
+    : super(registry: AgentCatalog.instance, storage: testHomeStorage);
 
   final String throwOn;
 

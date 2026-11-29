@@ -85,6 +85,7 @@ void main() {
       context: HookProviderContext(cli: const AgentId('codex')),
       providers: [
         RuntimeEventHookContributionProvider(
+          registry: AgentCatalog.instance,
           endpoint: endpoint,
           memberId: 'm1',
         ),
@@ -160,6 +161,9 @@ List<HookEntry> _runtimeHooks(MemberAgentStatusEndpoint endpoint) =>
           RuntimeEventHookContext(
             endpoint: endpoint,
             memberId: 'm1',
-            hookSupport: HookEventCapability.supportFor(const AgentId('codex')),
+            hookSupport: HookEventCapability.supportFor(
+              const AgentId('codex'),
+              registry: AgentCatalog.instance,
+            ),
           ),
         );

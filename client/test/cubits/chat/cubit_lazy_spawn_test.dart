@@ -23,9 +23,14 @@ void main() {
 
   setUp(() async {
     tmp = await Directory.systemTemp.createTemp('it_lazy_spawn_');
-    repo = SessionRepository(rootDir: tmp.path, storage: testHomeStorage);
+    repo = SessionRepository(
+      registry: AgentCatalog.instance,
+      rootDir: tmp.path,
+      storage: testHomeStorage,
+    );
     postFrame = PostFrameTestHarness();
     cubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'true',
       automationRepository: testAutomationRepository(),

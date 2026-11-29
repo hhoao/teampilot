@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../cubits/session/acp/acp_chat_runtime_cubit.dart';
 import '../../l10n/agent_localization.dart';
 import '../../services/cli/cli_display_name.dart';
+import '../../widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'ai_message_strings_from_l10n.dart';
 
@@ -47,7 +48,11 @@ class AcpPermissionCard extends StatelessWidget {
     return AiMessageStringsScope(
       strings: aiMessageStringsFromL10n(
         l10n,
-        permissionCliName: cliDisplayName(runtime.tool, l10n),
+        permissionCliName: cliDisplayName(
+          runtime.tool,
+          l10n,
+          registry: AgentCatalogScope.of(context),
+        ),
       ),
       child: AiPermissionCard(
         description: pendingPermission.description,

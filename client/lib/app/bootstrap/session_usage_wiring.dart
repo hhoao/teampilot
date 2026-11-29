@@ -97,6 +97,7 @@ SessionUsageWiring wireSessionUsage({
     sessions: sessions,
     teams: teams,
     loadCursorAccountUsage: () => CursorUsageEventSource(
+      cli: const AgentId('cursor'),
       listAccounts: () => cursorStack().registry.list(),
       loadCache: (accountId) => cursorStack().cacheStore.load(accountId),
     ).loadEvents(),

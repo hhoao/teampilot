@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/mcp/mcp_registry_service.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/resource/config_plan_applier.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:path/path.dart' as p;
@@ -109,6 +110,7 @@ void main() {
         );
 
         await McpRegistryService(
+          cliRegistry: AgentCatalog.instance,
           layout: layout,
           storage: storage,
         ).writeForSession(

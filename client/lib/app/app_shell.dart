@@ -744,7 +744,10 @@ Future<AppShell> buildAppShell({
     ),
     enableRemoteCliDiscovery: () =>
         Platform.isAndroid && defaultTargetResolver().kind == RuntimeKind.ssh,
-    remoteCliPathCache: deviceLocalRemoteCliPathCache(nativeAppDataPath),
+    remoteCliPathCache: deviceLocalRemoteCliPathCache(
+      nativeAppDataPath,
+      cliToolRegistry,
+    ),
     vaultCapture: vaultCredentialCapture,
   );
 
@@ -890,6 +893,7 @@ Future<AppShell> buildAppShell({
   late final VaultLegacyImportService legacyImporter;
   vaultCubit = wireVaultCubit(
     homeStorage: homeStorage,
+    registry: cliToolRegistry,
     sshProfileRepo: sshProfileRepo,
     githubAccountCubit: githubAccountCubit,
     vaultService: vaultService,
@@ -901,6 +905,7 @@ Future<AppShell> buildAppShell({
   // exposed by AppShell and never create provider-specific state.
   final managedProv = wireManagedProviders(
     storage: homeStorage,
+    registry: cliToolRegistry,
     vaultCubit: () => vaultCubit,
     vaultAccess: vaultAccess,
     vaultService: vaultService,
@@ -943,6 +948,7 @@ Future<AppShell> buildAppShell({
 
   final vaultState = wireVaultState(
     homeStorage: homeStorage,
+    registry: cliToolRegistry,
     sshProfileRepo: sshProfileRepo,
     githubAccountCubit: githubAccountCubit,
     githubCredentialsStore: githubCredentialsStore,
@@ -1002,11 +1008,13 @@ Future<AppShell> buildAppShell({
       sessionPreferencesCubit: sessionPreferencesCubit,
       remoteDownloader: remoteDownloader,
       openCredentialLoginUrl: openCredentialLoginUrl,
+      linkedCredentialLookup: managedProv.linkedCredentialLookup,
     );
 
     final cliBootstrap = cliWiring.bootstrap;
     final runtimeOwner = ProductionAgentRuntimeOwner(
       storage: homeStorage,
+      registry: cliToolRegistry,
       hostEnvironment: cliWiring.hostEnvironment,
       bootstrap: cliBootstrap,
     );
@@ -1095,6 +1103,7 @@ Future<AppShell> buildAppShell({
       sessionRepository: sessionRepo,
       identityProvisioner: identityProvisioner,
       storage: homeStorage,
+      cliToolRegistry: cliToolRegistry,
       executableResolver: () => sessionPreferencesCubit.resolveExecutable(),
       llmConfigPathOverride: llmConfigPathOverrideForLaunch,
       storageRootsResolver: () async => homeStorage.context,
@@ -1420,26 +1429,31 @@ Future<AppShell> buildAppShell({
         basicLocaleListResolution([locale], appLocalizationsSupportedLocales),
       );
       final copy = cliToolRegistry.capability<AcpCopyStyleCapability>(tool);
-      final adapter = l10n.translationText(
-        copy?.launchFailedAdapterMessageKey ?? 'acp.launchFailedGenericAdapter',
-      );
-      final notLoggedIn = l10n.translationText(
-        copy?.notLoggedInMessageKey ?? 'acp.chatNotLoggedIn',
-      );
+      final cliName = cliDisplayName(tool, l10n, registry: cliToolRegistry);
+      final adapterName = cliToolRegistry
+          .capability<AcpSettingsCapability>(tool)
+          ?.adapterExecutableName;
+      final adapter = copy == null || adapterName == null
+          ? l10n.translationText('acp.launchFailedGenericAdapter')
+          : l10n.translationText(
+              'acp.launchFailedAdapter',
+              namedArgs: {#cliName: cliName, #adapterName: adapterName},
+            );
+      final loginMethodName = copy?.loginMethodName;
+      final notLoggedIn = loginMethodName == null
+          ? l10n.translationText('acp.chatNotLoggedIn')
+          : l10n.translationText(
+              'acp.chatNotLoggedInWithLogin',
+              namedArgs: {#cliName: cliName, #loginName: loginMethodName},
+            );
       return AcpChatStrings(
         launchFailedVersion: l10n.acp.launchFailedVersion,
         launchFailedAdapter: adapter,
-        launchFailed: l10n.acp.chatLaunchFailed(
-          cliName: cliDisplayName(tool, l10n, registry: cliToolRegistry),
-        ),
+        launchFailed: l10n.acp.chatLaunchFailed(cliName: cliName),
         turnFailed: l10n.acp.chatTurnFailed,
-        processExited: l10n.acp.chatProcessExited(
-          cliName: cliDisplayName(tool, l10n, registry: cliToolRegistry),
-        ),
+        processExited: l10n.acp.chatProcessExited(cliName: cliName),
         notLoggedIn: notLoggedIn,
-        sessionOpenFailed: l10n.acp.chatSessionOpenFailed(
-          cliName: cliDisplayName(tool, l10n, registry: cliToolRegistry),
-        ),
+        sessionOpenFailed: l10n.acp.chatSessionOpenFailed(cliName: cliName),
       );
     };
     final agentRuntimeWiring = wireAgentRuntime(
@@ -1659,6 +1673,7 @@ Future<AppShell> buildAppShell({
       chatCubit: () => chatCubit,
       sessionRepository: () => sessionRepo,
       sessionPreferences: sessionPreferencesCubit,
+      registry: cliToolRegistry,
       teamById: teamById,
       resolveCliPreset: resolveCliPreset,
       homeTarget: defaultTargetResolver,
@@ -2038,6 +2053,7 @@ Future<AppShell> buildAppShell({
     // never copied.
     shellBoot = ShellBootController(
       homeStorage: homeStorage,
+      registry: cliToolRegistry,
       sshProfileCubit: sshProfileCubit,
       sshWorkloadProfileCubit: sshWorkloadProfileCubit,
       chatCubit: chatCubit,

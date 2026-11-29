@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -102,7 +103,10 @@ void main() {
   testWidgets('renders Changes root header with count and rows', (
     tester,
   ) async {
-    final cubit = GitCubit(service: _TreeStub());
+    final cubit = GitCubit(
+      registry: AgentCatalog.instance,
+      service: _TreeStub(),
+    );
     addTearDown(cubit.close);
     // Fully await the initial status load (a fire-and-forget cascade +
     // `refresh()` coalescing would capture an empty treeView).
@@ -146,7 +150,10 @@ void main() {
   testWidgets('only-untracked repo hides the empty Changes section header', (
     tester,
   ) async {
-    final cubit = GitCubit(service: _UntrackedOnlyStub());
+    final cubit = GitCubit(
+      registry: AgentCatalog.instance,
+      service: _UntrackedOnlyStub(),
+    );
     addTearDown(cubit.close);
     // Fresh clone / new project: the only status entry is an untracked file.
     await cubit.setRepoRoot('/repo');
@@ -164,7 +171,10 @@ void main() {
   testWidgets('single click on a row calls onSelect with the change path', (
     tester,
   ) async {
-    final cubit = GitCubit(service: _TreeStub());
+    final cubit = GitCubit(
+      registry: AgentCatalog.instance,
+      service: _TreeStub(),
+    );
     addTearDown(cubit.close);
     await cubit.setRepoRoot('/repo');
     final selected = <String>[];
@@ -183,7 +193,10 @@ void main() {
   });
 
   testWidgets('selectedPath highlights the matching file row', (tester) async {
-    final cubit = GitCubit(service: _TreeStub());
+    final cubit = GitCubit(
+      registry: AgentCatalog.instance,
+      service: _TreeStub(),
+    );
     addTearDown(cubit.close);
     await cubit.setRepoRoot('/repo');
     await tester.pumpWidget(
@@ -201,7 +214,10 @@ void main() {
   testWidgets(
     'root select-all is checked when all selected; tapping it clears the selection',
     (tester) async {
-      final cubit = GitCubit(service: _TreeStub());
+      final cubit = GitCubit(
+        registry: AgentCatalog.instance,
+        service: _TreeStub(),
+      );
       addTearDown(cubit.close);
       await cubit.setRepoRoot(
         '/repo',
@@ -225,7 +241,10 @@ void main() {
   testWidgets('unversioned section select-all adds unversioned files', (
     tester,
   ) async {
-    final cubit = GitCubit(service: _TreeStub());
+    final cubit = GitCubit(
+      registry: AgentCatalog.instance,
+      service: _TreeStub(),
+    );
     addTearDown(cubit.close);
     await cubit.setRepoRoot('/repo'); // new.cpp unchecked by default
     await tester.pumpWidget(buildTreeList(cubit: cubit));

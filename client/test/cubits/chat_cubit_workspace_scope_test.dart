@@ -7,6 +7,7 @@ import '../support/post_frame_test_harness.dart';
 import '../support/in_memory_filesystem.dart';
 
 ChatCubit _cubit() => ChatCubit(
+  cliToolRegistry: AgentCatalog.instance,
   executionCapabilities: AgentCatalog.instance.executionCapabilities,
   executableResolver: () => '/bin/true',
   automationRepository: testAutomationRepository(),

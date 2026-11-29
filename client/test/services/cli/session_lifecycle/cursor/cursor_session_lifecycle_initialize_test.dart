@@ -1,5 +1,6 @@
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/resource/prompt_hub_service.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:convert';
 
 import 'package:teampilot_common/agent_id.dart';
@@ -97,7 +98,7 @@ void main() {
   setUp(() {
     hostEnvironment = AgentHostEnvironment(
       promptHub: ({required cli, required ctx, capability, providers}) =>
-          const PromptHubService().provisionForCli(
+          PromptHubService(registry: AgentCatalog.instance).provisionForCli(
             cli: cli,
             ctx: ctx,
             capability: capability,

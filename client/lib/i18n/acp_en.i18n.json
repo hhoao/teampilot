@@ -1,11 +1,11 @@
 {
   "chatLaunchFailed": "Couldn't start {cliName: String}. Make sure the CLI is installed and try again.",
   "chatNotLoggedIn": "The agent isn't logged in. Sign in under Settings → Providers, then try again.",
+  "chatNotLoggedInWithLogin": "{cliName: String} isn't logged in. Sign in with {loginName: String} under Settings → Providers, or switch to an API key.",
   "chatProcessExited": "{cliName: String} exited unexpectedly",
   "chatSessionOpenFailed": "Couldn't open the {cliName: String} session.",
   "chatTurnFailed": "This turn failed",
-  "launchFailedAdapter": "Could not start the Claude ACP adapter (claude-agent-acp). Install it and try again.",
-  "launchFailedAntigravityAdapter": "Could not start the Antigravity ACP adapter. Install it and try again.",
+  "launchFailedAdapter": "Could not start the {cliName: String} ACP adapter ({adapterName: String}). Install it and try again.",
   "launchFailedGenericAdapter": "Could not start the ACP adapter. Install it and try again.",
   "launchFailedVersion": "This CLI version does not support ACP chat mode. Update the CLI and try again.",
   "modelSectionAgent": "Agent model",

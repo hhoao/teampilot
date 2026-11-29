@@ -44,8 +44,8 @@ void main() {
     );
 
     final grokX = managedProviderPresetById('grok-x')!;
-    expect(grokX.labelKey, 'quickPresetGrokX');
-    expect(grokX.hintKey, 'quickPresetGrokXHint');
+    expect(grokX.labelKey, 'grok.managedProviderGrokXLabel');
+    expect(grokX.hintKey, 'grok.managedProviderGrokXHint');
     expect(grokX.schema, isNull);
     expect(grokX.template.name, 'Grok / Cursor / X');
     expect(grokX.template.kind, ManagedProviderKind.subscriptionQuota);

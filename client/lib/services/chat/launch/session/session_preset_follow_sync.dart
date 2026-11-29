@@ -6,6 +6,7 @@ import '../../../../models/session_continue_overrides.dart';
 import '../../../../repositories/session_repository.dart';
 import '../../../../utils/workspace/landing_draft_resolver.dart';
 import '../../../cli/preset_resolver.dart';
+import '../../../cli/agent_capability_catalog.dart';
 
 Future<void> persistFollowedSession({
   required SessionRepository repo,
@@ -29,9 +30,11 @@ Future<void> persistFollowedSession({
 AppSession? staleFollowingSimpleSession({
   required AppSession session,
   required List<CliPreset> presets,
+  required AgentCapabilityCatalog registry,
 }) {
   if (!session.isSimple) return null;
   final identity = enrichSimpleLaunchIdentityFromPreset(
+    registry: registry,
     identity: session.simpleIdentity,
     presets: presets,
   );

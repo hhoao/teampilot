@@ -44,7 +44,6 @@ import '../../../services/expert_hub/expert_hub_recent_store.dart';
 import '../../../services/expert_hub/local_expert_store.dart';
 import '../../../services/expert_hub/expert_landing_preflight.dart';
 import '../../../services/expert_hub/expert_member_resolver.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../../services/cli/preset_resolver.dart';
 import '../../../pages/home_workspace/home_workspace_route.dart';
@@ -58,6 +57,7 @@ import '../../../widgets/compose/compose_model_preset_chip.dart';
 import '../../../widgets/compose/simple_custom_launch_dialog.dart';
 import '../../../widgets/compose/workspace_compose_card.dart';
 import '../../../services/chat/launch/pre_send/workspace_landing_launch_gate.dart';
+import '../../../services/chat/launch/session/team_config_launch_validator.dart';
 import '../../../services/workbench/workbench_editor_opener.dart';
 import '../../../repositories/workspace_project_config_repository.dart';
 import '../../expert_hub/expert_landing_chip_menu.dart';
@@ -150,7 +150,22 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
   String? _selectedWorktreePath;
   List<RuntimeTarget> _runtimeTargets = const [];
   Future<void>? _runtimeTargetsLoad;
+  late final _registry = AgentCatalogScope.of(context);
+  late final _providerCatalog = _registry.hostEnvironment.providerCatalogOf(
+    homeStorageOf(context),
+  );
   late final _launchGate = WorkspaceLandingLaunchGate(
+    registry: _registry,
+    teamConfigValidator: TeamConfigLaunchValidator(
+      isOfficialProvider: (cli, providerId) async {
+        final id = providerId.trim();
+        if (id.isEmpty) return false;
+        final provider = await _providerCatalog.findById(cli, id);
+        return provider != null &&
+            (provider.isOfficial ||
+                provider.category == AppProviderCategory.official);
+      },
+    ),
     storage: homeStorageOf(context),
     homeTargetResolver: _homeTargetForLaunch,
     localBinaryKnown: (cli, kind) {
@@ -362,7 +377,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _cascadeCatalog ??= CascadeCatalogListenable(
-      registry: AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance,
+      registry: AgentCatalogScope.of(context),
     );
     _runtimeTargetsLoad ??= _loadRuntimeTargets();
     _reloadDraftIfRouteExpertChanged();
@@ -987,6 +1002,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     return LandingLaunchContext(
       isPersonal: isSimple,
       acp: willLaunchAcp(
+        executionCapabilities: _registry.executionCapabilities,
         cli: launchCli,
         requested: readAcpDefault(context, launchCli),
         targetId: projectTarget?.id ?? homeTarget.id,

@@ -1,7 +1,5 @@
 import 'package:path/path.dart' as p;
-import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot_agents_bundle/register_all.g.dart';
-import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/workspace.dart';
@@ -49,11 +47,8 @@ final class RuntimeTeamTargetProbeRunner implements TeamTargetProbeRunner {
 
     final cliTools = <AgentId>{};
     for (final value in cliValues) {
-      final cli = builtInAgentIds.firstWhere(
-        (candidate) => candidate.value == value,
-        orElse: () => kDefaultAgentId,
-      );
-      if (_registry.tryGet(cli) != null && cli.value == value) {
+      final cli = tryDecodeAgentId(value);
+      if (cli != null && cli.value == value && _registry.tryGet(cli) != null) {
         cliTools.add(cli);
       }
     }

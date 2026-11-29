@@ -77,6 +77,7 @@ void main() {
         );
         addTearDown(() => tmp.deleteSync(recursive: true));
         final repo = SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: tmp.path,
           storage: fakeHomeStorage(),
         );
@@ -181,6 +182,7 @@ void main() {
       );
       addTearDown(() => tmp.deleteSync(recursive: true));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: fakeHomeStorage(),
       );
@@ -325,10 +327,12 @@ void main() {
       );
       addTearDown(() async => deleteTempDirBestEffort(tmp));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: buildTestHomeStorage(),
       );
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         storage: buildTestHomeStorage(),
@@ -382,10 +386,12 @@ void main() {
         );
         addTearDown(() async => deleteTempDirBestEffort(tmp));
         final repo = SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: tmp.path,
           storage: buildTestHomeStorage(),
         );
         final cubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
           executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           storage: buildTestHomeStorage(),

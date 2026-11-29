@@ -10,6 +10,7 @@ import 'package:teampilot/services/storage/app_paths.dart';
 import '../support/test_runtime_context.dart';
 
 import '../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   late Directory root;
@@ -18,7 +19,11 @@ void main() {
   setUp(() async {
     setUpTestAppStorage();
     root = await Directory.systemTemp.createTemp('app_providers_');
-    repo = AppProviderRepository(basePath: root.path, storage: testHomeStorage);
+    repo = createAppProviderRepository(
+      linkedCredentialLookup: null,
+      basePath: root.path,
+      storage: testHomeStorage,
+    );
   });
 
   tearDown(() async {
@@ -170,7 +175,10 @@ void main() {
 
       final storage = bindTestNativeHome(rootA.path);
 
-      final dynamicRepo = AppProviderRepository(storage: storage);
+      final dynamicRepo = createAppProviderRepository(
+        linkedCredentialLookup: null,
+        storage: storage,
+      );
       const provider = AppProviderConfig(
         id: 'test',
         cli: AgentId('claude'),
@@ -221,4 +229,37 @@ void main() {
       isFalse,
     );
   });
+
+  test(
+    'persistence resolver receives the repository storage context',
+    () async {
+      final resolver = _RecordingPersistenceResolver();
+      final contextualRepo = AppProviderRepository(
+        basePath: root.path,
+        storage: testHomeStorage,
+        persistenceResolver: resolver,
+        linkedCredentialLookup: null,
+      );
+
+      await contextualRepo.loadProviders(const AgentId('claude'));
+
+      expect(resolver.contexts, hasLength(1));
+      expect(resolver.contexts.single.basePath, root.path);
+      expect(resolver.contexts.single.storage, same(testHomeStorage));
+    },
+  );
+}
+
+class _RecordingPersistenceResolver
+    implements ProviderPersistenceStrategyResolver {
+  final contexts = <ProviderPersistenceContext>[];
+
+  @override
+  ProviderPersistenceStrategy? resolve(
+    AgentId cli,
+    ProviderPersistenceContext context,
+  ) {
+    contexts.add(context);
+    return null;
+  }
 }

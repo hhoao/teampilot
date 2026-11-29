@@ -85,8 +85,8 @@ void main() {
       );
       expect(roster, isNotNull);
       final working = await roster!.readMemberWorking(
-        claudeConfigDir: '/cfg',
-        cliTeamName: 'demo',
+        configDir: '/cfg',
+        teamName: 'demo',
       );
       expect(working, {'alice': true, 'bob': false});
     },
@@ -119,8 +119,8 @@ void main() {
       reason: 'repeated lookups must return the same materialized capability',
     );
 
-    await r1!.readMemberWorking(claudeConfigDir: '/cfg', cliTeamName: 'demo');
-    await r2!.readMemberWorking(claudeConfigDir: '/cfg', cliTeamName: 'demo');
+    await r1!.readMemberWorking(configDir: '/cfg', teamName: 'demo');
+    await r2!.readMemberWorking(configDir: '/cfg', teamName: 'demo');
     expect(
       fs.readStringCount,
       1,

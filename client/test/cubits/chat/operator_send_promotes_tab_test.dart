@@ -43,6 +43,7 @@ final class _RecordingWorkbenchPort implements ChatWorkbenchPort {
 final class _NoDeliveryChatCubit extends ChatCubit {
   _NoDeliveryChatCubit()
     : super(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),

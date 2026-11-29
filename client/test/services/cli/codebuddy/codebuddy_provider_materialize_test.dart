@@ -1,9 +1,9 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/io/filesystem.dart';
@@ -12,6 +12,7 @@ import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/chat/launch/session/provider_session_home.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   Future<SessionHomeContribution> contribute(
@@ -30,6 +31,7 @@ void main() {
     final fs = LocalFilesystem();
     final storage = fakeHomeStorage();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
@@ -37,7 +39,8 @@ void main() {
     );
     final capability = CodebuddyProviderHost(
       storage: storage,
-      catalog: AppProviderRepository(
+      catalog: createAppProviderRepository(
+        linkedCredentialLookup: null,
         basePath: base.path,
         fs: fs,
         storage: storage,
@@ -100,6 +103,7 @@ void main() {
       final fs = LocalFilesystem();
       final storage = fakeHomeStorage(appDataRoot: base.path);
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         fs: fs,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
@@ -107,7 +111,8 @@ void main() {
       );
       final capability = CodebuddyProviderHost(
         storage: storage,
-        catalog: AppProviderRepository(
+        catalog: createAppProviderRepository(
+          linkedCredentialLookup: null,
           basePath: base.path,
           fs: fs,
           storage: storage,
@@ -182,6 +187,7 @@ void main() {
     final fs = LocalFilesystem();
     final storage = fakeHomeStorage(appDataRoot: base.path);
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
@@ -189,7 +195,8 @@ void main() {
     );
     final capability = CodebuddyProviderHost(
       storage: storage,
-      catalog: AppProviderRepository(
+      catalog: createAppProviderRepository(
+        linkedCredentialLookup: null,
         basePath: base.path,
         fs: fs,
         storage: storage,
@@ -243,6 +250,7 @@ void main() {
     final fs = LocalFilesystem();
     final storage = fakeHomeStorage(appDataRoot: base.path);
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
@@ -250,7 +258,8 @@ void main() {
     );
     final capability = CodebuddyProviderHost(
       storage: storage,
-      catalog: AppProviderRepository(
+      catalog: createAppProviderRepository(
+        linkedCredentialLookup: null,
         basePath: base.path,
         fs: fs,
         storage: storage,
@@ -346,6 +355,7 @@ void main() {
     );
 
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
@@ -353,7 +363,8 @@ void main() {
     );
     final capability = CodebuddyProviderHost(
       storage: storage,
-      catalog: AppProviderRepository(
+      catalog: createAppProviderRepository(
+        linkedCredentialLookup: null,
         basePath: base.path,
         fs: fs,
         storage: storage,
@@ -450,6 +461,7 @@ void main() {
     );
 
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
@@ -457,7 +469,8 @@ void main() {
     );
     final capability = CodebuddyProviderHost(
       storage: storage,
-      catalog: AppProviderRepository(
+      catalog: createAppProviderRepository(
+        linkedCredentialLookup: null,
         basePath: base.path,
         fs: fs,
         storage: storage,
@@ -524,6 +537,7 @@ void main() {
     final fs = LocalFilesystem();
     final storage = fakeHomeStorage(appDataRoot: base.path);
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
@@ -531,7 +545,8 @@ void main() {
     );
     final capability = CodebuddyProviderHost(
       storage: storage,
-      catalog: AppProviderRepository(
+      catalog: createAppProviderRepository(
+        linkedCredentialLookup: null,
         basePath: base.path,
         fs: fs,
         storage: storage,

@@ -71,7 +71,6 @@ import '../services/chat/launch/connect/session_connect_job.dart';
 import '../services/chat/launch/workspace/workspace_provision_coordinator.dart';
 import '../services/install/install_job_registry.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
 import '../services/cli/preset_resolver.dart';
 import '../services/terminal/terminal_session.dart';
 import '../services/chat/conversation/approvals/ask_user_question_answer_service.dart';
@@ -150,7 +149,7 @@ class ChatCubit extends Cubit<ChatState>
     bool Function()? reclaimIdleTerminalsEnabled,
     int Function()? reclaimIdleTerminalAfterSeconds,
     SessionLifecycleService? lifecycleService,
-    AgentCapabilityCatalog? cliToolRegistry,
+    required AgentCapabilityCatalog cliToolRegistry,
     required AgentExecutionCapabilities executionCapabilities,
     SessionRepository? sessionRepository,
     TerminalTransportFactory? transportFactory,
@@ -222,7 +221,7 @@ class ChatCubit extends Cubit<ChatState>
            lifecycleService ??
            SessionLifecycleService(
              storage: storage,
-             cliToolRegistry: cliToolRegistry ?? AgentCatalog.instance,
+             cliToolRegistry: cliToolRegistry,
            ),
        _executionCapabilities = executionCapabilities,
        _storage = storage,
@@ -245,6 +244,7 @@ class ChatCubit extends Cubit<ChatState>
     _askUserAnswer =
         askUserQuestionAnswerService ??
         AskUserQuestionAnswerService(
+          registry: cliToolRegistry.executionCapabilities,
           store: askUserAnswerPendingStore,
           generalPermissionGate: generalPermissionGate,
         );
@@ -1169,6 +1169,7 @@ class ChatCubit extends Cubit<ChatState>
       (_defaultSessionConnect ??= buildDefaultSessionConnectOrchestrator(
         lifecycle: _lifecycle,
         storage: _storage,
+        registry: cliRegistry,
         localCliPath: (cli) async => _shellFactory.executableFor(cli),
         sshClientFactory: _shellFactory.sshClientFactory,
         profileById: _shellFactory.profileById,

@@ -103,6 +103,52 @@ void main() {
     expect(session.transportReadyForIo, isTrue);
   }
 
+  test('CLI validation uses the capability label instead of the basename', () {
+    const executable = '/tmp/teampilot-missing-claude-wrapper';
+    final failures = <String>[];
+    // Pre-spawn failures never attach the transport listener; keep one for the
+    // shared tearDown so closing the fake output stream can complete.
+    transport.outputController.stream.listen((_) {});
+
+    session.connect(
+      workingDirectory: Directory.systemTemp.path,
+      executableOverride: executable,
+      observation: const TerminalObservationAttach(
+        sessionId: 's1',
+        memberId: 'm1',
+        cli: AgentId('cursor'),
+      ),
+      onProcessFailed: failures.add,
+    );
+
+    expect(failures.single, contains('无法启动 Cursor'));
+    expect(failures.single, contains(executable));
+    expect(failures.single, isNot(contains('无法启动 claude')));
+  });
+
+  test('workspace shell validation stays neutral for branded basenames', () {
+    const executable = '/tmp/teampilot-missing-claude-shell';
+    final failures = <String>[];
+    transport.outputController.stream.listen((_) {});
+
+    session.connectWorkspaceShell(
+      plan: WorkspaceShellLaunchPlan(
+        executable: executable,
+        arguments: const [],
+        workingDirectory: Directory.systemTemp.path,
+        useWslPaths: false,
+        inheritHostEnvironment: false,
+        runtimeTarget: RuntimeTarget.local(),
+        usesRemoteTransport: false,
+      ),
+      onProcessFailed: failures.add,
+    );
+
+    expect(failures.single, contains('无法启动 CLI'));
+    expect(failures.single, contains(executable));
+    expect(failures.single, isNot(contains('无法启动 claude')));
+  });
+
   test('CLI connect binds Cursor OSC title attention', () async {
     final attention = AgentAttentionCubit(pruneInterval: null);
     addTearDown(attention.close);

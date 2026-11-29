@@ -27,13 +27,27 @@ abstract base class CatalogModelCapability implements ProviderCapability {
   String? get credentialSectionTitleKey => null;
 
   @override
-  String? get credentialSuccessMessageKey => null;
+  ProviderCredentialSuccessStyle get credentialSuccessStyle =>
+      ProviderCredentialSuccessStyle.updated;
 
   @override
-  String? get credentialFailureMessageKey => null;
+  ProviderCredentialFailureStyle get credentialFailureStyle =>
+      ProviderCredentialFailureStyle.updateFailed;
 
   @override
   String? get credentialRevokeConfirmMessageKey => null;
+
+  @override
+  String? get credentialBindingDirectory => null;
+
+  @override
+  String? get effortConfigKey => null;
+
+  @override
+  Widget buildCredentialBindingSection(
+    BuildContext context,
+    ProviderCredentialBindingSectionProps props,
+  ) => const SizedBox.shrink();
 
   @override
   String normalizeCredentialImportPath({
@@ -162,6 +176,26 @@ String resolveDefaultProviderModel(
 ///
 /// 一个 CLI 一个实现;consumer 用 `registry.capability<ProviderCapability>(cli)`
 /// 查询,不再散落 `if (cli == …)` 分支。
+class ProviderCredentialBindingSectionProps {
+  const ProviderCredentialBindingSectionProps({
+    required this.value,
+    required this.title,
+    required this.linkedLabel,
+    required this.isolatedLabel,
+    required this.linkedHint,
+    required this.isolatedHint,
+    required this.onChanged,
+  });
+
+  final CredentialBindingKind value;
+  final String title;
+  final String linkedLabel;
+  final String isolatedLabel;
+  final String linkedHint;
+  final String isolatedHint;
+  final ValueChanged<CredentialBindingKind> onChanged;
+}
+
 abstract interface class ProviderCapability implements AgentCapability {
   // ---- ProviderCatalogCapability ----
   AgentId get catalogCli;
@@ -188,6 +222,7 @@ abstract interface class ProviderCapability implements AgentCapability {
 
   // ---- ProviderFormCapability ----
   List<AppProviderPreset> get presets;
+  String? get effortConfigKey => null;
   Map<String, Object?> defaultConfig();
   String defaultApiKeyField();
   String normalizeApiKeyField(String? raw);
@@ -252,9 +287,11 @@ abstract interface class ProviderCapability implements AgentCapability {
   /// the host renders the CLI's normal localized display name.
   String? get credentialSectionTitleKey;
 
-  /// Optional localization keys for credential result messages.
-  String? get credentialSuccessMessageKey;
-  String? get credentialFailureMessageKey;
+  /// Generic result-copy variants; the host owns the localized sentences.
+  ProviderCredentialSuccessStyle get credentialSuccessStyle =>
+      ProviderCredentialSuccessStyle.updated;
+  ProviderCredentialFailureStyle get credentialFailureStyle =>
+      ProviderCredentialFailureStyle.updateFailed;
   String? get credentialRevokeConfirmMessageKey;
 
   Future<CredentialProbe> probe(AppProviderConfig provider);
@@ -276,11 +313,17 @@ abstract interface class ProviderCapability implements AgentCapability {
   /// binding writes stay claude-only, matching the pre-merge capability
   /// absence.
   bool get supportsCredentialBinding => false;
+  String? get credentialBindingDirectory => null;
   CredentialBindingKind defaultBinding(AppProviderConfig provider);
   Map<String, Object?> withBinding(
     Map<String, Object?> config,
     CredentialBindingKind binding,
   );
+
+  Widget buildCredentialBindingSection(
+    BuildContext context,
+    ProviderCredentialBindingSectionProps props,
+  ) => const SizedBox.shrink();
 
   // ---- CredentialExportCapability ----
   Future<CredentialFile?> exportCredential({

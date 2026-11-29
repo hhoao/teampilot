@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -14,6 +13,7 @@ import '../../services/launch_profile/team/launch_profile_selectors.dart';
 import '../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/cli/preset_resolver.dart';
+import '../../services/cli/agent_capability_catalog.dart';
 import '../../services/cli/cli_display_name.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../widgets/app_provider/provider_brand_icon.dart';
@@ -157,7 +157,11 @@ class _MemberLaunchConfigRowBody extends StatelessWidget {
                   ? CliBrandIcon(
                       cli: catalogCli,
                       definition: catalogDef,
-                      label: cliDisplayName(catalogDef.id, l10n),
+                      label: cliDisplayName(
+                        catalogDef.id,
+                        l10n,
+                        registry: registry,
+                      ),
                       size: 40,
                       borderRadius: 10,
                     )
@@ -298,7 +302,7 @@ class _MemberLaunchConfigureDialogState
 
   AgentId _customCatalogCli(TeamProfile team) {
     if (team.teamMode == TeamMode.mixed && _cliToken.isNotEmpty) {
-      return decodeRegisteredAgentId(_cliToken);
+      return decodeRegisteredAgentId(AgentCatalogScope.of(context), _cliToken);
     }
     return team.cli;
   }
@@ -382,7 +386,10 @@ class _MemberLaunchConfigureDialogState
         case MemberLaunchConfigKind.custom:
           final mixed = widget.team.teamMode == TeamMode.mixed;
           final nextCli = mixed && _cliToken.isNotEmpty
-              ? decodeRegisteredAgentId(_cliToken)
+              ? decodeRegisteredAgentId(
+                  AgentCatalogScope.of(context),
+                  _cliToken,
+                )
               : null;
           updated = await widget.cubit.updateMember(
             widget.member.id,

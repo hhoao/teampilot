@@ -26,7 +26,6 @@ import '../../services/acp/acp_client_extensions.dart';
 import '../../services/acp/acp_model_ref.dart';
 import '../../services/cli/preset_resolver.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../services/chat/conversation/compose/compose_at_file_refs.dart';
 import '../../widgets/home_storage_scope.dart';
@@ -206,8 +205,7 @@ class SessionChatComposeSection extends StatelessWidget {
     final acpTurnInFlight = acpRuntime != null && (acpUi?.inTurn ?? false);
     final acpModelState = acpRuntime == null ? null : acpUi?.modelState;
 
-    final registry =
-        AgentCatalogScope.maybeOf(context) ?? AgentCatalog.instance;
+    final registry = AgentCatalogScope.of(context);
 
     final chat = context.read<ChatCubit>();
     watchSessionSeatWorking(
@@ -1104,6 +1102,7 @@ class SessionChatComposeSection extends StatelessWidget {
       );
       return;
     }
+    if (!context.mounted) return;
     // Keep the session's launch identity in sync: the agent persists the model
     // in its own session store, but a fresh `session/new` (no resume) would
     // otherwise start from the old launch config.

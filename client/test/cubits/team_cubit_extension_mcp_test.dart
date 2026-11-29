@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -124,9 +125,11 @@ void main() {
       final repo = _repo(dir);
       final linker = _RecordingMcpLinker();
       final cubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         storage: HomeStorage(testHomeStorage.context),
         repository: repo,
         sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
           storage: HomeStorage(testHomeStorage.context),
         ),
         executableResolver: () => 'flashskyai',
@@ -170,9 +173,11 @@ void main() {
           ],
         );
         final cubit = LaunchProfileCubit(
+          cliToolRegistry: AgentCatalog.instance,
           storage: HomeStorage(testHomeStorage.context),
           repository: repo,
           sessionRepository: SessionRepository(
+            registry: AgentCatalog.instance,
             storage: HomeStorage(testHomeStorage.context),
           ),
           executableResolver: () => 'flashskyai',

@@ -9,13 +9,13 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../repositories/launch_profile_repository.dart';
 import '../repositories/session_repository.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
 import '../services/storage/home_storage.dart';
 import '../services/usage/json_usage_cursor_store.dart';
 import '../services/usage/json_usage_pricing_store.dart';
 import '../services/usage/json_usage_store.dart';
 import '../services/usage/json_usage_sync_state_store.dart';
 import '../services/usage/session_usage_sync_service.dart';
+import '../services/chat/conversation/history/session_history_context_builder.dart';
 import '../services/usage/team_pilot_usage_scan_target_provider.dart';
 import '../services/usage/usage_data_worker.dart';
 import '../services/usage/usage_pricing_store.dart';
@@ -55,19 +55,21 @@ final class SessionUsageServices {
 
   factory SessionUsageServices.forStorage({
     required HomeStorage storage,
-    AgentCapabilityCatalog? registry,
+    required AgentCapabilityCatalog registry,
     SessionRepository? sessions,
     LaunchProfileRepository? teams,
     Future<List<AppSession>> Function()? loadSessions,
     Future<List<TeamProfile>> Function()? loadTeams,
     Future<List<SessionUsageEvent>> Function()? loadCursorAccountUsage,
   }) {
-    final registryForPlane = registry ?? AgentCatalog.instance;
+    final registryForPlane = registry;
 
     // Default loaders construct a repository per call so they follow the
     // current plane; injected loaders take precedence.
     Future<List<AppSession>> defaultLoadSessions() =>
-        (sessions ?? SessionRepository(storage: storage)).loadSessions();
+        (sessions ??
+                SessionRepository(storage: storage, registry: registryForPlane))
+            .loadSessions();
     Future<List<TeamProfile>> defaultLoadTeams() =>
         (teams ?? LaunchProfileRepository(storage: storage)).loadTeamProfiles();
     final loadSessionsFn = loadSessions ?? defaultLoadSessions;
@@ -94,6 +96,7 @@ final class SessionUsageServices {
     }) => SessionUsageSyncService(
       targets: TeamPilotUsageScanTargetProvider(
         storage: storage,
+        builder: SessionHistoryContextBuilder(registry: registryForPlane),
         loadSessions: loadSessionsFn,
         loadTeams: loadTeamsFn,
         scanAll: scanAll,

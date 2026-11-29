@@ -18,6 +18,7 @@ import 'package:teampilot/services/vault/vault_access.dart';
 import 'package:teampilot/services/vault/vault_service.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 class _FakeSecureKeyValueStore implements SecureKeyValueStore {
   final values = <String, String>{};
@@ -62,7 +63,8 @@ void main() {
 
   setUp(() {
     fs = InMemoryFilesystem();
-    repo = AppProviderRepository(
+    repo = createAppProviderRepository(
+      linkedCredentialLookup: null,
       fs: fs,
       basePath: '/tp',
       storage: fakeHomeStorage(filesystem: fs),

@@ -1,7 +1,6 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../cli/agent_capability_catalog.dart';
-import '../host/agent_catalog.dart';
 
 /// Per-entry CLI provider row binding for managed-provider `cli:` sources.
 ///
@@ -11,17 +10,20 @@ import '../host/agent_catalog.dart';
 /// recognized: preset templates carry an intent source (`cli:cursor`) that
 /// the editor / cubit expands to the per-entry source before persistence.
 class ManagedProviderCliBinding {
-  const ManagedProviderCliBinding({this.catalog});
+  ManagedProviderCliBinding({required AgentCapabilityCatalog registry})
+    : _registry = registry;
 
-  final AgentCapabilityCatalog? catalog;
+  final AgentCapabilityCatalog _registry;
 
-  AgentCapabilityCatalog get _catalog => catalog ?? AgentCatalog.instance;
-
-  Iterable<AgentId> get supportedClis => _catalog
-      .withCapability<ManagedProviderCliBindingCapability>()
+  Iterable<AgentId> get supportedClis => _registry.all
+      .where(
+        (definition) => _registry
+            .capabilitiesOf<ManagedProviderCliBindingCapability>(definition.id)
+            .isNotEmpty,
+      )
       .map((definition) => definition.id);
 
-  String? sharedRowIdFor(AgentId cli) => _catalog
+  String? sharedRowIdFor(AgentId cli) => _registry
       .capability<ManagedProviderCliBindingCapability>(cli)
       ?.sharedRowId;
 
@@ -75,9 +77,8 @@ class ManagedProviderCliBinding {
     String managedProviderId,
     String managedProviderName,
   ) {
-    final capability = _catalog.capability<ManagedProviderCliBindingCapability>(
-      cli,
-    );
+    final capability = _registry
+        .capability<ManagedProviderCliBindingCapability>(cli);
     if (capability == null) return null;
     return capability.rowTemplate(
       managedProviderId: managedProviderCliRowId(cli, managedProviderId),

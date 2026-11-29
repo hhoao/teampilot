@@ -107,7 +107,7 @@ String _rawConfigLine({
   final def = registry.tryGet(resolved.cli);
   final cliLabel = def == null
       ? resolved.cli.value
-      : cliDisplayName(def.id, l10n);
+      : cliDisplayName(def.id, l10n, registry: registry);
 
   final providerName = provider?.name.trim() ?? resolved.provider.trim();
   final modelLabel = resolved.model.trim();

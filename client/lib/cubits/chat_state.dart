@@ -1,4 +1,6 @@
 import 'package:equatable/equatable.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 import '../models/workspace.dart';
 import '../models/app_session.dart';
@@ -6,6 +8,19 @@ import '../models/session_activity.dart';
 import '../services/chat/launch/session/team_config_launch_validator.dart';
 
 export '../services/chat/launch/shell_launch_typedefs.dart';
+
+/// Transient chat notification carrying typed session-home warning semantics.
+class ChatSnackbarMessage extends Equatable {
+  const ChatSnackbarMessage({required this.warning, required this.agentId});
+
+  final SessionHomeWarning warning;
+  final AgentId agentId;
+
+  String get message => warning.diagnosticCode;
+
+  @override
+  List<Object?> get props => [warning, agentId];
+}
 
 class ChatState extends Equatable {
   const ChatState({
@@ -45,7 +60,7 @@ class ChatState extends Equatable {
   /// rebuild without a catch-all state version.
   final int memberSelectionVersion;
 
-  final String? snackbarMessage;
+  final ChatSnackbarMessage? snackbarMessage;
 
   /// Launch error when connect fails before a tab exists (empty workbench).
   final String? sessionLaunchError;
@@ -89,7 +104,7 @@ class ChatState extends Equatable {
     int? provisionVersion,
     int? podViewVersion,
     int? memberSelectionVersion,
-    String? snackbarMessage,
+    ChatSnackbarMessage? snackbarMessage,
     bool clearSnackbarMessage = false,
     String? sessionLaunchError,
     bool clearSessionLaunchError = false,

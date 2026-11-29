@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/services/cli/cli_installer_service.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 bool _isClaudeNpmInstall(String line) =>
@@ -44,6 +45,7 @@ void main() {
   test('preferred node path supplies sibling npm before PATH probe', () async {
     final commands = <String>[];
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       isWindowsOverride: false,
       preferredNodePath: () => '/opt/node/bin/node',
       localRunner: (command) async {
@@ -89,6 +91,7 @@ void main() {
   test('falls back to PATH npm when preferred node unset', () async {
     final commands = <String>[];
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       isWindowsOverride: false,
       preferredNodePath: null,
       localRunner: (command) async {
@@ -130,6 +133,7 @@ void main() {
     () async {
       final commands = <String>[];
       final installer = CliInstallerService(
+        cliToolRegistry: AgentCatalog.instance,
         isWindowsOverride: false,
         localRunner: (command) async {
           commands.add(command.commandLine);
@@ -170,6 +174,7 @@ void main() {
   test('install returns early when cancelled before installingCli', () async {
     var npmInstallRuns = 0;
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       isWindowsOverride: false,
       localRunner: (command) async {
         if (_isClaudeNpmInstall(command.commandLine)) {
@@ -201,6 +206,7 @@ void main() {
     final phases = <CliInstallPhase>[];
     final commands = <String>[];
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       isWindowsOverride: false,
       localRunner: (command) async {
         commands.add(command.commandLine);
@@ -245,6 +251,7 @@ void main() {
   test('installs Claude Code locally on Windows using where', () async {
     final commands = <String>[];
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       isWindowsOverride: true,
       localRunner: (command) async {
         commands.add(command.commandLine);
@@ -288,6 +295,7 @@ void main() {
   test('falls back to WSL on Windows when where claude misses', () async {
     final commands = <String>[];
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       isWindowsOverride: true,
       localRunner: (command) async {
         commands.add(command.commandLine);
@@ -332,6 +340,7 @@ void main() {
   test('bootstraps local Node when npm is missing on Unix', () async {
     final commands = <String>[];
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       isWindowsOverride: false,
       localRunner: (command) async {
         commands.add(command.commandLine);
@@ -379,6 +388,7 @@ void main() {
   test('uses login-shell npm on Unix when bare which misses', () async {
     final commands = <String>[];
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       isWindowsOverride: false,
       localRunner: (command) async {
         commands.add(command.commandLine);
@@ -422,6 +432,7 @@ void main() {
 
   test('reports local npm install failure', () async {
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       isWindowsOverride: false,
       localRunner: (command) async {
         if (command.commandLine == 'which npm') {
@@ -449,6 +460,7 @@ void main() {
   test('installs Claude Code on SSH host when remote npm exists', () async {
     final commands = <String>[];
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       sshRunner: (profile, command) async {
         commands.add(command.commandLine);
         if (_isTermuxProbe(command.commandLine)) {
@@ -497,6 +509,7 @@ void main() {
   test('bootstraps Node npm on SSH host when npm is missing', () async {
     final commands = <String>[];
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       sshRunner: (profile, command) async {
         commands.add(command.commandLine);
         if (_isTermuxProbe(command.commandLine)) {
@@ -553,6 +566,7 @@ void main() {
     () async {
       final commands = <String>[];
       final installer = CliInstallerService(
+        cliToolRegistry: AgentCatalog.instance,
         sshRunner: (profile, command) async {
           commands.add(command.commandLine);
           if (_isTermuxProbe(command.commandLine)) {
@@ -605,6 +619,7 @@ void main() {
 
   test('requires an SSH profile for SSH install', () async {
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       sshRunner: (_, _) async => const CliInstallerCommandResult(exitCode: 0),
     );
 
@@ -622,6 +637,7 @@ void main() {
     () async {
       final commands = <String>[];
       final installer = CliInstallerService(
+        cliToolRegistry: AgentCatalog.instance,
         isWindowsOverride: false,
         localRunner: (command) async {
           commands.add(command.commandLine);
@@ -659,6 +675,7 @@ void main() {
   test('installs Cursor CLI locally on Windows via PowerShell', () async {
     final commands = <String>[];
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       isWindowsOverride: true,
       localRunner: (command) async {
         commands.add(command.commandLine);
@@ -696,6 +713,7 @@ void main() {
   test('installs Cursor CLI on SSH host via official curl script', () async {
     final commands = <String>[];
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       sshRunner: (profile, command) async {
         commands.add(command.commandLine);
         if (_isTermuxProbe(command.commandLine)) {
@@ -743,6 +761,7 @@ void main() {
     () async {
       final commands = <String>[];
       final installer = CliInstallerService(
+        cliToolRegistry: AgentCatalog.instance,
         isWindowsOverride: false,
         localRunner: (command) async {
           commands.add(command.commandLine);
@@ -787,6 +806,7 @@ void main() {
   test('installs OpenCode on SSH host via official v2 curl script', () async {
     final commands = <String>[];
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       sshRunner: (profile, command) async {
         commands.add(command.commandLine);
         if (_isTermuxProbe(command.commandLine)) {
@@ -854,6 +874,7 @@ void main() {
 
       final commands = <String>[];
       final installer = CliInstallerService(
+        cliToolRegistry: AgentCatalog.instance,
         isWindowsOverride: false,
         localRunner: (command) async {
           commands.add(command.commandLine);
@@ -894,6 +915,7 @@ void main() {
       if (CliToolLocator.wellKnownLocalBinPath('codex') != null) return;
 
       final installer = CliInstallerService(
+        cliToolRegistry: AgentCatalog.instance,
         isWindowsOverride: false,
         localRunner: (command) async {
           if (command.commandLine == 'which npm') {

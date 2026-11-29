@@ -11,6 +11,7 @@ import 'package:shared_ui/shared_ui.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../widgets/app_toast/app_toast.dart';
+import '../../../widgets/cli/agent_catalog_scope.dart';
 import '../../../services/chat/launch/session/member_input_ready_wait.dart';
 import '../../../cubits/chat_cubit.dart';
 import '../../../cubits/cli_presets_cubit.dart';
@@ -1022,6 +1023,7 @@ SimpleLaunchIdentity _resolveSimpleLaunchIdentity(
 }) {
   return resolveLandingSimpleLaunchIdentity(
     presets: context.read<CliPresetsCubit>().state.presets,
+    registry: AgentCatalogScope.of(context),
     presetId: presetId,
     cli: cli,
     provider: provider,
@@ -1045,6 +1047,7 @@ Future<SimpleLaunchIdentity> _resolvePersonalLaunchIdentity(
   final seeded = seedLandingDraftPresetDefault(draft, presets);
   return resolveLandingSimpleLaunchIdentity(
     presets: presets,
+    registry: AgentCatalogScope.of(context),
     presetId: seeded.presetId,
     cli: cli ?? (seeded.cli),
     provider: seeded.provider,

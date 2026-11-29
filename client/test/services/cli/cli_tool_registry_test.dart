@@ -28,11 +28,9 @@ class _FakeTeamBehavior implements TeamBehaviorCapability {
   @override
   bool get defaultForceWaitBeforeStop => false;
   @override
-  bool get usesClaudeRoster => false;
+  bool get usesRosterActivity => false;
   @override
   bool get usesShellActivity => false;
-  @override
-  MemberAgentPresetStyle? get agentPresetStyle => null;
 }
 
 class _FakeTool implements TestCliTool {
@@ -95,18 +93,18 @@ void main() {
     expect(registry.supportsMemberAgentPreset(const AgentId('codex')), isFalse);
     expect(
       registry.all
-          .where((d) => registry.memberAgentPresetStyle(d.id) != null)
+          .where((d) => registry.supportsMemberAgentPreset(d.id))
           .map((d) => d.id)
           .toSet(),
       {const AgentId('claude'), const AgentId('flashskyai')},
     );
     expect(
-      registry.memberAgentPresetStyle(const AgentId('claude')),
-      MemberAgentPresetStyle.claudeAgentType,
+      registry.memberAgentPreset(const AgentId('claude'))?.subtitleKey,
+      'claude.memberPresetSubtitle',
     );
     expect(
-      registry.memberAgentPresetStyle(const AgentId('flashskyai')),
-      MemberAgentPresetStyle.flashskyaiCatalog,
+      registry.memberAgentPreset(const AgentId('flashskyai'))?.subtitleKey,
+      'flashskyai.memberPresetSubtitle',
     );
   });
 
@@ -123,6 +121,22 @@ void main() {
       AgentCatalog.instance.nativeTeamLaunchable.map((d) => d.id).toSet(),
       {const AgentId('claude'), const AgentId('flashskyai')},
     );
+  });
+
+  test('every built-in CLI declares a session config locator', () {
+    final registry = TestAgentCatalog();
+    registerBuiltInCliTools(registry);
+    for (final definition in registry.all) {
+      final locator = registry.capability<SessionConfigLocatorCapability>(
+        definition.id,
+      );
+      expect(locator, isNotNull, reason: definition.id.value);
+      expect(
+        locator!.configDirEnvKeys,
+        isNotEmpty,
+        reason: definition.id.value,
+      );
+    }
   });
 
   test('built-in registry covers every AgentId value', () {

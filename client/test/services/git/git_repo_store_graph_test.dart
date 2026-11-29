@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/git_graph_cubit.dart';
 import 'package:teampilot/services/git/git_repo_store.dart';
@@ -21,6 +22,7 @@ class _SpyGraphCubit extends GitGraphCubit {
 void main() {
   test('refreshGraphs creates nothing and skips unmounted graph cubits', () {
     final store = GitRepoStore(
+      registry: AgentCatalog.instance,
       graphCubitFactory: (root, workContext) => _SpyGraphCubit(),
     );
     addTearDown(store.dispose);
@@ -49,6 +51,7 @@ void main() {
 
   test('refreshGraphs refreshes mounted cubits across poll rounds', () {
     final store = GitRepoStore(
+      registry: AgentCatalog.instance,
       graphCubitFactory: (root, workContext) => _SpyGraphCubit(),
     );
     addTearDown(store.dispose);
@@ -69,6 +72,7 @@ void main() {
     late final List<_SpyGraphCubit> created;
     var counter = 0;
     final store = GitRepoStore(
+      registry: AgentCatalog.instance,
       maxRetained: 2,
       graphCubitFactory: (root, workContext) {
         counter++;
@@ -105,6 +109,7 @@ void main() {
       late final List<_SpyGraphCubit> created;
       var counter = 0;
       final store = GitRepoStore(
+        registry: AgentCatalog.instance,
         maxRetained: 2,
         graphCubitFactory: (root, workContext) {
           counter++;
@@ -132,6 +137,7 @@ void main() {
     late final List<_SpyGraphCubit> created;
     var counter = 0;
     final store = GitRepoStore(
+      registry: AgentCatalog.instance,
       maxRetained: 1,
       graphCubitFactory: (root, workContext) {
         counter++;

@@ -27,13 +27,10 @@ final class GrokTeamBehavior implements TeamBehaviorCapability {
   bool get defaultForceWaitBeforeStop => false;
 
   @override
-  bool get usesClaudeRoster => false;
+  bool get usesRosterActivity => false;
 
   @override
   bool get usesShellActivity => false;
-
-  @override
-  MemberAgentPresetStyle? get agentPresetStyle => null;
 }
 
 /// Grok ACP reports structured events; heredoc-normalized hooks are unused.

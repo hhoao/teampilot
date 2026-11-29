@@ -7,7 +7,9 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/session_usage_dashboard.dart';
 import 'package:teampilot/pages/usage/widgets/usage_detail_table.dart';
 import 'package:teampilot/repositories/app_settings_repository.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/usage/usage_aggregator.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 
 UsageDashboard _dashboard() {
   final now = DateTime(2026, 10, 26, 12).millisecondsSinceEpoch;
@@ -56,6 +58,8 @@ Widget _wrap({
   Widget? overlay,
 }) {
   return MaterialApp(
+    builder: (context, child) =>
+        AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
     locale: locale,
     localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: appLocalizationsSupportedLocales,

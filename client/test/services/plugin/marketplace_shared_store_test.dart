@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/plugin/marketplace_shared_store.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/plugin/plugin_repo_disk_cache_service.dart';
 import 'package:teampilot_common/agent_id.dart';
 
@@ -128,7 +129,11 @@ void main() {
       base = await Directory.systemTemp.createTemp('marketplace_shared_');
       fs = LocalFilesystem();
       teampilotRoot = base.path;
-      store = MarketplaceSharedStore(fs: fs, teampilotRoot: teampilotRoot);
+      store = MarketplaceSharedStore(
+        fs: fs,
+        teampilotRoot: teampilotRoot,
+        registry: AgentCatalog.instance,
+      );
     });
 
     tearDown(() async {
@@ -292,6 +297,7 @@ void main() {
         final memStore = MarketplaceSharedStore(
           fs: memFs,
           teampilotRoot: '/tp',
+          registry: AgentCatalog.instance,
         );
         final memPath = memFs.pathContext;
         final memCache = memPath.join(
@@ -556,9 +562,7 @@ void main() {
         expect(Link(d).existsSync(), isFalse);
         expect(Directory(d).existsSync(), isTrue);
         expect(
-          Directory(
-            localFlavor('claude', 'local'),
-          ).existsSync(),
+          Directory(localFlavor('claude', 'local')).existsSync(),
           isFalse,
           reason: 'each session owns its own local plugin catalog',
         );

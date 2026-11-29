@@ -44,8 +44,7 @@ class RemoteCliUnavailableException implements Exception {
 
 /// Locates and optionally installs [cli] on a remote work machine.
 class RemoteCliInstaller {
-  RemoteCliInstaller({RemoteCliLocator? locator})
-    : _locator = locator ?? RemoteCliLocator();
+  RemoteCliInstaller({required RemoteCliLocator locator}) : _locator = locator;
 
   final RemoteCliLocator _locator;
 

@@ -91,7 +91,9 @@ void main() {
     final fs = LocalFilesystem();
     store = HistoryStore(
       loader: AiHistoryLoader(
-        contextBuilder: const SessionHistoryContextBuilder(),
+        contextBuilder: SessionHistoryContextBuilder(
+          registry: AgentCatalog.instance,
+        ),
         resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
           target: RuntimeTarget.local(),
           filesystem: fs,
@@ -104,7 +106,7 @@ void main() {
         registry: fakeAiHistoryRegistry(
           cli: const AgentId('claude'),
           adapter: _HolderAdapter(() => holderMessages),
-        ).executionCapabilities,
+        ),
         resolveCacheToken: (_) async => cacheToken,
       ),
     );

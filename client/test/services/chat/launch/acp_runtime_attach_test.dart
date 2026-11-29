@@ -352,7 +352,7 @@ void main() {
                 member: const TeamMemberConfig(id: 's1', name: 's1'),
               ),
             ),
-            warnings: const <String>[],
+            warnings: const <SessionHomeWarning>[],
             remoteCliPath: '/remote/bin/codex',
           ),
       sshLaunchFactory: ({required session, required launchTarget}) => (
@@ -410,7 +410,7 @@ void main() {
                   member: const TeamMemberConfig(id: 's1', name: 's1'),
                 ),
               ),
-              warnings: const <String>[],
+              warnings: const <SessionHomeWarning>[],
               remoteCliPath: '/remote/bin/claude',
             ),
         sshLaunchFactory: ({required session, required launchTarget}) => (
@@ -469,7 +469,7 @@ void main() {
                   member: const TeamMemberConfig(id: 's1', name: 's1'),
                 ),
               ),
-              warnings: const <String>[],
+              warnings: const <SessionHomeWarning>[],
               remoteCliPath: '/remote/bin/claude',
             ),
         sshLaunchFactory: ({required session, required launchTarget}) => (
@@ -566,7 +566,7 @@ void main() {
                   member: const TeamMemberConfig(id: 's1', name: 's1'),
                 ),
               ),
-              warnings: const <String>[],
+              warnings: const <SessionHomeWarning>[],
               remoteCliPath: '/remote/bin/claude',
             ),
         sshLaunchFactory: ({required session, required launchTarget}) {
@@ -927,7 +927,7 @@ void main() {
                   member: TeamMemberConfig(id: 's1', name: 's1'),
                 ),
               ),
-              warnings: const <String>[],
+              warnings: const <SessionHomeWarning>[],
               remoteCliPath: '/remote/bin/claude',
             ),
         sshLaunchFactory: ({required session, required launchTarget}) => (
@@ -1152,7 +1152,7 @@ class _Harness {
                   workingDirectory: workingDirectory,
                 ),
               ),
-              warnings: const <String>[],
+              warnings: const <SessionHomeWarning>[],
               remoteCliPath: prepareTeamRemoteCliPath,
             );
           },

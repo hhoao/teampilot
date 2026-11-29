@@ -29,6 +29,7 @@ void main() {
     // LocalFilesystem (mirrors the pre-migration unbound default), so repo
     // writes land on the same disk the test reads.
     repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: HomeStorage.forTesting(
         filesystem: fs,

@@ -2,7 +2,6 @@
   "additionalDirectories": "Additional directories",
   "advancedSettings": "Advanced",
   "advancedSettingsSubtitle": "Agent preset and extra CLI flags for this member.",
-  "agentBuiltInSubtitle": "Maps to flashskyai --agent when that CLI is active.",
   "agentExtraArgs": "Extra CLI arguments",
   "agentExtraArgsSubtitle": "Extra flags appended when starting the agent in this workspace.",
   "agentPromptPresetDeveloper": "Developer",

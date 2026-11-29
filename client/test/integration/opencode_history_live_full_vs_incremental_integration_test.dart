@@ -105,7 +105,9 @@ void main() {
 
       final locator = _RecordingLocator();
       final loader = AiHistoryLoader(
-        contextBuilder: const SessionHistoryContextBuilder(),
+        contextBuilder: SessionHistoryContextBuilder(
+          registry: AgentCatalog.instance,
+        ),
         resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
           target: RuntimeTarget.local(),
           filesystem: fs,
@@ -114,7 +116,7 @@ void main() {
           appDataRoot: base.path,
           paths: AppPaths(base.path),
         ),
-        registry: AgentCatalog.instance.executionCapabilities,
+        registry: AgentCatalog.instance,
         locator: locator,
         // null → 真实 opencodeLiveCacheToken
         resolveCacheToken: null,
@@ -307,7 +309,9 @@ void main() {
 
         final locator = _RecordingLocator();
         final loader = AiHistoryLoader(
-          contextBuilder: const SessionHistoryContextBuilder(),
+          contextBuilder: SessionHistoryContextBuilder(
+            registry: AgentCatalog.instance,
+          ),
           resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
             target: RuntimeTarget.local(),
             filesystem: fs,
@@ -316,7 +320,7 @@ void main() {
             appDataRoot: base.path,
             paths: AppPaths(base.path),
           ),
-          registry: AgentCatalog.instance.executionCapabilities,
+          registry: AgentCatalog.instance,
           locator: locator,
           // null → 真实 opencodeLiveCacheToken;session 无 nativeSessionIds
           // → _resolveSessionId 走"最新会话"回退,复现无绑定场景。

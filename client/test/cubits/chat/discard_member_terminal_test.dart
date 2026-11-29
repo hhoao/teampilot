@@ -41,6 +41,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('discard_member_');
       addTearDown(() => deleteTempDirBestEffort(tmp));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: buildTestHomeStorage(),
       );
@@ -58,6 +59,7 @@ void main() {
 
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'flashskyai',
         storage: buildTestHomeStorage(),
@@ -143,6 +145,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('discard_member_');
       addTearDown(() => deleteTempDirBestEffort(tmp));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: buildTestHomeStorage(),
       );
@@ -160,6 +163,7 @@ void main() {
 
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'flashskyai',
         storage: buildTestHomeStorage(),

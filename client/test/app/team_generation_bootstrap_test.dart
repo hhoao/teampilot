@@ -69,6 +69,7 @@ void main() {
     'bootstrap exposes one graph-owned coordinator and attaches builder-only wiring once',
     () {
       final chat = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
@@ -76,6 +77,7 @@ void main() {
       );
       final workbench = WorkbenchCubit();
       final sessionRepository = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: '/team-generation',
         storage: testHomeStorage,
       );
@@ -84,6 +86,7 @@ void main() {
         storage: testHomeStorage,
       );
       final teamCubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         repository: profileRepository,
         sessionRepository: sessionRepository,
         storage: testHomeStorage,

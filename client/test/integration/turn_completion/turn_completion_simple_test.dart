@@ -1,6 +1,8 @@
 @Tags(['integration'])
 library;
 
+import 'package:teampilot/services/host/agent_catalog.dart';
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -37,6 +39,7 @@ void main() {
     test('$cli: done event clears working', () async {
       final tmp = await Directory.systemTemp.createTemp('tc_simple_');
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: fakeHomeStorage(),
       );
@@ -68,6 +71,7 @@ void main() {
       () async {
         final tmp = await Directory.systemTemp.createTemp('tc_simple_');
         final repo = SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: tmp.path,
           storage: fakeHomeStorage(),
         );
@@ -109,6 +113,7 @@ void main() {
   test('PTY-quiet fallback never clears a waiting seat', () async {
     final tmp = await Directory.systemTemp.createTemp('tc_wait_');
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: fakeHomeStorage(),
     );

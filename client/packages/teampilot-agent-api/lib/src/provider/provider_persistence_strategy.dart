@@ -32,6 +32,7 @@ typedef CredentialImportFn =
 /// Collaborators the repository hands to a [ProviderPersistenceStrategy].
 class ProviderPersistenceContext {
   const ProviderPersistenceContext({
+    required this.storage,
     required this.fs,
     required this.basePath,
     required this.generator,
@@ -39,6 +40,7 @@ class ProviderPersistenceContext {
     required this.save,
   });
 
+  final AgentHomeStorage storage;
   final AgentWritableFileSystem fs;
   final String basePath;
   final ToolConfigGenerator generator;
@@ -72,6 +74,26 @@ abstract class ProviderPersistenceStrategy {
     ProviderPersistenceContext ctx,
     List<AppProviderConfig> providers,
   ) async {}
+}
+
+abstract interface class ProviderPersistenceStrategyResolver {
+  const ProviderPersistenceStrategyResolver();
+
+  ProviderPersistenceStrategy? resolve(
+    AgentId cli,
+    ProviderPersistenceContext context,
+  );
+}
+
+final class NoopProviderPersistenceStrategyResolver
+    implements ProviderPersistenceStrategyResolver {
+  const NoopProviderPersistenceStrategyResolver();
+
+  @override
+  ProviderPersistenceStrategy? resolve(
+    AgentId cli,
+    ProviderPersistenceContext context,
+  ) => null;
 }
 
 /// Shared official-account credential probe loop for the OAuth-style CLIs.

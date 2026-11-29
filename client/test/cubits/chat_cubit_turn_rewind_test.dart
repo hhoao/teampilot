@@ -24,10 +24,15 @@ void main() {
     () async {
       final tmp = await Directory.systemTemp.createTemp('cubit_turn_rewind_');
       final storage = fakeHomeStorage();
-      final repo = SessionRepository(rootDir: tmp.path, storage: storage);
+      final repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: storage,
+      );
       final attention = AgentAttentionCubit(pruneInterval: null);
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
@@ -40,8 +45,10 @@ void main() {
         storage: storage,
       );
       final loader = AiHistoryLoader(
-        registry: AgentCatalog.instance.executionCapabilities,
-        contextBuilder: const SessionHistoryContextBuilder(),
+        registry: AgentCatalog.instance,
+        contextBuilder: SessionHistoryContextBuilder(
+          registry: AgentCatalog.instance,
+        ),
         resolveWorkContext: (_, {String? memberId}) async => storage.context,
       );
       cubit.historyLoader = loader;
@@ -183,10 +190,15 @@ void main() {
     () async {
       final tmp = await Directory.systemTemp.createTemp('cubit_turn_rewind_');
       final storage = fakeHomeStorage();
-      final repo = SessionRepository(rootDir: tmp.path, storage: storage);
+      final repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: storage,
+      );
       final attention = AgentAttentionCubit(pruneInterval: null);
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
@@ -199,8 +211,10 @@ void main() {
         storage: storage,
       );
       final loader = AiHistoryLoader(
-        registry: AgentCatalog.instance.executionCapabilities,
-        contextBuilder: const SessionHistoryContextBuilder(),
+        registry: AgentCatalog.instance,
+        contextBuilder: SessionHistoryContextBuilder(
+          registry: AgentCatalog.instance,
+        ),
         resolveWorkContext: (_, {String? memberId}) async => storage.context,
       );
       cubit.historyLoader = loader;
@@ -320,10 +334,15 @@ void main() {
     () async {
       final tmp = await Directory.systemTemp.createTemp('cubit_turn_rewind_');
       final storage = fakeHomeStorage();
-      final repo = SessionRepository(rootDir: tmp.path, storage: storage);
+      final repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: storage,
+      );
       final attention = AgentAttentionCubit(pruneInterval: null);
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
@@ -336,8 +355,10 @@ void main() {
         storage: storage,
       );
       final loader = AiHistoryLoader(
-        registry: AgentCatalog.instance.executionCapabilities,
-        contextBuilder: const SessionHistoryContextBuilder(),
+        registry: AgentCatalog.instance,
+        contextBuilder: SessionHistoryContextBuilder(
+          registry: AgentCatalog.instance,
+        ),
         resolveWorkContext: (_, {String? memberId}) async => storage.context,
       );
       cubit.historyLoader = loader;
@@ -450,10 +471,15 @@ void main() {
     () async {
       final tmp = await Directory.systemTemp.createTemp('cubit_turn_rewind_');
       final storage = fakeHomeStorage();
-      final repo = SessionRepository(rootDir: tmp.path, storage: storage);
+      final repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: storage,
+      );
       final attention = AgentAttentionCubit(pruneInterval: null);
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
@@ -466,8 +492,10 @@ void main() {
         storage: storage,
       );
       final loader = AiHistoryLoader(
-        registry: AgentCatalog.instance.executionCapabilities,
-        contextBuilder: const SessionHistoryContextBuilder(),
+        registry: AgentCatalog.instance,
+        contextBuilder: SessionHistoryContextBuilder(
+          registry: AgentCatalog.instance,
+        ),
         resolveWorkContext: (_, {String? memberId}) async => storage.context,
       );
       cubit.historyLoader = loader;
@@ -584,10 +612,15 @@ void main() {
     () async {
       final tmp = await Directory.systemTemp.createTemp('cubit_turn_rewind_');
       final storage = fakeHomeStorage();
-      final repo = SessionRepository(rootDir: tmp.path, storage: storage);
+      final repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: storage,
+      );
       final attention = AgentAttentionCubit(pruneInterval: null);
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),

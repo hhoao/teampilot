@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 import '../provider/claude_official_provider.dart';
@@ -129,14 +128,11 @@ final class ClaudeHeadlessCapability
   }
 
   @override
-  Future<HeadlessProvisionResult> provision(
-    HeadlessLaunchContext ctx,
-  ) async {
+  Future<HeadlessProvisionResult> provision(HeadlessLaunchContext ctx) async {
     final fs = this.fs;
     final basePath = this.basePath;
     await fs.ensureDir(ctx.configDir);
 
-    final warnings = <String>[];
     final resolver = ClaudeProviderSettingsResolver(
       catalog: repository,
       generator: const ToolConfigGenerator(),
@@ -144,8 +140,7 @@ final class ClaudeHeadlessCapability
     final providerSettings = await resolver.resolve(ctx.providerId);
     if (providerSettings == null) {
       return const HeadlessProvisionResult(
-        warnings: ['claude_provider_missing'],
-        credentialsReady: false,
+        status: HeadlessProvisionStatus.providerMissing,
       );
     }
 
@@ -195,7 +190,8 @@ final class ClaudeHeadlessCapability
         ctx.configDir,
         ClaudeProviderCapability.metadataFileName,
       );
-      final metadata = await environment.profileInfrastructureOf(_homeStorage)
+      final metadata = await environment
+          .profileInfrastructureOf(_homeStorage)
           .metadataWithTrustedProjects(
             metadataPath: metadataPath,
             defaultMetadata: ClaudeProviderCapability.defaultMetadata,
@@ -205,7 +201,7 @@ final class ClaudeHeadlessCapability
       await writeJson(metadataPath, metadata);
     }
 
-    var credentialsReady = true;
+    var status = HeadlessProvisionStatus.ready;
     if (isOfficialClaudeSettings(providerSettings)) {
       final credentials = ClaudeProviderCredentialsService(
         storage: _homeStorage,
@@ -223,15 +219,11 @@ final class ClaudeHeadlessCapability
         homeDirectory: home,
       );
       if (link == CredentialLinkResult.missing) {
-        credentialsReady = false;
-        warnings.add('claude_credentials_missing');
+        status = HeadlessProvisionStatus.credentialsMissing;
       }
     }
 
-    return HeadlessProvisionResult(
-      warnings: warnings,
-      credentialsReady: credentialsReady,
-    );
+    return HeadlessProvisionResult(status: status);
   }
 
   AgentHomeStorage get _homeStorage =>

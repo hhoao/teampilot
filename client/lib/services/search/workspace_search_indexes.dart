@@ -54,7 +54,6 @@ class WorkspaceSearchIndexes {
         layout: RuntimeLayout(teampilotRoot: _storage.paths.basePath, fs: fs),
         appDataRoot: _storage.appDataRoot,
         registry: _registry,
-        executionCapabilities: _registry.executionCapabilities,
         cachedHistoryMessages:
             ({required sessionId, required memberId, required token}) =>
                 cachedHistoryMessages?.call(

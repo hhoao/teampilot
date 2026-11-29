@@ -8,7 +8,7 @@ class ClaudeTeamRosterService {
 
   /// Matches Claude Code `sanitizeName` (`teamHelpers.ts`).
   static String safeClaudePathSegment(String value) =>
-      TeamMemberNaming.safePathSegment(value);
+      MemberPathCodec.safeSegment(value);
 
   static String resolveWorkingDirectory({
     required String workingDirectory,

@@ -34,6 +34,7 @@ void main() {
   ) async {
     final store = InMemoryFollowUpQueueStore();
     final chatCubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'claude',
       automationRepository: testAutomationRepository(),

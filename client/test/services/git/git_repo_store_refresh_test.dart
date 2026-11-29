@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/git_cubit.dart';
 import 'package:teampilot/services/git/git_repo_store.dart';
@@ -7,7 +8,11 @@ import '../../support/test_runtime_context.dart';
 
 /// 记录 refresh() 调用的状态 cubit 替身（不触达真实 git 服务）。
 class _SpyGitCubit extends GitCubit {
-  _SpyGitCubit() : super(service: FakeGitForGraph(repoStatus()));
+  _SpyGitCubit()
+    : super(
+        service: FakeGitForGraph(repoStatus()),
+        registry: AgentCatalog.instance,
+      );
 
   int refreshCalls = 0;
 
@@ -21,6 +26,7 @@ void main() {
   test('refreshAll fast-paths the active root only within the interval', () {
     var now = DateTime(2026, 1, 1);
     final store = GitRepoStore(
+      registry: AgentCatalog.instance,
       cubitFactory: (root, workContext) => _SpyGitCubit(),
       clock: () => now,
     );
@@ -65,6 +71,7 @@ void main() {
   test('refreshAll falls back to the first root without a selection', () {
     var now = DateTime(2026, 1, 1);
     final store = GitRepoStore(
+      registry: AgentCatalog.instance,
       cubitFactory: (root, workContext) => _SpyGitCubit(),
       clock: () => now,
     );
@@ -87,6 +94,7 @@ void main() {
   test('refreshAll ignores stale selection no longer among roots', () {
     var now = DateTime(2026, 1, 1);
     final store = GitRepoStore(
+      registry: AgentCatalog.instance,
       cubitFactory: (root, workContext) => _SpyGitCubit(),
       clock: () => now,
     );
@@ -114,6 +122,7 @@ void main() {
   test('single-root workspace keeps the historical full cadence', () {
     var now = DateTime(2026, 1, 1);
     final store = GitRepoStore(
+      registry: AgentCatalog.instance,
       cubitFactory: (root, workContext) => _SpyGitCubit(),
       clock: () => now,
     );
@@ -130,7 +139,7 @@ void main() {
   });
 
   test('notifyHeadChanged publishes the repo root on headChanged', () async {
-    final store = GitRepoStore();
+    final store = GitRepoStore(registry: AgentCatalog.instance);
     addTearDown(store.dispose);
     final seen = <String>[];
     final sub = store.headChanged.listen(seen.add);

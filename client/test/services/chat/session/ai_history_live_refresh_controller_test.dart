@@ -107,7 +107,9 @@ void main() {
     lastSignal = null;
     pollIntervals = [];
     loader = AiHistoryLoader(
-      contextBuilder: const SessionHistoryContextBuilder(),
+      contextBuilder: SessionHistoryContextBuilder(
+        registry: AgentCatalog.instance,
+      ),
       resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
         target: RuntimeTarget.local(),
         filesystem: LocalFilesystem(),
@@ -120,7 +122,7 @@ void main() {
       registry: fakeAiHistoryRegistry(
         cli: const AgentId('claude'),
         adapter: _SessionMapAdapter(() => messagesBySession),
-      ).executionCapabilities,
+      ),
       resolveCacheToken: (_) async {
         final buf = StringBuffer();
         for (final e in messagesBySession.entries) {

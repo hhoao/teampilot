@@ -6,7 +6,7 @@ import '../../l10n/agent_localization.dart';
 import '../../models/session_usage_dashboard.dart';
 import '../../services/cli/agent_capability_catalog.dart';
 import '../../services/cli/cli_display_name.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../services/cursor_usage/cursor_usage_event_source.dart';
 
 String formatUsageTokens(int value) {
@@ -56,11 +56,11 @@ String formatUsageLastSync(BuildContext context, int? timestampMs) {
 String usageCliLabel(
   AgentId cli,
   AppLocalizations l10n, {
-  AgentCapabilityCatalog? registry,
+  required AgentCapabilityCatalog registry,
 }) => cliDisplayName(cli, l10n, registry: registry);
 
-Color usageCliColor(AgentId cli, {AgentCapabilityCatalog? registry}) {
-  final v = (registry ?? AgentCatalog.instance).metadata(cli)?.usageColor;
+Color usageCliColor(AgentId cli, {required AgentCapabilityCatalog registry}) {
+  final v = registry.metadata(cli)?.usageColor;
   return v != null ? Color(v) : Colors.grey;
 }
 
@@ -87,7 +87,11 @@ String usageGroupSubtitle(BuildContext context, String subtitle) {
 String usageGroupName(BuildContext context, UsageGroup group) {
   final l10n = context.l10n;
   if (group.label == cursorAccountUsageSessionId && group.clis.length == 1) {
-    return l10n.agentText(group.clis.single, 'accountUsageSession');
+    final cli = group.clis.single;
+    final registry = AgentCatalogScope.of(context);
+    return l10n.sessionUsage.accountUsageSession(
+      cliName: cliDisplayName(cli, l10n, registry: registry),
+    );
   }
   return switch (group.label) {
     usageUnknownModel => l10n.sessionUsage.unknownModel,

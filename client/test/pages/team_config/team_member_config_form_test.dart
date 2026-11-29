@@ -65,7 +65,11 @@ Future<void> _pumpMemberForm(
   );
   addTearDown(cliPresetsCubit.close);
 
-  final providerCubit = AppProviderCubit(storage: testHomeStorage);
+  final providerCubit = AppProviderCubit(
+    cliToolRegistry: AgentCatalog.instance,
+    storage: testHomeStorage,
+    repository: testAppProviderRepository(storage: testHomeStorage),
+  );
   addTearDown(providerCubit.close);
 
   await tester.pumpWidget(
@@ -106,10 +110,14 @@ void main() {
     'TeamMemberConfigForm builds without nested context.read in select',
     (tester) async {
       final launchCubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         repository: testLaunchProfileRepository(
           Directory.systemTemp.createTempSync('member_form_'),
         ),
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         storage: testHomeStorage,
         executableResolver: () => 'claude',
       );
@@ -154,10 +162,14 @@ void main() {
         (m) => m.key == 'teampilot/builtin/team-lead',
       );
       final launchCubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         repository: testLaunchProfileRepository(
           Directory.systemTemp.createTempSync('member_form_lead_'),
         ),
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         storage: testHomeStorage,
         executableResolver: () => 'claude',
       );
@@ -204,10 +216,14 @@ void main() {
     'zh labels use 工作手册 and empty playbook hint when expert selected',
     (tester) async {
       final launchCubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         repository: testLaunchProfileRepository(
           Directory.systemTemp.createTempSync('member_form_zh_'),
         ),
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         storage: testHomeStorage,
         executableResolver: () => 'claude',
       );
@@ -254,10 +270,14 @@ void main() {
     tester,
   ) async {
     final launchCubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: testLaunchProfileRepository(
         Directory.systemTemp.createTempSync('member_form_no_save_tpl_'),
       ),
-      sessionRepository: SessionRepository(storage: testHomeStorage),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: testHomeStorage,
+      ),
       storage: testHomeStorage,
       executableResolver: () => 'claude',
     );
@@ -296,10 +316,14 @@ void main() {
     tester,
   ) async {
     final launchCubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: testLaunchProfileRepository(
         Directory.systemTemp.createTempSync('member_form_policy_switch_'),
       ),
-      sessionRepository: SessionRepository(storage: testHomeStorage),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: testHomeStorage,
+      ),
       storage: testHomeStorage,
       executableResolver: () => 'claude',
     );

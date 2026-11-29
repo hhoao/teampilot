@@ -38,7 +38,7 @@
   "noInstalledHint": "Add a marketplace and install plugins from the Discovery tab.",
   "searchPlaceholder": "Search plugins",
   "sidebarLabel": "Plugins",
-  "subtitle": "Manage Claude Code-style plugin bundles",
+  "subtitle": "Manage plugin bundles",
   "title": "Plugins",
   "uninstallConfirm": "Uninstall {name: String}? This may affect {n: int} team(s).",
   "uninstallImpactList": "Affected teams:",

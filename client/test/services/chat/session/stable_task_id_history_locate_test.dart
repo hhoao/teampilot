@@ -51,9 +51,11 @@ void main() {
   );
 
   AiHistoryLoader buildLoader() => AiHistoryLoader(
-    contextBuilder: const SessionHistoryContextBuilder(),
+    contextBuilder: SessionHistoryContextBuilder(
+      registry: AgentCatalog.instance,
+    ),
     resolveWorkContext: (_, {String? memberId}) async => fixedRoots(),
-    registry: AgentCatalog.instance.executionCapabilities,
+    registry: AgentCatalog.instance,
     locator: AiHistoryLocator(
       registry: AgentCatalog.instance.executionCapabilities,
     ),

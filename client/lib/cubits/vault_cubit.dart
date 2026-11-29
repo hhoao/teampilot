@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -109,16 +109,19 @@ class VaultCubit extends Cubit<VaultState> {
     required VaultService service,
     required SshProfileRepository sshProfiles,
     required AppProviderRepository appProviders,
+    required AgentCapabilityCatalog cliToolRegistry,
     Future<void> Function()? onUnlocked,
   }) : _service = service,
        _sshProfiles = sshProfiles,
        _appProviders = appProviders,
+       _cliToolRegistry = cliToolRegistry,
        _onUnlocked = onUnlocked,
        super(const VaultState());
 
   final VaultService _service;
   final SshProfileRepository _sshProfiles;
   final AppProviderRepository _appProviders;
+  final AgentCapabilityCatalog _cliToolRegistry;
 
   /// Runs after the vault becomes writable (unlock or first encryption).
   /// Never runs on [load]: a keychain vault is already unlocked at boot and
@@ -310,7 +313,7 @@ class VaultCubit extends Cubit<VaultState> {
     // profile + per-CLI file reads add avoidable latency.
     final results = await Future.wait<Object>([
       _sshProfiles.loadAll(),
-      for (final cli in AgentCatalog.instance.builtInIds)
+      for (final cli in _cliToolRegistry.all.map((definition) => definition.id))
         _appProviders.loadProviders(cli, reconcileCredentials: false),
     ]);
     final profiles = results.first as List<SshProfile>;

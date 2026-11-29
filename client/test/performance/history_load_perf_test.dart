@@ -15,6 +15,7 @@ import 'package:teampilot/services/chat/conversation/history/ai_history_load_tim
 import 'package:teampilot/services/chat/conversation/history/ai_history_loader.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_locator.dart';
 import 'package:teampilot/services/chat/conversation/history/session_history_context_builder.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/chat/conversation/history/session_history_pagination.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
@@ -87,7 +88,9 @@ void main() {
         ),
       );
       final loader = AiHistoryLoader(
-        contextBuilder: const SessionHistoryContextBuilder(),
+        contextBuilder: SessionHistoryContextBuilder(
+          registry: AgentCatalog.instance,
+        ),
         resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
           target: RuntimeTarget.local(),
           filesystem: fs,
@@ -96,7 +99,7 @@ void main() {
           appDataRoot: base.path,
           paths: AppPaths(base.path),
         ),
-        registry: registry.executionCapabilities,
+        registry: registry,
         locator: AiHistoryLocator(registry: registry.executionCapabilities),
         resolveCacheToken: (_) async => 'mtime-perf',
         timings: timings,

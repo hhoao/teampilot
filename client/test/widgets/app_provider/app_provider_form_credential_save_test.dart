@@ -7,25 +7,26 @@ import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/widgets/app_provider/app_provider_form_sheet.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   testWidgets(
     'save after a form-side credential action keeps the created row id',
     (tester) async {
       final storage = fakeHomeStorage();
-      final repository = AppProviderRepository(
+      final repository = createAppProviderRepository(
+        linkedCredentialLookup: null,
         basePath: '/tp',
         storage: storage,
       );
       final cubit = AppProviderCubit(
+        cliToolRegistry: AgentCatalog.instance,
         repository: repository,
-        basePath: '/tp',
         storage: storage,
       );
       await cubit.load();
@@ -52,6 +53,7 @@ void main() {
                     width: 1000,
                     height: 1400,
                     child: AppProviderFormPage(
+                      registry: AgentCatalog.instance,
                       cli: const AgentId('codex'),
                       onCancel: () {},
                       onSaved: (draft) => saved = draft,

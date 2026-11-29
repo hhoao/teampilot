@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:teampilot_common/agent_id.dart';
@@ -142,16 +143,24 @@ void main() {
       final presetId = presetsCubit.state.presets.single.id;
 
       final teamCubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         storage: testHomeStorage,
         repository: teamRepo,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         executableResolver: () => 'claude',
       );
       await teamCubit.load();
 
       final appProviderCubit = AppProviderCubit(
-        basePath: dir.path,
+        cliToolRegistry: AgentCatalog.instance,
         storage: testHomeStorage,
+        repository: testAppProviderRepository(
+          storage: testHomeStorage,
+          basePath: dir.path,
+        ),
       );
       await appProviderCubit.load();
       await appProviderCubit.upsertProvider(
@@ -208,6 +217,7 @@ void main() {
       );
       final prefs = await SharedPreferences.getInstance();
       sessionPrefs = SessionPreferencesCubit(
+        cliToolRegistry: AgentCatalog.instance,
         repository: SessionPreferencesRepository(prefs),
       );
       await sessionPrefs.load();

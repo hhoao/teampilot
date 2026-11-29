@@ -258,7 +258,6 @@ void main() {
       const team = CodebuddyTeamBehavior();
       expect(team.supportsNativeTeam, isFalse);
       expect(team.requiresPtyFallback, isFalse);
-      expect(team.agentPresetStyle, isNull);
       expect(team.doneEventNames, {'Stop', 'StopFailure'});
     });
 

@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 import '../cursor_auth_artifacts.dart';
@@ -104,9 +103,7 @@ final class CursorHeadlessCapability
   String? streamResultText(String line) => null;
 
   @override
-  Future<HeadlessProvisionResult> provision(
-    HeadlessLaunchContext ctx,
-  ) async {
+  Future<HeadlessProvisionResult> provision(HeadlessLaunchContext ctx) async {
     final fs = this.fs;
     final layout = CursorHomeLayout(pathContext: fs.pathContext);
     final home = ctx.configDir;
@@ -124,8 +121,7 @@ final class CursorHeadlessCapability
       final link = await credentials.syncAuthToMemberHome(provider.id, home);
       if (link == CredentialLinkResult.missing) {
         return const HeadlessProvisionResult(
-          warnings: ['cursor_credentials_missing'],
-          credentialsReady: false,
+          status: HeadlessProvisionStatus.credentialsMissing,
         );
       }
       return const HeadlessProvisionResult();
@@ -136,17 +132,14 @@ final class CursorHeadlessCapability
     final globalAuth = await _readGlobalAuth(layout);
     if (globalAuth == null) {
       return const HeadlessProvisionResult(
-        warnings: ['cursor_credentials_missing'],
-        credentialsReady: false,
+        status: HeadlessProvisionStatus.credentialsMissing,
       );
     }
     await fs.atomicWrite(layout.authJson(home), globalAuth);
     return const HeadlessProvisionResult();
   }
 
-  Future<AppProviderConfig?> _resolveProvider(
-    HeadlessLaunchContext ctx,
-  ) async {
+  Future<AppProviderConfig?> _resolveProvider(HeadlessLaunchContext ctx) async {
     final direct = ctx.provider;
     if (direct != null) return direct;
 

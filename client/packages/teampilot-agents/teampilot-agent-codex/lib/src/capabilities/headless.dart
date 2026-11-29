@@ -8,7 +8,6 @@ import '../provider/codex_auth_artifacts.dart';
 import '../provider/codex_home_provisioner.dart';
 import '../provider/codex_official_provider.dart';
 import '../provider/codex_provider_settings_resolver.dart';
-import '../provider/codex_provider.dart';
 import 'permission_launch.dart';
 import 'workspace_base_info.dart';
 
@@ -112,13 +111,10 @@ final class CodexHeadlessCapability
   String? streamResultText(String line) => null;
 
   @override
-  Future<HeadlessProvisionResult> provision(
-    HeadlessLaunchContext ctx,
-  ) async {
+  Future<HeadlessProvisionResult> provision(HeadlessLaunchContext ctx) async {
     final fs = this.fs;
     await fs.ensureDir(ctx.configDir);
 
-    final warnings = <String>[];
     final resolved =
         ctx.provider ??
         await CodexProviderSettingsResolver(
@@ -126,8 +122,7 @@ final class CodexHeadlessCapability
         ).findById(ctx.providerId);
     if (resolved == null) {
       return const HeadlessProvisionResult(
-        warnings: ['codex_provider_missing'],
-        credentialsReady: false,
+        status: HeadlessProvisionStatus.providerMissing,
       );
     }
 
@@ -150,26 +145,22 @@ final class CodexHeadlessCapability
             : null,
         providerDir: p.join(basePath, 'providers', 'codex', resolved.id),
       );
-    } on CodexHomeProvisionException catch (e) {
-      warnings.add('codex_config_invalid: $e');
-      return HeadlessProvisionResult(
-        warnings: warnings,
-        credentialsReady: false,
+    } on CodexHomeProvisionException {
+      return const HeadlessProvisionResult(
+        status: HeadlessProvisionStatus.unavailable,
       );
     }
 
     if (isOfficialCodexOAuthProvider(resolved)) {
       final authPath = p.join(ctx.configDir, CodexAuthArtifacts.authFileName);
       if (!(await fs.stat(authPath)).isFile) {
-        warnings.add('codex_credentials_missing');
-        return HeadlessProvisionResult(
-          warnings: warnings,
-          credentialsReady: false,
+        return const HeadlessProvisionResult(
+          status: HeadlessProvisionStatus.credentialsMissing,
         );
       }
     }
 
-    return HeadlessProvisionResult(warnings: warnings);
+    return const HeadlessProvisionResult();
   }
 
   String? _storedCodexAuthPath(AppProviderConfig provider) {

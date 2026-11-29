@@ -31,9 +31,14 @@ void main() {
 
     setUp(() async {
       tmp = await Directory.systemTemp.createTemp('it_reclaim_mixed_');
-      repo = SessionRepository(rootDir: tmp.path, storage: fakeHomeStorage());
+      repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: fakeHomeStorage(),
+      );
       postFrame = PostFrameTestHarness();
       cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
@@ -152,9 +157,14 @@ void main() {
 
     setUp(() async {
       tmp = await Directory.systemTemp.createTemp('it_reclaim_simple_');
-      repo = SessionRepository(rootDir: tmp.path, storage: fakeHomeStorage());
+      repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: fakeHomeStorage(),
+      );
       postFrame = PostFrameTestHarness();
       cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),

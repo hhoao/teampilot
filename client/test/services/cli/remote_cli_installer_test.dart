@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/remote_cli_installer.dart';
+import 'package:teampilot/services/cli/remote_cli_locator.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 /// Mutable fake: the (fake) install can extend [byCommand] so the post-install
@@ -17,7 +19,9 @@ class _FakeRun {
 }
 
 void main() {
-  final installer = RemoteCliInstaller();
+  final installer = RemoteCliInstaller(
+    locator: RemoteCliLocator(registry: AgentCatalog.instance),
+  );
 
   test('locate returns path when CLI is present', () async {
     final run = _FakeRun({

@@ -65,7 +65,9 @@ void main() {
     locator = _ScriptedLocator();
     final fs = LocalFilesystem();
     final loader = AiHistoryLoader(
-      contextBuilder: const SessionHistoryContextBuilder(),
+      contextBuilder: SessionHistoryContextBuilder(
+        registry: AgentCatalog.instance,
+      ),
       resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
         target: RuntimeTarget.local(),
         filesystem: fs,
@@ -78,7 +80,7 @@ void main() {
       registry: fakeAiHistoryRegistry(
         cli: const AgentId('claude'),
         adapter: _SessionMapAdapter(() => messagesBySession),
-      ).executionCapabilities,
+      ),
       // Frozen token: live softReload must not see in-memory fixture edits.
       resolveCacheToken: (_) async => 'frozen',
     );

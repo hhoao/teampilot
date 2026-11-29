@@ -3,11 +3,11 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 const _configDir = '/tmp/headless-qoder';
 
@@ -22,7 +22,8 @@ void main() {
       storage = fakeHomeStorage(filesystem: fs);
       cap = QoderHeadlessCapability(
         storage: storage,
-        providerCatalog: AppProviderRepository(
+        providerCatalog: createAppProviderRepository(
+          linkedCredentialLookup: null,
           basePath: storage.paths.basePath,
           fs: storage.fs,
           storage: storage,
@@ -79,7 +80,7 @@ void main() {
           ),
         );
 
-        expect(result.credentialsReady, isTrue);
+        expect(result.status, HeadlessProvisionStatus.ready);
         expect(result.warnings, isEmpty);
         expect(result.extraEnvironment, isEmpty);
         final settings = await readSettings();
@@ -110,7 +111,7 @@ void main() {
 
       final result = await cap.provision(provisionCtx());
 
-      expect(result.credentialsReady, isTrue);
+      expect(result.status, HeadlessProvisionStatus.ready);
       expect((await readSettings())['model'], 'glm-5.3');
       expect(await fs.readString('$_configDir/.auth/user'), 'USER');
     });
@@ -123,7 +124,7 @@ void main() {
 
       final result = await cap.provision(provisionCtx(providerId: 'missing'));
 
-      expect(result.credentialsReady, isTrue);
+      expect(result.status, HeadlessProvisionStatus.ready);
       expect(await fs.readString('$_configDir/.auth/user'), 'MACHINE');
       expect(await fs.readString('$_configDir/.auth/machine_id'), 'M2');
       expect(
@@ -140,19 +141,17 @@ void main() {
 
       final result = await cap.provision(provisionCtx(providerId: ''));
 
-      expect(result.credentialsReady, isTrue);
+      expect(result.status, HeadlessProvisionStatus.ready);
       expect(result.warnings, isEmpty);
       expect(await fs.readString('$_configDir/.auth/user'), 'MACHINE');
       expect(await fs.readString('$_configDir/.auth/machine_id'), 'M2');
     });
 
-    test('reports missing credentials when no login exists', () async {
+    test('reports credentialsMissing when no login exists', () async {
       final result = await cap.provision(provisionCtx(providerId: 'missing'));
 
-      expect(result.credentialsReady, isFalse);
-      expect(result.warnings, [
-        QoderHeadlessCapability.credentialsMissingWarning,
-      ]);
+      expect(result.status, HeadlessProvisionStatus.credentialsMissing);
+      expect(result.warnings, isEmpty);
       expect((await fs.stat('$_configDir/.auth')).exists, isFalse);
       expect((await fs.stat('$_configDir/settings.json')).isFile, isTrue);
     });

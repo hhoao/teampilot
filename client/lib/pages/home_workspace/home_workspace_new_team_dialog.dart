@@ -136,14 +136,12 @@ class _HomeNewTeamDialogState extends State<HomeNewTeamDialog> {
   }
 
   AgentId? _providerCatalogCli(AgentId cli) {
-    final registry = AgentCatalogScope.maybeOf(context);
-    if (registry == null) return null;
+    final registry = AgentCatalogScope.of(context);
     return registry.capability<ProviderCapability>(cli) != null ? cli : null;
   }
 
   void _ensureNativeTeamCli() {
-    final registry = AgentCatalogScope.maybeOf(context);
-    if (registry == null) return;
+    final registry = AgentCatalogScope.of(context);
     if (registry.supportsNativeTeam(_cli)) return;
     final fallback = registry.nativeTeamLaunchable.firstOrNull?.id;
     if (fallback == null || fallback == _cli) return;
@@ -277,6 +275,7 @@ class _HomeNewTeamDialogState extends State<HomeNewTeamDialog> {
       final draft =
           await TeamConfigGenerator(
             storage: context.read<HomeStorage>(),
+            registry: AgentCatalogScope.of(context),
             service: context.read<HeadlessAiService>(),
           ).generateStreaming(
             setting: setting,
@@ -676,7 +675,7 @@ class _NativeTeamOptionsCard extends StatelessWidget {
               value: cli,
               entries: [
                 for (final def in nativeTeamClis)
-                  (def.id, cliDisplayName(def.id, l10n)),
+                  (def.id, cliDisplayName(def.id, l10n, registry: registry)),
               ],
               itemBuilder: cliDropdownItemBuilder(
                 registry: registry,

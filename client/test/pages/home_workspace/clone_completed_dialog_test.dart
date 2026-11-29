@@ -186,7 +186,10 @@ void main() {
       addTearDown(repoCloneCubit.close);
       final chatCubit = _ThrowingChatCubit();
       addTearDown(chatCubit.close);
-      final sessionRepository = SessionRepository(storage: fakeHomeStorage());
+      final sessionRepository = SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: fakeHomeStorage(),
+      );
       final identityRepository = LaunchProfileRepository(
         storage: fakeHomeStorage(),
       );
@@ -272,6 +275,7 @@ class _RecordingRepoCloneCubit extends RepoCloneCubit {
 class _ThrowingChatCubit extends ChatCubit {
   _ThrowingChatCubit()
     : super(
+        cliToolRegistry: AgentCatalog.instance,
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),

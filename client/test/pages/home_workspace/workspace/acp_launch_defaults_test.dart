@@ -7,10 +7,13 @@ import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/pages/home_workspace/workspace/acp_launch_defaults.dart';
 import 'package:teampilot/pages/home_workspace/workspace/workspace_session_actions.dart';
 import 'package:teampilot/services/chat/launch/session/launch_acp_policy.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
     show AgentProtocol;
 
 void main() {
+  final executionCapabilities = AgentCatalog.instance.executionCapabilities;
+
   group('resolveAcpOnTarget', () {
     test('true for desktop Claude, Cursor, Codex and OpenCode', () {
       for (final cli in [
@@ -20,7 +23,12 @@ void main() {
         const AgentId('opencode'),
       ]) {
         expect(
-          resolveAcpOnTarget(cli: cli, requested: true, targetId: 'local'),
+          resolveAcpOnTarget(
+            executionCapabilities: executionCapabilities,
+            cli: cli,
+            requested: true,
+            targetId: 'local',
+          ),
           isTrue,
           reason: '$cli should honour the ACP preference on desktop',
         );
@@ -30,6 +38,7 @@ void main() {
     test('false when not requested, null, or on WSL', () {
       expect(
         resolveAcpOnTarget(
+          executionCapabilities: executionCapabilities,
           cli: const AgentId('claude'),
           requested: false,
           targetId: 'local',
@@ -38,6 +47,7 @@ void main() {
       );
       expect(
         resolveAcpOnTarget(
+          executionCapabilities: executionCapabilities,
           cli: const AgentId('gemini'),
           requested: true,
           targetId: 'ssh:prod',
@@ -46,11 +56,17 @@ void main() {
         reason: 'Gemini is ACP-only on a supported target',
       );
       expect(
-        resolveAcpOnTarget(cli: null, requested: true, targetId: 'local'),
+        resolveAcpOnTarget(
+          executionCapabilities: executionCapabilities,
+          cli: null,
+          requested: true,
+          targetId: 'local',
+        ),
         isFalse,
       );
       expect(
         resolveAcpOnTarget(
+          executionCapabilities: executionCapabilities,
           cli: const AgentId('claude'),
           requested: true,
           targetId: 'wsl:Ubuntu',
@@ -172,6 +188,7 @@ void main() {
         bool requested = true,
         String targetId = 'local',
       }) => resolveMemberBindingAcp(
+        executionCapabilities: executionCapabilities,
         targetId: targetId,
         cli: cli,
         requested: requested,
@@ -194,6 +211,7 @@ void main() {
     test('WSL has no ACP transport, so its seats stay PTY', () {
       expect(
         resolveMemberBindingAcp(
+          executionCapabilities: executionCapabilities,
           targetId: 'wsl:Ubuntu',
           cli: AgentId('claude'),
           requested: true,
@@ -202,6 +220,7 @@ void main() {
       );
       expect(
         resolveMemberBindingAcp(
+          executionCapabilities: executionCapabilities,
           targetId: 'wsl:Ubuntu',
           cli: AgentId('gemini'),
           requested: true,
@@ -225,6 +244,7 @@ void main() {
       bool seedOpencode = true,
       LaunchSecurityPolicy acpPermission = LaunchSecurityPolicy.fullAccess,
     }) => stampMemberAcp(
+      executionCapabilities: executionCapabilities,
       members: members,
       memberTargets:
           targets ?? {for (final m in members) m.rosterMemberId: 'local'},
@@ -359,6 +379,7 @@ void main() {
       );
       expect(
         shouldAttachMemberAcp(
+          executionCapabilities: executionCapabilities,
           session: session,
           memberId: 'lead',
           targetId: 'local',
@@ -384,6 +405,7 @@ void main() {
       );
       expect(
         shouldAttachMemberAcp(
+          executionCapabilities: executionCapabilities,
           session: session,
           memberId: 'lead',
           targetId: 'ssh:prod',
@@ -409,6 +431,7 @@ void main() {
       );
       expect(
         shouldAttachMemberAcp(
+          executionCapabilities: executionCapabilities,
           session: session,
           memberId: 'lead',
           targetId: 'wsl:Ubuntu',

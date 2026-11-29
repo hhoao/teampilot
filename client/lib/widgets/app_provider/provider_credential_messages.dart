@@ -1,6 +1,71 @@
-import '../../l10n/l10n_extensions.dart';
+import '../../l10n/agent_localization.dart';
+import '../../services/cli/cli_display_name.dart';
+import '../../services/cli/agent_capability_catalog.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
+
+String providerCredentialActionLabel(
+  AppLocalizations l10n,
+  ProviderCredentialActionSpec spec,
+) {
+  final labelArgs = <Symbol, Object?>{
+    for (final entry in spec.labelArgs.entries) Symbol(entry.key): entry.value,
+  };
+  final overrideKey = spec.labelKeyOverride;
+  if (overrideKey != null) {
+    return l10n.providerCredentialText(overrideKey, namedArgs: labelArgs);
+  }
+  final key = switch (spec.kind) {
+    ProviderCredentialActionKind.login =>
+      spec.labelArgs.containsKey('loginName')
+          ? 'provider.credentialsLoginWith'
+          : 'provider.credentialsLogin',
+    ProviderCredentialActionKind.importGlobal =>
+      spec.labelArgs.containsKey('path')
+          ? 'provider.credentialsImportFrom'
+          : 'provider.credentialsImportExisting',
+    ProviderCredentialActionKind.importFile =>
+      spec.labelArgs.containsKey('fileName')
+          ? 'provider.credentialsImportNamedFile'
+          : 'provider.credentialsImportFile',
+    ProviderCredentialActionKind.importDirectory =>
+      'provider.credentialsImportDirectory',
+    ProviderCredentialActionKind.revoke => 'provider.credentialsRevoke',
+  };
+  return l10n.providerCredentialText(key, namedArgs: labelArgs);
+}
+
+String providerCredentialBindingText(
+  AppLocalizations l10n,
+  AgentId cli,
+  ProviderCapability capability,
+  String key, {
+  required AgentCapabilityCatalog registry,
+}) {
+  final directory = capability.credentialBindingDirectory;
+  final namedArgs = switch (key) {
+    'credentialBindingLinked' => {
+      if (directory != null) #credentialDirectory: directory,
+    },
+    'credentialBindingIsolatedHint' => {
+      #cliName: cliDisplayName(cli, l10n, registry: registry),
+    },
+    _ => const <Symbol, Object?>{},
+  };
+  return l10n.providerCredentialText('provider.$key', namedArgs: namedArgs);
+}
+
+String providerCredentialBindingHintText(
+  AppLocalizations l10n,
+  AgentId cli,
+  String key, {
+  required AgentCapabilityCatalog registry,
+}) {
+  return l10n.providerCredentialText(
+    'provider.$key',
+    cliName: cliDisplayName(cli, l10n, registry: registry),
+  );
+}
 
 String providerCredentialRevokeConfirmMessage(
   AppLocalizations l10n,
@@ -16,22 +81,31 @@ String providerCredentialRevokeConfirmMessage(
 String providerCredentialSuccessMessage(
   AppLocalizations l10n,
   AgentId cli, {
-  String? messageKey,
+  required AgentCapabilityCatalog registry,
+  ProviderCredentialSuccessStyle style = ProviderCredentialSuccessStyle.updated,
 }) {
-  return messageKey == null
-      ? cli.value
-      : l10n.providerCredentialText(messageKey);
+  final cliName = cliDisplayName(cli, l10n, registry: registry);
+  return switch (style) {
+    ProviderCredentialSuccessStyle.updated =>
+      l10n.provider.credentialsActionSuccess,
+    ProviderCredentialSuccessStyle.signedIn =>
+      l10n.provider.credentialsSignedIn(cliName: cliName),
+    ProviderCredentialSuccessStyle.signedInSimple =>
+      l10n.provider.credentialsSignedInSimple,
+  };
 }
 
 String providerCredentialFailureMessage(
   AppLocalizations l10n,
   AgentId cli,
   CredentialActionResult result, {
-  String? messageKey,
+  required AgentCapabilityCatalog registry,
+  ProviderCredentialFailureStyle style =
+      ProviderCredentialFailureStyle.updateFailed,
 }) {
   final failure = result.failure;
   if (failure == null) {
-    return _genericFailureMessage(l10n, cli, messageKey: messageKey);
+    return _genericFailureMessage(l10n, cli, registry: registry, style: style);
   }
 
   return switch (failure.code) {
@@ -101,9 +175,16 @@ String _providerEntryMissingMessage(
 String _genericFailureMessage(
   AppLocalizations l10n,
   AgentId cli, {
-  String? messageKey,
+  required AgentCapabilityCatalog registry,
+  required ProviderCredentialFailureStyle style,
 }) {
-  return messageKey == null
-      ? cli.value
-      : l10n.providerCredentialText(messageKey);
+  final agentName = cliDisplayName(cli, l10n, registry: registry);
+  return switch (style) {
+    ProviderCredentialFailureStyle.updateFailed =>
+      l10n.provider.credentialsActionFailed,
+    ProviderCredentialFailureStyle.actionFailedWithName =>
+      l10n.provider.credentialsActionFailedWithName(agentName: agentName),
+    ProviderCredentialFailureStyle.signInFailed =>
+      l10n.provider.credentialsSignInFailed(agentName: agentName),
+  };
 }

@@ -64,6 +64,57 @@ void main() {
     },
   );
 
+  test('native layout shares the session tool dir across members', () async {
+    const nativeTeam = TeamProfile(
+      id: 'team-a',
+      name: 'Team A',
+      cli: AgentId('claude'),
+      members: [member],
+    );
+    final dir = layout.sessionRuntimeToolDir(
+      'workspace-1',
+      'team-a-1',
+      'claude',
+    );
+    await fs.ensureDir(dir);
+
+    final detail = await inspector.inspect(
+      workspaceId: 'workspace-1',
+      sessionId: 'team-a-1',
+      team: nativeTeam,
+      member: member,
+    );
+
+    expect(detail.resolvedDir, dir);
+  });
+
+  test('mixed layout encodes member ids through the session locator', () async {
+    const specialMember = TeamMemberConfig(id: 'Dev One', name: 'Developer');
+    final specialTeam = TeamProfile(
+      id: 'team-a',
+      name: 'Team A',
+      cli: AgentId('claude'),
+      teamMode: TeamMode.mixed,
+      members: [specialMember],
+    );
+    final dir = layout.sessionRuntimeToolDir(
+      'workspace-1',
+      'team-a-1',
+      'claude',
+      memberId: 'dev-one',
+    );
+    await fs.ensureDir(dir);
+
+    final detail = await inspector.inspect(
+      workspaceId: 'workspace-1',
+      sessionId: 'team-a-1',
+      team: specialTeam,
+      member: specialMember,
+    );
+
+    expect(detail.resolvedDir, dir);
+  });
+
   test('falls back to the team dir when runtime dir is absent', () async {
     final teamDir = layout.identityToolDir('team-a', 'claude');
     await fs.ensureDir(teamDir);

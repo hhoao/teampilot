@@ -9,6 +9,7 @@ import '../models/git_status.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../services/ai_generation/commit_message_prompt.dart';
 import '../services/ai_generation/headless_ai_service.dart';
+import '../services/cli/agent_capability_catalog.dart';
 import '../services/git/git_changes_visible_rows.dart';
 import '../services/git/git_service.dart';
 import '../services/io/local_filesystem.dart';
@@ -161,6 +162,7 @@ class GitCubit extends Cubit<GitState> {
   GitCubit({
     required GitService service,
     HeadlessAiService? headless,
+    required AgentCapabilityCatalog registry,
     HomeStorage? storage,
     this.onHeadChanged,
     this.minOperationVisible = const Duration(milliseconds: 300),
@@ -180,6 +182,7 @@ class GitCubit extends Cubit<GitState> {
                      paths: AppPaths(Directory.systemTemp.path),
                    ),
                  ),
+             registry: registry,
            ),
        super(const GitState());
 

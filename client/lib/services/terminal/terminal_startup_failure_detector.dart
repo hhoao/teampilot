@@ -24,34 +24,42 @@ abstract final class TerminalStartupFailureDetector {
   static String? classifyStartupFailure(
     String text, {
     required String executable,
+    required String cliName,
     required bool validateLaunch,
   }) {
     if (looksLikeGlibcIncompatibility(text)) {
       return LinuxGlibcProbe.launchFailureMessage();
     }
     if (looksLikeCliStartupFailure(text) || looksLikeExecFailure(text)) {
-      return launchFailureMessage(executable, validateLaunch: validateLaunch);
+      return launchFailureMessage(
+        executable,
+        cliName: cliName,
+        validateLaunch: validateLaunch,
+      );
     }
     return null;
   }
 
   static String launchFailureMessage(
     String executable, {
+    required String cliName,
     required bool validateLaunch,
   }) {
-    final cliName = CliExecutableValidator.cliDisplayName(executable);
     if (!validateLaunch) {
       return '[无法启动远端 $cliName: "$executable"。\n'
           '  请检查 SSH Profile 中的远端路径、PATH、工作目录和执行权限。]';
     }
-    return execFailureMessage(executable);
+    return execFailureMessage(executable, cliName: cliName);
   }
 
-  static String execFailureMessage(String executable) {
-    final cliName = CliExecutableValidator.cliDisplayName(executable);
+  static String execFailureMessage(
+    String executable, {
+    required String cliName,
+  }) {
     return CliExecutableValidator.validateLaunch(
           executable: executable,
           workingDirectory: '',
+          cliName: cliName,
         ) ??
         '[无法启动 $cliName: 未找到可执行文件 "$executable"。\n'
             '  请在「设置 → 会话」中配置 $cliName CLI 的绝对路径，'

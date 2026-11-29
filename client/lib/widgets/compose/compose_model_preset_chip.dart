@@ -248,8 +248,8 @@ Future<void> refreshComposeCascadeCatalog(
   required String providerId,
   required AppProviderConfig? provider,
 }) async {
-  final registry = AgentCatalogScope.maybeOf(context);
-  final capability = registry?.capability<ProviderCapability>(cli);
+  final registry = AgentCatalogScope.of(context);
+  final capability = registry.capability<ProviderCapability>(cli);
   if (capability is! RefreshableProviderModelCapability) return;
   SessionPreferencesCubit? prefs;
   try {

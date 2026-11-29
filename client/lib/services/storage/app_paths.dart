@@ -2,7 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot_agent_api/teampilot_agent_api.dart' show AgentAppPaths;
+import 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show AgentAppPaths;
 import 'package:teampilot_common/teampilot_common.dart' as common;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -398,9 +399,6 @@ class AppPaths implements AgentAppPaths {
 
   String providerToolDir(String tool, String providerId) =>
       _ctx.join(providerConfigDir, tool.trim(), providerId.trim());
-
-  String codexProviderDir(String providerId) =>
-      providerToolDir('codex', providerId);
 }
 
 /// Resolves the platform Documents directory for default workspace [primaryPath].

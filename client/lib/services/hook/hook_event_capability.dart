@@ -1,4 +1,4 @@
-import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
@@ -7,20 +7,48 @@ import 'package:teampilot_common/teampilot_common.dart';
 abstract final class HookEventCapability {
   HookEventCapability._();
 
-  static HookCliSupport support(HookEvent event, AgentId cli) =>
-      AgentCatalog.instance
-          .capability<HookSupportCapability>(cli)
-          ?.support(event) ??
-      const HookCliSupport(supported: false);
+  static HookCliSupport support(
+    HookEvent event,
+    AgentId cli, {
+    required AgentCapabilityCatalog registry,
+  }) {
+    final declared = registry.capability<HookSupportCapability>(cli);
+    if (declared != null) return declared.support(event);
+    final hook = registry.capability<HookCapability>(cli);
+    if (hook == null) return const HookCliSupport(supported: false);
+    return HookCliSupport(
+      supported: hook.supportsEvent(event),
+      nativeEvent: hook.nativeEvent(event),
+    );
+  }
 
-  static bool supports(HookEvent event, AgentId cli) =>
-      support(event, cli).supported;
+  static bool supports(
+    HookEvent event,
+    AgentId cli, {
+    required AgentCapabilityCatalog registry,
+  }) => support(event, cli, registry: registry).supported;
 
-  static String? nativeEvent(HookEvent event, AgentId cli) =>
-      support(event, cli).nativeEvent;
+  static String? nativeEvent(
+    HookEvent event,
+    AgentId cli, {
+    required AgentCapabilityCatalog registry,
+  }) => support(event, cli, registry: registry).nativeEvent;
 
   /// The agent's full hook table (empty when the identity has no support).
-  static HookSupportCapability supportFor(AgentId cli) =>
-      AgentCatalog.instance.capability<HookSupportCapability>(cli) ??
-      const HookSupportCapability({});
+  static HookSupportCapability supportFor(
+    AgentId cli, {
+    required AgentCapabilityCatalog registry,
+  }) {
+    final declared = registry.capability<HookSupportCapability>(cli);
+    if (declared != null) return declared;
+    final hook = registry.capability<HookCapability>(cli);
+    if (hook == null) return const HookSupportCapability({});
+    return HookSupportCapability({
+      for (final event in HookEvent.values)
+        event: HookCliSupport(
+          supported: hook.supportsEvent(event),
+          nativeEvent: hook.nativeEvent(event),
+        ),
+    });
+  }
 }

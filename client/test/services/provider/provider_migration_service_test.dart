@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -13,6 +14,7 @@ import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/provider/provider_import_service.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   late Directory root;
@@ -34,7 +36,8 @@ void main() {
       home: home,
       cwd: root.path,
     );
-    repository = AppProviderRepository(
+    repository = createAppProviderRepository(
+      linkedCredentialLookup: null,
       basePath: appData,
       storage: buildTestHomeStorage(),
     );
@@ -77,10 +80,16 @@ void main() {
     );
 
     final service = ProviderImportService(
+      cliRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: repository,
-      flashskyaiExecutablePath: executable,
+      resolveExecutable: (cli) =>
+          cli == const AgentId('flashskyai') ? executable : null,
     );
+
+    expect(service.catalogLoadContext.executablePaths, {
+      const AgentId('flashskyai'): executable,
+    });
 
     final result = await service.importForCli(
       const AgentId('flashskyai'),
@@ -108,6 +117,8 @@ void main() {
       });
 
       final service = ProviderImportService(
+        resolveExecutable: (_) => null,
+        cliRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         repository: repository,
       );
@@ -174,6 +185,8 @@ void main() {
       );
 
       final service = ProviderImportService(
+        resolveExecutable: (_) => null,
+        cliRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         repository: repository,
       );
@@ -184,7 +197,7 @@ void main() {
       );
 
       expect(result.added, 2);
-      expect(result.mirroredToFlashskyai, 1);
+      expect(result.mirrored, 1);
       expect(result.mirrorSkipped, 1);
 
       final claude = await repository.loadProviders(const AgentId('claude'));
@@ -238,6 +251,8 @@ wire_api = "chat"
 ''');
 
     final service = ProviderImportService(
+      resolveExecutable: (_) => null,
+      cliRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: repository,
     );
@@ -247,7 +262,7 @@ wire_api = "chat"
       onlyIfEmpty: false,
     );
 
-    expect(result.mirroredToFlashskyai, 1);
+    expect(result.mirrored, 1);
     expect(result.mirrorSkipped, 0);
     final flashskyai = await repository.loadProviders(
       const AgentId('flashskyai'),
@@ -297,6 +312,8 @@ wire_api = "chat"
 ''');
 
       final service = ProviderImportService(
+        resolveExecutable: (_) => null,
+        cliRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         repository: repository,
       );
@@ -306,7 +323,7 @@ wire_api = "chat"
         onlyIfEmpty: false,
       );
 
-      expect(result.mirroredToFlashskyai, 1);
+      expect(result.mirrored, 1);
       final flashskyai = await repository.loadProviders(
         const AgentId('flashskyai'),
       );
@@ -332,6 +349,37 @@ wire_api = "chat"
     },
   );
 
+  test('mirror capabilities opt into their source CLIs', () async {
+    final service = ProviderImportService(
+      resolveExecutable: (_) => null,
+      cliRegistry: AgentCatalog.instance,
+      storage: buildTestHomeStorage(),
+      repository: repository,
+    );
+    for (final cli in [const AgentId('cursor'), const AgentId('opencode')]) {
+      final result = await service.applySnapshot(
+        cli,
+        ProviderCatalogSnapshot(
+          providers: [
+            AppProviderConfig(
+              id: 'source-${cli.value}',
+              cli: cli,
+              name: 'Source ${cli.value}',
+              baseUrl: 'https://source.example.com',
+              apiKey: 'sk-source',
+            ),
+          ],
+        ),
+        onlyIfEmpty: false,
+      );
+      expect(result.mirrors, isEmpty, reason: cli.value);
+    }
+    expect(
+      await repository.loadProviders(const AgentId('flashskyai')),
+      isEmpty,
+    );
+  });
+
   test(
     'imports cursor account from global auth during provider import',
     () async {
@@ -348,6 +396,8 @@ wire_api = "chat"
       });
 
       final service = ProviderImportService(
+        resolveExecutable: (_) => null,
+        cliRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         repository: repository,
       );
@@ -394,6 +444,8 @@ wire_api = "chat"
     );
 
     final service = ProviderImportService(
+      resolveExecutable: (_) => null,
+      cliRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: repository,
     );

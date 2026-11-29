@@ -17,6 +17,7 @@ final class TerminalObservationSeat {
     this.failLaunch,
     this.confirmStarted,
     this.startupExecutable = '',
+    this.cliName = 'CLI',
     this.validateLaunch = true,
   });
 
@@ -31,5 +32,6 @@ final class TerminalObservationSeat {
   final void Function(String message)? failLaunch;
   final void Function()? confirmStarted;
   final String startupExecutable;
+  final String cliName;
   final bool validateLaunch;
 }

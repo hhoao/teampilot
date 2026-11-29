@@ -53,6 +53,7 @@ void main() {
     );
 
     final chatCubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => performanceTestExecutable,
       automationRepository: testAutomationRepository(),
