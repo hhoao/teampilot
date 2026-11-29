@@ -75,13 +75,17 @@ final class ProductionAgentRuntimeOwner
               journal: applyJournalStore,
               namespace: 'teampilot',
             ),
-        applyJournalStoreFactory: (context, environment) =>
-            FileApplyJournalStore(
-              context.fs.pathContext.join(
-                environment.rootIdentity,
-                'runtime-apply-journal',
-              ),
-            ),
+        applyJournalStoreFactory: (context, environment) {
+          final directory = context.fs.pathContext.join(
+            environment.rootIdentity,
+            'runtime-apply-journal',
+          );
+          // A remote home plane journals on its own filesystem; the local
+          // dart:io store would try to create the remote `$HOME` on the device.
+          return context.fs.isRemote
+              ? FilesystemApplyJournalStore(context.fs, directory)
+              : FileApplyJournalStore(directory);
+        },
         launchPlanResolverFactory: RevisionLaunchPlanResolver.new,
         executionServices: executionServices,
         logger: const AppAgentRuntimeLogger(),

@@ -19,6 +19,8 @@ import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
 import 'package:teampilot_agent_tui/teampilot_agent_tui.dart';
 
+import '../../support/in_memory_filesystem.dart';
+
 void main() {
   late Directory directory;
 
@@ -29,6 +31,42 @@ void main() {
   tearDown(() async {
     if (await directory.exists()) await directory.delete(recursive: true);
   });
+
+  test(
+    'FilesystemApplyJournalStore journals over the plane filesystem',
+    () async {
+      // Remote home planes have no local disk; the journal must live on the
+      // plane fs, not in a dart:io path under the remote home.
+      final fs = InMemoryFilesystem();
+      final store = FilesystemApplyJournalStore(
+        fs,
+        '/plane/runtime-apply-journal',
+      );
+      await store.append(
+        'plan-key',
+        ApplyJournalEntry(
+          planDigest: 'digest',
+          operationId: 'op-1',
+          completed: true,
+          path: 'config/x',
+          resultSha256: 'abc',
+        ),
+      );
+
+      final entries = await store.read('plan-key');
+      expect(entries, hasLength(1));
+      expect(entries.single.operationId, 'op-1');
+      expect(entries.single.completed, isTrue);
+      expect(entries.single.path, 'config/x');
+      expect(await store.runExclusive('plan-key', () async => 7), 7);
+      expect(
+        fs.byteFiles.keys.any(
+          (k) => k.startsWith('/plane/runtime-apply-journal/'),
+        ),
+        isTrue,
+      );
+    },
+  );
 
   test('local transport starts a real process and transfers bytes', () async {
     final script = File(p.join(directory.path, 'echo.dart'));
