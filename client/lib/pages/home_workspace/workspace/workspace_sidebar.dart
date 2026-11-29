@@ -609,7 +609,9 @@ class _RunningSessionsHost extends StatelessWidget {
     return SidebarRebuildProbe(
       key: const Key('workspace-sidebar-running-host-probe'),
       child: _RunningSessionsSection(
-        sessionIds: running.ids,
+        // Newest-opened first: the strip reads top-down while the center tab
+        // bar appends rightward, so reverse the bar order for display.
+        sessionIds: running.ids.reversed.toList(),
         workspace: workspace,
         tabScopeId: tabScopeId,
         groupId: centerLayout.focusedGroupId,
@@ -1080,7 +1082,7 @@ class _RunningSplitGroupsSection extends StatelessWidget {
         ),
       if (extras.isNotEmpty) ...[
         if (groups.isNotEmpty) const SizedBox(height: 6),
-        for (final sessionId in extras)
+        for (final sessionId in extras.reversed)
           if (_sessionById(chatState, sessionId) case final session?)
             SidebarSessionTile(
               key: ValueKey('workspace-running-session-$sessionId'),
@@ -1186,8 +1188,9 @@ List<Widget> _splitGroupSessionRows({
   required String tabScopeId,
   required WorkbenchCubit workbench,
 }) {
+  // Newest-opened first, matching the flat strip's reversed display order.
   final visible = <AppSession>[
-    for (final sessionId in group.sessionIds)
+    for (final sessionId in group.sessionIds.reversed)
       if (knownIds.contains(sessionId))
         if (_sessionById(chatState, sessionId) case final session?) session,
   ];
