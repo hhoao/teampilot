@@ -334,6 +334,10 @@ void main() {
       prefs.foldToolCallCategories.contains(AiToolCallCategory.read),
       isTrue,
     );
+    expect(
+      prefs.foldToolCallCategories.contains(AiToolCallCategory.other),
+      isTrue,
+    );
     for (final visible in [
       AiToolCallCategory.subagent,
       AiToolCallCategory.askUser,
@@ -386,6 +390,18 @@ void main() {
         'foldToolCallCategories': [...names, 'subagent'],
       }).foldToolCallCategories.contains(AiToolCallCategory.task),
       isTrue,
+    );
+  });
+
+  test('legacy workhorse fold set migrates other into the default', () {
+    final names = LayoutPreferences.legacyWorkhorseFoldToolCallCategories
+        .map((c) => c.name)
+        .toList();
+    expect(
+      LayoutPreferences.fromJson({
+        'foldToolCallCategories': names,
+      }).foldToolCallCategories,
+      LayoutPreferences.defaultFoldToolCallCategories,
     );
   });
 

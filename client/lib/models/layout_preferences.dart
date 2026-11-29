@@ -338,8 +338,23 @@ class LayoutPreferences {
   /// Categories folded into the thinking-process chain by default.
   ///
   /// Interaction / coordination events stay visible: subagent, askUser, plan,
-  /// and task (todos).
+  /// and task (todos). `other` is a catch-all, so it folds like the workhorse
+  /// categories.
   static const Set<AiToolCallCategory> defaultFoldToolCallCategories = {
+    AiToolCallCategory.read,
+    AiToolCallCategory.write,
+    AiToolCallCategory.edit,
+    AiToolCallCategory.command,
+    AiToolCallCategory.search,
+    AiToolCallCategory.browser,
+    AiToolCallCategory.mcp,
+    AiToolCallCategory.other,
+  };
+
+  /// Factory fold set shipped before `other` joined the default.
+  /// [fromJson] maps this exact set to [defaultFoldToolCallCategories] so
+  /// installs that never customized fold categories pick up the new default.
+  static const Set<AiToolCallCategory> legacyWorkhorseFoldToolCallCategories = {
     AiToolCallCategory.read,
     AiToolCallCategory.write,
     AiToolCallCategory.edit,
@@ -784,10 +799,18 @@ Set<AiToolCallCategory> _categorySet(Object? raw) {
       }
     }
   }
-  if (out.length ==
-          LayoutPreferences.legacyFactoryFoldToolCallCategories.length &&
-      out.containsAll(LayoutPreferences.legacyFactoryFoldToolCallCategories)) {
+  if (_isLegacyFactoryFoldSet(out)) {
     return LayoutPreferences.defaultFoldToolCallCategories;
   }
   return out;
+}
+
+bool _isLegacyFactoryFoldSet(Set<AiToolCallCategory> out) {
+  for (final legacy in [
+    LayoutPreferences.legacyWorkhorseFoldToolCallCategories,
+    LayoutPreferences.legacyFactoryFoldToolCallCategories,
+  ]) {
+    if (out.length == legacy.length && out.containsAll(legacy)) return true;
+  }
+  return false;
 }
