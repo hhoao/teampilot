@@ -142,6 +142,29 @@ void main() {
   );
 
   test(
+    'reopened append finds a last record longer than every tail window',
+    () async {
+      for (final payloadBytes in [20 * 1024, 100 * 1024]) {
+        final storage = MemoryEventStorage();
+        const seat = EventSeatRef(sessionId: 'wide', memberId: 'member');
+        final original = _journal(storage);
+        final first = await original.append(_draft(seat, 'one'));
+        final large = await original.append(_draft(seat, 'y' * payloadBytes));
+
+        final reopened = _journal(storage);
+        final next = await reopened.append(_draft(seat, 'after'));
+
+        expect(large.sequence, 2);
+        expect(next.sequence, 3);
+        expect(
+          (await reopened.replay(seat).toList()).map((event) => event.sequence),
+          [first.sequence, large.sequence, next.sequence],
+        );
+      }
+    },
+  );
+
+  test(
     'Unicode records keep byte offsets across read chunks and warm appends',
     () async {
       final storage = _CountingStorage(MemoryEventStorage());

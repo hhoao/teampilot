@@ -193,7 +193,16 @@ final class JsonlEventJournal implements RuntimeEventJournal {
       if (bytes == null) continue;
       final validBytes = _completePrefixLength(bytes, wholeFile: wholeFile);
       if (validBytes == null) continue;
-      final sequence = _lastSequenceIn(bytes.sublist(0, validBytes));
+      final complete = bytes.sublist(0, validBytes);
+      if (wholeFile) {
+        // The window holds the whole file, so a bad tail record is real
+        // corruption rather than a fragment cut by the window start.
+        return (sequence: _lastSequenceIn(complete), validBytes: validBytes);
+      }
+      // The last record may start before this window; only a window-wide
+      // fragment fails to decode, so widen the window and retry.
+      final sequence = _sequenceAtTail(complete);
+      if (sequence == null) continue;
       return (sequence: sequence, validBytes: start + validBytes);
     }
     final bytes = await _storage.readRange(path, 0, size);
@@ -247,6 +256,14 @@ final class _SeatCursor {
   int fileBytes;
   int validBytes;
   final List<int> lineEndBytes = [];
+}
+
+int? _sequenceAtTail(List<int> bytes) {
+  try {
+    return _lastSequenceIn(bytes);
+  } on FormatException {
+    return null;
+  }
 }
 
 int _lastSequenceIn(List<int> bytes) {
