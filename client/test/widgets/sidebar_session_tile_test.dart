@@ -1287,7 +1287,7 @@ void main() {
     expect(find.byType(SessionWorkingSpinner), findsOneWidget);
   });
 
-  testWidgets('reorderable rows skip the title tooltip wrapper', (
+  testWidgets('reorderable rows keep the title tooltip wrapper', (
     tester,
   ) async {
     final chatCubit = testChatCubit(executableResolver: () => 'claude');
@@ -1311,7 +1311,9 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.byType(TpTooltip), findsNothing);
+    // TpTooltip is OverlayPortal-based and unaffected by the TooltipVisibility
+    // wrapper that suppresses the Material action-button tooltips here.
+    expect(find.byType(TpTooltip), findsOneWidget);
 
     await tester.pumpWidget(
       _host(
