@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/remote/materialization_manifest.dart';
 import 'package:teampilot/services/remote/work_machine_materializer.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
@@ -332,4 +335,61 @@ void main() {
       'keep',
     );
   });
+
+  // Regression: SFTP lists a symlink to a directory as a non-directory entry
+  // (so it becomes a copy candidate), but reading it fails with EISDIR —
+  // surfaced as `SftpStatusError(failure)` / `sftp_error` — and aborted the
+  // whole launch. The symlink must be skipped, not read.
+  test('a symlink to a directory is skipped, not read as a file', () async {
+    final homeFs = _DirSymlinkHomeFs();
+    await homeFs.writeString('/home/cli-defaults/claude/agents/x.md', 'A');
+    await homeFs.directories.add('/home/ai/agents');
+    homeFs.symlinks['/home/cli-defaults/claude/agents/agents'] =
+        '/home/ai/agents';
+    final workFs = _CountingFs();
+    final m = _materializer(homeFs, workFs);
+
+    await m.reconcile(tools: {'claude'}, workspaceId: 'w1');
+
+    expect(
+      (await workFs.stat('/remote/cli-defaults/claude/agents/x.md')).isFile,
+      isTrue,
+      reason: 'regular files next to the symlink still copy',
+    );
+    expect(
+      await workFs.stat('/remote/cli-defaults/claude/agents/agents'),
+      isA<FsStat>().having((s) => s.exists, 'exists', isFalse),
+      reason: 'the directory symlink is not materialized as a file',
+    );
+  });
+}
+
+/// InMemoryFilesystem that behaves like SFTP around a symlink to a directory:
+/// the link appears in recursive listings as a non-directory entry, and
+/// reading it throws (EISDIR).
+class _DirSymlinkHomeFs extends InMemoryFilesystem {
+  @override
+  Future<List<FsDirEntry>> listDirRecursive(String path) async {
+    final entries = await super.listDirRecursive(path);
+    for (final key in symlinks.keys) {
+      if (key != path && pathContext.isWithin(path, key)) {
+        entries.add(
+          FsDirEntry(
+            name: pathContext.relative(key, from: path),
+            isDirectory: false,
+          ),
+        );
+      }
+    }
+    return entries;
+  }
+
+  @override
+  Future<List<int>?> readBytes(String path) async {
+    final target = symlinks[path];
+    if (target != null && directories.contains(target)) {
+      throw const FileSystemException('Is a directory');
+    }
+    return super.readBytes(path);
+  }
 }

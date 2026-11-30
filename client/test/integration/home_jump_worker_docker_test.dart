@@ -2,6 +2,7 @@
 library;
 
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
@@ -137,5 +138,120 @@ void main() {
   test('isolate worker (production default): exec + SFTP over the home jump',
       () async {
     await runRepro('isolate', const IsolateSshWorkerLauncher());
+  });
+
+  // Sweeps every SFTP operation the app-data materialize performs, so the one
+  // that fails over the jump is named instead of surfacing as a bare
+  // `sftp_error`.
+  test('materialize op sweep over the home jump', () async {
+    final credentials = InMemorySshCredentialStore();
+    await credentials.savePassword('repro-home', 'rootpass');
+    await credentials.savePassword('repro-workload', 'hhpass');
+    final knownHosts = InMemorySshKnownHostRepository();
+    var jumpPort = 0;
+
+    Future<({InternetAddress address, int port})?> resolve(
+      SshProfile profile,
+    ) async {
+      if (profile.id != workloadProfile.id) return null;
+      return (address: InternetAddress.loopbackIPv4, port: jumpPort);
+    }
+
+    final bridge = SshWorkerAuthBridge(
+      credentialStore: credentials,
+      knownHostRepository: knownHosts,
+      onHostKeyPrompt: (_) async => true,
+      dialTargetResolver: resolve,
+    );
+    final factory = SshClientFactory(
+      credentialStore: credentials,
+      knownHostRepository: knownHosts,
+      onHostKeyPrompt: (_) async => true,
+      dialTargetResolver: resolve,
+      workerAuthBridge: bridge,
+      workerManager: SshProfileWorkerManager(
+        launcher: const IsolateSshWorkerLauncher(),
+        authChallengeHandlerFor: bridge.handlerFor,
+      ),
+    );
+    final tunnel = HomeSshJumpTunnel(
+      open: (host, port) => factory.openForwardChannel(homeProfile, host, port),
+    );
+    await tunnel.start(workloadProfile.host, workloadProfile.port);
+    jumpPort = tunnel.port;
+    final store = RemoteFileStore(
+      profile: workloadProfile,
+      clientFactory: factory,
+    );
+
+    const root = '/home/hhoa/tp-op-sweep';
+    final failures = <String>[];
+    Future<void> step(String name, Future<void> Function() body) async {
+      try {
+        await body();
+      } on Object catch (error) {
+        failures.add('$name => $error');
+      }
+    }
+
+    try {
+      await step('ensureDirectory', () => store.ensureDirectory('$root/a/b'));
+      await step(
+        'writeBytes',
+        () => store.writeBytes('$root/a/b/file.txt', Uint8List(4096)),
+      );
+      await step('readFileBytes', () async {
+        final bytes = await store.readFileBytes('$root/a/b/file.txt');
+        expect(bytes?.length, 4096);
+      });
+      await step('writeFile', () => store.writeFile('$root/a/b/s.txt', 'hi'));
+      await step(
+        'appendBytes',
+        () => store.appendBytes('$root/a/b/s.txt', Uint8List.fromList([33])),
+      );
+      await step('stat', () async => store.stat('$root/a/b/file.txt'));
+      await step('listDirectoryEntries', () async {
+        await store.listDirectoryEntries('$root/a/b');
+      });
+      await step('createSymlink', () async {
+        await store.createSymlink(
+          target: '$root/a/b/file.txt',
+          linkPath: '$root/link',
+        );
+      });
+      await step('readlink', () async => store.readlink('$root/link'));
+      await step('realpath', () async => store.realpath('$root/link'));
+      await step('readFileBytesRange head (early cancel)', () async {
+        final head = await store.readFileBytesRange(
+          '$root/a/b/file.txt',
+          offset: 0,
+          length: 100,
+        );
+        expect(head?.length, 100);
+      });
+      await step('readFileBytesRange mid', () async {
+        final mid = await store.readFileBytesRange(
+          '/home/hhoa/mega.txt',
+          offset: 400000,
+          length: 1024,
+        );
+        expect(mid?.length, 1024);
+      });
+      await step('readFileBytesRange tail', () async {
+        final tail = await store.readFileBytesRange(
+          '/home/hhoa/mega.txt',
+          offset: 1048576 - 128,
+          length: 128,
+        );
+        expect(tail?.length, 128);
+      });
+      await step('removeRecursive', () => store.removeRecursive(root));
+    } finally {
+      await tunnel.close();
+      factory.disconnectAll();
+      await factory.close();
+    }
+
+    expect(failures, isEmpty, reason: 'failing ops: $failures');
   });
 }

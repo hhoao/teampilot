@@ -63,6 +63,12 @@ final class SshWorkerStorageCore {
             : 'transport_timeout',
       );
     } on SftpStatusError catch (error) {
+      // ignore: avoid_print
+      print(
+        '[storage-diag] sftp status=${error.code} '
+        'op=${request.operation.name} '
+        'path=${request.args['path'] ?? request.args}',
+      );
       return _error(
         request,
         error.code == SftpStatusCode.noSuchFile

@@ -163,7 +163,22 @@ class WorkMachineMaterializer {
     Map<String, String> hashes,
   ) async {
     final homePath = homeFs.pathContext.join(homeDir, name);
-    final bytes = await homeFs.readBytes(homePath);
+    final List<int>? bytes;
+    try {
+      bytes = await homeFs.readBytes(homePath);
+    } on Object {
+      // A symlink to a directory is listed as a non-directory entry, but
+      // reading it fails (EISDIR → SFTP status FAILURE) because it is not a
+      // regular file. The in-root inheritance recreates symlinks after the
+      // copy, so skip it instead of failing the whole materialize.
+      try {
+        if (await homeFs.readSymlinkTarget(homePath) != null) return;
+      } on Object {
+        // Fall through: not a symlink (or the probe failed) — surface the
+        // original read error.
+      }
+      rethrow;
+    }
     if (bytes == null) return;
     final homeKey = homeFs.pathContext.relative(homePath, from: homeRoot);
     final key = normalizeWorkPath(workFs, homeKey);
