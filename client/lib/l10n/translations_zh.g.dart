@@ -1397,6 +1397,8 @@ class _AppLocalizations$file$zh extends AppLocalizations$file$en {
 	@override String get codeBlockModeTitle => '文件预览·代码块';
 	@override String get diffToggleDiff => 'Diff';
 	@override String get diffToggleFile => '文件';
+	@override String get indentGuidesDescription => '在文件树和源代码管理变更列表中显示层级缩进线。';
+	@override String get indentGuidesTitle => '树缩进线';
 	@override String get previewHostCenter => '中间';
 	@override String get previewHostDescription => '在浮动工作区或中间工作台打开文件。';
 	@override String get previewHostFloating => '浮动';
@@ -4985,6 +4987,8 @@ extension on AppLocalizationsZh {
 			'file.codeBlockModeTitle' => '文件预览·代码块',
 			'file.diffToggleDiff' => 'Diff',
 			'file.diffToggleFile' => '文件',
+			'file.indentGuidesDescription' => '在文件树和源代码管理变更列表中显示层级缩进线。',
+			'file.indentGuidesTitle' => '树缩进线',
 			'file.previewHostCenter' => '中间',
 			'file.previewHostDescription' => '在浮动工作区或中间工作台打开文件。',
 			'file.previewHostFloating' => '浮动',

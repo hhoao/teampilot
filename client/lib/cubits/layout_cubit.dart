@@ -96,6 +96,9 @@ class LayoutCubit extends Cubit<LayoutState> {
   Future<void> setPreset(LayoutPreset preset) =>
       _save(state.preferences.copyWith(preset: preset));
 
+  Future<void> setTreeIndentGuidesVisible(bool visible) =>
+      _save(state.preferences.copyWith(treeIndentGuidesVisible: visible));
+
   Future<void> setGitGraphHeaderVisible(bool visible) =>
       _save(state.preferences.copyWith(gitGraphHeaderVisible: visible));
 

@@ -9,6 +9,7 @@ import '../../l10n/l10n_extensions.dart';
 import '../../models/git_status.dart';
 import '../../services/git/git_changes_visible_rows.dart';
 import 'package:shared_ui/shared_ui.dart';
+import '../tree_indent_guides.dart';
 import 'git_change_folder_tile.dart';
 import 'git_change_tile.dart';
 
@@ -26,6 +27,7 @@ class GitChangesTreeList extends StatefulWidget {
     required this.onOpenDiff,
     required this.onConfirmDiscard,
     this.onOpenFile,
+    this.treeIndentGuidesVisible = true,
     super.key,
   });
 
@@ -44,6 +46,7 @@ class GitChangesTreeList extends StatefulWidget {
   final ValueChanged<GitFileChange> onOpenDiff;
   final ValueChanged<GitFileChange> onConfirmDiscard;
   final ValueChanged<GitFileChange>? onOpenFile;
+  final bool treeIndentGuidesVisible;
 
   @override
   State<GitChangesTreeList> createState() => _GitChangesTreeListState();
@@ -142,6 +145,9 @@ class _GitChangesTreeListState extends State<GitChangesTreeList> {
           ),
         );
 
+        final changesGuideLayout = _guideLayout(widget.changesTreeView);
+        final unversionedGuideLayout = _guideLayout(widget.unversionedTreeView);
+
         return Scrollbar(
           controller: widget.horizontalScrollController,
           thumbVisibility: true,
@@ -167,12 +173,14 @@ class _GitChangesTreeListState extends State<GitChangesTreeList> {
                           view: widget.changesTreeView,
                           section: GitChangesSection.changes,
                           contentWidth: contentWidth,
+                          guideLayout: changesGuideLayout,
                         ),
                       if (widget.unversionedTreeView.totalCount > 0)
                         ..._sectionSlivers(
                           view: widget.unversionedTreeView,
                           section: GitChangesSection.unversioned,
                           contentWidth: contentWidth,
+                          guideLayout: unversionedGuideLayout,
                         ),
                     ],
                   ),
@@ -185,6 +193,14 @@ class _GitChangesTreeListState extends State<GitChangesTreeList> {
     );
   }
 
+  TreeIndentGuideLayout _guideLayout(GitChangesTreeViewData view) =>
+      TreeIndentGuideLayout.fromRows(
+        rows: [
+          for (final row in view.rows)
+            (path: row.folderPath ?? row.change!.path, depth: row.depth),
+        ],
+      );
+
   /// Header + rows slivers for one section. Callers skip the whole group
   /// (header included) when [GitChangesTreeViewData.totalCount] is 0, so an
   /// empty section renders nothing at all.
@@ -192,6 +208,7 @@ class _GitChangesTreeListState extends State<GitChangesTreeList> {
     required GitChangesTreeViewData view,
     required GitChangesSection section,
     required double contentWidth,
+    required TreeIndentGuideLayout guideLayout,
   }) {
     return [
       SliverToBoxAdapter(
@@ -218,7 +235,7 @@ class _GitChangesTreeListState extends State<GitChangesTreeList> {
           delegate: SliverChildBuilderDelegate(
             (context, index) => SizedBox(
               width: contentWidth,
-              child: _buildTreeRow(view.rows[index], section),
+              child: _buildTreeRow(view.rows[index], section, guideLayout),
             ),
             childCount: view.rows.length,
           ),
@@ -226,7 +243,27 @@ class _GitChangesTreeListState extends State<GitChangesTreeList> {
     ];
   }
 
-  Widget _buildTreeRow(GitChangesVisibleRow row, GitChangesSection section) {
+  Widget _buildTreeRow(
+    GitChangesVisibleRow row,
+    GitChangesSection section,
+    TreeIndentGuideLayout guideLayout,
+  ) {
+    final tile = _buildTile(row, section);
+    if (!widget.treeIndentGuidesVisible) return tile;
+    return TreeIndentGuides(
+      layout: guideLayout,
+      path: row.folderPath ?? row.change!.path,
+      depth: row.depth,
+      indentWidth: kGitChangesIndentWidth,
+      lineOffset:
+          kGitChangesRowHorizontalPadding +
+          kGitChangesNodePaddingLeft +
+          kGitChangesChevronWidth / 2,
+      child: tile,
+    );
+  }
+
+  Widget _buildTile(GitChangesVisibleRow row, GitChangesSection section) {
     final keyPrefix = section == GitChangesSection.changes
         ? 'changes'
         : 'unversioned';

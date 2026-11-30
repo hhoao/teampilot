@@ -179,6 +179,17 @@ class LayoutAppearanceInLayoutSection extends StatelessWidget {
                   showDividerBelow: true,
                 ),
                 TpPreferenceRow(
+                  title: l10n.file.indentGuidesTitle,
+                  subtitle: l10n.file.indentGuidesDescription,
+                  trailing: Switch(
+                    value: context.select<LayoutCubit, bool>(
+                      (c) => c.state.preferences.treeIndentGuidesVisible,
+                    ),
+                    onChanged: controller.setTreeIndentGuidesVisible,
+                  ),
+                  showDividerBelow: true,
+                ),
+                TpPreferenceRow(
                   title: l10n.markdownOpenModeTitle,
                   subtitle: l10n.markdownOpenModeDescription,
                   trailing: TpCompactSelect<MarkdownOpenMode>(

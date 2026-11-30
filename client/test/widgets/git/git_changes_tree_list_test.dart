@@ -9,6 +9,7 @@ import 'package:teampilot/models/git_status.dart';
 import 'package:teampilot/services/git/git_service.dart';
 import 'package:teampilot/widgets/git/git_change_tile.dart';
 import 'package:teampilot/widgets/git/git_changes_tree_list.dart';
+import 'package:teampilot/widgets/tree_indent_guides.dart';
 import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _TreeStub extends GitService {
@@ -31,6 +32,38 @@ class _TreeStub extends GitService {
       GitFileChange(
         path: 'new.cpp',
         kind: GitChangeKind.untracked,
+        staged: false,
+      ),
+    ],
+  );
+
+  @override
+  Future<List<String>> branches(String dir) async => const ['main'];
+}
+
+class _NestedTreeStub extends GitService {
+  @override
+  Future<bool> get isAvailable async => true;
+
+  @override
+  Future<GitRepoStatus> status(String dir) async => GitRepoStatus(
+    isRepository: true,
+    branch: 'main',
+    staged: const [],
+    unstaged: const [
+      GitFileChange(
+        path: 'lib/src/deep.dart',
+        kind: GitChangeKind.modified,
+        staged: false,
+      ),
+      GitFileChange(
+        path: 'lib/src/last.dart',
+        kind: GitChangeKind.modified,
+        staged: false,
+      ),
+      GitFileChange(
+        path: 'lib/other.dart',
+        kind: GitChangeKind.modified,
         staged: false,
       ),
     ],
@@ -79,6 +112,7 @@ void main() {
     required GitCubit cubit,
     String? selectedPath,
     ValueChanged<String>? onSelect,
+    bool treeIndentGuidesVisible = true,
   }) => MaterialApp(
     localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: appLocalizationsSupportedLocales,
@@ -96,10 +130,39 @@ void main() {
           onOpenDiff: (_) {},
           onConfirmDiscard: (_) {},
           onOpenFile: (_) {},
+          treeIndentGuidesVisible: treeIndentGuidesVisible,
         ),
       ),
     ),
   );
+
+  testWidgets('nested git change rows honor the indent guides preference', (
+    tester,
+  ) async {
+    final cubit = GitCubit(
+      registry: AgentCatalog.instance,
+      service: _NestedTreeStub(),
+    );
+    addTearDown(cubit.close);
+    await cubit.setRepoRoot('/repo');
+    expect(cubit.state.changesTreeView.rows.any((row) => row.depth == 2), isTrue);
+
+    Finder guideFor(String name) => find.ancestor(
+      of: find.text(name),
+      matching: find.byType(TreeIndentGuides),
+    );
+    await tester.pumpWidget(buildTreeList(cubit: cubit));
+    await tester.pump();
+    expect(guideFor('deep.dart'), findsOneWidget);
+    expect(guideFor('last.dart'), findsOneWidget);
+
+    await tester.pumpWidget(
+      buildTreeList(cubit: cubit, treeIndentGuidesVisible: false),
+    );
+    await tester.pump();
+    expect(guideFor('deep.dart'), findsNothing);
+    expect(guideFor('last.dart'), findsNothing);
+  });
 
   testWidgets('renders Changes root header with count and rows', (
     tester,

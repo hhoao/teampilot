@@ -41,6 +41,7 @@ class GitSourceControlPanel extends StatefulWidget {
     required this.roots,
     required this.workContext,
     required this.workspaceId,
+    this.treeIndentGuidesVisible = true,
     super.key,
   });
 
@@ -51,6 +52,7 @@ class GitSourceControlPanel extends StatefulWidget {
   final RuntimeContext workContext;
 
   final String workspaceId;
+  final bool treeIndentGuidesVisible;
 
   @override
   State<GitSourceControlPanel> createState() => _GitSourceControlPanelState();
@@ -130,6 +132,7 @@ class _GitSourceControlPanelState extends State<GitSourceControlPanel> {
         cubit: _cubitFor(roots.first),
         workContext: _workContext,
         workspaceId: widget.workspaceId,
+        treeIndentGuidesVisible: widget.treeIndentGuidesVisible,
       );
     }
     final active = _activeRoot;
@@ -152,6 +155,7 @@ class _GitSourceControlPanelState extends State<GitSourceControlPanel> {
             cubit: _cubitFor(active),
             workContext: _workContext,
             workspaceId: widget.workspaceId,
+            treeIndentGuidesVisible: widget.treeIndentGuidesVisible,
           ),
         ),
       ],
@@ -293,12 +297,14 @@ class _GitRepoBody extends StatefulWidget {
     required this.cubit,
     required this.workContext,
     required this.workspaceId,
+    required this.treeIndentGuidesVisible,
     super.key,
   });
 
   final GitCubit cubit;
   final RuntimeContext workContext;
   final String workspaceId;
+  final bool treeIndentGuidesVisible;
 
   @override
   State<_GitRepoBody> createState() => _GitRepoBodyState();
@@ -849,6 +855,7 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
                       onConfirmDiscard: (change) =>
                           unawaited(_confirmDiscard(change)),
                       onOpenFile: _openFile,
+                      treeIndentGuidesVisible: widget.treeIndentGuidesVisible,
                     );
                   },
                 ),

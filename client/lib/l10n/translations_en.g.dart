@@ -3368,6 +3368,12 @@ class AppLocalizations$file$en {
 	/// en: 'File'
 	String get diffToggleFile => 'File';
 
+	/// en: 'Show vertical guide lines in file trees and source control changes.'
+	String get indentGuidesDescription => 'Show vertical guide lines in file trees and source control changes.';
+
+	/// en: 'Tree indent guides'
+	String get indentGuidesTitle => 'Tree indent guides';
+
 	/// en: 'Center'
 	String get previewHostCenter => 'Center';
 
@@ -11175,6 +11181,8 @@ extension on AppLocalizations {
 			'file.codeBlockModeTitle' => 'Code blocks in file preview',
 			'file.diffToggleDiff' => 'Diff',
 			'file.diffToggleFile' => 'File',
+			'file.indentGuidesDescription' => 'Show vertical guide lines in file trees and source control changes.',
+			'file.indentGuidesTitle' => 'Tree indent guides',
 			'file.previewHostCenter' => 'Center',
 			'file.previewHostDescription' => 'Open files in the floating workspace or the center workbench.',
 			'file.previewHostFloating' => 'Floating',

@@ -28,6 +28,7 @@ import '../file_tree/file_tree_context_menu.dart';
 import '../file_tree/file_tree_drop_region.dart';
 import '../file_tree/file_tree_import_dialogs.dart';
 import '../file_tree_node.dart';
+import '../tree_indent_guides.dart';
 import 'file_tree_header_overflow_menu.dart';
 import 'right_tools_lifecycle.dart';
 
@@ -42,12 +43,14 @@ class FileTreePanel extends StatefulWidget {
     required this.cubit,
     required this.workContext,
     required this.workspaceId,
+    this.treeIndentGuidesVisible = true,
     super.key,
   });
 
   final FileTreeCubit cubit;
   final RuntimeContext workContext;
   final String workspaceId;
+  final bool treeIndentGuidesVisible;
 
   @override
   State<FileTreePanel> createState() => _FileTreePanelState();
@@ -364,6 +367,8 @@ class _FileTreePanelState extends State<FileTreePanel> {
                                       workContext: _workContext,
                                       workspaceId: widget.workspaceId,
                                       activeFloatingFilePath: path,
+                                      treeIndentGuidesVisible:
+                                          widget.treeIndentGuidesVisible,
                                     ),
                                   ),
                                 );
@@ -580,6 +585,7 @@ class _FileTreeList extends StatefulWidget {
     required this.workContext,
     required this.workspaceId,
     required this.activeFloatingFilePath,
+    required this.treeIndentGuidesVisible,
   });
 
   final List<FileTreeVisibleRow> rows;
@@ -592,6 +598,7 @@ class _FileTreeList extends StatefulWidget {
   final RuntimeContext workContext;
   final String workspaceId;
   final String? activeFloatingFilePath;
+  final bool treeIndentGuidesVisible;
 
   @override
   State<_FileTreeList> createState() => _FileTreeListState();
@@ -675,6 +682,9 @@ class _FileTreeListState extends State<_FileTreeList> {
   @override
   Widget build(BuildContext context) {
     final rows = widget.rows;
+    final guideLayout = TreeIndentGuideLayout.fromRows(
+      rows: [for (final row in rows) (path: row.path, depth: row.depth)],
+    );
     if (rows.isEmpty) {
       return Text(
         '(empty)',
@@ -749,8 +759,21 @@ class _FileTreeListState extends State<_FileTreeList> {
                             ),
                           ),
                         );
+                        final guidedPlaceholder = widget.treeIndentGuidesVisible
+                            ? TreeIndentGuides(
+                                layout: guideLayout,
+                                path: row.path,
+                                depth: row.depth,
+                                indentWidth: kFileTreeIndentWidth,
+                                lineOffset:
+                                    kFileTreeRowHorizontalPadding +
+                                    kFileTreeNodePaddingLeft +
+                                    kFileTreeChevronSlotWidth / 2,
+                                child: placeholder,
+                              )
+                            : placeholder;
                         final dropHost = FileTreeDropScope.maybeOf(context);
-                        if (dropHost == null) return placeholder;
+                        if (dropHost == null) return guidedPlaceholder;
                         return DragTarget<WorkspaceDragPayload>(
                           onWillAcceptWithDetails: (details) {
                             return details.data.kind ==
@@ -822,40 +845,52 @@ class _FileTreeListState extends State<_FileTreeList> {
                             return FileTreeDropHighlight(
                               active: inTreeHover || osHover,
                               affordance: affordance,
-                              child: placeholder,
+                              child: guidedPlaceholder,
                             );
                           },
                         );
                       }
+                      final node = FileTreeNode(
+                        key: ValueKey(
+                          row.isRoot ? 'root:${row.path}' : row.path,
+                        ),
+                        path: row.path,
+                        entry: row.entry,
+                        depth: row.depth,
+                        cubit: widget.cubit,
+                        textColor: widget.textColor,
+                        workspaceId: widget.workspaceId,
+                        desktopShellActions: _desktopShellActionsFor(
+                          widget.cubit.workContextFor(row.path) ??
+                              widget.workContext,
+                        ),
+                        remoteFileManagerActions: _remoteFileManagerActionsFor(
+                          widget.cubit.workContextFor(row.path) ??
+                              widget.workContext,
+                        ),
+                        workContext:
+                            widget.cubit.workContextFor(row.path) ??
+                            widget.workContext,
+                        hoverEnabled: _hoverEnabled,
+                        isRoot: row.isRoot,
+                        rootMissing: row.rootMissing,
+                        activeFloatingFilePath: widget.activeFloatingFilePath,
+                      );
                       return SizedBox(
                         width: contentWidth,
-                        child: FileTreeNode(
-                          key: ValueKey(
-                            row.isRoot ? 'root:${row.path}' : row.path,
-                          ),
-                          path: row.path,
-                          entry: row.entry,
-                          depth: row.depth,
-                          cubit: widget.cubit,
-                          textColor: widget.textColor,
-                          workspaceId: widget.workspaceId,
-                          desktopShellActions: _desktopShellActionsFor(
-                            widget.cubit.workContextFor(row.path) ??
-                                widget.workContext,
-                          ),
-                          remoteFileManagerActions:
-                              _remoteFileManagerActionsFor(
-                                widget.cubit.workContextFor(row.path) ??
-                                    widget.workContext,
-                              ),
-                          workContext:
-                              widget.cubit.workContextFor(row.path) ??
-                              widget.workContext,
-                          hoverEnabled: _hoverEnabled,
-                          isRoot: row.isRoot,
-                          rootMissing: row.rootMissing,
-                          activeFloatingFilePath: widget.activeFloatingFilePath,
-                        ),
+                        child: widget.treeIndentGuidesVisible
+                            ? TreeIndentGuides(
+                                layout: guideLayout,
+                                path: row.path,
+                                depth: row.depth,
+                                indentWidth: kFileTreeIndentWidth,
+                                lineOffset:
+                                    kFileTreeRowHorizontalPadding +
+                                    kFileTreeNodePaddingLeft +
+                                    kFileTreeChevronSlotWidth / 2,
+                                child: node,
+                              )
+                            : node,
                       );
                     },
                   ),

@@ -151,6 +151,7 @@ class LayoutPreferences {
     this.membersVisible = true,
     this.fileTreeVisible = true,
     this.gitVisible = true,
+    this.treeIndentGuidesVisible = true,
     this.gitGraphHeaderVisible = true,
     this.gitGraphColumns = const GitGraphColumnPrefs(),
     this.gitGraphDetailWidth = defaultGitGraphDetailWidth,
@@ -221,6 +222,7 @@ class LayoutPreferences {
       membersVisible: json['membersVisible'] as bool? ?? true,
       fileTreeVisible: json['fileTreeVisible'] as bool? ?? true,
       gitVisible: json['gitVisible'] as bool? ?? true,
+      treeIndentGuidesVisible: json['treeIndentGuidesVisible'] as bool? ?? true,
       gitGraphHeaderVisible: json['gitGraphHeaderVisible'] as bool? ?? true,
       gitGraphColumns: GitGraphColumnPrefs.fromJson(json['gitGraphColumns']),
       gitGraphDetailWidth: _doubleValue(
@@ -397,6 +399,7 @@ class LayoutPreferences {
   final bool membersVisible;
   final bool fileTreeVisible;
   final bool gitVisible;
+  final bool treeIndentGuidesVisible;
   final bool gitGraphHeaderVisible;
   final GitGraphColumnPrefs gitGraphColumns;
 
@@ -470,6 +473,7 @@ class LayoutPreferences {
     bool? membersVisible,
     bool? fileTreeVisible,
     bool? gitVisible,
+    bool? treeIndentGuidesVisible,
     bool? gitGraphHeaderVisible,
     GitGraphColumnPrefs? gitGraphColumns,
     double? gitGraphDetailWidth,
@@ -529,6 +533,8 @@ class LayoutPreferences {
       membersVisible: membersVisible ?? this.membersVisible,
       fileTreeVisible: fileTreeVisible ?? this.fileTreeVisible,
       gitVisible: gitVisible ?? this.gitVisible,
+      treeIndentGuidesVisible:
+          treeIndentGuidesVisible ?? this.treeIndentGuidesVisible,
       gitGraphHeaderVisible:
           gitGraphHeaderVisible ?? this.gitGraphHeaderVisible,
       gitGraphColumns: gitGraphColumns ?? this.gitGraphColumns,
@@ -633,6 +639,7 @@ class LayoutPreferences {
       membersVisible: true,
       fileTreeVisible: false,
       gitVisible: gitVisible,
+      treeIndentGuidesVisible: treeIndentGuidesVisible,
       gitGraphHeaderVisible: gitGraphHeaderVisible,
       gitGraphColumns: gitGraphColumns,
       gitGraphDetailWidth: gitGraphDetailWidth,
@@ -692,6 +699,7 @@ class LayoutPreferences {
       'membersVisible': membersVisible,
       'fileTreeVisible': fileTreeVisible,
       'gitVisible': gitVisible,
+      'treeIndentGuidesVisible': treeIndentGuidesVisible,
       'gitGraphHeaderVisible': gitGraphHeaderVisible,
       'gitGraphColumns': gitGraphColumns.toJson(),
       'gitGraphDetailWidth': gitGraphDetailWidth,

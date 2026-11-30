@@ -49,6 +49,49 @@ void main() {
     expect(find.text('Fold · fixed height'), findsNWidgets(3));
   });
 
+  testWidgets('tree indent guides switch updates the preference', (
+    tester,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    final cubit = LayoutCubit(repository: LayoutRepository(prefs));
+    await cubit.load();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appLocalizationsSupportedLocales,
+        locale: const Locale('en'),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: BlocProvider.value(
+              value: cubit,
+              child: const LayoutAppearanceInLayoutSection(),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final toggle = find.descendant(
+      of: find.ancestor(
+        of: find.text('Tree indent guides'),
+        matching: find.byType(TpPreferenceRow),
+      ),
+      matching: find.byType(Switch),
+    );
+    expect(tester.widget<Switch>(toggle).value, isTrue);
+    await tester.ensureVisible(toggle);
+    await tester.pumpAndSettle();
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(cubit.state.preferences.treeIndentGuidesVisible, isFalse);
+    expect(
+      prefs.getString('flashskyai.layout.v1'),
+      contains('"treeIndentGuidesVisible":false'),
+    );
+  });
+
   testWidgets('thinking-process fold section shows all category toggles', (
     tester,
   ) async {
@@ -76,16 +119,16 @@ void main() {
     expect(find.text('Fold into thinking process'), findsOneWidget);
     // 12 categories + the 3 cot expand switches + the auto-open subagent
     // preview switch + the floating preview tab switch + the restore terminal
-    // tabs switch = 18 Switch widgets.
-    expect(find.byType(Switch), findsNWidgets(18));
+    // tabs switch + the tree indent guides switch = 19 Switch widgets.
+    expect(find.byType(Switch), findsNWidgets(19));
     final switches = tester.widgetList<Switch>(find.byType(Switch)).toList();
     // 8 workhorse categories default to folded (on); interaction categories
     // (subagent / ask user / plan / tasks & todos) and the two inner cot
     // switches plus auto-open subagent preview default off. The
     // latest-message cot switch and the floating preview tab switch default
-    // on (10); restore terminal tabs defaults off, so the count stays 10.
+    // on (11); restore terminal tabs defaults off, so the count is 11.
     final onCount = switches.where((s) => s.value).length;
-    expect(onCount, 10);
+    expect(onCount, 11);
 
     // Restore-terminal-tabs switch defaults off and writes to the cubit.
     final restoreSwitch = find.descendant(

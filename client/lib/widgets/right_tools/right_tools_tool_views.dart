@@ -11,6 +11,7 @@ import '../../cubits/chat_cubit.dart';
 import '../../cubits/content_search/content_search_cubit.dart';
 import '../../cubits/workbench/workbench_cubit.dart';
 import '../../cubits/file_tree_cubit.dart';
+import '../../cubits/layout_cubit.dart';
 import '../../cubits/mailbox_cubit.dart';
 import '../../cubits/member_presence_cubit.dart';
 import '../../cubits/workspace_tools_cubit.dart';
@@ -569,11 +570,15 @@ class _RightToolsToolViewsState extends State<RightToolsToolViews> {
           id: RightToolIds.fileTree,
           icon: Icons.folder_outlined,
           label: l10n.fileTree.fileTree,
-          child: FileTreePanel(
-            key: const ValueKey('workspace-file-tree'),
-            cubit: widget.fileTreeCubit,
-            workContext: widget.workContext,
-            workspaceId: widget.workspaceId,
+          child: BlocSelector<LayoutCubit, LayoutState, bool>(
+            selector: (state) => state.preferences.treeIndentGuidesVisible,
+            builder: (context, visible) => FileTreePanel(
+              key: const ValueKey('workspace-file-tree'),
+              cubit: widget.fileTreeCubit,
+              workContext: widget.workContext,
+              workspaceId: widget.workspaceId,
+              treeIndentGuidesVisible: visible,
+            ),
           ),
         ),
       );
@@ -585,10 +590,14 @@ class _RightToolsToolViewsState extends State<RightToolsToolViews> {
           id: RightToolIds.git,
           icon: Icons.account_tree_outlined,
           label: l10n.sourceControl,
-          child: GitSourceControlPanel(
-            roots: widget.scope.roots,
-            workContext: widget.workContext,
-            workspaceId: widget.workspaceId,
+          child: BlocSelector<LayoutCubit, LayoutState, bool>(
+            selector: (state) => state.preferences.treeIndentGuidesVisible,
+            builder: (context, visible) => GitSourceControlPanel(
+              roots: widget.scope.roots,
+              workContext: widget.workContext,
+              workspaceId: widget.workspaceId,
+              treeIndentGuidesVisible: visible,
+            ),
           ),
         ),
       );

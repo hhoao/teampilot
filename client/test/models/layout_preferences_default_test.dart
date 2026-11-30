@@ -486,6 +486,22 @@ void main() {
     expect(LayoutPreferences.fromJson(const {}).floatingPreviewTabs, isTrue);
   });
 
+  test('treeIndentGuidesVisible defaults to true and round-trips', () {
+    expect(const LayoutPreferences().treeIndentGuidesVisible, isTrue);
+    expect(
+      LayoutPreferences.fromJson(const {}).treeIndentGuidesVisible,
+      isTrue,
+    );
+    final off = const LayoutPreferences().copyWith(
+      treeIndentGuidesVisible: false,
+    );
+    expect(off.toJson()['treeIndentGuidesVisible'], isFalse);
+    expect(
+      LayoutPreferences.fromJson(off.toJson()).treeIndentGuidesVisible,
+      isFalse,
+    );
+  });
+
   test('right-tool open set defaults empty and round-trips', () {
     expect(const LayoutPreferences().rightToolOpenIds, isEmpty);
     expect(const LayoutPreferences().rightToolSelectedId, isNull);
