@@ -111,12 +111,21 @@ void main() {
     expect(offenders, isEmpty);
   });
 
-  test('the plane catalog carries no reachability fields', () {
+  test('the plane catalog carries the address but never a credential', () {
     final source = File(
       'lib/models/connection/catalog_entry.dart',
     ).readAsStringSync();
 
-    for (final field in ["'host'", "'port'", 'username', 'relayUrl']) {
+    // The plane may carry a machine's canonical dial address (host/port/
+    // username/authType) so every paired device can reach a home-created
+    // machine. It must never carry a secret or a credential pointer — those
+    // stay in the vault.
+    for (final field in [
+      'credentialRef',
+      'vaultEntryId',
+      'password',
+      'privateKey',
+    ]) {
       expect(source, isNot(contains(field)));
     }
   });

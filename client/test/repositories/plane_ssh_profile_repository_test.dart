@@ -68,8 +68,8 @@ void main() {
     final connection = (await connections.loadAll()).single;
     expect(connection.primaryEndpoint.port, 2222);
     expect((await repo.loadAll()).single.host, '10.0.0.5');
-    // The plane file must not carry the address.
-    expect(await fs.readString(catalog.path), isNot(contains('10.0.0.5')));
+    // The plane now carries the canonical address so other devices can reach it.
+    expect(await fs.readString(catalog.path), contains('10.0.0.5'));
   });
 
   test('renaming a plane row never touches the dial plan', () async {

@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../models/ssh_profile.dart';
 import '../../repositories/ssh_credential_store.dart';
 import '../../repositories/ssh_known_host_repository.dart';
 import '../../services/connect/paired_relay_tunnel_registry.dart';
@@ -35,6 +38,7 @@ SshPlaneWiring wireSshTransport({
   required SharedPreferences preferences,
   required VaultAccess vaultAccess,
   required VaultCredentialCapture vaultCredentialCapture,
+  SshProfile? Function()? homeProfile,
 }) {
   // Relay tunnels for paired (QR) SSH profiles: while a tunnel lives, every
   // dial for that profile rides the loopback port instead of the stored host.
@@ -42,6 +46,33 @@ SshPlaneWiring wireSshTransport({
     credentialStore: sshCredentialStore,
     vault: vaultAccess,
   );
+
+  // Direct reachability probe (short timeout): a workload host this device can
+  // reach dials directly; only an unreachable one is routed through the home.
+  // Lazy at dial time, after the home identity is resolved.
+  Future<bool> probeHost(String host, int port) async {
+    try {
+      final socket = await Socket.connect(
+        host,
+        port,
+        timeout: const Duration(milliseconds: 250),
+      );
+      socket.destroy();
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
+  Future<({InternetAddress address, int port})?> resolveDialTarget(
+    SshProfile profile,
+  ) => resolveWorkloadDialTarget(
+    profile: profile,
+    tunnels: pairedRelayTunnels,
+    home: homeProfile?.call(),
+    reachable: probeHost,
+  );
+
   final sshKnownHostRepo = SharedPrefsSshKnownHostRepository(preferences);
   final sshConnectionEvents = SshConnectionEvents();
   // Shared home-plane catalog rows cannot carry a vault reference; the device
@@ -67,7 +98,7 @@ SshPlaneWiring wireSshTransport({
     credentialStore: sshCredentialStore,
     knownHostRepository: sshKnownHostRepo,
     onHostKeyPrompt: showSshHostKeyPrompt,
-    dialTargetResolver: (profile) => pairedRelayTunnels.targetFor(profile.id),
+    dialTargetResolver: resolveDialTarget,
     vault: (entryId, field) => vaultAccess.functionalField(entryId, field),
     vaultEntryIdFor: sshVaultEntryIdFor,
   );
@@ -96,7 +127,7 @@ SshPlaneWiring wireSshTransport({
     knownHostRepository: sshKnownHostRepo,
     events: sshConnectionEvents,
     onHostKeyPrompt: showSshHostKeyPrompt,
-    dialTargetResolver: (profile) => pairedRelayTunnels.targetFor(profile.id),
+    dialTargetResolver: resolveDialTarget,
     vaultCredentials: (entryId, field) =>
         vaultAccess.functionalField(entryId, field),
     vaultEntryIdFor: sshVaultEntryIdFor,

@@ -32,6 +32,8 @@ class _FakeStore implements SecureKeyValueStore {
 
 class _RecordingTunnel extends PhoneRelayTunnel {
   String? grant;
+  String? target;
+  String? hostId;
   bool opened = false;
 
   @override
@@ -51,9 +53,12 @@ class _RecordingTunnel extends PhoneRelayTunnel {
     String? deviceId,
     String? inviteToken,
     String? relayGrant,
+    String? target,
   }) async {
     opened = true;
     grant = relayGrant;
+    this.target = target;
+    this.hostId = hostId;
   }
 
   @override
@@ -203,5 +208,153 @@ void main() {
     await registry.ensureSshTunnel(_pairedProfile);
 
     expect(tunnel.grant, 'keychain-grant');
+  });
+
+  test('ensureHomeRoutedTunnel dials the workload address via the home pairing',
+      () async {
+    final credentials = InMemorySshCredentialStore();
+    await credentials.saveDevicePrivateKey(testDevicePem);
+    await credentials.saveRelayGrant('home-1', 'home-grant');
+    final tunnel = _RecordingTunnel();
+    final registry = PairedRelayTunnelRegistry(
+      credentialStore: credentials,
+      tunnelFactory: () => tunnel,
+    );
+    const home = SshProfile(
+      id: 'home-1',
+      name: 'home',
+      host: '10.0.0.1',
+      username: 'u',
+      pairedDesktopId: 'desktop-1',
+      relayUrl: 'ws://127.0.0.1:9999/relay',
+    );
+    const workload = SshProfile(
+      id: 'w1',
+      name: 'work',
+      host: '192.168.1.50',
+      port: 2222,
+      username: 'u',
+    );
+
+    final target = await registry.ensureHomeRoutedTunnel(
+      workload: workload,
+      home: home,
+    );
+
+    expect(tunnel.opened, isTrue);
+    // Runs over the home pairing, but dials the workload host's address.
+    expect(tunnel.hostId, 'desktop-1');
+    expect(tunnel.grant, 'home-grant');
+    expect(tunnel.target, '192.168.1.50:2222');
+    expect(target.port, 1234);
+
+    // Cached under the workload id so the existing resolver routes it there,
+    // never under the home id.
+    expect((await registry.targetFor('w1'))?.port, 1234);
+    expect(await registry.targetFor('home-1'), isNull);
+
+    // A second call reuses the open tunnel instead of re-opening.
+    await registry.ensureHomeRoutedTunnel(workload: workload, home: home);
+    expect(tunnel.opened, isTrue);
+  });
+
+  group('resolveWorkloadDialTarget', () {
+    const home = SshProfile(
+      id: 'home-1',
+      name: 'home',
+      host: '10.0.0.1',
+      username: 'u',
+      pairedDesktopId: 'desktop-1',
+      relayUrl: 'ws://127.0.0.1:9999/relay',
+    );
+    const workload = SshProfile(
+      id: 'w1',
+      name: 'work',
+      host: '192.168.1.50',
+      port: 2222,
+      username: 'u',
+    );
+
+    Future<PairedRelayTunnelRegistry> registryWithGrant(
+      _RecordingTunnel tunnel,
+    ) async {
+      final credentials = InMemorySshCredentialStore();
+      await credentials.saveDevicePrivateKey(testDevicePem);
+      await credentials.saveRelayGrant('home-1', 'home-grant');
+      return PairedRelayTunnelRegistry(
+        credentialStore: credentials,
+        tunnelFactory: () => tunnel,
+      );
+    }
+
+    test('dials directly when the workload host is reachable', () async {
+      final tunnel = _RecordingTunnel();
+      final registry = await registryWithGrant(tunnel);
+      final target = await resolveWorkloadDialTarget(
+        profile: workload,
+        tunnels: registry,
+        home: home,
+        reachable: (host, port) async => true,
+      );
+      expect(target, isNull);
+      expect(tunnel.opened, isFalse);
+    });
+
+    test('routes through home when the workload host is unreachable', () async {
+      final tunnel = _RecordingTunnel();
+      final registry = await registryWithGrant(tunnel);
+      final target = await resolveWorkloadDialTarget(
+        profile: workload,
+        tunnels: registry,
+        home: home,
+        reachable: (host, port) async => false,
+      );
+      expect(target?.port, 1234);
+      expect(tunnel.target, '192.168.1.50:2222');
+    });
+
+    test('leaves a paired profile, the home, and a missing home alone',
+        () async {
+      final tunnel = _RecordingTunnel();
+      final registry = await registryWithGrant(tunnel);
+      const paired = SshProfile(
+        id: 'p1',
+        name: 'paired',
+        host: '1.1.1.1',
+        username: 'u',
+        pairedDesktopId: 'desktop-1',
+        relayUrl: 'ws://127.0.0.1:9999/relay',
+      );
+      Future<bool> unreachable(String host, int port) async => false;
+
+      expect(
+        await resolveWorkloadDialTarget(
+          profile: paired,
+          tunnels: registry,
+          home: home,
+          reachable: unreachable,
+        ),
+        isNull,
+      );
+      expect(
+        await resolveWorkloadDialTarget(
+          profile: home,
+          tunnels: registry,
+          home: home,
+          reachable: unreachable,
+        ),
+        isNull,
+      );
+      expect(
+        await resolveWorkloadDialTarget(
+          profile: workload,
+          tunnels: registry,
+          home: null,
+          reachable: unreachable,
+        ),
+        isNull,
+      );
+      expect(tunnel.opened, isFalse);
+    });
   });
 }

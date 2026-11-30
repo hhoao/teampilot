@@ -72,8 +72,9 @@ final class CatalogStore {
         );
       }
       if (json is List) {
-        // Schema 1: full address rows. Kept in memory so adoption can seed a
-        // device connection before the file is rewritten without them.
+        // Schema 1: full address rows. Adoption seeds a device connection and
+        // keeps the address on the rewritten v2 entry so every paired device
+        // can reach the machine without re-entering it.
         return CatalogSnapshot(
           entries: [
             for (final row in json.whereType<Map<String, Object?>>())

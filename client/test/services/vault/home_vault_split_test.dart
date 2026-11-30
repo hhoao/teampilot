@@ -235,6 +235,89 @@ void main() {
       // Idempotent: a second pass copies nothing.
       expect(await migrateBusinessVaultEntries(device: legacy, home: home), 0);
     });
+
+    test('mirrors SSH credentials to home without deleting the device copy',
+        () async {
+      final deviceFs = InMemoryFilesystem(
+        pathContext: p.Context(style: p.Style.posix),
+      );
+      final homeFs = InMemoryFilesystem(
+        pathContext: p.Context(style: p.Style.posix),
+      );
+      final store = _FakeStore();
+      final device = buildVault(store: store, fs: deviceFs);
+      await device.initialize();
+      await device.upsert(_sshPassword);
+      await device.upsert(_githubToken);
+
+      final home = HomeVaultService(
+        storage: fakeHomeStorage(filesystem: homeFs),
+        keyStore: store,
+      );
+      final copied = await mirrorSshCredentialsToHome(
+        device: device,
+        home: home,
+      );
+      expect(copied, 1);
+
+      // Device keeps its copy (offline reconnect) ...
+      final deviceDocument = await KeychainVaultBackend(store).load();
+      expect(
+        deviceDocument!.entries.map((e) => e.id),
+        containsAll(['ssh-1', 'biz-1']),
+      );
+      // ... and the home plane now carries the SSH credential too.
+      final homeRaw = homeFs.files['/tp/vault/business.json'];
+      expect(homeRaw, contains('ssh-1'));
+
+      // Idempotent.
+      expect(await mirrorSshCredentialsToHome(device: device, home: home), 0);
+    });
+
+    test('mirror skips excluded home/pair connections', () async {
+      final deviceFs = InMemoryFilesystem(
+        pathContext: p.Context(style: p.Style.posix),
+      );
+      final homeFs = InMemoryFilesystem(
+        pathContext: p.Context(style: p.Style.posix),
+      );
+      final store = _FakeStore();
+      final device = buildVault(store: store, fs: deviceFs);
+      await device.initialize();
+      await device.upsert(
+        const VaultEntry(
+          id: 'ssh-home',
+          type: VaultEntryType.sshPassword,
+          title: 'home',
+          fields: {'password': 'h'},
+          extra: {'ownerKind': 'sshProfile', 'ownerId': 'home-machine'},
+        ),
+      );
+      await device.upsert(
+        const VaultEntry(
+          id: 'ssh-work',
+          type: VaultEntryType.sshPassword,
+          title: 'work',
+          fields: {'password': 'w'},
+          extra: {'ownerKind': 'sshProfile', 'ownerId': 'work-machine'},
+        ),
+      );
+
+      final home = HomeVaultService(
+        storage: fakeHomeStorage(filesystem: homeFs),
+        keyStore: store,
+      );
+      final copied = await mirrorSshCredentialsToHome(
+        device: device,
+        home: home,
+        excludeOwnerIds: const {'home-machine'},
+      );
+      expect(copied, 1);
+
+      final homeRaw = homeFs.files['/tp/vault/business.json'];
+      expect(homeRaw, contains('ssh-work'));
+      expect(homeRaw, isNot(contains('ssh-home')));
+    });
   });
 }
 
