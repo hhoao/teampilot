@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../services/acp/acp_model_ref.dart';
@@ -53,8 +52,8 @@ List<TpActionMenuSpec> buildSessionModelMenuSpecs({
   ];
 }
 
-/// One agent model row: the structured credit multiplier moves to the row's
-/// trailing edge as small text instead of a second line under the name.
+/// One agent model row: the capability tags sit compact on the label line and
+/// the structured credit multiplier at the row's trailing edge.
 TpActionMenuSpec _agentModelSpec(
   AcpModelOption option, {
   required String currentId,
@@ -63,19 +62,17 @@ TpActionMenuSpec _agentModelSpec(
   return TpActionMenuSpec.item(
     value: AcpModelPick(option.id),
     label: option.name,
-    subtitle: _agentModelSubtitle(option.description, contextLabel),
+    trailingSubtitle: _agentModelTags(option.description, contextLabel),
     trailingLabel: option.creditMultiplier,
     selected: option.id == currentId,
   );
 }
 
 /// The agent's own description plus the configured context window (if any).
-Text? _agentModelSubtitle(String? description, String? contextLabel) {
-  if (contextLabel == null || contextLabel.isEmpty) {
-    return description == null ? null : Text(description);
-  }
-  if (description == null || description.isEmpty) return Text(contextLabel);
-  return Text('$description · $contextLabel');
+String? _agentModelTags(String? description, String? contextLabel) {
+  if (contextLabel == null || contextLabel.isEmpty) return description;
+  if (description == null || description.isEmpty) return contextLabel;
+  return '$description · $contextLabel';
 }
 
 /// The live agent model id for a launch-config [namespace] / [model] pair.

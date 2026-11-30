@@ -575,8 +575,7 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
         return TpActionMenuSpec.submenu(
           value: value,
           label: label,
-          subtitleSuffix: suffix,
-          compactSubtitleSuffix: true,
+          trailingSubtitle: suffix,
           trailingLabel: credit,
           children: [
             TpActionMenuSpec.item(
@@ -601,8 +600,7 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
       return TpActionMenuSpec.item(
         value: value,
         label: label,
-        subtitleSuffix: suffix,
-        compactSubtitleSuffix: true,
+        trailingSubtitle: suffix,
         trailingLabel: credit,
       );
     }

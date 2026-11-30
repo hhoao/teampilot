@@ -402,8 +402,8 @@ void main() {
       );
       final providerSpec = specs.firstWhere((s) => s.isSubmenu);
       final rows = providerSpec.children!;
-      expect(rows[0].subtitleSuffix, '200K ctx · desc-m1');
-      expect(rows[1].subtitleSuffix, 'desc-m2');
+      expect(rows[0].trailingSubtitle, '200K ctx · desc-m1');
+      expect(rows[1].trailingSubtitle, 'desc-m2');
       expect(rows.map((row) => row.tooltip), everyElement(isNull));
     });
 
@@ -454,12 +454,10 @@ void main() {
       );
       final rows = specs.firstWhere((s) => s.isSubmenu).children!;
       expect(rows[0].trailingLabel, 'x0.69 credits');
-      expect(rows[0].subtitleSuffix, '200K ctx');
-      expect(rows[0].compactSubtitleSuffix, isTrue);
+      expect(rows[0].trailingSubtitle, '200K ctx');
       expect(rows[1].isSubmenu, isTrue);
       expect(rows[1].trailingLabel, 'x0.11');
-      expect(rows[1].subtitleSuffix, 'Vision');
-      expect(rows[1].compactSubtitleSuffix, isTrue);
+      expect(rows[1].trailingSubtitle, 'Vision');
     });
 
     test('context window is absent when no formatter is supplied', () {
@@ -500,7 +498,7 @@ void main() {
         groupByCli: false,
       );
       final providerSpec = specs.firstWhere((s) => s.isSubmenu);
-      expect(providerSpec.children!.first.subtitleSuffix, isNull);
+      expect(providerSpec.children!.first.trailingSubtitle, isNull);
     });
 
     test('showEffortLevels=false keeps model rows as direct leaves', () {

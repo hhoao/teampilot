@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/pages/chat/session_model_menu.dart';
@@ -52,24 +51,29 @@ void main() {
     expect(specs.where((spec) => spec.isDivider), isEmpty);
   });
 
-  test('agent rows show the configured context window in the subtitle', () {
-    final specs = buildSessionModelMenuSpecs(
-      launchSpecs: const [],
-      modelState: modelState,
-      agentSectionLabel: 'Agent model',
-      launchSectionLabel: 'Launch config',
-      modelContextWindowLabel: (id) => id == 'sonnet' ? '200K ctx' : null,
-    );
+  test(
+    'agent rows show the configured context window in the trailing tags',
+    () {
+      final specs = buildSessionModelMenuSpecs(
+        launchSpecs: const [],
+        modelState: modelState,
+        agentSectionLabel: 'Agent model',
+        launchSectionLabel: 'Launch config',
+        modelContextWindowLabel: (id) => id == 'sonnet' ? '200K ctx' : null,
+      );
 
-    final sonnet = specs.firstWhere(
-      (s) => s.value == const AcpModelPick('sonnet'),
-    );
-    expect((sonnet.subtitle as Text).data, '200K ctx');
-    final opus = specs.firstWhere((s) => s.value == const AcpModelPick('opus'));
-    expect(opus.subtitle, isNull);
-  });
+      final sonnet = specs.firstWhere(
+        (s) => s.value == const AcpModelPick('sonnet'),
+      );
+      expect(sonnet.trailingSubtitle, '200K ctx');
+      final opus = specs.firstWhere(
+        (s) => s.value == const AcpModelPick('opus'),
+      );
+      expect(opus.trailingSubtitle, isNull);
+    },
+  );
 
-  test('agent subtitle keeps the description next to the context window', () {
+  test('agent tags keep the description next to the context window', () {
     const withDescription = AcpModelState(
       configId: 'model',
       currentId: 'sonnet',
@@ -88,7 +92,7 @@ void main() {
     final row = specs.firstWhere(
       (s) => s.value == const AcpModelPick('sonnet'),
     );
-    expect((row.subtitle as Text).data, 'Fast · 300K ctx');
+    expect(row.trailingSubtitle, 'Fast · 300K ctx');
   });
 
   test('credit multiplier moves to the trailing label', () {
@@ -122,17 +126,17 @@ void main() {
       (s) => s.value == const AcpModelPick('glm-5.3'),
     );
     expect(glm.trailingLabel, 'x0.69 credits');
-    expect((glm.subtitle as Text).data, 'Vision · 300K ctx');
+    expect(glm.trailingSubtitle, 'Vision · 300K ctx');
 
     final hy3 = specs.firstWhere((s) => s.value == const AcpModelPick('hy3'));
     expect(hy3.trailingLabel, isNull);
-    expect((hy3.subtitle as Text).data, 'Fast');
+    expect(hy3.trailingSubtitle, 'Fast');
 
     final kimi = specs.firstWhere(
       (s) => s.value == const AcpModelPick('kimi-k3'),
     );
     expect(kimi.trailingLabel, 'x1.62');
-    expect(kimi.subtitle, isNull);
+    expect(kimi.trailingSubtitle, isNull);
   });
 
   group('acpModelIdForLaunch', () {
