@@ -206,16 +206,30 @@ Future<({InternetAddress address, int port})?> resolveWorkloadDialTarget({
   Future<({InternetAddress address, int port})?> Function(SshProfile workload)?
       viaHomeJump,
 }) async {
+  // Direct first: a reachable endpoint always wins, even when a relay tunnel is
+  // already open. Riding the relay costs an extra hop and its bandwidth, so a
+  // device on the same network must not take it. The caller caches the probe,
+  // so the unreachable case pays at most one probe per TTL.
+  if (await reachable(profile.host, profile.port)) return null;
   final existing = await tunnels.targetFor(profile.id);
   if (existing != null) return existing;
   if (profile.pairedDesktopId != null) return null;
   if (home == null || home.id == profile.id) return null;
-  if (await reachable(profile.host, profile.port)) return null;
   // Unreachable directly: reach through the home. A relay-paired home tunnels
-  // over the relay; a direct-SSH home needs an SSH jump (forwardLocal).
+  // over the relay; a direct-SSH home needs an SSH jump (forwardLocal). When the
+  // relay-paired home itself is directly reachable, the jump is the shorter
+  // path: device -> home -> workload instead of device -> relay -> home.
   final relayPaired =
       home.pairedDesktopId != null && (home.relayUrl ?? '').isNotEmpty;
   if (relayPaired) {
+    final homeReachable = await reachable(home.host, home.port);
+    if (homeReachable && viaHomeJump != null) {
+      try {
+        return await viaHomeJump(profile);
+      } on Object {
+        // Fall back to the relay path below.
+      }
+    }
     try {
       return await tunnels.ensureHomeRoutedTunnel(workload: profile, home: home);
     } on Object {

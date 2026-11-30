@@ -383,5 +383,45 @@ void main() {
       expect(jumpedFor, 'w1');
       expect(target?.port, 9999);
     });
+
+    test('a directly reachable relay-paired home prefers the jump', () async {
+      final tunnel = _RecordingTunnel();
+      final registry = await registryWithGrant(tunnel);
+      var jumpedFor = '';
+      // The workload is unreachable, but the home itself is reachable: the
+      // two-hop jump beats device -> relay -> home.
+      final target = await resolveWorkloadDialTarget(
+        profile: workload,
+        tunnels: registry,
+        home: home,
+        reachable: (host, port) async => host == '10.0.0.1',
+        viaHomeJump: (w) async {
+          jumpedFor = w.id;
+          return (address: InternetAddress.loopbackIPv4, port: 7777);
+        },
+      );
+      expect(jumpedFor, 'w1');
+      expect(target?.port, 7777);
+      expect(
+        tunnel.opened,
+        isFalse,
+        reason: 'the relay hop must be skipped when the home is reachable',
+      );
+    });
+
+    test('an open tunnel is bypassed when the target is reachable', () async {
+      final tunnel = _RecordingTunnel();
+      final registry = await registryWithGrant(tunnel);
+      await registry.ensureHomeRoutedTunnel(workload: workload, home: home);
+      expect(tunnel.opened, isTrue);
+
+      final target = await resolveWorkloadDialTarget(
+        profile: workload,
+        tunnels: registry,
+        home: home,
+        reachable: (host, port) async => true,
+      );
+      expect(target, isNull, reason: 'reachable targets dial directly');
+    });
   });
 }

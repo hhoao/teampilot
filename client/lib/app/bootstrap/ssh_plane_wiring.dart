@@ -50,8 +50,22 @@ SshPlaneWiring wireSshTransport({
 
   // Direct reachability probe (short timeout): a workload host this device can
   // reach dials directly; only an unreachable one is routed through the home.
-  // Lazy at dial time, after the home identity is resolved.
+  // Lazy at dial time, after the home identity is resolved. Results are cached
+  // briefly because the probe sits in front of every dial: a reachable answer is
+  // stable (same LAN), while an unreachable one is retried sooner so a network
+  // change is noticed without waiting for the dial itself to fail.
+  final reachability = <String, ({bool ok, DateTime at})>{};
+  const reachableTtl = Duration(seconds: 60);
+  const unreachableTtl = Duration(seconds: 10);
   Future<bool> probeHost(String host, int port) async {
+    final key = '$host:$port';
+    final now = DateTime.now();
+    final cached = reachability[key];
+    if (cached != null) {
+      final ttl = cached.ok ? reachableTtl : unreachableTtl;
+      if (now.difference(cached.at) < ttl) return cached.ok;
+    }
+    var ok = false;
     try {
       final socket = await Socket.connect(
         host,
@@ -59,10 +73,12 @@ SshPlaneWiring wireSshTransport({
         timeout: const Duration(milliseconds: 250),
       );
       socket.destroy();
-      return true;
+      ok = true;
     } on Object {
-      return false;
+      ok = false;
     }
+    reachability[key] = (ok: ok, at: now);
+    return ok;
   }
 
   // Late-bound: the factory is created below, but the resolver it drives must

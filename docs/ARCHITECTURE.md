@@ -408,16 +408,23 @@ existing single-flight open semantics are unchanged.
 手机只驱动 home。决策点是 `resolveWorkloadDialTarget`
 （`services/connect/paired_relay_tunnel_registry.dart`），按顺序：
 
-1. 已有活隧道 → 复用其 loopback；
-2. profile 自己就是配对（QR）条目（`pairedDesktopId != null`）→ 不介入，交给它自己的 relay 链；
-3. profile 就是当前 home、或没有 home → 不介入；
-4. 直连探测可达（250ms）→ 直连；
-5. 不可达且 **home 是 relay 配对**（`pairedDesktopId` + `relayUrl`）→ 用 home 的 relay 凭据
-   开 `target=工作负载地址` 的隧道（`ensureHomeRoutedTunnel`）；
+1. **直连探测可达（250ms）→ 直连**，即使已经有活隧道：relay 多一跳、占它的带宽，
+   同网设备不该走它；
+2. 已有活隧道 → 复用其 loopback；
+3. profile 自己就是配对（QR）条目（`pairedDesktopId != null`）→ 不介入，交给它自己的 relay 链；
+4. profile 就是当前 home、或没有 home → 不介入；
+5. 不可达且 **home 是 relay 配对**（`pairedDesktopId` + `relayUrl`）：
+   - home 本身直连可达 → **SSH 跳板**（device → home → 工作负载，省掉 relay 那一跳）；
+   - home 不可达 → 用 home 的 relay 凭据开 `target=工作负载地址` 的隧道
+     （`ensureHomeRoutedTunnel`）；
 6. 否则 / relay 开失败 → **SSH 跳板**：`HomeSshJumpTunnel` 在设备 loopback 起一个
    `ServerSocket`，每条接入连接经 `SshClientFactory.openForwardChannel(home, host, port)`
    让 home 用自己的网络去拨 `host:port`；
 7. 跳板也失败 → 返回 null（回退直连，保持旧的失败路径，不引入新错误）。
+
+探测结果按 `host:port` 缓存：可达 60s、不可达 10s（`ssh_plane_wiring.dart` 的
+`probeHost`），所以「一直不可达」的 relay-only 网络最多每 10s 付一次 250ms，
+而不是每次拨号都付。
 
 接线在 `app/bootstrap/ssh_plane_wiring.dart`（`dialTargetResolver`）；home 身份是
 late-bound 的，因为拨号解析器早于 home 解析构造（`app_shell.dart` 的
