@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import '../../utils/logging/logger_utils.dart';
 import '../ssh/ssh_forward_channel.dart';
 
 /// Phone-side local forward that reaches a target **through the home's SSH
@@ -46,7 +47,9 @@ class HomeSshJumpTunnel {
     final SshForwardByteChannel channel;
     try {
       channel = await _open(host, port);
-    } on Object {
+      AppLogger.instance.i('[home-jump] bridge open ok $host:$port');
+    } on Object catch (error) {
+      AppLogger.instance.w('[home-jump] bridge forward FAILED $host:$port: $error');
       client.destroy();
       return;
     }
@@ -55,13 +58,22 @@ class HomeSshJumpTunnel {
     client.listen(
       channel.add,
       onDone: () => unawaited(channel.close()),
-      onError: (Object _) => unawaited(channel.close()),
+      onError: (Object e) {
+        AppLogger.instance.w('[home-jump] bridge client->fw error: $e');
+        unawaited(channel.close());
+      },
       cancelOnError: true,
     );
     channel.incoming.listen(
       client.add,
-      onDone: () => _drop(client, channel),
-      onError: (Object _) => _drop(client, channel),
+      onDone: () {
+        AppLogger.instance.w('[home-jump] bridge fw->client DONE (fw ended) $host:$port');
+        _drop(client, channel);
+      },
+      onError: (Object e) {
+        AppLogger.instance.w('[home-jump] bridge fw->client error: $e');
+        _drop(client, channel);
+      },
       cancelOnError: true,
     );
   }

@@ -75,7 +75,13 @@ SshPlaneWiring wireSshTransport({
   ) async {
     final home = homeProfile?.call();
     final factory = clientFactoryRef;
-    if (home == null || factory == null) return null;
+    if (home == null || factory == null) {
+      appLogger.w(
+        '[home-jump] skip jump for ${workload.id}: '
+        'home=${home?.id ?? "null"} factory=${factory != null}',
+      );
+      return null;
+    }
     final existing = jumpTunnels[workload.id];
     if (existing != null && !existing.isClosed) {
       return (address: existing.address, port: existing.port);
@@ -90,13 +96,25 @@ SshPlaneWiring wireSshTransport({
 
   Future<({InternetAddress address, int port})?> resolveDialTarget(
     SshProfile profile,
-  ) => resolveWorkloadDialTarget(
-    profile: profile,
-    tunnels: pairedRelayTunnels,
-    home: homeProfile?.call(),
-    reachable: probeHost,
-    viaHomeJump: openHomeJumpTunnel,
-  );
+  ) async {
+    final home = homeProfile?.call();
+    final result = await resolveWorkloadDialTarget(
+      profile: profile,
+      tunnels: pairedRelayTunnels,
+      home: home,
+      reachable: probeHost,
+      viaHomeJump: openHomeJumpTunnel,
+    );
+    appLogger.i(
+      '[home-jump] dialTarget profile=${profile.id} '
+      'host=${profile.host}:${profile.port} '
+      'paired=${profile.pairedDesktopId ?? "-"} '
+      'home=${home?.id ?? "-"} homeRelay=${home?.relayUrl ?? "-"} '
+      'factory=${clientFactoryRef != null} '
+      '=> ${result == null ? "DIRECT" : "TUNNEL ${result.address.address}:${result.port}"}',
+    );
+    return result;
+  }
 
   final sshKnownHostRepo = SharedPrefsSshKnownHostRepository(preferences);
   final sshConnectionEvents = SshConnectionEvents();
