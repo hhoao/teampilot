@@ -329,6 +329,7 @@ class WorkspaceComposeCard extends StatelessWidget {
     ComposePermissionControl? control,
     WorkspaceChatLandingPalette palette, {
     required String attachLabel,
+    required String menuTooltip,
     required String securityLabel,
   }) {
     final menus = <TpActionMenuSpec>[
@@ -362,7 +363,7 @@ class WorkspaceComposeCard extends StatelessWidget {
     return ComposeMenuIconChip(
       palette: palette,
       icon: Icons.add,
-      tooltip: attachLabel,
+      tooltip: menuTooltip,
       enabled: _composeActionsEnabled,
       specs: menus,
       onSelected: (value) {
@@ -484,6 +485,7 @@ class WorkspaceComposeCard extends StatelessWidget {
         _permissionControlOf(chrome),
         palette,
         attachLabel: attachTooltip,
+        menuTooltip: context.l10n.moreOptions,
         securityLabel: _securityModeLabelOf(chrome),
       ),
       if (hasLeading) SizedBox(width: spacing.sm),
@@ -538,6 +540,7 @@ class WorkspaceComposeCard extends StatelessWidget {
         _permissionControlOf(chrome),
         palette,
         attachLabel: attachTooltip,
+        menuTooltip: context.l10n.moreOptions,
         securityLabel: _securityModeLabelOf(chrome),
       ),
       Expanded(
