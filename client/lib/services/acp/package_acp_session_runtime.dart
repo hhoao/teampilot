@@ -186,6 +186,13 @@ final class PackageAcpSessionRuntime
       final fileSystem = composed.services
           .require<AgentPlatformServices>()
           .fileSystem;
+      // A fresh session's tool dir does not exist yet, while the launch plan
+      // refuses a work root that is missing. Create it on the plane the plan
+      // applies to before building the plan.
+      final toolDirStat = await fileSystem.stat(sessionToolDir);
+      if (!toolDirStat.exists) {
+        await fileSystem.ensureDir(sessionToolDir);
+      }
       final plan =
           await AcpLaunchPlanBuilder(
             registry: composed.runtime.registry,
