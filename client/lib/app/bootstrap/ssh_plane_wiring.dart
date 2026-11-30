@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../repositories/ssh_credential_store.dart';
 import '../../repositories/ssh_known_host_repository.dart';
 import '../../services/connect/home_ssh_jump_tunnel.dart';

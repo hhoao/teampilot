@@ -83,10 +83,6 @@ class PlaneSshProfileRepository extends SshProfileRepository {
         machineId: MachineId(profile.id),
         displayName: profile.name,
         updatedAt: DateTime.now().millisecondsSinceEpoch,
-        host: profile.host,
-        port: profile.port,
-        username: profile.username,
-        authType: profile.authType,
       ),
     );
     await super.save(profile);

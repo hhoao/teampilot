@@ -783,18 +783,11 @@ Future<AppShell> buildAppShell({
       homeSshProfileCache = await sshProfileRepo.findById(pid);
     }
   }
-  // Workload hosts resolve from the shared catalog first (so a machine whose
-  // address lives only on the home plane still dials); late-bound because the
-  // workload cubit is built after this resolver is declared.
-  List<SshProfile> Function() loadWorkloadProfiles = () => const [];
   SshProfile? sshProfileById(String id) {
     if (id == 'termux') {
       final cfg = termuxConfigCache;
       return cfg == null ? null : termuxTransportProfile(cfg);
     }
-    final fromWorkload =
-        loadWorkloadProfiles().where((p) => p.id == id).firstOrNull;
-    if (fromWorkload != null) return fromWorkload;
     final fromCubit = sshProfileCubit.state.profiles
         .where((p) => p.id == id)
         .firstOrNull;
@@ -865,7 +858,6 @@ Future<AppShell> buildAppShell({
     connections: sshProfileRepo.connectionStore,
   );
   unawaited(sshWorkloadProfileCubit.load());
-  loadWorkloadProfiles = () => sshWorkloadProfileCubit.state.profiles;
   // One B-source repository instance for resolving workload hosts. Its `_fs` /
   // `_root` are lazy getters over [homeStorage], so a home-plane swap needs no
   // rebuild. [connections] only lends device vault references to plane rows

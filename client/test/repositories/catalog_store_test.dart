@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/connection/catalog_entry.dart';
 import 'package:teampilot/models/connection/machine_id.dart';
-import 'package:teampilot/models/ssh_auth_type.dart';
 import 'package:teampilot/repositories/catalog_store.dart';
 import 'package:teampilot/repositories/connection_store.dart';
 import 'package:teampilot/services/connect/catalog_adoption.dart';
@@ -39,29 +38,6 @@ void main() {
     expect(json['schemaVersion'], CatalogStore.schemaVersion);
     expect(jsonEncode(json), isNot(contains('"host"')));
     expect(jsonEncode(json), isNot(contains('"port"')));
-  });
-
-  test('round-trips a canonical address alongside the membership', () async {
-    await catalog.saveAll(const [
-      CatalogEntry(
-        machineId: MachineId('m1'),
-        displayName: 'dev',
-        updatedAt: 1,
-        host: '10.0.0.5',
-        port: 2222,
-        username: 'alice',
-        authType: SshAuthType.privateKey,
-      ),
-    ]);
-
-    final entry = (await catalog.readSnapshot())!.entries.single;
-    expect(entry.host, '10.0.0.5');
-    expect(entry.port, 2222);
-    expect(entry.username, 'alice');
-    expect(entry.authType, SshAuthType.privateKey);
-    expect(entry.hasAddress, isTrue);
-    final json = jsonDecode((await fs.readString(catalog.path))!);
-    expect(jsonEncode(json), contains('10.0.0.5'));
   });
 
   test('a schema-1 file is read as legacy rows, never as entries', () async {
@@ -114,8 +90,8 @@ void main() {
     expect(seeded.primaryEndpoint.host, '10.0.0.5');
     expect(seeded.primaryEndpoint.port, 2222);
     expect(seeded.plan.username, 'alice');
-    // The plane keeps the canonical address so other devices can reach it.
-    expect(await fs.readString(catalog.path), contains('10.0.0.5'));
+    // The plane no longer carries the address.
+    expect(await fs.readString(catalog.path), isNot(contains('10.0.0.5')));
     expect((await catalog.readSnapshot())?.legacy, isFalse);
   });
 
