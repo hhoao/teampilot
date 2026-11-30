@@ -79,11 +79,14 @@ and manual entries for the same account collapse into one row.
    the manual entry wins for `label` / `enabled` / `teamId` / `owningUser`, but
    the **token still comes from whichever source is freshest**, because a
    discovered home refreshes itself while a pasted cookie only expires.
-3. Expiry is per source. A manual account whose pasted token expired stays in
-   the list with no credential and renders "expired"; a discovered account whose
-   token expired drops out entirely, because the resolver only surfaces live
-   tokens and the provider home refreshes itself on the next Cursor login.
-   Neither case blocks the other accounts.
+3. Expiry never hides an account. An expired token — pasted or discovered —
+   stays in the list, rendered dimmed with "expired", and is skipped by every
+   sync path: `credentialFor` only returns live tokens, and the cubit and boot
+   warm-up skip expired rows. The resolver has an `includeExpired` mode used by
+   the registry so a stale provider home shows up as "expired, sign in again"
+   instead of silently disappearing (with five provider homes, invisibility
+   made stale logins undiscoverable). A fresh login in that provider revives
+   the row automatically.
 
 Storage is split: non-secret metadata in `<base>/cursor_usage/accounts.json`
 (atomic write, revision counter, cross-instance lock, following
