@@ -129,12 +129,15 @@ class RemoteConnectionMonitor {
   void markDown() => _apply(RemoteConnectionEvent.markedDown);
 
   void _apply(RemoteConnectionEvent event) {
+    // dispose() closes the controller while an in-flight reconnect can still
+    // be unwinding. A late event must not throw out of that unawaited future.
+    if (_changes.isClosed) return;
     final next = RemoteConnectionReducer.reduce(
       _state,
       event,
       maxMissedBeforeDown: maxMissedBeforeDown,
     );
-    if (next == _state) return;
+    if (next == _state || _changes.isClosed) return;
     _state = next;
     _changes.add(next);
   }
