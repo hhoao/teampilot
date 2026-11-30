@@ -53,24 +53,26 @@ Future<List<ComposeFileCandidate>> searchComposeFiles({
   ).trim();
   if (root.isEmpty) return const [];
 
-  final segments = query
-      .split('/')
-      .map((s) => s.trim())
-      .where((s) => s.isNotEmpty)
-      .toList();
-  final filePrefix = segments.isEmpty ? '' : segments.last;
+  // A trailing slash means "list that directory" (`src/` → children of
+  // `src`), so the last segment stays the (possibly empty) name prefix.
+  final parts = query.split('/').map((s) => s.trim()).toList(growable: false);
+  final filePrefix = parts.isEmpty ? '' : parts.last;
+  final dirSegments = parts.length <= 1
+      ? const <String>[]
+      : parts
+            .sublist(0, parts.length - 1)
+            .where((s) => s.isNotEmpty)
+            .toList(growable: false);
   var dir = root;
-  for (var i = 0; i < segments.length - 1; i++) {
-    dir = fs.pathContext.join(dir, segments[i]);
+  for (final segment in dirSegments) {
+    dir = fs.pathContext.join(dir, segment);
   }
 
   final entries = await _safeListDir(fs, dir);
   if (entries == null) return const [];
 
   final out = <ComposeFileCandidate>[];
-  final relPrefix = segments.length <= 1
-      ? ''
-      : '${segments.sublist(0, segments.length - 1).join('/')}/';
+  final relPrefix = dirSegments.isEmpty ? '' : '${dirSegments.join('/')}/';
 
   for (final entry in entries) {
     if (out.length >= limit) break;

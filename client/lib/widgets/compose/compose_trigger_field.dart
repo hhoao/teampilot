@@ -498,19 +498,13 @@ class _ComposeTriggerFieldState extends State<ComposeTriggerField> {
     _applySuggestions(trigger, suggestions);
   }
 
-  /// Resolves `@`-mention file candidates. Path-segment queries (containing
-  /// `/`) list one directory directly (already cheap); plain name queries hit
-  /// the shared [WorkspaceFileIndex] so the tree is walked once per root
-  /// instead of on every keystroke. The compose suggestion semantics are
-  /// preserved: files and directories whose name contains the query, dirs
-  /// first.
+  /// Resolves `@`-mention file candidates. The bare `@` (empty query) and
+  /// path-segment queries (containing `/`) list one directory directly (already
+  /// cheap); plain name queries hit the shared [WorkspaceFileIndex] so the tree
+  /// is walked once per root instead of on every keystroke. The index answers
+  /// only non-empty names, so it cannot serve the empty query.
   Future<List<ComposeFileCandidate>> _searchComposeFiles(String query) async {
-    final segments = query
-        .split('/')
-        .map((s) => s.trim())
-        .where((s) => s.isNotEmpty)
-        .toList();
-    if (segments.length > 1) {
+    if (query.isEmpty || query.contains('/')) {
       return searchComposeFiles(
         fs: homeStorageOf(context).fs,
         workspaceRoot: widget.workspaceRoot,
@@ -518,17 +512,16 @@ class _ComposeTriggerFieldState extends State<ComposeTriggerField> {
         usesPosixPaths: homeStorageOf(context).usesPosixPaths,
       );
     }
-    final needle = segments.isEmpty ? '' : segments.first;
     final index = context.read<WorkspaceSearchIndexes>().fileIndexFor(
       widget.workspaceRoot,
     );
     await index.ensureFresh();
     final fileMatches = await index.query(
-      needle,
+      query,
       mode: WorkspaceFileMatchMode.contains,
       limit: 40,
     );
-    final dirs = await index.queryDirectories(needle, limit: 20);
+    final dirs = await index.queryDirectories(query, limit: 20);
     return mergeComposeCandidates(
       fileMatches: fileMatches,
       directoryPaths: dirs,
@@ -562,7 +555,9 @@ class _ComposeTriggerFieldState extends State<ComposeTriggerField> {
     switch (suggestion) {
       case ComposeTriggerFileSuggestion(:final candidate):
         tokenText = candidate.insertText;
-        suffix = ' ';
+        // A directory ends in `/`: keep the caret right after it so typing the
+        // next segment stays in the same `@path` token and drills in.
+        suffix = candidate.isDirectory ? '' : ' ';
         kind = ComposeTokenKind.fileReference;
         payload = candidate.insertText;
       case ComposeTriggerSlashSuggestion(:final candidate):
