@@ -56,6 +56,7 @@ import '../../widgets/compose/workspace_compose_card.dart';
 import '../../widgets/follow_up/follow_up_queue_strip.dart';
 import '../home_workspace/workspace/acp_compose_permission.dart';
 import '../home_workspace/workspace/config/cli_preset_edit_dialog.dart';
+import '../home_workspace/workspace/config/cli_preset_provider_navigation.dart';
 import '../home_workspace/workspace/config/cli_presets_manage_dialog.dart';
 import '../home_workspace/workspace/workspace_landing_team_settings_dialog.dart';
 import 'acp_ask_card.dart';
@@ -538,6 +539,8 @@ class SessionChatComposeSection extends StatelessWidget {
                               savePresetLabel: l10n.compose.cascadeSavePreset,
                               managePresetsLabel:
                                   l10n.workspace.cliAddPresetTitle,
+                              providerConfigLabel:
+                                  l10n.workspace.cliProviderConfig,
                               cliGroups: cascadeGroups,
                               groupByCli: false,
                               modelLabel: (cli, providerId, modelId) =>
@@ -1004,6 +1007,12 @@ class SessionChatComposeSection extends StatelessWidget {
             label: preset.name,
             selected: preset.id == selectedPresetId,
           ),
+      if (presets.isNotEmpty) const TpActionMenuSpec.divider(),
+      TpActionMenuSpec.item(
+        value: ComposeModelPresetChipAction.configureProviders,
+        icon: Icons.settings_outlined,
+        label: context.l10n.workspace.cliProviderConfig,
+      ),
     ];
   }
 
@@ -1216,6 +1225,10 @@ class SessionChatComposeSection extends StatelessWidget {
         context: context,
         builder: (_) => const CliPresetsManageDialog(),
       );
+      return;
+    }
+    if (value == ComposeModelPresetChipAction.configureProviders) {
+      openCliPresetProviderConfig(context, cli: lockedCli);
     }
   }
 

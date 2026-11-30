@@ -16,7 +16,7 @@ import '../cli/cli_brand_icon.dart';
 const double kComposeCascadePresetsMaxHeight = 320;
 
 /// Sentinel values for optional model chip menu rows.
-enum ComposeModelPresetChipAction { manage, savePreset }
+enum ComposeModelPresetChipAction { manage, savePreset, configureProviders }
 
 sealed class CascadeSelection {
   final AgentId cli;
@@ -486,6 +486,7 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
   required String noModelsLabel,
   required String savePresetLabel,
   required String managePresetsLabel,
+  String? providerConfigLabel,
   required List<ComposeCascadeCliGroup> cliGroups,
   required bool groupByCli,
   void Function(AgentId cli, String providerId, AppProviderConfig config)?
@@ -765,6 +766,12 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
         value: ComposeModelPresetChipAction.manage,
         icon: Icons.add,
         label: managePresetsLabel,
+      ),
+    if (providerConfigLabel != null)
+      TpActionMenuSpec.item(
+        value: ComposeModelPresetChipAction.configureProviders,
+        icon: Icons.settings_outlined,
+        label: providerConfigLabel,
       ),
   ];
   return specs;

@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../pages/home_workspace/workspace/workspace_chat_landing_palette.dart';
+import 'compose_model_preset_chip.dart';
 
 /// Popover menu chip matching landing compose toolbar visuals.
-class ComposeMenuChip extends StatelessWidget {
+class ComposeMenuChip extends StatefulWidget {
   const ComposeMenuChip({
     required this.palette,
     required this.icon,
@@ -25,14 +26,28 @@ class ComposeMenuChip extends StatelessWidget {
   final double minWidth;
 
   @override
+  State<ComposeMenuChip> createState() => _ComposeMenuChipState();
+}
+
+class _ComposeMenuChipState extends State<ComposeMenuChip> {
+  VoidCallback? _pendingSelection;
+
+  @override
   Widget build(BuildContext context) {
     return TpActionMenuIconAnchor(
-      minWidth: minWidth,
+      minWidth: widget.minWidth,
+      onClosed: () {
+        final pending = _pendingSelection;
+        _pendingSelection = null;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) pending?.call();
+        });
+      },
       triggerBuilder: (context, controller) => ComposeToolbarChip(
-        palette: palette,
-        icon: icon,
-        leading: leading,
-        label: label,
+        palette: widget.palette,
+        icon: widget.icon,
+        leading: widget.leading,
+        label: widget.label,
         onTap: () {
           if (controller.isOpen) {
             controller.close();
@@ -43,9 +58,17 @@ class ComposeMenuChip extends StatelessWidget {
       ),
       buildMenuChildren: (context, controller) => buildTpActionMenuChildren(
         context: context,
-        specs: specs,
+        specs: widget.specs,
         menuController: controller,
-        onSelect: onSelected,
+        onSelect: (value) {
+          if (value == ComposeModelPresetChipAction.configureProviders) {
+            _pendingSelection = () => widget.onSelected(value);
+            controller.close();
+            return;
+          }
+          controller.close();
+          widget.onSelected(value);
+        },
       ),
     );
   }

@@ -71,6 +71,7 @@ import '../../team_hub/team_landing_picker_sheet.dart';
 import 'acp_compose_permission.dart';
 import 'acp_launch_defaults.dart';
 import 'config/cli_preset_edit_dialog.dart';
+import 'config/cli_preset_provider_navigation.dart';
 import 'config/cli_presets_manage_dialog.dart';
 import 'landing_selection_menu.dart';
 import 'workspace_landing_generate_settings_dialog.dart';
@@ -1622,6 +1623,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
       noModelsLabel: l10n.compose.cascadeNoModels,
       savePresetLabel: l10n.compose.cascadeSavePreset,
       managePresetsLabel: l10n.workspace.cliAddPresetTitle,
+      providerConfigLabel: l10n.workspace.cliProviderConfig,
       cliGroups: groups,
       groupByCli: true,
       modelLabel: (cli, providerId, modelId) => providerModelLabel(
@@ -1885,6 +1887,10 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
         onAutoChipSelected: (value) async {
           if (value == ComposeModelPresetChipAction.manage) {
             _openPresetsManageDialog();
+            return;
+          }
+          if (value == ComposeModelPresetChipAction.configureProviders) {
+            openCliPresetProviderConfig(context, cli: cli ?? kDefaultAgentId);
             return;
           }
           final tuple = decodeComposeCascadeValue(value);
