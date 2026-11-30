@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/ssh_profile.dart';
 import '../../repositories/ssh_credential_store.dart';
 import '../../repositories/ssh_known_host_repository.dart';
+import '../../services/connect/home_ssh_jump_tunnel.dart';
 import '../../services/connect/paired_relay_tunnel_registry.dart';
 import '../../services/ssh/ssh_client_factory.dart';
 import '../../services/ssh/ssh_connection_events.dart';
@@ -64,6 +65,29 @@ SshPlaneWiring wireSshTransport({
     }
   }
 
+  // Late-bound: the factory is created below, but the resolver it drives must
+  // open SSH-jump tunnels through the home on demand.
+  SshClientFactory? clientFactoryRef;
+  final jumpTunnels = <String, HomeSshJumpTunnel>{};
+
+  Future<({InternetAddress address, int port})?> openHomeJumpTunnel(
+    SshProfile workload,
+  ) async {
+    final home = homeProfile?.call();
+    final factory = clientFactoryRef;
+    if (home == null || factory == null) return null;
+    final existing = jumpTunnels[workload.id];
+    if (existing != null && !existing.isClosed) {
+      return (address: existing.address, port: existing.port);
+    }
+    final tunnel = HomeSshJumpTunnel(
+      open: (host, port) => factory.openForwardChannel(home, host, port),
+    );
+    await tunnel.start(workload.host, workload.port);
+    jumpTunnels[workload.id] = tunnel;
+    return (address: tunnel.address, port: tunnel.port);
+  }
+
   Future<({InternetAddress address, int port})?> resolveDialTarget(
     SshProfile profile,
   ) => resolveWorkloadDialTarget(
@@ -71,6 +95,7 @@ SshPlaneWiring wireSshTransport({
     tunnels: pairedRelayTunnels,
     home: homeProfile?.call(),
     reachable: probeHost,
+    viaHomeJump: openHomeJumpTunnel,
   );
 
   final sshKnownHostRepo = SharedPrefsSshKnownHostRepository(preferences);
@@ -135,6 +160,7 @@ SshPlaneWiring wireSshTransport({
     workerManager: sshProfileWorkerManager,
     ioGuard: sshConnectivityGate.beforeIo,
   );
+  clientFactoryRef = sshClientFactory;
 
   /// Waits for the single connection driver to bring [SshProfileDownException]
   /// profiles back up. Consumers use this instead of polling with their own

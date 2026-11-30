@@ -47,7 +47,11 @@ void main() {
       // End-to-end through a real sshd: skipped cleanly unless one is listening
       // on 127.0.0.1:2222 (start with:
       //   docker run -p 2222:2222 linuxserver/openssh-server ...).
-      if (!await _portOpen('127.0.0.1', 2222)) return;
+      if (!await _portOpen('127.0.0.1', 2222)) {
+        // Keep the shared tearDown's `client.stop()` valid on the skip path.
+        client = buildClient();
+        return;
+      }
       client = ConnectRelayClient(
         validateDial: (_) async => true,
         resolveTarget: (_, {target}) async {

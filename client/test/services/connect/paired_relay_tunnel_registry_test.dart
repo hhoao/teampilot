@@ -356,5 +356,32 @@ void main() {
       );
       expect(tunnel.opened, isFalse);
     });
+
+    test('falls back to the SSH jump for a direct-SSH (non-relay) home',
+        () async {
+      final tunnel = _RecordingTunnel();
+      final registry = await registryWithGrant(tunnel);
+      // A direct-SSH home: paired, but no relay URL, so no relay tunnel.
+      const directHome = SshProfile(
+        id: 'home-2',
+        name: 'direct',
+        host: '115.159.107.142',
+        username: 'u',
+        pairedDesktopId: 'desktop-1',
+      );
+      var jumpedFor = '';
+      final target = await resolveWorkloadDialTarget(
+        profile: workload,
+        tunnels: registry,
+        home: directHome,
+        reachable: (host, port) async => false,
+        viaHomeJump: (w) async {
+          jumpedFor = w.id;
+          return (address: InternetAddress.loopbackIPv4, port: 9999);
+        },
+      );
+      expect(jumpedFor, 'w1');
+      expect(target?.port, 9999);
+    });
   });
 }

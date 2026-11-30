@@ -203,15 +203,31 @@ Future<({InternetAddress address, int port})?> resolveWorkloadDialTarget({
   required PairedRelayTunnelRegistry tunnels,
   required SshProfile? home,
   required SshHostReachability reachable,
+  Future<({InternetAddress address, int port})?> Function(SshProfile workload)?
+      viaHomeJump,
 }) async {
   final existing = await tunnels.targetFor(profile.id);
   if (existing != null) return existing;
   if (profile.pairedDesktopId != null) return null;
   if (home == null || home.id == profile.id) return null;
   if (await reachable(profile.host, profile.port)) return null;
-  try {
-    return await tunnels.ensureHomeRoutedTunnel(workload: profile, home: home);
-  } on Object {
-    return null;
+  // Unreachable directly: reach through the home. A relay-paired home tunnels
+  // over the relay; a direct-SSH home needs an SSH jump (forwardLocal).
+  final relayPaired =
+      home.pairedDesktopId != null && (home.relayUrl ?? '').isNotEmpty;
+  if (relayPaired) {
+    try {
+      return await tunnels.ensureHomeRoutedTunnel(workload: profile, home: home);
+    } on Object {
+      // Fall through to the SSH-jump path below.
+    }
   }
+  if (viaHomeJump != null) {
+    try {
+      return await viaHomeJump(profile);
+    } on Object {
+      return null;
+    }
+  }
+  return null;
 }
