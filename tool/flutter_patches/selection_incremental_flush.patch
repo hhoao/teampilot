@@ -1,0 +1,165 @@
+diff --git a/packages/flutter/lib/src/widgets/selectable_region.dart b/packages/flutter/lib/src/widgets/selectable_region.dart
+index be97aa35189..4fad05ddd20 100644
+--- a/packages/flutter/lib/src/widgets/selectable_region.dart
++++ b/packages/flutter/lib/src/widgets/selectable_region.dart
+@@ -2411,6 +2411,19 @@ abstract class MultiSelectableSelectionContainerDelegate extends SelectionContai
+   bool _selectionInProgress = false;
+   Set<Selectable> _additions = <Selectable>{};
+ 
++  // Drag selection used to dispatch a ClearSelectionEvent to every mounted
++  // selectable outside the selection on each pointer move, which is O(mounted
++  // selectables) per event and dominates very long virtualized documents (each
++  // Text in a SelectionArea is its own nested selectable container).
++  //
++  // Instead, remember which selectables may still hold a selection: the index
++  // range kept by the last flush plus every selectable that received an event
++  // since. Anything else is known to be unselected. `_lastFlushedRange` is
++  // null when the mapping between selectables and indices changed.
++  ({int start, int end})? _lastFlushedRange;
++  final Set<Selectable> _flushCandidates = <Selectable>{};
++  bool _clearingInactiveSelections = false;
++
+   bool _extendSelectionInProgress = false;
+ 
+   @override
+@@ -2473,6 +2486,8 @@ abstract class MultiSelectableSelectionContainerDelegate extends SelectionContai
+   }
+ 
+   void _flushAdditions() {
++    // Merging shifts indices, so the cached flush range cannot be reused.
++    _lastFlushedRange = null;
+     final List<Selectable> mergingSelectables = _additions.toList()..sort(compareOrder);
+     final List<Selectable> existingSelectables = selectables;
+     selectables = <Selectable>[];
+@@ -2533,6 +2548,17 @@ abstract class MultiSelectableSelectionContainerDelegate extends SelectionContai
+     if (index <= currentSelectionStartIndex) {
+       currentSelectionStartIndex -= 1;
+     }
++    final ({int start, int end})? flushedRange = _lastFlushedRange;
++    if (flushedRange != null) {
++      if (index < flushedRange.start) {
++        _lastFlushedRange = (start: flushedRange.start - 1, end: flushedRange.end - 1);
++      } else if (index <= flushedRange.end) {
++        _lastFlushedRange = flushedRange.end - 1 < flushedRange.start
++            ? null
++            : (start: flushedRange.start, end: flushedRange.end - 1);
++      }
++    }
++    _flushCandidates.remove(selectable);
+     selectable.removeListener(_handleSelectableGeometryChange);
+   }
+ 
+@@ -2932,22 +2958,57 @@ abstract class MultiSelectableSelectionContainerDelegate extends SelectionContai
+   // If neither of the edges exist this method immediately returns.
+   void _flushInactiveSelections() {
+     if (currentSelectionStartIndex == -1 && currentSelectionEndIndex == -1) {
++      _lastFlushedRange = null;
++      _flushCandidates.clear();
+       return;
+     }
++    final int skipStart;
++    final int skipEnd;
+     if (currentSelectionStartIndex == -1 || currentSelectionEndIndex == -1) {
+-      final int skipIndex = currentSelectionStartIndex == -1
++      skipStart = skipEnd = currentSelectionStartIndex == -1
+           ? currentSelectionEndIndex
+           : currentSelectionStartIndex;
+-      _clearSelectables(skipIndex: skipIndex);
+-      return;
+-    }
+-    final int skipStart = min(currentSelectionStartIndex, currentSelectionEndIndex);
+-    final int skipEnd = max(currentSelectionStartIndex, currentSelectionEndIndex);
+-    for (var index = 0; index < selectables.length; index += 1) {
+-      if (index >= skipStart && index <= skipEnd) {
+-        continue;
++    } else {
++      skipStart = min(currentSelectionStartIndex, currentSelectionEndIndex);
++      skipEnd = max(currentSelectionStartIndex, currentSelectionEndIndex);
++    }
++    final ({int start, int end})? lastRange = _lastFlushedRange;
++    _lastFlushedRange = (start: skipStart, end: skipEnd);
++    _clearingInactiveSelections = true;
++    try {
++      // A sizeable candidate set (typically the sweep that initialized the
++      // selection) is cheaper to resolve with a single scan than by looking up
++      // each candidate's index.
++      if (lastRange == null || _flushCandidates.length > 32) {
++        for (var index = 0; index < selectables.length; index += 1) {
++          if (index >= skipStart && index <= skipEnd) {
++            continue;
++          }
++          dispatchSelectionEventToChild(selectables[index], const ClearSelectionEvent());
++        }
++      } else {
++        // Selectables outside the last flushed range were already cleared when
++        // that range was recorded; only the part of it that left the current
++        // selection can still hold a selection.
++        final int end = min(lastRange.end, selectables.length - 1);
++        for (var index = max(lastRange.start, 0); index <= end; index += 1) {
++          if (index >= skipStart && index <= skipEnd) {
++            continue;
++          }
++          dispatchSelectionEventToChild(selectables[index], const ClearSelectionEvent());
++        }
++        // A selectable that received an event may sit outside both ranges, for
++        // example when the edge search overshoots its final position.
++        for (final Selectable selectable in _flushCandidates) {
++          final int index = selectables.indexOf(selectable);
++          if (index >= 0 && (index < skipStart || index > skipEnd)) {
++            dispatchSelectionEventToChild(selectable, const ClearSelectionEvent());
++          }
++        }
+       }
+-      dispatchSelectionEventToChild(selectables[index], const ClearSelectionEvent());
++    } finally {
++      _clearingInactiveSelections = false;
++      _flushCandidates.clear();
+     }
+   }
+ 
+@@ -2959,6 +3020,8 @@ abstract class MultiSelectableSelectionContainerDelegate extends SelectionContai
+     }
+     currentSelectionStartIndex = 0;
+     currentSelectionEndIndex = selectables.length - 1;
++    _lastFlushedRange = selectables.isEmpty ? null : (start: 0, end: selectables.length - 1);
++    _flushCandidates.clear();
+     return SelectionResult.none;
+   }
+ 
+@@ -2971,6 +3034,8 @@ abstract class MultiSelectableSelectionContainerDelegate extends SelectionContai
+       }
+       dispatchSelectionEventToChild(selectables[i], const ClearSelectionEvent());
+     }
++    _lastFlushedRange = skipIndex == null ? null : (start: skipIndex, end: skipIndex);
++    _flushCandidates.clear();
+   }
+ 
+   SelectionResult _handleSelectBoundary(SelectionEvent event) {
+@@ -3072,6 +3137,8 @@ abstract class MultiSelectableSelectionContainerDelegate extends SelectionContai
+     }
+     currentSelectionEndIndex = -1;
+     currentSelectionStartIndex = -1;
++    _lastFlushedRange = null;
++    _flushCandidates.clear();
+     return SelectionResult.none;
+   }
+ 
+@@ -3180,6 +3247,8 @@ abstract class MultiSelectableSelectionContainerDelegate extends SelectionContai
+     if (!_selectionInProgress && selectionWillBeInProgress) {
+       // Sort the selectable every time a selection start.
+       selectables.sort(compareOrder);
++      // Sorting changes which selectable each index points at.
++      _lastFlushedRange = null;
+     }
+     _selectionInProgress = selectionWillBeInProgress;
+     _isHandlingSelectionEvent = true;
+@@ -3239,6 +3308,9 @@ abstract class MultiSelectableSelectionContainerDelegate extends SelectionContai
+   /// treatments prior to sending the [SelectionEvent].
+   @protected
+   SelectionResult dispatchSelectionEventToChild(Selectable selectable, SelectionEvent event) {
++    if (!_clearingInactiveSelections) {
++      _flushCandidates.add(selectable);
++    }
+     return selectable.dispatchSelectionEvent(event);
+   }
+ 
