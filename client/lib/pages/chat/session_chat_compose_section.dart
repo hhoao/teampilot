@@ -1420,13 +1420,13 @@ class SessionChatComposeSection extends StatelessWidget {
         false;
     if (!restartNow || !context.mounted) return;
     if (session.isSimple) {
+      final repo = context.read<SessionRepository>();
       // Terminal-less ACP seats are not `shells`, so the PTY disconnect
       // below cannot tear them down. Close the runtime first or attach reuses
       // the old process/config and the switch never lands.
       if (isAcpChatSession(session)) {
-        chatCubit.discardPersonalAcpRuntime(sessionId);
+        await chatCubit.discardPersonalAcpRuntime(sessionId);
       }
-      final repo = context.read<SessionRepository>();
       await chatCubit.restartWorkspaceSession(
         PersonalSessionConnect(workspaceId: session.workspaceId),
         repo: repo,
@@ -1435,7 +1435,7 @@ class SessionChatComposeSection extends StatelessWidget {
     }
     if (memberId == null || memberId.isEmpty) return;
     if (isAcpChatSeat(session, memberId)) {
-      chatCubit.discardAcpSeat(sessionId, memberId);
+      await chatCubit.discardAcpSeat(sessionId, memberId);
     } else {
       chatCubit.discardMemberTerminal(sessionId, memberId);
     }

@@ -23,6 +23,7 @@ import 'package:teampilot/cubits/ai_history_cubit.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/cubits/session/acp/acp_chat_runtime_cubit.dart';
 import 'package:teampilot/services/chat/session/chat_tab_store.dart';
+import 'package:teampilot/services/chat/session/session_connect_request.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/services/chat/rewind/edit/edit_operation.dart';
 import 'package:teampilot/services/chat/rewind/edit/seat_edit_coordinator.dart';
@@ -44,6 +45,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/session_member_binding.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
+import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/pages/chat/acp_ask_card.dart';
 import 'package:teampilot/pages/chat/acp_permission_card.dart';
 import 'package:teampilot/pages/chat/acp_plan_card.dart';
@@ -69,6 +71,8 @@ import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/theme/app_theme.dart';
 import 'package:teampilot/widgets/compose/workspace_compose_card.dart';
+import 'package:teampilot/widgets/compose/compose_chrome.dart';
+import 'package:teampilot/widgets/compose/compose_model_preset_chip.dart';
 import 'package:teampilot/widgets/follow_up/follow_up_queue_strip.dart';
 import '../../support/compose_field_test_utils.dart';
 
@@ -124,6 +128,8 @@ class _MockSkillCubit extends Mock implements SkillCubit {}
 
 class _MockSessionPreferencesCubit extends Mock
     implements SessionPreferencesCubit {}
+
+class _MockSessionRepository extends Mock implements SessionRepository {}
 
 class _MockAppProviderCubit extends Mock implements AppProviderCubit {}
 
@@ -279,6 +285,7 @@ void main() {
       ),
     );
     registerFallbackValue(_FakeFailedMessageStore());
+    registerFallbackValue(PersonalSessionConnect(workspaceId: 'fb'));
     registerFallbackValue(<AiMessage>[]);
     registerFallbackValue(
       FailedMessageRecord(
@@ -363,6 +370,8 @@ void main() {
     AppSession? hydratedSession,
     bool routeActive = true,
     ValueNotifier<bool>? routeActiveNotifier,
+    List<AppSession> chatSessions = const [],
+    SessionRepository? sessionRepository,
   }) async {
     final workspace = Workspace(
       workspaceId: 'ws-1',
@@ -390,7 +399,10 @@ void main() {
       () => lifecycle.launchWorkTarget(any(), memberId: any(named: 'memberId')),
     ).thenReturn(RuntimeTarget.local());
 
-    _stubCubit(chatCubit, ChatState(workspaces: [workspace]));
+    _stubCubit(
+      chatCubit,
+      ChatState(workspaces: [workspace], sessions: chatSessions),
+    );
     _stubCubit(aiHistoryCubit, const AiHistoryState());
     _stubCubit(cliPresetsCubit, const CliPresetsState());
     _stubCubit(launchProfileCubit, const LaunchProfileState());
@@ -454,6 +466,10 @@ void main() {
         providers: [
           RepositoryProvider<HomeStorage>.value(value: testHomeStorage),
           RepositoryProvider<CommandBus>(create: (_) => CommandBus()),
+          if (sessionRepository != null)
+            RepositoryProvider<SessionRepository>.value(
+              value: sessionRepository,
+            ),
         ],
         child: MultiBlocProvider(
           providers: [
@@ -596,6 +612,100 @@ void main() {
       loads.add(1);
     });
   }
+
+  testWidgets('provider switch waits for ACP disposal before restarting', (
+    tester,
+  ) async {
+    final runtime = _FakeAcpRuntime();
+    final cubit = AcpChatRuntimeCubit(
+      runtime: runtime,
+      sessionId: 's1',
+      tool: const AgentId('codebuddy'),
+    );
+    addTearDown(() async {
+      await cubit.close();
+      await runtime.permissionsController.close();
+      await runtime.clientRequestsController.close();
+      await runtime.updatesController.close();
+    });
+    await tester.runAsync(() async {
+      await cubit.start(
+        executable: 'codebuddy',
+        sessionToolDir: '/tmp/tool',
+        workingDirectory: '/w',
+      );
+    });
+
+    final current = session('s1', acp: true).copyWith(
+      cli: const AgentId('codebuddy'),
+      provider: 'old-account',
+      model: 'old-model',
+    );
+    final repo = _MockSessionRepository();
+    final harness = await pumpSession(
+      tester,
+      session: current,
+      acpRuntime: cubit,
+      chatSessions: [current],
+      sessionRepository: repo,
+    );
+    final chatCubit = harness.chatCubit;
+    final disposal = Completer<void>();
+    var disposalStarted = false;
+    var restartCalled = false;
+    when(
+      () => chatCubit.setSessionContinueCustom(
+        sessionId: any(named: 'sessionId'),
+        provider: any(named: 'provider'),
+        model: any(named: 'model'),
+        effort: any(named: 'effort'),
+      ),
+    ).thenAnswer((_) async => true);
+    when(() => chatCubit.isSessionRunning(current.sessionId)).thenReturn(true);
+    when(
+      () => chatCubit.discardPersonalAcpRuntime(current.sessionId),
+    ).thenAnswer((_) {
+      disposalStarted = true;
+      return disposal.future;
+    });
+    when(() => chatCubit.restartWorkspaceSession(any(), repo: repo)).thenAnswer(
+      (_) async {
+        restartCalled = true;
+      },
+    );
+
+    final card = tester.widget<WorkspaceComposeCard>(
+      find.byType(WorkspaceComposeCard),
+    );
+    final chrome = card.chrome as BoundComposeChrome;
+    chrome.onModelCascadeSelected!(
+      const CascadeModelPick(
+        cli: AgentId('codebuddy'),
+        providerId: 'new-account',
+        modelId: 'new-model',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(disposalStarted, isTrue);
+    expect(restartCalled, isFalse);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TpDialog),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(restartCalled, isFalse);
+
+    disposal.complete();
+    await tester.pumpAndSettle();
+    expect(restartCalled, isTrue);
+    verify(
+      () => chatCubit.restartWorkspaceSession(any(), repo: repo),
+    ).called(1);
+  });
 
   testWidgets(
     'ACP chat view builds and renders the permission card through the '
