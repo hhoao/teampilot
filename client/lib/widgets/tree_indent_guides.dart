@@ -51,6 +51,7 @@ class TreeIndentGuides extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final ancestorLevels = layout.ancestorLevelsFor(depth);
     final continues = layout.startsBranchAt(path: path, depth: depth);
     if (ancestorLevels.isEmpty && !continues) return child;
@@ -69,7 +70,11 @@ class TreeIndentGuides extends StatelessWidget {
                 horizontalOffset: horizontalOffset,
                 repaint: repaint,
                 offsetBuilder: offsetBuilder,
-                color: Theme.of(context).colorScheme.outlineVariant,
+                color: colorScheme.outlineVariant.withValues(
+                  alpha: colorScheme.brightness == Brightness.dark
+                      ? 0.22
+                      : 0.28,
+                ),
               ),
             ),
           ),

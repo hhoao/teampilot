@@ -119,6 +119,43 @@ void main() {
     );
   });
 
+  for (final brightness in Brightness.values) {
+    testWidgets('guides stay subtler than split dividers in $brightness', (
+      tester,
+    ) async {
+      final colorScheme = ColorScheme.fromSeed(
+        seedColor: Colors.blue,
+        brightness: brightness,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(colorScheme: colorScheme),
+          home: TreeIndentGuides(
+            layout: layout,
+            path: '/repo/a/lib',
+            depth: 1,
+            indentWidth: 16,
+            lineOffset: 15,
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      final customPaint = tester.widget<CustomPaint>(
+        find.descendant(
+          of: find.byType(TreeIndentGuides),
+          matching: find.byType(CustomPaint),
+        ),
+      );
+      final dynamic painter = customPaint.painter!;
+      final guideColor = painter.color as Color;
+      final dividerColor = colorScheme.outlineVariant.withValues(
+        alpha: brightness == Brightness.dark ? 0.5 : 0.6,
+      );
+      expect(guideColor.a, greaterThan(0));
+      expect(guideColor.a, lessThan(dividerColor.a));
+    });
+  }
+
   testWidgets('repaint updates guides without rebuilding the row', (
     tester,
   ) async {
