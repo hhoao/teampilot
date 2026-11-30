@@ -407,6 +407,60 @@ void main() {
       expect(rows.map((row) => row.tooltip), everyElement(isNull));
     });
 
+    test('credit multipliers move to the trailing label', () {
+      final groups = [
+        ComposeCascadeCliGroup(
+          cli: const AgentId('codebuddy'),
+          providers: [
+            ComposeCascadeProvider(
+              id: 'p1',
+              name: 'CodeBuddy',
+              supportsCustomModelEntry: false,
+              models: const ['m1', 'm2'],
+              config: provider(
+                'p1',
+                config: {
+                  'models': {
+                    'm1': {'model': 'm1', 'contextWindow': 200000},
+                  },
+                },
+              ),
+              effortByModel: const {
+                'm1': [],
+                'm2': ['low'],
+              },
+            ),
+          ],
+        ),
+      ];
+      final specs = buildComposeModelCascadeMenuSpecs(
+        presets: const [],
+        selectedPresetId: null,
+        emptyHintLabel: 'x',
+        emptyProvidersLabel: 'y',
+        presetsLabel: 'Presets',
+        defaultEffortLabel: 'Default',
+        customModelIdLabel: 'Custom',
+        noModelsLabel: 'No models',
+        savePresetLabel: 'Save',
+        managePresetsLabel: 'Manage',
+        cliGroups: groups,
+        groupByCli: false,
+        modelTooltip: (cli, providerId, model) => model == 'm1'
+            ? 'x0.69 credits'
+            : 'x0.11 credits',
+        contextWindowLabel: (tokens) => '${compactTokenCount(tokens)} ctx',
+      );
+      final rows = specs.firstWhere((s) => s.isSubmenu).children!;
+      expect(rows[0].trailingLabel, 'x0.69 credits');
+      expect(rows[0].subtitleSuffix, '200K ctx');
+      expect(rows[0].compactSubtitleSuffix, isTrue);
+      expect(rows[1].isSubmenu, isTrue);
+      expect(rows[1].trailingLabel, 'x0.11 credits');
+      expect(rows[1].subtitleSuffix, isNull);
+      expect(rows[1].compactSubtitleSuffix, isTrue);
+    });
+
     test('context window is absent when no formatter is supplied', () {
       final groups = [
         ComposeCascadeCliGroup(

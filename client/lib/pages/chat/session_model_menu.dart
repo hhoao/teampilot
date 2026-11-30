@@ -3,6 +3,7 @@ import 'package:shared_ui/shared_ui.dart';
 
 import '../../services/acp/acp_model_ref.dart';
 import '../../services/acp/acp_session.dart';
+import '../../utils/ui/model_credit_label.dart';
 
 /// A menu pick that switches the live ACP agent model.
 ///
@@ -38,14 +39,10 @@ List<TpActionMenuSpec> buildSessionModelMenuSpecs({
   return [
     TpActionMenuSpec.item(label: agentSectionLabel, enabled: false),
     for (final option in modelState.options)
-      TpActionMenuSpec.item(
-        value: AcpModelPick(option.id),
-        label: option.name,
-        subtitle: _agentModelSubtitle(
-          option.description,
-          modelContextWindowLabel?.call(option.id),
-        ),
-        selected: option.id == modelState.currentId,
+      _agentModelSpec(
+        option,
+        currentId: modelState.currentId,
+        contextLabel: modelContextWindowLabel?.call(option.id),
       ),
     if (launchSpecs.isNotEmpty) ...[
       TpActionMenuSpec.divider(),
@@ -55,6 +52,23 @@ List<TpActionMenuSpec> buildSessionModelMenuSpecs({
       ),
     ],
   ];
+}
+
+/// One agent model row: the credit multiplier moves to the row's trailing
+/// edge as small text instead of a second line under the name.
+TpActionMenuSpec _agentModelSpec(
+  AcpModelOption option, {
+  required String currentId,
+  String? contextLabel,
+}) {
+  final texts = splitModelCreditDescription(option.description);
+  return TpActionMenuSpec.item(
+    value: AcpModelPick(option.id),
+    label: option.name,
+    subtitle: _agentModelSubtitle(texts.description, contextLabel),
+    trailingLabel: texts.creditLabel,
+    selected: option.id == currentId,
+  );
 }
 
 /// The agent's own description plus the configured context window (if any).

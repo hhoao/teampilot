@@ -91,6 +91,38 @@ void main() {
     expect((row.subtitle as Text).data, 'Fast · 300K ctx');
   });
 
+  test('credit multiplier moves to the trailing label', () {
+    const withCredits = AcpModelState(
+      configId: 'model',
+      currentId: 'glm-5.3',
+      options: [
+        AcpModelOption(
+          id: 'glm-5.3',
+          name: 'GLM-5.3',
+          description: 'x0.69 credits',
+        ),
+        AcpModelOption(id: 'hy3', name: 'Hy3', description: 'Fast'),
+      ],
+    );
+    final specs = buildSessionModelMenuSpecs(
+      launchSpecs: const [],
+      modelState: withCredits,
+      agentSectionLabel: 'Agent model',
+      launchSectionLabel: 'Launch config',
+      modelContextWindowLabel: (id) => id == 'glm-5.3' ? '300K ctx' : null,
+    );
+
+    final glm = specs.firstWhere(
+      (s) => s.value == const AcpModelPick('glm-5.3'),
+    );
+    expect(glm.trailingLabel, 'x0.69 credits');
+    expect((glm.subtitle as Text).data, '300K ctx');
+
+    final hy3 = specs.firstWhere((s) => s.value == const AcpModelPick('hy3'));
+    expect(hy3.trailingLabel, isNull);
+    expect((hy3.subtitle as Text).data, 'Fast');
+  });
+
   group('acpModelIdForLaunch', () {
     test('uses the bare id when the agent advertises it', () {
       expect(

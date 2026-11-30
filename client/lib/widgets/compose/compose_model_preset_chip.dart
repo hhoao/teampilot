@@ -9,6 +9,7 @@ import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../utils/logging/logger_utils.dart';
 import '../../utils/ui/format_tokens.dart';
+import '../../utils/ui/model_credit_label.dart';
 import '../cli/cli_brand_icon.dart';
 
 /// Fixed max-height applied to the scrollable presets group in the cascade
@@ -537,9 +538,12 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
     String namespace,
   ) {
     /// The row suffix shows the configured window first, then the upstream
-    /// description when both exist (workbuddy-style model rows).
-    String? suffixFor(String model) {
-      final description = modelTooltip?.call(group.cli, p.id, model);
+    /// description when both exist (workbuddy-style model rows). A credit
+    /// multiplier moves to the row's trailing edge instead.
+    TpActionMenuSpec modelRow(String model) {
+      final texts = splitModelCreditDescription(
+        modelTooltip?.call(group.cli, p.id, model),
+      );
       final window = resolveModelContextWindow(
         p.config,
         model: model,
@@ -548,59 +552,60 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
       final contextLabel = window == null
           ? null
           : contextWindowLabel?.call(window);
-      if (contextLabel == null || contextLabel.isEmpty) return description;
-      if (description == null || description.isEmpty) return contextLabel;
-      return '$contextLabel · $description';
-    }
-
-    return [
-      for (final model in models)
-        if (showEffortLevels && (p.effortByModel[model]?.isNotEmpty ?? false))
-          TpActionMenuSpec.submenu(
-            value: CascadeModelPick(
-              cli: group.cli,
-              providerId: p.id,
-              namespace: namespace,
-              modelId: model,
+      final description = texts.description;
+      final String? suffix;
+      if (contextLabel == null || contextLabel.isEmpty) {
+        suffix = description;
+      } else if (description == null || description.isEmpty) {
+        suffix = contextLabel;
+      } else {
+        suffix = '$contextLabel · $description';
+      }
+      final value = CascadeModelPick(
+        cli: group.cli,
+        providerId: p.id,
+        namespace: namespace,
+        modelId: model,
+      );
+      final label = modelLabel?.call(group.cli, p.id, model) ?? model;
+      final efforts = p.effortByModel[model] ?? const <String>[];
+      if (showEffortLevels && efforts.isNotEmpty) {
+        return TpActionMenuSpec.submenu(
+          value: value,
+          label: label,
+          subtitleSuffix: suffix,
+          compactSubtitleSuffix: true,
+          trailingLabel: texts.creditLabel,
+          children: [
+            TpActionMenuSpec.item(
+              value: value,
+              label: defaultEffortLabel,
+              selected: false,
             ),
-            label: modelLabel?.call(group.cli, p.id, model) ?? model,
-            subtitleSuffix: suffixFor(model),
-            children: [
+            for (final e in efforts)
               TpActionMenuSpec.item(
-                value: CascadeModelPick(
+                value: CascadeEffortPick(
                   cli: group.cli,
                   providerId: p.id,
                   namespace: namespace,
                   modelId: model,
+                  effort: e,
                 ),
-                label: defaultEffortLabel,
-                selected: false,
+                label: e,
               ),
-              for (final e in p.effortByModel[model]!)
-                TpActionMenuSpec.item(
-                  value: CascadeEffortPick(
-                    cli: group.cli,
-                    providerId: p.id,
-                    namespace: namespace,
-                    modelId: model,
-                    effort: e,
-                  ),
-                  label: e,
-                ),
-            ],
-          )
-        else
-          TpActionMenuSpec.item(
-            value: CascadeModelPick(
-              cli: group.cli,
-              providerId: p.id,
-              namespace: namespace,
-              modelId: model,
-            ),
-            label: modelLabel?.call(group.cli, p.id, model) ?? model,
-            subtitleSuffix: suffixFor(model),
-          ),
-    ];
+          ],
+        );
+      }
+      return TpActionMenuSpec.item(
+        value: value,
+        label: label,
+        subtitleSuffix: suffix,
+        compactSubtitleSuffix: true,
+        trailingLabel: texts.creditLabel,
+      );
+    }
+
+    return [for (final model in models) modelRow(model)];
   }
 
   /// The edit submenu lists every model with its current window; picking one
