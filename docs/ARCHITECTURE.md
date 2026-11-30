@@ -400,3 +400,55 @@ error kind) with Stop retrying / Retry now / Switch connection, and the
 reconnect coordinator keeps retrying in the background. A successful reconnect
 replays the deferred remote boot once (hot recovery). The storage pool's
 existing single-flight open semantics are unchanged.
+
+## 经 home 拨号（SSH 跳板与 relay target）
+
+工作负载主机的地址是**相对本机连接**的，不是相对 home 的：`localhost:32223` 指的是
+**home 自己的** localhost。当这台设备直连不到工作负载主机时，拨号改由 home 代拨，
+手机只驱动 home。决策点是 `resolveWorkloadDialTarget`
+（`services/connect/paired_relay_tunnel_registry.dart`），按顺序：
+
+1. 已有活隧道 → 复用其 loopback；
+2. profile 自己就是配对（QR）条目（`pairedDesktopId != null`）→ 不介入，交给它自己的 relay 链；
+3. profile 就是当前 home、或没有 home → 不介入；
+4. 直连探测可达（250ms）→ 直连；
+5. 不可达且 **home 是 relay 配对**（`pairedDesktopId` + `relayUrl`）→ 用 home 的 relay 凭据
+   开 `target=工作负载地址` 的隧道（`ensureHomeRoutedTunnel`）；
+6. 否则 / relay 开失败 → **SSH 跳板**：`HomeSshJumpTunnel` 在设备 loopback 起一个
+   `ServerSocket`，每条接入连接经 `SshClientFactory.openForwardChannel(home, host, port)`
+   让 home 用自己的网络去拨 `host:port`；
+7. 跳板也失败 → 返回 null（回退直连，保持旧的失败路径，不引入新错误）。
+
+接线在 `app/bootstrap/ssh_plane_wiring.dart`（`dialTargetResolver`）；home 身份是
+late-bound 的，因为拨号解析器早于 home 解析构造（`app_shell.dart` 的
+`homeProfileResolver`）。
+
+### relay target 必须 fail-closed
+
+relay dial 允许携带 `target`（`connect_relay_protocol.dart` 的 `keyTarget` /
+`parseTarget`），**桌面端只有在白名单接受时才采用**：`ConnectAgent.resolveRelayTarget`
+对未接白名单的 target 一律拒绝。生产接线用 `sshWorkloadProfileCubit` 里已有的
+工作负载地址做白名单（`connect_wiring.dart` 的 `allowRelayTarget`）。否则 home
+会变成开放代理：任意配对设备都能让 home 去拨它内网里的任意主机。
+
+### SSH 凭据跨设备共享
+
+`sshProfile` 的登录凭据本来就是 device-only。`mirrorSshCredentialsToHome`
+（`services/vault/vault_split_migration.dart`）把**工作负载**的 SSH 凭据**复制**
+到 home vault，让没有本地副本的配对设备也能经 home 连上目标：
+
+- 复制，不搬移：设备保留自己的副本，home 掉线仍可重连；
+- 排除 home 自身与配对连接，避免一个 home 的登录跟着设备漂到下一个平面；
+- 幂等（home 侧已有同 id 就跳过）；
+- 接在 `vault_wiring.dart` 的 home 切换同步链上，与业务凭据迁移同一触发点。
+
+### 两个容易踩的启动坑
+
+- **catalog 不带可达性**：`SshCatalogEntry` 只表示成员关系，地址 / 账号 / 凭据属于
+  设备连接（`SshPlan` / `DeviceConnection`）。`connection_identity_pin_test` 用源码
+  断言钉住这条契约；`loadView()` 把「平面有、本机没有连接」的机器放进
+  `needsConnection` 而不是伪造可达性。
+- **首次启动的目录与软链**：`WorkMachineMaterializer` 复制 app-data 时会跳过
+  **指向目录的软链**（SFTP 里它能 `open` 成功但 `read` 返回 EISDIR → `FAILURE` →
+  `sftp_error`，会毁掉整个启动）；ACP 启动前会先 `ensureDir` 会话的
+  `runtime/<tool>` 目录，因为启动计划要求 workRoot 已存在，而新会话还没建它。
