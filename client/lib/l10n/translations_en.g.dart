@@ -3698,6 +3698,12 @@ class AppLocalizations$git$en {
 	/// en: 'Changes'
 	String get changes => 'Changes';
 
+	/// en: 'Scroll file names horizontally to reveal long names. Git status stays fixed on the right.'
+	String get changesHorizontalScrollDescription => 'Scroll file names horizontally to reveal long names. Git status stays fixed on the right.';
+
+	/// en: 'Horizontal scrolling'
+	String get changesHorizontalScrollTitle => 'Horizontal scrolling';
+
 	/// en: 'List view'
 	String get changesListView => 'List view';
 
@@ -11274,6 +11280,8 @@ extension on AppLocalizations {
 			'git.autoFetchIntervalTitle' => 'Auto-fetch interval (minutes)',
 			'git.autoFetchTitle' => 'Auto-fetch remote updates',
 			'git.changes' => 'Changes',
+			'git.changesHorizontalScrollDescription' => 'Scroll file names horizontally to reveal long names. Git status stays fixed on the right.',
+			'git.changesHorizontalScrollTitle' => 'Horizontal scrolling',
 			'git.changesListView' => 'List view',
 			'git.changesTreeView' => 'Tree view',
 			'git.commit' => 'Commit',

@@ -98,7 +98,7 @@ void main() {
     expect(view.totalCount, 2);
   });
 
-  test('min content width accounts for checkbox + badge per row type', () {
+  test('min content width accounts for checkbox + status column per row type', () {
     const style = TextStyle(fontSize: 12);
     // Equal-width labels (Ahem font: every glyph is fontSize wide).
     final file = GitChangesVisibleRow.file(change: change('aaaaa'), depth: 0);
@@ -119,14 +119,11 @@ void main() {
       fileLabelStyle: style,
       folderLabelStyle: style,
     );
-    // Equal labels → the difference is (file leading + badge) − (folder
-    // leading). The file row is offset by a chevron-width column so its
+    // Equal labels → the difference is (file leading + status column) −
+    // (folder leading). The file row is offset by a chevron-width column so its
     // checkbox lands where a folder's does; that cancels the folder's chevron,
-    // leaving only the trailing badge (22).
-    expect(
-      wFile - wFolder,
-      closeTo(kGitChangesTrailingBadgeWidth, 1), // 22 − trailing badge
-    );
+    // leaving only the fixed status column.
+    expect(wFile - wFolder, closeTo(kGitChangesTrailingColumnWidth, 1));
     expect(wFile, greaterThan(100));
   });
 

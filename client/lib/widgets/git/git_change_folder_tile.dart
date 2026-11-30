@@ -24,6 +24,8 @@ class GitChangeFolderTile extends StatelessWidget {
     required this.onUnstage,
     required this.onDiscardFolder,
     this.hoverEnabled,
+    this.horizontalScrollController,
+    this.scrollExtent,
     super.key,
   });
 
@@ -41,6 +43,9 @@ class GitChangeFolderTile extends StatelessWidget {
   /// the list scrolls — listeners rebuild only the hover surface, not the row.
   /// Null (default) keeps hover always on.
   final ValueListenable<bool>? hoverEnabled;
+
+  final ScrollController? horizontalScrollController;
+  final double? scrollExtent;
 
   /// Shared always-on listenable for tiles constructed without [hoverEnabled].
   static final ValueListenable<bool> _hoverAlwaysOn = ValueNotifier<bool>(true);
@@ -60,63 +65,87 @@ class GitChangeFolderTile extends StatelessWidget {
       (c) => c.state.expandedFolderPaths.contains(folderPath),
     );
 
-    // Row content is hoisted so a hover flip (scroll start/end) rebuilds only
-    // the hover surface below, never this subtree.
+    final leading = <Widget>[
+      SizedBox(width: depth * kGitChangesIndentWidth),
+      SizedBox(
+        width: kGitChangesChevronWidth,
+        height: 16,
+        // Flush the 16px glyph to the left edge of the 18px column so
+        // it aligns with the parent folder's checkbox left edge.
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: AnimatedRotation(
+            turns: isExpanded ? 0.25 : 0.0,
+            duration: const Duration(milliseconds: 150),
+            child: Icon(
+              Icons.chevron_right,
+              size: 16,
+              color: cs.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ),
+      SizedBox(
+        width: kGitChangesCheckboxColumnWidth,
+        height: kGitChangesCheckboxWidth,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: kGitChangesCheckboxHPadding,
+          ),
+          child: Checkbox(
+            value: _triState,
+            tristate: true,
+            onChanged: (_) => _triState == true ? onUnstage() : onStage(),
+            visualDensity: VisualDensity.compact,
+          ),
+        ),
+      ),
+      const SizedBox(width: 4),
+      Icon(
+        isExpanded ? Icons.folder_open : Icons.folder_outlined,
+        color: cs.onSurfaceVariant,
+      ),
+      const SizedBox(width: 6),
+    ];
+    final controller = horizontalScrollController;
+    final labelStyle = TpTextStyles.of(context).md;
     final rowContent = SizedBox(
       width: double.infinity,
       height: kGitChangesNodeHeight,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          SizedBox(
-            width: kGitChangesChevronWidth,
-            height: 16,
-            // Flush the 16px glyph to the left edge of the 18px column so
-            // it aligns with the parent folder's checkbox left edge.
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: AnimatedRotation(
-                turns: isExpanded ? 0.25 : 0.0,
-                duration: const Duration(milliseconds: 150),
-                child: Icon(
-                  Icons.chevron_right,
-                  size: 16,
-                  color: cs.onSurfaceVariant,
+      child: controller == null
+          ? Row(
+              children: [
+                ...leading,
+                Expanded(
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: labelStyle,
+                  ),
+                ),
+              ],
+            )
+          : LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                controller: controller,
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width: constraints.maxWidth + (scrollExtent ?? 0),
+                  child: Row(
+                    children: [
+                      ...leading,
+                      Text(
+                        name,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: labelStyle,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          SizedBox(
-            width: kGitChangesCheckboxColumnWidth,
-            height: kGitChangesCheckboxWidth,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: kGitChangesCheckboxHPadding,
-              ),
-              child: Checkbox(
-                value: _triState,
-                tristate: true,
-                onChanged: (_) => _triState == true ? onUnstage() : onStage(),
-                visualDensity: VisualDensity.compact,
-              ),
-            ),
-          ),
-          const SizedBox(width: 4),
-          Icon(
-            isExpanded ? Icons.folder_open : Icons.folder_outlined,
-            color: cs.onSurfaceVariant,
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TpTextStyles.of(context).md,
-            ),
-          ),
-        ],
-      ),
     );
 
     return RepaintBoundary(
@@ -138,9 +167,7 @@ class GitChangeFolderTile extends StatelessWidget {
           hoverColor: hoverOn ? null : Colors.transparent,
           borderRadius: BorderRadius.circular(6),
           padding: EdgeInsets.fromLTRB(
-            depth * kGitChangesIndentWidth +
-                kGitChangesNodePaddingLeft +
-                kGitChangesRowHorizontalPadding,
+            kGitChangesNodePaddingLeft + kGitChangesRowHorizontalPadding,
             kGitChangesRowVerticalPadding,
             kGitChangesNodePaddingRight + kGitChangesRowHorizontalPadding,
             kGitChangesRowVerticalPadding,

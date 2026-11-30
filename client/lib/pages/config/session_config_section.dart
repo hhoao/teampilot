@@ -359,6 +359,16 @@ class _SessionControlsState extends State<_SessionControls> {
                   showDividerBelow: true,
                 ),
                 TpPreferenceRow(
+                  title: l10n.git.changesHorizontalScrollTitle,
+                  subtitle: l10n.git.changesHorizontalScrollDescription,
+                  trailing: Switch(
+                    value: snapshot.gitChangesHorizontalScrollEnabled,
+                    onChanged: (value) =>
+                        cubit.setGitChangesHorizontalScrollEnabled(value),
+                  ),
+                  showDividerBelow: true,
+                ),
+                TpPreferenceRow(
                   title: l10n.git.autoFetchTitle,
                   subtitle: l10n.git.autoFetchDescription,
                   trailing: Switch(
@@ -418,6 +428,7 @@ class _SessionControlsSnapshot {
     required this.notifyOnSessionIdle,
     required this.gitAutoFetchEnabled,
     required this.gitAutoFetchIntervalMinutes,
+    required this.gitChangesHorizontalScrollEnabled,
   });
 
   final String defaultSshWorkingDirectory;
@@ -434,6 +445,7 @@ class _SessionControlsSnapshot {
   final bool notifyOnSessionIdle;
   final bool gitAutoFetchEnabled;
   final int gitAutoFetchIntervalMinutes;
+  final bool gitChangesHorizontalScrollEnabled;
 
   static _SessionControlsSnapshot from(SessionPreferences preferences) {
     return _SessionControlsSnapshot(
@@ -453,6 +465,8 @@ class _SessionControlsSnapshot {
       notifyOnSessionIdle: preferences.notifyOnSessionIdle,
       gitAutoFetchEnabled: preferences.gitAutoFetchEnabled,
       gitAutoFetchIntervalMinutes: preferences.gitAutoFetchIntervalMinutes,
+      gitChangesHorizontalScrollEnabled:
+          preferences.gitChangesHorizontalScrollEnabled,
     );
   }
 
@@ -474,7 +488,9 @@ class _SessionControlsSnapshot {
         other.scopeSessionsToSelectedTeam == scopeSessionsToSelectedTeam &&
         other.notifyOnSessionIdle == notifyOnSessionIdle &&
         other.gitAutoFetchEnabled == gitAutoFetchEnabled &&
-        other.gitAutoFetchIntervalMinutes == gitAutoFetchIntervalMinutes;
+        other.gitAutoFetchIntervalMinutes == gitAutoFetchIntervalMinutes &&
+        other.gitChangesHorizontalScrollEnabled ==
+            gitChangesHorizontalScrollEnabled;
   }
 
   @override
@@ -493,5 +509,6 @@ class _SessionControlsSnapshot {
     notifyOnSessionIdle,
     gitAutoFetchEnabled,
     gitAutoFetchIntervalMinutes,
+    gitChangesHorizontalScrollEnabled,
   );
 }

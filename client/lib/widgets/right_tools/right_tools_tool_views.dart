@@ -14,6 +14,7 @@ import '../../cubits/file_tree_cubit.dart';
 import '../../cubits/layout_cubit.dart';
 import '../../cubits/mailbox_cubit.dart';
 import '../../cubits/member_presence_cubit.dart';
+import '../../cubits/session_preferences_cubit.dart';
 import '../../cubits/workspace_tools_cubit.dart';
 import '../../utils/session/workspace_tab_session_scope.dart';
 import '../../l10n/l10n_extensions.dart';
@@ -592,12 +593,23 @@ class _RightToolsToolViewsState extends State<RightToolsToolViews> {
           label: l10n.sourceControl,
           child: BlocSelector<LayoutCubit, LayoutState, bool>(
             selector: (state) => state.preferences.treeIndentGuidesVisible,
-            builder: (context, visible) => GitSourceControlPanel(
-              roots: widget.scope.roots,
-              workContext: widget.workContext,
-              workspaceId: widget.workspaceId,
-              treeIndentGuidesVisible: visible,
-            ),
+            builder: (context, visible) =>
+                BlocSelector<
+                  SessionPreferencesCubit,
+                  SessionPreferencesState,
+                  bool
+                >(
+                  selector: (state) =>
+                      state.preferences.gitChangesHorizontalScrollEnabled,
+                  builder: (context, horizontalScrollEnabled) =>
+                      GitSourceControlPanel(
+                        roots: widget.scope.roots,
+                        workContext: widget.workContext,
+                        workspaceId: widget.workspaceId,
+                        treeIndentGuidesVisible: visible,
+                        horizontalScrollEnabled: horizontalScrollEnabled,
+                      ),
+                ),
           ),
         ),
       );

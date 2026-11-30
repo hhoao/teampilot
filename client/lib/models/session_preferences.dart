@@ -16,6 +16,7 @@ class SessionPreferences {
     this.reclaimIdleTerminalAfterSeconds = 180,
     this.gitAutoFetchEnabled = true,
     this.gitAutoFetchIntervalMinutes = 5,
+    this.gitChangesHorizontalScrollEnabled = true,
     this.scopeSessionsToSelectedTeam = true,
     this.terminalScrollbackLines = 10000,
     this.terminalLinkClickOpensInApp = true,
@@ -58,6 +59,8 @@ class SessionPreferences {
       gitAutoFetchEnabled: json['gitAutoFetchEnabled'] as bool? ?? true,
       gitAutoFetchIntervalMinutes:
           (json['gitAutoFetchIntervalMinutes'] as num?)?.toInt() ?? 5,
+      gitChangesHorizontalScrollEnabled:
+          json['gitChangesHorizontalScrollEnabled'] as bool? ?? true,
       scopeSessionsToSelectedTeam:
           json['scopeSessionsToSelectedTeam'] as bool? ?? true,
       terminalScrollbackLines:
@@ -117,6 +120,9 @@ class SessionPreferences {
 
   /// Minutes between auto-fetch ticks. UI offers 1 / 5 / 15.
   final int gitAutoFetchIntervalMinutes;
+
+  /// Scroll changed file names horizontally while keeping Git status fixed.
+  final bool gitChangesHorizontalScrollEnabled;
 
   /// When true, the sidebar lists only sessions whose [AppSession.sessionTeam]
   /// matches the selected team id.
@@ -179,6 +185,7 @@ class SessionPreferences {
     int? reclaimIdleTerminalAfterSeconds,
     bool? gitAutoFetchEnabled,
     int? gitAutoFetchIntervalMinutes,
+    bool? gitChangesHorizontalScrollEnabled,
     bool? scopeSessionsToSelectedTeam,
     int? terminalScrollbackLines,
     bool? terminalLinkClickOpensInApp,
@@ -205,6 +212,9 @@ class SessionPreferences {
       gitAutoFetchEnabled: gitAutoFetchEnabled ?? this.gitAutoFetchEnabled,
       gitAutoFetchIntervalMinutes:
           gitAutoFetchIntervalMinutes ?? this.gitAutoFetchIntervalMinutes,
+      gitChangesHorizontalScrollEnabled:
+          gitChangesHorizontalScrollEnabled ??
+          this.gitChangesHorizontalScrollEnabled,
       scopeSessionsToSelectedTeam:
           scopeSessionsToSelectedTeam ?? this.scopeSessionsToSelectedTeam,
       terminalScrollbackLines:
@@ -235,6 +245,7 @@ class SessionPreferences {
       'reclaimIdleTerminalAfterSeconds': reclaimIdleTerminalAfterSeconds,
       'gitAutoFetchEnabled': gitAutoFetchEnabled,
       'gitAutoFetchIntervalMinutes': gitAutoFetchIntervalMinutes,
+      'gitChangesHorizontalScrollEnabled': gitChangesHorizontalScrollEnabled,
       'scopeSessionsToSelectedTeam': scopeSessionsToSelectedTeam,
       'terminalScrollbackLines': terminalScrollbackLines,
       'terminalLinkClickOpensInApp': terminalLinkClickOpensInApp,

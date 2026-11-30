@@ -1544,6 +1544,8 @@ class _AppLocalizations$git$zh extends AppLocalizations$git$en {
 	@override String get autoFetchIntervalTitle => '自动拉取间隔（分钟）';
 	@override String get autoFetchTitle => '自动拉取远程更新';
 	@override String get changes => '要提交的变更';
+	@override String get changesHorizontalScrollDescription => '左右滚动文件名以查看完整名称，Git 状态始终固定在右侧。';
+	@override String get changesHorizontalScrollTitle => '左右滚动';
 	@override String get changesListView => '列表视图';
 	@override String get changesTreeView => '树形视图';
 	@override String get commit => '提交';
@@ -5080,6 +5082,8 @@ extension on AppLocalizationsZh {
 			'git.autoFetchIntervalTitle' => '自动拉取间隔（分钟）',
 			'git.autoFetchTitle' => '自动拉取远程更新',
 			'git.changes' => '要提交的变更',
+			'git.changesHorizontalScrollDescription' => '左右滚动文件名以查看完整名称，Git 状态始终固定在右侧。',
+			'git.changesHorizontalScrollTitle' => '左右滚动',
 			'git.changesListView' => '列表视图',
 			'git.changesTreeView' => '树形视图',
 			'git.commit' => '提交',

@@ -10,6 +10,8 @@
   "autoFetchIntervalTitle": "Auto-fetch interval (minutes)",
   "autoFetchTitle": "Auto-fetch remote updates",
   "changes": "Changes",
+  "changesHorizontalScrollDescription": "Scroll file names horizontally to reveal long names. Git status stays fixed on the right.",
+  "changesHorizontalScrollTitle": "Horizontal scrolling",
   "changesListView": "List view",
   "changesTreeView": "Tree view",
   "commit": "Commit",

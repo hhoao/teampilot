@@ -114,6 +114,9 @@ const double kGitChangesChevronWidth = kGitChangesCheckboxWidth;
 /// Single status badge width.
 const double kGitChangesTrailingBadgeWidth = 22;
 
+/// Fixed right-hand column containing the status badge and its leading gap.
+const double kGitChangesTrailingColumnWidth = kGitChangesTrailingBadgeWidth + 8;
+
 const double kGitChangesContentWidthSlack = 12;
 
 /// Above this row count, only the widest [_kContentWidthCandidates] candidate
@@ -178,7 +181,7 @@ double gitChangesMinContentWidth({
         kGitChangesNodePaddingRight +
         kGitChangesRowHorizontalPadding * 2 +
         painter.width +
-        kGitChangesTrailingBadgeWidth;
+        kGitChangesTrailingColumnWidth;
     maxWidth = math.max(maxWidth, rowWidth);
   }
   return maxWidth.ceilToDouble() + kGitChangesContentWidthSlack;

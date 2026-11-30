@@ -124,5 +124,31 @@ void main() {
     await tester.tap(find.text('Every 15 min').last);
     await tester.pumpAndSettle();
     expect(cubit.state.preferences.gitAutoFetchIntervalMinutes, 15);
+
+    final horizontalScrollRow = find.ancestor(
+      of: find.text('Horizontal scrolling'),
+      matching: find.byType(TpPreferenceRow),
+    );
+    final horizontalScrollSwitch = find.descendant(
+      of: horizontalScrollRow,
+      matching: find.byType(Switch),
+    );
+    await tester.ensureVisible(horizontalScrollSwitch);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(horizontalScrollSwitch).value, isTrue);
+    await tester.tap(horizontalScrollSwitch);
+    await tester.pumpAndSettle();
+    expect(cubit.state.preferences.gitChangesHorizontalScrollEnabled, isFalse);
+
+    final reloaded = SessionPreferencesCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      repository: SessionPreferencesRepository(prefs),
+    );
+    addTearDown(reloaded.close);
+    await reloaded.load();
+    expect(
+      reloaded.state.preferences.gitChangesHorizontalScrollEnabled,
+      isFalse,
+    );
   });
 }

@@ -212,6 +212,21 @@ void main() {
       expect(legacy.gitAutoFetchIntervalMinutes, 5);
     });
 
+    test('git changes horizontal scrolling defaults on and round-trips', () {
+      expect(SessionPreferences().gitChangesHorizontalScrollEnabled, isTrue);
+      expect(
+        SessionPreferences.fromJson(const {}).gitChangesHorizontalScrollEnabled,
+        isTrue,
+      );
+
+      final prefs = SessionPreferences(
+        gitChangesHorizontalScrollEnabled: false,
+      );
+      final restored = SessionPreferences.fromJson(prefs.toJson());
+      expect(restored.gitChangesHorizontalScrollEnabled, isFalse);
+      expect(restored.toJson()['gitChangesHorizontalScrollEnabled'], isFalse);
+    });
+
     test('fromJson ignores non-string cli executable path entries', () {
       final restored = SessionPreferences.fromJson(const <String, Object?>{
         'cliExecutablePaths': {

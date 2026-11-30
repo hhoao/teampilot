@@ -42,6 +42,7 @@ class GitSourceControlPanel extends StatefulWidget {
     required this.workContext,
     required this.workspaceId,
     this.treeIndentGuidesVisible = true,
+    this.horizontalScrollEnabled = true,
     super.key,
   });
 
@@ -53,6 +54,7 @@ class GitSourceControlPanel extends StatefulWidget {
 
   final String workspaceId;
   final bool treeIndentGuidesVisible;
+  final bool horizontalScrollEnabled;
 
   @override
   State<GitSourceControlPanel> createState() => _GitSourceControlPanelState();
@@ -133,6 +135,7 @@ class _GitSourceControlPanelState extends State<GitSourceControlPanel> {
         workContext: _workContext,
         workspaceId: widget.workspaceId,
         treeIndentGuidesVisible: widget.treeIndentGuidesVisible,
+        horizontalScrollEnabled: widget.horizontalScrollEnabled,
       );
     }
     final active = _activeRoot;
@@ -156,6 +159,7 @@ class _GitSourceControlPanelState extends State<GitSourceControlPanel> {
             workContext: _workContext,
             workspaceId: widget.workspaceId,
             treeIndentGuidesVisible: widget.treeIndentGuidesVisible,
+            horizontalScrollEnabled: widget.horizontalScrollEnabled,
           ),
         ),
       ],
@@ -298,6 +302,7 @@ class _GitRepoBody extends StatefulWidget {
     required this.workContext,
     required this.workspaceId,
     required this.treeIndentGuidesVisible,
+    this.horizontalScrollEnabled = true,
     super.key,
   });
 
@@ -305,6 +310,7 @@ class _GitRepoBody extends StatefulWidget {
   final RuntimeContext workContext;
   final String workspaceId;
   final bool treeIndentGuidesVisible;
+  final bool horizontalScrollEnabled;
 
   @override
   State<_GitRepoBody> createState() => _GitRepoBodyState();
@@ -315,7 +321,6 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
 
   final _commitController = TextEditingController();
   final _changesScrollController = ScrollController();
-  final _horizontalScrollController = ScrollController();
   var _changesListReady = false;
 
   /// Currently selected change path (IDEA-style row selection), or null when
@@ -335,7 +340,6 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
   void dispose() {
     _commitController.dispose();
     _changesScrollController.dispose();
-    _horizontalScrollController.dispose();
     super.dispose();
   }
 
@@ -844,7 +848,7 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
                       unversionedTreeView: unversionedTreeView,
                       cubit: _cubit,
                       listScrollController: _changesScrollController,
-                      horizontalScrollController: _horizontalScrollController,
+                      horizontalScrollEnabled: widget.horizontalScrollEnabled,
                       selectedPath: _selectedPath,
                       onSelect: (path) {
                         setState(() => _selectedPath = path);
