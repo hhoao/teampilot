@@ -15,6 +15,7 @@ class QoderModelsSnapshot {
     this.defaultModelId = '',
     this.names = const {},
     this.descriptions = const {},
+    this.credits = const {},
   });
 
   final List<String> modelIds;
@@ -23,8 +24,11 @@ class QoderModelsSnapshot {
   /// Display name per model id (`qfmodel` → `Qwen3.8-Flash`).
   final Map<String, String> names;
 
-  /// Capability summary per model id (`Reasoning · Vision · 0.50x Credit`).
+  /// Capability tags per model id (`Reasoning · Vision`, no multiplier).
   final Map<String, String> descriptions;
+
+  /// Account credit multiplier per model id (`0.50x Credit`).
+  final Map<String, String> credits;
 }
 
 /// Runs one short-lived ACP handshake and returns the account's models.
@@ -49,6 +53,7 @@ QoderModelsSnapshot? parseQoderModelsResponse(Object? result) {
   final ids = <String>[];
   final names = <String, String>{};
   final descriptions = <String, String>{};
+  final credits = <String, String>{};
   for (final entry in available) {
     if (entry is! Map) continue;
     final id = entry['modelId']?.toString().trim() ?? '';
@@ -56,8 +61,11 @@ QoderModelsSnapshot? parseQoderModelsResponse(Object? result) {
     ids.add(id);
     final name = entry['name']?.toString().trim() ?? '';
     if (name.isNotEmpty) names[id] = name;
-    final description = entry['description']?.toString().trim() ?? '';
-    if (description.isNotEmpty) descriptions[id] = description;
+    final texts = splitModelCreditText(
+      entry['description']?.toString().trim() ?? '',
+    );
+    if (texts.description != null) descriptions[id] = texts.description!;
+    if (texts.creditMultiplier != null) credits[id] = texts.creditMultiplier!;
   }
   if (ids.isEmpty) return null;
   return QoderModelsSnapshot(
@@ -65,6 +73,7 @@ QoderModelsSnapshot? parseQoderModelsResponse(Object? result) {
     defaultModelId: models['currentModelId']?.toString().trim() ?? '',
     names: Map<String, String>.unmodifiable(names),
     descriptions: Map<String, String>.unmodifiable(descriptions),
+    credits: Map<String, String>.unmodifiable(credits),
   );
 }
 
@@ -82,6 +91,7 @@ class QoderModelsCacheEntry {
     this.defaultModelId = '',
     this.names = const {},
     this.descriptions = const {},
+    this.credits = const {},
   });
 
   final int fetchedAtMs;
@@ -89,6 +99,7 @@ class QoderModelsCacheEntry {
   final String defaultModelId;
   final Map<String, String> names;
   final Map<String, String> descriptions;
+  final Map<String, String> credits;
 
   Map<String, Object?> toJson() => {
     'fetchedAtMs': fetchedAtMs,
@@ -96,6 +107,7 @@ class QoderModelsCacheEntry {
     if (defaultModelId.isNotEmpty) 'defaultModelId': defaultModelId,
     if (names.isNotEmpty) 'names': names,
     if (descriptions.isNotEmpty) 'descriptions': descriptions,
+    if (credits.isNotEmpty) 'credits': credits,
   };
 
   factory QoderModelsCacheEntry.fromJson(Map<String, Object?> json) {
@@ -110,6 +122,7 @@ class QoderModelsCacheEntry {
       defaultModelId: json['defaultModelId']?.toString().trim() ?? '',
       names: _stringMap(rawNames),
       descriptions: _stringMap(rawDescriptions),
+      credits: _stringMap(json['credits']),
     );
   }
 }
@@ -182,14 +195,33 @@ class QoderModelsService {
     return name == null || name.isEmpty ? null : name;
   }
 
-  /// Capability summary for [modelId] (`Reasoning · Vision · 0.50x Credit`).
+  /// Capability tags for [modelId] (`Reasoning · Vision`), when reported.
+  ///
+  /// Older caches stored the multiplier inside [descriptions]; it is stripped
+  /// so only tags remain.
   String? modelDescriptionFor({
     required String providerId,
     required String modelId,
   }) {
     final text = _memory[_cacheKey(providerId)]?.descriptions[modelId.trim()]
         ?.trim();
-    return text == null || text.isEmpty ? null : text;
+    if (text == null || text.isEmpty) return null;
+    final description = splitModelCreditText(text).description;
+    return description == null || description.isEmpty ? null : description;
+  }
+
+  /// Account credit multiplier for [modelId], when reported.
+  String? modelCreditFor({
+    required String providerId,
+    required String modelId,
+  }) {
+    final entry = _memory[_cacheKey(providerId)];
+    final id = modelId.trim();
+    final structured = entry?.credits[id]?.trim();
+    if (structured != null && structured.isNotEmpty) return structured;
+    final text = entry?.descriptions[id]?.trim();
+    if (text == null || text.isEmpty) return null;
+    return splitModelCreditText(text).creditMultiplier;
   }
 
   Future<void> ensureLoaded({
@@ -289,6 +321,7 @@ class QoderModelsService {
       defaultModelId: snapshot.defaultModelId,
       names: snapshot.names,
       descriptions: snapshot.descriptions,
+      credits: snapshot.credits,
     );
   }
 

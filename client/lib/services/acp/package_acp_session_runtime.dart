@@ -100,17 +100,31 @@ final class PackageAcpSessionRuntime
   AcpModelState? get modelState {
     final option = _channel?.modelState;
     if (option == null || option.currentValue == null) return null;
+    final translator = _capability?.translator;
     return AcpModelState(
       configId: option.id,
       currentId: option.currentValue!,
       options: [
-        for (final choice in option.options)
-          AcpModelOption(
-            id: choice.value,
-            name: choice.name,
-            description: choice.description,
-          ),
+        for (final choice in option.options) _modelOption(choice, translator),
       ],
+    );
+  }
+
+  AcpModelOption _modelOption(
+    ConfigChoiceSnapshot choice,
+    api.AcpAgentTranslator? translator,
+  ) {
+    final texts = translator == null
+        ? (description: choice.description, creditMultiplier: null)
+        : translator.translateModelChoice(
+            description: choice.description,
+            credits: choice.credits,
+          );
+    return AcpModelOption(
+      id: choice.value,
+      name: choice.name,
+      description: texts.description,
+      creditMultiplier: texts.creditMultiplier,
     );
   }
 

@@ -166,14 +166,18 @@ final class ConfigChoiceSnapshot with Equatable {
     required this.value,
     required this.name,
     this.description,
+    this.credits,
   });
 
   final String value;
   final String name;
   final String? description;
 
+  /// Account credit multiplier reported in the choice's `_meta.credits`.
+  final String? credits;
+
   @override
-  List<Object?> get props => [value, name, description];
+  List<Object?> get props => [value, name, description, credits];
 }
 
 final class ConfigOptionSnapshot with Equatable {

@@ -446,9 +446,10 @@ void main() {
         managePresetsLabel: 'Manage',
         cliGroups: groups,
         groupByCli: false,
-        modelTooltip: (cli, providerId, model) => model == 'm1'
-            ? 'x0.69 credits'
-            : 'x0.11 credits',
+        modelTooltip: (cli, providerId, model) =>
+            model == 'm2' ? 'Vision' : null,
+        modelCreditLabel: (cli, providerId, model) =>
+            model == 'm1' ? 'x0.69 credits' : 'x0.11',
         contextWindowLabel: (tokens) => '${compactTokenCount(tokens)} ctx',
       );
       final rows = specs.firstWhere((s) => s.isSubmenu).children!;
@@ -456,8 +457,8 @@ void main() {
       expect(rows[0].subtitleSuffix, '200K ctx');
       expect(rows[0].compactSubtitleSuffix, isTrue);
       expect(rows[1].isSubmenu, isTrue);
-      expect(rows[1].trailingLabel, 'x0.11 credits');
-      expect(rows[1].subtitleSuffix, isNull);
+      expect(rows[1].trailingLabel, 'x0.11');
+      expect(rows[1].subtitleSuffix, 'Vision');
       expect(rows[1].compactSubtitleSuffix, isTrue);
     });
 

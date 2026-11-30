@@ -24,10 +24,8 @@ void main() {
     expect(snapshot.defaultModelId, 'auto');
     expect(snapshot.names['smodel'], 'Sonus');
     expect(snapshot.names['qwen3.8-max'], 'Qwen3.8-Max');
-    expect(
-      snapshot.descriptions['smodel'],
-      'Reasoning · Vision · 8.00x Credit',
-    );
+    expect(snapshot.descriptions['smodel'], 'Reasoning · Vision');
+    expect(snapshot.credits['smodel'], '8.00x Credit');
   });
 
   test('dedupes ids and drops blank entries', () {

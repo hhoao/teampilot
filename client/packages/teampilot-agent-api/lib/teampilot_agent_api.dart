@@ -6,6 +6,7 @@ export 'src/agent_context.dart';
 export 'src/agent_definition.dart';
 export 'src/agent_descriptor.dart';
 export 'src/agent_metadata.dart';
+export 'src/model_credit.dart';
 export 'src/execution_environment_services.dart';
 export 'src/agent_ports.dart';
 export 'src/agent_registry.dart';

@@ -98,6 +98,7 @@ final class CodebuddyProviderCapability extends CatalogModelCapability
         InteractiveCliLoginCapability,
         RefreshableProviderModelCapability,
         ModelDescriptionCapability,
+        ModelCreditCapability,
         SessionHomeMaterializer,
         ManagedProviderCliBindingCapability {
   const CodebuddyProviderCapability({
@@ -180,7 +181,7 @@ final class CodebuddyProviderCapability extends CatalogModelCapability
   ProviderModelPickerMode pickerMode(AppProviderConfig provider) =>
       ProviderModelPickerMode.catalogWithCustomEntry;
 
-  /// Credit multiplier the account bills for [modelId] (`x0.11 credits`).
+  /// Capability summary the account bills for [modelId], when reported.
   @override
   String? modelDescription({
     required String providerId,
@@ -189,6 +190,13 @@ final class CodebuddyProviderCapability extends CatalogModelCapability
     providerId: providerId,
     modelId: modelId,
   );
+
+  /// Credit multiplier the account bills for [modelId] (`x0.11 credits`).
+  @override
+  String? modelCreditMultiplier({
+    required String providerId,
+    required String modelId,
+  }) => modelsService?.modelCreditFor(providerId: providerId, modelId: modelId);
 
   @override
   Listenable get catalogUpdates =>

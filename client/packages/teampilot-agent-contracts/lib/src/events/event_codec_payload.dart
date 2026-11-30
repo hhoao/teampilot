@@ -282,6 +282,7 @@ Map<String, Object?> _configOption(ConfigOptionSnapshot option) => {
         'value': choice.value,
         'name': choice.name,
         'description': choice.description,
+        'credits': choice.credits,
       },
   ],
   'description': option.description,
@@ -322,11 +323,12 @@ ConfigOptionSnapshot _decodeConfigOption(Object? raw) {
 
 ConfigChoiceSnapshot _decodeConfigChoice(Object? raw) {
   final json = _object(raw, 'ConfigChoiceSnapshot');
-  _expectKeys(json, {'value', 'name', 'description'});
+  _expectKeys(json, {'value', 'name', 'description', 'credits'});
   return ConfigChoiceSnapshot(
     value: _text(json, 'value'),
     name: _text(json, 'name'),
     description: _optionalText(json, 'description'),
+    credits: _optionalText(json, 'credits'),
   );
 }
 

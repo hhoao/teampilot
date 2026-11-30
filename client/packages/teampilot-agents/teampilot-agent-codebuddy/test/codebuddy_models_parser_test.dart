@@ -42,7 +42,8 @@ void main() {
     expect(snapshot.effortOptions, {
       'hy3': ['low', 'high'],
     });
-    expect(snapshot.descriptions, {
+    expect(snapshot.descriptions, isEmpty);
+    expect(snapshot.credits, {
       'hy3': 'x0.00 credits',
       'deepseek-v4-pro': 'x0.51 credits',
     });

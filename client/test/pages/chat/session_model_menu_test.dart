@@ -99,9 +99,15 @@ void main() {
         AcpModelOption(
           id: 'glm-5.3',
           name: 'GLM-5.3',
-          description: 'x0.69 credits',
+          description: 'Vision',
+          creditMultiplier: 'x0.69 credits',
         ),
         AcpModelOption(id: 'hy3', name: 'Hy3', description: 'Fast'),
+        AcpModelOption(
+          id: 'kimi-k3',
+          name: 'Kimi-K3',
+          creditMultiplier: 'x1.62',
+        ),
       ],
     );
     final specs = buildSessionModelMenuSpecs(
@@ -116,11 +122,17 @@ void main() {
       (s) => s.value == const AcpModelPick('glm-5.3'),
     );
     expect(glm.trailingLabel, 'x0.69 credits');
-    expect((glm.subtitle as Text).data, '300K ctx');
+    expect((glm.subtitle as Text).data, 'Vision · 300K ctx');
 
     final hy3 = specs.firstWhere((s) => s.value == const AcpModelPick('hy3'));
     expect(hy3.trailingLabel, isNull);
     expect((hy3.subtitle as Text).data, 'Fast');
+
+    final kimi = specs.firstWhere(
+      (s) => s.value == const AcpModelPick('kimi-k3'),
+    );
+    expect(kimi.trailingLabel, 'x1.62');
+    expect(kimi.subtitle, isNull);
   });
 
   group('acpModelIdForLaunch', () {

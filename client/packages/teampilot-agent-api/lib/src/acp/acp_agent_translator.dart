@@ -1,5 +1,7 @@
 import 'package:acpd/acpd.dart';
 
+import '../model_credit.dart';
+
 /// Sentinel returned when an agent error should become a Cancelled stop
 /// reason instead of a surfaced error.
 const String acpStopCancelled = '__acp_stop_cancelled__';
@@ -40,6 +42,24 @@ abstract class AcpAgentTranslator {
   /// `_meta["codebuddy.ai/errorMessage"]` instead of a JSON-RPC error.
   String? translateStopMeta(StopReason reason, Map<String, Object?> meta) =>
       null;
+
+  /// Splits a model choice's text into its display description and the
+  /// account credit multiplier.
+  ///
+  /// ACP choices carry free-form `_meta`; CodeBuddy exposes the multiplier
+  /// there (`credits`). Agents that only encode it in the description fall
+  /// back to text parsing, keeping the format heuristic at the protocol
+  /// boundary rather than in the picker UI.
+  ({String? description, String? creditMultiplier}) translateModelChoice({
+    required String? description,
+    String? credits,
+  }) {
+    final structured = credits?.trim() ?? '';
+    if (structured.isNotEmpty) {
+      return (description: description, creditMultiplier: structured);
+    }
+    return splitModelCreditText(description);
+  }
 
   /// True when this agent reports the end of a run it started on its own —
   /// e.g. the follow-up turn it drains for a finished background task. No

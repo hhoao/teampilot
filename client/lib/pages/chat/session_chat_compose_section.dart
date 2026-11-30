@@ -556,6 +556,14 @@ class SessionChatComposeSection extends StatelessWidget {
                                     providerId: providerId,
                                     modelId: modelId,
                                   ),
+                              modelCreditLabel: (cli, providerId, modelId) =>
+                                  providerModelCreditMultiplier(
+                                    registry.capability<ProviderCapability>(
+                                      cli,
+                                    ),
+                                    providerId: providerId,
+                                    modelId: modelId,
+                                  ),
                               contextWindowLabel: contextWindowLabel,
                               showEffortLevels: false,
                               onModelsOpened: (cli, pid, config) => unawaited(

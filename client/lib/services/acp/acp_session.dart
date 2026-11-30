@@ -272,11 +272,16 @@ class AcpModelOption {
     required this.id,
     required this.name,
     this.description,
+    this.creditMultiplier,
   });
 
   final String id;
   final String name;
   final String? description;
+
+  /// Account credit multiplier for the model, split out of the description
+  /// text when the agent reports it (`x0.29 credits`).
+  final String? creditMultiplier;
 
   @override
   bool operator ==(Object other) =>
@@ -284,10 +289,11 @@ class AcpModelOption {
       other is AcpModelOption &&
           id == other.id &&
           name == other.name &&
-          description == other.description;
+          description == other.description &&
+          creditMultiplier == other.creditMultiplier;
 
   @override
-  int get hashCode => Object.hash(id, name, description);
+  int get hashCode => Object.hash(id, name, description, creditMultiplier);
 }
 
 /// The agent-advertised model selector for the open ACP session.

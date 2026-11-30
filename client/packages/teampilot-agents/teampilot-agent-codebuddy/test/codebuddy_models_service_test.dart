@@ -57,7 +57,8 @@ void main() {
                 modelIds: ['hy3', 'glm-5.3'],
                 defaultModelId: 'hy3',
                 names: {'hy3': 'Hy3', 'glm-5.3': 'GLM-5.3'},
-                descriptions: {
+                descriptions: {'glm-5.3': 'Vision'},
+                credits: {
                   'hy3': 'x0.00 credits',
                   'glm-5.3': 'x0.69 credits',
                 },
@@ -80,7 +81,15 @@ void main() {
       );
       expect(
         service.modelDescriptionFor(providerId: 'work', modelId: 'glm-5.3'),
+        'Vision',
+      );
+      expect(
+        service.modelCreditFor(providerId: 'work', modelId: 'glm-5.3'),
         'x0.69 credits',
+      );
+      expect(
+        service.modelCreditFor(providerId: 'work', modelId: 'hy3'),
+        'x0.00 credits',
       );
       expect(service.effortOptionsFor(providerId: 'work', modelId: 'hy3'), [
         'low',
@@ -117,7 +126,7 @@ void main() {
             firstCalls++;
             return const CodebuddyModelsSnapshot(
               modelIds: ['hy3', 'hy4free'],
-              descriptions: {'hy4free': 'x0.00 credits'},
+              credits: {'hy4free': 'x0.00 credits'},
               effortOptions: {
                 'hy3': ['low', 'high'],
                 'hy4free': ['high'],
@@ -150,8 +159,12 @@ void main() {
     expect(second.modelIdsFor(providerId: 'work'), ['hy3', 'hy4free']);
     expect(second.liveEffortOptions('hy4free'), ['high']);
     expect(
-      second.modelDescriptionFor(providerId: 'work', modelId: 'hy4free'),
+      second.modelCreditFor(providerId: 'work', modelId: 'hy4free'),
       'x0.00 credits',
+    );
+    expect(
+      second.modelDescriptionFor(providerId: 'work', modelId: 'hy4free'),
+      isNull,
     );
   });
 

@@ -159,7 +159,13 @@ ConfigChoiceSnapshot _configChoice(acpd.SessionConfigSelectOption option) =>
       value: option.value,
       name: option.name,
       description: option.description,
+      credits: _choiceCredits(option.meta),
     );
+
+String? _choiceCredits(Map<String, Object?> meta) {
+  final text = meta['credits']?.toString().trim() ?? '';
+  return text.isEmpty ? null : text;
+}
 
 ToolCallSnapshot _startedTool(acpd.ToolCall call) => ToolCallSnapshot(
   id: call.toolCallId,

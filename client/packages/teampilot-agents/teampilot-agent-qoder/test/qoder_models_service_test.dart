@@ -57,9 +57,8 @@ void main() {
               modelIds: ['auto', 'qwen3.8-max'],
               defaultModelId: 'auto',
               names: {'auto': 'Auto (default)', 'qwen3.8-max': 'Qwen3.8-Max'},
-              descriptions: {
-                'qwen3.8-max': 'Reasoning · Vision · 0.50x Credit',
-              },
+              descriptions: {'qwen3.8-max': 'Reasoning · Vision'},
+              credits: {'qwen3.8-max': '0.50x Credit'},
             );
           },
     );
@@ -75,7 +74,11 @@ void main() {
     );
     expect(
       service.modelDescriptionFor(providerId: 'work', modelId: 'qwen3.8-max'),
-      'Reasoning · Vision · 0.50x Credit',
+      'Reasoning · Vision',
+    );
+    expect(
+      service.modelCreditFor(providerId: 'work', modelId: 'qwen3.8-max'),
+      '0.50x Credit',
     );
     expect(calls, 1);
     expect(notified, 1);

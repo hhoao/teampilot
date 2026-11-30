@@ -368,6 +368,18 @@ abstract interface class ModelDescriptionCapability {
   });
 }
 
+/// Optional account credit multiplier shown at the right edge of a model row.
+///
+/// Structured source for the multiplier: agents whose account catalog exposes
+/// it (`_meta.credits`) return it here instead of burying it in the
+/// description text.
+abstract interface class ModelCreditCapability {
+  String? modelCreditMultiplier({
+    required String providerId,
+    required String modelId,
+  });
+}
+
 /// Picker label for [modelId], falling back to the raw id.
 String providerModelLabel(
   ProviderCapability? capability, {
@@ -396,6 +408,21 @@ String? providerModelDescription(
           modelId: modelId,
         )
       : null;
+  final trimmed = text?.trim() ?? '';
+  return trimmed.isEmpty ? null : trimmed;
+}
+
+/// Credit multiplier text for [modelId], or null when the CLI reports none.
+String? providerModelCreditMultiplier(
+  ProviderCapability? capability, {
+  required String providerId,
+  required String modelId,
+}) {
+  if (capability is! ModelCreditCapability) return null;
+  final text = (capability as ModelCreditCapability).modelCreditMultiplier(
+    providerId: providerId,
+    modelId: modelId,
+  );
   final trimmed = text?.trim() ?? '';
   return trimmed.isEmpty ? null : trimmed;
 }

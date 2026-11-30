@@ -230,6 +230,12 @@ class _LaunchFourTuplePickerState extends State<LaunchFourTuplePicker> {
         providerId: providerId,
         modelId: modelId,
       ),
+      modelCreditLabel: (cli, providerId, modelId) =>
+          providerModelCreditMultiplier(
+            registry.capability<ProviderCapability>(cli),
+            providerId: providerId,
+            modelId: modelId,
+          ),
       contextWindowLabel: (tokens) =>
           l10n.modelContextWindowShort(tokens: compactTokenCount(tokens)),
       contextWindowEditLabel: l10n.modelContextWindowEdit,

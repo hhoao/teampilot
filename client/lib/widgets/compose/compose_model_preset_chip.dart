@@ -9,7 +9,6 @@ import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../utils/logging/logger_utils.dart';
 import '../../utils/ui/format_tokens.dart';
-import '../../utils/ui/model_credit_label.dart';
 import '../cli/cli_brand_icon.dart';
 
 /// Fixed max-height applied to the scrollable presets group in the cascade
@@ -499,6 +498,11 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
   String? Function(AgentId cli, String providerId, String modelId)?
   modelTooltip,
 
+  /// Optional structured credit multiplier, rendered at the row's trailing
+  /// edge as small text.
+  String? Function(AgentId cli, String providerId, String modelId)?
+  modelCreditLabel,
+
   /// Formats a per-model context window into the muted row suffix.
   /// Null leaves windows out of the menu entirely.
   String? Function(int tokens)? contextWindowLabel,
@@ -538,12 +542,10 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
     String namespace,
   ) {
     /// The row suffix shows the configured window first, then the upstream
-    /// description when both exist (workbuddy-style model rows). A credit
-    /// multiplier moves to the row's trailing edge instead.
+    /// description when both exist (workbuddy-style model rows). The credit
+    /// multiplier is structured and sits at the row's trailing edge.
     TpActionMenuSpec modelRow(String model) {
-      final texts = splitModelCreditDescription(
-        modelTooltip?.call(group.cli, p.id, model),
-      );
+      final description = modelTooltip?.call(group.cli, p.id, model);
       final window = resolveModelContextWindow(
         p.config,
         model: model,
@@ -552,7 +554,6 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
       final contextLabel = window == null
           ? null
           : contextWindowLabel?.call(window);
-      final description = texts.description;
       final String? suffix;
       if (contextLabel == null || contextLabel.isEmpty) {
         suffix = description;
@@ -561,6 +562,7 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
       } else {
         suffix = '$contextLabel · $description';
       }
+      final credit = modelCreditLabel?.call(group.cli, p.id, model);
       final value = CascadeModelPick(
         cli: group.cli,
         providerId: p.id,
@@ -575,7 +577,7 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
           label: label,
           subtitleSuffix: suffix,
           compactSubtitleSuffix: true,
-          trailingLabel: texts.creditLabel,
+          trailingLabel: credit,
           children: [
             TpActionMenuSpec.item(
               value: value,
@@ -601,7 +603,7 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
         label: label,
         subtitleSuffix: suffix,
         compactSubtitleSuffix: true,
-        trailingLabel: texts.creditLabel,
+        trailingLabel: credit,
       );
     }
 

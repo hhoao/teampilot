@@ -128,19 +128,28 @@ void main() {
       final service = serviceWith(
         const CodebuddyModelsSnapshot(
           modelIds: ['hy3', 'glm-5.3'],
-          descriptions: {'hy3': 'x0.00 credits', 'glm-5.3': 'x0.69 credits'},
+          descriptions: {'glm-5.3': 'Vision'},
+          credits: {'hy3': 'x0.00 credits', 'glm-5.3': 'x0.69 credits'},
         ),
       );
       await service.ensureLoaded(providerId: 'codebuddy');
       final cap = CodebuddyProviderCapability(modelsService: service);
 
       expect(cap, isA<ModelDescriptionCapability>());
+      expect(cap, isA<ModelCreditCapability>());
       expect(
         cap.modelDescription(providerId: 'codebuddy', modelId: 'glm-5.3'),
+        'Vision',
+      );
+      expect(
+        cap.modelCreditMultiplier(
+          providerId: 'codebuddy',
+          modelId: 'glm-5.3',
+        ),
         'x0.69 credits',
       );
       expect(
-        cap.modelDescription(providerId: 'codebuddy', modelId: 'unknown'),
+        cap.modelCreditMultiplier(providerId: 'codebuddy', modelId: 'unknown'),
         isNull,
       );
     });

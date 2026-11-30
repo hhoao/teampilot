@@ -469,7 +469,12 @@ void main() {
               name: 'Model',
               currentValue: 'sonnet',
               options: acpd.SessionConfigUngroupedOptions([
-                acpd.SessionConfigSelectOption(value: 'sonnet', name: 'Sonnet'),
+                acpd.SessionConfigSelectOption(
+                  value: 'sonnet',
+                  name: 'Sonnet',
+                  description: 'Vision',
+                  meta: const {'credits': 'x0.29 credits'},
+                ),
               ]),
               category: acpd.SessionConfigOptionCategory.model,
             ),
@@ -485,7 +490,14 @@ void main() {
           name: 'Model',
           type: 'select',
           currentValue: 'sonnet',
-          options: [ConfigChoiceSnapshot(value: 'sonnet', name: 'Sonnet')],
+          options: [
+            ConfigChoiceSnapshot(
+              value: 'sonnet',
+              name: 'Sonnet',
+              description: 'Vision',
+              credits: 'x0.29 credits',
+            ),
+          ],
           category: 'model',
         ),
       ]),

@@ -49,6 +49,7 @@ final class QoderProviderCapability extends CatalogModelCapability
         InteractiveCliLoginCapability,
         ModelDisplayNameCapability,
         ModelDescriptionCapability,
+        ModelCreditCapability,
         SessionHomeMaterializer {
   const QoderProviderCapability({
     this.sessionHomeHost,
@@ -185,7 +186,24 @@ final class QoderProviderCapability extends CatalogModelCapability
       modelId: modelId,
     );
     if (live != null && live.trim().isNotEmpty) return live;
-    return QoderModelCatalog.fallbackDescriptions[modelId.trim()];
+    return splitModelCreditText(
+      QoderModelCatalog.fallbackDescriptions[modelId.trim()],
+    ).description;
+  }
+
+  @override
+  String? modelCreditMultiplier({
+    required String providerId,
+    required String modelId,
+  }) {
+    final live = modelsService?.modelCreditFor(
+      providerId: providerId,
+      modelId: modelId,
+    );
+    if (live != null && live.trim().isNotEmpty) return live;
+    return splitModelCreditText(
+      QoderModelCatalog.fallbackDescriptions[modelId.trim()],
+    ).creditMultiplier;
   }
 
   @override

@@ -3,7 +3,6 @@ import 'package:shared_ui/shared_ui.dart';
 
 import '../../services/acp/acp_model_ref.dart';
 import '../../services/acp/acp_session.dart';
-import '../../utils/ui/model_credit_label.dart';
 
 /// A menu pick that switches the live ACP agent model.
 ///
@@ -54,19 +53,18 @@ List<TpActionMenuSpec> buildSessionModelMenuSpecs({
   ];
 }
 
-/// One agent model row: the credit multiplier moves to the row's trailing
-/// edge as small text instead of a second line under the name.
+/// One agent model row: the structured credit multiplier moves to the row's
+/// trailing edge as small text instead of a second line under the name.
 TpActionMenuSpec _agentModelSpec(
   AcpModelOption option, {
   required String currentId,
   String? contextLabel,
 }) {
-  final texts = splitModelCreditDescription(option.description);
   return TpActionMenuSpec.item(
     value: AcpModelPick(option.id),
     label: option.name,
-    subtitle: _agentModelSubtitle(texts.description, contextLabel),
-    trailingLabel: texts.creditLabel,
+    subtitle: _agentModelSubtitle(option.description, contextLabel),
+    trailingLabel: option.creditMultiplier,
     selected: option.id == currentId,
   );
 }

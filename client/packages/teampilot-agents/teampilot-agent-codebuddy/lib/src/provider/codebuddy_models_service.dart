@@ -20,6 +20,7 @@ class CodebuddyModelsSnapshot {
     this.defaultModelId = '',
     this.names = const {},
     this.descriptions = const {},
+    this.credits = const {},
     this.effortOptions = const {},
   });
 
@@ -29,9 +30,11 @@ class CodebuddyModelsSnapshot {
   /// Display name per model id (`hy3` → `Hy3`).
   final Map<String, String> names;
 
-  /// Account summary per model id (`x0.11 credits`, i.e. the credit
-  /// multiplier the CLI bills for the model).
+  /// Free-form capability summary per model id.
   final Map<String, String> descriptions;
+
+  /// Account credit multiplier per model id (`_meta.credits`).
+  final Map<String, String> credits;
 
   /// Reasoning-effort levels per model id, in the agent's order.
   final Map<String, List<String>> effortOptions;
@@ -48,6 +51,7 @@ CodebuddyModelsSnapshot? parseCodebuddyModelsResponse(Object? result) {
   final ids = <String>[];
   final names = <String, String>{};
   final descriptions = <String, String>{};
+  final credits = <String, String>{};
   final effortOptions = <String, List<String>>{};
   for (final entry in available) {
     if (entry is! Map) continue;
@@ -58,11 +62,16 @@ CodebuddyModelsSnapshot? parseCodebuddyModelsResponse(Object? result) {
     if (name.isNotEmpty) names[id] = name;
     final meta = entry['_meta'];
     final description = entry['description']?.toString().trim() ?? '';
-    final credits = meta is Map ? meta['credits']?.toString().trim() ?? '' : '';
-    if (description.isNotEmpty) {
-      descriptions[id] = description;
-    } else if (credits.isNotEmpty) {
-      descriptions[id] = credits;
+    final metaCredit = meta is Map
+        ? meta['credits']?.toString().trim() ?? ''
+        : '';
+    final texts = splitModelCreditText(description);
+    if (texts.description != null) {
+      descriptions[id] = texts.description!;
+    }
+    final credit = metaCredit.isNotEmpty ? metaCredit : texts.creditMultiplier;
+    if (credit != null && credit.isNotEmpty) {
+      credits[id] = credit;
     }
     final rawOptions = meta is Map ? meta['effortOptions'] : null;
     if (rawOptions is! List) continue;
@@ -80,6 +89,7 @@ CodebuddyModelsSnapshot? parseCodebuddyModelsResponse(Object? result) {
     defaultModelId: models['currentModelId']?.toString().trim() ?? '',
     names: Map<String, String>.unmodifiable(names),
     descriptions: Map<String, String>.unmodifiable(descriptions),
+    credits: Map<String, String>.unmodifiable(credits),
     effortOptions: {
       for (final entry in effortOptions.entries)
         entry.key: List<String>.unmodifiable(entry.value),
@@ -107,6 +117,7 @@ class CodebuddyModelsCacheEntry {
     this.defaultModelId = '',
     this.names = const {},
     this.descriptions = const {},
+    this.credits = const {},
     this.effortOptions = const {},
   });
 
@@ -115,6 +126,7 @@ class CodebuddyModelsCacheEntry {
   final String defaultModelId;
   final Map<String, String> names;
   final Map<String, String> descriptions;
+  final Map<String, String> credits;
   final Map<String, List<String>> effortOptions;
 
   Map<String, Object?> toJson() => {
@@ -123,6 +135,7 @@ class CodebuddyModelsCacheEntry {
     if (defaultModelId.isNotEmpty) 'defaultModelId': defaultModelId,
     if (names.isNotEmpty) 'names': names,
     if (descriptions.isNotEmpty) 'descriptions': descriptions,
+    if (credits.isNotEmpty) 'credits': credits,
     if (effortOptions.isNotEmpty) 'effortOptions': effortOptions,
   };
 
@@ -137,6 +150,7 @@ class CodebuddyModelsCacheEntry {
       defaultModelId: json['defaultModelId']?.toString().trim() ?? '',
       names: _stringMap(json['names']),
       descriptions: _stringMap(json['descriptions']),
+      credits: _stringMap(json['credits']),
       effortOptions: <String, List<String>>{
         if (rawEffort is Map)
           for (final entry in rawEffort.entries)
@@ -213,14 +227,33 @@ class CodebuddyModelsService {
     return name == null || name.isEmpty ? null : name;
   }
 
-  /// Credit multiplier text (`x0.11 credits`) for [modelId], when reported.
+  /// Capability summary for [modelId], when reported.
+  ///
+  /// Older caches stored the credit multiplier inside [descriptions]; the
+  /// trailing multiplier is stripped so only real tags remain.
   String? modelDescriptionFor({
     required String providerId,
     required String modelId,
   }) {
     final text = _memory[_cacheKey(providerId)]?.descriptions[modelId.trim()]
         ?.trim();
-    return text == null || text.isEmpty ? null : text;
+    if (text == null || text.isEmpty) return null;
+    final description = splitModelCreditText(text).description;
+    return description == null || description.isEmpty ? null : description;
+  }
+
+  /// Account credit multiplier for [modelId], when reported.
+  String? modelCreditFor({
+    required String providerId,
+    required String modelId,
+  }) {
+    final entry = _memory[_cacheKey(providerId)];
+    final id = modelId.trim();
+    final structured = entry?.credits[id]?.trim();
+    if (structured != null && structured.isNotEmpty) return structured;
+    final text = entry?.descriptions[id]?.trim();
+    if (text == null || text.isEmpty) return null;
+    return splitModelCreditText(text).creditMultiplier;
   }
 
   /// Reasoning-effort levels the account reports for [modelId].
@@ -339,6 +372,7 @@ class CodebuddyModelsService {
       defaultModelId: snapshot.defaultModelId,
       names: snapshot.names,
       descriptions: snapshot.descriptions,
+      credits: snapshot.credits,
       effortOptions: snapshot.effortOptions,
     );
   }

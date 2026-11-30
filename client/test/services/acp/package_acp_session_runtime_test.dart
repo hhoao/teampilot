@@ -417,6 +417,11 @@ void main() {
     final sub = runtime.updates.listen(updates.add);
     expect(runtime.sessionId, 'native-1');
     expect(runtime.modelState?.currentId, 'sonnet');
+    final sonnet = runtime.modelState!.options.firstWhere(
+      (option) => option.id == 'sonnet',
+    );
+    expect(sonnet.description, 'Vision');
+    expect(sonnet.creditMultiplier, 'x0.29 credits');
     expect(
       updates.whereType<AcpMessageChunk>().map((update) => update.content),
       isEmpty,
@@ -609,7 +614,12 @@ List<Object?> _config(String current) => [
     'category': 'model',
     'currentValue': current,
     'options': [
-      {'value': 'sonnet', 'name': 'Sonnet'},
+      {
+        'value': 'sonnet',
+        'name': 'Sonnet',
+        'description': 'Vision',
+        '_meta': {'credits': 'x0.29 credits'},
+      },
       {'value': 'opus', 'name': 'Opus'},
     ],
   },

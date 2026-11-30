@@ -61,7 +61,15 @@ void main() {
         providerId: 'unconfigured',
         modelId: 'smodel',
       ),
-      'Reasoning · Vision · New · 8.00x Credit',
+      'Reasoning · Vision · New',
+    );
+    expect(
+      providerModelCreditMultiplier(
+        capability,
+        providerId: 'unconfigured',
+        modelId: 'smodel',
+      ),
+      '8.00x Credit',
     );
   });
 
