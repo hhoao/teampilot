@@ -5,6 +5,37 @@ import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 void main() {
+  test('maps private session updates to subagent lifecycle updates', () {
+    final update = handleCursorNotification('session/update', const {
+      'sessionUpdate': 'subagent_spawned',
+      'subagentSessionId': 'child-1',
+      'name': 'explore',
+      '_meta': {
+        'cursor': {'toolCallId': 'task-1'},
+      },
+    });
+    expect(update, isA<AcpSubagentUpdate>());
+    final subagent = update! as AcpSubagentUpdate;
+    expect(subagent.subagentSessionId, 'child-1');
+    expect(subagent.toolCallId, 'task-1');
+    expect(subagent.spawned, isTrue);
+  });
+
+  test('maps provider-neutral parent tool ids to subagent updates', () {
+    final update = handleCursorNotification('session/update', const {
+      'sessionUpdate': 'subagent_state_update',
+      'subagentSessionId': 'qoder-child',
+      'parentToolCallId': 'call-agent',
+      'state': 'completed',
+    });
+
+    expect(update, isA<AcpSubagentUpdate>());
+    final subagent = update! as AcpSubagentUpdate;
+    expect(subagent.subagentSessionId, 'qoder-child');
+    expect(subagent.toolCallId, 'call-agent');
+    expect(subagent.terminal, isTrue);
+  });
+
   test('parses auth notices only from structured auth fields', () {
     final notice = parseAcpAuthNotice(const {
       'authStatus': {'kind': 'account', 'label': 'user@example.test'},

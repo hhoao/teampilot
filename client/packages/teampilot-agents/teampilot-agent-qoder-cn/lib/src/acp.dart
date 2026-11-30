@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:acpd/acpd.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_qoder/teampilot_agent_qoder.dart'
+    show QoderAcpContentRouter;
 import 'package:teampilot_common/teampilot_common.dart';
 
 final class QoderCnAcpTranslator extends AcpAgentTranslator {
@@ -76,7 +78,8 @@ final class QoderCnAcpCapability
     implements
         AcpCapability,
         PackageAcpExecutionCapability,
-        AcpBackgroundTranscriptCapability {
+        AcpBackgroundTranscriptCapability,
+        AcpContentRoutingCapability {
   const QoderCnAcpCapability();
 
   static const configDirEnvKey = 'QODERCN_CONFIG_DIR';
@@ -136,5 +139,18 @@ final class QoderCnAcpCapability
     fs: fs,
     sessionToolDir: sessionToolDir,
     sessionId: sessionId,
+  );
+
+  @override
+  AcpContentRouter createContentRouter({
+    required AgentFileSystem fs,
+    required String sessionToolDir,
+    required String sessionId,
+    required String workingDirectory,
+  }) => QoderAcpContentRouter(
+    fs: fs,
+    sessionToolDir: sessionToolDir,
+    sessionId: sessionId,
+    workingDirectory: workingDirectory,
   );
 }

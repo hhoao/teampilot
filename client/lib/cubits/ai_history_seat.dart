@@ -210,6 +210,24 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
   Map<String, AiSubagentAttachment> get subagentAttachments =>
       Map.unmodifiable(_subagentAttachments);
 
+  /// Binds lazy subagent resolution context for an externally adopted ACP seat.
+  void bindExternalContext({
+    required AppSession session,
+    required String memberId,
+    required WorkspaceLaunchContext launchContext,
+    TeamProfile? team,
+    String? workingDirectory,
+  }) {
+    final seatChanged =
+        state.sessionId != session.sessionId || state.memberId != memberId;
+    _lastSession = session;
+    _lastMemberId = memberId;
+    _lastTeam = team;
+    _lastWorkingDirectory = workingDirectory;
+    _lastLaunchContext = launchContext;
+    if (seatChanged) _clearSubagentAttachments();
+  }
+
   /// Lazy-loads one subagent attachment and updates the seat cache + epoch.
   ///
   /// When [force] is true, bypasses the seat cache and re-resolves. A failed

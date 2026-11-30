@@ -75,6 +75,11 @@ abstract class AcpAgentTranslator {
   /// `{sessionId, update}`).
   StopReason? translateOutOfTurnRunEnd(Map<String, Object?> update) => null;
 
+  /// Returns an agent-private session update payload, or null when unrecognized.
+  Map<String, Object?>? translatePrivateSessionUpdate(
+    Map<String, Object?> update,
+  ) => null;
+
   /// Wire JSON for `session/request_permission`.
   ///
   /// ACP nests the outcome: `{outcome: {outcome, optionId}}` (see

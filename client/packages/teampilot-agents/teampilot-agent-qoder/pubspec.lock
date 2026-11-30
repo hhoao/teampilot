@@ -559,7 +559,7 @@ packages:
     source: path
     version: "0.1.0"
   teampilot_agent_contracts:
-    dependency: transitive
+    dependency: "direct main"
     description:
       path: "../../teampilot-agent-contracts"
       relative: true

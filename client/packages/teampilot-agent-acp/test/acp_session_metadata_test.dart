@@ -170,6 +170,85 @@ void main() {
     },
   );
 
+  test(
+    'private subagent updates are published as client notifications',
+    () async {
+      final agent = MockAgent();
+      _initialize(agent);
+      agent.connection.onRequest('session/new', (params) async {
+        return {'sessionId': 'acp-1'};
+      });
+      final seat = await _attach(
+        agent,
+        config: const AcpProtocolConfig(
+          sessionCwd: '/work',
+          translatePrivateSessionUpdate: _subagentUpdate,
+        ),
+      );
+      final event = seat.events.first;
+
+      agent.connection.notify(
+        'session/update',
+        params: const {
+          'sessionId': 'acp-1',
+          'update': {
+            'sessionUpdate': 'subagent_spawned',
+            'subagentSessionId': 'child-1',
+            'name': 'explore',
+            '_meta': {
+              'cursor': {'toolCallId': 'task-1'},
+            },
+          },
+        },
+      );
+
+      final payload = (await event.timeout(_timeout)).payload;
+      expect(payload, isA<ClientNotification>());
+      final notification = payload as ClientNotification;
+      expect(notification.method, 'session/update');
+      expect(notification.params['subagentSessionId'], 'child-1');
+      expect(notification.params['_meta'], {
+        'cursor': {'toolCallId': 'task-1'},
+      });
+    },
+  );
+
+  test('private subagent updates are retained during history replay', () async {
+    final agent = MockAgent();
+    _initialize(agent, loadSession: true);
+    agent.connection.onRequest('session/load', (params) async {
+      agent.connection.notify(
+        'session/update',
+        params: const {
+          'sessionId': 'acp-1',
+          'update': {
+            'sessionUpdate': 'subagent_spawned',
+            'subagentSessionId': 'child-1',
+          },
+        },
+      );
+      await Future<void>.delayed(Duration.zero);
+      return {'configOptions': _config('sonnet')};
+    });
+    final seat = await _attach(
+      agent,
+      nativeSession: const NativeSessionHandle('acp-1'),
+      config: const AcpProtocolConfig(
+        sessionCwd: '/work',
+        translatePrivateSessionUpdate: _subagentUpdate,
+      ),
+    );
+
+    final history = await seat.loadHistory().timeout(_timeout);
+    expect(history, hasLength(1));
+    final payload = history.single.payload;
+    expect(payload, isA<ClientNotification>());
+    expect(
+      (payload as ClientNotification).params['subagentSessionId'],
+      'child-1',
+    );
+  });
+
   test('resume discovers cwd from the negotiated session list', () async {
     final agent = MockAgent();
     final resumeCwds = <String>[];
@@ -241,6 +320,14 @@ void main() {
 
 const _timeout = Duration(seconds: 2);
 
+Map<String, Object?>? _subagentUpdate(Map<String, Object?> update) {
+  final kind = update['sessionUpdate'];
+  if (kind != 'subagent_spawned' && kind != 'subagent_state_update') {
+    return null;
+  }
+  return update;
+}
+
 void _initialize(
   MockAgent agent, {
   bool loadSession = false,
@@ -297,15 +384,14 @@ acpd.AgentMessageChunk _message(String text) => acpd.AgentMessageChunk(
 Future<AcpSeatChannel> _attach(
   MockAgent agent, {
   NativeSessionHandle? nativeSession,
+  AcpProtocolConfig config = const AcpProtocolConfig(
+    sessionCwd: '/work',
+    sessionMeta: {'owner': 'test'},
+    additionalDirectories: ['/shared'],
+  ),
 }) async {
   final seat =
-      await AcpProtocolDriver(
-            const AcpProtocolConfig(
-              sessionCwd: '/work',
-              sessionMeta: {'owner': 'test'},
-              additionalDirectories: ['/shared'],
-            ),
-          ).attach(
+      await AcpProtocolDriver(config).attach(
             PairByteChannel(agent.clientTransport),
             ProtocolSessionContext(
               protocol: AgentProtocol.acp,

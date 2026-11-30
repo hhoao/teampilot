@@ -122,6 +122,7 @@ void main() {
             toolName: 'Read',
             status: AiToolCallStatus.complete,
             isError: false,
+            subagentSessionId: 'child-1',
           ),
         ],
         createdAt: DateTime.utc(2026, 10, 10, 6, 0, 1),
@@ -148,6 +149,7 @@ void main() {
     expect(tool.toolName, 'Read');
     expect(tool.status, AiToolCallStatus.complete);
     expect(tool.isError, isFalse);
+    expect(tool.subagentSessionId, 'child-1');
     expect((loaded[2].parts.single as AiTextPart).text, 'Turn failed');
   });
 

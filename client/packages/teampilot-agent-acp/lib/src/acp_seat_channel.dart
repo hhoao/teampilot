@@ -278,9 +278,22 @@ final class AcpSeatChannel implements SeatChannel {
     if (_closed || params['sessionId'] != _sessionId) return;
     final update = params['update'];
     if (update is! Map) return;
-    final reason = _config.translateOutOfTurnRunEnd?.call(
-      Map<String, Object?>.from(update),
-    );
+    final decoded = Map<String, Object?>.from(update);
+    final private = _config.translatePrivateSessionUpdate?.call(decoded);
+    if (private != null) {
+      if (_suppressBootstrapUpdates && _historyBuffer == null) return;
+      if (_discardContentAfterCancel) return;
+      _publishDecoded([
+        SeatContentEvent(
+          payload: ClientNotification(
+            method: 'session/update',
+            params: private,
+          ),
+        ),
+      ], collecting: _historyBuffer != null);
+      return;
+    }
+    final reason = _config.translateOutOfTurnRunEnd?.call(decoded);
     if (reason == null || _discardContentAfterCancel) return;
     _emitContent(
       _withSourceCursor(

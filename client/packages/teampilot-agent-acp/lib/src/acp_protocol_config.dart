@@ -30,6 +30,7 @@ final class AcpProtocolConfig extends Equatable {
     this.translateStopError,
     this.isAuthRequiredStop,
     this.translateOutOfTurnRunEnd,
+    this.translatePrivateSessionUpdate,
     this.encodeClientRequestCancelled,
     this.decodeClientRequest,
     this.encodeClientRequestResponse,
@@ -72,6 +73,8 @@ final class AcpProtocolConfig extends Equatable {
   translateStopError;
   final bool Function(String message)? isAuthRequiredStop;
   final String? Function(Map<String, Object?> update)? translateOutOfTurnRunEnd;
+  final Map<String, Object?>? Function(Map<String, Object?> update)?
+  translatePrivateSessionUpdate;
   final Map<String, Object?> Function()? encodeClientRequestCancelled;
   final SeatInteraction? Function(String method, Map<String, Object?> params)?
   decodeClientRequest;
@@ -122,6 +125,7 @@ final class AcpProtocolConfig extends Equatable {
     translateStopError,
     isAuthRequiredStop,
     translateOutOfTurnRunEnd,
+    translatePrivateSessionUpdate,
     encodeClientRequestCancelled,
     decodeClientRequest,
     encodeClientRequestResponse,

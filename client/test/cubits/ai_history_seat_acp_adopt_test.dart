@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/ai_history_seat.dart';
+import 'package:teampilot/models/app_session.dart';
+import 'package:teampilot/models/workspace.dart';
+import 'package:teampilot/models/workspace_launch_context.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/acp/acp_chat_transcript_replay.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_loader.dart';
@@ -23,6 +26,34 @@ class _EmptyAdapter implements AiTranscriptAdapter {
 
   @override
   Future<List<AiMessage>> parse(AiTranscriptBundle bundle) async => const [];
+}
+
+class _StaticSideResolver implements SubagentSideResolver {
+  const _StaticSideResolver();
+
+  @override
+  Future<SubagentSideResolveResult?> resolve({
+    required AiToolCallPart part,
+    required SessionHistoryContext ctx,
+    required SubagentSideHandle? parentHandle,
+    required String? rootTranscriptPath,
+    DateTime? toolCallAt,
+  }) async => SubagentSideResolveResult(
+    messages: const [
+      AiMessage(
+        id: 'child-a1',
+        role: AiRole.assistant,
+        parts: [AiTextPart(text: 'child done')],
+      ),
+    ],
+    handle: const SubagentFileHandle('/side/child-1.jsonl'),
+  );
+
+  @override
+  Future<String?> fingerprint({
+    required SessionHistoryContext ctx,
+    required String? rootTranscriptPath,
+  }) async => null;
 }
 
 void main() {
@@ -62,6 +93,69 @@ void main() {
     await seat.close();
     tearDownTestAppStorage();
   });
+
+  test(
+    'bound ACP context resolves a child attachment without PTY load',
+    () async {
+      final fs = LocalFilesystem();
+      final externalSeat = AiHistorySeat(
+        loader: AiHistoryLoader(
+          resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
+            target: RuntimeTarget.local(),
+            filesystem: fs,
+            home: '/tmp/acp-adopt',
+            cwd: '/tmp/acp-adopt',
+            appDataRoot: '/tmp/acp-adopt',
+            paths: AppPaths('/tmp/acp-adopt'),
+          ),
+          registry: fakeAiHistoryRegistry(
+            cli: const AgentId('claude'),
+            adapter: const _EmptyAdapter(),
+            subagentSideResolver: const _StaticSideResolver(),
+            subagentToolNames: const {'task'},
+          ),
+        ),
+      );
+      addTearDown(externalSeat.close);
+      final session = AppSession(
+        sessionId: 's1',
+        workspaceId: 'ws-1',
+        folders: const [],
+        cli: const AgentId('claude'),
+        createdAt: 1,
+      );
+      final launchContext = WorkspaceLaunchContext(
+        session: session,
+        workspace: Workspace(workspaceId: 'ws-1', createdAt: 0),
+        usesPosixPaths: true,
+      );
+      externalSeat.bindExternalContext(
+        session: session,
+        memberId: '',
+        launchContext: launchContext,
+        workingDirectory: '/work',
+      );
+      externalSeat.adoptExternalMessages(const [
+        AiMessage(
+          id: 'a1',
+          role: AiRole.assistant,
+          parts: [
+            AiToolCallPart(
+              toolCallId: 'task-1',
+              toolName: 'Task',
+              subagentSessionId: 'child-1',
+            ),
+          ],
+        ),
+      ]);
+
+      final attachment = await externalSeat.loadSubagentAttachment('task-1');
+
+      expect(attachment, isNotNull);
+      expect(attachment!.source, AiSubagentAttachmentSource.sideTranscript);
+      expect(attachment.messages.single.id, 'child-a1');
+    },
+  );
 
   test('first adopt after loading windows to the latest 30 turns', () {
     seat.markExternalLoading();

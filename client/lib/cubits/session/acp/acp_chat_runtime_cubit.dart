@@ -399,6 +399,10 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   /// Keyed by `subagentSessionId`. Empty values mean "alive, no label yet".
   final Map<String, String> _liveSubagents = {};
 
+  /// In-memory child session ↔ parent tool call indexes for out-of-order frames.
+  final Map<String, String> _subagentToolCallBySession = {};
+  final Map<String, String> _subagentSessionByToolCall = {};
+
   /// Every Cursor child spawned this watch has already reported a terminal
   /// state. Stops [endTurn] from arming a lease for work that already finished.
   bool _cursorSubagentsSettled = false;
@@ -1185,7 +1189,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         // so only live updates are persisted.
         if (!replaying) unawaited(_appendUsage(update));
       case AcpSubagentUpdate():
-        if (isClosed || replaying) return;
+        if (isClosed) return;
         _applySubagent(update);
       case AcpPlan() ||
           AcpTodoListUpdate() ||
@@ -1322,6 +1326,13 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       _replayedBackgroundToolCalls.add(update.toolCallId);
     }
     final activity = replaying ? AcpChatActivity.none : _turnActivity();
+    List<AiMessage> bindPendingSubagent(List<AiMessage> messages) {
+      final childId = _subagentSessionByToolCall[update.toolCallId];
+      if (childId == null) return messages;
+      return _bindSubagentToMessages(messages, update.toolCallId, childId) ??
+          messages;
+    }
+
     // Upsert onto the last assistant message's matching tool part; a new
     // toolCallId appends a fresh part (tool card).
     final messages = [...(_replayMessages ?? state.messages)];
@@ -1346,7 +1357,11 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       }
       if (matched) {
         messages[i] = message.copyWith(parts: parts);
-        _emitToolCallMessages(messages, activity, replaying);
+        _emitToolCallMessages(
+          bindPendingSubagent(messages),
+          activity,
+          replaying,
+        );
         return;
       }
       // No match in this message yet — append if it is the tip.
@@ -1364,11 +1379,16 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
             ),
           ],
         );
-        _emitToolCallMessages(messages, activity, replaying);
+        _emitToolCallMessages(
+          bindPendingSubagent(messages),
+          activity,
+          replaying,
+        );
         return;
       }
     }
     // No assistant message to attach to — start one.
+    final childId = _subagentSessionByToolCall[update.toolCallId];
     _appendMessageParts([
       AiToolCallPart(
         toolCallId: update.toolCallId,
@@ -1376,6 +1396,10 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         status: _mapToolStatus(update.status) ?? AiToolCallStatus.incomplete,
         args: update.args,
         result: update.result,
+        category: childId == null
+            ? AiToolCallCategory.other
+            : AiToolCallCategory.subagent,
+        subagentSessionId: childId,
       ),
     ]);
   }
@@ -1522,10 +1546,34 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     }
   }
 
-  /// Tracks a Cursor child agent so the session stays visibly running after
-  /// the parent turn ends, and drops that signal once the child finishes.
+  /// Binds a Cursor child session to its parent tool card and tracks liveness.
   void _applySubagent(AcpSubagentUpdate update) {
-    final id = update.subagentSessionId;
+    final id = update.subagentSessionId.trim();
+    if (id.isEmpty) return;
+    final explicitToolCallId = update.toolCallId?.trim() ?? '';
+    if (explicitToolCallId.isNotEmpty) {
+      _subagentToolCallBySession[id] = explicitToolCallId;
+      _subagentSessionByToolCall[explicitToolCallId] = id;
+    }
+    final toolCallId = explicitToolCallId.isNotEmpty
+        ? explicitToolCallId
+        : _subagentToolCallBySession[id];
+    final replaying = _replayMessages != null;
+    final bound = toolCallId == null
+        ? null
+        : _bindSubagentToMessages(
+            _replayMessages ?? state.messages,
+            toolCallId,
+            id,
+          );
+    if (replaying) {
+      if (bound != null) _replayMessages = bound;
+      return;
+    }
+    if (bound != null) {
+      emit(state.copyWith(messages: bound));
+      unawaited(_persist());
+    }
     if (update.terminal) {
       if (!_liveSubagents.containsKey(id)) return;
       _liveSubagents.remove(id);
@@ -1541,13 +1589,45 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     final label = _subagentLabel(update);
     _liveSubagents[id] = label ?? _liveSubagents[id] ?? '';
     _cursorSubagentsSettled = false;
-    if (_replayMessages != null) return;
     if (state.inTurn) {
       _turnHadBackgroundToolCall = true;
       if (label != null && label.isNotEmpty) _turnBackgroundLabel = label;
       return;
     }
     _armBackgroundWatch(label: label ?? _liveSubagentLabel());
+  }
+
+  List<AiMessage>? _bindSubagentToMessages(
+    List<AiMessage> messages,
+    String toolCallId,
+    String childId,
+  ) {
+    if (toolCallId.isEmpty || childId.isEmpty) return null;
+    for (var i = messages.length - 1; i >= 0; i--) {
+      final message = messages[i];
+      if (message.role != AiRole.assistant) break;
+      final parts = [...message.parts];
+      for (var j = parts.length - 1; j >= 0; j--) {
+        final part = parts[j];
+        if (part is! AiToolCallPart || part.toolCallId != toolCallId) continue;
+        final existing = part.subagentSessionId?.trim() ?? '';
+        if (existing.isNotEmpty && existing != childId) return null;
+        if (existing == childId &&
+            part.category == AiToolCallCategory.subagent) {
+          return null;
+        }
+        parts[j] = part.copyWith(
+          category: AiToolCallCategory.subagent,
+          subagentSessionId: childId,
+        );
+        return [
+          ...messages.sublist(0, i),
+          message.copyWith(parts: parts),
+          ...messages.sublist(i + 1),
+        ];
+      }
+    }
+    return null;
   }
 
   String? _subagentLabel(AcpSubagentUpdate update) {

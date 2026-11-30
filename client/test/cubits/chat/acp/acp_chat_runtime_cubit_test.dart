@@ -3654,6 +3654,99 @@ void main() {
     },
   );
 
+  test(
+    'subagent spawn binds its session to an earlier tool card and persists it',
+    () async {
+      final fs = InMemoryFilesystem();
+      final transcript = AcpChatTranscriptWriter(
+        fs: fs,
+        path: '/tp/acp-transcript.jsonl',
+      );
+      final cubit = bootCubit(transcript: transcript);
+      await cubit.start(
+        executable: 'cursor-agent',
+        sessionToolDir: '/tmp/cursor',
+        workingDirectory: '/w',
+      );
+      await pumpEventQueue();
+
+      runtime.emit(
+        const AcpSubagentUpdate(
+          subagentSessionId: 'child-1',
+          spawned: true,
+          toolCallId: 'task-1',
+          task: 'Inspect the repo',
+        ),
+      );
+      runtime.emit(
+        const AcpToolCallUpdate(
+          toolCallId: 'task-1',
+          title: 'Task: Inspect the repo',
+          status: AcpToolCallStatus.completed,
+          args: {'description': 'Inspect the repo'},
+          result: {'isBackground': true},
+          background: true,
+        ),
+      );
+      await pumpEventQueue();
+
+      final part = cubit.state.messages.last.parts.single as AiToolCallPart;
+      expect(part.subagentSessionId, 'child-1');
+      expect(part.category, AiToolCallCategory.subagent);
+
+      runtime.emit(const AcpStop(kind: AcpStopKind.endTurn));
+      await pumpEventQueue();
+      final loaded = await transcript.loadMessages();
+      final persisted = loaded.last.parts.single as AiToolCallPart;
+      expect(persisted.subagentSessionId, 'child-1');
+      expect(persisted.category, AiToolCallCategory.subagent);
+      await cubit.close();
+    },
+  );
+
+  test(
+    'history replay restores subagent bindings without taking a lease',
+    () async {
+      runtime.historyUpdates = const [
+        AcpToolCallUpdate(
+          toolCallId: 'task-1',
+          title: 'Task: Inspect the repo',
+          status: AcpToolCallStatus.completed,
+          result: {'isBackground': true},
+          background: true,
+        ),
+        AcpSubagentUpdate(
+          subagentSessionId: 'child-1',
+          spawned: true,
+          toolCallId: 'task-1',
+        ),
+      ];
+      final leases = _RecordingSeatLeases();
+      final cubit = bootCubit(seatLeases: leases);
+      await cubit.start(
+        executable: 'cursor-agent',
+        sessionToolDir: '/tmp/cursor',
+        workingDirectory: '/w',
+      );
+
+      bool bound() {
+        final parts = cubit.state.messages.expand((message) => message.parts);
+        return parts.whereType<AiToolCallPart>().any(
+          (part) => part.subagentSessionId == 'child-1',
+        );
+      }
+
+      final deadline = DateTime.now().add(const Duration(seconds: 2));
+      while (!bound() && DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await pumpEventQueue();
+      }
+      expect(bound(), isTrue);
+      expect(leases.acquires, isEmpty);
+      await cubit.close();
+    },
+  );
+
   /// Polls [condition] in real time (up to [timeout]) so the background-watch
   /// tests do not hinge on a fixed delay surviving full-suite load.
   Future<void> waitFor(

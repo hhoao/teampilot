@@ -5,6 +5,7 @@ import 'package:acpd/acpd.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'acp_background_transcript.dart';
+import 'acp_content_router.dart';
 
 /// Qoder CLI ACP quirks.
 ///
@@ -75,7 +76,8 @@ final class QoderAcpCapability
     implements
         AcpCapability,
         PackageAcpExecutionCapability,
-        AcpBackgroundTranscriptCapability {
+        AcpBackgroundTranscriptCapability,
+        AcpContentRoutingCapability {
   const QoderAcpCapability({
     this.transcriptFallbackPrefix = 'qoder',
     this.configDirEnvKey = 'QODER_CONFIG_DIR',
@@ -151,5 +153,18 @@ final class QoderAcpCapability
     sessionToolDir: sessionToolDir,
     sessionId: sessionId,
     fallbackPrefix: transcriptFallbackPrefix,
+  );
+
+  @override
+  AcpContentRouter? createContentRouter({
+    required AgentFileSystem fs,
+    required String sessionToolDir,
+    required String sessionId,
+    required String workingDirectory,
+  }) => QoderAcpContentRouter(
+    fs: fs,
+    sessionToolDir: sessionToolDir,
+    sessionId: sessionId,
+    workingDirectory: workingDirectory,
   );
 }

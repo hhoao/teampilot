@@ -60,6 +60,108 @@ void main() {
   });
 
   test(
+    'content router filters live events without reordering the stop',
+    () async {
+      final agent = MockAgent();
+      _initialize(agent);
+      agent.connection.onRequest(
+        'session/new',
+        (params) async => {'sessionId': 'native-1'},
+      );
+      agent.connection.onRequest('session/prompt', (params) async {
+        final context = acpd.AgentContext(agent.connection);
+        for (final text in ['parent', 'child']) {
+          context.sessionUpdate(
+            sessionId: 'native-1',
+            update: acpd.AgentMessageChunk(
+              chunk: acpd.ContentChunk(
+                content: acpd.TextContentBlock(text: text),
+              ),
+            ),
+          );
+        }
+        return {'stopReason': 'end_turn'};
+      });
+      final router = _DropTextRouter();
+      final harness = _Harness(directory.path, agent, contentRouter: router);
+      final runtime = harness.sessionRuntime;
+      await runtime.start(
+        tool: const AgentId('claude'),
+        executable: 'fake',
+        sessionToolDir: directory.path,
+        workingDirectory: directory.path,
+      );
+      final updates = <AcpSessionUpdate>[];
+      final sub = runtime.updates.listen(updates.add);
+
+      await runtime.prompt('inspect');
+      await _waitFor(() => updates.whereType<AcpStop>().isNotEmpty);
+
+      expect(router.started, isTrue);
+      expect(router.events, ['parent', 'child']);
+      expect(updates.whereType<AcpMessageChunk>(), isEmpty);
+      expect(updates.whereType<AcpStop>().single.kind, AcpStopKind.endTurn);
+
+      await sub.cancel();
+      await runtime.close();
+      expect(router.closed, isTrue);
+      await agent.close();
+    },
+  );
+
+  test('process-exit stop waits for buffered routed content', () async {
+    final agent = MockAgent();
+    _initialize(agent);
+    agent.connection.onRequest(
+      'session/new',
+      (params) async => {'sessionId': 'native-1'},
+    );
+    final responseGate = Completer<Map<String, Object?>>();
+    agent.connection.onRequest('session/prompt', (params) async {
+      final context = acpd.AgentContext(agent.connection);
+      context.sessionUpdate(
+        sessionId: 'native-1',
+        update: acpd.AgentMessageChunk(
+          chunk: acpd.ContentChunk(
+            content: acpd.TextContentBlock(text: 'buffered'),
+          ),
+        ),
+      );
+      return responseGate.future;
+    });
+    final router = _GatedDropTextRouter();
+    final harness = _Harness(directory.path, agent, contentRouter: router);
+    final runtime = harness.sessionRuntime;
+    await runtime.start(
+      tool: const AgentId('claude'),
+      executable: 'fake',
+      sessionToolDir: directory.path,
+      workingDirectory: directory.path,
+    );
+    final updates = <AcpSessionUpdate>[];
+    final sub = runtime.updates.listen(updates.add);
+    final prompt = runtime.prompt('long running');
+    await _waitFor(() => router.events.isNotEmpty);
+
+    harness.byteChannel.finish(7);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(updates.whereType<AcpStop>(), isEmpty);
+
+    router.release.complete();
+    await _waitFor(() => updates.whereType<AcpStop>().isNotEmpty);
+    expect(updates.whereType<AcpMessageChunk>(), isEmpty);
+    expect(
+      updates.whereType<AcpStop>().single.message,
+      'ACP process exited with code 7',
+    );
+    await prompt.timeout(const Duration(seconds: 2));
+
+    await sub.cancel();
+    await runtime.close();
+    await agent.close();
+  });
+
+  test(
     'buffers handshake metadata and maps prompt updates and permission replies',
     () async {
       final agent = MockAgent();
@@ -660,6 +762,7 @@ final class _Harness {
     this.agentId = const AgentId('claude'),
     this.cursorNotifications = false,
     this.authFailureInMeta = false,
+    this.contentRouter,
     this.transportKind = ExecutionTransport.localPipe,
     this.targetKind = WorkTargetKind.local,
   }) {
@@ -717,6 +820,13 @@ final class _Harness {
       memberId: 'member-1',
       transport: transportKind,
       targetKind: targetKind,
+      contentRouterFactory: contentRouter == null
+          ? null
+          : ({
+              required String sessionToolDir,
+              required String sessionId,
+              required String workingDirectory,
+            }) => contentRouter,
     );
   }
 
@@ -724,6 +834,7 @@ final class _Harness {
   final AgentId agentId;
   final bool cursorNotifications;
   final bool authFailureInMeta;
+  final api.AcpContentRouter? contentRouter;
   final ExecutionTransport transportKind;
   final WorkTargetKind targetKind;
   late final _AcpCapability capability;
@@ -911,6 +1022,48 @@ final class _Translator extends api.AcpAgentTranslator {
   ) => authFailureInMeta && reason == acpd.StopReason.refusal
       ? api.acpStopAuthRequired
       : null;
+}
+
+final class _DropTextRouter implements api.AcpContentRouter {
+  bool started = false;
+  bool closed = false;
+  final events = <String>[];
+
+  @override
+  Future<void> start() async => started = true;
+
+  @override
+  Future<List<AgentEvent>> route(AgentEvent event) async {
+    if (event is TextDelta) {
+      events.add(event.text);
+      return const [];
+    }
+    return [event];
+  }
+
+  @override
+  Future<void> close() async => closed = true;
+}
+
+final class _GatedDropTextRouter implements api.AcpContentRouter {
+  final events = <String>[];
+  final release = Completer<void>();
+
+  @override
+  Future<void> start() async {}
+
+  @override
+  Future<List<AgentEvent>> route(AgentEvent event) async {
+    if (event is TextDelta) {
+      events.add(event.text);
+      await release.future;
+      return const [];
+    }
+    return [event];
+  }
+
+  @override
+  Future<void> close() async {}
 }
 
 final class _SingleTransport implements ByteTransport {

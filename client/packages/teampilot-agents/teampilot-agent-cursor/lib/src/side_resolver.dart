@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'ai_transcript.dart';
+import 'cursor_windows_home_junction.dart';
 
 final class CursorSideResolver implements SubagentSideResolver {
   const CursorSideResolver({
@@ -21,6 +22,14 @@ final class CursorSideResolver implements SubagentSideResolver {
     required String? rootTranscriptPath,
     DateTime? toolCallAt,
   }) async {
+    final childId = part.subagentSessionId?.trim() ?? '';
+    if (childId.isNotEmpty) {
+      return _resolveAcpSubagent(
+        ctx: ctx,
+        childId: childId,
+        environment: environment,
+      );
+    }
     final parentTranscriptPath = _parentTranscriptPath(
       parentHandle,
       rootTranscriptPath,
@@ -162,6 +171,81 @@ String? _resumeUuidFromPart(AiToolCallPart part) {
   }
   return subagentAgentIdFromPart(part);
 }
+
+Future<SubagentSideResolveResult?> _resolveAcpSubagent({
+  required SessionHistoryContext ctx,
+  required String childId,
+  required AgentHostEnvironment environment,
+}) async {
+  if (!_isSafeTranscriptId(childId)) return null;
+  final configDir = await CursorWindowsHomeJunction.resolveCursorConfigDir(
+    fs: ctx.fs,
+    env: ctx.env,
+  );
+  if (configDir == null) return null;
+  final path = ctx.fs.pathContext;
+  final projectsRoot = path.join(configDir, 'projects');
+  final List<AgentDirEntry> projects;
+  try {
+    projects = await ctx.fs.listDir(projectsRoot);
+  } on Object {
+    return null;
+  }
+  final parentId = ctx.persistedNativeId?.trim() ?? '';
+  for (final project in projects) {
+    if (!project.isDirectory) continue;
+    final transcriptsRoot = path.join(
+      projectsRoot,
+      project.name,
+      'agent-transcripts',
+    );
+    if (_isSafeTranscriptId(parentId)) {
+      final direct = path.join(
+        transcriptsRoot,
+        parentId,
+        'subagents',
+        '$childId.jsonl',
+      );
+      if ((await ctx.fs.stat(direct)).isFile) {
+        return _buildResult(ctx, direct, environment);
+      }
+    }
+    final List<AgentDirEntry> sessions;
+    try {
+      sessions = await ctx.fs.listDir(transcriptsRoot);
+    } on Object {
+      continue;
+    }
+    for (final session in sessions) {
+      if (!session.isDirectory) continue;
+      final candidate = path.join(
+        transcriptsRoot,
+        session.name,
+        'subagents',
+        '$childId.jsonl',
+      );
+      if ((await ctx.fs.stat(candidate)).isFile) {
+        return _buildResult(ctx, candidate, environment);
+      }
+    }
+    final nested = path.join(transcriptsRoot, childId, '$childId.jsonl');
+    if ((await ctx.fs.stat(nested)).isFile) {
+      return _buildResult(ctx, nested, environment);
+    }
+    final flat = path.join(transcriptsRoot, '$childId.jsonl');
+    if ((await ctx.fs.stat(flat)).isFile) {
+      return _buildResult(ctx, flat, environment);
+    }
+  }
+  return null;
+}
+
+bool _isSafeTranscriptId(String id) =>
+    id.isNotEmpty &&
+    id != '.' &&
+    id != '..' &&
+    !id.contains('/') &&
+    !id.contains('\\');
 
 Future<SubagentSideResolveResult?> _resolveByUuid({
   required SessionHistoryContext ctx,

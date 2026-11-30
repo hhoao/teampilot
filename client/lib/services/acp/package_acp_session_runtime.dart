@@ -36,6 +36,7 @@ final class PackageAcpSessionRuntime
     this.transport = ExecutionTransport.localPipe,
     this.targetKind = WorkTargetKind.local,
     this.transportOverride,
+    this.contentRouterFactory,
   }) : _sessionId = sessionId;
 
   final PackageAcpRuntimeOwner runtimeOwner;
@@ -46,6 +47,7 @@ final class PackageAcpSessionRuntime
   final ExecutionTransport transport;
   final WorkTargetKind targetKind;
   final ByteTransport? transportOverride;
+  final api.AcpContentRouterFactory? contentRouterFactory;
 
   final _updates = _ReplayStream<AcpSessionUpdate>();
   final _permissionRequests = _ReplayStream<AgentPermissionRequest>();
@@ -55,6 +57,8 @@ final class PackageAcpSessionRuntime
   SeatRuntime? _seat;
   AcpSeatChannel? _channel;
   api.AcpCapability? _capability;
+  api.AcpContentRouter? _contentRouter;
+  Future<void> _contentRouteChain = Future<void>.value();
   LaunchPlan? _plan;
   StreamSubscription<EventEnvelope>? _eventSubscription;
   StreamSubscription<AcpAuthStatus>? _authSubscription;
@@ -242,6 +246,8 @@ final class PackageAcpSessionRuntime
                   .translateOutOfTurnRunEnd(update)
                   ?.toJson()
             : null,
+        translatePrivateSessionUpdate:
+            capability.translator.translatePrivateSessionUpdate,
         encodeClientRequestCancelled: () => const {
           'outcome': {'outcome': 'cancelled'},
         },
@@ -294,7 +300,7 @@ final class PackageAcpSessionRuntime
           if (envelope.seat.sessionId == seatRef.sessionId &&
               envelope.seat.memberId == seatRef.memberId &&
               generation == _startGeneration) {
-            _onEvent(envelope.payload);
+            _onEvent(envelope.payload, generation);
           }
         },
         onError: (Object error, StackTrace stackTrace) {
@@ -308,6 +314,19 @@ final class PackageAcpSessionRuntime
       await seat.start();
       await _waitForOpen(seat, capability.startupTimeout);
       if (generation != _startGeneration || _closing) return;
+      final factory = contentRouterFactory;
+      if (factory != null) {
+        final router = factory(
+          sessionToolDir: sessionToolDir,
+          sessionId: sessionId,
+          workingDirectory: workingDirectory,
+        );
+        if (router != null) {
+          _contentRouter = router;
+          _contentRouteChain = Future<void>.value();
+          await router.start();
+        }
+      }
     } on Object {
       await _releaseSeat();
       rethrow;
@@ -332,11 +351,12 @@ final class PackageAcpSessionRuntime
           return;
         }
         _stopSent = true;
-        _updates.add(
-          AcpStop(
-            kind: AcpStopKind.error,
+        _routeContent(
+          TurnFailed(
+            deliveryId: '',
             message: 'ACP process exited with code $code',
           ),
+          generation,
         );
       }),
     );
@@ -390,13 +410,13 @@ final class PackageAcpSessionRuntime
     _updates.add(notice);
   }
 
-  void _onEvent(AgentEvent event) {
+  void _onEvent(AgentEvent event, int generation) {
     if (event is TurnCompleted ||
         event is TurnCancelled ||
         event is TurnFailed) {
       _stopSent = true;
     }
-    _updates.addAll(_contentUpdates(event));
+    _routeContent(event, generation);
     switch (event) {
       case PermissionRequested(:final interaction):
         _pendingPermission = interaction;
@@ -447,18 +467,50 @@ final class PackageAcpSessionRuntime
         if (terminal != null && !terminal.isCompleted) terminal.complete();
         if (_promptInFlight && !_stopSent) {
           _stopSent = true;
-          _updates.add(
-            AcpStop(
-              kind: _authFailureMessage == null
-                  ? AcpStopKind.error
-                  : AcpStopKind.authRequired,
-              message: _authFailureMessage ?? reason,
+          _routeContent(
+            TurnFailed(
+              deliveryId: '',
+              message: _authFailureMessage ?? reason ?? 'ACP session ended',
             ),
+            generation,
           );
         }
       default:
         break;
     }
+  }
+
+  void _routeContent(AgentEvent event, int generation) {
+    final router = _contentRouter;
+    if (router == null) {
+      _updates.addAll(_contentUpdates(event));
+      return;
+    }
+    _contentRouteChain = _contentRouteChain.then((_) async {
+      try {
+        final routed = await router.route(event);
+        if (generation == _startGeneration && !_closing) {
+          for (final value in routed) {
+            _updates.addAll(_contentUpdates(value));
+          }
+        }
+      } on Object catch (error, stackTrace) {
+        AppLogger.instance.e(
+          '[package-acp] content routing failed',
+          error: error,
+          stackTrace: stackTrace,
+        );
+        if (generation == _startGeneration &&
+            !_closing &&
+            event is! TextDelta &&
+            event is! ReasoningDelta &&
+            event is! ToolStarted &&
+            event is! ToolUpdated &&
+            event is! ToolCompleted) {
+          _updates.addAll(_contentUpdates(event));
+        }
+      }
+    });
   }
 
   List<AcpSessionUpdate> _contentUpdates(AgentEvent event) => switch (event) {
@@ -879,6 +931,10 @@ final class PackageAcpSessionRuntime
     _eventSubscription = null;
     await _authSubscription?.cancel();
     _authSubscription = null;
+    await _contentRouteChain;
+    final router = _contentRouter;
+    _contentRouter = null;
+    await router?.close();
     try {
       if (seat != null && composed != null) {
         await composed.runtime.closeSeat(

@@ -423,14 +423,10 @@ final class AcpSubagentUpdate extends AcpSessionUpdate {
     }
     final id = _nonEmptyString(json['subagentSessionId']);
     if (id == null) return null;
-    String? toolCallId;
-    final meta = json['_meta'];
-    if (meta is Map) {
-      final cursor = meta['cursor'];
-      if (cursor is Map) {
-        toolCallId = _nonEmptyString(cursor['toolCallId']);
-      }
-    }
+    final toolCallId =
+        _nonEmptyString(json['parentToolCallId']) ??
+        _nonEmptyString(json['toolCallId']) ??
+        _metaToolCallId(json);
     final spawned = kind == 'subagent_spawned';
     return AcpSubagentUpdate(
       subagentSessionId: id,
@@ -441,6 +437,19 @@ final class AcpSubagentUpdate extends AcpSessionUpdate {
       toolCallId: toolCallId,
     );
   }
+}
+
+String? _metaToolCallId(Map<String, Object?> json) {
+  final meta = json['_meta'];
+  if (meta is! Map) return null;
+  for (final namespace in ['cursor', 'qoder', 'teampilot']) {
+    final value = meta[namespace];
+    if (value is Map) {
+      final id = _nonEmptyString(value['toolCallId']);
+      if (id != null) return id;
+    }
+  }
+  return null;
 }
 
 String? _nonEmptyString(Object? value) {

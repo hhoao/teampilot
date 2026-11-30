@@ -47,6 +47,18 @@ void main() {
     );
   });
 
+  test('production Qoder descriptors expose ACP content routing', () {
+    final registry = AgentCatalog().executionRegistry;
+
+    for (final id in const ['qoder', 'qoder-cn']) {
+      expect(
+        registry.capability<AcpContentRoutingCapability>(AgentId(id)),
+        isNotNull,
+        reason: '$id must route child content out of the parent ACP stream',
+      );
+    }
+  });
+
   test('registered claude exposes the api NativeCommandCapability', () {
     final registry = buildRegistry();
 

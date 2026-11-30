@@ -10,10 +10,17 @@ import '../history/subagent_side_resolver.dart';
 import '../history/subagent_side_transcript_path.dart';
 
 final class ClaudeCompatibleSideResolver implements SubagentSideResolver {
-  const ClaudeCompatibleSideResolver({this.logger, this.isTransportFailure});
+  const ClaudeCompatibleSideResolver({
+    this.logger,
+    this.isTransportFailure,
+    this.parentTranscriptLocator,
+  });
 
   /// Optional host logger; `null` silences side-transcript diagnostics.
   final AgentLogger? logger;
+
+  final Future<String?> Function(SessionHistoryContext ctx)?
+  parentTranscriptLocator;
 
   /// Whether a filesystem error means the transport died and must propagate
   /// instead of being read as "no side transcripts". The host injects its own
@@ -29,16 +36,17 @@ final class ClaudeCompatibleSideResolver implements SubagentSideResolver {
     required String? rootTranscriptPath,
     DateTime? toolCallAt,
   }) async {
-    final parentTranscriptPath = _parentTranscriptPath(
-      parentHandle,
-      rootTranscriptPath,
-    );
+    final parentTranscriptPath =
+        _parentTranscriptPath(parentHandle, rootTranscriptPath) ??
+        await parentTranscriptLocator?.call(ctx);
     if (parentTranscriptPath == null) return null;
 
     final metaByToolUseId = await _loadMetaMap(ctx, parentTranscriptPath);
     final agentId =
         metaByToolUseId[part.toolCallId] ?? subagentAgentIdFromPart(part);
-    if (agentId == null || agentId.isEmpty) return null;
+    if (agentId == null || agentId.isEmpty || !_isSafeAgentId(agentId)) {
+      return null;
+    }
 
     final subagentsDir = claudeSubagentsDirFor(
       parentTranscriptPath,
@@ -91,6 +99,9 @@ final class ClaudeCompatibleSideResolver implements SubagentSideResolver {
       return null;
     }
   }
+
+  bool _isSafeAgentId(String id) =>
+      id != '.' && id != '..' && !id.contains('/') && !id.contains('\\');
 
   static String? _parentTranscriptPath(
     SubagentSideHandle? parentHandle,
@@ -242,7 +253,9 @@ final class ClaudeCompatibleSideResolver implements SubagentSideResolver {
     required SessionHistoryContext ctx,
     required String? rootTranscriptPath,
   }) async {
-    final parent = _parentTranscriptPath(null, rootTranscriptPath);
+    final parent =
+        _parentTranscriptPath(null, rootTranscriptPath) ??
+        await parentTranscriptLocator?.call(ctx);
     if (parent == null) return null;
     final subagentsDir = claudeSubagentsDirFor(
       parent,

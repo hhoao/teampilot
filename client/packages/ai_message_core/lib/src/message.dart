@@ -38,6 +38,7 @@ class AiToolCallPart implements AiMessagePart {
     this.status = AiToolCallStatus.incomplete,
     this.isError = false,
     this.category = AiToolCallCategory.other,
+    this.subagentSessionId,
   });
 
   final String toolCallId;
@@ -57,6 +58,9 @@ class AiToolCallPart implements AiMessagePart {
   /// [messageContentIdentity].
   final AiToolCallCategory category;
 
+  /// Agent-native child session id when the parent tool call is bound to one.
+  final String? subagentSessionId;
+
   bool get isCancelled => status == AiToolCallStatus.cancelled;
 
   bool get isRunning => status == AiToolCallStatus.running;
@@ -71,6 +75,7 @@ class AiToolCallPart implements AiMessagePart {
     AiToolCallStatus? status,
     bool? isError,
     AiToolCallCategory? category,
+    String? subagentSessionId,
   }) {
     return AiToolCallPart(
       toolCallId: toolCallId ?? this.toolCallId,
@@ -81,6 +86,7 @@ class AiToolCallPart implements AiMessagePart {
       status: status ?? this.status,
       isError: isError ?? this.isError,
       category: category ?? this.category,
+      subagentSessionId: subagentSessionId ?? this.subagentSessionId,
     );
   }
 }

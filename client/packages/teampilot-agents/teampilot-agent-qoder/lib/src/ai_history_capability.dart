@@ -9,9 +9,10 @@ import 'qoder_flavor.dart';
 /// CLI-native `~/.qoder/projects/*.jsonl` transcript for history browsing.
 /// `session/load` is never called either.
 ///
-/// The native JSONL is still read by the ACP background watch
+/// The native parent JSONL is still read by the ACP background watch
 /// (`QoderAcpBackgroundTranscriptSource`), which only needs appended records
-/// to notice that out-of-turn work finished.
+/// to notice that out-of-turn work finished. Its path also anchors lazy
+/// subagent previews under `{parentStem}/subagents/`.
 final class QoderAiHistoryCapability implements AiHistoryCapability {
   const QoderAiHistoryCapability({this.flavor = QoderFlavor.global});
 
@@ -34,7 +35,7 @@ final class QoderAiHistoryCapability implements AiHistoryCapability {
 
   @override
   Future<String?> resolveParentTranscriptPath(SessionHistoryContext ctx) =>
-      Future.value();
+      locateClaudeTranscriptPath(ctx);
 
   @override
   Future<String?> liveCacheToken(SessionHistoryContext ctx) => Future.value();
@@ -46,11 +47,13 @@ final class QoderAiHistoryCapability implements AiHistoryCapability {
   String get tailFallbackPrefix => flavor.cli.value;
 
   @override
-  Set<String> get subagentToolNames => const {};
+  Set<String> get subagentToolNames => const {'agent'};
 
   @override
   SubagentSideResolver get subagentSideResolver =>
-      const NullSubagentSideResolver();
+      const ClaudeCompatibleSideResolver(
+        parentTranscriptLocator: locateClaudeTranscriptPath,
+      );
 
   @override
   ToolResultEnricher get toolResultEnricher => const NoOpToolResultEnricher();

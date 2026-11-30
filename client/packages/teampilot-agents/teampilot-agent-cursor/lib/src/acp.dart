@@ -39,6 +39,19 @@ final class CursorAcpTranslator extends AcpAgentTranslator {
     }
     return error.toString();
   }
+
+  @override
+  Map<String, Object?>? translatePrivateSessionUpdate(
+    Map<String, Object?> update,
+  ) {
+    final kind = update['sessionUpdate'];
+    if (kind != 'subagent_spawned' && kind != 'subagent_state_update') {
+      return null;
+    }
+    final sessionId = update['subagentSessionId'];
+    if (sessionId is! String || sessionId.trim().isEmpty) return null;
+    return update;
+  }
 }
 
 final class CursorAcpCapability

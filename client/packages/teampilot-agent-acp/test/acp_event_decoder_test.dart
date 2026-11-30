@@ -134,6 +134,26 @@ void main() {
       );
     });
 
+    test('Qoder tool name metadata overrides the generic ACP kind', () {
+      final event = decodeAcpSessionUpdate(
+        _notification(
+          acpd.ToolCallUpdateSession(
+            toolCall: const acpd.ToolCall(
+              toolCallId: 'agent-1',
+              title: 'Explore repository',
+              kind: acpd.ToolKind.other,
+              status: acpd.ToolCallStatus.pending,
+              meta: {
+                'qoder': {'toolName': 'Agent'},
+              },
+            ),
+          ),
+        ),
+      ).single;
+
+      expect((event.payload as ToolStarted).tool.name, 'Agent');
+    });
+
     test(
       'tool patch merge preserves omitted fields and clears empty content',
       () {

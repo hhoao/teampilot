@@ -21,7 +21,7 @@ List<SeatContentEvent> decodeAcpSessionUpdate(
     acpd.UserMessageChunk(:final chunk) => _userTextDelta(chunk.content),
     acpd.AgentThoughtChunk(:final chunk) => _reasoningDelta(chunk.content),
     acpd.ToolCallUpdateSession(:final toolCall) => ToolStarted(
-      _startedTool(toolCall),
+      _startedTool(toolCall, notification.meta),
     ),
     acpd.ToolCallStatusUpdate(:final update) => _updatedTool(
       update,
@@ -167,9 +167,12 @@ String? _choiceCredits(Map<String, Object?> meta) {
   return text.isEmpty ? null : text;
 }
 
-ToolCallSnapshot _startedTool(acpd.ToolCall call) => ToolCallSnapshot(
+ToolCallSnapshot _startedTool(
+  acpd.ToolCall call,
+  Map<String, Object?> notificationMeta,
+) => ToolCallSnapshot(
   id: call.toolCallId,
-  name: call.kind?.toJson() ?? 'other',
+  name: _toolName(call.kind?.toJson(), call.meta, notificationMeta),
   title: call.title,
   status: _status(call.status),
   inputText: _text(call.rawInput),
@@ -262,6 +265,21 @@ String? _text(Object? value) => switch (value) {
   String value => value,
   _ => jsonEncode(value),
 };
+
+String _toolName(
+  String? kind,
+  Map<String, Object?> meta,
+  Map<String, Object?> notificationMeta,
+) {
+  for (final candidate in [meta, notificationMeta]) {
+    final qoder = candidate['qoder'];
+    if (qoder is Map) {
+      final name = qoder['toolName'];
+      if (name is String && name.trim().isNotEmpty) return name.trim();
+    }
+  }
+  return kind ?? 'other';
+}
 
 String? _nativeEventId(acpd.SessionUpdateNotification notification) {
   for (final meta in [notification.meta, notification.update.meta]) {

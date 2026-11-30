@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show AcpContentRoutingCapability;
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 import 'package:teampilot_agent_qoder_cn/teampilot_agent_qoder_cn.dart';
 
@@ -98,6 +100,12 @@ void main() {
     expect(
       definition.capabilities.whereType<QoderCnAcpCapability>(),
       hasLength(1),
+    );
+    final acp = definition.capabilities.whereType<QoderCnAcpCapability>().single;
+    expect(acp, isA<AcpContentRoutingCapability>());
+    expect(
+      definition.capabilities.whereType<AcpContentRoutingCapability>(),
+      [acp],
     );
     expect(
       definition.capabilities.whereType<QoderCnHeadlessCapability>(),

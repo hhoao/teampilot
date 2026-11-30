@@ -81,12 +81,15 @@ class _AiToolCallPartViewState extends State<AiToolCallPartView> {
     final fileActions = AiToolFileActions.of(context);
     final subagentActions = AiToolSubagentActions.of(context);
     final onOpenSubagent = subagentActions.onOpenSubagent;
+    final hasSubagentSession =
+        part.subagentSessionId?.trim().isNotEmpty ?? false;
+    final namedSubagent =
+        subagentActions.isSubagentTool?.call(part.toolName) ??
+        AiToolSubagentActions.defaultSubagentToolNames.contains(
+          part.toolName.trim().toLowerCase(),
+        );
     final isSub =
-        (subagentActions.isSubagentTool?.call(part.toolName) ??
-            AiToolSubagentActions.defaultSubagentToolNames.contains(
-              part.toolName.trim().toLowerCase(),
-            )) &&
-        onOpenSubagent != null;
+        (hasSubagentSession || namedSubagent) && onOpenSubagent != null;
     final useSubagentChrome = isSub;
     final shellTarget = useSubagentChrome
         ? null

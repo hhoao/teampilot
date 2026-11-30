@@ -712,6 +712,7 @@ class AcpRuntimeAttach {
             : ExecutionTransport.localPipe,
         targetKind: remote ? WorkTargetKind.ssh : WorkTargetKind.local,
         transportOverride: remoteTransport,
+        contentRouterFactory: _contentRouterFactory(cli, remote: remote),
         discoveredAdapterPath: remote
             ? ((_) => remoteAdapterPath?.trim() ?? '')
             : _host.discoveredAcpAdapterPath,
@@ -839,6 +840,27 @@ class AcpRuntimeAttach {
           sessionToolDir: sessionToolDir,
           sessionId: sessionId,
         );
+  }
+
+  AcpContentRouterFactory? _contentRouterFactory(
+    AgentId cli, {
+    required bool remote,
+  }) {
+    if (remote) return null;
+    final capability = _executionCapabilities
+        .capability<AcpContentRoutingCapability>(cli);
+    if (capability == null) return null;
+    final fs = _storage.fs;
+    return ({
+      required String sessionToolDir,
+      required String sessionId,
+      required String workingDirectory,
+    }) => capability.createContentRouter(
+      fs: fs,
+      sessionToolDir: sessionToolDir,
+      sessionId: sessionId,
+      workingDirectory: workingDirectory,
+    );
   }
 
   /// Same constraint as the transcript source: the agent's metadata lives on

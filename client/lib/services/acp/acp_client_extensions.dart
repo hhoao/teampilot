@@ -300,10 +300,9 @@ Map<String, Object?> encodeCursorNotificationAck(
 /// Maps a Cursor notification onto an [AcpSessionUpdate], or null to drop.
 AcpSessionUpdate? handleCursorNotification(String method, Object? params) {
   if (params is! Map) return null;
-  final parsed = parseCursorNotification(
-    method,
-    Map<String, Object?>.from(params),
-  );
+  final map = Map<String, Object?>.from(params);
+  if (method == 'session/update') return AcpSubagentUpdate.tryParse(map);
+  final parsed = parseCursorNotification(method, map);
   return switch (parsed) {
     AcpTodoListNotification() => AcpTodoListUpdate(parsed),
     AcpTaskNotification() => AcpTaskUpdate(parsed),

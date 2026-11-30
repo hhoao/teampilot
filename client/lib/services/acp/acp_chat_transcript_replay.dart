@@ -619,6 +619,8 @@ Map<String, Object?>? _encodePart(AiMessagePart part) {
         if (part.result != null) 'result': _jsonSafeValue(part.result),
         if (part.category != AiToolCallCategory.other)
           'category': part.category.name,
+        if (part.subagentSessionId != null)
+          'subagentSessionId': part.subagentSessionId,
       };
   }
 }
@@ -690,6 +692,7 @@ AiMessagePart? _decodePart(Map<String, Object?> entry) {
         args: _decodeArgs(entry['args']),
         result: _normalizeJson(entry['result']),
         category: _category(entry['category']),
+        subagentSessionId: _string(entry['subagentSessionId']),
       );
     default:
       return null;
