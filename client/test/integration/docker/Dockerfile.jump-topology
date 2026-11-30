@@ -1,0 +1,33 @@
+# Home-as-gateway topology for the SSH jump tests.
+#
+# One box runs two sshds, which models "a workload machine reachable only from
+# the home's network":
+#   * :22     root / rootpass   -> the home
+#   * :32223  hhoa / hhpass     -> the workload (never published to the host)
+#
+# Build and run (from the repo root):
+#   docker build -t tp-jump -f client/test/integration/docker/Dockerfile.jump-topology .
+#   docker run -d --name tp-jump -p 2222:22 tp-jump
+#
+# Then:
+#   cd client && dart run tool/run_tests.dart -t integration \
+#     test/integration/home_jump_worker_docker_test.dart
+#
+# The tests skip when 127.0.0.1:2222 is not listening.
+FROM ubuntu:24.04
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y openssh-server && mkdir -p /run/sshd
+RUN echo 'root:rootpass' | chpasswd
+RUN useradd -m -s /bin/bash hhoa && echo 'hhoa:hhpass' | chpasswd
+RUN printf 'Port 22\nPermitRootLogin yes\nPasswordAuthentication yes\nAllowTcpForwarding yes\nSubsystem sftp internal-sftp\n' > /etc/ssh/sshd_config_master \
+ && cp /etc/ssh/sshd_config_master /etc/ssh/sshd_config \
+ && sed 's/^Port 22/Port 32223/' /etc/ssh/sshd_config_master > /etc/ssh/sshd_config_32223
+# Fixtures the sweep reads: a small file and sizes that cross the SFTP chunk
+# boundary (32 KiB) and the worker window (8 chunks).
+RUN echo 'hello-from-rog' > /home/hhoa/hello.txt \
+ && head -c 32768 /dev/zero | tr '\0' 'a' > /home/hhoa/exact.txt \
+ && head -c 200000 /dev/urandom | base64 | head -c 200000 > /home/hhoa/big.txt \
+ && head -c 1048576 /dev/urandom | base64 | head -c 1048576 > /home/hhoa/mega.txt \
+ && chown hhoa:hhoa /home/hhoa/*.txt
+EXPOSE 22
+CMD ["/bin/bash","-c","/usr/sbin/sshd -f /etc/ssh/sshd_config && /usr/sbin/sshd -f /etc/ssh/sshd_config_32223 && sleep infinity"]

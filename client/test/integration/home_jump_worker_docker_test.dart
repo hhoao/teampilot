@@ -25,13 +25,26 @@ import 'package:teampilot/services/storage/remote_file_store.dart';
 /// (hhoa/hhpass) that is NOT published to the host, so it is only reachable
 /// through the home forward, exactly like the real deployment.
 ///
-/// Run (container up first):
+/// Run (container up first; skips when :2222 is closed):
+///   docker build -t tp-jump -f \
+///     client/test/integration/docker/Dockerfile.jump-topology .
 ///   docker run -d --name tp-jump -p 2222:22 tp-jump
 ///   cd client && dart run tool/run_tests.dart \
 ///     test/integration/home_jump_worker_docker_test.dart -t integration
 void main() {
   final homePort =
       int.tryParse(Platform.environment['HOME_PORT'] ?? '') ?? 2222;
+
+  // Skips cleanly when the jump-topology container is not running (CI).
+  var dockerUp = false;
+  setUpAll(() async {
+    dockerUp = await _portOpen('127.0.0.1', homePort);
+  });
+  void requireDocker() {
+    if (!dockerUp) {
+      markTestSkipped('jump-topology container not running on :$homePort');
+    }
+  }
   final homeProfile = SshProfile(
     id: 'repro-home',
     name: 'home',
@@ -132,11 +145,15 @@ void main() {
   }
 
   test('direct (in-process) worker: exec + SFTP over the home jump', () async {
+    requireDocker();
+    if (!dockerUp) return;
     await runRepro('direct', DirectSshWorkerLauncher());
   });
 
   test('isolate worker (production default): exec + SFTP over the home jump',
       () async {
+    requireDocker();
+    if (!dockerUp) return;
     await runRepro('isolate', const IsolateSshWorkerLauncher());
   });
 
@@ -144,6 +161,8 @@ void main() {
   // that fails over the jump is named instead of surfacing as a bare
   // `sftp_error`.
   test('materialize op sweep over the home jump', () async {
+    requireDocker();
+    if (!dockerUp) return;
     final credentials = InMemorySshCredentialStore();
     await credentials.savePassword('repro-home', 'rootpass');
     await credentials.savePassword('repro-workload', 'hhpass');
@@ -254,4 +273,18 @@ void main() {
 
     expect(failures, isEmpty, reason: 'failing ops: $failures');
   });
+}
+
+Future<bool> _portOpen(String host, int port) async {
+  try {
+    final socket = await Socket.connect(
+      host,
+      port,
+      timeout: const Duration(seconds: 1),
+    );
+    socket.destroy();
+    return true;
+  } on Object {
+    return false;
+  }
 }

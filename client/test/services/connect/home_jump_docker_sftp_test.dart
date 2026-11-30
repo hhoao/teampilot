@@ -1,3 +1,6 @@
+@Tags(['integration'])
+library;
+
 import 'dart:io';
 
 import 'package:dartssh2/dartssh2.dart';
@@ -36,7 +39,10 @@ void main() {
   test('SFTP through home forwardLocal jump (Docker repro)', () async {
     // Requires the tp-jump container: home sshd on 127.0.0.1:2222 (root),
     // internal rog sshd on localhost:32223 (user hhoa).
-    if (!await _open('127.0.0.1', 2222)) return;
+    if (!await _open('127.0.0.1', 2222)) {
+      markTestSkipped('jump-topology container not running on :2222');
+      return;
+    }
 
     final home = SSHClient(
       await SSHSocket.connect('127.0.0.1', 2222),
