@@ -176,6 +176,41 @@ void main() {
     expect(part.args, {'description': 'Explore the repo'});
   });
 
+  test('task notification upserts and preserves a bound child session', () {
+    final existing = [
+      AiMessage(
+        id: 'a1',
+        role: AiRole.assistant,
+        parts: const [
+          AiToolCallPart(
+            toolCallId: 't1',
+            toolName: 'Task',
+            args: {'prompt': 'inspect'},
+            subagentSessionId: 'child-1',
+          ),
+        ],
+      ),
+    ];
+    final folded = foldAcpExtensionNotification(
+      messages: existing,
+      update: const AcpTaskUpdate(
+        AcpTaskNotification(
+          toolCallId: 't1',
+          description: 'Explore the repo',
+          subagentType: 'explore',
+        ),
+      ),
+      newId: newId,
+    );
+
+    expect(folded.single.parts, hasLength(1));
+    final part = folded.single.parts.single as AiToolCallPart;
+    expect(part.toolName, 'explore');
+    expect(part.category, AiToolCallCategory.subagent);
+    expect(part.subagentSessionId, 'child-1');
+    expect(part.args, {'prompt': 'inspect', 'description': 'Explore the repo'});
+  });
+
   test('image args include filePath only when present', () {
     final withPath = foldAcpExtensionNotification(
       messages: const [],

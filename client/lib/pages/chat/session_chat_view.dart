@@ -350,6 +350,14 @@ class _SessionChatViewState extends State<SessionChatView> {
   void _syncAcpMessages(AcpChatRuntimeCubit runtime) {
     final seat = _seat;
     if (seat == null || seat.isClosed) return;
+    final session = _locateSession;
+    seat.bindExternalContext(
+      session: session,
+      memberId: widget.selectedMemberId,
+      launchContext: _launchContextFor(session),
+      team: widget.team,
+      workingDirectory: _workspaceRootFor(session),
+    );
     if (shouldShowAcpHistoryLoading(
       cubitMessages: runtime.state.messages,
       historyHydrated: runtime.state.historyHydrated,
@@ -406,6 +414,13 @@ class _SessionChatViewState extends State<SessionChatView> {
     final seat = _seat;
     if (seat == null || seat.isClosed) return;
     final source = session ?? widget.session;
+    seat.bindExternalContext(
+      session: source,
+      memberId: widget.selectedMemberId,
+      launchContext: _launchContextFor(source),
+      team: widget.team,
+      workingDirectory: _workspaceRootFor(source),
+    );
     final key = historySeatKey(
       sessionId: widget.session.sessionId,
       selectedMemberId: widget.selectedMemberId,
