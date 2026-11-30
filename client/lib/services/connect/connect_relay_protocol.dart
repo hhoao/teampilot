@@ -20,6 +20,10 @@ abstract final class ConnectRelayProtocol {
   static const keyInviteToken = 'inviteToken';
   static const keyRelayGrant = 'relayGrant';
 
+  /// Optional `host:port` the paired desktop should dial instead of its own
+  /// sshd. Only meaningful on the `ssh` channel; the desktop validates it.
+  static const keyTarget = 'target';
+
   /// Query keys for the /dial WebSocket upgrade.
   static const queryHostId = 'hostId';
 
@@ -44,4 +48,17 @@ abstract final class ConnectRelayProtocol {
       keyInviteToken: inviteToken,
     if (relayGrant != null && relayGrant.isNotEmpty) keyRelayGrant: relayGrant,
   };
+
+  /// Parses an opaque `host:port` target (IPv4/hostname + numeric port).
+  /// Returns null for anything malformed so a bad target never reaches dialing.
+  static ({String host, int port})? parseTarget(String? raw) {
+    final value = raw?.trim() ?? '';
+    if (value.isEmpty) return null;
+    final colon = value.lastIndexOf(':');
+    if (colon <= 0 || colon >= value.length - 1) return null;
+    final host = value.substring(0, colon).trim();
+    final port = int.tryParse(value.substring(colon + 1).trim());
+    if (host.isEmpty || port == null || port < 1 || port > 65535) return null;
+    return (host: host, port: port);
+  }
 }

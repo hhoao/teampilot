@@ -33,6 +33,7 @@ typedef ConnectWiring = ({
 /// filesystem, because there is no Connect host there.
 Future<ConnectWiring> wireConnectBackend({
   required String nativeAppDataPath,
+  bool Function(String host, int port)? allowRelayTarget,
 }) async {
   ConnectCubit? connectCubit;
   ConnectSshBackend? embeddedSshServer;
@@ -123,6 +124,7 @@ Future<ConnectWiring> wireConnectBackend({
       fs: localFs,
       extraEndpoints: settings.extraEndpoints,
       deviceStore: pairedDeviceStore,
+      allowRelayTarget: allowRelayTarget,
     );
     // App-lifetime relay registration: keeps off-LAN SSH reachable via
     // device grants even when no QR is on screen.

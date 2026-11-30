@@ -11,20 +11,30 @@ class ConnectRelayDialRequest {
     this.deviceId,
     this.inviteToken,
     this.relayGrant,
+    this.target,
   });
 
   final String channel;
   final String? deviceId;
   final String? inviteToken;
   final String? relayGrant;
+
+  /// Opaque `host:port` the paired desktop should connect to instead of its own
+  /// sshd. Only meaningful on the `ssh` channel; the desktop validates it.
+  final String? target;
 }
 
 typedef ValidateRelayDial =
     Future<bool> Function(ConnectRelayDialRequest request);
 
-/// Resolves the loopback target for a channel; null rejects the dial.
+/// Resolves the loopback target for a channel; null rejects the dial. [target]
+/// is the optional `host:port` a paired device asked the home to reach instead
+/// of its own sshd; the resolver decides whether to honour it.
 typedef ResolveRelayTarget =
-    Future<({InternetAddress host, int port})?> Function(String channel);
+    Future<({InternetAddress host, int port})?> Function(
+      String channel, {
+      String? target,
+    });
 
 typedef RelaySocketConnect = Future<WebSocket> Function(Uri url);
 
@@ -128,6 +138,7 @@ class ConnectRelayClient {
       deviceId: decoded['deviceId'] as String?,
       inviteToken: decoded['inviteToken'] as String?,
       relayGrant: decoded['relayGrant'] as String?,
+      target: decoded['target'] as String?,
     );
 
     // Validate before anything local is touched. A rejection closes nothing
@@ -138,14 +149,14 @@ class ConnectRelayClient {
       );
       return;
     }
-    final target = await resolveTarget(channel);
-    if (target == null) {
+    final resolved = await resolveTarget(channel, target: request.target);
+    if (resolved == null) {
       AppLogger.instance.w(
         '[connect-relay] dial rejected channel=$channel reason=noTarget',
       );
       return;
     }
-    await _openSplice(spliceId: spliceId, target: target);
+    await _openSplice(spliceId: spliceId, target: resolved);
   }
 
   Future<void> _openSplice({

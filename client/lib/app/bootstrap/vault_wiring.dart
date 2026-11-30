@@ -221,6 +221,15 @@ VaultStateWiring wireVaultState({
           device: vaultService,
           home: scope.service,
         );
+        // Share workload SSH credentials with the plane so a paired device can
+        // reach a workload host through the home without re-entering it.
+        // Home/pair connections are excluded so one home's login never follows
+        // the device onto another home plane.
+        await mirrorSshCredentialsToHome(
+          device: vaultService,
+          home: scope.service,
+          excludeOwnerIds: await _pairedOwnerIds(sshProfileRepo),
+        );
         await legacyImporter.runRepair();
         await vaultCubit.reloadEntries();
       } on Object catch (error, stackTrace) {
@@ -234,4 +243,18 @@ VaultStateWiring wireVaultState({
   });
 
   return (importer: legacyImporter, planeSyncSubscription: vaultPlaneSyncSub);
+}
+
+/// SSH connections that carry a paired desktop are home/pair bindings: their
+/// credentials must stay device-local and never be mirrored onto a plane.
+Future<Set<String>> _pairedOwnerIds(SshProfileRepository profiles) async {
+  try {
+    final all = await profiles.loadAll();
+    return {
+      for (final profile in all)
+        if (profile.pairedDesktopId != null) profile.id,
+    };
+  } on Object {
+    return const {};
+  }
 }

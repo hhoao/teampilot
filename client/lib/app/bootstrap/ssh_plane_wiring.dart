@@ -1,7 +1,11 @@
+import 'dart:io';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../repositories/ssh_credential_store.dart';
 import '../../repositories/ssh_known_host_repository.dart';
+import '../../services/connect/home_ssh_jump_tunnel.dart';
 import '../../services/connect/paired_relay_tunnel_registry.dart';
 import '../../services/ssh/ssh_client_factory.dart';
 import '../../services/ssh/ssh_connection_events.dart';
@@ -35,6 +39,7 @@ SshPlaneWiring wireSshTransport({
   required SharedPreferences preferences,
   required VaultAccess vaultAccess,
   required VaultCredentialCapture vaultCredentialCapture,
+  SshProfile? Function()? homeProfile,
 }) {
   // Relay tunnels for paired (QR) SSH profiles: while a tunnel lives, every
   // dial for that profile rides the loopback port instead of the stored host.
@@ -42,6 +47,75 @@ SshPlaneWiring wireSshTransport({
     credentialStore: sshCredentialStore,
     vault: vaultAccess,
   );
+
+  // Direct reachability probe (short timeout): a workload host this device can
+  // reach dials directly; only an unreachable one is routed through the home.
+  // Lazy at dial time, after the home identity is resolved.
+  Future<bool> probeHost(String host, int port) async {
+    try {
+      final socket = await Socket.connect(
+        host,
+        port,
+        timeout: const Duration(milliseconds: 250),
+      );
+      socket.destroy();
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
+  // Late-bound: the factory is created below, but the resolver it drives must
+  // open SSH-jump tunnels through the home on demand.
+  SshClientFactory? clientFactoryRef;
+  final jumpTunnels = <String, HomeSshJumpTunnel>{};
+
+  Future<({InternetAddress address, int port})?> openHomeJumpTunnel(
+    SshProfile workload,
+  ) async {
+    final home = homeProfile?.call();
+    final factory = clientFactoryRef;
+    if (home == null || factory == null) {
+      appLogger.w(
+        '[home-jump] skip jump for ${workload.id}: '
+        'home=${home?.id ?? "null"} factory=${factory != null}',
+      );
+      return null;
+    }
+    final existing = jumpTunnels[workload.id];
+    if (existing != null && !existing.isClosed) {
+      return (address: existing.address, port: existing.port);
+    }
+    final tunnel = HomeSshJumpTunnel(
+      open: (host, port) => factory.openForwardChannel(home, host, port),
+    );
+    await tunnel.start(workload.host, workload.port);
+    jumpTunnels[workload.id] = tunnel;
+    return (address: tunnel.address, port: tunnel.port);
+  }
+
+  Future<({InternetAddress address, int port})?> resolveDialTarget(
+    SshProfile profile,
+  ) async {
+    final home = homeProfile?.call();
+    final result = await resolveWorkloadDialTarget(
+      profile: profile,
+      tunnels: pairedRelayTunnels,
+      home: home,
+      reachable: probeHost,
+      viaHomeJump: openHomeJumpTunnel,
+    );
+    appLogger.i(
+      '[home-jump] dialTarget profile=${profile.id} '
+      'host=${profile.host}:${profile.port} '
+      'paired=${profile.pairedDesktopId ?? "-"} '
+      'home=${home?.id ?? "-"} homeRelay=${home?.relayUrl ?? "-"} '
+      'factory=${clientFactoryRef != null} '
+      '=> ${result == null ? "DIRECT" : "TUNNEL ${result.address.address}:${result.port}"}',
+    );
+    return result;
+  }
+
   final sshKnownHostRepo = SharedPrefsSshKnownHostRepository(preferences);
   final sshConnectionEvents = SshConnectionEvents();
   // Shared home-plane catalog rows cannot carry a vault reference; the device
@@ -67,7 +141,7 @@ SshPlaneWiring wireSshTransport({
     credentialStore: sshCredentialStore,
     knownHostRepository: sshKnownHostRepo,
     onHostKeyPrompt: showSshHostKeyPrompt,
-    dialTargetResolver: (profile) => pairedRelayTunnels.targetFor(profile.id),
+    dialTargetResolver: resolveDialTarget,
     vault: (entryId, field) => vaultAccess.functionalField(entryId, field),
     vaultEntryIdFor: sshVaultEntryIdFor,
   );
@@ -96,7 +170,7 @@ SshPlaneWiring wireSshTransport({
     knownHostRepository: sshKnownHostRepo,
     events: sshConnectionEvents,
     onHostKeyPrompt: showSshHostKeyPrompt,
-    dialTargetResolver: (profile) => pairedRelayTunnels.targetFor(profile.id),
+    dialTargetResolver: resolveDialTarget,
     vaultCredentials: (entryId, field) =>
         vaultAccess.functionalField(entryId, field),
     vaultEntryIdFor: sshVaultEntryIdFor,
@@ -104,6 +178,7 @@ SshPlaneWiring wireSshTransport({
     workerManager: sshProfileWorkerManager,
     ioGuard: sshConnectivityGate.beforeIo,
   );
+  clientFactoryRef = sshClientFactory;
 
   /// Waits for the single connection driver to bring [SshProfileDownException]
   /// profiles back up. Consumers use this instead of polling with their own

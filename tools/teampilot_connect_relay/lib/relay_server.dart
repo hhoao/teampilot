@@ -116,6 +116,10 @@ class RelayServer {
         'inviteToken': query['inviteToken'],
       if (query['relayGrant']?.isNotEmpty == true)
         'relayGrant': query['relayGrant'],
+      // Opaque `host:port` the paired desktop should connect to instead of its
+      // own local sshd. The desktop validates it against its catalog before
+      // dialing; the relay itself never interprets it.
+      if (query['target']?.isNotEmpty == true) 'target': query['target'],
     };
     try {
       desktop.add(jsonEncode(notification));

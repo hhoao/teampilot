@@ -16,16 +16,16 @@ final class ApplyPathSandbox {
   Future<void> initialize() async {
     if (_root != null) return;
     if (!_context.isAbsolute(plan.workRoot)) {
-      throw const PlanApplyException(
-        'workRoot must be absolute',
+      throw PlanApplyException(
+        'workRoot must be absolute: ${plan.workRoot}',
         code: 'invalid_work_root',
       );
     }
     final root = await fileSystem.canonicalPath(plan.workRoot);
     final stat = await fileSystem.stat(root);
     if (!stat.exists || !stat.isDirectory) {
-      throw const PlanApplyException(
-        'workRoot must be an existing directory',
+      throw PlanApplyException(
+        'workRoot must be an existing directory: ${plan.workRoot}',
         code: 'invalid_work_root',
       );
     }

@@ -619,11 +619,15 @@ Future<AppShell> buildAppShell({
   final vaultAccess = vaultCore.access;
   final vaultCredentialCapture = vaultCore.credentialCapture;
   final vaultUnlockGate = vaultCore.unlockGate;
+  // Late-bound so the workload dial resolver can home-route a target once the
+  // home identity and its profile are resolved (well after this wiring runs).
+  SshProfile? Function()? homeProfileResolver;
   final sshTransport = wireSshTransport(
     sshCredentialStore: sshCredentialStore,
     preferences: preferences,
     vaultAccess: vaultAccess,
     vaultCredentialCapture: vaultCredentialCapture,
+    homeProfile: () => homeProfileResolver?.call(),
   );
   final pairedRelayTunnels = sshTransport.pairedRelayTunnels;
   final sshKnownHostRepo = sshTransport.sshKnownHosts;
@@ -794,6 +798,11 @@ Future<AppShell> buildAppShell({
     }
     return null;
   }
+
+  homeProfileResolver = () {
+    final id = homeTarget.sshProfileId;
+    return (id == null || id.isEmpty) ? null : sshProfileById(id);
+  };
 
   /// Identity fields that decide how an SSH home is reached. Deliberately
   /// excludes `updatedAt` and the persisted path cache: a successful connect
@@ -1256,6 +1265,10 @@ Future<AppShell> buildAppShell({
     final configCubit = workspaces.configCubit;
     final connect = await wireConnectBackend(
       nativeAppDataPath: nativeAppDataPath,
+      // The home only relays to workload hosts it already knows (catalog-backed
+      // allowlist), so a paired device can never turn it into an open proxy.
+      allowRelayTarget: (host, port) => sshWorkloadProfileCubit.state.profiles
+          .any((p) => p.host == host && p.port == port),
     );
     ConnectCubit? connectCubit = connect.connectCubit;
     ConnectSshBackend? embeddedSshServer = connect.embeddedSshServer;
