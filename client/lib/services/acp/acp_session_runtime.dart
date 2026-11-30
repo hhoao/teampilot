@@ -97,6 +97,28 @@ abstract interface class AcpHistorySyncApi {
   Future<List<AcpSessionUpdate>> loadHistory();
 }
 
+/// Optional ACP capability: switch the open seat to a different native session
+/// on the same live agent process.
+///
+/// Separate from [AcpSessionRuntimeApi] so existing all-stub fakes stay valid;
+/// the chat layer checks the runtime against this interface before taking the
+/// process-reuse rewind path (a full relaunch pays for a fresh `initialize`).
+abstract interface class AcpSessionReloadApi {
+  /// Whether this agent can load a different session on its live process.
+  ///
+  /// Cheap and side-effect free: the rewind path checks it *before* restoring
+  /// the work tree, because restoring under an agent that will then be stopped
+  /// lets its shutdown flush clobber the restore.
+  bool get supportsSessionReload;
+
+  /// Loads [nativeSessionId] on the live connection and returns its replayed
+  /// updates without emitting them on [AcpSessionRuntimeApi.updates].
+  ///
+  /// Throws when no session is open, a turn is in flight, or the agent cannot
+  /// switch sessions in place.
+  Future<List<AcpSessionUpdate>> reloadSession(String nativeSessionId);
+}
+
 /// Optional ACP capability: the local agent OS pid, when process-backed.
 ///
 /// Separate from [AcpSessionRuntimeApi] so existing all-stub fakes stay valid;

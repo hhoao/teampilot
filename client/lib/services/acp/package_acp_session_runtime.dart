@@ -24,6 +24,7 @@ final class PackageAcpSessionRuntime
     implements
         AcpSessionRuntimeApi,
         AcpHistorySyncApi,
+        AcpSessionReloadApi,
         AcpModelSwitchApi,
         AcpAvailableCommandsApi {
   PackageAcpSessionRuntime({
@@ -811,6 +812,25 @@ final class PackageAcpSessionRuntime
       return const [];
     }
     final events = await channel.loadHistory();
+    return [for (final event in events) ..._contentUpdates(event.payload)];
+  }
+
+  @override
+  bool get supportsSessionReload => _channel?.canSwitchSession ?? false;
+
+  @override
+  Future<List<AcpSessionUpdate>> reloadSession(String nativeSessionId) async {
+    final channel = _channel;
+    if (channel == null || _closing) {
+      throw StateError('Package ACP session is not open');
+    }
+    if (!channel.canSwitchSession) {
+      throw StateError('This agent cannot switch sessions in place.');
+    }
+    if (_promptInFlight) {
+      throw StateError('Cannot switch ACP sessions during a prompt turn.');
+    }
+    final events = await channel.switchSession(nativeSessionId);
     return [for (final event in events) ..._contentUpdates(event.payload)];
   }
 

@@ -302,6 +302,32 @@ class _PidAcpRuntime extends _FakeAcpRuntime implements AcpAgentProcessPidApi {
   final int? agentPid;
 }
 
+/// [_FakeAcpRuntime] that can switch to another native session on the live
+/// process, like the package runtime does for a rewind version switch.
+class _SwitchableAcpRuntime extends _FakeAcpRuntime
+    implements AcpSessionReloadApi {
+  List<AcpSessionUpdate> reloadUpdates = const [];
+  Object? reloadError;
+  String? reloadedTo;
+  String currentSessionId = 'acp-session-1';
+  bool reloadSupported = true;
+
+  @override
+  String get sessionId => currentSessionId;
+
+  @override
+  bool get supportsSessionReload => reloadSupported;
+
+  @override
+  Future<List<AcpSessionUpdate>> reloadSession(String nativeSessionId) async {
+    final error = reloadError;
+    if (error != null) throw error;
+    reloadedTo = nativeSessionId;
+    currentSessionId = nativeSessionId;
+    return reloadUpdates;
+  }
+}
+
 const _testStrings = AcpChatStrings(
   launchFailedVersion: 'Gemini ACP unsupported',
   launchFailedAdapter: 'Adapter missing',
@@ -337,8 +363,7 @@ void main() {
     String launchProvider = '',
     String launchModel = '',
     void Function(String sessionId)? onUserActivity,
-    Future<void> Function(String messageId, String userMessageId)?
-    onTurnCheckpoint,
+    AcpTurnCheckpoint? onTurnCheckpoint,
     Future<bool> Function(String sessionId)? authRecovery,
     Future<bool> Function(String path)? localDirectoryExists,
   }) {
@@ -2443,7 +2468,7 @@ void main() {
         sessionId: 's1',
         tool: const AgentId('gemini'),
         transcript: transcript,
-        onTurnCheckpoint: (id, _) async => checkpoints.add(id),
+        onTurnCheckpoint: (id, _, _) async => checkpoints.add(id),
       )..ensureStrings(_testStrings);
 
       await cubit.start(
@@ -2481,9 +2506,11 @@ void main() {
     final cubit = bootCubit();
     String? seenLast;
     String? seenUser;
-    cubit.onTurnCheckpoint = (messageId, userMessageId) async {
+    String? seenNative;
+    cubit.onTurnCheckpoint = (messageId, userMessageId, nativeSessionId) async {
       seenLast = messageId;
       seenUser = userMessageId;
+      seenNative = nativeSessionId;
     };
     await cubit.start(
       executable: 'gemini',
@@ -2506,6 +2533,9 @@ void main() {
 
     expect(seenLast, 'a1');
     expect(seenUser, 'u1');
+    // The agent session id rides along so a rewind can load this turn's
+    // session on the live process instead of relaunching the agent.
+    expect(seenNative, 'acp-session-1');
     await cubit.close();
   });
 
@@ -2513,7 +2543,7 @@ void main() {
     final release = Completer<void>();
     final started = Completer<void>();
     final cubit = bootCubit(
-      onTurnCheckpoint: (_, _) async {
+      onTurnCheckpoint: (_, _, _) async {
         if (!started.isCompleted) started.complete();
         await release.future;
       },
@@ -4604,6 +4634,151 @@ void main() {
       unawaited(cubit.close());
       async.flushMicrotasks();
     });
+  });
+
+  test('reloadSession replaces the transcript with the replay', () async {
+    final switchable = _SwitchableAcpRuntime()
+      ..reloadUpdates = const [
+        AcpMessageChunk(
+          role: AcpRole.user,
+          content: 'parent prompt',
+          isThought: false,
+        ),
+        AcpMessageChunk(
+          role: AcpRole.assistant,
+          content: 'parent answer',
+          isThought: false,
+        ),
+      ];
+    runtime = switchable;
+    final cubit = bootCubit();
+    await cubit.start(
+      executable: 'codebuddy',
+      sessionToolDir: '/tmp/codebuddy',
+      workingDirectory: '/repo',
+    );
+    // Live output from the branch being switched away from.
+    switchable.emit(
+      const AcpMessageChunk(
+        role: AcpRole.assistant,
+        content: 'other branch',
+        isThought: false,
+      ),
+    );
+    await pumpEventQueue();
+    expect(cubit.state.messages, hasLength(1));
+
+    expect(await cubit.reloadSession('agent-parent'), isTrue);
+
+    expect(switchable.reloadedTo, 'agent-parent');
+    expect(switchable.sessionId, 'agent-parent');
+    // The previous branch's row must not survive the switch.
+    expect(cubit.state.messages.map(_textOf), [
+      'parent prompt',
+      'parent answer',
+    ]);
+    await cubit.close();
+  });
+
+  test('reloadSession works from the idle phase after a turn', () async {
+    // An edit always arrives with the previous turn already finished, so the
+    // cubit sits in `idle`, never in `ready`. The fast path must accept it.
+    final switchable = _SwitchableAcpRuntime()
+      ..reloadUpdates = const [
+        AcpMessageChunk(
+          role: AcpRole.user,
+          content: 'parent prompt',
+          isThought: false,
+        ),
+      ];
+    runtime = switchable;
+    final cubit = bootCubit();
+    await cubit.start(
+      executable: 'codebuddy',
+      sessionToolDir: '/tmp/codebuddy',
+      workingDirectory: '/repo',
+    );
+    switchable.emit(
+      const AcpMessageChunk(
+        role: AcpRole.assistant,
+        content: 'old answer',
+        isThought: false,
+      ),
+    );
+    switchable.emit(const AcpStop(kind: AcpStopKind.endTurn));
+    await pumpEventQueue();
+    expect(cubit.state.phase, AcpChatPhase.idle);
+
+    expect(cubit.reloadSessionBlocker, isNull);
+    expect(await cubit.reloadSession('agent-parent'), isTrue);
+    expect(cubit.state.messages.map(_textOf), ['parent prompt']);
+    await cubit.close();
+  });
+
+  test('reloadSession keeps the transcript when the switch fails', () async {
+    final switchable = _SwitchableAcpRuntime()
+      ..reloadError = StateError('switch rejected');
+    runtime = switchable;
+    final cubit = bootCubit();
+    await cubit.start(
+      executable: 'codebuddy',
+      sessionToolDir: '/tmp/codebuddy',
+      workingDirectory: '/repo',
+    );
+    switchable.emit(
+      const AcpMessageChunk(
+        role: AcpRole.assistant,
+        content: 'still here',
+        isThought: false,
+      ),
+    );
+    await pumpEventQueue();
+
+    expect(await cubit.reloadSession('agent-parent'), isFalse);
+
+    expect(cubit.state.messages.map(_textOf), ['still here']);
+    await cubit.close();
+  });
+
+  test('reloadSession declines when the runtime cannot switch', () async {
+    final cubit = bootCubit();
+    await cubit.start(
+      executable: 'gemini',
+      sessionToolDir: '/t',
+      workingDirectory: '/repo',
+    );
+
+    expect(cubit.reloadSessionBlocker, 'runtime-cannot-reload');
+    expect(await cubit.reloadSession('agent-2'), isFalse);
+    await cubit.close();
+  });
+
+  test('reloadSession declines when the agent retires its session', () async {
+    // A duplicate `session/load` retires the session on some agents (qoder),
+    // so the capability must be checked before the work tree is restored.
+    final switchable = _SwitchableAcpRuntime()..reloadSupported = false;
+    runtime = switchable;
+    final cubit = bootCubit();
+    await cubit.start(
+      executable: 'qoder',
+      sessionToolDir: '/tmp/qoder',
+      workingDirectory: '/repo',
+    );
+    switchable.emit(
+      const AcpMessageChunk(
+        role: AcpRole.assistant,
+        content: 'kept',
+        isThought: false,
+      ),
+    );
+    await pumpEventQueue();
+
+    expect(cubit.canReloadSession, isFalse);
+    expect(cubit.reloadSessionBlocker, 'agent-cannot-reload');
+    expect(await cubit.reloadSession('agent-parent'), isFalse);
+    expect(switchable.reloadedTo, isNull);
+    expect(cubit.state.messages.map(_textOf), ['kept']);
+    await cubit.close();
   });
 }
 

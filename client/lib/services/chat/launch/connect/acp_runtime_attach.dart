@@ -669,8 +669,7 @@ class AcpRuntimeAttach {
     AcpProxyRouteProbe? probeProxy,
     AcpProxyForwardOpener? openForward,
     String? remoteAdapterPath,
-    Future<void> Function(String messageId, String userMessageId)?
-    onTurnCheckpoint,
+    AcpTurnCheckpoint? onTurnCheckpoint,
   }) {
     final remote = usesSshTransport(launchTarget.kind);
     final logger = AcpFrameLogger();
@@ -780,8 +779,7 @@ class AcpRuntimeAttach {
     )..ensureStrings(_host.acpChatStrings?.call(cli) ?? defaultAcpChatStrings);
   }
 
-  Future<void> Function(String messageId, String userMessageId)?
-  _turnCheckpointCallback({
+  AcpTurnCheckpoint? _turnCheckpointCallback({
     required AppSession session,
     required AgentId cli,
     required String? memberId,
@@ -797,7 +795,7 @@ class AcpRuntimeAttach {
     );
     if (!eligibility.allowed) return null;
     final store = eligibility.store!;
-    return (messageId, userMessageId) async {
+    return (messageId, userMessageId, nativeSessionId) async {
       final gitDir = store.gitDir;
       final gate = rewindGate;
       Future<void> commit() async {
@@ -805,6 +803,7 @@ class AcpRuntimeAttach {
           await store.commitTurn(
             messageId: messageId,
             userMessageId: userMessageId,
+            nativeSessionId: nativeSessionId,
             gate: gate,
           );
         } on RewindTurnSkipped {

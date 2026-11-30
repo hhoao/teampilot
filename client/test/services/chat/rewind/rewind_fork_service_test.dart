@@ -91,6 +91,110 @@ void main() {
     expect(seat.events, ['stopAndWait']);
   });
 
+  test('rewind reuses a switchable seat instead of stopping it', () async {
+    final tmp = tmpDir.path;
+    final store = await _personalStore(tmp);
+    final first = await store.commitTurn(
+      messageId: 'm1',
+      nativeSessionId: 'sid-1',
+    );
+    await File('$tmp/work/claude/projects/a.jsonl').writeAsString('two');
+    await store.commitTurn(messageId: 'm2', nativeSessionId: 'sid-2');
+    final seat = _FakeSwitchableSeat();
+
+    await RewindForkService().rewind(
+      store: store,
+      seat: seat,
+      commit: first.commit,
+      reuseProcess: true,
+    );
+
+    // The live process keeps running: the target session is loaded on it.
+    expect(seat.events, [
+      'recordNativeSessionId:sid-1',
+      'switchSession:sid-1',
+    ]);
+    expect(
+      await File('$tmp/work/claude/projects/a.jsonl').readAsString(),
+      'one',
+    );
+  });
+
+  test('rewind falls back to stop + relaunch when the switch fails', () async {
+    final tmp = tmpDir.path;
+    final store = await _personalStore(tmp);
+    final first = await store.commitTurn(
+      messageId: 'm1',
+      nativeSessionId: 'sid-1',
+    );
+    await File('$tmp/work/claude/projects/a.jsonl').writeAsString('two');
+    await store.commitTurn(messageId: 'm2', nativeSessionId: 'sid-2');
+    final seat = _FakeSwitchableSeat(switchSucceeds: false);
+
+    await RewindForkService().rewind(
+      store: store,
+      seat: seat,
+      commit: first.commit,
+      reuseProcess: true,
+    );
+
+    expect(seat.events, [
+      'recordNativeSessionId:sid-1',
+      'switchSession:sid-1',
+      'stopAndWait',
+      'relaunch',
+    ]);
+    // The restore ran under the live agent, so the fallback restores again
+    // after stopping it.
+    expect(
+      await File('$tmp/work/claude/projects/a.jsonl').readAsString(),
+      'one',
+    );
+  });
+
+  test('rewind stops first without a native session id', () async {
+    final store = await _personalStore(tmpDir.path);
+    final first = await store.commitTurn(messageId: 'm1');
+    final seat = _FakeSwitchableSeat();
+
+    await RewindForkService().rewind(
+      store: store,
+      seat: seat,
+      commit: first.commit,
+      reuseProcess: true,
+    );
+
+    // No recorded native session: there is nothing to load, so the seat is
+    // stopped before the restore and relaunched after it.
+    expect(seat.events, [
+      'stopAndWait',
+      'recordNativeSessionId:',
+      'relaunch',
+    ]);
+  });
+
+  test('rewind keeps the stop-first path for a non-switchable seat', () async {
+    final store = await _personalStore(tmpDir.path);
+    final first = await store.commitTurn(
+      messageId: 'm1',
+      nativeSessionId: 'sid-1',
+    );
+    final seat = _FakeSeatProcess();
+
+    await RewindForkService().rewind(
+      store: store,
+      seat: seat,
+      commit: first.commit,
+      reuseProcess: true,
+    );
+
+    expect(seat.events, [
+      'stopAndWait',
+      'recordNativeSessionId:sid-1',
+      'relaunch',
+    ]);
+  });
+
   test(
     'fork does not stop the source and deletes the session on failure',
     () async {
@@ -175,6 +279,45 @@ final class _FakeSeatProcess implements SeatProcess {
   @override
   Future<void> relaunch() async {
     events.add('relaunch');
+  }
+}
+
+/// A seat that can keep its agent process alive by loading the target session
+/// in place, like an ACP seat.
+final class _FakeSwitchableSeat implements SeatProcess, SeatSessionSwitcher {
+  _FakeSwitchableSeat({this.switchSucceeds = true});
+
+  final bool switchSucceeds;
+  final events = <String>[];
+
+  @override
+  bool get turnInFlight => false;
+
+  @override
+  bool get localRuntime => true;
+
+  @override
+  bool get canSwitchSession => true;
+
+  @override
+  Future<void> stopAndWait() async {
+    events.add('stopAndWait');
+  }
+
+  @override
+  Future<void> recordNativeSessionId(String? nativeSessionId) async {
+    events.add('recordNativeSessionId:${nativeSessionId ?? ''}');
+  }
+
+  @override
+  Future<void> relaunch() async {
+    events.add('relaunch');
+  }
+
+  @override
+  Future<bool> switchSession(String nativeSessionId) async {
+    events.add('switchSession:$nativeSessionId');
+    return switchSucceeds;
   }
 }
 

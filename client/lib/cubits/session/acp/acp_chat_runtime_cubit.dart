@@ -164,6 +164,16 @@ class AcpChatRuntimeState {
   static const _unset = Object();
 }
 
+/// Snapshots the local seat after a real turn's transcript flush.
+///
+/// The agent session id rides along because it is what lets a later rewind
+/// load this turn's session on the live process instead of relaunching.
+typedef AcpTurnCheckpoint = Future<void> Function(
+  String messageId,
+  String userMessageId,
+  String? nativeSessionId,
+);
+
 /// Drives one terminal-less ACP chat session inside the workbench.
 ///
 /// Maps [AcpSessionUpdate]s onto the shared [AiMessage] model (chunks → text
@@ -275,8 +285,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
 
   /// Snapshots the local seat after a real turn's transcript flush. Null when
   /// the runtime is remote, git is missing, or tests do not inject a hook.
-  Future<void> Function(String messageId, String userMessageId)?
-  onTurnCheckpoint;
+  AcpTurnCheckpoint? onTurnCheckpoint;
 
   final AgentAttentionPort? _attention;
   final AcpChatTranscriptWriter? _transcript;
@@ -364,6 +373,12 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
 
   /// In-flight [syncHistory] so overlapping background ticks coalesce.
   Future<void>? _historySyncInFlight;
+
+  /// Launch inputs [reloadSession] needs to rebind the seat after an in-place
+  /// session switch: the tool dir the background probes are scoped to, and the
+  /// cwd persisted with the agent session record.
+  String _sessionToolDir = '';
+  String _sessionWorkingDirectory = '';
 
   /// The launch-time reconcile was skipped because the first prompt arrived
   /// before the handshake finished. Run it once that turn ends (or the queued
@@ -595,6 +610,8 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     }
     if (_closing || isClosed) return;
     try {
+      _sessionToolDir = sessionToolDir;
+      _sessionWorkingDirectory = effectiveWorkingDirectory;
       await _runtime.start(
         tool: tool,
         executable: executable,
@@ -1442,6 +1459,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         await callback(
           messageId,
           userMessageId,
+          _runtime.sessionId,
         ).timeout(const Duration(seconds: 60));
       } on Object catch (error, stackTrace) {
         appLogger.e(
@@ -1641,6 +1659,118 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     if (_messageShapeEqual(merged, state.messages)) return;
     emit(state.copyWith(messages: merged));
     unawaited(_persist());
+  }
+
+  /// Whether [reloadSession] can take the in-place path right now.
+  ///
+  /// Checked before a rewind decides to restore the work tree under a live
+  /// agent: when this is false the caller keeps the stop-first order.
+  bool get canReloadSession => reloadSessionBlocker == null;
+
+  /// Why [reloadSession] cannot take the in-place path, or null when it can.
+  ///
+  /// Diagnostic only — the token lands in the `[rewind]` log, where a silent
+  /// refusal would otherwise be indistinguishable from a missing session id.
+  String? get reloadSessionBlocker {
+    final reload = _runtime is AcpSessionReloadApi
+        ? _runtime as AcpSessionReloadApi
+        : null;
+    if (reload == null) return 'runtime-cannot-reload';
+    if (!reload.supportsSessionReload) return 'agent-cannot-reload';
+    if (_closing) return 'closing';
+    if (isClosed) return 'closed';
+    // `idle` is the state an edit always finds: the previous turn just ended.
+    // `ready` only holds before a fresh runtime's first prompt.
+    final phase = state.phase;
+    if (phase != AcpChatPhase.ready && phase != AcpChatPhase.idle) {
+      return 'phase-${phase.name}';
+    }
+    if (state.inTurn) return 'in-turn';
+    if (_queuedPrompt != null) return 'prompt-queued';
+    return null;
+  }
+
+  /// Switches this seat to [nativeSessionId] on the live agent process.
+  ///
+  /// Rewind version switching restores the seat work tree to another branch and
+  /// needs the agent on that branch's own session. Loading it in place keeps
+  /// the process — and the ~3s `initialize` a relaunch pays for — alive.
+  ///
+  /// The transcript is replaced by the target session's own replay: the
+  /// previous branch's rows must not survive a switch. Returns false when the
+  /// runtime cannot switch in place or the switch failed, so the caller falls
+  /// back to stop + relaunch.
+  Future<bool> reloadSession(String nativeSessionId) async {
+    if (!canReloadSession) return false;
+    final reload = _runtime as AcpSessionReloadApi;
+    final target = nativeSessionId.trim();
+    if (target.isEmpty) return false;
+    final inFlight = _historySyncInFlight;
+    if (inFlight != null) {
+      // A reconcile owns the update stream; let it settle before rebinding.
+      try {
+        await inFlight;
+      } on Object {
+        // A failed reconcile must not block the switch.
+      }
+    }
+    if (_closing || isClosed || state.inTurn) return false;
+    final serial = ++_turnSerial;
+    final List<AcpSessionUpdate> updates;
+    try {
+      updates = await reload.reloadSession(target);
+    } on Object catch (error, stackTrace) {
+      appLogger.w(
+        '[acp-chat] session $sessionId switch to $target failed: $error',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return false;
+    }
+    if (_closing || isClosed || serial != _turnSerial) return false;
+    _flushPendingStreamRuns();
+    _ignoreLiveTurnUpdates = false;
+    _runningToolCalls.clear();
+    _replayedBackgroundToolCalls.clear();
+    _replayMessages = <AiMessage>[];
+    List<AiMessage> rebuilt;
+    try {
+      for (final update in updates) {
+        await _onUpdate(update);
+      }
+    } finally {
+      _flushPendingStreamRuns();
+      rebuilt = _replayMessages ?? const <AiMessage>[];
+      _replayMessages = null;
+    }
+    if (_closing || isClosed) return false;
+    _rebindAfterSessionSwitch();
+    emit(
+      state.copyWith(
+        messages: rebuilt,
+        modelState: _readModelState(),
+        availableCommands: _readAvailableCommands(),
+      ),
+    );
+    await _applyLaunchModel();
+    _applyAttention(const AgentStatusEvent(state: AgentSeatAttention.done));
+    unawaited(_persist());
+    return true;
+  }
+
+  /// Re-points the out-of-turn evidence sources at the session the seat now
+  /// owns; they are keyed by the agent session id and would otherwise keep
+  /// reading the branch that was just switched away from.
+  void _rebindAfterSessionSwitch() {
+    _stopBackgroundSync();
+    _backgroundTranscript = null;
+    _backgroundLiveness = null;
+    _backgroundTranscriptActive = false;
+    final liveId = _runtime.sessionId;
+    if (liveId.isEmpty) return;
+    unawaited(_agentSession?.write(liveId, cwd: _sessionWorkingDirectory));
+    if (_sessionToolDir.isEmpty) return;
+    _bindBackgroundProbes(sessionToolDir: _sessionToolDir, agentId: liveId);
   }
 
   /// Binds the optional out-of-turn evidence sources once the agent session id

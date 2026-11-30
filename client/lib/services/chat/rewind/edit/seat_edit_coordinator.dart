@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../../models/pending_branch_edit.dart';
+import '../../../../utils/logging/logger.dart';
 import 'edit_operation.dart';
 import 'edit_transport.dart';
 
@@ -54,6 +55,13 @@ final class SeatEditCoordinator extends ChangeNotifier {
   Future<void>? _settled;
   SeatEditTransport? _transport;
   StreamSubscription<EditOperation>? _remoteSub;
+
+  // Diagnostic timing: one appLogger entry per phase transition. Each edit is
+  // a detached stop / restore / relaunch / deliver / replay transaction, so
+  // these deltas attribute the perceived latency to a specific stage. Never
+  // read by the UI; instrumentation only.
+  DateTime? _phaseEnteredAt;
+  var _confirmedByWatchdog = false;
 
   /// The transaction to render, if any.
   EditOperation? get operation => _operation;
@@ -113,6 +121,8 @@ final class SeatEditCoordinator extends ChangeNotifier {
       startedAt: DateTime.now(),
     );
     _operation = op;
+    _phaseEnteredAt = op.startedAt;
+    _confirmedByWatchdog = false;
     notifyListeners();
     final run = _execute(op);
     _settled = run;
@@ -161,6 +171,14 @@ final class SeatEditCoordinator extends ChangeNotifier {
 
   /// Drops the operation without recording an outcome (runtime swap, teardown).
   void clear() {
+    final op = _operation;
+    if (op != null) {
+      final totalMs = DateTime.now().difference(op.startedAt).inMilliseconds;
+      appLogger.d(
+        '[editTiming] id=${op.id} ${op.phase.name}->dropped '
+        'totalMs=$totalMs',
+      );
+    }
     _timer?.cancel();
     _timer = null;
     _remoteSub?.cancel();
@@ -170,6 +188,8 @@ final class SeatEditCoordinator extends ChangeNotifier {
     _operation = null;
     _editingMessageId = null;
     _draft = null;
+    _phaseEnteredAt = null;
+    _confirmedByWatchdog = false;
     notifyListeners();
   }
 
@@ -258,10 +278,32 @@ final class SeatEditCoordinator extends ChangeNotifier {
     }
   }
 
+  /// Logs one phase boundary: phaseMs is the time spent in the previous
+  /// phase, totalMs is the time since submit. A watchdog-confirmed edit is
+  /// tagged so a ~30s awaitingReplay window is not mistaken for a slow replay.
+  void _logPhase(EditPhase from, EditPhase to, {String? note}) {
+    final op = _operation;
+    final now = DateTime.now();
+    final enteredAt = _phaseEnteredAt;
+    _phaseEnteredAt = now;
+    final phaseMs = enteredAt == null
+        ? 0
+        : now.difference(enteredAt).inMilliseconds;
+    final totalMs = op == null
+        ? 0
+        : now.difference(op.startedAt).inMilliseconds;
+    appLogger.d(
+      '[editTiming] id=${op?.id ?? '-'} ${from.name}->${to.name} '
+      'phaseMs=$phaseMs totalMs=$totalMs'
+      '${note == null ? '' : ' $note'}',
+    );
+  }
+
   void _advance(EditPhase phase) {
     final op = _operation;
     if (op == null || op.phase.isTerminal) return;
     if (phase.index <= op.phase.index) return;
+    _logPhase(op.phase, phase);
     _operation = op.copyWith(phase: phase);
     notifyListeners();
   }
@@ -273,6 +315,13 @@ final class SeatEditCoordinator extends ChangeNotifier {
   }) {
     final op = _operation;
     if (op == null) return;
+    String? note;
+    if (_confirmedByWatchdog) {
+      note = 'via=watchdog';
+    } else if (failure != null) {
+      note = 'failure=${failure.name}';
+    }
+    _logPhase(op.phase, phase, note: note);
     _timer?.cancel();
     _timer = null;
     _remoteSub?.cancel();
@@ -292,7 +341,10 @@ final class SeatEditCoordinator extends ChangeNotifier {
 
   void _scheduleWatchdog() {
     if (watchdog <= Duration.zero) return;
-    _timer = Timer(watchdog, markLanded);
+    _timer = Timer(watchdog, () {
+      _confirmedByWatchdog = true;
+      markLanded();
+    });
   }
 
   @override

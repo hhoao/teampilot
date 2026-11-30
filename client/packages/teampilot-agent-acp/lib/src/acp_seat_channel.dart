@@ -11,6 +11,7 @@ import 'acp_permission.dart';
 import 'acp_protocol_config.dart';
 
 part 'acp_seat_channel_content.dart';
+part 'acp_seat_channel_switch.dart';
 
 /// Seat-facing side of one ACP session, including protocol-neutral session
 /// metadata and explicit history reconciliation.

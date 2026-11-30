@@ -213,6 +213,45 @@ void main() {
   );
 
   test(
+    'ACP rewind loads the target session instead of closing the runtime',
+    () async {
+      final env = await _openPersonal(acp: true, cli: const AgentId('claude'));
+      final seeded = await _seedPersonal(
+        session: env.session,
+        kind: SeatRewindKind.personalAcp,
+        siblingTurns: true,
+      );
+      final runtime = _SwitchableFakeAcpRuntime();
+      final acp = AcpChatRuntimeCubit(
+        runtime: runtime,
+        sessionId: env.session.sessionId,
+        tool: const AgentId('claude'),
+      );
+      await acp.start(
+        executable: 'claude',
+        sessionToolDir: '/tmp/tool',
+        workingDirectory: '/w',
+      );
+      env.tab.acpRuntime = acp;
+      env.tab.persistedSession = env.tab.persistedSession!.copyWith(
+        protocol: AgentProtocol.acp,
+      );
+
+      await env.cubit.switchSeatVersion(
+        sessionId: env.session.sessionId,
+        memberId: env.session.sessionId,
+        commit: seeded.first.commit,
+      );
+
+      // The agent process stayed alive; only the session was swapped.
+      expect(runtime.closeCalls, 0);
+      expect(runtime.reloadedTo, 'native-1');
+      expect(await seeded.liveFile.readAsString(), 'one');
+      await acp.close();
+    },
+  );
+
+  test(
     'rewind records the checkpoint native session id before relaunch',
     () async {
       final env = await _openPersonal(cli: const AgentId('claude'));
@@ -872,4 +911,27 @@ class _FakeAcpRuntime implements AcpSessionRuntimeApi {
 
   @override
   Future<void> close() async {}
+}
+
+/// [_FakeAcpRuntime] that can load another session on the live process, like
+/// the package runtime does for a rewind version switch.
+class _SwitchableFakeAcpRuntime extends _FakeAcpRuntime
+    implements AcpSessionReloadApi {
+  String? reloadedTo;
+  int closeCalls = 0;
+
+  @override
+  bool get supportsSessionReload => true;
+
+  @override
+  Future<List<AcpSessionUpdate>> reloadSession(String nativeSessionId) async {
+    reloadedTo = nativeSessionId;
+    return const [];
+  }
+
+  @override
+  Future<void> close() async {
+    closeCalls++;
+    return super.close();
+  }
 }
