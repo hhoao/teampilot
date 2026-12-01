@@ -22,6 +22,7 @@ import '../../../services/acp/acp_client_extensions.dart';
 import '../../../services/acp/acp_model_ref.dart';
 import '../../../services/acp/acp_rpc_error.dart';
 import '../../../services/acp/acp_session.dart';
+import '../../../services/acp/acp_tool_bubble.dart';
 import '../../../services/acp/acp_session_runtime.dart';
 import '../../../services/acp/package_acp_session_runtime.dart';
 import '../../../services/acp/acp_stream_channel_parts.dart';
@@ -168,11 +169,12 @@ class AcpChatRuntimeState {
 ///
 /// The agent session id rides along because it is what lets a later rewind
 /// load this turn's session on the live process instead of relaunching.
-typedef AcpTurnCheckpoint = Future<void> Function(
-  String messageId,
-  String userMessageId,
-  String? nativeSessionId,
-);
+typedef AcpTurnCheckpoint =
+    Future<void> Function(
+      String messageId,
+      String userMessageId,
+      String? nativeSessionId,
+    );
 
 /// Drives one terminal-less ACP chat session inside the workbench.
 ///
@@ -203,6 +205,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     Duration? backgroundSyncInterval,
     this.backgroundSyncWindow = defaultBackgroundSyncWindow,
     this.holdsLeaseForOutOfTurnRun = false,
+    this.toolBubbles,
     this.chunkCoalesceWindow = defaultChunkCoalesceWindow,
     this.onTurnCheckpoint,
     this.authRecovery,
@@ -255,6 +258,12 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   final String sessionId;
   final AgentId tool;
   final String seatMemberId;
+
+  /// Maps ACP tool identity onto this agent's shell, file, and edit cards.
+  ///
+  /// Null keeps the previous behavior: the human title is stored as the tool
+  /// name. Production attach always supplies the agent's history resolvers.
+  final AcpToolBubbleAdapter? toolBubbles;
 
   /// Launch identity persisted on the session (provider row + model ref).
   ///
@@ -851,6 +860,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       emit(state.copyWith(historyHydrated: true));
       return;
     }
+    final history = toolBubbles?.refineMessages(loaded) ?? loaded;
     // Existing history is already on disk; the stream only carries changes
     // after this point, so a subscriber never receives the whole transcript.
     _lastStreamedMessages = loaded;
@@ -858,11 +868,12 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       state.copyWith(
         historyHydrated: true,
         messages: mergeHydratedAcpMessages(
-          loaded: loaded,
+          loaded: history,
           live: state.messages,
         ),
       ),
     );
+    if (!identical(history, loaded) && !_closing) await _persist();
   }
 
   void _showUserMessage(String trimmed) {
@@ -1344,12 +1355,14 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       for (var j = parts.length - 1; j >= 0; j--) {
         final part = parts[j];
         if (part is AiToolCallPart && part.toolCallId == update.toolCallId) {
+          final bubble = _bubbleFor(update, existing: part);
           parts[j] = part.copyWith(
-            toolName: update.title ?? part.toolName,
+            toolName: bubble?.toolName ?? update.title ?? part.toolName,
             status: _mapToolStatus(update.status) ?? part.status,
             isError: update.status == AcpToolCallStatus.failed || part.isError,
-            args: update.args ?? part.args,
+            args: bubble != null ? bubble.args : (update.args ?? part.args),
             result: update.result ?? part.result,
+            category: bubble?.category,
           );
           matched = true;
           break;
@@ -1366,16 +1379,18 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       }
       // No match in this message yet — append if it is the tip.
       if (i == messages.length - 1) {
+        final bubble = _bubbleFor(update);
         messages[i] = message.copyWith(
           parts: [
             ...parts,
             AiToolCallPart(
               toolCallId: update.toolCallId,
-              toolName: update.title ?? update.toolCallId,
+              toolName: bubble?.toolName ?? update.title ?? update.toolCallId,
               status:
                   _mapToolStatus(update.status) ?? AiToolCallStatus.incomplete,
-              args: update.args,
+              args: bubble != null ? bubble.args : update.args,
               result: update.result,
+              category: bubble?.category ?? AiToolCallCategory.other,
             ),
           ],
         );
@@ -1389,19 +1404,42 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     }
     // No assistant message to attach to — start one.
     final childId = _subagentSessionByToolCall[update.toolCallId];
+    final bubble = _bubbleFor(update);
     _appendMessageParts([
       AiToolCallPart(
         toolCallId: update.toolCallId,
-        toolName: update.title ?? update.toolCallId,
+        toolName: bubble?.toolName ?? update.title ?? update.toolCallId,
         status: _mapToolStatus(update.status) ?? AiToolCallStatus.incomplete,
-        args: update.args,
+        args: bubble != null ? bubble.args : update.args,
         result: update.result,
         category: childId == null
-            ? AiToolCallCategory.other
+            ? (bubble?.category ?? AiToolCallCategory.other)
             : AiToolCallCategory.subagent,
         subagentSessionId: childId,
       ),
     ]);
+  }
+
+  /// Adapts a tool update onto this agent's bubble resolvers.
+  ///
+  /// Status-only patches return null so a later completion cannot replace a
+  /// shell card with the human title.
+  AcpToolBubble? _bubbleFor(
+    AcpToolCallUpdate update, {
+    AiToolCallPart? existing,
+  }) {
+    final adapter = toolBubbles;
+    if (adapter == null) return null;
+    if (update.toolName == null &&
+        update.title == null &&
+        update.args == null) {
+      return null;
+    }
+    return adapter.adapt(
+      name: update.toolName ?? existing?.toolName ?? update.title ?? '',
+      title: update.title,
+      args: update.args ?? existing?.args,
+    );
   }
 
   void _emitToolCallMessages(

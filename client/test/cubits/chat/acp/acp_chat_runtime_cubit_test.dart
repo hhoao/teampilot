@@ -16,6 +16,8 @@ import 'package:teampilot/services/acp/acp_chat_transcript_replay.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
+import 'package:teampilot/services/acp/acp_tool_bubble.dart';
+import 'package:teampilot_agent_cursor/teampilot_agent_cursor.dart';
 import 'package:teampilot/services/cli/tasks/cli_task_board.dart';
 import 'package:teampilot/services/session_sync/session_content_stream_bus.dart';
 
@@ -366,6 +368,7 @@ void main() {
     AcpTurnCheckpoint? onTurnCheckpoint,
     Future<bool> Function(String sessionId)? authRecovery,
     Future<bool> Function(String path)? localDirectoryExists,
+    AcpToolBubbleAdapter? toolBubbles,
   }) {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
@@ -378,6 +381,7 @@ void main() {
       onTurnCheckpoint: onTurnCheckpoint,
       authRecovery: authRecovery,
       localDirectoryExists: localDirectoryExists,
+      toolBubbles: toolBubbles,
       attention: attention,
       transcript: transcript,
       agentSession: agentSession,
@@ -1666,6 +1670,151 @@ void main() {
     part = cubit.state.messages.single.parts.single as AiToolCallPart;
     expect(part.status, AiToolCallStatus.complete);
     expect(part.isError, isFalse);
+    await cubit.close();
+  });
+
+  test('execute update becomes a shell card for the shared adapter', () async {
+    final cubit = bootCubit(toolBubbles: AcpToolBubbleAdapter.forHistory(null));
+    await cubit.start(
+      executable: 'gemini',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+    runtime.emit(
+      const AcpToolCallUpdate(
+        toolCallId: 't-shell',
+        toolName: 'execute',
+        title: 'Run tests',
+        status: AcpToolCallStatus.inProgress,
+        args: {'command': 'dart test'},
+      ),
+    );
+    await pumpEventQueue();
+    var part = cubit.state.messages.single.parts.single as AiToolCallPart;
+    expect(part.category, AiToolCallCategory.command);
+    final shell = const SharedToolCallResolvers().shellResolver.resolve(part);
+    expect(shell?.command, 'dart test');
+    expect(shell?.description, 'Run tests');
+    expect(part.toolName.toLowerCase(), isNot('execute'));
+
+    runtime.emit(
+      const AcpToolCallUpdate(
+        toolCallId: 't-shell',
+        status: AcpToolCallStatus.completed,
+      ),
+    );
+    await pumpEventQueue();
+    part = cubit.state.messages.single.parts.single as AiToolCallPart;
+    expect(part.status, AiToolCallStatus.complete);
+    expect(part.toolName, 'bash');
+    expect(
+      const SharedToolCallResolvers().shellResolver.resolve(part)?.command,
+      'dart test',
+    );
+    await cubit.close();
+  });
+
+  test(
+    'native Agent name stays a subagent card when a title is prose',
+    () async {
+      final cubit = bootCubit(
+        toolBubbles: AcpToolBubbleAdapter.forHistory(null),
+      );
+      await cubit.start(
+        executable: 'gemini',
+        sessionToolDir: '/tmp/tool',
+        workingDirectory: '/w',
+      );
+      runtime.emit(
+        const AcpToolCallUpdate(
+          toolCallId: 't-agent',
+          toolName: 'Agent',
+          title: 'Explore repository',
+          status: AcpToolCallStatus.inProgress,
+          args: {'description': 'Explore repository'},
+        ),
+      );
+      await pumpEventQueue();
+      final part = cubit.state.messages.single.parts.single as AiToolCallPart;
+      expect(part.toolName, 'Agent');
+      expect(part.category, AiToolCallCategory.subagent);
+      await cubit.close();
+    },
+  );
+
+  test('cursor adapter keeps the Shell tool name', () async {
+    const resolvers = CursorToolCallResolvers();
+    final cubit = bootCubit(
+      toolBubbles: AcpToolBubbleAdapter(
+        shell: resolvers.shellResolver,
+        file: resolvers.fileResolver,
+        edit: resolvers.editResolver,
+        category: resolvers.categoryResolver,
+      ),
+    );
+    await cubit.start(
+      executable: 'cursor',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+    runtime.emit(
+      const AcpToolCallUpdate(
+        toolCallId: 't-shell',
+        toolName: 'execute',
+        title: 'Shell',
+        status: AcpToolCallStatus.completed,
+        args: {'command': 'pwd', 'description': 'pwd'},
+      ),
+    );
+    await pumpEventQueue();
+    final part = cubit.state.messages.single.parts.single as AiToolCallPart;
+    expect(part.toolName, 'Shell');
+    expect(part.category, AiToolCallCategory.command);
+    expect(resolvers.shellResolver.resolve(part)?.command, 'pwd');
+    await cubit.close();
+  });
+
+  test('hydrate rewrites a stored command title into a shell card', () async {
+    const command =
+        'cd /home/hhoa/git/hhoa/teampilot/client/packages/flutter_alacritty && cat .gitmodules';
+    final fs = InMemoryFilesystem();
+    final transcript = AcpChatTranscriptWriter(fs: fs, path: '/tp/acp.jsonl');
+    await transcript.saveMessages([
+      AiMessage(
+        id: 'acp-a-old',
+        role: AiRole.assistant,
+        parts: [
+          AiToolCallPart(
+            toolCallId: 't-old',
+            toolName: command,
+            status: AiToolCallStatus.complete,
+          ),
+        ],
+      ),
+    ]);
+    final cubit = bootCubit(
+      transcript: transcript,
+      toolBubbles: AcpToolBubbleAdapter.forHistory(null),
+    );
+    await cubit.start(
+      executable: 'gemini',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+
+    final part = cubit.state.messages.single.parts.single as AiToolCallPart;
+    expect(part.category, AiToolCallCategory.command);
+    expect(
+      const SharedToolCallResolvers().shellResolver.resolve(part)?.command,
+      command,
+    );
+    final stored =
+        (await transcript.loadMessages()).single.parts.single as AiToolCallPart;
+    expect(stored.category, AiToolCallCategory.command);
+    expect(
+      const SharedToolCallResolvers().shellResolver.resolve(stored)?.command,
+      command,
+    );
     await cubit.close();
   });
 

@@ -21,6 +21,7 @@ import '../../../acp/acp_session_files.dart';
 import '../../../acp/acp_proxy_install.dart';
 import '../../../acp/acp_proxy_route.dart';
 import '../../../acp/acp_session_runtime.dart';
+import '../../../acp/acp_tool_bubble.dart';
 import '../../../acp/package_acp_session_runtime.dart';
 import '../../../agent_runtime/acp_transport_byte_adapter.dart';
 import '../../../agent_runtime/production_seat_connector.dart';
@@ -760,6 +761,9 @@ class AcpRuntimeAttach {
               ?.translator
               .reportsOutOfTurnRunEnd ??
           false,
+      toolBubbles: AcpToolBubbleAdapter.forHistory(
+        _executionCapabilities.capability<AiHistoryCapability>(cli),
+      ),
       // `auth_required` from `session/new`: re-mint the launch lease through
       // the CLI's credential capability, then retry the launch once.
       authRecovery: (sessionId) async {

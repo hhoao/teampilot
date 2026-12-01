@@ -283,6 +283,74 @@ void main() {
     },
   );
 
+  test('tool updates keep the ACP tool name and plain tool input', () async {
+    final agent = MockAgent();
+    _initialize(agent);
+    agent.connection.onRequest(
+      'session/new',
+      (params) async => {'sessionId': 'native-1'},
+    );
+    agent.connection.onRequest('session/prompt', (params) async {
+      final context = acpd.AgentContext(agent.connection);
+      context.sessionUpdate(
+        sessionId: 'native-1',
+        update: acpd.ToolCallUpdateSession(
+          toolCall: const acpd.ToolCall(
+            toolCallId: 'tool-1',
+            title: 'Run tests',
+            kind: acpd.ToolKind.execute,
+            status: acpd.ToolCallStatus.inProgress,
+            rawInput: 'dart test',
+          ),
+        ),
+      );
+      context.sessionUpdate(
+        sessionId: 'native-1',
+        update: acpd.ToolCallStatusUpdate(
+          update: const acpd.ToolCallUpdate(
+            toolCallId: 'tool-1',
+            kind: acpd.ToolKind.read,
+            title: 'Read file',
+            status: acpd.ToolCallStatus.completed,
+            rawInput: '/tmp/file.dart',
+            rawOutput: 'ok',
+          ),
+        ),
+      );
+      return {'stopReason': 'end_turn'};
+    });
+
+    final harness = _Harness(directory.path, agent);
+    final runtime = harness.sessionRuntime;
+    await runtime.start(
+      tool: const AgentId('claude'),
+      executable: 'fake',
+      sessionToolDir: directory.path,
+      workingDirectory: directory.path,
+    );
+    final updates = <AcpSessionUpdate>[];
+    final sub = runtime.updates.listen(updates.add);
+    await runtime.prompt('do it').timeout(const Duration(seconds: 2));
+    await _waitFor(() => updates.whereType<AcpStop>().isNotEmpty);
+
+    final tools = updates.whereType<AcpToolCallUpdate>().toList();
+    expect(tools, hasLength(2));
+    expect(tools[0].toolName, 'execute');
+    expect(tools[0].title, 'Run tests');
+    expect(tools[0].args, {'command': 'dart test'});
+    expect(tools[1].toolName, 'read');
+    expect(tools[1].title, 'Read file');
+    expect(tools[1].status, AcpToolCallStatus.completed);
+    expect(tools[1].args, {
+      'file_path': '/tmp/file.dart',
+      'path': '/tmp/file.dart',
+    });
+
+    await sub.cancel();
+    await runtime.close();
+    await agent.close();
+  });
+
   test(
     'maps Cursor notifications through the existing transcript updates',
     () async {

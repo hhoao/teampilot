@@ -98,6 +98,7 @@ final class AcpMessageChunk extends AcpSessionUpdate {
 final class AcpToolCallUpdate extends AcpSessionUpdate {
   const AcpToolCallUpdate({
     required this.toolCallId,
+    this.toolName,
     this.title,
     this.status,
     this.args,
@@ -106,6 +107,12 @@ final class AcpToolCallUpdate extends AcpSessionUpdate {
   });
 
   final String toolCallId;
+
+  /// ACP tool identity (`execute`, `read`, or a native name such as `Bash`).
+  ///
+  /// Distinct from [title], which is the human label and is often the shell
+  /// command itself. Null on a status-only patch.
+  final String? toolName;
 
   /// The tool call's title when the agent reported one.
   final String? title;
@@ -135,6 +142,7 @@ final class AcpToolCallUpdate extends AcpSessionUpdate {
       identical(this, other) ||
       other is AcpToolCallUpdate &&
           toolCallId == other.toolCallId &&
+          toolName == other.toolName &&
           title == other.title &&
           status == other.status &&
           background == other.background &&
@@ -144,6 +152,7 @@ final class AcpToolCallUpdate extends AcpSessionUpdate {
   @override
   int get hashCode => Object.hash(
     toolCallId,
+    toolName,
     title,
     status,
     background,

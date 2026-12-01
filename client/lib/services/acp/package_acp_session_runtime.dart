@@ -19,6 +19,7 @@ import 'acp_client_extensions.dart';
 import 'acp_frame_logger.dart';
 import 'acp_session.dart';
 import 'acp_session_runtime.dart';
+import 'acp_tool_bubble.dart';
 
 final class PackageAcpSessionRuntime
     implements
@@ -540,9 +541,15 @@ final class PackageAcpSessionRuntime
     ToolCompleted(:final toolCallId, :final result, :final snapshot) => [
       AcpToolCallUpdate(
         toolCallId: toolCallId,
+        toolName: snapshot?.name,
         title: snapshot?.title,
         status: AcpToolCallStatus.completed,
-        args: snapshot == null ? null : _decodeObject(snapshot.inputText),
+        args: snapshot == null
+            ? null
+            : acpToolArgsFromInput(
+                name: snapshot.name,
+                inputText: snapshot.inputText,
+              ),
         result: _decodeResult(result),
         background: _isBackground(snapshot?.inputText, snapshot?.outputText),
       ),
@@ -684,6 +691,7 @@ final class PackageAcpSessionRuntime
 
   AcpToolCallUpdate _toolUpdate(ToolCallSnapshot tool) => AcpToolCallUpdate(
     toolCallId: tool.id,
+    toolName: tool.name,
     title: tool.title,
     status: switch (tool.status) {
       ToolCallStatus.pending => AcpToolCallStatus.pending,
@@ -692,7 +700,7 @@ final class PackageAcpSessionRuntime
       ToolCallStatus.failed => AcpToolCallStatus.failed,
       ToolCallStatus.cancelled => AcpToolCallStatus.failed,
     },
-    args: _decodeObject(tool.inputText),
+    args: acpToolArgsFromInput(name: tool.name, inputText: tool.inputText),
     result: _decodeResult(tool.outputText),
     background: _isBackground(tool.inputText, tool.outputText),
   );
