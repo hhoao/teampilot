@@ -3913,6 +3913,18 @@ class AppLocalizations$gitGraph$en {
 	/// en: 'Columns'
 	String get columns => 'Columns';
 
+	/// en: 'Inline'
+	String get commitFileOpenInline => 'Inline';
+
+	/// en: 'Where clicking a file in commit details shows its diff.'
+	String get commitFileOpenModeDescription => 'Where clicking a file in commit details shows its diff.';
+
+	/// en: 'Commit file diff'
+	String get commitFileOpenModeTitle => 'Commit file diff';
+
+	/// en: 'New tab'
+	String get commitFileOpenTab => 'New tab';
+
 	/// en: 'Commits'
 	String get commits => 'Commits';
 
@@ -4071,6 +4083,12 @@ class AppLocalizations$gitGraph$en {
 
 	/// en: 'Select a commit to view details'
 	String get selectCommit => 'Select a commit to view details';
+
+	/// en: 'View as list'
+	String get showAsList => 'View as list';
+
+	/// en: 'View as tree'
+	String get showAsTree => 'View as tree';
 
 	/// en: 'Show column header'
 	String get showColumnHeader => 'Show column header';
@@ -11346,6 +11364,10 @@ extension on AppLocalizations {
 			'gitGraph.columnGraph' => 'Graph',
 			'gitGraph.columnHeaderLabel' => 'Column header',
 			'gitGraph.columns' => 'Columns',
+			'gitGraph.commitFileOpenInline' => 'Inline',
+			'gitGraph.commitFileOpenModeDescription' => 'Where clicking a file in commit details shows its diff.',
+			'gitGraph.commitFileOpenModeTitle' => 'Commit file diff',
+			'gitGraph.commitFileOpenTab' => 'New tab',
 			'gitGraph.commits' => 'Commits',
 			'gitGraph.compareFilterHint' => 'Filter branches, tags, and commits',
 			'gitGraph.compareWith' => 'Compare with…',
@@ -11399,6 +11421,8 @@ extension on AppLocalizations {
 			'gitGraph.searchModeHash' => 'Hash',
 			'gitGraph.searchModeMessage' => 'Message',
 			'gitGraph.selectCommit' => 'Select a commit to view details',
+			'gitGraph.showAsList' => 'View as list',
+			'gitGraph.showAsTree' => 'View as tree',
 			'gitGraph.showColumnHeader' => 'Show column header',
 			'gitGraph.stash' => 'Stash',
 			'gitGraph.stashApply' => 'Apply',
@@ -11733,14 +11757,14 @@ extension on AppLocalizations {
 			'managedProviders.endpointError' => 'Enter an HTTPS or loopback endpoint for this HTTP adapter.',
 			'managedProviders.endpointHelper' => 'URL used to fetch usage data.',
 			'managedProviders.endpointHint' => 'https://api.example.com/usage',
+			_ => null,
+		} ?? switch (path) {
 			'managedProviders.error' => 'Error',
 			'managedProviders.fieldExampleLabel' => 'Example',
 			'managedProviders.fieldMappingError' => 'Field mappings must be a secret-free JSON object.',
 			'managedProviders.fieldMappings' => 'List item field mappings (JSON)',
 			'managedProviders.fieldMappingsHelper' => '\$ path per field inside each array item.',
 			'managedProviders.headers' => 'Request headers (JSON)',
-			_ => null,
-		} ?? switch (path) {
 			'managedProviders.headersHelper' => 'Extra headers; values may use brace placeholders.',
 			'managedProviders.headersHint' => 'Accept: application/json',
 			'managedProviders.httpFailed' => 'Provider service returned an error.',
@@ -12247,14 +12271,14 @@ extension on AppLocalizations {
 			'run.build' => 'Build',
 			'run.buildUnavailable' => 'Build is not available yet',
 			'run.clearExited' => 'Clear exited sessions',
+			_ => null,
+		} ?? switch (path) {
 			'run.compoundConfiguration' => ({required String name}) => '${name} (compound)',
 			'run.configurationName' => 'Name',
 			'run.configurationTooltip' => 'Run configuration',
 			'run.configurationType' => 'Type',
 			'run.configurationsEmpty' => 'No launch configurations yet',
 			'run.configureLaunchItems' => 'Configure launch configurations',
-			_ => null,
-		} ?? switch (path) {
 			'run.debug' => 'Debug',
 			'run.debugUnavailable' => 'Debug is not available yet',
 			'run.deleteConfiguration' => 'Delete',
@@ -12761,14 +12785,14 @@ extension on AppLocalizations {
 			'sshProfile.formLabel' => 'Label',
 			'sshProfile.formLabelHint' => 'My server',
 			'sshProfile.formPassphrase' => 'Key passphrase',
+			_ => null,
+		} ?? switch (path) {
 			'sshProfile.formPassphraseHint' => 'Optional',
 			'sshProfile.formPassword' => 'Password',
 			'sshProfile.formPasswordHint' => 'Login password',
 			'sshProfile.formPasswordHintEdit' => 'Leave empty to keep saved password',
 			'sshProfile.formPort' => 'Port',
 			'sshProfile.formPortInvalid' => 'Port must be between 1 and 65535',
-			_ => null,
-		} ?? switch (path) {
 			'sshProfile.formTitleEdit' => 'Edit SSH target',
 			'sshProfile.formTitleNew' => 'New SSH target',
 			'sshProfile.formUsername' => 'Username',
@@ -13275,14 +13299,14 @@ extension on AppLocalizations {
 			'workspace.toolsResolveFailedHint' => 'Check that remote machines are reachable, then try again.',
 			'workspace.topologyLocal' => 'Local workspace',
 			'workspace.topologyMixed' => 'Mixed workspace',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.topologyRemote' => 'Remote workspace',
 			'workspace.typeLabel' => 'Type',
 			'workspace.updatedAt' => 'Updated',
 			'workspace.workbenchAdvancedSettingsSubtitle' => 'Agent preset and extra CLI flags for this workspace.',
 			'worktree.baseSelectorHint' => 'Branch or ref',
 			'worktree.branchLabel' => 'Branch name',
-			_ => null,
-		} ?? switch (path) {
 			'worktree.createAction' => 'Create',
 			'worktree.createFailed' => ({required Object error}) => 'Failed to create worktree: ${error}',
 			'worktree.createTitle' => 'New worktree',

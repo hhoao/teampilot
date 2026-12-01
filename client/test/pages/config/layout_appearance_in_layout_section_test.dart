@@ -7,6 +7,7 @@ import 'package:teampilot/cubits/layout_cubit.dart';
 import 'package:tp_markdown/tp_markdown.dart' show ContentDisplayMode;
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/pages/config/layout_appearance_in_layout_section.dart';
+import 'package:teampilot/models/layout_preferences.dart';
 import 'package:teampilot/repositories/layout_repository.dart';
 import 'package:teampilot/l10n/l10n_compat.dart';
 
@@ -146,4 +147,54 @@ void main() {
     await tester.pumpAndSettle();
     expect(cubit.state.preferences.restoreTerminalSessions, isTrue);
   });
+
+  testWidgets(
+    'commit file diff mode defaults to tab and can switch to inline',
+    (tester) async {
+      final prefs = await SharedPreferences.getInstance();
+      final cubit = LayoutCubit(repository: LayoutRepository(prefs));
+      await cubit.load();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: appLocalizationsSupportedLocales,
+          locale: const Locale('en'),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: BlocProvider.value(
+                value: cubit,
+                child: const LayoutAppearanceInLayoutSection(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        cubit.state.preferences.gitCommitFileOpenMode,
+        GitCommitFileOpenMode.tab,
+      );
+      final row = find.ancestor(
+        of: find.text('Commit file diff'),
+        matching: find.byType(TpPreferenceRow),
+      );
+      expect(row, findsOneWidget);
+      final select = find.descendant(
+        of: row,
+        matching: find.byType(TpSelect<GitCommitFileOpenMode>),
+      );
+      await tester.ensureVisible(select);
+      await tester.pumpAndSettle();
+      await tester.tap(select);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Inline').last);
+      await tester.pumpAndSettle();
+      expect(
+        cubit.state.preferences.gitCommitFileOpenMode,
+        GitCommitFileOpenMode.inline,
+      );
+    },
+  );
 }

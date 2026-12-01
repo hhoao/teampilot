@@ -225,7 +225,10 @@ class _PaneBodyState extends State<_PaneBody> {
                   _StatusBar(state: state),
               ],
             ),
-            second: GitGraphDetailPane(onBack: () => cubit.selectCommit(null)),
+            second: GitGraphDetailPane(
+              workspaceId: widget.workspaceId,
+              onBack: () => cubit.selectCommit(null),
+            ),
           );
         }
         return Column(

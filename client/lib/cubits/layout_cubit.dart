@@ -415,6 +415,9 @@ class LayoutCubit extends Cubit<LayoutState> {
   Future<void> setFilePreviewHost(FilePreviewHost host) =>
       _save(state.preferences.copyWith(filePreviewHost: host));
 
+  Future<void> setGitCommitFileOpenMode(GitCommitFileOpenMode mode) =>
+      _save(state.preferences.copyWith(gitCommitFileOpenMode: mode));
+
   Future<void> setFloatingPreviewTabs(bool value) =>
       _save(state.preferences.copyWith(floatingPreviewTabs: value));
 

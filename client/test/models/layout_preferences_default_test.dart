@@ -300,6 +300,30 @@ void main() {
     );
   });
 
+  test('gitCommitFileOpenMode defaults to tab and round-trips', () {
+    expect(
+      const LayoutPreferences().gitCommitFileOpenMode,
+      GitCommitFileOpenMode.tab,
+    );
+    expect(
+      LayoutPreferences.fromJson(const {}).gitCommitFileOpenMode,
+      GitCommitFileOpenMode.tab,
+    );
+    final inline = const LayoutPreferences().copyWith(
+      gitCommitFileOpenMode: GitCommitFileOpenMode.inline,
+    );
+    expect(
+      LayoutPreferences.fromJson(inline.toJson()).gitCommitFileOpenMode,
+      GitCommitFileOpenMode.inline,
+    );
+    expect(
+      LayoutPreferences.fromJson(const {
+        'gitCommitFileOpenMode': 'nope',
+      }).gitCommitFileOpenMode,
+      GitCommitFileOpenMode.tab,
+    );
+  });
+
   test('content display modes default foldFixedHeight and round-trip', () {
     final defaults = LayoutPreferences.fromJson(const {});
     expect(defaults.chatUserMessageMode, ContentDisplayMode.foldFixedHeight);

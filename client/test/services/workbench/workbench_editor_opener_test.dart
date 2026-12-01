@@ -305,6 +305,45 @@ void main() {
       );
     });
 
+    test(
+      'openDiff asNewTab keeps one tab per diff outside the preview slot',
+      () async {
+        final editor = EditorCubit(
+          fs: InMemoryFilesystem(),
+          storage: fakeHomeStorage(),
+        );
+        final workbench = WorkbenchCubit();
+        final floating = FloatingWorkspaceCubit();
+        addTearDown(editor.close);
+        addTearDown(workbench.close);
+        addTearDown(floating.close);
+
+        final opener = WorkbenchEditorOpener(
+          editor: editor,
+          workbench: workbench,
+          floating: floating,
+          markdownViewModes: MarkdownViewModeStore(),
+          readMarkdownOpenMode: () => MarkdownOpenMode.preview,
+        );
+        for (final path in ['/repo/a.txt', '/repo/b.txt']) {
+          opener.openDiff(
+            workspaceId: 'ws',
+            identity: ScmDiffIdentity(path, ScmDiffMode.changes),
+            title: path,
+            diffText: '',
+            asNewTab: true,
+          );
+        }
+
+        final strip = workbench.mergedFloatingStrip('ws');
+        expect(strip.order.where((t) => t.kind == WorkbenchTabKind.diff), [
+          WorkbenchTabId.diffChanges('/repo/a.txt'),
+          WorkbenchTabId.diffChanges('/repo/b.txt'),
+        ]);
+        expect(strip.previewIds, isEmpty);
+      },
+    );
+
     test('openFile does not replace a dirty preview tab', () async {
       final fs = InMemoryFilesystem()
         ..files['/repo/a.txt'] = 'hello'

@@ -1629,6 +1629,10 @@ class _AppLocalizations$gitGraph$zh extends AppLocalizations$gitGraph$en {
 	@override String get columnGraph => '图';
 	@override String get columnHeaderLabel => '列头';
 	@override String get columns => '列';
+	@override String get commitFileOpenInline => '内嵌';
+	@override String get commitFileOpenModeDescription => '在提交详情中点击文件时，diff 的显示位置。';
+	@override String get commitFileOpenModeTitle => '提交文件 diff';
+	@override String get commitFileOpenTab => '新标签页';
 	@override String get commits => '提交';
 	@override String get compareFilterHint => '过滤分支、标签与提交';
 	@override String get compareWith => '与…比较';
@@ -1682,6 +1686,8 @@ class _AppLocalizations$gitGraph$zh extends AppLocalizations$gitGraph$en {
 	@override String get searchModeHash => '哈希';
 	@override String get searchModeMessage => '消息';
 	@override String get selectCommit => '选择一个提交查看详情';
+	@override String get showAsList => '以列表查看';
+	@override String get showAsTree => '以树形式查看';
 	@override String get showColumnHeader => '显示列头';
 	@override String get stash => '贮藏';
 	@override String get stashApply => '应用';
@@ -5148,6 +5154,10 @@ extension on AppLocalizationsZh {
 			'gitGraph.columnGraph' => '图',
 			'gitGraph.columnHeaderLabel' => '列头',
 			'gitGraph.columns' => '列',
+			'gitGraph.commitFileOpenInline' => '内嵌',
+			'gitGraph.commitFileOpenModeDescription' => '在提交详情中点击文件时，diff 的显示位置。',
+			'gitGraph.commitFileOpenModeTitle' => '提交文件 diff',
+			'gitGraph.commitFileOpenTab' => '新标签页',
 			'gitGraph.commits' => '提交',
 			'gitGraph.compareFilterHint' => '过滤分支、标签与提交',
 			'gitGraph.compareWith' => '与…比较',
@@ -5201,6 +5211,8 @@ extension on AppLocalizationsZh {
 			'gitGraph.searchModeHash' => '哈希',
 			'gitGraph.searchModeMessage' => '消息',
 			'gitGraph.selectCommit' => '选择一个提交查看详情',
+			'gitGraph.showAsList' => '以列表查看',
+			'gitGraph.showAsTree' => '以树形式查看',
 			'gitGraph.showColumnHeader' => '显示列头',
 			'gitGraph.stash' => '贮藏',
 			'gitGraph.stashApply' => '应用',
@@ -5535,14 +5547,14 @@ extension on AppLocalizationsZh {
 			'managedProviders.endpointError' => '此 HTTP 适配器需要 HTTPS 或回环地址。',
 			'managedProviders.endpointHelper' => '获取用量数据的请求地址。',
 			'managedProviders.endpointHint' => 'https://api.example.com/usage',
+			_ => null,
+		} ?? switch (path) {
 			'managedProviders.error' => '错误',
 			'managedProviders.fieldExampleLabel' => '示例',
 			'managedProviders.fieldMappingError' => '字段映射必须是无密钥的 JSON 对象。',
 			'managedProviders.fieldMappings' => '列表项字段映射（JSON）',
 			'managedProviders.fieldMappingsHelper' => '数组每项各字段在响应中的 \$ 路径。',
 			'managedProviders.headers' => '请求头（JSON）',
-			_ => null,
-		} ?? switch (path) {
 			'managedProviders.headersHelper' => '额外请求头；值可用花括号占位。',
 			'managedProviders.headersHint' => 'Accept: application/json',
 			'managedProviders.httpFailed' => 'Provider 服务返回错误。',
@@ -6049,14 +6061,14 @@ extension on AppLocalizationsZh {
 			'run.build' => '构建',
 			'run.buildUnavailable' => '构建功能尚未提供',
 			'run.clearExited' => '清除已退出的会话',
+			_ => null,
+		} ?? switch (path) {
 			'run.compoundConfiguration' => ({required String name}) => '${name}（组合）',
 			'run.configurationName' => '名称',
 			'run.configurationTooltip' => '运行配置',
 			'run.configurationType' => '类型',
 			'run.configurationsEmpty' => '暂无启动配置',
 			'run.configureLaunchItems' => '配置启动项',
-			_ => null,
-		} ?? switch (path) {
 			'run.debug' => '调试',
 			'run.debugUnavailable' => '调试功能尚未提供',
 			'run.deleteConfiguration' => '删除',
@@ -6563,14 +6575,14 @@ extension on AppLocalizationsZh {
 			'sshProfile.formLabel' => '标签',
 			'sshProfile.formLabelHint' => '我的服务器',
 			'sshProfile.formPassphrase' => '密钥口令',
+			_ => null,
+		} ?? switch (path) {
 			'sshProfile.formPassphraseHint' => '可选',
 			'sshProfile.formPassword' => '密码',
 			'sshProfile.formPasswordHint' => '登录密码',
 			'sshProfile.formPasswordHintEdit' => '留空则保留已保存密码',
 			'sshProfile.formPort' => '端口',
 			'sshProfile.formPortInvalid' => '端口须在 1–65535 之间',
-			_ => null,
-		} ?? switch (path) {
 			'sshProfile.formTitleEdit' => '编辑 SSH 目标',
 			'sshProfile.formTitleNew' => '新的 SSH 目标',
 			'sshProfile.formUsername' => '用户名',
@@ -7077,14 +7089,14 @@ extension on AppLocalizationsZh {
 			'workspace.toolsResolveFailedHint' => '请确认远程机器可连通后再重试。',
 			'workspace.topologyLocal' => '本地工作区',
 			'workspace.topologyMixed' => '混合工作区',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.topologyRemote' => '远程工作区',
 			'workspace.typeLabel' => '类型',
 			'workspace.updatedAt' => '更新时间',
 			'workspace.workbenchAdvancedSettingsSubtitle' => '本工作区的 Agent 预设与额外 CLI 参数。',
 			'worktree.baseSelectorHint' => '分支或基线',
 			'worktree.branchLabel' => '分支名',
-			_ => null,
-		} ?? switch (path) {
 			'worktree.createAction' => '创建',
 			'worktree.createFailed' => ({required Object error}) => '创建 worktree 失败：${error}',
 			'worktree.createTitle' => '新建 worktree',

@@ -89,6 +89,7 @@ class _RecordingOpener implements WorkbenchEditorOpener {
     DiffReload? reloadDiff,
     Future<void> Function()? onWorkingTreeWritten,
     bool preview = true,
+    bool asNewTab = false,
   }) {
     calls['workspaceId'] = workspaceId;
     calls['identity'] = identity;

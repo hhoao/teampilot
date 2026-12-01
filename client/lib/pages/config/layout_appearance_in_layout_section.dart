@@ -240,6 +240,30 @@ class LayoutAppearanceInLayoutSection extends StatelessWidget {
                   showDividerBelow: true,
                 ),
                 TpPreferenceRow(
+                  title: l10n.gitGraph.commitFileOpenModeTitle,
+                  subtitle: l10n.gitGraph.commitFileOpenModeDescription,
+                  trailing: TpSegmentedPicker<GitCommitFileOpenMode>(
+                    segments: [
+                      TpSegmentedOption<GitCommitFileOpenMode>(
+                        value: GitCommitFileOpenMode.inline,
+                        label: l10n.gitGraph.commitFileOpenInline,
+                        icon: Icons.vertical_split_outlined,
+                      ),
+                      TpSegmentedOption<GitCommitFileOpenMode>(
+                        value: GitCommitFileOpenMode.tab,
+                        label: l10n.gitGraph.commitFileOpenTab,
+                        icon: Icons.tab_unselected_outlined,
+                      ),
+                    ],
+                    selected: context
+                        .select<LayoutCubit, GitCommitFileOpenMode>(
+                          (c) => c.state.preferences.gitCommitFileOpenMode,
+                        ),
+                    onChanged: controller.setGitCommitFileOpenMode,
+                  ),
+                  showDividerBelow: true,
+                ),
+                TpPreferenceRow(
                   title: l10n.floating.previewTabsTitle,
                   subtitle: l10n.floating.previewTabsDescription,
                   trailing: Switch(

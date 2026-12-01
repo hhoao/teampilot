@@ -550,20 +550,52 @@ class GitGraphCubit extends Cubit<GitGraphState> {
         fileDiffText: null,
       ),
     );
+    final text = await _commitFileDiffText(detail, file);
+    if (isClosed || state.openFilePath != file.path) return;
+    emit(state.copyWith(fileDiffText: text ?? '', fileDiffLoading: false));
+  }
+
+  /// 提交内单个文件的统一 diff；不改动详情栏状态（在标签页打开时用）。
+  ///
+  /// [ignoreWhitespace] / [fullContext] 供 diff 工具栏的「忽略空白」「显示全部」
+  /// 重新取 diff 时使用。
+  Future<String?> commitFileDiffText(
+    GitCommitFileChange file, {
+    bool ignoreWhitespace = false,
+    bool fullContext = false,
+  }) {
+    final detail = state.commitDetail;
+    if (detail == null) return Future<String?>.value();
+    return _commitFileDiffText(
+      detail,
+      file,
+      ignoreWhitespace: ignoreWhitespace,
+      fullContext: fullContext,
+    );
+  }
+
+  Future<String?> _commitFileDiffText(
+    GitCommitDetail detail,
+    GitCommitFileChange file, {
+    bool ignoreWhitespace = false,
+    bool fullContext = false,
+  }) async {
     try {
-      final text = await _history.commitFileDiff(
+      return await _history.commitFileDiff(
         state.repoRoot,
         hash: detail.hash,
         parent: detail.parents.isNotEmpty ? detail.parents.first : null,
         path: file.previousPath ?? file.path,
+        ignoreWhitespace: ignoreWhitespace,
+        fullContext: fullContext,
       );
-      if (isClosed || state.openFilePath != file.path) return;
-      emit(state.copyWith(fileDiffText: text, fileDiffLoading: false));
     } on GitException catch (e) {
       _errorSurfaced = false;
-      if (isClosed) return;
-      appLogger.e('[GitGraph] file diff failed: ${e.message}');
-      emit(state.copyWith(fileDiffLoading: false, errorMessage: e.message));
+      if (!isClosed) {
+        appLogger.e('[GitGraph] file diff failed: ${e.message}');
+        emit(state.copyWith(errorMessage: e.message));
+      }
+      return null;
     }
   }
 

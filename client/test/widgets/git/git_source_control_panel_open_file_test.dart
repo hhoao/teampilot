@@ -114,6 +114,7 @@ class _RecordingOpener extends WorkbenchEditorOpener {
     DiffReload? reloadDiff,
     Future<void> Function()? onWorkingTreeWritten,
     bool preview = true,
+    bool asNewTab = false,
   }) {
     openedDiffs.add(identity.absolutePath);
   }

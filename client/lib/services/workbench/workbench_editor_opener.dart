@@ -53,10 +53,17 @@ class WorkbenchEditorOpener {
   /// Opens [tab] on the floating strip through the preview slot when
   /// enabled. A dirty preview-slot tab is promoted (kept) instead of
   /// replaced, so unsaved content is never dropped by a new preview.
-  void _openFloatingPreviewTab(String workspaceId, WorkbenchTabId tab) {
+  ///
+  /// [asNewTab] keeps one persistent tab per [tab] instead of sharing the
+  /// replaceable preview slot (commit-detail diffs use this).
+  void _openFloatingPreviewTab(
+    String workspaceId,
+    WorkbenchTabId tab, {
+    bool asNewTab = false,
+  }) {
     _floating.ensureOpen();
     _floating.setActiveWorkspace(workspaceId);
-    if (!_readFloatingPreviewTabs()) {
+    if (asNewTab || !_readFloatingPreviewTabs()) {
       _workbench.openFloating(workspaceId, tab, activate: true);
       return;
     }
@@ -119,6 +126,7 @@ class WorkbenchEditorOpener {
     DiffReload? reloadDiff,
     Future<void> Function()? onWorkingTreeWritten,
     bool preview = true,
+    bool asNewTab = false,
   }) {
     _editor.openDiff(
       workspaceId: workspaceId,
@@ -130,10 +138,14 @@ class WorkbenchEditorOpener {
     );
     final tab = WorkbenchTabId.diff(identity);
     if (_readFilePreviewInFloating()) {
-      _openFloatingPreviewTab(workspaceId, tab);
+      _openFloatingPreviewTab(workspaceId, tab, asNewTab: asNewTab);
       return;
     }
-    final replaced = _workbench.openDiff(workspaceId, tab, preview: preview);
+    final replaced = _workbench.openDiff(
+      workspaceId,
+      tab,
+      preview: asNewTab ? false : preview,
+    );
     _closeReplaced(workspaceId, replaced);
   }
 

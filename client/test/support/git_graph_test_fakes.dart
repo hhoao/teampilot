@@ -75,6 +75,8 @@ class FakeHistoryForGraph implements GitHistoryService {
     required String hash,
     String? parent,
     required String path,
+    bool ignoreWhitespace = false,
+    bool fullContext = false,
   }) async => commitFileDiffText;
 
   @override
@@ -374,6 +376,8 @@ class FullPagesChainHistory implements GitHistoryService {
     required String hash,
     String? parent,
     required String path,
+    bool ignoreWhitespace = false,
+    bool fullContext = false,
   }) async => '';
 
   @override

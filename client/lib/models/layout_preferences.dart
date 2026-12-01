@@ -17,6 +17,10 @@ enum MarkdownOpenMode { preview, source, remember }
 /// Where file open/preview hosts: floating workspace overlay vs center strip.
 enum FilePreviewHost { floating, center }
 
+/// Where a commit-detail file opens its diff: inline in the detail pane, or a
+/// workbench tab (default; floating workspace by default).
+enum GitCommitFileOpenMode { inline, tab }
+
 /// Git graph 列：可隐藏的元数据列（图 / 描述两列不提供隐藏）。
 enum GitGraphColumnId { date, author, commit }
 
@@ -194,6 +198,7 @@ class LayoutPreferences {
     this.floatingToggleDy,
     this.floatingMaximized = false,
     this.filePreviewHost = FilePreviewHost.floating,
+    this.gitCommitFileOpenMode = GitCommitFileOpenMode.tab,
     this.floatingPreviewTabs = true,
     this.restoreTerminalSessions = false,
     this.rightToolOpenIds = const [],
@@ -313,6 +318,12 @@ class LayoutPreferences {
       filePreviewHost:
           _enumValue(FilePreviewHost.values, json['filePreviewHost']) ??
           FilePreviewHost.floating,
+      gitCommitFileOpenMode:
+          _enumValue(
+            GitCommitFileOpenMode.values,
+            json['gitCommitFileOpenMode'],
+          ) ??
+          GitCommitFileOpenMode.tab,
       floatingPreviewTabs: json['floatingPreviewTabs'] as bool? ?? true,
       restoreTerminalSessions:
           json['restoreTerminalSessions'] as bool? ?? false,
@@ -451,6 +462,9 @@ class LayoutPreferences {
   final bool floatingMaximized;
   final FilePreviewHost filePreviewHost;
 
+  /// Where a commit-detail file opens its diff. Default opens a workbench tab.
+  final GitCommitFileOpenMode gitCommitFileOpenMode;
+
   /// Floating strip preview slot: file/diff previews share one replaceable
   /// tab until promoted/pinned. Default on.
   final bool floatingPreviewTabs;
@@ -516,6 +530,7 @@ class LayoutPreferences {
     double? floatingToggleDy,
     bool? floatingMaximized,
     FilePreviewHost? filePreviewHost,
+    GitCommitFileOpenMode? gitCommitFileOpenMode,
     bool? floatingPreviewTabs,
     bool? restoreTerminalSessions,
     List<String>? rightToolOpenIds,
@@ -613,6 +628,8 @@ class LayoutPreferences {
       floatingToggleDy: floatingToggleDy ?? this.floatingToggleDy,
       floatingMaximized: floatingMaximized ?? this.floatingMaximized,
       filePreviewHost: filePreviewHost ?? this.filePreviewHost,
+      gitCommitFileOpenMode:
+          gitCommitFileOpenMode ?? this.gitCommitFileOpenMode,
       floatingPreviewTabs: floatingPreviewTabs ?? this.floatingPreviewTabs,
       restoreTerminalSessions:
           restoreTerminalSessions ?? this.restoreTerminalSessions,
@@ -742,6 +759,7 @@ class LayoutPreferences {
       'floatingToggleDy': floatingToggleDy,
       'floatingMaximized': floatingMaximized,
       'filePreviewHost': filePreviewHost.name,
+      'gitCommitFileOpenMode': gitCommitFileOpenMode.name,
       'floatingPreviewTabs': floatingPreviewTabs,
       'restoreTerminalSessions': restoreTerminalSessions,
       'rightToolOpenIds': rightToolOpenIds,

@@ -203,6 +203,40 @@ void main() {
     );
   });
 
+  test(
+    'commitFileDiff forwards ignore-whitespace / full-context flags',
+    () async {
+      final fake = _FakeRunner({});
+      final svc = GitHistoryService(
+        runner: LocalGitCommandRunner(runner: fake.call),
+      );
+      await svc.commitFileDiff(
+        '/repo',
+        hash: 'c1',
+        parent: 'p0',
+        path: 'a.dart',
+        ignoreWhitespace: true,
+        fullContext: true,
+      );
+      expect(
+        fake.calls.single,
+        containsAll(['diff', '-w', '-U1000000', 'p0', 'c1', '--', 'a.dart']),
+      );
+
+      await svc.commitFileDiff(
+        '/repo',
+        hash: 'r1',
+        path: 'a.dart',
+        ignoreWhitespace: true,
+        fullContext: true,
+      );
+      expect(
+        fake.calls.last,
+        containsAll(['diff-tree', '-w', '-U1000000', 'r1', '--', 'a.dart']),
+      );
+    },
+  );
+
   test('refs fetches branches and tags in one for-each-ref call', () async {
     final f = '\x1f';
     final fake = _FakeRunner({
