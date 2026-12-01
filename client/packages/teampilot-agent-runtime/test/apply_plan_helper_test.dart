@@ -77,7 +77,14 @@ void main() {
           from: _rel('text.txt'),
           to: _rel('nested/renamed.txt'),
         ),
-        SymlinkPath(id: 'symlink', path: _rel('shared-link'), target: 'shared'),
+        SymlinkPath(
+          id: 'symlink',
+          path: _rel('shared-link'),
+          target: SymlinkTarget.parse(
+            'shared',
+            addressing: PathAddressing.posix,
+          ),
+        ),
         CopyFile(
           id: 'copy-file',
           source: _rooted(p.join(external.path, 'copy.txt')),

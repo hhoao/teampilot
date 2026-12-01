@@ -21,7 +21,11 @@ void main() {
       ),
       EnsureDirectory(id: '9', path: _relative('k')),
       RenamePath(id: '10', from: _relative('l'), to: _relative('m')),
-      SymlinkPath(id: '12', path: _relative('n'), target: '/external/target'),
+      SymlinkPath(
+        id: '12',
+        path: _relative('n'),
+        target: _symlinkTarget('/external/target'),
+      ),
       CopyFile(
         id: '13',
         source: _rooted('/external/file'),
@@ -209,3 +213,6 @@ RelativePath _relative(String spelled) =>
 
 RootedPath _rooted(String spelled) =>
     RootedPath.inPlane(spelled, addressing: PathAddressing.posix);
+
+SymlinkTarget _symlinkTarget(String spelled) =>
+    SymlinkTarget.parse(spelled, addressing: PathAddressing.posix);

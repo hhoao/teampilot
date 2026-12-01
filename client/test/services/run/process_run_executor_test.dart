@@ -70,7 +70,7 @@ RunTargetPlan get localPlan => RunTargetPlan(
   workingDirectory: '/proj',
   runtimeTarget: RuntimeTarget.local(),
   targetId: WorkspaceFolder.localTargetId,
-  useWslPaths: false,
+  dialect: PathDialect.posix,
 );
 
 void main() {

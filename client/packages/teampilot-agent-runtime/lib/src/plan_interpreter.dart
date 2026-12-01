@@ -253,7 +253,7 @@ final class PlanInterpreter {
         await fileSystem.ensureDir((await sandbox.parent(path)).canonical);
         await fileSystem.removePath(resolved.canonical, recursive: true);
         if (!await fileSystem.createSymlink(
-          target: target,
+          target: target.canonical,
           linkPath: resolved.canonical,
         )) {
           throw PlanApplyException(
@@ -393,7 +393,8 @@ final class PlanInterpreter {
           );
         }
       case SymlinkPath(:final target):
-        if (await fileSystem.readSymlinkTarget(resolved.canonical) != target) {
+        if (await fileSystem.readSymlinkTarget(resolved.canonical) !=
+            target.canonical) {
           throw const PlanApplyException(
             'Link target drifted',
             code: 'journal_drift',

@@ -52,3 +52,4 @@ export 'src/security/security_policy.dart';
 export 'src/session/session_contracts.dart';
 export 'src/session/session_pipeline.dart';
 export 'src/spawn_plan.dart';
+export 'src/symlink_target.dart';

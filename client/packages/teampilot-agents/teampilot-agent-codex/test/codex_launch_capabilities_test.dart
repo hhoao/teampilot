@@ -71,7 +71,7 @@ void main() {
             '',
             r'E:\repo\two',
           ],
-          useWslPaths: true,
+          dialect: PathDialect.wsl,
         ),
         [
           '--cd',
@@ -227,7 +227,7 @@ List<String> _assemble({
   List<String> additionalDirectories = const [],
   String? fixedSessionId,
   String? resumeSessionId,
-  bool useWslPaths = false,
+  PathDialect? dialect,
   LaunchSecurityPolicy? launchSecurityPolicy,
 }) {
   return const CliLaunchArgAssembler().assemble(
@@ -239,7 +239,7 @@ List<String> _assemble({
       additionalDirectories: additionalDirectories,
       fixedSessionId: fixedSessionId,
       resumeSessionId: resumeSessionId,
-      useWslPaths: useWslPaths,
+      dialect: dialect,
       launchSecurityPolicy:
           launchSecurityPolicy ?? LaunchSecurityPolicy.fullAccess,
     ),

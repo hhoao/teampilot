@@ -71,7 +71,10 @@ void main() {
 
       expect(plan.workRoot.canonical, '/work');
       expect(plan.operations.whereType<WriteBytes>(), hasLength(1));
-      expect(plan.operations.whereType<SymlinkPath>(), hasLength(1));
+      expect(
+        plan.operations.whereType<SymlinkPath>().single.target.canonical,
+        '/work/.config',
+      );
       expect(utf8.decode(plan.blobs.single.bytes), 'credentials');
     },
   );

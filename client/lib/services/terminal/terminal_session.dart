@@ -343,10 +343,14 @@ class TerminalSession {
               ? CliInvocation.fromExecutable(effectiveExecutable)
               : CliInvocation(executable: effectiveExecutable))
         : null;
-    final usesWsl = command?.usesWsl ?? invocation!.usesWsl;
+    final dialect =
+        command?.dialect ??
+        (invocation!.usesWsl
+            ? PathDialect.wsl
+            : (Platform.isWindows ? PathDialect.windows : PathDialect.posix));
 
     if (!(_runtimeTarget?.namespace.isSsh ?? false)) {
-      _runtimeTarget = usesWsl
+      _runtimeTarget = dialect == PathDialect.wsl
           ? RuntimeTarget.wsl(workingDirectory: workingDirectory)
           : _localRuntimeTarget(workingDirectory);
     }
@@ -354,13 +358,16 @@ class TerminalSession {
         command?.workingDirectory ??
         LaunchCommandBuilder.workingDirectoryForProcess(
           workingDirectory,
-          useWslPaths: usesWsl,
+          dialect: dialect,
         );
     final normalizedEnvironment =
         command?.environment ??
-        LaunchCommandBuilder.normalizeEnvironmentForCli(
+        LaunchCommandBuilder.spellEnvironmentForProcess(
           extraEnvironment,
-          useWslPaths: usesWsl,
+          addressing: Platform.isWindows
+              ? PathAddressing.windows
+              : PathAddressing.posix,
+          dialect: dialect,
         );
     _extraEnvironment = LaunchCommandBuilder.launchEnvironmentForProcess(
       normalizedEnvironment,
@@ -484,7 +491,7 @@ class TerminalSession {
     );
     _runtimeTarget = plan.usesRemoteTransport
         ? const RuntimeTarget.ssh()
-        : (plan.useWslPaths
+        : (plan.dialect == PathDialect.wsl
               ? RuntimeTarget.wsl()
               : _localRuntimeTarget(plan.workingDirectory));
     _extraEnvironment = null;

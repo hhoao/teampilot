@@ -6,8 +6,16 @@ import 'package:teampilot/services/chat/launch/staging/manifest/apply_plan.dart'
 import 'package:teampilot/services/chat/launch/staging/manifest/work_path_projector.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/work_plane_applier.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    show PathAddressing, RootedPath;
 
 import '../../../support/in_memory_filesystem.dart';
+
+/// The work root as the applier receives it: parsed on the work plane, not
+/// borrowed from the plan, so the applier's root check still has something to
+/// check.
+RootedPath _workRoot(String spelled) =>
+    RootedPath.inPlane(spelled, addressing: PathAddressing.posix);
 
 void main() {
   test('same-host remote copy emits server-side ops without blobs', () async {
@@ -28,11 +36,11 @@ void main() {
     );
 
     expect(
-      built.plan.ops.whereType<ApplyCopyFile>().single.destination,
+      built.plan.ops.whereType<ApplyCopyFile>().single.destination.canonical,
       '/w/session/a.txt',
     );
     expect(
-      built.plan.ops.whereType<ApplyCopyTree>().single.source,
+      built.plan.ops.whereType<ApplyCopyTree>().single.source.canonical,
       '/w/cache/foo',
     );
     expect(built.plan.ops.whereType<ApplyTree>(), isEmpty);
@@ -61,7 +69,7 @@ void main() {
       workRoot: '/w',
     );
     final tree = built.plan.ops.whereType<ApplyTree>().single;
-    expect(tree.entries.map((e) => e.rel), ['a.txt']);
+    expect(tree.entries.map((e) => e.rel.canonical), ['a.txt']);
   });
 
   test('shared bundle is seeded once, then only re-linked', () async {
@@ -81,23 +89,26 @@ void main() {
       workRoot: '/w',
     );
     final tree = first.plan.ops.whereType<ApplyTree>().single;
-    expect(tree.dest, startsWith('/w/.teampilot-bundles/'));
-    expect(tree.dest, endsWith('/plugins/installed/foo'));
+    expect(tree.dest.canonical, startsWith('/w/.teampilot-bundles/'));
+    expect(tree.dest.canonical, endsWith('/plugins/installed/foo'));
     // Git metadata never leaves the control plane.
-    expect(tree.entries.map((e) => e.rel), ['a.txt']);
+    expect(tree.entries.map((e) => e.rel.canonical), ['a.txt']);
     final stampOp = first.plan.ops.whereType<ApplyWriteBlob>().single;
-    expect(stampOp.path, '${tree.dest}/.teampilot-bundle-stamp');
+    expect(
+      stampOp.path.canonical,
+      '${tree.dest.canonical}/.teampilot-bundle-stamp',
+    );
     final link = first.plan.ops.whereType<ApplySymlink>().single;
-    expect(link.linkPath, linkPath);
-    expect(link.target, tree.dest);
+    expect(link.linkPath.canonical, linkPath);
+    expect(link.target.canonical, tree.dest.canonical);
 
     await WorkPlaneApplier(
       fs: workFs,
       blobs: first.blobs,
-      workRoot: '/w',
+      workRoot: _workRoot('/w'),
     ).apply(first.plan);
-    expect(await workFs.readString('${tree.dest}/a.txt'), 'A');
-    expect(await workFs.readString('${tree.dest}/.git/HEAD'), isNull);
+    expect(await workFs.readString('${tree.dest.canonical}/a.txt'), 'A');
+    expect(await workFs.readString('${tree.dest.canonical}/.git/HEAD'), isNull);
 
     final second = await buildApplyPlan(
       manifest: manifest,
@@ -110,7 +121,7 @@ void main() {
     expect(second.plan.ops.whereType<ApplyWriteBlob>(), isEmpty);
     expect(second.plan.ops.whereType<ApplyRemove>(), isEmpty);
     final secondLink = second.plan.ops.whereType<ApplySymlink>().single;
-    expect(secondLink.target, tree.dest);
+    expect(secondLink.target.canonical, tree.dest.canonical);
   });
 
   test(
@@ -135,7 +146,7 @@ void main() {
       await WorkPlaneApplier(
         fs: workFs,
         blobs: first.blobs,
-        workRoot: '/w',
+        workRoot: _workRoot('/w'),
       ).apply(first.plan);
       final firstTree = first.plan.ops.whereType<ApplyTree>().single;
 
@@ -151,13 +162,13 @@ void main() {
         workRoot: '/w',
       );
       final tree = second.plan.ops.whereType<ApplyTree>().single;
-      expect(tree.dest, isNot(firstTree.dest));
-      expect(tree.dest, endsWith('/skills/installed/foo'));
+      expect(tree.dest.canonical, isNot(firstTree.dest.canonical));
+      expect(tree.dest.canonical, endsWith('/skills/installed/foo'));
       // No destructive remove: a session still running from the old generation
       // keeps its tree.
       expect(second.plan.ops.whereType<ApplyRemove>(), isEmpty);
       final link = second.plan.ops.whereType<ApplySymlink>().single;
-      expect(link.target, tree.dest);
+      expect(link.target.canonical, tree.dest.canonical);
       expect(
         await second.blobs.open(tree.entries.single.sha256),
         utf8.encode('# v2 changed'),
@@ -189,7 +200,10 @@ void main() {
       expect(built.plan.ops.whereType<ApplyTree>(), isEmpty);
       expect(built.plan.ops.whereType<ApplySymlink>(), isEmpty);
       final op = built.plan.ops.single as ApplyWriteBlob;
-      expect(op.path, '/w/sessions/s/runtime/claude/home/.claude.json');
+      expect(
+        op.path.canonical,
+        '/w/sessions/s/runtime/claude/home/.claude.json',
+      );
     },
   );
 
@@ -213,8 +227,8 @@ void main() {
     expect(built.providedLinks, 1);
     expect(built.plan.ops, hasLength(1));
     final op = built.plan.ops.single as ApplySymlink;
-    expect(op.linkPath, '/w/sessions/pool/foo');
-    expect(op.target, '/w/plugins/installed/foo');
+    expect(op.linkPath.canonical, '/w/sessions/pool/foo');
+    expect(op.target.canonical, '/w/plugins/installed/foo');
   });
 
   test('copyTree when work dir missing seeds a shared generation', () async {
@@ -235,14 +249,14 @@ void main() {
     );
     expect(built.providedLinks, 1);
     final tree = built.plan.ops.whereType<ApplyTree>().single;
-    expect(tree.dest, startsWith('/w/.teampilot-bundles/'));
-    expect(tree.dest, endsWith('/plugins/installed/foo'));
-    expect(tree.entries.single.rel, 'bin.dat');
+    expect(tree.dest.canonical, startsWith('/w/.teampilot-bundles/'));
+    expect(tree.dest.canonical, endsWith('/plugins/installed/foo'));
+    expect(tree.entries.single.rel.canonical, 'bin.dat');
     final bytes = await built.blobs.open(tree.entries.single.sha256);
     expect(bytes, [0, 1, 255]);
     final link = built.plan.ops.whereType<ApplySymlink>().single;
-    expect(link.linkPath, '/w/sessions/pool/foo');
-    expect(link.target, tree.dest);
+    expect(link.linkPath.canonical, '/w/sessions/pool/foo');
+    expect(link.target.canonical, tree.dest.canonical);
   });
 
   test('provided copyTree is materialized when later op mutates it', () async {
@@ -303,7 +317,7 @@ void main() {
       workRoot: '/w',
     );
     final op = built.plan.ops.whereType<ApplyWriteBlob>().single;
-    expect(op.path, '/w/sessions/s/runtime/qoder/.auth/user');
+    expect(op.path.canonical, '/w/sessions/s/runtime/qoder/.auth/user');
     expect(op.mode, applyPlanPrivateFileMode);
   });
 
@@ -363,10 +377,10 @@ void main() {
     expect(built.plan.ops.whereType<ApplySymlink>(), isEmpty);
     final tree = built.plan.ops.whereType<ApplyTree>().single;
     expect(
-      tree.dest,
+      tree.dest.canonical,
       '/w/sessions/s/runtime/cursor/home/.cursor/plugins/cache',
     );
-    expect(tree.entries.single.rel, 'plug.bin');
+    expect(tree.entries.single.rel.canonical, 'plug.bin');
     expect(await built.blobs.open(tree.entries.single.sha256), [9, 8, 7]);
   });
 
@@ -393,7 +407,7 @@ void main() {
       expect(built.providedLinks, 0);
       expect(built.plan.ops.whereType<ApplySymlink>(), isEmpty);
       final op = built.plan.ops.single as ApplyWriteBlob;
-      expect(op.path, linkPath);
+      expect(op.path.canonical, linkPath);
       expect(
         await built.blobs.open(op.sha256),
         utf8.encode('{"hasShownAgentCommandTip":true}'),
@@ -425,11 +439,14 @@ void main() {
       );
       expect(built.providedLinks, 0);
       final op = built.plan.ops.whereType<ApplySymlink>().single;
-      expect(op.linkPath, linkPath);
-      expect(op.target, catalog);
-      expect(built.plan.ops.whereType<ApplyWriteInline>().map((e) => e.path), [
-        '$catalog/SKILL.md',
-      ]);
+      expect(op.linkPath.canonical, linkPath);
+      expect(op.target.canonical, catalog);
+      expect(
+        built.plan.ops.whereType<ApplyWriteInline>().map(
+          (e) => e.path.canonical,
+        ),
+        ['$catalog/SKILL.md'],
+      );
     },
   );
 
@@ -456,10 +473,10 @@ void main() {
       workRoot: '/tp',
     );
     final op = built.plan.ops.whereType<ApplySymlink>().firstWhere(
-      (e) => e.linkPath == linkPath,
+      (e) => e.linkPath.canonical == linkPath,
     );
-    expect(op.linkPath, linkPath);
-    expect(op.target, skills);
+    expect(op.linkPath.canonical, linkPath);
+    expect(op.target.canonical, skills);
   });
 
   test('symlink to a child of a plan overlay symlink stays a link', () async {
@@ -485,11 +502,11 @@ void main() {
       workRoot: '/tp',
     );
     expect(
-      built.plan.ops.whereType<ApplySymlink>().map((e) => e.linkPath),
+      built.plan.ops.whereType<ApplySymlink>().map((e) => e.linkPath.canonical),
       contains(linkPath),
     );
     expect(
-      built.plan.ops.whereType<ApplySymlink>().map((e) => e.target),
+      built.plan.ops.whereType<ApplySymlink>().map((e) => e.target.canonical),
       contains(skills),
     );
   });
@@ -515,8 +532,8 @@ void main() {
       );
       expect(built.providedLinks, 1);
       final op = built.plan.ops.single as ApplySymlink;
-      expect(op.linkPath, linkPath);
-      expect(op.target, target);
+      expect(op.linkPath.canonical, linkPath);
+      expect(op.target.canonical, target);
     },
   );
 
@@ -539,8 +556,8 @@ void main() {
       workRoot: '/tp',
     );
     final op = built.plan.ops.whereType<ApplySymlink>().single;
-    expect(op.linkPath, linkPath);
-    expect(op.target, cache);
+    expect(op.linkPath.canonical, linkPath);
+    expect(op.target.canonical, cache);
   });
 
   test('unprojectable symlink to a file becomes a blob write', () async {
@@ -561,7 +578,7 @@ void main() {
     );
     expect(built.plan.ops.single, isA<ApplyWriteBlob>());
     final op = built.plan.ops.single as ApplyWriteBlob;
-    expect(op.path, '/w/home/.claude.json');
+    expect(op.path.canonical, '/w/home/.claude.json');
     expect(await built.blobs.open(op.sha256), [0, 1, 255]);
   });
 
@@ -590,8 +607,8 @@ void main() {
         workRoot: workRoot,
       );
       final tree = built.plan.ops.whereType<ApplyTree>().single;
-      expect(tree.dest, ctx.normalize(physical));
-      expect(tree.entries.single.rel, ctx.join('.cursor', 'a.txt'));
+      expect(tree.dest.canonical, ctx.normalize(physical));
+      expect(tree.entries.single.rel.canonical, '.cursor/a.txt');
     },
   );
 
@@ -622,7 +639,7 @@ void main() {
     );
     expect(built.plan.ops.single, isA<ApplyEnsureDir>());
     expect(
-      (built.plan.ops.single as ApplyEnsureDir).path,
+      (built.plan.ops.single as ApplyEnsureDir).path.canonical,
       ctx.normalize(physical),
     );
   });
@@ -647,11 +664,11 @@ void main() {
         homeRoot: homeRoot,
         workRoot: workRoot,
       );
-      expect(built.plan.workRoot, workRoot);
+      expect(built.plan.workRoot.canonical, workRoot);
       await WorkPlaneApplier(
         fs: workFs,
         blobs: built.blobs,
-        workRoot: workRoot,
+        workRoot: _workRoot(workRoot),
       ).apply(built.plan);
       expect(await workFs.readString(settings), '{"hooks":[]}');
     },
@@ -682,8 +699,8 @@ void main() {
         workRoot: workRoot,
       );
       final link = built.plan.ops.whereType<ApplySymlink>().single;
-      expect(link.linkPath, sessionAgents);
-      expect(link.target, agents);
+      expect(link.linkPath.canonical, sessionAgents);
+      expect(link.target.canonical, agents);
     },
   );
 }

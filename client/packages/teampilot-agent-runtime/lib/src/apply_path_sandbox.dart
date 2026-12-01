@@ -26,6 +26,18 @@ final class ApplyPathSandbox {
 
   Future<void> initialize() async {
     if (_root != null) return;
+    // A plan names the plane it was built for. Applying it through a filesystem
+    // that addresses paths differently is never a translation: `C:\x` is not a
+    // relative POSIX path, and a slash spelling is not the same file. Failing
+    // here keeps the mismatch from surfacing later as a stray write or an
+    // uncaught PathFormatException inside resolve().
+    if (plan.workRoot.addressing != _addressing) {
+      throw PlanApplyException(
+        'Plan was built for ${plan.workRoot.addressing.name} but the '
+        'filesystem addresses ${_addressing.name}',
+        code: 'plane_mismatch',
+      );
+    }
     final root = await fileSystem.canonicalPath(plan.workRoot.canonical);
     final stat = await fileSystem.stat(root);
     if (!stat.exists || !stat.isDirectory) {
@@ -220,22 +232,16 @@ final class ApplyPathSandbox {
     }
   }
 
-  /// A symlink target is content the OS resolves later, so it may be a
-  /// relative path *or* an absolute one. Only the string can say which.
-  void _validateSymlinkTarget(String target) {
-    try {
-      RelativePath.parse(target, addressing: _addressing);
-      return;
-    } on PathFormatException {
-      // Not relative; it may still be an absolute path outside the workRoot.
-    }
-    try {
-      _validateExternalSource(_inPlane(target));
-    } on PathFormatException {
-      throw const PlanApplyException(
-        'Symlink target must be a relative or absolute path',
-        code: 'invalid_path',
-      );
+  /// A [SymlinkTarget] has already decided whether the body is relative or
+  /// absolute, and the relative case is fully validated by construction. Only
+  /// the absolute case can still be spelled for the wrong plane, so it gets the
+  /// same producer checks as any other external source.
+  void _validateSymlinkTarget(SymlinkTarget target) {
+    switch (target) {
+      case RelativeSymlinkTarget():
+        return;
+      case AbsoluteSymlinkTarget(:final value):
+        _validateExternalSource(value);
     }
   }
 

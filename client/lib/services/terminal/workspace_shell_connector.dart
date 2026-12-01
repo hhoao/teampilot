@@ -251,15 +251,18 @@ class WorkspaceShellConnector {
     required RuntimeTarget runtimeTarget,
   }) {
     final shell = _posixShellSpec(spec);
+    final dialect = Platform.isWindows
+        ? PathDialect.windows
+        : PathDialect.posix;
     final cwd = LaunchCommandBuilder.workingDirectoryForProcess(
       _nonEmptyCwd(workingDirectory),
-      useWslPaths: false,
+      dialect: dialect,
     );
     return WorkspaceShellLaunchPlan(
       executable: shell.executable,
       arguments: shell.launchArguments,
       workingDirectory: cwd,
-      useWslPaths: false,
+      dialect: dialect,
       inheritHostEnvironment: true,
       runtimeTarget: runtimeTarget,
       usesRemoteTransport: false,
@@ -284,9 +287,9 @@ class WorkspaceShellConnector {
       arguments: wslArgs,
       workingDirectory: LaunchCommandBuilder.workingDirectoryForProcess(
         cwd,
-        useWslPaths: true,
+        dialect: PathDialect.wsl,
       ),
-      useWslPaths: true,
+      dialect: PathDialect.wsl,
       inheritHostEnvironment: true,
       runtimeTarget: runtimeTarget,
       usesRemoteTransport: false,
@@ -300,7 +303,7 @@ class WorkspaceShellConnector {
         HostInteractiveShellKind.bash,
       ),
       workingDirectory: workingDirectory.trim(),
-      useWslPaths: false,
+      dialect: PathDialect.posix,
       inheritHostEnvironment: false,
       runtimeTarget: RuntimeTarget.ssh('', label: ''),
       usesRemoteTransport: true,

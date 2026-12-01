@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import 'path_convention.dart';
 import 'path_value.dart';
+import 'symlink_target.dart';
 
 /// One step of a config plan.
 ///
@@ -171,7 +172,11 @@ final class SymlinkPath extends ConfigOperation {
   });
 
   final RelativePath path;
-  final String target;
+
+  /// The link body. Deliberately not a [RelativePath]: the OS resolves it
+  /// relative to the link's own directory or absolutely, and only the type can
+  /// say which the producer meant.
+  final SymlinkTarget target;
 
   @override
   List<Object?> get props => [id, path, target];
@@ -348,7 +353,7 @@ abstract final class ConfigOperationCodec {
           'op': 'symlinkPath',
           'id': id,
           'path': path.canonical,
-          'target': target,
+          'target': target.canonical,
         },
         CopyFile(:final id, :final source, :final path, :final mode) => {
           'op': 'copyFile',
@@ -472,7 +477,10 @@ abstract final class ConfigOperationCodec {
       'symlinkPath' => SymlinkPath(
         id: id,
         path: _relative(json, 'path', addressing),
-        target: json['target']! as String,
+        target: SymlinkTarget.parse(
+          json['target']! as String,
+          addressing: addressing,
+        ),
       ),
       'copyFile' => CopyFile(
         id: id,

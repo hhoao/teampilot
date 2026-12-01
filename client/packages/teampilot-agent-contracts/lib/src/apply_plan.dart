@@ -13,7 +13,13 @@ import 'path_value.dart';
 export 'apply_result.dart';
 export 'config_operation.dart' show ConfigOperationCodec;
 
-const applyPlanProtocolVersion = 3;
+/// Version 4 differs from 3 only in how a symlink body is spelled: the JSON
+/// shape is unchanged, but a body that was emitted as written (`C:/x`) is now
+/// emitted in its plane's canonical form (`C:\x`). A stored plan's digest can
+/// therefore differ without its operations having changed, so a version bump
+/// is how this repo says "rebuild stored plans". An old plan is rejected as
+/// `unsupported_version` instead of being silently re-spelled.
+const applyPlanProtocolVersion = 4;
 
 final class PlanBlob extends Equatable {
   PlanBlob({required this.digest, required List<int> bytes})

@@ -1,6 +1,8 @@
+import 'dart:io' show Platform;
+
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
-    show PathProjection;
+    show PathAddressing, PathDialect, PathProjection;
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
@@ -18,10 +20,12 @@ final class CliLaunchContext {
     this.resumeSessionId,
     this.settingsPath,
     this.appendSystemPromptFile,
-    this.useWslPaths = false,
+    PathDialect? dialect,
+    PathAddressing? addressing,
     this.nativeAgentTeam,
     this.isSimpleSynthetic = false,
-  });
+  }) : _dialect = dialect,
+       _addressing = addressing;
 
   final TeamProfile team;
   final TeamMemberConfig member;
@@ -33,7 +37,29 @@ final class CliLaunchContext {
   final String? resumeSessionId;
   final String? settingsPath;
   final String? appendSystemPromptFile;
-  final bool useWslPaths;
+
+  final PathDialect? _dialect;
+  final PathAddressing? _addressing;
+
+  /// How the child process spells paths.
+  ///
+  /// Unset means the host's own spelling: a local CLI is a native process, so
+  /// its dialect matches the platform. Callers that launch through a wrapper
+  /// (`wsl.exe`, Git Bash) state theirs explicitly.
+  PathDialect get dialect =>
+      _dialect ??
+      (Platform.isWindows ? PathDialect.windows : PathDialect.posix);
+
+  /// The plane [workingDirectory] and [additionalDirectories] are written for.
+  ///
+  /// Unset falls back to the plane implied by [dialect]: only a POSIX dialect
+  /// addresses a POSIX plane; every Windows-side dialect (`windows`, `msys`,
+  /// `wsl`) addresses the Windows plane.
+  PathAddressing get addressing =>
+      _addressing ??
+      (dialect == PathDialect.posix
+          ? PathAddressing.posix
+          : PathAddressing.windows);
 
   /// When set, forces Claude `--team-name` / `--agent-name` / `--agent-id`.
   ///
@@ -69,7 +95,8 @@ final class CliLaunchContext {
     String? resumeSessionId,
     String? settingsPath,
     String? appendSystemPromptFile,
-    bool? useWslPaths,
+    PathDialect? dialect,
+    PathAddressing? addressing,
     bool? nativeAgentTeam,
     bool? isSimpleSynthetic,
   }) {
@@ -86,17 +113,25 @@ final class CliLaunchContext {
       settingsPath: settingsPath ?? this.settingsPath,
       appendSystemPromptFile:
           appendSystemPromptFile ?? this.appendSystemPromptFile,
-      useWslPaths: useWslPaths ?? this.useWslPaths,
+      dialect: dialect ?? _dialect,
+      addressing: addressing ?? _addressing,
       nativeAgentTeam: nativeAgentTeam ?? this.nativeAgentTeam,
       isSimpleSynthetic: isSimpleSynthetic ?? this.isSimpleSynthetic,
     );
   }
 }
 
-String normalizePathForCli(String path, {required bool useWslPaths}) {
-  if (!useWslPaths) return path;
-  return windowsPathToWsl(path) ?? path;
-}
+/// Spells [path], written on the [addressing] plane, for a [dialect] process.
+///
+/// There is deliberately no "leave it alone when conversion fails" branch: a
+/// path that cannot be expressed in the target dialect is a caller bug, and
+/// passing the wrong spelling through is how Git Bash silently receives
+/// `C:\...`. Conversion lives in [PathProjection].
+String spellPathForProcess(
+  String path, {
+  required PathAddressing addressing,
+  required PathDialect dialect,
+}) => PathProjection.spell(path, addressing: addressing, dialect: dialect);
 
 /// `C:\x` → `/mnt/c/x`, `\\wsl$\Ubuntu\home` → `/home`.
 ///

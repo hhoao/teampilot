@@ -18,7 +18,10 @@ void main() {
     );
     expect(plan.runtimeTarget, RuntimeTarget.local());
     expect(plan.targetId, 'local');
-    expect(plan.useWslPaths, isFalse);
+    expect(
+      plan.dialect,
+      Platform.isWindows ? PathDialect.windows : PathDialect.posix,
+    );
   });
 
   test('resolver defaults cwd to owner path when omitted', () {
@@ -48,7 +51,7 @@ void main() {
     expect(plan.workingDirectory, '/proj/app');
     expect(plan.runtimeTarget.kind, RuntimeKind.wsl);
     expect(plan.runtimeTarget.wslDistro, 'Ubuntu');
-    expect(plan.useWslPaths, isTrue);
+    expect(plan.dialect, PathDialect.wsl);
   });
 
   test('resolver returns ssh plan for ssh targetId', () {
@@ -58,7 +61,7 @@ void main() {
     );
     expect(plan.runtimeTarget.kind, RuntimeKind.ssh);
     expect(plan.runtimeTarget.sshProfileId, 'profile-1');
-    expect(plan.useWslPaths, isFalse);
+    expect(plan.dialect, PathDialect.posix);
   });
 
   test('resolves local owner to ssh home', () {

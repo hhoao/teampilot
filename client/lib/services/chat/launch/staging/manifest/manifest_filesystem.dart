@@ -6,6 +6,8 @@ import '../../../../io/filesystem.dart';
 import 'apply_plan.dart';
 import 'launch_manifest.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    show PathFormatException, RootedPath;
 
 /// [Filesystem] that records mutations into [manifest] and reads through
 /// [readDelegate]. Destructive ops are staged only — [readDelegate] is never
@@ -57,7 +59,18 @@ class ManifestFilesystem
         pathContext.isWithin(normalizedRoot, normalizedTarget)) {
       return true;
     }
-    return isCliRuntimeHomePath(normalizedTarget, pathContext);
+    // A body the value layer cannot read on this plane cannot be a runtime
+    // home; asking the value (not the string) is the only checkable form.
+    final rooted = _rootedOnPlane(normalizedTarget);
+    return rooted != null && isCliRuntimeHomePath(rooted);
+  }
+
+  RootedPath? _rootedOnPlane(String spelled) {
+    try {
+      return RootedPath.inPlane(spelled, addressing: addressing);
+    } on PathFormatException {
+      return null;
+    }
   }
 
   String _resolvedSymlinkTarget(String target, String linkPath) {

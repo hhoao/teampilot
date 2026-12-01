@@ -116,7 +116,7 @@ class HeadlessAiService {
     LaunchSecurityPolicy securityPolicy = LaunchSecurityPolicy.fullAccess,
     String teamExtraArgs = '',
     String memberExtraArgs = '',
-    bool useWslPaths = false,
+    PathDialect? dialect,
     Duration timeout = const Duration(seconds: 90),
   }) async {
     final cli = setting.cli;
@@ -170,7 +170,7 @@ class HeadlessAiService {
         securityPolicy: securityPolicy,
         teamExtraArgs: teamExtraArgs,
         memberExtraArgs: memberExtraArgs,
-        useWslPaths: useWslPaths,
+        dialect: dialect,
         expectJson: expectJson,
         promptViaStdin: promptViaStdin,
       );
@@ -243,7 +243,7 @@ class HeadlessAiService {
     LaunchSecurityPolicy securityPolicy = LaunchSecurityPolicy.fullAccess,
     String teamExtraArgs = '',
     String memberExtraArgs = '',
-    bool useWslPaths = false,
+    PathDialect? dialect,
     Duration timeout = const Duration(seconds: 120),
   }) async {
     final cli = setting.cli;
@@ -297,7 +297,7 @@ class HeadlessAiService {
         securityPolicy: securityPolicy,
         teamExtraArgs: teamExtraArgs,
         memberExtraArgs: memberExtraArgs,
-        useWslPaths: useWslPaths,
+        dialect: dialect,
         expectJson: true,
         stream: cap.supportsStreaming,
         promptViaStdin: promptViaStdin,

@@ -15,7 +15,11 @@ abstract final class CursorLaunchEnvironment {
     String? cursorConfigDir,
   }) {
     var home = useWslPaths
-        ? normalizePathForCli(homeRoot, useWslPaths: true)
+        ? spellPathForProcess(
+            homeRoot,
+            addressing: PathAddressing.windows,
+            dialect: PathDialect.wsl,
+          )
         : homeRoot;
     if (!useWslPaths && home.contains(r'\')) {
       home = home.replaceAll(r'\', '/');

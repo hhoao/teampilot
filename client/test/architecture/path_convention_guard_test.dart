@@ -114,6 +114,37 @@ void main() {
     );
   });
 
+  test('the staging plan model carries path values, not strings', () {
+    // The staging model is the second plan: it describes work-machine writes
+    // with the same root-plus-relative structure, so it must carry the same
+    // values instead of re-checking NUL, `..` and containment on strings.
+    const forbidden = <String>[
+      'final String path;',
+      'final String workRoot;',
+      'final String from;',
+      'final String to;',
+      'final String source;',
+      'final String destination;',
+      'final String linkPath;',
+      'final String target;',
+      'final String rel;',
+    ];
+    final text = File(
+      'lib/services/chat/launch/staging/manifest/apply_plan.dart',
+    ).readAsStringSync();
+    final offenders = [
+      for (final field in forbidden)
+        if (text.contains(field)) field,
+    ];
+    expect(
+      offenders,
+      isEmpty,
+      reason:
+          'The staging model must carry RootedPath/RelativePath/SymlinkTarget, '
+          'not String paths. Offenders: ${offenders.join(', ')}',
+    );
+  });
+
   test('only the value type spells a path for a dialect', () {
     final offenders = <String>[];
     for (final file in sources) {
@@ -164,9 +195,11 @@ List<File> _sourceFiles() {
       if (entity is! Directory) continue;
       // Only first-party packages; vendored ones (xterm, alacritty, ...) have
       // their own conventions and their own build output on disk.
-      if (!entity.path.replaceAll(r'\', '/').split('/').last.startsWith(
-        'teampilot',
-      )) {
+      if (!entity.path
+          .replaceAll(r'\', '/')
+          .split('/')
+          .last
+          .startsWith('teampilot')) {
         continue;
       }
       final lib = Directory('${entity.path}/lib');

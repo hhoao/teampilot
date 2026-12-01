@@ -963,11 +963,23 @@ class SessionLifecycleService {
       preset: preset,
       withPreset: _memberWithPreset,
     );
-    final catalog = WorkspaceLaunchContext(
+    final launchCtx = WorkspaceLaunchContext(
       session: session,
       workspace: workspace,
       usesPosixPaths: _storage.usesPosixPaths,
-    ).folderCatalog;
+    );
+    final catalog = launchCtx.folderCatalog;
+    // The shell's directories are written on the launch target's plane: a
+    // WSL/SSH member addresses POSIX, a local member whatever this machine is.
+    final memberTarget = isSimple
+        ? _workTargetFor(session)
+        : _workTargetForMember(launchCtx, member.id);
+    final addressing = switch (memberTarget.kind) {
+      RuntimeKind.wsl ||
+      RuntimeKind.ssh ||
+      RuntimeKind.termux => PathAddressing.posix,
+      RuntimeKind.local => _storage.fs.addressing,
+    };
 
     if (runtimePlan.mode == SessionRuntimeMode.simple) {
       final personalDirs = session.workDirsForMember(
@@ -995,6 +1007,7 @@ class SessionLifecycleService {
         sessionTeam: plan.cliTeamName,
         workingDirectory: personalDirs.workingDirectory,
         additionalDirectories: personalDirs.addDirs,
+        addressing: addressing,
         // Synthetic 1-member native profile is argv plumbing only — do not
         // enable Claude agent-team "manual mode" (causes multi-call loops).
         nativeAgentTeam: false,
@@ -1026,6 +1039,7 @@ class SessionLifecycleService {
           ? memberDirs.workingDirectory
           : session.firstFolderPath,
       additionalDirectories: memberDirs.addDirs,
+      addressing: addressing,
     );
   }
 

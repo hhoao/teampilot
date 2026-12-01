@@ -132,7 +132,12 @@ class CodexProviderCredentialsService {
   }) {
     var codexHome = providerDir(providerId);
     if (useWslPaths) {
-      codexHome = normalizePathForCli(codexHome, useWslPaths: true);
+      // Host-plane config dir; the login child runs inside WSL.
+      codexHome = spellPathForProcess(
+        codexHome,
+        addressing: PathAddressing.windows,
+        dialect: PathDialect.wsl,
+      );
     }
     return {'CODEX_HOME': codexHome};
   }

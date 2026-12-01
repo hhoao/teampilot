@@ -389,7 +389,13 @@ class ClaudeProviderCredentialsService {
         ? globalClaudeConfigDir(home)
         : providerDir(providerId);
     if (useWslPaths) {
-      configDir = normalizePathForCli(configDir, useWslPaths: true);
+      // The config dir is a host value on the Windows plane; the login runs
+      // inside WSL, so the child needs the /mnt spelling.
+      configDir = spellPathForProcess(
+        configDir,
+        addressing: PathAddressing.windows,
+        dialect: PathDialect.wsl,
+      );
     }
     return {'CLAUDE_CONFIG_DIR': configDir, 'CCGUI_CLI_LOGIN_AUTHORIZED': '1'};
   }

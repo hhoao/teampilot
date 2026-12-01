@@ -200,7 +200,7 @@ void main() {
           workingDirectory: '/repo',
           runtimeTarget: RuntimeTarget.ssh('profile-1', label: 'server'),
           targetId: 'ssh:profile-1',
-          useWslPaths: false,
+          dialect: PathDialect.posix,
         ),
       ),
       executor: executor,
@@ -273,7 +273,7 @@ void main() {
           workingDirectory: '/repo',
           runtimeTarget: RuntimeTarget.wsl('Ubuntu'),
           targetId: 'wsl:Ubuntu',
-          useWslPaths: true,
+          dialect: PathDialect.wsl,
         ),
       ),
       executor: ProcessRunExecutor(
@@ -322,7 +322,7 @@ void main() {
           workingDirectory: '/repo',
           runtimeTarget: RuntimeTarget.ssh('profile-1', label: 'server'),
           targetId: 'ssh:profile-1',
-          useWslPaths: false,
+          dialect: PathDialect.posix,
         ),
       ),
       executor: ProcessRunExecutor(
@@ -355,7 +355,7 @@ void main() {
           workingDirectory: '/repo',
           runtimeTarget: RuntimeTarget.ssh('profile-1', label: 'server'),
           targetId: 'ssh:profile-1',
-          useWslPaths: false,
+          dialect: PathDialect.posix,
         ),
       ),
       executor: ProcessRunExecutor(

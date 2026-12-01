@@ -736,10 +736,39 @@ void main() {
     if (!Platform.isWindows) return;
     final cwd = LaunchCommandBuilder.workingDirectoryForProcess(
       '/mnt/c/Users/dev/repo',
-      useWslPaths: true,
+      dialect: PathDialect.wsl,
     );
     expect(cwd, isNot(startsWith('/')));
     expect(Directory(cwd).existsSync(), isTrue);
+  });
+
+  test('workingDirectoryForProcess uses native Windows cwd for Git Bash', () {
+    if (!Platform.isWindows) return;
+    final cwd = LaunchCommandBuilder.workingDirectoryForProcess(
+      '/c/Users/dev/repo',
+      dialect: PathDialect.msys,
+    );
+    expect(cwd, isNot(startsWith('/')));
+    expect(Directory(cwd).existsSync(), isTrue);
+  });
+
+  test('spellEnvironmentForProcess translates host values for a dialect', () {
+    expect(
+      LaunchCommandBuilder.spellEnvironmentForProcess(
+        const {'CLAUDE_CONFIG_DIR': r'C:\Users\dev\.claude'},
+        addressing: PathAddressing.windows,
+        dialect: PathDialect.msys,
+      ),
+      {'CLAUDE_CONFIG_DIR': '/c/Users/dev/.claude'},
+    );
+    expect(
+      LaunchCommandBuilder.spellEnvironmentForProcess(
+        const {'CLAUDE_CONFIG_DIR': r'C:\Users\dev\.claude'},
+        addressing: PathAddressing.windows,
+        dialect: PathDialect.wsl,
+      ),
+      {'CLAUDE_CONFIG_DIR': '/mnt/c/Users/dev/.claude'},
+    );
   });
 }
 

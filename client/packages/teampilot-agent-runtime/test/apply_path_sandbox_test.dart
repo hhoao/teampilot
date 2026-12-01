@@ -31,6 +31,31 @@ void main() {
     );
   });
 
+  test('refuses a plan built for another plane', () async {
+    // The root alone cannot catch this: `C:\work` parses as a Windows path and
+    // as nothing at all on POSIX, so without an explicit check the failure
+    // surfaces as a PathFormatException from resolve() — or, for a path that
+    // reads on both planes, as a write into the wrong tree.
+    final sandbox = ApplyPathSandbox(
+      fileSystem: MemoryFileSystem(root: '/work'),
+      plan: applyPlan(
+        root: r'C:\work',
+        addressing: PathAddressing.windows,
+        operations: const [],
+      ),
+    );
+    await expectLater(
+      sandbox.validatePlan(),
+      throwsA(
+        isA<PlanApplyException>().having(
+          (error) => error.code,
+          'code',
+          'plane_mismatch',
+        ),
+      ),
+    );
+  });
+
   test('applies Windows path rules explicitly', () async {
     final fileSystem = MemoryFileSystem(
       root: r'C:\work',

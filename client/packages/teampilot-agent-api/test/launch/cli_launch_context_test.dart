@@ -25,7 +25,7 @@ void main() {
       resumeSessionId: 'resume',
       settingsPath: '/settings.json',
       appendSystemPromptFile: '/prompt.txt',
-      useWslPaths: true,
+      dialect: PathDialect.wsl,
       nativeAgentTeam: false,
     );
 
@@ -44,7 +44,7 @@ void main() {
     expect(copied.resumeSessionId, 'resume');
     expect(copied.settingsPath, '/settings.json');
     expect(copied.appendSystemPromptFile, '/prompt.txt');
-    expect(copied.useWslPaths, isTrue);
+    expect(copied.dialect, PathDialect.wsl);
     expect(copied.nativeAgentTeam, isFalse);
   });
 
@@ -131,18 +131,76 @@ void main() {
     );
   });
 
-  test('normalizes Windows drive paths for WSL CLIs', () {
-    expect(
-      normalizePathForCli(r'C:\Users\alice\repo', useWslPaths: true),
-      '/mnt/c/Users/alice/repo',
-    );
-    expect(
-      normalizePathForCli(r'\\wsl$\Ubuntu\home\alice', useWslPaths: true),
-      '/home/alice',
-    );
-    expect(
-      normalizePathForCli(r'C:\Users\alice\repo', useWslPaths: false),
-      r'C:\Users\alice\repo',
-    );
+  group('spellPathForProcess', () {
+    test('Git Bash (msys) gets /c for a Windows-addressed path', () {
+      expect(
+        spellPathForProcess(
+          r'C:\Users\alice\repo',
+          addressing: PathAddressing.windows,
+          dialect: PathDialect.msys,
+        ),
+        '/c/Users/alice/repo',
+      );
+    });
+
+    test('WSL gets /mnt for a Windows-addressed path', () {
+      expect(
+        spellPathForProcess(
+          r'C:\Users\alice\repo',
+          addressing: PathAddressing.windows,
+          dialect: PathDialect.wsl,
+        ),
+        '/mnt/c/Users/alice/repo',
+      );
+      expect(
+        spellPathForProcess(
+          r'\\wsl$\Ubuntu\home\alice',
+          addressing: PathAddressing.windows,
+          dialect: PathDialect.wsl,
+        ),
+        '/home/alice',
+      );
+    });
+
+    test('a native Windows process keeps the Windows spelling', () {
+      expect(
+        spellPathForProcess(
+          r'C:\Users\alice\repo',
+          addressing: PathAddressing.windows,
+          dialect: PathDialect.windows,
+        ),
+        r'C:\Users\alice\repo',
+      );
+    });
+
+    test('a POSIX process keeps a POSIX-addressed path unchanged', () {
+      expect(
+        spellPathForProcess(
+          '/home/alice/repo',
+          addressing: PathAddressing.posix,
+          dialect: PathDialect.posix,
+        ),
+        '/home/alice/repo',
+      );
+    });
+
+    test('a spelling the dialect cannot express throws', () {
+      expect(
+        () => spellPathForProcess(
+          'relative/repo',
+          addressing: PathAddressing.windows,
+          dialect: PathDialect.wsl,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => spellPathForProcess(
+          '/home/alice/repo',
+          addressing: PathAddressing.posix,
+          dialect: PathDialect.wsl,
+        ),
+        throwsArgumentError,
+      );
+    });
   });
 }
