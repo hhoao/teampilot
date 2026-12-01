@@ -30,6 +30,9 @@ abstract interface class CliInstallerHost {
     CliInstallerCommand command,
   );
 
+  /// Resolves [name] on the local host the same way readiness probing does: the
+  /// owning CLI's [CliLocalExecutableLocator] first, then PATH. Call this after
+  /// a successful install instead of guessing an install directory.
   Future<String?> locateExecutable(String name);
 
   Future<String?> locateLocalNpm();

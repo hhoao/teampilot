@@ -4,10 +4,18 @@ typedef FakeSshResponse =
     CliInstallerCommandResult Function(CliInstallerCommand command);
 
 final class FakeCliInstallerHost implements CliInstallerHost {
-  FakeCliInstallerHost({required this.sshResponses, this.windows = false});
+  FakeCliInstallerHost({
+    required this.sshResponses,
+    this.windows = false,
+    this.executablePaths = const {},
+  });
 
   final FakeSshResponse sshResponses;
   final bool windows;
+
+  /// What `locateExecutable` resolves, keyed by executable name.
+  final Map<String, String> executablePaths;
+  final locatedExecutables = <String>[];
   final sshCommands = <String>[];
   final reported = <CliInstallPhase>[];
   final runLocalScripts = <PlatformScript>[];
@@ -55,7 +63,10 @@ final class FakeCliInstallerHost implements CliInstallerHost {
   }
 
   @override
-  Future<String?> locateExecutable(String name) async => null;
+  Future<String?> locateExecutable(String name) async {
+    locatedExecutables.add(name);
+    return executablePaths[name];
+  }
 
   @override
   Future<String?> locateLocalNpm() async => null;

@@ -2,13 +2,30 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import 'dart:io' show Platform;
 
+import '../qoder_cn_bin.dart';
+
 /// Qoder CLI CN (`qoderclicn`) identity and installer.
 ///
 /// The CN distribution uses the official `https://qoder.com.cn/install`
 /// script (which redirects to `static.qoder.com.cn`). It is not published on
 /// npm, so the global npm installer does not apply.
-final class QoderCnExecutableCapability implements CliExecutableCapability {
-  const QoderCnExecutableCapability();
+///
+/// The script only bootstraps a binary and then hands over to
+/// `qoderclicn install`, which places a *versioned* executable under
+/// `<home>/.qoder-cn/bin/qoderclicn/` and (on Windows) `cmd` dispatcher shims
+/// under `<home>/.qoder-cn/entry/`. Nothing is ever exposed as `qoderclicn`
+/// on PATH, and the installer's PATH update can also fail (EPERM on
+/// `reg.exe`), so PATH-based discovery is not sufficient on Windows.
+final class QoderCnExecutableCapability
+    implements
+        CliExecutableCapability,
+        CliLocalExecutableLocator,
+        CliPreferredLaunchExecutable {
+  const QoderCnExecutableCapability({
+    QoderCnFileSystem fs = const QoderCnFileSystem.io(),
+    Map<String, String>? environment,
+  }) : _fs = fs,
+       _environment = environment;
 
   static const executableName = 'qoderclicn';
   static const displayName = 'Qoder CLI CN';
@@ -19,6 +36,15 @@ final class QoderCnExecutableCapability implements CliExecutableCapability {
     powershell: 'irm https://qoder.com.cn/install.ps1 | iex',
     cmd:
         r'curl.exe -fsSL https://qoder.com.cn/install.cmd -o %TEMP%\qoder-install.cmd && call %TEMP%\qoder-install.cmd',
+  );
+
+  final QoderCnFileSystem _fs;
+  final Map<String, String>? _environment;
+
+  static String get _postInstallLocateScript => qoderCnPostInstallLocateScript(
+    fallbackScript: NpmInstallerCapability.remotePostInstallLocateScript(
+      executableName,
+    ),
   );
 
   @override
@@ -32,7 +58,44 @@ final class QoderCnExecutableCapability implements CliExecutableCapability {
 
   @override
   Future<String?> locateRemote(SshCommandRunner run) =>
-      const DefaultRemoteCliLocator(executableName).locate(run);
+      const DefaultRemoteCliLocator(
+        executableName,
+        extraWellKnownProbes: [qoderCnRemoteBinProbe],
+      ).locate(run);
+
+  @override
+  Future<String?> locateLocal({
+    required CliProcessRunner runner,
+    bool includeShellFallback = true,
+  }) async {
+    final wellKnown = _installedExecutable(isWindows: Platform.isWindows);
+    if (wellKnown != null) {
+      if (Platform.isWindows) return wellKnown;
+      final probe = await _probeExecutable(runner, wellKnown);
+      if (probe != null) return probe;
+    }
+    return CliToolLocator(
+      executableName,
+    ).locate(runner: runner, includeShellFallback: includeShellFallback);
+  }
+
+  @override
+  String? preferLaunchExecutable({
+    required String userPath,
+    required String? discoveredPath,
+  }) {
+    final user = userPath.trim();
+    // The CN installer writes version-suffixed binaries, so a stored absolute
+    // path goes stale on upgrade; only honour it while it still exists.
+    if (user.isNotEmpty && (!_looksLikePath(user) || _fs.fileExists(user))) {
+      return user;
+    }
+    final discovered = discoveredPath?.trim() ?? '';
+    if (discovered.isNotEmpty) return discovered;
+    final installed = _installedExecutable(isWindows: Platform.isWindows);
+    if (installed != null) return installed;
+    return user.isEmpty ? null : user;
+  }
 
   @override
   CliExecutablePathRowSpec get executablePathRowSpec =>
@@ -76,13 +139,16 @@ final class QoderCnExecutableCapability implements CliExecutableCapability {
     }
     if (host.isCancelled) return _cancelled();
     host.report(CliInstallPhase.locatingExecutable);
+    // The host resolves through this CLI's own CliLocalExecutableLocator, which
+    // reads the `.qoder-cn` layout before falling back to PATH.
     final path = await host.locateExecutable(executableName);
     if (path == null) {
-      return const CliInstallResult(
+      return CliInstallResult(
         success: false,
-        message:
-            'Qoder CLI CN install finished but qoderclicn could not be '
-            'located. Add ~/.local/bin to PATH if needed.',
+        message: executableNotLocatedMessage(
+          displayName,
+          installDir: _installDirHint(isWindows: host.isWindows),
+        ),
       );
     }
     return CliInstallResult(
@@ -120,16 +186,14 @@ final class QoderCnExecutableCapability implements CliExecutableCapability {
     host.report(CliInstallPhase.locatingExecutable);
     final resolved = await host.runSsh(
       profile,
-      CliInstallerCommand.unixShellScript(
-        NpmInstallerCapability.remotePostInstallLocateScript(executableName),
-      ),
+      CliInstallerCommand.unixShellScript(_postInstallLocateScript),
     );
     final path = firstInstallerOutputLine(resolved);
     if (path == null) {
       return CliInstallResult(
         success: false,
         message:
-            '$displayName install finished but qoderclicn could not be '
+            '$displayName install finished but $executableName could not be '
             'located on ${profile.hostIdentifier}.',
       );
     }
@@ -140,6 +204,53 @@ final class QoderCnExecutableCapability implements CliExecutableCapability {
     );
   }
 
+  String? _installedExecutable({required bool isWindows}) =>
+      qoderCnInstalledExecutable(
+        homeDirectory: qoderCnHomeDirectory(
+          isWindows: isWindows,
+          environment: _environment,
+        ),
+        isWindows: isWindows,
+        fs: _fs,
+      );
+
+  /// The layout `qoderclicn install` writes, phrased for a failure message.
+  String? _installDirHint({required bool isWindows}) {
+    final root = qoderCnInstallRoot(
+      homeDirectory: qoderCnHomeDirectory(
+        isWindows: isWindows,
+        environment: _environment,
+      ),
+      isWindows: isWindows,
+    );
+    if (root == null) return null;
+    return isWindows
+        ? '$root\\bin\\qoderclicn\\$executableName-<version>.exe'
+        : '$root/bin/qoderclicn';
+  }
+
+  static Future<String?> _probeExecutable(
+    CliProcessRunner runner,
+    String path,
+  ) async {
+    try {
+      final quoted = path.replaceAll("'", r"'\''");
+      final result = await runner('sh', [
+        '-c',
+        "test -x '$quoted' && printf '%s\\n' '$quoted'",
+      ]);
+      if (result.exitCode != 0) return null;
+      return CliToolLocator.parseFirstStdoutLine(result.stdout);
+    } on Object {
+      return null;
+    }
+  }
+
   static CliInstallResult _cancelled() =>
       const CliInstallResult(success: false, message: 'Cancelled');
+
+  static bool _looksLikePath(String executable) =>
+      executable.contains('/') ||
+      executable.contains(r'\') ||
+      executable.contains(':');
 }

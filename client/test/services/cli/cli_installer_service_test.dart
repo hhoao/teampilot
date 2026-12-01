@@ -133,7 +133,7 @@ void main() {
     () async {
       final commands = <String>[];
       final installer = CliInstallerService(
-      cliToolRegistry: AgentCatalog.instance,
+        cliToolRegistry: AgentCatalog.instance,
         isWindowsOverride: false,
         localRunner: (command) async {
           commands.add(command.commandLine);
@@ -291,6 +291,38 @@ void main() {
       'where claude',
     ]);
   });
+
+  test(
+    'resolves a CLI through its own locator before consulting PATH',
+    () async {
+      const located = '/home/alice/.opencode/bin/opencode';
+      final commands = <String>[];
+      final installer = CliInstallerService(
+        cliToolRegistry: AgentCatalog.instance,
+        isWindowsOverride: false,
+        localRunner: (command) async {
+          final line = command.commandLine.replaceAll('\\', '/');
+          commands.add(line);
+          if (line.contains('.opencode/bin/opencode')) {
+            return const CliInstallerCommandResult(
+              exitCode: 0,
+              stdout: '$located\n',
+            );
+          }
+          return const CliInstallerCommandResult(exitCode: 0);
+        },
+      );
+
+      final result = await installer.install(
+        cli: const AgentId('opencode'),
+        mode: CliInstallMode.local,
+      );
+
+      expect(result.success, isTrue, reason: result.message);
+      expect(result.executablePath, located);
+      expect(commands, isNot(contains('which opencode')));
+    },
+  );
 
   test('falls back to WSL on Windows when where claude misses', () async {
     final commands = <String>[];
@@ -566,7 +598,7 @@ void main() {
     () async {
       final commands = <String>[];
       final installer = CliInstallerService(
-      cliToolRegistry: AgentCatalog.instance,
+        cliToolRegistry: AgentCatalog.instance,
         sshRunner: (profile, command) async {
           commands.add(command.commandLine);
           if (_isTermuxProbe(command.commandLine)) {
@@ -637,7 +669,7 @@ void main() {
     () async {
       final commands = <String>[];
       final installer = CliInstallerService(
-      cliToolRegistry: AgentCatalog.instance,
+        cliToolRegistry: AgentCatalog.instance,
         isWindowsOverride: false,
         localRunner: (command) async {
           commands.add(command.commandLine);
@@ -679,7 +711,9 @@ void main() {
       isWindowsOverride: true,
       localRunner: (command) async {
         commands.add(command.commandLine);
-        if (command.executable == 'powershell' &&
+        // The resolver may hand back an absolute shell path, not a bare name.
+        final shell = command.executable.toLowerCase();
+        if ((shell == 'powershell' || shell.endsWith('powershell.exe')) &&
             command.arguments.any(
               (arg) => arg.contains('cursor.com/install?win32=true'),
             )) {
@@ -765,7 +799,7 @@ void main() {
       void Function(String line)? receivedOnOutput;
 
       final installer = CliInstallerService(
-      cliToolRegistry: AgentCatalog.instance,
+        cliToolRegistry: AgentCatalog.instance,
         sshRunner: (profile, command) async {
           sshRunnerCalls++;
           return const CliInstallerCommandResult(
@@ -854,7 +888,7 @@ void main() {
       }
 
       final installer = CliInstallerService(
-      cliToolRegistry: AgentCatalog.instance,
+        cliToolRegistry: AgentCatalog.instance,
         sshRunner: (profile, command) async {
           sshRunnerCalls++;
           return respond(command);
@@ -883,25 +917,21 @@ void main() {
     () async {
       final commands = <String>[];
       final installer = CliInstallerService(
-      cliToolRegistry: AgentCatalog.instance,
+        cliToolRegistry: AgentCatalog.instance,
         isWindowsOverride: false,
         localRunner: (command) async {
-          commands.add(command.commandLine);
-          if (command.commandLine.contains(
+          // The locator probes the official dir with a native path separator.
+          final line = command.commandLine.replaceAll('\\', '/');
+          commands.add(line);
+          if (line.contains(
             'curl -fsSL https://opencode.ai/v2/install | bash',
           )) {
             return const CliInstallerCommandResult(exitCode: 0);
           }
-          if (command.commandLine.contains('.opencode/bin/opencode')) {
+          if (line.contains('.opencode/bin/opencode')) {
             return const CliInstallerCommandResult(
               exitCode: 0,
               stdout: '/home/alice/.opencode/bin/opencode\n',
-            );
-          }
-          if (command.commandLine == 'which opencode') {
-            return const CliInstallerCommandResult(
-              exitCode: 0,
-              stdout: '/home/alice/.local/bin/opencode\n',
             );
           }
           return const CliInstallerCommandResult(exitCode: 127);
@@ -996,7 +1026,7 @@ void main() {
 
       final commands = <String>[];
       final installer = CliInstallerService(
-      cliToolRegistry: AgentCatalog.instance,
+        cliToolRegistry: AgentCatalog.instance,
         isWindowsOverride: false,
         localRunner: (command) async {
           commands.add(command.commandLine);
@@ -1037,7 +1067,7 @@ void main() {
       if (CliToolLocator.wellKnownLocalBinPath('codex') != null) return;
 
       final installer = CliInstallerService(
-      cliToolRegistry: AgentCatalog.instance,
+        cliToolRegistry: AgentCatalog.instance,
         isWindowsOverride: false,
         localRunner: (command) async {
           if (command.commandLine == 'which npm') {

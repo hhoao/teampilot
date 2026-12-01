@@ -152,3 +152,14 @@ String installerFailureMessage(String title, CliInstallerCommandResult result) {
   if (output.isEmpty) return '$title (exit ${result.exitCode}).';
   return '$title (exit ${result.exitCode}): $output';
 }
+
+/// Message for a finished local install whose binary could not be resolved.
+///
+/// Never advises a PATH edit: the install itself succeeded, so what failed is
+/// our discovery of where the vendor put the file. [installDir] is that layout
+/// when the CLI knows it, so the user has one concrete place to look.
+String executableNotLocatedMessage(String displayName, {String? installDir}) {
+  final lookFor = installDir == null ? '' : ' Look under $installDir.';
+  return '$displayName installed, but its executable could not be located.'
+      '$lookFor Set the executable path manually.';
+}
