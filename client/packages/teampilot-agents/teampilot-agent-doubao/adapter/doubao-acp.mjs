@@ -542,12 +542,14 @@ export function createSessionController({
           role = '';
         }
       }
+      if (session.cancelled) return { stopReason: 'cancelled' };
       const composed = await promptText({
         prompt: promptBody(params.prompt),
         role,
         resume: session.resumeId,
         prompted: session.prompted,
       });
+      if (session.cancelled) return { stopReason: 'cancelled' };
       session.prompted = composed.prompted;
       const argv = buildArgv({
         bin: bin(),
@@ -560,6 +562,7 @@ export function createSessionController({
         cwdExists,
       });
       await appendTranscript(dir, 'user', composed.text);
+      if (session.cancelled) return { stopReason: 'cancelled' };
       const child = spawn(argv, {});
       session.child = child;
       for await (const line of child.lines()) {
@@ -586,6 +589,7 @@ export function createSessionController({
       await appendTranscript(dir, 'assistant', assistant);
       return { stopReason: stop };
     } finally {
+      session.child?.kill();
       session.running = false;
       session.child = null;
     }
@@ -681,6 +685,8 @@ export async function main() {
   const write = (message) => {
     process.stdout.write(`${JSON.stringify(message)}\n`);
   };
+  const io = { respond: write, notify: write };
+  const prompts = new Set();
   for await (const line of input) {
     const trimmed = line.trim();
     if (!trimmed) continue;
@@ -691,8 +697,20 @@ export async function main() {
       write({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } });
       continue;
     }
-    await controller.dispatch(message, { respond: write, notify: write });
+    const pending = controller.dispatch(message, io);
+    // A prompt blocks on the child. Keep reading so session/cancel can kill it.
+    if (message?.method === 'session/prompt') {
+      const tracked = pending.then(
+        () => {},
+        () => {},
+      );
+      prompts.add(tracked);
+      tracked.finally(() => prompts.delete(tracked));
+      continue;
+    }
+    await pending;
   }
+  await Promise.all(prompts);
 }
 
 const invoked = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;

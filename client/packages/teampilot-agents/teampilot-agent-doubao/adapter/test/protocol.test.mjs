@@ -576,6 +576,134 @@ process.stdout.write(JSON.stringify({ type: 'result', subtype: 'success' }) + '\
   await rm(root, { recursive: true, force: true });
 });
 
+test(
+  'stdio cancel kills a blocked doubao before it exits on its own',
+  { timeout: 10000 },
+  async () => {
+    const root = await mkdtemp(path.join(tmpdir(), 'doubao-acp-cancel-'));
+    const fake = path.join(root, 'fake-doubao.mjs');
+    const pidFile = path.join(root, 'pid');
+    const selfExit = path.join(root, 'self-exit');
+    await writeFile(
+      fake,
+      `#!/usr/bin/env node
+import { writeFileSync } from 'node:fs';
+const argv = process.argv.slice(2);
+if (argv[0] === 'model') {
+  process.stdout.write('{"models":[]}\\n');
+  process.exit(0);
+}
+if (argv[0] === 'auth') process.exit(0);
+writeFileSync(process.env.PID_FILE, String(process.pid));
+setTimeout(() => {
+  writeFileSync(process.env.SELF_EXIT, '1');
+  process.stdout.write(JSON.stringify({ type: 'result', subtype: 'success' }) + '\\n');
+  process.exit(0);
+}, 20000);
+setInterval(() => {}, 1000);
+`,
+    );
+    await chmod(fake, 0o755);
+    const adapterPath = path.resolve(
+      path.dirname(new URL(import.meta.url).pathname),
+      '../doubao-acp.mjs',
+    );
+    const child = spawn(process.execPath, [adapterPath], {
+      env: {
+        ...process.env,
+        DOUBAO_BIN: fake,
+        DOUBAO_SESSION_DIR: root,
+        PID_FILE: pidFile,
+        SELF_EXIT: selfExit,
+        TEAMILOT_ACP_APPROVAL: 'ask',
+      },
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    let stderr = '';
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk.toString();
+    });
+    const lines = readLines(child.stdout);
+    let pid = 0;
+    try {
+      child.stdin.write(
+        `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} })}\n`,
+      );
+      child.stdin.write(
+        `${JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'session/new', params: { cwd: root } })}\n`,
+      );
+      await lines.next();
+      const created = JSON.parse((await lines.next()).value);
+      const sessionId = created.result.sessionId;
+      child.stdin.write(
+        `${JSON.stringify({
+          jsonrpc: '2.0',
+          id: 3,
+          method: 'session/prompt',
+          params: { sessionId, prompt: [{ type: 'text', text: 'block' }] },
+        })}\n`,
+      );
+      const started = await waitFor(async () => {
+        try {
+          pid = Number(await readFile(pidFile, 'utf8'));
+          return Number.isInteger(pid) && pid > 0;
+        } catch {
+          return false;
+        }
+      }, 3000);
+      assert.equal(started, true, `fake doubao did not start: ${stderr}`);
+      child.stdin.write(
+        `${JSON.stringify({
+          jsonrpc: '2.0',
+          method: 'session/cancel',
+          params: { sessionId },
+        })}\n`,
+      );
+      const died = await waitFor(() => !processAlive(pid), 3000);
+      let selfExited = true;
+      try {
+        await readFile(selfExit, 'utf8');
+      } catch {
+        selfExited = false;
+      }
+      assert.equal(selfExited, false, 'doubao exited on its own before cancel');
+      assert.equal(
+        died,
+        true,
+        `session/cancel did not kill blocked doubao pid ${pid}; stderr=${stderr}`,
+      );
+      const finished = await Promise.race([
+        lines.next(),
+        new Promise((resolve) => setTimeout(() => resolve({ timeout: true }), 3000)),
+      ]);
+      assert.notEqual(finished.timeout, true, `prompt did not finish after cancel; stderr=${stderr}`);
+      const message = JSON.parse(finished.value);
+      assert.equal(message.id, 3, JSON.stringify(message));
+      assert.equal(message.result?.stopReason, 'cancelled', JSON.stringify(message));
+    } finally {
+      child.kill('SIGKILL');
+      try {
+        const leftover = Number(await readFile(pidFile, 'utf8'));
+        if (leftover > 0) {
+          try {
+            process.kill(-leftover, 'SIGKILL');
+          } catch {
+            /* group already gone */
+          }
+          try {
+            process.kill(leftover, 'SIGKILL');
+          } catch {
+            /* process already gone */
+          }
+        }
+      } catch {
+        /* pid file was never written */
+      }
+      await rm(root, { recursive: true, force: true });
+    }
+  },
+);
+
 function fakeCommand(stdout, code) {
   const chunks = stdout.length === 0 ? [] : stdout.split('\n');
   return {
@@ -599,6 +727,24 @@ async function roundTrip(controller, message, notes = []) {
     },
   });
   return response;
+}
+
+function processAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function waitFor(predicate, timeoutMs) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    if (await predicate()) return true;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  return false;
 }
 
 async function* readLines(stream) {
