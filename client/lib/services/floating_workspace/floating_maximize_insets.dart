@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../theme/workspace_surface_layers.dart';
 import '../../widgets/workspace_status_bar/workspace_status_bar.dart';

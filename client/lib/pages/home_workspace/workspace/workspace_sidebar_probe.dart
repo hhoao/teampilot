@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Keys for widget tests that assert sidebar rebuild isolation.
 @visibleForTesting

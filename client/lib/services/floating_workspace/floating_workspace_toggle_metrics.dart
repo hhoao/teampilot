@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Visual metrics aligned with Orca's floating-workspace trigger
 /// (`FloatingTerminalToggleButton`: 36px, `rounded-lg`, right 24 / bottom 72).

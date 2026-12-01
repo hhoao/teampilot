@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Bootstrap gate UI. On desktop the native splash covers this until bootstrap
 /// completes; on Android [flutter_native_splash] covers it until [dismissBootSplash].

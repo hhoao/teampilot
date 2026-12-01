@@ -1,5 +1,5 @@
 import 'package:teampilot_common/agent_id.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart' as kernel;

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Title-bar tab control for the workspace home shell.
 class HomeTabScope extends InheritedWidget {

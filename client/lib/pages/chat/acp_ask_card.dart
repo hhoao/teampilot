@@ -1,6 +1,6 @@
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:ai_message_ui/ai_message_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../cubits/session/acp/acp_chat_runtime_cubit.dart';
 import '../../l10n/l10n_extensions.dart';

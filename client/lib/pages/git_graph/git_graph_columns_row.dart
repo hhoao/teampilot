@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../models/layout_preferences.dart';
 import 'git_graph_column_layout.dart';

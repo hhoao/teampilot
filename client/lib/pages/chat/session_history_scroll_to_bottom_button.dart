@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Finder key for the floating scroll-to-bottom button.
 const Key kSessionHistoryScrollToBottomButtonKey = ValueKey(

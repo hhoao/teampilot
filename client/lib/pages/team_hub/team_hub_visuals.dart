@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Deterministic accent color for a team, derived from a stable seed (key/name)
 /// so the same team always reads with the same identity color. Saturation and

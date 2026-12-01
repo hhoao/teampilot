@@ -1,6 +1,6 @@
 import 'package:shared_ui/shared_ui.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path/path.dart' as p;
 import 'package:photo_view/photo_view.dart';

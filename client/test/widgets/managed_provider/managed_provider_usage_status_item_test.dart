@@ -1,6 +1,6 @@
 import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_cli_binding.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/managed_provider_cubit.dart';

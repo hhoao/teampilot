@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/workbench/tab_strip.dart';
 import 'package:teampilot/cubits/workbench/workbench_split_layout.dart';
