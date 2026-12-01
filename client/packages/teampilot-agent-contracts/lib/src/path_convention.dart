@@ -52,8 +52,16 @@ final class PathProjection {
         final windows = normalizeWindows(trimmed);
         return switch (dialect) {
           PathDialect.windows => windows,
-          PathDialect.msys => windowsToMsys(windows) ?? windows,
-          PathDialect.wsl => windowsToWsl(windows) ?? windows,
+          PathDialect.msys => _required(
+            windowsToMsys(windows),
+            windows,
+            dialect,
+          ),
+          PathDialect.wsl => _required(
+            windowsToWsl(windows),
+            windows,
+            dialect,
+          ),
           PathDialect.posix => throw ArgumentError.value(
             dialect,
             'dialect',
@@ -74,6 +82,28 @@ final class PathProjection {
           ),
         };
     }
+  }
+
+  /// A spelling the target dialect cannot express is an error, not a fallback.
+  ///
+  /// Returning the Windows form here is how Git Bash ends up receiving
+  /// `C:\Users\me` and quietly doing something else — the failure this model
+  /// exists to make impossible. `RootedPath.render` only ever passes a
+  /// `canonical` value, which is always convertible; a `null` here means a
+  /// caller handed in a string that was never a valid path on the plane.
+  static String _required(
+    String? spelled,
+    String path,
+    PathDialect dialect,
+  ) {
+    if (spelled == null) {
+      throw ArgumentError.value(
+        path,
+        'path',
+        'Cannot be spelled for ${dialect.name} on this plane',
+      );
+    }
+    return spelled;
   }
 
   /// Inverse of [spell]: reads a [dialect]-spelled path back into [addressing].
