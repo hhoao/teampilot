@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 
+import 'acp_meta.dart';
+
 /// Decodes one ACP session update into protocol-neutral content events.
 ///
 /// ACP has no dedicated native update id, so an id can be supplied explicitly
@@ -162,14 +164,14 @@ ConfigChoiceSnapshot _configChoice(acpd.SessionConfigSelectOption option) =>
       credits: _choiceCredits(option.meta),
     );
 
-String? _choiceCredits(Map<String, Object?> meta) {
-  final text = meta['credits']?.toString().trim() ?? '';
+String? _choiceCredits(Object? meta) {
+  final text = acpMetaText(meta, 'credits')?.trim() ?? '';
   return text.isEmpty ? null : text;
 }
 
 ToolCallSnapshot _startedTool(
   acpd.ToolCall call,
-  Map<String, Object?> notificationMeta,
+  Object? notificationMeta,
 ) => ToolCallSnapshot(
   id: call.toolCallId,
   name: _toolName(call.kind?.toJson(), call.meta, notificationMeta),
@@ -268,15 +270,12 @@ String? _text(Object? value) => switch (value) {
 
 String _toolName(
   String? kind,
-  Map<String, Object?> meta,
-  Map<String, Object?> notificationMeta,
+  Object? meta,
+  Object? notificationMeta,
 ) {
   for (final candidate in [meta, notificationMeta]) {
-    final qoder = candidate['qoder'];
-    if (qoder is Map) {
-      final name = qoder['toolName'];
-      if (name is String && name.trim().isNotEmpty) return name.trim();
-    }
+    final name = acpMetaNestedString(candidate, 'qoder', 'toolName');
+    if (name != null && name.trim().isNotEmpty) return name.trim();
   }
   return kind ?? 'other';
 }
@@ -284,8 +283,8 @@ String _toolName(
 String? _nativeEventId(acpd.SessionUpdateNotification notification) {
   for (final meta in [notification.meta, notification.update.meta]) {
     for (final key in const ['nativeEventId', 'eventId', 'id']) {
-      final value = meta[key];
-      if (value is String && value.isNotEmpty) return value;
+      final value = acpMetaString(meta, key);
+      if (value != null && value.isNotEmpty) return value;
     }
   }
   return null;
