@@ -46,6 +46,7 @@ const Map<String, List<CliCacheBinding>> _expected = {
   'claude': [],
   'flashskyai': [],
   'gemini': [],
+  'doubao': [],
   'codebuddy': [],
   'antigravity': [],
   'qoder': [],

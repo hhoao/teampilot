@@ -23,6 +23,7 @@ export 'package:teampilot_agent_claude/teampilot_agent_claude.dart';
 export 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart';
 export 'package:teampilot_agent_codex/teampilot_agent_codex.dart';
 export 'package:teampilot_agent_cursor/teampilot_agent_cursor.dart';
+export 'package:teampilot_agent_doubao/teampilot_agent_doubao.dart';
 export 'package:teampilot_agent_flashskyai/teampilot_agent_flashskyai.dart';
 export 'package:teampilot_agent_gemini/teampilot_agent_gemini.dart';
 export 'package:teampilot_agent_grok/teampilot_agent_grok.dart';

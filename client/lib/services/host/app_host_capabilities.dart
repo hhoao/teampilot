@@ -330,6 +330,12 @@ Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
         ),
       ]),
     ],
+    const AgentId('doubao'): [
+      const DefaultMemberConfigInspection(),
+      const DoubaoSessionHomeMaterializer(),
+      const HookSupportCapability({}),
+      const CacheLayoutCapability([]),
+    ],
     const AgentId('flashskyai'): [
       FlashskyaiProviderHost(environment: environment),
       FlashskyaiProviderImportMirrorCapability(environment: environment),

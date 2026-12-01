@@ -20,7 +20,7 @@ void main() {
     expect(composed.environment.planeId, 'local');
     expect(composed.environment.revision, 0);
     expect(composed.environment.rootIdentity, '/tp-a');
-    expect(composed.runtime.registry.all, hasLength(11));
+    expect(composed.runtime.registry.all, hasLength(12));
     expect(composed.runtime.registry.defaultId, const AgentId('claude'));
 
     final platform = composed.services.require<AgentPlatformServices>();

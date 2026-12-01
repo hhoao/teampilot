@@ -960,6 +960,7 @@ class AppLocalizations with BaseTranslations<AppLocale, AppLocalizations> {
 	late final AppLocalizations$cursor$en cursor = AppLocalizations$cursor$en.internal(_root);
 	late final AppLocalizations$delete$en delete = AppLocalizations$delete$en.internal(_root);
 	late final AppLocalizations$diff$en diff = AppLocalizations$diff$en.internal(_root);
+	late final AppLocalizations$doubao$en doubao = AppLocalizations$doubao$en.internal(_root);
 	late final AppLocalizations$download$en download = AppLocalizations$download$en.internal(_root);
 	late final AppLocalizations$edit$en edit = AppLocalizations$edit$en.internal(_root);
 	late final AppLocalizations$editor$en editor = AppLocalizations$editor$en.internal(_root);
@@ -2851,6 +2852,18 @@ class AppLocalizations$diff$en {
 
 	/// en: 'Unified'
 	String get viewUnified => 'Unified';
+}
+
+// Path: doubao
+class AppLocalizations$doubao$en {
+	AppLocalizations$doubao$en.internal(this._root);
+
+	final AppLocalizations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Doubao CLI'
+	String get displayName => 'Doubao CLI';
 }
 
 // Path: download
@@ -11054,6 +11067,7 @@ extension on AppLocalizations {
 			'diff.showAllLines' => 'Show all lines',
 			'diff.viewSideBySide' => 'Side by side',
 			'diff.viewUnified' => 'Unified',
+			'doubao.displayName' => 'Doubao CLI',
 			'download.sourcesEnabledSources' => 'Enabled sources',
 			'download.sourcesIdentity' => 'identity (official)',
 			'download.sourcesMirrorBaseUrl' => 'Mirror base URL',
@@ -11242,9 +11256,9 @@ extension on AppLocalizations {
 			'fileTree.importSummary' => ({required int succeeded, required int skipped, required int failed}) => '${succeeded} succeeded, ${skipped} skipped, ${failed} failed',
 			'fileTree.importSummaryCancelledSuffix' => ' — cancelled',
 			'fileTree.invalidName' => 'Invalid name',
-			'fileTree.invalidPasteTarget' => 'Cannot paste here',
 			_ => null,
 		} ?? switch (path) {
+			'fileTree.invalidPasteTarget' => 'Cannot paste here',
 			'fileTree.itemExists' => 'An item with that name already exists',
 			'fileTree.newFile' => 'New File',
 			'fileTree.newFolder' => 'New Folder',
@@ -11756,9 +11770,9 @@ extension on AppLocalizations {
 			'managedProviders.endpoint' => 'Usage API URL',
 			'managedProviders.endpointError' => 'Enter an HTTPS or loopback endpoint for this HTTP adapter.',
 			'managedProviders.endpointHelper' => 'URL used to fetch usage data.',
-			'managedProviders.endpointHint' => 'https://api.example.com/usage',
 			_ => null,
 		} ?? switch (path) {
+			'managedProviders.endpointHint' => 'https://api.example.com/usage',
 			'managedProviders.error' => 'Error',
 			'managedProviders.fieldExampleLabel' => 'Example',
 			'managedProviders.fieldMappingError' => 'Field mappings must be a secret-free JSON object.',
@@ -12270,9 +12284,9 @@ extension on AppLocalizations {
 			'run.apply' => 'Apply',
 			'run.build' => 'Build',
 			'run.buildUnavailable' => 'Build is not available yet',
-			'run.clearExited' => 'Clear exited sessions',
 			_ => null,
 		} ?? switch (path) {
+			'run.clearExited' => 'Clear exited sessions',
 			'run.compoundConfiguration' => ({required String name}) => '${name} (compound)',
 			'run.configurationName' => 'Name',
 			'run.configurationTooltip' => 'Run configuration',
@@ -12784,9 +12798,9 @@ extension on AppLocalizations {
 			'sshProfile.formIdentityFileImportFailed' => 'Could not read the selected file; paste the key instead',
 			'sshProfile.formLabel' => 'Label',
 			'sshProfile.formLabelHint' => 'My server',
-			'sshProfile.formPassphrase' => 'Key passphrase',
 			_ => null,
 		} ?? switch (path) {
+			'sshProfile.formPassphrase' => 'Key passphrase',
 			'sshProfile.formPassphraseHint' => 'Optional',
 			'sshProfile.formPassword' => 'Password',
 			'sshProfile.formPasswordHint' => 'Login password',
@@ -13298,9 +13312,9 @@ extension on AppLocalizations {
 			'workspace.toolsResolveFailed' => 'Could not open workspace tools',
 			'workspace.toolsResolveFailedHint' => 'Check that remote machines are reachable, then try again.',
 			'workspace.topologyLocal' => 'Local workspace',
-			'workspace.topologyMixed' => 'Mixed workspace',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.topologyMixed' => 'Mixed workspace',
 			'workspace.topologyRemote' => 'Remote workspace',
 			'workspace.typeLabel' => 'Type',
 			'workspace.updatedAt' => 'Updated',

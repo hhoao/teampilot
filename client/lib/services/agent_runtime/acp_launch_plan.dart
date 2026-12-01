@@ -56,7 +56,11 @@ final class AcpLaunchPlanBuilder {
     final spawnEnvironment = capability.buildEnvironment(
       sessionToolDir: sessionToolDir,
       workingDirectory: workingDirectory,
-      baseEnv: baseEnv,
+      baseEnv: acpLaunchBaseEnvironment(
+        baseEnv: baseEnv,
+        executable: executable,
+        securityPolicy: securityPolicy,
+      ),
     );
     final provider = _AcpResourceProvider(
       contribution: ResourceContribution(
@@ -124,6 +128,27 @@ final class AcpLaunchPlanBuilder {
       ),
     );
   }
+}
+
+/// Keys every ACP adapter can read without a per-CLI branch in this planner.
+///
+/// [executable] is the CLI the user selected. On SSH that is already the
+/// remote path. Adapters copy it into their own bin variable. An explicit
+/// value already present in [baseEnv] is left alone.
+Map<String, String> acpLaunchBaseEnvironment({
+  required Map<String, String> baseEnv,
+  required String executable,
+  required LaunchSecurityPolicy securityPolicy,
+}) {
+  final env = Map<String, String>.of(baseEnv);
+  env.putIfAbsent('TEAMILOT_CLI_EXECUTABLE', () => executable);
+  env.putIfAbsent(
+    'TEAMILOT_ACP_APPROVAL',
+    () => securityPolicy.requiresDangerousExecution
+        ? 'full_access'
+        : securityPolicy.approval.name,
+  );
+  return env;
 }
 
 /// ACP seats run over a local pipe or SSH exec only. Unlike

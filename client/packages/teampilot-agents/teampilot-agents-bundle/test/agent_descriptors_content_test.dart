@@ -10,6 +10,7 @@ const _expectedIds = [
   'codebuddy',
   'codex',
   'cursor',
+  'doubao',
   'flashskyai',
   'gemini',
   'grok',
@@ -48,7 +49,7 @@ void main() {
     },
   );
 
-  test('generated registry constructs all eleven definitions', () {
+  test('generated registry constructs all twelve definitions', () {
     final registry = createAgentRegistry(
       AgentBuildContext(
         services: const _CapabilitySource(),

@@ -367,6 +367,7 @@ class AppLocalizationsZh extends AppLocalizations with BaseTranslations<AppLocal
 	@override late final _AppLocalizations$cursor$zh cursor = _AppLocalizations$cursor$zh._(_root);
 	@override late final _AppLocalizations$delete$zh delete = _AppLocalizations$delete$zh._(_root);
 	@override late final _AppLocalizations$diff$zh diff = _AppLocalizations$diff$zh._(_root);
+	@override late final _AppLocalizations$doubao$zh doubao = _AppLocalizations$doubao$zh._(_root);
 	@override late final _AppLocalizations$download$zh download = _AppLocalizations$download$zh._(_root);
 	@override late final _AppLocalizations$edit$zh edit = _AppLocalizations$edit$zh._(_root);
 	@override late final _AppLocalizations$editor$zh editor = _AppLocalizations$editor$zh._(_root);
@@ -1183,6 +1184,16 @@ class _AppLocalizations$diff$zh extends AppLocalizations$diff$en {
 	@override String get showAllLines => '显示全部';
 	@override String get viewSideBySide => '并排';
 	@override String get viewUnified => '统一';
+}
+
+// Path: doubao
+class _AppLocalizations$doubao$zh extends AppLocalizations$doubao$en {
+	_AppLocalizations$doubao$zh._(AppLocalizationsZh root) : this._root = root, super.internal(root);
+
+	final AppLocalizationsZh _root; // ignore: unused_field
+
+	// Translations
+	@override String get displayName => '豆包 CLI';
 }
 
 // Path: download
@@ -4844,6 +4855,7 @@ extension on AppLocalizationsZh {
 			'diff.showAllLines' => '显示全部',
 			'diff.viewSideBySide' => '并排',
 			'diff.viewUnified' => '统一',
+			'doubao.displayName' => '豆包 CLI',
 			'download.sourcesEnabledSources' => '已启用源',
 			'download.sourcesIdentity' => '直连（官方）',
 			'download.sourcesMirrorBaseUrl' => '镜像基础 URL',
@@ -5032,9 +5044,9 @@ extension on AppLocalizationsZh {
 			'fileTree.importSummary' => ({required int succeeded, required int skipped, required int failed}) => '成功 ${succeeded}，跳过 ${skipped}，失败 ${failed}',
 			'fileTree.importSummaryCancelledSuffix' => ' — 已取消',
 			'fileTree.invalidName' => '名称无效',
-			'fileTree.invalidPasteTarget' => '无法粘贴到此处',
 			_ => null,
 		} ?? switch (path) {
+			'fileTree.invalidPasteTarget' => '无法粘贴到此处',
 			'fileTree.itemExists' => '同名项目已存在',
 			'fileTree.newFile' => '新建文件',
 			'fileTree.newFolder' => '新建文件夹',
@@ -5546,9 +5558,9 @@ extension on AppLocalizationsZh {
 			'managedProviders.endpoint' => '用量 API 地址',
 			'managedProviders.endpointError' => '此 HTTP 适配器需要 HTTPS 或回环地址。',
 			'managedProviders.endpointHelper' => '获取用量数据的请求地址。',
-			'managedProviders.endpointHint' => 'https://api.example.com/usage',
 			_ => null,
 		} ?? switch (path) {
+			'managedProviders.endpointHint' => 'https://api.example.com/usage',
 			'managedProviders.error' => '错误',
 			'managedProviders.fieldExampleLabel' => '示例',
 			'managedProviders.fieldMappingError' => '字段映射必须是无密钥的 JSON 对象。',
@@ -6060,9 +6072,9 @@ extension on AppLocalizationsZh {
 			'run.apply' => '应用',
 			'run.build' => '构建',
 			'run.buildUnavailable' => '构建功能尚未提供',
-			'run.clearExited' => '清除已退出的会话',
 			_ => null,
 		} ?? switch (path) {
+			'run.clearExited' => '清除已退出的会话',
 			'run.compoundConfiguration' => ({required String name}) => '${name}（组合）',
 			'run.configurationName' => '名称',
 			'run.configurationTooltip' => '运行配置',
@@ -6574,9 +6586,9 @@ extension on AppLocalizationsZh {
 			'sshProfile.formIdentityFileImportFailed' => '无法读取所选文件，请直接粘贴私钥',
 			'sshProfile.formLabel' => '标签',
 			'sshProfile.formLabelHint' => '我的服务器',
-			'sshProfile.formPassphrase' => '密钥口令',
 			_ => null,
 		} ?? switch (path) {
+			'sshProfile.formPassphrase' => '密钥口令',
 			'sshProfile.formPassphraseHint' => '可选',
 			'sshProfile.formPassword' => '密码',
 			'sshProfile.formPasswordHint' => '登录密码',
@@ -7088,9 +7100,9 @@ extension on AppLocalizationsZh {
 			'workspace.toolsResolveFailed' => '无法打开工作区工具',
 			'workspace.toolsResolveFailedHint' => '请确认远程机器可连通后再重试。',
 			'workspace.topologyLocal' => '本地工作区',
-			'workspace.topologyMixed' => '混合工作区',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.topologyMixed' => '混合工作区',
 			'workspace.topologyRemote' => '远程工作区',
 			'workspace.typeLabel' => '类型',
 			'workspace.updatedAt' => '更新时间',
