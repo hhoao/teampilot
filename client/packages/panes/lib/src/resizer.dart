@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:panes/src/pane_theme.dart';
 
 /// A widget that handles drag events to resize panes.
