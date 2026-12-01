@@ -68,7 +68,6 @@ final class AcpLaunchPlanBuilder {
         ),
         config: ApplyPlan(
           workRoot: sessionToolDir,
-          pathStyle: PlanPathStyle.posix,
           operations: const [],
         ),
       ),
@@ -81,6 +80,7 @@ final class AcpLaunchPlanBuilder {
       securityPlanBuilder: SecurityPlanBuilder(
         permissionPolicy: launchPermissionPolicy,
         trustProvisioner: _trustProvisioner,
+        addressing: fileSystem.addressing,
       ),
       spawnContributor: _AcpSpawnContributor(
         executable: agentExecutable,
@@ -93,7 +93,6 @@ final class AcpLaunchPlanBuilder {
       id: environment.planeId,
       kind: targetKind,
       path: workingDirectory,
-      pathStyle: PlanPathStyle.posix,
       executable: agentExecutable,
       configDirectory: sessionToolDir,
       // A remote target must declare the environment its process runs with; the

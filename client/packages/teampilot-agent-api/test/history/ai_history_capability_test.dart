@@ -77,7 +77,7 @@ final class _Cap implements AiHistoryCapability {
 final class _Fs implements AgentFileSystem {
   const _Fs();
   @override
-  p.Context get pathContext => p.posix;
+  PathAddressing get addressing => PathAddressing.posix;
   @override
   Future<AgentFileStat> stat(String path) async => throw UnimplementedError();
   @override

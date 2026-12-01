@@ -44,7 +44,6 @@ SeatBinding _binding({required String launchPlanDigest}) => SeatBinding(
     id: 'local',
     kind: WorkTargetKind.local,
     path: '/work',
-    pathStyle: PlanPathStyle.posix,
     executable: 'dart',
     configDirectory: '/work',
   ),

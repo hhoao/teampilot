@@ -52,7 +52,6 @@ final class ResourceSnapshot extends Equatable {
   ResourceSnapshot({
     required this.targetId,
     required this.configRoot,
-    required this.pathStyle,
     Iterable<ResourceRequest> requests = const [],
     Iterable<ResourceContribution> contributions = const [],
     Iterable<AgentDiagnostic> diagnostics = const [],
@@ -62,7 +61,6 @@ final class ResourceSnapshot extends Equatable {
 
   final String targetId;
   final String configRoot;
-  final PlanPathStyle pathStyle;
   final List<ResourceRequest> requests;
   final List<ResourceContribution> contributions;
   final List<AgentDiagnostic> diagnostics;
@@ -71,7 +69,6 @@ final class ResourceSnapshot extends Equatable {
   List<Object?> get props => [
     targetId,
     configRoot,
-    pathStyle,
     requests,
     contributions,
     diagnostics,

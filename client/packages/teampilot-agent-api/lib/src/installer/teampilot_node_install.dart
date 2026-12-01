@@ -138,7 +138,7 @@ final class TeampilotNodeInstall implements AgentNodeInstaller {
     required String package,
   }) {
     if (isWindows) {
-      final spawnPath = resolveCliSpawnExecutable(npmPath);
+      final spawnPath = tryResolveCliSpawnExecutable(npmPath) ?? npmPath;
       if (spawnPath.contains(r'\') || spawnPath.contains(':')) {
         return CliInstallerCommand('cmd', [
           '/c',
@@ -170,7 +170,7 @@ final class TeampilotNodeInstall implements AgentNodeInstaller {
     required String npmPath,
     required String package,
   }) {
-    final npm = resolveCliSpawnExecutable(npmPath);
+    final npm = tryResolveCliSpawnExecutable(npmPath) ?? npmPath;
     if (!CliInstallerCommand.needsUnixShellInvocation(npm) &&
         npm.contains('/')) {
       return CliInstallerCommand(npm, ['install', '-g', package]);

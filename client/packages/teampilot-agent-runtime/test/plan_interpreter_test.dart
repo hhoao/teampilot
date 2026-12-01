@@ -86,7 +86,7 @@ void main() {
       ]);
       expect(
         jsonDecode(
-          utf8.decode(await fileSystem.readBytes('/work/config.json')),
+          utf8.decode((await fileSystem.readBytes('/work/config.json'))!),
         ),
         {
           'nested': {'left': 1, 'right': 2},
@@ -94,7 +94,7 @@ void main() {
       );
       expect(
         const DartConfigFormatCodec().decodeToml(
-          await fileSystem.readBytes('/work/config.toml'),
+          (await fileSystem.readBytes('/work/config.toml'))!,
         ),
         {'left': 1, 'right': 2},
       );

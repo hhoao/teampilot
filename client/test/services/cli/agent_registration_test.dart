@@ -165,6 +165,10 @@ final class _Stub
         AgentLocalization,
         AgentLogger {
   int readStringCount = 0;
+
+  @override
+  PathAddressing get addressing => PathAddressing.posix;
+
   @override
   void debug(String message, {Object? error, StackTrace? stackTrace}) {}
 

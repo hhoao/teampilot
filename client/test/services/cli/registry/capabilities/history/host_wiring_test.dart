@@ -54,7 +54,7 @@ final class _TransportClosedFs implements AgentFileSystem {
   const _TransportClosedFs();
 
   @override
-  p.Context get pathContext => p.posix;
+  PathAddressing get addressing => PathAddressing.posix;
 
   @override
   Future<AgentFileStat> stat(String path) async =>

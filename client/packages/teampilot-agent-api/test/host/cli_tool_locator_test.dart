@@ -188,8 +188,27 @@ void main() {
     expect(CliToolLocator.resolveSpawnExecutable(shimPath), '$shimPath.cmd');
   });
 
-  test('resolveSpawnExecutable leaves bare PATH names unchanged', () {
+  test('resolveSpawnExecutable keeps a name this host can start', () {
+    if (Platform.isWindows) return;
     expect(CliToolLocator.resolveSpawnExecutable('claude'), 'claude');
+  });
+
+  test('resolveSpawnExecutable reports an unstartable bare name on Windows', () {
+    final resolved = CliSpawnPath(
+      isWindows: true,
+      environment: const {'PATH': r'C:\nowhere'},
+      fileExists: (_) => false,
+    ).tryResolve('claude');
+
+    expect(resolved, isNull);
+    expect(
+      () => CliSpawnPath(
+        isWindows: true,
+        environment: const {'PATH': r'C:\nowhere'},
+        fileExists: (_) => false,
+      ).resolve('claude'),
+      throwsA(isA<CliExecutableNotFoundException>()),
+    );
   });
 
   test(

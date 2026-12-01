@@ -53,7 +53,6 @@ LaunchPlan _plan({required AgentId agentId}) => LaunchPlan(
       id: 'local',
       kind: WorkTargetKind.local,
       path: '/work',
-      pathStyle: PlanPathStyle.posix,
     ),
     protocol: AgentProtocol.acp,
     transport: ExecutionTransport.localPipe,
@@ -75,7 +74,6 @@ LaunchPlan _plan({required AgentId agentId}) => LaunchPlan(
   ),
   config: ApplyPlan(
     workRoot: '/work',
-    pathStyle: PlanPathStyle.posix,
     operations: [],
   ),
   protocol: const ProtocolPlan(protocol: AgentProtocol.acp),

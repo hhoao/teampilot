@@ -303,7 +303,7 @@ Future<void> main() async {
       final registry = AgentRegistry.fromDefinitions([_Definition(capability)]);
       final builder = HeadlessLaunchPlanBuilder(
         registry: registry,
-        fileSystem: AgentFilesystemAdapter(LocalFilesystem()),
+        fileSystem: LocalFilesystem(),
         launchPermissionPolicy: const LocalLaunchPermissionPolicy(),
       );
       final plan = await builder.build(
@@ -328,7 +328,7 @@ Future<void> main() async {
         securityPolicy: LaunchSecurityPolicy.fullAccess,
       );
       final applier = LocalPlanApplier(
-        fileSystem: AgentFilesystemAdapter(LocalFilesystem()),
+        fileSystem: LocalFilesystem(),
         codec: const DartConfigFormatCodec(),
         stepRunner: const RejectingArtifactStepRunner(),
         journal: FileApplyJournalStore(p.join(directory.path, 'apply')),
@@ -362,7 +362,7 @@ Future<void> main() async {
     final plan = _launchPlan(directory.path, script.path);
     final resolver = RevisionLaunchPlanResolver()..register(plan);
     final applier = LocalPlanApplier(
-      fileSystem: AgentFilesystemAdapter(LocalFilesystem()),
+      fileSystem: LocalFilesystem(),
       codec: const DartConfigFormatCodec(),
       stepRunner: const RejectingArtifactStepRunner(),
       journal: FileApplyJournalStore(p.join(directory.path, 'apply')),
@@ -508,44 +508,44 @@ final class _HeadlessCapability implements api.HeadlessCapability {
   ) async => const api.HeadlessProvisionResult();
 }
 
-LaunchPlan _launchPlan(String workRoot, String script) => LaunchPlan(
-  intent: LaunchIntent(
-    agentId: const AgentId('fake'),
-    seat: const SeatScope(sessionId: 'session', memberId: 'headless'),
-    target: WorkTargetRef(
-      id: 'local',
-      kind: WorkTargetKind.local,
-      path: workRoot,
-      pathStyle: PlanPathStyle.posix,
+LaunchPlan _launchPlan(String workRoot, String script) {
+  return LaunchPlan(
+    intent: LaunchIntent(
+      agentId: const AgentId('fake'),
+      seat: const SeatScope(sessionId: 'session', memberId: 'headless'),
+      target: WorkTargetRef(
+        id: 'local',
+        kind: WorkTargetKind.local,
+        path: workRoot,
+        executable: 'dart',
+        configDirectory: workRoot,
+      ),
+      protocol: AgentProtocol.headless,
+      transport: ExecutionTransport.localPipe,
+      provider: ProviderSelection(id: 'fake'),
+      model: ModelSelection(id: 'fake'),
+      security: SecurityPolicyRequest(policy: LaunchSecurityPolicy.fullAccess),
+    ),
+    spawn: SpawnPlan(
       executable: 'dart',
-      configDirectory: workRoot,
+      arguments: [script],
+      environment: const {},
+      workingDirectory: workRoot,
+      channelRequirements: const ChannelRequirements(
+        requiresPty: false,
+        supportsInput: true,
+        supportsOutput: true,
+        supportsError: true,
+      ),
     ),
-    protocol: AgentProtocol.headless,
-    transport: ExecutionTransport.localPipe,
-    provider: ProviderSelection(id: 'fake'),
-    model: ModelSelection(id: 'fake'),
-    security: SecurityPolicyRequest(policy: LaunchSecurityPolicy.fullAccess),
-  ),
-  spawn: SpawnPlan(
-    executable: 'dart',
-    arguments: [script],
-    environment: const {},
-    workingDirectory: workRoot,
-    channelRequirements: const ChannelRequirements(
-      requiresPty: false,
-      supportsInput: true,
-      supportsOutput: true,
-      supportsError: true,
+    config: ApplyPlan(
+      workRoot: workRoot,
+      operations: const [],
     ),
-  ),
-  config: ApplyPlan(
-    workRoot: workRoot,
-    pathStyle: PlanPathStyle.posix,
-    operations: const [],
-  ),
-  protocol: ProtocolPlan(protocol: AgentProtocol.headless),
-  security: SecurityPlan(policy: LaunchSecurityPolicy.fullAccess),
-);
+    protocol: ProtocolPlan(protocol: AgentProtocol.headless),
+    security: SecurityPlan(policy: LaunchSecurityPolicy.fullAccess),
+  );
+}
 
 SeatBinding _bindingFor(LaunchPlan plan) => SeatBinding(
   agentId: plan.intent.agentId,
@@ -582,7 +582,6 @@ SeatBinding _binding({
     id: 'local',
     kind: WorkTargetKind.local,
     path: '/work',
-    pathStyle: PlanPathStyle.posix,
     executable: 'dart',
     configDirectory: '/work',
   ),

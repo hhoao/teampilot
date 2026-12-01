@@ -4,6 +4,7 @@ import 'package:teampilot_common/teampilot_common.dart'
     show LaunchSecurityPolicy;
 
 import '../apply_plan.dart';
+import '../path_convention.dart';
 import '../provider/credential_contracts.dart';
 
 abstract interface class LaunchPermissionPolicy implements AgentCapability {
@@ -58,7 +59,7 @@ abstract interface class TrustPolicyCodec implements AgentCapability {
   ConfigPlan createPlan(
     TrustPolicyDocument document, {
     required String configRoot,
-    required PlanPathStyle pathStyle,
+    required PathAddressing addressing,
   });
 }
 

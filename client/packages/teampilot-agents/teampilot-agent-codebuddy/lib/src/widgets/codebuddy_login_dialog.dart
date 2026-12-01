@@ -11,6 +11,41 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../provider/codebuddy_auth_store.dart';
 
+/// Bundle switches the *host* CodeBuddy / WorkBuddy process sets to force its
+/// own headless build. TeamPilot is often launched from that environment (the
+/// CodeBuddy IDE / CLI), and the login terminal inherits the whole process
+/// env; with either switch set the CLI refuses the interactive TUI and exits
+/// immediately with "Interactive mode is unavailable ...".
+const codebuddyForcedHeadlessEnvKeys = <String>{
+  'CODEBUDDY_FORCE_HEADLESS_BUNDLE',
+  'CODEBUDDY_FORCE_LITE_WB_BUNDLE',
+};
+
+/// Environment for the embedded login TUI: the host process env minus the
+/// forced-headless bundle switches, plus the isolated `HOME` /
+/// `CODEBUDDY_CONFIG_DIR` owned by [CodebuddyAuthStore].
+Map<String, String> codebuddyLoginEnvironment({
+  required String home,
+  required String configDir,
+  Map<String, String>? baseEnvironment,
+  bool? isWindows,
+}) {
+  final environment = Map<String, String>.of(
+    baseEnvironment ?? Platform.environment,
+  );
+  environment.removeWhere(
+    (key, _) => codebuddyForcedHeadlessEnvKeys.contains(key.toUpperCase()),
+  );
+  environment['HOME'] = home;
+  if (isWindows ?? Platform.isWindows) {
+    environment['USERPROFILE'] = home;
+  }
+  environment['CODEBUDDY_CONFIG_DIR'] = configDir;
+  environment['TERM'] = 'xterm-256color';
+  environment['COLORTERM'] = 'truecolor';
+  return environment;
+}
+
 /// Embedded interactive `codebuddy` terminal used to sign in / switch account.
 ///
 /// The CLI has no `auth login` subcommand; the only login surface is the TUI
@@ -101,14 +136,10 @@ class _CodebuddyLoginDialogState extends State<CodebuddyLoginDialog> {
         workingDirectory: workingDirectory,
         columns: 100,
         rows: 30,
-        environment: {
-          ...Platform.environment,
-          'HOME': home,
-          if (Platform.isWindows) 'USERPROFILE': home,
-          'CODEBUDDY_CONFIG_DIR': configDir,
-          'TERM': 'xterm-256color',
-          'COLORTERM': 'truecolor',
-        },
+        environment: codebuddyLoginEnvironment(
+          home: home,
+          configDir: configDir,
+        ),
       );
       if (!mounted) {
         transport.close();

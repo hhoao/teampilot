@@ -179,7 +179,6 @@ ApplyPlan _basePlan() {
   final blob = PlanBlob.fromBytes([1]);
   return ApplyPlan(
     workRoot: '/config',
-    pathStyle: PlanPathStyle.posix,
     operations: [
       WriteBytes(id: 'base', path: 'base.bin', blobDigest: blob.digest),
     ],
@@ -193,7 +192,6 @@ ApplyPlan _plan(
   List<PlanBlob> blobs = const [],
 ]) => ApplyPlan(
   workRoot: '/config',
-  pathStyle: PlanPathStyle.posix,
   operations: operations,
   blobs: blobs,
 );

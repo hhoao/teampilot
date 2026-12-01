@@ -207,12 +207,17 @@ class CliToolLocator {
   }
 
   /// Normalizes npm/global shims and other extensionless paths for PTY spawn.
-  static String resolveSpawnExecutable(String executable) =>
-      resolveCliSpawnExecutable(executable);
+  ///
+  /// Throws [CliExecutableNotFoundException] when the name cannot be started on
+  /// this host (see [CliSpawnPath]).
+  static String resolveSpawnExecutable(
+    String executable, {
+    Map<String, String>? environment,
+  }) => resolveCliSpawnExecutable(executable, environment: environment);
 
-  static bool _looksLikePath(String executable) {
-    return executable.contains('/') ||
-        executable.contains(r'\') ||
-        executable.contains(':');
-  }
+  /// Non-throwing [resolveSpawnExecutable].
+  static String? tryResolveSpawnExecutable(
+    String executable, {
+    Map<String, String>? environment,
+  }) => tryResolveCliSpawnExecutable(executable, environment: environment);
 }

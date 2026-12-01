@@ -53,13 +53,12 @@ void main() {
   test('applies Windows path rules explicitly', () async {
     final fileSystem = MemoryFileSystem(
       root: r'C:\work',
-      pathStyle: PlanPathStyle.windows,
+      addressing: PathAddressing.windows,
     );
     final sandbox = ApplyPathSandbox(
       fileSystem: fileSystem,
       plan: applyPlan(
         root: r'C:\work',
-        pathStyle: PlanPathStyle.windows,
         operations: const [],
       ),
     );
@@ -81,7 +80,7 @@ void main() {
   test('rejects symlink parent escape before writing', () async {
     final fileSystem = MemoryFileSystem();
     fileSystem.directories.add('/outside');
-    await fileSystem.createLink(target: '/outside', linkPath: '/work/escape');
+    await fileSystem.createSymlink(target: '/outside', linkPath: '/work/escape');
     final blob = planBlob([1]);
     final interpreter = PlanInterpreter(
       fileSystem: fileSystem,

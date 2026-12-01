@@ -28,7 +28,6 @@ void main() {
       'two:b',
     ]);
     expect(snapshot.contributions.first.provenance.sourceId, 'one');
-    expect(snapshot.pathStyle, PlanPathStyle.posix);
     expect(snapshot.hasErrors, false);
   });
 
@@ -84,7 +83,6 @@ void main() {
       final snapshot = ResourceSnapshot(
         targetId: 'target',
         configRoot: '/config',
-        pathStyle: PlanPathStyle.posix,
         contributions: [
           ResourceContribution(
             id: 'one',
@@ -95,7 +93,6 @@ void main() {
             ),
             config: ApplyPlan(
               workRoot: '/logical',
-              pathStyle: PlanPathStyle.posix,
               operations: [
                 WriteText(id: 'first', path: 'a', blobDigest: blob.digest),
               ],
@@ -111,7 +108,6 @@ void main() {
             ),
             config: ApplyPlan(
               workRoot: '/logical',
-              pathStyle: PlanPathStyle.posix,
               operations: [
                 WriteText(id: 'second', path: 'b', blobDigest: blob.digest),
               ],
@@ -135,7 +131,6 @@ void main() {
     final snapshot = ResourceSnapshot(
       targetId: 'target',
       configRoot: '/config',
-      pathStyle: PlanPathStyle.posix,
       contributions: [
         for (final id in ['one', 'two'])
           ResourceContribution(
@@ -147,7 +142,6 @@ void main() {
             ),
             config: ApplyPlan(
               workRoot: '/logical',
-              pathStyle: PlanPathStyle.posix,
               operations: [
                 WriteText(id: 'same', path: id, blobDigest: blob.digest),
               ],
@@ -173,7 +167,6 @@ final _target = WorkTargetRef(
   id: 'target',
   kind: WorkTargetKind.local,
   path: '/work',
-  pathStyle: PlanPathStyle.posix,
 );
 
 final class _Provider implements ResourceProvider {
@@ -207,7 +200,6 @@ final class _Provider implements ResourceProvider {
         conflictKey: conflictKey,
         config: ApplyPlan(
           workRoot: '/logical',
-          pathStyle: PlanPathStyle.posix,
           operations: const [],
         ),
       ),

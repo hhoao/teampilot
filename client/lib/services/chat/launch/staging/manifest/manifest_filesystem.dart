@@ -11,8 +11,8 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 /// [readDelegate]. Destructive ops are staged only — [readDelegate] is never
 /// mutated (safe when it is the control-plane home catalog during off-home prep).
 class ManifestFilesystem
-    with FilesystemLstatFallback
-    implements Filesystem, OverlayFilesystem {
+    with FilesystemLstatFallback, PathAddressingFromContext
+    implements Filesystem, OverlayFilesystem, AgentBytesAtomicWriter {
   ManifestFilesystem({
     required this.manifest,
     required this.readDelegate,
@@ -272,6 +272,12 @@ class ManifestFilesystem
   @override
   Future<void> atomicWrite(String path, String content) async =>
       writeString(path, content);
+
+  /// One recorded write, not a temp file plus a rename: the manifest is
+  /// replayed as a single remote operation, and staging has no temp namespace.
+  @override
+  Future<void> atomicWriteBytes(String path, List<int> bytes, {int? mode}) =>
+      writeBytes(path, bytes);
 
   @override
   Future<List<FsDirEntry>> listDir(String path) async {

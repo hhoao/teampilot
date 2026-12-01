@@ -175,7 +175,6 @@ gemini-3.8-flash-medium  Gemini 3.8 Flash (Medium)
     test('official rows expose the interactive agy sign-in', () {
       const cap = AntigravityProviderCapability();
       expect(cap, isA<InteractiveCliLoginCapability>());
-      expect(cap.loginExecutableName, 'agy');
       expect(cap.loginArguments, isEmpty);
 
       final official = AntigravityProviderPresets.all.first.template;

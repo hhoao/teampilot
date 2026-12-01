@@ -10,9 +10,7 @@ import 'config_operation.dart';
 
 export 'apply_result.dart';
 
-const applyPlanProtocolVersion = 1;
-
-enum PlanPathStyle { posix, windows }
+const applyPlanProtocolVersion = 2;
 
 final class PlanBlob extends Equatable {
   PlanBlob({required this.digest, required List<int> bytes})
@@ -76,7 +74,6 @@ abstract interface class ConfigPlan {
 final class ApplyPlan extends Equatable implements ConfigPlan {
   ApplyPlan({
     required this.workRoot,
-    required this.pathStyle,
     required List<ConfigOperation> operations,
     Iterable<PlanBlob> blobs = const [],
     Iterable<ConfigPrecondition> preconditions = const [],
@@ -87,7 +84,6 @@ final class ApplyPlan extends Equatable implements ConfigPlan {
        digest = PlanCanonicalCodec.digest(
          _payload(
            workRoot: workRoot,
-           pathStyle: pathStyle,
            operations: operations,
            blobs: blobs,
            preconditions: preconditions,
@@ -95,8 +91,10 @@ final class ApplyPlan extends Equatable implements ConfigPlan {
          ),
        );
 
+  /// Absolute root the plan applies to, spelled as the target plane addresses
+  /// it. Plans carry no path *convention*: the interpreter derives that from
+  /// the filesystem it writes through, which is the only layer that owns it.
   final String workRoot;
-  final PlanPathStyle pathStyle;
   @override
   final List<ConfigOperation> operations;
   @override
@@ -108,7 +106,6 @@ final class ApplyPlan extends Equatable implements ConfigPlan {
   Map<String, Object?> toJson() => {
     ..._payload(
       workRoot: workRoot,
-      pathStyle: pathStyle,
       operations: operations,
       blobs: blobs,
       preconditions: preconditions,
@@ -119,7 +116,6 @@ final class ApplyPlan extends Equatable implements ConfigPlan {
 
   static Map<String, Object?> _payload({
     required String workRoot,
-    required PlanPathStyle pathStyle,
     required Iterable<ConfigOperation> operations,
     required Iterable<PlanBlob> blobs,
     required Iterable<ConfigPrecondition> preconditions,
@@ -127,7 +123,6 @@ final class ApplyPlan extends Equatable implements ConfigPlan {
   }) => {
     'protocolVersion': protocolVersion,
     'workRoot': workRoot,
-    'pathStyle': pathStyle.name,
     'operations': [
       for (final operation in operations)
         ConfigOperationCodec.toJson(operation),
@@ -145,7 +140,6 @@ final class ApplyPlan extends Equatable implements ConfigPlan {
   @override
   List<Object?> get props => [
     workRoot,
-    pathStyle,
     operations,
     blobs,
     preconditions,
@@ -293,7 +287,6 @@ abstract final class PlanCanonicalCodec {
     final plan = ApplyPlan(
       protocolVersion: json['protocolVersion'] as int,
       workRoot: json['workRoot'] as String,
-      pathStyle: PlanPathStyle.values.byName(json['pathStyle'] as String),
       operations: [
         for (final raw in json['operations'] as List<Object?>)
           ConfigOperationCodec.fromJson(raw as Map<String, Object?>),

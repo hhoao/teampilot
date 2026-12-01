@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    show PathAddressing, PathProjection;
 
 import '../agent_ports.dart';
 
@@ -50,24 +52,26 @@ Set<String> _windowsWorkspaceMetadataKeys(
 ) {
   final keys = <String>{};
 
+  /// Reads are permissive: a CLI may have written any spelling of the same
+  /// file (`C:\x`, `C:/x`, `/c/x` under Git Bash, `/mnt/c/x` under WSL), and
+  /// we cannot know which. [PathProjection] owns the list so no caller invents
+  /// a fourth spelling.
   void addWindowsPathKeys(String windowsPath) {
-    final norm = p.normalize(windowsPath);
-    if (norm.isEmpty) return;
-    keys.add(norm);
-    final forward = norm.replaceAll(r'\', '/');
-    keys.add(forward);
-    keys.add(forward.replaceAll('/', r'\'));
-    final wsl = windowsPathToWsl(norm);
-    if (wsl != null) {
-      keys.add(p.Context(style: p.Style.posix).normalize(wsl));
-    }
+    keys.addAll(
+      PathProjection.addressingVariants(
+        windowsPath,
+        addressing: PathAddressing.windows,
+      ),
+    );
   }
 
   void addPosixPathKeys(String posixPath) {
-    final norm = p.Context(style: p.Style.posix).normalize(posixPath);
+    final norm = PathProjection.normalizePosix(posixPath);
     if (norm.isEmpty) return;
     keys.add(norm);
-    final windows = agentWslPathToWindows(norm);
+    final windows =
+        PathProjection.msysToWindows(norm) ??
+        PathProjection.wslToWindows(norm);
     if (windows != null) addWindowsPathKeys(windows);
   }
 
@@ -90,17 +94,8 @@ Set<String> _windowsWorkspaceMetadataKeys(
 }
 
 /// Inverse of [windowsPathToWsl] for `/mnt/<drive>/...` paths.
-String? agentWslPathToWindows(String path) {
-  final trimmed = path.trim();
-  if (!trimmed.startsWith('/')) return null;
-  final normalized = p.Context(style: p.Style.posix).normalize(trimmed);
-  final match = RegExp(r'^/mnt/([a-zA-Z])(?:/(.*))?$').firstMatch(normalized);
-  if (match == null) return null;
-  final drive = match.group(1)!.toUpperCase();
-  final rest = match.group(2);
-  if (rest == null || rest.isEmpty) return '$drive:\\';
-  return p.normalize('$drive:\\${rest.replaceAll('/', r'\')}');
-}
+String? agentWslPathToWindows(String path) =>
+    PathProjection.wslToWindows(path);
 
 Future<Set<String>> agentCollectTrustedProjectKeys({
   required AgentFileSystem fs,

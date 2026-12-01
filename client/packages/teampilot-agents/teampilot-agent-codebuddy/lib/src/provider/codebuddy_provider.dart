@@ -305,9 +305,6 @@ final class CodebuddyProviderCapability extends CatalogModelCapability
 
   /// The CLI's TUI owns the login flow; there is no headless login command.
   @override
-  String get loginExecutableName => 'codebuddy';
-
-  @override
   List<String> get loginArguments => const [];
 
   @override

@@ -119,7 +119,6 @@ final _workTarget = WorkTargetRef(
   id: 'local',
   kind: WorkTargetKind.local,
   path: '/work',
-  pathStyle: PlanPathStyle.posix,
 );
 
 final _launchSnapshot = SeatLaunchSnapshot(
@@ -171,7 +170,6 @@ LaunchPlan _plan({List<String> arguments = const ['--acp']}) => LaunchPlan(
   ),
   config: ApplyPlan(
     workRoot: '/work',
-    pathStyle: PlanPathStyle.posix,
     operations: [],
   ),
   protocol: const ProtocolPlan(protocol: AgentProtocol.acp),

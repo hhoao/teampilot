@@ -13,7 +13,7 @@ import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/utils/logging/logger.dart';
 
-class _CountingFs implements Filesystem {
+class _CountingFs with PathAddressingFromContext implements Filesystem {
   @override
   bool get isRemote => false;
   _CountingFs(this._inner);

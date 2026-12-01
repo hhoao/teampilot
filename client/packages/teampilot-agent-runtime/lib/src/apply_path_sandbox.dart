@@ -6,8 +6,14 @@ final class ApplyPathSandbox {
 
   final AgentWritableFileSystem fileSystem;
   final ApplyPlan plan;
+
+  /// The plan carries no convention; the filesystem it is applied through
+  /// does. Deriving it here is what keeps a declared style from disagreeing
+  /// with the plane that actually resolves the paths.
+  PathAddressing get _addressing => fileSystem.addressing;
+
   late final p.Context _context = p.Context(
-    style: plan.pathStyle == PlanPathStyle.windows
+    style: _addressing == PathAddressing.windows
         ? p.Style.windows
         : p.Style.posix,
   );
@@ -196,7 +202,7 @@ final class ApplyPathSandbox {
         code: 'invalid_path',
       );
     }
-    if ((plan.pathStyle == PlanPathStyle.posix && path.contains(r'\')) ||
+    if ((_addressing == PathAddressing.posix && path.contains(r'\')) ||
         RegExp(r'^[A-Za-z]:').hasMatch(path) ||
         path.startsWith(r'\\')) {
       throw const PlanApplyException(
@@ -242,7 +248,7 @@ final class ApplyPathSandbox {
         code: 'invalid_path',
       );
     }
-    if (plan.pathStyle == PlanPathStyle.posix && source.contains(r'\')) {
+    if (_addressing == PathAddressing.posix && source.contains(r'\')) {
       throw const PlanApplyException(
         'Materialize source mixes path separators',
         code: 'invalid_path',

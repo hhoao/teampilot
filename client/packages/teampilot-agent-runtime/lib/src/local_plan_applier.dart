@@ -116,12 +116,9 @@ final class LocalPlanApplier implements PlanApplier {
     ConfigOperation operation,
     Map<String, ApplyJournalEntry> latest,
   ) {
+    final caseInsensitive = fileSystem.addressing == PathAddressing.windows;
     final paths = operationPaths(operation)
-        .map(
-          (path) => plan.pathStyle == PlanPathStyle.windows
-              ? path.toLowerCase()
-              : path,
-        )
+        .map((path) => caseInsensitive ? path.toLowerCase() : path)
         .toSet();
     if (paths.isEmpty) return false;
     var seen = false;
@@ -131,10 +128,9 @@ final class LocalPlanApplier implements PlanApplier {
         continue;
       }
       if (!seen || !(latest[candidate.id]?.completed ?? false)) continue;
-      final candidatePaths = operationPaths(candidate).map(
-        (path) =>
-            plan.pathStyle == PlanPathStyle.windows ? path.toLowerCase() : path,
-      );
+      final candidatePaths = operationPaths(
+        candidate,
+      ).map((path) => caseInsensitive ? path.toLowerCase() : path);
       if (candidatePaths.any(paths.contains)) return true;
     }
     return false;

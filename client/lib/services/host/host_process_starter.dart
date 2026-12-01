@@ -42,7 +42,7 @@ class LocalHostProcessStarter implements HostProcessStarter {
   }) async {
     final cwd = workingDirectory?.trim() ?? '';
     final process = await Process.start(
-      executable,
+      CliSpawnPath(environment: environment).resolve(executable),
       arguments,
       workingDirectory: cwd.isEmpty ? null : cwd,
       environment: environment,

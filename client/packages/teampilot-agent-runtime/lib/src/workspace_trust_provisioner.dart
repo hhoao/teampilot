@@ -8,31 +8,30 @@ final class WorkspaceTrustProvisioner {
   });
 
   final TrustPolicyCodec codec;
-  final AgentCanonicalFileSystem fileSystem;
+  final AgentWritableFileSystem fileSystem;
+
+  /// Addressing comes from the filesystem that will hold the document. Asking
+  /// the caller would let a seat declare a convention for a root it does not
+  /// own, which is how the Windows `trust_root_invalid` failure happened.
+  PathAddressing get _addressing => fileSystem.addressing;
 
   Future<ApplyPlan> build(
     TrustPolicy policy, {
     required String configRoot,
-    required PlanPathStyle pathStyle,
   }) async {
-    final pathContext = p.Context(
-      style: pathStyle == PlanPathStyle.windows
-          ? p.Style.windows
-          : p.Style.posix,
-    );
+    // A disabled policy is a no-op: it must not validate the root or touch the
+    // filesystem. ACP/headless/TUI seats request `TrustPolicy.empty`, so the
+    // only cost of a disabled policy is one empty plan.
+    if (!policy.enabled) {
+      return ApplyPlan(workRoot: configRoot, operations: const []);
+    }
+    final pathContext = fileSystem.pathContext;
     if (configRoot.trim().isEmpty ||
         !pathContext.isAbsolute(configRoot) ||
         !SecretRequirement.isSafeRelativePath(codec.relativePath)) {
       throw const PlanApplyException(
         'Trust config root and codec path must be absolute and relative respectively',
         code: 'trust_root_invalid',
-      );
-    }
-    if (!policy.enabled) {
-      return ApplyPlan(
-        workRoot: configRoot,
-        pathStyle: pathStyle,
-        operations: const [],
       );
     }
 
@@ -75,11 +74,10 @@ final class WorkspaceTrustProvisioner {
     final plan = codec.createPlan(
       document,
       configRoot: configRoot,
-      pathStyle: pathStyle,
+      addressing: _addressing,
     );
     if (plan is! ApplyPlan ||
         plan.workRoot != configRoot ||
-        plan.pathStyle != pathStyle ||
         plan.operations.isEmpty) {
       throw const PlanApplyException(
         'Trust codec must produce a non-empty ApplyPlan at the requested root',
@@ -94,7 +92,6 @@ final class WorkspaceTrustProvisioner {
           );
     return ApplyPlan(
       workRoot: plan.workRoot,
-      pathStyle: plan.pathStyle,
       operations: plan.operations,
       blobs: plan.blobs,
       // The provisioner owns the read-to-write precondition for merged bytes.
@@ -105,7 +102,7 @@ final class WorkspaceTrustProvisioner {
             precondition.path,
             codec.relativePath,
             pathContext,
-            pathStyle,
+            caseInsensitive: _addressing == PathAddressing.windows,
           ),
         ),
       ],
@@ -116,12 +113,12 @@ final class WorkspaceTrustProvisioner {
   bool _samePath(
     String left,
     String right,
-    p.Context context,
-    PlanPathStyle pathStyle,
-  ) {
+    p.Context context, {
+    required bool caseInsensitive,
+  }) {
     final normalizedLeft = context.normalize(left);
     final normalizedRight = context.normalize(right);
-    return pathStyle == PlanPathStyle.windows
+    return caseInsensitive
         ? normalizedLeft.toLowerCase() == normalizedRight.toLowerCase()
         : normalizedLeft == normalizedRight;
   }

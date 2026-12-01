@@ -66,7 +66,6 @@ final class HeadlessLaunchPlanBuilder {
         ),
         config: ApplyPlan(
           workRoot: context.configDir,
-          pathStyle: PlanPathStyle.posix,
           operations: operations,
           blobs: blobs,
         ),
@@ -80,6 +79,7 @@ final class HeadlessLaunchPlanBuilder {
       securityPlanBuilder: SecurityPlanBuilder(
         permissionPolicy: launchPermissionPolicy,
         trustProvisioner: _trustProvisioner,
+        addressing: fileSystem.addressing,
       ),
       spawnContributor: _HeadlessSpawnContributor(
         executable: executable,
@@ -95,7 +95,6 @@ final class HeadlessLaunchPlanBuilder {
       id: environment.planeId,
       kind: WorkTargetKind.local,
       path: context.workingDirectory ?? context.configDir,
-      pathStyle: PlanPathStyle.posix,
       executable: executable,
       configDirectory: context.configDir,
     );

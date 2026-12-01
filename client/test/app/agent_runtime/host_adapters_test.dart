@@ -6,47 +6,52 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/services/host/agent_runtime_host_adapters.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart' as api;
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    show PlanApplyException;
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import '../../support/test_agent_catalog.dart';
 
 void main() {
-  test('filesystem adapter preserves bytes and link semantics', () async {
+  test('plan operations run directly on the host filesystem', () async {
     final filesystem = InMemoryFilesystem();
-    final adapter = AgentFilesystemAdapter(filesystem);
 
-    await adapter.atomicWriteBytes('/tp/config.bin', [0, 1, 2, 255]);
+    await filesystem.atomicWriteBytes('/tp/config.bin', [0, 1, 2, 255]);
 
-    expect(await adapter.readBytes('/tp/config.bin'), [0, 1, 2, 255]);
-    expect((await adapter.stat('/tp/config.bin')).isFile, isTrue);
-    expect(await adapter.canonicalPath('/tp/config.bin'), '/tp/config.bin');
+    expect(await filesystem.readBytes('/tp/config.bin'), [0, 1, 2, 255]);
+    expect((await filesystem.stat('/tp/config.bin')).isFile, isTrue);
+    expect(await filesystem.canonicalPath('/tp/config.bin'), '/tp/config.bin');
 
-    await adapter.createLink(target: '/tp/config.bin', linkPath: '/tp/current');
-    expect(await adapter.readLink('/tp/current'), '/tp/config.bin');
+    await filesystem.createSymlink(
+      target: '/tp/config.bin',
+      linkPath: '/tp/current',
+    );
+    expect(
+      await filesystem.readSymlinkTarget('/tp/current'),
+      '/tp/config.bin',
+    );
 
-    await adapter.remove('/tp/config.bin', recursive: false);
-    expect((await adapter.stat('/tp/config.bin')).exists, isFalse);
+    await filesystem.removePath('/tp/config.bin', recursive: false);
+    expect((await filesystem.stat('/tp/config.bin')).exists, isFalse);
   });
 
-  test('filesystem adapter rejects non-recursive directory removal', () async {
+  test('non-recursive removal refuses a directory', () async {
     final filesystem = InMemoryFilesystem();
-    final adapter = AgentFilesystemAdapter(filesystem);
-    await adapter.ensureDir('/tp/dir');
+    await filesystem.ensureDir('/tp/dir');
 
     await expectLater(
-      adapter.remove('/tp/dir', recursive: false),
-      throwsA(isA<FileSystemException>()),
+      filesystem.removePath('/tp/dir', recursive: false),
+      throwsA(isA<PlanApplyException>()),
     );
   });
 
-  test('filesystem adapter fails closed for unsupported file modes', () async {
-    final adapter = AgentFilesystemAdapter(InMemoryFilesystem());
+  test('file modes are advisory, not fatal', () async {
+    final filesystem = InMemoryFilesystem();
 
-    await expectLater(
-      adapter.atomicWriteBytes('/tp/secret', [1], mode: 0x180),
-      throwsA(isA<UnsupportedError>()),
-    );
+    await filesystem.atomicWriteBytes('/tp/secret', [1], mode: 0x180);
+
+    expect(await filesystem.readBytes('/tp/secret'), [1]);
   });
 
   test('process starter streams bytes and half-closes stdin', () async {

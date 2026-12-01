@@ -10,7 +10,6 @@ import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
         MaterializeDirectory,
         PlanApplyException,
         PlanBlob,
-        PlanPathStyle,
         RemovePath,
         WriteText;
 
@@ -110,9 +109,6 @@ final class AgentConfigPlanBuilder {
 
   ApplyPlan build() => ApplyPlan(
     workRoot: workRoot,
-    pathStyle: _context.style == p.Style.windows
-        ? PlanPathStyle.windows
-        : PlanPathStyle.posix,
     operations: _operations,
     blobs: _blobs.values,
   );

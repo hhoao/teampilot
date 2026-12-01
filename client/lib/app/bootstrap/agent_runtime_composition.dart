@@ -17,7 +17,6 @@ import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_agents_bundle/teampilot_agents_bundle.dart';
 
 import '../../services/agent_runtime/event_storage_adapter.dart';
-import '../../services/host/agent_runtime_host_adapters.dart';
 import '../../services/storage/home_runtime_identity.dart';
 import '../../services/storage/home_storage.dart';
 import '../../services/storage/runtime_context.dart';
@@ -105,10 +104,8 @@ final class AgentRuntimeAssembler {
     this.executionServices,
     DateTime Function()? clock,
     String Function()? idGenerator,
-    FileModeSetter? setFileMode,
   }) : _clock = clock ?? DateTime.now,
-       _idGenerator = idGenerator ?? _defaultIdGenerator,
-       _setFileMode = setFileMode;
+       _idGenerator = idGenerator ?? _defaultIdGenerator;
 
   final AgentCapabilitySource capabilities;
   final AgentRuntimeConnectorFactory connectorFactory;
@@ -125,7 +122,6 @@ final class AgentRuntimeAssembler {
   final AgentHostServices? executionServices;
   final DateTime Function() _clock;
   final String Function() _idGenerator;
-  final FileModeSetter? _setFileMode;
 
   Future<ComposedAgentRuntime> assemble(HomeStorage storage) async {
     while (true) {
@@ -150,10 +146,9 @@ final class AgentRuntimeAssembler {
         eventIdGenerator: _idGenerator,
         clock: _clock,
       );
-      final fileSystem = AgentFilesystemAdapter(
-        context.fs,
-        setFileMode: _setFileMode,
-      );
+      // The host filesystem *is* the port: there is no adapter left to
+      // translate between two declarations of it.
+      final fileSystem = context.fs;
       final applyJournalStore = applyJournalStoreFactory(context, environment);
       final planApplier = planApplierFactory(
         fileSystem: fileSystem,

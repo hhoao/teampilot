@@ -35,7 +35,7 @@ void main() {
   });
 }
 
-final class _FakeFilesystem implements Filesystem {
+final class _FakeFilesystem with PathAddressingFromContext implements Filesystem {
   @override
   p.Context get pathContext => p.posix;
   @override

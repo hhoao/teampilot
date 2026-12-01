@@ -129,7 +129,7 @@ void main() {
       // Mirrors a per-workspace `config/<cli>/agents` inheritance link: a
       // symlink whose target is a directory. Removing it must unlink the link
       // (File.delete follows the link and fails with EISDIR on the target dir).
-      await IoFileSystem().remove(link.path, recursive: true);
+      await IoFileSystem().removePath(link.path, recursive: true);
 
       expect(Link(link.path).existsSync(), isFalse);
       expect(Directory(target.path).existsSync(), isTrue);

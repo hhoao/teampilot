@@ -126,9 +126,6 @@ base class GrokProviderCapability extends CatalogModelCapability
   }) async => CredentialActionResult.serviceUnavailable();
 
   @override
-  String get loginExecutableName => GrokConstants.executableName;
-
-  @override
   List<String> get loginArguments => const ['login', '--device-auth'];
 
   /// The host supplies the terminal widget.

@@ -89,7 +89,6 @@ final class NeutralResourceAssembler {
     return ResourceSnapshot(
       targetId: target.id,
       configRoot: configRoot,
-      pathStyle: target.pathStyle,
       requests: orderedRequests,
       contributions: contributions,
       diagnostics: diagnostics,

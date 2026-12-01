@@ -15,10 +15,15 @@ final class SecurityPlanBuilder {
   const SecurityPlanBuilder({
     required this.permissionPolicy,
     required this.trustProvisioner,
+    required this.addressing,
   });
 
   final LaunchPermissionPolicy permissionPolicy;
   final WorkspaceTrustProvisioner trustProvisioner;
+
+  /// How the target plane addresses its bytes; sourced from the filesystem the
+  /// launch runs on, never asserted by the seat.
+  final PathAddressing addressing;
 
   Future<SecurityPlanBuildResult> build(
     LaunchIntent intent,
@@ -35,7 +40,7 @@ final class SecurityPlanBuilder {
             '${intent.protocol.name}/${intent.transport.name}',
       );
     }
-    _validateSecrets(intent.security.secrets, intent.target.pathStyle);
+    _validateSecrets(intent.security.secrets, addressing);
     if (resourceConfig is! ApplyPlan) {
       throw const SecurityPlanningException(
         'resource_plan_invalid',
@@ -52,7 +57,6 @@ final class SecurityPlanBuilder {
     final trust = await trustProvisioner.build(
       intent.security.trust,
       configRoot: root,
-      pathStyle: intent.target.pathStyle,
     );
     return SecurityPlanBuildResult(
       security: SecurityPlan(
@@ -68,7 +72,7 @@ final class SecurityPlanBuilder {
 
   void _validateSecrets(
     Iterable<SecretRequirement> secrets,
-    PlanPathStyle pathStyle,
+    PathAddressing addressing,
   ) {
     final destinations = <String>{};
     for (final secret in secrets) {
@@ -88,11 +92,11 @@ final class SecurityPlanBuilder {
       final key = switch (destination) {
         EnvironmentSecretDestination(:final key) => _validateEnvironment(
           key,
-          pathStyle,
+          addressing,
         ),
         FileSecretDestination(:final relativePath) => _validateFile(
           relativePath,
-          pathStyle,
+          addressing,
         ),
       };
       if (!destinations.add(key)) {
@@ -104,45 +108,44 @@ final class SecurityPlanBuilder {
     }
   }
 
-  String _validateEnvironment(String key, PlanPathStyle pathStyle) {
+  String _validateEnvironment(String key, PathAddressing addressing) {
     if (!RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$').hasMatch(key)) {
       throw const SecurityPlanningException(
         'secret_environment_invalid',
         'Secret environment key is invalid',
       );
     }
-    return 'env:${_canonicalDestination(key, pathStyle)}';
+    return 'env:${_canonicalDestination(key, addressing)}';
   }
 
-  String _validateFile(String path, PlanPathStyle pathStyle) {
+  String _validateFile(String path, PathAddressing addressing) {
     if (!SecretRequirement.isSafeRelativePath(path)) {
       throw const SecurityPlanningException(
         'secret_path_invalid',
         'Secret file path must be a safe relative path',
       );
     }
-    return 'file:${_canonicalDestination(path, pathStyle)}';
+    return 'file:${_canonicalDestination(path, addressing)}';
   }
 
-  String _canonicalDestination(String value, PlanPathStyle pathStyle) {
+  String _canonicalDestination(String value, PathAddressing addressing) {
     final context = p.Context(
-      style: pathStyle == PlanPathStyle.windows
+      style: addressing == PathAddressing.windows
           ? p.Style.windows
           : p.Style.posix,
     );
     final normalized = context.normalize(value);
-    return pathStyle == PlanPathStyle.windows
+    return addressing == PathAddressing.windows
         ? normalized.toLowerCase()
         : normalized;
   }
 
   ApplyPlan _merge(ApplyPlan base, ApplyPlan trust) {
     if (base.workRoot != trust.workRoot ||
-        base.pathStyle != trust.pathStyle ||
         base.protocolVersion != trust.protocolVersion) {
       throw const SecurityPlanningException(
         'trust_root_mismatch',
-        'Trust plan root and path style must match the resource plan',
+        'Trust plan root must match the resource plan',
       );
     }
     final ids = <String>{};
@@ -168,7 +171,6 @@ final class SecurityPlanBuilder {
     }
     return ApplyPlan(
       workRoot: base.workRoot,
-      pathStyle: base.pathStyle,
       operations: [...base.operations, ...trust.operations],
       blobs: blobs.values,
       preconditions: [...base.preconditions, ...trust.preconditions],

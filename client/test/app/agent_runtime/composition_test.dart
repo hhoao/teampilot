@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/app/bootstrap/agent_runtime_composition.dart';
-import 'package:teampilot/services/host/agent_runtime_host_adapters.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
@@ -26,7 +25,8 @@ void main() {
 
     final platform = composed.services.require<AgentPlatformServices>();
     expect(platform.rootIdentity, '/tp-a');
-    expect(platform.fileSystem, isA<AgentFilesystemAdapter>());
+    // The host filesystem is the port itself; no adapter sits in between.
+    expect(platform.fileSystem, isA<AgentWritableFileSystem>());
     expect(composed.services.supports(AgentCapabilitySource), isTrue);
     expect(composed.services.supports(AgentProvisioningServices), isTrue);
     expect(composed.services.supports(AgentIntegrationServices), isTrue);

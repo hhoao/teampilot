@@ -52,7 +52,7 @@ final class _FakeFs implements AgentFileSystem {
   final Map<String, int> files = {};
 
   @override
-  p.Context get pathContext => p.posix;
+  PathAddressing get addressing => PathAddressing.posix;
 
   @override
   Future<AgentFileStat> stat(String path) async => _Stat(

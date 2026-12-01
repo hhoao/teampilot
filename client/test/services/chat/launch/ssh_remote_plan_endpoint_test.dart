@@ -19,7 +19,6 @@ void main() {
     final blob = PlanBlob.fromBytes(utf8.encode('hello'));
     final plan = ApplyPlan(
       workRoot: '/work',
-      pathStyle: PlanPathStyle.posix,
       operations: [
         WriteBytes(id: 'write', path: 'a.txt', blobDigest: blob.digest),
       ],
@@ -63,7 +62,6 @@ void main() {
     );
     final plan = ApplyPlan(
       workRoot: '/work',
-      pathStyle: PlanPathStyle.posix,
       operations: const [],
     );
 
@@ -88,7 +86,6 @@ void main() {
     );
     final plan = ApplyPlan(
       workRoot: '/work',
-      pathStyle: PlanPathStyle.posix,
       operations: const [],
     );
 

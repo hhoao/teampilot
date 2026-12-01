@@ -9,7 +9,7 @@ import 'package:teampilot/services/terminal/terminal_uri_opener.dart';
 
 import '../../support/in_memory_filesystem.dart';
 
-class _NeverFs implements Filesystem {
+class _NeverFs with PathAddressingFromContext implements Filesystem {
   @override
   dynamic noSuchMethod(Invocation i) => throw UnimplementedError();
 }

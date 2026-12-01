@@ -1,86 +1,31 @@
-import 'package:path/path.dart' as p;
 import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+/// The filesystem port family is declared once, in the contract package, and
+/// re-exported here so agent packages keep importing a single entry point.
+///
+/// Declaring a second `AgentFileSystem` / `AgentWritableFileSystem` in this
+/// package is what forced two adapters (and two atomic-write orders) between
+/// the host filesystem and the plan interpreter. The contract declaration is
+/// the lower layer and both sides speak it, so there is nothing left to
+/// translate.
+export 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    show
+        AgentBytesAtomicWriter,
+        AgentDirEntry,
+        AgentFileStat,
+        AgentFileSystem,
+        AgentFileSystemPaths,
+        AgentFileSystemPlanOps,
+        AgentWritableFileSystem,
+        PathAddressing;
 
 abstract interface class AgentStorage {
   String homeDirectory();
   Map<String, Object?>? readJson(String path);
   void writeJson(String path, Map<String, Object?> value);
-}
-
-/// Host filesystem surface shared agent code needs.
-///
-/// Declared from the real call sites in the history locator / cache-token
-/// engine (Spec 1/1B-6). The app's `Filesystem` implements this interface
-/// directly, so a host filesystem instance *is* the port implementation and no
-/// adapter or per-call copying is needed.
-abstract interface class AgentFileSystem {
-  /// `Filesystem.pathContext`: local POSIX or Windows path semantics.
-  p.Context get pathContext;
-
-  Future<AgentFileStat> stat(String path);
-
-  Future<String?> readString(String path);
-
-  Future<List<int>?> readBytes(String path);
-
-  /// Up to [length] bytes from [offset]. Null if missing. Shorter at EOF.
-  Future<List<int>?> readBytesRange(String path, int offset, int length);
-
-  Future<List<AgentDirEntry>> listDir(String path);
-
-  /// Recursive listing (the port's only consumer is the history page reader).
-  Future<List<AgentDirEntry>> listDirRecursive(String path);
-
-  /// Creates [path] and any missing parents (no-op when it already exists).
-  Future<void> ensureDir(String path);
-
-  /// Writes [content] atomically: the target is replaced only after the full
-  /// write succeeds, so a crash cannot leave a half-written config behind.
-  Future<void> atomicWrite(String path, String content);
-
-  /// Deletes [path] and everything under it (no-op when absent).
-  Future<void> removeRecursive(String path);
-}
-
-/// File-system operations that write, link or copy.
-///
-/// [AgentFileSystem] is the read surface every capability can rely on; this
-/// wider port adds the operations that config writers and cache mirrors need.
-/// The host `Filesystem` implements it directly, so a host instance is still
-/// the port implementation — a read-only fake keeps implementing only
-/// [AgentFileSystem] and fails loudly where it cannot write.
-abstract interface class AgentWritableFileSystem implements AgentFileSystem {
-  /// Whether writes cross a network/exec hop instead of the local disk.
-  bool get isRemote;
-
-  Future<void> rename(String from, String to);
-
-  Future<void> writeString(String path, String content);
-
-  Future<void> writeBytes(String path, List<int> bytes);
-
-  Future<void> appendBytes(String path, List<int> bytes);
-
-  Future<void> appendString(String path, String content);
-
-  Future<bool> createSymlink({
-    required String target,
-    required String linkPath,
-  });
-
-  /// Resolved target path when [linkPath] is a symlink; otherwise `null`.
-  Future<String?> readSymlinkTarget(String linkPath);
-
-  /// Canonical absolute path of [path] with all symlinks resolved, or `null`.
-  Future<String?> resolveSymlink(String path);
-
-  Future<void> copyTree({required String source, required String destination});
-
-  Future<void> copyFile(String source, String destination);
-
-  Future<String> createTempDir({String? prefix, String? parent});
 }
 
 /// Stat surface that can tell a symlink from its target.
@@ -94,26 +39,6 @@ abstract interface class AgentSymlinkStat implements AgentFileStat {
 /// FS that can stat without following a final symlink.
 abstract interface class AgentSymlinkFileSystem {
   Future<AgentFileStat> lstat(String path);
-}
-
-/// Read-only projection of a host stat result.
-///
-/// Implemented by the host's own stat type (`FsStat`), so reading a stat never
-/// allocates or copies fields.
-abstract interface class AgentFileStat {
-  bool get exists;
-  bool get isFile;
-  bool get isDirectory;
-  int? get size;
-  DateTime? get mtime;
-}
-
-/// Read-only projection of a host directory entry.
-///
-/// Implemented by the host's own entry type (`FsDirEntry`).
-abstract interface class AgentDirEntry {
-  String get name;
-  bool get isDirectory;
 }
 
 abstract interface class AgentProcessRunner {

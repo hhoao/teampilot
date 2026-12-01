@@ -65,7 +65,7 @@ final class UnsupportedTrustPolicyCodec implements TrustPolicyCodec {
   ConfigPlan createPlan(
     TrustPolicyDocument document, {
     required String configRoot,
-    required PlanPathStyle pathStyle,
+    required PathAddressing addressing,
   }) => throw UnsupportedError('Trust policy planning is not configured');
 }
 

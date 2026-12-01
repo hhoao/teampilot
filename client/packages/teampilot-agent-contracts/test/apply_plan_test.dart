@@ -51,7 +51,6 @@ void main() {
       final blob = PlanBlob.fromBytes(utf8.encode('content'));
       final plan = ApplyPlan(
         workRoot: '/work',
-        pathStyle: PlanPathStyle.posix,
         operations: [
           WriteText(id: 'write', path: 'file', blobDigest: blob.digest),
         ],
@@ -91,7 +90,6 @@ void main() {
   test('codec rejects tampered plan digest', () {
     final plan = ApplyPlan(
       workRoot: '/work',
-      pathStyle: PlanPathStyle.posix,
       operations: const [],
     );
     final json =
@@ -113,7 +111,6 @@ void main() {
     final blob = PlanBlob.fromBytes([1]);
     final plan = ApplyPlan(
       workRoot: '/work',
-      pathStyle: PlanPathStyle.posix,
       operations: const [],
       blobs: [blob],
     );
@@ -139,7 +136,6 @@ void main() {
     final operations = <ConfigOperation>[];
     final plan = ApplyPlan(
       workRoot: '/work',
-      pathStyle: PlanPathStyle.posix,
       operations: operations,
       blobs: [blob],
     );

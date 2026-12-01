@@ -300,9 +300,6 @@ final class QoderProviderCapability extends CatalogModelCapability
   }
 
   @override
-  String get loginExecutableName => flavor.executableName;
-
-  @override
   List<String> get loginArguments => const ['login'];
 
   @override

@@ -92,6 +92,26 @@ void main() {
   );
 
   test(
+    'disabled trust tolerates a root its declared path style cannot describe',
+    () async {
+      // Regression: personal ACP/TUI/headless seats request TrustPolicy.empty
+      // while their plan root is a local Windows drive path. A disabled policy
+      // is a no-op, so it must not fail the launch on a root/style mismatch.
+      final result = await _builder(
+        fileSystem: const _ThrowingFileSystem(),
+      ).build(
+        _intent(configDirectory: r'C:\config'),
+        _resourcePlan(root: r'C:\config'),
+      );
+
+      expect(result.config.operations.map((operation) => operation.id), [
+        'base',
+      ]);
+      expect(result.security.trust.enabled, isFalse);
+    },
+  );
+
+  test(
     'trust planning fails closed for invalid roots paths and documents',
     () async {
       final invalidCodec = _TrustCodec(relativePath: '../trust.json');
@@ -243,7 +263,6 @@ void main() {
     () async {
       const reference = CredentialReference(id: 'ref', kind: 'oauth');
       final intent = _intent(
-        pathStyle: PlanPathStyle.windows,
         security: SecurityPolicyRequest(
           policy: LaunchSecurityPolicy.fullAccess,
           secrets: [
@@ -262,9 +281,9 @@ void main() {
       );
 
       await expectLater(
-        _builder().build(
+        _builder(addressing: PathAddressing.windows).build(
           intent,
-          _resourcePlan(root: r'C:\config', pathStyle: PlanPathStyle.windows),
+          _resourcePlan(root: r'C:\config'),
         ),
         _planFailure('secret_destination_duplicate'),
       );
@@ -275,7 +294,6 @@ void main() {
     final baseBlob = PlanBlob.fromBytes([1]);
     final resource = ApplyPlan(
       workRoot: '/config',
-      pathStyle: PlanPathStyle.posix,
       operations: [
         WriteBytes(id: 'base', path: 'base.bin', blobDigest: baseBlob.digest),
       ],
@@ -309,13 +327,11 @@ void main() {
   test('plan merge rejects envelope operation and blob conflicts', () async {
     final duplicateOperation = ApplyPlan(
       workRoot: '/config',
-      pathStyle: PlanPathStyle.posix,
       operations: const [AddEnvironment(id: 'trust', name: 'A', value: 'a')],
     );
     final collision = PlanBlob(digest: 'same-digest', bytes: [1]);
     final collidingResource = ApplyPlan(
       workRoot: '/config',
-      pathStyle: PlanPathStyle.posix,
       operations: const [],
       blobs: [
         PlanBlob(digest: 'same-digest', bytes: [2]),
@@ -343,7 +359,6 @@ void main() {
         trustedIntent,
         ApplyPlan(
           workRoot: '/other',
-          pathStyle: PlanPathStyle.posix,
           operations: const [],
         ),
       ),
@@ -385,31 +400,34 @@ void main() {
 SecurityPlanBuilder _builder({
   _PermissionPolicy? permission,
   _TrustCodec? codec,
-  AgentCanonicalFileSystem? fileSystem,
+  AgentWritableFileSystem? fileSystem,
+  PathAddressing addressing = PathAddressing.posix,
 }) => SecurityPlanBuilder(
   permissionPolicy: permission ?? _PermissionPolicy(),
   trustProvisioner: WorkspaceTrustProvisioner(
     codec: codec ?? _TrustCodec(),
-    fileSystem: fileSystem ?? MemoryFileSystem(root: '/config'),
+    fileSystem:
+        fileSystem ?? MemoryFileSystem(root: '/config', addressing: addressing),
   ),
+  addressing: addressing,
 );
 
 LaunchIntent _intent({
   AgentProtocol protocol = AgentProtocol.acp,
   ExecutionTransport transport = ExecutionTransport.localPipe,
-  PlanPathStyle pathStyle = PlanPathStyle.posix,
+  PathAddressing addressing = PathAddressing.posix,
   SecurityPolicyRequest security = SecurityPolicyRequest.fullAccess,
+  String? configDirectory,
 }) => LaunchIntent(
   agentId: const AgentId('fake'),
   seat: const SeatScope(sessionId: 'session', memberId: 'member'),
   target: WorkTargetRef(
     id: 'local',
     kind: WorkTargetKind.local,
-    path: pathStyle == PlanPathStyle.windows ? r'C:\work' : '/work',
-    configDirectory: pathStyle == PlanPathStyle.windows
-        ? r'C:\config'
-        : '/config',
-    pathStyle: pathStyle,
+    path: addressing == PathAddressing.windows ? r'C:\work' : '/work',
+    configDirectory:
+        configDirectory ??
+        (addressing == PathAddressing.windows ? r'C:\config' : '/config'),
   ),
   protocol: protocol,
   transport: transport,
@@ -418,12 +436,8 @@ LaunchIntent _intent({
   security: security,
 );
 
-ApplyPlan _resourcePlan({
-  String root = '/config',
-  PlanPathStyle pathStyle = PlanPathStyle.posix,
-}) => ApplyPlan(
+ApplyPlan _resourcePlan({String root = '/config'}) => ApplyPlan(
   workRoot: root,
-  pathStyle: pathStyle,
   operations: const [AddEnvironment(id: 'base', name: 'BASE', value: 'base')],
 );
 
@@ -516,12 +530,11 @@ final class _TrustCodec implements TrustPolicyCodec {
   ConfigPlan createPlan(
     TrustPolicyDocument document, {
     required String configRoot,
-    required PlanPathStyle pathStyle,
+    required PathAddressing addressing,
   }) {
     if (emptyPlan) {
       return ApplyPlan(
         workRoot: configRoot,
-        pathStyle: pathStyle,
         operations: const [],
       );
     }
@@ -542,7 +555,6 @@ final class _TrustCodec implements TrustPolicyCodec {
         : WriteJson(id: 'trust', path: relativePath, blobDigest: blob.digest);
     return ApplyPlan(
       workRoot: _root,
-      pathStyle: pathStyle,
       operations: [operation],
       blobs: [blob],
       preconditions: [PathAbsent(path: relativePath)],

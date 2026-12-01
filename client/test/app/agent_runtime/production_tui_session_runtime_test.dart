@@ -69,7 +69,7 @@ void main() {
       );
       final services = _Services(
         environment,
-        AgentFilesystemAdapter(LocalFilesystem()),
+        LocalFilesystem(),
         LocalAgentProcessStarter(includeParentEnvironment: true),
       );
       final registry = createAgentRegistry(
@@ -286,7 +286,7 @@ void main() {
     );
     final services = _Services(
       environment,
-      AgentFilesystemAdapter(LocalFilesystem()),
+      LocalFilesystem(),
       LocalAgentProcessStarter(includeParentEnvironment: true),
     );
     final registry = createAgentRegistry(

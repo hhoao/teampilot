@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    show PathProjection;
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../../cli/preset_resolver.dart';
@@ -416,21 +418,8 @@ class LaunchCommandBuilder {
       launch_context.windowsPathToWsl(path);
 
   /// Inverse of [windowsPathToWsl] for `/mnt/<drive>/...` paths.
-  static String? wslPathToWindows(String path) {
-    final trimmed = path.trim();
-    if (!trimmed.startsWith('/')) return null;
-
-    final normalized = p.Context(style: p.Style.posix).normalize(trimmed);
-    final match = RegExp(r'^/mnt/([a-zA-Z])(?:/(.*))?$').firstMatch(normalized);
-    if (match == null) return null;
-
-    final drive = match.group(1)!.toUpperCase();
-    final rest = match.group(2);
-    if (rest == null || rest.isEmpty) {
-      return '$drive:\\';
-    }
-    return p.normalize('$drive:\\${rest.replaceAll('/', r'\')}');
-  }
+  static String? wslPathToWindows(String path) =>
+      PathProjection.wslToWindows(path);
 
   static String workingDirectoryForProcess(
     String workingDirectory, {

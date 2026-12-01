@@ -45,8 +45,7 @@ final class PlanInterpreter {
               code: 'precondition_failed',
             );
           }
-          if (sha256 != null &&
-              contentSha256Hex(await fileSystem.readBytes(path)) != sha256) {
+          if (sha256 != null && await _digestOf(path) != sha256) {
             throw PlanApplyException(
               'File digest mismatch: ${precondition.path}',
               code: 'precondition_failed',
@@ -79,6 +78,30 @@ final class PlanInterpreter {
       applied: applied,
       environment: environment,
     );
+  }
+
+  /// Bytes of [path]; a plan precondition or operation that names a file is
+  /// allowed to find it missing (the caller decides what that means).
+  Future<List<int>?> _bytes(String path) => fileSystem.readBytes(path);
+
+  Future<List<int>> _requireBytes(String path) async {
+    final bytes = await _bytes(path);
+    if (bytes == null) {
+      throw PlanApplyException(
+        'Source file is missing: $path',
+        code: 'missing_file',
+      );
+    }
+    return bytes;
+  }
+
+  /// Hex digest of [path], or `null` when the file is gone.
+  ///
+  /// Journal verification compares against this instead of asserting the file
+  /// exists, so a deleted file reads as drift rather than a crash.
+  Future<String?> _digestOf(String path) async {
+    final bytes = await _bytes(path);
+    return bytes == null ? null : contentSha256Hex(bytes);
   }
 
   Future<AppliedOperation> execute(
@@ -172,8 +195,8 @@ final class PlanInterpreter {
         }
         await fileSystem.ensureDir(await sandbox.parent(path));
         final linkTarget = await sandbox.linkTarget(path, target);
-        await fileSystem.remove(resolved, recursive: true);
-        final linked = await fileSystem.createLink(
+        await fileSystem.removePath(resolved, recursive: true);
+        final linked = await fileSystem.createSymlink(
           target: linkTarget,
           linkPath: resolved,
         );
@@ -194,8 +217,8 @@ final class PlanInterpreter {
           );
         }
         await fileSystem.ensureDir(await sandbox.parent(path));
-        await fileSystem.remove(resolved, recursive: true);
-        final linked = await fileSystem.createLink(
+        await fileSystem.removePath(resolved, recursive: true);
+        final linked = await fileSystem.createSymlink(
           target: source,
           linkPath: resolved,
         );
@@ -215,8 +238,8 @@ final class PlanInterpreter {
       case SymlinkPath(:final path, :final target):
         final resolved = await sandbox.resolveNode(path);
         await fileSystem.ensureDir(await sandbox.parent(path));
-        await fileSystem.remove(resolved, recursive: true);
-        if (!await fileSystem.createLink(target: target, linkPath: resolved)) {
+        await fileSystem.removePath(resolved, recursive: true);
+        if (!await fileSystem.createSymlink(target: target, linkPath: resolved)) {
           throw PlanApplyException(
             'Link creation is not supported: $path',
             code: 'invalid_link_target',
@@ -227,15 +250,15 @@ final class PlanInterpreter {
         return _write(
           operation.id,
           path,
-          await fileSystem.readBytes(source),
+          await _requireBytes(source),
           mode,
           sandbox,
         );
       case CopyDirectory(:final source, :final path, :final excludedSegments):
         final resolved = await sandbox.resolveNode(path);
         await fileSystem.ensureDir(await sandbox.parent(path));
-        await fileSystem.remove(resolved, recursive: true);
-        await fileSystem.copyTree(
+        await fileSystem.removePath(resolved, recursive: true);
+        await fileSystem.copyTreeExcluding(
           source: source,
           destination: resolved,
           excludedSegments: excludedSegments,
@@ -243,7 +266,7 @@ final class PlanInterpreter {
         return AppliedOperation(operationId: operation.id, path: path);
       case RemovePath(:final path, :final recursive):
         final resolved = await sandbox.resolveNode(path);
-        await fileSystem.remove(resolved, recursive: recursive);
+        await fileSystem.removePath(resolved, recursive: recursive);
         return AppliedOperation(operationId: operation.id, path: path);
       case AddEnvironment(:final name, :final value):
         environment[name] = value;
@@ -285,8 +308,9 @@ final class PlanInterpreter {
     ApplyPathSandbox sandbox,
   ) async {
     final resolved = await sandbox.resolve(path);
-    if (!(await fileSystem.stat(resolved)).exists) return {};
-    return codec.decodeJson(await fileSystem.readBytes(resolved));
+    final bytes = await _bytes(resolved);
+    if (bytes == null) return {};
+    return codec.decodeJson(bytes);
   }
 
   Future<Map<String, Object?>> _readToml(
@@ -294,8 +318,9 @@ final class PlanInterpreter {
     ApplyPathSandbox sandbox,
   ) async {
     final resolved = await sandbox.resolve(path);
-    if (!(await fileSystem.stat(resolved)).exists) return {};
-    return codec.decodeToml(await fileSystem.readBytes(resolved));
+    final bytes = await _bytes(resolved);
+    if (bytes == null) return {};
+    return codec.decodeToml(bytes);
   }
 
   PlanBlob _blob(Map<String, PlanBlob> blobs, String digest) =>
@@ -351,7 +376,7 @@ final class PlanInterpreter {
           );
         }
       case SymlinkPath(:final target):
-        if (await fileSystem.readLink(resolved) != target) {
+        if (await fileSystem.readSymlinkTarget(resolved) != target) {
           throw const PlanApplyException(
             'Link target drifted',
             code: 'journal_drift',
@@ -366,8 +391,7 @@ final class PlanInterpreter {
         }
       case CopyFile():
         if (entry.resultSha256 == null ||
-            contentSha256Hex(await fileSystem.readBytes(resolved)) !=
-                entry.resultSha256) {
+            await _digestOf(resolved) != entry.resultSha256) {
           throw const PlanApplyException(
             'Copied file drifted',
             code: 'journal_drift',
@@ -382,14 +406,14 @@ final class PlanInterpreter {
         }
       case LinkDirectory(:final target):
         final expectedTarget = await sandbox.linkTarget(path, target);
-        if (await fileSystem.readLink(resolved) != expectedTarget) {
+        if (await fileSystem.readSymlinkTarget(resolved) != expectedTarget) {
           throw const PlanApplyException(
             'Link target drifted',
             code: 'journal_drift',
           );
         }
       case MaterializeDirectory(:final source):
-        final link = await fileSystem.readLink(resolved);
+        final link = await fileSystem.readSymlinkTarget(resolved);
         if (link != null && link != source) {
           throw const PlanApplyException(
             'Materialized link target drifted',
@@ -410,8 +434,7 @@ final class PlanInterpreter {
           WriteBytes() ||
           WriteScript():
         if (entry.resultSha256 == null ||
-            contentSha256Hex(await fileSystem.readBytes(resolved)) !=
-                entry.resultSha256) {
+            await _digestOf(resolved) != entry.resultSha256) {
           throw PlanApplyException(
             'Written content drifted: ${operation.id}',
             code: 'journal_drift',

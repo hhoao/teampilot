@@ -429,7 +429,10 @@ class CliInstallerService {
     CliInstallerCommand command,
   ) async {
     try {
-      final result = await Process.run(command.executable, command.arguments);
+      final result = await Process.run(
+        CliSpawnPath().resolve(command.executable),
+        command.arguments,
+      );
       return CliInstallerCommandResult(
         exitCode: result.exitCode,
         stdout: result.stdout?.toString() ?? '',
@@ -447,7 +450,7 @@ class CliInstallerService {
   }) async {
     try {
       final process = await Process.start(
-        command.executable,
+        CliSpawnPath().resolve(command.executable),
         command.arguments,
       );
       onProcessStarted?.call(process);

@@ -1,4 +1,6 @@
 import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    show PathProjection;
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
@@ -96,19 +98,8 @@ String normalizePathForCli(String path, {required bool useWslPaths}) {
   return windowsPathToWsl(path) ?? path;
 }
 
-String? windowsPathToWsl(String path) {
-  final trimmed = path.trim();
-  final uncMatch = RegExp(
-    r'^\\+(?:wsl\.localhost|wsl\$)\\[^\\]+\\(.+)$',
-    caseSensitive: false,
-  ).firstMatch(trimmed.replaceAll('/', r'\'));
-  if (uncMatch != null) {
-    return '/${uncMatch.group(1)!.replaceAll(r'\', '/')}';
-  }
-
-  final match = RegExp(r'^([a-zA-Z]):[\\/]*(.*)$').firstMatch(trimmed);
-  if (match == null) return null;
-  final drive = match.group(1)!.toLowerCase();
-  final rest = match.group(2)!.replaceAll('\\', '/');
-  return rest.isEmpty ? '/mnt/$drive' : '/mnt/$drive/$rest';
-}
+/// `C:\x` → `/mnt/c/x`, `\\wsl$\Ubuntu\home` → `/home`.
+///
+/// Conversion lives in [PathProjection] so there is exactly one implementation
+/// of the WSL spelling in the codebase.
+String? windowsPathToWsl(String path) => PathProjection.windowsToWsl(path);

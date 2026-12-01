@@ -202,7 +202,6 @@ void runSessionPipelineTests() {
       expect(firstHook.received!.context.paths, _resolvedPaths);
       final merged = firstHook.received!.plan as ApplyPlan;
       expect(merged.workRoot, '/config');
-      expect(merged.pathStyle, PlanPathStyle.posix);
       expect(merged.operations.map((operation) => operation.id), [
         'base',
         'home',
@@ -277,7 +276,6 @@ void runSessionPipelineTests() {
     final events = <String>[];
     final home = ApplyPlan(
       workRoot: '/other',
-      pathStyle: PlanPathStyle.posix,
       operations: const [],
     );
     final pipeline = _pipeline([

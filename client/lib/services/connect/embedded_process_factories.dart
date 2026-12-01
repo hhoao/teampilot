@@ -261,7 +261,7 @@ Future<PtyLike> _defaultPtySpawner({
   String? workingDirectory,
 }) async {
   final process = pty.Pty.start(
-    executable,
+    CliSpawnPath(environment: environment).resolve(executable),
     arguments: arguments,
     environment: environment,
     columns: columns,

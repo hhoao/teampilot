@@ -1,5 +1,19 @@
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/ports.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    show PathAddressing;
+
+/// Implements [Filesystem.addressing] from the plane's own [pathContext].
+///
+/// Every filesystem knows how it addresses bytes; nothing above it is allowed
+/// to decide that for it. Mix this in instead of writing the getter per class.
+mixin PathAddressingFromContext {
+  p.Context get pathContext;
+
+  PathAddressing get addressing => pathContext.style == p.Style.windows
+      ? PathAddressing.windows
+      : PathAddressing.posix;
+}
 
 enum FsEntityKind { file, directory, symlink, notFound }
 
@@ -87,6 +101,15 @@ abstract interface class FsWatcher {
 abstract interface class Filesystem implements AgentWritableFileSystem {
   @override
   p.Context get pathContext;
+
+  /// How this plane addresses bytes.
+  ///
+  /// Derived from [pathContext] by every implementation; nothing outside the
+  /// plane is allowed to decide it. The agent-runtime port ([AgentWritableFileSystem]
+  /// in contracts) exposes the same fact under the same name, and
+  /// `AgentFilesystemAdapter` forwards it, so plans and sandboxes read the
+  /// plane's answer instead of inferring one from a path string.
+  PathAddressing get addressing;
 
   /// Whether writes cross a network/exec hop instead of the local disk.
   ///

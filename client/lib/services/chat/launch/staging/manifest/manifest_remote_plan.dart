@@ -111,7 +111,6 @@ Future<contracts.ApplyPlan> buildRemoteApplyPlan({
   }
   return contracts.ApplyPlan(
     workRoot: plan.workRoot,
-    pathStyle: contracts.PlanPathStyle.posix,
     operations: operations,
     blobs: blobsByDigest.values.toList(growable: false),
   );

@@ -2,8 +2,12 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show agentWorkspaceMetadataKeys;
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    show PathProjection;
+
 import '../../models/workspace_folder.dart';
-import '../../services/chat/launch/connect/launch_command_builder.dart';
 
 /// Normalizes a filesystem path for stable comparison and storage.
 ///
@@ -21,7 +25,7 @@ String normalizeWorkspacePath(String path, {required bool usesPosixPaths}) {
     normalized = p.normalize(trimmed);
   }
   if (Platform.isWindows && usesPosixPaths) {
-    final wsl = LaunchCommandBuilder.windowsPathToWsl(normalized);
+    final wsl = PathProjection.windowsToWsl(normalized);
     if (wsl != null) {
       return p.Context(style: p.Style.posix).normalize(wsl);
     }
@@ -168,68 +172,11 @@ String worktreeRepoPathForToolsTarget({
 
 /// All `workspaces` keys a CLI may use for [path] in metadata JSON.
 ///
-/// On Windows, CLIs may run natively (`C:\foo`, `C:/foo`) or under WSL
-/// (`/mnt/c/foo`). Returns every common variant so workspace trust matches
-/// either runtime.
+/// Delegates to [agentWorkspaceMetadataKeys]: the agent-api layer owns the
+/// list of spellings (`C:\foo`, `C:/foo`, `/c/foo` under Git Bash,
+/// `/mnt/c/foo` under WSL) so a fourth spelling cannot be invented here.
 Iterable<String> workspaceMetadataKeys(
   String path, {
   required bool usesPosixPaths,
-}) {
-  final trimmed = path.trim();
-  if (trimmed.isEmpty) return const [];
+}) => agentWorkspaceMetadataKeys(path, usesPosixPaths: usesPosixPaths);
 
-  if (!Platform.isWindows) {
-    return [normalizeWorkspacePath(path, usesPosixPaths: usesPosixPaths)];
-  }
-
-  return _windowsWorkspaceMetadataKeys(trimmed, path, usesPosixPaths);
-}
-
-Set<String> _windowsWorkspaceMetadataKeys(
-  String trimmed,
-  String original,
-  bool usesPosixPaths,
-) {
-  final keys = <String>{};
-
-  void addWindowsPathKeys(String windowsPath) {
-    final norm = p.normalize(windowsPath);
-    if (norm.isEmpty) return;
-    keys.add(norm);
-    final forward = norm.replaceAll(r'\', '/');
-    keys.add(forward);
-    keys.add(forward.replaceAll('/', r'\'));
-    final wsl = LaunchCommandBuilder.windowsPathToWsl(norm);
-    if (wsl != null) {
-      keys.add(p.Context(style: p.Style.posix).normalize(wsl));
-    }
-  }
-
-  void addPosixPathKeys(String posixPath) {
-    final norm = p.Context(style: p.Style.posix).normalize(posixPath);
-    if (norm.isEmpty) return;
-    keys.add(norm);
-    final windows = LaunchCommandBuilder.wslPathToWindows(norm);
-    if (windows != null) {
-      addWindowsPathKeys(windows);
-    }
-  }
-
-  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
-    addPosixPathKeys(trimmed);
-  } else {
-    addWindowsPathKeys(trimmed);
-  }
-
-  final normalized = normalizeWorkspacePath(
-    original,
-    usesPosixPaths: usesPosixPaths,
-  );
-  if (normalized.startsWith('/')) {
-    addPosixPathKeys(normalized);
-  } else if (normalized.isNotEmpty) {
-    addWindowsPathKeys(normalized);
-  }
-
-  return keys;
-}

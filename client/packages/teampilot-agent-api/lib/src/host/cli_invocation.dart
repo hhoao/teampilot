@@ -152,7 +152,10 @@ class CliInvocation {
     }
 
     return ResolvedCliProcessLaunch(
-      executable: CliToolLocator.resolveSpawnExecutable(invocation.executable),
+      executable: CliToolLocator.resolveSpawnExecutable(
+        invocation.executable,
+        environment: environment.isEmpty ? null : environment,
+      ),
       arguments: [...invocation.prefixArgs, ...subcommand],
       environment: environment.isEmpty ? null : environment,
     );

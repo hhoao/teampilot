@@ -58,7 +58,6 @@ void runSecurityPlanBuilderTrustTests() {
           TrustPolicyFormat.text => throw StateError('unreachable'),
         }, document.fields);
         expect(result.config.workRoot, '/config');
-        expect(result.config.pathStyle, PlanPathStyle.posix);
         expect(result.config.preconditions, [
           PathIsFile(
             path: 'trust.json',
@@ -88,7 +87,7 @@ void runSecurityPlanBuilderTrustTests() {
         ..directories.add('/outside')
         ..files['/outside/trust.json'] = const DartConfigFormatCodec()
             .encodeJson({'projects': <String, Object?>{}});
-      await fileSystem.createLink(target: link.target, linkPath: link.linkPath);
+      await fileSystem.createSymlink(target: link.target, linkPath: link.linkPath);
 
       await expectLater(
         _builder(
@@ -155,18 +154,20 @@ void runSecurityPlanBuilderTrustTests() {
   });
 }
 
-final class _ThrowingFileSystem implements AgentCanonicalFileSystem {
+final class _ThrowingFileSystem implements AgentWritableFileSystem {
   const _ThrowingFileSystem();
+
+  @override
+  PathAddressing get addressing => PathAddressing.posix;
 
   @override
   Future<AgentFileStat> stat(String path) async =>
       throw StateError('Unexpected filesystem stat: $path');
 
+  /// Every other member is a programming error too: a disabled policy must not
+  /// touch the filesystem at all, and this fake exists to prove it.
   @override
-  Future<Uint8List> readBytes(String path) async =>
-      throw StateError('Unexpected filesystem read: $path');
-
-  @override
-  Future<String> canonicalPath(String path) async =>
-      throw StateError('Unexpected filesystem canonicalization: $path');
+  dynamic noSuchMethod(Invocation invocation) => throw StateError(
+    'Unexpected filesystem call: ${invocation.memberName}',
+  );
 }

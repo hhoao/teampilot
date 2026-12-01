@@ -63,7 +63,6 @@ final class TuiLaunchPlanBuilder {
         ),
         config: ApplyPlan(
           workRoot: configDirectory,
-          pathStyle: PlanPathStyle.posix,
           operations: const [],
         ),
       ),
@@ -76,6 +75,7 @@ final class TuiLaunchPlanBuilder {
       securityPlanBuilder: SecurityPlanBuilder(
         permissionPolicy: launchPermissionPolicy,
         trustProvisioner: _trustProvisioner,
+        addressing: fileSystem.addressing,
       ),
       spawnContributor: _TuiSpawnContributor(
         executable: executable,
@@ -92,7 +92,6 @@ final class TuiLaunchPlanBuilder {
           id: environment.planeId,
           kind: targetKind,
           path: workingDirectory,
-          pathStyle: PlanPathStyle.posix,
           executable: executable,
           configDirectory: configDirectory,
         ),

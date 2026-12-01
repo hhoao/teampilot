@@ -44,7 +44,6 @@ final class ConfigPlanBuilder {
     }
     return ApplyPlan(
       workRoot: snapshot.configRoot,
-      pathStyle: snapshot.pathStyle,
       operations: operations,
       blobs: blobs.values,
     );

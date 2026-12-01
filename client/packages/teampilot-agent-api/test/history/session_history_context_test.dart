@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
@@ -33,7 +32,7 @@ void main() {
 
 final class _FakeFs implements AgentFileSystem {
   @override
-  p.Context get pathContext => p.posix;
+  PathAddressing get addressing => PathAddressing.posix;
   @override
   Future<AgentFileStat> stat(String path) async => const _NoopStat();
   @override
@@ -58,7 +57,7 @@ final class _FakeFs implements AgentFileSystem {
 final class _NoopFs implements AgentFileSystem {
   const _NoopFs();
   @override
-  p.Context get pathContext => p.posix;
+  PathAddressing get addressing => PathAddressing.posix;
   @override
   Future<AgentFileStat> stat(String path) async => const _NoopStat();
   @override

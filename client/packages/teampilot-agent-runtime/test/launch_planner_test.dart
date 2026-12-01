@@ -62,7 +62,6 @@ void main() {
       id: 'remote',
       kind: WorkTargetKind.ssh,
       path: '/work',
-      pathStyle: PlanPathStyle.posix,
     );
     await expectLater(
       _planner(
@@ -210,6 +209,7 @@ void main() {
         _Provider(),
         securityPlanBuilder: SecurityPlanBuilder(
           permissionPolicy: const _PermissionPolicy(),
+          addressing: PathAddressing.posix,
           trustProvisioner: WorkspaceTrustProvisioner(
             codec: const _TrustCodec(environmentValue: 'trusted'),
             fileSystem: MemoryFileSystem(root: '/config'),
@@ -305,6 +305,7 @@ LaunchPlanner _planner(
         securityPlanBuilder ??
         SecurityPlanBuilder(
           permissionPolicy: const _PermissionPolicy(),
+          addressing: PathAddressing.posix,
           trustProvisioner: WorkspaceTrustProvisioner(
             codec: const _TrustCodec(),
             fileSystem: MemoryFileSystem(root: '/config'),
@@ -338,7 +339,6 @@ LaunchIntent _remoteIntent() => _intent(
     id: 'remote',
     kind: WorkTargetKind.ssh,
     path: '/work',
-    pathStyle: PlanPathStyle.posix,
     executable: 'fake',
     configDirectory: '/config',
     environment: {'BASE': 'base'},
@@ -369,7 +369,6 @@ LaunchIntent _intent({
         kind: WorkTargetKind.local,
         path: '/work',
         configDirectory: '/config',
-        pathStyle: PlanPathStyle.posix,
       ),
   protocol: protocol,
   transport: transport,
@@ -419,10 +418,9 @@ final class _TrustCodec implements TrustPolicyCodec {
   ConfigPlan createPlan(
     TrustPolicyDocument document, {
     required String configRoot,
-    required PlanPathStyle pathStyle,
+    required PathAddressing addressing,
   }) => ApplyPlan(
     workRoot: configRoot,
-    pathStyle: pathStyle,
     operations: [
       if (environmentValue != null)
         AddEnvironment(id: 'trust', name: 'TRUSTED', value: environmentValue!),
@@ -492,7 +490,6 @@ final class _Provider implements ResourceProvider {
         ),
         config: ApplyPlan(
           workRoot: '/logical',
-          pathStyle: PlanPathStyle.posix,
           operations: const [
             AddEnvironment(id: 'env-one', name: 'MODE', value: 'first'),
             AddEnvironment(id: 'env-two', name: 'MODE', value: 'second'),

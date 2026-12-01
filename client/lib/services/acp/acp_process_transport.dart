@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
 import 'acp_transport.dart';
 
 /// Merges [requested] over [parent] and drops empty values.
@@ -71,10 +73,11 @@ class AcpProcessTransport implements AcpTransport {
     required String workingDirectory,
     void Function(List<int>)? onStderr,
   }) async {
+    final spawnEnvironment = mergeAcpProcessEnvironment(environment);
     final process = await Process.start(
-      executable,
+      CliSpawnPath(environment: spawnEnvironment).resolve(executable),
       args,
-      environment: mergeAcpProcessEnvironment(environment),
+      environment: spawnEnvironment,
       includeParentEnvironment: false,
       workingDirectory: workingDirectory,
       runInShell: false,
