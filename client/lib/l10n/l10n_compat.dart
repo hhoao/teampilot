@@ -6,7 +6,13 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    hide GlobalMaterialLocalizations;
+// MaterialLocalizations is a `material_ui` type now that Material widgets come
+// from that package, so the delegate must be the `material_ui` one; the
+// `flutter_localizations` copy registers the deprecated SDK type and would leave
+// material_ui widgets without `MaterialLocalizations`.
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 
 import 'translations.g.dart';
 import 'translations_zh.g.dart' show AppLocalizationsZh;
