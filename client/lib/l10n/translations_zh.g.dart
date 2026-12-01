@@ -5027,10 +5027,10 @@ extension on AppLocalizationsZh {
 			'fileTree.importSummaryCancelledSuffix' => ' — 已取消',
 			'fileTree.invalidName' => '名称无效',
 			'fileTree.invalidPasteTarget' => '无法粘贴到此处',
-			'fileTree.itemExists' => '同名项目已存在',
-			'fileTree.newFile' => '新建文件',
 			_ => null,
 		} ?? switch (path) {
+			'fileTree.itemExists' => '同名项目已存在',
+			'fileTree.newFile' => '新建文件',
 			'fileTree.newFolder' => '新建文件夹',
 			'fileTree.openInFileManager' => '在文件管理器中打开',
 			'fileTree.openInTerminal' => '在终端中打开',
@@ -5541,12 +5541,12 @@ extension on AppLocalizationsZh {
 			'managedProviders.fieldMappings' => '列表项字段映射（JSON）',
 			'managedProviders.fieldMappingsHelper' => '数组每项各字段在响应中的 \$ 路径。',
 			'managedProviders.headers' => '请求头（JSON）',
+			_ => null,
+		} ?? switch (path) {
 			'managedProviders.headersHelper' => '额外请求头；值可用花括号占位。',
 			'managedProviders.headersHint' => 'Accept: application/json',
 			'managedProviders.httpFailed' => 'Provider 服务返回错误。',
 			'managedProviders.identity' => '基本信息',
-			_ => null,
-		} ?? switch (path) {
 			'managedProviders.jsonPathSeeAlso' => '\$ 用法详见「用量 API 与 JSON 解析」ℹ️',
 			'managedProviders.kind' => '类型',
 			'managedProviders.kindApiBalance' => 'API 余额',
@@ -6055,12 +6055,12 @@ extension on AppLocalizationsZh {
 			'run.configurationType' => '类型',
 			'run.configurationsEmpty' => '暂无启动配置',
 			'run.configureLaunchItems' => '配置启动项',
+			_ => null,
+		} ?? switch (path) {
 			'run.debug' => '调试',
 			'run.debugUnavailable' => '调试功能尚未提供',
 			'run.deleteConfiguration' => '删除',
 			'run.deleteConfigurationConfirm' => ({required String name}) => '删除配置“${name}”？',
-			_ => null,
-		} ?? switch (path) {
 			'run.discard' => '放弃',
 			'run.discardChangesMessage' => '此配置有未保存的更改。应用、放弃，还是取消？',
 			'run.discardChangesTitle' => '放弃更改？',
@@ -6569,12 +6569,12 @@ extension on AppLocalizationsZh {
 			'sshProfile.formPasswordHintEdit' => '留空则保留已保存密码',
 			'sshProfile.formPort' => '端口',
 			'sshProfile.formPortInvalid' => '端口须在 1–65535 之间',
+			_ => null,
+		} ?? switch (path) {
 			'sshProfile.formTitleEdit' => '编辑 SSH 目标',
 			'sshProfile.formTitleNew' => '新的 SSH 目标',
 			'sshProfile.formUsername' => '用户名',
 			'sshProfile.formUsernameHint' => 'deploy',
-			_ => null,
-		} ?? switch (path) {
 			'sshProfile.refresh' => '刷新',
 			'sshProfile.selectorManage' => '管理 SSH 服务器…',
 			'sshProfile.selectorTooltip' => '切换 SSH 服务器',
@@ -7083,12 +7083,12 @@ extension on AppLocalizationsZh {
 			'workspace.workbenchAdvancedSettingsSubtitle' => '本工作区的 Agent 预设与额外 CLI 参数。',
 			'worktree.baseSelectorHint' => '分支或基线',
 			'worktree.branchLabel' => '分支名',
+			_ => null,
+		} ?? switch (path) {
 			'worktree.createAction' => '创建',
 			'worktree.createFailed' => ({required Object error}) => '创建 worktree 失败：${error}',
 			'worktree.createTitle' => '新建 worktree',
 			'worktree.creating' => '正在创建…',
-			_ => null,
-		} ?? switch (path) {
 			'worktree.deleteAction' => '删除',
 			'worktree.deleteBody' => ({required Object branch}) => '删除 ${branch} 的 worktree？',
 			'worktree.deleteBranchToo' => '同时删除分支',

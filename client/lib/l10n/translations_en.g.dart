@@ -11225,10 +11225,10 @@ extension on AppLocalizations {
 			'fileTree.importSummaryCancelledSuffix' => ' — cancelled',
 			'fileTree.invalidName' => 'Invalid name',
 			'fileTree.invalidPasteTarget' => 'Cannot paste here',
-			'fileTree.itemExists' => 'An item with that name already exists',
-			'fileTree.newFile' => 'New File',
 			_ => null,
 		} ?? switch (path) {
+			'fileTree.itemExists' => 'An item with that name already exists',
+			'fileTree.newFile' => 'New File',
 			'fileTree.newFolder' => 'New Folder',
 			'fileTree.openInFileManager' => 'Reveal in File Manager',
 			'fileTree.openInTerminal' => 'Open in Terminal',
@@ -11739,12 +11739,12 @@ extension on AppLocalizations {
 			'managedProviders.fieldMappings' => 'List item field mappings (JSON)',
 			'managedProviders.fieldMappingsHelper' => '\$ path per field inside each array item.',
 			'managedProviders.headers' => 'Request headers (JSON)',
+			_ => null,
+		} ?? switch (path) {
 			'managedProviders.headersHelper' => 'Extra headers; values may use brace placeholders.',
 			'managedProviders.headersHint' => 'Accept: application/json',
 			'managedProviders.httpFailed' => 'Provider service returned an error.',
 			'managedProviders.identity' => 'Identity',
-			_ => null,
-		} ?? switch (path) {
 			'managedProviders.jsonPathSeeAlso' => 'See \$ syntax in Usage API and JSON parsing ℹ️',
 			'managedProviders.kind' => 'Kind',
 			'managedProviders.kindApiBalance' => 'API balance',
@@ -12253,12 +12253,12 @@ extension on AppLocalizations {
 			'run.configurationType' => 'Type',
 			'run.configurationsEmpty' => 'No launch configurations yet',
 			'run.configureLaunchItems' => 'Configure launch configurations',
+			_ => null,
+		} ?? switch (path) {
 			'run.debug' => 'Debug',
 			'run.debugUnavailable' => 'Debug is not available yet',
 			'run.deleteConfiguration' => 'Delete',
 			'run.deleteConfigurationConfirm' => ({required String name}) => 'Delete configuration "${name}"?',
-			_ => null,
-		} ?? switch (path) {
 			'run.discard' => 'Discard',
 			'run.discardChangesMessage' => 'You have unsaved changes to this configuration. Apply them, discard them, or cancel?',
 			'run.discardChangesTitle' => 'Discard changes?',
@@ -12767,12 +12767,12 @@ extension on AppLocalizations {
 			'sshProfile.formPasswordHintEdit' => 'Leave empty to keep saved password',
 			'sshProfile.formPort' => 'Port',
 			'sshProfile.formPortInvalid' => 'Port must be between 1 and 65535',
+			_ => null,
+		} ?? switch (path) {
 			'sshProfile.formTitleEdit' => 'Edit SSH target',
 			'sshProfile.formTitleNew' => 'New SSH target',
 			'sshProfile.formUsername' => 'Username',
 			'sshProfile.formUsernameHint' => 'deploy',
-			_ => null,
-		} ?? switch (path) {
 			'sshProfile.refresh' => 'Refresh',
 			'sshProfile.selectorManage' => 'Manage SSH servers…',
 			'sshProfile.selectorTooltip' => 'Switch SSH server',
@@ -13281,12 +13281,12 @@ extension on AppLocalizations {
 			'workspace.workbenchAdvancedSettingsSubtitle' => 'Agent preset and extra CLI flags for this workspace.',
 			'worktree.baseSelectorHint' => 'Branch or ref',
 			'worktree.branchLabel' => 'Branch name',
+			_ => null,
+		} ?? switch (path) {
 			'worktree.createAction' => 'Create',
 			'worktree.createFailed' => ({required Object error}) => 'Failed to create worktree: ${error}',
 			'worktree.createTitle' => 'New worktree',
 			'worktree.creating' => 'Creating…',
-			_ => null,
-		} ?? switch (path) {
 			'worktree.deleteAction' => 'Remove',
 			'worktree.deleteBody' => ({required Object branch}) => 'Remove the worktree for ${branch}?',
 			'worktree.deleteBranchToo' => 'Also delete the branch',
