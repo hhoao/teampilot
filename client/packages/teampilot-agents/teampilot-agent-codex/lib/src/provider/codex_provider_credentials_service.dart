@@ -128,11 +128,17 @@ class CodexProviderCredentialsService {
 
   Map<String, String> loginEnvironment(
     String providerId, {
-    bool useWslPaths = false,
+    required PathDialect dialect,
   }) {
     var codexHome = providerDir(providerId);
-    if (useWslPaths) {
-      codexHome = normalizePathForCli(codexHome, useWslPaths: true);
+    if (_fs.addressing == PathAddressing.windows) {
+      // Host-plane config dir; the login child may run under a different
+      // dialect (WSL `/mnt/c`, Git Bash `/c`).
+      codexHome = spellPathForProcess(
+        codexHome,
+        addressing: PathAddressing.windows,
+        dialect: dialect,
+      );
     }
     return {'CODEX_HOME': codexHome};
   }
@@ -164,7 +170,7 @@ class CodexProviderCredentialsService {
         ...platformEnv,
         ...loginEnvironment(
           providerId,
-          useWslPaths: host.usePosixCliPaths(preferencePath),
+          dialect: host.cliPathDialect(preferencePath),
         ),
       },
     );

@@ -24,7 +24,7 @@ const svgV2 =
 
 /// Delegating wrapper counting [Filesystem.readBytes] calls (delegation style:
 /// test/app/agent_runtime/runtime_event_journal_test.dart).
-class _CountingFilesystem implements Filesystem {
+class _CountingFilesystem with PathAddressingFromContext implements Filesystem {
   @override
   bool get isRemote => false;
   _CountingFilesystem(this._inner);

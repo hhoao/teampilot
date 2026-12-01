@@ -131,7 +131,6 @@ final _workTarget = WorkTargetRef(
   id: 'local',
   kind: WorkTargetKind.local,
   path: '/work',
-  pathStyle: PlanPathStyle.posix,
 );
 
 final _launchPlan = _plan();
@@ -185,8 +184,7 @@ LaunchPlan _plan({List<String> arguments = const []}) => LaunchPlan(
     ),
   ),
   config: ApplyPlan(
-    workRoot: '/work',
-    pathStyle: PlanPathStyle.posix,
+    workRoot: RootedPath.inPlane('/work', addressing: PathAddressing.posix),
     operations: [],
   ),
   protocol: const ProtocolPlan(protocol: AgentProtocol.acp),

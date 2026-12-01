@@ -124,7 +124,7 @@ void main() {
         member: const TeamMemberConfig(id: 'member', name: 'member'),
         workingDirectory: r'C:\Users\hhoa\git\agent',
         additionalDirectories: const [r'D:\data'],
-        useWslPaths: true,
+        dialect: PathDialect.wsl,
       ),
     );
 

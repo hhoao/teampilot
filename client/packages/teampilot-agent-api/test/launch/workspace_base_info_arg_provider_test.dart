@@ -34,9 +34,8 @@ void main() {
     final context = _context(
       workingDirectory: r'C:\work\project',
       additionalDirectories: const [r'D:\repo\one'],
-      useWslPaths: true,
+      dialect: PathDialect.wsl,
     );
-
     expect(provider.buildLaunchArgs(context).single.args, [
       '--cwd',
       '/mnt/c/work/project',
@@ -86,14 +85,14 @@ void main() {
 CliLaunchContext _context({
   String? workingDirectory,
   List<String> additionalDirectories = const [],
-  bool useWslPaths = false,
+  PathDialect? dialect,
 }) {
   return CliLaunchContext(
     team: TeamProfile(id: 'team', name: 'Team'),
     member: TeamMemberConfig(id: 'member', name: 'Member'),
     workingDirectory: workingDirectory,
     additionalDirectories: additionalDirectories,
-    useWslPaths: useWslPaths,
+    dialect: dialect,
   );
 }
 

@@ -8,6 +8,6 @@ final class RemotePlanApplier implements PlanApplier {
   @override
   Future<ApplyResult> apply(ApplyPlan plan) => endpoint.execute(
     payload: PlanCanonicalCodec.encode(plan),
-    rootIdentity: plan.workRoot,
+    rootIdentity: plan.workRoot.canonical,
   );
 }

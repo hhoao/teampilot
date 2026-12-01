@@ -1,5 +1,9 @@
+import 'dart:io' show Platform;
+
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    show PathDialect;
 
 /// Normalized inputs for one headless (one-shot) CLI launch.
 ///
@@ -23,11 +27,11 @@ final class HeadlessLaunchContext {
     this.securityPolicy = LaunchSecurityPolicy.fullAccess,
     this.teamExtraArgs = '',
     this.memberExtraArgs = '',
-    this.useWslPaths = false,
+    PathDialect? dialect,
     this.expectJson = false,
     this.stream = false,
     this.promptViaStdin = false,
-  });
+  }) : _dialect = dialect;
 
   final AppProviderConfig? provider;
   final String providerId;
@@ -46,7 +50,13 @@ final class HeadlessLaunchContext {
   final LaunchSecurityPolicy securityPolicy;
   final String teamExtraArgs;
   final String memberExtraArgs;
-  final bool useWslPaths;
+
+  final PathDialect? _dialect;
+
+  /// How the one-shot child process spells paths; unset means the host's own.
+  PathDialect get dialect =>
+      _dialect ??
+      (Platform.isWindows ? PathDialect.windows : PathDialect.posix);
   final bool expectJson;
   final bool stream;
 

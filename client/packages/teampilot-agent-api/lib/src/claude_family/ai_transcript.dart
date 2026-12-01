@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:ai_message_core/ai_message_core.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    show AgentFileSystemPaths;
 import 'package:teampilot_common/teampilot_common.dart';
 
 import '../history/ai_history_cache_token.dart';

@@ -196,6 +196,43 @@ Callers of launch import `launch/session_launch_host.dart` (or `session_launch_s
 - Putting a port next to an unrelated stage because a caller happens to import it.
 - Using `launch/session/` and `chat/session/` interchangeably.
 
+### Paths: addressing vs dialect
+
+Path convention is never a field of a plan or a request; it is a property of whoever owns the bytes (addressing) or whoever runs the process (dialect). Read this before touching launch planning, path projection, or workspace trust.
+
+| Axis | Values | Declared by | Used for |
+|---|---|---|---|
+| `PathAddressing` | `windows` / `posix` | `AgentFileSystem.addressing`, forwarded by `AgentFilesystemAdapter` from `Filesystem.pathContext` | plan interpretation, `ApplyPathSandbox`, trust documents, journal case folding |
+| `PathDialect` | `windows` / `msys` / `wsl` / `posix` | `HostExecutionEnvironment.pathDialect`, derived from the configured shell + storage plane | spawn argv/env, hook command strings, CLI-read config |
+
+Hard rules:
+
+- `ApplyPlan` and `WorkTargetRef` carry **no** convention field. A plan is an absolute `workRoot` plus relative operation paths.
+- Paths crossing a process boundary go through `PathProjection.spell`; the only conversion implementation lives in `packages/teampilot-agent-contracts/lib/src/path_convention.dart`, everywhere else delegates.
+- Read permissive, write precise: matching keys a CLI wrote uses `PathProjection.addressingVariants` (`C:\x`, `C:/x`, `/c/x`, `/mnt/c/x`); paths we emit use exactly the current dialect.
+
+Windows + Git Bash is why two axes exist: one NTFS file is addressed `windows` while the child process spells it `/c/...` (`msys`). No single enum can say that. `client/test/architecture/path_convention_guard_test.dart` fails the build when an inference helper reappears.
+
+#### Values: `RootedPath` / `RelativePath`
+
+Two axes alone still leave a path as an untyped `String`, so the plan's shape ("one absolute root, relative operations") has to be asserted at apply time. The value types move that to construction:
+
+| Type | Guarantees | Built by |
+|---|---|---|
+| `RootedPath` | absolute, dot-free, no device path, one separator style, **carries its `PathAddressing`**, structurally split into `root` + `segments` | `RootedPath.inPlane` (owner spelling) or `RootedPath.parse(..., dialect:)` (a foreign process's spelling) |
+| `RelativePath` | non-empty name sequence, no root, no drive prefix, no `.`/`..`, no empty segment, no Windows device name, no `\` on a POSIX plane | `RelativePath.parse(spelled, addressing:)` |
+| `String` | nothing | only at I/O and process boundaries |
+
+Three rules keep the boundary honest:
+
+- **In** — `inPlane` for JSON and anything that never left the plane, `parse(..., dialect:)` for a spelling produced by a process.
+- **Out, lossless** — `canonical`. This is what `AgentFileSystem` receives; the port keeping `String` is safe only because this form cannot be ambiguous.
+- **Out, for a process** — `render(dialect)`. Argv, environment values, hook commands and CLI-read config use this and nothing else.
+
+`contains`, `parent` and `relativeTo` live on the value, so containment is segment-wise and case-folded per plane in exactly one place. The sandbox no longer validates paths (the type does) and no longer asks a string whether it is absolute.
+
+The types are deliberately not merged (A `Path` with `isAbsolute()`): one process here holds several planes at once, so a merged type would turn every method partial and push the discrimination back to runtime — which is where it already was.
+
 ### ACP remote transport
 
 `services/acp/` keeps a byte-pipe seam (`AcpTransport`). Two implementations

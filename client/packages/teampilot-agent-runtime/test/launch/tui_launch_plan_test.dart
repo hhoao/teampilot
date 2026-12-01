@@ -60,7 +60,7 @@ void main() {
     expect(plan.security.policy, LaunchSecurityPolicy.fullAccess);
     expect(plan.config, isA<ApplyPlan>());
     expect((plan.config as ApplyPlan).operations, isEmpty);
-    expect((plan.config as ApplyPlan).workRoot, '/config/claude');
+    expect((plan.config as ApplyPlan).workRoot.canonical, '/config/claude');
   });
 
   test('TUI launch planning accepts interactive ask permission', () async {
@@ -90,6 +90,39 @@ void main() {
 
     expect(plan.security.policy, LaunchSecurityPolicy.ask);
     expect(plan.intent.transport, ExecutionTransport.localPty);
+  });
+
+  test('TUI launch plan takes its path style from the plan root', () async {
+    final definition = _TuiDefinition();
+    final builder = TuiLaunchPlanBuilder(
+      registry: AgentRegistry.fromDefinitions([definition]),
+      fileSystem: MemoryFileSystem(
+        root: r'C:\config\claude',
+        addressing: PathAddressing.windows,
+      ),
+      launchPermissionPolicy: const LocalLaunchPermissionPolicy(),
+    );
+
+    final plan = await builder.build(
+      environment: const EnvironmentRevision(
+        planeId: 'home',
+        revision: 4,
+        rootIdentity: r'C:\Users\test',
+      ),
+      agentId: definition.id,
+      sessionId: 'session-1',
+      memberId: 'member-1',
+      executable: r'C:\cli\claude.exe',
+      arguments: const [],
+      spawnEnvironment: const {r'CLAUDE_CONFIG_DIR': r'C:\config\claude'},
+      configDirectory: r'C:\config\claude',
+      workingDirectory: r'C:\work\project',
+      securityPolicy: LaunchSecurityPolicy.fullAccess,
+    );
+
+    final config = plan.config as ApplyPlan;
+    expect(config.workRoot.canonical, r'C:\config\claude');
+    expect(plan.intent.target.configDirectory, r'C:\config\claude');
   });
 }
 

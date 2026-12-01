@@ -251,7 +251,8 @@ final class RuntimeHistoryReader implements HistoryReader {
     if (!stat.isFile) {
       throw StateError('Located history source is not a file: $path');
     }
-    return fs.readBytes(path);
+    final bytes = await fs.readBytes(path);
+    return bytes == null ? null : Uint8List.fromList(bytes);
   }
 
   Future<HistorySnapshot> _decodeFull(

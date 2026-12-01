@@ -14,7 +14,6 @@ void main() {
 
     expect(cap.catalogCli, const AgentId('qoder-cn'));
     expect(cap.defaultOfficialProviderId, 'qoder-cn');
-    expect(cap.loginExecutableName, 'qoderclicn');
     expect(cap.presets, hasLength(1));
 
     final preset = cap.presets.single;

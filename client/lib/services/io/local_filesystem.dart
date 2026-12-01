@@ -6,7 +6,9 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'filesystem.dart';
 import 'windows_junction.dart';
 
-class LocalFilesystem implements Filesystem, FsWatcher {
+class LocalFilesystem
+    with PathAddressingFromContext
+    implements Filesystem, FsWatcher, AgentBytesAtomicWriter {
   LocalFilesystem({
     p.Context? pathContext,
     Future<File> Function(String from, String to)? renameFile,
@@ -232,7 +234,33 @@ class LocalFilesystem implements Filesystem, FsWatcher {
   }
 
   @override
-  Future<void> atomicWrite(String path, String content) async {
+  Future<void> atomicWrite(String path, String content) =>
+      _atomicReplace(path, (temporary) async {
+        await File(temporary).writeAsString(content, flush: true);
+      });
+
+  @override
+  Future<void> atomicWriteBytes(String path, List<int> bytes, {int? mode}) =>
+      _atomicReplace(path, (temporary) async {
+        await File(temporary).writeAsBytes(bytes, flush: true);
+        if (mode == null || Platform.isWindows) return;
+        final chmod = await Process.run('chmod', [
+          mode.toRadixString(8),
+          temporary,
+        ]);
+        if (chmod.exitCode != 0) {
+          throw FileSystemException('Unable to set file mode', path);
+        }
+      });
+
+  /// Writes [path] through a sibling temp file, then renames it into place.
+  ///
+  /// Both payload shapes (text and bytes) share this so the retry and lock
+  /// discipline cannot drift between them.
+  Future<void> _atomicReplace(
+    String path,
+    Future<void> Function(String temporary) write,
+  ) async {
     final parent = pathContext.dirname(path);
     await _dirMutationLocks.synchronized(parent, () async {
       await _atomicWriteLocks.synchronized(path, () async {
@@ -245,7 +273,7 @@ class LocalFilesystem implements Filesystem, FsWatcher {
             await ensureDir(parent);
             final tmp =
                 '$path.tmp.${DateTime.now().microsecondsSinceEpoch}.${_tmpWriteCounter++}';
-            await File(tmp).writeAsString(content, flush: true);
+            await write(tmp);
             try {
               await _renameReplacing(tmp, path);
             } on Object {

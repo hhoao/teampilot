@@ -16,8 +16,8 @@ void main() {
     'launch digest covers target path semantics and channel requirements',
     () {
       final base = _launchPlan(byte: 1);
-      final windows = LaunchPlan(
-        intent: _intent(pathStyle: PlanPathStyle.windows),
+      final otherTarget = LaunchPlan(
+        intent: _intent(workPath: r'C:\work'),
         spawn: base.spawn,
         config: base.config,
         protocol: base.protocol,
@@ -41,7 +41,7 @@ void main() {
         protocol: base.protocol,
         security: base.security,
       );
-      expect(base.digest, isNot(windows.digest));
+      expect(base.digest, isNot(otherTarget.digest));
       expect(base.digest, isNot(changedChannel.digest));
     },
   );
@@ -111,10 +111,13 @@ LaunchPlan _launchPlan({
       ),
     ),
     config: ApplyPlan(
-      workRoot: '/config',
-      pathStyle: PlanPathStyle.posix,
+      workRoot: RootedPath.inPlane('/config', addressing: PathAddressing.posix),
       operations: [
-        WriteBytes(id: 'write', path: 'file', blobDigest: blob.digest),
+        WriteBytes(
+          id: 'write',
+          path: RelativePath.parse('file', addressing: PathAddressing.posix),
+          blobDigest: blob.digest,
+        ),
       ],
       blobs: [blob],
     ),
@@ -134,7 +137,7 @@ LaunchPlan _launchPlan({
 }
 
 LaunchIntent _intent({
-  PlanPathStyle pathStyle = PlanPathStyle.posix,
+  String workPath = '/work',
   ProviderSelection? provider,
 }) => LaunchIntent(
   agentId: const AgentId('fake'),
@@ -142,9 +145,8 @@ LaunchIntent _intent({
   target: WorkTargetRef(
     id: 'local',
     kind: WorkTargetKind.local,
-    path: '/work',
+    path: workPath,
     configDirectory: '/config',
-    pathStyle: pathStyle,
     environment: const {'NON_SECRET': 'value'},
   ),
   protocol: AgentProtocol.acp,

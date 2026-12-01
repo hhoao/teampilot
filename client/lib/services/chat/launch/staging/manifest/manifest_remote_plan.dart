@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
     as contracts;
 
@@ -18,6 +17,21 @@ Future<contracts.ApplyPlan> buildRemoteApplyPlan({
   // store. Opening inline digests from the store (as a previous version did)
   // fails because inline content is never stored.
   final blobsByDigest = <String, contracts.PlanBlob>{};
+  // The staging plan's paths already carry the addressing of the work
+  // filesystem they were projected for, so the root is forwarded as-is.
+  final workRoot = plan.workRoot;
+
+  // The plan operation path as a path below [workRoot]. A path at the root
+  // itself has no relative form, and one outside it is not this plan's to
+  // apply: both are the same "outside workRoot" failure the caller must not
+  // paper over.
+  contracts.RelativePath relative(contracts.RootedPath path) {
+    final result = path.relativeTo(workRoot);
+    if (result == null) {
+      throw StateError('manifest path is outside workRoot: $path');
+    }
+    return result;
+  }
 
   Future<void> retain(String digest) async {
     if (blobsByDigest.containsKey(digest)) return;
@@ -31,28 +45,25 @@ Future<contracts.ApplyPlan> buildRemoteApplyPlan({
     final id = 'op-$index';
     switch (op) {
       case ApplyEnsureDir(:final path):
-        if (p.posix.normalize(path) != p.posix.normalize(plan.workRoot)) {
+        // The root itself is created by the apply step; only its children are
+        // operations. A path outside the root is not skipped — `relative`
+        // rejects it below.
+        if (path != workRoot) {
           operations.add(
-            contracts.EnsureDirectory(id: id, path: _relative(plan, path)),
+            contracts.EnsureDirectory(id: id, path: relative(path)),
           );
         }
       case ApplyRemove(:final path):
-        operations.add(
-          contracts.RemovePath(id: id, path: _relative(plan, path)),
-        );
+        operations.add(contracts.RemovePath(id: id, path: relative(path)));
       case ApplyRename(:final from, :final to):
         operations.add(
-          contracts.RenamePath(
-            id: id,
-            from: _relative(plan, from),
-            to: _relative(plan, to),
-          ),
+          contracts.RenamePath(id: id, from: relative(from), to: relative(to)),
         );
       case ApplySymlink(:final linkPath, :final target):
         operations.add(
           contracts.SymlinkPath(
             id: id,
-            path: _relative(plan, linkPath),
+            path: relative(linkPath),
             target: target,
           ),
         );
@@ -62,7 +73,7 @@ Future<contracts.ApplyPlan> buildRemoteApplyPlan({
         operations.add(
           contracts.WriteBytes(
             id: id,
-            path: _relative(plan, path),
+            path: relative(path),
             blobDigest: blob.digest,
           ),
         );
@@ -71,7 +82,7 @@ Future<contracts.ApplyPlan> buildRemoteApplyPlan({
         operations.add(
           contracts.WriteBytes(
             id: id,
-            path: _relative(plan, path),
+            path: relative(path),
             blobDigest: sha256,
             mode: op.mode,
           ),
@@ -81,7 +92,7 @@ Future<contracts.ApplyPlan> buildRemoteApplyPlan({
           contracts.CopyFile(
             id: id,
             source: source,
-            path: _relative(plan, destination),
+            path: relative(destination),
             mode: mode,
           ),
         );
@@ -90,7 +101,7 @@ Future<contracts.ApplyPlan> buildRemoteApplyPlan({
           contracts.CopyDirectory(
             id: id,
             source: source,
-            path: _relative(plan, destination),
+            path: relative(destination),
             excludedSegments: RuntimeMaterializationPolicy.excludedSegments,
           ),
         );
@@ -101,7 +112,7 @@ Future<contracts.ApplyPlan> buildRemoteApplyPlan({
           operations.add(
             contracts.WriteBytes(
               id: '$id-$entryIndex',
-              path: _relative(plan, p.posix.join(dest, entry.rel)),
+              path: relative(dest.child(entry.rel)),
               blobDigest: entry.sha256,
               mode: entry.mode,
             ),
@@ -110,20 +121,8 @@ Future<contracts.ApplyPlan> buildRemoteApplyPlan({
     }
   }
   return contracts.ApplyPlan(
-    workRoot: plan.workRoot,
-    pathStyle: contracts.PlanPathStyle.posix,
+    workRoot: workRoot,
     operations: operations,
     blobs: blobsByDigest.values.toList(growable: false),
   );
-}
-
-String _relative(ApplyPlan plan, String path) {
-  final relative = p.posix.relative(path, from: plan.workRoot);
-  if (relative == '.' ||
-      p.posix.isAbsolute(relative) ||
-      relative == '..' ||
-      p.posix.isWithin('..', relative)) {
-    throw StateError('manifest path is outside workRoot: $path');
-  }
-  return relative;
 }

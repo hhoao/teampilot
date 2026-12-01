@@ -3,7 +3,6 @@ import 'package:teampilot_agent_opencode/teampilot_agent_opencode.dart';
 
 import 'dart:io';
 
-
 /// OpenCode identity & binary, plus its in-app v2 curl installer.
 ///
 /// Installs from https://opencode.ai/v2/install (native `opencode` binary).
@@ -51,11 +50,6 @@ if (($userPath -split ';') -notcontains $dest) {
   [Environment]::SetEnvironmentVariable('Path', "$dest;$userPath", 'User')
 }
 Write-Output $exe
-''';
-
-  static const _windowsLocateScript = r'''
-$exe = Join-Path $env:USERPROFILE '.opencode\bin\opencode.exe'
-if (Test-Path $exe) { Write-Output $exe }
 ''';
 
   static const installPlatformScript = PlatformScript(
@@ -203,22 +197,13 @@ if (Test-Path $exe) { Write-Output $exe }
     }
 
     host.report(CliInstallPhase.locatingExecutable);
-    final located = await host.runLocalScript(
-      PlatformScript(
-        posix: _postInstallLocateScript,
-        powershell: _windowsLocateScript,
-      ),
-      phase: CliInstallPhase.locatingExecutable,
-    );
-    final path =
-        firstInstallerOutputLine(located) ??
-        await host.locateExecutable(executableName);
+    // The host resolves through this CLI's own CliLocalExecutableLocator, which
+    // already probes the official install dir before PATH.
+    final path = await host.locateExecutable(executableName);
     if (path == null) {
       return CliInstallResult(
         success: false,
-        message:
-            '$displayName install finished but the executable could not be '
-            'located. Add ~/.opencode/bin to PATH if needed.',
+        message: executableNotLocatedMessage(displayName),
       );
     }
     return CliInstallResult(

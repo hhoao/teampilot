@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
@@ -6,34 +7,44 @@ import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 
 PlanBlob planBlob(List<int> bytes) => PlanBlob.fromBytes(bytes);
 
+/// A relative plan path on the POSIX plane, for terse fixtures.
+RelativePath rel(String spelled) =>
+    RelativePath.parse(spelled, addressing: PathAddressing.posix);
+
+/// An absolute plan path on the POSIX plane, for terse fixtures.
+RootedPath rooted(String spelled) =>
+    RootedPath.inPlane(spelled, addressing: PathAddressing.posix);
+
 ApplyPlan applyPlan({
   required String root,
   required List<ConfigOperation> operations,
   Iterable<PlanBlob> blobs = const [],
   Iterable<ConfigPrecondition> preconditions = const [],
-  PlanPathStyle pathStyle = PlanPathStyle.posix,
   int protocolVersion = applyPlanProtocolVersion,
+  PathAddressing addressing = PathAddressing.posix,
 }) => ApplyPlan(
-  workRoot: root,
-  pathStyle: pathStyle,
+  workRoot: RootedPath.inPlane(root, addressing: addressing),
   operations: operations,
   blobs: blobs,
   preconditions: preconditions,
   protocolVersion: protocolVersion,
 );
 
-final class MemoryFileSystem implements AgentWritableFileSystem {
+final class MemoryFileSystem
+    implements AgentWritableFileSystem, AgentBytesAtomicWriter {
   MemoryFileSystem({
     String root = '/work',
-    PlanPathStyle pathStyle = PlanPathStyle.posix,
+    this.addressing = PathAddressing.posix,
   }) : context = p.Context(
-         style: pathStyle == PlanPathStyle.windows
+         style: addressing == PathAddressing.windows
              ? p.Style.windows
              : p.Style.posix,
        ) {
     directories.add(context.normalize(root));
   }
 
+  @override
+  final PathAddressing addressing;
   final p.Context context;
   final Map<String, Uint8List> files = <String, Uint8List>{};
   final directories = <String>{};
@@ -63,14 +74,123 @@ final class MemoryFileSystem implements AgentWritableFileSystem {
   }
 
   @override
-  Future<Uint8List> readBytes(String path) async {
+  bool get isRemote => false;
+
+  @override
+  Future<List<int>?> readBytes(String path) async {
     final canonical = await canonicalPath(path);
     final bytes = files[canonical];
-    if (bytes == null) throw StateError('Missing file: $path');
-    return Uint8List.fromList(bytes);
+    return bytes == null ? null : Uint8List.fromList(bytes);
   }
 
   @override
+  Future<String?> readString(String path) async {
+    final bytes = await readBytes(path);
+    return bytes == null ? null : utf8.decode(bytes);
+  }
+
+  @override
+  Future<List<int>?> readBytesRange(String path, int offset, int length) async {
+    final bytes = await readBytes(path);
+    if (bytes == null) return null;
+    if (offset >= bytes.length) return const <int>[];
+    final end = offset + length;
+    return bytes.sublist(offset, end > bytes.length ? bytes.length : end);
+  }
+
+  @override
+  Future<List<AgentDirEntry>> listDir(String path) async {
+    final canonical = await canonicalPath(path);
+    final entries = <String, bool>{};
+    for (final key in [...files.keys, ...directories]) {
+      if (context.dirname(key) != canonical) continue;
+      entries[context.basename(key)] = directories.contains(key);
+    }
+    for (final key in links.keys) {
+      if (context.dirname(key) != canonical) continue;
+      entries[context.basename(key)] = false;
+    }
+    return [
+      for (final entry in entries.entries)
+        MemoryDirEntry(name: entry.key, isDirectory: entry.value),
+    ];
+  }
+
+  @override
+  Future<List<AgentDirEntry>> listDirRecursive(String path) async {
+    final canonical = await canonicalPath(path);
+    final entries = <String, bool>{};
+    for (final key in [...files.keys, ...directories, ...links.keys]) {
+      if (key == canonical || !context.isWithin(canonical, key)) continue;
+      entries[context.relative(key, from: canonical)] = directories.contains(
+        key,
+      );
+    }
+    return [
+      for (final entry in entries.entries)
+        MemoryDirEntry(name: entry.key, isDirectory: entry.value),
+    ];
+  }
+
+  @override
+  Future<void> writeString(String path, String content) =>
+      atomicWrite(path, content);
+
+  @override
+  Future<void> writeBytes(String path, List<int> bytes) =>
+      atomicWriteBytes(path, bytes);
+
+  @override
+  Future<void> appendString(String path, String content) async {
+    final existing = await readString(path) ?? '';
+    await atomicWrite(path, existing + content);
+  }
+
+  @override
+  Future<void> appendBytes(String path, List<int> bytes) async {
+    final existing = await readBytes(path) ?? const <int>[];
+    await atomicWriteBytes(path, [...existing, ...bytes]);
+  }
+
+  @override
+  Future<void> atomicWrite(String path, String content) =>
+      atomicWriteBytes(path, utf8.encode(content));
+
+  @override
+  Future<void> removeRecursive(String path) =>
+      removePath(path, recursive: true);
+
+  @override
+  Future<void> copyFile(String source, String destination) async {
+    final bytes = await readBytes(source);
+    if (bytes == null) throw StateError('Missing file: $source');
+    await atomicWriteBytes(destination, bytes);
+  }
+
+  @override
+  Future<String?> readSymlinkTarget(String linkPath) async =>
+      links[context.normalize(linkPath)];
+
+  /// Resolves a path through *any* link in it, not only a final component:
+  /// `canonicalPath` asks this question of the deepest existing ancestor.
+  @override
+  Future<String?> resolveSymlink(String path) async {
+    final normalized = context.normalize(path);
+    final canonical = await canonicalPath(normalized);
+    return canonical == normalized ? null : canonical;
+  }
+
+  @override
+  Future<String> createTempDir({String? prefix, String? parent}) async {
+    final base = parent ?? context.join(context.rootPrefix('/'), 'tmp');
+    final directory = context.join(
+      base,
+      '${prefix ?? ''}${directories.length}',
+    );
+    directories.add(directory);
+    return directory;
+  }
+
   Future<String> canonicalPath(String path) async {
     final normalized = context.normalize(path);
     final parts = context.split(normalized);
@@ -121,8 +241,7 @@ final class MemoryFileSystem implements AgentWritableFileSystem {
     directories.add(await canonicalPath(path));
   }
 
-  @override
-  Future<void> remove(String path, {required bool recursive}) async {
+  Future<void> removePath(String path, {required bool recursive}) async {
     removals.add(path);
     final canonical = await canonicalPath(path);
     files.remove(canonical);
@@ -148,7 +267,7 @@ final class MemoryFileSystem implements AgentWritableFileSystem {
   }
 
   @override
-  Future<bool> createLink({
+  Future<bool> createSymlink({
     required String target,
     required String linkPath,
   }) async {
@@ -159,6 +278,11 @@ final class MemoryFileSystem implements AgentWritableFileSystem {
 
   @override
   Future<void> copyTree({
+    required String source,
+    required String destination,
+  }) => copyTreeExcluding(source: source, destination: destination);
+
+  Future<void> copyTreeExcluding({
     required String source,
     required String destination,
     List<String> excludedSegments = const [],
@@ -196,7 +320,6 @@ final class MemoryFileSystem implements AgentWritableFileSystem {
     }
   }
 
-  @override
   Future<String?> readLink(String path) async => links[context.normalize(path)];
 }
 
@@ -205,12 +328,27 @@ final class MemoryFileStat implements AgentFileStat {
     required this.exists,
     required this.isFile,
     required this.isDirectory,
+    this.size,
+    this.mtime,
   });
 
   @override
   final bool exists;
   @override
   final bool isFile;
+  @override
+  final bool isDirectory;
+  @override
+  final int? size;
+  @override
+  final DateTime? mtime;
+}
+
+final class MemoryDirEntry implements AgentDirEntry {
+  const MemoryDirEntry({required this.name, required this.isDirectory});
+
+  @override
+  final String name;
   @override
   final bool isDirectory;
 }

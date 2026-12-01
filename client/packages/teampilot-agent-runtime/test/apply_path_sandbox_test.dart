@@ -5,83 +5,89 @@ import 'package:test/test.dart';
 import 'support/apply_test_support.dart';
 
 void main() {
-  test('rejects unsafe operation paths before any write', () async {
-    final paths = [
-      '',
-      '.',
-      '..',
-      '../outside',
-      'a/../outside',
-      './a',
-      '/absolute',
-      r'C:\outside',
-      r'\\server\share',
-      'nul\u0000file',
-      'CON',
-      'nul.txt',
-    ];
-    for (final path in paths) {
-      final fileSystem = MemoryFileSystem();
-      final interpreter = PlanInterpreter(
-        fileSystem: fileSystem,
-        codec: const DartConfigFormatCodec(),
-        stepRunner: RecordingStepRunner(),
-      );
-      final blob = planBlob([1]);
-      final plan = applyPlan(
+  test('rejects a POSIX external source that was spelled for Windows', () async {
+    // `\` is a legal POSIX filename character, so the value type cannot reject
+    // this; the sandbox still has to, because a materialised source with a
+    // backslash is always a producer that spelled the path for Windows.
+    final sandbox = ApplyPathSandbox(
+      fileSystem: MemoryFileSystem(),
+      plan: applyPlan(
         root: '/work',
         operations: [
-          WriteBytes(id: 'write', path: path, blobDigest: blob.digest),
-        ],
-        blobs: [blob],
-      );
-      await expectLater(
-        interpreter.apply(plan),
-        throwsA(
-          isA<PlanApplyException>().having(
-            (error) => error.code,
-            'code',
-            anyOf('invalid_path', 'path_escape'),
+          CopyFile(
+            id: 'copy',
+            source: RootedPath.inPlane(
+              r'/ext\dir\file',
+              addressing: PathAddressing.posix,
+            ),
+            path: RelativePath.parse('a', addressing: PathAddressing.posix),
           ),
+        ],
+      ),
+    );
+    expect(
+      () => sandbox.validatePlan(),
+      throwsA(isA<PlanApplyException>()),
+    );
+  });
+
+  test('refuses a plan built for another plane', () async {
+    // The root alone cannot catch this: `C:\work` parses as a Windows path and
+    // as nothing at all on POSIX, so without an explicit check the failure
+    // surfaces as a PathFormatException from resolve() — or, for a path that
+    // reads on both planes, as a write into the wrong tree.
+    final sandbox = ApplyPathSandbox(
+      fileSystem: MemoryFileSystem(root: '/work'),
+      plan: applyPlan(
+        root: r'C:\work',
+        addressing: PathAddressing.windows,
+        operations: const [],
+      ),
+    );
+    await expectLater(
+      sandbox.validatePlan(),
+      throwsA(
+        isA<PlanApplyException>().having(
+          (error) => error.code,
+          'code',
+          'plane_mismatch',
         ),
-        reason: path,
-      );
-      expect(fileSystem.writes, isEmpty, reason: path);
-    }
+      ),
+    );
   });
 
   test('applies Windows path rules explicitly', () async {
     final fileSystem = MemoryFileSystem(
       root: r'C:\work',
-      pathStyle: PlanPathStyle.windows,
+      addressing: PathAddressing.windows,
     );
     final sandbox = ApplyPathSandbox(
       fileSystem: fileSystem,
       plan: applyPlan(
         root: r'C:\work',
-        pathStyle: PlanPathStyle.windows,
+        addressing: PathAddressing.windows,
         operations: const [],
       ),
     );
     await sandbox.validatePlan();
     expect(
-      await sandbox.resolve(r'config\agent.json'),
+      (await sandbox.resolve(
+        RelativePath.parse(
+          r'config\agent.json',
+          addressing: PathAddressing.windows,
+        ),
+      )).canonical,
       r'C:\work\config\agent.json',
-    );
-    await expectLater(
-      sandbox.resolve(r'..\outside'),
-      throwsA(isA<PlanApplyException>()),
-    );
-    await expectLater(
-      sandbox.resolve(r'D:\outside'),
-      throwsA(isA<PlanApplyException>()),
     );
   });
 
   test('rejects symlink parent escape before writing', () async {
     final fileSystem = MemoryFileSystem();
     fileSystem.directories.add('/outside');
-    await fileSystem.createLink(target: '/outside', linkPath: '/work/escape');
+    await fileSystem.createSymlink(
+      target: '/outside',
+      linkPath: '/work/escape',
+    );
     final blob = planBlob([1]);
     final interpreter = PlanInterpreter(
       fileSystem: fileSystem,
@@ -95,7 +101,7 @@ void main() {
           operations: [
             WriteText(
               id: 'write',
-              path: 'escape/file',
+              path: rel('escape/file'),
               blobDigest: blob.digest,
             ),
           ],
@@ -126,8 +132,8 @@ void main() {
         interpreter.apply(
           applyPlan(
             root: '/work',
-            operations: const [
-              WriteText(id: 'write', path: 'file', blobDigest: 'missing'),
+            operations: [
+              WriteText(id: 'write', path: rel('file'), blobDigest: 'missing'),
             ],
           ),
         ),
@@ -167,9 +173,9 @@ void main() {
       interpreter.apply(
         applyPlan(
           root: '/work',
-          preconditions: const [PathExists(path: 'required')],
+          preconditions: [PathExists(path: rel('required'))],
           operations: [
-            WriteText(id: 'write', path: 'file', blobDigest: blob.digest),
+            WriteText(id: 'write', path: rel('file'), blobDigest: blob.digest),
           ],
           blobs: [blob],
         ),

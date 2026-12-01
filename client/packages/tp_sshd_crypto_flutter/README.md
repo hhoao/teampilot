@@ -26,7 +26,7 @@ before this package depended on the app contained no crypto shim, and
 | Lane | Build file | Artifact | Status |
 |------|-----------|----------|--------|
 | Linux | `linux/CMakeLists.txt` | `libtp_sshd_crypto.so` | built from source by `flutter build linux`; **verified end-to-end** (see below) |
-| Windows | `windows/CMakeLists.txt` | `tp_sshd_crypto.dll` | build wiring only; needs vcpkg OpenSSL (`OpenSSL::Crypto`), not verified on a Windows host |
+| Windows | `windows/CMakeLists.txt` | `tp_sshd_crypto.dll` | ships the committed `dartssh2/native/prebuilt/windows/x64/` artifact (static libcrypto, seven exported `tp_*` symbols) — **no vcpkg/OpenSSL needed**; compiles from source only when that artifact is absent, and that fallback does need vcpkg OpenSSL |
 | macOS | `macos/tp_sshd_crypto_flutter.podspec` + `macos/Classes/` | shim compiled into the plugin pod | build wiring only; not verified on a macOS host (see the caveat below) |
 | Android | — | `libtp_sshd_crypto.so` | **not wired** — needs a vendored libcrypto first, see below |
 
@@ -44,6 +44,34 @@ loader's search path. The macOS lane therefore still needs the dylib itself
 placed in the bundle under the loader's name before a packaged macOS build can
 load the shim; that has not been done or verified here (no macOS host). Do not
 read the podspec's presence as a working macOS lane.
+
+## Windows — committed prebuilt, and why exports matter
+
+The lane has two paths, in order:
+
+1. `dartssh2/native/prebuilt/windows/x64/tp_sshd_crypto.dll` exists → it is
+   put straight into `tp_sshd_crypto_flutter_bundled_libraries` and installed
+   next to the executable. No compile step, so **a Windows app build needs no
+   vcpkg and no OpenSSL** — the same deal the linux/x64 lane gives Linux
+   developers.
+2. Otherwise the shim is compiled from source, which needs OpenSSL static
+   libraries from vcpkg (`OpenSSL::Crypto`). That is the maintainer path for
+   regenerating the artifact, not the developer path.
+
+**MSVC exports nothing from a DLL by default.** The bindings resolve seven
+`tp_*` entry points by name through `dart:ffi`, so the target sets
+`WINDOWS_EXPORT_ALL_SYMBOLS ON`. A DLL built without it loads fine and then
+fails on the first AEAD handshake with a missing symbol — check any artifact
+you commit:
+
+```bat
+dumpbin /exports tp_sshd_crypto.dll | findstr tp_   :: expect 7 names
+```
+
+The committed artifact was built on a Windows host (VS 2026, vcpkg
+`openssl:x64-windows-static`) and validated functionally, not just linked:
+`native/selftest.c` reports `ALL VECTORS OK` (12/12 known-answer checks) when
+run against it.
 
 ## Verifying the Linux bundle
 

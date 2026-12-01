@@ -166,10 +166,9 @@ final class SessionPipeline {
 ApplyPlan _mergeConfigPlans(ApplyPlan base, ConfigPlan home) {
   if (home is! ApplyPlan ||
       base.workRoot != home.workRoot ||
-      base.pathStyle != home.pathStyle ||
       base.protocolVersion != home.protocolVersion) {
     throw const PlanApplyException(
-      'Session home plan must match the base ApplyPlan root, path style, and version',
+      'Session home plan must match the base ApplyPlan root and version',
       code: 'session_plan_mismatch',
     );
   }
@@ -201,7 +200,6 @@ ApplyPlan _mergeConfigPlans(ApplyPlan base, ConfigPlan home) {
 
   return ApplyPlan(
     workRoot: base.workRoot,
-    pathStyle: base.pathStyle,
     operations: operations,
     blobs: blobs.values,
     preconditions: [...base.preconditions, ...home.preconditions],

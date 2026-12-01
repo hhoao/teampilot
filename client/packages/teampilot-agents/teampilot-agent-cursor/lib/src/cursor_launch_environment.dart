@@ -11,21 +11,39 @@ abstract final class CursorLaunchEnvironment {
 
   static Map<String, String> forMixed({
     required String homeRoot,
-    required bool useWslPaths,
+    required PathDialect dialect,
     String? cursorConfigDir,
   }) {
-    var home = useWslPaths
-        ? normalizePathForCli(homeRoot, useWslPaths: true)
-        : homeRoot;
-    if (!useWslPaths && home.contains(r'\')) {
-      home = home.replaceAll(r'\', '/');
-    }
+    // WSL and MSYS need the drive mapped (`/mnt/c`, `/c`); cursor-agent reads
+    // HOME with forward slashes on every other target, including native
+    // Windows, so those keep the path with just the separators normalized.
+    final home = switch (dialect) {
+      PathDialect.wsl || PathDialect.msys =>
+        isWindowsHomePath(homeRoot)
+            ? spellPathForProcess(
+                homeRoot,
+                addressing: PathAddressing.windows,
+                dialect: dialect,
+              )
+            : homeRoot,
+      PathDialect.windows || PathDialect.posix =>
+        homeRoot.contains(r'\') ? homeRoot.replaceAll(r'\', '/') : homeRoot,
+    };
     final pinned = cursorConfigDir?.trim() ?? '';
     return _isolatedHomeEnv(
       home,
       extra: pinned.isEmpty ? const {} : {'CURSOR_CONFIG_DIR': pinned},
     );
   }
+
+  /// Native dialect for a plane addressed by [addressing].
+  ///
+  /// Provisioning builds an environment before a shell override is known; the
+  /// HOME spelling is the same for `windows` and `posix` here.
+  static PathDialect dialectFor(PathAddressing addressing) =>
+      addressing == PathAddressing.windows
+      ? PathDialect.windows
+      : PathDialect.posix;
 
   /// Standalone personal launch: isolate under a fake `$HOME` (so cursor reads
   /// the session's `~/.cursor` plugins/MCP/skills) AND point `CURSOR_CONFIG_DIR`

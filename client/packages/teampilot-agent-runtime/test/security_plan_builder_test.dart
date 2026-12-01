@@ -243,7 +243,6 @@ void main() {
     () async {
       const reference = CredentialReference(id: 'ref', kind: 'oauth');
       final intent = _intent(
-        pathStyle: PlanPathStyle.windows,
         security: SecurityPolicyRequest(
           policy: LaunchSecurityPolicy.fullAccess,
           secrets: [
@@ -262,9 +261,9 @@ void main() {
       );
 
       await expectLater(
-        _builder().build(
+        _builder(addressing: PathAddressing.windows).build(
           intent,
-          _resourcePlan(root: r'C:\config', pathStyle: PlanPathStyle.windows),
+          _resourcePlan(root: r'C:\config', addressing: PathAddressing.windows),
         ),
         _planFailure('secret_destination_duplicate'),
       );
@@ -274,13 +273,16 @@ void main() {
   test('resource and trust plans merge in order with preconditions', () async {
     final baseBlob = PlanBlob.fromBytes([1]);
     final resource = ApplyPlan(
-      workRoot: '/config',
-      pathStyle: PlanPathStyle.posix,
+      workRoot: rooted('/config'),
       operations: [
-        WriteBytes(id: 'base', path: 'base.bin', blobDigest: baseBlob.digest),
+        WriteBytes(
+          id: 'base',
+          path: rel('base.bin'),
+          blobDigest: baseBlob.digest,
+        ),
       ],
       blobs: [baseBlob],
-      preconditions: const [PathExists(path: 'ready')],
+      preconditions: [PathExists(path: rel('ready'))],
     );
     final intent = _intent(
       security: SecurityPolicyRequest(
@@ -299,8 +301,8 @@ void main() {
     ]);
     expect(result.config.blobs, hasLength(2));
     expect(result.config.preconditions, [
-      const PathExists(path: 'ready'),
-      const PathAbsent(path: 'trust.json'),
+      PathExists(path: rel('ready')),
+      PathAbsent(path: rel('trust.json')),
     ]);
     expect(result.security.network.allowNetwork, isFalse);
     expect(result.security.workspace.allowWrites, isFalse);
@@ -308,14 +310,12 @@ void main() {
 
   test('plan merge rejects envelope operation and blob conflicts', () async {
     final duplicateOperation = ApplyPlan(
-      workRoot: '/config',
-      pathStyle: PlanPathStyle.posix,
+      workRoot: rooted('/config'),
       operations: const [AddEnvironment(id: 'trust', name: 'A', value: 'a')],
     );
     final collision = PlanBlob(digest: 'same-digest', bytes: [1]);
     final collidingResource = ApplyPlan(
-      workRoot: '/config',
-      pathStyle: PlanPathStyle.posix,
+      workRoot: rooted('/config'),
       operations: const [],
       blobs: [
         PlanBlob(digest: 'same-digest', bytes: [2]),
@@ -341,11 +341,7 @@ void main() {
     await expectLater(
       _builder().build(
         trustedIntent,
-        ApplyPlan(
-          workRoot: '/other',
-          pathStyle: PlanPathStyle.posix,
-          operations: const [],
-        ),
+        ApplyPlan(workRoot: rooted('/other'), operations: const []),
       ),
       _planFailure('trust_root_mismatch'),
     );
@@ -385,31 +381,34 @@ void main() {
 SecurityPlanBuilder _builder({
   _PermissionPolicy? permission,
   _TrustCodec? codec,
-  AgentCanonicalFileSystem? fileSystem,
+  AgentWritableFileSystem? fileSystem,
+  PathAddressing addressing = PathAddressing.posix,
 }) => SecurityPlanBuilder(
   permissionPolicy: permission ?? _PermissionPolicy(),
   trustProvisioner: WorkspaceTrustProvisioner(
     codec: codec ?? _TrustCodec(),
-    fileSystem: fileSystem ?? MemoryFileSystem(root: '/config'),
+    fileSystem:
+        fileSystem ?? MemoryFileSystem(root: '/config', addressing: addressing),
   ),
+  addressing: addressing,
 );
 
 LaunchIntent _intent({
   AgentProtocol protocol = AgentProtocol.acp,
   ExecutionTransport transport = ExecutionTransport.localPipe,
-  PlanPathStyle pathStyle = PlanPathStyle.posix,
+  PathAddressing addressing = PathAddressing.posix,
   SecurityPolicyRequest security = SecurityPolicyRequest.fullAccess,
+  String? configDirectory,
 }) => LaunchIntent(
   agentId: const AgentId('fake'),
   seat: const SeatScope(sessionId: 'session', memberId: 'member'),
   target: WorkTargetRef(
     id: 'local',
     kind: WorkTargetKind.local,
-    path: pathStyle == PlanPathStyle.windows ? r'C:\work' : '/work',
-    configDirectory: pathStyle == PlanPathStyle.windows
-        ? r'C:\config'
-        : '/config',
-    pathStyle: pathStyle,
+    path: addressing == PathAddressing.windows ? r'C:\work' : '/work',
+    configDirectory:
+        configDirectory ??
+        (addressing == PathAddressing.windows ? r'C:\config' : '/config'),
   ),
   protocol: protocol,
   transport: transport,
@@ -420,10 +419,9 @@ LaunchIntent _intent({
 
 ApplyPlan _resourcePlan({
   String root = '/config',
-  PlanPathStyle pathStyle = PlanPathStyle.posix,
+  PathAddressing addressing = PathAddressing.posix,
 }) => ApplyPlan(
-  workRoot: root,
-  pathStyle: pathStyle,
+  workRoot: RootedPath.inPlane(root, addressing: addressing),
   operations: const [AddEnvironment(id: 'base', name: 'BASE', value: 'base')],
 );
 
@@ -472,8 +470,6 @@ final class _TrustCodec implements TrustPolicyCodec {
     this.collisionBytes,
   });
 
-  static const _root = '/config';
-
   @override
   final TrustPolicyFormat format;
   @override
@@ -516,14 +512,12 @@ final class _TrustCodec implements TrustPolicyCodec {
   ConfigPlan createPlan(
     TrustPolicyDocument document, {
     required String configRoot,
-    required PlanPathStyle pathStyle,
+    required PathAddressing addressing,
   }) {
+    final rooted = RootedPath.inPlane(configRoot, addressing: addressing);
+    final path = RelativePath.parse(relativePath, addressing: addressing);
     if (emptyPlan) {
-      return ApplyPlan(
-        workRoot: configRoot,
-        pathStyle: pathStyle,
-        operations: const [],
-      );
+      return ApplyPlan(workRoot: rooted, operations: const []);
     }
     final fields = (document as _TrustDocument).fields;
     final bytes = switch (format) {
@@ -538,14 +532,13 @@ final class _TrustCodec implements TrustPolicyCodec {
             bytes: Uint8List.fromList(collisionBytes ?? const []),
           );
     final operation = format == TrustPolicyFormat.toml
-        ? WriteToml(id: 'trust', path: relativePath, blobDigest: blob.digest)
-        : WriteJson(id: 'trust', path: relativePath, blobDigest: blob.digest);
+        ? WriteToml(id: 'trust', path: path, blobDigest: blob.digest)
+        : WriteJson(id: 'trust', path: path, blobDigest: blob.digest);
     return ApplyPlan(
-      workRoot: _root,
-      pathStyle: pathStyle,
+      workRoot: rooted,
       operations: [operation],
       blobs: [blob],
-      preconditions: [PathAbsent(path: relativePath)],
+      preconditions: [PathAbsent(path: path)],
     );
   }
 }

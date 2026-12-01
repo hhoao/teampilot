@@ -1,14 +1,19 @@
 import 'package:equatable/equatable.dart';
-import 'apply_plan.dart';
 
 enum WorkTargetKind { local, ssh, wsl, container }
 
+/// Where a seat runs: the work root, the config root, and the plane kind.
+///
+/// It deliberately carries **no** path convention. Addressing belongs to the
+/// [`AgentFileSystem`] the seat runs on, and the process dialect belongs to the
+/// shell that will spawn it; neither can be asserted by whoever builds this
+/// value. Layers that need a convention ask the filesystem
+/// ([`AgentFileSystem.addressing`]) or the resolved [`PathDialect`].
 final class WorkTargetRef extends Equatable {
   WorkTargetRef({
     required this.id,
     required this.kind,
     required this.path,
-    required this.pathStyle,
     this.profileId,
     this.executable,
     this.configDirectory,
@@ -18,7 +23,6 @@ final class WorkTargetRef extends Equatable {
   final String id;
   final WorkTargetKind kind;
   final String path;
-  final PlanPathStyle pathStyle;
   final String? profileId;
   final String? executable;
   final String? configDirectory;
@@ -31,7 +35,6 @@ final class WorkTargetRef extends Equatable {
     id,
     kind,
     path,
-    pathStyle,
     profileId,
     executable,
     configDirectory,

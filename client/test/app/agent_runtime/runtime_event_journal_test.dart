@@ -421,7 +421,7 @@ String _fileFor(Filesystem fs, String journalRoot, RuntimeSeatKey seat) => fs
     .pathContext
     .join(journalRoot, _seg(seat.sessionId), '${_seg(seat.memberId)}.jsonl');
 
-class _CountingFilesystem implements Filesystem {
+class _CountingFilesystem with PathAddressingFromContext implements Filesystem {
   @override
   bool get isRemote => false;
   _CountingFilesystem(this._inner);
@@ -530,7 +530,7 @@ class _CountingFilesystem implements Filesystem {
       _inner.createTempDir(prefix: prefix, parent: parent);
 }
 
-class _FilesystemView implements Filesystem {
+class _FilesystemView with PathAddressingFromContext implements Filesystem {
   @override
   bool get isRemote => false;
   _FilesystemView(this._delegate);

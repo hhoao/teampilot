@@ -47,7 +47,7 @@ final class AntigravityExecutableCapability implements CliExecutableCapability {
     return CliInstallResult(
       success: path != null,
       message: path == null
-          ? 'agy installed but was not found on PATH.'
+          ? executableNotLocatedMessage('Antigravity CLI')
           : 'Antigravity CLI installed.',
       executablePath: path,
     );

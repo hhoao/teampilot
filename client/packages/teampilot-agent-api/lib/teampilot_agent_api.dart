@@ -1,5 +1,10 @@
 export 'package:flutter/widgets.dart' show BuildContext, Widget;
 
+// The two path axes are launch vocabulary: every CLI package names its target
+// dialect without taking a direct contracts dependency.
+export 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    show PathAddressing, PathDialect;
+
 export 'src/agent_capability.dart';
 export 'src/agent_capability_lookup.dart';
 export 'src/agent_context.dart';

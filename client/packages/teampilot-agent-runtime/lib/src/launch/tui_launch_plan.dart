@@ -62,8 +62,10 @@ final class TuiLaunchPlanBuilder {
           kind: ResourceKind.other,
         ),
         config: ApplyPlan(
-          workRoot: configDirectory,
-          pathStyle: PlanPathStyle.posix,
+          workRoot: RootedPath.inPlane(
+            configDirectory,
+            addressing: fileSystem.addressing,
+          ),
           operations: const [],
         ),
       ),
@@ -72,10 +74,11 @@ final class TuiLaunchPlanBuilder {
       manifest: definition.manifest,
       preflight: const LocalLaunchPreflight(),
       resourceAssembler: NeutralResourceAssembler([provider]),
-      configPlanBuilder: const ConfigPlanBuilder(),
+      configPlanBuilder: ConfigPlanBuilder(addressing: fileSystem.addressing),
       securityPlanBuilder: SecurityPlanBuilder(
         permissionPolicy: launchPermissionPolicy,
         trustProvisioner: _trustProvisioner,
+        addressing: fileSystem.addressing,
       ),
       spawnContributor: _TuiSpawnContributor(
         executable: executable,
@@ -92,7 +95,6 @@ final class TuiLaunchPlanBuilder {
           id: environment.planeId,
           kind: targetKind,
           path: workingDirectory,
-          pathStyle: PlanPathStyle.posix,
           executable: executable,
           configDirectory: configDirectory,
         ),

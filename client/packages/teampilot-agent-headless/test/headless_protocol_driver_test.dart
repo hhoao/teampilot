@@ -165,7 +165,6 @@ LaunchPlan _plan({required AgentProtocol protocol, WorkTargetRef? target}) =>
               id: 'local',
               kind: WorkTargetKind.local,
               path: '/work',
-              pathStyle: PlanPathStyle.posix,
             ),
         protocol: protocol,
         transport: ExecutionTransport.localPipe,
@@ -189,7 +188,6 @@ LaunchPlan _plan({required AgentProtocol protocol, WorkTargetRef? target}) =>
       ),
       config: ApplyPlan(
         workRoot: '/work',
-        pathStyle: PlanPathStyle.posix,
         operations: [],
       ),
       protocol: ProtocolPlan(protocol: protocol),

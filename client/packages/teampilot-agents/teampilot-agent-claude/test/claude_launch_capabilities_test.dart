@@ -130,7 +130,7 @@ void main() {
       member: member,
       workingDirectory: r'C:\work\agent',
       additionalDirectories: const [r'D:\repo\a', '', r'D:\repo\b'],
-      useWslPaths: true,
+      dialect: PathDialect.wsl,
     );
 
     expect(args, isNot(contains('--dir')));
@@ -210,7 +210,7 @@ List<String> _assemble({
   String? resumeSessionId,
   String? settingsPath,
   String? appendSystemPromptFile,
-  bool useWslPaths = false,
+  PathDialect? dialect,
   bool? nativeAgentTeam,
   LaunchSecurityPolicy? launchSecurityPolicy,
 }) {
@@ -225,7 +225,7 @@ List<String> _assemble({
       resumeSessionId: resumeSessionId,
       settingsPath: settingsPath,
       appendSystemPromptFile: appendSystemPromptFile,
-      useWslPaths: useWslPaths,
+      dialect: dialect,
       nativeAgentTeam: nativeAgentTeam,
       launchSecurityPolicy:
           launchSecurityPolicy ?? LaunchSecurityPolicy.fullAccess,

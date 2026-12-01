@@ -76,7 +76,6 @@ final class LaunchPlan extends Equatable {
       'profileId': intent.target.profileId,
       'executable': intent.target.executable,
       'configDirectory': intent.target.configDirectory,
-      'pathStyle': intent.target.pathStyle.name,
       'environment': intent.target.environment,
     },
     'launch': {

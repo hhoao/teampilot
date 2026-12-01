@@ -31,7 +31,7 @@ HomeStorage fakeHomeStorage({
   );
 }
 
-class InMemoryFilesystem implements Filesystem {
+class InMemoryFilesystem with PathAddressingFromContext implements Filesystem {
   @override
   bool get isRemote => false;
   InMemoryFilesystem({p.Context? pathContext})

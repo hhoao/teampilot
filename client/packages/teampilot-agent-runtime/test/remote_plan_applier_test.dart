@@ -11,8 +11,14 @@ void main() {
     final result = await RemotePlanApplier(endpoint).apply(plan);
 
     expect(result, same(endpoint.result));
-    expect(endpoint.rootIdentity, plan.workRoot);
-    expect(PlanCanonicalCodec.decode(endpoint.payload!), plan);
+    expect(endpoint.rootIdentity, plan.workRoot.canonical);
+    expect(
+      PlanCanonicalCodec.decode(
+        endpoint.payload!,
+        addressing: PathAddressing.posix,
+      ),
+      plan,
+    );
   });
 
   test('propagates endpoint failure without a local fallback', () async {

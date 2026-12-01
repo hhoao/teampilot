@@ -380,7 +380,7 @@ class ClaudeProviderCredentialsService {
 
   Map<String, String> loginEnvironment(
     String providerId, {
-    bool useWslPaths = false,
+    required PathDialect dialect,
     CredentialBindingKind binding = CredentialBindingKind.linked,
     String? homeDirectory,
   }) {
@@ -388,8 +388,14 @@ class ClaudeProviderCredentialsService {
     var configDir = binding == CredentialBindingKind.linked && home.isNotEmpty
         ? globalClaudeConfigDir(home)
         : providerDir(providerId);
-    if (useWslPaths) {
-      configDir = normalizePathForCli(configDir, useWslPaths: true);
+    if (_fs.addressing == PathAddressing.windows) {
+      // The config dir is a host-plane value; the login child may run under a
+      // different dialect (WSL `/mnt/c`, Git Bash `/c`).
+      configDir = spellPathForProcess(
+        configDir,
+        addressing: PathAddressing.windows,
+        dialect: dialect,
+      );
     }
     return {'CLAUDE_CONFIG_DIR': configDir, 'CCGUI_CLI_LOGIN_AUTHORIZED': '1'};
   }
@@ -424,7 +430,7 @@ class ClaudeProviderCredentialsService {
         ...platformEnv,
         ...loginEnvironment(
           providerId,
-          useWslPaths: host.usePosixCliPaths(preferencePath),
+          dialect: host.cliPathDialect(preferencePath),
           binding: binding,
           homeDirectory: homeDirectory,
         ),

@@ -135,10 +135,20 @@ final class OpencodeHeadlessCapability
         ),
       );
     }
+    final dialect = ctx.dialect;
+    final needsSpelling =
+        dialect == PathDialect.wsl || dialect == PathDialect.msys;
     final externalDirectories = <String>[
       for (final directory in ctx.additionalDirectories)
         if (directory.trim().isNotEmpty)
-          normalizePathForCli(directory.trim(), useWslPaths: ctx.useWslPaths),
+          needsSpelling
+              // Directories are workspace members on the host's Windows plane.
+              ? spellPathForProcess(
+                  directory.trim(),
+                  addressing: PathAddressing.windows,
+                  dialect: dialect,
+                )
+              : directory.trim(),
     ];
     if (externalDirectories.isNotEmpty) {
       config = mergeOpencodeExternalDirectories(config, externalDirectories);

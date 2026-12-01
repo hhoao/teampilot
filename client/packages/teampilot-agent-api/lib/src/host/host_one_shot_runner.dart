@@ -46,7 +46,7 @@ class LocalHostOneShotRunner implements HostOneShotRunner {
     Encoding? stderrEncoding,
   }) {
     return Process.run(
-      executable,
+      CliSpawnPath(environment: environment).resolve(executable),
       arguments,
       workingDirectory: workingDirectory,
       environment: environment,

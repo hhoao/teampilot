@@ -27,30 +27,42 @@ void main() {
         root: '/work',
         blobs: [json, jsonPatch, toml, tomlPatch, text, bytes, script],
         operations: [
-          WriteJson(id: 'json', path: 'config.json', blobDigest: json.digest),
+          WriteJson(
+            id: 'json',
+            path: rel('config.json'),
+            blobDigest: json.digest,
+          ),
           MergeJson(
             id: 'json-merge',
-            path: 'config.json',
+            path: rel('config.json'),
             blobDigest: jsonPatch.digest,
           ),
-          WriteToml(id: 'toml', path: 'config.toml', blobDigest: toml.digest),
+          WriteToml(
+            id: 'toml',
+            path: rel('config.toml'),
+            blobDigest: toml.digest,
+          ),
           MergeToml(
             id: 'toml-merge',
-            path: 'config.toml',
+            path: rel('config.toml'),
             blobDigest: tomlPatch.digest,
           ),
-          WriteText(id: 'text', path: 'text.txt', blobDigest: text.digest),
-          WriteBytes(id: 'bytes', path: 'bytes.bin', blobDigest: bytes.digest),
-          LinkDirectory(id: 'link', path: 'linked', target: 'shared'),
+          WriteText(id: 'text', path: rel('text.txt'), blobDigest: text.digest),
+          WriteBytes(
+            id: 'bytes',
+            path: rel('bytes.bin'),
+            blobDigest: bytes.digest,
+          ),
+          LinkDirectory(id: 'link', path: rel('linked'), target: rel('shared')),
           MaterializeDirectory(
             id: 'materialize',
-            path: 'materialized',
-            source: '/external/shared',
+            path: rel('materialized'),
+            source: rooted('/external/shared'),
           ),
-          RemovePath(id: 'remove', path: 'removed'),
+          RemovePath(id: 'remove', path: rel('removed')),
           WriteScript(
             id: 'script',
-            path: 'script.sh',
+            path: rel('script.sh'),
             blobDigest: script.digest,
           ),
           AddEnvironment(id: 'env', name: 'FIRST', value: 'one'),
@@ -86,7 +98,7 @@ void main() {
       ]);
       expect(
         jsonDecode(
-          utf8.decode(await fileSystem.readBytes('/work/config.json')),
+          utf8.decode((await fileSystem.readBytes('/work/config.json'))!),
         ),
         {
           'nested': {'left': 1, 'right': 2},
@@ -94,7 +106,7 @@ void main() {
       );
       expect(
         const DartConfigFormatCodec().decodeToml(
-          await fileSystem.readBytes('/work/config.toml'),
+          (await fileSystem.readBytes('/work/config.toml'))!,
         ),
         {'left': 1, 'right': 2},
       );
@@ -132,8 +144,12 @@ void main() {
           root: '/work',
           blobs: [blob],
           operations: [
-            WriteText(id: 'first', path: 'first', blobDigest: blob.digest),
-            WriteText(id: 'second', path: 'second', blobDigest: blob.digest),
+            WriteText(id: 'first', path: rel('first'), blobDigest: blob.digest),
+            WriteText(
+              id: 'second',
+              path: rel('second'),
+              blobDigest: blob.digest,
+            ),
           ],
         ),
       ),
@@ -163,10 +179,10 @@ void main() {
           root: '/work',
           blobs: [blob],
           operations: [
-            WriteBytes(id: 'safe', path: 'safe', blobDigest: blob.digest),
+            WriteBytes(id: 'safe', path: rel('safe'), blobDigest: blob.digest),
             WriteBytes(
               id: 'escape',
-              path: 'escape/file',
+              path: rel('escape/file'),
               blobDigest: blob.digest,
             ),
           ],
@@ -195,8 +211,12 @@ void main() {
       interpreter.apply(
         applyPlan(
           root: '/work',
-          operations: const [
-            LinkDirectory(id: 'link', path: 'linked', target: 'missing'),
+          operations: [
+            LinkDirectory(
+              id: 'link',
+              path: rel('linked'),
+              target: rel('missing'),
+            ),
           ],
         ),
       ),
@@ -229,11 +249,11 @@ void main() {
       await interpreter.apply(
         applyPlan(
           root: '/work',
-          operations: const [
+          operations: [
             MaterializeDirectory(
               id: 'materialize',
-              path: 'skills/copied',
-              source: '/external/skill',
+              path: rel('skills/copied'),
+              source: rooted('/external/skill'),
             ),
           ],
         ),
@@ -249,36 +269,4 @@ void main() {
       ]);
     },
   );
-
-  test('materialize source must be absolute and dot-free', () async {
-    final fileSystem = MemoryFileSystem();
-    final interpreter = PlanInterpreter(
-      fileSystem: fileSystem,
-      codec: const DartConfigFormatCodec(),
-      stepRunner: RecordingStepRunner(),
-    );
-    for (final source in ['relative/dir', '/external/../etc']) {
-      await expectLater(
-        interpreter.apply(
-          applyPlan(
-            root: '/work',
-            operations: [
-              MaterializeDirectory(
-                id: 'materialize',
-                path: 'skills/bad',
-                source: source,
-              ),
-            ],
-          ),
-        ),
-        throwsA(
-          isA<PlanApplyException>().having(
-            (error) => error.code,
-            'code',
-            'invalid_path',
-          ),
-        ),
-      );
-    }
-  });
 }

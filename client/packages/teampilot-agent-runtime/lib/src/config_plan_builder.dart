@@ -2,7 +2,11 @@ import 'package:collection/collection.dart';
 import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 
 final class ConfigPlanBuilder {
-  const ConfigPlanBuilder();
+  const ConfigPlanBuilder({required this.addressing});
+
+  /// The plane the snapshot's paths are spelled for. Sourced from the
+  /// filesystem the plan will be applied through, never inferred here.
+  final PathAddressing addressing;
 
   ApplyPlan build(ResourceSnapshot snapshot) {
     if (snapshot.hasErrors) {
@@ -43,8 +47,7 @@ final class ConfigPlanBuilder {
       }
     }
     return ApplyPlan(
-      workRoot: snapshot.configRoot,
-      pathStyle: snapshot.pathStyle,
+      workRoot: RootedPath.inPlane(snapshot.configRoot, addressing: addressing),
       operations: operations,
       blobs: blobs.values,
     );

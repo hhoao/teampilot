@@ -66,6 +66,9 @@ final class _FakeAgentFileSystem implements AgentFileSystem {
   p.Context get pathContext => p.posix;
 
   @override
+  PathAddressing get addressing => PathAddressing.posix;
+
+  @override
   Future<AgentFileStat> stat(String path) async => _Stat(
     exists: files.containsKey(path),
     mtime: files.containsKey(path) ? DateTime.utc(2026) : null,

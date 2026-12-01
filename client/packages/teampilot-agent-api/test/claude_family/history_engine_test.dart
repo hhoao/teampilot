@@ -85,7 +85,7 @@ final class _Fs implements AgentFileSystem {
   final Set<String> throwingDirs = <String>{};
 
   @override
-  p.Context get pathContext => p.posix;
+  PathAddressing get addressing => PathAddressing.posix;
 
   Set<String> get _allDirs {
     final out = <String>{...dirs};

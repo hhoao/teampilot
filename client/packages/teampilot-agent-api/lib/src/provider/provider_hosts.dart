@@ -29,8 +29,12 @@ abstract interface class AgentCredentialHost {
 
   Future<HostRunResult> runLogin(HostRunRequest request);
 
-  /// Whether login env paths must use POSIX form (WSL/SSH CLI).
-  bool usePosixCliPaths(String preferencePath);
+  /// How a login child launched through [preferencePath] spells paths.
+  ///
+  /// WSL and SSH run on a POSIX process plane; a native Windows host is
+  /// `windows`. A host that launches the child through Git Bash reports
+  /// `msys`.
+  PathDialect cliPathDialect(String preferencePath);
 }
 
 /// Renders a member's session-home files for one CLI.

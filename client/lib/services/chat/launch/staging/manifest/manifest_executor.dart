@@ -132,7 +132,12 @@ class ManifestExecutor {
     await WorkPlaneApplier(
       fs: targetFs,
       blobs: built.blobs,
-      workRoot: effectiveWorkRoot,
+      // The root is read on the plane that owns the bytes; the plan carries its
+      // own copy, so the equality check in the applier still means something.
+      workRoot: RootedPath.inPlane(
+        effectiveWorkRoot,
+        addressing: targetFs.addressing,
+      ),
     ).apply(built.plan);
   }
 

@@ -46,6 +46,6 @@ final class AgentCredentialHostAdapter implements AgentCredentialHost {
       _runner.runLogin(request);
 
   @override
-  bool usePosixCliPaths(String preferencePath) =>
-      CredentialHostRequest.usePosixCliPaths(preferencePath, storage: storage);
+  PathDialect cliPathDialect(String preferencePath) =>
+      CredentialHostRequest.cliPathDialect(preferencePath, storage: storage);
 }

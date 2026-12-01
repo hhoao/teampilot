@@ -28,7 +28,7 @@ CliLaunchContext interactiveContextForHeadless(
     additionalDirectories: context.additionalDirectories,
     fixedSessionId: context.fixedSessionId,
     resumeSessionId: context.resumeSessionId,
-    useWslPaths: context.useWslPaths,
+    dialect: context.dialect,
     isSimpleSynthetic: true,
   );
 }

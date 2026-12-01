@@ -85,9 +85,7 @@ final class CursorExecutableCapability implements CliExecutableCapability {
     if (path == null) {
       return CliInstallResult(
         success: false,
-        message:
-            '$displayName install finished but the executable could not be '
-            'located. Add ~/.local/bin to PATH if needed.',
+        message: executableNotLocatedMessage(displayName),
       );
     }
     return CliInstallResult(

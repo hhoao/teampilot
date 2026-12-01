@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'cli_executable_discovery.dart';
 import '../host/host_interactive_shell.dart';
 import '../host/macos_npm_path_candidates.dart';
 import '../ssh/ssh_client_factory.dart';
@@ -261,24 +262,7 @@ class CliInstallerService {
 
     return const CliToolLocator('npm')
         .locate(
-          runner:
-              (
-                executable,
-                arguments, {
-                environment,
-                stdoutEncoding,
-                stderrEncoding,
-              }) async {
-                final result = await _localRunner(
-                  CliInstallerCommand(executable, arguments),
-                );
-                return ProcessResult(
-                  -1,
-                  result.exitCode,
-                  result.stdout,
-                  result.stderr,
-                );
-              },
+          runner: _hostProcessRunner,
           isWindowsOverride: _hostEnvironment.isWindowsHost,
         )
         .then((located) {
@@ -335,36 +319,32 @@ class CliInstallerService {
     return firstInstallerOutputLine(prefixAware);
   }
 
-  Future<String?> _locateLocalExecutable(String name) async {
-    if (name == 'node') {
-      final preferred = _preferredNodePath?.call()?.trim() ?? '';
-      if (preferred.isNotEmpty) {
-        final probed = await _probeLocalExecutablePath(preferred);
-        if (probed != null) return probed;
-      }
-    }
-    return CliToolLocator(name).locate(
-      runner:
-          (
-            executable,
-            arguments, {
-            environment,
-            stdoutEncoding,
-            stderrEncoding,
-          }) async {
-            final result = await _localRunner(
-              CliInstallerCommand(executable, arguments),
-            );
-            return ProcessResult(
-              -1,
-              result.exitCode,
-              result.stdout,
-              result.stderr,
-            );
-          },
-      isWindowsOverride: _hostEnvironment.isWindowsHost,
-    );
-  }
+  /// Runner for `which`/`where` lookups. Install steps and locate probes must
+  /// observe the same host, so they all go through this one adapter.
+  ProcessRunner get _hostProcessRunner =>
+      (
+        executable,
+        arguments, {
+        environment,
+        stdoutEncoding,
+        stderrEncoding,
+      }) async {
+        final result = await _localRunner(
+          CliInstallerCommand(executable, arguments),
+        );
+        return ProcessResult(-1, result.exitCode, result.stdout, result.stderr);
+      };
+
+  /// Resolves a CLI binary exactly the way readiness probing does — through the
+  /// owning capability's [CliLocalExecutableLocator] before PATH — so an
+  /// install can never report failure while the binary sits in a directory PATH
+  /// never sees.
+  Future<String?> _locateLocalExecutable(String name) =>
+      CliExecutableDiscovery(registry: _cliToolRegistry).locateLocalByName(
+        name,
+        runner: _hostProcessRunner,
+        isWindowsOverride: _hostEnvironment.isWindowsHost,
+      );
 
   String? _configuredNodePath() {
     final node = _preferredNodePath?.call()?.trim() ?? '';
@@ -449,7 +429,10 @@ class CliInstallerService {
     CliInstallerCommand command,
   ) async {
     try {
-      final result = await Process.run(command.executable, command.arguments);
+      final result = await Process.run(
+        CliSpawnPath().resolve(command.executable),
+        command.arguments,
+      );
       return CliInstallerCommandResult(
         exitCode: result.exitCode,
         stdout: result.stdout?.toString() ?? '',
@@ -467,7 +450,7 @@ class CliInstallerService {
   }) async {
     try {
       final process = await Process.start(
-        command.executable,
+        CliSpawnPath().resolve(command.executable),
         command.arguments,
       );
       onProcessStarted?.call(process);

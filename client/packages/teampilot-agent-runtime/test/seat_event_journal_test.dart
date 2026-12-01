@@ -421,7 +421,6 @@ SeatBinding _binding(AgentProtocol protocol) => SeatBinding(
     id: 'local',
     kind: WorkTargetKind.local,
     path: '/work',
-    pathStyle: PlanPathStyle.posix,
   ),
   protocol: protocol,
   transport: ExecutionTransport.localPipe,

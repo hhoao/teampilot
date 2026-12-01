@@ -258,13 +258,13 @@ class _ProviderCredentialActionBarState
       builder: (_) => capability.buildLoginDialog(
         context,
         provider: provider,
-        executable: _loginExecutable(capability),
+        executable: _loginExecutable(),
       ),
     );
   }
 
   /// Configured executable path wins over the bare CLI name.
-  String _loginExecutable(InteractiveCliLoginCapability capability) {
+  String _loginExecutable() {
     final executable = AgentCatalogScope.of(
       context,
     ).capability<CliExecutableCapability>(widget.provider.cli);
@@ -282,7 +282,7 @@ class _ProviderCredentialActionBarState
     } on ProviderNotFoundException {
       // Preferences are not in scope (tests / standalone form) — PATH lookup.
     }
-    return capability.loginExecutableName;
+    return executable?.defaultExecutableName ?? widget.provider.cli.value;
   }
 
   Future<void> _importFile(AppProviderConfig provider) async {

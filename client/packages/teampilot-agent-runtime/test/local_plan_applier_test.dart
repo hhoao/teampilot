@@ -16,7 +16,7 @@ void main() {
       root: '/work',
       blobs: [blob],
       operations: [
-        WriteBytes(id: 'write', path: 'file', blobDigest: blob.digest),
+        WriteBytes(id: 'write', path: rel('file'), blobDigest: blob.digest),
         AddEnvironment(id: 'env', name: 'MODE', value: 'test'),
       ],
     );
@@ -56,15 +56,19 @@ void main() {
           blobs: [blob],
           preconditions: [
             if (removes)
-              const PathExists(path: 'file')
+              PathExists(path: rel('file'))
             else
-              const PathAbsent(path: 'file'),
+              PathAbsent(path: rel('file')),
           ],
           operations: [
             if (removes)
-              const RemovePath(id: 'change', path: 'file')
+              RemovePath(id: 'change', path: rel('file'))
             else
-              WriteBytes(id: 'change', path: 'file', blobDigest: blob.digest),
+              WriteBytes(
+                id: 'change',
+                path: rel('file'),
+                blobDigest: blob.digest,
+              ),
           ],
         );
         final applier = LocalPlanApplier(
@@ -94,7 +98,7 @@ void main() {
       root: '/work',
       blobs: [blob],
       operations: [
-        WriteBytes(id: 'write', path: 'file', blobDigest: blob.digest),
+        WriteBytes(id: 'write', path: rel('file'), blobDigest: blob.digest),
       ],
     );
     fileSystem.writeError = StateError('crash');
@@ -122,7 +126,7 @@ void main() {
       root: '/work',
       blobs: [blob],
       operations: [
-        WriteBytes(id: 'write', path: 'file', blobDigest: blob.digest),
+        WriteBytes(id: 'write', path: rel('file'), blobDigest: blob.digest),
       ],
     );
     final applier = LocalPlanApplier(
@@ -150,12 +154,12 @@ void main() {
     'unfinished non-idempotent operations require explicit recovery',
     () async {
       for (final operation in <ConfigOperation>[
-        RemovePath(id: 'remove', path: 'missing'),
-        LinkDirectory(id: 'link', path: 'linked', target: 'shared'),
+        RemovePath(id: 'remove', path: rel('missing')),
+        LinkDirectory(id: 'link', path: rel('linked'), target: rel('shared')),
         MaterializeDirectory(
           id: 'materialize',
-          path: 'materialized',
-          source: '/external/shared',
+          path: rel('materialized'),
+          source: rooted('/external/shared'),
         ),
         RunArtifactStep(id: 'step', stepId: 'install', idempotencyKey: 'key-1'),
       ]) {
@@ -235,7 +239,7 @@ void main() {
           root: '/work',
           blobs: [blob],
           operations: [
-            WriteBytes(id: 'write', path: 'file', blobDigest: blob.digest),
+            WriteBytes(id: 'write', path: rel('file'), blobDigest: blob.digest),
           ],
         ),
       ),
@@ -252,7 +256,7 @@ void main() {
       root: '/work',
       blobs: [blob],
       operations: [
-        WriteBytes(id: 'write', path: 'file', blobDigest: blob.digest),
+        WriteBytes(id: 'write', path: rel('file'), blobDigest: blob.digest),
       ],
     );
     for (final entry in [(firstJournal, 'one'), (secondJournal, 'two')]) {

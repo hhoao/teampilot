@@ -3,7 +3,6 @@ import 'package:teampilot_agent_grok/teampilot_agent_grok.dart';
 
 import 'dart:io';
 
-
 /// Grok identity & binary, plus the official curl/PowerShell installer.
 ///
 /// The official binary lives at `~/.grok/bin/grok`; Termux/Android is rejected
@@ -140,32 +139,13 @@ final class GrokExecutableCapability
     }
 
     host.report(CliInstallPhase.locatingExecutable);
-    final located = host.isWindows
-        ? null
-        : await host.runLocal(
-            CliInstallerCommand.unixShellScript(_postInstallLocateScript),
-            phase: CliInstallPhase.locatingExecutable,
-          );
-    final home =
-        Platform.environment['HOME']?.trim() ??
-        Platform.environment['USERPROFILE']?.trim() ??
-        '';
-    final wellKnown = grokOfficialExecutablePath(
-      homeDirectory: home,
-      isWindows: Platform.isWindows,
-    );
-    final path =
-        (located == null ? null : firstInstallerOutputLine(located)) ??
-        (wellKnown != null && File(wellKnown).existsSync()
-            ? wellKnown
-            : null) ??
-        await host.locateExecutable(GrokConstants.executableName);
+    // The host resolves through this CLI's own CliLocalExecutableLocator, which
+    // already probes the official install dir before PATH.
+    final path = await host.locateExecutable(GrokConstants.executableName);
     if (path == null) {
       return CliInstallResult(
         success: false,
-        message:
-            '${GrokConstants.displayName} install finished but the executable '
-            'could not be located. Add ~/.grok/bin to PATH if needed.',
+        message: executableNotLocatedMessage(GrokConstants.displayName),
       );
     }
     return CliInstallResult(

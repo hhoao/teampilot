@@ -1,6 +1,5 @@
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
@@ -54,7 +53,7 @@ AiToolCallPart _part() => const AiToolCallPart(
 final class _NoopFs implements AgentFileSystem {
   const _NoopFs();
   @override
-  p.Context get pathContext => p.posix;
+  PathAddressing get addressing => PathAddressing.posix;
   @override
   Future<AgentFileStat> stat(String path) async => const _NoopStat();
   @override

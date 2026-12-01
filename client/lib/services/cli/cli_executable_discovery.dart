@@ -57,10 +57,41 @@ class CliExecutableDiscovery {
     );
   }
 
+  /// Resolves one local binary by executable name.
+  ///
+  /// Install flows resolve through this instead of a bare PATH lookup: a CLI
+  /// that owns [name] may only be findable through its own
+  /// [CliLocalExecutableLocator] (official install dirs, versioned binaries).
+  /// Names with no owning CLI — ACP adapters, `node`, `npm` — go to PATH.
+  Future<String?> locateLocalByName(
+    String name, {
+    ProcessRunner runner = cliToolDefaultProcessRun,
+    bool includeShellFallback = true,
+    bool? isWindowsOverride,
+  }) async {
+    for (final cli in _localDiscoverable) {
+      final resolver = _registry.capability<CliExecutableCapability>(cli);
+      if (resolver == null || resolver.defaultExecutableName != name) continue;
+      return _locateLocalCli(
+        cli,
+        runner: runner,
+        includeShellFallback: includeShellFallback,
+        isWindowsOverride: isWindowsOverride,
+      );
+    }
+    final path = await CliToolLocator(name).locate(
+      runner: runner,
+      includeShellFallback: includeShellFallback,
+      isWindowsOverride: isWindowsOverride,
+    );
+    return _nonEmpty(path);
+  }
+
   Future<String?> _locateLocalCli(
     AgentId cli, {
     required ProcessRunner runner,
     required bool includeShellFallback,
+    bool? isWindowsOverride,
   }) async {
     final custom = _registry.capability<CliLocalExecutableLocator>(cli);
     if (custom != null) {
@@ -68,14 +99,19 @@ class CliExecutableDiscovery {
         runner: runner,
         includeShellFallback: includeShellFallback,
       );
-      final trimmed = path?.trim() ?? '';
-      return trimmed.isEmpty ? null : trimmed;
+      return _nonEmpty(path);
     }
     final resolver = _registry.capability<CliExecutableCapability>(cli);
     if (resolver == null) return null;
-    final path = await CliToolLocator(
-      resolver.defaultExecutableName,
-    ).locate(runner: runner, includeShellFallback: includeShellFallback);
+    final path = await CliToolLocator(resolver.defaultExecutableName).locate(
+      runner: runner,
+      includeShellFallback: includeShellFallback,
+      isWindowsOverride: isWindowsOverride,
+    );
+    return _nonEmpty(path);
+  }
+
+  static String? _nonEmpty(String? path) {
     final trimmed = path?.trim() ?? '';
     return trimmed.isEmpty ? null : trimmed;
   }

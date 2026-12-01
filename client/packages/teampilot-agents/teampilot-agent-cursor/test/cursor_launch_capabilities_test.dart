@@ -56,7 +56,7 @@ void main() {
         member: const TeamMemberConfig(id: 'member', name: 'Member'),
         workingDirectory: r'C:\work\root',
         additionalDirectories: const [' ', r'D:\repo\one', '', r'E:\repo\two'],
-        useWslPaths: true,
+        dialect: PathDialect.wsl,
       ),
       [
         '--workspace',
@@ -230,7 +230,7 @@ List<String> _assemble({
   List<String> additionalDirectories = const [],
   String? fixedSessionId,
   String? resumeSessionId,
-  bool useWslPaths = false,
+  PathDialect? dialect,
   LaunchSecurityPolicy? launchSecurityPolicy,
 }) {
   return const CliLaunchArgAssembler().assemble(
@@ -242,7 +242,7 @@ List<String> _assemble({
       additionalDirectories: additionalDirectories,
       fixedSessionId: fixedSessionId,
       resumeSessionId: resumeSessionId,
-      useWslPaths: useWslPaths,
+      dialect: dialect,
       launchSecurityPolicy:
           launchSecurityPolicy ?? LaunchSecurityPolicy.fullAccess,
     ),

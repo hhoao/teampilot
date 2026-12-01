@@ -838,7 +838,7 @@ final class _Harness {
       cursorNotifications: cursorNotifications,
       authFailureInMeta: authFailureInMeta,
     );
-    final fileSystem = AgentFilesystemAdapter(LocalFilesystem());
+    final fileSystem = LocalFilesystem();
     final services = _Services(
       capability,
       fileSystem,

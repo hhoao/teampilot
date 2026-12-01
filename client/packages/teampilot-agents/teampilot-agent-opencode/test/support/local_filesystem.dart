@@ -8,8 +8,12 @@ class LocalFilesystem implements AgentWritableFileSystem {
   LocalFilesystem({p.Context? pathContext})
     : pathContext = pathContext ?? p.context;
 
-  @override
   final p.Context pathContext;
+
+  @override
+  PathAddressing get addressing => pathContext.style == p.Style.windows
+      ? PathAddressing.windows
+      : PathAddressing.posix;
 
   @override
   bool get isRemote => false;

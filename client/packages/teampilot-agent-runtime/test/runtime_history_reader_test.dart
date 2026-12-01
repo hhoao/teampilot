@@ -457,16 +457,62 @@ final class _Fs implements AgentFileSystem {
   final files = <String, Uint8List>{};
 
   @override
+  PathAddressing get addressing => PathAddressing.posix;
+
+  @override
   Future<AgentFileStat> stat(String path) async =>
       _Stat(files.containsKey(path));
 
   @override
-  Future<Uint8List> readBytes(String path) async =>
-      Uint8List.fromList(files[path] ?? const []);
+  Future<List<int>?> readBytes(String path) async {
+    final bytes = files[path];
+    return bytes == null ? null : Uint8List.fromList(bytes);
+  }
+
+  @override
+  Future<String?> readString(String path) async {
+    final bytes = files[path];
+    return bytes == null ? null : String.fromCharCodes(bytes);
+  }
+
+  @override
+  Future<List<int>?> readBytesRange(String path, int offset, int length) async {
+    final bytes = files[path];
+    if (bytes == null) return null;
+    if (offset >= bytes.length) return const <int>[];
+    final end = offset + length;
+    return bytes.sublist(offset, end > bytes.length ? bytes.length : end);
+  }
+
+  @override
+  Future<List<AgentDirEntry>> listDir(String path) async =>
+      throw UnsupportedError('History fakes list files only');
+
+  @override
+  Future<List<AgentDirEntry>> listDirRecursive(String path) async =>
+      throw UnsupportedError('History fakes list files only');
+
+  @override
+  Future<void> ensureDir(String path) async =>
+      throw UnsupportedError('History fakes are read-only');
+
+  @override
+  Future<void> atomicWrite(String path, String content) async =>
+      throw UnsupportedError('History fakes are read-only');
+
+  @override
+  Future<void> removeRecursive(String path) async =>
+      throw UnsupportedError('History fakes are read-only');
 }
 
 final class _Stat implements AgentFileStat {
   const _Stat(this.exists);
+
+  @override
+  int? get size => null;
+
+  @override
+  DateTime? get mtime => null;
 
   @override
   final bool exists;

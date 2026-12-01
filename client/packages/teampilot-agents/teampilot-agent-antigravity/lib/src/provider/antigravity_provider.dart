@@ -180,9 +180,6 @@ final class AntigravityProviderCapability extends CatalogModelCapability
 
   // ---- InteractiveCliLoginCapability ----
   @override
-  String get loginExecutableName => 'agy';
-
-  @override
   List<String> get loginArguments => const [];
 
   @override

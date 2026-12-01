@@ -26,7 +26,7 @@ final class LocalPlanApplier implements PlanApplier {
   @override
   Future<ApplyResult> apply(ApplyPlan plan) async {
     await _interpreter.validate(plan);
-    final root = await fileSystem.canonicalPath(plan.workRoot);
+    final root = await fileSystem.canonicalPath(plan.workRoot.canonical);
     final key = '$namespace:$root:${plan.digest}';
     return journal.runExclusive(key, () => _applyLocked(plan, key));
   }
@@ -116,13 +116,7 @@ final class LocalPlanApplier implements PlanApplier {
     ConfigOperation operation,
     Map<String, ApplyJournalEntry> latest,
   ) {
-    final paths = operationPaths(operation)
-        .map(
-          (path) => plan.pathStyle == PlanPathStyle.windows
-              ? path.toLowerCase()
-              : path,
-        )
-        .toSet();
+    final paths = _rootedPaths(plan, operation).toList(growable: false);
     if (paths.isEmpty) return false;
     var seen = false;
     for (final candidate in plan.operations) {
@@ -130,13 +124,26 @@ final class LocalPlanApplier implements PlanApplier {
         seen = true;
         continue;
       }
-      if (!seen || !(latest[candidate.id]?.completed ?? false)) continue;
-      final candidatePaths = operationPaths(candidate).map(
-        (path) =>
-            plan.pathStyle == PlanPathStyle.windows ? path.toLowerCase() : path,
-      );
-      if (candidatePaths.any(paths.contains)) return true;
+      final entry = latest[candidate.id];
+      if (!seen || entry == null || !entry.completed) continue;
+      final completed = [..._rootedPaths(plan, candidate)];
+      final entryPath = entry.path;
+      if (entryPath != null) {
+        completed.add(
+          plan.workRoot.child(
+            RelativePath.parse(entryPath, addressing: fileSystem.addressing),
+          ),
+        );
+      }
+      if (paths.any((path) => completed.any((done) => done.contains(path)))) {
+        return true;
+      }
     }
     return false;
   }
+
+  Iterable<RootedPath> _rootedPaths(
+    ApplyPlan plan,
+    ConfigOperation operation,
+  ) => operationPaths(operation).map(plan.workRoot.child);
 }

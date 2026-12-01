@@ -67,8 +67,10 @@ final class AcpLaunchPlanBuilder {
           kind: ResourceKind.other,
         ),
         config: ApplyPlan(
-          workRoot: sessionToolDir,
-          pathStyle: PlanPathStyle.posix,
+          workRoot: RootedPath.inPlane(
+            sessionToolDir,
+            addressing: fileSystem.addressing,
+          ),
           operations: const [],
         ),
       ),
@@ -77,10 +79,11 @@ final class AcpLaunchPlanBuilder {
       manifest: definition.manifest,
       preflight: const _AcpLaunchPreflight(),
       resourceAssembler: NeutralResourceAssembler([provider]),
-      configPlanBuilder: const ConfigPlanBuilder(),
+      configPlanBuilder: ConfigPlanBuilder(addressing: fileSystem.addressing),
       securityPlanBuilder: SecurityPlanBuilder(
         permissionPolicy: launchPermissionPolicy,
         trustProvisioner: _trustProvisioner,
+        addressing: fileSystem.addressing,
       ),
       spawnContributor: _AcpSpawnContributor(
         executable: agentExecutable,
@@ -93,7 +96,6 @@ final class AcpLaunchPlanBuilder {
       id: environment.planeId,
       kind: targetKind,
       path: workingDirectory,
-      pathStyle: PlanPathStyle.posix,
       executable: agentExecutable,
       configDirectory: sessionToolDir,
       // A remote target must declare the environment its process runs with; the

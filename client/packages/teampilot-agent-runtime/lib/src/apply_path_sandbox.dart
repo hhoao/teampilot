@@ -6,30 +6,47 @@ final class ApplyPathSandbox {
 
   final AgentWritableFileSystem fileSystem;
   final ApplyPlan plan;
+
+  /// The plan carries no convention; the filesystem it is applied through
+  /// does. Deriving it here is what keeps a declared style from disagreeing
+  /// with the plane that actually resolves the paths.
+  PathAddressing get _addressing => fileSystem.addressing;
+
+  /// Used only to spell a symlink body, which is a relative path the OS
+  /// resolves later and therefore needs the plane's separators.
   late final p.Context _context = p.Context(
-    style: plan.pathStyle == PlanPathStyle.windows
+    style: _addressing == PathAddressing.windows
         ? p.Style.windows
         : p.Style.posix,
   );
-  String? _root;
+
+  /// Canonical form of [ApplyPlan.workRoot], in the plane the filesystem
+  /// addresses. The type already guarantees the root is absolute.
+  RootedPath? _root;
 
   Future<void> initialize() async {
     if (_root != null) return;
-    if (!_context.isAbsolute(plan.workRoot)) {
+    // A plan names the plane it was built for. Applying it through a filesystem
+    // that addresses paths differently is never a translation: `C:\x` is not a
+    // relative POSIX path, and a slash spelling is not the same file. Failing
+    // here keeps the mismatch from surfacing later as a stray write or an
+    // uncaught PathFormatException inside resolve().
+    if (plan.workRoot.addressing != _addressing) {
       throw PlanApplyException(
-        'workRoot must be absolute: ${plan.workRoot}',
-        code: 'invalid_work_root',
+        'Plan was built for ${plan.workRoot.addressing.name} but the '
+        'filesystem addresses ${_addressing.name}',
+        code: 'plane_mismatch',
       );
     }
-    final root = await fileSystem.canonicalPath(plan.workRoot);
+    final root = await fileSystem.canonicalPath(plan.workRoot.canonical);
     final stat = await fileSystem.stat(root);
     if (!stat.exists || !stat.isDirectory) {
       throw PlanApplyException(
-        'workRoot must be an existing directory: ${plan.workRoot}',
+        'workRoot must be an existing directory: ${plan.workRoot.canonical}',
         code: 'invalid_work_root',
       );
     }
-    _root = _context.normalize(root);
+    _root = RootedPath.inPlane(root, addressing: _addressing);
   }
 
   Future<void> validatePlan() async {
@@ -57,10 +74,6 @@ final class ApplyPathSandbox {
           code: 'invalid_operation_id',
         );
       }
-      final path = operationPath(operation);
-      if (path != null) {
-        _validateRelative(path);
-      }
       final digest = operationBlobDigest(operation);
       if (digest != null && !blobs.contains(digest)) {
         throw PlanApplyException('Missing blob $digest', code: 'missing_blob');
@@ -72,35 +85,34 @@ final class ApplyPathSandbox {
           code: 'invalid_environment',
         );
       }
-      if (operation is LinkDirectory) {
-        _validateRelative(operation.target);
+      switch (operation) {
+        case MaterializeDirectory(:final source) ||
+            CopyFile(:final source) ||
+            CopyDirectory(:final source):
+          _validateExternalSource(source);
+        case SymlinkPath(:final target):
+          _validateSymlinkTarget(target);
+        case RunArtifactStep(:final stepId, :final idempotencyKey):
+          if (stepId.trim().isEmpty || idempotencyKey.trim().isEmpty) {
+            throw const PlanApplyException(
+              'Artifact step requires an idempotency key',
+              code: 'invalid_idempotency_key',
+            );
+          }
+        case WriteJson() ||
+            MergeJson() ||
+            WriteToml() ||
+            MergeToml() ||
+            WriteText() ||
+            WriteBytes() ||
+            LinkDirectory() ||
+            EnsureDirectory() ||
+            RenamePath() ||
+            RemovePath() ||
+            WriteScript() ||
+            AddEnvironment():
+          break;
       }
-      if (operation is MaterializeDirectory) {
-        _validateExternalSource(operation.source);
-      }
-      if (operation is CopyFile) {
-        _validateExternalSource(operation.source);
-      }
-      if (operation is CopyDirectory) {
-        _validateExternalSource(operation.source);
-      }
-      if (operation is RenamePath) {
-        _validateRelative(operation.from);
-      }
-      if (operation is SymlinkPath) {
-        _validateSymlinkTarget(operation.target);
-      }
-      if (operation is RunArtifactStep &&
-          (operation.stepId.trim().isEmpty ||
-              operation.idempotencyKey.trim().isEmpty)) {
-        throw const PlanApplyException(
-          'Artifact step requires an idempotency key',
-          code: 'invalid_idempotency_key',
-        );
-      }
-    }
-    for (final precondition in plan.preconditions) {
-      _validateRelative(precondition.path);
     }
     await _validateCanonicalPaths();
   }
@@ -136,14 +148,14 @@ final class ApplyPathSandbox {
     }
   }
 
-  Future<String> resolve(String relativePath) async {
+  /// The candidate path (not its canonical form): a write must land on the
+  /// requested path, never through an existing link.
+  Future<RootedPath> resolve(RelativePath path) async {
     await initialize();
-    _validateRelative(relativePath);
-    final candidate = _context.join(_root!, relativePath);
-    final canonical = _context.normalize(
-      await fileSystem.canonicalPath(candidate),
-    );
-    if (!_withinRoot(canonical)) {
+    final root = _root!;
+    final candidate = root.child(path);
+    final canonical = await fileSystem.canonicalPath(candidate.canonical);
+    if (!root.contains(_inPlane(canonical))) {
       throw const PlanApplyException(
         'Path escapes workRoot',
         code: 'path_escape',
@@ -152,142 +164,92 @@ final class ApplyPathSandbox {
     return candidate;
   }
 
-  /// Resolves [relativePath] without following a symlink in its final
-  /// component. Destructive operations (remove/replace a link) must not be
-  /// rejected just because an existing link points outside the workRoot;
-  /// replacing it is safe.
-  Future<String> resolveNode(String relativePath) async {
+  /// Resolves [path] without following a symlink in its final component.
+  /// Destructive operations (remove/replace a link) must not be rejected just
+  /// because an existing link points outside the workRoot; replacing it is
+  /// safe.
+  Future<RootedPath> resolveNode(RelativePath path) async {
     await initialize();
-    _validateRelative(relativePath);
-    final normalized = _context.normalize(relativePath);
-    return _context.join(
-      await parent(relativePath),
-      _context.basename(normalized),
+    final parentPath = await parent(path);
+    return parentPath.child(
+      RelativePath.parse(path.segments.last, addressing: _addressing),
     );
   }
 
-  Future<String> linkTarget(String linkPath, String targetPath) async {
+  Future<String> linkTarget(
+    RelativePath linkPath,
+    RelativePath targetPath,
+  ) async {
     final resolvedTarget = await resolve(targetPath);
     final parentPath = await parent(linkPath);
-    return _context.relative(resolvedTarget, from: parentPath);
+    return _context.relative(
+      resolvedTarget.canonical,
+      from: parentPath.canonical,
+    );
   }
 
-  Future<String> parent(String relativePath) async {
+  Future<RootedPath> parent(RelativePath path) async {
     await initialize();
-    _validateRelative(relativePath);
-    final normalized = _context.normalize(relativePath);
-    final parent = _context.dirname(_context.join(_root!, normalized));
-    final canonical = _context.normalize(
-      await fileSystem.canonicalPath(parent),
-    );
-    if (!_withinRoot(canonical)) {
+    final root = _root!;
+    final relativeParent = path.parent;
+    final candidate = relativeParent == null
+        ? root
+        : root.child(relativeParent);
+    final canonical = await fileSystem.canonicalPath(candidate.canonical);
+    final parentPath = _inPlane(canonical);
+    if (!root.contains(parentPath)) {
       throw const PlanApplyException(
         'Parent path escapes workRoot',
         code: 'path_escape',
       );
     }
-    return canonical;
+    return parentPath;
   }
 
-  void _validateRelative(String path) {
-    if (path.isEmpty || path.contains('\x00') || _context.isAbsolute(path)) {
-      throw const PlanApplyException(
-        'Operation path must be relative',
-        code: 'invalid_path',
-      );
-    }
-    if ((plan.pathStyle == PlanPathStyle.posix && path.contains(r'\')) ||
-        RegExp(r'^[A-Za-z]:').hasMatch(path) ||
-        path.startsWith(r'\\')) {
-      throw const PlanApplyException(
-        'Drive and UNC paths are not allowed',
-        code: 'invalid_path',
-      );
-    }
-    final parts = _context.split(path);
-    if (parts.contains('..') || parts.contains('.')) {
-      throw const PlanApplyException(
-        'Path contains dot segments',
-        code: 'invalid_path',
-      );
-    }
-    final normalized = _context.normalize(path);
-    if (normalized == '.' || !_withinRoot(_context.join(_root!, normalized))) {
-      throw const PlanApplyException(
-        'Path escapes workRoot',
-        code: 'path_escape',
-      );
-    }
-    if (parts.any(
-      (part) => RegExp(
-        r'^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)',
-        caseSensitive: false,
-      ).hasMatch(part),
-    )) {
-      throw const PlanApplyException(
-        'Windows device path is not allowed',
-        code: 'invalid_path',
-      );
-    }
-  }
+  RootedPath _inPlane(String spelled) =>
+      RootedPath.inPlane(spelled, addressing: _addressing);
 
-  /// [MaterializeDirectory.source] lives outside the workRoot by design; it
-  /// only has to be a dot-free absolute path on the target plane.
-  void _validateExternalSource(String source) {
-    if (source.isEmpty ||
-        source.contains('\x00') ||
-        !_context.isAbsolute(source)) {
-      throw const PlanApplyException(
-        'Materialize source must be an absolute path',
-        code: 'invalid_path',
-      );
-    }
-    if (plan.pathStyle == PlanPathStyle.posix && source.contains(r'\')) {
-      throw const PlanApplyException(
-        'Materialize source mixes path separators',
-        code: 'invalid_path',
-      );
-    }
-    if (source.startsWith(r'\\')) {
+  /// [MaterializeDirectory.source] lives outside the workRoot by design. The
+  /// value type already guarantees it is absolute and dot-free; the rules it
+  /// cannot express are the ones about the *producer*: a UNC share cannot be
+  /// materialised over, and a backslash on a POSIX plane is always a path
+  /// spelled for Windows (`\` is a legal filename character there, so the type
+  /// cannot reject it).
+  void _validateExternalSource(RootedPath source) {
+    if (_addressing == PathAddressing.windows &&
+        source.root.startsWith(r'\\')) {
       throw const PlanApplyException(
         'UNC paths are not allowed',
         code: 'invalid_path',
       );
     }
-    final parts = _context.split(source);
-    if (parts.contains('..') || parts.contains('.')) {
+    if (_addressing == PathAddressing.posix &&
+        source.segments.any((segment) => segment.contains(r'\'))) {
       throw const PlanApplyException(
-        'Materialize source contains dot segments',
+        'Materialize source mixes path separators',
         code: 'invalid_path',
       );
     }
   }
 
-  void _validateSymlinkTarget(String target) {
-    if (target.isEmpty || target.contains('\x00')) {
-      throw const PlanApplyException(
-        'Symlink target must be non-empty',
-        code: 'invalid_path',
-      );
+  /// A [SymlinkTarget] has already decided whether the body is relative or
+  /// absolute, and the relative case is fully validated by construction. Only
+  /// the absolute case can still be spelled for the wrong plane, so it gets the
+  /// same producer checks as any other external source.
+  void _validateSymlinkTarget(SymlinkTarget target) {
+    switch (target) {
+      case RelativeSymlinkTarget():
+        return;
+      case AbsoluteSymlinkTarget(:final value):
+        _validateExternalSource(value);
     }
-    if (_context.isAbsolute(target)) {
-      _validateExternalSource(target);
-      return;
-    }
-    _validateRelative(target);
-  }
-
-  bool _withinRoot(String path) {
-    final root = _context.normalize(_root!);
-    final normalized = _context.normalize(path);
-    return normalized == root || _context.isWithin(root, normalized);
   }
 
   bool _validEnvironmentName(String name) =>
       RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$').hasMatch(name);
 }
 
-String? operationPath(ConfigOperation operation) => switch (operation) {
+RelativePath? operationPath(ConfigOperation operation) => switch (operation) {
   RenamePath(:final to) => to,
   WriteJson(:final path) ||
   MergeJson(:final path) ||
@@ -306,7 +268,7 @@ String? operationPath(ConfigOperation operation) => switch (operation) {
   AddEnvironment() || RunArtifactStep() => null,
 };
 
-Iterable<String> operationPaths(ConfigOperation operation) =>
+Iterable<RelativePath> operationPaths(ConfigOperation operation) =>
     operation is RenamePath
     ? [operation.from, operation.to]
     : [if (operationPath(operation) case final path?) path];

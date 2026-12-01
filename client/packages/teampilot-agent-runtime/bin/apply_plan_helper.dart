@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
@@ -31,9 +30,12 @@ Future<void> main(List<String> arguments) async {
       );
     }
     final fileSystem = IoFileSystem();
-    final root = await fileSystem.canonicalPath(options.root);
-    if (p.normalize(p.absolute(options.root)) != request.rootIdentity ||
-        await fileSystem.canonicalPath(request.plan.workRoot) != root) {
+    final expected = RootedPath.inPlane(
+      options.root,
+      addressing: fileSystem.addressing,
+    );
+    if (expected.canonical != request.rootIdentity ||
+        !expected.contains(request.plan.workRoot)) {
       throw const PlanApplyException(
         'ApplyPlan root identity mismatch',
         code: 'root_mismatch',
@@ -92,7 +94,12 @@ _HelperRequest _decodeRequest(String source) {
     protocolVersion: json['protocolVersion'] as int,
     digest: json['digest'] as String,
     rootIdentity: json['rootIdentity'] as String,
-    plan: PlanCanonicalCodec.decode(jsonEncode(rawPlan)),
+    plan: PlanCanonicalCodec.decode(
+      jsonEncode(rawPlan),
+      addressing: Platform.isWindows
+          ? PathAddressing.windows
+          : PathAddressing.posix,
+    ),
   );
 }
 
@@ -122,21 +129,132 @@ final class _HelperRequest {
   final ApplyPlan plan;
 }
 
-final class IoFileSystem implements AgentWritableFileSystem {
+final class IoFileSystem
+    implements AgentWritableFileSystem, AgentBytesAtomicWriter {
+  IoFileSystem({p.Context? pathContext})
+    : pathContext = pathContext ?? p.context;
+
+  /// Explicit context so the helper can be exercised with a foreign-plane
+  /// layout in tests; production runs against the context of [addressing].
+  final p.Context pathContext;
+
+  @override
+  PathAddressing get addressing =>
+      Platform.isWindows ? PathAddressing.windows : PathAddressing.posix;
+
+  @override
+  bool get isRemote => false;
+
   @override
   Future<AgentFileStat> stat(String path) async {
     final type = await FileSystemEntity.type(path, followLinks: true);
+    final exists = type != FileSystemEntityType.notFound;
+    final isFile = type == FileSystemEntityType.file;
+    final stat = isFile ? await File(path).stat() : null;
     return _IoFileStat(
-      exists: type != FileSystemEntityType.notFound,
-      isFile: type == FileSystemEntityType.file,
+      exists: exists,
+      isFile: isFile,
       isDirectory: type == FileSystemEntityType.directory,
+      size: stat?.size,
+      mtime: stat?.modified,
     );
   }
 
   @override
-  Future<Uint8List> readBytes(String path) => File(path).readAsBytes();
+  Future<String?> readString(String path) async {
+    final file = File(path);
+    if (!await file.exists()) return null;
+    return file.readAsString();
+  }
 
   @override
+  Future<List<int>?> readBytes(String path) async {
+    final file = File(path);
+    if (!await file.exists()) return null;
+    return file.readAsBytes();
+  }
+
+  @override
+  Future<List<int>?> readBytesRange(String path, int offset, int length) async {
+    final file = File(path);
+    if (!await file.exists()) return null;
+    if (offset < 0) throw ArgumentError.value(offset, 'offset');
+    if (length < 0) throw ArgumentError.value(length, 'length');
+    final handle = await file.open();
+    try {
+      await handle.setPosition(offset);
+      return await handle.read(length);
+    } finally {
+      await handle.close();
+    }
+  }
+
+  @override
+  Future<List<AgentDirEntry>> listDir(String path) async {
+    final directory = Directory(path);
+    if (!await directory.exists()) return const [];
+    return [
+      await for (final entity in directory.list(followLinks: false))
+        _IoDirEntry(
+          name: p.basename(entity.path),
+          isDirectory: entity is Directory,
+        ),
+    ];
+  }
+
+  @override
+  Future<List<AgentDirEntry>> listDirRecursive(String path) async {
+    final directory = Directory(path);
+    if (!await directory.exists()) return const [];
+    return [
+      await for (final entity in directory.list(
+        recursive: true,
+        followLinks: false,
+      ))
+        _IoDirEntry(
+          name: p.relative(entity.path, from: path),
+          isDirectory: entity is Directory,
+        ),
+    ];
+  }
+
+  @override
+  Future<void> writeString(String path, String content) async {
+    await ensureDir(p.dirname(path));
+    await File(path).writeAsString(content, flush: true);
+  }
+
+  @override
+  Future<void> writeBytes(String path, List<int> bytes) async {
+    await ensureDir(p.dirname(path));
+    await File(path).writeAsBytes(bytes, flush: true);
+  }
+
+  @override
+  Future<void> appendString(String path, String content) async {
+    await ensureDir(p.dirname(path));
+    await File(path).writeAsString(content, mode: FileMode.append);
+  }
+
+  @override
+  Future<void> appendBytes(String path, List<int> bytes) async {
+    await ensureDir(p.dirname(path));
+    await File(path).writeAsBytes(bytes, mode: FileMode.append);
+  }
+
+  @override
+  Future<void> atomicWrite(String path, String content) =>
+      atomicWriteBytes(path, utf8.encode(content));
+
+  @override
+  Future<String?> resolveSymlink(String path) async {
+    if (await FileSystemEntity.type(path, followLinks: false) !=
+        FileSystemEntityType.link) {
+      return null;
+    }
+    return File(path).resolveSymbolicLinks();
+  }
+
   Future<String> canonicalPath(String path) async {
     final normalized = p.normalize(p.absolute(path));
     var current = normalized;
@@ -199,7 +317,10 @@ final class IoFileSystem implements AgentWritableFileSystem {
       Directory(path).create(recursive: true);
 
   @override
-  Future<void> remove(String path, {required bool recursive}) async {
+  Future<void> removeRecursive(String path) =>
+      removePath(path, recursive: true);
+
+  Future<void> removePath(String path, {required bool recursive}) async {
     final type = await FileSystemEntity.type(path, followLinks: false);
     switch (type) {
       case FileSystemEntityType.directory:
@@ -229,7 +350,7 @@ final class IoFileSystem implements AgentWritableFileSystem {
   }
 
   @override
-  Future<bool> createLink({
+  Future<bool> createSymlink({
     required String target,
     required String linkPath,
   }) async {
@@ -239,6 +360,11 @@ final class IoFileSystem implements AgentWritableFileSystem {
 
   @override
   Future<void> copyTree({
+    required String source,
+    required String destination,
+  }) => copyTreeExcluding(source: source, destination: destination);
+
+  Future<void> copyTreeExcluding({
     required String source,
     required String destination,
     List<String> excludedSegments = const [],
@@ -252,7 +378,7 @@ final class IoFileSystem implements AgentWritableFileSystem {
       if (entity is Link) {
         await Link(target).create(await entity.target());
       } else if (entity is Directory) {
-        await copyTree(
+        await copyTreeExcluding(
           source: entity.path,
           destination: target,
           excludedSegments: excludedSegments,
@@ -264,12 +390,26 @@ final class IoFileSystem implements AgentWritableFileSystem {
   }
 
   @override
-  Future<String?> readLink(String path) async {
+  Future<void> copyFile(String source, String destination) async {
+    await ensureDir(p.dirname(destination));
+    await File(source).copy(destination);
+  }
+
+  @override
+  Future<String?> readSymlinkTarget(String path) async {
     if (await FileSystemEntity.type(path, followLinks: false) !=
         FileSystemEntityType.link) {
       return null;
     }
     return Link(path).target();
+  }
+
+  @override
+  Future<String> createTempDir({String? prefix, String? parent}) async {
+    final directory = await Directory(
+      parent ?? Directory.systemTemp.path,
+    ).createTemp(prefix ?? '');
+    return directory.path;
   }
 }
 
@@ -278,12 +418,27 @@ final class _IoFileStat implements AgentFileStat {
     required this.exists,
     required this.isFile,
     required this.isDirectory,
+    this.size,
+    this.mtime,
   });
 
   @override
   final bool exists;
   @override
   final bool isFile;
+  @override
+  final bool isDirectory;
+  @override
+  final int? size;
+  @override
+  final DateTime? mtime;
+}
+
+final class _IoDirEntry implements AgentDirEntry {
+  const _IoDirEntry({required this.name, required this.isDirectory});
+
+  @override
+  final String name;
   @override
   final bool isDirectory;
 }

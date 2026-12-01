@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
@@ -21,7 +19,19 @@ void main() {
     )!;
     expect(exe.defaultExecutableName, 'qoderclicn');
     expect(exe.preferencesPathKey, 'qoder-cn');
-    expect(exe.supportsInstaller, !Platform.isWindows);
+    expect(exe.supportsInstaller, isTrue);
+    // The CN install layout is only discoverable through these two: PATH never
+    // exposes `qoderclicn`, and the versioned binary goes stale on upgrade.
+    expect(
+      registry.capability<CliLocalExecutableLocator>(const AgentId('qoder-cn')),
+      isNotNull,
+    );
+    expect(
+      registry.capability<CliPreferredLaunchExecutable>(
+        const AgentId('qoder-cn'),
+      ),
+      isNotNull,
+    );
 
     expect(
       registry.capability<AcpCapability>(const AgentId('qoder-cn')),

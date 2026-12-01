@@ -6,7 +6,7 @@ import 'package:teampilot/services/storage/remote_directory_browser.dart';
 /// Minimal POSIX fake: lets a test set a `resolveSymlink('.')` home and a map of
 /// directory contents. Only the methods [RemoteDirectoryBrowser] touches are
 /// meaningful; the rest throw.
-class _FakeFilesystem implements Filesystem {
+class _FakeFilesystem with PathAddressingFromContext implements Filesystem {
   _FakeFilesystem({required this.home, required this.entries});
 
   final String home;

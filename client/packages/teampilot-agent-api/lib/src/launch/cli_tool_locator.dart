@@ -61,13 +61,21 @@ class CliToolLocator {
     return [wellKnownLocalBinPath('cursor-agent')].whereType<String>().toList();
   }
 
-  /// TeamPilot npm installs default to prefix `~/.local` → `~/.local/bin`.
+  /// Per-user shim directory an installer writes into without touching PATH:
+  /// `$HOME/.local/bin` (POSIX) and `%USERPROFILE%\.local\bin` (Windows).
   static String? wellKnownLocalBinPath(String executableName) {
-    if (Platform.isWindows) return null;
-    final home = Platform.environment['HOME']?.trim() ?? '';
-    if (home.isEmpty) return null;
+    final home = _homeDirectory();
+    if (home == null) return null;
     final candidate = p.join(home, '.local', 'bin', executableName);
     return File(candidate).existsSync() ? candidate : null;
+  }
+
+  static String? _homeDirectory() {
+    for (final key in const ['HOME', 'USERPROFILE']) {
+      final value = Platform.environment[key]?.trim() ?? '';
+      if (value.isNotEmpty) return value;
+    }
+    return null;
   }
 
   Future<String?> locate({
@@ -144,7 +152,10 @@ class CliToolLocator {
     required bool isWindows,
   }) async {
     if (isWindows) {
-      return _locateInWsl(runner);
+      // A native per-user shim beats a `wsl.exe` path that only resolves inside
+      // the distro.
+      return wellKnownLocalBinPath(executableName) ??
+          await _locateInWsl(runner);
     }
     final shellLocated = await _locateInLoginShell(runner);
     if (shellLocated != null) return shellLocated;
@@ -196,12 +207,17 @@ class CliToolLocator {
   }
 
   /// Normalizes npm/global shims and other extensionless paths for PTY spawn.
-  static String resolveSpawnExecutable(String executable) =>
-      resolveCliSpawnExecutable(executable);
+  ///
+  /// Throws [CliExecutableNotFoundException] when the name cannot be started on
+  /// this host (see [CliSpawnPath]).
+  static String resolveSpawnExecutable(
+    String executable, {
+    Map<String, String>? environment,
+  }) => resolveCliSpawnExecutable(executable, environment: environment);
 
-  static bool _looksLikePath(String executable) {
-    return executable.contains('/') ||
-        executable.contains(r'\') ||
-        executable.contains(':');
-  }
+  /// Non-throwing [resolveSpawnExecutable].
+  static String? tryResolveSpawnExecutable(
+    String executable, {
+    Map<String, String>? environment,
+  }) => tryResolveCliSpawnExecutable(executable, environment: environment);
 }

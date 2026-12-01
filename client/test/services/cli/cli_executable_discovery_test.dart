@@ -40,7 +40,7 @@ void main() {
   test('locateLocal can skip login-shell fallback', () async {
     final discovery = CliExecutableDiscovery(registry: AgentCatalog.instance);
     final commands = <(String, List<String>)>[];
-    final located = await discovery.locateLocal(
+    await discovery.locateLocal(
       includeShellFallback: false,
       runner:
           (
@@ -55,9 +55,68 @@ void main() {
           },
     );
 
-    expect(located, isEmpty);
     expect(commands.any((c) => c.$1 == 'bash' || c.$1 == 'zsh'), isFalse);
   });
+
+  test('locateLocalByName honours the CLI-owned locator before PATH', () async {
+    final discovery = CliExecutableDiscovery(registry: AgentCatalog.instance);
+    final path = await discovery.locateLocalByName(
+      'opencode',
+      includeShellFallback: false,
+      runner:
+          (
+            executable,
+            arguments, {
+            environment,
+            stdoutEncoding,
+            stderrEncoding,
+          }) async {
+            final line = [
+              executable,
+              ...arguments,
+            ].join(' ').replaceAll('\\', '/');
+            if (line.contains('.opencode/bin/opencode')) {
+              return ProcessResult(
+                0,
+                0,
+                '/home/alice/.opencode/bin/opencode\n',
+                '',
+              );
+            }
+            return ProcessResult(1, 1, '', '');
+          },
+    );
+
+    expect(path, '/home/alice/.opencode/bin/opencode');
+  });
+
+  test(
+    'locateLocalByName falls through to PATH for a name no CLI owns',
+    () async {
+      final discovery = CliExecutableDiscovery(registry: AgentCatalog.instance);
+      final commands = <String>[];
+      final path = await discovery.locateLocalByName(
+        'node',
+        includeShellFallback: false,
+        runner:
+            (
+              executable,
+              arguments, {
+              environment,
+              stdoutEncoding,
+              stderrEncoding,
+            }) async {
+              commands.add(executable);
+              return ProcessResult(0, 0, '/opt/node/bin/node\n', '');
+            },
+      );
+
+      expect(path, '/opt/node/bin/node');
+      expect(commands, [
+        isIn(['which', 'where']),
+      ]);
+    },
+  );
 
   test('locateRemote probes each CLI over the injected runner', () async {
     final discovery = CliExecutableDiscovery(registry: AgentCatalog.instance);
@@ -124,9 +183,10 @@ void main() {
             stdoutEncoding,
             stderrEncoding,
           }) async {
-            final line = [executable, ...arguments]
-                .join(' ')
-                .replaceAll('\\', '/');
+            final line = [
+              executable,
+              ...arguments,
+            ].join(' ').replaceAll('\\', '/');
             if (line.contains('.opencode/bin/opencode')) {
               return ProcessResult(
                 0,

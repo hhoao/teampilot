@@ -25,9 +25,6 @@ final class CodebuddyProviderHost
   final AgentTransportStarter? starter;
 
   @override
-  String get loginExecutableName => 'codebuddy';
-
-  @override
   List<String> get loginArguments => const [];
 
   @override

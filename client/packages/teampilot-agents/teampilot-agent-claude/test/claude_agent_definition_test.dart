@@ -89,6 +89,8 @@ final class _Stub
   @override
   p.Context get pathContext => p.posix;
   @override
+  PathAddressing get addressing => PathAddressing.posix;
+  @override
   Future<AgentFileStat> stat(String path) async => _StubStat();
   @override
   Future<String?> readString(String path) async => null;

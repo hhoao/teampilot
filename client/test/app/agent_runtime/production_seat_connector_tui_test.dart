@@ -93,7 +93,6 @@ final _workTarget = WorkTargetRef(
   id: 'local',
   kind: WorkTargetKind.local,
   path: '/work',
-  pathStyle: PlanPathStyle.posix,
   executable: 'fake',
   configDirectory: '/work',
 );
@@ -122,8 +121,7 @@ LaunchPlan _launchPlan() => LaunchPlan(
     ),
   ),
   config: ApplyPlan(
-    workRoot: '/work',
-    pathStyle: PlanPathStyle.posix,
+    workRoot: RootedPath.inPlane('/work', addressing: PathAddressing.posix),
     operations: const [],
   ),
   protocol: const ProtocolPlan(protocol: AgentProtocol.tui),

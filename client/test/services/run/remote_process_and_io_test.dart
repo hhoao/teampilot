@@ -84,7 +84,7 @@ void main() {
         workingDirectory: '/home/user/proj',
         runtimeTarget: RuntimeTarget.wsl('Ubuntu'),
         targetId: 'wsl:Ubuntu',
-        useWslPaths: true,
+        dialect: PathDialect.wsl,
       );
 
       final result = await exec.start(
@@ -119,7 +119,7 @@ void main() {
         workingDirectory: '/remote/proj',
         runtimeTarget: RuntimeTarget.ssh('profile-1', label: 'box'),
         targetId: 'ssh:profile-1',
-        useWslPaths: false,
+        dialect: PathDialect.posix,
       );
       final outputs = <ProcessRunOutput>[];
 
@@ -147,7 +147,7 @@ void main() {
         workingDirectory: '/remote/proj',
         runtimeTarget: RuntimeTarget.ssh('profile-1', label: ''),
         targetId: 'ssh:profile-1',
-        useWslPaths: false,
+        dialect: PathDialect.posix,
       );
       await expectLater(
         exec.start(

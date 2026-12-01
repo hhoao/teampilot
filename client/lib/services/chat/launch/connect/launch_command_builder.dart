@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    show PathAddressing, PathDialect, PathProjection;
 import 'package:teampilot_common/agent_id.dart';
 
 import '../../../cli/preset_resolver.dart';
@@ -23,7 +24,7 @@ final class TuiLaunchCommand {
     required this.arguments,
     required this.environment,
     required this.workingDirectory,
-    required this.usesWsl,
+    required this.dialect,
     required this.launchCli,
     required this.memberId,
     this.sessionTeam,
@@ -36,9 +37,12 @@ final class TuiLaunchCommand {
   final List<String> arguments;
   final Map<String, String> environment;
 
-  /// Process working directory after WSL path translation.
+  /// Process working directory after dialect spelling.
   final String workingDirectory;
-  final bool usesWsl;
+
+  /// How the child process spells paths. [PathDialect.wsl] means the child is
+  /// a POSIX process wrapped by `wsl.exe`, so CreateProcess needs a native cwd.
+  final PathDialect dialect;
 
   /// CLI identity and member whose argv this command was built for.
   final AgentId launchCli;
@@ -134,10 +138,16 @@ class LaunchCommandBuilder {
     final invocation = parseExecutable
         ? CliInvocation.fromExecutable(effectiveExecutable)
         : CliInvocation(executable: effectiveExecutable);
+    // `wsl.exe` wraps a POSIX child; any other executable here is spawned
+    // natively, so it keeps the caller's dialect (host or Git Bash).
+    final dialect = invocation.usesWsl
+        ? PathDialect.wsl
+        : launchContext.dialect;
     final normalizedEnvironment =
-        normalizeEnvironmentForCli(
+        spellEnvironmentForProcess(
           extraEnvironment,
-          useWslPaths: invocation.usesWsl,
+          addressing: _hostAddressing,
+          dialect: dialect,
         ) ??
         const <String, String>{};
     final args = buildArgumentsFromContext(
@@ -151,7 +161,7 @@ class LaunchCommandBuilder {
         appendSystemPromptFile: appendSystemPromptFileFromEnvironment(
           normalizedEnvironment,
         ),
-        useWslPaths: invocation.usesWsl,
+        dialect: dialect,
       ),
       executionCapabilities: executionCapabilities,
     );
@@ -163,9 +173,10 @@ class LaunchCommandBuilder {
       ),
     );
     if (invocation.usesWsl) {
-      final linuxCwd = normalizePathForCli(
+      final linuxCwd = spellPathForProcess(
         workingDirectory,
-        useWslPaths: true,
+        addressing: launchContext.addressing,
+        dialect: _childDialect(launchContext.addressing, dialect),
       ).trim();
       if (linuxCwd.isNotEmpty && !launchArgs.contains('--cd')) {
         launchArgs = ['--cd', linuxCwd, ...launchArgs];
@@ -177,9 +188,9 @@ class LaunchCommandBuilder {
       environment: Map<String, String>.unmodifiable(normalizedEnvironment),
       workingDirectory: workingDirectoryForProcess(
         workingDirectory,
-        useWslPaths: invocation.usesWsl,
+        dialect: dialect,
       ),
-      usesWsl: invocation.usesWsl,
+      dialect: dialect,
       launchCli: stagedMemberLaunchCli(
         launchContext.team,
         launchContext.member,
@@ -219,7 +230,7 @@ class LaunchCommandBuilder {
           additionalDirectories: additionalDirectories,
           fixedSessionId: fixedSessionId,
           resumeSessionId: resumeSessionId,
-          useWslPaths: invocation.usesWsl,
+          dialect: invocation.usesWsl ? PathDialect.wsl : null,
         ),
         executionCapabilities: executionCapabilities,
       ),
@@ -246,13 +257,18 @@ class LaunchCommandBuilder {
     final effectiveCliRegistry = cliRegistry;
     final wd = workingDirectory ?? '';
     final invocation = CliInvocation.fromExecutable(executable);
+    final dialect = invocation.usesWsl
+        ? PathDialect.wsl
+        : (Platform.isWindows ? PathDialect.windows : PathDialect.posix);
     final processWorkingDirectory = workingDirectoryForProcess(
       wd,
-      useWslPaths: invocation.usesWsl,
+      dialect: dialect,
     );
-    final normalizedEnvironment = invocation.usesWsl
-        ? normalizeEnvironmentForCli(extraEnvironment, useWslPaths: true)
-        : extraEnvironment;
+    final normalizedEnvironment = spellEnvironmentForProcess(
+      extraEnvironment,
+      addressing: _hostAddressing,
+      dialect: dialect,
+    );
     final settingsPath = settingsPathFromEnvironment(
       normalizedEnvironment,
       cliRegistry: effectiveCliRegistry,
@@ -276,7 +292,7 @@ class LaunchCommandBuilder {
         resumeSessionId: resumeSessionId,
         settingsPath: settingsPath,
         appendSystemPromptFile: appendSystemPromptFile,
-        useWslPaths: invocation.usesWsl,
+        dialect: dialect,
       ),
       executionCapabilities: executionCapabilities,
     );
@@ -409,35 +425,44 @@ class LaunchCommandBuilder {
     return '"${value.replaceAll('"', r'\"')}"';
   }
 
-  static String normalizePathForCli(String path, {required bool useWslPaths}) =>
-      launch_context.normalizePathForCli(path, useWslPaths: useWslPaths);
+  /// The plane host-produced values (config dirs, home roots) are written for.
+  static PathAddressing get _hostAddressing =>
+      Platform.isWindows ? PathAddressing.windows : PathAddressing.posix;
+
+  /// A value already written on a POSIX plane is the child's own spelling;
+  /// only a Windows-addressed value needs the Windows-side dialect.
+  static PathDialect _childDialect(
+    PathAddressing addressing,
+    PathDialect dialect,
+  ) => addressing == PathAddressing.posix ? PathDialect.posix : dialect;
+
+  static String spellPathForProcess(
+    String path, {
+    required PathAddressing addressing,
+    required PathDialect dialect,
+  }) => launch_context.spellPathForProcess(
+    path,
+    addressing: addressing,
+    dialect: dialect,
+  );
 
   static String? windowsPathToWsl(String path) =>
       launch_context.windowsPathToWsl(path);
 
   /// Inverse of [windowsPathToWsl] for `/mnt/<drive>/...` paths.
-  static String? wslPathToWindows(String path) {
-    final trimmed = path.trim();
-    if (!trimmed.startsWith('/')) return null;
-
-    final normalized = p.Context(style: p.Style.posix).normalize(trimmed);
-    final match = RegExp(r'^/mnt/([a-zA-Z])(?:/(.*))?$').firstMatch(normalized);
-    if (match == null) return null;
-
-    final drive = match.group(1)!.toUpperCase();
-    final rest = match.group(2);
-    if (rest == null || rest.isEmpty) {
-      return '$drive:\\';
-    }
-    return p.normalize('$drive:\\${rest.replaceAll('/', r'\')}');
-  }
+  static String? wslPathToWindows(String path) =>
+      PathProjection.wslToWindows(path);
 
   static String workingDirectoryForProcess(
     String workingDirectory, {
-    required bool useWslPaths,
+    required PathDialect dialect,
   }) {
-    if (!useWslPaths) return workingDirectory;
-    if (!Platform.isWindows) return workingDirectory;
+    // A POSIX child hosted on Windows (`wsl.exe`, Git Bash) cannot receive a
+    // `/mnt/c/...` or `/c/...` CreateProcess cwd; the workspace dir rides argv.
+    final posixOnWindows =
+        Platform.isWindows &&
+        (dialect == PathDialect.wsl || dialect == PathDialect.msys);
+    if (!posixOnWindows) return workingDirectory;
     // Windows PTY wraps `wsl.exe`; CreateProcess cwd must be a native path.
     // Workspace dirs are passed separately via CLI args in WSL form.
     final userProfile = Platform.environment['USERPROFILE']?.trim();
@@ -451,14 +476,29 @@ class LaunchCommandBuilder {
     return Directory.current.path;
   }
 
-  static Map<String, String>? normalizeEnvironmentForCli(
+  /// Spells every path-valued entry for [dialect].
+  ///
+  /// Native pairs are returned untouched: the environment also carries values
+  /// that are not paths (tokens, URLs, bare flags), and normalizing those
+  /// through a path library would rewrite them.
+  static Map<String, String>? spellEnvironmentForProcess(
     Map<String, String>? environment, {
-    required bool useWslPaths,
+    required PathAddressing addressing,
+    required PathDialect dialect,
   }) {
-    if (environment == null || !useWslPaths) return environment;
+    if (environment == null) return null;
+    final native =
+        (addressing == PathAddressing.windows &&
+            dialect == PathDialect.windows) ||
+        (addressing == PathAddressing.posix && dialect == PathDialect.posix);
+    if (native) return environment;
     return {
       for (final entry in environment.entries)
-        entry.key: normalizePathForCli(entry.value, useWslPaths: true),
+        entry.key: spellPathForProcess(
+          entry.value,
+          addressing: addressing,
+          dialect: dialect,
+        ),
     };
   }
 

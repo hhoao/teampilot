@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
@@ -148,7 +147,7 @@ final class _Stub
   Future<List<AgentDirEntry>> listDirRecursive(String path) async => const [];
 
   @override
-  p.Context get pathContext => p.posix;
+  PathAddressing get addressing => PathAddressing.posix;
 
   @override
   Future<AgentFileStat> stat(String path) async => _StubStat();

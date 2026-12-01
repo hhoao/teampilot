@@ -91,8 +91,12 @@ abstract interface class CliExecutableCapability implements AgentCapability {
   CliExecutablePathRowSpec get executablePathRowSpec;
 }
 
-/// Optional local locate override so a CLI can probe well-known install dirs
-/// before PATH / `~/.local/bin`.
+/// Local locate override so a CLI can probe well-known install dirs before
+/// PATH / `~/.local/bin`.
+///
+/// Both readiness probing and installs resolve through this: after
+/// `install()` succeeds the host asks here first, so a vendor layout that PATH
+/// never sees still resolves.
 abstract interface class CliLocalExecutableLocator implements AgentCapability {
   Future<String?> locateLocal({
     required CliProcessRunner runner,

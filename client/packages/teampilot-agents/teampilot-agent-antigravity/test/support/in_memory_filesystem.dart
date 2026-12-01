@@ -8,8 +8,12 @@ class InMemoryFilesystem implements AgentWritableFileSystem {
   InMemoryFilesystem({p.Context? pathContext})
     : pathContext = pathContext ?? p.Context(style: p.Style.posix);
 
-  @override
   final p.Context pathContext;
+
+  @override
+  PathAddressing get addressing => pathContext.style == p.Style.windows
+      ? PathAddressing.windows
+      : PathAddressing.posix;
 
   final Map<String, String> files = {};
   final Map<String, List<int>> byteFiles = {};

@@ -2,6 +2,8 @@ import 'package:teampilot_agent_contracts/src/apply_plan.dart';
 import 'package:teampilot_agent_contracts/src/apply_ports.dart';
 import 'package:teampilot_agent_contracts/src/config_operation.dart';
 import 'package:teampilot_agent_contracts/src/launch_target.dart';
+import 'package:teampilot_agent_contracts/src/path_convention.dart';
+import 'package:teampilot_agent_contracts/src/path_value.dart';
 import 'package:teampilot_agent_contracts/src/resource_diagnostic.dart';
 import 'package:teampilot_agent_contracts/src/session/session_contracts.dart';
 import 'package:teampilot_agent_contracts/src/session/session_pipeline.dart';
@@ -178,13 +180,16 @@ AgentRegistry _registry(List<AgentCapability> capabilities) =>
 ApplyPlan _basePlan() {
   final blob = PlanBlob.fromBytes([1]);
   return ApplyPlan(
-    workRoot: '/config',
-    pathStyle: PlanPathStyle.posix,
+    workRoot: _rooted('/config'),
     operations: [
-      WriteBytes(id: 'base', path: 'base.bin', blobDigest: blob.digest),
+      WriteBytes(
+        id: 'base',
+        path: _relative('base.bin'),
+        blobDigest: blob.digest,
+      ),
     ],
     blobs: [blob],
-    preconditions: const [PathExists(path: 'ready')],
+    preconditions: [PathExists(path: _relative('ready'))],
   );
 }
 
@@ -192,11 +197,16 @@ ApplyPlan _plan(
   List<ConfigOperation> operations, [
   List<PlanBlob> blobs = const [],
 ]) => ApplyPlan(
-  workRoot: '/config',
-  pathStyle: PlanPathStyle.posix,
+  workRoot: _rooted('/config'),
   operations: operations,
   blobs: blobs,
 );
+
+RelativePath _relative(String spelled) =>
+    RelativePath.parse(spelled, addressing: PathAddressing.posix);
+
+RootedPath _rooted(String spelled) =>
+    RootedPath.inPlane(spelled, addressing: PathAddressing.posix);
 
 final class _Definition implements AgentDefinition {
   _Definition(this.capabilities);

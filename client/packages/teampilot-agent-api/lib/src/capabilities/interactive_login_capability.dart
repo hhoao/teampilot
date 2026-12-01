@@ -12,10 +12,6 @@ import '../agent_capability.dart';
 /// `execute(login)` afterwards to record the completed sign-in.
 abstract interface class InteractiveCliLoginCapability
     implements AgentCapability {
-  /// Binary started inside the login terminal (bare name is fine; the
-  /// transport starter resolves PATH / `.cmd` shims).
-  String get loginExecutableName;
-
   /// Extra argv for the login terminal. Usually empty.
   List<String> get loginArguments;
 

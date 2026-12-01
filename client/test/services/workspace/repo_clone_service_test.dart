@@ -89,7 +89,7 @@ class _RecordingSpawner {
       };
 }
 
-class _FakeFs implements Filesystem {
+class _FakeFs with PathAddressingFromContext implements Filesystem {
   @override
   bool get isRemote => false;
   final files = <String>{};
