@@ -26,7 +26,7 @@ final class ConfigPlanApplier {
     }
     // ApplyPathSandbox requires an existing workRoot; the config/tool dir a
     // capability targets is owned by this step.
-    await fs.ensureDir(plan.workRoot);
+    await fs.ensureDir(plan.workRoot.canonical);
     final interpreter = PlanInterpreter(
       fileSystem: fs,
       codec: const contracts.DartConfigFormatCodec(),

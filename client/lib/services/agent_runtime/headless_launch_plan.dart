@@ -40,7 +40,10 @@ final class HeadlessLaunchPlanBuilder {
       for (var index = 0; index < configFiles.length; index++)
         WriteText(
           id: 'config-$index',
-          path: configFiles[index].relativePath,
+          path: RelativePath.parse(
+            configFiles[index].relativePath,
+            addressing: fileSystem.addressing,
+          ),
           blobDigest: PlanBlob.fromBytes(
             utf8.encode(configFiles[index].contents),
           ).digest,
@@ -65,7 +68,10 @@ final class HeadlessLaunchPlanBuilder {
           kind: ResourceKind.other,
         ),
         config: ApplyPlan(
-          workRoot: context.configDir,
+          workRoot: RootedPath.inPlane(
+            context.configDir,
+            addressing: fileSystem.addressing,
+          ),
           operations: operations,
           blobs: blobs,
         ),
@@ -75,7 +81,7 @@ final class HeadlessLaunchPlanBuilder {
       manifest: definition.manifest,
       preflight: const LocalLaunchPreflight(),
       resourceAssembler: NeutralResourceAssembler([provider]),
-      configPlanBuilder: const ConfigPlanBuilder(),
+      configPlanBuilder: ConfigPlanBuilder(addressing: fileSystem.addressing),
       securityPlanBuilder: SecurityPlanBuilder(
         permissionPolicy: launchPermissionPolicy,
         trustProvisioner: _trustProvisioner,

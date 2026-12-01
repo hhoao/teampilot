@@ -18,9 +18,13 @@ void main() {
     );
     final blob = PlanBlob.fromBytes(utf8.encode('hello'));
     final plan = ApplyPlan(
-      workRoot: '/work',
+      workRoot: RootedPath.inPlane('/work', addressing: PathAddressing.posix),
       operations: [
-        WriteBytes(id: 'write', path: 'a.txt', blobDigest: blob.digest),
+        WriteBytes(
+          id: 'write',
+          path: RelativePath.parse('a.txt', addressing: PathAddressing.posix),
+          blobDigest: blob.digest,
+        ),
       ],
       blobs: [blob],
     );
@@ -61,7 +65,7 @@ void main() {
       ),
     );
     final plan = ApplyPlan(
-      workRoot: '/work',
+      workRoot: RootedPath.inPlane('/work', addressing: PathAddressing.posix),
       operations: const [],
     );
 
@@ -85,7 +89,7 @@ void main() {
       ),
     );
     final plan = ApplyPlan(
-      workRoot: '/work',
+      workRoot: RootedPath.inPlane('/work', addressing: PathAddressing.posix),
       operations: const [],
     );
 

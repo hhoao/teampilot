@@ -1,4 +1,3 @@
-import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 
 final class WorkspaceTrustProvisioner {
@@ -23,12 +22,30 @@ final class WorkspaceTrustProvisioner {
     // filesystem. ACP/headless/TUI seats request `TrustPolicy.empty`, so the
     // only cost of a disabled policy is one empty plan.
     if (!policy.enabled) {
-      return ApplyPlan(workRoot: configRoot, operations: const []);
+      return ApplyPlan(
+        workRoot: RootedPath.inPlane(configRoot, addressing: _addressing),
+        operations: const [],
+      );
     }
     final pathContext = fileSystem.pathContext;
     if (configRoot.trim().isEmpty ||
-        !pathContext.isAbsolute(configRoot) ||
         !SecretRequirement.isSafeRelativePath(codec.relativePath)) {
+      throw const PlanApplyException(
+        'Trust config root and codec path must be absolute and relative respectively',
+        code: 'trust_root_invalid',
+      );
+    }
+    final RootedPath rootedRoot;
+    final RelativePath relativePath;
+    try {
+      // The value types are what decide "absolute" and "relative" here; the
+      // only job left is to keep the existing error code for callers.
+      rootedRoot = RootedPath.inPlane(configRoot, addressing: _addressing);
+      relativePath = RelativePath.parse(
+        codec.relativePath,
+        addressing: _addressing,
+      );
+    } on PathFormatException {
       throw const PlanApplyException(
         'Trust config root and codec path must be absolute and relative respectively',
         code: 'trust_root_invalid',
@@ -46,11 +63,21 @@ final class WorkspaceTrustProvisioner {
     final canonicalRoot = pathContext.normalize(
       await fileSystem.canonicalPath(configRoot),
     );
-    final documentPath = pathContext.join(configRoot, codec.relativePath);
+    final documentPath = rootedRoot.child(relativePath);
     final canonicalDocumentPath = pathContext.normalize(
-      await fileSystem.canonicalPath(documentPath),
+      await fileSystem.canonicalPath(documentPath.canonical),
     );
-    if (!pathContext.isWithin(canonicalRoot, canonicalDocumentPath)) {
+    // Containment is segment-wise and case-folded by the value type; comparing
+    // the canonical spellings with `isWithin` would be a second implementation.
+    final canonicalRootPath = RootedPath.inPlane(
+      canonicalRoot,
+      addressing: _addressing,
+    );
+    final canonicalDocument = RootedPath.inPlane(
+      canonicalDocumentPath,
+      addressing: _addressing,
+    );
+    if (!canonicalRootPath.contains(canonicalDocument)) {
       throw const PlanApplyException(
         'Trust document resolves outside the config root',
         code: 'trust_path_escape',
@@ -77,7 +104,7 @@ final class WorkspaceTrustProvisioner {
       addressing: _addressing,
     );
     if (plan is! ApplyPlan ||
-        plan.workRoot != configRoot ||
+        plan.workRoot != rootedRoot ||
         plan.operations.isEmpty) {
       throw const PlanApplyException(
         'Trust codec must produce a non-empty ApplyPlan at the requested root',
@@ -85,9 +112,9 @@ final class WorkspaceTrustProvisioner {
       );
     }
     final expectedPrecondition = currentBytes == null
-        ? PathAbsent(path: codec.relativePath)
+        ? PathAbsent(path: relativePath)
         : PathIsFile(
-            path: codec.relativePath,
+            path: relativePath,
             sha256: PlanBlob.fromBytes(currentBytes).digest,
           );
     return ApplyPlan(
@@ -98,29 +125,11 @@ final class WorkspaceTrustProvisioner {
       preconditions: [
         expectedPrecondition,
         ...plan.preconditions.where(
-          (precondition) => !_samePath(
-            precondition.path,
-            codec.relativePath,
-            pathContext,
-            caseInsensitive: _addressing == PathAddressing.windows,
-          ),
+          (precondition) => precondition.path != relativePath,
         ),
       ],
       protocolVersion: plan.protocolVersion,
     );
-  }
-
-  bool _samePath(
-    String left,
-    String right,
-    p.Context context, {
-    required bool caseInsensitive,
-  }) {
-    final normalizedLeft = context.normalize(left);
-    final normalizedRight = context.normalize(right);
-    return caseInsensitive
-        ? normalizedLeft.toLowerCase() == normalizedRight.toLowerCase()
-        : normalizedLeft == normalizedRight;
   }
 
   List<String> _directories(TrustPolicy policy) {

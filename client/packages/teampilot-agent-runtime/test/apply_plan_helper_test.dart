@@ -42,40 +42,62 @@ void main() {
       final bytes = planBlob([0, 255]);
       final script = planBlob(utf8.encode('#!/bin/sh\nexit 0\n'));
       final operations = <ConfigOperation>[
-        WriteJson(id: 'json', path: 'config.json', blobDigest: json.digest),
-        MergeJson(id: 'merge', path: 'config.json', blobDigest: patch.digest),
-        WriteText(id: 'text', path: 'text.txt', blobDigest: text.digest),
-        WriteBytes(id: 'bytes', path: 'bytes.bin', blobDigest: bytes.digest),
-        LinkDirectory(id: 'link', path: 'linked', target: 'shared'),
+        WriteJson(
+          id: 'json',
+          path: _rel('config.json'),
+          blobDigest: json.digest,
+        ),
+        MergeJson(
+          id: 'merge',
+          path: _rel('config.json'),
+          blobDigest: patch.digest,
+        ),
+        WriteText(id: 'text', path: _rel('text.txt'), blobDigest: text.digest),
+        WriteBytes(
+          id: 'bytes',
+          path: _rel('bytes.bin'),
+          blobDigest: bytes.digest,
+        ),
+        LinkDirectory(id: 'link', path: _rel('linked'), target: _rel('shared')),
         MaterializeDirectory(
           id: 'materialize',
-          path: 'materialized',
-          source: external.path,
+          path: _rel('materialized'),
+          source: _rooted(external.path),
         ),
-        RemovePath(id: 'remove', path: 'removed'),
-        WriteScript(id: 'script', path: 'script.sh', blobDigest: script.digest),
+        RemovePath(id: 'remove', path: _rel('removed')),
+        WriteScript(
+          id: 'script',
+          path: _rel('script.sh'),
+          blobDigest: script.digest,
+        ),
         AddEnvironment(id: 'env', name: 'MODE', value: 'test'),
-        EnsureDirectory(id: 'ensure', path: 'nested/dir'),
-        RenamePath(id: 'rename', from: 'text.txt', to: 'nested/renamed.txt'),
-        SymlinkPath(id: 'symlink', path: 'shared-link', target: 'shared'),
+        EnsureDirectory(id: 'ensure', path: _rel('nested/dir')),
+        RenamePath(
+          id: 'rename',
+          from: _rel('text.txt'),
+          to: _rel('nested/renamed.txt'),
+        ),
+        SymlinkPath(id: 'symlink', path: _rel('shared-link'), target: 'shared'),
         CopyFile(
           id: 'copy-file',
-          source: p.join(external.path, 'copy.txt'),
-          path: 'copied.txt',
+          source: _rooted(p.join(external.path, 'copy.txt')),
+          path: _rel('copied.txt'),
         ),
         CopyDirectory(
           id: 'copy-directory',
-          source: external.path,
-          path: 'copied-dir',
+          source: _rooted(external.path),
+          path: _rel('copied-dir'),
         ),
       ];
       final localPlan = applyPlan(
         root: localRoot.path,
+        addressing: _addressing,
         operations: operations,
         blobs: [json, patch, text, bytes, script],
       );
       final helperPlan = applyPlan(
         root: helperRoot.path,
+        addressing: _addressing,
         operations: operations,
         blobs: [json, patch, text, bytes, script],
       );
@@ -103,10 +125,14 @@ void main() {
       expect(localReplay.applied, isEmpty);
       expect(remoteReplay.applied, isEmpty);
       expect(await _treeHash(localRoot), await _treeHash(helperRoot));
-      expect(
-        File(p.join(localRoot.path, 'script.sh')).statSync().mode & 0x1FF,
-        0x1A4,
-      );
+      // POSIX mode bits; `chmod` is a no-op on Windows, which reports every
+      // file as 0666 regardless of what the helper asks for.
+      if (!Platform.isWindows) {
+        expect(
+          File(p.join(localRoot.path, 'script.sh')).statSync().mode & 0x1FF,
+          0x1A4,
+        );
+      }
     },
   );
 
@@ -145,7 +171,10 @@ void main() {
     final root = await Directory(p.join(temporary.path, 'root')).create();
     final plan = applyPlan(
       root: root.path,
-      operations: [WriteBytes(id: 'write', path: 'file', blobDigest: '0' * 64)],
+      addressing: _addressing,
+      operations: [
+        WriteBytes(id: 'write', path: _rel('file'), blobDigest: '0' * 64),
+      ],
     );
 
     final result = await _runHelper(
@@ -178,9 +207,10 @@ void main() {
     final blob = planBlob([1]);
     final plan = applyPlan(
       root: outside.path,
+      addressing: _addressing,
       blobs: [blob],
       operations: [
-        WriteBytes(id: 'write', path: 'file', blobDigest: blob.digest),
+        WriteBytes(id: 'write', path: _rel('file'), blobDigest: blob.digest),
       ],
     );
 
@@ -213,9 +243,10 @@ void main() {
     final blob = planBlob([1]);
     final plan = applyPlan(
       root: root.path,
+      addressing: _addressing,
       blobs: [blob],
       operations: [
-        WriteBytes(id: 'write', path: 'file', blobDigest: blob.digest),
+        WriteBytes(id: 'write', path: _rel('file'), blobDigest: blob.digest),
       ],
     );
     final payload = jsonEncode({
@@ -248,7 +279,11 @@ void main() {
       );
       addTearDown(() => temporary.delete(recursive: true));
       final root = await Directory(p.join(temporary.path, 'root')).create();
-      final plan = applyPlan(root: root.path, operations: const []);
+      final plan = applyPlan(
+        root: root.path,
+        addressing: _addressing,
+        operations: const [],
+      );
 
       final malformed = await _runHelper(
         root: root.path,
@@ -294,6 +329,16 @@ void main() {
     },
   );
 }
+
+final PathAddressing _addressing = Platform.isWindows
+    ? PathAddressing.windows
+    : PathAddressing.posix;
+
+RelativePath _rel(String spelled) =>
+    RelativePath.parse(spelled, addressing: _addressing);
+
+RootedPath _rooted(String spelled) =>
+    RootedPath.inPlane(spelled, addressing: _addressing);
 
 Future<({int exitCode, String stdout})> _runHelper({
   required String root,
@@ -350,7 +395,10 @@ final class ProcessRemotePlanEndpoint implements RemotePlanEndpoint {
       journal: journalDirectory,
       payload: jsonEncode({
         'protocolVersion': helperProtocolVersion,
-        'digest': PlanCanonicalCodec.decode(payload).digest,
+        'digest': PlanCanonicalCodec.decode(
+          payload,
+          addressing: _addressing,
+        ).digest,
         'rootIdentity': rootIdentity,
         'plan': jsonDecode(payload),
       }),

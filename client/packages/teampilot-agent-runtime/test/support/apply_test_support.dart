@@ -7,14 +7,23 @@ import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 
 PlanBlob planBlob(List<int> bytes) => PlanBlob.fromBytes(bytes);
 
+/// A relative plan path on the POSIX plane, for terse fixtures.
+RelativePath rel(String spelled) =>
+    RelativePath.parse(spelled, addressing: PathAddressing.posix);
+
+/// An absolute plan path on the POSIX plane, for terse fixtures.
+RootedPath rooted(String spelled) =>
+    RootedPath.inPlane(spelled, addressing: PathAddressing.posix);
+
 ApplyPlan applyPlan({
   required String root,
   required List<ConfigOperation> operations,
   Iterable<PlanBlob> blobs = const [],
   Iterable<ConfigPrecondition> preconditions = const [],
   int protocolVersion = applyPlanProtocolVersion,
+  PathAddressing addressing = PathAddressing.posix,
 }) => ApplyPlan(
-  workRoot: root,
+  workRoot: RootedPath.inPlane(root, addressing: addressing),
   operations: operations,
   blobs: blobs,
   preconditions: preconditions,
@@ -311,8 +320,7 @@ final class MemoryFileSystem
     }
   }
 
-  Future<String?> readLink(String path) async =>
-      links[context.normalize(path)];
+  Future<String?> readLink(String path) async => links[context.normalize(path)];
 }
 
 final class MemoryFileStat implements AgentFileStat {

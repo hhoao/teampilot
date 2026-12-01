@@ -69,42 +69,39 @@ void main() {
         homeRoot: '/home/alice',
       );
 
-      expect(plan.workRoot, '/work');
+      expect(plan.workRoot.canonical, '/work');
       expect(plan.operations.whereType<WriteBytes>(), hasLength(1));
       expect(plan.operations.whereType<SymlinkPath>(), hasLength(1));
       expect(utf8.decode(plan.blobs.single.bytes), 'credentials');
     },
   );
 
-  test(
-    'off-home flush carries small inline writes as plan blobs',
-    () async {
-      // A short writeFile stays inline (< applyPlanInlineLimitBytes); the
-      // remote plan must still carry its bytes, not re-open them from the
-      // (empty) blob store.
-      final source = InMemoryFilesystem();
-      final target = InMemoryFilesystem();
-      late ApplyPlan plan;
-      await ManifestExecutor(
-        sshClientFactory: _factory(),
-        profileById: (_) => _profile,
-        remotePlanEndpointFactory: (_) =>
-            _RecordingEndpoint(() {}, onPlan: (value) => plan = value),
-      ).flush(
-        manifest: LaunchManifest()..writeFile('/work/small.txt', 'inline body'),
-        targetFs: target,
-        sourceFs: source,
-        sshProfileId: _profile.id,
-        symlinkProjectionRoot: '/work',
-        homeRoot: '/work',
-      );
+  test('off-home flush carries small inline writes as plan blobs', () async {
+    // A short writeFile stays inline (< applyPlanInlineLimitBytes); the
+    // remote plan must still carry its bytes, not re-open them from the
+    // (empty) blob store.
+    final source = InMemoryFilesystem();
+    final target = InMemoryFilesystem();
+    late ApplyPlan plan;
+    await ManifestExecutor(
+      sshClientFactory: _factory(),
+      profileById: (_) => _profile,
+      remotePlanEndpointFactory: (_) =>
+          _RecordingEndpoint(() {}, onPlan: (value) => plan = value),
+    ).flush(
+      manifest: LaunchManifest()..writeFile('/work/small.txt', 'inline body'),
+      targetFs: target,
+      sourceFs: source,
+      sshProfileId: _profile.id,
+      symlinkProjectionRoot: '/work',
+      homeRoot: '/work',
+    );
 
-      final write = plan.operations.whereType<WriteBytes>().single;
-      expect(write.path, 'small.txt');
-      expect(utf8.decode(plan.blobs.single.bytes), 'inline body');
-      expect(plan.blobs.single.digest, write.blobDigest);
-    },
-  );
+    final write = plan.operations.whereType<WriteBytes>().single;
+    expect(write.path.canonical, 'small.txt');
+    expect(utf8.decode(plan.blobs.single.bytes), 'inline body');
+    expect(plan.blobs.single.digest, write.blobDigest);
+  });
 
   test('same-host remote plane uses helper instead of bash or tar', () async {
     var calls = 0;
@@ -194,7 +191,10 @@ final class _RecordingEndpoint implements RemotePlanEndpoint {
     required String rootIdentity,
   }) async {
     onExecute();
-    final plan = PlanCanonicalCodec.decode(payload);
+    final plan = PlanCanonicalCodec.decode(
+      payload,
+      addressing: PathAddressing.posix,
+    );
     onPlan?.call(plan);
     return ApplyResult(status: status);
   }

@@ -7,10 +7,13 @@ import 'package:equatable/equatable.dart';
 import 'package:toml/toml.dart';
 
 import 'config_operation.dart';
+import 'path_convention.dart';
+import 'path_value.dart';
 
 export 'apply_result.dart';
+export 'config_operation.dart' show ConfigOperationCodec;
 
-const applyPlanProtocolVersion = 2;
+const applyPlanProtocolVersion = 3;
 
 final class PlanBlob extends Equatable {
   PlanBlob({required this.digest, required List<int> bytes})
@@ -33,7 +36,8 @@ final class PlanBlob extends Equatable {
 sealed class ConfigPrecondition extends Equatable {
   const ConfigPrecondition({required this.path});
 
-  final String path;
+  /// Relative to the plan's `workRoot`, like every operation path.
+  final RelativePath path;
 }
 
 final class PathExists extends ConfigPrecondition {
@@ -91,10 +95,13 @@ final class ApplyPlan extends Equatable implements ConfigPlan {
          ),
        );
 
-  /// Absolute root the plan applies to, spelled as the target plane addresses
-  /// it. Plans carry no path *convention*: the interpreter derives that from
-  /// the filesystem it writes through, which is the only layer that owns it.
-  final String workRoot;
+  /// Absolute root the plan applies to; absolute by construction.
+  ///
+  /// The value carries the addressing of the plane it was produced for, so a
+  /// root spelled for one plane cannot be decoded for another. The interpreter
+  /// still derives addressing from the filesystem it writes through: a plan
+  /// produced for one plane must not be applied through another.
+  final RootedPath workRoot;
   @override
   final List<ConfigOperation> operations;
   @override
@@ -115,14 +122,14 @@ final class ApplyPlan extends Equatable implements ConfigPlan {
   };
 
   static Map<String, Object?> _payload({
-    required String workRoot,
+    required RootedPath workRoot,
     required Iterable<ConfigOperation> operations,
     required Iterable<PlanBlob> blobs,
     required Iterable<ConfigPrecondition> preconditions,
     required int protocolVersion,
   }) => {
     'protocolVersion': protocolVersion,
-    'workRoot': workRoot,
+    'workRoot': workRoot.canonical,
     'operations': [
       for (final operation in operations)
         ConfigOperationCodec.toJson(operation),
@@ -279,17 +286,27 @@ abstract final class PlanCanonicalCodec {
 
   static String encode(ApplyPlan plan) => jsonEncode(plan.toJson());
 
-  static ApplyPlan decode(String source) {
+  /// Decodes [source], interpreting every stored path on [addressing].
+  ///
+  /// Addressing is a parameter, not an inference: JSON says how paths were
+  /// spelled, never which plane owns them.
+  static ApplyPlan decode(String source, {required PathAddressing addressing}) {
     final json = jsonDecode(source);
     if (json is! Map<String, Object?>) {
       throw const FormatException('ApplyPlan must be an object');
     }
     final plan = ApplyPlan(
       protocolVersion: json['protocolVersion'] as int,
-      workRoot: json['workRoot'] as String,
+      workRoot: RootedPath.inPlane(
+        json['workRoot'] as String,
+        addressing: addressing,
+      ),
       operations: [
         for (final raw in json['operations'] as List<Object?>)
-          ConfigOperationCodec.fromJson(raw as Map<String, Object?>),
+          ConfigOperationCodec.fromJson(
+            raw as Map<String, Object?>,
+            addressing: addressing,
+          ),
       ],
       blobs: [
         for (final raw in json['blobs'] as List<Object?>)
@@ -300,7 +317,10 @@ abstract final class PlanCanonicalCodec {
       ],
       preconditions: [
         for (final raw in json['preconditions'] as List<Object?>)
-          ConfigPreconditionCodec.fromJson(raw as Map<String, Object?>),
+          ConfigPreconditionCodec.fromJson(
+            raw as Map<String, Object?>,
+            addressing: addressing,
+          ),
       ],
     );
     if (plan.blobs.any((blob) => !blob.contentAddressed)) {
@@ -322,260 +342,33 @@ abstract final class PlanCanonicalCodec {
 abstract final class ConfigPreconditionCodec {
   static Map<String, Object?> toJson(ConfigPrecondition precondition) =>
       switch (precondition) {
-        PathExists(:final path) => {'kind': 'exists', 'path': path},
-        PathAbsent(:final path) => {'kind': 'absent', 'path': path},
+        PathExists(:final path) => {'kind': 'exists', 'path': path.canonical},
+        PathAbsent(:final path) => {'kind': 'absent', 'path': path.canonical},
         PathIsFile(:final path, :final sha256) => {
           'kind': 'file',
-          'path': path,
+          'path': path.canonical,
           if (sha256 != null) 'sha256': sha256,
         },
-        PathIsDirectory(:final path) => {'kind': 'directory', 'path': path},
+        PathIsDirectory(:final path) => {
+          'kind': 'directory',
+          'path': path.canonical,
+        },
       };
 
-  static ConfigPrecondition fromJson(Map<String, Object?> json) {
-    final path = json['path']! as String;
+  static ConfigPrecondition fromJson(
+    Map<String, Object?> json, {
+    required PathAddressing addressing,
+  }) {
+    final path = RelativePath.parse(
+      json['path']! as String,
+      addressing: addressing,
+    );
     return switch (json['kind']) {
       'exists' => PathExists(path: path),
       'absent' => PathAbsent(path: path),
       'file' => PathIsFile(path: path, sha256: json['sha256'] as String?),
       'directory' => PathIsDirectory(path: path),
       final kind => throw FormatException('Unknown precondition: $kind'),
-    };
-  }
-}
-
-abstract final class ConfigOperationCodec {
-  static Map<String, Object?> toJson(ConfigOperation operation) =>
-      switch (operation) {
-        WriteJson(:final id, :final path, :final blobDigest, :final mode) => {
-          'op': 'writeJson',
-          'id': id,
-          'path': path,
-          'blob': blobDigest,
-          if (mode != null) 'mode': mode,
-        },
-        MergeJson(:final id, :final path, :final blobDigest, :final mode) => {
-          'op': 'mergeJson',
-          'id': id,
-          'path': path,
-          'blob': blobDigest,
-          if (mode != null) 'mode': mode,
-        },
-        WriteToml(:final id, :final path, :final blobDigest, :final mode) => {
-          'op': 'writeToml',
-          'id': id,
-          'path': path,
-          'blob': blobDigest,
-          if (mode != null) 'mode': mode,
-        },
-        MergeToml(:final id, :final path, :final blobDigest, :final mode) => {
-          'op': 'mergeToml',
-          'id': id,
-          'path': path,
-          'blob': blobDigest,
-          if (mode != null) 'mode': mode,
-        },
-        WriteText(:final id, :final path, :final blobDigest, :final mode) => {
-          'op': 'writeText',
-          'id': id,
-          'path': path,
-          'blob': blobDigest,
-          if (mode != null) 'mode': mode,
-        },
-        WriteBytes(:final id, :final path, :final blobDigest, :final mode) => {
-          'op': 'writeBytes',
-          'id': id,
-          'path': path,
-          'blob': blobDigest,
-          if (mode != null) 'mode': mode,
-        },
-        LinkDirectory(:final id, :final path, :final target) => {
-          'op': 'linkDirectory',
-          'id': id,
-          'path': path,
-          'target': target,
-        },
-        MaterializeDirectory(:final id, :final path, :final source) => {
-          'op': 'materializeDirectory',
-          'id': id,
-          'path': path,
-          'source': source,
-        },
-        EnsureDirectory(:final id, :final path) => {
-          'op': 'ensureDirectory',
-          'id': id,
-          'path': path,
-        },
-        RenamePath(:final id, :final from, :final to) => {
-          'op': 'renamePath',
-          'id': id,
-          'from': from,
-          'to': to,
-        },
-        SymlinkPath(:final id, :final path, :final target) => {
-          'op': 'symlinkPath',
-          'id': id,
-          'path': path,
-          'target': target,
-        },
-        CopyFile(:final id, :final source, :final path, :final mode) => {
-          'op': 'copyFile',
-          'id': id,
-          'source': source,
-          'path': path,
-          if (mode != null) 'mode': mode,
-        },
-        CopyDirectory(
-          :final id,
-          :final source,
-          :final path,
-          :final excludedSegments,
-        ) =>
-          {
-            'op': 'copyDirectory',
-            'id': id,
-            'source': source,
-            'path': path,
-            if (excludedSegments.isNotEmpty)
-              'excludedSegments': excludedSegments,
-          },
-        RemovePath(:final id, :final path, :final recursive) => {
-          'op': 'removePath',
-          'id': id,
-          'path': path,
-          'recursive': recursive,
-        },
-        WriteScript(:final id, :final path, :final blobDigest) => {
-          'op': 'writeScript',
-          'id': id,
-          'path': path,
-          'blob': blobDigest,
-        },
-        AddEnvironment(:final id, :final name, :final value) => {
-          'op': 'addEnvironment',
-          'id': id,
-          'name': name,
-          'value': value,
-        },
-        RunArtifactStep(
-          :final id,
-          :final stepId,
-          :final idempotencyKey,
-          :final arguments,
-          :final environment,
-        ) =>
-          {
-            'op': 'runArtifactStep',
-            'id': id,
-            'stepId': stepId,
-            'idempotencyKey': idempotencyKey,
-            'arguments': arguments,
-            'environment': environment,
-          },
-      };
-
-  static ConfigOperation fromJson(Map<String, Object?> json) {
-    final id = json['id']! as String;
-    final blob = json['blob'] as String?;
-    final mode = json['mode'] as int?;
-    return switch (json['op']) {
-      'writeJson' => WriteJson(
-        id: id,
-        path: json['path']! as String,
-        blobDigest: blob!,
-        mode: mode,
-      ),
-      'mergeJson' => MergeJson(
-        id: id,
-        path: json['path']! as String,
-        blobDigest: blob!,
-        mode: mode,
-      ),
-      'writeToml' => WriteToml(
-        id: id,
-        path: json['path']! as String,
-        blobDigest: blob!,
-        mode: mode,
-      ),
-      'mergeToml' => MergeToml(
-        id: id,
-        path: json['path']! as String,
-        blobDigest: blob!,
-        mode: mode,
-      ),
-      'writeText' => WriteText(
-        id: id,
-        path: json['path']! as String,
-        blobDigest: blob!,
-        mode: mode,
-      ),
-      'writeBytes' => WriteBytes(
-        id: id,
-        path: json['path']! as String,
-        blobDigest: blob!,
-        mode: mode,
-      ),
-      'linkDirectory' => LinkDirectory(
-        id: id,
-        path: json['path']! as String,
-        target: json['target']! as String,
-      ),
-      'materializeDirectory' => MaterializeDirectory(
-        id: id,
-        path: json['path']! as String,
-        source: json['source']! as String,
-      ),
-      'ensureDirectory' => EnsureDirectory(
-        id: id,
-        path: json['path']! as String,
-      ),
-      'renamePath' => RenamePath(
-        id: id,
-        from: json['from']! as String,
-        to: json['to']! as String,
-      ),
-      'symlinkPath' => SymlinkPath(
-        id: id,
-        path: json['path']! as String,
-        target: json['target']! as String,
-      ),
-      'copyFile' => CopyFile(
-        id: id,
-        source: json['source']! as String,
-        path: json['path']! as String,
-        mode: mode,
-      ),
-      'copyDirectory' => CopyDirectory(
-        id: id,
-        source: json['source']! as String,
-        path: json['path']! as String,
-        excludedSegments: List<String>.from(
-          json['excludedSegments'] as List<Object?>? ?? const [],
-        ),
-      ),
-      'removePath' => RemovePath(
-        id: id,
-        path: json['path']! as String,
-        recursive: json['recursive'] as bool? ?? true,
-      ),
-      'writeScript' => WriteScript(
-        id: id,
-        path: json['path']! as String,
-        blobDigest: blob!,
-      ),
-      'addEnvironment' => AddEnvironment(
-        id: id,
-        name: json['name']! as String,
-        value: json['value']! as String,
-      ),
-      'runArtifactStep' => RunArtifactStep(
-        id: id,
-        stepId: json['stepId']! as String,
-        idempotencyKey: json['idempotencyKey']! as String,
-        arguments: Map<String, String>.from(json['arguments'] as Map),
-        environment: Map<String, String>.from(json['environment'] as Map),
-      ),
-      final op => throw FormatException('Unknown config operation: $op'),
     };
   }
 }

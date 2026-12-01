@@ -67,7 +67,10 @@ final class AcpLaunchPlanBuilder {
           kind: ResourceKind.other,
         ),
         config: ApplyPlan(
-          workRoot: sessionToolDir,
+          workRoot: RootedPath.inPlane(
+            sessionToolDir,
+            addressing: fileSystem.addressing,
+          ),
           operations: const [],
         ),
       ),
@@ -76,7 +79,7 @@ final class AcpLaunchPlanBuilder {
       manifest: definition.manifest,
       preflight: const _AcpLaunchPreflight(),
       resourceAssembler: NeutralResourceAssembler([provider]),
-      configPlanBuilder: const ConfigPlanBuilder(),
+      configPlanBuilder: ConfigPlanBuilder(addressing: fileSystem.addressing),
       securityPlanBuilder: SecurityPlanBuilder(
         permissionPolicy: launchPermissionPolicy,
         trustProvisioner: _trustProvisioner,

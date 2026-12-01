@@ -213,6 +213,26 @@ Hard rules:
 
 Windows + Git Bash is why two axes exist: one NTFS file is addressed `windows` while the child process spells it `/c/...` (`msys`). No single enum can say that. `client/test/architecture/path_convention_guard_test.dart` fails the build when an inference helper reappears.
 
+#### Values: `RootedPath` / `RelativePath`
+
+Two axes alone still leave a path as an untyped `String`, so the plan's shape ("one absolute root, relative operations") has to be asserted at apply time. The value types move that to construction:
+
+| Type | Guarantees | Built by |
+|---|---|---|
+| `RootedPath` | absolute, dot-free, no device path, one separator style, **carries its `PathAddressing`**, structurally split into `root` + `segments` | `RootedPath.inPlane` (owner spelling) or `RootedPath.parse(..., dialect:)` (a foreign process's spelling) |
+| `RelativePath` | non-empty name sequence, no root, no drive prefix, no `.`/`..`, no empty segment, no Windows device name, no `\` on a POSIX plane | `RelativePath.parse(spelled, addressing:)` |
+| `String` | nothing | only at I/O and process boundaries |
+
+Three rules keep the boundary honest:
+
+- **In** — `inPlane` for JSON and anything that never left the plane, `parse(..., dialect:)` for a spelling produced by a process.
+- **Out, lossless** — `canonical`. This is what `AgentFileSystem` receives; the port keeping `String` is safe only because this form cannot be ambiguous.
+- **Out, for a process** — `render(dialect)`. Argv, environment values, hook commands and CLI-read config use this and nothing else.
+
+`contains`, `parent` and `relativeTo` live on the value, so containment is segment-wise and case-folded per plane in exactly one place. The sandbox no longer validates paths (the type does) and no longer asks a string whether it is absolute.
+
+The types are deliberately not merged (A `Path` with `isAbsolute()`): one process here holds several planes at once, so a merged type would turn every method partial and push the discrimination back to runtime — which is where it already was.
+
 ### ACP remote transport
 
 `services/acp/` keeps a byte-pipe seam (`AcpTransport`). Two implementations

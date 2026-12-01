@@ -30,9 +30,12 @@ Future<void> main(List<String> arguments) async {
       );
     }
     final fileSystem = IoFileSystem();
-    final root = await fileSystem.canonicalPath(options.root);
-    if (p.normalize(p.absolute(options.root)) != request.rootIdentity ||
-        await fileSystem.canonicalPath(request.plan.workRoot) != root) {
+    final expected = RootedPath.inPlane(
+      options.root,
+      addressing: fileSystem.addressing,
+    );
+    if (expected.canonical != request.rootIdentity ||
+        !expected.contains(request.plan.workRoot)) {
       throw const PlanApplyException(
         'ApplyPlan root identity mismatch',
         code: 'root_mismatch',
@@ -91,7 +94,12 @@ _HelperRequest _decodeRequest(String source) {
     protocolVersion: json['protocolVersion'] as int,
     digest: json['digest'] as String,
     rootIdentity: json['rootIdentity'] as String,
-    plan: PlanCanonicalCodec.decode(jsonEncode(rawPlan)),
+    plan: PlanCanonicalCodec.decode(
+      jsonEncode(rawPlan),
+      addressing: Platform.isWindows
+          ? PathAddressing.windows
+          : PathAddressing.posix,
+    ),
   );
 }
 

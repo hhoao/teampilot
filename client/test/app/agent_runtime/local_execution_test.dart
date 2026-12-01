@@ -539,7 +539,12 @@ LaunchPlan _launchPlan(String workRoot, String script) {
       ),
     ),
     config: ApplyPlan(
-      workRoot: workRoot,
+      workRoot: RootedPath.inPlane(
+        workRoot,
+        addressing: Platform.isWindows
+            ? PathAddressing.windows
+            : PathAddressing.posix,
+      ),
       operations: const [],
     ),
     protocol: ProtocolPlan(protocol: AgentProtocol.headless),

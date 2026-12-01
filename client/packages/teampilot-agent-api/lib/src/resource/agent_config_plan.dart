@@ -8,9 +8,12 @@ import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
         ApplyResult,
         ConfigOperation,
         MaterializeDirectory,
+        PathAddressing,
         PlanApplyException,
         PlanBlob,
+        RelativePath,
         RemovePath,
+        RootedPath,
         WriteText;
 
 import '../agent_ports.dart';
@@ -29,24 +32,22 @@ typedef AgentConfigPlanExecutor =
 ///
 /// Capabilities locate targets with absolute layout paths; the plan stores
 /// them relative to [workRoot] so the same plan applies on any plane that
-/// exposes the same root. [workRoot] must be absolute and every target must
-/// live under it.
+/// exposes the same root. [workRoot] is absolute by construction and every
+/// target must live under it.
 final class AgentConfigPlanBuilder {
   AgentConfigPlanBuilder({
     required AgentFileSystem fs,
     required String workRoot,
     this.operationPrefix = 'resource',
-  }) : _context = fs.pathContext,
-       workRoot = _normalize(fs.pathContext, workRoot) {
-    if (!_context.isAbsolute(this.workRoot)) {
-      throw const PlanApplyException(
-        'Config plan workRoot must be absolute',
-        code: 'invalid_work_root',
-      );
-    }
-  }
+  }) : addressing = fs.addressing,
+       _context = fs.pathContext,
+       workRoot = RootedPath.inPlane(
+         _normalize(fs.pathContext, workRoot),
+         addressing: fs.addressing,
+       );
 
-  final String workRoot;
+  final RootedPath workRoot;
+  final PathAddressing addressing;
   final String operationPrefix;
   final p.Context _context;
   final List<ConfigOperation> _operations = [];
@@ -56,7 +57,7 @@ final class AgentConfigPlanBuilder {
     final relative = _relative(path);
     _add(
       WriteText(
-        id: '$operationPrefix:write:$relative',
+        id: '$operationPrefix:write:${relative.canonical}',
         path: relative,
         blobDigest: _blobDigest(content),
       ),
@@ -67,7 +68,7 @@ final class AgentConfigPlanBuilder {
     final relative = _relative(path);
     _add(
       RemovePath(
-        id: '$operationPrefix:remove:$relative',
+        id: '$operationPrefix:remove:${relative.canonical}',
         path: relative,
         recursive: recursive,
       ),
@@ -100,9 +101,9 @@ final class AgentConfigPlanBuilder {
     }
     _add(
       MaterializeDirectory(
-        id: '$operationPrefix:materialize:$relative',
+        id: '$operationPrefix:materialize:${relative.canonical}',
         path: relative,
-        source: normalizedSource,
+        source: RootedPath.inPlane(normalizedSource, addressing: addressing),
       ),
     );
   }
@@ -130,7 +131,7 @@ final class AgentConfigPlanBuilder {
     return blob.digest;
   }
 
-  String _relative(String path) {
+  RelativePath _relative(String path) {
     final normalized = _normalize(_context, path);
     if (!_context.isAbsolute(normalized)) {
       throw PlanApplyException(
@@ -138,11 +139,14 @@ final class AgentConfigPlanBuilder {
         code: 'invalid_path',
       );
     }
-    final relative = _context.relative(normalized, from: workRoot);
-    if (relative == '.' ||
-        relative.isEmpty ||
-        _context.isAbsolute(relative) ||
-        _context.split(relative).contains('..')) {
+    // Derive the relative value from the rooted values rather than a string
+    // `relative`, so "outside the root" is a construction-time failure the
+    // type can express instead of a string prefix check.
+    final relative = RootedPath.inPlane(
+      normalized,
+      addressing: addressing,
+    ).relativeTo(workRoot);
+    if (relative == null) {
       throw PlanApplyException(
         'Config plan target escapes workRoot: $path',
         code: 'path_escape',

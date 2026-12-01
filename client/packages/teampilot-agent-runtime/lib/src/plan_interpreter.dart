@@ -22,7 +22,7 @@ final class PlanInterpreter {
     await sandbox.initialize();
     for (final precondition in plan.preconditions) {
       final path = await sandbox.resolve(precondition.path);
-      final stat = await fileSystem.stat(path);
+      final stat = await fileSystem.stat(path.canonical);
       switch (precondition) {
         case PathExists():
           if (!stat.exists) {
@@ -82,13 +82,14 @@ final class PlanInterpreter {
 
   /// Bytes of [path]; a plan precondition or operation that names a file is
   /// allowed to find it missing (the caller decides what that means).
-  Future<List<int>?> _bytes(String path) => fileSystem.readBytes(path);
+  Future<List<int>?> _bytes(RootedPath path) =>
+      fileSystem.readBytes(path.canonical);
 
-  Future<List<int>> _requireBytes(String path) async {
+  Future<List<int>> _requireBytes(RootedPath path) async {
     final bytes = await _bytes(path);
     if (bytes == null) {
       throw PlanApplyException(
-        'Source file is missing: $path',
+        'Source file is missing: ${path.canonical}',
         code: 'missing_file',
       );
     }
@@ -99,7 +100,7 @@ final class PlanInterpreter {
   ///
   /// Journal verification compares against this instead of asserting the file
   /// exists, so a deleted file reads as drift rather than a crash.
-  Future<String?> _digestOf(String path) async {
+  Future<String?> _digestOf(RootedPath path) async {
     final bytes = await _bytes(path);
     return bytes == null ? null : contentSha256Hex(bytes);
   }
@@ -137,7 +138,7 @@ final class PlanInterpreter {
         return _write(operation.id, path, bytes, mode, sandbox);
       case MergeJson(:final path, :final blobDigest, :final mode):
         final patch = codec.decodeJson(_blob(blobs, blobDigest).bytes);
-        final base = await _readJson(path, sandbox);
+        final base = await _readJson(await sandbox.resolve(path));
         return _write(
           operation.id,
           path,
@@ -152,7 +153,7 @@ final class PlanInterpreter {
         return _write(operation.id, path, bytes, mode, sandbox);
       case MergeToml(:final path, :final blobDigest, :final mode):
         final patch = codec.decodeToml(_blob(blobs, blobDigest).bytes);
-        final base = await _readToml(path, sandbox);
+        final base = await _readToml(await sandbox.resolve(path));
         return _write(
           operation.id,
           path,
@@ -187,18 +188,18 @@ final class PlanInterpreter {
       case LinkDirectory(:final path, :final target):
         final resolved = await sandbox.resolveNode(path);
         final resolvedTarget = await sandbox.resolve(target);
-        if (!(await fileSystem.stat(resolvedTarget)).isDirectory) {
+        if (!(await fileSystem.stat(resolvedTarget.canonical)).isDirectory) {
           throw PlanApplyException(
             'Link target is not a directory: $target',
             code: 'invalid_link_target',
           );
         }
-        await fileSystem.ensureDir(await sandbox.parent(path));
+        await fileSystem.ensureDir((await sandbox.parent(path)).canonical);
         final linkTarget = await sandbox.linkTarget(path, target);
-        await fileSystem.removePath(resolved, recursive: true);
+        await fileSystem.removePath(resolved.canonical, recursive: true);
         final linked = await fileSystem.createSymlink(
           target: linkTarget,
-          linkPath: resolved,
+          linkPath: resolved.canonical,
         );
         if (!linked) {
           throw PlanApplyException(
@@ -206,46 +207,64 @@ final class PlanInterpreter {
             code: 'invalid_link_target',
           );
         }
-        return AppliedOperation(operationId: operation.id, path: path);
+        return AppliedOperation(
+          operationId: operation.id,
+          path: path.canonical,
+        );
       case MaterializeDirectory(:final path, :final source):
         final resolved = await sandbox.resolveNode(path);
-        final sourceStat = await fileSystem.stat(source);
+        final sourceStat = await fileSystem.stat(source.canonical);
         if (!sourceStat.isDirectory) {
           throw PlanApplyException(
-            'Materialize source is not a directory: $source',
+            'Materialize source is not a directory: ${source.canonical}',
             code: 'invalid_link_target',
           );
         }
-        await fileSystem.ensureDir(await sandbox.parent(path));
-        await fileSystem.removePath(resolved, recursive: true);
+        await fileSystem.ensureDir((await sandbox.parent(path)).canonical);
+        await fileSystem.removePath(resolved.canonical, recursive: true);
         final linked = await fileSystem.createSymlink(
-          target: source,
-          linkPath: resolved,
+          target: source.canonical,
+          linkPath: resolved.canonical,
         );
         if (!linked) {
-          await fileSystem.copyTree(source: source, destination: resolved);
+          await fileSystem.copyTree(
+            source: source.canonical,
+            destination: resolved.canonical,
+          );
         }
-        return AppliedOperation(operationId: operation.id, path: path);
+        return AppliedOperation(
+          operationId: operation.id,
+          path: path.canonical,
+        );
       case EnsureDirectory(:final path):
-        await fileSystem.ensureDir(await sandbox.resolveNode(path));
-        return AppliedOperation(operationId: operation.id, path: path);
+        await fileSystem.ensureDir((await sandbox.resolveNode(path)).canonical);
+        return AppliedOperation(
+          operationId: operation.id,
+          path: path.canonical,
+        );
       case RenamePath(:final from, :final to):
         final source = await sandbox.resolveNode(from);
         final destination = await sandbox.resolveNode(to);
-        await fileSystem.ensureDir(await sandbox.parent(to));
-        await fileSystem.rename(source, destination);
-        return AppliedOperation(operationId: operation.id, path: to);
+        await fileSystem.ensureDir((await sandbox.parent(to)).canonical);
+        await fileSystem.rename(source.canonical, destination.canonical);
+        return AppliedOperation(operationId: operation.id, path: to.canonical);
       case SymlinkPath(:final path, :final target):
         final resolved = await sandbox.resolveNode(path);
-        await fileSystem.ensureDir(await sandbox.parent(path));
-        await fileSystem.removePath(resolved, recursive: true);
-        if (!await fileSystem.createSymlink(target: target, linkPath: resolved)) {
+        await fileSystem.ensureDir((await sandbox.parent(path)).canonical);
+        await fileSystem.removePath(resolved.canonical, recursive: true);
+        if (!await fileSystem.createSymlink(
+          target: target,
+          linkPath: resolved.canonical,
+        )) {
           throw PlanApplyException(
             'Link creation is not supported: $path',
             code: 'invalid_link_target',
           );
         }
-        return AppliedOperation(operationId: operation.id, path: path);
+        return AppliedOperation(
+          operationId: operation.id,
+          path: path.canonical,
+        );
       case CopyFile(:final source, :final path, :final mode):
         return _write(
           operation.id,
@@ -256,18 +275,24 @@ final class PlanInterpreter {
         );
       case CopyDirectory(:final source, :final path, :final excludedSegments):
         final resolved = await sandbox.resolveNode(path);
-        await fileSystem.ensureDir(await sandbox.parent(path));
-        await fileSystem.removePath(resolved, recursive: true);
+        await fileSystem.ensureDir((await sandbox.parent(path)).canonical);
+        await fileSystem.removePath(resolved.canonical, recursive: true);
         await fileSystem.copyTreeExcluding(
-          source: source,
-          destination: resolved,
+          source: source.canonical,
+          destination: resolved.canonical,
           excludedSegments: excludedSegments,
         );
-        return AppliedOperation(operationId: operation.id, path: path);
+        return AppliedOperation(
+          operationId: operation.id,
+          path: path.canonical,
+        );
       case RemovePath(:final path, :final recursive):
         final resolved = await sandbox.resolveNode(path);
-        await fileSystem.removePath(resolved, recursive: recursive);
-        return AppliedOperation(operationId: operation.id, path: path);
+        await fileSystem.removePath(resolved.canonical, recursive: recursive);
+        return AppliedOperation(
+          operationId: operation.id,
+          path: path.canonical,
+        );
       case AddEnvironment(:final name, :final value):
         environment[name] = value;
         return AppliedOperation(operationId: operation.id);
@@ -288,37 +313,29 @@ final class PlanInterpreter {
 
   Future<AppliedOperation> _write(
     String operationId,
-    String path,
+    RelativePath path,
     List<int> bytes,
     int? mode,
     ApplyPathSandbox sandbox,
   ) async {
     final resolved = await sandbox.resolve(path);
-    await fileSystem.ensureDir(await sandbox.parent(path));
-    await fileSystem.atomicWriteBytes(resolved, bytes, mode: mode);
+    await fileSystem.ensureDir((await sandbox.parent(path)).canonical);
+    await fileSystem.atomicWriteBytes(resolved.canonical, bytes, mode: mode);
     return AppliedOperation(
       operationId: operationId,
-      path: path,
+      path: path.canonical,
       contentSha256: contentSha256Hex(bytes),
     );
   }
 
-  Future<Map<String, Object?>> _readJson(
-    String path,
-    ApplyPathSandbox sandbox,
-  ) async {
-    final resolved = await sandbox.resolve(path);
-    final bytes = await _bytes(resolved);
+  Future<Map<String, Object?>> _readJson(RootedPath path) async {
+    final bytes = await _bytes(path);
     if (bytes == null) return {};
     return codec.decodeJson(bytes);
   }
 
-  Future<Map<String, Object?>> _readToml(
-    String path,
-    ApplyPathSandbox sandbox,
-  ) async {
-    final resolved = await sandbox.resolve(path);
-    final bytes = await _bytes(resolved);
+  Future<Map<String, Object?>> _readToml(RootedPath path) async {
+    final bytes = await _bytes(path);
     if (bytes == null) return {};
     return codec.decodeToml(bytes);
   }
@@ -362,28 +379,28 @@ final class PlanInterpreter {
         : await sandbox.resolve(path);
     switch (operation) {
       case EnsureDirectory():
-        if (!(await fileSystem.stat(resolved)).isDirectory) {
+        if (!(await fileSystem.stat(resolved.canonical)).isDirectory) {
           throw const PlanApplyException(
             'Directory is missing',
             code: 'journal_drift',
           );
         }
       case RenamePath():
-        if (!(await fileSystem.stat(resolved)).exists) {
+        if (!(await fileSystem.stat(resolved.canonical)).exists) {
           throw const PlanApplyException(
             'Renamed destination is missing',
             code: 'journal_drift',
           );
         }
       case SymlinkPath(:final target):
-        if (await fileSystem.readSymlinkTarget(resolved) != target) {
+        if (await fileSystem.readSymlinkTarget(resolved.canonical) != target) {
           throw const PlanApplyException(
             'Link target drifted',
             code: 'journal_drift',
           );
         }
       case CopyDirectory():
-        if (!(await fileSystem.stat(resolved)).isDirectory) {
+        if (!(await fileSystem.stat(resolved.canonical)).isDirectory) {
           throw const PlanApplyException(
             'Copied directory is missing',
             code: 'journal_drift',
@@ -398,7 +415,7 @@ final class PlanInterpreter {
           );
         }
       case RemovePath():
-        if ((await fileSystem.stat(resolved)).exists) {
+        if ((await fileSystem.stat(resolved.canonical)).exists) {
           throw const PlanApplyException(
             'Removed path exists again',
             code: 'journal_drift',
@@ -406,21 +423,23 @@ final class PlanInterpreter {
         }
       case LinkDirectory(:final target):
         final expectedTarget = await sandbox.linkTarget(path, target);
-        if (await fileSystem.readSymlinkTarget(resolved) != expectedTarget) {
+        if (await fileSystem.readSymlinkTarget(resolved.canonical) !=
+            expectedTarget) {
           throw const PlanApplyException(
             'Link target drifted',
             code: 'journal_drift',
           );
         }
       case MaterializeDirectory(:final source):
-        final link = await fileSystem.readSymlinkTarget(resolved);
-        if (link != null && link != source) {
+        final link = await fileSystem.readSymlinkTarget(resolved.canonical);
+        if (link != null && link != source.canonical) {
           throw const PlanApplyException(
             'Materialized link target drifted',
             code: 'journal_drift',
           );
         }
-        if (link == null && !(await fileSystem.stat(resolved)).isDirectory) {
+        if (link == null &&
+            !(await fileSystem.stat(resolved.canonical)).isDirectory) {
           throw const PlanApplyException(
             'Materialized directory is missing',
             code: 'journal_drift',

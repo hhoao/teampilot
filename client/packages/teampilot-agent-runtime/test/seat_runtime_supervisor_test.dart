@@ -184,7 +184,7 @@ LaunchPlan _plan({List<String> arguments = const []}) => LaunchPlan(
     ),
   ),
   config: ApplyPlan(
-    workRoot: '/work',
+    workRoot: RootedPath.inPlane('/work', addressing: PathAddressing.posix),
     operations: [],
   ),
   protocol: const ProtocolPlan(protocol: AgentProtocol.acp),

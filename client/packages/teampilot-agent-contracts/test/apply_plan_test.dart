@@ -7,26 +7,35 @@ import 'package:test/test.dart';
 void main() {
   test('all operation kinds round-trip through the versioned codec', () {
     final operations = <ConfigOperation>[
-      WriteJson(id: '1', path: 'a', blobDigest: 'blob', mode: 420),
-      MergeJson(id: '2', path: 'b', blobDigest: 'blob'),
-      WriteToml(id: '3', path: 'c', blobDigest: 'blob'),
-      MergeToml(id: '4', path: 'd', blobDigest: 'blob'),
-      WriteText(id: '5', path: 'e', blobDigest: 'blob'),
-      WriteBytes(id: '6', path: 'f', blobDigest: 'blob'),
-      LinkDirectory(id: '7', path: 'g', target: 'shared'),
-      MaterializeDirectory(id: '8', path: 'j', source: '/external/skills'),
-      EnsureDirectory(id: '9', path: 'k'),
-      RenamePath(id: '10', from: 'l', to: 'm'),
-      SymlinkPath(id: '12', path: 'n', target: '/external/target'),
-      CopyFile(id: '13', source: '/external/file', path: 'o', mode: 384),
+      WriteJson(id: '1', path: _relative('a'), blobDigest: 'blob', mode: 420),
+      MergeJson(id: '2', path: _relative('b'), blobDigest: 'blob'),
+      WriteToml(id: '3', path: _relative('c'), blobDigest: 'blob'),
+      MergeToml(id: '4', path: _relative('d'), blobDigest: 'blob'),
+      WriteText(id: '5', path: _relative('e'), blobDigest: 'blob'),
+      WriteBytes(id: '6', path: _relative('f'), blobDigest: 'blob'),
+      LinkDirectory(id: '7', path: _relative('g'), target: _relative('shared')),
+      MaterializeDirectory(
+        id: '8',
+        path: _relative('j'),
+        source: _rooted('/external/skills'),
+      ),
+      EnsureDirectory(id: '9', path: _relative('k')),
+      RenamePath(id: '10', from: _relative('l'), to: _relative('m')),
+      SymlinkPath(id: '12', path: _relative('n'), target: '/external/target'),
+      CopyFile(
+        id: '13',
+        source: _rooted('/external/file'),
+        path: _relative('o'),
+        mode: 384,
+      ),
       CopyDirectory(
         id: '14',
-        source: '/external/directory',
-        path: 'p',
+        source: _rooted('/external/directory'),
+        path: _relative('p'),
         excludedSegments: const ['.git'],
       ),
-      RemovePath(id: '15', path: 'h', recursive: false),
-      WriteScript(id: '16', path: 'i', blobDigest: 'blob'),
+      RemovePath(id: '15', path: _relative('h'), recursive: false),
+      WriteScript(id: '16', path: _relative('i'), blobDigest: 'blob'),
       AddEnvironment(id: '17', name: 'MODE', value: 'test'),
       RunArtifactStep(
         id: '18',
@@ -38,7 +47,10 @@ void main() {
     ];
     for (final operation in operations) {
       expect(
-        ConfigOperationCodec.fromJson(ConfigOperationCodec.toJson(operation)),
+        ConfigOperationCodec.fromJson(
+          ConfigOperationCodec.toJson(operation),
+          addressing: PathAddressing.posix,
+        ),
         operation,
         reason: operation.runtimeType.toString(),
       );
@@ -50,21 +62,28 @@ void main() {
     () {
       final blob = PlanBlob.fromBytes(utf8.encode('content'));
       final plan = ApplyPlan(
-        workRoot: '/work',
+        workRoot: _rooted('/work'),
         operations: [
-          WriteText(id: 'write', path: 'file', blobDigest: blob.digest),
+          WriteText(
+            id: 'write',
+            path: _relative('file'),
+            blobDigest: blob.digest,
+          ),
         ],
         blobs: [blob],
-        preconditions: const [
-          PathExists(path: 'directory'),
-          PathAbsent(path: 'absent'),
-          PathIsFile(path: 'file', sha256: 'digest'),
-          PathIsDirectory(path: 'directory'),
+        preconditions: [
+          PathExists(path: _relative('directory')),
+          PathAbsent(path: _relative('absent')),
+          PathIsFile(path: _relative('file'), sha256: 'digest'),
+          PathIsDirectory(path: _relative('directory')),
         ],
       );
 
       final encoded = PlanCanonicalCodec.encode(plan);
-      final decoded = PlanCanonicalCodec.decode(encoded);
+      final decoded = PlanCanonicalCodec.decode(
+        encoded,
+        addressing: PathAddressing.posix,
+      );
 
       expect(encoded, PlanCanonicalCodec.encode(decoded));
       expect(decoded, plan);
@@ -88,15 +107,15 @@ void main() {
   });
 
   test('codec rejects tampered plan digest', () {
-    final plan = ApplyPlan(
-      workRoot: '/work',
-      operations: const [],
-    );
+    final plan = ApplyPlan(workRoot: _rooted('/work'), operations: const []);
     final json =
         jsonDecode(PlanCanonicalCodec.encode(plan)) as Map<String, Object?>;
     json['digest'] = 'tampered';
     expect(
-      () => PlanCanonicalCodec.decode(jsonEncode(json)),
+      () => PlanCanonicalCodec.decode(
+        jsonEncode(json),
+        addressing: PathAddressing.posix,
+      ),
       throwsA(
         isA<PlanApplyException>().having(
           (error) => error.code,
@@ -110,7 +129,7 @@ void main() {
   test('codec rejects blob bytes that do not match their address', () {
     final blob = PlanBlob.fromBytes([1]);
     final plan = ApplyPlan(
-      workRoot: '/work',
+      workRoot: _rooted('/work'),
       operations: const [],
       blobs: [blob],
     );
@@ -118,7 +137,10 @@ void main() {
         jsonDecode(PlanCanonicalCodec.encode(plan)) as Map<String, Object?>;
     ((json['blobs'] as List).single as Map)['bytes'] = base64Encode([2]);
     expect(
-      () => PlanCanonicalCodec.decode(jsonEncode(json)),
+      () => PlanCanonicalCodec.decode(
+        jsonEncode(json),
+        addressing: PathAddressing.posix,
+      ),
       throwsA(
         isA<PlanApplyException>().having(
           (error) => error.code,
@@ -135,7 +157,7 @@ void main() {
     source[0] = 9;
     final operations = <ConfigOperation>[];
     final plan = ApplyPlan(
-      workRoot: '/work',
+      workRoot: _rooted('/work'),
       operations: operations,
       blobs: [blob],
     );
@@ -149,8 +171,8 @@ void main() {
     final excludedSegments = <String>['.git'];
     final copy = CopyDirectory(
       id: 'copy',
-      source: '/source',
-      path: 'destination',
+      source: _rooted('/source'),
+      path: _relative('destination'),
       excludedSegments: excludedSegments,
     );
     excludedSegments.add('.dart_tool');
@@ -181,3 +203,9 @@ void main() {
     expect(codec.decodeToml(codec.encodeToml(merged)), merged);
   });
 }
+
+RelativePath _relative(String spelled) =>
+    RelativePath.parse(spelled, addressing: PathAddressing.posix);
+
+RootedPath _rooted(String spelled) =>
+    RootedPath.inPlane(spelled, addressing: PathAddressing.posix);

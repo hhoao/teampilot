@@ -57,10 +57,10 @@ void runSecurityPlanBuilderTrustTests() {
           ),
           TrustPolicyFormat.text => throw StateError('unreachable'),
         }, document.fields);
-        expect(result.config.workRoot, '/config');
+        expect(result.config.workRoot, rooted('/config'));
         expect(result.config.preconditions, [
           PathIsFile(
-            path: 'trust.json',
+            path: rel('trust.json'),
             sha256: PlanBlob.fromBytes(
               fileSystem.files['/config/trust.json']!,
             ).digest,
@@ -87,7 +87,10 @@ void runSecurityPlanBuilderTrustTests() {
         ..directories.add('/outside')
         ..files['/outside/trust.json'] = const DartConfigFormatCodec()
             .encodeJson({'projects': <String, Object?>{}});
-      await fileSystem.createSymlink(target: link.target, linkPath: link.linkPath);
+      await fileSystem.createSymlink(
+        target: link.target,
+        linkPath: link.linkPath,
+      );
 
       await expectLater(
         _builder(
@@ -167,7 +170,6 @@ final class _ThrowingFileSystem implements AgentWritableFileSystem {
   /// Every other member is a programming error too: a disabled policy must not
   /// touch the filesystem at all, and this fake exists to prove it.
   @override
-  dynamic noSuchMethod(Invocation invocation) => throw StateError(
-    'Unexpected filesystem call: ${invocation.memberName}',
-  );
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw StateError('Unexpected filesystem call: ${invocation.memberName}');
 }

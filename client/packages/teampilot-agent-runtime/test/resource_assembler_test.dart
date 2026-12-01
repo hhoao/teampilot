@@ -46,7 +46,7 @@ void main() {
     ]);
     expect(snapshot.hasErrors, true);
     expect(
-      () => const ConfigPlanBuilder().build(snapshot),
+      () => ConfigPlanBuilder(addressing: PathAddressing.posix).build(snapshot),
       throwsA(
         isA<PlanApplyException>().having(
           (error) => error.code,
@@ -92,9 +92,9 @@ void main() {
               kind: ResourceKind.skill,
             ),
             config: ApplyPlan(
-              workRoot: '/logical',
+              workRoot: rooted('/logical'),
               operations: [
-                WriteText(id: 'first', path: 'a', blobDigest: blob.digest),
+                WriteText(id: 'first', path: rel('a'), blobDigest: blob.digest),
               ],
               blobs: [blob],
             ),
@@ -107,9 +107,13 @@ void main() {
               kind: ResourceKind.prompt,
             ),
             config: ApplyPlan(
-              workRoot: '/logical',
+              workRoot: rooted('/logical'),
               operations: [
-                WriteText(id: 'second', path: 'b', blobDigest: blob.digest),
+                WriteText(
+                  id: 'second',
+                  path: rel('b'),
+                  blobDigest: blob.digest,
+                ),
               ],
               blobs: [
                 PlanBlob.fromBytes([1, 2]),
@@ -119,8 +123,10 @@ void main() {
         ],
       );
 
-      final plan = const ConfigPlanBuilder().build(snapshot);
-      expect(plan.workRoot, '/config');
+      final plan = ConfigPlanBuilder(
+        addressing: PathAddressing.posix,
+      ).build(snapshot);
+      expect(plan.workRoot, rooted('/config'));
       expect(plan.operations.map((entry) => entry.id), ['first', 'second']);
       expect(plan.blobs, hasLength(1));
     },
@@ -141,9 +147,9 @@ void main() {
               kind: ResourceKind.skill,
             ),
             config: ApplyPlan(
-              workRoot: '/logical',
+              workRoot: rooted('/logical'),
               operations: [
-                WriteText(id: 'same', path: id, blobDigest: blob.digest),
+                WriteText(id: 'same', path: rel(id), blobDigest: blob.digest),
               ],
               blobs: [blob],
             ),
@@ -151,7 +157,7 @@ void main() {
       ],
     );
     expect(
-      () => const ConfigPlanBuilder().build(snapshot),
+      () => ConfigPlanBuilder(addressing: PathAddressing.posix).build(snapshot),
       throwsA(
         isA<PlanApplyException>().having(
           (error) => error.code,
@@ -198,10 +204,7 @@ final class _Provider implements ResourceProvider {
           origin: 'test',
         ),
         conflictKey: conflictKey,
-        config: ApplyPlan(
-          workRoot: '/logical',
-          operations: const [],
-        ),
+        config: ApplyPlan(workRoot: rooted('/logical'), operations: const []),
       ),
     ];
   }

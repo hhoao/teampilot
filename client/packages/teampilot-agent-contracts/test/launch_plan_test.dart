@@ -111,9 +111,13 @@ LaunchPlan _launchPlan({
       ),
     ),
     config: ApplyPlan(
-      workRoot: '/config',
+      workRoot: RootedPath.inPlane('/config', addressing: PathAddressing.posix),
       operations: [
-        WriteBytes(id: 'write', path: 'file', blobDigest: blob.digest),
+        WriteBytes(
+          id: 'write',
+          path: RelativePath.parse('file', addressing: PathAddressing.posix),
+          blobDigest: blob.digest,
+        ),
       ],
       blobs: [blob],
     ),

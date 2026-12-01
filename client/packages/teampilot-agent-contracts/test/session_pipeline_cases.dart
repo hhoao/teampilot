@@ -145,7 +145,13 @@ void runSessionPipelineTests() {
       final events = <String>[];
       final homeBlob = PlanBlob.fromBytes([2]);
       final homePlan = _plan(
-        [WriteText(id: 'home', path: 'home.txt', blobDigest: homeBlob.digest)],
+        [
+          WriteText(
+            id: 'home',
+            path: _relative('home.txt'),
+            blobDigest: homeBlob.digest,
+          ),
+        ],
         [homeBlob],
       );
       final firstHook = _FakePostApplyHook(events, 'first');
@@ -201,13 +207,13 @@ void runSessionPipelineTests() {
       expect(firstHook.received!.applier, same(applier));
       expect(firstHook.received!.context.paths, _resolvedPaths);
       final merged = firstHook.received!.plan as ApplyPlan;
-      expect(merged.workRoot, '/config');
+      expect(merged.workRoot, _rooted('/config'));
       expect(merged.operations.map((operation) => operation.id), [
         'base',
         'home',
       ]);
       expect(merged.blobs, hasLength(2));
-      expect(merged.preconditions, const [PathExists(path: 'ready')]);
+      expect(merged.preconditions, [PathExists(path: _relative('ready'))]);
       expect(applier.plans, [same(merged)]);
 
       expect(
@@ -274,10 +280,7 @@ void runSessionPipelineTests() {
 
   test('session home plan must match the base plan envelope', () async {
     final events = <String>[];
-    final home = ApplyPlan(
-      workRoot: '/other',
-      operations: const [],
-    );
+    final home = ApplyPlan(workRoot: _rooted('/other'), operations: const []);
     final pipeline = _pipeline([
       _FakeLifecycle(events),
       _FakeLayout(events),

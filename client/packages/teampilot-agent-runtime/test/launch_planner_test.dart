@@ -300,7 +300,7 @@ LaunchPlanner _planner(
     ),
     preflight: _Preflight(diagnostics),
     resourceAssembler: NeutralResourceAssembler([provider]),
-    configPlanBuilder: const ConfigPlanBuilder(),
+    configPlanBuilder: ConfigPlanBuilder(addressing: PathAddressing.posix),
     securityPlanBuilder:
         securityPlanBuilder ??
         SecurityPlanBuilder(
@@ -420,7 +420,7 @@ final class _TrustCodec implements TrustPolicyCodec {
     required String configRoot,
     required PathAddressing addressing,
   }) => ApplyPlan(
-    workRoot: configRoot,
+    workRoot: RootedPath.inPlane(configRoot, addressing: addressing),
     operations: [
       if (environmentValue != null)
         AddEnvironment(id: 'trust', name: 'TRUSTED', value: environmentValue!),
@@ -489,7 +489,7 @@ final class _Provider implements ResourceProvider {
           kind: ResourceKind.skill,
         ),
         config: ApplyPlan(
-          workRoot: '/logical',
+          workRoot: rooted('/logical'),
           operations: const [
             AddEnvironment(id: 'env-one', name: 'MODE', value: 'first'),
             AddEnvironment(id: 'env-two', name: 'MODE', value: 'second'),

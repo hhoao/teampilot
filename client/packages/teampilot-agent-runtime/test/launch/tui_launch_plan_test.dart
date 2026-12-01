@@ -60,7 +60,7 @@ void main() {
     expect(plan.security.policy, LaunchSecurityPolicy.fullAccess);
     expect(plan.config, isA<ApplyPlan>());
     expect((plan.config as ApplyPlan).operations, isEmpty);
-    expect((plan.config as ApplyPlan).workRoot, '/config/claude');
+    expect((plan.config as ApplyPlan).workRoot.canonical, '/config/claude');
   });
 
   test('TUI launch planning accepts interactive ask permission', () async {
@@ -121,7 +121,7 @@ void main() {
     );
 
     final config = plan.config as ApplyPlan;
-    expect(config.workRoot, r'C:\config\claude');
+    expect(config.workRoot.canonical, r'C:\config\claude');
     expect(plan.intent.target.configDirectory, r'C:\config\claude');
   });
 }

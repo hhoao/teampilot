@@ -136,7 +136,11 @@ final _binding = _bindingWithDigest(_launchPlan.digest);
 
 SeatBinding _bindingWithDigest(String digest) => SeatBinding(
   agentId: const AgentId('fake'),
-  environment: const EnvironmentRevision(planeId: 'home', revision: 1, rootIdentity: '/test-home'),
+  environment: const EnvironmentRevision(
+    planeId: 'home',
+    revision: 1,
+    rootIdentity: '/test-home',
+  ),
   workTarget: _workTarget,
   protocol: AgentProtocol.acp,
   transport: ExecutionTransport.localPipe,
@@ -169,7 +173,7 @@ LaunchPlan _plan({List<String> arguments = const ['--acp']}) => LaunchPlan(
     ),
   ),
   config: ApplyPlan(
-    workRoot: '/work',
+    workRoot: RootedPath.inPlane('/work', addressing: PathAddressing.posix),
     operations: [],
   ),
   protocol: const ProtocolPlan(protocol: AgentProtocol.acp),

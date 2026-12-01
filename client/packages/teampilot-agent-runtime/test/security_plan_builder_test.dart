@@ -92,26 +92,6 @@ void main() {
   );
 
   test(
-    'disabled trust tolerates a root its declared path style cannot describe',
-    () async {
-      // Regression: personal ACP/TUI/headless seats request TrustPolicy.empty
-      // while their plan root is a local Windows drive path. A disabled policy
-      // is a no-op, so it must not fail the launch on a root/style mismatch.
-      final result = await _builder(
-        fileSystem: const _ThrowingFileSystem(),
-      ).build(
-        _intent(configDirectory: r'C:\config'),
-        _resourcePlan(root: r'C:\config'),
-      );
-
-      expect(result.config.operations.map((operation) => operation.id), [
-        'base',
-      ]);
-      expect(result.security.trust.enabled, isFalse);
-    },
-  );
-
-  test(
     'trust planning fails closed for invalid roots paths and documents',
     () async {
       final invalidCodec = _TrustCodec(relativePath: '../trust.json');
@@ -283,7 +263,7 @@ void main() {
       await expectLater(
         _builder(addressing: PathAddressing.windows).build(
           intent,
-          _resourcePlan(root: r'C:\config'),
+          _resourcePlan(root: r'C:\config', addressing: PathAddressing.windows),
         ),
         _planFailure('secret_destination_duplicate'),
       );
@@ -293,12 +273,16 @@ void main() {
   test('resource and trust plans merge in order with preconditions', () async {
     final baseBlob = PlanBlob.fromBytes([1]);
     final resource = ApplyPlan(
-      workRoot: '/config',
+      workRoot: rooted('/config'),
       operations: [
-        WriteBytes(id: 'base', path: 'base.bin', blobDigest: baseBlob.digest),
+        WriteBytes(
+          id: 'base',
+          path: rel('base.bin'),
+          blobDigest: baseBlob.digest,
+        ),
       ],
       blobs: [baseBlob],
-      preconditions: const [PathExists(path: 'ready')],
+      preconditions: [PathExists(path: rel('ready'))],
     );
     final intent = _intent(
       security: SecurityPolicyRequest(
@@ -317,8 +301,8 @@ void main() {
     ]);
     expect(result.config.blobs, hasLength(2));
     expect(result.config.preconditions, [
-      const PathExists(path: 'ready'),
-      const PathAbsent(path: 'trust.json'),
+      PathExists(path: rel('ready')),
+      PathAbsent(path: rel('trust.json')),
     ]);
     expect(result.security.network.allowNetwork, isFalse);
     expect(result.security.workspace.allowWrites, isFalse);
@@ -326,12 +310,12 @@ void main() {
 
   test('plan merge rejects envelope operation and blob conflicts', () async {
     final duplicateOperation = ApplyPlan(
-      workRoot: '/config',
+      workRoot: rooted('/config'),
       operations: const [AddEnvironment(id: 'trust', name: 'A', value: 'a')],
     );
     final collision = PlanBlob(digest: 'same-digest', bytes: [1]);
     final collidingResource = ApplyPlan(
-      workRoot: '/config',
+      workRoot: rooted('/config'),
       operations: const [],
       blobs: [
         PlanBlob(digest: 'same-digest', bytes: [2]),
@@ -357,10 +341,7 @@ void main() {
     await expectLater(
       _builder().build(
         trustedIntent,
-        ApplyPlan(
-          workRoot: '/other',
-          operations: const [],
-        ),
+        ApplyPlan(workRoot: rooted('/other'), operations: const []),
       ),
       _planFailure('trust_root_mismatch'),
     );
@@ -436,8 +417,11 @@ LaunchIntent _intent({
   security: security,
 );
 
-ApplyPlan _resourcePlan({String root = '/config'}) => ApplyPlan(
-  workRoot: root,
+ApplyPlan _resourcePlan({
+  String root = '/config',
+  PathAddressing addressing = PathAddressing.posix,
+}) => ApplyPlan(
+  workRoot: RootedPath.inPlane(root, addressing: addressing),
   operations: const [AddEnvironment(id: 'base', name: 'BASE', value: 'base')],
 );
 
@@ -486,8 +470,6 @@ final class _TrustCodec implements TrustPolicyCodec {
     this.collisionBytes,
   });
 
-  static const _root = '/config';
-
   @override
   final TrustPolicyFormat format;
   @override
@@ -532,11 +514,10 @@ final class _TrustCodec implements TrustPolicyCodec {
     required String configRoot,
     required PathAddressing addressing,
   }) {
+    final rooted = RootedPath.inPlane(configRoot, addressing: addressing);
+    final path = RelativePath.parse(relativePath, addressing: addressing);
     if (emptyPlan) {
-      return ApplyPlan(
-        workRoot: configRoot,
-        operations: const [],
-      );
+      return ApplyPlan(workRoot: rooted, operations: const []);
     }
     final fields = (document as _TrustDocument).fields;
     final bytes = switch (format) {
@@ -551,13 +532,13 @@ final class _TrustCodec implements TrustPolicyCodec {
             bytes: Uint8List.fromList(collisionBytes ?? const []),
           );
     final operation = format == TrustPolicyFormat.toml
-        ? WriteToml(id: 'trust', path: relativePath, blobDigest: blob.digest)
-        : WriteJson(id: 'trust', path: relativePath, blobDigest: blob.digest);
+        ? WriteToml(id: 'trust', path: path, blobDigest: blob.digest)
+        : WriteJson(id: 'trust', path: path, blobDigest: blob.digest);
     return ApplyPlan(
-      workRoot: _root,
+      workRoot: rooted,
       operations: [operation],
       blobs: [blob],
-      preconditions: [PathAbsent(path: relativePath)],
+      preconditions: [PathAbsent(path: path)],
     );
   }
 }

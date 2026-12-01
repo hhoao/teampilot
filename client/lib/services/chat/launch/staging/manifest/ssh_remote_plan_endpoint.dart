@@ -101,7 +101,13 @@ final class SshRemotePlanEndpoint implements RemotePlanEndpoint {
     required String payload,
     required String rootIdentity,
   }) async {
-    final plan = PlanCanonicalCodec.decode(payload);
+    // This endpoint only ever serves an SSH remote helper, which always runs on
+    // a POSIX plane, so the payload's paths are decoded on POSIX. Addressing is
+    // never inferred from the shape of a string.
+    final plan = PlanCanonicalCodec.decode(
+      payload,
+      addressing: PathAddressing.posix,
+    );
     final cache = await _ensureHelper();
     final root = p.posix.normalize(rootIdentity);
     final journal = p.posix.join(
