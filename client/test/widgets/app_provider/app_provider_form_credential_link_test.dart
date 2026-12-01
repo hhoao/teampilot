@@ -2,8 +2,10 @@ import 'package:teampilot/services/provider_usage/managed_provider_cli_binding.d
 import 'package:teampilot_common/agent_id.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
 import 'package:flutter_localizations/flutter_localizations.dart'
-    show GlobalWidgetsLocalizations, GlobalCupertinoLocalizations;
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/cubits/managed_provider_cubit.dart';

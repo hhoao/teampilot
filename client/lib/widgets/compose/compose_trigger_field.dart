@@ -2,6 +2,21 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
+// extended_text_field 17.x still imports `package:flutter/material.dart`, so its
+// parameters are typed with the legacy Material classes. Keep the interop
+// boundary here: build the decoration and selection theme from the legacy
+// library, and let MaterialUiCompatibilityBridge supply the legacy Theme and
+// localizations the field's internals assert on.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart'
+    as legacy
+    show
+        InputBorder,
+        InputDecoration,
+        Material,
+        MaterialType,
+        TextSelectionTheme,
+        TextSelectionThemeData;
 import 'package:flutter/services.dart';
 import 'package:extended_text_field/extended_text_field.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -757,56 +772,64 @@ class _ComposeTriggerFieldState extends State<ComposeTriggerField> {
             builder: (context, _) {
               final inlineField = KeyedSubtree(
                 key: _fieldKey,
-                child: TextSelectionTheme(
-                  data: TextSelectionThemeData(
-                    selectionColor: Theme.of(
-                      context,
-                    ).colorScheme.primary.withValues(alpha: 0.25),
-                    cursorColor: widget.mutedColor,
-                  ),
-                  child: ExtendedTextField(
-                    controller: widget.controller,
-                    focusNode: widget.focusNode,
-                    specialTextSpanBuilder: _ComposeTokenSpanBuilder(
-                      controller: widget.controller,
-                      chipBuilder: (token, style) =>
-                          _buildTokenChip(context, token, style),
-                    ),
-                    // Fill the shell so blank viewport areas remain tappable.
-                    expands: true,
-                    minLines: null,
-                    maxLines: null,
-                    enabled: widget.enabled,
-                    style: textStyle,
-                    cursorColor: widget.mutedColor,
-                    textAlignVertical: TextAlignVertical.top,
-                    // extended_text_field ships its own EditableText copy, so
-                    // the stock `contextMenuBuilder` slot is unavailable; use
-                    // the extended slot to surface the Tp action menu instead
-                    // of the platform toolbar.
-                    extendedContextMenuBuilder: (context, editableTextState) =>
-                        buildTpTextSelectionContextMenu(
-                          items: editableTextState.contextMenuButtonItems,
-                          anchor: editableTextState
-                              .contextMenuAnchors
-                              .primaryAnchor,
-                          hideToolbar: editableTextState.hideToolbar,
+                // ignore: deprecated_member_use
+                child: MaterialUiCompatibilityBridge(
+                  child: legacy.Material(
+                    type: legacy.MaterialType.transparency,
+                    child: legacy.TextSelectionTheme(
+                      data: legacy.TextSelectionThemeData(
+                        selectionColor: Theme.of(
+                          context,
+                        ).colorScheme.primary.withValues(alpha: 0.25),
+                        cursorColor: widget.mutedColor,
+                      ),
+                      child: ExtendedTextField(
+                        controller: widget.controller,
+                        focusNode: widget.focusNode,
+                        specialTextSpanBuilder: _ComposeTokenSpanBuilder(
+                          controller: widget.controller,
+                          chipBuilder: (token, style) =>
+                              _buildTokenChip(context, token, style),
                         ),
-                    decoration: InputDecoration(
-                      filled: false,
-                      hoverColor: Colors.transparent,
-                      hintText: widget.hint,
-                      hintStyle: styles
-                          .mdColored(widget.hintColor)
-                          .copyWith(height: kComposeInputLineHeight),
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      disabledBorder: InputBorder.none,
-                      contentPadding: EdgeInsets.zero,
-                      isDense: true,
+                        // Fill the shell so blank viewport areas remain tappable.
+                        expands: true,
+                        minLines: null,
+                        maxLines: null,
+                        enabled: widget.enabled,
+                        style: textStyle,
+                        cursorColor: widget.mutedColor,
+                        textAlignVertical: TextAlignVertical.top,
+                        // extended_text_field ships its own EditableText copy, so
+                        // the stock `contextMenuBuilder` slot is unavailable; use
+                        // the extended slot to surface the Tp action menu instead
+                        // of the platform toolbar.
+                        extendedContextMenuBuilder:
+                            (context, editableTextState) =>
+                                buildTpTextSelectionContextMenu(
+                                  items:
+                                      editableTextState.contextMenuButtonItems,
+                                  anchor: editableTextState
+                                      .contextMenuAnchors
+                                      .primaryAnchor,
+                                  hideToolbar: editableTextState.hideToolbar,
+                                ),
+                        decoration: legacy.InputDecoration(
+                          filled: false,
+                          hoverColor: Colors.transparent,
+                          hintText: widget.hint,
+                          hintStyle: styles
+                              .mdColored(widget.hintColor)
+                              .copyWith(height: kComposeInputLineHeight),
+                          border: legacy.InputBorder.none,
+                          enabledBorder: legacy.InputBorder.none,
+                          focusedBorder: legacy.InputBorder.none,
+                          disabledBorder: legacy.InputBorder.none,
+                          contentPadding: EdgeInsets.zero,
+                          isDense: true,
+                        ),
+                        onChanged: widget.onChanged,
+                      ),
                     ),
-                    onChanged: widget.onChanged,
                   ),
                 ),
               );

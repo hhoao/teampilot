@@ -6,12 +6,11 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart'
-    hide GlobalMaterialLocalizations;
 // MaterialLocalizations is a `material_ui` type now that Material widgets come
-// from that package, so the delegate must be the `material_ui` one; the
-// `flutter_localizations` copy registers the deprecated SDK type and would leave
-// material_ui widgets without `MaterialLocalizations`.
+// from that package. `GlobalMaterialLocalizations.delegates` bundles the
+// material_ui, cupertino_ui, and widgets delegates (the same list Flutter's own
+// MaterialApp installs), so the deprecated flutter_localizations copies are no
+// longer registered.
 import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 
 import 'translations.g.dart';
@@ -40,11 +39,9 @@ class AppLocalizationsCompatDelegate
 
 /// gen_l10n-compatible delegate list: our own delegate first, then the
 /// framework delegates (Material/Cupertino widgets, text direction).
-const appLocalizationsDelegates = <LocalizationsDelegate<Object>>[
+const appLocalizationsDelegates = <LocalizationsDelegate<dynamic>>[
   AppLocalizationsCompatDelegate(),
-  GlobalMaterialLocalizations.delegate,
-  GlobalCupertinoLocalizations.delegate,
-  GlobalWidgetsLocalizations.delegate,
+  ...GlobalMaterialLocalizations.delegates,
 ];
 
 /// gen_l10n-compatible supported locales.

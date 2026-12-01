@@ -18,6 +18,7 @@
 - Only change import URIs and pubspec dependency declarations, plus the minimal symbol/import fixes the analyzer requires.
 - Use explicit `git add` paths. Never `git add -A` / `git add .`.
 - **Cross-package ordering:** the root migrates first, so until the producing packages and submodules are migrated (Tasks 2–7), any migrated consumer that passes Material types to/from a still-unmigrated in-repo package will report cross-package type-identity errors (`argument_type_not_assignable`, `undefined_getter`, …). Treat those as expected transient state: do not edit consumer code to work around them, and do not treat them as task failures. The authoritative clean-analyzer gate is Task 8 Step 2.
+- **Third-party producer boundary:** `google_fonts` and `flex_color_scheme` must be upgraded to their 9.x majors (each depends on `material_ui`), and `cupertino_ui: ^1.1.7` is a direct root dependency for the cupertino localizations delegate. `extended_text_field` 17.x still ships SDK `flutter/material` types, so its single call site (`client/lib/widgets/compose/compose_trigger_field.dart`) keeps a prefixed legacy import plus `MaterialUiCompatibilityBridge` — the interop `material_ui` documents for unmigrated dependencies. That boundary file is the only permitted old-import match in the Task 8 Step 1 grep.
 
 ## Scope Map
 
@@ -589,7 +590,10 @@ grep -rn "package:flutter/material.dart\|package:flutter/cupertino.dart" \
   --include=*.dart
 ```
 
-Expected: no output.
+Expected: no output, except the single documented interop boundary in
+`client/lib/widgets/compose/compose_trigger_field.dart` (prefixed legacy import,
+suppressed with `// ignore: deprecated_member_use`) that `extended_text_field`
+17.x requires.
 
 - [ ] **Step 2: Root analyzer unchanged relative to the migrated baseline**
 
@@ -602,6 +606,8 @@ diff <(sort /tmp/root-test-after.txt) <(sort /tmp/root-test-final.txt)
 ```
 
 Expected: empty diffs (or only unrelated pre-existing changes). No material/cupertino deprecation lines. With every producing package migrated, the total issue count for `lib` and `test` must be at or below the Task 1 baseline (658 lib / 479 test). If the residual cross-package type-identity errors remain, identify the unmigrated producer and fix it under this task before finishing. Also confirm `client/lib/l10n/l10n_compat.dart` uses `material_ui`'s `GlobalMaterialLocalizations` and check whether `GlobalCupertinoLocalizations` should come from `cupertino_ui`; record the decision in the commit message or, if changed, commit it with the localization fix.
+
+Decision record (resolved in Task 8): `l10n_compat.dart` uses `GlobalMaterialLocalizations.delegates` from `material_ui`, which bundles the `material_ui`, `cupertino_ui`, and widgets delegates — so the deprecated `flutter_localizations` cupertino delegate is no longer registered and the five affected widget tests use `cupertino_ui`'s `GlobalCupertinoLocalizations`. The residual producers were third-party, not in-repo: `google_fonts` and `flex_color_scheme` are upgraded to `^9.0.0` (both 9.x depend on `material_ui`; flex 9.0's removed APIs are unused), and `extended_text_field` 17.x is bridged at its single call site because no migrated release exists. flex_color_scheme 9 also changes the seeded light-theme on-container tone default to match Flutter 3.47 `ColorScheme.fromSeed`; the app accepts the new default.
 
 - [ ] **Step 3: Run the full test suite once**
 

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
 import 'package:flutter_localizations/flutter_localizations.dart'
-    show GlobalWidgetsLocalizations, GlobalCupertinoLocalizations;
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/widgets/app_provider/provider_models_editor.dart';
@@ -112,7 +114,11 @@ void main() {
   testWidgets('model dialog shows the context window for any CLI', (
     tester,
   ) async {
-    for (final cli in [const AgentId('qoder'), const AgentId('codebuddy'), const AgentId('claude')]) {
+    for (final cli in [
+      const AgentId('qoder'),
+      const AgentId('codebuddy'),
+      const AgentId('claude'),
+    ]) {
       await tester.pumpWidget(_wrapEditor(cli));
       await tester.tap(find.byIcon(Icons.add));
       await tester.pumpAndSettle();
