@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,10 +10,14 @@ import 'package:teampilot/widgets/right_tools/tabbed_panel.dart';
 import 'package:teampilot/widgets/right_tools/tool_view.dart';
 import 'package:teampilot/l10n/l10n_compat.dart';
 
-Widget _wrap(Widget child, {required WorkspaceToolsCubit toolsCubit}) {
+Widget _wrap(
+  Widget child, {
+  required WorkspaceToolsCubit toolsCubit,
+  double scale = 1.0,
+}) {
   final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF2563EB));
   return TpTheme(
-    data: TpThemeData.fromColorScheme(scheme, scale: 1.0),
+    data: TpThemeData.fromColorScheme(scheme, scale: scale),
     child: MaterialApp(
       theme: ThemeData(colorScheme: scheme, useMaterial3: true),
       localizationsDelegates: appLocalizationsDelegates,
@@ -108,7 +114,7 @@ void main() {
     expect(pickerHover.cursor, SystemMouseCursors.click);
   });
 
-  testWidgets('open tab strip shows icon only with label in tooltip', (
+  testWidgets('open tab strip shows the label next to the icon', (
     tester,
   ) async {
     final toolsCubit = WorkspaceToolsCubit()
@@ -131,7 +137,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Members'), findsNothing);
+    expect(find.text('Members'), findsOneWidget);
     final tooltip = tester.widget<Tooltip>(
       find.ancestor(
         of: find.byIcon(Icons.groups_outlined),
@@ -141,7 +147,45 @@ void main() {
     expect(tooltip.message, 'Members');
   });
 
-  testWidgets('active tab bottom border sits flush with the strip edge', (
+  testWidgets('hovering a tab swaps its icon for the close control', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    final toolsCubit = WorkspaceToolsCubit()
+      ..ensureOpenAndSelect('ws-1', 'members');
+    addTearDown(toolsCubit.close);
+    await tester.pumpWidget(
+      _wrap(
+        TabbedPanel(
+          scopeId: 'ws-1',
+          views: const [
+            ToolView(
+              id: 'members',
+              icon: Icons.groups_outlined,
+              label: 'Members',
+              child: Text('members-body'),
+            ),
+          ],
+        ),
+        toolsCubit: toolsCubit,
+      ),
+    );
+
+    expect(find.byIcon(Icons.groups_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.close), findsNothing);
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(find.text('Members')));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.groups_outlined), findsNothing);
+    expect(find.byIcon(Icons.close), findsOneWidget);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('active tab uses a pill background', (
     tester,
   ) async {
     final toolsCubit = WorkspaceToolsCubit()
@@ -164,26 +208,46 @@ void main() {
       ),
     );
 
-    final tabTpHover = find.ancestor(
-      of: find.byIcon(Icons.groups_outlined),
-      matching: find.byType(TpHover),
+    final chip = tester.widget<TpHover>(
+      find
+          .ancestor(
+            of: find.text('Members'),
+            matching: find.byType(TpHover),
+          )
+          .first,
     );
-    final borderContainer = find.descendant(
-      of: tabTpHover,
-      matching: find.byWidgetPredicate((widget) {
-        if (widget is! Container) return false;
-        final border = widget.decoration;
-        if (border is! BoxDecoration) return false;
-        final bottom = border.border?.bottom;
-        return bottom != null && bottom.width == 2 && bottom.color.a > 0;
-      }),
+    expect(chip.height, 32);
+    expect(chip.borderRadius, BorderRadius.circular(8));
+    expect(chip.backgroundColor, isNotNull);
+  });
+
+  testWidgets('zoomed tab icon is laid out at its token size', (tester) async {
+    final toolsCubit = WorkspaceToolsCubit()
+      ..ensureOpenAndSelect('ws-1', 'members');
+    addTearDown(toolsCubit.close);
+    await tester.pumpWidget(
+      _wrap(
+        TabbedPanel(
+          scopeId: 'ws-1',
+          views: const [
+            ToolView(
+              id: 'members',
+              icon: Icons.groups_outlined,
+              label: 'Members',
+              child: Text('members-body'),
+            ),
+          ],
+        ),
+        toolsCubit: toolsCubit,
+        scale: 1.3,
+      ),
     );
 
-    expect(borderContainer, findsOneWidget);
-    final hoverRect = tester.getRect(tabTpHover.first);
-    final borderRect = tester.getRect(borderContainer);
-    expect(borderRect.bottom, hoverRect.bottom);
-    expect(borderRect.height, hoverRect.height);
+    final icon = find.byIcon(Icons.groups_outlined);
+    final tokenSize = tester.element(icon).tpIconSizes.md;
+    // A cramped icon box clips the glyph and pushes its ink off centre.
+    expect(tokenSize, greaterThan(20));
+    expect(tester.getSize(icon), Size(tokenSize, tokenSize));
   });
 
   testWidgets('open tab title uses xl text style', (tester) async {
