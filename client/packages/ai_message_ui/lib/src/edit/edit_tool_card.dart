@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:ai_message_core/ai_message_core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../markdown/compiled_markdown_chrome.dart';
 import 'package:tp_markdown/tp_markdown.dart';

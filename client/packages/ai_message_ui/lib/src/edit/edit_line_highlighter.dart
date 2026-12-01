@@ -1,5 +1,5 @@
 import 'package:ai_message_core/ai_message_core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Syntax highlighter for a single edit diff line.
 abstract class AiEditLineHighlighter {

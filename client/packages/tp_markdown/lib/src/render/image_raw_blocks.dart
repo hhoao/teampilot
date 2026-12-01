@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../ir/markdown_document.dart';
 import '../registry/markdown_resolvers.dart';
