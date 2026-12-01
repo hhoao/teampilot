@@ -605,12 +605,58 @@ export function createSessionController({
   }
 }
 
+const liveChildren = new Set();
+
+function trackChild(child) {
+  liveChildren.add(child);
+  child.on('close', () => {
+    liveChildren.delete(child);
+  });
+}
+
+function signalChildGroup(child, signal) {
+  if (!child?.pid) return;
+  try {
+    process.kill(-child.pid, signal);
+  } catch {
+    try {
+      child.kill(signal);
+    } catch {
+      /* already gone */
+    }
+  }
+}
+
+function reapLiveChildren() {
+  for (const child of [...liveChildren]) {
+    signalChildGroup(child, 'SIGTERM');
+    signalChildGroup(child, 'SIGKILL');
+  }
+}
+
+// Entrypoint only. These handlers stay synchronous: process exit skips async
+// finally, and the deferred SIGKILL timer does not run on the way out.
+function installChildReaper() {
+  const halt = (status) => {
+    try {
+      reapLiveChildren();
+    } finally {
+      process.exit(status);
+    }
+  };
+  process.on('SIGTERM', () => halt(143));
+  process.on('SIGINT', () => halt(130));
+  process.on('SIGHUP', () => halt(129));
+  process.on('exit', reapLiveChildren);
+}
+
 function defaultSpawn(argv, { timeoutMs } = {}) {
   const child = nodeSpawn(argv[0], argv.slice(1), {
     detached: true,
     stdio: ['ignore', 'pipe', 'pipe'],
     env: process.env,
   });
+  trackChild(child);
   const stderr = [];
   child.stderr?.on('data', (chunk) => {
     stderr.push(chunk);
@@ -643,26 +689,8 @@ function defaultSpawn(argv, { timeoutMs } = {}) {
 
 function killChild(child) {
   if (!child?.pid) return;
-  try {
-    process.kill(-child.pid, 'SIGTERM');
-  } catch {
-    try {
-      child.kill('SIGTERM');
-    } catch {
-      /* already gone */
-    }
-  }
-  setTimeout(() => {
-    try {
-      process.kill(-child.pid, 'SIGKILL');
-    } catch {
-      try {
-        child.kill('SIGKILL');
-      } catch {
-        /* already gone */
-      }
-    }
-  }, 400).unref?.();
+  signalChildGroup(child, 'SIGTERM');
+  setTimeout(() => signalChildGroup(child, 'SIGKILL'), 400).unref?.();
 }
 
 async function writeConversationId(dir, id) {
@@ -715,5 +743,8 @@ export async function main() {
 }
 
 const invoked = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
-if (invoked) main();
+if (invoked) {
+  installChildReaper();
+  main();
+}
 ''';

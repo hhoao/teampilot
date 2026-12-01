@@ -704,6 +704,123 @@ setInterval(() => {}, 1000);
   },
 );
 
+test(
+  'stdio SIGTERM reaps a blocked doubao before it exits on its own',
+  { timeout: 10000 },
+  async () => {
+    const root = await mkdtemp(path.join(tmpdir(), 'doubao-acp-reap-'));
+    const fake = path.join(root, 'fake-doubao.mjs');
+    const pidFile = path.join(root, 'pid');
+    const selfExit = path.join(root, 'self-exit');
+    await writeFile(
+      fake,
+      `#!/usr/bin/env node
+import { writeFileSync } from 'node:fs';
+const argv = process.argv.slice(2);
+if (argv[0] === 'model') {
+  process.stdout.write('{"models":[]}\\n');
+  process.exit(0);
+}
+if (argv[0] === 'auth') process.exit(0);
+writeFileSync(process.env.PID_FILE, String(process.pid));
+setTimeout(() => {
+  writeFileSync(process.env.SELF_EXIT, '1');
+  process.stdout.write(JSON.stringify({ type: 'result', subtype: 'success' }) + '\\n');
+  process.exit(0);
+}, 20000);
+setInterval(() => {}, 1000);
+`,
+    );
+    await chmod(fake, 0o755);
+    const adapterPath = path.resolve(
+      path.dirname(new URL(import.meta.url).pathname),
+      '../doubao-acp.mjs',
+    );
+    const child = spawn(process.execPath, [adapterPath], {
+      env: {
+        ...process.env,
+        DOUBAO_BIN: fake,
+        DOUBAO_SESSION_DIR: root,
+        PID_FILE: pidFile,
+        SELF_EXIT: selfExit,
+        TEAMILOT_ACP_APPROVAL: 'ask',
+      },
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    let stderr = '';
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk.toString();
+    });
+    const lines = readLines(child.stdout);
+    let pid = 0;
+    try {
+      child.stdin.write(
+        `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} })}\n`,
+      );
+      child.stdin.write(
+        `${JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'session/new', params: { cwd: root } })}\n`,
+      );
+      await lines.next();
+      const created = JSON.parse((await lines.next()).value);
+      const sessionId = created.result.sessionId;
+      child.stdin.write(
+        `${JSON.stringify({
+          jsonrpc: '2.0',
+          id: 3,
+          method: 'session/prompt',
+          params: { sessionId, prompt: [{ type: 'text', text: 'block' }] },
+        })}\n`,
+      );
+      const started = await waitFor(async () => {
+        try {
+          pid = Number(await readFile(pidFile, 'utf8'));
+          return Number.isInteger(pid) && pid > 0;
+        } catch {
+          return false;
+        }
+      }, 3000);
+      assert.equal(started, true, `fake doubao did not start: ${stderr}`);
+      child.kill('SIGTERM');
+      const died = await waitFor(() => !processAlive(pid), 3000);
+      const adapterExited = await waitFor(() => child.exitCode !== null, 3000);
+      let selfExited = true;
+      try {
+        await readFile(selfExit, 'utf8');
+      } catch {
+        selfExited = false;
+      }
+      assert.equal(selfExited, false, 'doubao exited on its own before SIGTERM reap');
+      assert.equal(
+        died,
+        true,
+        `SIGTERM did not reap blocked doubao pid ${pid}; stderr=${stderr}`,
+      );
+      assert.equal(adapterExited, true, `adapter stayed up after SIGTERM; stderr=${stderr}`);
+      assert.equal(child.exitCode, 143, `adapter exit ${child.exitCode} signal ${child.signalCode}`);
+    } finally {
+      child.kill('SIGKILL');
+      try {
+        const leftover = Number(await readFile(pidFile, 'utf8'));
+        if (leftover > 0) {
+          try {
+            process.kill(-leftover, 'SIGKILL');
+          } catch {
+            /* group already gone */
+          }
+          try {
+            process.kill(leftover, 'SIGKILL');
+          } catch {
+            /* process already gone */
+          }
+        }
+      } catch {
+        /* pid file was never written */
+      }
+      await rm(root, { recursive: true, force: true });
+    }
+  },
+);
+
 function fakeCommand(stdout, code) {
   const chunks = stdout.length === 0 ? [] : stdout.split('\n');
   return {
