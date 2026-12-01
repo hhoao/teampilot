@@ -51,20 +51,36 @@ class TeamPilotDesktopPickerPort implements TpDesktopPickerPort {
 
     final (type, extensions) = _resolveFileType(allowedExtensions);
 
-    final result = await fp.FilePicker.platform.pickFiles(
-      dialogTitle: dialogTitle,
-      initialDirectory: initial,
-      type: type,
-      allowedExtensions: extensions,
-      allowMultiple: allowMultiple,
-      lockParentWindow: true,
-    );
+    const windowsOptions = fp.WindowsOptions(lockParentWindow: true);
+    const linuxOptions = fp.LinuxOptions(lockParentWindow: true);
 
-    if (result == null || result.files.isEmpty) {
+    final List<fp.PlatformFile> picked;
+    if (allowMultiple) {
+      picked = await fp.FilePicker.pickFiles(
+        dialogTitle: dialogTitle,
+        initialDirectory: initial,
+        type: type,
+        allowedExtensions: extensions,
+        windowsOptions: windowsOptions,
+        linuxOptions: linuxOptions,
+      );
+    } else {
+      final file = await fp.FilePicker.pickFile(
+        dialogTitle: dialogTitle,
+        initialDirectory: initial,
+        type: type,
+        allowedExtensions: extensions,
+        windowsOptions: windowsOptions,
+        linuxOptions: linuxOptions,
+      );
+      picked = file == null ? const [] : [file];
+    }
+
+    if (picked.isEmpty) {
       return null;
     }
 
-    var entries = result.files
+    var entries = picked
         .where((file) => file.path != null)
         .map(
           (file) => TpPickedEntry(
@@ -97,10 +113,11 @@ class TeamPilotDesktopPickerPort implements TpDesktopPickerPort {
       return [TpPickedEntry(path: path, kind: TpPickedKind.directory)];
     }
 
-    final path = await fp.FilePicker.platform.getDirectoryPath(
+    final path = await fp.FilePicker.getDirectoryPath(
       dialogTitle: dialogTitle,
       initialDirectory: initial,
-      lockParentWindow: true,
+      windowsOptions: const fp.WindowsOptions(lockParentWindow: true),
+      linuxOptions: const fp.LinuxOptions(lockParentWindow: true),
     );
     if (path == null) {
       return null;

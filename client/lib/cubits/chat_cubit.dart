@@ -2877,14 +2877,13 @@ class ChatCubit extends Cubit<ChatState>
     SessionRepository repo,
     String workspaceId,
   ) async {
-    final result = await FilePicker.platform.pickFiles(
+    final result = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: WorkspaceIconStorage.allowedExtensions
           .where((ext) => ext != 'jpeg')
           .toList(growable: false),
     );
-    if (result == null || result.files.isEmpty) return null;
-    final path = result.files.single.path;
+    final path = result?.path;
     if (path == null) return null;
 
     try {

@@ -6,9 +6,8 @@ import '../../models/workspace.dart';
 import '../workbench/workbench_editor_opener.dart';
 
 typedef FloatingWorkspaceFilePicker =
-    Future<FilePickerResult?> Function({
+    Future<String?> Function({
       FileType type,
-      bool allowMultiple,
       String? initialDirectory,
     });
 
@@ -33,19 +32,18 @@ Future<void> pickAndOpenFloatingWorkspaceFile({
 
   final picker =
       pickFiles ??
-      ({type = FileType.any, allowMultiple = false, initialDirectory}) =>
-          FilePicker.platform.pickFiles(
+      ({type = FileType.any, initialDirectory}) async =>
+          (await FilePicker.pickFile(
             type: type,
-            allowMultiple: allowMultiple,
             initialDirectory: initialDirectory,
-          );
+          ))?.path;
 
-  final result = await picker(
-    type: FileType.any,
-    allowMultiple: false,
-    initialDirectory: root.isEmpty ? null : root,
-  );
-  final path = result?.files.firstOrNull?.path?.trim() ?? '';
+  final path =
+      (await picker(
+        type: FileType.any,
+        initialDirectory: root.isEmpty ? null : root,
+      ))?.trim() ??
+      '';
   if (path.isEmpty) return;
 
   await opener.openFile(workspaceId, path);

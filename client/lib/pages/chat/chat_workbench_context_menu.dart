@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io';
+import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -167,12 +167,12 @@ Future<void> exportChatWorkbenchTerminalScrollback(
   BuildContext context,
   TerminalEngine engine,
 ) async {
-  final path = await FilePicker.platform.saveFile(
+  final saved = await FilePicker.saveFile(
     dialogTitle: context.l10n.terminal.exportScrollback,
     fileName: 'terminal-scrollback.txt',
-    type: FileType.custom,
-    allowedExtensions: ['txt'],
+    bytes: Uint8List.fromList(
+      utf8.encode(exportTerminalScrollback(engine)),
+    ),
   );
-  if (path == null || !context.mounted) return;
-  await File(path).writeAsString(exportTerminalScrollback(engine));
+  if (saved == null || !context.mounted) return;
 }

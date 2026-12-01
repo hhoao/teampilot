@@ -137,12 +137,11 @@ class PluginInstalledSection extends StatelessWidget {
   }
 
   Future<void> _onInstallZip(BuildContext context) async {
-    final result = await FilePicker.platform.pickFiles(
+    final result = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: ['zip'],
     );
-    if (result == null || result.files.isEmpty) return;
-    final path = result.files.single.path;
+    final path = result?.path;
     if (path == null) return;
     if (!context.mounted) return;
     await context.read<PluginCubit>().installFromZip(File(path));

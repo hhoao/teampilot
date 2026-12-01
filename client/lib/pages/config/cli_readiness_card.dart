@@ -242,16 +242,14 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
   }
 
   Future<void> _pickFile() async {
-    final result = await FilePicker.platform.pickFiles(type: FileType.any);
-    final picked = result?.files.single.path;
+    final picked = (await FilePicker.pickFile(type: FileType.any))?.path;
     if (picked == null || !mounted) return;
     await widget.cubit.setCliExecutablePathFor(widget.cli, picked);
     await _probeInstalled(CliBinaryKind.cli, picked);
   }
 
   Future<void> _pickAdapterFile() async {
-    final result = await FilePicker.platform.pickFiles(type: FileType.any);
-    final picked = result?.files.single.path;
+    final picked = (await FilePicker.pickFile(type: FileType.any))?.path;
     if (picked == null || !mounted) return;
     await widget.cubit.setAcpAdapterPathFor(widget.cli, picked);
     await _probeInstalled(CliBinaryKind.adapter, picked);

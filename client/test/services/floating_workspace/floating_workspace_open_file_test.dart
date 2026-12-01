@@ -50,17 +50,10 @@ void main() {
         floating: floating,
         opener: opener,
         workspaces: workspaces,
-        pickFiles:
-            ({
-              type = FileType.any,
-              allowMultiple = false,
-              initialDirectory,
-            }) async {
-              seenInitialDirectory = initialDirectory;
-              return FilePickerResult([
-                PlatformFile(name: 'a.txt', size: 1, path: '/repo/a.txt'),
-              ]);
-            },
+        pickFiles: ({type = FileType.any, initialDirectory}) async {
+          seenInitialDirectory = initialDirectory;
+          return '/repo/a.txt';
+        },
       );
 
       expect(seenInitialDirectory, '/repo');
@@ -95,11 +88,7 @@ void main() {
         opener: opener,
         workspaces: const [],
         pickFiles:
-            ({
-              type = FileType.any,
-              allowMultiple = false,
-              initialDirectory,
-            }) async => null,
+            ({type = FileType.any, initialDirectory}) async => null,
       );
 
       expect(workbench.mergedFloatingStrip('ws-1').order, isEmpty);

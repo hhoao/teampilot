@@ -128,8 +128,8 @@ class _ToolchainPathSettingsRowState extends State<ToolchainPathSettingsRow> {
   }
 
   Future<void> _pickFile() async {
-    final result = await FilePicker.platform.pickFiles(type: FileType.any);
-    final picked = result?.files.single.path;
+    final result = await FilePicker.pickFile(type: FileType.any);
+    final picked = result?.path;
     if (picked == null) return;
     if (!mounted) return;
     _persistDebouncer.cancel();

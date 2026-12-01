@@ -137,11 +137,10 @@ class _SshProfileFormDialogState extends State<_SshProfileFormDialog> {
   }
 
   Future<void> _importPrivateKey() async {
-    FilePickerResult? result;
+    PlatformFile? picked;
     try {
-      result = await FilePicker.platform.pickFiles(
+      picked = await FilePicker.pickFile(
         type: FileType.any,
-        withData: true,
         dialogTitle: context.l10n.sshProfile.formIdentityFileImport,
       );
     } on Object {
@@ -154,10 +153,9 @@ class _SshProfileFormDialogState extends State<_SshProfileFormDialog> {
       }
       return;
     }
-    final picked = result?.files.firstOrNull;
     if (picked == null) return;
-    final bytes = picked.bytes;
-    if (bytes == null || bytes.isEmpty) {
+    final bytes = await picked.readAsBytes();
+    if (bytes.isEmpty) {
       if (mounted) {
         AppToast.show(
           context,

@@ -63,12 +63,12 @@ class SessionLlmConfigPathSettingsRowState
 
     final l10n = context.l10n;
     final cubit = context.read<LlmConfigCubit>();
-    final result = await FilePicker.platform.pickFiles(
+    final result = await FilePicker.pickFile(
       dialogTitle: l10n.llm.configPathPickerTitle,
       type: FileType.custom,
       allowedExtensions: const ['json'],
     );
-    final picked = result?.files.single.path;
+    final picked = result?.path;
     if (picked == null) return;
     if (!mounted) return;
     _llmPathPersistDebouncer.cancel();

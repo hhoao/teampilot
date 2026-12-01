@@ -288,7 +288,7 @@ class _ProviderCredentialActionBarState
   Future<void> _importFile(AppProviderConfig provider) async {
     final capability = _capability(context);
     if (capability == null) return;
-    final result = await FilePicker.platform.pickFiles(
+    final result = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: const ['json'],
       dialogTitle: _actionLabel(
@@ -297,7 +297,7 @@ class _ProviderCredentialActionBarState
         ProviderCredentialActionKind.importFile,
       ),
     );
-    final pickedPath = result?.files.single.path;
+    final pickedPath = result?.path;
     if (pickedPath == null || pickedPath.trim().isEmpty || !mounted) return;
     final path = capability.normalizeCredentialImportPath(
       kind: ProviderCredentialActionKind.importFile,
@@ -322,7 +322,7 @@ class _ProviderCredentialActionBarState
       provider,
       ProviderCredentialActionKind.importDirectory,
     );
-    final directory = await FilePicker.platform.getDirectoryPath(
+    final directory = await FilePicker.getDirectoryPath(
       dialogTitle: dialogTitle,
     );
     if (directory != null && directory.trim().isNotEmpty) {
@@ -343,12 +343,12 @@ class _ProviderCredentialActionBarState
       return;
     }
 
-    final result = await FilePicker.platform.pickFiles(
+    final result = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: const ['json'],
       dialogTitle: dialogTitle,
     );
-    final pickedPath = result?.files.single.path;
+    final pickedPath = result?.path;
     if (pickedPath == null || pickedPath.trim().isEmpty || !mounted) return;
     final path = capability.normalizeCredentialImportPath(
       kind: ProviderCredentialActionKind.importDirectory,
