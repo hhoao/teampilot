@@ -7,7 +7,11 @@ plugins {
 
 android {
     namespace = "com.hhoa.teampilot"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications 23 and permission_handler_android 14 pin
+    // compileSdk 37 themselves, and AGP rejects an app that compiles below a
+    // dependency's API level. Flutter 3.50 still defaults to 36, so raise it
+    // here until the SDK default catches up.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
