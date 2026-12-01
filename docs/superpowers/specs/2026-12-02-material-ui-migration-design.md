@@ -24,14 +24,14 @@ Counts at the time of writing (files importing `package:flutter/material.dart`):
 | `client/test` | 406 |
 | `client/packages/shared_ui` (submodule) | 203 |
 | `client/packages/flutter_alacritty` (submodule) | 34 |
-| `client/packages/re-editor` (submodule) | 13 (+1 cupertino) |
+| `client/packages/re-editor` (submodule) | 6 (+1 cupertino; 7 more are example-only) |
 | `client/packages/ai_message_ui` | 82 |
 | `client/packages/tp_markdown` | 26 |
 | `client/packages/teampilot-agents/*` | 12 across 7 agent packages |
 | `client/packages/window_manager` | 7 |
 | `client/packages/panes` | 6 |
-| `client/packages/flutter_pty_new` (submodule) | 2 |
-| `client/packages/native_splash_screen` (submodule) | 1 |
+| `client/packages/flutter_pty_new` (submodule) | 0 in scope (2 are example-only) |
+| `client/packages/native_splash_screen` (submodule) | 0 in scope (1 is example-only) |
 
 ## Goals
 
@@ -65,9 +65,10 @@ Work happens in a dedicated worktree:
 - Branch/worktree: `worktree-material-ui-migration`
 - Location: `.qoder/worktrees/material-ui-migration`
 - Relevant submodules initialized inside the worktree: `shared_ui`,
-  `flutter_alacritty`, `re-editor`, `native_splash_screen`, `flutter_pty_new`.
-  `acpd`, `dartssh2`, and `third_party/fastforge` are not needed (no in-scope
-  imports).
+  `flutter_alacritty`, `re-editor`, `flutter_pty_new`, `native_splash_screen`,
+  `acpd`, `dartssh2`. The first three are migrated; the last four are
+  initialized only because the root pubspec has path dependencies on them.
+  `third_party/fastforge` is not needed and stays uninitialized.
 
 Git 2.53 gives every linked worktree its own submodule clones under
 `.git/worktrees/<wt>/modules/...`. Submodule commits therefore do not appear in
@@ -84,10 +85,13 @@ the main checkout's module directories automatically.
 | `panes` | `material_ui: ^1.12.0` |
 | `window_manager` | `material_ui: ^1.12.0` |
 | `flutter_alacritty` | `material_ui: ^1.12.0` |
-| `flutter_pty_new` | `material_ui: ^1.12.0` |
-| `native_splash_screen` | `material_ui: ^1.12.0` |
 | `re-editor` | `material_ui: ^1.12.0`, `cupertino_ui: ^1.1.7` |
 | 7 `teampilot-agent-*` packages | `material_ui: ^1.12.0` |
+
+`flutter_pty_new` and `native_splash_screen` need no dependency change: their
+only material imports are in their `example/` apps, which are out of scope. They
+are still initialized in the worktree because the root pubspec has path
+dependencies on them.
 
 Existing lower-bound SDK constraints (`flutter: ">=2.12.0"` etc.) can stay:
 pub only needs the active SDK to satisfy the dependency's constraint.
