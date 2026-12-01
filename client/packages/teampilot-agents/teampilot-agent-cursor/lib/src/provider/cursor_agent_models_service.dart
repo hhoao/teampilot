@@ -186,10 +186,7 @@ class CursorAgentModelsService {
       _syncMemoryForBasePath(basePathOverride);
       return _ResolvedStorage(fs: fsOverride, basePath: basePathOverride);
     }
-    final snap = RuntimeLayout(
-      teampilotRoot: storage.rootPath,
-      fs: storage.fs,
-    );
+    final snap = RuntimeLayout(teampilotRoot: storage.rootPath, fs: storage.fs);
     _syncMemoryForBasePath(snap.teampilotRoot);
     return _ResolvedStorage(fs: storage.fs, basePath: snap.teampilotRoot);
   }
@@ -293,7 +290,10 @@ class CursorAgentModelsService {
     final authStat = await roots.fs.stat(authPath);
     if (!authStat.isFile) return null;
 
-    return CursorLaunchEnvironment.forMixed(homeRoot: home, useWslPaths: false);
+    return CursorLaunchEnvironment.forMixed(
+      homeRoot: home,
+      dialect: CursorLaunchEnvironment.dialectFor(roots.fs.addressing),
+    );
   }
 
   static Future<CursorAgentModelsProcessResult> _defaultProcessRunner(

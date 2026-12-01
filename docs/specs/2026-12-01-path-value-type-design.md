@@ -149,14 +149,17 @@ Rejecting a backslash on a POSIX plane is a deliberate narrowing: on POSIX `\` i
 
 ## Deferred
 
-1. **`AgentFileSystem` taking `RootedPath`.** Would make plane mismatch a single check at every backend's entry (`path.addressing == addressing`) instead of a guard test. Cost: every fake in nine agent packages constructs paths. The port currently takes `canonical`, which is lossless, so no safety is lost in the interim — only the assertion is moved later.
-2. **`SymlinkPath.target`** needs `sealed SymlinkTarget { RelativePath inner; RootedPath external; }`.
-3. **`useWslPaths`** boolean in the spawn chain should become a `PathDialect`.
-4. **Two-plane branding.** `RootedPath` distinguishes *addressing* but not two planes that share one addressing. `_WorkPathProjector` holds `sourceFs` and `workFs`, both POSIX, with `homeRoot` and `workRoot` as bare strings; only the `_project` implementation keeps them apart. A local `SourcePlane` / `WorkPlane` newtype pair would close that, and is the right place to do it — but it is a different change from this one.
+1. **`AgentFileSystem` taking `RootedPath`.** The follow-up added the check the typing was for: `ApplyPathSandbox.initialize` rejects a plan whose `workRoot.addressing` differs from the filesystem it is applied through (`plane_mismatch`). Retyping the port itself stays deferred — every call site holds a `String` produced by app code, not by a plan, and the change touches ~302 files across 30 service directories. The port takes `canonical`, which is lossless.
+
+Closed by `docs/plans/2026-12-01-path-followups.md`:
+
+- `SymlinkPath.target` is a `SymlinkTarget` value (relative or absolute); the sandbox no longer classifies a link body at apply time.
+- The staging manifest plan carries `RootedPath` / `RelativePath` / `SymlinkTarget`, and `_WorkPathProjector` brands source and work paths.
+- `useWslPaths` is a `PathDialect` through the launch chain and the agent login environments; `PathProjection.spell` is the only conversion.
 
 ## Compatibility
 
-`applyPlanProtocolVersion` goes 2 → 3. `workRoot` serializes as `canonical`; relative paths serialize `/`-joined. Every stored digest changes, which is intentional: an old helper rejects a version-3 plan with `unsupported_version` rather than misapplying it.
+`applyPlanProtocolVersion` is 4 (2 → 3 in the base change, 3 → 4 when `SymlinkTarget` made stored link bodies canonical). The staging plan's own `applyPlanProtocolVersion` is 2. `workRoot` serializes as `canonical`; relative paths serialize `/`-joined. Every stored digest changes, which is intentional: an old helper rejects an unknown version with `unsupported_version` rather than misapplying it.
 
 ## Testing
 

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
@@ -20,7 +22,7 @@ void main() {
       contains('/mnt/c/Users/haung/repo'),
       reason: 'the same directory inside WSL uses /mnt/c',
     );
-  });
+  }, skip: Platform.isWindows ? false : 'Windows path keys are Windows-only');
 
   test('msys workspace paths map back to the windows keys', () {
     final fromMsys = agentWorkspaceMetadataKeys(
@@ -34,5 +36,5 @@ void main() {
 
     expect(fromMsys, contains(r'C:\Users\haung\repo'));
     expect(fromMsys, containsAll(fromWindows));
-  });
+  }, skip: Platform.isWindows ? false : 'Windows path keys are Windows-only');
 }

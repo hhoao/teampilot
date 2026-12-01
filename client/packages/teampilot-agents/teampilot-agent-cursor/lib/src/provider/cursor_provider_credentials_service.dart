@@ -271,8 +271,7 @@ class CursorProviderCredentialsService {
 
       // Session-local optional files (tip flag, statsig cache): never overwrite.
       final destStat = await _fs.stat(dest);
-      final destIsSymlink =
-          destStat is AgentSymlinkStat && destStat.isSymlink;
+      final destIsSymlink = destStat is AgentSymlinkStat && destStat.isSymlink;
       if (destStat.isFile || destIsSymlink) continue;
 
       allAlreadyPresent = false;
@@ -427,11 +426,11 @@ class CursorProviderCredentialsService {
 
   Map<String, String> loginEnvironment(
     String providerId, {
-    bool useWslPaths = false,
+    required PathDialect dialect,
   }) {
     return CursorLaunchEnvironment.forMixed(
       homeRoot: providerHome(providerId),
-      useWslPaths: useWslPaths,
+      dialect: dialect,
     );
   }
 
@@ -462,7 +461,7 @@ class CursorProviderCredentialsService {
         ...platformEnv,
         ...loginEnvironment(
           providerId,
-          useWslPaths: host.usePosixCliPaths(preferencePath),
+          dialect: host.cliPathDialect(preferencePath),
         ),
         // Print login URL instead of opening a browser on the remote/WSL host.
         if (login) 'NO_OPEN_BROWSER': '1',

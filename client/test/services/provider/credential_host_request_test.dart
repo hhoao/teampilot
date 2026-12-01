@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/provider/credential_host_request.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
 import '../../support/in_memory_filesystem.dart';
@@ -25,11 +26,11 @@ void main() {
         ['auth', 'login'],
       );
       expect(
-        CredentialHostRequest.usePosixCliPaths(
+        CredentialHostRequest.cliPathDialect(
           preferencePath,
           storage: fakeHomeStorage(),
         ),
-        isFalse,
+        Platform.isWindows ? PathDialect.windows : PathDialect.posix,
       );
     });
 
@@ -55,12 +56,12 @@ void main() {
         ['-d', 'Ubuntu', '/usr/bin/claude', ...subcommand],
       );
       expect(
-        CredentialHostRequest.usePosixCliPaths(
+        CredentialHostRequest.cliPathDialect(
           preferencePath,
           modeOverride: StorageBackendMode.native,
           storage: fakeHomeStorage(),
         ),
-        isTrue,
+        PathDialect.wsl,
       );
     }, skip: Platform.isWindows ? false : 'wsl.exe paths are Windows-only');
 
@@ -86,12 +87,12 @@ void main() {
         subcommand,
       );
       expect(
-        CredentialHostRequest.usePosixCliPaths(
+        CredentialHostRequest.cliPathDialect(
           preferencePath,
           modeOverride: StorageBackendMode.wsl,
           storage: fakeHomeStorage(),
         ),
-        isTrue,
+        PathDialect.wsl,
       );
     }, skip: Platform.isWindows ? false : 'wsl.exe paths are Windows-only');
   });

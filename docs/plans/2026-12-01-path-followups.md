@@ -141,6 +141,7 @@ Spawn argv routes through a boolean that only distinguishes "convert to `/mnt/c/
 - `client/lib/services/chat/launch/connect/launch_command_builder.dart`: `normalizePathForCli(path, {required PathDialect dialect})` delegates to `PathProjection.spell(path, addressing: <target addressing>, dialect: dialect)`. `normalizeEnvironmentForCli` follows.
 - `client/packages/teampilot-agent-api/lib/src/launch/cli_launch_context.dart`: replace the `useWslPaths` parameter with `dialect`; keep the delegation to `PathProjection` (no second conversion implementation).
 - Every `useWslPaths: false` becomes the target's dialect (`windows` for a native Windows target, `posix` for a POSIX one) — the behaviour is identical because `spell` is the identity for a matching dialect.
+- `AgentCredentialHost.cliPathDialect` replaces `usePosixCliPaths`; the Claude/Codex/Cursor `loginEnvironment` and `CursorLaunchEnvironment.forMixed` take a `PathDialect`, so a login environment uses the same dialect as the launch instead of a second boolean.
 
 **Task 4.3 — Tests**
 

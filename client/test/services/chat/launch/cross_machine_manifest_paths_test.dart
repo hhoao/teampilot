@@ -37,7 +37,7 @@ void main() {
     final env = CursorLaunchEnvironment.forMixed(
       homeRoot:
           r'/root/.local/share/com.hhoa.teampilot\workspace\workspaces\ws\sessions\s\runtime\builder\cursor\home',
-      useWslPaths: false,
+      dialect: PathDialect.posix,
     );
     expect(env['HOME'], contains('/'));
     expect(env['HOME'], isNot(contains(r'\')));

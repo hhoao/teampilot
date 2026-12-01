@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../storage/home_storage.dart';
 
@@ -5,21 +7,23 @@ import '../storage/home_storage.dart';
 class CredentialHostRequest {
   const CredentialHostRequest._();
 
-  /// True when login env should normalize paths for a POSIX/WSL CLI.
+  /// How the login child spells paths.
   ///
-  /// WSL/SSH home contexts always use POSIX paths. On native Windows, a
-  /// `wsl.exe …` preference path still runs inside WSL and needs WSL path
-  /// normalization in login environment variables.
-  static bool usePosixCliPaths(
+  /// WSL and SSH home planes run the CLI on a POSIX process plane. A native
+  /// Windows host is `windows`; a `wsl.exe …` preference path runs inside WSL
+  /// even when the storage mode is native.
+  static PathDialect cliPathDialect(
     String preferencePath, {
     StorageBackendMode? modeOverride,
     required HomeStorage storage,
   }) {
     final mode = _resolvedMode(modeOverride, storage);
-    if (mode == StorageBackendMode.wsl || mode == StorageBackendMode.ssh) {
-      return true;
+    if (mode == StorageBackendMode.wsl) return PathDialect.wsl;
+    if (mode == StorageBackendMode.ssh) return PathDialect.posix;
+    if (CliInvocation.fromExecutable(preferencePath).usesWsl) {
+      return PathDialect.wsl;
     }
-    return CliInvocation.fromExecutable(preferencePath).usesWsl;
+    return Platform.isWindows ? PathDialect.windows : PathDialect.posix;
   }
 
   static String hostExecutable(

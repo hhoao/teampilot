@@ -24,7 +24,7 @@ import 'package:teampilot/l10n/l10n_compat.dart';
 
 // Same enhanced fake as Task 1 (stat honors notFound; ensureDir/writeString
 // mutate state so create flows are observable).
-class _FakeFilesystem implements Filesystem {
+class _FakeFilesystem with PathAddressingFromContext implements Filesystem {
   @override
   bool get isRemote => false;
   _FakeFilesystem(Map<String, List<FsDirEntry>> dirs) : _dirs = dirs;

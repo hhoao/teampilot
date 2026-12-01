@@ -13,7 +13,7 @@ import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/widgets/file_tree/file_tree_context_menu.dart';
 import 'package:teampilot/l10n/l10n_compat.dart';
 
-class _FakeFilesystem implements Filesystem {
+class _FakeFilesystem with PathAddressingFromContext implements Filesystem {
   @override
   bool get isRemote => false;
   _FakeFilesystem(Map<String, List<FsDirEntry>> dirs) : _dirs = dirs;

@@ -342,7 +342,7 @@ final class CursorSessionHomeMaterializer implements SessionHomeMaterializer {
       return SessionHomeContribution(
         environment: CursorLaunchEnvironment.forMixed(
           homeRoot: agentHome,
-          useWslPaths: false,
+          dialect: CursorLaunchEnvironment.dialectFor(paths.fs.addressing),
           cursorConfigDir: CursorHomeLayout(
             pathContext: paths.fs.pathContext,
           ).cursorDir(agentHome),

@@ -372,7 +372,7 @@ void main() {
   );
 
   test('loginEnvironment sets HOME to provider home', () {
-    final env = service.loginEnvironment('work');
+    final env = service.loginEnvironment('work', dialect: PathDialect.posix);
     expect(
       env['HOME'],
       fs.pathContext.join(base, 'providers', 'cursor', 'work', 'home'),
