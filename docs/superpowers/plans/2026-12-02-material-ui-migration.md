@@ -17,6 +17,7 @@
 - Dependency versions: `material_ui: ^1.12.0`; `cupertino_ui: ^1.1.7`.
 - Only change import URIs and pubspec dependency declarations, plus the minimal symbol/import fixes the analyzer requires.
 - Use explicit `git add` paths. Never `git add -A` / `git add .`.
+- **Cross-package ordering:** the root migrates first, so until the producing packages and submodules are migrated (Tasks 2–7), any migrated consumer that passes Material types to/from a still-unmigrated in-repo package will report cross-package type-identity errors (`argument_type_not_assignable`, `undefined_getter`, …). Treat those as expected transient state: do not edit consumer code to work around them, and do not treat them as task failures. The authoritative clean-analyzer gate is Task 8 Step 2.
 
 ## Scope Map
 
@@ -167,7 +168,7 @@ diff <(sort /tmp/root-lib-before.txt) <(sort /tmp/root-lib-after.txt)
 diff <(sort /tmp/root-test-before.txt) <(sort /tmp/root-test-after.txt)
 ```
 
-Expected: the diffs contain only removed lines that mention `package:flutter/material.dart` (or are empty). They must not introduce new `error •`/`warning •` lines. If they do, fix the specific symbol (for example add `import 'package:cupertino_ui/cupertino_ui.dart';` where a Cupertino-only symbol moved) and re-run until clean.
+Expected: the diffs contain only removed lines that mention `package:flutter/material.dart` (or are empty), plus only the expected cross-package type-identity errors described in Global Constraints (the root cannot be clean until Tasks 2–7 migrate the producing packages). They must not introduce `uri_does_not_exist`, `undefined_identifier`, or `ambiguous_import` findings. If they do, fix the specific symbol (for example add `import 'package:cupertino_ui/cupertino_ui.dart';` where a Cupertino-only symbol moved) and re-run until clean. Also register the `material_ui` localization delegate: `MaterialLocalizations` is a `material_ui` type, so `client/lib/l10n/l10n_compat.dart` must hide the SDK `GlobalMaterialLocalizations` and import `material_ui`'s copy; tests that import both libraries narrow the `flutter_localizations` import to `show GlobalWidgetsLocalizations, GlobalCupertinoLocalizations`.
 
 - [ ] **Step 9: Commit the root migration**
 
@@ -600,7 +601,7 @@ diff <(sort /tmp/root-lib-after.txt) <(sort /tmp/root-lib-final.txt)
 diff <(sort /tmp/root-test-after.txt) <(sort /tmp/root-test-final.txt)
 ```
 
-Expected: empty diffs (or only unrelated pre-existing changes). No material/cupertino deprecation lines.
+Expected: empty diffs (or only unrelated pre-existing changes). No material/cupertino deprecation lines. With every producing package migrated, the total issue count for `lib` and `test` must be at or below the Task 1 baseline (658 lib / 479 test). If the residual cross-package type-identity errors remain, identify the unmigrated producer and fix it under this task before finishing. Also confirm `client/lib/l10n/l10n_compat.dart` uses `material_ui`'s `GlobalMaterialLocalizations` and check whether `GlobalCupertinoLocalizations` should come from `cupertino_ui`; record the decision in the commit message or, if changed, commit it with the localization fix.
 
 - [ ] **Step 3: Run the full test suite once**
 
