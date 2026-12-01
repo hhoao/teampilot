@@ -23,6 +23,7 @@ dependencies:
     path: ../../shared_ui
   flutter_alacritty:
     path: ../../flutter_alacritty
+  material_ui: ^1.12.0
 
 dev_dependencies:
   flutter_test:
