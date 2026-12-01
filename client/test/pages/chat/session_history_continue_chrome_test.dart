@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 import 'package:teampilot/services/chat/session/session_continue_overrides_controller.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_text_controller.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
@@ -460,6 +461,8 @@ void main() {
           RepositoryProvider<HomeStorage>.value(
             value: testHomeStorage,
             child: MaterialApp(
+              localizationsDelegates: appLocalizationsDelegates,
+              supportedLocales: appLocalizationsSupportedLocales,
               home: Scaffold(
                 body: WorkspaceComposeCard(
                   controller: textController,

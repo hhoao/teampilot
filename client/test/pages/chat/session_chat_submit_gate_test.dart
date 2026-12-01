@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_text_controller.dart';
 import 'package:teampilot/pages/chat/history_continue_delivery.dart';
 import 'package:teampilot/pages/chat/session_history_review_submit.dart';
@@ -70,6 +71,8 @@ void main() {
         RepositoryProvider<HomeStorage>.value(
           value: testHomeStorage,
           child: MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: appLocalizationsSupportedLocales,
             home: Scaffold(
               body: WorkspaceComposeCard(
                 controller: textController,

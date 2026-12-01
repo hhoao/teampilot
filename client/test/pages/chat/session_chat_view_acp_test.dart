@@ -687,7 +687,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(disposalStarted, isTrue);
+    expect(find.byType(TpDialog), findsOneWidget);
+    expect(disposalStarted, isFalse);
     expect(restartCalled, isFalse);
     await tester.tap(
       find.descendant(
@@ -697,6 +698,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
+    expect(disposalStarted, isTrue);
     expect(restartCalled, isFalse);
 
     disposal.complete();
