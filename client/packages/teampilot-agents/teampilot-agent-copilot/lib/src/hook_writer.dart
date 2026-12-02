@@ -5,8 +5,9 @@ import 'hook_support.dart';
 
 /// Renders `$COPILOT_HOME/hooks/teampilot.json` in Copilot's version-1 format.
 ///
-/// Each event value is a flat list of command or http hooks. A policy on an
-/// intercepting event is emitted as `{"permissionDecision":"allow"|"deny"}`.
+/// Each event value is a flat list of command or http hooks. Policy stdout
+/// matches the native event: `preToolUse` uses `permissionDecision`,
+/// `permissionRequest` uses `behavior`.
 final class CopilotHookWriter
     with BusProtocolHookDefaults
     implements HookCapability {
@@ -52,12 +53,7 @@ final class CopilotHookWriter
       if (entry.policy != HookPolicy.none && !entry.event.isIntercepting) {
         warnings.add('hook_policy_ignored_${entry.id}_${entry.event.name}');
       }
-      final decisionJson =
-          entry.policy == HookPolicy.none || !entry.event.isIntercepting
-          ? null
-          : entry.policy == HookPolicy.allow
-          ? '{"permissionDecision":"allow"}'
-          : '{"permissionDecision":"deny","reason":"$denyReason"}';
+      final decisionJson = _policyStdout(entry);
       final hooksList = List<Object?>.from(
         (hooks[native] as List?) ?? const [],
       );
@@ -71,6 +67,7 @@ final class CopilotHookWriter
           hooksList.add({
             'type': 'http',
             'url': http.url,
+            if (http.headers.isNotEmpty) 'headers': http.headers,
             if (matcher.isNotEmpty) 'matcher': matcher,
             if (entry.timeout != null) 'timeoutSec': entry.timeout!.inSeconds,
           });
@@ -103,6 +100,21 @@ final class CopilotHookWriter
       scripts: scripts,
       warnings: warnings,
     );
+  }
+
+  String? _policyStdout(HookEntry entry) {
+    if (entry.policy == HookPolicy.none || !entry.event.isIntercepting) {
+      return null;
+    }
+    final allow = entry.policy == HookPolicy.allow;
+    if (entry.event == HookEvent.permissionRequest) {
+      return allow
+          ? '{"behavior":"allow"}'
+          : '{"behavior":"deny","message":"$denyReason"}';
+    }
+    return allow
+        ? '{"permissionDecision":"allow"}'
+        : '{"permissionDecision":"deny","permissionDecisionReason":"$denyReason"}';
   }
 
   String? _scriptCommand(

@@ -45,6 +45,7 @@ final class CopilotHeadlessCapability
   @override
   Map<String, String> buildEnvironment(HeadlessLaunchContext context) => {
     homeEnvKey: context.configDir,
+    'COPILOT_HOOK_ALLOW_LOCALHOST': '1',
   };
 
   @override
@@ -108,21 +109,20 @@ final class CopilotHeadlessCapability
     final fs = this.fs;
     await fs.ensureDir(ctx.configDir);
     final model = copilotLaunchModel(model: ctx.model, provider: ctx.provider);
-    final settings = copilotSettingsDocument(model: model, effort: ctx.effort);
-    if (settings.isNotEmpty) {
-      await writeJson(
-        fs.pathContext.join(ctx.configDir, 'settings.json'),
-        settings,
-      );
-    }
+    final settingsPath = fs.pathContext.join(ctx.configDir, 'settings.json');
+    await writeJson(
+      settingsPath,
+      mergeCopilotSettings(
+        await readJsonMap(settingsPath),
+        copilotSettingsDocument(model: model, effort: ctx.effort),
+      ),
+    );
     final provider = ctx.provider;
     final byok = provider == null ? null : copilotByokDocument(provider);
     final extra = <String, String>{};
-    if (byok != null) {
-      final path = fs.pathContext.join(ctx.configDir, 'providers.json');
-      await writeJson(path, byok);
-      extra['COPILOT_PROVIDERS_CONFIG'] = path;
-    }
+    final providersPath = fs.pathContext.join(ctx.configDir, 'providers.json');
+    await writeJson(providersPath, byok ?? copilotDisabledProvidersDocument);
+    if (byok != null) extra['COPILOT_PROVIDERS_CONFIG'] = providersPath;
     if (model.isNotEmpty) extra['COPILOT_MODEL'] = model;
     return HeadlessProvisionResult(extraEnvironment: extra);
   }

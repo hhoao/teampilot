@@ -219,33 +219,29 @@ final class CopilotProviderCapability extends CatalogModelCapability
     if (model.isNotEmpty) environment[modelEnvKey] = model;
 
     final byok = provider == null ? null : copilotByokDocument(provider);
+    final providersPath = delegate.joinWork(configDir, 'providers.json');
+    await delegate.writeSettingsFile(
+      providersPath,
+      byok ?? copilotDisabledProvidersDocument,
+      tool: 'copilot',
+      teamId: ctx.team?.id,
+      workspaceId: ctx.workspaceId,
+    );
     if (byok != null) {
-      final providersPath = delegate.joinWork(configDir, 'providers.json');
-      await delegate.writeSettingsFile(
-        providersPath,
-        byok,
-        tool: 'copilot',
-        teamId: ctx.team?.id,
-        workspaceId: ctx.workspaceId,
-      );
       environment[providersConfigEnvKey] = providersPath;
     }
 
-    final settings = copilotSettingsDocument(model: model, effort: effort);
-    if (settings.isNotEmpty) {
-      final settingsPath = delegate.joinWork(configDir, 'settings.json');
-      final existing = Map<String, Object?>.of(
+    final settingsPath = delegate.joinWork(configDir, 'settings.json');
+    await delegate.writeSettingsFile(
+      settingsPath,
+      mergeCopilotSettings(
         await delegate.readSettingsFile(settingsPath),
-      );
-      existing.addAll(settings);
-      await delegate.writeSettingsFile(
-        settingsPath,
-        existing,
-        tool: 'copilot',
-        teamId: ctx.team?.id,
-        workspaceId: ctx.workspaceId,
-      );
-    }
+        copilotSettingsDocument(model: model, effort: effort),
+      ),
+      tool: 'copilot',
+      teamId: ctx.team?.id,
+      workspaceId: ctx.workspaceId,
+    );
     return SessionHomeContribution(environment: environment);
   }
 

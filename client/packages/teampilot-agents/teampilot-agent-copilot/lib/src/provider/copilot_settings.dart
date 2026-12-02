@@ -22,6 +22,22 @@ Map<String, Object?> copilotSettingsDocument({
   return settings;
 }
 
+const copilotDisabledProvidersDocument = <String, Object?>{
+  'providers': <Object?>[],
+  'models': <Object?>[],
+};
+
+Map<String, Object?> mergeCopilotSettings(
+  Map<String, Object?> existing,
+  Map<String, Object?> next,
+) {
+  final merged = Map<String, Object?>.of(existing);
+  merged.remove('model');
+  merged.remove('effortLevel');
+  merged.addAll(next);
+  return merged;
+}
+
 /// BYOK `providers.json` for one OpenAI-compatible provider row.
 ///
 /// Copilot selects these models as `teampilot/<id>`.

@@ -28,6 +28,7 @@ void main() {
       baseEnv: const {'HOME': '/home/me', 'GH_TOKEN': 'kept'},
     );
     expect(env['COPILOT_HOME'], '/runtime/sessions/s1/copilot');
+    expect(env['COPILOT_HOOK_ALLOW_LOCALHOST'], '1');
     expect(env['HOME'], '/home/me');
     expect(env['GH_TOKEN'], 'kept');
     expect(env.containsKey('COPILOT_MODEL'), isFalse);

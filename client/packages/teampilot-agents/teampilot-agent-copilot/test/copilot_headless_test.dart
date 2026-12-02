@@ -39,7 +39,10 @@ void main() {
     expect(cap.supportsPromptStdin, isTrue);
     expect(cap.streamResultText('{"text":"x"}'), isNull);
     expect(cap.configFiles(_run()), isEmpty);
-    expect(cap.buildEnvironment(_run()), {'COPILOT_HOME': _configDir});
+    expect(cap.buildEnvironment(_run()), {
+      'COPILOT_HOME': _configDir,
+      'COPILOT_HOOK_ALLOW_LOCALHOST': '1',
+    });
     expect(cap.extractText(ProcessResult(0, 0, '  hello \n', '')), 'hello');
   });
 

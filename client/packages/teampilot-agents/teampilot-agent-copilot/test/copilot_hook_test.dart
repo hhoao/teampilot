@@ -83,8 +83,28 @@ void main() {
     });
   });
 
-  test('policy allow emits permissionDecision inside the glue script', () {
-    final result = const CopilotHookWriter().render(
+  test('policy stdout matches the native event', () {
+    String scriptFor(HookEvent event, HookPolicy policy) {
+      final result = const CopilotHookWriter().render(
+        entries: [
+          HookEntry(
+            id: 'p',
+            source: HookSource.userLibrary,
+            event: event,
+            action: const CommandHookAction.raw('echo hi'),
+            policy: policy,
+          ),
+        ],
+        ctx: const HookRenderContext(
+          hooksDir: '/cfg/hooks',
+          runner: null,
+          glueBuilder: GlueScriptBuilder(),
+        ),
+      );
+      return result.scripts.single.content;
+    }
+
+    final allowRequest = const CopilotHookWriter().render(
       entries: [
         HookEntry(
           id: 'allow1',
@@ -100,19 +120,33 @@ void main() {
         glueBuilder: GlueScriptBuilder(),
       ),
     );
-
     final fragment =
-        result.configFragments['hooks/teampilot.json']! as Map<String, Object?>;
+        allowRequest.configFragments['hooks/teampilot.json']!
+            as Map<String, Object?>;
     final hooks = fragment['hooks']! as Map<String, Object?>;
     final list = hooks['permissionRequest']! as List<Object?>;
     final command = list.single as Map<String, Object?>;
     expect(command['type'], 'command');
     expect(command['bash'], '/cfg/hooks/teampilot-hook-allow1.sh');
     expect(
-      result.scripts.single.content,
+      allowRequest.scripts.single.content,
+      contains('{"behavior":"allow"}'),
+    );
+    expect(allowRequest.scripts.single.content, isNot(contains('"decision"')));
+    expect(
+      scriptFor(HookEvent.permissionRequest, HookPolicy.deny),
+      contains('{"behavior":"deny","message":"TeamPilot hook policy"}'),
+    );
+    expect(
+      scriptFor(HookEvent.preToolUse, HookPolicy.allow),
       contains('{"permissionDecision":"allow"}'),
     );
-    expect(result.scripts.single.content, isNot(contains('"decision"')));
+    expect(
+      scriptFor(HookEvent.preToolUse, HookPolicy.deny),
+      contains(
+        '{"permissionDecision":"deny","permissionDecisionReason":"TeamPilot hook policy"}',
+      ),
+    );
   });
 
   test('http hooks keep url and timeoutSec', () {
@@ -122,7 +156,10 @@ void main() {
           id: 'http1',
           source: HookSource.userLibrary,
           event: HookEvent.notification,
-          action: HttpHookAction(url: 'https://example.test/hook'),
+          action: HttpHookAction(
+            url: 'https://example.test/hook',
+            headers: const {'X-Member': 'lead', 'Authorization': 'token'},
+          ),
           timeout: const Duration(seconds: 8),
         ),
       ],
@@ -137,6 +174,12 @@ void main() {
     expect(encoded, contains('https://example.test/hook'));
     expect(encoded, contains('"timeoutSec":8'));
     expect(encoded, contains('"notification"'));
+    final fragment =
+        result.configFragments['hooks/teampilot.json']! as Map<String, Object?>;
+    final hooks = fragment['hooks']! as Map<String, Object?>;
+    final list = hooks['notification']! as List<Object?>;
+    final http = list.single as Map<String, Object?>;
+    expect(http['headers'], {'X-Member': 'lead', 'Authorization': 'token'});
   });
 
   test('unsupported events are warnings, not fragments', () {

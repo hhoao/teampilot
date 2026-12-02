@@ -86,6 +86,7 @@ final class CopilotAcpCapability
   }) {
     final env = Map<String, String>.of(baseEnv);
     env[homeEnvKey] = sessionToolDir;
+    env['COPILOT_HOOK_ALLOW_LOCALHOST'] = '1';
     return env;
   }
 }
