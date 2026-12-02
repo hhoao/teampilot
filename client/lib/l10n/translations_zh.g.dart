@@ -618,6 +618,7 @@ class _AppLocalizations$appProvider$zh extends AppLocalizations$appProvider$en {
 	@override String get advancedJson => '高级 JSON 编辑';
 	@override String get advancedOptions => '高级选项';
 	@override String get apiKeyEditHint => '留空则保留原密钥';
+	@override String get authMethod => '认证方式';
 	@override String get catalogHint => 'TeamPilot 在此维护统一服务商；团队启动时会为各工具生成隔离配置。';
 	@override String get catalogLabel => '应用级服务商目录';
 	@override String get credentialLinkEmpty => '还没有存有密钥的余额条目';
@@ -4444,6 +4445,7 @@ extension on AppLocalizationsZh {
 			'appProvider.advancedJson' => '高级 JSON 编辑',
 			'appProvider.advancedOptions' => '高级选项',
 			'appProvider.apiKeyEditHint' => '留空则保留原密钥',
+			'appProvider.authMethod' => '认证方式',
 			'appProvider.catalogHint' => 'TeamPilot 在此维护统一服务商；团队启动时会为各工具生成隔离配置。',
 			'appProvider.catalogLabel' => '应用级服务商目录',
 			'appProvider.credentialLinkEmpty' => '还没有存有密钥的余额条目',

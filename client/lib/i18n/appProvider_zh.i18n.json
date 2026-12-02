@@ -2,6 +2,7 @@
   "advancedJson": "高级 JSON 编辑",
   "advancedOptions": "高级选项",
   "apiKeyEditHint": "留空则保留原密钥",
+  "authMethod": "认证方式",
   "catalogHint": "TeamPilot 在此维护统一服务商；团队启动时会为各工具生成隔离配置。",
   "catalogLabel": "应用级服务商目录",
   "credentialLinkEmpty": "还没有存有密钥的余额条目",

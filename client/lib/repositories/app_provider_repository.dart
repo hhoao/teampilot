@@ -307,6 +307,13 @@ class AppProviderRepository implements AppProviderCatalog {
     AppProviderConfig provider,
     AppProviderConfig? previous,
   ) {
+    if (provider.replaceApiKey && provider.apiKey.isEmpty) {
+      // The form chose a method that does not use a key. An empty value
+      // here replaces the stored key instead of leaving it in place.
+      return provider.credentialLink.isEmpty
+          ? provider
+          : provider.copyWith(credentialLink: '');
+    }
     if (provider.credentialLink.trim().isNotEmpty) {
       // A link replaces the stored key — never preserve the old one.
       return provider;

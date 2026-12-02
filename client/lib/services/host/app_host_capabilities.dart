@@ -3,7 +3,6 @@ import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 import '../../l10n/agent_localization.dart';
-import '../../widgets/app_provider/cli_effort_picker_field.dart';
 import '../storage/home_storage.dart';
 import '../cli/agent_capability_catalog.dart';
 import '../terminal/terminal_transport_starter.dart';
@@ -116,27 +115,6 @@ Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
     flavor: flavor,
     storage: storage,
     hostEnvironment: environment,
-    formLabels: (context) {
-      final l10n = context.l10n;
-      return QoderFormLabels(
-        advancedOptionsLabel: l10n.appProvider.advancedOptions,
-        effortLabel: l10n.provider.effortLevel,
-      );
-    },
-    effortFieldBuilder:
-        (
-          context, {
-          required value,
-          required model,
-          required provider,
-          required onChanged,
-        }) => CliEffortPickerField(
-          cli: flavor.cli,
-          value: value,
-          model: model,
-          provider: provider,
-          onChanged: onChanged,
-        ),
     loginLabels: (context) {
       final l10n = context.l10n;
       final cliName = l10n.agentText(

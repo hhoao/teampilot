@@ -1480,6 +1480,9 @@ class AppLocalizations$appProvider$en {
 	/// en: 'Leave blank to keep the existing key'
 	String get apiKeyEditHint => 'Leave blank to keep the existing key';
 
+	/// en: 'Authentication'
+	String get authMethod => 'Authentication';
+
 	/// en: 'TeamPilot stores unified providers here; team launches generate per-tool configs.'
 	String get catalogHint => 'TeamPilot stores unified providers here; team launches generate per-tool configs.';
 
@@ -10656,6 +10659,7 @@ extension on AppLocalizations {
 			'appProvider.advancedJson' => 'Advanced JSON editor',
 			'appProvider.advancedOptions' => 'Advanced options',
 			'appProvider.apiKeyEditHint' => 'Leave blank to keep the existing key',
+			'appProvider.authMethod' => 'Authentication',
 			'appProvider.catalogHint' => 'TeamPilot stores unified providers here; team launches generate per-tool configs.',
 			'appProvider.catalogLabel' => 'App provider catalog',
 			'appProvider.credentialLinkEmpty' => 'No secret-backed balance entries yet',

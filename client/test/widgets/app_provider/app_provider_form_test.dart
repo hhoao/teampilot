@@ -9,6 +9,9 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/widgets/app_provider/app_provider_form_sheet.dart';
+import 'package:teampilot/widgets/app_provider/provider_model_picker_field.dart';
+import 'package:teampilot/widgets/app_provider/provider_models_editor.dart';
+import 'package:teampilot/widgets/tp_password_input.dart';
 import 'package:shared_ui/shared_ui.dart';
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
@@ -198,6 +201,275 @@ void main() {
     expect(env.containsKey('ANTHROPIC_BASE_URL'), isFalse);
     expect(env.containsKey('ANTHROPIC_MODEL'), isFalse);
     expect(env.containsKey('ANTHROPIC_DEFAULT_HAIKU_MODEL'), isFalse);
+    // Custom endpoints still edit tiers through the model list.
+    await tester.scrollUntilVisible(
+      find.byType(ProviderModelsEditor),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byType(ProviderModelsEditor), findsOneWidget);
+    expect(find.byType(ProviderModelPickerField), findsOneWidget);
+  });
+
+  testWidgets('official account provider form omits model setup', (
+    tester,
+  ) async {
+    AppProviderConfig? saved;
+    await tester.pumpWidget(
+      _wrapForm(
+        AppProviderFormPage(
+          registry: AgentCatalog.instance,
+          cli: const AgentId('codebuddy'),
+          onCancel: () {},
+          onSaved: (provider) => saved = provider,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ProviderModelPickerField), findsNothing);
+    expect(find.byType(ProviderModelsEditor), findsNothing);
+    expect(find.text('No models configured'), findsNothing);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pump();
+
+    expect(saved!.defaultModel, 'hy3');
+    expect(saved!.isOfficial, isTrue);
+  });
+
+  testWidgets('custom gateway form keeps one model id and hides the list', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrapForm(
+        AppProviderFormPage(
+          registry: AgentCatalog.instance,
+          cli: const AgentId('codebuddy'),
+          onCancel: () {},
+          onSaved: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const ValueKey('app-provider-preset-codebuddy')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OpenAI-compatible').last);
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.byType(ListView), const Offset(0, -2400));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ProviderModelPickerField), findsOneWidget);
+    expect(find.byType(ProviderModelsEditor), findsNothing);
+    expect(find.text('No models configured'), findsNothing);
+  });
+
+  testWidgets('provider form labels sit above fields and omits setup extras', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrapForm(
+        AppProviderFormPage(
+          registry: AgentCatalog.instance,
+          cli: const AgentId('qoder-cn'),
+          onCancel: () {},
+          onSaved: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Internal id'), findsNothing);
+
+    final name = tester.widget<TpInput>(
+      find.byKey(const Key('app-provider-name')),
+    );
+    expect(name.decoration?.labelText, isNull);
+    expect(find.text('Display name'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Display name')).dy,
+      lessThan(
+        tester.getTopLeft(find.byKey(const Key('app-provider-name'))).dy,
+      ),
+    );
+
+    final website = tester
+        .widgetList<TpInput>(find.byType(TpInput))
+        .singleWhere(
+          (input) => input.controller?.text == 'https://qoder.com.cn',
+        );
+    expect(website.decoration?.labelText, isNull);
+    expect(find.text('Website'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Website')).dy,
+      lessThan(tester.getTopLeft(find.text('https://qoder.com.cn')).dy),
+    );
+
+    await tester.drag(find.byType(ListView), const Offset(0, -2400));
+    await tester.pumpAndSettle();
+    expect(find.text('Reasoning effort'), findsNothing);
+    expect(find.text('Advanced options'), findsNothing);
+  });
+
+  testWidgets('official grok preset is not a custom gateway', (tester) async {
+    AppProviderConfig? saved;
+    await tester.pumpWidget(
+      _wrapForm(
+        AppProviderFormPage(
+          registry: AgentCatalog.instance,
+          cli: const AgentId('grok'),
+          onCancel: () {},
+          onSaved: (provider) => saved = provider,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -2400));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Base URL'), findsNothing);
+    expect(find.text('Default model'), findsNothing);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pump();
+    expect(saved!.isOfficial, isTrue);
+    expect(saved!.defaultModel, 'grok-4.7');
+    expect(saved!.baseUrl, isEmpty);
+  });
+
+  testWidgets('official opencode preset is not a custom gateway', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrapForm(
+        AppProviderFormPage(
+          registry: AgentCatalog.instance,
+          cli: const AgentId('opencode'),
+          onCancel: () {},
+          onSaved: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -2400));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Base URL'), findsNothing);
+    expect(find.text('Default model'), findsNothing);
+
+    await tester.drag(find.byType(ListView), const Offset(0, 2400));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('app-provider-preset-opencode')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OpenAI').last);
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -2400));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Base URL'), findsOneWidget);
+    expect(find.byKey(const Key('app-provider-auth-method')), findsNothing);
+  });
+
+  testWidgets('grok form offers sign-in or an API key, not both', (
+    tester,
+  ) async {
+    AppProviderConfig? saved;
+    await tester.pumpWidget(
+      _wrapForm(
+        AppProviderFormPage(
+          registry: AgentCatalog.instance,
+          cli: const AgentId('grok'),
+          onCancel: () {},
+          onSaved: (provider) => saved = provider,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final authMethod = find.byKey(const Key('app-provider-auth-method'));
+    expect(authMethod, findsOneWidget);
+    expect(
+      tester.getSize(authMethod).width,
+      lessThan(tester.getSize(find.byType(ListView)).width - 48),
+    );
+    expect(
+      find.text(
+        'Sign in, or enter an API key. Only the selected method is used.',
+      ),
+      findsNothing,
+    );
+    expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
+    expect(find.byType(TpPasswordInput), findsNothing);
+
+    await tester.tap(find.text('API Key'));
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(FilledButton, 'Sign in'), findsNothing);
+    expect(find.text('Import existing login'), findsNothing);
+    expect(find.byType(TpPasswordInput), findsOneWidget);
+
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(TpPasswordInput),
+        matching: find.byType(EditableText),
+      ),
+      'xai-secret',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TpPasswordInput), findsNothing);
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pump();
+    expect(saved!.apiKey, isEmpty);
+    expect(saved!.credentialLink, isEmpty);
+    expect(saved!.replaceApiKey, isTrue);
+  });
+
+  testWidgets('editing a grok provider with a key starts on the API key', (
+    tester,
+  ) async {
+    AppProviderConfig? saved;
+    await tester.pumpWidget(
+      _wrapForm(
+        AppProviderFormPage(
+          registry: AgentCatalog.instance,
+          cli: const AgentId('grok'),
+          existing: const AppProviderConfig(
+            id: 'xai',
+            cli: AgentId('grok'),
+            name: 'xAI',
+            apiKey: 'xai-secret',
+            credentialLink: 'vault:grok-key',
+            isOfficial: true,
+            defaultModel: 'grok-4.7',
+          ),
+          onCancel: () {},
+          onSaved: (provider) => saved = provider,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TpPasswordInput), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Sign in'), findsNothing);
+
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pump();
+
+    expect(saved!.apiKey, isEmpty);
+    expect(saved!.credentialLink, isEmpty);
+    expect(saved!.replaceApiKey, isTrue);
+    expect(saved!.defaultModel, 'grok-4.7');
   });
 }
 
