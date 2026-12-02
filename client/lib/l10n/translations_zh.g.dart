@@ -3810,6 +3810,7 @@ class _AppLocalizations$workspace$zh extends AppLocalizations$workspace$en {
 	@override String get chatLandingSelectProject => '选择项目 >';
 	@override String get chatLandingSelectWorkspace => '选择工作空间 >';
 	@override String get chatLandingSelectWorktree => '选择 worktree >';
+	@override String get chatLandingAutoCreateWorktree => '自动创建工作树';
 	@override String get chatLandingSkills => '技能';
 	@override String get chatLandingTeamLaunchBlocked => '请先在团队设置中配置团队与成员的模型预设，再发送消息。';
 	@override String get chatLandingUsePreset => '使用预设';
@@ -6952,6 +6953,7 @@ extension on AppLocalizationsZh {
 			'workspace.chatLandingSelectProject' => '选择项目 >',
 			'workspace.chatLandingSelectWorkspace' => '选择工作空间 >',
 			'workspace.chatLandingSelectWorktree' => '选择 worktree >',
+			'workspace.chatLandingAutoCreateWorktree' => '自动创建工作树',
 			'workspace.chatLandingSkills' => '技能',
 			'workspace.chatLandingTeamLaunchBlocked' => '请先在团队设置中配置团队与成员的模型预设，再发送消息。',
 			'workspace.chatLandingUsePreset' => '使用预设',
@@ -7099,9 +7101,9 @@ extension on AppLocalizationsZh {
 			'workspace.terminalThemeHighContrast' => '高对比',
 			'workspace.toolsResolveFailed' => '无法打开工作区工具',
 			'workspace.toolsResolveFailedHint' => '请确认远程机器可连通后再重试。',
-			'workspace.topologyLocal' => '本地工作区',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.topologyLocal' => '本地工作区',
 			'workspace.topologyMixed' => '混合工作区',
 			'workspace.topologyRemote' => '远程工作区',
 			'workspace.typeLabel' => '类型',

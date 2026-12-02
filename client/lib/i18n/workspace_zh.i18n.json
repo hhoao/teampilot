@@ -25,6 +25,7 @@
   "chatLandingSelectProject": "选择项目 >",
   "chatLandingSelectWorkspace": "选择工作空间 >",
   "chatLandingSelectWorktree": "选择 worktree >",
+  "chatLandingAutoCreateWorktree": "自动创建工作树",
   "chatLandingSkills": "技能",
   "chatLandingTeamLaunchBlocked": "请先在团队设置中配置团队与成员的模型预设，再发送消息。",
   "chatLandingUsePreset": "使用预设",

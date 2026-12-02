@@ -9663,6 +9663,9 @@ class AppLocalizations$workspace$en {
 	/// en: 'Select worktree >'
 	String get chatLandingSelectWorktree => 'Select worktree >';
 
+	/// en: 'Auto-create worktree'
+	String get chatLandingAutoCreateWorktree => 'Auto-create worktree';
+
 	/// en: 'Skills'
 	String get chatLandingSkills => 'Skills';
 
@@ -13164,6 +13167,7 @@ extension on AppLocalizations {
 			'workspace.chatLandingSelectProject' => 'Select project >',
 			'workspace.chatLandingSelectWorkspace' => 'Select workspace >',
 			'workspace.chatLandingSelectWorktree' => 'Select worktree >',
+			'workspace.chatLandingAutoCreateWorktree' => 'Auto-create worktree',
 			'workspace.chatLandingSkills' => 'Skills',
 			'workspace.chatLandingTeamLaunchBlocked' => 'Configure team and member model presets in Team Settings before sending.',
 			'workspace.chatLandingUsePreset' => 'Use preset',
@@ -13311,9 +13315,9 @@ extension on AppLocalizations {
 			'workspace.terminalThemeHighContrast' => 'High contrast',
 			'workspace.toolsResolveFailed' => 'Could not open workspace tools',
 			'workspace.toolsResolveFailedHint' => 'Check that remote machines are reachable, then try again.',
-			'workspace.topologyLocal' => 'Local workspace',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.topologyLocal' => 'Local workspace',
 			'workspace.topologyMixed' => 'Mixed workspace',
 			'workspace.topologyRemote' => 'Remote workspace',
 			'workspace.typeLabel' => 'Type',
