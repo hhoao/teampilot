@@ -20,7 +20,6 @@ import 'package:teampilot/l10n/l10n_compat.dart';
 final TranscriptBlockRegistry _testBlocks = TranscriptBlockRegistry({
   kTranscriptWorktreeStepKind: (context, entry) =>
       WorktreeLaunchRows(status: entry.payload as WorktreeLaunchStatus),
-  kTranscriptLiveIndicatorKind: (context, entry) => const WorktreeStartingRow(),
 });
 
 Widget _harness({

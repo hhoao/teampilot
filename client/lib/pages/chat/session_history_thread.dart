@@ -12,6 +12,7 @@ import 'package:shared_ui/shared_ui.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/failed_message_record.dart';
 import '../../models/pending_branch_edit.dart';
+import '../../models/session_live_status.dart';
 import '../../models/transcript/transcript_anchor.dart';
 import '../../models/transcript/transcript_composer.dart';
 import '../../models/transcript/transcript_overlay.dart';
@@ -20,7 +21,6 @@ import '../../services/chat/rewind/edit/edit_operation.dart';
 import '../../services/chat/rewind/edit/seat_edit_coordinator.dart';
 import '../../services/chat/rewind/seat_branches.dart';
 import '../../utils/chat/chat_timestamp_format.dart';
-import '../../widgets/session_working_spinner.dart';
 import 'chat_message_action_menu.dart';
 import 'edit_retry_button.dart';
 import 'chat_message_edit_panel.dart';
@@ -29,20 +29,10 @@ import 'chat_reveal_controller.dart';
 import 'history_scroll_cursor_lock.dart';
 import 'session_history_live_chrome.dart';
 import 'session_history_scroll_to_bottom_button.dart';
+import 'session_live_status_row.dart';
 import 'transcript_block_registry.dart';
 
-/// Finder key for the in-thread starting/running assistant placeholder.
-const Key kSessionHistoryRunningFooterKey = ValueKey(
-  'session-history-running-footer',
-);
-
-/// Synthetic tip message while continue is awaiting the assistant turn.
-const AiMessage kSessionHistoryRunningPlaceholder = AiMessage(
-  id: 'pending:running',
-  role: AiRole.assistant,
-  status: AiMessageStatus.incomplete,
-  parts: [],
-);
+export 'session_live_status_row.dart' show kSessionHistoryRunningFooterKey;
 
 /// Synthetic user bubble for a landing create+send that is still connecting.
 ///
@@ -1192,67 +1182,8 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     }
   }
 
-  Widget _buildRunningInMessage(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final isBackground =
-        widget.liveChrome == SessionHistoryLiveChrome.background;
-    final backgroundLabel = widget.backgroundLabel?.trim() ?? '';
-    final label = widget.provisioningLabel ?? switch (widget.liveChrome) {
-      SessionHistoryLiveChrome.starting => context.l10n.session.historyStarting,
-      SessionHistoryLiveChrome.background =>
-        backgroundLabel.isEmpty
-            ? context.l10n.session.historyBackgroundRunning
-            : '${context.l10n.session.historyBackgroundRunning} · '
-                  '$backgroundLabel',
-      SessionHistoryLiveChrome.running ||
-      SessionHistoryLiveChrome.none => context.l10n.session.historyRunning,
-    };
-    // Column width is applied around [VirtualThreadViewport]; keep left-aligned
-    // like assistant text. Tip message already uses tightened messageSpacing.
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Padding(
-        key: kSessionHistoryRunningFooterKey,
-        padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Background work is not a turn: show the breathing hourglass
-            // instead of the running spinner so the two states stay
-            // distinguishable — yet the footer still reads as alive.
-            if (isBackground)
-              SessionBackgroundWorkMarker(
-                size: 14,
-                color: scheme.onSurfaceVariant,
-              )
-            else
-              TpIndeterminateSpinner(
-                size: 14,
-                strokeWidth: 1.5,
-                symmetricGap: tpHollowLoaderGap,
-                color: scheme.onSurfaceVariant,
-              ),
-            const SizedBox(width: 10),
-            // The background label can be an arbitrary tool description, so
-            // clip it instead of overflowing the footer row.
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TpTextStyles.of(
-                  context,
-                ).smColored(scheme.onSurfaceVariant),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   static const String _kWorktreeStepBlockId = 'block:worktree.step';
-  static const String _kLiveIndicatorBlockId = 'block:live.indicator';
+  static const String _kLiveStatusBlockId = 'block:live.status';
 
   /// Memoizes [_displayEntries] so an unchanged transcript keeps one list
   /// instance — the viewport skips turn rebuilds on `identical(entries)`.
@@ -1273,14 +1204,10 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
             role: AiRole.user,
             parts: [AiTextPart(text: pending.text)],
           );
-    // The edited bubble shows its new text immediately and everything the old
-    // branch had below it becomes the running row, so the thread does not
-    // repaint the restored branch and then the new one.
-    return [
-      ..._messages.take(index < 0 ? _messages.length : index),
-      edited,
-      kSessionHistoryRunningPlaceholder,
-    ];
+    // The edited bubble shows its new text immediately; the live-status
+    // resolver adds the running row, so the thread does not repaint the restored
+    // branch and then the new one.
+    return [..._messages.take(index < 0 ? _messages.length : index), edited];
   }
 
   /// The single ordered transcript the viewport renders: persisted history plus
@@ -1298,6 +1225,8 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       widget.worktreeLaunch?.log,
       widget.pendingUserText,
       widget.liveChrome,
+      widget.provisioningLabel,
+      widget.backgroundLabel,
       widget.worktreeTaskLaunching,
     );
     final cached = _displayCache;
@@ -1356,36 +1285,26 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       );
     }
 
-    // "Starting task" is the specific worktree status while the created task
-    // connects; it replaces the generic Running footer so only one live state
-    // shows at the tail.
-    final startingTask =
-        status != null &&
-        status.phase == WorktreeLaunchPhase.created &&
-        widget.worktreeTaskLaunching;
-
-    if (!startingTask &&
-        widget.liveChrome.isActive &&
-        !base.any((m) => m.id == kSessionHistoryRunningPlaceholder.id)) {
+    // Every status source collapses into one tail block. The resolver owns
+    // precedence, so the transcript can never paint two live states at once.
+    final liveStatus = resolveSessionLiveStatus(
+      liveChrome: widget.liveChrome,
+      provisioningLabel: widget.provisioningLabel,
+      backgroundLabel: widget.backgroundLabel,
+      worktreeLaunch: status,
+      worktreeTaskLaunching: widget.worktreeTaskLaunching,
+      pendingEdit: _pendingEdit != null,
+    );
+    if (liveStatus is! NoSessionLiveStatus) {
       overlays.add(
-        const TranscriptOverlay(
-          entry: MessageEntry(kSessionHistoryRunningPlaceholder),
-          anchor: TranscriptTailAnchor(),
-          order: 20,
-        ),
-      );
-    }
-
-    if (startingTask) {
-      overlays.add(
-        const TranscriptOverlay(
+        TranscriptOverlay(
           entry: BlockEntry(
-            id: _kLiveIndicatorBlockId,
-            kind: kTranscriptLiveIndicatorKind,
-            payload: 'startingTask',
-            identity: 'startingTask',
+            id: _kLiveStatusBlockId,
+            kind: kTranscriptLiveStatusKind,
+            payload: liveStatus,
+            identity: liveStatus.identity,
           ),
-          anchor: TranscriptTailAnchor(),
+          anchor: const TranscriptTailAnchor(),
           order: 30,
         ),
       );
@@ -1406,7 +1325,19 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       for (final entry in displayEntries)
         if (entry is MessageEntry) entry.message,
     ];
-    final lastId = displayMessages.isEmpty ? null : displayMessages.last.id;
+    final lastId = displayEntries.isEmpty
+        ? null
+        : switch (displayEntries.last) {
+            MessageEntry(:final message) => message.id,
+            final entry => entry.id,
+          };
+    final liveStatusBlockLast =
+        displayEntries.isNotEmpty &&
+        displayEntries.last is BlockEntry &&
+        (displayEntries.last as BlockEntry).kind == kTranscriptLiveStatusKind;
+    final lastMessageId = displayMessages.isEmpty
+        ? null
+        : displayMessages.last.id;
     final forkLabel = context.l10n.forkFromHere;
     final editLabel = context.l10n.edit.userMessage;
     final editSendLabel = context.l10n.edit.send;
@@ -1572,24 +1503,19 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                             },
                             entryBuilder: (context, entry) {
                               if (entry is BlockEntry) {
+                                if (entry.kind == kTranscriptLiveStatusKind) {
+                                  return SessionLiveStatusRow(
+                                    status: entry.payload as SessionLiveStatus,
+                                  );
+                                }
                                 return widget.blockRegistry.build(context, entry);
                               }
                               final ai = (entry as MessageEntry).message;
-                              if (ai.id == kSessionHistoryRunningPlaceholder.id) {
-                                return SelectionContainer.disabled(
-                                  child: _buildRunningInMessage(context),
-                                );
-                              }
-                              // While Running is appended as the tip turn, keep the real tip's
-                              // bottom gap tight so Running sits under it like in-turn chrome.
+                              // While a live status sits at the tail, keep the
+                              // tip message's bottom gap tight so the status
+                              // reads as the turn's chrome.
                               final tightenForRunning =
-                                  widget.liveChrome.isActive &&
-                                  displayMessages.length >= 2 &&
-                                  displayMessages.last.id ==
-                                      kSessionHistoryRunningPlaceholder.id &&
-                                  ai.id ==
-                                      displayMessages[displayMessages.length - 2]
-                                          .id;
+                                  liveStatusBlockLast && ai.id == lastMessageId;
                               final deliveryStatus =
                                   widget.pendingDeliveryStatuses[ai.id];
                               final deliveryFailed =
