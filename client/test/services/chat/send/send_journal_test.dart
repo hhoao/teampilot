@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/services/chat/send/send_intent.dart';
 import 'package:teampilot/services/chat/send/send_journal.dart';
 import 'package:teampilot/services/chat/send/send_state.dart';
